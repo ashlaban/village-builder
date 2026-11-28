@@ -132,6 +132,7 @@
   "sim/commons.js",
   "sim/projectplans.js",
   "sim/facilities.js",
+  "sim/mill.js",
   "sim/trails.js",
   "sim/sites.js",
   "sim/kinds.js",
