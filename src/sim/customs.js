@@ -335,6 +335,18 @@ VB['sim/customs'] = (() => {
       base: 'fields',
       malleability: 0.4,
     }),
+    // Who may hunt where (VB-713; design.md, Customs of the animals): anyone (as built), on the village's own land only, or only a household
+    // the village's alderman has given leave for the year (a `hunt` right, sim/meetings grantHunt), and only on that land. A rule of the
+    // culture first, not voted on; what would make villages differ is a second game animal and claims between villages (backlog/VB-713).
+    hunting: Object.freeze({
+      label: 'Who may hunt',
+      opts: Object.freeze([
+        ['free', 'Anyone may hunt'],
+        ['landed', 'On the village’s own land'],
+        ['leave', 'By the village’s leave'],
+      ]),
+      base: 'free',
+    }),
   });
   // The culture's practice of key k: its own, or the one every culture starts with (a save made before VB-257).
   const practiceOf = (c, k) => (c && c.practices && c.practices[k] !== undefined ? c.practices[k] : PRACTICES[k].base);
