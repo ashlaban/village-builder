@@ -67,13 +67,13 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
 }
 { // a lone holder below its floor takes no servant; above it, it does (a grown child of another house waits for land)
   for (const [g, takes] of [[0, false], [1000, true]]) {
-    const t = probe.state(), hs = t.households.filter((h) => !h.dissolved), lone = hs[0], c = t.pawns[hs[1].members[2]];
+    const t = probe.state(), hs = t.households.filter((h) => !h.dissolved), lone = hs[0], c = t.pawns[hs[3].members[2]]; // a house of 4 hands on 3 fields spares it (VB-694)
     for (const id of lone.members.filter((id) => id !== lone.holder)) t.pawns[id].alive = false; // lint-allow: owner a constructed lone holder
     lone.members = [lone.holder]; // lint-allow: owner a constructed lone holder
     c.born = t.t - 20 * YEAR; c.age = 20; // lint-allow: owner a grown child
     t.demand = [c.id]; // lint-allow: owner it wants land
     setGrain(lone, g);
-    assert.strictEqual(S.takeServants(t).taken.has(lone.id), takes, takes ? 'above its floor: a servant' : 'below its floor: no servant');
+    assert.strictEqual((VB['sim/places'].placeAll(t, t.t, t.demand), t.pawns[c.id].household === lone.id), takes, takes ? 'above its floor: a servant' : 'below its floor: no servant');
   }
 }
 console.log('wage: ok');

@@ -77,6 +77,7 @@ VB['sim/stories'] = (() => {
       ale: 'dealings',
       refusedUs: 'dealings',
       refusedThem: 'dealings',
+      refusedPlace: 'dealings',
       hardBargain: 'dealings',
       lied: '*',
     },

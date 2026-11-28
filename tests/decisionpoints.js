@@ -142,8 +142,9 @@ const of = (list, point, body) =>
   assert.ok(st.offers.length >= 1 && VB.count.pointOffer - n0 === st.offers.length, 'each open offer looked at once, a call');
   assert.ok(ask.length === 1 && ask[0].offer === o.id && ask[0].deadline === Math.ceil(o.due / DAY) * DAY, 'the ask, until the day it falls due turns');
   for (const p of st.living) {
-    const owes = o.answers.some((a) => a.by === p && a.yes === null);
-    assert.strictEqual(of(Sim.decisions(st, p), 'ask').length, owes ? 1 : 0, `pawn ${p}: an ask only where it has an answer to give`);
+    // of each open offer (a short head's place, made on his own day, is one too: VB-694)
+    const owes = st.offers.filter((x) => x.answers.some((a) => a.by === p && a.yes === null)).length;
+    assert.strictEqual(of(Sim.decisions(st, p), 'ask').length, owes, `pawn ${p}: an ask only where it has an answer to give`);
   }
   Sim.advance(st, Math.round((ask[0].deadline - st.t) * TICKS) / TICKS);
   assert.ok(!st.offers.includes(o), 'past its deadline the judgement answered');
