@@ -6,7 +6,6 @@ VB['sim/service'] = (() => {
   VB['sim/eventkinds'].eventKinds('sim/service', {
     guardian: { group: 'land' },
     wage: {}, // a servant's wage paid, or what was still owed of it lapsed (VB-637)
-    leftRefused: { group: 'marriage', personal: true }, // left home for service after a head refused the one it courts (VB-036)
   });
   const { takePeopleCheck } = VB['sim/records'];
   const { personEvent, log, fullName, spouseOf, childrenOf, isHolder, kinship, atHousehold } = VB['sim/records'];

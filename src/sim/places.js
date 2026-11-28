@@ -2,6 +2,10 @@
 //   short of hands offers a place on his own day, an adult whose best open rung is Service asks one; each answers by its own judgement at
 //   the moving round, which makes the move, reason service (sim/service serve)
 VB['sim/places'] = (() => {
+  // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
+  VB['sim/eventkinds'].eventKinds('sim/places', {
+    leftRefused: { group: 'marriage', personal: true }, // left home for service after a head refused the one it courts (VB-036)
+  });
   const { personEvent, log, fullName, kinship, atHousehold } = VB['sim/records'];
   const { wishOf, moveWhy, askingIn } = VB['sim/wishes'];
   const { refreshRoles } = VB['sim/heirs'];
