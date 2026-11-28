@@ -50,7 +50,7 @@ assert.deepStrictEqual([...COMPARED, ...Object.keys(CACHES_UNCOMPARED)].filter((
 // VB-2051: a facility kind of the test's, declared before the first seed seals the registry (as tests/facilities.js does; none is in the
 // game yet, VB-361): one stage of no loads, worn and mended as a shed
 const Fac = VB['sim/facilities'];
-Fac.declare('cacheshed', { name: 'test shed', stages: [{ hours: 2 }], may: () => null, wear: 0.2, upkeep: 10 });
+VB['sim/facilityrecords'].declare('cacheshed', { name: 'test shed', stages: [{ hours: 2 }], may: () => null, wear: 0.2, upkeep: 10 });
 const runs = [state(4), scenario('founders', 7)]; // the probe village at seed 4 (7 before VB-1951 gave the layout its own draws: eight of the verbs found no state to pass there)
 for (const st of runs) Sim.advance(st, 50 * Sim.DAY);
 const natural = carried.size;
@@ -209,6 +209,20 @@ const inheritance = (st, yes) => {
 }
 // VB-2051: the verbs that need a state of their own, each built by hand on a constructed state, no day run (the clock moved only by
 // sim/clock's ticking, its steps not taken).
+{
+  // VB-315: two loans of one household to another defaulted (due now, a harvest missed already: a test's write), the first pressed, the
+  // second extended by the creditor's holder
+  const [st] = runs, [a, b] = held(st), Ob = VB['sim/obligations'];
+  const loan = () => {
+    const id = Ob.create(st, { kind: 'loan', debtor: { kind: 'household', id: a.id }, creditor: { kind: 'household', id: b.id }, owes: { rations: 5000 }, due: st.t, lent: 4000 });
+    st.obligations[id].missed = 1; // a test's write: one harvest missed
+    return id;
+  };
+  const p = loan(), e = loan();
+  Ob.step(st);
+  first(st, 'press', [{ actor: b.holder, target: p, source: 'player' }]);
+  first(st, 'extend', [{ actor: b.holder, target: e, source: 'player' }]);
+}
 {
   // a facility founded by a head beside its house, its one stage raised by the job's own end (sim/facilities' kind raisestage), and worn
   // three years by the test's hand on its record (as tests/facilities.js does): its upkeep begun
