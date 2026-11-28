@@ -2,6 +2,22 @@
 
 Questions from `QUESTIONS.md` that Kim has answered, kept as the record behind the task files and `design.md`. Each section keeps its questions, the proposed answer (**P:**) and Kim's answer (**A:**) as they stood when answered; the task files hold what was decided. A question moves here, unchanged, once it is answered; newer archives go on top. `node tools/questions.js archive` makes the move.
 
+# Archived 28 November 2026 (VB-1943)
+
+## VB-1943: VB-1943: the derived load order cannot equal today's manifest (raised 28 November 2026)
+VB-1943 was to derive the load order from each module's load-time reads, with the `@sys` layer as the tie-break, and stop if the
+result differs from `src/manifest.json`. It differs. The reads fix 68 of the 220 adjacent pairs. Of the pairs no read orders, 1,923
+put a higher layer first today (sim/attitudes and culture [social] before sim/rules [kernel]; sim/people [kernel] after sim/births;
+draw/* after the roots), and 3,619 are in the same layer. Sorting by reads, then layer, then name moves 217 of the 221 modules. The
+order of `KINDS`, of event subscribers and of rule contributions is saved state and determinism (target-v2, principle 18).
+
+1. Should the load order change once so that it can be derived, or should the manifest stay?
+   **P:** Keep `src/manifest.json` as the declared order and close VB-1943 as not worth doing. A new module still adds one line
+   there, and `tools/dependencies.js` `violations` already checks the line against the reads. To change the order instead, a later
+   task would reorder once to reads, then layer, then name. It would re-record `tests/counters.json`, check old saves against the
+   new `KINDS` order and show the effect with `tools/same.js`, and only then drop the manifest.
+   **A (Kim, 28 Nov):** Ok: keep src/manifest.json as the declared order; VB-1943 closed.
+
 # Archived 28 November 2026 (VB-1771)
 
 ## VB-1771: Duties of the days ahead: Q5's rise did not show; should the head's rule give duties? (raised 28 November 2026)
