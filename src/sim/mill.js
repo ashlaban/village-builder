@@ -14,6 +14,7 @@ VB['sim/mill'] = (() => {
   const { B } = VB['world/biomes'];
   const { bfs, hexSteps } = VB['sim/hex'];
   const Facilities = VB['sim/facilities'],
+    Records = VB['sim/facilityrecords'],
     Stores = VB['sim/stores'],
     Goods = VB['sim/goods'],
     Workmanship = VB['sim/workmanship'],
@@ -97,7 +98,7 @@ VB['sim/mill'] = (() => {
   //   other villages' households left at the mill, the owning village's, lying there)} or absent: the village's want of a mill (VB-093).
   //   Written only here.
   const ownMill = (st, v) => {
-    for (const id of Facilities.ofOwner(st, { type: 'village', id: v.id }))
+    for (const id of Records.ofOwner(st, { type: 'village', id: v.id }))
       if (isMill(st.facilities[id])) return st.facilities[id];
     return null;
   };
@@ -131,13 +132,13 @@ VB['sim/mill'] = (() => {
       : freeFor(st, t, ref.id)
         ? null
         : 'the tile is claimed');
-  Facilities.declare('mill', {
+  Records.declare('mill', {
     name: 'water mill',
     stages: [{ hours: MILL.water, name: 'raising the water mill' }],
     may: mayWater,
     can: ['grind'],
   });
-  Facilities.declare('windmill', {
+  Records.declare('windmill', {
     name: 'windmill',
     stages: [{ hours: MILL.wind, name: 'raising the windmill' }],
     may: mayWind,
