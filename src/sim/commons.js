@@ -40,7 +40,7 @@ VB['sim/commons'] = (() => {
   // @state village.commonSow: kept with village.commonFields
   // @state village.commonFields: the village's common fields, records as a farm's (farmstead.fields, sim/fields: stage, crop, sown...),
   //   absent before its first; a field is added only here, when its ground is broken; its stages are written by sim/fields as a farm's.
-  // @notstock village.commonFields: land, buildings and their records (fields, meadows, a site's timber)
+  // @notstock village.commonFields, village.commonSow: land, buildings and their records (fields, meadows, a site's timber)
   // @state the common field's project plan (st.plans.projects.village; sim/projects): {what: 'commons', started (game hours), steps: [{kind
   //   'clear', place, hours, stake 'field'}, {kind 'break', place, hours, stake 'field'}]}, at most one a village; from its making its tile
   //   is claimed by the village (st.claims, why 'field'; renewed by the work) and in use (st.used); breaking makes it the village's.

@@ -21,7 +21,7 @@ VB['sim/soil'] = (() => {
     fd.soil = Math.max(fd.soil, Math.min(SOIL.start, fd.soil + CROPS.fallow.mend * fd.rest));
   };
   // The loads a field has taken this year beyond its soil's need (VB-718): read as 0 when the year is not this one, so nothing resets it.
-  // @state farmstead.fields[].soil, tilthAt, surplusYear, ditchAt: see farmstead.fields[].tilth
+  // @state farmstead.fields[].soil, farmstead.fields[].tilthAt, farmstead.fields[].surplusYear, farmstead.fields[].ditchAt: see farmstead.fields[].tilth
   // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
   const surplusOf = (st, fd) => (fd.surplusYear === Math.floor(st.t / YEAR) ? fd.surplus : 0);
   // In spring, while the heap holds a load, manure goes to the field with the poorest soil that is not yet sown: [field, loads, surplus] or null.

@@ -65,6 +65,7 @@
     "st.idx.spouse{}": "pawn live"
   },
   "fields": {
+    "w.fresh": "sim/water",
     "st.visualDirty": "signal",
     "st.biomeDirty": "signal",
     "st.rigDirty": "signal",

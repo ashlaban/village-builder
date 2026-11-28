@@ -9,7 +9,8 @@
 // Only the lines of the modules the owner check covers count (culture and src/sim; gen describes the world it makes, and the simulation
 // owns what it writes after), and not those of the creators unless marked. A field named by unmarked lines of two modules, or by an unmarked line and an `@of` of another, is an error.
 // src/owners.json keeps what no line can say: the creators, the exempt, plannedOwners, the id-typed fields, and in its `fields` the page
-// flags (signals, which several modules document in prose) and any field a line cannot place; its entries win over the lines.
+// flags (signals, which several modules document in prose) and any field a line cannot place (w.fresh: its line and its @notstock tag are
+// gen/water's, and tools/stocks.js wants the tag beside the line); its entries win over the lines.
 const fs = require('fs'), path = require('path');
 const { readSource } = require('./source.js');
 const ROOT = path.join(__dirname, '../..');
