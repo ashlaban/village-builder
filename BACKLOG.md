@@ -156,7 +156,6 @@ Status `needs-review`: each file lists the questions Kim must answer first, and 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
 | [VB-1472](backlog/VB-1472.md)<a id="VB-1472"></a> | Design: how a holder's parallel projects are limited and ranked | - | 2 | M | What replaces 'at most one project': the limit and the ranking of a holder's parallel projects |
-| [VB-1943](backlog/VB-1943.md)<a id="VB-1943"></a> | Refactor: the load order derived from each module's load-time reads, read through one function | - | 2 | M | src/manifest.json 15 to 1 (VB-1406 step 5), only if the derived order equals today's |
 | [VB-1947](backlog/VB-1947.md)<a id="VB-1947"></a> | Refactor: the tunables several domains read in files by domain, VB['sim/rules'] the joined view | - | 2 | M | sim/rules 21 to at most 5 a file (VB-1406 step 9), when Kim says |
 
 </details>
