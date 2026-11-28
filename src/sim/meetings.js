@@ -114,11 +114,15 @@ VB['sim/meetings'] = (() => {
     run: (st, c) => {
       const v = st.villages[c.target];
       v.huntRights = { year: cal(st.t).year, hh: c.args.households };
-      log(st, `${fullName(st.pawns[c.actor])} gave ${c.args.households.length} households of ${v.name} leave to hunt this year.`, {
-        kind: 'hunt',
-        village: v.id,
-        pawn: c.actor,
-      });
+      log(
+        st,
+        `${fullName(st.pawns[c.actor])} gave ${c.args.households.length} households of ${v.name} leave to hunt this year.`,
+        {
+          kind: 'hunt',
+          village: v.id,
+          pawn: c.actor,
+        },
+      );
     },
   });
   function giveLeave(st, s) {

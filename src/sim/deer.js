@@ -164,7 +164,12 @@ VB['sim/deer'] = (() => {
     for (let n = 0; n < tiles.length; n++) {
       const t = tiles[n];
       VB.count.deerGround++;
-      if (edgeTile(w, t) && !w.dev[t] && stock(st, w.region[t]) >= DEER.hunt.least && (rule === 'free' || mayHunt(st, f, hh, t, rule)))
+      if (
+        edgeTile(w, t) &&
+        !w.dev[t] &&
+        stock(st, w.region[t]) >= DEER.hunt.least &&
+        (rule === 'free' || mayHunt(st, f, hh, t, rule))
+      )
         return t;
     }
     return -1;
