@@ -18,9 +18,9 @@ VB['sim/obligations'] = (() => {
   //   agent has still to let stand or forgive at its next planning day, VB-1769; emptied as it closes).
   //   A `loan` one (VB-312, sim/loans) also has lent (the grain lent, before what custom adds) and
   //   missed (its dues passed unpaid: overdue at the first, defaulted at the second).
-  // @state st.obligationsDue: the ids of the obligations whose term runs (status open or part), sorted by due, then id: the due-queue
+  // @state st.obligationsDue @cache: the ids of the obligations whose term runs (status open or part), sorted by due, then id: the due-queue
   //   (Rules for cost, 4). A cache owned here.
-  // @state st.obligationsBy: {debtor, creditor}, each a party's key ('household:3') to the sorted ids of its live obligations (open,
+  // @state st.obligationsBy @cache: {debtor, creditor}, each a party's key ('household:3') to the sorted ids of its live obligations (open,
   //   part or overdue); a party with none has no key (Rules for cost, 1). A cache owned here, read through `due`.
   const AUTUMN = 2; // the season of the moving round (sim/clock)
   // A kind: every (its terms' length, null for one term), term(t) (the hour the term running at t ends).

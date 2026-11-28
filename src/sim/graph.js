@@ -29,7 +29,7 @@ VB['sim/graph'] = (() => {
   //   is live, the hour it ended after; `left` true when the member gave it up (a move, the end of service), absent when it ended with a
   //   death or a dissolution, which the person's record keeps (its last household, its service). Absent until the first seed or load
   //   (rebuildLiving), when it is built from the caches (migrate). Written only here, by the calls of Membership.
-  // @state st.graph: {from: Map, to: Map} of key (role, id) to the ids of the live edges, in the order made; the index every step reads
+  // @state st.graph @cache: {from: Map, to: Map} of key (role, id) to the ids of the live edges, in the order made; the index every step reads
   //   (cost rule 1: ended edges stay outside it); derived, not saved (`sim/saves` DERIVED), built at its first use.
   function index(st) {
     if (st.graph) return st.graph;

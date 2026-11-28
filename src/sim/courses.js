@@ -97,6 +97,7 @@ VB['sim/courses'] = (() => {
       ...atFarm(f),
     });
   }
+  // @state farmstead.fields[].step, crop: see farmstead.fields[].rotation (sim/rotations)
   // @state farmstead.failed: absent, or {crop, year}: the crop last lost on a field of the farm, to the frost or left standing, and the year
   //   of cal it was lost in (VB-351): the year after, an ordinary or good head sows more of another crop (sim/rotations' fieldsChoice).
   //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.

@@ -1,7 +1,7 @@
 // @suite fast
 // VB-1685: a cache equals its derivation after every command, with no lag (the principles review of 24 November, S1). Each registered
-// verb's run is followed, on constructed states, by checkCaches (tests/lib/invariants.js), which compares each declared cache (src/owners.json,
-// category cache) with a fresh derivation: the verbs the runs issue themselves, then each verb not yet carried tried by hand. Statically, a
+// verb's run is followed, on constructed states, by checkCaches (tests/lib/invariants.js), which compares each declared cache (an @state line
+// marked @cache, VB-1942) with a fresh derivation: the verbs the runs issue themselves, then each verb not yet carried tried by hand. Statically, a
 // `...Changed(` notification must not come before the write it reports in its function (tests/lint-rules.js, notedBefore).
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const EVERY = 40; // a verb's first EVERY runs are each checked, then every EVERY-th (work and talk run thousands of times)
@@ -37,13 +37,11 @@ checking = (st, after) => {
 };
 
 // every declared cache is compared, or named with the reason it is not
-const owners = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/owners.json'), 'utf8'));
-const declared = [];
-(function walk(o) { for (const [k, v] of Object.entries(o)) if (v && typeof v === 'object') v.category === 'cache' ? declared.push(k) : walk(v); })(owners);
+const declared = Object.entries(require('../tools/writes.js').OWNERS.fields).filter(([, v]) => v?.category === 'cache').map(([k]) => k);
 const COMPARED = ['st.owner', 'st.crowd', 'st.crowdN', 'st.followers', 'st.living', 'st.liveHouseholds', 'st.graph', 'st.liveTrusts', 'st.courtships',
   'st.obligationsDue', 'st.obligationsBy', 'st.facilityIdx', 'st.lyingBy', 'st.askingBy', 'agent.away', 'pawn.household', 'household.members', 'pawn.role'];
 assert.deepStrictEqual(declared.filter((k) => !COMPARED.includes(k) && !CACHES_UNCOMPARED[k]), [], 'a declared cache neither compared nor excused');
-assert.deepStrictEqual([...COMPARED, ...Object.keys(CACHES_UNCOMPARED)].filter((k) => !declared.includes(k)), [], 'a cache listed that src/owners.json does not declare');
+assert.deepStrictEqual([...COMPARED, ...Object.keys(CACHES_UNCOMPARED)].filter((k) => !declared.includes(k)), [], 'a cache listed that no @state line marks @cache');
 
 // the runs: the probe village and the founders, each 50 days (the first gathering, ale, claims, a household founded, lodging, a cottage
 // finished: VB-1775, with the wood as goals the founders' first cottage is roofed after day 45)

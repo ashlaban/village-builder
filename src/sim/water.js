@@ -75,6 +75,7 @@ VB['sim/water'] = (() => {
   // Lay the walk on a world that has none: called where a world enters a state (sim/scenarios makeState, sim/saves load before the
   // saved fields are put back), when its land is still as generated. Never recomputed: natural sources do not move.
   function layWalk(w) {
+    // @state w.fresh: described by gen/water; written here
     // @state w.freshWalk: Float32Array per tile; hours on foot over pathless ground to the nearest source of fresh water that is not
     //   marsh (w.fresh), 0 on a river's tile, Infinity on water and where none can be walked to; laid once from the land as generated,
     //   not saved (a load lays it again on its freshly generated world); the tile card and the Water overlay read it (VB-1581)

@@ -162,6 +162,9 @@ VB['sim/stores'] = (() => {
   // (takeSpare: to what is held of it above its reservation), and a put of 'grain' names its crops, as a take's `into` gave them. The
   // ledger counts grain as 'grain' whatever its crop. A pawn's stake is one number of no crop; it goes into a store as STAKE_CROP (VB-352
   // gives stakes and starts their crops).
+  // @state household.meals, unthreshed, ledger, totals, spoilt, wood, village.ledger, totals, pawn.stake: written here; described with
+  //   st.households[], st.villages[] and st.pawns[] (sim/scenarios)
+  // @state plan.reasons: see plan.reserved
   // @state household.grain, village.grain: {[crop]: rations >= 0}, crops of CROPS; their sum, grainOf, is the grain the readers see
   // The grain a household or a village holds, of every crop or of one (VB-347): the one reader of the store's grain. Allocates nothing; the
   // crops are added in CROPS' order, so that grain of one crop is its number itself.

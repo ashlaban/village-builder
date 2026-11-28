@@ -170,7 +170,7 @@ VB['sim/doing'] = (() => {
     if (!hh) return TRAVEL.load;
     return Carts.takeUp(st, hh, a.id, here(st, a)) || Carts.take(st, hh, a.id, teamFree(st, hh));
   }
-  // @state agent.loadOf: absent or null, or the record of the pile a load in hand was taken up from (sim/lying's `of`: the task's tile,
+  // @state agent.loadOf @open: absent or null, or the record of the pile a load in hand was taken up from (sim/lying's `of`: the task's tile,
   //   field, farm, what was dug), which its delivery reads in place of the task's (VB-1749); written by sim/doing's load and unload and a
   //   trip's work (sim/methods trip), which makes the load in hand
   // A load taken up from the owner's pile where the pawn stands: what was taken.

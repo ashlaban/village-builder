@@ -92,6 +92,8 @@ VB['sim/building'] = (() => {
     if (f.shelter && !shelterStands(st, f)) shelterWork(st, hh, f, post);
   }
   // ---- the shelter on the house tile: the ladder's first rung (VB-1666; Kim, 24 Nov 2026: the booth removed in favour of the ladder) ----
+  // @state plan.guests, farmstead.grade: written here (a farm's grade is described with st.farmsteads[], sim/scenarios)
+  // @state st.boothSeq: the next booth's id (see st.booths[]) (a farm's grade is described with st.farmsteads[], sim/scenarios)
   // @state farmstead.shelter: absent or null on a farm with no shelter (its cottage roofed; a farm settled before VB-1666, whose booth
   //   staked or raised beside the house stays its roof, read as before, until its cottage is roofed); on a farm with no cottage yet
   //   (f.rung === 'shelter') the shelter of poles, bark and turf on its own house tile, as a booth is (BOOTH: its timber, hours, room and wear):

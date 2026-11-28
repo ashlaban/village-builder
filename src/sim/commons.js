@@ -37,6 +37,7 @@ VB['sim/commons'] = (() => {
     fullDays: 30,
     pull: 0.6,
   };
+  // @state village.commonSow: kept with village.commonFields
   // @state village.commonFields: the village's common fields, records as a farm's (farmstead.fields, sim/fields: stage, crop, sown...),
   //   absent before its first; a field is added only here, when its ground is broken; its stages are written by sim/fields as a farm's.
   // @notstock village.commonFields: land, buildings and their records (fields, meadows, a site's timber)
