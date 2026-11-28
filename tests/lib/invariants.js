@@ -96,6 +96,17 @@ function checkState(st) {
     if (zero)
       bad.push(`ledger: ${h.center ? 'village' : 'household'} ${h.id} records a movement of nothing (${zero.kind})`);
   }
+  // VB-318: a household's livelihood: its counts whole and within 0..2 years, its parts finite and not negative
+  for (const h of st.households) {
+    const L = h.livelihood;
+    if (!L) continue;
+    const Y = globalThis.VB['sim/class'].CLASS.years;
+    for (const k of ['elite', 'landed'])
+      if (!Number.isInteger(L[k]) || L[k] < 0 || L[k] >= 2 * Y) bad.push(`livelihood: household ${h.id} count ${k} is ${L[k]}`);
+    for (const k of ['rent', 'keep', 'interest', 'hours', 'wages'])
+      if (!(L[k] >= 0) || !Number.isFinite(L[k])) bad.push(`livelihood: household ${h.id} ${k} is ${L[k]}`);
+    if (L.last !== null && !Number.isFinite(L.last.m + L.last.ml)) bad.push(`livelihood: household ${h.id} last measure is not a number`);
+  }
   // VB-354: the seasons' weather: one or two years, oldest first and consecutive, the last no later than this year (a test that sets the
   // clock jumps past the seasons' draws); at most four seasons each, warmth
   // and wetness in -1 to 1, the thaw a spring day of 0 to 3 and the frost an autumn day of 7 to 11
@@ -310,7 +321,26 @@ function checkState(st) {
         !(exists(o.debtor) && exists(o.creditor) && (o.enforcer === null || exists(o.enforcer)))
       )
         bad.push(`${at}: a party of it does not exist (${JSON.stringify([o.debtor, o.creditor, o.enforcer])})`);
+      // VB-315: days owed for a debt work off a loan; live, they are worth at most what is left of it (a day for 3 rations, the last
+      // part counted whole)
+      if (o.kind === 'days' && o.debt !== undefined) {
+        const l = all[o.debt];
+        if (!l || l.kind !== 'loan') bad.push(`${at}: days for debt ${o.debt}, not a loan`);
+        else if (O.isLive(o) && O.left(o) * 3 > O.left(l) + 3 + 1e-9)
+          bad.push(`${at}: ${O.left(o)} days owed for a loan of ${O.left(l)} left`);
+      }
     });
+    // VB-315: the cases pressed, one a loan, each a loan defaulted
+    if (st.cases) {
+      const seen = new Set();
+      for (const c of st.cases) {
+        const l = all[c.loan];
+        if (!l || l.kind !== 'loan' || l.status !== 'defaulted') bad.push(`case of ${c.loan}: not a loan defaulted`);
+        if (seen.has(c.loan)) bad.push(`case of ${c.loan}: pressed twice`);
+        seen.add(c.loan);
+        if (!st.pawns[c.by] || !(c.since <= st.t)) bad.push(`case of ${c.loan}: by ${c.by}, since ${c.since}`);
+      }
+    }
     // VB-470: today's lent hands, each a living pawn lent to another live household, its hours worked within those given
     if (st.handsToday) {
       const d = st.handsToday;
