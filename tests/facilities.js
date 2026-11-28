@@ -50,7 +50,7 @@ const tile = near.find(free),
 const me = { type: 'household', id: hh.id };
 const found = (t, kind = 'testshed', actor = hh.holder) =>
   issue(st, { actor, verb: 'found', target: t, args: { kind, owner: me }, source: 'player' });
-check(/no facility/.test(found(tile, 'mill')), 'an undeclared kind is refused');
+check(/no facility/.test(found(tile, 'nosuchkind')), 'an undeclared kind is refused');
 check(/not the head/.test(found(tile, 'testshed', hh.holder + 1)), 'only the head founds for its household');
 const iron0 = Stores.heldOf(hh, 'iron');
 if (iron0 > 0) Stores.take(st, hh, 'iron', iron0, 'mendtools');

@@ -141,6 +141,7 @@ VB['sim/kinds'] = (() => {
   Object.assign(KINDS, VB['sim/gateturn'].KINDS); // moving a farmstead's gate (VB-1951): sim/gateturn's
   Object.assign(KINDS, VB['sim/timberhouse'].KINDS); // the timber house's frame and roof (VB-1664): sim/timberhouse's
   Object.assign(KINDS, VB['sim/facilities'].KINDS); // a facility's stages raised and its upkeep (VB-361): sim/facilities'
+  Object.assign(KINDS, VB['sim/mill'].KINDS); // the village mill's millstones and grinding at it (VB-093): sim/mill's
   Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
   Object.assign(KINDS, VB['sim/sites'].sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
   // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
@@ -230,6 +231,7 @@ VB['sim/kinds'] = (() => {
     well: { name: 'a well' },
     trail: { name: 'a trail' },
     facility: { name: 'a facility: a mill, a kiln, a bloomery' },
+    millstones: { name: 'a pair of millstones' },
   };
   for (const [k, K] of Object.entries(KINDS)) {
     const bad =
@@ -319,6 +321,7 @@ VB['sim/kinds'] = (() => {
     rule('drove'),
   );
   ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern')); // the hand quern (VB-009, sim/quern)
+  ASK.farmAfterPlans.push(rule('grindAtMill')); // grinding at a mill in reach (VB-093, sim/mill)
   ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
   ASK.farmAfterPlans.push(rule('boilsalt')); // salt (VB-700, sim/saltpan)
   ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools')); // iron and the tools (VB-701, sim/ironwork)
@@ -327,6 +330,7 @@ VB['sim/kinds'] = (() => {
   // the goods left lying with no goal of their own (VB-611), each brought home by a goal of its kind (sim/lying BRING, VB-1814)
   (ASK.farmAfterPlans.push(rule(Lying.bringWork)), ASK.village.push(rule(Lying.bringWork)));
   ASK.village.push(rule(VB['sim/facilities'].villageWork)); // a village's facilities raised and mended (VB-361)
+  ASK.village.push(rule(VB['sim/mill'].villageWork)); // a village's millstones hewn (VB-093)
   ASK.island.push(rule('blaze')); // the trails under way, each its blazer's household's (VB-447, sim/trails)
   ASK.island.push(rule(VB['sim/sites'].siteWork)); // the sites of new farms under way, each its leader's household's (VB-787, sim/sites)
   for (const e of ASK.field) for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);

@@ -1177,6 +1177,18 @@ function checkState(st) {
       }
   }
   // the household charged with a village's tar pit (VB-673): none, or a household that is or was of the world
+  // the village mill (VB-093): its millstones of a quern's kind and a grade; the loads laid by for it within MILL's, none negative
+  for (const v of st.villages) {
+    const s = v.millstones;
+    if (s !== undefined && !(s && ['sandstone', 'granite'].includes(s.kind) && Number.isInteger(s.grade) && s.grade >= 0 && s.grade < 5))
+      bad.push(`mill: village ${v.id} has millstones ${JSON.stringify(s)}`);
+    const m = v.mill;
+    if (m === undefined) continue;
+    const M = globalThis.VB['sim/mill'].MILL;
+    for (const g of ['stone', 'timber', 'iron'])
+      if (!(m && m.held && (m.held[g] || 0) >= 0 && (m.held[g] || 0) <= M[g] + 1e-6))
+        bad.push(`mill: village ${v.id} holds ${JSON.stringify(m && m.held)} for its mill`);
+  }
   for (const v of st.villages)
     if (v.tarBy !== undefined && v.tarBy !== null && !(Number.isInteger(v.tarBy) && st.households[v.tarBy]))
       bad.push(`tar: village ${v.id} charged household ${JSON.stringify(v.tarBy)}`);
