@@ -176,7 +176,6 @@ function u2Init() {
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
-      <div class="u2-subs" id="u2Subs" role="group" aria-label="Submodes"></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
         <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
     </div>`;

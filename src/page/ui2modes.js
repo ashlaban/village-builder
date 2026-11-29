@@ -1,7 +1,7 @@
 // @sys page/ui2modes: the bottom corners of the new interface: the mode selector with its submodes, and the map's lens
 // ======== modes and lenses (Kim's mobile layout, 28 Nov; the modes as Kim gave them, 29 Nov 2026) ========
 // Bottom left, the mode: Plan (crop and animal planning), Build, Info (pawn, household, village) and Culture; the submodes of the mode on
-// sit beside its button. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
+// unfold beside it in the list when it is tapped. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
 // fold at a time (page/ui2 u2Fold). The mode is read off what is open (hud.tab, hud.place), so a tab opened from a callout moves it too.
 // Animal planning, the village and culture are placeholders for now (Kim, 29 Nov).
 const U2_MODES = [
@@ -36,7 +36,8 @@ const U2_LENSES = [
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'wear', name: 'Paths', icon: 'wear' },
 ];
-let u2ModeKey = '';
+let u2ModeKey = '',
+  u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
   if (hud.place || hud.tab === 'build') return 'build';
   if (hud.tab === 'culture') return 'culture';
@@ -52,7 +53,7 @@ function renderModes() {
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
     mark = !!hud.buildCall || (typeof hudGaps === 'function' && hudGaps().length > 0),
-    key = `${mode}|${sub}|${lens}|${mark}|${!!hud.buildCall}`;
+    key = `${mode}|${sub}|${lens}|${mark}|${!!hud.buildCall}|${u2SubsOpen}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
   if (key === u2ModeKey) return;
   u2ModeKey = key;
@@ -61,18 +62,23 @@ function renderModes() {
   u2.mode.innerHTML = M.icon() + (mark ? '<span class="u2-badge">!</span>' : '');
   u2.mode.setAttribute('aria-label', `Mode: ${M.name}`);
   u2.mode.title = M.name;
+  // a mode with submodes unfolds them beside it when tapped (Kim, 29 Nov); the others open at once
   u2.modes.innerHTML = U2_MODES.map(
     (m) =>
-      `<button type="button" data-mode="${m.k}" aria-pressed="${m.k === mode}"${m.k === 'build' && hud.buildCall ? ' class="call"' : ''}>` +
-      `<b>${m.icon()}</b><span>${m.name}</span></button>`,
+      `<div class="u2-moderow"><button type="button" data-mode="${m.k}" aria-pressed="${m.k === mode}"` +
+      `${U2_SUBS[m.k] ? ` aria-expanded="${u2SubsOpen === m.k}"` : ''}${m.k === 'build' && hud.buildCall ? ' class="call"' : ''}>` +
+      `<b>${m.icon()}</b><span>${m.name}</span></button>` +
+      (u2SubsOpen === m.k
+        ? U2_SUBS[m.k]
+            .map(
+              (s) =>
+                `<button type="button" class="u2-sub" data-sub="${s.k}" aria-pressed="${m.k === mode && s.k === sub}" ` +
+                `aria-label="${s.name}" title="${s.name}"><b>${s.icon()}</b></button>`,
+            )
+            .join('')
+        : '') +
+      '</div>',
   ).join('');
-  u2.subs.innerHTML = (U2_SUBS[mode] || [])
-    .map(
-      (s) =>
-        `<button type="button" data-sub="${s.k}" aria-pressed="${s.k === sub}" aria-label="${s.name}" title="${s.name}">${s.icon()}</button>`,
-    )
-    .join('');
-  u2.subs.hidden = !U2_SUBS[mode];
   u2.lensbtn.innerHTML = ICON[L.icon];
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
@@ -95,7 +101,12 @@ function u2Open(tab) {
   hud.markKey = '';
 }
 if (UI2) {
-  u2.mode.addEventListener('click', () => u2Fold(u2.modes.hidden ? 'modes' : null));
+  u2.mode.addEventListener('click', () => {
+    u2SubsOpen = '';
+    u2ModeKey = '';
+    u2Fold(u2.modes.hidden ? 'modes' : null);
+    if (st && played() >= 0) renderHud();
+  });
   u2.lensbtn.addEventListener('click', () => u2Fold(u2.lenses.hidden ? 'lenses' : null));
   u2.bottom.addEventListener('click', (e) => {
     const m = e.target.closest('[data-mode]'),
@@ -103,17 +114,17 @@ if (UI2) {
       l = e.target.closest('[data-u2lens]');
     if (m) {
       const k = m.dataset.mode;
-      if (k === 'plan') u2Open(null);
-      else if (k === 'build') u2Open('build');
-      else if (k === 'info') u2Open(hud.infoTab || 'me');
-      else u2Open(k);
-      u2Fold(null);
+      if (U2_SUBS[k]) u2SubsOpen = u2SubsOpen === k ? '' : k;
+      else {
+        u2Open(k);
+        u2Fold(null);
+      }
     } else if (s) {
       const sub = Object.values(U2_SUBS)
         .flat()
         .find((x) => x.k === s.dataset.sub);
-      if (sub.tab && U2_SUBS.info.includes(sub)) hud.infoTab = sub.tab;
       u2Open(sub.tab);
+      u2Fold(null);
     } else if (l) {
       chooseOverlay(null);
       if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);

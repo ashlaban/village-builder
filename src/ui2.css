@@ -53,10 +53,9 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-fold.up { top: auto; bottom: 60px; }
 .u2-fold.left { right: auto; left: 2px; align-items: flex-start; }
 .u2-fold .call b { background: #f3dfa6; }
-.u2-subs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--glass); border: var(--line); box-shadow: var(--lift); }
-.u2 .u2-subs button { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; }
-.u2 .u2-subs button[aria-pressed="true"] { background: var(--ink2); color: var(--paper); }
-.u2-subs svg { width: 24px; height: 24px; }
+.u2-moderow { display: flex; align-items: center; gap: 8px; }
+/* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim, 29 Nov); the plan's tasks stay pinned on the land */
+.u2 :is(.u2-days, .u2-dockrow) { display: none !important; }
 .u2-badge { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 13px/18px var(--body); text-align: center; border: 1.5px solid var(--paper); }
 .u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-dockrow) { display: none !important; }
 .u2-soon { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: var(--soft); font-weight: 700; }
