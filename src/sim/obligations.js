@@ -46,9 +46,11 @@ VB['sim/obligations'] = (() => {
       },
     },
     // the share of a harvest owed the owner of land its user works (VB-034, sim/heirland: half of an heir's fields' until its house
-    // stands): owed as the sheaves come in, paid at the moving round from the grain above the user's reserve, as a share is
+    // stands; a tenancy's quarter, VB-316): owed as the sheaves come in, paid at the moving round from the grain above the user's
+    // reserve, as a share is; unpaid at the round's end it is overdue, and at the next defaulted, pressed as a loan is (sim/enforcement)
     rent: {
-      every: YEAR,
+      every: null,
+      dues: 2,
       term: (t) => {
         const end = (Math.floor(t / YEAR) * YEAR_DAYS + AUTUMN * SEASON_DAYS + ASK.day + 1) * DAY;
         return end > t ? end : end + YEAR;
