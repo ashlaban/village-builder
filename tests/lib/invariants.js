@@ -1516,6 +1516,22 @@ function checkState(st) {
       !t.every((x) => Number.isFinite(x) && x >= lo && x <= hi)
     )
       bad.push(`pawn ${p.id}: skill ${JSON.stringify(t)}`);
+    // work hours by year (VB-365): absent, or a ring of 3 years with finite hours and crafts of SKILLS.crafts
+    const hr = p.hours;
+    if (
+      hr !== undefined &&
+      !(
+        hr &&
+        hr.y.length === 3 &&
+        hr.w.length === 3 &&
+        hr.w.every((x) => Number.isFinite(x) && x >= 0) &&
+        Object.entries(hr.c).every(
+          ([c, r]) => SKS.crafts.includes(c) && r.length === 3 && r.every((x, i) => Number.isFinite(x) && x >= 0 && x <= hr.w[i] + 1e-9),
+        ) &&
+        (hr.occ === undefined || SKS.crafts.includes(hr.occ))
+      )
+    )
+      bad.push(`pawn ${p.id}: hours ${JSON.stringify(hr)}`);
     const k = p.skills;
     if (k === undefined) continue;
     if (
