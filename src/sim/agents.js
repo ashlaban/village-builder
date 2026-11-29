@@ -497,6 +497,9 @@ VB['sim/agents'] = (() => {
     if (s.prim === 'haul') a.carry = a.carry || Doing.lookOf(j.kind);
     rerate(st, j);
     walkTo(st, a, to, x, y);
+    // no route to the step's place (walkTo refused the walk, VB-329): it lets the task go, as one with no place does, and never holds it
+    // standing (VB-2088: founders seed 42, year 26, a household's water and a pawn's drink across water from where they stood)
+    if (!a.path) release(st, a);
   }
   // The pawn stops where it is: a walk in hand is cut there, and, with nothing in hand, it waits.
   function standStill(st, a) {
@@ -623,6 +626,9 @@ VB['sim/agents'] = (() => {
     if (!a.path) {
       const [x, y] = spotAt(st, a, to);
       walkTo(st, a, to, x, y);
+      // no route from where it stands (VB-329: the ice gone, a ferry not running): it rests on the road and tries again at its next leg,
+      // never stands on a walk with no leg (VB-2088: founders seed 42, year 27)
+      if (!a.path) restOnRoad(st, a);
     } else {
       a.inside = false;
       a.anim = 'walk';
@@ -635,6 +641,7 @@ VB['sim/agents'] = (() => {
     if (a.journey === 'walk') {
       const [x, y] = spotAt(st, a, to);
       walkTo(st, a, to, x, y);
+      if (!a.path) restOnRoad(st, a); // no route from where it has come to: it rests, as walkLeg's
     } else halt(st, a); // resting on the road: its route is dropped
   }
   // Pawn a lets go of what it has in hand (its task, its side tasks, a load of its own field) before it sets out.

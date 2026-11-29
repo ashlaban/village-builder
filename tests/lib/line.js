@@ -16,28 +16,35 @@ const DERIVED = new Set(['w', 'plans', ...Object.keys(VB['sim/saves'].DERIVED)])
 const hashes = (st) => { const o = {}; for (const k of Object.keys({ ...st, wear: 0 }).sort()) if (!DERIVED.has(k)) o[k] = sha(canon(k === 'wear' ? st.w.wear : st[k])); return o; };
 
 // ---- commands counted by source: each verb's run is wrapped once; a counter is the run's own (`tally`) ----
-let tally = null, trail = null;
+let tally = null, trail = null, takers = null;
+// the verbs that take a job: work, and a pawn's going for its own drink (sim/drinking: the job `drink` posted for it alone)
+const TAKES = new Set(['work', 'drink']);
 for (const [name, V] of Object.entries(VERBS)) {
   const run = V.run;
   V.run = (st, c) => {
-    if (tally) { const k = `${c.source}:${name}`; tally[k] = (tally[k] || 0) + 1; if (trail && c.actor === trail.pawn) trail.list.push({ t: st.t, verb: name, source: c.source }); }
+    if (tally) { if (takers && TAKES.has(name)) takers.add(c.actor); const k = `${c.source}:${name}`; tally[k] = (tally[k] || 0) + 1; if (trail && c.actor === trail.pawn) trail.list.push({ t: st.t, verb: name, source: c.source }); }
     return run(st, c);
   };
 }
 const bySource = (counts) => { const o = {}; for (const [k, n] of Object.entries(counts)) { const [s, v] = k.split(':'); (o[s] = o[s] || {})[v] = n; } return o; };
 
 const TAKE_DAYS = 3;
-// A step window in which every job taken is matched with the work command that took it (and the played pawn's own commands are listed)
+// A step window in which every job a pawn takes is matched with a command of that pawn's that takes a job (TAKES) in the same step
+// (and the played pawn's own commands are listed)
 function stepped(st, hours, line) {
   const agents = st.agents, before = new Map();
   for (let h = 0; h < hours; h += 0.1) {
     for (const id of st.living) before.set(id, agents[id] && agents[id].job ? agents[id].job.key : null);
-    const all = Object.entries(tally).filter(([k]) => k.endsWith(':work')).reduce((a, [, n]) => a + n, 0);
+    takers = new Set();
     Sim.advance(st, 0.1);
-    let took = 0;
-    for (const id of before.keys()) { const a = agents[id], now = a && a.job ? a.job.key : null; if (now !== null && now !== before.get(id)) took++; }
-    const ran = Object.entries(tally).filter(([k]) => k.endsWith(':work')).reduce((a, [, n]) => a + n, 0) - all;
-    line.jobs.took += took; line.jobs.commanded += Math.min(took, ran); line.jobs.stray += Math.max(0, took - ran);
+    for (const id of before.keys()) {
+      const a = agents[id], now = a && a.job ? a.job.key : null;
+      if (now === null || now === before.get(id)) continue;
+      line.jobs.took++;
+      if (takers.has(id)) line.jobs.commanded++;
+      else line.jobs.stray++;
+    }
+    takers = null;
     before.clear();
   }
 }

@@ -1,4 +1,4 @@
-// Prepare all late fixtures once, run extended correctness checks, then advisory measurements (on Sundays also the bands' weekly runs).
+// Prepare all late fixtures once, run extended correctness checks, then advisory measurements.
 // The measurements are taken whether or not the checks pass, so a red night still has its numbers (Kim, 18 November); a failed check
 // fails the run at its end. Failing to prepare the fixtures stops it, since the bench needs them; out-of-range measurements stay advisory.
 require('./help.js')(__filename);
@@ -16,9 +16,8 @@ async function nightly() {
   if (failed) console.error(`nightly: ${failed}; the measurements are taken all the same`);
   await require('./bench.js').runBench();
   await require('./bands.js').main(['--if-new']);
-  // VB-633: the bands' weekly runs on the medium map (tests/lib/bands.js, WEEKLY), on Sundays
-  const weekly = require('../tests/lib/bands.js').WEEKLY;
-  if (new Date().getUTCDay() === 0 && weekly.length) await require('./bands.js').main(['--runs', weekly.join(',')]);
+  // The bands' weekly runs on the medium map (tests/lib/bands.js, WEEKLY; VB-633) are no longer part of the night (Kim, 29 Nov: a night
+  // run takes 20 to 30 minutes at most; they took 31 and measured nothing). Run them by hand: node tools/bands.js --runs <names>.
   console.log('nightly: measurements in docs/bench; targets are advisory');
   if (failed) throw new Error(failed);
 }
