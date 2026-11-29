@@ -583,6 +583,41 @@ VB['sim/day'] = (() => {
     const hh = st.households[plan.holder.id];
     if (hh && !hh.dissolved && hh.farmstead !== null) reviewDated(st, hh, plan, d.c);
   });
+  // The household's days ahead as dates (design.md section 7, Plans at four scales: The days ahead): AHEAD.shows days from today, a
+  // date binding (`binds`) within AHEAD.binds of today, the rest shown only.
+  const AHEAD = { binds: 3, shows: 6 };
+  // The dates of household hh in the days ahead, the earliest first: its dated steps ({what: 'dated', step, kind, from, by, who, short:
+  // the work short at the review, 0 when not at risk}), the leave its head granted (sim/grants: {what: 'leave', pawn, from, by, with})
+  // and the days an outer levy named (sim/levies: {what: 'levy', levy, pawn (null until the day), from, by}), each with `binds`. A pass
+  // over its few dated steps, grants and levies' named days.
+  function daysAhead(st, hh) {
+    const plan = planOf(st, 'household', hh.id),
+      d = dayOf(st),
+      end = d + AHEAD.shows,
+      out = [];
+    if (!plan || hh.dissolved) return out;
+    const row = (x) => out.push(Object.assign(x, { binds: x.from < d + AHEAD.binds }));
+    for (const s of plan.ahead)
+      if (s.what.dated !== undefined && s.from < end && s.by >= d)
+        row({
+          what: 'dated',
+          step: s.id,
+          kind: s.what.dated,
+          from: s.from,
+          by: s.by,
+          who: s.who.slice(),
+          short: s.risk ? s.risk.short : 0,
+        });
+    for (const g of VB['sim/grants'].datedOf(st, hh))
+      if (g[1] < end && g[1] + g[2] > d)
+        row({ what: 'leave', pawn: g[0], from: g[1], by: g[1] + g[2] - 1, with: g[4] });
+    const Ob = VB['sim/obligations'];
+    if (st.obligationsBy)
+      for (const o of Ob.due(st, { kind: 'household', id: hh.id }, 'debtor', 'days'))
+        for (const e of o.named)
+          if (e.day >= d && e.day < end) row({ what: 'levy', levy: o.id, pawn: e.pawn, from: e.day, by: e.day });
+    return out.sort((x, y) => x.from - y.from || x.by - y.by);
+  }
   // A dated step in the allotment: its further hands' pairs for its tasks go just after each task's best pair, as further hands taken
   // at once (their place in the hands, so the pass does not weigh them again as joined), and nothing else moves; an authored step not
   // yet at its `from` day keeps its tasks out of the day until then. One pass over the pairs.
@@ -1420,6 +1455,8 @@ VB['sim/day'] = (() => {
     hoursLeft,
     dutyTypes,
     dutiesToGive,
+    daysAhead,
+    AHEAD,
     SWITCH,
   };
 })();
