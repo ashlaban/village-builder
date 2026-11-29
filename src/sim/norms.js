@@ -38,6 +38,12 @@ VB['sim/norms'] = (() => {
     'memorial/limestone': 12,
     'memorial/soapstone': 15,
     'memorial/marble': 30,
+    // VB-743 (Proposed, the plan of VB-702): a whetstone by its kind, slate's keener edge worth more; the grindstone, a wheel that lasts 20 years
+    whetstone: 1,
+    'whetstone/slate': 2,
+    'whetstone/sandstone': 1,
+    grindstone: 8,
+    'grindstone/sandstone': 8,
     stone: 2,
     'stone/granite': 2,
     'stone/limestone': 2,
