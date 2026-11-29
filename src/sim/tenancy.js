@@ -106,6 +106,13 @@ VB['sim/tenancy'] = (() => {
       O = st.households[t.owner.id],
       was = t.user.type === 'household' ? t.user.id : null;
     VB.count.tenanciesEnded++;
+    if (!fd) {
+      // the field itself is gone (let go, or back to the land) and an older save kept its title: the title ends with it (VB-2118)
+      Own.end(st, key, why);
+      Own.setOwner(st, key, { type: 'village', id: from.village }); // wild or developed ground of its village, as a field let go
+      setEnd(st, key, null);
+      return;
+    }
     const by = holderOf(st, O.id);
     let to = O;
     if (spare(st, O) < 1) {
