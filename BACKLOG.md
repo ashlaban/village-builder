@@ -19,7 +19,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-2111](backlog/VB-2111.md)<a id="VB-2111"></a> | Mend VB-743's review finding F1 (criterion, tests/format.js) | - | 1 | S | npm test at the head fails: FORMAT FAIL, run npm run format; the change was left unformatted, so the suite is red. |
 | [VB-665](backlog/VB-665.md)<a id="VB-665"></a> | Housekeeping: one scale for the simulation's meters, reviewed with Kim | - | 2 | S | Inventory every bounded or signed quantity the player is shown, its range in st and on the page; propose 0 to 100 and -100 to 100 with the motivated exceptions; questions for Kim |
 | [VB-1315](backlog/VB-1315.md)<a id="VB-1315"></a> | The keep (undantag): an obligation of the new holder, met at the table, pressed when short | life | 2 | M | handOn books an obligation of kind keep to each retired pawn; KEEP.shortDays hungry days with its ration in store press it: a memory and a case at the meeting; pressed KEEP.reclaim years running, the farm may go back. |
 | [VB-1478](backlog/VB-1478.md)<a id="VB-1478"></a> | The fair's animals and carts: a beast led to the gathering, an ox cart carrying 300 | fair | 2 | S | VB-302 left these out: an animal walks to the fair beside its dealer and changes herd when swapped; a household with an ox cart and its team free loads 90 rations' worth, the cart out until it is home. |
