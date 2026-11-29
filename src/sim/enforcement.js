@@ -264,7 +264,10 @@ VB['sim/enforcement'] = (() => {
     pool.sort((a, b) => a.soil - b.soil || a.id - b.id);
     return { f, fd: pool[0], last: pool.length === 1 };
   }
-  VB.counter('fieldsForeclosed', 'Fields passed to a creditor by a ruling of land, a field a case (sim/enforcement, VB-316)');
+  VB.counter(
+    'fieldsForeclosed',
+    'Fields passed to a creditor by a ruling of land, a field a case (sim/enforcement, VB-316)',
+  );
   VB.counter(
     'farmsForeclosed',
     'Farms passed to a creditor with their last field, the old family their tenant (sim/enforcement, VB-316)',
@@ -285,13 +288,17 @@ VB['sim/enforcement'] = (() => {
     Own.grant(st, key, 'use', partyOf(o.debtor), TENANCY.rent, why);
     if (st.farmDirty) st.farmDirty.add(f.id);
     for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off was met by a field');
-    if (by !== null && dh !== null && by !== dh && SHARES.perField - left > 1e-9) book(st, by, dh, SHARES.perField - left);
+    if (by !== null && dh !== null && by !== dh && SHARES.perField - left > 1e-9)
+      book(st, dh, by, SHARES.perField - left);
     Obligations.fulfil(st, o.id, left, 'foreclosed');
     VB.count.fieldsForeclosed++;
-    if (last) VB.count.farmsForeclosed++;
+    if (last) {
+      VB.count.farmsForeclosed++;
+    }
     if (by !== null && dh !== null && by !== dh) {
       const sp = spouseOf(st, dh);
-      for (const id of [dh, sp]) if (id !== null && id !== undefined && st.pawns[id].alive) remember(st, id, by, 'tookField');
+      for (const id of [dh, sp])
+        if (id !== null && id !== undefined && st.pawns[id].alive) remember(st, id, by, 'tookField');
     }
     return { f, last };
   }
@@ -349,11 +356,17 @@ VB['sim/enforcement'] = (() => {
           `At the ${s.name} meeting: ${who} case against ${against} was upheld${votes}; ` +
           `${what} passes to ${to} for the ${unpaid} grain unpaid, and ${hhName(st, hh)} farms it as tenants.`;
         if (creditor !== null)
-          personEvent(st, creditor, 'foreclosed', `Took ${r.field.last ? 'the farm' : 'a field'} of ${hhName(st, hh)} for a debt`, {
-            other: debtor,
-            n: unpaid,
-            ...atHousehold(st, hh),
-          });
+          personEvent(
+            st,
+            creditor,
+            'foreclosed',
+            `Took ${r.field.last ? 'the farm' : 'a field'} of ${hhName(st, hh)} for a debt`,
+            {
+              other: debtor,
+              n: unpaid,
+              ...atHousehold(st, hh),
+            },
+          );
       } else if (days) {
         VB.count.casesUpheld++;
         txt =
@@ -437,7 +450,8 @@ VB['sim/enforcement'] = (() => {
     const tenants = new Set();
     for (const t of st.titles.values()) {
       VB.count.tenanciesWeighed++;
-      if (t.basis !== BASIS || t.owner.type !== 'household' || t.owner.id !== hh.id || t.user.type !== 'household') continue;
+      if (t.basis !== BASIS || t.owner.type !== 'household' || t.owner.id !== hh.id || t.user.type !== 'household')
+        continue;
       if (t.user.id !== hh.id) tenants.add(t.user.id);
     }
     if (!tenants.size) return;
@@ -461,5 +475,35 @@ VB['sim/enforcement'] = (() => {
       });
     }
   }
-  return { CASE, TENANCY, BASIS, hear, isDebt, forgiveWhy, forgiveDebt, daysFor, fieldToTake, foreclose };
+  // ---- the rent's grain (design.md, Tenancy: a quarter of the harvest, delivered when it is threshed) ----
+  VB.counter('rentsWeighed', 'Rents owed to a household weighed at the moving round (sim/enforcement, VB-316)');
+  // At the moving round (sim/round, after sim/heirland's rents to heirs): each rent owed a household is paid from its tenant's grain above
+  // its reserve (the seed and the winter's food), set aside at the tenant's house as the owner's and fetched, as a loan repaid is
+  // (sim/gifts setAside); what cannot be paid stays owed, overdue at the round's end and pressed as a loan at the next.
+  function payRents(st) {
+    if (!st.obligationsBy) return;
+    const Stores = VB['sim/stores'];
+    for (const k of Object.keys(st.obligationsBy.creditor)) {
+      const [kind, id] = k.split(':');
+      if (kind !== 'household') continue;
+      const to = st.households[+id];
+      for (const o of [...Obligations.due(st, { kind, id: +id }, 'creditor', 'rent')]) {
+        VB.count.rentsWeighed++;
+        const hh = st.households[o.debtor.id];
+        if (!hh || hh.dissolved || to.dissolved) {
+          Obligations.lapse(
+            st,
+            o.id,
+            hh && !hh.dissolved ? 'the household owed it is gone' : 'the household that owed it is gone',
+          );
+          continue;
+        }
+        const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
+          pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
+        if (pay <= 0 || VB['sim/gifts'].setAside(st, hh, to, pay) !== true) continue;
+        Obligations.fulfil(st, o.id, pay, { kind: 'rent', id: o.id });
+      }
+    }
+  }
+  return { CASE, TENANCY, BASIS, hear, isDebt, forgiveWhy, forgiveDebt, daysFor, fieldToTake, foreclose, payRents };
 })();
