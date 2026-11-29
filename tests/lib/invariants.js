@@ -3717,6 +3717,9 @@ function checkState(st) {
           bad.push(`${at}: due ${e.due}, not at ${R.WORK[0]}:00`);
       });
     for (const p of st.pawns) {
+      const gd = p.gathered; // VB-298: the last gathering, {host, year}
+      if (gd !== undefined && gd !== null && (!st.villages[gd.host] || !Number.isInteger(gd.year) || gd.year < 1 || gd.year * R.YEAR - R.YEAR > st.t))
+        bad.push(`pawns[${p.id}]: gathered ${JSON.stringify(gd)}`);
       const v = p.visited;
       if (v === undefined || v === null) continue;
       if (!st.villages[v.village] || !Number.isInteger(v.year))
