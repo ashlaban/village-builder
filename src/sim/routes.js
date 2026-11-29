@@ -164,16 +164,18 @@ VB['sim/routes'] = (() => {
     'reachSettled',
     'Tiles settled by the searches of the walking hours between villages (sim/routes reachCosts, VB-286)',
   );
-  // The cheapest cost from tile `from` to each of the tiles `targets` (a list), by one Dijkstra search over passable tiles: the cost to
+  // The time of the route chosen (findRoute's, unladen) from tile `from` to each of the tiles `targets` (a list), by one Dijkstra search
+  // over passable tiles on the choice cost: the time to
   // targets[i] goes to out[i], or null when it lies beyond maxCost or cannot be reached. The search stops at maxCost, or once every target is
   // settled. As in findRoute, `from` and the targets may be closed tiles (a closed target is reached, never walked through). It reuses the
   // world's scratch buffers and one heap, and allocates nothing per tile; the tiles it settles are counted in VB.count.reachSettled.
   // The costs are findRoute + routeCost's, to rounding (the sums are made the same way, from `from`).
   function reachCosts(w, from, maxCost, targets, out = new Array(targets.length)) {
     const S = buffers(w),
-      { g, mark, shut, tgt } = S,
+      { g, mark, shut, tgt, time } = S,
       run = ++S.run,
-      open = S.open || (S.open = heap());
+      open = S.open || (S.open = heap()),
+      k = DISCOMFORT.weight * DISCOMFORT.load[0];
     let left = 0,
       settled = 0;
     for (let i = 0; i < targets.length; i++)
@@ -183,6 +185,7 @@ VB['sim/routes'] = (() => {
       }
     open.clear();
     g[from] = 0;
+    time[from] = 0;
     mark[from] = run;
     open.push(0, from);
     while (open.size && left > 0) {
@@ -197,15 +200,19 @@ VB['sim/routes'] = (() => {
       for (let d = 0; d < 6; d++) {
         const j = w.nb[i * 6 + d];
         if (j < 0 || shut[j] === run || (tgt[j] !== run && !through(w, j)) || gateMiss(w, i, j)) continue;
-        const gj = g[i] + stepCost(w, i, j);
-        if (gj > maxCost || (mark[j] === run && gj >= g[j])) continue;
+        // chosen as findRoute chooses (its time weighed with discomfort, the standing crop added), bounded and reported by its time
+        const t = stepCost(w, i, j),
+          tj = time[i] + t,
+          gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, 0);
+        if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
         g[j] = gj;
+        time[j] = tj;
         mark[j] = run;
         open.push(gj, j);
       }
     }
     VB.count.reachSettled += settled;
-    for (let i = 0; i < targets.length; i++) out[i] = shut[targets[i]] === run ? g[targets[i]] : null;
+    for (let i = 0; i < targets.length; i++) out[i] = shut[targets[i]] === run ? time[targets[i]] : null;
     return out;
   }
   VB.counter(
