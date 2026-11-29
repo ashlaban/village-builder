@@ -19,7 +19,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-1315](backlog/VB-1315.md)<a id="VB-1315"></a> | The keep (undantag): an obligation of the new holder, met at the table, pressed when short | life | 2 | M | handOn books an obligation of kind keep to each retired pawn; KEEP.shortDays hungry days with its ration in store press it: a memory and a case at the meeting; pressed KEEP.reclaim years running, the farm may go back. |
 | [VB-1606](backlog/VB-1606.md)<a id="VB-1606"></a> | A settler alone with a child under 7 bears its start for days while the child sits alone | - | 2 | S | The one path VB-1602 left: a lone settler's bearing of its start (11 child-days alone on seed 7) |
 | [VB-1738](backlog/VB-1738.md)<a id="VB-1738"></a> | Tuning and design review of Stories | talk | 2 | L | With Kim: why old stories sharpen to ±1 and never fade (VB-1681's measure), the Stories model and numbers reviewed, the fix chosen, built and measured |
 | [VB-1764](backlog/VB-1764.md)<a id="VB-1764"></a> | One view of every plan: Sim.strip at four zooms, in place of the timetable and the agenda | plans | 2 | M | sim/timetable and sim/agenda made one view: a body's hours at a zoom (today, the days ahead, the season, the year), past days exact by part, what is to come as the levy in force and what is committed, each estimate a range by the looking pawn's estimate. |
@@ -140,6 +139,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1990](backlog/VB-1990.md)<a id="VB-1990"></a> | An animal is not given where its new household cannot lead it home | - | 3 | S | giveAnimal skips a gift beyond a day's walk, which otherwise starves away before the frost |
 | [VB-2000](backlog/VB-2000.md)<a id="VB-2000"></a> | Wet game days: a share of what lies out lost on each | - | 3 | M | the wet share of VB-1910, waiting for a wet day in the sim |
 | [VB-2088](backlog/VB-2088.md)<a id="VB-2088"></a> | Collected: the night's follow-ups (28 November) | - | 3 | M | Follow-ups from the 28 November night, collected rather than made tasks; deal with later |
+| [VB-2097](backlog/VB-2097.md)<a id="VB-2097"></a> | Gifts from the keep: the retired's reservation in the household store, given by give | life | 3 | M | The keep's reservation and gifts from it (plan VB-1122, task 4) |
 
 </details>
 
