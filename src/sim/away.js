@@ -42,7 +42,7 @@ VB['sim/away'] = (() => {
   //   village (the one visited), back (false until it has arrived there), stay (the days it has still to stay as a guest) and guest
   //   (true while it is there).
   // @state st.awaySeq: number; the next stay's id; ids are never reused (a save's journeySeq)
-  // @state agent.away: the id of the pawn's open stay, absent when it is at home: st.away's index, a cache written only here
+  // @state agent.away @cache: the id of the pawn's open stay, absent when it is at home: st.away's index, a cache written only here
   // A pawn's stay begins: it is in st.away, and its agent knows it.
   function open(st, s) {
     st.away.push(s);

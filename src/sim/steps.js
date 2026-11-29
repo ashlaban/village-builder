@@ -2,7 +2,9 @@
 // every body's plan as lists of steps by horizon, each step with its author and its one link upward; the steps made, found by id, folded
 // and linked to the projects they hold; the step a task is opened by; and the chain of steps above a task, for its card (Reasons shown)
 VB['sim/steps'] = (() => {
-  // @state plan.body, plan.year, plan.season, plan.ahead, plan.reviewed (VB-1752): the plan record of a household's and a village's
+  // @state st.plans.stepSeq: the next step's id (see st.plans, sim/plans)
+  // @state plan.season @of sim/seasonal, plan.reviewed @of sim/plans: fields of the plan record described below
+  // @state plan.body, plan.year, plan.ahead (VB-1752; with plan.season and plan.reviewed): the plan record of a household's and a village's
   //   standing plan (sim/plans) and of a pawn's (st.plans.pawns): body {kind: 'household' | 'village' | 'pawn', id}; its agent (the pawn
   //   that plans for it: the head, the alderman, the pawn itself) is not kept but read from the body when the record is shown (Sim.plans),
   //   so that no copy of it goes stale; year, season, ahead: its steps by horizon, in the

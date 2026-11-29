@@ -65,6 +65,8 @@ const Culture = (() => {
     return c;
   }
 
+  // @state pawn.advocate, pawn.causeSince: kept with pawn.lastCause
+  // @state culture.practices, culture.values: described with st.cenv (sim/scenarios); written here
   // @state pawn.lastCause (VB-1112): null, or the pawn's last cause that ended: { dim, opt, since, end (years), how: 'lapsed' | 'won',
   //   sup, vs, vsOpt, need } (the shares its village's last meeting gave it; null before one)
   // Initialize seeded and newborn pawns alike; the caller supplies the seeded or inherited attitude.

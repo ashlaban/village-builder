@@ -109,6 +109,7 @@ VB['sim/ties'] = (() => {
   // A pawn's ties are stored on its own decay scale, so no step decays them (Rules for cost, 3): the tie now is the stored weight halved each
   // year since pawn.tieT (tieOf; Attitudes.dailyStep divides by their sum, so the scale cancels there), put back on today's scale every
   // TIES.renorm years, on a day spread by the pawn's id.
+  // @state pawn.tieT, homeHours: kept with pawn.ties
   // @state pawn.ties: Map of other pawn id to a's familiarity with it, stored on a's scale (tieOf); at most TIES.cap, the strongest, kin
   //   always kept. pawn.tieT: game hour from which they halve each year. pawn.homeHours: the waking hours (the talk hours) the pawn has spent
   //   in its house since midnight, counted at its talk turns, SOCIAL.talk.every hours at a time (VB-521). All initialized and changed only here.

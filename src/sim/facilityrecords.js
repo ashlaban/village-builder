@@ -42,7 +42,7 @@ VB['sim/facilityrecords'] = (() => {
   //   (read as none). Written only here.
   const NONE = [];
   const all = (st) => st.facilities || NONE;
-  // @state st.facilityIdx: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
+  // @state st.facilityIdx @cache: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
   //   outbuildings'), owner: Map of 'type:id' to its facilities' ids in the order founded}; left out of a save and built again at its
   //   first read. Written only here.
   const ownerKey = (ref) => `${ref.type}:${ref.id}`;
