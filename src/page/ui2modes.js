@@ -60,7 +60,7 @@ function renderModes() {
   const mode = u2ModeNow(),
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
-    mark = !!hud.buildCall || (typeof hudGaps === 'function' && hudGaps().length > 0),
+    mark = played() >= 0 && (!!hud.buildCall || hudGaps().length > 0),
     key = `${mode}|${sub}|${lens}|${mark}|${!!hud.buildCall}|${u2SubsOpen}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
   if (key === u2ModeKey) return;
