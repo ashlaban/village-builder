@@ -425,3 +425,14 @@ p.u2-pinfo { display: block; }
 .u2-stages span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; border-left: var(--line); background: var(--paper); font: 800 14px/1 var(--body); --ico-bg: var(--paper); }
 .u2-stages span:first-child { border-left: 0; } .u2-stages svg { width: 18px; height: 18px; }
 .u2-stages .done { background: var(--pine); color: #f3fbf4; --ico-bg: var(--pine); } .u2-stages .now { background: #f3dfa6; --ico-bg: #f3dfa6; }
+/* panels anchored in the world (page/ui2anchor; a prototype, Kim 29 Nov): unfolded from their mark or hex, and moving with the map */
+.u2-anch { z-index: 2; padding-bottom: 10px; }
+.u2-abody { position: relative; min-width: 150px; max-width: min(260px, calc(100vw - 24px)); padding: 6px 8px 8px 10px; display: grid; gap: 6px; border-radius: 14px; border: var(--line); background: var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transform-origin: 50% calc(100% + 10px); animation: u2unfold 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.u2-abody::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -8px; border: 8px solid transparent; border-top: 9px solid var(--ink2); }
+.u2-abody header { display: flex; align-items: center; gap: 8px; }
+.u2-abody h2 { margin: 0; font: 800 17px/1.1 var(--head); }
+.u2 .u2-abody .u2-x { width: 30px; height: 30px; font-size: 18px; }
+.u2-abody .u2-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.u2-abody .u2-pinfo { margin: 0; }
+@keyframes u2unfold { from { transform: scale(0.1); opacity: 0; } 60% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .u2-abody { animation: none; } }

@@ -386,6 +386,7 @@ function hudClick(b) {
   const d = b.dataset,
     { id, hh } = hudHouse();
   if (d.hud === 'close') hud.tab = null;
+  else if (d.hud === 'ashut') hud.panel = hud.ainfo = null;
   else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
   else if (d.hud === 'pinfo') {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2land factChips)
@@ -486,7 +487,7 @@ if (UI2) {
   u2.u2.addEventListener('click', (e) => {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
-    if (e.target.closest('.u2-call') && (performance.now() - (hud.tapAt || 0) < 450 || intro)) return;
+    if (e.target.closest('.u2-call, .u2-anch') && (performance.now() - (hud.tapAt || 0) < 450 || intro)) return;
     const t = e.target.closest('[data-tab]'),
       b = e.target.closest('[data-hud]'),
       pc = e.target.closest('[data-pc]');
