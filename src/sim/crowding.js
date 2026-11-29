@@ -7,9 +7,9 @@ VB['sim/crowding'] = (() => {
   // (Proposed): `steps` 2, hexes round a house that count as living close; `free` 36, the people within them that cost nothing (about the
   // 99th percentile of a village house, 31 to 41); `per` 0.035, hazard added for each person beyond; `max` 2.5, the factor's ceiling.
   const CROWD = { steps: 2, free: 36, per: 0.035, max: 2.5 };
-  // @state st.crowdN: people (members of undissolved households) living within CROWD.steps hex steps of each household's house, its own
+  // @state st.crowdN @cache: people (members of undissolved households) living within CROWD.steps hex steps of each household's house, its own
   //   among them, by household id; a cache owned here, rebuilt at seed and load, never read by a rule.
-  // @state st.crowd: the death.hazard factor of each household by id, 1 + CROWD.per * max(0, n - CROWD.free), at most CROWD.max; a cache
+  // @state st.crowd @cache: the death.hazard factor of each household by id, 1 + CROWD.per * max(0, n - CROWD.free), at most CROWD.max; a cache
   //   owned here (the same writer), read by the death roll; a house stands where it was founded, so only a household's members and its
   //   founding or ending change it, and they change it at once, never by a daily pass.
   const factorOf = (n) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));

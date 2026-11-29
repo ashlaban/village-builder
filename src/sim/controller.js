@@ -18,6 +18,7 @@ VB['sim/controller'] = (() => {
   const Steps = VB['sim/steps'],
     { pawnPlan: planOf, planners } = Steps;
   const PLAN_MAX = 24;
+  // @state st.queued: see st.controlled
   // @state pawn.control: absent (its own logic chooses all its acts, as every pawn's does with no controller), or {auto (boolean: true,
   //   the pawn does what its role's automatic behaviour chooses whenever nothing is queued; false, the planner leaves it alone), queue[]
   //   (at most QUEUE_MAX commands {actor: the pawn, verb, target, args, source (who queued it: 'player' for the played pawn's), begun,

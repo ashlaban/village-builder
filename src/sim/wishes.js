@@ -222,7 +222,7 @@ VB['sim/wishes'] = (() => {
     return sp !== null && (holdingOf(st, id) !== null || holdingOf(st, sp) !== null);
   };
   const entryOf = (st, id) => st.asking.findIndex((e) => e.pawn === id);
-  // @state st.askingBy{}: the queue by village (VB-1169), {village id: [{t, pawn}]}, each in the order the queue holds them: a cache of
+  // @state st.askingBy{} @cache: the queue by village (VB-1169), {village id: [{t, pawn}]}, each in the order the queue holds them: a cache of
   //   st.asking, kept with it here (the entry's `v` is the village it is filed under; none for a pawn of no household). Read by
   //   sim/asking and sim/visits through askingIn: the unmarried of the villages they reach, not the island's.
   const askT = (e) => e.t;

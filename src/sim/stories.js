@@ -89,6 +89,7 @@ VB['sim/stories'] = (() => {
     heardWell: { label: 'Heard well of them', v: 0.1, cap: STORY.cap, days: STORY.fade },
     lied: { label: 'Lied to me', v: -0.3, cap: -0.6, days: 3 * STORY.fade }, // a lie it knew better than, of the liar (VB-554)
   });
+  // @state st.storySeq: the next story's id (see st.stories above)
   // @state st.stories: Map of story id to {id, kind (a key of STORY.kinds), subject (pawn id), other (pawn id or null), t (game hour), v
   //   (the valence at the source), by (the pawn who first told it, null until told; a lie's inventor), held (how many living pawns hold
   //   it), and for a lie (VB-554) lie: true, why ('enemy' or 'player') and counter (the id of the counter-story about its inventor, once
