@@ -9,7 +9,7 @@ const world = r.value;
 function hoe(hands) {
   const keep = Sim.KINDS.plow.hands; Sim.KINDS.plow.hands = hands;
   try {
-    const st = Sim.seed(world, 7, 'heirs'), hh = st.households[0], f = st.farmsteads[hh.farmstead], fd = f.fields[0];
+    const st = Sim.seed(world, 7, 'heirs', null, { spring: true }), hh = st.households[0], f = st.farmsteads[hh.farmstead], fd = f.fields[0];
     for (const id of hh.members.slice(3)) { const p = st.pawns[id]; p.died = st.t; p.alive = false; }
     hh.members = hh.members.slice(0, 3);
     for (const q of f.fields.slice(1)) { q.stage = 'sown'; q.sown = 0; }
@@ -42,7 +42,7 @@ check(!isOpen({}, { kind: 'haul', claims: [1], done: 0.7 }) && isOpen({}, { kind
 {
   const Hands = VB['sim/hands'];
   const ask = (mode) => {
-    const st = Sim.seed(world, 7, 'heirs'); Sim.advance(st, 9);
+    const st = Sim.seed(world, 7, 'heirs', null, { spring: true }); Sim.advance(st, 9);
     const hh = st.households[0];
     if (mode) { Sim.inhabit(st, hh.holder); Sim.setAuto(st, st.player.pawn, mode === 'on'); }
     const was = VB.count.handsAsked;

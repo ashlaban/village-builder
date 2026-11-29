@@ -5,7 +5,8 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const { createCanvas } = require('@napi-rs/canvas');
 const { builtPage } = require('./page');
 
-function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', painted = 3 } = {}) {
+// spring: every game the page seeds starts in spring, as before VB-2120 (a page test of drawing that needs the herds out and the fields worked)
+function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', painted = 3, spring = false } = {}) {
   const html = patch(builtPage().replace(/<script src=[^>]+><\/script>/, ''));
   const out = { failed: 0 };
   const fail = (m) => { out.failed++; console.error(`${label} FAIL:`, m); };
@@ -47,7 +48,7 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
   // the simulation's state, as the page last advanced it (the page script keeps it in its closure); `seeded`, the last one Sim.seed made
   out.st = null; out.seeded = null;
   { const adv = win.Sim.advance; win.Sim.advance = (st, h) => { out.st = st; return adv(st, h); }; }
-  { const seed = win.Sim.seed; win.Sim.seed = (...a) => (out.seeded = seed(...a)); }
+  { const seed = win.Sim.seed; win.Sim.seed = (w, n, sc, places = null, opts = null) => (out.seeded = seed(w, n, sc, places, spring ? { ...(opts || {}), spring: true } : opts)); }
   let frameErr = false;
   out.tick = (n) => { for (let k = 0; k < n; k++) for (const f of tickers) { try { f({ deltaMS: 16 }); } catch (e) { if (!frameErr) { frameErr = true; console.log('FRAME ERROR:', e.message); fail('frame error: ' + e.message); } throw e; } } };
   out.q = (s) => doc.querySelector(s);

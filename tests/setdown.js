@@ -7,7 +7,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, A = VB['sim/agents'], J = VB['sim/jobs'], { KINDS } = VB['sim/kinds'];
 const Lying = VB['sim/lying'], { checkState } = require('./lib/invariants.js');
 const it = G.generate(7, { cols: 120, rows: 85 }); let r; while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'populous');
+const st = Sim.seed(r.value, 7, 'populous', null, { spring: true });
 // the loads put down on the road: not the timber of a wood felled for a field, which lies at its site meanwhile (VB-1525)
 const ours = () => (st.lying || []).filter((x) => x.kind !== 'leftTimber' && x.kind !== 'leftCart'); // and a cart left with it
 const live = st.households.filter((h) => !h.dissolved && st.farmsteads[h.farmstead].fields.length >= 1 && h.members.length >= 2);

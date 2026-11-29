@@ -27,7 +27,7 @@ const BARN = (f) => ({ what: 'barn', steps: [13, 13, 14].map((n) => ({ kind: 'te
 // The heirs' first household with two fields or more, on spring day 1, in the sowing window, with no land project of its own and none to
 // come (one project a household), and 100 loads of wood: 40 for the barn and 60 for the fire.
 function scene() {
-  const st = Sim.seed(world7, 7, 'heirs'), hh = st.households.find((h) => st.farmsteads[h.farmstead].fields.length >= 2), f = st.farmsteads[hh.farmstead];
+  const st = Sim.seed(world7, 7, 'heirs', null, { spring: true }), hh = st.households.find((h) => st.farmsteads[h.farmstead].fields.length >= 2), f = st.farmsteads[hh.farmstead];
   setClock(st, DAY + WORK[0]);
   st.makeFields = false; VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   Stores.take(st, hh, 'wood', hh.wood, 'burn'); Stores.put(st, hh, 'wood', 100, 'firewood');
@@ -108,7 +108,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
   out.push('a right lost drops the plan; a store still covering it does not');
 }
 { // a plot: one project plan of its village, its house tile cleared in its first step (a plot places no field: VB-1951; Kim, 27 Nov), then the cottage's stages
-  const X = VB['sim/expansion'], st = Sim.seed(world7, 7, 'heirs'), v = st.villages[0];
+  const X = VB['sim/expansion'], st = Sim.seed(world7, 7, 'heirs', null, { spring: true }), v = st.villages[0];
   st.demand = st.pawns.filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id)).map((p) => p.id).slice(0, 2);
   for (const f of st.farmsteads) if (f.household === null) f.state = 'ruin';
   VB['sim/allotment'].startPlots(st);

@@ -63,7 +63,7 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
   assert.ok(/carryGift\([^]*haulGift\([^]*fetchGift\([^]*else settleGift\(/.test(cmd), 'and only after the carried, hauled and fetched gifts');
 }
 
-const st = Sim.seed(island(7), 7, 'founders');
+const st = Sim.seed(island(7), 7, 'founders', null, { spring: true });
 Sim.advance(st, 3 * Sim.DAY + 4); // a working morning: jobs posted
 const snap = () => { const { w, ...rest } = st; return canon(rest); };
 const j = [...st.jobs.values()].find((x) => isOpen(st, x) && x.claims.length === 0);
@@ -130,7 +130,7 @@ for (const [cmd, why] of [
 assert.strictEqual(snap(), before2, 'refused walk, home and idle commands change nothing');
 // the meeting's decide and the debug verbs (VB-170), on the heirs scenario, which has farms with heirs
 const hw = island(7, ROOMY);
-const st2 = Sim.seed(hw, 7, 'heirs'); Sim.advance(st2, 2 * Sim.DAY);
+const st2 = Sim.seed(hw, 7, 'heirs', null, { spring: true }); Sim.advance(st2, 2 * Sim.DAY);
 const snap2 = () => { const { w, ...rest } = st2; return canon(rest); };
 const C = VB.culture, Customs = VB['sim/customs'], s0 = st2.cenv.settlements[0], d0 = Customs.IDX.voice, now = s0.practice[d0], other = (now + 1) % Customs.NOPT[d0];
 assert.strictEqual(issue(st2, { actor: { settlement: 0 }, verb: 'decide', args: { dim: d0, option: other }, source: 'meeting' }), true);
@@ -161,7 +161,7 @@ for (const [cmd, why] of [
 ]) { const res = issue(st2, { source: 'debug', ...cmd }); assert.ok(typeof res === 'string' && why.test(res), `${JSON.stringify(cmd)}: ${res}`); }
 assert.strictEqual(snap2(), before3, 'refused meeting and debug commands change nothing');
 // the moving round's verbs (VB-171), on a fresh heirs state
-const st3 = Sim.seed(island(7, ROOMY), 7, 'heirs');
+const st3 = Sim.seed(island(7, ROOMY), 7, 'heirs', null, { spring: true });
 Sim.advance(st3, Sim.DAY);
 const snap3 = () => { const { w, ...rest } = st3; return canon(rest); };
 const single = (sex) => st3.pawns.find((p) => p.died === null && p.age >= 18 && p.sex === sex && Sim.spouseOf(st3, p.id) === null && !Sim.isHolder(st3, p.id));
@@ -240,7 +240,7 @@ assert.strictEqual(snap3(), before5, 'refused leave commands change nothing');
   }
   for (const s of used) assert.ok(SOURCES.includes(s), `source ${s} is in SOURCES`);
   assert.ok(used.size >= 10, `the sources found: ${[...used].join(', ')}`);
-  const s4 = Sim.seed(island(7, ROOMY), 7, 'heirs');
+  const s4 = Sim.seed(island(7, ROOMY), 7, 'heirs', null, { spring: true });
   Sim.advance(s4, Sim.DAY);
   const snap4 = () => { const { w, ...rest } = s4; return canon(rest); };
   const hh = s4.households.find((h) => !h.dissolved && h.holder !== null && s4.plans.households.has(h.id) && h.members.some((m) => m !== h.holder && s4.pawns[m].age >= 18));
@@ -287,7 +287,7 @@ console.log(`commands ok: work, walkTo, goHome, idle and haltForTalk carried out
 {
   // each on a world of its own: a and b are live together, and a world's fish stocks (w.fish, w.fishDay) belong to one run
   const land = () => island(7, ROOMY);
-  const make = () => { const s = Sim.seed(land(), 7, 'heirs'); Sim.advance(s, 2 * Sim.DAY); return s; };
+  const make = () => { const s = Sim.seed(land(), 7, 'heirs', null, { spring: true }); Sim.advance(s, 2 * Sim.DAY); return s; };
   const a = make(), b = make(), id = a.pawns.findIndex((p) => p.died === null && p.age >= 18), dim = d0, opt = (a.cenv.settlements[0].practice[dim] + 1) % Customs.NOPT[dim];
   assert.strictEqual(issue(a, { actor: id, verb: 'dropCause', source: 'player' }), 'the pawn argues no cause', 'dropCause is refused with no cause');
   Sim.inhabit(a, id); assert.strictEqual(Sim.queue(a, a.player.pawn, { actor: id, verb: 'argue', args: { dim, option: opt } }), true);
@@ -320,7 +320,7 @@ console.log(`commands ok: work, walkTo, goHome, idle and haltForTalk carried out
 {
   const Offers = VB['sim/offers'], { opinionOf, balance } = VB['sim/relations'], { HELP } = VB['sim/rules'], { checkState } = require('./lib/invariants.js');
   const fresh = () => {
-    const s = Sim.seed(island(7), 7, 'founders');
+    const s = Sim.seed(island(7), 7, 'founders', null, { spring: true });
     const [a, b] = s.households.filter((h) => !h.dissolved && h.holder !== null
       && h.members.some((id) => id !== h.holder && s.pawns[id].age >= 14 && s.pawns[id].age < 60));
     b.grain = { barley: 5000 };
@@ -415,7 +415,7 @@ console.log('commands ok: offer and answer (VB-690): a gift and an ask settle at
 
 // move (VB-822): the one act for every change of household, with its reason and the minors who follow; each refusal changes nothing
 {
-  const s = Sim.seed(island(7, ROOMY), 7, 'heirs');
+  const s = Sim.seed(island(7, ROOMY), 7, 'heirs', null, { spring: true });
   Sim.advance(s, Sim.DAY);
   const snap = () => { const { w, ...rest } = s; return canon(rest); };
   const live = (p) => p.died === null && p.household !== null;
@@ -469,7 +469,7 @@ console.log('commands ok: move (VB-822): each refusal changes nothing; each reas
 
 // VB-228 (Kim, 18 Nov): a talk cuts a stroll, and a walk let go of, but not a walk on an errand: any pawn's, and so the played pawn's queued walk
 {
-  const s2 = Sim.seed(island(7), 7, 'founders');
+  const s2 = Sim.seed(island(7), 7, 'founders', null, { spring: true });
   Sim.advance(s2, 3 * Sim.DAY + 4);
   const g = s2.agents.find((x) => s2.pawns[x.id].died === null), R = VB['sim/agents'];
   const far = s2.farmsteads.find((f) => f.house !== s2.farmsteads[s2.households[s2.pawns[g.id].household].farmstead].house).house;
@@ -509,7 +509,7 @@ console.log('commands ok: move (VB-822): each refusal changes nothing; each reas
 {
   const named = files.filter((f) => /actor:\s*\{\s*village/.test(text[f]));
   assert.deepStrictEqual(named, [], 'no command names a village as its actor');
-  const s2 = Sim.seed(island(7), 7, 'founders'), v = s2.villages[0], Membership = VB['sim/membership'];
+  const s2 = Sim.seed(island(7), 7, 'founders', null, { spring: true }), v = s2.villages[0], Membership = VB['sim/membership'];
   const holders = v.farmsteads.map((f) => s2.farmsteads[f].household).filter((h) => h !== null).map((h) => s2.households[h].holder);
   assert.ok(holders.length >= 2, 'a village of two holders');
   VB['sim/routines'].setRoutines(s2, v.id, ['green', 'workdays', 'commons'], 'meeting');
@@ -635,7 +635,7 @@ console.log('commands ok: move (VB-822): each refusal changes nothing; each reas
   const archive = fs.readFileSync(path.join(__dirname, '../BACKLOG_ARCHIVE.md'), 'utf8');
   for (const [act, id] of Object.entries(ACTS_LEFT))
     assert.ok(!archive.includes(`[${id}](`), `${id} has landed: the act ${act} is reached now, move it from ACTS_LEFT to ACTS with its verb`);
-  const s = Sim.seed(island(7), 7, 'founders');
+  const s = Sim.seed(island(7), 7, 'founders', null, { spring: true });
   Sim.advance(s, 3 * Sim.DAY + 4);
   const hh = s.households.find((h) => !h.dissolved && h.members.length > 1),
     mem = hh.members.find((m) => m !== hh.holder && s.pawns[m].died === null);

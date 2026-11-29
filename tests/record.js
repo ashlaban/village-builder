@@ -64,7 +64,7 @@ for (const [a, b] of [['skip', 'notable'], ['notable', 'skip']])
 const { island, ROOMY } = require('./lib/probe.js'), world = () => island(7);
 // The life view must return the indexed life events, regardless of how the simulation's stories evolve.
 {
-  const st = Sim.seed(island(7, ROOMY), 7, 'heirs');
+  const st = Sim.seed(island(7, ROOMY), 7, 'heirs', null, { spring: true });
   for (const p of st.pawns) {
     const events = Sim.recordOf(st, { pawn: p.id, life: true });
     assert.deepStrictEqual(events.map((e) => e.at), p.events);
@@ -74,7 +74,7 @@ const { island, ROOMY } = require('./lib/probe.js'), world = () => island(7);
     }
   }
 }
-const st = Sim.seed(world(), 7, 'founders'), YEARS = 3;
+const st = Sim.seed(world(), 7, 'founders', null, { spring: true }), YEARS = 3;
 // a save in the middle of a fold goes on as the run does
 {
   const a = st;

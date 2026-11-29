@@ -5,7 +5,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, A = VB['sim/agents'], J = VB['sim/jobs'], { KINDS } = VB['sim/kinds'];
 const Lying = VB['sim/lying'], Carts = VB['sim/carts'], { checkState } = require('./lib/invariants.js');
 const it = G.generate(7, { cols: 120, rows: 85 }); let r; while (!(r = it.next()).done);
-const st = Sim.seed(r.value, 7, 'populous');
+const st = Sim.seed(r.value, 7, 'populous', null, { spring: true });
 const hh = st.households.find((h) => !h.dissolved && st.farmsteads[h.farmstead].fields.length >= 1 && h.members.length >= 3 && VB['sim/herds'].hasTeam(st, h));
 assert(hh, 'a household with a team');
 const f = st.farmsteads[hh.farmstead], fd = f.fields[0];
@@ -53,7 +53,7 @@ VB['sim/carts'].cartsFrost(st);
 assert(hh.carts.length === nc - 1 && st.record.slice(n0).some((e) => e && e.kind === 'cartGone'), 'the cart is lost and named');
 // released at its work (VB-993): a dung cart's pawn, away from the farm, leaves cart and team standing there
 {
-  const st2 = Sim.seed(r.value, 7, 'populous');
+  const st2 = Sim.seed(r.value, 7, 'populous', null, { spring: true });
   const h2 = st2.households.find((h) => !h.dissolved && h.members.length >= 3 && VB['sim/herds'].hasTeam(st2, h));
   const f2 = st2.farmsteads[h2.farmstead];
   const p2 = st2.agents[h2.members.filter((id) => st2.pawns[id].alive && st2.pawns[id].age >= 14)[1]];
@@ -70,7 +70,7 @@ assert(hh.carts.length === nc - 1 && st.record.slice(n0).some((e) => e && e.kind
 }
 // released at its goal's site (VB-993): the goal's next hand takes the cart up where it stands (VB-1814), not a hand sent for it
 {
-  const st3 = Sim.seed(r.value, 7, 'populous'), D = VB['sim/doing'];
+  const st3 = Sim.seed(r.value, 7, 'populous', null, { spring: true }), D = VB['sim/doing'];
   const h3 = st3.households.find((h) => !h.dissolved && h.members.filter((id) => st3.pawns[id].age >= 14).length >= 2 && VB['sim/herds'].hasTeam(st3, h));
   const f3 = st3.farmsteads[h3.farmstead], fd3 = f3.fields[0];
   const [p3, q3] = h3.members.filter((id) => st3.pawns[id].alive && st3.pawns[id].age >= 14).map((id) => st3.agents[id]);
@@ -97,7 +97,7 @@ assert(hh.carts.length === nc - 1 && st.record.slice(n0).some((e) => e && e.kind
 // VB-1814 review F2: a cart and a pile of grain at one tile; once the cart's own goal has a hand leading it away (its lying cart in hand),
 // the grain's goal's hand neither counts it free there nor takes it up: it is in one hand, not two
 {
-  const st4 = Sim.seed(r.value, 7, 'populous'), D = VB['sim/doing'];
+  const st4 = Sim.seed(r.value, 7, 'populous', null, { spring: true }), D = VB['sim/doing'];
   const h4 = st4.households.find((h) => !h.dissolved && h.members.filter((id) => st4.pawns[id].age >= 14).length >= 2 && VB['sim/herds'].hasTeam(st4, h));
   const f4 = st4.farmsteads[h4.farmstead], T = f4.fields[0].tile, own = { type: 'household', id: h4.id };
   const [p4, q4] = h4.members.filter((id) => st4.pawns[id].alive && st4.pawns[id].age >= 14).map((id) => st4.agents[id]);

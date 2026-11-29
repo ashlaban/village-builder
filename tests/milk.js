@@ -10,7 +10,7 @@ const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), s
 const HD = Sim.HERD;
 
 // --- founders seed 7: the first spring's calving puts cows in milk; none in the byre
-let st = Sim.seed(world(7), 7, 'founders');
+let st = Sim.seed(world(7), 7, 'founders', null, { spring: true });
 Sim.advance(st, 4 * Sim.DAY);
 const withCattle = st.households.filter((h) => H.herdOf(st, h, 'cattle'));
 const calved = withCattle.flatMap((h) => H.herdOf(st, h, 'cattle').head.filter((x) => x.calved === 1));
@@ -50,7 +50,7 @@ hh.larder = []; hh.milkDay = -1; Y.milkDone(st, hh, cal(HD.stall[1]));
 check(Math.abs(L.larderOf(hh) - (cows * HD.milk + ewesNow * HD.eweMilk)) < 1e-9, `at the turn-out: ${L.larderOf(hh)} rations, wanted the full ${cows * HD.milk}`);
 
 // --- a whole year: every day out of the byre is milked; fresh milk does not spoil (it is drunk), butter is in the larder in autumn
-st = Sim.seed(world(7), 7, 'founders');
+st = Sim.seed(world(7), 7, 'founders', null, { spring: true });
 Sim.advance(st, 33 * Sim.DAY);
 // milk and butter are yearly totals (VB-204): one movement of each a milking, so a total's count is its days milked
 let fresh = 0, churned = 0, milkings = 0, inMilk = 0;
@@ -63,7 +63,7 @@ const outDays = HD.stall[0] - HD.stall[1], milked = milkings / Math.max(1, st.ho
 check(milked >= outDays - 2, `milked ${milked.toFixed(1)} of ${outDays} days out a household`);
 check(Math.abs(churned / (fresh + churned) - HD.butter) < 1e-6, 'butter share');
 // the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
-const s2 = Sim.seed(world(7), 7, 'founders');
+const s2 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
 Sim.advance(s2, 15 * Sim.DAY + 20 - s2.t); // day 15 (summer), 20:00
 const h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0);
 check(h2, 'no household with milk in the larder on a summer evening');
@@ -121,7 +121,7 @@ if (sh) {
 }
 {
   // a year run: no wool before summer day 1, wool after it; ewes' milk in the totals stops at the end of summer
-  const s4 = Sim.seed(world(7), 7, 'founders');
+  const s4 = Sim.seed(world(7), 7, 'founders', null, { spring: true });
   Sim.advance(s4, 11.5 * Sim.DAY);
   check(s4.households.every((h) => !h.wool), 'wool before summer day 1');
   Sim.advance(s4, 3 * Sim.DAY);
