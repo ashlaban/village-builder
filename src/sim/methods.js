@@ -532,7 +532,7 @@ VB['sim/methods'] = (() => {
   // for whoever takes it up next. o: {inside (true: worked in the house, VB-1820: the step says it, not the kind)}.
   function labour(K, o = {}) {
     const steps = [
-      { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
+      { prim: 'go', at: 'site', ...(o.setOut ? { setOut: o.setOut } : {}), pre: [], eff: [{ at: 'site' }] },
       {
         prim: 'work',
         op: 'labour',

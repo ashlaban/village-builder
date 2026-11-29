@@ -1494,6 +1494,8 @@ function checkState(st) {
   for (const a of st.agents)
     if (a.pace !== undefined && !(Number.isFinite(a.pace) && a.pace >= paceLo && a.pace <= paceHi))
       bad.push(`agent ${a.id}: pace ${a.pace}`);
+  // a fence pole carried to a stretch (VB-121, sim/ironwork): absent, or one in hand
+  for (const a of st.agents) if (a.pole !== undefined && a.pole !== 1) bad.push(`agent ${a.id}: pole ${a.pole}`);
   // a pawn's wish at the moving round (VB-680): absent or null (the default), else a ranking that holds each rung once, a farm that exists
   // or null, a pawn of the other sex or null, `by` absent or 'pawn' (authored by its controller, VB-1776); a living pawn's is not the
   // default written out unless authored
@@ -1858,6 +1860,9 @@ function checkState(st) {
     // pots (VB-366): whole, none negative
     if (h.pots !== undefined && !(Number.isInteger(h.pots) && h.pots >= 0 && h.pots <= 1e4))
       bad.push(`households[${h.id}]: pots are ${h.pots}`);
+    // fence poles (VB-121): none, or a whole number held
+    if (h.poles !== undefined && !(Number.isInteger(h.poles) && h.poles >= 0 && h.poles <= 1e3))
+      bad.push(`households[${h.id}]: poles is ${h.poles}`);
     if (h.tools !== undefined && !(Number.isFinite(h.tools) && h.tools >= 0 && h.tools <= 1))
       bad.push(`households[${h.id}]: tools are ${h.tools}`);
     if (
@@ -2167,6 +2172,7 @@ function checkState(st) {
             'salt',
             'iron',
             'pot',
+            'poles',
             'whetstone',
             'wool',
             'yarn',

@@ -833,8 +833,9 @@ VB['sim/building'] = (() => {
         return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
       },
       urgency: (st, j, c, U) => (1 - j.stretch.cond) * U.mendPerCond,
-      done: (st, j) => {
-        j.stretch.cond = 1;
+      // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
+      done: (st, j, hh, c, aid) => {
+        j.stretch.cond = VB['sim/ironwork'].mendTo(st, st.agents[aid], j.stretch.cond);
         j.stretch.dirty = true;
       },
       // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
@@ -876,6 +877,8 @@ VB['sim/building'] = (() => {
       },
     },
   };
+  // the mender sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
+  VB['sim/methods'].labour(UPKEEP.mend, { setOut: (st, a) => VB['sim/ironwork'].takePole(st, a) });
   // The timber and the booth's water as goals (VB-1812; design.md section 7, The task as a plan). The timber: a tree felled on the drawn
   // tile as the work ends (VB-1748), its timber a back load carried to the building site (`j.dest`); a carrier cut on the way leaves it
   // lying as the household's timber, which the stray method of its next timber goal carries to that goal's site. The booth's water:
