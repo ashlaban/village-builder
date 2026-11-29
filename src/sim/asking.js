@@ -82,7 +82,8 @@ VB['sim/asking'] = (() => {
     'askWalk',
     'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
   );
-  function askMatch(st, id, due, { not = null, only = null } = {}) {
+  // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
+  function askMatch(st, id, due, { not = null, only = null, among = null } = {}) {
     const p = st.pawns[id],
       v = settlementIdOf(st, p),
       man = p.sex === 'm';
@@ -106,7 +107,8 @@ VB['sim/asking'] = (() => {
       if (n >= ASK.pool) break;
       const [vm, vf] = man ? [v, qv] : [qv, v];
       let cu = null;
-      for (const e of askingIn(st, qv)) {
+      if (among && qv === v) continue;
+      for (const e of among ? (among.get(qv) || []).map((pawn) => ({ pawn })) : askingIn(st, qv)) {
         VB.count.askWalk++;
         const q = st.pawns[e.pawn];
         if (q.sex === p.sex || q.id === not || (only !== null && q.id !== only) || !q.alive || q.retired) continue;
@@ -356,6 +358,38 @@ VB['sim/asking'] = (() => {
       }
     }
   }
+  VB.counter(
+    'gatherMatchWalk',
+    'Pawns present on the last day of a gathering, read for the matches made there (sim/asking, VB-298)',
+  );
+  // The gathering's second purpose (VB-298; design.md, The gathering, Marriages between villages): on its last day each unmarried man of age
+  // among those present asks a woman of another village there by the round's acts (askMatch, with the round's rules and score, of those
+  // present only), and the offer is answered there and then (sim/offers conclude, early), since the round is past. The men by id. The
+  // matches made are marriages of st.unions, which the gathering counts.
+  on('gatheringEnds', (st, d) => {
+    const among = new Map(),
+      men = [];
+    for (const id of d.present) {
+      const p = st.pawns[id];
+      VB.count.gatherMatchWalk++;
+      if (!p.alive || p.household === null || spouseOf(st, id) !== null) continue;
+      if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) continue;
+      const hh = st.households[p.household],
+        v = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+      if (v === null) continue;
+      if (!among.has(v)) among.set(v, []);
+      among.get(v).push(id);
+      if (p.sex === 'm') men.push(id);
+    }
+    for (const id of men.sort((a, b) => a - b)) {
+      const p = st.pawns[id];
+      if (spouseOf(st, id) !== null || Number.isInteger(p.ask) || (p.wish && wishOf(st, id, 'match') === false))
+        continue;
+      if (askMatch(st, id, st.t, { among }) !== 'made') continue;
+      const o = st.offers.find((x) => x.id === p.ask);
+      if (o) conclude(st, o, null, true);
+    }
+  });
   // A holder's own day, its birthday (sim/lifecycle): it considers handing the farm on (sim/marriage's rule), by an offer due at the
   // moving round (VB-824). One call a holder a year.
   on('holderYear', (st, d) => {

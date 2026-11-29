@@ -574,6 +574,18 @@ function drawFarm(wd, f) {
     }
   }
   if (!ruin) drawYard(wd, f, empty);
+  // the memorial stones set by the house (VB-745), a small upright slab each, tinted as its rock (page/ground), at most three
+  Sim.memorialsOf(f).forEach((m, k) => {
+    const mx = hx + 12 + k * 3.2,
+      my = hy + 9 + (k % 2) * 0.6,
+      slab = new PIXI.Graphics();
+    slab
+      .roundRect(mx - 1.1, my - 3, 2.2, 3, 0.8)
+      .fill({ color: ROCK_COLOUR[VB['world/geology'].ROCK[m.kind.toUpperCase()]] || 0x888888 });
+    slab.stroke({ width: 0.3, color: 0x4a463f });
+    slab.zIndex = my + 0.006;
+    L.objects.addChild(slab);
+  });
   const wood = place(art.wood[0], hx + YARD.wood[0], hy + YARD.wood[1], 0.5, 0.9);
   wood.visible = !empty;
   const herds = !empty && st.households[f.household].herds.length > 0;

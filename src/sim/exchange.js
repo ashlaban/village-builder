@@ -614,6 +614,7 @@ VB['sim/exchange'] = (() => {
     giftWarning,
     needValue,
     propriety,
+    spares,
     KEEPING,
     ALE,
     kinHouseholds,

@@ -101,6 +101,41 @@ VB['sim/meetings'] = (() => {
       return best;
     },
   });
+  // The right to hunt (VB-713): under the culture's rule `leave`, the alderman gives each household of the village leave for the year.
+  register('grantHunt', {
+    check: (st, c) => {
+      const v = st.villages[c.target];
+      return !v || v.alderman !== c.actor
+        ? 'only the alderman gives leave to hunt'
+        : Customs.practiceOf(st.cenv.cultures[st.cenv.settlements[v.id].culture], 'hunting') !== 'leave'
+          ? 'the village’s custom is not to ask leave'
+          : null;
+    },
+    run: (st, c) => {
+      const v = st.villages[c.target];
+      v.huntRights = { year: cal(st.t).year, hh: c.args.households };
+      log(
+        st,
+        `${fullName(st.pawns[c.actor])} gave ${c.args.households.length} households of ${v.name} leave to hunt this year.`,
+        {
+          kind: 'hunt',
+          village: v.id,
+          pawn: c.actor,
+        },
+      );
+    },
+  });
+  function giveLeave(st, s) {
+    const v = st.villages[s.id];
+    if (v.alderman === undefined || v.alderman === null) return;
+    if (Customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') !== 'leave') return;
+    const hh = [];
+    for (const fid of v.farmsteads) {
+      const id = st.farmsteads[fid].household;
+      if (id !== null && !st.households[id].dissolved) hh.push(id);
+    }
+    issue(st, { actor: v.alderman, verb: 'grantHunt', target: v.id, args: { households: hh }, source: 'meeting' });
+  }
   // Village s's office at its autumn meeting: vacated when its holder has died, retired, left the village or, by turns, served his year;
   // when vacant, filled from the village's holders, in the order of their farms' founding (village.farmsteads). One question, a vacancy.
   function aldermanMeeting(st, s, people) {
@@ -261,7 +296,9 @@ VB['sim/meetings'] = (() => {
 
     for (const text of Enforcement.hear(st, s, people)) out.push({ year: c.year, text }); // its cases (VB-315), before the office
     aldermanMeeting(st, s, people);
+    giveLeave(st, s);
     VB['sim/keep'].meeting(st, s); // the keep's days owed to the alderman now in office (VB-463)
+    VB['sim/class'].meeting(st, s); // the year's livelihoods reckoned, a village a step (VB-318)
     toMeetingLog(st, out);
   }
   // A cause's end (VB-1112), told in the pawn's record with the last vote its village's meeting gave it (p.lastCause, Culture.endCause).

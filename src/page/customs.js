@@ -375,6 +375,7 @@ function renderCustoms(id) {
   h +=
     `<p class="key"><span><span class="phrase differs">Differs</span> from ${cn} custom</span><span><span class="phrase contested">Contested</span></span>` +
     '<span><span class="phrase turning">Set to change</span></span></p>';
+  h += `<p class="note">Hunting: ${esc(Customs.PRACTICES.hunting.opts.find((o) => o[0] === Customs.practiceOf(r.culture, 'hunting'))[1].toLowerCase())}.</p>`;
   updatePanelHTML($('tileCustoms'), h);
 }
 // A phrase opens and closes by a click, Enter or Space, and the opened custom is brought into view; a face shows and hides its note.

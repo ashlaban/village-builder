@@ -3,7 +3,7 @@
 // begin a project of its own and how a step's job ends (VB-1408)
 VB['sim/projects'] = (() => {
   const { emit } = VB['sim/events'];
-  // @state st.plans.projects (VB-123): {household, village, pawn: Map of a holder's id to its project plans, in the order made}; a project
+  // @state st.plans.projects @of sim/projectplans (VB-123): {household, village, pawn: Map of a holder's id to its project plans, in the order made}; a project
   //   plan is {id, holder: {type, id}, kind: 'project', what ('field' | 'meadow' | 'boat' | 'cottage' ...: what it makes), steps: [{kind (an
   //   opportunity kind of sim/kinds), place (a tile), hours (of work), stake (the why of the holder's claim the step works under, or absent),
   //   spends ({[good]: n} taken from the holder's store when the step is done, or absent), timber and wood (loads it needs at its site and

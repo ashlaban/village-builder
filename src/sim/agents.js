@@ -34,6 +34,7 @@ VB['sim/agents'] = (() => {
   const homeSpot = (st, a) => spotAt(st, a, st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house);
   // Where pawn a lies down: by the door of its bed (VB-783: its household's house, unless it is away).
   const bedSpot = (st, a) => spotAt(st, a, bed(st, a));
+  // @state agent.journey, anim, inside, idleUntil: described with st.agents[] (sim/scenarios); written here
   // @state agent.homeward: true while the pawn walks home to its bed (goHome) until it is in or bound elsewhere, else absent; written here
   //   only; plain data, saved. agent.journey: 'walk' while a journey's pawn walks a leg, 'rest' before its first leg and between legs, when
   //   it rests on the road and keeps its route (a.path, a.seg); null on no journey (sim/journeys, VB-287); written here only, saved.
@@ -49,6 +50,7 @@ VB['sim/agents'] = (() => {
     a.inside = true;
     halt(st, a); // with no leg, its route is dropped
     unbind(a);
+    VB['sim/ironwork'].homePole(st, a); // a fence pole carried out and not used goes back in the store (VB-121)
     a.job = null;
     a.anim = 'idle';
     a.carry = null;
@@ -381,7 +383,7 @@ VB['sim/agents'] = (() => {
     if (!j || !mayWork(st, a, j)) return false;
     return issue(st, { actor: a.id, verb: 'work', target: call.key, source: 'planner' }) === true;
   }
-  // @state household.blocked (VB-1809): absent until a task of the household blocks, then {task key: {kind, site, why (the step's reason), t}};
+  // @state household.blocked @open (VB-1809): absent until a task of the household blocks, then {task key: {kind, site, why (the step's reason), t}};
   //   written by onward, cleared when the task is done or posted again after its fact changed (a kind's rule, sim/wood); read by sim/reasons blockedOf
   // @notstock household.blocked: land, buildings and their records (fields, meadows, a site's timber)
   function onward(st, a, depth = 0) {
@@ -502,7 +504,7 @@ VB['sim/agents'] = (() => {
     "Pawn records looked at by the working day's start, for those waiting for it, once a day (sim/agents dayStart; VB-473)",
   );
   // ---- the step (VB-205, VB-473): the legs due end, and nothing else is touched ----
-  // @state st.stepAt: {moving, walked}, a cache owned here; null until the first step; derived, not saved (`sim/saves` DERIVED): the
+  // @state st.stepAt @cache: {moving, walked}, a cache owned here; null until the first step; derived, not saved (`sim/saves` DERIVED): the
   //   tick whose legs have begun to be taken, and the tick whose legs have all been taken. Between steps both are the tick (a loaded run).
   // The working day's start (WORK[0]) is one event for those waiting for it: the free pawns with no leg look for work, or wait for their
   // pause to end. Once a day over the living, where the awake list walked them every hour.
@@ -824,6 +826,7 @@ VB['sim/agents'] = (() => {
       (!(c.args && c.args.until >= st.t) ? `talk until ${c.args && c.args.until}, which is past` : null),
     run: (st, c) => haltForTalk(st, st.agents[c.actor], c.args.until),
   });
+  VB.migration(150, loaded); // on load, the last: the step's agents have begun; older saves' work is reckoned from now (VB-472)
   return {
     free,
     dropJob,

@@ -119,9 +119,11 @@ VB['sim/kinds'] = (() => {
   KINDS.herd = VB['sim/grazing'].KIND;
   KINDS.lead = VB['sim/exchange'].KIND;
   KINDS.drove = VB['sim/droving'].KIND; // animals that changed household led home from where they stand (VB-674)
+  Object.assign(KINDS, VB['sim/whetstone'].KINDS); // cutting whetstones and hewing a grindstone (VB-743)
   Object.assign(KINDS, VB['sim/quern'].KINDS); // grinding and hewing a quern (VB-009): their records are sim/quern's
   KINDS.hunt = VB['sim/deer'].KIND; // hunting roe deer (VB-139): its record is sim/deer's
   Object.assign(KINDS, Drying.KINDS, Carts.KINDS); // herding (VB-136); drying fish and the boat (VB-300): their modules'
+  Object.assign(KINDS, VB['sim/memorial'].KINDS); // a memorial stone for the dead (VB-745)
   Object.assign(KINDS, VB['sim/tar'].KINDS); // the tar pit, burning tar, tarring the house and the boat (VB-301): sim/tar's
   Object.assign(KINDS, VB['sim/drain'].KINDS); // ditching a wet field (VB-721): sim/drain's
   Object.assign(KINDS, VB['sim/saltpan'].KINDS); // boiling salt at a spring (VB-700): sim/saltpan's
@@ -141,6 +143,7 @@ VB['sim/kinds'] = (() => {
   Object.assign(KINDS, VB['sim/gateturn'].KINDS); // moving a farmstead's gate (VB-1951): sim/gateturn's
   Object.assign(KINDS, VB['sim/timberhouse'].KINDS); // the timber house's frame and roof (VB-1664): sim/timberhouse's
   Object.assign(KINDS, VB['sim/facilities'].KINDS); // a facility's stages raised and its upkeep (VB-361): sim/facilities'
+  Object.assign(KINDS, VB['sim/mill'].KINDS); // the village mill's millstones and grinding at it (VB-093): sim/mill's
   Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
   Object.assign(KINDS, VB['sim/sites'].sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
   // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
@@ -196,6 +199,7 @@ VB['sim/kinds'] = (() => {
     ore: { name: 'bog iron ore' },
     iron: { name: 'iron', good: 'iron' },
     tools: { name: 'tools' },
+    poles: { name: 'fence poles' },
     tar: { name: 'tar', good: 'tar' },
     salt: { name: 'salt', good: 'salt' },
     meat: { name: 'meat', food: 'meat' },
@@ -215,6 +219,8 @@ VB['sim/kinds'] = (() => {
     cattle: { name: 'cattle', good: 'cattle/cow' },
     sheep: { name: 'sheep', good: 'sheep' },
     quern: { name: 'a hand quern', good: 'quern' },
+    whetstone: { name: 'whetstones', good: 'whetstone' },
+    grindstone: { name: 'a grindstone', good: 'grindstone' },
     cart: { name: 'a cart' },
     boat: { name: 'a fishing boat' },
     'tar pit': { name: 'a tar pit' },
@@ -230,6 +236,8 @@ VB['sim/kinds'] = (() => {
     well: { name: 'a well' },
     trail: { name: 'a trail' },
     facility: { name: 'a facility: a mill, a kiln, a bloomery' },
+    millstones: { name: 'a pair of millstones' },
+    memorial: { name: 'a memorial stone for the dead' },
   };
   for (const [k, K] of Object.entries(KINDS)) {
     const bad =
@@ -318,15 +326,18 @@ VB['sim/kinds'] = (() => {
     rule('lead'),
     rule('drove'),
   );
-  ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern')); // the hand quern (VB-009, sim/quern)
+  ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern'), rule('raiseStone')); // the hand quern (VB-009, sim/quern)
+  ASK.farmAfterPlans.push(rule('cutWhet'), rule('hewGrind')); // whetstone and grindstone (VB-743, sim/whetstone)
+  ASK.farmAfterPlans.push(rule('millgrain'), rule('grindAtMill')); // grain carried to a mill in reach and ground there (VB-093, sim/mill)
   ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
   ASK.farmAfterPlans.push(rule('boilsalt')); // salt (VB-700, sim/saltpan)
-  ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools')); // iron and the tools (VB-701, sim/ironwork)
+  ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
   ASK.farmAfterPlans.push(rule('cobble'), rule('harness')); // shoes and harness (VB-911, sim/leather)
   ASK.farmAfterPlans.push(rule('spin'), rule('weave')); // wool to cloth (VB-362, sim/textile)
   // the goods left lying with no goal of their own (VB-611), each brought home by a goal of its kind (sim/lying BRING, VB-1814)
   (ASK.farmAfterPlans.push(rule(Lying.bringWork)), ASK.village.push(rule(Lying.bringWork)));
   ASK.village.push(rule(VB['sim/facilities'].villageWork)); // a village's facilities raised and mended (VB-361)
+  ASK.village.push(rule(VB['sim/mill'].villageWork)); // a village's millstones hewn (VB-093)
   ASK.island.push(rule('blaze')); // the trails under way, each its blazer's household's (VB-447, sim/trails)
   ASK.island.push(rule(VB['sim/sites'].siteWork)); // the sites of new farms under way, each its leader's household's (VB-787, sim/sites)
   for (const e of ASK.field) for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);
@@ -335,7 +346,7 @@ VB['sim/kinds'] = (() => {
   // harvest, sim/meadows' hay, sim/wood's fell and firewood, sim/camp's farmstead, joined here in that order; sim/upgrade contributes
   // upgrade, foundation and outbuilding at load, before the first seed. Each step is a job of a kind whose methods carry it (sim/methods,
   // sim/doing). A goal kind's fields: noun; mark (the land project a marked or a free tile begins, 'field' or 'meadow', or null) and
-  // project(st, hh, tile) (the project it would make, read only); kinds (the job kinds that carry it: sim/agenda's gaps, sim/outlook's
+  // project(st, hh, tile) (the project it would make, read only); kinds (the job kinds that carry it: sim/ahead's gaps, sim/outlook's
   // cover); which (why its task leaves); args(g, st, id) (its own args, or why not; optional); at(st, hid, tile, task) (what of the
   // household's stands at the tile for it, or null); none(tile); why(st, where, tile, id) (why it takes no task now, or null);
   // steps(st, hid, where) ([{kind, hours (of one piece; absent: its kind's), n (pieces: a carrying's loads, else 1), from (the game hour

@@ -126,6 +126,7 @@ VB['sim/round'] = (() => {
     }
     if (n === VILLAGE_STEPS) {
       countDemand(st); // who wants out: landless adults with no prospect of a farm
+      VB['sim/tenancy'].endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
       claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
       startPlots(
         st,
@@ -142,6 +143,7 @@ VB['sim/round'] = (() => {
       leaveForService(st, [...leavers(st), ...unhomed]);
       payOwed(st);
       payRent(st); // the half harvest of an heir's fields (VB-034)
+      VB['sim/enforcement'].payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
       refreshStanding(st);
       if (ASK.passes === 1) lapseRound(st);
     }
@@ -253,6 +255,7 @@ VB['sim/round'] = (() => {
     if (v === 0) for (const id of st.living) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
     VB['sim/keep'].round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
     callFilling(st, v); // the alderman calls the store's quarters (VB-673)
+    VB['sim/mill'].round(st, v); // a village's mill decided and founded (VB-093)
     // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
     const wishers = [],
       proposers = [], // spokesmen with a match for a member (pawn.proposal, VB-276)

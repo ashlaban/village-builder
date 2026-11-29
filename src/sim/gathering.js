@@ -36,13 +36,16 @@ VB['sim/gathering'] = (() => {
   const { stayOf } = VB['sim/pose'];
   const { on, emit } = VB['sim/events'];
   const { hoursBetween, withinDay } = VB['sim/villagehours'];
-  const { log } = VB['sim/records'];
+  const { log, practice } = VB['sim/records'];
   const { opinionOf } = VB['sim/relations'];
   const { kinHouseholds } = VB['sim/exchange'];
   const Green = VB['sim/green'];
   const { issue, register } = VB['sim/commands'];
   const Customs = VB['sim/customs'];
   const G = GATHERING;
+  const Decisions = VB['sim/decisions'],
+    Disputes = VB['sim/disputes'],
+    Territory = VB['sim/territory'];
   const choiceOf = (st, vid) => st.villages[vid].gathering || null;
   const farmsOf = (st, v) => Green.houses(st, v).length; // occupied farms: a household each
   // A village that can host: one with a green and people on its farms.
@@ -587,6 +590,86 @@ VB['sim/gathering'] = (() => {
       place = { village: h, farm: null, tile: c, x: st.w.hx[c], y: st.w.hy[c] + 6 };
     for (let k = 0; k < at.days; k++) call(st, 'gathering', at.start + k * DAY, place, ids, hours, []);
   }
+  // ---- the border cases (VB-297; design.md, The gathering, Borders) ----
+  // At the end of the last day the gathering hears the border cases its villages left waiting (sim/territory settleOutland): the holders
+  // present from the villages that are not party to a case decide it, a ballot each, under the Disputed claims custom most of the
+  // district's villages hold (the first in the custom's order between equals). Under 'meeting' a judge gives his voice to the party whose
+  // holders he thinks more of; under the other rules every judge gives it to the claim the rule picks. A tie (no judge present, or the
+  // voices split) leaves the tile with the older claim. The played pawn, if a judge, gives the answer put through Decisions.answer under
+  // the key `border:TILE` (the option is the claim's place among the claims, the oldest first), else his own judgement.
+  VB.counter('borderBallots', "Judges' ballots cast at the gathering on border cases (sim/gathering, VB-297)");
+  Decisions.defineKind('border', {
+    procedure: 'vote',
+    evaluate: (st, q) => {
+      const S = q.claims.map(() => 0),
+        pick = q.claims.indexOf(Disputes.settle(st, q.claims, q.rule, {}));
+      for (const id of q.judges) {
+        VB.count.borderBallots++;
+        const said = Decisions.answered(st, id, 'border:' + q.t);
+        let k = said !== null && said < S.length ? said : pick;
+        if (said === null && q.rule === 'meeting') {
+          let best = -Infinity;
+          q.claims.forEach((c, i) => {
+            const e = esteem(st, id, c.by.id);
+            if (e > best + 1e-9) ((best = e), (k = i));
+          });
+        }
+        S[k]++;
+      }
+      return { support: S, need: S.map(() => 0) };
+    },
+    fallback: () => 0, // the oldest claim
+  });
+  // How much pawn id thinks of the holders of village vid's farms (their mean, 0 for none)
+  function esteem(st, id, vid) {
+    let sum = 0,
+      n = 0;
+    for (const hh of householdsOf(st, vid)) {
+      if (hh.holder === null || !st.pawns[hh.holder].alive) continue;
+      sum += opinionOf(st, id, hh.holder);
+      n++;
+    }
+    return n ? sum / n : 0;
+  }
+  // The custom most of the district's villages hold for Disputed claims (the first of the custom's options between equals)
+  function districtRule(st, villages) {
+    const count = new Map();
+    for (const v of villages) count.set(practice(st, v).dispute, (count.get(practice(st, v).dispute) || 0) + 1);
+    let best = null;
+    for (const r of Disputes.DISPUTE) if (count.has(r) && (best === null || count.get(r) > count.get(best))) best = r;
+    return best;
+  }
+  // The border cases host h's gathering decides on its last day, `present` being the pawns on its green. Returns the number decided.
+  function hearBorders(st, h, present) {
+    const villages = district(st, h);
+    if (!villages.length) return 0;
+    const cases = Territory.casesFor(st, villages);
+    if (!cases.length) return 0;
+    const rule = districtRule(st, villages),
+      judges = [];
+    for (const id of present) {
+      const p = st.pawns[id];
+      if (!p.alive || p.household === null) continue;
+      const hh = st.households[p.household],
+        v = villageOf(st, hh);
+      if (hh.holder === id && v !== null && villages.includes(v)) judges.push([id, v]);
+    }
+    for (const k of cases) {
+      const claims = k.claims,
+        q = {
+          kind: 'border',
+          body: h,
+          current: null,
+          options: claims.length,
+          t: k.t,
+          claims,
+          rule,
+          judges: judges.filter(([, v]) => !k.villages.includes(v)).map(([id]) => id),
+        };
+      Territory.hearCase(st, k, { win: claims[Decisions.ask(st, q)], rule }, h);
+    }
+    return cases.length;
+  }
   // The end of a day on the green (sim/occasions' end of kind 'gathering'): the host village's holders pour their ale for those present,
   // those with most first, a barrel for each BREW.guests (sim/feast's pourAle: each guest remembers the pourer, the pourer's standing
   // counts it); after the last day, each lodged guest who is not kin of its host books a gift of a ration a night to the host's holder
@@ -607,6 +690,7 @@ VB['sim/gathering'] = (() => {
     }
     if (g) g.ale = (g.ale || 0) + barrels;
     if (st.occasions.some((x) => x.kind === 'gathering' && x.village === h)) return;
+    if (g) g.cases = (g.cases || 0) + hearBorders(st, h, present);
     const [a, b] = whenHeld(st, h, cal(st.t).year),
       nights = (b - a) / DAY + 1; // the night before and each of its days
     const from = new Set();
@@ -623,7 +707,25 @@ VB['sim/gathering'] = (() => {
         continue;
       book(st, host.holder, mine.holder, nights);
     }
+    matches(st, h, present);
     log(st, report(st, h, present.length, from), { kind: 'gatheringHeld', village: h, n: present.length });
+  }
+  // @state pawn.gathered: null, or {host (the village whose gathering it was at), year (that winter's year)}: the last gathering the pawn was
+  //   at, written on the last day of each (matches), here only; two pawns of one host within MARRIAGE.gatheredYears count as visited for the
+  //   round's pool and their score gains MARRIAGE.gathered (sim/matching metAt; VB-298). Kept by the married and the dead: it is a past.
+  // The last day's end (VB-298): who is there is on the pawn's record, and the matches are made by the round's acts (sim/asking, on this
+  // event, whose matches are the unions that it adds): the gathering's second purpose, design.md, The gathering, Marriages between villages.
+  function matches(st, h, present) {
+    const year = cal(st.t).year,
+      d = { host: h, present },
+      unions = st.unions.length;
+    for (const id of present) {
+      const p = st.pawns[id];
+      if (p.alive && p.household !== null) p.gathered = { host: h, year };
+    }
+    emit(st, 'gatheringEnds', d);
+    const g = choiceOf(st, h);
+    if (g) g.matches = (g.matches || 0) + st.unions.length - unions;
   }
   // The gathering's report (VB-303; design.md, The gathering, What the player sees), the log's line at the end of its last day: who
   // hosted, which villages came (those of the people there that day), how many were there, the border cases decided and the matches made
@@ -687,6 +789,7 @@ VB['sim/gathering'] = (() => {
     if (!home && back !== null) issue(st, { actor: back, verb: 'comeHome', source: 'pawn' });
   }
   on('died', (st, d) => {
+    if (st.answers) delete st.answers[d.pawn]; // an answer put for a pawn who has died (sim/decisions, VB-297)
     const p = st.pawns[d.pawn];
     if (p.household !== null) homeLeft(st, st.households[p.household], d.pawn);
   });
@@ -722,5 +825,6 @@ VB['sim/gathering'] = (() => {
     ahead,
     packStep,
     goWhy,
+    hearBorders,
   };
 })();

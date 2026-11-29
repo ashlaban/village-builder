@@ -108,5 +108,90 @@ const unctl = (st) => {
   assert.ok(/not a living pawn/.test(String(Sim.setAuto(st, st.player.pawn, true))), 'the switch of a dead pawn is refused');
   sound(st, 'the played pawn dead');
 }
+// 3. VB-2090: the played head's plan is the household's. With automatic planning off, a task naming its wife is posted for her alone
+// within the hour, she takes it at her next free hour and nobody else does, and the head passes it; an unnamed task goes to the free
+// member of the best fit; an empty plan posts no sowing, reaping, hay or firewood of the household's in a game week, which the same seed
+// posts with it on. The tiny village's farmer, its head, at the first spring morning.
+{
+  const FIELD = ['sow', 'reap', 'hay', 'firewood', 'cutpile', 'plow', 'mow', 'wood'];
+  const week = (auto) => {
+    const st = make(3), hh = st.households[0], seen = new Set();
+    Sim.inhabit(st, hh.holder);
+    Sim.setAuto(st, hh.holder, auto);
+    for (let n = 0; n < 4 * 24; n++) {
+      Sim.advance(st, 1);
+      for (const j of st.jobsBy.get('household:0') || []) if (FIELD.includes(j.kind)) seen.add(j.kind);
+    }
+    return { st, hh, seen };
+  };
+  const off = week(false), on = week(true);
+  assert.ok(VB['sim/steps'].byHand(off.st, 0) && !VB['sim/steps'].byHand(on.st, 0), 'by hand only with it off');
+  assert.deepStrictEqual([...off.seen].filter((k) => k !== 'plow' && k !== 'wood'), [], 'an empty plan posts none of the field work in a week');
+  assert.ok(on.seen.has('sow') && on.seen.has('firewood'), `with it on the household's rules post them: ${[...on.seen]}`);
+  // named and unnamed, on a fresh state: the head's own sowing first, its wife's ploughing, and a sowing for whoever fits best
+  const st = make(3), hh = st.households[0], head = hh.holder;
+  Sim.inhabit(st, head);
+  Sim.setAuto(st, head, false);
+  Sim.advance(st, 24);
+  const f = st.farmsteads[hh.farmstead], tile = (stage) => f.fields.filter((fd) => fd.stage === stage).map((fd) => fd.tile);
+  const [mine, free] = tile('plowed'), [stub] = tile('stubble');
+  const wife = hh.members.find((id) => id !== head && st.pawns[id].sex === 'f' && st.pawns[id].role !== 'child');
+  assert.ok(mine !== undefined && free !== undefined && stub !== undefined && wife !== undefined, 'two fields to sow, one to plough, a wife');
+  assert.match(String(Sim.plan(st, head, 'add', { plant: stub, hand: 99 })), /no living member/);
+  assert.match(String(Sim.plan(st, wife, 'add', { plant: stub, hand: head })), /only the household's head/);
+  assert.strictEqual(Sim.plan(st, head, 'add', { plant: mine, hand: head }), true);
+  assert.strictEqual(Sim.plan(st, head, 'add', { plant: stub, hand: wife }), true);
+  assert.strictEqual(Sim.plan(st, head, 'add', { plant: free }), true);
+  const who = new Map(), at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
+  let firstWife = null, ranked = null, given = null;
+  for (let n = 0; n < 120; n++) {
+    Sim.advance(st, 0.1);
+    const j = at(free);
+    if (j && !ranked) {
+      // the free members' fits for the unnamed sowing as it is posted (no task in hand, and hours of their levy left: a levied member
+      // past it is on its own hours, VB-1762), the allotment's score, best first
+      const c = Sim.cal(st.t), L = VB['sim/levies'];
+      const levyLeft = (p) => !L.levied(st, hh, p) || L.capacity(st, hh, p, c) > 1e-9;
+      ranked = hh.members.filter((id) => id !== head && st.agents[id] && !st.agents[id].job && levyLeft(st.pawns[id]))
+        .map((id) => [VB['sim/fit'].score(st, st.pawns[id], j, c, new Map()) ?? -1, id]).sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+    }
+    const day = st.plans.households.get(0).day;
+    if (j && given === null) given = hh.members.find((id) => day.lists[id] && day.lists[id][0] === j.key) ?? null;
+    for (const id of hh.members) {
+      const a = st.agents[id];
+      if (a && a.job && a.job.owner.type === 'household' && [mine, free, stub].includes(a.job.site)) {
+        if (!who.has(a.job.site)) who.set(a.job.site, new Set());
+        who.get(a.job.site).add(id);
+        if (a.job.site === stub && firstWife === null) firstWife = n / 10;
+      }
+    }
+  }
+  assert.strictEqual(at(stub) && at(stub).hand, wife, "the ploughing is posted as the wife's");
+  assert.deepStrictEqual([...(who.get(stub) || [])], [wife], 'she takes it and nobody else does');
+  assert.ok(firstWife !== null && firstWife <= 2, `at her next free hour (${firstWife} h)`);
+  assert.deepStrictEqual([...(who.get(mine) || [])], [head], "the head's own sowing is its own");
+  const takers = [...(who.get(free) || [])];
+  assert.ok(takers.length && takers[0] !== head, `the unnamed sowing taken first by a free member, the head joining once its own is done: ${takers}`);
+  // the allotment gives its work first to the free member of the best fit, who takes it (another may join where hours are left)
+  // the household's day gives its work first to the free member of the best fit; a member may still keep its levied hours for itself
+  // (sim/levies takes, VB-1762), and the next free member takes it
+  assert.strictEqual(given, ranked[0][1], `the day gives it to the best fit: ${JSON.stringify(ranked)}`);
+  assert.ok(ranked.some((r) => r[1] === takers[0]), `a free member takes it first: ${takers}`);
+  assert.match(JSON.stringify(Sim.waits(st, head)), /'s to do/, 'the head passes its wife\'s task');
+  sound(st, 'planned by hand');
+  // the named hand dies (review F1): her task is taken back by the household's plan, named for nobody, and no job of it names her
+  const st2 = make(3), hh2 = st2.households[0], head2 = hh2.holder;
+  Sim.inhabit(st2, head2);
+  Sim.setAuto(st2, head2, false);
+  Sim.advance(st2, 24);
+  const stub2 = st2.farmsteads[hh2.farmstead].fields.find((fd) => fd.stage === 'stubble').tile;
+  const wife2 = hh2.members.find((id) => id !== head2 && st2.pawns[id].sex === 'f' && st2.pawns[id].role !== 'child');
+  assert.strictEqual(Sim.plan(st2, head2, 'add', { plant: stub2, hand: wife2 }), true);
+  Sim.advance(st2, 1);
+  VB['sim/lifecycle'].killPawn(st2, wife2);
+  Sim.advance(st2, 72);
+  for (const j of st2.jobs.values()) assert.notStrictEqual(j.hand, wife2, `job ${j.key} names the dead wife`);
+  sound(st2, 'its named hand dead');
+}
 console.log(`controller ok: an empty controller on every pawn changes nothing in 10 days; two with automatic off left alone and their `
-  + `queues run from the index; refusals make no controller; ended at a death; saved and loaded`);
+  + `queues run from the index; refusals make no controller; ended at a death; saved and loaded; by hand, a named task its hand's alone`);

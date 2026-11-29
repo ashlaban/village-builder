@@ -74,6 +74,9 @@ VB['sim/stores'] = (() => {
   ROUTINE.push('hunt');
   // VB-009: grain ground to flour on the hand quern (routine), and a load of stone off the heap for a new quern (sim/quern)
   KINDS.push('grind', 'quern');
+  KINDS.push('memorial'); // VB-745: a load of stone carved into a memorial stone (sim/memorial)
+  KINDS.push('whet', 'grindstone'); // VB-743: whetstones cut and set in use, a grindstone hewn (sim/whetstone)
+  KINDS.push('mill', 'toll'); // VB-093: stone hewn into millstones; the toll of 1 in 16 left at another village's mill (sim/mill)
   ROUTINE.push('grind');
   // VB-301: a barrel of tar burnt at the household's pit, and one laid on its house or its boat (sim/tar)
   KINDS.push('tarburn', 'tarring');
@@ -81,6 +84,7 @@ VB['sim/stores'] = (() => {
   KINDS.push('saltboil');
   // VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
   KINDS.push('smelt', 'mendtools');
+  KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
   KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
   KINDS.push('wear'); // VB-1620: a day's wear of the household's shoes (sim/leather wearDay), a routine total
   ROUTINE.push('wear');
@@ -146,6 +150,7 @@ VB['sim/stores'] = (() => {
     if (kind === 'household' && good === 'wood') return good; // the woodpile (VB-328)
     if (kind === 'household' && good === 'timber') return good; // timber felled and carried home, not yet cut (VB-1653)
     if (kind === 'household' && (good === 'stone' || baseOf(good) === 'stone')) return 'stone'; // the stone heap (VB-332), by rock (VB-733)
+    if (kind === 'household' && baseOf(good) === 'whetstone') return 'whetstones'; // the spare whetstones, by kind (VB-743)
     if (kind === 'household' && good === 'peat') return good; // the peat stack (VB-367)
     if (kind === 'household' && good === 'tar') return good; // barrels of tar (VB-301, sim/tar)
     if (kind === 'household' && good === 'shoes') return good; // pairs of shoes, moved with their wearers (VB-1620, sim/leather)
@@ -153,6 +158,7 @@ VB['sim/stores'] = (() => {
     if (kind === 'household' && good === 'salt') return good; // salt boiled at a spring (VB-700, sim/saltpan)
     if (kind === 'household' && (good === 'wool' || good === 'yarn' || good === 'cloth')) return good; // VB-362, sim/textile
     if (kind === 'household' && (good === 'iron' || good === 'clay' || good === 'bogOre')) return good; // blooms (VB-701); dug loads, taken by the smelting
+    if (kind === 'household' && good === 'poles') return good; // fence poles cut in winter, used by the fence's mending (VB-121, sim/ironwork)
     if (kind === 'household' && good === 'fish') return 'rack'; // the catch waiting by the drying rack (VB-300)
     throw new Error(`stores: ${kind} cannot hold ${good}`);
   }
@@ -162,6 +168,9 @@ VB['sim/stores'] = (() => {
   // (takeSpare: to what is held of it above its reservation), and a put of 'grain' names its crops, as a take's `into` gave them. The
   // ledger counts grain as 'grain' whatever its crop. A pawn's stake is one number of no crop; it goes into a store as STAKE_CROP (VB-352
   // gives stakes and starts their crops).
+  // @state household.meals, unthreshed, ledger, totals, spoilt, wood, village.ledger, totals, pawn.stake: written here; described with
+  //   st.households[], st.villages[] and st.pawns[] (sim/scenarios)
+  // @state plan.reasons: see plan.reserved
   // @state household.grain, village.grain: {[crop]: rations >= 0}, crops of CROPS; their sum, grainOf, is the grain the readers see
   // The grain a household or a village holds, of every crop or of one (VB-347): the one reader of the store's grain. Allocates nothing; the
   // crops are added in CROPS' order, so that grain of one crop is its number itself.
@@ -216,9 +225,18 @@ VB['sim/stores'] = (() => {
   // and keeps the one with a use of its own). The ledger counts the good whatever its kind. Today the household's stone heap alone.
   // @state household.stone: {[rock]: loads >= 0}, rocks of the good 'stone' (sim/goods): the stone heap, a load of 25 stones (VB-332) by
   //   the rock it is of (VB-733); its sum, heldOf(hh, 'stone'), is what the foundation and the well read
-  const setStone = (hh, kind, n) => {
-    hh.stone[kind] = n;
+  const setStone = (hh, kind, n, k = 'stone') => {
+    if (k === 'stone') hh.stone[kind] = n;
+    else hh.whetstones[kind] = n;
   };
+  // The fields that are a store by kind, and the good each is of (VB-743: the spare whetstones beside the stone heap).
+  // @state household.whetstones: {[kind]: whole pieces >= 0}, the household's spare whetstones by kind (slate, sandstone); the one in use is
+  //   household.whetstone (sim/whetstone)
+  const NONE = Object.freeze({});
+  const setWhet = (hh) => {
+    hh.whetstones = {};
+  };
+  const BY_KIND = { stone: 'stone', whetstones: 'whetstone' };
   // A save from before VB-733 held the heap as one number of no rock: it becomes granite, the commonest kind.
   function heapsLoaded(st) {
     for (const hh of st.households)
@@ -229,27 +247,27 @@ VB['sim/stores'] = (() => {
   function heldOf(holder, good) {
     const k = field(holder, good);
     if (k === 'cloth') return clothHeld(holder);
-    if (k !== 'stone') return holder[k] || 0;
-    const store = holder.stone;
-    if (good !== k) return store[kindIn(good)] || 0;
+    if (!BY_KIND[k]) return holder[k] || 0;
+    const store = holder[k] || NONE;
+    if (good !== BY_KIND[k]) return store[kindIn(good)] || 0;
     let n = 0;
     for (const kind in store) n += store[kind];
     return n;
   }
   // Takes up to n of a good with kinds: of its kind, or of any, the least worth first.
-  function takeKinds(holder, good, n) {
-    const store = holder.stone; // the one store by kind (field: 'stone')
-    if (good !== 'stone') {
+  function takeKinds(holder, good, n, k = 'stone') {
+    const store = holder[k] || NONE; // the one store by kind (field: 'stone' or 'whetstones')
+    if (good !== BY_KIND[k]) {
       const kind = kindIn(good),
         got = Math.min(store[kind] || 0, n);
-      if (got > 0) setStone(holder, kind, store[kind] - got);
+      if (got > 0) setStone(holder, kind, store[kind] - got, k);
       return got;
     }
     let got = 0;
-    for (const kind of goodOf('stone').cheapest) {
+    for (const kind of goodOf(BY_KIND[k]).cheapest) {
       if (got >= n) break;
       const x = Math.min(store[kind] || 0, n - got);
-      if (x > 0) setStone(holder, kind, store[kind] - x);
+      if (x > 0) setStone(holder, kind, store[kind] - x, k);
       got += x;
     }
     return got;
@@ -289,6 +307,11 @@ VB['sim/stores'] = (() => {
   //   the household's tools), undefined (none) until its first smelting
   const setIron = (hh, n) => {
     hh.iron = n;
+  };
+  // @state household.poles: fence poles held, whole numbers (VB-121: cut in the village's wood in winter and carried home, one used by a
+  //   mending of the fence, sim/ironwork), undefined (none) until its first trip
+  const setPoles = (hh, n) => {
+    hh.poles = n;
   };
   // @state household.wool: fleeces shorn and not yet spun, whole numbers (VB-144: shorn at the fold, sim/byre; spun, sim/textile), 0 at the start
   const setWool = (hh, n) => {
@@ -330,6 +353,7 @@ VB['sim/stores'] = (() => {
     else if (good === 'yarn') setYarn(holder, n);
     else if (good === 'salt') setSalt(holder, n);
     else if (good === 'iron') setIron(holder, n);
+    else if (good === 'poles') setPoles(holder, n);
     else if (DUG.includes(good)) setDug(holder, good, n);
     else if (good === 'flour') setFlour(holder, n);
     else setMeals(holder, n);
@@ -377,11 +401,12 @@ VB['sim/stores'] = (() => {
       crossed(st, holder, kind, before);
       return n;
     }
-    if (k === 'stone') {
-      const row = kindRow('stone', kindIn(good) || '');
-      if (!row) throw new Error('stores: stone is put by its rock');
+    if (BY_KIND[k]) {
+      const row = kindRow(BY_KIND[k], kindIn(good) || '');
+      if (!row) throw new Error('stores: ' + BY_KIND[k] + ' is put by its ' + (k === 'stone' ? 'rock' : 'kind'));
       record(st, holder, good, n, why, kind);
-      setStone(holder, row.kind, (holder.stone[row.kind] || 0) + n);
+      if (k === 'whetstones' && !holder.whetstones) setWhet(holder);
+      setStone(holder, row.kind, (holder[k][row.kind] || 0) + n, k);
       return n;
     }
     if (k === 'cloth') {
@@ -403,11 +428,11 @@ VB['sim/stores'] = (() => {
     const kind = type(holder),
       k = field(holder, good, kind);
     if (k === GRAIN) return takeGrain(st, holder, good, n, why, into, kind, false, undefined, how);
-    if (k === 'stone') {
-      if (good !== k && !kindRow(k, kindIn(good))) throw new Error('stores: unknown rock ' + good);
-      const got = takeKinds(holder, good, n);
+    if (BY_KIND[k]) {
+      if (good !== BY_KIND[k] && !kindRow(BY_KIND[k], kindIn(good))) throw new Error('stores: unknown kind ' + good);
+      const got = takeKinds(holder, good, n, k);
       record(st, holder, good, -got, why, kind);
-      if (got > 0) short(st, holder, kind, k, heldOf(holder, k));
+      if (got > 0) short(st, holder, kind, BY_KIND[k], heldOf(holder, BY_KIND[k]));
       return got;
     }
     if (k === 'cloth') {
@@ -856,6 +881,7 @@ VB['sim/stores'] = (() => {
     for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
     if (left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
   }
+  VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: ['grainOf'],

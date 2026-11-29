@@ -35,6 +35,10 @@ VB['sim/ties'] = (() => {
       refusedThem: { label: 'We refused them', v: -0.05, cap: -0.15, days: YEAR_DAYS },
       // sim/service: a place in service offered or asked for, refused; of the one who refused, by the one who made it (VB-694)
       refusedPlace: { label: 'Refused the place', v: -0.05, cap: -0.15, days: YEAR_DAYS },
+      // sim/service (VB-695; plan VB-682, 4.3): kin care asked and answered; each of 12 or more of the household in need, of the one who
+      // refused it (a relative who would not come, a kin head who would not take them in) or who said yes
+      refusedKin: { label: 'Refused us in need', v: -0.4, cap: -0.4, days: 5 * YEAR_DAYS },
+      tookUsIn: { label: 'Took us in', v: 0.3, cap: 0.3, days: 5 * YEAR_DAYS },
       // sim/fair: an animal given for food in want (a hard bargain, VB-302), of the one who drove it
       hardBargain: { label: 'Drove a hard bargain with us', v: -0.1, cap: -0.3, days: 3 * YEAR_DAYS },
       // sim/byre: an unherded herd got into the field through a broken stretch of fence; about the holder of the stretch's keeper (VB-136)
@@ -107,6 +111,7 @@ VB['sim/ties'] = (() => {
   // A pawn's ties are stored on its own decay scale, so no step decays them (Rules for cost, 3): the tie now is the stored weight halved each
   // year since pawn.tieT (tieOf; Attitudes.dailyStep divides by their sum, so the scale cancels there), put back on today's scale every
   // TIES.renorm years, on a day spread by the pawn's id.
+  // @state pawn.tieT, homeHours: kept with pawn.ties
   // @state pawn.ties: Map of other pawn id to a's familiarity with it, stored on a's scale (tieOf); at most TIES.cap, the strongest, kin
   //   always kept. pawn.tieT: game hour from which they halve each year. pawn.homeHours: the waking hours (the talk hours) the pawn has spent
   //   in its house since midnight, counted at its talk turns, SOCIAL.talk.every hours at a time (VB-521). All initialized and changed only here.

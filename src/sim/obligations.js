@@ -5,6 +5,7 @@ VB['sim/obligations'] = (() => {
   const { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, ASK } = VB['sim/rules'];
   const { personEvent, log, fullName, atHousehold } = VB['sim/records'];
   const Stores = VB['sim/stores'];
+  const { emit } = VB['sim/events'];
   // @state st.obligations: every obligation ever made, by id, never reused: {id, kind (a key of KINDS), debtor, creditor (party refs:
   //   {kind: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one
   //   term to the next, or null: a single term), enforcer (a party ref, or null: social only), status ('open', 'part', 'overdue' while it
@@ -20,9 +21,14 @@ VB['sim/obligations'] = (() => {
   //   (the id of the loan its days work off, sim/enforcement: each day worked or commuted is booked against it).
   //   A `loan` one (VB-312, sim/loans) also has lent (the grain lent, before what custom adds) and
   //   missed (its dues passed unpaid: overdue at the first, defaulted at the second).
-  // @state st.obligationsDue: the ids of the obligations whose term runs (status open or part), sorted by due, then id: the due-queue
+  //   A `keep` one (VB-1315, the retired's keep: debtor the new holder's household, creditor the retired pawn) owes {rations (one adult's
+  //   a year), wood (KEEP.wood loads a winter), milk (1: one cow's milk, or 0 where the farm had no cow)}, met at the table and never
+  //   delivered; it also has short ({year, days}: the days short in that game year, sim/hunger), pressed (the years running it was
+  //   pressed), pressedIn (the year it last was, or null), ordered (the hour until which a hearing's order to give it holds, or null)
+  //   and held (true: the keep of the old holder itself, to whom a hearing may give the farm back; false: its spouse's).
+  // @state st.obligationsDue @cache: the ids of the obligations whose term runs (status open or part), sorted by due, then id: the due-queue
   //   (Rules for cost, 4). A cache owned here.
-  // @state st.obligationsBy: {debtor, creditor}, each a party's key ('household:3') to the sorted ids of its live obligations (open,
+  // @state st.obligationsBy @cache: {debtor, creditor}, each a party's key ('household:3') to the sorted ids of its live obligations (open,
   //   part or overdue); a party with none has no key (Rules for cost, 1). A cache owned here, read through `due`.
   const AUTUMN = 2; // the season of the moving round (sim/clock)
   // A kind: every (its terms' length, null for one term), term(t) (the hour the term running at t ends).
@@ -45,9 +51,11 @@ VB['sim/obligations'] = (() => {
       },
     },
     // the share of a harvest owed the owner of land its user works (VB-034, sim/heirland: half of an heir's fields' until its house
-    // stands): owed as the sheaves come in, paid at the moving round from the grain above the user's reserve, as a share is
+    // stands; a tenancy's quarter, VB-316): owed as the sheaves come in, paid at the moving round from the grain above the user's
+    // reserve, as a share is; unpaid at the round's end it is overdue, and at the next defaulted, pressed as a loan is (sim/enforcement)
     rent: {
-      every: YEAR,
+      every: null,
+      dues: 2,
       term: (t) => {
         const end = (Math.floor(t / YEAR) * YEAR_DAYS + AUTUMN * SEASON_DAYS + ASK.day + 1) * DAY;
         return end > t ? end : end + YEAR;
@@ -60,6 +68,12 @@ VB['sim/obligations'] = (() => {
       term: (t) => (Math.floor(t / YEAR) + 1) * YEAR,
       // a day of a debt lent to another household (sim/levies transfer: terms.lent) is not a debt to it, and lapses unworked
       ended: (st, o) => ((o.source === 'debt' && !o.terms.lent) || o.terms.carry ? 'overdue' : 'lapsed'),
+    },
+    // the retired's keep (VB-1315; sim/heirs transfer books it, sim/enforcement presses it): met at the table, its term a year, rolled on
+    // at each year's end; ended at the retired pawn's death
+    keep: {
+      every: YEAR,
+      term: (t) => (Math.floor(t / YEAR) + 1) * YEAR,
     },
   };
   // A kind contributed by the module whose rules carry it out (a loan: sim/loans, VB-312), before the first seed. Its row may also have
@@ -173,6 +187,13 @@ VB['sim/obligations'] = (() => {
     if (draft.source) o.source = draft.source;
     if (K.dues) o.missed = 0; // dues missed (a loan, VB-312)
     if (draft.lent !== undefined) o.lent = draft.lent; // a loan's grain lent, before what custom adds (VB-312)
+    if (o.kind === 'keep') {
+      o.short = { year: Math.floor(st.t / YEAR), days: 0 };
+      o.pressed = 0;
+      o.pressedIn = null;
+      o.ordered = null;
+      o.held = !!draft.held;
+    }
     if (o.kind === 'days') {
       // an outer levy's terms, window and days named (sim/levies)
       o.terms = { ...draft.terms };
@@ -215,6 +236,7 @@ VB['sim/obligations'] = (() => {
       if (!(part > 0)) continue;
       n -= part;
       o.delivered += part;
+      emit(st, 'paid', { o, part }); // sim/class reads the rents, interest and wages (VB-318)
       if (o.kind === 'days') {
         if (why === 'days worked') o.worked += part; // hours worked, not a day commuted
         o.asked = Math.max(0, o.asked - part);
@@ -258,6 +280,23 @@ VB['sim/obligations'] = (() => {
     if (fields.asked !== undefined) o.asked = fields.asked;
     if (fields.named !== undefined) o.named = fields.named.map((e) => ({ day: e.day, pawn: e.pawn }));
     if (fields.breaches !== undefined) o.breaches = fields.breaches.map((b) => ({ day: b.day, K: b.K, by: b.by }));
+  }
+  // A keep's working fields (VB-1315), written by sim/enforcement through this one door: any of {short, pressed, pressedIn, ordered}.
+  function setKeep(st, id, fields) {
+    const o = st.obligations[id];
+    if (fields.short !== undefined) o.short = { year: fields.short.year, days: fields.short.days };
+    for (const k of ['pressed', 'pressedIn', 'ordered']) if (fields[k] !== undefined) o[k] = fields[k];
+  }
+  // A keep ordered given by a hearing (VB-1315, sim/enforcement), still in force, of retired pawn id: it is served with the first at a
+  // short meal (sim/hunger)
+  function keepOrdered(st, id) {
+    const list = st.obligationsBy ? st.obligationsBy.creditor[`pawn:${id}`] : null;
+    if (!list) return false;
+    for (const k of list) {
+      const o = st.obligations[k];
+      if (o.kind === 'keep' && o.ordered !== null && st.t < o.ordered) return true;
+    }
+    return false;
   }
   // n of obligation o is struck (forgiven or lapsed in part, VB-1769: a day of a levy released or breached): what it owes is lowered by
   // n, and a levy's days asked with it. True where only a part went; false where n reaches what is left, for the whole to close.
@@ -412,6 +451,8 @@ VB['sim/obligations'] = (() => {
     create,
     isLive,
     setLevy,
+    setKeep,
+    keepOrdered,
     due,
     owed,
     fulfil,

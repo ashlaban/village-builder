@@ -1,7 +1,7 @@
 // @suite fast
 // VB-1685: a cache equals its derivation after every command, with no lag (the principles review of 24 November, S1). Each registered
-// verb's run is followed, on constructed states, by checkCaches (tests/lib/invariants.js), which compares each declared cache (src/owners.json,
-// category cache) with a fresh derivation: the verbs the runs issue themselves, then each verb not yet carried tried by hand. Statically, a
+// verb's run is followed, on constructed states, by checkCaches (tests/lib/invariants.js), which compares each declared cache (an @state line
+// marked @cache, VB-1942) with a fresh derivation: the verbs the runs issue themselves, then each verb not yet carried tried by hand. Statically, a
 // `...Changed(` notification must not come before the write it reports in its function (tests/lint-rules.js, notedBefore).
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const EVERY = 40; // a verb's first EVERY runs are each checked, then every EVERY-th (work and talk run thousands of times)
@@ -37,13 +37,11 @@ checking = (st, after) => {
 };
 
 // every declared cache is compared, or named with the reason it is not
-const owners = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/owners.json'), 'utf8'));
-const declared = [];
-(function walk(o) { for (const [k, v] of Object.entries(o)) if (v && typeof v === 'object') v.category === 'cache' ? declared.push(k) : walk(v); })(owners);
+const declared = Object.entries(require('../tools/writes.js').OWNERS.fields).filter(([, v]) => v?.category === 'cache').map(([k]) => k);
 const COMPARED = ['st.owner', 'st.crowd', 'st.crowdN', 'st.followers', 'st.living', 'st.liveHouseholds', 'st.graph', 'st.liveTrusts', 'st.courtships',
   'st.obligationsDue', 'st.obligationsBy', 'st.facilityIdx', 'st.lyingBy', 'st.askingBy', 'agent.away', 'pawn.household', 'household.members', 'pawn.role'];
 assert.deepStrictEqual(declared.filter((k) => !COMPARED.includes(k) && !CACHES_UNCOMPARED[k]), [], 'a declared cache neither compared nor excused');
-assert.deepStrictEqual([...COMPARED, ...Object.keys(CACHES_UNCOMPARED)].filter((k) => !declared.includes(k)), [], 'a cache listed that src/owners.json does not declare');
+assert.deepStrictEqual([...COMPARED, ...Object.keys(CACHES_UNCOMPARED)].filter((k) => !declared.includes(k)), [], 'a cache listed that no @state line marks @cache');
 
 // the runs: the probe village and the founders, each 50 days (the first gathering, ale, claims, a household founded, lodging, a cottage
 // finished: VB-1775, with the wood as goals the founders' first cottage is roofed after day 45)
@@ -279,6 +277,27 @@ const inheritance = (st, yes) => {
   VB['sim/clock'].ticking(st, (2 * SEASON_DAYS + ASK.day) * DAY + 11 - st.t, () => {});
   first(st, 'sendVisit', [{ actor: st.households[0].holder, target: man, args: { village: 1 }, source: 'player' }]);
   first(st, 'visit', [0, 2].map((v) => ({ actor: woman, target: v, source: 'player' })));
+}
+{
+  // the alderman gives leave to hunt, under a culture whose rule of hunting is `leave` (VB-713)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }), [{ at: [6, 4], farms: 1, sizes: [5] }], { seed: 7 });
+  const v = st.villages[0], c = st.cenv.cultures[st.cenv.settlements[v.id].culture];
+  c.practices = { ...(c.practices || {}), hunting: 'leave' };
+  VB['sim/membership'].setAlderman(st, v, st.households[0].holder, st.households[0].farm);
+  first(st, 'grantHunt', [{ actor: v.alderman, target: v.id, args: { households: [st.households[0].id] }, source: 'meeting' }]);
+}
+{
+  // a call at another farm of the village (VB-2093: issued here; the founders' run no longer carries one by chance)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }), [{ at: [6, 4], farms: 2, sizes: [5, 5] }], { seed: 7 });
+  const ids = st.households.slice(0, 2).map((hh, i) => {
+    const p = st.pawns[hh.members.find((k) => st.pawns[k].role === 'child')];
+    Object.assign(p, { sex: i ? 'f' : 'm', born: st.t - 25.5 * YEAR, age: 25 });
+    return p.id;
+  });
+  Heirs.refreshRoles(st);
+  assert(first(st, 'callAt', [[ids[0], 1], [ids[1], 0]].map(([p, h]) => ({ actor: p, target: st.households[h].farmstead, source: 'player' }))), 'a callAt is carried');
 }
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.

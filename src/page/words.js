@@ -490,6 +490,14 @@ cardRow('farm', 10, (f) => {
   const hh = st.households[f.household];
   return [`Held by ${Sim.fullName(st.pawns[hh.holder])}; ${hh.members.length} live here`];
 });
+// the stones raised for the farm's dead (VB-745), each by its kind and grade as the stone heap shows kinds (VB-733)
+cardRow('farm', 15, (f) => {
+  const grades = VB['sim/workmanship'].WORKMANSHIP.grades,
+    name = (id) => Sim.fullName(st.pawns[id]);
+  return Sim.memorialsOf(f).map(
+    (m) => `A ${grades[m.grade]} ${m.kind} stone for ${name(m.dead)}, raised by ${name(m.heir)}`,
+  );
+});
 function settlementTileInfo(i) {
   if (!st) return null;
   for (const f of st.farmsteads) {

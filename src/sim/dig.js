@@ -23,6 +23,7 @@ VB['sim/dig'] = (() => {
   const DUG = Object.values(GOODS); // peat last
   const goodOf = (w, i) => (w.deposit ? GOODS[w.deposit[i]] || null : null); // a world made without the ground layers has nothing to dig
   const today = (st) => Math.floor(st.t / DAY);
+  // @state w.depositLeft: the loads left in the tile's deposit (gen/geology describes it); written here once dug
   // @state w.depositFull: Uint16Array per tile; the loads the tile's deposit began with (gen/geology's amount), set at its first digging,
   //   0 on a tile never dug; made with w.dugDay at the first digging of the run (a world never dug has neither)
   // @state w.dugDay: Int32Array per tile; the game day of the tile's last digging plus 1, 0 on a tile never dug

@@ -22,7 +22,20 @@ VB['sim/building'] = (() => {
   const { fellTree, drawWood } = VB['sim/forest'];
   const { plotTimber } = VB['sim/expansion'],
     { farmTimber } = VB['sim/cottageplan'];
-  const { wantsStone, hewable, hewLoad } = VB['sim/quern'];
+  const { wantsStone: wantsQuern, hewable: hewableQuern } = VB['sim/quern'];
+  const Whet = VB['sim/whetstone'];
+  // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
+  // grindstone's; `hewable` tells whether a rock is one it can be had of.
+  const wantsStone = (st, hh) => wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh);
+  // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's; null for none.
+  const hewTest = (st, hh) =>
+    wantsQuern(st, hh)
+      ? hewableQuern
+      : Whet.wantsCut(st, hh)
+        ? Whet.cuttable
+        : Whet.wantsHew(st, hh)
+          ? Whet.hewable
+          : null;
   const { stoneLacking, stoneIn } = VB['sim/wells'];
   const { freeFor } = VB['sim/territory'];
   const { register } = VB['sim/commands'];
@@ -92,6 +105,8 @@ VB['sim/building'] = (() => {
     if (f.shelter && !shelterStands(st, f)) shelterWork(st, hh, f, post);
   }
   // ---- the shelter on the house tile: the ladder's first rung (VB-1666; Kim, 24 Nov 2026: the booth removed in favour of the ladder) ----
+  // @state plan.guests, farmstead.grade: written here (a farm's grade is described with st.farmsteads[], sim/scenarios)
+  // @state st.boothSeq: the next booth's id (see st.booths[]) (a farm's grade is described with st.farmsteads[], sim/scenarios)
   // @state farmstead.shelter: absent or null on a farm with no shelter (its cottage roofed; a farm settled before VB-1666, whose booth
   //   staked or raised beside the house stays its roof, read as before, until its cottage is roofed); on a farm with no cottage yet
   //   (f.rung === 'shelter') the shelter of poles, bark and turf on its own house tile, as a booth is (BOOTH: its timber, hours, room and wear):
@@ -416,7 +431,7 @@ VB['sim/building'] = (() => {
       rocks = [];
     for (const [t, d] of bfs(w, f.house, BUILD.stoneReach, walkable(w)).dist) {
       if (pickable(w, t) && own(t)) picks.push([d, t]);
-      else if (quarry(w, t) && (st.owner[t] === 0 || own(t)) && (!hew || hewable(rockAt(w, t)))) rocks.push([d, t]);
+      else if (quarry(w, t) && (st.owner[t] === 0 || own(t)) && (!hew || hew(rockAt(w, t)))) rocks.push([d, t]);
     }
     const first = (list) => {
       const c = list
@@ -445,6 +460,7 @@ VB['sim/building'] = (() => {
     if (held && !foundationAsked(st, hh, f)) return null;
     const old = plan.build || null,
       quern = !held && !!f && wantsStone(st, hh),
+      test = quern ? hewTest(st, hh) : null,
       well = !held && !!f && (f.rung !== 'shelter' || !!f.wellMeant) && stoneLacking(st, hh, f) > 0,
       other = quern || well;
     if (
@@ -455,9 +471,9 @@ VB['sim/building'] = (() => {
       (!old && !other && !foundationAsked(st, hh, f) && Projects.ownOf(st, hh.id))
     )
       return null;
-    const stale = quern && old && old.kind === 'quarry' && !hewable(rockAt(st.w, old.tile));
+    const stale = quern && old && old.kind === 'quarry' && !test(rockAt(st.w, old.tile));
     if (old && !stale && (old.kind !== 'pick' || pickable(st.w, old.tile))) return old;
-    return stoneSource(st, f, quern);
+    return stoneSource(st, f, test);
   }
   // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
   // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
@@ -481,7 +497,7 @@ VB['sim/building'] = (() => {
     }
     if (f.grade !== 'ground') {
       // a house on stone: the step is open for a quern's load (VB-009), one trip, while the heap holds none of a rock it is hewn of
-      if (step.tile >= 0 && (well || (wantsStone(st, hh) && hewLoad(hh) === null)))
+      if (step.tile >= 0 && (well || wantsStone(st, hh)))
         post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, step.kind);
       return;
     }
@@ -817,8 +833,9 @@ VB['sim/building'] = (() => {
         return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
       },
       urgency: (st, j, c, U) => (1 - j.stretch.cond) * U.mendPerCond,
-      done: (st, j) => {
-        j.stretch.cond = 1;
+      // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
+      done: (st, j, hh, c, aid) => {
+        j.stretch.cond = VB['sim/ironwork'].mendTo(st, st.agents[aid], j.stretch.cond);
         j.stretch.dirty = true;
       },
       // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
@@ -860,6 +877,8 @@ VB['sim/building'] = (() => {
       },
     },
   };
+  // the mender sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
+  VB['sim/methods'].labour(UPKEEP.mend, { setOut: (st, a) => VB['sim/ironwork'].takePole(st, a) });
   // The timber and the booth's water as goals (VB-1812; design.md section 7, The task as a plan). The timber: a tree felled on the drawn
   // tile as the work ends (VB-1748), its timber a back load carried to the building site (`j.dest`); a carrier cut on the way leaves it
   // lying as the household's timber, which the stray method of its next timber goal carries to that goal's site. The booth's water:

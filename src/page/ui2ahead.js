@@ -47,7 +47,7 @@ const laneSteps = () => {
 // The end at the top of an entry's range: its end at the middle, and the hours between the middle and the top laid on past it.
 const laneHi = (e, P) =>
   e && e.hours && Number.isFinite(e.ends)
-    ? VB['sim/agenda'].past(e.ends, Math.max(0, e.hours.hi - e.hours.mid), P && P.sleep)
+    ? VB['sim/ahead'].past(e.ends, Math.max(0, e.hours.hi - e.hours.mid), P && P.sleep)
     : null;
 // The lane's scale: {n (game days shown), day0, w (each day's width, %), x(t) (% from the left: a day's working hours fill its column)}.
 function laneScale() {

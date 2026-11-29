@@ -31,7 +31,7 @@ function green(st, v, ids) {
 
 { // the practice is declared with the customs: every generated culture holds `nothing`
   const st = fresh();
-  assert.deepStrictEqual(Object.keys(Customs.PRACTICES), ['noDecision', 'alderman', 'riteDays', 'spinning', 'lots']);
+  assert.deepStrictEqual(Object.keys(Customs.PRACTICES), ['noDecision', 'alderman', 'riteDays', 'spinning', 'lots', 'hunting']);
   assert.ok(st.cenv.cultures.every((c) => c.practices.noDecision === 'nothing'), 'each culture holds nothing');
   assert.strictEqual(Customs.practiceOf({}, 'noDecision'), 'nothing', 'a culture of an older save reads the base');
 }
@@ -56,7 +56,7 @@ function green(st, v, ids) {
   plan.routines = []; // lint-allow: owner the test starts from a year without village work
   L.routinesMeeting(st, s, green(st, v, voices.map((p) => p.id)));
   // the work days too (VB-120), which only a meeting sets; and a common field (VB-100): the village's store is empty at the start
-  assert.deepStrictEqual(plan.routines, ['fence', 'workdays', 'commons']); assert.strictEqual(plan.routinesBy, 'meeting');
+  assert.deepStrictEqual([...plan.routines].sort(), ['commons', 'fence', 'workdays']); // in the order of their need (VB-2093: a village of 6 farms needs its work days most) assert.strictEqual(plan.routinesBy, 'meeting');
   assert.strictEqual(failures(st).length, 0);
   review(st, 1); assert.strictEqual(vmends(st, v.id).length, v.fence.length, 'the chosen routine posts');
 }

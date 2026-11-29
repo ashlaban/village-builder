@@ -1104,7 +1104,7 @@ VB['sim/day'] = (() => {
   // call({member}): the member is called off: its list is emptied and it is off (plan.day.off) until the day is next allotted, and it lets its
   // task go and walks home (the verb goHome: a load in hand is brought in first, or on an urgent call
   // (args.urgent) put down where it stands, VB-1893). The cost, its walk home and
-  // the load it leaves, is the timetable's callCost (sim/timetable), named before the call. Refused for one on the road or away.
+  // the load it leaves, is the timetable's callCost (sim/strip), named before the call. Refused for one on the road or away.
   register('call', {
     check: (st, c) => {
       const a = c.args || {},
@@ -1162,7 +1162,7 @@ VB['sim/day'] = (() => {
   // none are named): it lets its task go and spends them as its own time (sim/pastimes), and until they end (agent.taking) it takes no
   // task of its list and the head calls it to none; the hours are booked taken (sim/levies), and the goodwill it then owes its head
   // with them. The work is not done: its list waits for the next allotment.
-  // @state agent.taking (VB-1779): absent, or the tick to which the pawn keeps hours of its levy (the verb breach). Written only here;
+  // @state agent.taking @open (VB-1779): absent, or the tick to which the pawn keeps hours of its levy (the verb breach). Written only here;
   //   cleared by sim/levies when its hours are booked past it.
   // With args {levy, day, K}: the levied head's breach of an outer levy's day named (sim/levies breach, VB-1769).
   register('breach', {

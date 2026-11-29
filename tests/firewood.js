@@ -74,7 +74,7 @@ assert.deepStrictEqual([KINDS.wood.gives, KINDS.firewood.needs, KINDS.firewood.g
   assert.deepStrictEqual([fire.wood, fire.timber, fire.nights, fire.short, fire.mend], [0, 0, 0, true, ['fell', 'firewood']]);
   assert.deepStrictEqual(fire.planned, { fell: false, firewood: false });
   // planned: two trips at the tile, then the cutting (accepted, the felling planned brings the timber)
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 2 }), true);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 2, hand: FARMER }), true); // its own hand: by hand, an unnamed task is whoever's fits best (VB-2090)
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { fell: tile })), /already planned/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { firewood: f.house }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'keep', { i: 1 }), true); // kept: not taken back past its by (VB-1892)
@@ -233,6 +233,7 @@ assert.deepStrictEqual([KINDS.wood.gives, KINDS.firewood.needs, KINDS.firewood.g
   const before = cutSum();
   Lying.leave(st, 'cutpile', TRAVEL.load, f.house + 4, { type: 'household', id: hid });
   Stores.take(st, hh, 'wood', hh.wood, 'burn');
+  Sim.setAuto(st, st.player.pawn, true); // the household's own rule takes it up: by hand only the plan posts (VB-2090), and no task names a set-down load yet
   for (let i = 0; i < 2 * 240 && Lying.pilesAt(st, f.house + 4).length; i++) Sim.advance(st, 0.1);
   for (let i = 0; i < 240 && st.agents.some((a) => a.job && a.job.kind === 'cutpile' && a.load > 0); i++) Sim.advance(st, 0.1);
   assert(!Lying.pilesAt(st, f.house + 4).length, 'the firewood set down on the road is taken up');

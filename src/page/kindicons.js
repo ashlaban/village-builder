@@ -177,6 +177,7 @@ const KIND_ICON = {
   mend: 'fence',
   smelt: 'build',
   mendtools: 'build',
+  poles: 'chop',
   cobble: 'build',
   harness: 'build',
   spin: 'build',

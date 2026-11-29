@@ -1,5 +1,6 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
 // is, shearing at the fold, and hunger in the byre
+// @state household.haySpoilt: written here
 VB['sim/byre'] = (() => {
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
   VB['sim/eventkinds'].eventKinds('sim/byre', {
@@ -839,6 +840,11 @@ VB['sim/byre'] = (() => {
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
   VB['sim/methods'].labour(KINDS.salt, { inside: true });
+  // On load (sim/saves, VB-1945): a save from before VB-1682 marks a sheep for the cull alone
+  function cullLoaded(st) {
+    for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if (e.sheep) e.lot ??= 1;
+  }
+  VB.migration(100, cullLoaded);
   return {
     KINDS,
     byreWork,

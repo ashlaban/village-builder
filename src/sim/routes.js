@@ -1,5 +1,7 @@
 // @sys sim/routes [kernel]: least-cost path searches and the daily invalidation of the run's bounded route cache, which keeps the routes no
 // changed tile could have touched
+// @state st.pathCache @cache, st.routeKept @cache, st.routeCosts @cache: described with the fresh state (sim/scenarios); written here
+// @state st.routeDirty, st.routeFallbacks: described with the fresh state (sim/scenarios); written here
 VB['sim/routes'] = (() => {
   const { hexSteps } = VB['sim/hex'];
   const { through, gateMiss, stepCost, trailStep, discomfort, invalidateReach, recost, PATHS, DISCOMFORT } =

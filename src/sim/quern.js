@@ -13,6 +13,7 @@ VB['sim/quern'] = (() => {
   const { dailyNeed } = VB['sim/hunger'];
   const Targets = VB['sim/targets'];
   const Workmanship = VB['sim/workmanship'];
+  const Rules = VB['sim/registry'];
   // Proposed (slice 6's plan, VB-185, 11 Nov): years, a quern's life from when it was made; renewYears, how long before its end a new one is
   // wanted; perHour, grain ground an hour on sandstone, 1 grain to 1 flour (design.md: about 1 work hour per 4 units); grindHours, one
   // grinding job's work on sandstone (on another rock it takes 1 / its grit as long for the same flour: the registry's row of the quern's
@@ -84,7 +85,12 @@ VB['sim/quern'] = (() => {
   // while it is not yet due for renewal, so a new one is hewn while the target is above that (a target of 0 lets the quern wear out,
   // to be got elsewhere). None beyond its own: a quern hewn is set in the house, and no store holds a loose one yet (VB-699 reads the asks).
   const held = (st, hh) => (wanted(st, hh) ? 0 : 1);
-  const hewWanted = (st, hh) => held(st, hh) < Targets.target(st, hh, 'quern');
+  // A household with a mill in reach makes no new quern (VB-093: it grinds there). The rule millNear: above 0 while a mill is in reach
+  // of the household (ctx {hh}); sim/mill contributes it, none else.
+  Rules.declare({ id: 'millNear', owner: 'sim/quern', combine: 'sum', base: () => 0 });
+  const nearCtx = { hh: null }; // reused: the read allocates nothing
+  const millNear = (st, hh) => ((nearCtx.hh = hh), Rules.value(st, 'millNear', nearCtx) > 0);
+  const hewWanted = (st, hh) => held(st, hh) < Targets.target(st, hh, 'quern') && !millNear(st, hh);
   Targets.made({ good: 'quern', unit: 'stone', whole: true, need: () => 1, most: () => 0, held });
   // The heap lacks a load a wanted quern can be hewn of (sim/building's building step fetches one, of a rock that can be hewn).
   const wantsStone = (st, hh) => hewWanted(st, hh) && canHew(st, hh) && hewLoad(hh) === null;
@@ -132,10 +138,11 @@ VB['sim/quern'] = (() => {
       done: (st, j, hh) => {
         ground(st, hh);
       },
-      // while the household has a working quern, grain above its seed reserve and too little flour; on granite the job takes longer
+      // while the household has a working quern and no mill in reach, grain above its seed reserve and too little flour; on granite the
+      // job takes longer
       available: (st, hh, f, c, post) => {
         const q = quernOf(st, hh);
-        if (!q || !flourWanted(st, hh)) return;
+        if (!q || !flourWanted(st, hh) || millNear(st, hh)) return; // with a mill in reach it grinds there (VB-093)
         const s = speed(q);
         post(`grind:h${hh.id}`, f.house, s === 1 ? { farm: f } : { farm: f, hours: QUERN.grindHours / s });
       },
@@ -183,6 +190,7 @@ VB['sim/quern'] = (() => {
     reads: ['grit'],
     graded: { work: ['grit'] }, // VB-761: a quern's grade multiplies its grit (grinding speed) by its work, its years by its life
   });
+  VB.migration(70, quernsLoaded);
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: [['quernYears', 'yearsLeft']],

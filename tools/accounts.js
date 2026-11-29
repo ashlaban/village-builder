@@ -152,6 +152,13 @@ function report(VB, st, opts = {}) {
       householdGoods(hh, good);
     }
     for (const v of st.villages) { put(v.id, Stores.grainOf(v), Stores.grainOf(v)); good('grain', Stores.grainOf(v)); }
+    // the grain lying at a village's mill (sim/mill, VB-093): each household's grist, under its village, and the toll, the mill's village's
+    for (const v of st.villages) {
+      const m = v.mill;
+      if (!m) continue;
+      for (const id in m.grist || {}) { put(villageOf(st.households[id]), m.grist[id], m.grist[id]); good('grain', m.grist[id]); }
+      if (m.toll > 0) { put(v.id, m.toll, m.toll); good('grain', m.toll); }
+    }
     for (const p of st.pawns) if (p.alive && p.stake > 0) { put(p.household !== null ? villageOf(st.households[p.household]) : 'transit', p.stake, p.stake); good('grain', p.stake); }
     return s;
   }
@@ -454,7 +461,7 @@ function hoursShare(share) {
 }
 // The stores' fields of a household that hold a good as one number, by the good the ledger names (sim/stores field)
 const HELD = [['flour', 'flour'], ['meals', 'meals'], ['wood', 'wood'], ['timber', 'timber'], ['peat', 'peat'], ['tar', 'tar'], ['hide', 'hides'],
-  ['salt', 'salt'], ['iron', 'iron'], ['clay', 'clay'], ['bogOre', 'bogOre'], ['wool', 'wool'], ['yarn', 'yarn'], ['fish', 'rack'], ['shoes', 'shoes']];
+  ['salt', 'salt'], ['iron', 'iron'], ['clay', 'clay'], ['bogOre', 'bogOre'], ['wool', 'wool'], ['yarn', 'yarn'], ['fish', 'rack'], ['shoes', 'shoes'], ['poles', 'poles']];
 // an account's nested lines back to their flat keys ({in: {felling: 3}} -> {'in.felling': 3})
 const flatLines = (tree) => Object.fromEntries(flat(tree));
 function sumLines(list) { const o = {}; for (const b of list) for (const [k, n] of Object.entries(b)) o[k] = (o[k] || 0) + n; return o; }
