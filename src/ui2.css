@@ -446,3 +446,5 @@ p.u2-pinfo { display: block; }
 .u2-ypanel { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; width: max-content; max-width: min(260px, calc(100vw - 24px)); color: var(--ink2); font-weight: 400; text-align: left; justify-items: start; }
 .u2-ypanel .u2-ywords { margin: 0; padding: 0; }
 .u2 .u2-top .u2-alert .u2-yline[aria-pressed="true"] { background: rgba(31, 42, 38, 0.12); color: inherit; border-radius: 999px; }
+.u2-anch.down { padding-bottom: 0; padding-top: 10px; }
+.u2-aacts { display: flex; flex-wrap: wrap; gap: 6px; }

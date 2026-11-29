@@ -151,8 +151,13 @@ function u2Place() {
     const from = a.anchor.over && u2Anchor.get(a.anchor.over),
       fr = from ? from.el.getBoundingClientRect() : null;
     const x = fr ? fr.left + fr.width / 2 : r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
-      y = fr ? fr.top - 2 : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z - hex * 0.55;
-    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      down = !!a.anchor.down,
+      y = fr
+        ? down
+          ? fr.bottom + 2
+          : fr.top - 2
+        : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
+    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${down ? '0' : '-100%'})`;
   }
 }
 function u2Init() {

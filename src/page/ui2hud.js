@@ -391,7 +391,11 @@ function hudClick(b) {
     { id, hh } = hudHouse();
   if (d.hud === 'close') hud.tab = null;
   else if (d.hud === 'ashut') hud.panel = hud.ainfo = null;
-  else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
+  else if (d.hud === 'astores') {
+    hud.panel = { kind: 'stores', tile: hudHouse().f.house, over: 'house', down: true }; // the farmstead's panel hands over to the stores'
+    hud.ainfo = null;
+    hud.tapAt = performance.now();
+  } else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
   else if (d.hud === 'pinfo') {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2land factChips)
     hud[k] = hud[k] === d.k ? null : d.k;
@@ -503,6 +507,7 @@ if (UI2) {
     }
     if (t && st && played() >= 0) {
       if (t.closest('.u2-call')) hud.at = -1;
+      if (t.closest('.u2-anch')) hud.panel = hud.ainfo = null; // a sheet from a panel: the panel folds away
       if (hud.tab !== t.dataset.tab || !t.closest('.u2-call')) hudTab(t.dataset.tab);
       hud.markKey = '';
     } else if (b && st && played() >= 0) hudClick(b);

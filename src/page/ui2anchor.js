@@ -7,7 +7,7 @@
 // and leaves the screen with its anchor.
 // What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
 function anchorTarget(pin, i, f) {
-  if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house' };
+  if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim, 29 Nov)
   if (pin) return null; // another mark: its tile's callout, as before
   if (i === f.house) return { kind: 'farm', tile: i, over: null };
   const v = st.villages.find((x) => x.green && x.center === i);
@@ -37,9 +37,15 @@ function anchorMark(hh, f) {
     return null;
   }
   const html =
-    `<div class="u2-abody"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${factWords(body.facts, 'ainfo')}</div>`;
-  return { id: `panel-${P.kind}-${P.tile}`, tile: P.tile, cls: `u2-anch ${P.kind}`, anchor: { over: P.over }, html };
+    `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
+    `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${factWords(body.facts, 'ainfo')}${body.acts || ''}</div>`;
+  return {
+    id: `panel-${P.kind}-${P.tile}`,
+    tile: P.tile,
+    cls: `u2-anch ${P.kind}${P.down ? ' down' : ''}`,
+    anchor: { over: P.over, down: !!P.down },
+    html,
+  };
 }
 const ANCHOR_STORES = [
   ['food', 'grain', 'Grain', 'rations'],
@@ -116,7 +122,15 @@ function anchorFarm(hh, f) {
       why: `${meadows} hay ${meadows === 1 ? 'meadow' : 'meadows'} of the farm.`,
     },
   ].filter(Boolean);
-  return { title: f.name, facts };
+  // the ways on from the farmstead (a trial, Kim 29 Nov: "show me"): its stores, as the panel under the gauges; the settler's card
+  const id = played(),
+    acts =
+      `<div class="u2-aacts"><button type="button" class="u2-chip" data-hud="astores">${goodIcon('grain')} Stores</button>` +
+      (id >= 0
+        ? `<button type="button" class="u2-chip" data-tab="me">${actIcon('me')} ${esc(st.pawns[id].given)}</button>`
+        : '') +
+      '</div>';
+  return { title: f.name, facts, acts };
 }
 function anchorGreen(v) {
   if (!v) return null;
