@@ -7,7 +7,7 @@
 // and leaves the screen with its anchor.
 // What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
 function anchorTarget(pin, i, f) {
-  if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house' };
+  if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim, 29 Nov)
   if (pin) return null; // another mark: its tile's callout, as before
   if (i === f.house) return { kind: 'farm', tile: i, over: null };
   const v = st.villages.find((x) => x.green && x.center === i);
@@ -36,62 +36,119 @@ function anchorMark(hh, f) {
     hud.panel = null;
     return null;
   }
+  const listed = (body.facts || []).find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
   const html =
-    `<div class="u2-abody"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${factWords(body.facts, 'ainfo')}</div>`;
-  return { id: `panel-${P.kind}-${P.tile}`, tile: P.tile, cls: `u2-anch ${P.kind}`, anchor: { over: P.over }, html };
+    `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
+    (body.html ||
+      `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${listed ? listed.list : factWords(body.facts, 'ainfo')}`) +
+    '</div>';
+  return {
+    id: `panel-${P.kind}-${P.tile}`,
+    tile: P.tile,
+    cls: `u2-anch ${P.kind}${P.down ? ' down' : ''}`,
+    anchor: { over: P.over, down: !!P.down },
+    html,
+  };
 }
 const ANCHOR_STORES = [
-  ['food', 'grain', 'Grain', 'rations'],
-  ['fuel', 'wood', 'Firewood', 'measures'],
-  ['hay', 'hay', 'Hay', 'loads'],
+  // the good, its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader
+  ['food', 'grain', 'Grain', () => goodIcon('meals'), 'rations'],
+  ['fuel', 'wood', 'Firewood', () => goodIcon('wood'), 'measures'],
+  ['hay', 'hay', 'Hay', () => goodIcon('cart'), 'loads'],
 ];
-const ANCHOR_STATE = { safe: ['v0', 'lasts the year'], short: ['v1', 'runs short'], bad: ['v2', 'runs badly short'] };
+// The year's four seasons as one icon: a wheel in quarters, the unit a store's chip counts in.
+const SEASONS_ICON =
+  '<svg class="u2-seasons" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
+  '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" stroke="none"/></svg>';
+// Seasons as the chip says them: to the half, ½ for the half; 4+ for a year or more.
+const anchorSeasons = (x) => {
+  if (x >= 4) return '4+';
+  const h = Math.floor(x * 2) / 2,
+    w = Math.floor(h);
+  return h - w ? (w ? `${w}½` : '½') : String(w);
+};
+// The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
+// the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
+// this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
+// red. A tap on the chip unfolds the reckoning from it.
 function anchorStores(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return null;
-  const facts = [];
-  for (const [key, icon, name, unit] of ANCHOR_STORES) {
+  const S = Sim.SEASON_DAYS,
+    start = O.day - Sim.cal(O.day * Sim.DAY).sday, // the first day of the season the reckoning starts from
+    gone = (O.day - start) / S; // the share of this season already past
+  let rows = '';
+  for (const [key, icon, name, unitIcon, unit] of ANCHOR_STORES) {
     const s = O[key];
     if (!s || s.state === 'none') continue;
     const n = Math.round(s.parts.store),
-      [cls, words] = ANCHOR_STATE[s.state] || ['', ''];
-    facts.push({
-      k: key,
-      icon: goodIcon(icon),
-      n: String(n),
-      cls,
-      label: `${name}: ${n} ${unit}`,
-      why: `${name}: ${n} ${unit} in store; ${words}.`,
-    });
+      // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
+      own = s.own,
+      plan = s.with,
+      ahead = own >= 4 ? 4 : Math.max(0, own - gone), // seasons from today
+      aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
+      tone = own >= 4 ? 'v0' : plan >= 4 ? 'v1' : 'v2',
+      words =
+        own >= 4
+          ? 'Lasts a year or more on the store alone'
+          : `Lasts ${anchorSeasons(ahead)} ${ahead === 1 ? 'season' : 'seasons'} on the store alone` +
+            (plan >= 4 ? '; a year or more with the plan' : `; ${anchorSeasons(aheadPlan)} with the plan`),
+      open = hud.ainfo === key;
+    rows +=
+      `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span>` +
+      `<span class="u2-anum" title="${n} ${unit}">${n}<i class="u2-unit">${unitIcon()}</i></span>` +
+      `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
+      `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
+      (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
+      '</span></li>';
   }
-  return { title: 'Stores', facts };
+  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
+}
+// The reckoning, unfolded from the chip (a panel of its own, its ^ at the chip): what is held, the need season by season, what spoils,
+// what the plan brings in, and the seasons it comes to, alone and with the plan.
+function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
+  const P = s.parts,
+    u = `<i class="u2-unit">${unitIcon()}</i>`,
+    line = (icon, label, v, cls = '') => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`,
+    sea = (k) => (O.season + k) % 4,
+    need = P.need
+      .map((x, k) => (x > 0 ? line(seasonIcon(sea(k)), Sim.SEASONS[sea(k)], `−${Math.round(x)}${u}`) : ''))
+      .join(''),
+    plan = (P.intakes || [])
+      .filter((x) => x.n > 0)
+      .map((x) =>
+        line(
+          `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
+          Sim.SEASONS[sea(x.season)],
+          `+${Math.round(x.n)}${u}`,
+          'plan',
+        ),
+      )
+      .join('');
+  // the sums (Kim, 29 Nov: a Σ, and what is left in store): the store less the need and what spoils, then with the plan's intakes
+  const sum = Math.round(P.store - P.need.reduce((t, x) => t + x, 0) - (P.spoilt || 0)),
+    sumPlan = sum + Math.round((P.intakes || []).reduce((t, x) => t + x.n, 0)),
+    anchorNet = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`;
+  return (
+    `<div class="u2-abody down u2-arecp"><div class="u2-arecs">` +
+    line(actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`) +
+    need +
+    (P.spoilt > 0 ? line(actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}${u}`) : '') +
+    line('<i class="u2-sigma">Σ</i>', '', anchorNet(sum), sum < 0 ? 'sum short' : 'sum') +
+    plan +
+    (plan ? line('<i class="u2-sigma">Σ</i>', '', anchorNet(sumPlan), sumPlan < 0 ? 'sum short' : 'sum') : '') +
+    '</div></div>'
+  );
 }
 function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
-    adults = alive.filter((p) => p.age >= 18).length,
-    kids = alive.length - adults,
     meadows = (f.meadows || []).length,
     camp = hudCamp(f),
     FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
     rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '';
   const facts = [
-    {
-      k: 'people',
-      icon: goodIcon('people'),
-      n: String(adults),
-      label: `${adults} grown`,
-      why: `${adults} grown ${adults === 1 ? 'person' : 'people'} in the household.`,
-    },
-    kids
-      ? {
-          k: 'kids',
-          icon: goodIcon('child'),
-          n: String(kids),
-          label: `${kids} ${kids === 1 ? 'child' : 'children'}`,
-          why: `${kids} ${kids === 1 ? 'child' : 'children'} in the household.`,
-        }
-      : null,
+    // the household's people as one chip, its icon only; a tap lists them with their opinion of the settler (Kim, 29 Nov)
+    { k: 'people', icon: goodIcon('people'), n: '', label: 'The household', list: anchorPeople(alive) },
     rung
       ? {
           k: 'house',
@@ -117,6 +174,29 @@ function anchorFarm(hh, f) {
     },
   ].filter(Boolean);
   return { title: f.name, facts };
+}
+// A thin list of people (Kim, 29 Nov): each one's portrait, name, age, bond to the settler played (its icon and word) and opinion of it,
+// -100 to +100, coloured by it (o-2 to o2); the settler itself marked as you.
+function anchorPeople(list) {
+  const me = played();
+  return `<ul class="u2-alist u2-apeople">${list
+    .map((p) => {
+      const url = faceOf(p.id),
+        face = url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>',
+        age = `<span class="u2-anum">${Math.floor(p.age)}</span>`;
+      if (p.id === me)
+        return `<li>${face}<span>${esc(p.given)}</span>${age}<span class="u2-abond"></span><b class="you">${actIcon('me')}</b></li>`;
+      const o = me >= 0 ? Math.round(100 * Sim.opinionOf(st, p.id, me)) : 0,
+        band = o >= 50 ? 2 : o >= 15 ? 1 : o > -15 ? 0 : o > -50 ? -1 : -2,
+        k = me >= 0 ? Sim.bond(st, me, p.id) : null,
+        word = k ? Sim.bondWord(st, me, p.id) : '';
+      return (
+        `<li>${face}<span>${esc(p.given)}</span>${age}` +
+        `<span class="u2-abond" title="${esc(word || '')}">${k ? `${bondIcon(k)}<small>${esc(word)}</small>` : ''}</span>` +
+        `<b class="o${band}" title="${esc(`Opinion of you: ${o > 0 ? '+' : ''}${o}`)}">${o > 0 ? '+' : ''}${o}</b></li>`
+      );
+    })
+    .join('')}</ul>`;
 }
 function anchorGreen(v) {
   if (!v) return null;

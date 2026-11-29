@@ -53,7 +53,9 @@ let u2 = null, // the shell's elements, by name
 // be done there). u2Marks(list) sets them, [{id, tile, html, cls, call}]: an element is kept while its id stays and rewritten only
 // when its html changes; u2Place puts each at its tile every frame the camera or the list has changed. A callout (call) is kept inside
 // the screen and flips under its tile when there is no room above.
-const u2Anchor = new Map(); // id -> {el, tile, html, call}
+const u2Anchor = new Map();
+const U2_PANEL_Z = 1, // the zoom at which an anchored panel shows at its own size (page/ui2anchor)
+  U2_PANEL_MAX = 1.4; // and the most it grows, zoomed in // id -> {el, tile, html, call}
 let u2PlaceKey = '';
 function u2Marks(list) {
   const seen = new Set();
@@ -151,8 +153,17 @@ function u2Place() {
     const from = a.anchor.over && u2Anchor.get(a.anchor.over),
       fr = from ? from.el.getBoundingClientRect() : null;
     const x = fr ? fr.left + fr.width / 2 : r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
-      y = fr ? fr.top - 2 : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z - hex * 0.55;
-    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      down = !!a.anchor.down,
+      y = fr
+        ? down
+          ? fr.bottom + 2
+          : fr.top - 2
+        : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
+    // a set size in the world (Kim, 29 Nov: a trial): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out, and no
+    // larger than U2_PANEL_MAX times that as it is zoomed in, so that it never covers the screen; scaled about the point at its anchor
+    const s = Math.min(U2_PANEL_MAX, cam.z / U2_PANEL_Z);
+    a.el.style.transformOrigin = '0 0';
+    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
   }
 }
 function u2Init() {
