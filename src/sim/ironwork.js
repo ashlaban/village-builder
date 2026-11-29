@@ -1,17 +1,24 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
-// slowing it, never barring it; bog ore smelted with firewood in a pit at the farm into a bloom; a winter's mending with iron
+// slowing it, never barring it; bog ore smelted with firewood into a bloom at its farm's bloomery (VB-364: an outbuilding at the
+// house); a winter's mending with iron
 // Design: design.md, Goods, production and animals (Goods of place; Skill and tools); AGENTS.md, Deciding without Kim (7, 9, 16). Kim, 16
 // Nov: the wear is the recurring sink, and the place is the bog. A farm's tools keep one condition (VB-762 adds the grade of the set's
-// ironwork: the wear and the tools' share of the rate each take its multiplier here, wearOf and shareOf). VB-364 builds the bloomery as a
-// facility, with a better yield; VB-121 the winter crafts (the mending's autumn rule and a ceiling without iron); VB-743 the whetstone's
-// multiplier on the wear. The winter crafts (VB-121): mending is craft work (type crafts) up to a wooden ceiling without iron and to whole
-// with it, in autumn too while the tools are poor; fence poles cut in the village's wood in winter, used by the mending of a fence.
+// ironwork: the wear and the tools' share of the rate each take its multiplier here, wearOf and shareOf). VB-364 the bloomery as a
+// facility (smelting skill is rate only, Kim 16 Nov: the bloom is a material, so the yield stays one); VB-121 the winter crafts (the
+// mending's autumn rule and a ceiling without iron); VB-743 the whetstone's multiplier on the wear. The winter crafts (VB-121): mending is
+// craft work (type crafts) up to a wooden ceiling without iron and to whole with it, in autumn too while the tools are poor; fence poles
+// cut in the village's wood in winter, used by the mending of a fence.
 VB['sim/ironwork'] = (() => {
   const Rules = VB['sim/registry'];
   const Stores = VB['sim/stores'],
     Targets = VB['sim/targets'],
     Goods = VB['sim/goods'],
-    Whet = VB['sim/whetstone'];
+    Whet = VB['sim/whetstone'],
+    Records = VB['sim/facilityrecords'],
+    Projects = VB['sim/projects'],
+    { declare } = VB['sim/makings'];
+  const { on } = VB['sim/events'],
+    { issue } = VB['sim/commands'];
   // @tunable TOOLS: a household's tools (VB-701; Proposed, the numbers of VB-121's plan, no source but the reckoning here, for the tuning
   // run). kinds: the job kinds the tools wear at and speed (ploughing and breaking ground, reaping, felling for a plot, firewood and timber:
   // the plough's share, the spade, the sickle and the axe; VB-121 adds the hoe's weeding and the scythe's mowing, the tending and harvest
@@ -44,6 +51,53 @@ VB['sim/ironwork'] = (() => {
   // pit's fire); hours, the work by all hands at it; hands, how many may work it; seasons, autumn and winter (after the harvest, the bog
   // ore dug in the slack of summer); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and salt's.
   const IRON = { ore: 4, wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0.5 };
+  // @tunable BLOOM: the bloomery (VB-364; Proposed, slice 6's plan, VB-185): a small furnace of stone lined with clay, raised at the
+  // household's house (within the plan's 3 steps: at the farmstead, so the ore, the wood and the bloom never leave its stores' place) in one
+  // stage of `hours` taking `stone` and `clay` loads; wear: the condition it loses a year (a furnace relined every few years), upkeep: the
+  // hours to mend it from nothing (both Proposed, no source: for the tuning run).
+  const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10 };
+  // ---- the bloomery (VB-364): a farm's facility (sim/facilityrecords, `farm`), where its household smelts ----
+  // A farm's own, as its barn and byre are (VB-1911): it goes with the farm to whoever holds it next, and one a farm.
+  Records.declare('bloomery', {
+    name: 'bloomery',
+    farm: true,
+    may: () => null,
+    stages: [{ hours: BLOOM.hours, loads: { stone: BLOOM.stone, clay: BLOOM.clay }, name: 'building the bloomery' }],
+    can: ['smelt'],
+    wear: BLOOM.wear,
+    upkeep: BLOOM.upkeep,
+  });
+  const freeOf = (st, hh, good) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
+  // Why household hh, holding farm f, may not begin its bloomery now, or null: the farm has none standing, the household none under way,
+  // and its stores hold the stone and the clay free (a half-built one is taken up again for what its stage still takes, the same loads).
+  function bloomWhy(st, hh, f) {
+    if (Records.standing(st, f, 'bloomery')) return `${f.name} has a bloomery`;
+    if (Projects.underWay(st, hh.id, 'bloomery')) return 'the household has a bloomery under way';
+    if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
+      return `a bloomery takes ${BLOOM.stone} loads of stone and ${BLOOM.clay} of clay, free in the stores`;
+    return null;
+  }
+  // The bloomery, a making begun through the verb project (sim/makings): a small construction at the house, beside any other project.
+  declare('bloomery', {
+    small: true,
+    why: bloomWhy,
+    begin: (st, hh, f) => Records.stepsOn(st, 'bloomery', f),
+    made: (st, hh, f, plan) => Records.foundOn(st, 'bloomery', f, plan),
+  });
+  // The household's planning day (sim/plans' planReviewed, why 'day'): a household on a farm of its own with no bloomery, holding the ore
+  // of a bloom and wanting iron (its tools worn by half a mending, as the mending's own test, or a target above their need: the side
+  // craft's, VB-698), and the stone and the clay free, has its head begin one (the verb project).
+  const ironWanted = (st, hh) =>
+    wants(st, hh) && (condition(hh) < 1 - TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > mendingNeed(hh) + 1e-9);
+  on('planReviewed', (st, d) => {
+    if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (hh.dissolved || hh.farmstead === null || hh.holder === null || (hh.bogOre || 0) < IRON.ore) return;
+    const f = st.farmsteads[hh.farmstead];
+    if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
+      return;
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'bloomery' }, source: 'pawn' });
+  });
   const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
   // @state household.tools: the condition of the household's tools, 0 (worn out: wood and stone) to 1 (sound), undefined for sound (a new
   //   household's first set is its own, made of what its members brought); written only here
@@ -185,10 +239,10 @@ VB['sim/ironwork'] = (() => {
   const KINDS = {
     smelt: {
       verb: 'Smelting bog ore',
-      go: 'Going to the smelting pit',
+      go: 'Going to the bloomery',
       name: 'Smelt bog ore',
       at: ['farm'],
-      needs: ['ore', 'firewood'],
+      needs: ['ore', 'firewood', 'bloomery'],
       gives: ['iron'],
       label: 'Smelting',
       anim: 'mallet',
@@ -201,9 +255,10 @@ VB['sim/ironwork'] = (() => {
       done: (st, j, hh) => {
         smelted(st, hh);
       },
-      // in autumn and winter, while the household wants iron and holds the ore and the wood for a bloom
+      // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
+      // bloom
       available: (st, hh, f, c, post) => {
-        if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh))
+        if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
           post(`smelt:h${hh.id}`, f.house, { farm: f });
       },
     },
@@ -276,6 +331,7 @@ VB['sim/ironwork'] = (() => {
   return {
     TOOLS,
     IRON,
+    BLOOM,
     POLES,
     KINDS,
     condition,
