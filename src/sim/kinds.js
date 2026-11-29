@@ -346,7 +346,7 @@ VB['sim/kinds'] = (() => {
   // harvest, sim/meadows' hay, sim/wood's fell and firewood, sim/camp's farmstead, joined here in that order; sim/upgrade contributes
   // upgrade, foundation and outbuilding at load, before the first seed. Each step is a job of a kind whose methods carry it (sim/methods,
   // sim/doing). A goal kind's fields: noun; mark (the land project a marked or a free tile begins, 'field' or 'meadow', or null) and
-  // project(st, hh, tile) (the project it would make, read only); kinds (the job kinds that carry it: sim/agenda's gaps, sim/outlook's
+  // project(st, hh, tile) (the project it would make, read only); kinds (the job kinds that carry it: sim/ahead's gaps, sim/outlook's
   // cover); which (why its task leaves); args(g, st, id) (its own args, or why not; optional); at(st, hid, tile, task) (what of the
   // household's stands at the tile for it, or null); none(tile); why(st, where, tile, id) (why it takes no task now, or null);
   // steps(st, hid, where) ([{kind, hours (of one piece; absent: its kind's), n (pieces: a carrying's loads, else 1), from (the game hour
