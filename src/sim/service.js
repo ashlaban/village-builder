@@ -780,7 +780,7 @@ VB['sim/service'] = (() => {
         if (!available) available = willServe(st);
         VB.count.takeInWeighed += available.length;
         const s = servantFor(st, hh, available);
-        if (s && serve(st, s.id, hh.id, 'help') === true) available = available.filter((x) => x !== s.id);
+        if (s && offerPlace(st, hh.holder, s.id, hh.id)) available = available.filter((x) => x !== s.id);
         else if (askTrust(st, hh, 'was short of food and hands, with nobody to come') === 'no') continue;
       }
       refreshRoles(st);
