@@ -1098,7 +1098,10 @@ function checkState(st) {
           }
           if (type === 'household')
             for (const p of list) {
-              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom'].includes(p.what))
+              // a facility of a small kind (the bloomery, VB-364) is a small construction too
+              const smallKind = p.what === 'facility' && st.facilities && st.facilities[p.facility] &&
+                VB['sim/facilityrecords'].FACILITY[st.facilities[p.facility].kind].small;
+              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom'].includes(p.what) && !smallKind)
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
               if (!p.small && ['cart', 'boat', 'tarpit', 'well'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is not marked small`);
