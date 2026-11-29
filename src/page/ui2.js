@@ -10,6 +10,35 @@ const u2Live = () => UI2 && !demo && (!!site || (!!st && st.scenario === 'solo')
 let u2Shown = false;
 // The speeds offered: pause and three paces, named by what they are for (a day at 1× is a slow walk; a week wants 10×).
 const U2_SPEEDS = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×
+// a pace as chevrons, one to three: the speed button's face and its unfolded choices
+const u2Chevrons = (n) => {
+  let d = '';
+  for (let k = 0; k < n; k++) d += `M${1.5 + k * 5.5} 2L${6.5 + k * 5.5} 7L${1.5 + k * 5.5} 12`;
+  const wd = 5.5 * (n - 1) + 8;
+  return (
+    `<svg class="u2-chev" viewBox="0 0 ${wd} 14" style="width:${(wd * 1.6).toFixed(1)}px;height:22px" aria-hidden="true">` +
+    `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  );
+};
+// the unfolded paces: pause (its label kept), then one to three chevrons for 1×, 10× and 30×
+const u2PaceButtons = () =>
+  '<button type="button" id="u2Pause" data-u2speed="0" aria-pressed="false" aria-label="Pause" title="Pause (Space)">' +
+  `<span>Pause</span><b>${ICON.pause}</b></button>` +
+  U2_SPEEDS.map(
+    (v, k) =>
+      `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}×">` +
+      `<b>${u2Chevrons(k + 1)}</b></button>`,
+  ).join('');
+// One unfolded corner at a time: 'paces', 'cal' or null.
+function u2Fold(which) {
+  u2.paces.hidden = which !== 'paces';
+  u2.calp.hidden = which !== 'cal';
+  u2.pace.setAttribute('aria-expanded', String(which === 'paces'));
+  u2.cal.setAttribute('aria-expanded', String(which === 'cal'));
+  u2.pace.classList.toggle('on', which === 'paces');
+  u2.cal.classList.toggle('on', which === 'cal');
+  if (which === 'cal') u2CalKey = '';
+}
 let u2 = null, // the shell's elements, by name
   u2Clock = -1,
   u2Pace = '',
@@ -117,15 +146,16 @@ function u2Init() {
   root.innerHTML = `
     <div id="u2Pins"></div>
     <div class="u2-top" id="u2Top">
-      <div class="u2-date" id="u2Date" hidden><b id="u2Day"></b><span id="u2Year"></span></div>
-      <button type="button" class="u2-year" id="u2Ribbon" aria-label="The year: open the plan" hidden></button>
-      <div class="u2-speed" id="u2Speed" role="group" aria-label="Game speed" hidden>
-        <button type="button" id="u2Pause" class="pause" aria-label="Pause"></button>${U2_SPEEDS.map(
-          (v) =>
-            `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}×">${v}×</button>`,
-        ).join('')}</div>
-      <button type="button" class="u2-menu" id="u2Menu" aria-label="Main menu" title="Main menu">${ICON.menu}</button>
+      <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false" hidden></button>
+      <div class="u2-speed" id="u2Speed" hidden>
+        <button type="button" class="u2-corner" id="u2Pace" aria-expanded="false"></button>
+        <div class="u2-fold" id="u2Paces" role="group" aria-label="Game speed" hidden>
+          ${u2PaceButtons()}</div>
+      </div>
+      <button type="button" class="u2-corner u2-menu" id="u2Menu" aria-label="Main menu" title="Main menu">
+        ${ICON.menu}</button>
     </div>
+    <section class="u2-calsheet u2-card" id="u2Calp" aria-label="The year" hidden></section>
     <p class="u2-alert" id="u2Alert" hidden></p>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
@@ -145,13 +175,19 @@ function u2Init() {
   u2 = Object.fromEntries(
     [root, ...root.querySelectorAll('[id]')].map((el) => [el.id.slice(2).toLowerCase() || 'u2', el]),
   );
-  u2.speed.addEventListener('click', (e) => {
+  // the speed: one corner button showing the pace, unfolding the paces under it (Kim's mobile layout, 28 Nov)
+  u2.pace.addEventListener('click', (e) => {
+    u2Fold(u2.paces.hidden ? 'paces' : null);
+    if (e.detail) u2.pace.blur(); // pressed by a pointer: Space stays the game's pause
+  });
+  u2.paces.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b === u2.pause) setSpeed(speed === 0 ? lastSpeed : 0);
-    else setSpeed(+b.dataset.u2speed);
-    if (e.detail) b.blur(); // pressed by a pointer: Space stays the game's pause, not this button's press
+    const v = +b.dataset.u2speed;
+    setSpeed(v === 0 ? (speed === 0 ? lastSpeed : 0) : v);
+    u2Fold(null);
   });
+  u2.cal.addEventListener('click', () => u2Fold(u2.calp.hidden ? 'cal' : null));
   u2.menu.addEventListener('click', () => showLanding());
 }
 // Each frame (page/frame): the date, the speed pressed and what the settler does, written only when they change.
@@ -166,8 +202,9 @@ function u2Frame() {
   }
   if (!live) return;
   const playing = !!st && !site && !demo;
-  u2.date.hidden = u2.speed.hidden = !playing;
-  u2.dock.hidden = u2.ribbon.hidden = u2.does.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  u2.cal.hidden = u2.speed.hidden = !playing;
+  if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
+  u2.dock.hidden = u2.does.hidden = !playing || played() < 0 || !u2.welcome.hidden;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.alert.hidden = true;
     if (!site) u2Marks([]);
@@ -178,21 +215,23 @@ function u2Frame() {
   const pace = speed === 0 ? `p${lastSpeed}` : `r${speed}`;
   if (pace !== u2Pace) {
     u2Pace = pace;
-    u2.pause.innerHTML = speed === 0 ? ICON.play : ICON.pause;
+    const k = U2_SPEEDS.indexOf(speed === 0 ? lastSpeed : speed);
+    u2.pace.innerHTML = speed === 0 ? ICON.pause : u2Chevrons(k + 1);
+    u2.pace.classList.toggle('paused', speed === 0);
+    u2.pace.setAttribute('aria-label', speed === 0 ? 'Paused: game speed' : `Speed ${speed}×: game speed`);
+    u2.pace.title = speed === 0 ? 'Paused' : `Speed ${speed}×`;
+    for (const b of u2.paces.querySelectorAll('[data-u2speed]'))
+      b.setAttribute('aria-pressed', String(+b.dataset.u2speed === speed));
+    u2.pause.innerHTML =
+      speed === 0 ? `<span>Resume</span><b>${ICON.play}</b>` : `<span>Pause</span><b>${ICON.pause}</b>`;
     u2.pause.setAttribute('aria-label', speed === 0 ? 'Resume' : 'Pause');
-    u2.pause.title = speed === 0 ? 'Resume (Space)' : 'Pause (Space)';
-    u2.pause.classList.toggle('paused', speed === 0);
-    for (const b of u2.speed.querySelectorAll('[data-u2speed]'))
-      b.setAttribute('aria-pressed', String(+b.dataset.u2speed === (speed === 0 ? lastSpeed : speed)));
   }
   const step = Math.floor(st.t * 12);
   if (step !== u2Clock) {
     u2Clock = step;
-    const c = Sim.cal(st.t),
-      m = (((step * 5) % 1440) + 1440) % 1440,
-      s = Sim.SEASONS[c.season];
-    u2.day.textContent = `${s[0].toUpperCase() + s.slice(1)} · day ${c.sday + 1}`;
-    u2.year.textContent = `Year ${c.year} · ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const c = Sim.cal(st.t);
+    u2CalButton(c);
+    if (!u2.calp.hidden) renderCal();
     const id = played(),
       idle = id >= 0 && typeof hudWaits === 'function' ? hudIdle() : '',
       does = id >= 0 ? `${st.pawns[id].given}: ${Sim.describe(st, id)}${idle ? `. ${idle}` : ''}` : '';

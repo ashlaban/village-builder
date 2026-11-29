@@ -115,20 +115,10 @@ function renderYear() {
   const { hh, f } = hudHouse();
   if (!hh) return;
   const Y = hudYear(hh, f),
-    N = Sim.YEAR_DAYS,
     key = `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${hud.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}`;
   if (key === hud.yearKey) return;
   hud.yearKey = key;
-  const pct = (d) => `${((d / N) * 100).toFixed(2)}%`,
-    band = (cls, a, b, label) =>
-      `<i class="${cls}" style="left:${pct(a)};width:${pct(b - a + 1)}" title="${label}"><span>${label}</span></i>`;
-  u2.ribbon.innerHTML =
-    `<div class="u2-ribbon" role="img" aria-label="The year: ${esc(Y.line)}">` +
-    Sim.SEASONS.map((s, k) => `<b class="s${k}${k === Y.c.season ? ' now' : ''}">${s}</b>`).join('') +
-    (Y.sow ? band('sow', Y.sow[0], Y.sow[1], 'sow') : '') +
-    band('hay', Y.hay[0], Y.hay[1], 'hay') +
-    Y.ripe.map((d) => band('ripe', d, d + 2, 'reap')).join('') +
-    `<u style="left:${pct(Y.c.doy + 0.5)}"></u></div>`;
+  // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
   u2.alert.className = `u2-alert press${Y.press}`;
   // the window's glyph and the game days left; a tap says it in words (Kim, 27 Nov)
   u2.alert.innerHTML =
