@@ -19,6 +19,7 @@ VB['sim/society'] = (() => {
     { raiseTie } = VB['sim/ties'];
   const { YEAR, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } = VB['sim/rules'],
     { houseTerm } = VB['sim/house'],
+    Memorial = VB['sim/memorial'],
     { SOCIAL } = VB['sim/ties'],
     { WORKDAY } = VB['sim/workdays'];
   const { herdsOf, winterNeed } = VB['sim/herds'];
@@ -235,8 +236,14 @@ VB['sim/society'] = (() => {
     if (office > 0) parts.push([inOffice ? 'Alderman' : 'Was alderman', office]);
     const hh = holder || spHolder ? st.households[p.household] : null,
       f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-    if (f && f.household === hh.id && f.rung !== 'shelter')
-      parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', houseTerm(st, f)]);
+    let house = 0;
+    if (f && f.household === hh.id && f.rung !== 'shelter') {
+      house = houseTerm(st, f);
+      parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house]);
+    }
+    // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
+    const stones = Memorial.capped(Memorial.termOf(st, p), house);
+    if (stones > 0) parts.push(['Stones raised for the dead', stones]);
     if (holder) {
       const ale = aleStanding(st, holdingOf(st, p.id));
       if (ale > 0) parts.push(['Ale poured', ale]);
@@ -279,6 +286,11 @@ VB['sim/society'] = (() => {
   // A host poured ale (sim/occasions): its holder's standing gains at once, not at the year's round.
   on('alePoured', (st, e) => {
     const p = st.pawns[e.host];
+    if (p.alive) p.standing = sumOf(standingParts(st, p));
+  });
+  // A stone raised for the dead (sim/memorial, VB-745): its heir's standing, at once.
+  on('memorialRaised', (st, e) => {
+    const p = st.pawns[e.heir];
     if (p.alive) p.standing = sumOf(standingParts(st, p));
   });
   // A tie of a follower begun or ended (sim/followers, VB-708): its lord's standing, at once.

@@ -22,7 +22,20 @@ VB['sim/building'] = (() => {
   const { fellTree, drawWood } = VB['sim/forest'];
   const { plotTimber } = VB['sim/expansion'],
     { farmTimber } = VB['sim/cottageplan'];
-  const { wantsStone, hewable, hewLoad } = VB['sim/quern'];
+  const { wantsStone: wantsQuern, hewable: hewableQuern } = VB['sim/quern'];
+  const Whet = VB['sim/whetstone'];
+  // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
+  // grindstone's; `hewable` tells whether a rock is one it can be had of.
+  const wantsStone = (st, hh) => wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh);
+  // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's; null for none.
+  const hewTest = (st, hh) =>
+    wantsQuern(st, hh)
+      ? hewableQuern
+      : Whet.wantsCut(st, hh)
+        ? Whet.cuttable
+        : Whet.wantsHew(st, hh)
+          ? Whet.hewable
+          : null;
   const { stoneLacking, stoneIn } = VB['sim/wells'];
   const { freeFor } = VB['sim/territory'];
   const { register } = VB['sim/commands'];
@@ -418,7 +431,7 @@ VB['sim/building'] = (() => {
       rocks = [];
     for (const [t, d] of bfs(w, f.house, BUILD.stoneReach, walkable(w)).dist) {
       if (pickable(w, t) && own(t)) picks.push([d, t]);
-      else if (quarry(w, t) && (st.owner[t] === 0 || own(t)) && (!hew || hewable(rockAt(w, t)))) rocks.push([d, t]);
+      else if (quarry(w, t) && (st.owner[t] === 0 || own(t)) && (!hew || hew(rockAt(w, t)))) rocks.push([d, t]);
     }
     const first = (list) => {
       const c = list
@@ -447,6 +460,7 @@ VB['sim/building'] = (() => {
     if (held && !foundationAsked(st, hh, f)) return null;
     const old = plan.build || null,
       quern = !held && !!f && wantsStone(st, hh),
+      test = quern ? hewTest(st, hh) : null,
       well = !held && !!f && (f.rung !== 'shelter' || !!f.wellMeant) && stoneLacking(st, hh, f) > 0,
       other = quern || well;
     if (
@@ -457,9 +471,9 @@ VB['sim/building'] = (() => {
       (!old && !other && !foundationAsked(st, hh, f) && Projects.ownOf(st, hh.id))
     )
       return null;
-    const stale = quern && old && old.kind === 'quarry' && !hewable(rockAt(st.w, old.tile));
+    const stale = quern && old && old.kind === 'quarry' && !test(rockAt(st.w, old.tile));
     if (old && !stale && (old.kind !== 'pick' || pickable(st.w, old.tile))) return old;
-    return stoneSource(st, f, quern);
+    return stoneSource(st, f, test);
   }
   // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
   // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
@@ -483,7 +497,7 @@ VB['sim/building'] = (() => {
     }
     if (f.grade !== 'ground') {
       // a house on stone: the step is open for a quern's load (VB-009), one trip, while the heap holds none of a rock it is hewn of
-      if (step.tile >= 0 && (well || (wantsStone(st, hh) && hewLoad(hh) === null)))
+      if (step.tile >= 0 && (well || wantsStone(st, hh)))
         post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, step.kind);
       return;
     }

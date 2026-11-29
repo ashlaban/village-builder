@@ -40,8 +40,19 @@ VB['sim/fair'] = (() => {
   // giving it up costs its household at most `bring` times its customary worth (its margin), and `room` of the back load is left for
   // what it takes (a sack, or a lot); the played pawn's hours to answer.
   const FAIR = {
-    goods: ['grain', 'butter', 'salt meat', 'dried fish', 'tar', 'hide', 'salt', 'iron'],
-    weight: { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5 },
+    goods: [
+      'grain',
+      'butter',
+      'salt meat',
+      'dried fish',
+      'tar',
+      'hide',
+      'salt',
+      'iron',
+      'whetstone/slate',
+      'whetstone/sandstone',
+    ],
+    weight: { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5, whetstone: 1 },
     hours: [10, 16],
     others: 4,
     bring: 1,
@@ -107,6 +118,7 @@ VB['sim/fair'] = (() => {
     if (good === 'hide') return hh.hides || 0;
     if (good === 'salt') return hh.salt || 0; // boiled at a spring (VB-700)
     if (good === 'iron') return hh.iron || 0; // smelted from bog ore (VB-701)
+    if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
     return larderOf(hh, good);
   }
   VB.counter(
