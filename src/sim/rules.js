@@ -242,6 +242,12 @@ VB['sim/rules'] = (() => {
     grudge: 0.05, // the heir's opinion of a holder holding out past the custom's time, lost a year
     grudgeMax: 0.3, // and at most
   };
+  // @tunable KEEP: the retired's keep (undantag; VB-1315; plan VB-1122, section 3; design.md, The retired): an obligation of the new
+  // holder's household to each retired pawn, one adult's rations, `wood` loads of firewood a winter and, where the farm has cows, one
+  // cow's milk, met at the table. `shortDays` days in a year on which the retired went hungry while the store held its ration press the
+  // keep; pressed `reclaim` years running, the meeting that upholds the case gives the farm back to its old holder. Starting values,
+  // Proposed, not measured.
+  const KEEP = { wood: 4, shortDays: 6, reclaim: 3 };
 
   // ---- animals (sim/herds; docs/review-animals.md): hay a stall day by kind of animal; the stall period, from autumn day 9 (doy 32) to the
   // turn-out on spring day 6 (doy 5), 21 days; breeding on spring day 3 (doy 2) with a bull of bullAge or more, or a ram, within reach steps of
@@ -742,6 +748,7 @@ VB['sim/rules'] = (() => {
     TESTBED,
     MARRIAGE,
     HANDOVER,
+    KEEP,
     HELP,
     GOODWILL,
     TRAVEL,
