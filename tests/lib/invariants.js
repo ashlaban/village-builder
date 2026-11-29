@@ -1913,6 +1913,9 @@ function checkState(st) {
     // iron and the tools (VB-701): blooms held, none or a finite amount; the tools' condition, when worn, from 0 to 1
     if (h.iron !== undefined && !(Number.isFinite(h.iron) && h.iron >= 0 && h.iron <= 1e4))
       bad.push(`households[${h.id}]: iron is ${h.iron}`);
+    // pots (VB-366): whole, none negative
+    if (h.pots !== undefined && !(Number.isInteger(h.pots) && h.pots >= 0 && h.pots <= 1e4))
+      bad.push(`households[${h.id}]: pots are ${h.pots}`);
     // fence poles (VB-121): none, or a whole number held
     if (h.poles !== undefined && !(Number.isInteger(h.poles) && h.poles >= 0 && h.poles <= 1e3))
       bad.push(`households[${h.id}]: poles is ${h.poles}`);
@@ -2227,6 +2230,7 @@ function checkState(st) {
             'shoes',
             'salt',
             'iron',
+            'pot',
             'poles',
             'whetstone',
             'wool',
@@ -4691,6 +4695,7 @@ const STORE_FIELDS = [
   'yarn',
   'cloth',
   'iron',
+  'pots',
   'clay',
   'bogOre',
   'rack',

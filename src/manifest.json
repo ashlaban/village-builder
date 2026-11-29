@@ -85,6 +85,7 @@
   "sim/thirst.js",
   "sim/dress.js",
   "sim/facilityrecords.js",
+  "sim/pottery.js",
   "sim/storehouse.js",
   "sim/hunger.js",
   "sim/foodneed.js",
