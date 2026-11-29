@@ -507,6 +507,8 @@ function hudMarks(id, hh, f) {
       JSON.stringify(V.projects || 0),
       V.tiles.field,
       V.tiles.meadow,
+      JSON.stringify(hud.panel || 0),
+      hud.ainfo,
     ].join('|');
   if (key === hud.markKey) return;
   hud.markKey = key;
@@ -617,6 +619,8 @@ function hudMarks(id, hh, f) {
           .join(''),
     });
   hud.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
+  const panel = anchorMark(hh, f);
+  if (panel) marks.push(panel);
   if (hud.at >= 0)
     marks.push({ id: 'call', tile: hud.at, cls: 'u2-call', call: true, html: hudCall(hud.at, id, hh, f) });
   u2Marks(marks);
@@ -632,6 +636,7 @@ function hudTap(sx, sy) {
     return r && sx >= r.left - 6 && sx <= r.right + 6 && sy >= r.top - 6 && sy <= r.bottom + 6;
   });
   const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
+  if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   hud.at = (i === hud.at && !pin) || i < 0 ? -1 : i;
   hud.band = pin && hud.at >= 0 ? pin : null;
   hud.cinfo = null;

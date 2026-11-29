@@ -425,3 +425,24 @@ p.u2-pinfo { display: block; }
 .u2-stages span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; border-left: var(--line); background: var(--paper); font: 800 14px/1 var(--body); --ico-bg: var(--paper); }
 .u2-stages span:first-child { border-left: 0; } .u2-stages svg { width: 18px; height: 18px; }
 .u2-stages .done { background: var(--pine); color: #f3fbf4; --ico-bg: var(--pine); } .u2-stages .now { background: #f3dfa6; --ico-bg: #f3dfa6; }
+/* panels anchored in the world (page/ui2anchor; a prototype, Kim 29 Nov): unfolded from their mark or hex, and moving with the map; a beige
+   "v" (or "^" for a panel unfolded downwards) points at what it unfolded from, and a tap on that shuts it */
+.u2-anch { z-index: 2; padding-bottom: 10px; }
+.u2-abody { position: relative; min-width: 150px; max-width: min(260px, calc(100vw - 24px)); padding: 6px 10px 8px; display: grid; gap: 6px; border-radius: 14px; border: var(--line); background: var(--paper); box-shadow: var(--lift); transform-origin: 50% calc(100% + 10px); animation: u2unfold 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.u2-abody::after { content: ''; position: absolute; left: 50%; bottom: -8.5px; width: 14px; height: 14px; margin-left: -8.5px; background: var(--paper); border-right: var(--line); border-bottom: var(--line); transform: rotate(45deg); border-bottom-right-radius: 3px; }
+.u2-abody.down { transform-origin: 50% -10px; }
+.u2-abody.down::after { bottom: auto; top: -8.5px; transform: rotate(-135deg); }
+.u2-abody header { display: flex; align-items: center; gap: 8px; }
+.u2-abody h2 { margin: 0; font: 800 17px/1.1 var(--head); }
+.u2-abody .u2-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.u2-abody .u2-pinfo { margin: 0; }
+@keyframes u2unfold { from { transform: scale(0.1); opacity: 0; } 60% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .u2-abody { animation: none; } }
+/* the season's status in the top bar, between the calendar and the speed (Kim, 29 Nov); its panel unfolds under it */
+.u2-top .u2-alert { position: relative; align-self: center; min-width: 0; margin: 0 auto; padding: 0 2px; }
+.u2-top:has(.u2-alert:not([hidden])) .u2-cal { margin-right: 0; }
+.u2-top .u2-yline { gap: 6px; padding: 0 6px; min-height: 40px; }
+.u2-top .u2-ychip svg { width: 20px; height: 20px; } .u2-top .u2-ychip b { font-size: 16px; }
+.u2-ypanel { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; width: max-content; max-width: min(260px, calc(100vw - 24px)); color: var(--ink2); font-weight: 400; text-align: left; justify-items: start; }
+.u2-ypanel .u2-ywords { margin: 0; padding: 0; }
+.u2 .u2-top .u2-alert .u2-yline[aria-pressed="true"] { background: rgba(31, 42, 38, 0.12); color: inherit; border-radius: 999px; }

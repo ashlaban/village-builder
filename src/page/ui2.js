@@ -66,9 +66,10 @@ function u2Marks(list) {
       u2Anchor.set(m.id, a);
       u2PlaceKey = '';
     }
-    if (a.tile !== m.tile || a.call !== !!m.call) u2PlaceKey = '';
+    if (a.tile !== m.tile || a.call !== !!m.call || !!a.anchor !== !!m.anchor) u2PlaceKey = '';
     a.tile = m.tile;
     a.call = !!m.call;
+    a.anchor = m.anchor || null;
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
       a.html = m.html;
       a.el.className = `u2-mark ${m.cls || ''}`;
@@ -102,6 +103,7 @@ function u2Place() {
       ) - 6;
   u2.pins.classList.toggle('far', hex < 15);
   for (const a of u2Anchor.values()) {
+    if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
       y = r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z,
       below = false;
@@ -142,6 +144,16 @@ function u2Place() {
     const up = a.call && !below ? '-100%' : a.call ? '0' : '-50%';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})`;
   }
+  // a panel anchored in the world (page/ui2anchor): above the mark it unfolds from, or above its hex, and never kept inside the screen,
+  // so that it moves with the map and leaves the screen with its anchor (Kim, 29 Nov)
+  for (const a of u2Anchor.values()) {
+    if (!a.anchor) continue;
+    const from = a.anchor.over && u2Anchor.get(a.anchor.over),
+      fr = from ? from.el.getBoundingClientRect() : null;
+    const x = fr ? fr.left + fr.width / 2 : r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
+      y = fr ? fr.top - 2 : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z - hex * 0.55;
+    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
 }
 function u2Init() {
   if (!UI2) return;
@@ -152,6 +164,7 @@ function u2Init() {
     <div id="u2Pins"></div>
     <div class="u2-top" id="u2Top">
       <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false" hidden></button>
+      <div class="u2-alert" id="u2Alert" hidden></div>
       <div class="u2-speed" id="u2Speed" hidden>
         <button type="button" class="u2-corner" id="u2Pace" aria-expanded="false"></button>
         <div class="u2-fold" id="u2Paces" role="group" aria-label="Game speed" hidden>
@@ -161,7 +174,6 @@ function u2Init() {
         ${ICON.menu}</button>
     </div>
     <section class="u2-calsheet u2-card" id="u2Calp" aria-label="The year" hidden></section>
-    <p class="u2-alert" id="u2Alert" hidden></p>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
