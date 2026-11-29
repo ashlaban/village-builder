@@ -9,8 +9,8 @@
 VB['sim/controller'] = (() => {
   const { unbound } = VB['sim/pose'];
   const { release } = VB['sim/agents'];
-  const { living } = VB['sim/records'];
-  const { cal, WORK, DAY } = VB['sim/rules'];
+  const { living, fullName } = VB['sim/records'];
+  const { cal, WORK, DAY, TICKS } = VB['sim/rules'];
   const { issue, perform, active, VERBS, register } = VB['sim/commands'];
   const { on, emit } = VB['sim/events'];
   const { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } = VB['sim/kinds'];
@@ -18,6 +18,7 @@ VB['sim/controller'] = (() => {
   const Steps = VB['sim/steps'],
     { pawnPlan: planOf, planners } = Steps;
   const PLAN_MAX = 24;
+  // @state st.queued: see st.controlled
   // @state pawn.control: absent (its own logic chooses all its acts, as every pawn's does with no controller), or {auto (boolean: true,
   //   the pawn does what its role's automatic behaviour chooses whenever nothing is queued; false, the planner leaves it alone), queue[]
   //   (at most QUEUE_MAX commands {actor: the pawn, verb, target, args, source (who queued it: 'player' for the played pawn's), begun,
@@ -272,8 +273,21 @@ VB['sim/controller'] = (() => {
       if (pp.tasks.some((x) => goalOf(x) === name && x.site === tile && x.what === g.what))
         return `the ${GOALS[name].noun} at ${tile} is already planned`;
       const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null;
-      return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null);
+      return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
     }
+    return handWhy(st, id, g) || keyWhy(st, id, g, pp);
+  }
+  // Why pawn id may not name member g.hand for its task (VB-2090), or null: absent or null names none; a living member of its household,
+  // and another than itself only by its head, whose plan is the household's.
+  function handWhy(st, id, g) {
+    if (!given(g.hand)) return null;
+    const p = Number.isInteger(g.hand) ? st.pawns[g.hand] : null,
+      hid = st.pawns[id].household;
+    if (!p || p.died !== null || hid === null || p.household !== hid)
+      return `pawn ${g.hand} is no living member of the household`;
+    return g.hand === id || st.households[hid].holder === id ? null : "only the household's head names another hand";
+  }
+  function keyWhy(st, id, g, pp) {
     const j = st.jobs.get(g.key);
     if (!j) return `there is no job ${g.key}`;
     if (!eligible(st, j, st.pawns[id])) return `job ${g.key} is not the pawn's to take`;
@@ -294,14 +308,25 @@ VB['sim/controller'] = (() => {
       const j = st.jobs.get(g.key);
       goal = { key: j.key, kind: j.kind, site: Number.isInteger(j.site) ? j.site : -1 };
     }
-    Steps.addTask(st, id, goal, at, dated(g));
+    Steps.addTask(st, id, goal, at, dated(g), given(g.hand) ? g.hand : null);
+    if (name) reviewNow(st, id); // a task by key names a job already posted
+  }
+  // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
+  // reviewed at the next ask, so that the work its tasks carry is posted (or taken down) within the hour, not at its next planning day.
+  function reviewNow(st, id) {
+    const hid = st.pawns[id].household,
+      plan = Steps.byHand(st, hid) && st.plans.households.get(hid);
+    if (plan) plan.nextReview = Math.min(plan.nextReview, Math.floor(st.tick / TICKS));
   }
   const PLAN_OPS = {
     add: { check: addWhy, run: add },
     remove: {
       check: (st, c) =>
         index(c.args.i, ownPlan(st, c.target).tasks.length) ? null : `the plan has no task ${c.args.i}`,
-      run: (st, c) => Steps.dropTask(st, c.target, c.args.i, null),
+      run: (st, c) => {
+        Steps.dropTask(st, c.target, c.args.i, null);
+        reviewNow(st, c.target);
+      },
     },
     move: {
       check: (st, c) => {
@@ -480,8 +505,10 @@ VB['sim/controller'] = (() => {
   }
   // What the pawn may do now for task i of its plan pp: before the day its step is dated from (`from`), nothing (it opens that day);
   // else taskCmd.
+  // A task the plan names another member for (VB-2090) is that member's: the pawn passes it.
   const ownCmd = (st, id, pp, i) => {
     const s = pp.steps[i];
+    if (s && s.who.length && s.who[0] !== id) return WAITS.refused(`it is ${fullName(st.pawns[s.who[0]])}'s to do`);
     return s && s.from !== undefined && s.from > today(st)
       ? WAITS.opens(s.from * DAY, 'the day it is planned for')
       : taskCmd(st, id, pp.tasks[i]);

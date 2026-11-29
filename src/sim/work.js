@@ -47,7 +47,7 @@ VB['sim/work'] = (() => {
     return true;
   }
   // ---- work as a block (VB-472; design.md section 7, A leg, and its end; docs/review-blocks.md, step 2): a worker is not stepped ----
-  // @state job.done, job.at, job.rate: the task's hours done when it was last reckoned, the tick it was reckoned at, and the hours of work
+  // @state job.done @open, job.at, job.rate: the task's hours done when it was last reckoned, the tick it was reckoned at, and the hours of work
   //   its hands at work (or a background task's holders minding it) do together in a game hour since; its progress now is
   //   done + rate × the hours since (doneOf; sim/progress holds its closed form, read by every other module). Reckoned, and its end queued again, when a
   //   hand joins or leaves, when a hand's rate may have changed (after the meal; an ox team gone to another task), at the end of work, at
@@ -60,7 +60,7 @@ VB['sim/work'] = (() => {
   // A step's work is done as the step's legs begin to be taken (stepAgents, dueWork): the tick up to which the hands have worked, so a hand
   // leaving at the calendar's hour (before the legs) does not work that step, and one joining in or after them works from the next. Between
   // steps (a fresh or a loaded run, st.stepAt absent or both its marks at the tick) the step now has been worked.
-  // @state agent.pace (VB-475): the hand's pace over its work leg, a multiplier on its rate (rateOf) at full attention: its skill at the
+  // @state agent.pace @of sim/agents (VB-475): the hand's pace over its work leg, a multiplier on its rate (rateOf) at full attention: its skill at the
   //   kind's type of work and the leg's mishap, and its level at the kind's craft (sim/skills workPace), drawn as the work leg begins
   //   (arrived); the level read then holds for the leg, the hours practised raising it as the task is reckoned (settle); read only while it is at
   //   work; absent until its first work leg (it reads 1). Written only here.
@@ -133,6 +133,7 @@ VB['sim/work'] = (() => {
       if (j.plot) j.plot.hours[id] = (j.plot.hours[id] || 0) + dt;
       if (j.siteId !== undefined) VB['sim/sites'].worked(st, j, id, dt); // hours worked at a site (VB-787)
       countWork(st, id, dt, t);
+      VB['sim/occupations'].worked(st, id, dt, K.craft); // the hours worked, for the occupation it is called by (VB-365)
       if (K.craft) Skills.practise(st, id, K.craft, dt); // hours at a craft raise the hand's skill at it (VB-360)
       if (j.field && j.farm) bookHours(j.field, st.pawns[id].household === j.farm.household, dt); // VB-462: the class reads it
       if (st.agents[id].basis === 'owed') Days.worked(st, id, dt);

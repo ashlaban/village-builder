@@ -5,9 +5,9 @@ VB['sim/jobs'] = (() => {
   const { WORK, TICKS } = VB['sim/rules'],
     { CHILD, MATCH } = VB['sim/roles'];
   const { age } = VB['sim/records'];
-  const { freeHands, dropJob } = VB['sim/agents'],
+  const { freeHands, dropJob, release } = VB['sim/agents'],
     { ownerKey } = VB['sim/work'];
-  const { KINDS, ASK } = VB['sim/kinds'];
+  const { KINDS, ASK, GOALS } = VB['sim/kinds'];
   const { builtTiles } = VB['sim/fieldplans'];
   const { trustOf, heldFarms } = VB['sim/ownership'];
   const { planOf, reviewed, landStep } = VB['sim/plans'],
@@ -37,7 +37,33 @@ VB['sim/jobs'] = (() => {
   const changedFor = (owner) => {
     if (changed && owner) changed.add(ownerKey(owner));
   };
-  const { stepFor } = VB['sim/steps'];
+  const { stepFor, byHand, taskStep } = VB['sim/steps'];
+  // ---- planning by hand (VB-2090; design.md section 15, Planning by hand): a household whose played head has automatic behaviour off
+  // posts the work of its fields, meadows and wood (the kinds the goal kinds plant, harvest, hay, fell and firewood carry) only for a
+  // task of its members' plans; its daily chores and the kinds no task carries yet are posted as before (VB-2091: standing orders) ----
+  const BY_HAND = ['plant', 'harvest', 'hay', 'fell', 'firewood'];
+  let CARRIED = null;
+  const carried = (k) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOALS[g].kinds)))).has(k);
+  const carries = (g, k) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
+  // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
+  // that carries it, or null (held back).
+  function planned(st, owner, key, k, site) {
+    if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
+    return taskStep(st, owner.id, key, k, site, carries);
+  }
+  // @state job.hand (VB-2090): absent, or the member a task of its household's plan names for it (the step's `who`); no other pawn may
+  //   take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its progress kept.
+  function handed(st, j, s) {
+    if (s === true) return j;
+    if (!s.who.length) {
+      delete j.hand;
+      return j;
+    }
+    j.hand = s.who[0];
+    for (const id of [...j.claims])
+      if (id !== j.hand && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
+    return j;
+  }
   function post(st, key, kind, owner, site, extra) {
     if (!Number.isInteger(site)) throw new Error(`a task ${key} posted on no tile (${site})`); // fails where it is made (VB-255)
     let j = st.jobs.get(key);
@@ -115,9 +141,11 @@ VB['sim/jobs'] = (() => {
       opened = null;
     const put = (key, site, extra, k = kind, owner = own) => {
       if (only && k !== only) return;
-      gave = true;
-      if (opened && !st.jobs.has(key)) opened.push(post(st, key, k, owner, site, extra));
-      else post(st, key, k, owner, site, extra);
+      gave = true; // held back for the plan, the due-queue asks again the next hour: a task added in the window is posted then
+      const s = planned(st, owner, key, k, site);
+      if (!s) return;
+      if (opened && !st.jobs.has(key)) opened.push(handed(st, post(st, key, k, owner, site, extra), s));
+      else handed(st, post(st, key, k, owner, site, extra), s);
     };
     const ask = (rules, holder, at, f) => {
       VB.count.oppAsk += rules.length;
@@ -251,7 +279,8 @@ VB['sim/jobs'] = (() => {
     changed = new Set();
     arrived = [];
     const put = (key, site, extra, k = kind, owner = own) => {
-      post(st, key, k, owner, site, extra);
+      const s = planned(st, owner, key, k, site);
+      if (s) handed(st, post(st, key, k, owner, site, extra), s);
     };
     const ask = (rules, holder, at, f) => {
       VB.count.oppAsk += rules.length;

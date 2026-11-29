@@ -99,10 +99,16 @@ let report = '';
 {
   const { st, a, c, holder, t } = intoTrust();
   const maid = st.pawns.find((p) => p.alive && p.household !== null && p.household !== c.id && st.households[p.household] !== a && S.unfit(st, p) === null
-    && S.handsLeft(st, p) >= SERVICE.keepHands && vOf(st, st.households[p.household]) === vOf(st, a));
+    && vOf(st, st.households[p.household]) === vOf(st, a));
+  // its home keeps SERVICE.short hands a field without it, so that Service is open to it (VB-694): its younger ones grown
+  for (const id of maid ? st.households[maid.household].members : []) {
+    const k = st.pawns[id];
+    if (VB['sim/places'].serviceShut(st, maid) === null) break;
+    if (k.alive && k.age >= 3 && k.age < 14) { k.born = st.t - 16 * YEAR; k.age = 16; } // lint-allow: owner a constructed state
+  }
   check(!!maid, 'setup: one who would serve');
   st.demand = [maid.id];
-  S.takeServants(st);
+  VB['sim/places'].placeAll(st, st.t, st.demand);
   check(holder.household === a.id && maid.household === a.id && maid.servant && t.why === 'servant', `back with a servant (${t.why})`);
   invariants(st, 'after the servant');
 }

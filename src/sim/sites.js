@@ -15,6 +15,7 @@ VB['sim/sites'] = (() => {
   const { log, fullName, isHolder, spouseOf, childrenOf, atFarm } = VB['sim/records'];
   const { ECON, BUILD } = VB['sim/rules'];
   const CL = VB['sim/claims'];
+  const names = VB['sim/names'];
   const { keptDone } = VB['sim/progress'];
   const { costChanged } = VB['sim/routes'];
   const { clearTile, fellAll } = VB['sim/forest'];
@@ -27,6 +28,7 @@ VB['sim/sites'] = (() => {
   const { trailOf } = VB['sim/trails'];
   const { bfs } = VB['sim/hex'];
   const { walkable } = VB['sim/walking'];
+  // @state st.siteSeq: the next site's id (see st.sites[])
   // @state st.sites[]: the sites under way, one a party, in the order staked (by id), each {id, leader (the pawn whose stake it is), party
   //   {all (the leader first), followers}, from (the village it was staked from), village (the small village it joins, or null: a new one),
   //   house, field (tiles), plot {places: [{tile, kind 'house' | 'field', steps (fell, grub, clear, break), i, fresh, done (a loaded
@@ -98,6 +100,7 @@ VB['sim/sites'] = (() => {
         hours: {},
         tried: {},
       };
+    st.given = st.given.filter((g) => g.house !== s.house); // a site given up is taken up again
     for (const t of [s.house, s.field]) {
       st.used.add(t);
       woodTaken(st, t);
@@ -382,18 +385,60 @@ VB['sim/sites'] = (() => {
     });
     return true;
   }
-  // Site s ends (moved into, or given up): out of st.sites and the index, the leader's stake dropped; given up (`why`), its tiles are left
-  // as they stand, unused, for the next party that searches (the endings are VB-789's).
+  // Site s ends (moved into, or given up): out of st.sites and the index, the leader's stake dropped; given up (`why`), nothing built is
+  // removed (VB-789): its tiles stand as they are, unmarked, with the hours done on them kept (st.given) for the next search to count,
+  // and a cottage whose roof is on is a farm with no household, an empty farm for anyone the claims' custom allows (Empty farms).
   function end(st, s, why = null) {
     if (staked(s)) for (const t of [s.house, s.field]) CL.dropClaim(st, t, leaderClaim(s));
     st.sites.splice(st.sites.indexOf(s), 1);
     IX.delete(st);
     if (why === null) return;
     for (const t of [s.house, s.field]) st.used.delete(t);
-    log(st, `The site of a new farm from ${st.villages[s.from].name} is given up: ${why}.`, {
+    const hours = Object.values(s.hours).reduce((a, h) => a + h, 0),
+      v = st.villages[s.village === null ? s.from : s.village];
+    let kept = '';
+    if (s.stage === 'roofed') {
+      emptyFarm(st, s, v);
+      kept = ', its roofed cottage an empty farm';
+    } else if (hours > 0) {
+      st.given = st.given.filter((g) => g.house !== s.house);
+      st.given.push({ house: s.house, hours: Math.round(hours * 10) / 10 });
+      kept = ', its work left standing';
+    }
+    log(st, `The site of a new farm from ${st.villages[s.from].name} is given up: ${why}${kept}.`, {
       kind: 'siteGivenUp',
       village: s.from,
     });
+  }
+  // The roofed cottage of a site given up: a farm of village v with no household, derelict as it stands (condition 1 from today), its
+  // first field its own where it was broken.
+  function emptyFarm(st, s, v) {
+    const ftr = s.plot.places.find((tr) => tr.kind === 'field'),
+      broken = !!ftr && ftr.i >= ftr.steps.length;
+    if (broken) st.used.add(s.field);
+    const f = VB['sim/layout'].makeFarmstead(st.w, st.farmsteads.length, s.house, broken ? [s.field] : [], v, st.used);
+    if (broken && ftr.fresh) f.fields[0].soil = VB['sim/crops'].SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
+    f.condition = 1;
+    f.condAt = st.t;
+    f.emptySince = st.t;
+    f.state = 'derelict';
+    st.farmsteads.push(f);
+    v.farmsteads.push(f.id);
+    const rand = names.tileRand(f.house),
+      others = v.farmsteads.filter((id) => id !== f.id).map((id) => st.farmsteads[id]);
+    f.name = names.farmName(
+      { w: st.w, f, village: v, owner: st.pawns[s.leader], farms: [f, ...others], fresh: true },
+      new Set(others.map((g) => g.name)),
+      rand,
+      names.farmOrder(names.prefsOf(st, v.id).farm, rand),
+    ); // as sim/cottage farmName
+    for (const t of [f.house, ...f.fields.map((fd) => fd.tile)])
+      VB['sim/ownership'].setOwner(st, t, { type: 'village', id: v.id });
+    costChanged(st, s.house);
+    st.farmDirty.add(f.id);
+    st.villageDirty.add(v.id);
+    st.given = st.given.filter((g) => g.house !== s.house);
+    return f;
   }
   // A site's steps are kinds of their own (sim/expansion's fell, grub, clear and break, sim/building's cottage stages): a job of a site
   // (`j.siteId`) ends in finish, any other as its kind says. sim/kinds joins these, after sim/expansion's plotted.
@@ -422,6 +467,7 @@ VB['sim/sites'] = (() => {
   // village held for a farm whose household ended is that farm's site as well, kept for its next household (farmWork asks it then).
   function sitesLoaded(st) {
     st.sites ??= [];
+    st.given ??= [];
     st.siteSeq ??= 0;
     if (!st.farmsteads.some((f) => 'booth' in f)) return;
     const P = VB['sim/projects'],
@@ -446,6 +492,7 @@ VB['sim/sites'] = (() => {
       farmSite(st, f, { steps, i: Math.min(plan.open, first), stages, open, done });
     }
   }
+  VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
   return {
     worked,
     sitesLoaded,

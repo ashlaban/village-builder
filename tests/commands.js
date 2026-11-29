@@ -89,7 +89,9 @@ refusals.push([{ actor: a.id, verb: 'work', target: full.key }, /has no room/]);
 for (const [cmd, why] of refusals) { const res = issue(st, { source: 'debug', ...cmd }); assert.ok(typeof res === 'string' && why.test(res), `${JSON.stringify(cmd)}: ${res}`); }
 assert.strictEqual(snap(), before, 'a refused command changes nothing');
 // walkTo, goHome, idle (VB-168)
-const b = st.agents.find((x) => st.pawns[x.id].died === null && x.id !== a.id), home = st.farmsteads[st.households[st.pawns[b.id].household].farmstead].house;
+// VB-2093: one away from its house (a walk home from the home tile ends by the door, not on the tile) and with no load in hand (brought in first)
+const homeOf = (x) => st.farmsteads[st.households[st.pawns[x.id].household].farmstead].house;
+const b = st.agents.find((x) => st.pawns[x.id].died === null && x.id !== a.id && !(x.job && x.load > 0) && VB['sim/pose'].tileAt(st, x.x, x.y) !== homeOf(x)), home = homeOf(b);
 const there = st.farmsteads.find((f) => f.house !== home).house;
 assert.strictEqual(issue(st, { actor: b.id, verb: 'walkTo', target: there, args: { x: st.w.hx[there], y: st.w.hy[there] + 3 }, source: 'debug' }), true);
 assert.ok(b.path && b.path.length >= 2 && b.anim === 'walk', 'walking');
@@ -658,7 +660,7 @@ console.log('commands ok: move (VB-822): each refusal changes nothing; each reas
   for (const k of Object.keys(CACHES)) assert.ok(typeof Sim[k] === 'function' && !listed.has(k), `Sim.${k}: a cache is a read's`);
   // the reads, listed too (review F2): a function of the facade in no list fails, so that a new one is placed by hand, and a read is
   // still called on the state below, a second guard
-  const READS = ['save', 'levyOf', 'levies', 'hours', 'recordOf', 'headView', 'timetable', 'callCost', 'taskLeft', 'taskFrom', 'taskStop', 'sheetNotes', 'controlOf', 'standing',
+  const READS = ['save', 'levyOf', 'levies', 'hours', 'recordOf', 'headView', 'strip', 'timetable', 'callCost', 'taskLeft', 'taskFrom', 'taskStop', 'sheetNotes', 'controlOf', 'standing',
     'wishesOf', 'opportunities', 'offerPreview', 'fairSides', 'swapTerms', 'foodDays', 'successor', 'villageSummary', 'supplyOutlook',
     'siteWater', 'giftOutlook', 'harvestEstimate', 'villageOutlook', 'cal', 'age', 'birthYear', 'fullName', 'spouseOf', 'childrenOf',
     'siblingsOf', 'spousesOf', 'kinship', 'kinDegree', 'describe', 'pastimeOf', 'villageOf', 'dark', 'heirRanking', 'practice',
@@ -667,7 +669,7 @@ console.log('commands ok: move (VB-822): each refusal changes nothing; each reas
     'fieldsWanted', 'fieldView', 'plotProgress', 'placeOf', 'poseOf', 'explainIdle', 'idleLine', 'thirstLine', 'reasonOf', 'reasonLine',
     'why', 'plans', 'agenda', 'planGaps', 'byRiver', 'wetFactor', 'ditchOf', 'tilthOf', 'compat', 'bond', 'bondWord', 'opinionOf',
     'opinionWord', 'relationsOf', 'heard', 'reasonsOf', 'meansOf', 'marryBar', 'herdsOf', 'dailyHay', 'winterNeed', 'stalled', 'years',
-    'describeHerds', 'herdReport', 'larderOf', 'quernYears', 'houseTarred', 'boothCondition', 'stakedBooths', 'buildMenu', 'placeWhy',
+    'describeHerds', 'herdReport', 'larderOf', 'quernYears', 'memorialsOf', 'houseTarred', 'boothCondition', 'stakedBooths', 'buildMenu', 'placeWhy',
     'moveCost', 'farmView', 'boatUntarred', 'team', 'withOxen', 'inMilk', 'claimsOn', 'claimStrength', 'holdings', 'knowsDeposit',
     'depositKnown', 'goodwillOf', 'explainAllowance', 'inScope', 'storesOf', 'explainFeast', 'depositLeftNow', 'woodOf', 'giftWarning',
     'giftCarriers', 'kinHouseholds', 'notable', 'eventLine', 'chronicle', 'villageLog', 'skipFrom', 'skipStop', 'gatherings', 'visitState',

@@ -658,7 +658,7 @@ let fitSeen = '';
   );
   assert.ok(F.demand >= 0 && F.demand < F.short, `the rest demanded (${F.demand} of ${F.short})`);
   const told = s.record.filter((e) => e.kind === 'seasonShort');
-  assert.ok(told.length === 1 && /lowered its target of tar/.test(told[0].text), told.map((e) => e.text).join());
+  assert.ok(told.length === 1 && /lowered its target of whetstone, tar/.test(told[0].text), told.map((e) => e.text).join());
   // the next review of the season judges nothing again, and the lowering stands
   const m = VB.count.fitJudged,
     level = tar.what.target.level;

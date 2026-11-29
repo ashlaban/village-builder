@@ -117,3 +117,17 @@ console.log('ownership rules ok: writes rejected, creation/signals/exemptions al
   assert(auditUnresolved(b.unresolved, {}).some((e) => /home\.grain/.test(e) && /herds\.js:\d+/.test(e)), 'and fails the unresolved check');
   assert.deepStrictEqual(auditUnresolved([], {}), []);
 }
+// VB-1942: the owners are read from the @state lines; a marker belongs to the name before it
+const { parseHeader, stateOwners } = require('../tools/lib/stateowners.js');
+assert.deepStrictEqual(parseHeader('  // @state st.a @cache, b, st.c[].d @of sim/x, e (VB-1): text').map((h) => [h.name, h.cache, h.of]),
+  [['st.a', true, null], ['st.b', false, null], ['st.c[].d', false, 'sim/x'], ['st.c[].e', false, null]]);
+assert.deepStrictEqual(parseHeader('// @state st.offers[] @open: the open offers').map((h) => [h.name, h.open]), [['st.offers', true]]);
+assert.strictEqual(parseHeader('// a plain comment'), null);
+{
+  const lines = stateOwners(undefined, { skip: OWNERS.creators });
+  assert.deepStrictEqual(lines.errors, []);
+  assert.deepStrictEqual(OWNERS.fields['st.crowd'], { owner: 'sim/crowding', category: 'cache' }, 'a cache marked on its line');
+  assert.strictEqual(ownerOf('plan.grants'), 'sim/voice', 'a line marked @of names its owner');
+  assert.strictEqual(ownerOf('st.offers'), 'sim/offers', "a creator's unmarked line names no owner");
+  assert.strictEqual(ownerOf('village.plots'), undefined, 'a field marked @open has no owner');
+}

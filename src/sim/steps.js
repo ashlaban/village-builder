@@ -2,7 +2,9 @@
 // every body's plan as lists of steps by horizon, each step with its author and its one link upward; the steps made, found by id, folded
 // and linked to the projects they hold; the step a task is opened by; and the chain of steps above a task, for its card (Reasons shown)
 VB['sim/steps'] = (() => {
-  // @state plan.body, plan.year, plan.season, plan.ahead, plan.reviewed (VB-1752): the plan record of a household's and a village's
+  // @state st.plans.stepSeq: the next step's id (see st.plans, sim/plans)
+  // @state plan.season @of sim/seasonal, plan.reviewed @of sim/plans: fields of the plan record described below
+  // @state plan.body, plan.year, plan.ahead (VB-1752; with plan.season and plan.reviewed): the plan record of a household's and a village's
   //   standing plan (sim/plans) and of a pawn's (st.plans.pawns): body {kind: 'household' | 'village' | 'pawn', id}; its agent (the pawn
   //   that plans for it: the head, the alderman, the pawn itself) is not kept but read from the body when the record is shown (Sim.plans),
   //   so that no copy of it goes stale; year, season, ahead: its steps by horizon, in the
@@ -300,10 +302,41 @@ VB['sim/steps'] = (() => {
     while (k < plan.ahead.length && plan.ahead[k].what.routine !== undefined) k++;
     plan.ahead.splice(k, 0, authored(st, { sleep: { from: s.from, until: s.until } }, {}));
   }
-  // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent).
-  function addTask(st, id, goal, at, when) {
-    const plan = own(st, id);
-    put(plan.ahead, goalAt(plan, at), authored(st, { goal }, when));
+  // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the member `hand` (its step's `who`,
+  // VB-2090; null: whoever is free and fits best).
+  function addTask(st, id, goal, at, when, hand = null) {
+    const plan = own(st, id),
+      s = authored(st, { goal }, when);
+    if (hand !== null) s.who = [hand];
+    put(plan.ahead, goalAt(plan, at), s);
+  }
+  // ---- planning by hand (VB-2090; design.md section 15, Planning by hand) ----
+  // Whether household hid's work is planned by hand: its head's controller has automatic behaviour off (the played head's, or any
+  // controller's: the controller is read, never st.player, sim/projects heldOff's rule). Then only the plans of its members post the
+  // work their tasks carry (sim/jobs). A head with no controller, every unplayed one, is untouched.
+  function byHand(st, hid) {
+    const hh = hid === null || hid === undefined ? null : st.households[hid];
+    if (!hh || hh.holder === null) return false;
+    const c = st.pawns[hh.holder].control;
+    return !!c && c.auto === false;
+  }
+  // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
+  // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
+  // A task of a member's taken back by the household's plan (takeBack) is still the player's: its step counts as well.
+  function taskStep(st, hid, key, kind, site, carries) {
+    if (!st.plans) return null;
+    const carriesIt = (g) => (g.key !== undefined ? g.key === key : g.site === site && carries(g.kind, kind));
+    const hp = planFor(st, 'household', hid);
+    if (hp) for (const s of hp.ahead) if (s.tookBack && s.what.goal && carriesIt(s.what.goal)) return s;
+    if (!st.plans.pawns.size) return null;
+    for (const id of plannersIn(st, hid)) {
+      const plan = planFor(st, 'pawn', id);
+      for (const s of plan.ahead) {
+        if (s.what.routine === kind) return s; // its routine's kind, the pawn's own planning too
+        if (s.what.goal && carriesIt(s.what.goal)) return s;
+      }
+    }
+    return null;
   }
   // Task i leaves the plan; `last`, if given, is kept as the last task that left.
   function dropTask(st, id, i, last) {
@@ -355,6 +388,7 @@ VB['sim/steps'] = (() => {
     s.author = 'custom';
     s.state = 'open';
     s.why = { custom: 'taken back' };
+    s.who = []; // the household's now: whoever the day allots, never the member it was given to (VB-2090: a named hand who died)
     s.by = by;
     delete s.risk;
     delete s.kept;
@@ -452,6 +486,8 @@ VB['sim/steps'] = (() => {
     setRoutine,
     setSleep,
     addTask,
+    byHand,
+    taskStep,
     dropTask,
     moveTask,
     routineBegun,

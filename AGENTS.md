@@ -97,7 +97,7 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - Find a thing by the grep of its declaration, not by a list file (VB-1406): module map `grep -rn "^// @sys" src`; state schema and
   owners `grep -rn "@state" src`; tunables `grep -rn "@tunable" src`, beside the tables of `src/sim/rules.js` that several domains read
   (VB-419); verbs `grep -rn "register('" src`; work counters `grep -rn "VB.counter('" src`; job kinds `grep -rn "const KINDS = " src`. The lists not yet turned into declarations (modules
-  in load order `src/manifest.json`, owners `src/owners.json`; a layer is the `[layer]` tag of the `@sys` line, VB-1941)
+  in load order `src/manifest.json`; a layer is the `[layer]` tag of the `@sys` line, VB-1941)
   are still read and edited until their step lands (`docs/architecture/modules.md`, Adding things).
 - Source is read through `readSource(file)` (`tools/lib/source.js`), never `readFileSync`, so that `.ts` is read as JavaScript.
 - The terrain's codes, names and grid (`B`, the biomes' names, `treeStage`, `ROCK`, `DEPOSIT`, `hexLocator`, `csample`, a river's kind)
@@ -112,7 +112,9 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - **Time has two scales** (design.md section 3, Two scales of time): a game day stands for a real week, a game week (4 game days) for a
   real month, a game season (3 game weeks, 12 game days) for a real season, a game year (48 game days) for a real year. There is no game
   month. Name every unit of time with its scale ("game week", "real month"); a bare "day" is a game day; never write a bare "week" or "month".
-- Read owned fields freely; write through the module in `src/owners.json` (caches follow the same rule; page flags are signals).
+- Read owned fields freely; write through the owner: the module whose `@state` line names the field (VB-1942, `tools/lib/stateowners.js`:
+  `@cache` marks a cache, which follows the same rule; `@of MODULE` a line kept outside its owner; `@open` a field no module owns yet).
+  `src/owners.json` keeps the creators, the exempt, the page flags (signals) and the id-typed fields.
   `tests/ownership.js` checks this; `// lint-allow: owner <reason>` exempts one line. Its schema validates owners against the manifest and
   `plannedOwners`; remove a planned name when its module lands.
 - `st` is plain data: no functions, and no state kept aside in module closures, or a loaded run drifts (`tests/plaindata.js`, `tests/saves.js`).

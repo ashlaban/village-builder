@@ -86,7 +86,7 @@ function loneCase(st) {
   for (const id of c.hh.members.filter((m) => m !== c.hh.holder)) VB['sim/heirs'].moveTo(st, id, c.o.id); // the others leave
   check(c.hh.members.length === 1, 'setup: the holder lives alone');
   st.demand = [c.q.id];
-  S.takeServants(st);
+  VB['sim/places'].placeAll(st, st.t, st.demand);
   check(c.q.household === c.hh.id && c.q.servant && ['farmhand', 'maid'].includes(c.q.role), `the landless adult serves (${c.q.role})`);
   check(st.demand.includes(c.q.id), 'and still wants land');
   const bad = checkState(st); check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
@@ -98,7 +98,7 @@ function loneCase(st) {
   for (const id of c.hh.members.filter((m) => m !== c.hh.holder)) VB['sim/heirs'].moveTo(st, id, c.o.id);
   for (const id of c.o.members.filter((m) => m !== c.q.id && m !== c.o.holder)) VB['sim/heirs'].moveTo(st, id, st.households.find((h) => h !== c.hh && h !== c.o).id);
   st.demand = [c.q.id];
-  S.takeServants(st);
+  VB['sim/places'].placeAll(st, st.t, st.demand);
   check(c.q.household === c.o.id && !c.q.servant, `a household of ${c.o.members.length} keeps its adult`);
 }
 if (failed) process.exit(1);

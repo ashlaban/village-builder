@@ -73,7 +73,8 @@ for (const x of fed.filter(carted)) {
   const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && (q.stage === 'stubble' || q.stage === 'plowed'));
   check(up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9)), `${x.f.name}: the poorest field not manured`);
 }
-for (const x of bare) check(x.f.fields.every((q, k) => k >= x.soils.length || q.soil === x.soils[k]), `${x.f.name}: no heap, yet its soil rose`);
+// a reaping begun before the test set the fields may draw on a field (its harvest), but nothing manures it: no field is richer
+for (const x of bare) check(x.f.fields.every((q, k) => k >= x.soils.length || q.soil <= x.soils[k] + 1e-9), `${x.f.name}: no heap, yet its soil rose`);
 { const bad = checkState(st); check(!bad.length, 'founders after the carting: ' + bad.slice(0, 3).join('; ')); }
 console.log(`soil ok: founders 7, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`);
 

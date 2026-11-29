@@ -2,7 +2,8 @@
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for, due at the moving round, which answers it: a match, by its spokesman (askMatch, which the round
 //   also uses to ask anew after a refusal), or an empty farm (the basis land); a plot, at home or (with no site there) of a small village within
-//   reach (VB-697); new land and service are still asked by the round's own walk until VB-696 and VB-694 make them askings.
+//   reach (VB-697); or a place in service (VB-694, sim/places askPlace); new land is still asked by the round's own walk until VB-696.
+//   A head short of hands offers a place on his own day (his birthday: sim/places headPlace).
 //   An open offer whose people have died, married or taken a place lapses
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
@@ -25,6 +26,7 @@ VB['sim/asking'] = (() => {
   const { conclude } = VB['sim/offers'];
   const Due = VB['sim/due'],
     { COURT } = VB['sim/courting'];
+  const { askPlace, headPlace, servantOf } = VB['sim/places'];
   const { handover } = VB['sim/marriage'],
     { on } = VB['sim/events'];
   const AUTUMN = 2;
@@ -50,6 +52,8 @@ VB['sim/asking'] = (() => {
     if (o.courted && st.pawns[o.gives.man].courting !== o.wants.woman) return 'they court no more';
     if (o.basis === 'land' && Number.isInteger(o.from) && landed(st, o.from))
       return `${fullName(st.pawns[o.from])} has taken a place`;
+    if (o.basis === 'place' && o.home !== undefined && st.pawns[servantOf(o)].household !== o.home)
+      return `${fullName(st.pawns[servantOf(o)])} has moved`;
     return null;
   }
   // ---- the match, asked for one pawn (VB-823, VB-693; plan VB-682, sections 2 and 4.1) ----
@@ -78,7 +82,8 @@ VB['sim/asking'] = (() => {
     'askWalk',
     'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
   );
-  function askMatch(st, id, due, { not = null, only = null } = {}) {
+  // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
+  function askMatch(st, id, due, { not = null, only = null, among = null } = {}) {
     const p = st.pawns[id],
       v = settlementIdOf(st, p),
       man = p.sex === 'm';
@@ -102,7 +107,8 @@ VB['sim/asking'] = (() => {
       if (n >= ASK.pool) break;
       const [vm, vf] = man ? [v, qv] : [qv, v];
       let cu = null;
-      for (const e of askingIn(st, qv)) {
+      if (among && qv === v) continue;
+      for (const e of among ? (among.get(qv) || []).map((pawn) => ({ pawn })) : askingIn(st, qv)) {
         VB.count.askWalk++;
         const q = st.pawns[e.pawn];
         if (q.sex === p.sex || q.id === not || (only !== null && q.id !== only) || !q.alive || q.retired) continue;
@@ -243,7 +249,7 @@ VB['sim/asking'] = (() => {
   // A controlled pawn's asking, and that of one it speaks for, is any pawn's, by the wish its controller set (its ranking; for a match as it
   // would, the one it names, or not this year: VB-693, the round's matcher having gone, which did this for it): the player answers
   // the offer. `at`: the asking is held as the last before the round, its offer due at that time (the round run
-  // at once). What came of it: 'held', 'match', 'farm', 'round', 'nobody' (a rung it could ask found nobody) or 'stay'.
+  // at once). What came of it: 'held', 'match', 'farm', 'place', 'round', 'nobody' (a rung it could ask found nobody) or 'stay'.
   function askFor(st, id, at = null) {
     const late = at !== null,
       due = late ? at : dueRound(st);
@@ -292,7 +298,21 @@ VB['sim/asking'] = (() => {
         if (Number.isInteger(p.ask)) return 'farm';
         continue;
       }
-      return tried ? 'nobody' : 'round'; // new land and service: the round's walk asks for them, and an heir stays (VB-696, VB-694)
+      if (r === 'plot' || r === 'party') {
+        // open by the fact the round's walk reads: a plot where the village is not crowded, new land where it is (plan, section 3)
+        const v = st.villages[settlementIdOf(st, p)];
+        if (!v || !!v.crowded !== (r === 'party')) continue;
+        return tried ? 'nobody' : 'round'; // the round's walk asks for them, and an heir stays (VB-696)
+      }
+      if (r === 'service') {
+        if (heirFirst && placeIfMarried(st, id) !== null) return 'stay'; // the heir stays
+        // a servant stays without asking, unless its master's house would not be left short without it (VB-634)
+        const made = askPlace(st, id, due + (ASK.passes > 1 ? DAY : 0)); // service last, on the round's second day
+        if (made === 'shut') continue;
+        tried = true;
+        if (made === 'made') return 'place';
+        continue;
+      }
     }
     return tried ? 'nobody' : 'stay';
   }
@@ -330,7 +350,7 @@ VB['sim/asking'] = (() => {
       const id = nextAsking(st);
       if (id === null) continue;
       const r = askFor(st, id);
-      if (r === 'match' || r === 'farm') {
+      if (r === 'match' || r === 'farm' || r === 'place') {
         VB.count.asksMade++;
       } else if (r === 'nobody') {
         VB.count.asksNobody++;
@@ -338,11 +358,46 @@ VB['sim/asking'] = (() => {
       }
     }
   }
+  VB.counter(
+    'gatherMatchWalk',
+    'Pawns present on the last day of a gathering, read for the matches made there (sim/asking, VB-298)',
+  );
+  // The gathering's second purpose (VB-298; design.md, The gathering, Marriages between villages): on its last day each unmarried man of age
+  // among those present asks a woman of another village there by the round's acts (askMatch, with the round's rules and score, of those
+  // present only), and the offer is answered there and then (sim/offers conclude, early), since the round is past. The men by id. The
+  // matches made are marriages of st.unions, which the gathering counts.
+  on('gatheringEnds', (st, d) => {
+    const among = new Map(),
+      men = [];
+    for (const id of d.present) {
+      const p = st.pawns[id];
+      VB.count.gatherMatchWalk++;
+      if (!p.alive || p.household === null || spouseOf(st, id) !== null) continue;
+      if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) continue;
+      const hh = st.households[p.household],
+        v = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+      if (v === null) continue;
+      if (!among.has(v)) among.set(v, []);
+      among.get(v).push(id);
+      if (p.sex === 'm') men.push(id);
+    }
+    for (const id of men.sort((a, b) => a - b)) {
+      const p = st.pawns[id];
+      if (spouseOf(st, id) !== null || Number.isInteger(p.ask) || (p.wish && wishOf(st, id, 'match') === false))
+        continue;
+      if (askMatch(st, id, st.t, { among }) !== 'made') continue;
+      const o = st.offers.find((x) => x.id === p.ask);
+      if (o) conclude(st, o, null, true);
+    }
+  });
   // A holder's own day, its birthday (sim/lifecycle): it considers handing the farm on (sim/marriage's rule), by an offer due at the
   // moving round (VB-824). One call a holder a year.
   on('holderYear', (st, d) => {
     const hh = holdingOf(st, d.pawn);
-    if (hh !== null) handover(st, hh, (h) => heirRanking(st, st.households[h]), dueRound(st));
+    if (hh === null) return;
+    handover(st, hh, (h) => heirRanking(st, st.households[h]), dueRound(st));
+    // a head short of hands offers a place, due at the round's second day: service last, for those nothing else took (VB-694)
+    headPlace(st, hh, dueRound(st) + (ASK.passes > 1 ? DAY : 0));
   });
   return { askingDay, askFor, askMatch, askCourted, offerKnown, staleWhy, dueRound };
 })();

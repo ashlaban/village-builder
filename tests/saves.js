@@ -59,7 +59,8 @@ for (const [label, make, restore, before, after] of [
     p.born = st.t - 25.5 * Y; p.age = 25;
   }
   VB['sim/wishes'].seedAsking(st); VB['sim/heirs'].refreshRoles(st);
-  while (!(st.t >= 3 * Sim.SEASON_DAYS * DAY && st.agents.some((a) => a.job && a.job.plot))) Sim.advance(st, DAY);
+  // by the hour: a cottage is worked in the day, and a day's step can land each night on its builders off the plot (VB-121)
+  while (!(st.t >= 3 * Sim.SEASON_DAYS * DAY && st.agents.some((a) => a.job && a.job.plot)) && st.t < 2 * Y) Sim.advance(st, 1);
   const text = JSON.stringify(Sim.save(st)), load = (d) => Sim.load(world(), JSON.parse(JSON.stringify(d)));
   const one = load(JSON.parse(text)), two = load(Sim.save(load(JSON.parse(text))));
   Sim.advance(one, 6 * DAY); Sim.advance(two, 6 * DAY);
@@ -128,6 +129,20 @@ for (const [label, make, restore, before, after] of [
   for (let d = 0; d < 3 * Sim.SEASON_DAYS * 2 && Sites.ofFarm(back, 0); d++) Sim.advance(back, DAY);
   ok(!Sites.ofFarm(back, 0) && !back.farmsteads[0].rung, 'played on to the roof');
   out.push('a village-held booth cottage loaded as its farm\'s site');
+}
+{
+  // VB-1945: each migration is declared by its field's owner (VB.migration), and a load runs them in the order of their places, whatever
+  // the load order: the fifteen of the start, each at its own place, a place given twice refused, the agents' begun last
+  const fail = (m) => { failed++; console.error('SAVES FAIL: migrations:', m); };
+  const ats = VB.MIGRATIONS.map((m) => m.at);
+  if (new Set(ats).size !== ats.length) fail(`a place given twice: ${ats.join(', ')}`);
+  if (ats.length < 15) fail(`${ats.length} migrations declared, not the 15 or more of VB-1945`);
+  const last = VB.MIGRATIONS.reduce((a, m) => (m.at > a.at ? m : a));
+  if (last.fn !== VB['sim/agents'].loaded) fail('the agents begun is not the last migration');
+  let refused = false;
+  try { VB.migration(ats[0], () => {}); } catch { refused = true; }
+  if (!refused) fail(`a second migration at ${ats[0]} was taken`);
+  out.push(`${ats.length} migrations in their declared order`);
 }
 if (failed) process.exit(1);
 console.log(`saves ok: saved, loaded into a new world and advanced, each run matches the unbroken one (${out.join(', ')})`);

@@ -18,7 +18,8 @@ VB['sim/round'] = (() => {
   const { startPlots } = VB['sim/allotment'];
   const { claimFarms, claimableFarm, askLand } = VB['sim/farmclaims'];
   const { settleRound } = VB['sim/settle'];
-  const { takeServants, serveWhereShort, oweWages, unpaid, unpaidLeave } = VB['sim/service'];
+  const { oweWages, unpaid, unpaidLeave } = VB['sim/service'],
+    { askPlace, headPlace, placeAll, placeKey, servantOf } = VB['sim/places'];
   const { payOwed } = VB['sim/cottage'],
     { payRent } = VB['sim/heirland'];
   const { callFilling } = VB['sim/help'];
@@ -101,6 +102,7 @@ VB['sim/round'] = (() => {
     const noon = Math.floor(st.t / DAY) * DAY + 12,
       from = noon > st.t ? noon : st.t + 1 / 1024;
     for (const e of [...st.asking]) if (st.pawns[e.pawn].alive) askFor(st, e.pawn, from);
+    placeAll(st, from); // and each short head's place offer, his own day's (sim/service, VB-694)
     for (let d = 0; d < ASK.passes; d++) for (let n = 0; n < ROUND_STEPS; n++) roundPhase(st, n, d, from + d * DAY);
   }
   // A step's changes of membership are counted into the crowding once, at its end (VB-1380).
@@ -124,6 +126,7 @@ VB['sim/round'] = (() => {
     }
     if (n === VILLAGE_STEPS) {
       countDemand(st); // who wants out: landless adults with no prospect of a farm
+      VB['sim/tenancy'].endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
       claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
       startPlots(
         st,
@@ -133,12 +136,14 @@ VB['sim/round'] = (() => {
     } else if (n === VILLAGE_STEPS + 1)
       settleRound(st); // adults of a crowded village may leave for new land (docs/review-expansion.md)
     else if (n === VILLAGE_STEPS + 2) {
-      // a holder who lives alone takes in a landless adult, then service where labour is short, and for those of a courting couple a
-      // head refused (sim/service, sim/courting), and for a servant its master has not paid, who goes home first (VB-637)
+      // one of a courting couple a head refused (sim/courting, VB-036) and a servant its master has not paid, who goes home first
+      // (VB-637), ask a short head for a place whatever the hands at home, due at once (sim/service askPlace, VB-694); the places asked
+      // through the year are answered at the villages' steps
       const unhomed = unpaidLeave(st, unpaid(st));
-      serveWhereShort(st, { ...takeServants(st), leavers: [...leavers(st), ...unhomed] });
+      leaveForService(st, [...leavers(st), ...unhomed]);
       payOwed(st);
       payRent(st); // the half harvest of an heir's fields (VB-034)
+      VB['sim/enforcement'].payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
       refreshStanding(st);
       if (ASK.passes === 1) lapseRound(st);
     }
@@ -171,11 +176,22 @@ VB['sim/round'] = (() => {
     }
     if (!due) return married;
     const read = new Map();
-    for (const o of due) if (o.basis === 'match') read.set(o, matchRead(st, o));
+    for (const o of due)
+      if (o.basis === 'match' || o.basis === 'place')
+        read.set(o, o.basis === 'match' ? matchRead(st, o) : placeKey(st, o));
+    // of the places, each adult's best by its own order first (sim/service placeKey, VB-694)
+    const cmp = (x, y) => {
+      for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] < y[k] ? -1 : 1;
+      return 0;
+    };
     due.sort(
       (a, b) =>
         ASK.order.indexOf(a.basis) - ASK.order.indexOf(b.basis) ||
-        (read.has(a) ? read.get(b) - read.get(a) || a.id - b.id : 0),
+        (a.basis === 'place'
+          ? cmp(read.get(a), read.get(b))
+          : read.has(a)
+            ? read.get(b) - read.get(a) || a.id - b.id
+            : 0),
     );
     let changed = false;
     for (const o of due) {
@@ -183,6 +199,7 @@ VB['sim/round'] = (() => {
       VB.count.offersAnswered++;
       const r = conclude(st, o, staleWhy(st, o)); // lapsed where one of its people has died, married or taken a place (VB-823)
       changed = changed || r === 'yes';
+      if (o.basis === 'place' && r !== 'yes') placeAgain(st, o, d, now);
       if (o.basis !== 'match') continue;
       if (r === 'yes') married.push([o.gives.man, o.wants.woman]);
       // refused, or lapsed for the marriage of the one asked to another asker (VB-823), the one who asked asks anew
@@ -190,6 +207,22 @@ VB['sim/round'] = (() => {
     }
     if (changed) refreshRoles(st);
     return married;
+  }
+  // Those of `ids` (a courting couple a head refused, a servant unpaid with no home to go to) ask a place at once, oldest first.
+  function leaveForService(st, ids) {
+    const going = [...new Set(ids)].map((id) => st.pawns[id]).sort((a, b) => a.born - b.born || a.id - b.id);
+    for (const q of going) askPlace(st, q.id, st.t, { anyHands: true });
+    refreshRoles(st);
+  }
+  // A place refused or lapsed on day d of the round, its maker offers or asks anew that evening, due the next day (plan, section 2):
+  // the head to his next adult, the adult to its next head, the one who refused it excepted. Not on the last day.
+  function placeAgain(st, o, d, now) {
+    if (d >= ASK.passes - 1 || !st.pawns[o.from].alive || unplanned(st, o.from)) return;
+    const hh = st.households[o.gives.household],
+      next = Math.floor(now / DAY) * DAY + DAY + 12,
+      adult = servantOf(o);
+    if (o.from === adult) askPlace(st, adult, next, { not: hh.holder, anyHands: !!o.anyHands });
+    else if (!hh.dissolved && hh.holder === o.from) headPlace(st, hh, next, { not: adult });
   }
   // After the last day: each offer of the round still open lapses (it was due at the round, and the round is over).
   function lapseRound(st) {

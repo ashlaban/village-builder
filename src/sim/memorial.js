@@ -1,0 +1,170 @@
+// @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
+// dead, at home, from a load on the heap; the stone is set on the farm's tile and gives the heir a term of standing that fades
+// Design: design.md, The metals and the stones (the memorial stone, the one carved good before the church); docs/plans/VB-702.md, 8 and 13 (a graded
+// good: the piece's grade is drawn by the maker's skill at stonework, VB-761); standing as a deed of VB-705 (sim/society).
+// Cost (docs/cost.md, rule 3): the term is read in closed form from when the stone was raised, nothing is walked; a farm keeps at most
+// MEMORIAL.most records; the job is offered by a household's own look at its members, once a round of the farm's asks.
+VB['sim/memorial'] = (() => {
+  VB['sim/eventkinds'].eventKinds('sim/memorial', { memorial: { group: 'land' } });
+  const { YEAR } = VB['sim/rules'];
+  const Goods = VB['sim/goods'],
+    Stores = VB['sim/stores'],
+    Norms = VB['sim/norms'],
+    Workmanship = VB['sim/workmanship'];
+  const { log, personEvent, fullName, atHousehold } = VB['sim/records'];
+  const { emit } = VB['sim/events'];
+  // @tunable MEMORIAL: the memorial stone (VB-745; all Proposed by the plan of VB-702, from general reading, none checked by search).
+  // within: the years after taking over a farm in which its heir may raise a stone; most: the stones a farm keeps; fade: the years in which
+  // a stone's term fades to none (straight, read from when it was raised); cap: the most the well-kept house and the stones give a holder
+  // together (the house's term first, HOUSE.termStone and tar's together 0.23); term: the standing a sound stone of each kind gives, by custom's
+  // worth (granite plain, marble the finest), times custom's multiplier for its grade; hours: the carving of each kind (granite coarse and
+  // long, soapstone cut with a knife); urgency: a side craft's, below the hewing of a quern.
+  const MEMORIAL = {
+    within: 3,
+    most: 3,
+    fade: 30,
+    cap: 0.3,
+    term: { granite: 0.02, sandstone: 0.03, limestone: 0.04, soapstone: 0.05, marble: 0.08 },
+    hours: { granite: 40, sandstone: 24, limestone: 20, soapstone: 12, marble: 30 },
+    urgency: 0.4,
+  };
+  // @state farmstead.memorials: absent until a stone is raised, then a list of at most MEMORIAL.most {kind (a kind of the good 'memorial'),
+  //   grade (0 to 4, VB-761), made (game hours), heir (the pawn who raised it), dead (the pawn it remembers)}; the stones set on the farm's
+  //   tile, never changed once set, read in closed form (termOf). Written only here.
+  // @state pawn.inherited: absent until a pawn takes over a farm at its holder's death, then {t (game hours), farm, dead (the old holder)}; the
+  //   claim to raise a stone for the dead for MEMORIAL.within years, ended when the stone is raised. Written by sim/heirs (inherit) and here.
+  const NONE = Object.freeze([]);
+  const memorialsOf = (f) => f.memorials || NONE;
+  // An heir's claim: set when pawn heir takes over farm f at the death of pawn dead (sim/heirs, transfer).
+  function inherit(st, heir, f, dead) {
+    if (dead !== heir) st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
+  }
+  const claimOf = (st, p) => {
+    const c = p.inherited;
+    return c && p.alive && st.t - c.t <= MEMORIAL.within * YEAR ? c : null;
+  };
+  // The standing term of one stone, at its grade (custom's multiplier), fading straight to none over MEMORIAL.fade years.
+  const stoneTerm = (st, m) =>
+    Math.max(0, 1 - (st.t - m.made) / (MEMORIAL.fade * YEAR)) *
+    MEMORIAL.term[m.kind] *
+    Norms.norm('workmanship', m.grade);
+  // The raw term pawn p has from the stones it raised on its household's farm (before the cap, read by sim/society), closed form.
+  function termOf(st, p) {
+    if (p.household === null) return 0;
+    const hh = st.households[p.household];
+    if (hh.dissolved || hh.farmstead === null) return 0;
+    const ms = memorialsOf(st.farmsteads[hh.farmstead]);
+    let sum = 0;
+    for (let i = 0; i < ms.length; i++) if (ms[i].heir === p.id) sum += stoneTerm(st, ms[i]);
+    return sum;
+  }
+  // The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's.
+  const capped = (term, house) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
+  // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
+  function loadOf(st, hh) {
+    let best = null;
+    for (const k of Goods.kindsOf('memorial'))
+      if (
+        (hh.stone[k] || 0) - Stores.reserved(st, hh, 'stone/' + k) >= 1 - 1e-9 &&
+        (best === null || MEMORIAL.term[k] > MEMORIAL.term[best])
+      )
+        best = k;
+    return best;
+  }
+  // The heir of household hh who may raise a stone now, or null: a living member with a claim for this farm, the farm holding fewer than most.
+  function heirOf(st, hh, f) {
+    if (memorialsOf(f).length >= MEMORIAL.most) return null;
+    for (const id of hh.members) {
+      const c = claimOf(st, st.pawns[id]);
+      if (c && c.farm === f.id) return id;
+    }
+    return null;
+  }
+  // The stone raised (by pawn `by`, whose skill at stonework draws its grade): the load off the heap, the record on the farm, the log and
+  // the dead pawn's history; the heir's standing at once (sim/society). False with no heir, no load or no room.
+  function raise(st, hh, by = null) {
+    if (hh.dissolved || hh.farmstead === null) return false;
+    const f = st.farmsteads[hh.farmstead],
+      heir = heirOf(st, hh, f),
+      kind = heir === null ? null : loadOf(st, hh);
+    if (kind === null) return false;
+    const c = st.pawns[heir].inherited;
+    Stores.take(st, hh, 'stone/' + kind, 1, 'memorial');
+    const grade = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'stonework');
+    if (!f.memorials) f.memorials = [];
+    f.memorials.push({ kind, grade, made: st.t, heir, dead: c.dead });
+    delete st.pawns[heir].inherited;
+    const hp = st.pawns[heir],
+      dp = st.pawns[c.dead],
+      g = Workmanship.WORKMANSHIP.grades[grade];
+    log(st, `${fullName(hp)} raises a ${g} ${kind} stone for ${fullName(dp)} at ${f.name}.`, {
+      kind: 'memorial',
+      pawn: heir,
+      other: c.dead,
+      stone: kind,
+      grade,
+      ...atHousehold(st, hh),
+    });
+    personEvent(st, c.dead, 'memorial', `A ${kind} stone was raised for them at ${f.name} by ${fullName(hp)}`, false);
+    emit(st, 'memorialRaised', { heir, farm: f.id });
+    st.visualDirty = true;
+    return true;
+  }
+  const KINDS = {
+    raiseStone: {
+      verb: 'Carving a memorial stone',
+      go: 'Going home to carve the stone',
+      name: 'Carve a memorial stone',
+      at: ['house'],
+      needs: ['stone'],
+      gives: ['memorial'],
+      label: 'Memorial stone',
+      anim: 'mallet',
+      hours: MEMORIAL.hours.granite,
+      hands: 1,
+      type: 'upkeep',
+      craft: 'stonework',
+      spot: (st, a, j) => [st.w.hx[j.site] + 8 + a.ox * 0.2, st.w.hy[j.site] + 10 + a.oy * 0.2],
+      urgency: () => MEMORIAL.urgency,
+      done: (st, j, hh, c, by) => {
+        raise(st, hh, by);
+      },
+      // while an heir within MEMORIAL.within years of taking over holds a free load of stone on the heap (the kind sets the hours)
+      available: (st, hh, f, c, post) => {
+        if (hh.dissolved || hh.stone === undefined || heirOf(st, hh, f) === null) return;
+        const kind = loadOf(st, hh);
+        if (kind !== null) post(`raiseStone:h${hh.id}`, f.house, { farm: f, hours: MEMORIAL.hours[kind] });
+      },
+    },
+  };
+  // The memorial stone as a good, graded (VB-761), its kinds the stones of the plan; custom's worth (norms) is its labour in rations.
+  Goods.declareGood({
+    id: 'memorial',
+    kind: 'memorial',
+    class: 'wares',
+    unit: 'stone',
+    quantum: 1,
+    lump: 'memorial',
+    rations: 0,
+    perish: null,
+    keeping: false,
+    material: 'stone',
+    kinds: ['granite', 'sandstone', 'limestone', 'soapstone', 'marble'],
+    reads: [],
+    graded: { work: [] },
+  });
+  return {
+    PAGE: ['memorialsOf'],
+    MEMORIAL,
+    KINDS,
+    inherit,
+    memorialsOf,
+    claimOf,
+    stoneTerm,
+    termOf,
+    capped,
+    loadOf,
+    heirOf,
+    raise,
+  };
+})();

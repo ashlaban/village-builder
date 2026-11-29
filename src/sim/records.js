@@ -43,6 +43,7 @@ VB['sim/records'] = (() => {
     EVENTS,
   } = VB['sim/eventkinds'];
 
+  // @state pawn.role @cache, pawn.events: described with st.pawns[] (sim/scenarios); written here
   // @state st.recordYears[]: {year (Math.floor(t / YEAR) of its events), kind, village (absent for events of none), tally}: the routine
   //   events folded, one count per kind, village and year; a folded slot of st.record holds its count's index. tally counts record
   //   events, so a gift between two holders counts twice. Appended only, by foldHistory.
@@ -132,8 +133,8 @@ VB['sim/records'] = (() => {
     record(st, { ...ev, text: ev.text !== undefined ? ev.text : text });
     return st.record.length - 1;
   };
-  // @state st.living: sorted ids of living pawns; a cache owned here; derived, not saved (`sim/saves` DERIVED).
-  // @state st.liveHouseholds: sorted ids of undissolved households; a cache owned here; derived, not saved (`sim/saves` DERIVED).
+  // @state st.living @cache: sorted ids of living pawns; a cache owned here; derived, not saved (`sim/saves` DERIVED).
+  // @state st.liveHouseholds @cache: sorted ids of undissolved households; a cache owned here; derived, not saved (`sim/saves` DERIVED).
   // Rebuilt once at seed/load, including older format-1 saves. In play only creation and ending a record change them.
   function rebuildLiving(st) {
     st.living = st.pawns.filter((p) => p.died === null).map((p) => p.id);
@@ -198,6 +199,7 @@ VB['sim/records'] = (() => {
       drank: R.t || 0, // the hour it last drank (sim/thirst, VB-1585): at its making
       kinPush: null,
       visited: null,
+      gathered: null,
     };
     // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
     // the household mends it from its cloth (nothing appears)
@@ -246,6 +248,9 @@ VB['sim/records'] = (() => {
       grain: { barley: ECON.startGrain },
       meals: 0,
       flour: 0, // ground on the quern (VB-009; sim/stores holds it, sim/quern grinds it)
+      whetstone: null, // the whetstone in use, {kind, grade, made} (VB-743, sim/whetstone)
+      whetstones: {}, // the spare whetstones by kind (VB-743; sim/stores)
+      grindstone: null, // the grindstone (VB-743, sim/whetstone)
       quern: null, // the hand quern (VB-009, sim/quern); a household of the scenario's start is given one there
       wood: ECON.startWood,
       stone: {}, // the stone heap by rock (VB-332, VB-733; sim/stores)
@@ -296,7 +301,7 @@ VB['sim/records'] = (() => {
     if (f.fence) for (const s of f.fence) s.owner.id = id;
     return hh;
   }
-  // @state pawn.household, pawn.servant, household.members: membership and service, written only here, as caches of the membership graph
+  // @state pawn.household @cache, pawn.servant, household.members @cache: membership and service, written only here, as caches of the membership graph
   //   (sim/graph): each move writes its edge with them (VB-043).
   // The pawns whose role a handover may have changed (VB-1369): joins, leaves, service, holder changes and retirement note them while a
   // tracking runs (trackRoles), so that a death or retirement refreshes those and no others.
@@ -787,6 +792,7 @@ VB['sim/records'] = (() => {
     c.actor && st.cenv && st.cenv.settlements[c.actor.settlement]
       ? null
       : `there is no settlement ${c.actor && c.actor.settlement}`;
+  VB.migration(50, nameAll); // a save from before the charge names every dependant's minder (VB-1693)
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: [

@@ -237,8 +237,9 @@ VB['sim/workdays'] = (() => {
       minAge: WORKDAY.minAge,
       spot: fenceSpot,
       worked,
-      done: (st, j) => {
-        j.stretch.cond = 1;
+      // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
+      done: (st, j, hh, c, aid) => {
+        j.stretch.cond = VB['sim/ironwork'].mendTo(st, st.agents[aid], j.stretch.cond);
         j.stretch.dirty = true;
       },
       available: workdayWork,
@@ -266,6 +267,8 @@ VB['sim/workdays'] = (() => {
       available: workdayWork,
     },
   };
+  // its worker sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
+  VB['sim/methods'].labour(KINDS.workfence, { setOut: (st, a) => VB['sim/ironwork'].takePole(st, a) });
   // Whether the routine is open to a village (VILLAGE_ROUTINES, sim/routines): it has a fence to close.
   const wanted = (st, v) => v.fence.length > 0;
   return {

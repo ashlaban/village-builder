@@ -34,6 +34,7 @@ VB['sim/plans'] = (() => {
       VB['sim/seasonal'],
     { chosenTargets, goodTargets, begin, reviewTargets, setOrder } = VB['sim/seasonal'];
   const { targetOf } = Steps;
+  // @state plan.counted: written here (see plan.tiles)
   // @state st.plans: {households: Map of household id to plan, villages: Map of village id to plan, pawns and stepSeq (sim/steps),
   //   due: the due-queue, projects and projectSeq: the project plans (sim/projects, VB-123)}; a standing plan is
   //   {holder: {type: 'household' | 'village', id}, kind: 'standing', nextReview (game hours: its next planning day's review), last (the day

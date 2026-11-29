@@ -15,9 +15,9 @@ VB['sim/droving'] = (() => {
   // @state st.herdsAway: absent, or [herd ids]: the herds standing at a farm not their household's (herd.at), in the order they were left
   //   there: owned by a household that has not yet led them home, or left with nobody (household null) when theirs ended. A small live
   //   list (Rules for cost 1): a herd leaves it when it is led home, taken in or lost at the frost; absent once empty. Written only here.
-  // @state herd.at: the farmstead the herd stands at while it is on st.herdsAway (its `home` the grazing tile by that farm); absent otherwise.
+  // @state herd.at @open: the farmstead the herd stands at while it is on st.herdsAway (its `home` the grazing tile by that farm); absent otherwise.
   //   A herd standing away is listed by no household's herds: its animals are not milked, fed or worked by anyone until they are home.
-  // @state herd.tile: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
+  // @state herd.tile @open: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
   //   house moved from (VB-1667; herd.at its own farm), its `home` the grazing tile by it. Written only here, with herd.at.
   const away = (st) => st.herdsAway || [];
   function standAway(st, herd, owner, at, tile) {

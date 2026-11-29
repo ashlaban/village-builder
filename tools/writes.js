@@ -20,10 +20,14 @@ const { tokenize } = require('./wrap.js');
 const { scopesOf } = require('./write-scopes.js');
 const { dependencies } = require('./dependencies.js');
 const { validateOwners } = require('./owner-policy.js');
+const { stateOwners } = require('./lib/stateowners.js');
 const ROOT = path.join(__dirname, '..');
 const { readSource } = require('./lib/source.js');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.js');
+// VB-1942: the owners are read from the @state lines (tools/lib/stateowners.js); src/owners.json adds the creators, the exempt,
+// plannedOwners, the id-typed fields, and any field its line cannot place (its `fields`, which win).
 const OWNERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/owners.json'), 'utf8'));
+const LINES = stateOwners(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')), { skip: OWNERS.creators });
 const ownerOf = (field) => typeof OWNERS.fields[field] === 'string' ? OWNERS.fields[field] : OWNERS.fields[field]?.owner;
 const categoryOf = (field) => OWNERS.fields[field]?.category || (ownerOf(field) === 'signal' ? 'signal' : 'field');
 const allowedWriter = (field, mod) => field.endsWith('.*') ?
@@ -61,7 +65,7 @@ const HINTS = {
   'sim/heirs': { from: 'household', to: 'household', old: 'household', family: 'local' }, 'sim/heirranking': { asked: 'local' }, 'sim/relations': { g: 'agent', s: 'agent.talk', r: 'pawn.rel[]' },
   'sim/stories': { s: 'st.stories', e: 'pawn.known[]', best: 'pawn.known[]' }, // a story, and a pawn's entry for it (VB-523)
   'sim/claims': { c: 'claim', r: 'local' }, 'sim/trust': { t: 'st.trusts' }, 'sim/offers': { o: 'st.offers' }, 'sim/clock': { s: 'fence' }, 'sim/meadows': { m: 'farmstead.meadows[]' }, 'sim/births': { m: 'pawn' },
-  'sim/commands': { q: 'pawn' }, 'sim/skip': { from: 'local' }, 'sim/timetable': { from: 'local' }, 'sim/agents': { g: 'agent', stay: 'st.away[]' }, 'sim/away': { g: 'local', rest: 'local', stay: 'st.away[]' }, 'sim/journeys': { g: 'local' }, 'sim/expansion': { walls: 'plan.steps[]' }, 'sim/allotment': { live: 'local', worked: 'local' }, 'sim/building': { walls: 'plan.steps[]' }, 'sim/upgrade': { walls: 'plan.steps[]' }, // a plot's walls step (VB-1407)
+  'sim/commands': { q: 'pawn' }, 'sim/skip': { from: 'local' }, 'sim/strip': { from: 'local' }, 'sim/agents': { g: 'agent', stay: 'st.away[]' }, 'sim/away': { g: 'local', rest: 'local', stay: 'st.away[]' }, 'sim/journeys': { g: 'local' }, 'sim/expansion': { walls: 'plan.steps[]' }, 'sim/allotment': { live: 'local', worked: 'local' }, 'sim/building': { walls: 'plan.steps[]' }, 'sim/upgrade': { walls: 'plan.steps[]' }, // a plot's walls step (VB-1407)
   'sim/facilities': { fac: 'st.facilities[]' }, 'sim/facilityrecords': { fac: 'st.facilities[]', I: 'st.facilityIdx' }, 'sim/pot': { units: 'local' }, 'sim/hands': { d: 'st.handsToday' },
   'sim/sites': { s: 'st.sites[]', k: 'st.sites[]', walls: 'st.sites[]', tr: 'st.sites[]', x: 'local' }, // a site and its plot's steps (VB-787)
   'sim/fit': { memo: 'local' }, 'sim/occasions': { memo: 'local' }, // scratch maps of one pass (VB-1848)
@@ -77,6 +81,11 @@ const KEYWORDS = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', '
   'for', 'switch', 'function', 'const', 'let', 'var', 'else', 'do', 'catch', 'export', 'default']);
 const SKIP_ROOTS = new Set(['VB', 'module', 'globalThis', 'exports']);
 const ENTITIES = new Set(['claim', 'st', 'w', 'cenv', ...Object.values(COLL)]);
+// a field of a record the scan does not type (a step, a booth) has its @state line, but no owner check can see its writes
+const CHECKABLE = /^[A-Za-z]+\.[A-Za-z_$][\w$]*((\[\])?\.[A-Za-z_$][\w$]*)?$/;
+OWNERS.fields = { ...Object.fromEntries(Object.entries(LINES.fields).filter(([f]) => CHECKABLE.test(f) && ENTITIES.has(f.split('.')[0]))),
+  ...(OWNERS.fields || {}) };
+if (LINES.errors.length) throw new Error(LINES.errors.join('\n'));
 const policyErrors = validateOwners(OWNERS, { modules: new Set(manifest.map((f) => f.replace(/\.js$/, ''))), entities: ENTITIES });
 if (policyErrors.length) throw new Error(policyErrors.join('\n'));
 const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '||=', '&&=', '??=', '|=', '&=', '^=', '<<=', '>>=', '>>>=']);
