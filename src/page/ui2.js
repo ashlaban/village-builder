@@ -4,7 +4,8 @@
 // own: it reads st and acts through Sim, as the old one does. With it on (body.ui2) the old panels are hidden, not removed: the old
 // interface's tests and tools ask for it (window.VB_CLASSIC, tests/lib/page.js), and `?classic` in the address shows it by hand.
 // It is the main interface (Kim, 29 Nov 2026): it shows in every scenario once whom to play is chosen (that panel is still the old
-// interface's), and in solo from the choice of a landing on; the start's menus and the editor are the old interface's. UI2 says it may show at all; u2Live() that it shows now.
+// interface's), and in solo from the choice of a landing on; the start's menus and the editor are the old interface's.
+// UI2 says it may show at all; u2Live() that it shows now.
 const UI2 = !window.VB_CLASSIC && !/[?&]classic\b/.test(location.search);
 const u2Live = () => UI2 && !demo && (!!site || (!!st && !choose)); // every scenario (Kim, 29 Nov); whom to play is still the old panel
 let u2Shown = false;
