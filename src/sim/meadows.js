@@ -151,9 +151,9 @@ VB['sim/meadows'] = (() => {
     });
     st.used.add(tile);
     woodTaken(st, tile); // a wood tile made a meadow leaves its village's wood (VB-326)
-    const fresh = !st.w.dev[tile];
+    const was = st.w.dev[tile];
     st.w.dev[tile] = 1;
-    if (fresh) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost)
+    if (was !== 1) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
     st.biomeDirty.add(tile);
   }
   // A household with animals and no land project, short of meadow for its herds' winter, stakes a tile and starts clearing it (sim/stakes);

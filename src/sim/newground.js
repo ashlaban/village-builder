@@ -76,8 +76,9 @@ VB['sim/newground'] = (() => {
     st.used.add(tile);
     woodTaken(st, tile); // a wood tile broken to a field leaves its village's wood (VB-326)
     const fresh = !w.dev[tile];
+    const was = w.dev[tile];
     w.dev[tile] = 1;
-    if (fresh) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost)
+    if (was !== 1) costChanged(st, tile); // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
     st.biomeDirty.add(tile);
     return fd;
   }
