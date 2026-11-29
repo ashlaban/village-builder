@@ -354,6 +354,7 @@ function renderHud() {
   const { id, hh, f } = hudHouse();
   if (id < 0 || !hh || !f) return;
   renderYear();
+  faceRender(id);
   u2.alert.hidden = !hud.press || (!!hud.tab && !U2_SOON[hud.tab]) || !!hud.place;
   renderBuild(f);
   hudMarks(id, hh, f);
@@ -391,7 +392,18 @@ function hudClick(b) {
     { id, hh } = hudHouse();
   if (d.hud === 'close') hud.tab = null;
   else if (d.hud === 'ashut') hud.panel = hud.ainfo = null;
-  else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
+  else if (d.hud === 'face') {
+    // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
+    const open = u2.facep.hidden;
+    u2Fold(open ? 'face' : null);
+    if (!open) hud.face = null;
+    hud.finfo = null;
+  } else if (d.hud === 'faceof') {
+    // a person's row in a list: the portrait becomes theirs, its panel open (Kim, 29 Nov: one panel, reused for every pawn)
+    hud.face = +d.pawn === played() ? null : +d.pawn;
+    hud.finfo = null;
+    u2Fold('face');
+  } else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
   else if (d.hud === 'pinfo') {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2land factChips)
     hud[k] = hud[k] === d.k ? null : d.k;

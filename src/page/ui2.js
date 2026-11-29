@@ -37,6 +37,7 @@ function u2Fold(which) {
     ['cal', u2.calp, u2.cal],
     ['modes', u2.modes, u2.mode],
     ['lenses', u2.lenses, u2.lensbtn],
+    ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
   ]) {
     fold.hidden = which !== k;
     btn.setAttribute('aria-expanded', String(which === k));
@@ -185,6 +186,9 @@ function u2Init() {
         ${ICON.menu}</button>
     </div>
     <section class="u2-calsheet u2-card" id="u2Calp" aria-label="The year" hidden></section>
+    <div class="u2-facewrap" id="u2Facewrap" hidden>
+      <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
+      <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
@@ -242,6 +246,8 @@ function u2Frame() {
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
   u2.does.hidden = true; // what the settler does, as words: put away (Kim, 29 Nov)
   u2.dock.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  // the portrait under the calendar (Kim, 29 Nov): a played pawn's, put away while the year is unfolded over it
+  u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = played() < 0;

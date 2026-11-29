@@ -503,3 +503,12 @@ p.u2-pinfo { display: block; }
 .u2 .u2-astore .u2-aday .u2-seasons { flex: none; width: 14px; height: 14px; }
 .u2 .u2-astore .u2-aday.v0 { color: var(--pine); } .u2 .u2-astore .u2-aday.v1 { color: #8a6a17; } .u2 .u2-astore .u2-aday.v2 { color: var(--red); }
 .u2 .u2-astore .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); outline: 0; }
+/* the portrait under the calendar (Kim, 29 Nov): fixed in the screen, as the corners are; the pawn's panel unfolds under it, its ^ at it */
+.u2 > .u2-facewrap { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px); z-index: 2; display: grid; justify-items: start; gap: 10px; }
+.u2 .u2-face { overflow: hidden; padding: 0; background: var(--paper); }
+.u2 .u2-face.other { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); } /* another pawn's: a ring, so it is not taken for your own */
+.u2-faceimg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.u2-facep { margin-left: 2px; animation: u2unfold 0.18s ease-out; transform-origin: 18px -10px; }
+.u2-facep::after { left: 26px; }
+.u2-facep header { gap: 8px; } .u2-facep header .u2-anum { color: var(--soft); }
+.u2-apeople li[data-hud] { cursor: pointer; }

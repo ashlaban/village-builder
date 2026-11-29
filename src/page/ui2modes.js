@@ -133,8 +133,14 @@ if (UI2) {
       const sub = Object.values(U2_SUBS)
         .flat()
         .find((x) => x.k === s.dataset.sub);
-      u2Open(sub.tab);
-      u2Fold(null);
+      if (sub.tab === 'me') {
+        // the pawn's panel under the portrait, the played pawn's (Kim, 29 Nov: no sheet for a pawn)
+        hud.face = hud.finfo = null;
+        u2Fold('face');
+      } else {
+        u2Open(sub.tab);
+        u2Fold(null);
+      }
     } else if (l) {
       chooseOverlay(null);
       if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);
