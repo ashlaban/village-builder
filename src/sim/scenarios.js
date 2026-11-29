@@ -619,6 +619,7 @@ VB['sim/scenarios'] = (() => {
     // @state st.occasions, st.occasionSeq: the occasions called and not over, and the next one's id (see sim/occasions)
     // @state st.away, st.awaySeq: the open stays away from home, journeys among them, and the next one's id (see sim/away, VB-783)
     // @state st.booths, st.boothSeq: the booths raised or being raised, and the next one's id (see sim/building, VB-784)
+    // @state st.given: the house tiles of sites given up with hours of work done, for the search to count (see sim/sites, VB-789)
     // @state st.sites, st.siteSeq: the sites of new farms under way, and the next one's id (see sim/sites, VB-787)
     // @state st.demand: array of pawn ids who want to move out. recomputed by countDemand(st) (sim/heirs)
     // @state st.agents[]: {id, x, y, path, seg, journey, homeward, job, inside, anim, carry, face, stride, ox, oy, idleUntil, talk (sim/relations)};
@@ -713,6 +714,7 @@ VB['sim/scenarios'] = (() => {
       boothSeq: 0,
       sites: [], // the sites of new farms under way (sim/sites, VB-787)
       siteSeq: 0,
+      given: [], // sites given up with work done on them: [{house, hours}] (sim/sites, VB-789)
       facilities: [], // built things on sites (sim/facilities, VB-361)
       finds: new Map(),
       deer: null,

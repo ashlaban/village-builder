@@ -551,6 +551,7 @@ VB['sim/rules'] = (() => {
     fieldWeight: 3,
     perHour: 1.2,
     perFetch: 2.4,
+    made: 1, // a site given up with 40 hours of work done on it scores this much better, as nearness does (VB-789)
     shown: 5,
     candidates: 40,
     smallFarms: 3,
