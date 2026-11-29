@@ -33,7 +33,9 @@ VB['sim/places'] = (() => {
   // ---- the basis `place` of sim/offers (VB-694; plan VB-682, sections 2 and 4.2): a head short of hands offers a place in his household
   // gives.household to an adult (from the head, to the adult), or the adult asks him for one (from the adult, to the head; its own
   // future, so it holds it as pawn.ask). `servant` is the adult either way, `home` its household when the offer was made (a move since
-  // lapses it: sim/asking staleWhy), `anyHands` true for one who leaves whatever the hands at home. Those whose yes the move needs
+  // lapses it: sim/asking staleWhy), `anyHands` true for one who leaves whatever the hands at home, `help` for a place
+  // offered at once to a household short of food and hands (sim/service takeIn, VB-695: the head does not weigh his floor nor the adult
+  // its home's hands or the hunger, as a relative asked to come would not). Those whose yes the move needs
   // answer (moveWhy: the adult and the head; the head of the home left is not asked, Kim's second answer; the played pawn as it likes).
   // The adult weighs placeNo, the head that he is still short and not at enmity. A yes is the move, reason service (which sets the
   // servant's flag and servedSince, VB-634); a no is SOCIAL.memories.refusedPlace of the one who made it of the one who refused. Due
@@ -58,6 +60,7 @@ VB['sim/places'] = (() => {
     if (typeof whose === 'string') return whose;
     const out = { servant: id, home: q.household };
     if (c && c.args && c.args.anyHands === true) out.anyHands = true;
+    if (c && c.args && c.args.help === true) out.help = true;
     return out;
   }
   // The mean hunger of household hh's living members (0 with none), read when the adult answers.
@@ -81,6 +84,7 @@ VB['sim/places'] = (() => {
       return 'unfit';
     if (parentIn(st, q, hh)) return 'parent';
     if (answerOpinion(st, q.id, hh.holder) <= SOCIAL.enemy) return 'enemy';
+    if (o.help) return null; // help for a household short of food and hands (takeIn): it comes as a relative would
     if (!o.anyHands && leavesShort(st, q)) return 'home';
     if (meanHunger(st, hh) > meanHunger(st, st.households[q.household])) return 'hunger';
     return null;
@@ -104,7 +108,7 @@ VB['sim/places'] = (() => {
     weigh: (st, o, a) => {
       if (a.key === 'self') return placeNo(st, o) === null;
       const hh = placeHome(st, o);
-      return !!hh && shortOf(st, hh) && answerOpinion(st, a.by, servantOf(o)) > SOCIAL.enemy;
+      return !!hh && (o.help || shortOf(st, hh)) && answerOpinion(st, a.by, servantOf(o)) > SOCIAL.enemy;
     },
     settle: (st, o) => {
       const hh = placeHome(st, o);
@@ -114,7 +118,7 @@ VB['sim/places'] = (() => {
         const back = { actor: hh.holder, verb: 'goBack', target: hh.id, args: { why: 'servant' }, source: 'round' };
         if (issue(st, back) !== true) return 'the farm stays in trust';
       }
-      const r = serve(st, servantOf(o), hh.id, 'round');
+      const r = serve(st, servantOf(o), hh.id, o.help ? 'help' : 'round');
       if (r === true) {
         VB.count.placeSettled++;
         const q = st.pawns[servantOf(o)];

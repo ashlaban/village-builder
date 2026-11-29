@@ -168,10 +168,10 @@ VB['sim/service'] = (() => {
     if (r === true) freeDay(st, id);
     return r;
   }
-  // Head `from` offers pawn id a place in household hhId (the basis `place` of sim/places, VB-694), due at once, whatever the hands at
-  // its home: true when it moved in (takeIn, VB-695)
+  // Head `from` offers pawn id a place in household hhId (the basis `place` of sim/places, VB-694), due at once, as help (o.help): true
+  // when it moved in (takeIn, VB-695)
   function offerPlace(st, from, id, hhId) {
-    const args = { basis: 'place', gives: { household: hhId }, due: st.t, anyHands: true };
+    const args = { basis: 'place', gives: { household: hhId }, due: st.t, help: true };
     issue(st, { actor: from, verb: 'offer', target: id, args, source: 'help' });
     return st.pawns[id].household === hhId;
   }
