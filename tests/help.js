@@ -53,10 +53,12 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
   // VB-691: the head asked gives what its floor and allowance allow (its opinion and mood among the allowance's terms)
   const gives = VB['sim/exchange'].assessGift(st, { from: b, to: a, n: 0, source: 'ask' }).allowance;
   assert(gives > 0 && gives < askDaysAt(st) * need, 'setup: kin can give some, not all');
-  shareFood(st); settle(st);
+  shareFood(st);
+  // VB-2093: checked at the ask, before the fetches: b eats while they walk (more founders, a longer way)
+  assert(Math.abs(Sim.grainOf(b) - (buf + 2 * need - gives)) < 1e-6, 'kin gave all their allowance first');
+  settle(st);
   const came = a.ledger.filter((e) => e.kind === 'gift' && e.n > 0 && e.from !== undefined).reduce((t, e) => t + e.n, 0);
   assert(Math.abs(came - askDaysAt(st) * need) < 1e-6, 'asked food until the harvest in all, and it came in');
-  assert(Math.abs(Sim.grainOf(b) - (buf + 2 * need - gives)) < 1e-6, 'kin gave all their allowance first');
   assert(Math.abs(Sim.grainOf(v) - (1000 - (askDaysAt(st) * need - gives))) < 1e-6, 'the village store covered the rest');
 }
 { // the amount: until the next harvest (the start of autumn), at least a season's; in autumn a season's
@@ -86,7 +88,7 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
   const st = fresh(), a = st.households[0], v = st.villages[st.farmsteads[a.farmstead].village];
   v.grain = { barley: 0 }; for (const hh of st.households) hh.grain = { barley: seedReserve(st, hh) };
   a.grain.barley += bufferOf(st, a.holder) * dailyNeed(st, a) + 400;
-  for (const hh of st.households) hh.askedIn = seasonOf(st.t); // the hungry have asked this season: none asks the filled store (VB-691)
+  for (const hh of st.households) hh.askedIn = hh.borrowedIn = hh.seedAskedIn = seasonOf(st.t); // the hungry have asked this season: none asks the filled store (VB-691), nor borrows (VB-2093)
   fillStores(st); // carried to the green a load a trip (VB-849): the store holds it when the hauls are over
   for (let s = 0; s < 6 * 48 && st.away.some((j) => j.why === 'haul'); s++) Sim.advance(st, 0.5);
   assert(!st.away.some((j) => j.why === 'haul'), 'the hauls are over');
