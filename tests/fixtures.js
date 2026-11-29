@@ -8,6 +8,9 @@ let loaded = 0;
 for (const name of Object.keys(F.FIXTURES)) {
   if (F.status(name).status === 'missing') continue;
   const fixture = F.loadFixture(name, { make: false });
+  // the invariants of each game week of the run that made it (tools/fixtures.js WATCHED), when that run watched them
+  const inv = fixture.stamp.invariants;
+  assert(!inv, `${name}: its run broke the invariants on day ${inv && inv.day}: ${inv && inv.bad.join('; ')}`);
   // Check the optimized multi-source occupancy against independent per-mark radius searches on late worlds.
   const st = fixture.st, { bfs } = VB['sim/hex'], { SETTLE } = VB['sim/rules'];
   const expected = { taken: new Set(st.used), near: new Set() }, marks = VB['sim/fieldplans'].builtTiles(st);

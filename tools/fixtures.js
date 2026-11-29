@@ -3,14 +3,21 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = r
 const { spawn } = require('child_process');
 const F = require('../tests/lib/fixtures.js');
 const KEEP = 3; // keys kept by a make, the newest first; about 15 MB each with all four saves
+// The state invariants (tests/lib/invariants.js) are checked each game week of the runs of these maps, so the extended tier's invariants
+// get the fixtures' long populous run without playing it again (Kim, 29 Nov: fold checks into the fixtures' make). The first week that
+// fails is kept in each fixture's stamp (`invariants`), which tests/fixtures.js asserts empty; a failure does not stop the make.
+const WATCHED = new Set(['small']), WEEK = 4;
 const livingOf = (st) => st.pawns.filter((p) => p.alive).length;
 // One run from seeding, a year at a time, until each of `defs` ({name: def}) has fallen due: after `def.year` whole years, or (VB-202)
 // at the first year's end with at least `def.living` alive, by `def.maxYear` at the latest. `due(name, year)` is called as each does.
-function runYears(Sim, st, defs, due = () => {}, report = () => {}) {
+// `watch` (optional): called after each game week of the run, which is then played a week at a time.
+function runYears(Sim, st, defs, due = () => {}, report = () => {}, watch = null) {
   const pending = new Set(Object.keys(defs));
   let year = 0;
   while (pending.size) {
-    Sim.advance(st, Sim.YEAR); year++; report(year);
+    if (watch) for (let d = 0; d < Sim.YEAR_DAYS; d += WEEK) { Sim.advance(st, WEEK * Sim.DAY); watch(year * Sim.YEAR_DAYS + d + WEEK); }
+    else Sim.advance(st, Sim.YEAR);
+    year++; report(year);
     for (const name of [...pending]) {
       const def = defs[name];
       if (def.living !== undefined ? livingOf(st) >= def.living || year >= def.maxYear : year >= def.year) { pending.delete(name); due(name, year); }
@@ -36,20 +43,28 @@ function makeMap(map, names) {
     const stamp = { name, key, commit, format: data.format, year,
       ...(def.living !== undefined ? { target: def.living, reached: livingOf(st) >= def.living } : {}),
       living: livingOf(st), pawnRecords: st.pawns.length, events: st.record.length,
-      minutes: minutes(), jsonBytes: json.length, gzipBytes: compressed.length, saveHash: F.hash(compressed) };
+      minutes: minutes(), jsonBytes: json.length, gzipBytes: compressed.length, saveHash: F.hash(compressed),
+      ...(watched ? { invariants: broken } : {}) };
     F.writeFixture(name, compressed, stamp);
     if (stamp.reached === false) console.log(`${name}: NOT REACHED: ${stamp.living} living after year ${year}, short of ${def.living}`);
     console.log(`${name}: made in ${stamp.minutes.toFixed(2)} min at year ${year}; ${(json.length / 1e6).toFixed(2)} MB JSON,`
       + ` ${(compressed.length / 1e6).toFixed(2)} MB gzip`);
   };
   // A fixture not asked for falls due as the others do, and is saved only if the run is still going: it never lengthens the run.
-  const passing = new Map(others);
+  const passing = new Map(others), watched = WATCHED.has(map);
+  let broken = null; // the first failing week: {day, bad}
+  const { checkState } = watched ? require('../tests/lib/invariants.js') : {};
+  const watch = watched ? (day) => {
+    if (broken) return;
+    const bad = checkState(st);
+    if (bad.length) { broken = { day, bad: bad.slice(0, 8) }; console.log(`${map}: INVARIANTS FAIL on day ${day}: ${broken.bad.join('; ')}`); }
+  } : null;
   runYears(Sim, st, wanted, save, (year) => {
     for (const [name, def] of passing) {
       if (def.living !== undefined ? livingOf(st) >= def.living || year >= def.maxYear : year >= def.year) { passing.delete(name); save(name, year); }
     }
     console.log(`${map}: year ${year}, ${livingOf(st)} living, ${minutes().toFixed(2)} min`);
-  });
+  }, watch);
 }
 // Old keys go, the newest KEEP stay, and whatever else lies in the directory (the saves of before VB-272, at its top).
 function clean({ dir = F.DIR, keep = KEEP, notice = console.log } = {}) {
@@ -85,6 +100,8 @@ const USAGE = `usage: node tools/fixtures.js <command>
   make [name...] make the named fixtures, or all (${Object.keys(F.FIXTURES).join(', ')}), into tests/fixtures/<key>/: one run a map
                  (small about 2 minutes, medium about 1.5, side by side), saving each fixture as the run passes it; keeps the
                  newest ${KEEP} keys
+                 The small map's run checks the state invariants each game week; a stamp keeps the first failure, which
+                 tests/fixtures.js fails on
   make-missing name...  make those of the named fixtures that the current key lacks (the extended tier's first step)
   clean          remove every key but the current one
   The key hashes the modules of src/manifest.json: a fixture is made for the sources as they are and is never stale. Nothing is
