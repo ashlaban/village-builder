@@ -523,11 +523,17 @@ const errors = [], fail = (m) => { errors.push(m); console.error('BROWSER FAIL:'
   {
     await page.locator('#taskBtn').waitFor({ state: 'visible', timeout: 5000 }).catch(() => fail('Until my task ends is not offered'));
     const t0 = await page.evaluate(() => window.__play.st.t);
-    await page.click('#taskBtn');
-    await page.waitForSelector('#skipNote', { timeout: 240000 });
-    const r = await page.evaluate(() => ({ t: window.__play.st.t, text: document.getElementById('skipNote').textContent,
-      paused: document.querySelector('[data-speed="0"]').getAttribute('aria-pressed'),
-      pressed: document.getElementById('taskBtn').getAttribute('aria-pressed') }));
+    // an event at the very hour the last skip stopped (two at once: the frost on a farm's crop beside the skip's own stop) is told first,
+    // with no time run: the note is read and the run asked again, as a player would (at most 15 times: a frost tells each crop and load it takes)
+    let r = null;
+    for (let k = 0; k < 15 && !(r && r.t > t0); k++) {
+      if (r) await page.click('#skipNote');
+      await page.click('#taskBtn');
+      await page.waitForSelector('#skipNote', { timeout: 240000 });
+      r = await page.evaluate(() => ({ t: window.__play.st.t, text: document.getElementById('skipNote').textContent,
+        paused: document.querySelector('[data-speed="0"]').getAttribute('aria-pressed'),
+        pressed: document.getElementById('taskBtn').getAttribute('aria-pressed') }));
+    }
     if (!/^Stopped, .+: .+/.test(r.text) || r.paused !== 'true' || r.pressed !== 'false' || !(r.t > t0)) fail(`until my task ends: ${JSON.stringify(r)}`);
     console.log(`browser: until my task ends ran ${(r.t - t0).toFixed(1)} h: ${r.text}`);
     await page.click('#skipNote');
