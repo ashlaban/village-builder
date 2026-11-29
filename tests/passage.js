@@ -1,7 +1,7 @@
 // @suite fast
 // VB-816: passage on foot (Kim, 29 Nov: fields and meadows are passable to all). A field in crop is marked standing (sim/passage) and is
-// crossed by every walker, its holder's too; standing, it is a discomfort to the route search (sim/walking DISCOMFORT.standing), which
-// goes round it when the discomfort is on, but not along a path or a lane; it is unmarked at its reaping; a meadow in grass is marked where
+// crossed by every walker, its holder's too; standing, it is a discomfort to the route search (sim/walking DISCOMFORT.crop), which
+// goes round it, but not along a path or a lane; it is unmarked at its reaping; a meadow in grass is marked where
 // the custom `passage` is `ways`, and not where it is `free`. On a small constructed state (tests/lib/tiny.js).
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
@@ -52,22 +52,22 @@ function across(w, st) {
     sweep(st);
     check(w.shut[x.F] === 1, `sown, the field is marked standing: ${w.shut[x.F]}`);
     check(through(w, x.F) && passable(w, x.F), 'a field in crop is crossed and stood on');
-    const plain = findRoute(w, x.a, x.b);
-    check(plain && plain.length === 3 && plain[1] === x.F, `sown, with the discomfort off, the way crosses it: ${plain}`);
-    const was = [DISCOMFORT.weight, DISCOMFORT.standing];
-    DISCOMFORT.weight = 1;
-    DISCOMFORT.standing = 4; // a discomfort worth a detour of a few steps (its size is Open)
-    try {
-      const round = findRoute(w, x.a, x.b);
-      check(round && !round.includes(x.F) && round.length > 3, `sown, with the discomfort on, the way goes round it: ${round}`);
-      const home = findRoute(w, st.farmsteads[x.f.id].house, x.F);
-      check(home && home[home.length - 1] === x.F, 'a route still ends on the field in crop (its holder works it)');
-      w.worn[x.F] = 2; // a path over it: the way between the strips
-      const along = findRoute(w, x.a, x.b);
-      check(along && along[1] === x.F, `along a path the field is crossed in crop: ${along}`);
-      w.worn[x.F] = 0;
-    } finally {
-      [DISCOMFORT.weight, DISCOMFORT.standing] = was;
+    // the crop's discomfort (DISCOMFORT.crop, D = 3 meadow steps a hex crossed) counts with the general discomfort on or off
+    for (const weight of [0, 1]) {
+      const was = DISCOMFORT.weight;
+      DISCOMFORT.weight = weight;
+      try {
+        const round = findRoute(w, x.a, x.b);
+        check(round && !round.includes(x.F) && round.length > 3, `sown (weight ${weight}), the way goes round it: ${round}`);
+        const home = findRoute(w, st.farmsteads[x.f.id].house, x.F);
+        check(home && home[home.length - 1] === x.F, 'a route still ends on the field in crop (its holder works it)');
+        w.worn[x.F] = 2; // a path over it: the way between the strips
+        const along = findRoute(w, x.a, x.b);
+        check(along && along[1] === x.F, `along a path the field is crossed in crop: ${along}`);
+        w.worn[x.F] = 0;
+      } finally {
+        DISCOMFORT.weight = was;
+      }
     }
     x.fd.stage = 'stooks';
     sweep(st);

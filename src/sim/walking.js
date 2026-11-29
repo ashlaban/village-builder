@@ -67,10 +67,10 @@ VB['sim/walking'] = (() => {
   // is set so that from bank to bank over open meadow a walker goes round to a bridge up to twice the time of wading and no further, at
   // weight 1 (Kim, 16 Nov: a dry crossing is worth up to twice the time round); a bridge is dry and firm. load, by class (0 unladen, 1 a
   // load on the back, 2 with a cart; Kim, 16 Nov): a laden walker minds bad footing and wet more, a cart most.
-  // weight: one for everyone until slice 7 (Kim, 16 Nov); 0 switches discomfort off, and routes are the quickest; it lands at 0 for
-  // Kim's tuning run to switch on (docs/tuning.md).
+  // weight: one for everyone until slice 7 (Kim, 16 Nov); 0 switches discomfort off, and routes are the quickest; switched on (Kim,
+  // 29 Nov: "enable the discomfort pathing").
   const DISCOMFORT = {
-    weight: 0,
+    weight: 1,
     footing: {
       [B.MEADOW]: 0.1,
       [B.BEACH]: 0.4,
@@ -82,9 +82,11 @@ VB['sim/walking'] = (() => {
       [B.MOUNTAIN]: 0.5,
     },
     wet: { [B.MARSH]: 0.6 },
-    // a field in crop, or a meadow in grass under the custom `ways` (sim/passage, w.shut 1), crossed off a path (below OPEN_WAY): its
-    // size is Open (Kim, 29 Nov: to be measured as the detour it is worth, in minutes; its own thread); a provisional allowance
-    standing: 1,
+    // crop: a field in crop, or a meadow in grass under the custom `ways` (sim/passage, w.shut 1), crossed off a path (worn below
+    // OPEN_WAY): each hex of it crossed adds `crop` meadow steps (Kim, 29 Nov: D = 3, 22.5 minutes of walking) to the choice, flat (not
+    // times the step) and times the load (a cart minds it most), half on entering the hex and half on leaving it; read even at weight 0,
+    // for it stands where a wall stood. Ties go round. See standingCost.
+    crop: 3,
     ford: 2.3,
     bridge: 0,
     load: [1, 1.5, 2.5],
@@ -338,8 +340,6 @@ VB['sim/walking'] = (() => {
   // The discomfort of tile i (DISCOMFORT): its footing, less what its wear has cleared, and its wet; 0 where it is firm (a field, a
   // meadow, the green, a house, a bridge) or closed. Read by the route search only when DISCOMFORT.weight is not 0.
   function discomfort(w, i) {
-    if (w.dev && w.dev[i] === 1 && w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY)
-      return DISCOMFORT.standing;
     if (w.water[i] || (w.dev && w.dev[i])) return 0;
     if (w.river && w.river[i]) return w.crossing[i] === 1 ? DISCOMFORT.ford : DISCOMFORT.bridge;
     const b = w.biome[i],
@@ -351,7 +351,19 @@ VB['sim/walking'] = (() => {
   function choiceCost(w, a, b, cls = 0) {
     const t = stepCost(w, a, b),
       k = DISCOMFORT.weight * DISCOMFORT.load[cls];
-    return k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t;
+    return (k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t) + standingCost(w, a, b, cls);
+  }
+  // Whether tile i stands in crop or hay off a way (DISCOMFORT.crop): marked shut by sim/passage, worn below OPEN_WAY.
+  const standing = (w, i) => !!w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY;
+  // What the standing crop adds to choosing the step from a to b (DISCOMFORT.crop): half a hex's worth for each of its two tiles that
+  // stands, in meadow steps (TERRAIN's meadow, a step's time on flat untrodden meadow), times the walker's load; 0 off the fields.
+  // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
+  // standing in crop or hay off a way, for sim/routes findRoute's `step`.
+  const herdStep = (w, a, b) => (standing(w, b) ? Infinity : stepCost(w, a, b));
+  function standingCost(w, a, b, cls = 0) {
+    if (!w.shut) return 0;
+    const n = (standing(w, a) ? 1 : 0) + (standing(w, b) ? 1 : 0);
+    return n ? (n / 2) * DISCOMFORT.crop * TERRAIN[B.MEADOW] * DISCOMFORT.load[cls] : 0;
   }
 
   function invalidateReach(w, tile) {
@@ -428,6 +440,9 @@ VB['sim/walking'] = (() => {
     unblazed,
     discomfort,
     choiceCost,
+    standingCost,
+    standing,
+    herdStep,
     invalidateReach,
   };
 })();

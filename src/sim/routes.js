@@ -4,8 +4,18 @@
 // @state st.routeDirty, st.routeFallbacks: described with the fresh state (sim/scenarios); written here
 VB['sim/routes'] = (() => {
   const { hexSteps } = VB['sim/hex'];
-  const { through, gateMiss, stepCost, trailStep, discomfort, invalidateReach, recost, PATHS, DISCOMFORT } =
-    VB['sim/walking'];
+  const {
+    through,
+    gateMiss,
+    stepCost,
+    trailStep,
+    discomfort,
+    standingCost,
+    invalidateReach,
+    recost,
+    PATHS,
+    DISCOMFORT,
+  } = VB['sim/walking'];
   const { SPEED } = VB['sim/rules'];
   // @tunable ROUTE: the route search's bounds and its cache
   // hours: the longest walk the villages' table and a pawn's route search reach (design.md, The journey scale: 67 hours, the far side of
@@ -138,7 +148,7 @@ VB['sim/routes'] = (() => {
         if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
         const t = step(w, i, j),
           tj = time[i] + t,
-          gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t);
+          gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
         if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
         g[j] = gj;
         time[j] = tj;
@@ -365,10 +375,10 @@ VB['sim/routes'] = (() => {
     if (p.length > 1) costs(st).set(k, buffers(st.w).found);
   }
   // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
-  // so a laden walk and an unladen one between the same tiles are two entries under the one bound; with DISCOMFORT.weight 0 every class
-  // takes the quickest route, and shares one entry.
+  // so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
+  // the classes are kept apart at weight 0 too).
   function route(st, from, to, cls = 0) {
-    const c = DISCOMFORT.weight ? cls : 0,
+    const c = cls, // the standing crop weighs by load even at weight 0 (DISCOMFORT.crop)
       N = st.w.N,
       o = c * N * N,
       k = o + from * N + to;
