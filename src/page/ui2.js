@@ -1,12 +1,12 @@
-// @sys page/ui2: the new interface's shell, shown in the solo scenario only (`?classic`: the old one): its top bar and the settler's strip; styles: src/ui2.css
+// @sys page/ui2: the new interface's shell, the main one in every scenario (`?classic`: the old one): its top bar and the settler's strip; styles: src/ui2.css
 // ======== the new interface ========
 // A second interface over the same map and the same Sim, built for a phone's thumb first and a desk's pointer second. It is the page's
 // own: it reads st and acts through Sim, as the old one does. With it on (body.ui2) the old panels are hidden, not removed: the old
 // interface's tests and tools ask for it (window.VB_CLASSIC, tests/lib/page.js), and `?classic` in the address shows it by hand.
-// It is partial work (Kim, 24 Nov 2026): it shows in the solo scenario only, from the choice of a landing on; every other scenario,
-// the start's menus and the editor are the old interface's. UI2 says it may show at all; u2Live() that it shows now.
+// It is the main interface (Kim, 29 Nov 2026): it shows in every scenario once whom to play is chosen (that panel is still the old
+// interface's), and in solo from the choice of a landing on; the start's menus and the editor are the old interface's. UI2 says it may show at all; u2Live() that it shows now.
 const UI2 = !window.VB_CLASSIC && !/[?&]classic\b/.test(location.search);
-const u2Live = () => UI2 && !demo && (!!site || (!!st && st.scenario === 'solo'));
+const u2Live = () => UI2 && !demo && (!!site || (!!st && !choose)); // every scenario (Kim, 29 Nov); whom to play is still the old panel
 let u2Shown = false;
 // The speeds offered: pause and three paces, named by what they are for (a day at 1× is a slow walk; a week wants 10×).
 const U2_SPEEDS = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×
@@ -214,10 +214,14 @@ function u2Frame() {
   u2.cal.hidden = u2.speed.hidden = !playing;
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
   u2.does.hidden = true; // what the settler does, as words: put away (Kim, 29 Nov)
-  u2.dock.hidden = u2.bottom.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  u2.dock.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
+  u2.bottom.hidden = !playing || !u2.welcome.hidden;
+  u2.mode.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.alert.hidden = true;
     if (!site) u2Marks([]);
+    if (!u2.bottom.hidden) renderModes();
   } else renderHud();
   u2Place();
   if (site) siteMarks();
