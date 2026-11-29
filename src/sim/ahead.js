@@ -1,32 +1,28 @@
-// @sys sim/agenda [derived]: a pawn's agenda (VB-1644; docs/ui2/HANDOFF.md; keyed by pawn, VB-1746): its queue laid end to end from now and the open work it
-//   may
-// take, each with the hours the pawn itself reckons it takes (sim/estimate; principle "The future is someone's estimate": what is shown of the future is
-// some pawn's
-// estimate), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether it ends in
-// time; for a step of a project making a field, the steps left before the field can be sown; and the player's plan (its own steps, sim/steps;
-// sim/controller nextOf) laid
-// into today and the next two days by the feeder's rule (VB-1647: days, plan, owed, routine); and the windows that press at the household's
-// tiles with no task of the plan covering them (VB-1650: planGaps). A view computed when the page asks, as
-// sim/reasons is: it writes nothing, draws nothing, and no simulation module reads it (tests/agenda.js)
-VB['sim/agenda'] = (() => {
+// @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
+//   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
+//   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
+//   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
+//   it ends in time; for a step of a project making a field, the steps left before the field can be sown; and the pawn's plan (its own
+//   steps, sim/steps; sim/controller nextOf) laid into today and the next two days by the feeder's rule (days, plan, owed, routine). A
+//   view computed when the page asks: it writes nothing, draws nothing, and no simulation module reads it but the strip (tests/strip.js)
+VB['sim/ahead'] = (() => {
   const { DAY, SEASON_DAYS, YEAR, WORK, SPEED, cal } = VB['sim/rules'];
   const { CROPS, ROTATIONS } = VB['sim/crops'];
   const { KINDS } = VB['sim/kinds'];
   const { says } = VB['sim/methods'];
   const { carriesTo } = VB['sim/doing'];
-  const { estimate } = VB['sim/estimate'];
+  const { estimate, handsFor } = VB['sim/estimate'];
   const { windowLeft, cause } = VB['sim/reasons'];
   const { frostExpected } = VB['sim/weather'];
   const { projectsOf } = VB['sim/projects'];
   const { courseFor } = VB['sim/rotations'];
-  const { MOW_LAST, hayWanted } = VB['sim/meadows'];
+  const { MOW_LAST } = VB['sim/meadows'];
   const { workFor } = VB['sim/opportunities'];
   const { here, walkHours } = VB['sim/pose'];
   const { toAxial, hexDist } = VB['world/grid'];
   const { GOALS, goalOf, goalSteps } = VB['sim/kinds'];
   const { controlOf, waitsOf, asleepAt } = VB['sim/controller'];
   const { pawnPlan: planOf } = VB['sim/steps'];
-  const { heldFarms } = VB['sim/ownership'];
   const Camp = VB['sim/camp'],
     Water = VB['sim/water'];
   const { AWAKE, SLEEP, owedBy } = VB['sim/sleep'];
@@ -90,7 +86,7 @@ VB['sim/agenda'] = (() => {
   // For job j, a step of household hid's project making a field: {steps: [{kind, hours, rough}] (the steps after it, then the hoeing and
   // the sowing of the crop the new field would take, whose jobs are not posted: estimated at the crop's hours, rough), crop, deadline (the
   // close of its next sowing window), verdict (of the whole chain, from j's end)}; else null.
-  function thenOf(st, id, j, hid, from, fromHi) {
+  function thenOf(st, id, j, hid, from, fromHi, who = id) {
     if (!j.owner || j.owner.type !== 'household') return null;
     const plan = projectsOf(st, 'household', hid).find((p) => {
       const s = p.steps[p.open];
@@ -106,7 +102,7 @@ VB['sim/agenda'] = (() => {
       lay = (s, mid, hi) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];
     let [mid, hi] = [from, fromHi];
     for (const s of plan.steps.slice(plan.open + 1)) {
-      const e = estimate(st, id, step(s.kind, s.hours, hid), [id]);
+      const e = estimate(st, who, step(s.kind, s.hours, hid), [id]);
       steps.push({ kind: s.kind, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: false });
       [mid, hi] = lay(steps[steps.length - 1], mid, hi);
     }
@@ -118,7 +114,7 @@ VB['sim/agenda'] = (() => {
       opens = y + (C.sow[0] * SEASON_DAYS + C.sow[1]) * DAY + WORK[0];
     [mid, hi] = [Math.max(mid, opens), Math.max(hi, opens)];
     for (const k of ['plow', 'sow']) {
-      const e = estimate(st, id, step(k, C.hours[k], hid), [id]);
+      const e = estimate(st, who, step(k, C.hours[k], hid), [id]);
       steps.push({ kind: k, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: true });
       [mid, hi] = lay(steps[steps.length - 1], mid, hi);
     }
@@ -127,9 +123,9 @@ VB['sim/agenda'] = (() => {
   }
   // ---- the entries ----
   // The entry for job j begun at game hour `starts` from tile `at`: its key, kind, tile, hours, walk, starts and ends, deadline, verdict,
-  // then. The pawn's own estimate with its own hands.
-  function entry(st, id, j, at, starts, c) {
-    const e = estimate(st, id, j, [id]),
+  // then. By pawn who's estimate (the pawn itself by default), with the hands the pawn's household's day gives j (VB-1764).
+  function entry(st, id, j, at, starts, c, who = id) {
+    const e = estimate(st, who, j, handsFor(st, j, id)),
       w = walk(st, at, j.site) ?? 0,
       ends = after(starts, w + e.mid),
       endsHi = after(starts, w + e.hi),
@@ -144,7 +140,7 @@ VB['sim/agenda'] = (() => {
       ends,
       deadline,
       verdict: verdict(deadline, ends, endsHi),
-      then: thenOf(st, id, j, j.owner && j.owner.id, ends, endsHi),
+      then: thenOf(st, id, j, j.owner && j.owner.id, ends, endsHi, who),
     };
   }
   // ---- the plan laid into days (VB-1647): the feeder's rule (sim/controller nextOf, sim/player feed) followed forward in time ----
@@ -175,9 +171,9 @@ VB['sim/agenda'] = (() => {
   // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
   // the pawn's own estimate (e), the walk home of a kind that carries home (a water trip's both ways, as sim/day counts it), and the tile
   // it ends on.
-  function piece(st, id, j, at, home) {
+  function piece(st, id, j, at, home, who = id) {
     const T = says(KINDS[j.kind], 'trip'), // its method's go step's (VB-1821)
-      e = estimate(st, id, j, [id]),
+      e = estimate(st, who, j, handsFor(st, j, id)),
       trip = at !== null && T && j.farm ? T(st, j) : 0,
       w = at === null || trip > 0 ? 0 : (walk(st, at, j.site) ?? 0),
       carries = carriesTo(j.kind) !== null, // a kind whose method sets a load down (VB-1820: not a field `back`)
@@ -209,7 +205,7 @@ VB['sim/agenda'] = (() => {
   // not posted), e (the pawn's estimate: of the job posted, else of the step's hours; a carrying's by its loads), rough (not posted), from
   // (the hour it may begin: a step not posted at its window's opening, or when its crop is expected ripe, its hay dry)}; with its
   // goal kind's deadline (`frost`: the autumn day of the frost the head expects).
-  function goalParts(st, id, hid, tk, frost) {
+  function goalParts(st, id, hid, tk, frost, who = id) {
     const s = goalSteps(st, hid, tk.kind, tk.site, tk);
     if (!s) return { parts: [], deadline: null };
     const on = s.where.fd ? { field: s.where.fd, farm: s.where.f } : null; // a field's step, whose normal hours are its crop's
@@ -228,9 +224,9 @@ VB['sim/agenda'] = (() => {
       }
       const e = estimate(
         st,
-        id,
+        who,
         x.job || (on ? { ...step(x.kind, x.hours, hid), ...on } : step(x.kind, x.hours, hid)),
-        [id],
+        x.job ? handsFor(st, x.job, id) : [id],
       );
       return {
         kind: x.kind,
@@ -249,7 +245,7 @@ VB['sim/agenda'] = (() => {
   // in order (a kind with no job posted now waits for its window; on the days after, a kind with a window is taken from its opening, one
   // without from the day's start if a job of it is posted now), the tasks in order, broken off at the sleeping hour; else free.
   // Bounded by the queue, the plan's length and the days laid (at most NDAYS + BEYOND).
-  function layout(st, id, entries) {
+  function layout(st, id, entries, who = id) {
     const a = st.agents[id],
       pp = planOf(st, id),
       ctl = controlOf(st, id),
@@ -296,7 +292,7 @@ VB['sim/agenda'] = (() => {
       else if (q.plan) {
         begun.add(q.plan.kind);
         const j = st.jobs.get(q.target),
-          p = j ? piece(st, id, j, q.begun !== null && j === a.job ? null : at, home) : null;
+          p = j ? piece(st, id, j, q.begun !== null && j === a.job ? null : at, home, who) : null;
         to = p ? t + p.hours : t;
         if (sl) to = Math.min(to, asleepAt(sl, hourOf(t)) ? t : nextAt(t, sl.from));
         if (p) at = p.ends;
@@ -311,7 +307,7 @@ VB['sim/agenda'] = (() => {
       left = [];
     if (pp)
       for (const k of pp.routine)
-        routine.push({ kind: k, hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home).hours });
+        routine.push({ kind: k, hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home, who).hours });
     // the tasks: their work left at the pawn's estimate, laid in order; the one under way is begun where the pawn is
     const head = ctl.queue[0],
       mark = !hand && head && head.plan && head.plan.from === 'task' && head.begun !== null ? head.plan : null,
@@ -326,7 +322,7 @@ VB['sim/agenda'] = (() => {
     if (pp)
       for (const tk of pp.tasks) {
         if (goalOf(tk)) {
-          const { parts: ps, deadline } = goalParts(st, id, hid, tk, frost),
+          const { parts: ps, deadline } = goalParts(st, id, hid, tk, frost, who),
             sum = (k) => ps.reduce((n, x) => n + x.e[k], 0);
           parts.push(barred[parts.length] ? ps.map((x) => ({ ...x, from: Infinity })) : ps);
           part.push(0);
@@ -355,7 +351,7 @@ VB['sim/agenda'] = (() => {
           continue;
         }
         const j = st.jobs.get(tk.key),
-          e = j ? estimate(st, id, j, [id]) : null;
+          e = j ? estimate(st, who, j, handsFor(st, j, id)) : null;
         parts.push(
           e ? [{ kind: tk.kind, key: tk.key, e, rough: false, from: barred[parts.length] ? Infinity : -Infinity }] : [],
         );
@@ -405,7 +401,7 @@ VB['sim/agenda'] = (() => {
       if (k) {
         done.add(k);
         const j = routineJob(st, hid, k),
-          p = piece(st, id, j, at, home),
+          p = piece(st, id, j, at, home, who),
           to = Math.min(t + p.hours, bed);
         put(t, to, 'routine', k, j.key === `${k}:agenda` ? null : j.key, j.site ?? -1);
         t = to;
@@ -467,7 +463,7 @@ VB['sim/agenda'] = (() => {
       const hi = past(e.ends, e.hours.hi - e.hours.mid, sl),
         j = st.jobs.get(e.key);
       e.verdict = verdict(e.deadline, e.ends, hi);
-      e.then = thenOf(st, id, j, j.owner && j.owner.id, e.ends, hi);
+      e.then = thenOf(st, id, j, j.owner && j.owner.id, e.ends, hi, who);
     }
     // the hours of sleep owed at each day's end (VB-1643): an hour asleep pays one, an hour awake owes AWAKE; free hours outside the
     // working day are slept, as the pawn goes home at dark and sleeps there with nothing in hand
@@ -490,9 +486,9 @@ VB['sim/agenda'] = (() => {
     });
     return { days, plan, owed, routine };
   }
-  // The agenda of pawn id (Sim.agenda(st, pawn), VB-1746), or null when it is no pawn or dead: {queue, open, day}. Over its own queue
-  // and its household's and village's open work only.
-  function agenda(st, id) {
+  // The agenda of pawn id as pawn `who` reckons it (the pawn itself by default; the strip's looker), or null when it is no pawn or dead:
+  // {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only.
+  function agenda(st, id, who = id) {
     if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return null;
     const a = st.agents[id],
       c = cal(st.t),
@@ -507,7 +503,7 @@ VB['sim/agenda'] = (() => {
       let e;
       if (j) {
         queued.add(j.key);
-        e = entry(st, id, j, cmd.begun !== null && j === a.job ? null : at, t, c); // under way: from its work left, already there
+        e = entry(st, id, j, cmd.begun !== null && j === a.job ? null : at, t, c, who); // under way: from its work left, already there
         work += e.hours.mid;
         at = j.site ?? at;
       } else {
@@ -542,62 +538,10 @@ VB['sim/agenda'] = (() => {
     for (const o of workFor(st, id)) {
       const j = st.jobs.get(o.target);
       if (!j || queued.has(j.key) || j === a.job) continue;
-      open.push({ ...entry(st, id, j, now, st.t, c), why: cause(st, j, c), barred: o.why });
+      open.push({ ...entry(st, id, j, now, st.t, c, who), why: cause(st, j, c), barred: o.why });
     }
     const left = c.hour >= WORK[1] ? 0 : WORK[1] - Math.max(c.hour, WORK[0]);
-    return { queue, open, day: { left, queued: work }, ...layout(st, id, queue) };
-  }
-  // ---- the windows that press with nothing planned (VB-1650): Sim.planGaps(st, pawn), for the page's warnings ----
-  // @tunable GAPS (VB-1650): ripeDays, the days before a sown field's crop is expected ripe from which it is listed with no harvest task.
-  const GAPS = Object.freeze({ ripeDays: 3 });
-  // The windows that press at pawn id's household's tiles with no task of its plan covering them (a task at the tile of the
-  // chain, or a task by key whose job is of the chain's kinds there): [{tile, goal, deadline {t, what}, days (left: whole days to the
-  // deadline's day)}], by deadline: a field unsown in its open sowing window (plant); a meadow unmown in the haymaking window while the
-  // household wants hay (hay: it mows only then, sim/meadows hayWanted); a sown field ripe, in stooks, or within GAPS.ripeDays of its
-  // expected ripening (harvest). [] when id is no living pawn, or with no household. Over its farms' fields and meadows, a few tens;
-  // writes nothing.
-  function planGaps(st, id) {
-    if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return [];
-    const hid = st.pawns[id].household,
-      hh = hid === null ? null : st.households[hid];
-    if (!hh || hh.dissolved) return [];
-    const tasks = planOf(st, id) ? planOf(st, id).tasks : [],
-      c = cal(st.t),
-      d0 = Math.floor(st.t / DAY),
-      home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-      farms = home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid),
-      out = [];
-    let frost = null;
-    const covered = (name, tile) =>
-      tasks.some((t) =>
-        goalOf(t) ? t.kind === name && t.site === tile : t.site === tile && GOALS[name].kinds.includes(t.kind),
-      );
-    const gap = (name, tile, where) => {
-      if (covered(name, tile)) return;
-      if ((name === 'harvest' || name === 'farmstead') && frost === null) frost = frostExpected(st); // VB-1667: the move's loads
-      const deadline = GOALS[name].deadline(st, hid, where, frost);
-      if (deadline) out.push({ tile, goal: name, deadline, days: Math.floor(deadline.t / DAY) - d0 });
-    };
-    const doy = c.season * SEASON_DAYS + c.sday;
-    for (const f of farms) {
-      for (const fd of f.fields) {
-        const C = CROPS[fd.crop];
-        if ((fd.stage === 'stubble' || fd.stage === 'plowed') && !C.fallow && C.sow && C.seed > 0) {
-          const W = C.sow;
-          if (doy >= W[0] * SEASON_DAYS + W[1] && doy <= W[0] * SEASON_DAYS + W[2]) gap('plant', fd.tile, { f, fd });
-        } else if (
-          fd.stage === 'ripe' ||
-          fd.stage === 'stooks' ||
-          ((fd.stage === 'sown' || fd.stage === 'growing') && fd.sown + C.ripe - d0 <= GAPS.ripeDays)
-        )
-          gap('harvest', fd.tile, { f, fd });
-      }
-      const haying = c.season === 1 || (c.season === 2 && c.sday <= MOW_LAST);
-      let want = null;
-      for (const m of f.meadows)
-        if (m.stage === 'grass' && haying && (want ?? (want = hayWanted(st, f, hh)))) gap('hay', m.tile, { f, m });
-    }
-    return out.sort((a, b) => a.deadline.t - b.deadline.t || a.tile - b.tile);
+    return { queue, open, day: { left, queued: work }, ...layout(st, id, queue, who) };
   }
   // Sim.buildMenu(st, pawn) (VB-1655; VB-1658): sim/camp's build menu for pawn id, each entry with `work`, the whole of it as the plan
   // reckons it: the hours of the steps its task would carry (its chain's, at the house: the timber trips with the raising), by the pawn's
@@ -615,5 +559,5 @@ VB['sim/agenda'] = (() => {
     });
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { agenda, after, past, planGaps, buildMenu, deadlineOf, PAGE: ['agenda', 'planGaps', 'buildMenu'] };
+  return { agenda, after, past, buildMenu, deadlineOf, PAGE: ['buildMenu'] };
 })();

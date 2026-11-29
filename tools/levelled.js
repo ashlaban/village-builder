@@ -9,7 +9,7 @@
 //             (the hours left of the tasks by key on its plan) are fewest, while those are under a working day; the verb's refusals
 //             are taken as they come (counted by reason) and the task left to the default author.
 // A window missed: a task by key of a windowed kind (hoeing and sowing by its crop's sowing window, reaping and carrying in by the frost
-// the head expects, mowing by the end of haymaking: sim/agenda deadlineOf) still open past its deadline, or gone undone within the hour
+// the head expects, mowing by the end of haymaking: sim/ahead deadlineOf) still open past its deadline, or gone undone within the hour
 // its deadline shut; or, in the levelled run, an authored task still open past its `by`. Each task counted once a year (its key and the
 // year). Sampled each game hour, from outside the simulation: the tool reads st.jobs, the plans and the households, and writes nothing to
 // a record (the levelled run's commands are the controller's, as any controller's are). Counted for the five households and for all.
@@ -40,7 +40,7 @@ const VB = require('../src/load.js'),
 const { DAY, YEAR, WORK, cal } = VB['sim/rules'],
   { KINDS } = VB['sim/kinds'],
   { eligible } = VB['sim/eligibility'],
-  { deadlineOf } = VB['sim/agenda'];
+  { deadlineOf } = VB['sim/ahead'];
 const WINDOWED = new Set(['plow', 'sow', 'reap', 'haul', 'mow']),
   SPAN = WORK[1] - WORK[0];
 

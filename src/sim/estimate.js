@@ -163,6 +163,27 @@ VB['sim/estimate'] = (() => {
       [dn, up] = reach(J.skill, r, f);
     return { lo: mid * (1 - dn), mid, hi: mid * (1 + up), unseen: unseenOf(r), work };
   }
+  // The hands task j is reckoned with for pawn id's view of it (VB-1764; the review of 25 Nov: one reckoning, the timetable's and the
+  // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
+  // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few
+  // tens of keys; nothing written.
+  function handsFor(st, j, id) {
+    const p = id === null || id === undefined ? null : st.pawns[id],
+      plan = p && p.household !== null && st.plans ? st.plans.households.get(p.household) : null,
+      day = plan && plan.day,
+      out = [];
+    if (day && day.lists)
+      for (const m of Object.keys(day.lists)) {
+        const i = day.lists[m].indexOf(j.key);
+        if (i >= 0 && (!day.fits || !day.fits[m] || day.fits[m][i] === null || day.fits[m][i] > 0)) out.push(Number(m));
+      }
+    if (out.length) {
+      if (p && !out.includes(id)) out.push(id); // the pawn asked for, its own hands with them: it is the one that would take it up
+      return out;
+    }
+    const at = (j.claims || []).filter((h) => st.agents[h] && st.agents[h].job === j && atWork(st.agents[h]));
+    return at.length ? at : p ? [id] : [];
+  }
   // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
   // (goalSteps), each by the job posted or else a step of the kind's hours, a carrying by its loads; {lo, mid, hi}, or null where nothing of
   // the household's stands there; `from`, the hour the last of its steps not posted may begin (-Infinity: none). Nothing written.
@@ -449,6 +470,7 @@ VB['sim/estimate'] = (() => {
     reckoned,
     skillSeen,
     estimate,
+    handsFor,
     goalEstimate,
     headOf,
     workFor,
