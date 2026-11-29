@@ -1,5 +1,6 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
 // is, shearing at the fold, and hunger in the byre
+// @state household.haySpoilt: written here
 VB['sim/byre'] = (() => {
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
   VB['sim/eventkinds'].eventKinds('sim/byre', {

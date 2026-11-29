@@ -3,6 +3,7 @@
 //   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite); who is asked, who sets
 //   out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving round. What the host lays out is
 //   sim/feast's.
+// @state pawn.called: written here (see st.occasions)
 // @state st.occasions[]: the occasions called and not yet over, sorted by `due` (after those due at the same time), each {id, kind
 //   ('meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'rite' | 'call' | 'gathering': a day of it, VB-295),
 //   for[] (pawn ids it is held for: the couple, the dead, an ale evening's host;

@@ -712,7 +712,7 @@ VB['sim/clock'] = (() => {
   // ---- the clock (VB-235) ----
   // @state st.tick: integer >= 0; the 6-minute steps done since hour 0, the clock's source of truth: an hour begins when st.tick % TICKS
   //   is 0, and the hour, the day and the year the clock is working through are read from it (Math.floor(st.tick / TICKS) is the hour).
-  // @state st.t is st.tick / TICKS, written here only.
+  // @state st.t @open is st.tick / TICKS, written here only.
   // Each 6-minute step that ends here runs the calendar's entries the step reached, in the table's order. The step of the day says what is
   // due, so a save between two steps goes on. Nothing is allocated but the step's date, once, when an entry reads it.
   function stepEnds(st) {

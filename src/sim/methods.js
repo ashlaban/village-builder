@@ -352,7 +352,7 @@ VB['sim/methods'] = (() => {
   // method of the same kind's goal fetches a pile cut elsewhere. The goal is the trip: met once its work is done (`job.made`, counted by
   // the work leg and by a trip cut by the day's end that carries its yield home, sim/agents tripHome); the load in hand then goes home by
   // the rule for a load in hand. The kind record K is given its methods, `met` and its work's op; o says the load (look, words, deliver).
-  // @state job.made: absent until a trip's work is done (VB-1749), then the trips worked for the task (a kind of `trip`'s goal is met at one)
+  // @state job.made @open: absent until a trip's work is done (VB-1749), then the trips worked for the task (a kind of `trip`'s goal is met at one)
   const tripRow = (good, o) => [
     { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
     { prim: 'work', op: 'make', at: 'site', pre: [{ at: 'site' }, { carries: null }], eff: [{ carries: good }] },

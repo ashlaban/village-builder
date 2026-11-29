@@ -4430,7 +4430,7 @@ function checkFollowers(st, bad) {
   if (key(st.followers) !== key(seen)) bad.push("st.followers does not match the pawns' looksTo");
 }
 
-// VB-1685: the declared caches (src/owners.json, category cache) against a fresh derivation each, with no lag: cheap enough to run after every
+// VB-1685: the declared caches (@state lines marked @cache, VB-1942) against a fresh derivation each, with no lag: cheap enough to run after every
 // verb (tests/caches.js). The others are named in CACHES_UNCOMPARED with the reason no derivation is compared.
 const CACHES_UNCOMPARED = {
   'st.stepAt': 'the clock marks of the step under way, not derived from other state',

@@ -38,7 +38,7 @@ VB['sim/heirs'] = (() => {
   const { wishOf } = VB['sim/wishes'];
   const { stopWorkFor } = VB['sim/agents'],
     { stayOf } = VB['sim/pose'];
-  const { farmTo, heldFarms, trustOf } = VB['sim/ownership'];
+  const { farmTo, heldFarms, trustOf, holdingsOf, transfer: passOwn } = VB['sim/ownership'];
   const { issue, register } = VB['sim/commands'];
   const Stores = VB['sim/stores'];
   const { oweShare, dissolving: settleObligations } = VB['sim/obligations'];
@@ -84,6 +84,15 @@ VB['sim/heirs'] = (() => {
   // nobody is owed shares of it). An heir who holds a place, or lives on a spouse's, hands that place on first (heirsPlace; VB-1141).
   // Pawn id moves to household target (the move command), for this module's acts.
   const move = (st, id, target, args) => issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
+  // Pawn id asks the head of household k for a home there (the basis care, kind home: sim/service, VB-695), due at once: whether it moved in
+  const askHome = (st, id, k) =>
+    issue(st, {
+      actor: id,
+      verb: 'offer',
+      target: st.households[k].holder,
+      args: { basis: 'care', gives: { household: k, kind: 'home' } },
+      source: 'succession',
+    }) === true && st.pawns[id].household === k;
   function transfer(st, hh, heir, reason, from = null) {
     const f = st.farmsteads[hh.farmstead],
       cu = farmPractice(st, f),
@@ -426,21 +435,41 @@ VB['sim/heirs'] = (() => {
     Stores.close(st, hh);
     dropStakes(st, hh);
     farmTo(st, f, { type: 'village', id: f.village }); // a farm that stands empty is its village's, with its fields and meadows
+    // the land it owned on other farms (taken by a ruling, VB-316) is the village of each's, as an empty farm is; its tenants stay on it
+    for (const key of holdingsOf(st, { type: 'household', id: hh.id }, 'own')) {
+      const t = st.titles && st.titles.get(key);
+      if (t)
+        passOwn(
+          st,
+          key,
+          'own',
+          { type: 'village', id: st.farmsteads[t.farm].village },
+          'vacant',
+          'its owner household is gone',
+        );
+    }
     birthright(st, f, hh.holder); // the old family's claim on the farm for a generation (sim/farmclaims)
-    // anyone left moves in with their nearest kin, or into service elsewhere in the village
+    // anyone left asks for a home of its nearest kin (the basis care, sim/service; VB-695), each kin household's head in turn, nearest
+    // first; a grown member takes the minors it keeps, a child left asks for itself, its yes not asked; else it goes into service elsewhere
+    // in the village
     const people = [...hh.members];
     for (const id of people) {
       const p = st.pawns[id];
-      if (!p.alive) continue;
-      const kin = kinNear(st, id)
-        .map((q) => st.pawns[q])
-        .filter(
-          (q) => q.alive && q.household !== null && !st.households[q.household].dissolved && q.household !== hh.id,
-        );
-      const near = kin.find((q) => reachable(st, hh, st.households[q.household])); // within walking reach only (VB-290, VB-436)
-      const kinHome = near ? near.household : p.age < 18 ? kinHomeFor(st, id, hh) : null;
-      const target = kinHome !== null ? kinHome : serviceHome(st, hh);
-      if (target !== null) move(st, id, target, { reason: kinHome !== null ? 'care' : 'service' });
+      if (!p.alive || p.household !== hh.id) continue;
+      const homes = [];
+      for (const q of kinNear(st, id)) {
+        const k = st.pawns[q];
+        if (!k.alive || k.household === null || k.household === hh.id || homes.includes(k.household)) continue;
+        const g = st.households[k.household];
+        if (!g.dissolved && g.holder !== null && reachable(st, hh, g)) homes.push(g.id); // within walking reach only (VB-290, VB-436)
+      }
+      if (!homes.length && p.age < 18) {
+        const k = kinHomeFor(st, id, hh);
+        if (k !== null && st.households[k].holder !== null) homes.push(k);
+      }
+      if (homes.some((k) => askHome(st, id, k))) continue;
+      const target = serviceHome(st, hh);
+      if (target !== null) move(st, id, target, { reason: 'service' });
     }
     // the animals go with the first of its people to find a new home
     // (read from those it had: a move takes them off its members; VB-1175 found the herds had gone to no one)
