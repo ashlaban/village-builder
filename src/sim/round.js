@@ -124,6 +124,7 @@ VB['sim/round'] = (() => {
     }
     if (n === VILLAGE_STEPS) {
       countDemand(st); // who wants out: landless adults with no prospect of a farm
+      VB['sim/tenancy'].endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
       claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
       startPlots(
         st,
