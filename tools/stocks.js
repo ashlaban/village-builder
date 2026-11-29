@@ -78,7 +78,7 @@ const QUANTITIES = [
     kinds: ['smelt', 'mendtools'], covers: ['household.tools'],
     none: 'the tools are mended only to TOOLS.wooden: ploughing, weeding, reaping, mowing and felling go at 1 - TOOLS.share × (1 - TOOLS.wooden) of the rate at best (sim/ironwork, VB-701, VB-121)' },
   { id: 'poles', of: 'household', name: 'fence poles', unit: 'poles', fields: ['household.poles'], kinds: ['poles', 'mend'],
-    none: 'a fence stretch is patched to POLES.patch, not mended whole, and wears below its mending mark again sooner (sim/ironwork mendStretch, VB-121)' },
+    none: 'a fence stretch is patched to POLES.patch, not mended whole, and wears below its mending mark again sooner (sim/ironwork mendTo, VB-121)' },
   { id: 'hides', of: 'household', name: 'hides', unit: 'hides', fields: ['household.hides'], good: 'hide', holder: 'household',
     kinds: ['hunt', 'slaughter'],
     none: 'no shoes are made and the harness is not mended; a household lacking a year\'s hides values one at its worth, and takes one at the fair or as a gift (sim/leather, VB-424, VB-911)' },
