@@ -288,7 +288,7 @@ VB['sim/camp'] = (() => {
     },
   };
   // The build menu: [{what, ok, why, hours, timber}] for pawn id; [] when it is no pawn (Sim.buildMenu(st, pawn) adds each entry's
-  // `work`, sim/agenda). Reads only.
+  // `work`, sim/ahead). Reads only.
   function buildMenu(st, id) {
     if (!Number.isInteger(id) || !st.pawns[id]) return [];
     const dead = living(st, id);

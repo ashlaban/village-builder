@@ -40,5 +40,23 @@ for (const seed of [7, 42, 3]) {
 }
 check(deposits > 20, `only ${deposits} deposit tiles on three maps`);
 check(new Set(differ).size > differ.length / 2, `islands too alike: ${new Set(differ).size} sets of kinds on ${differ.length} islands`);
+// VB-1925: exactly one salt spring to a map, endless, the same on every generation; a save keeps the springs it holds
+const springs = (w) => { let n = 0; for (let i = 0; i < w.N; i++) if (w.deposit[i] === DEPOSIT.SALT) { n++; check(w.depositLeft[i] === ENDLESS, `salt on tile ${i} runs out`); } return n; };
+for (const seed of [3, 7, 11, 42, 99]) {
+  const w = island(seed, SIZE), n = springs(w);
+  check(n === 1, `seed ${seed}: ${n} salt springs`);
+  check(same(w.deposit, generate(seed, SIZE).deposit), `seed ${seed}: the spring moves between generations`);
+}
+{ const w = generate(5, { cols: 120, rows: 90 }), n = springs(w); check(n === 1, `a map of ${landComponents(w).size.length} islands holds ${n} springs`); }
+{
+  const Sim = VB.sim, st = require('./lib/probe.js').scenario('heirs', 7), w = st.w;
+  w.deposit.fill(0); w.depositLeft.fill(0);
+  const land = []; for (let i = 0; i < w.N && land.length < 3; i++) if (!w.water[i]) land.push(i);
+  for (const i of land) { w.deposit[i] = DEPOSIT.SALT; w.depositLeft[i] = ENDLESS; }
+  const data = JSON.parse(JSON.stringify(Sim.save(st))), back = Sim.load(island(data.seed, data), data);
+  check(same(back.w.deposit, w.deposit), 'a save with three springs lost them');
+  w.deposit.fill(0); const none = JSON.parse(JSON.stringify(Sim.save(st)));
+  check(springs(Sim.load(island(none.seed, none), none).w) === 0, 'a save with no spring was given one');
+}
 if (failed) process.exit(1);
 console.log(`geology ok: ${deposits} deposit tiles on three maps, ${new Set(differ).size} sets of kinds on ${differ.length} islands`);
