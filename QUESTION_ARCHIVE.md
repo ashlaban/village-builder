@@ -2,6 +2,22 @@
 
 Questions from `QUESTIONS.md` that Kim has answered, kept as the record behind the task files and `design.md`. Each section keeps its questions, the proposed answer (**P:**) and Kim's answer (**A:**) as they stood when answered; the task files hold what was decided. A question moves here, unchanged, once it is answered; newer archives go on top. `node tools/questions.js archive` makes the move.
 
+# Archived 29 November 2026 (VB-1947)
+
+## VB-1947: When do the tunables move out of src/sim/rules.js (VB-1406 step 9)? (raised 27 November 2026)
+1. VB-1947 moves the tables several domains read out of `src/sim/rules.js` into files by domain, with `VB['sim/rules']` kept as the joined view so that none of its 107 readers changes. It touches what every module reads at load, so every branch in flight that edits a table conflicts with it once. When should it go ahead?
+   **P:** after the slice work in flight has merged, in a quiet hour, as one task: the joined view keeps every reader as it is, and `tools/same.js` shows it.
+   **A (Kim, 29 Nov):** Yes, as proposed: after the slice work in flight has merged.
+
+# Archived 29 November 2026 (VB-1472)
+
+## VB-1472: Is the labour budget the limit on a holder's parallel large projects? (raised 25 November 2026, moved here 27 November)
+The rule that a household keeps at most one project is out of the design (Kim, 21 Nov); what takes its place is open (`backlog/VB-1472.md`). The
+aims design (`docs/plans/four-scales/aims.md`, parked: designed, not scheduled) proposes an answer.
+1. **Is the labour budget the limit on a holder's parallel large projects?** **P:** yes: any number, each sized to the season's spare after the
+   work the household lives by, ranked by its `by`; a `home` aim's plot is not the menu's one project.
+   **A (Kim, 29 Nov):** Yes, as proposed.
+
 # Archived 28 November 2026 (VB-1943)
 
 ## VB-1943: VB-1943: the derived load order cannot equal today's manifest (raised 28 November 2026)
