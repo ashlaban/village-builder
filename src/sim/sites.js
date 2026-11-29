@@ -492,6 +492,7 @@ VB['sim/sites'] = (() => {
       farmSite(st, f, { steps, i: Math.min(plan.open, first), stages, open, done });
     }
   }
+  VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
   return {
     worked,
     sitesLoaded,

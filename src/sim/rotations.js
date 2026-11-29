@@ -357,6 +357,15 @@ VB['sim/rotations'] = (() => {
     v.rotation = best;
     log(st, `${v.name} now farms ${ROTATIONS[best].label} as a rule.`, { kind: 'custom', village: v.id });
   }
+  // On load (sim/saves, VB-1945): a head's bias drawn before wheat and oats had one is 1 on them
+  function biasLoaded(st) {
+    for (const p of st.pawns)
+      if (p.cropBias) {
+        p.cropBias.wheat ??= 1;
+        p.cropBias.oats ??= 1;
+      }
+  }
+  VB.migration(130, biasLoaded);
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: ['fieldView'],

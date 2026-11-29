@@ -826,6 +826,7 @@ VB['sim/agents'] = (() => {
       (!(c.args && c.args.until >= st.t) ? `talk until ${c.args && c.args.until}, which is past` : null),
     run: (st, c) => haltForTalk(st, st.agents[c.actor], c.args.until),
   });
+  VB.migration(150, loaded); // on load, the last: the step's agents have begun; older saves' work is reckoned from now (VB-472)
   return {
     free,
     dropJob,
