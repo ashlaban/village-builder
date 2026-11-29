@@ -12,7 +12,8 @@ VB['sim/hunger'] = (() => {
     { hungryDay, act } = VB['sim/traits'];
   const Dress = VB['sim/dress'];
   const { takeFood } = VB['sim/larder'];
-  const Storehouse = VB['sim/storehouse'];
+  const Storehouse = VB['sim/storehouse'],
+    Pottery = VB['sim/pottery'];
   const Rules = VB['sim/registry'],
     { emit } = VB['sim/events'];
   const Thirst = VB['sim/thirst'];
@@ -387,7 +388,7 @@ VB['sim/hunger'] = (() => {
   // the barn kept the grain before, VB-255). hh.spoilt counts the rations lost.
   function spoilGrain(st, hh) {
     const lost = Storehouse.grainLoss(st, hh, dailyNeed(st, hh) * YEAR_DAYS);
-    if (lost > 0) Stores.spoil(st, hh, lost * Storehouse.storeLoss(st, hh));
+    if (lost > 0) Stores.spoil(st, hh, lost * Storehouse.storeLoss(st, hh) * (1 - Pottery.saved(st, hh)));
   }
   // The grain the village store lacks of its target (VB-457; HELP.storeTarget years of its members' need), 0 at or above it.
   function storeRoom(st, v) {
