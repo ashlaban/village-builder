@@ -36,10 +36,12 @@ function anchorMark(hh, f) {
     hud.panel = null;
     return null;
   }
-  const listed = body.facts.find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
+  const listed = (body.facts || []).find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
   const html =
     `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${listed ? listed.list : factWords(body.facts, 'ainfo')}</div>`;
+    (body.html ||
+      `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${listed ? listed.list : factWords(body.facts, 'ainfo')}`) +
+    '</div>';
   return {
     id: `panel-${P.kind}-${P.tile}`,
     tile: P.tile,
@@ -54,25 +56,60 @@ const ANCHOR_STORES = [
   ['hay', 'hay', 'Hay', 'loads'],
 ];
 const ANCHOR_STATE = { safe: ['v0', 'lasts the year'], short: ['v1', 'runs short'], bad: ['v2', 'runs badly short'] };
+// The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held, and the day it lasts to on the store alone,
+// spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of this one, at most a year); a tap on
+// the day opens the reckoning under its row.
 function anchorStores(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return null;
-  const facts = [];
+  const S = Sim.SEASON_DAYS,
+    start = O.day - Sim.cal(O.day * Sim.DAY).sday; // the first day of the season the reckoning starts from
+  let rows = '';
   for (const [key, icon, name, unit] of ANCHOR_STORES) {
     const s = O[key];
     if (!s || s.state === 'none') continue;
     const n = Math.round(s.parts.store),
-      [cls, words] = ANCHOR_STATE[s.state] || ['', ''];
-    facts.push({
-      k: key,
-      icon: goodIcon(icon),
-      n: String(n),
-      cls,
-      label: `${name}: ${n} ${unit}`,
-      why: `${name}: ${n} ${unit} in store; ${words}.`,
-    });
+      // hay's reading is the share of the winter's stall covered, not a time: its day is the stall's need eaten from its first day
+      lasts = key === 'hay' && s.own < 4 ? anchorHayLasts(s) : s.own,
+      year = lasts >= 4,
+      end = Sim.cal((start + lasts * S) * Sim.DAY),
+      left = Math.max(0, Math.round(start + lasts * S - O.day)), // game days from today
+      tone = year ? 'v0' : left < S ? 'v2' : 'v1',
+      day = year ? `${actIcon('vok')}<b>1 yr+</b>` : `${seasonIcon(end.season)}<b>${end.sday + 1}</b>`,
+      words = year ? 'Lasts a year or more' : `Lasts to ${Sim.SEASONS[end.season]} day ${end.sday + 1}`,
+      open = hud.ainfo === key;
+    rows +=
+      `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span><span class="u2-anum">${n} <small>${unit}</small></span>` +
+      `<button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" aria-pressed="${open}" ` +
+      `aria-label="${esc(words)}" title="${esc(words)}">${day}</button></li>` +
+      (open ? `<li class="u2-arec">${anchorReckoning(s, O, unit, words)}</li>` : '');
   }
-  return { title: 'Stores', facts };
+  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
+}
+// Hay's day, in seasons from the start of this one: the store, less what spoils, eaten at the stall's need spread evenly over the winter.
+function anchorHayLasts(s) {
+  const k = s.parts.need.findIndex((x) => x > 0),
+    W = k >= 0 ? s.parts.need[k] : 0;
+  if (!(W > 0)) return 4;
+  return k + Math.max(0, Math.min(1, (s.parts.store - s.parts.spoilt) / W));
+}
+// How the day was reckoned: what is held, the need season by season, what spoils, and what the plan brings in that is not counted.
+function anchorReckoning(s, O, unit, words) {
+  const P = s.parts,
+    line = (icon, label, v) => `<div><span>${icon}${label}</span><b>${v}</b></div>`,
+    need = P.need
+      .map((x, k) =>
+        x > 0 ? line(seasonIcon((O.season + k) % 4), Sim.SEASONS[(O.season + k) % 4], `−${Math.round(x)}`) : '',
+      )
+      .join(''),
+    coming = (P.intakes || []).reduce((t, x) => t + x.n, 0);
+  return (
+    `<div class="u2-arecs">${line(actIcon('sack'), 'In store', `${Math.round(P.store)} ${unit}`)}${need}` +
+    (P.spoilt > 0 ? line(actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}`) : '') +
+    `</div><p>${esc(words)}, by the store alone and the need above, spoilage taken off.` +
+    (coming > 0 ? ` Not counted: ${Math.round(coming)} ${unit} the plan brings in.` : '') +
+    '</p>'
+  );
 }
 function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
@@ -109,17 +146,24 @@ function anchorFarm(hh, f) {
   ].filter(Boolean);
   return { title: f.name, facts };
 }
-// A thin list of people: each name and the person's opinion of the settler played, -100 to +100, coloured by it (o: a band of 20 a
-// step, o-2 to o2); the settler itself marked as you.
+// A thin list of people (Kim, 29 Nov): each one's portrait, name, age, bond to the settler played (its icon and word) and opinion of it,
+// -100 to +100, coloured by it (o-2 to o2); the settler itself marked as you.
 function anchorPeople(list) {
   const me = played();
-  return `<ul class="u2-alist">${list
+  return `<ul class="u2-alist u2-apeople">${list
     .map((p) => {
-      if (p.id === me) return `<li><span>${esc(p.given)}</span><b class="you">${actIcon('me')}</b></li>`;
+      const url = faceOf(p.id),
+        face = url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>',
+        age = `<span class="u2-anum">${Math.floor(p.age)}</span>`;
+      if (p.id === me)
+        return `<li>${face}<span>${esc(p.given)}</span>${age}<span class="u2-abond"></span><b class="you">${actIcon('me')}</b></li>`;
       const o = me >= 0 ? Math.round(100 * Sim.opinionOf(st, p.id, me)) : 0,
-        band = o >= 50 ? 2 : o >= 15 ? 1 : o > -15 ? 0 : o > -50 ? -1 : -2;
+        band = o >= 50 ? 2 : o >= 15 ? 1 : o > -15 ? 0 : o > -50 ? -1 : -2,
+        k = me >= 0 ? Sim.bond(st, me, p.id) : null,
+        word = k ? Sim.bondWord(st, me, p.id) : '';
       return (
-        `<li><span>${esc(p.given)}${p.age < 18 ? ` <small>${Math.floor(p.age)}</small>` : ''}</span>` +
+        `<li>${face}<span>${esc(p.given)}</span>${age}` +
+        `<span class="u2-abond" title="${esc(word || '')}">${k ? `${bondIcon(k)}<small>${esc(word)}</small>` : ''}</span>` +
         `<b class="o${band}" title="${esc(`Opinion of you: ${o > 0 ? '+' : ''}${o}`)}">${o > 0 ? '+' : ''}${o}</b></li>`
       );
     })

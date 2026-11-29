@@ -456,3 +456,26 @@ p.u2-pinfo { display: block; }
 .u2-alist b svg { width: 16px; height: 16px; vertical-align: -3px; }
 .u2-alist .o2 { background: var(--pine); color: #f3fbf4; } .u2-alist .o1 { color: var(--pine); } .u2-alist .o0 { color: var(--soft); }
 .u2-alist .o-1 { color: var(--red); } .u2-alist .o-2 { background: var(--red); color: #fff7ec; }
+/* the people's and the stores' lists: one line each, columns in step */
+.u2-abody:has(.u2-apeople), .u2-abody:has(.u2-astore) { max-width: min(330px, calc(100vw - 24px)); }
+.u2-apeople li, .u2-astore li { display: grid; align-items: center; gap: 8px; justify-content: stretch; }
+.u2-apeople li { grid-template-columns: 26px 1fr 22px 76px 42px; }
+.u2-astore li { grid-template-columns: 22px 1fr auto 72px; }
+.u2-aface { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--paper2); }
+.u2-anum { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.u2-anum small { font-weight: 400; }
+.u2-abond { display: flex; align-items: center; gap: 2px; color: var(--soft); min-width: 0; }
+.u2-abond svg, .u2-aico svg { width: 18px; height: 18px; flex: none; }
+.u2-abond small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u2-aico { display: grid; place-items: center; }
+.u2 .u2-aday { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-height: 28px; padding: 0 6px; border-radius: 14px; border: 1.5px solid var(--ink2); background: var(--paper); color: var(--ink2); font: 800 13px/1 var(--body); }
+.u2-aday svg { width: 16px; height: 16px; }
+.u2 .u2-aday.v0 { background: var(--pine); color: #f3fbf4; } .u2 .u2-aday.v1 { background: var(--gold2); color: #20170a; } .u2 .u2-aday.v2 { background: var(--red); color: #fff7ec; }
+.u2 .u2-aday { white-space: nowrap; }
+.u2 .u2-astore .u2-aday[aria-pressed="true"] { outline: 2px solid var(--ink2); outline-offset: 1px; }
+.u2 .u2-astore .u2-aday.v0[aria-pressed="true"] { background: var(--pine); color: #f3fbf4; } .u2 .u2-astore .u2-aday.v1[aria-pressed="true"] { background: var(--gold2); color: #20170a; } .u2 .u2-astore .u2-aday.v2[aria-pressed="true"] { background: var(--red); color: #fff7ec; }
+.u2-astore li.u2-arec { display: block; padding: 2px 0 6px 30px; font-size: 13px; }
+.u2-arecs div { display: flex; justify-content: space-between; gap: 8px; }
+.u2-arecs span { display: inline-flex; align-items: center; gap: 4px; } .u2-arecs svg { width: 15px; height: 15px; }
+.u2-arecs b { font-variant-numeric: tabular-nums; }
+.u2-arec p { margin: 4px 0 0; color: var(--soft); }
