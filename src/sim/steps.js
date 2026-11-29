@@ -300,10 +300,41 @@ VB['sim/steps'] = (() => {
     while (k < plan.ahead.length && plan.ahead[k].what.routine !== undefined) k++;
     plan.ahead.splice(k, 0, authored(st, { sleep: { from: s.from, until: s.until } }, {}));
   }
-  // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent).
-  function addTask(st, id, goal, at, when) {
-    const plan = own(st, id);
-    put(plan.ahead, goalAt(plan, at), authored(st, { goal }, when));
+  // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the member `hand` (its step's `who`,
+  // VB-2090; null: whoever is free and fits best).
+  function addTask(st, id, goal, at, when, hand = null) {
+    const plan = own(st, id),
+      s = authored(st, { goal }, when);
+    if (hand !== null) s.who = [hand];
+    put(plan.ahead, goalAt(plan, at), s);
+  }
+  // ---- planning by hand (VB-2090; design.md section 15, Planning by hand) ----
+  // Whether household hid's work is planned by hand: its head's controller has automatic behaviour off (the played head's, or any
+  // controller's: the controller is read, never st.player, sim/projects heldOff's rule). Then only the plans of its members post the
+  // work their tasks carry (sim/jobs). A head with no controller, every unplayed one, is untouched.
+  function byHand(st, hid) {
+    const hh = hid === null || hid === undefined ? null : st.households[hid];
+    if (!hh || hh.holder === null) return false;
+    const c = st.pawns[hh.holder].control;
+    return !!c && c.auto === false;
+  }
+  // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
+  // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
+  // A task of a member's taken back by the household's plan (takeBack) is still the player's: its step counts as well.
+  function taskStep(st, hid, key, kind, site, carries) {
+    if (!st.plans) return null;
+    const carriesIt = (g) => (g.key !== undefined ? g.key === key : g.site === site && carries(g.kind, kind));
+    const hp = planFor(st, 'household', hid);
+    if (hp) for (const s of hp.ahead) if (s.tookBack && s.what.goal && carriesIt(s.what.goal)) return s;
+    if (!st.plans.pawns.size) return null;
+    for (const id of plannersIn(st, hid)) {
+      const plan = planFor(st, 'pawn', id);
+      for (const s of plan.ahead) {
+        if (s.what.routine === kind) return s; // its routine's kind, the pawn's own planning too
+        if (s.what.goal && carriesIt(s.what.goal)) return s;
+      }
+    }
+    return null;
   }
   // Task i leaves the plan; `last`, if given, is kept as the last task that left.
   function dropTask(st, id, i, last) {
@@ -452,6 +483,8 @@ VB['sim/steps'] = (() => {
     setRoutine,
     setSleep,
     addTask,
+    byHand,
+    taskStep,
     dropTask,
     moveTask,
     routineBegun,
