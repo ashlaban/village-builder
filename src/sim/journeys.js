@@ -125,7 +125,8 @@ VB['sim/journeys'] = (() => {
         if (st.agents[m] && st.agents[m].awaits === -1)
           issue(st, { actor: a.id, verb: 'fetchChild', target: m, source: 'pawn' });
   }
-  // @state agent.moving: absent, or {old (the household it left, or null), carry}: a move it was told of with a load on its way home, made when
+  // @state st.away[].why, to, from, gift, village, stay, guest: a stay's journey fields, written here (st.away[], sim/away)
+  // @state agent.moving @open: absent, or {old (the household it left, or null), carry}: a move it was told of with a load on its way home, made when
   //   the load is in (VB-581); the pawn's household is already the new one.
   function finishMove(st, a) {
     const { old, carry } = a.moving;

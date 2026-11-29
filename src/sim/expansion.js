@@ -42,7 +42,7 @@ VB['sim/expansion'] = (() => {
     "Holders with a project plan under way walked for the households' plots for their heirs, as a village's plots are asked for " +
       '(sim/expansion livePlots; VB-255)',
   );
-  // @state village.plots[]: the village's plots built, {id, village, intended, holder (who moved in), started, farmstead, tiles: [{tile, kind
+  // @state village.plots[] @open: the village's plots built, {id, village, intended, holder (who moved in), started, farmstead, tiles: [{tile, kind
   //   'house' | 'field'}], split (true: its house built by fields split off to its holder, VB-034)}, appended when the cottage's
   //   household moves in (sim/cottage). A plot under way is a project plan of its village
   //   (st.plans.projects; a village's other project is its green, sim/green), {..., what: 'plot', plot (its number in the village: the plots built and under

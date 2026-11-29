@@ -22,6 +22,7 @@ VB['sim/green'] = (() => {
   const { emit, on } = VB['sim/events'];
   const { wellDug } = VB['sim/water'];
   const { NO_WELL, band, bandMid, wellHours, wellStone } = VB['world/water'];
+  // @state village.center: described with st.villages[] (sim/scenarios); written here
   // @state the green's project plan (st.plans.projects.village; sim/projects): {what: 'green', started (game hours), steps: [{kind 'green',
   //   place, hours}, {kind 'well', place, hours, stone (the loads its lining takes: both by the depth of the tile, VB-1584), brought (loads of
   //   stone carried to the green)}, {kind 'sweep', place, hours}]}, or the first step alone where the green's ground has no well; at most one

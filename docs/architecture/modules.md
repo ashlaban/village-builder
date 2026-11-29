@@ -27,8 +27,10 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
 - **A module**: its `// @sys key [layer]: what it owns` line, which gives its layer (VB-1941) and its line in the module map
   (`node tools/modules.js`). Today also its line in `src/manifest.json` (after every module it reads); after VB-1943 the order is derived
   from the module's load-time reads. Find them: `grep -rn "^// @sys" src`.
-- **A state field**: its `@state` line in the owning module (`grep -rn "@state" src`). Today also its line in `src/owners.json`;
-  after VB-1942 the owner is the module that carries the line, with a marker for a cache and for a field documented elsewhere.
+- **A state field**: its `@state` line in the owning module (`grep -rn "@state" src`): the module that carries the line is the
+  field's owner (VB-1942; `tools/lib/stateowners.js` reads the lines, `tests/ownership.js` checks the writes). Mark a cache
+  `@state st.x @cache:`; a line kept outside its owner (sim/scenarios' list of a fresh state is not read for owners) `@of MODULE`.
+  `src/owners.json` is edited only for a page flag (a signal), an id-typed field (`ids`) or a creator or exemption.
   A field that is no stored quantity is tagged `// @notstock FIELD: why` beside it (VB-1941; `grep -rn "@notstock" src`); a stored
   quantity still has its line in `QUANTITIES` of `tools/stocks.js`, with what happens at none.
 - **A test**: a header line `// @suite fast|integration|extended [node:FLAG] [ARG]` in the test file, a line a tier and argument

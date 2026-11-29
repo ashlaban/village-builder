@@ -22,7 +22,7 @@ VB['sim/trust'] = (() => {
   //   reused: {id, household (the household whose farm is held; its holder, owner and line unchanged), trustee (the kin household that works
   //   it), ward (its holder while a minor, else null), people (the members who went to the trustee), start, end (null while it holds), why
   //   (how it ended: 'married', 'servant', 'of age', 'trustee gone', 'death', 'inherited')}; written only here; absent until the first.
-  // @state st.liveTrusts: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
+  // @state st.liveTrusts @cache: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
   const farmOf = (st, hh) => st.farmsteads[hh.farmstead];
   // The jobs household ownerId has posted, on farm f only when f is given: dropped, their hands freed.
   function dropJobs(st, ownerId, f = null) {

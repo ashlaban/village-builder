@@ -5,7 +5,7 @@ VB['sim/disputes'] = (() => {
   const { kinship, membersOf, voiceOf } = VB['sim/records'],
     { tieOf } = VB['sim/ties'];
   const { strength } = VB['sim/claims'];
-  // @state household.grievance: written by aggrieve, below (the rules that would have let its losing claim win, until a game hour)
+  // @state household.grievance @open: written by aggrieve, below (the rules that would have let its losing claim win, until a game hour)
   // @notstock household.grievance: a memory of a lost dispute (the rules that would have won it, until a time; sim/disputes)
   // The pawn who speaks for a claim: a pawn's own, a household's holder; a village has none.
   const speaker = (st, by) =>
