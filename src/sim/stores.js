@@ -84,6 +84,7 @@ VB['sim/stores'] = (() => {
   KINDS.push('saltboil');
   // VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
   KINDS.push('smelt', 'mendtools');
+  KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
   KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
   KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
   KINDS.push('wear'); // VB-1620: a day's wear of the household's shoes (sim/leather wearDay), a routine total
@@ -155,6 +156,7 @@ VB['sim/stores'] = (() => {
     if (kind === 'household' && good === 'tar') return good; // barrels of tar (VB-301, sim/tar)
     if (kind === 'household' && good === 'shoes') return good; // pairs of shoes, moved with their wearers (VB-1620, sim/leather)
     if (kind === 'household' && good === 'hide') return 'hides'; // the hides of the hunt (VB-424, sim/deer)
+    if (kind === 'household' && good === 'pot') return 'pots'; // fired pots (VB-366, sim/pottery)
     if (kind === 'household' && good === 'salt') return good; // salt boiled at a spring (VB-700, sim/saltpan)
     if (kind === 'household' && (good === 'wool' || good === 'yarn' || good === 'cloth')) return good; // VB-362, sim/textile
     if (kind === 'household' && (good === 'iron' || good === 'clay' || good === 'bogOre')) return good; // blooms (VB-701); dug loads, taken by the smelting
@@ -303,6 +305,10 @@ VB['sim/stores'] = (() => {
   const setSalt = (hh, n) => {
     hh.salt = n;
   };
+  // @state household.pots: pots held (VB-366; fired at the pit, sim/pottery; a quarter break a year), whole, undefined (none) until the first firing
+  const setPots = (hh, n) => {
+    hh.pots = n;
+  };
   // @state household.iron: blooms of iron held (VB-701; smelted at the pit, sim/smelting, and used up a tenth at a time by the mending of
   //   the household's tools), undefined (none) until its first smelting
   const setIron = (hh, n) => {
@@ -353,6 +359,7 @@ VB['sim/stores'] = (() => {
     else if (good === 'yarn') setYarn(holder, n);
     else if (good === 'salt') setSalt(holder, n);
     else if (good === 'iron') setIron(holder, n);
+    else if (good === 'pot') setPots(holder, n);
     else if (good === 'poles') setPoles(holder, n);
     else if (DUG.includes(good)) setDug(holder, good, n);
     else if (good === 'flour') setFlour(holder, n);
