@@ -1,13 +1,14 @@
 // @sys page/ui2modes: the bottom corners of the new interface: the mode selector with its submodes, and the map's lens
 // ======== modes and lenses (Kim's mobile layout, 28 Nov; the modes as Kim gave them, 29 Nov 2026) ========
-// Bottom left, the mode: Plan (crop and animal planning), Build, Info (pawn, household, village) and Archipelago (culture); the submodes of the mode on
+// Bottom left, the mode: Plan (crop and animal planning), Build, Social (pawn, household, village) and Archipelago
+// (population, culture); the submodes of the mode on
 // unfold beside it in the list when it is tapped. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
 // fold at a time (page/ui2 u2Fold). The mode is read off what is open (hud.tab, hud.place), so a tab opened from a callout moves it too.
 // Animal planning, the village and culture are placeholders for now (Kim, 29 Nov).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
   { k: 'build', name: 'Build', icon: () => actIcon('build') },
-  { k: 'info', name: 'Info', icon: () => ICON.eye },
+  { k: 'social', name: 'Social', icon: () => ICON.people },
   { k: 'isles', name: 'Archipelago', icon: () => ICON.regions },
 ];
 const U2_SUBS = {
@@ -15,18 +16,22 @@ const U2_SUBS = {
     { k: 'crops', tab: null, name: 'Crop planning', icon: () => goodIcon('field') },
     { k: 'animals', tab: 'animals', name: 'Animal planning', icon: () => goodIcon('beast') },
   ],
-  info: [
+  social: [
     { k: 'pawn', tab: 'me', name: 'Pawn', icon: () => actIcon('me') },
     { k: 'household', tab: 'stores', name: 'Household', icon: () => actIcon('home') },
     { k: 'village', tab: 'village', name: 'Village', icon: () => actIcon('village') },
   ],
-  isles: [{ k: 'culture', tab: 'culture', name: 'Culture', icon: () => ICON.customs }],
+  isles: [
+    { k: 'population', tab: 'population', name: 'Population', icon: () => goodIcon('people') },
+    { k: 'culture', tab: 'culture', name: 'Culture', icon: () => ICON.customs },
+  ],
 };
 // the tabs not built yet: a sheet with their icon and name only
 const U2_SOON = {
   animals: { name: 'Animal planning', icon: () => goodIcon('beast') },
   village: { name: 'Village', icon: () => actIcon('village') },
   culture: { name: 'Culture', icon: () => ICON.customs },
+  population: { name: 'Population', icon: () => goodIcon('people') },
 };
 const soonHTML = (s) => `<p class="u2-soon">${s.icon()}<span>Not built yet</span></p>`;
 const U2_LENSES = [
@@ -41,8 +46,8 @@ let u2ModeKey = '',
   u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
   if (hud.place || hud.tab === 'build') return 'build';
-  if (hud.tab === 'culture') return 'isles';
-  if (['me', 'stores', 'village'].includes(hud.tab)) return 'info';
+  if (hud.tab === 'culture' || hud.tab === 'population') return 'isles';
+  if (['me', 'stores', 'village'].includes(hud.tab)) return 'social';
   return 'plan';
 }
 function u2SubNow(mode) {
