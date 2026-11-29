@@ -27,6 +27,13 @@ VB['sim/tenancy'] = (() => {
   const live = (st, id) => !!st.households[id] && !st.households[id].dissolved;
   // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).
   const isTenancy = (st, t) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
+  // Title t is a field foreclosed off a farm that is itself foreclosed to the same owner: it is part of that farm's tenancy, passing, ending
+  // and let with it (a farm foreclosed whole is taken a field at a time, the house last; review F1).
+  function followsFarm(st, t) {
+    if (t.kind === 'farm') return false;
+    const ht = st.titles.get(st.farmsteads[t.farm].house);
+    return !!ht && ht.basis === BASIS && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
+  }
   // The live holder of household id, or null.
   const holderOf = (st, id) => {
     const h = st.households[id].holder;
@@ -50,7 +57,7 @@ VB['sim/tenancy'] = (() => {
     for (const [key, t] of st.titles) {
       VB.count.tenanciesWeighedAtHandover++;
       if (t.user.type !== 'household' || t.user.id !== hh.id || !isTenancy(st, t) || t.owner.id === hh.id) continue;
-      if (endOf(st, key)) continue;
+      if (endOf(st, key) || followsFarm(st, t)) continue;
       const by = holderOf(st, t.owner.id),
         f = st.farmsteads[t.farm],
         what = t.kind === 'farm' ? `the farm ${f.name}` : `a field of ${f.name}`;
@@ -145,8 +152,8 @@ VB['sim/tenancy'] = (() => {
     for (const [key, t] of [...st.titles]) {
       VB.count.tenanciesWeighedAtRound++;
       if (!st.titles.has(key)) continue;
-      if (!isTenancy(st, t)) {
-        setEnd(st, key, null); // its owner household gone: the village's, its tenants staying (sim/heirs)
+      if (!isTenancy(st, t) || followsFarm(st, t)) {
+        setEnd(st, key, null); // its owner household gone (the village's, its tenants staying: sim/heirs), or a field of its farm's tenancy
         continue;
       }
       const f = st.farmsteads[t.farm],
@@ -160,6 +167,7 @@ VB['sim/tenancy'] = (() => {
             `${by !== null ? fullName(st.pawns[by]) : hhName(st, st.households[t.owner.id])} would not let it to ` +
               `${fullName(st.pawns[user.holder])}`,
           );
+          if (f.household === user.id) setEnd(st, key, null); // nobody by land could take its people in: it stays on (review F2)
         }
         if (f.household !== null && endOf(st, key) === 'vacant') letFarm(st, f, st.households[f.household]);
         if (f.household === null && endOf(st, key) !== 'vacant') {

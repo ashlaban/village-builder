@@ -121,8 +121,10 @@ const heirOf = (st, hh) =>
   for (const m of [...a.members]) killPawn(st, m);
   Sim.advance(st, 0.1);
   assert(a.dissolved && f.household === null, 'setup: the tenants are gone');
+  const n = f.fields.length;
   Tenancy.endTenancies(st);
   assert.strictEqual(st.tenancyEnds?.get(f.house), 'vacant', 'a vacant tenancy');
+  assert.strictEqual(f.fields.length, n, 'its fields stay with the vacant farm (review F1)');
   assert.strictEqual(FC.lettorOf(st, f), b, 'its owner lets it');
   assert.deepStrictEqual(checkState(st), [], 'invariants vacant');
   // a landless adult of the village: the first claimant of the vacant farm, and with a home to marry onto
@@ -137,11 +139,33 @@ const heirOf = (st, hh) =>
   FC.startClaim(st, f, id);
   FC.moveIn(st, f);
   assert(f.household !== null, 'moved in');
+  assert.strictEqual(f.fields.length, n, 'let with its fields');
+  assert(
+    f.fields.every((fd) => st.owner[fd.tile] === f.household + 1),
+    'the new household works all of them',
+  );
   assert.strictEqual(VB.count.tenanciesLet, l0 + 1, 'let again');
   assert(
     farm.user.id === f.household && farm.owner.id === b.id && !st.tenancyEnds?.get(f.house),
     'the new household its tenant',
   );
   assert.deepStrictEqual(checkState(st), [], 'invariants let');
+}
+{
+  // a farm foreclosed whole, refused at the handover: its household leaves it, the farm vacant with all its fields (review F1)
+  const { st, a, b } = setup();
+  const f = st.farmsteads[a.farmstead];
+  for (let k = 0; k < f.fields.length; k++) foreclosed(st, a, b, 80);
+  const n = f.fields.length,
+    heir = heirOf(st, a);
+  sour(st, b.holder, heir);
+  VB['sim/heirs'].transfer(st, a, heir, 'retirement');
+  VB['sim/heirs'].refreshRoles(st);
+  assert.strictEqual(st.tenancyEnds?.get(f.house), 'refused', 'the farm refused');
+  Tenancy.endTenancies(st);
+  assert.strictEqual(f.fields.length, n, 'no field taken off it');
+  if (f.household === null) assert.strictEqual(st.tenancyEnds.get(f.house), 'vacant', 'left vacant');
+  else assert(!st.tenancyEnds.get(f.house), 'nobody could take its people in: it stays on');
+  assert.deepStrictEqual(checkState(st), [], 'invariants refused farm');
 }
 console.log('tenancy: ok');
