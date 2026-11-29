@@ -330,12 +330,30 @@ function checkState(st) {
           bad.push(`${at}: ${O.left(o)} days owed for a loan of ${O.left(l)} left`);
       }
     });
+    // VB-1315: a keep: owed by a household to a pawn, its short days in a year, the years pressed running, the order and whose it was
+    for (const o of all) {
+      if (o.kind !== 'keep') continue;
+      const at = `obligation ${o.id} (keep)`;
+      if (o.debtor.kind !== 'household' || o.creditor.kind !== 'pawn') bad.push(`${at}: parties`);
+      if (!(o.owes.wood >= 0) || ![0, 1].includes(o.owes.milk)) bad.push(`${at}: owes ${JSON.stringify(o.owes)}`);
+      if (!o.short || !Number.isInteger(o.short.year) || !Number.isInteger(o.short.days) || o.short.days < 0)
+        bad.push(`${at}: short ${JSON.stringify(o.short)}`);
+      if (!Number.isInteger(o.pressed) || o.pressed < 0 || (o.pressedIn !== null && !Number.isInteger(o.pressedIn)))
+        bad.push(`${at}: pressed ${o.pressed} in ${o.pressedIn}`);
+      if (o.ordered !== null && !(o.ordered > 0)) bad.push(`${at}: ordered ${o.ordered}`);
+      if (typeof o.held !== 'boolean') bad.push(`${at}: held ${o.held}`);
+      if (O.isLive(o) && !st.pawns[o.creditor.id].alive) bad.push(`${at}: live, its pawn dead`);
+    }
     // VB-315: the cases pressed, one a loan, each a loan defaulted
     if (st.cases) {
       const seen = new Set();
       for (const c of st.cases) {
         const l = all[c.loan];
-        if (!l || l.kind !== 'loan' || l.status !== 'defaulted') bad.push(`case of ${c.loan}: not a loan defaulted`);
+        // VB-1315: or a keep live, pressed by the retired pawn it keeps
+        if (l && l.kind === 'keep') {
+          if (!O.isLive(l) || l.creditor.id !== c.by) bad.push(`case of ${c.loan}: a keep closed, or pressed by ${c.by}`);
+        } else if (!l || l.kind !== 'loan' || l.status !== 'defaulted')
+          bad.push(`case of ${c.loan}: not a loan defaulted`);
         if (seen.has(c.loan)) bad.push(`case of ${c.loan}: pressed twice`);
         seen.add(c.loan);
         if (!st.pawns[c.by] || !(c.since <= st.t)) bad.push(`case of ${c.loan}: by ${c.by}, since ${c.since}`);
