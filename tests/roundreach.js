@@ -62,14 +62,17 @@ out.push('service home by hours, none with none in reach');
 {
   const run = (h) => {
     const st = fresh(), lone = hhOfVillage(st, 1)[0], o = hhOfVillage(st, 2)[0];
-    const q = o.members.map((id) => st.pawns[id]).find((p) => S.unfit(st, p) === null && p.id !== o.holder);
-    if (!q || S.handsLeft(st, q) < SERVICE.keepHands) return null;
+    // its home keeps SERVICE.short hands a field without it, so Service is open to it (sim/service serviceShut, VB-694): a younger one grown
+    const kid = o.members.map((id) => st.pawns[id]).find((p) => p.age >= 5 && p.age < 14);
+    if (kid) { kid.born = st.t - 16 * VB['sim/rules'].YEAR; kid.age = 16; } // lint-allow: owner a constructed state
+    const q = o.members.map((id) => st.pawns[id]).find((p) => p.id !== o.holder && VB['sim/places'].serviceShut(st, p) === null);
+    if (!q) return null;
     for (const id of lone.members.filter((m) => m !== lone.holder)) H.moveTo(st, id, hhOfVillage(st, 1)[1].id);
     for (const hh of [...hhOfVillage(st, 1), ...hhOfVillage(st, 0)]) if (hh !== lone) for (const id of hh.members) if (S.unfit(st,
       st.pawns[id]) === null) st.pawns[id].retired = true;
     set(st, 1, 2, h);
     st.demand = [q.id];
-    S.takeServants(st);
+    VB['sim/places'].placeAll(st, st.t, st.demand);
     return q.household === lone.id;
   };
   const yes = run(SERVICE.hours), no = run(SERVICE.hours + 0.5);

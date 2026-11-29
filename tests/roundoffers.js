@@ -123,6 +123,7 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
   for (const o of st.offers) {
     if (!BASES[o.basis].subject) continue; // a handover is nobody's ask (VB-824)
     const s = BASES[o.basis].subject(st, o);
+    if (o.basis === 'place' && s === null) continue; // a head's place offer: the adult may hold several (VB-694)
     assert.strictEqual(st.pawns[s].ask, o.id, `${o.basis}: its subject holds it`);
   }
   sound(st, 'the offers made');

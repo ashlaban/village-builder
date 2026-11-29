@@ -3624,7 +3624,9 @@ function checkState(st) {
           const terms =
             o.basis === 'handover'
               ? !!st.households[g.household] && ['marriage', 'retirement'].includes(g.reason)
-              : o.basis === 'place' || o.basis === 'inheritance'
+              : o.basis === 'place'
+                ? !!st.households[g.household] && (o.servant === undefined || o.servant === o.from || o.servant === o.to)
+              : o.basis === 'inheritance'
                 ? !!st.households[g.household]
                 : o.basis === 'party'
                   ? !!st.villages[g.from] && Array.isArray(g.all) && g.all[0] === o.from
@@ -3654,7 +3656,8 @@ function checkState(st) {
         }
         if (o.round !== undefined && o.round !== true) bad.push(`${at}: round ${o.round}`);
         const sub = BASES[o.basis].subject ? BASES[o.basis].subject(st, o) : null;
-        if (BASES[o.basis].subject && !(st.pawns[sub] && st.pawns[sub].ask === o.id))
+        // a place a head offers has none: the adult it is offered to may hold several (VB-694)
+        if (BASES[o.basis].subject && sub !== null && !(st.pawns[sub] && st.pawns[sub].ask === o.id))
           bad.push(`${at}: its subject ${sub} does not hold it`);
       });
     for (const p of st.pawns) {

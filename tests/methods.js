@@ -1338,7 +1338,8 @@ console.log(
             j = a.job,
             r = rnd(rng),
             hh = st.households[st.pawns[a.id].household],
-            how = r < 0.4 ? 'night' : r < 0.8 || hh.members.length < 3 ? 'call' : 'death';
+            keeper = hh.members.some((m) => m !== a.id && st.pawns[m].alive && st.pawns[m].age >= 7), // a death leaves its children a minder
+            how = r < 0.4 ? 'night' : r < 0.8 || hh.members.length < 3 || !keeper ? 'call' : 'death';
           t[FIELD.has(j.kind) ? 'field' : 'building']++;
           t[how]++;
           if (how === 'night') Agents.release(st, a, true);

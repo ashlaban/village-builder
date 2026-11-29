@@ -197,6 +197,7 @@
   "sim/courting.js",
   "sim/membership.js",
   "sim/service.js",
+  "sim/places.js",
   "sim/opportunities.js",
   "sim/overview.js",
   "sim/cottage.js",
