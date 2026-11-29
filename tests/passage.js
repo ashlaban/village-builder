@@ -1,11 +1,12 @@
 // @suite fast
-// VB-816: passage on foot. A field in crop is closed to routes through it (sim/passage, sim/walking tileCost), its holder's too, but along
-// a path or a lane; it opens at its reaping; a field whose closing would cut a house off stays open; a meadow in grass is closed where the
-// custom `passage` is `ways`, and open where it is `free`. On a small constructed state (tests/lib/tiny.js).
+// VB-816: passage on foot (Kim, 29 Nov: fields and meadows are passable to all). A field in crop is marked standing (sim/passage) and is
+// crossed by every walker, its holder's too; standing, it is a discomfort to the route search (sim/walking DISCOMFORT.standing), which
+// goes round it when the discomfort is on, but not along a path or a lane; it is unmarked at its reaping; a meadow in grass is marked where
+// the custom `passage` is `ways`, and not where it is `free`. On a small constructed state (tests/lib/tiny.js).
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { findRoute } = VB['sim/routes'],
-  { through, passable } = VB['sim/walking'],
+  { through, passable, DISCOMFORT } = VB['sim/walking'],
   { passageDay } = VB['sim/passage'],
   { cal } = VB['sim/rules'];
 let failed = 0;
@@ -49,16 +50,25 @@ function across(w, st) {
     check(open && open.length === 3 && open[1] === x.F, `in stubble the way crosses the field: ${open}`);
     x.fd.stage = 'sown';
     sweep(st);
-    check(w.shut[x.F] === 1, `sown, the field is closed: ${w.shut[x.F]}`);
-    check(!through(w, x.F) && passable(w, x.F), 'a closed field is not crossed, but stood on');
-    const round = findRoute(w, x.a, x.b);
-    check(round && !round.includes(x.F) && round.length > 3, `sown, the way goes round it: ${round}`);
-    const home = findRoute(w, st.farmsteads[x.f.id].house, x.F);
-    check(home && home[home.length - 1] === x.F, 'a route still ends on the closed field (its holder works it)');
-    w.worn[x.F] = 2; // a path over it: the way between the strips
-    const along = findRoute(w, x.a, x.b);
-    check(along && along[1] === x.F, `along a path the field is crossed in crop: ${along}`);
-    w.worn[x.F] = 0;
+    check(w.shut[x.F] === 1, `sown, the field is marked standing: ${w.shut[x.F]}`);
+    check(through(w, x.F) && passable(w, x.F), 'a field in crop is crossed and stood on');
+    const plain = findRoute(w, x.a, x.b);
+    check(plain && plain.length === 3 && plain[1] === x.F, `sown, with the discomfort off, the way crosses it: ${plain}`);
+    const was = [DISCOMFORT.weight, DISCOMFORT.standing];
+    DISCOMFORT.weight = 1;
+    DISCOMFORT.standing = 4; // a discomfort worth a detour of a few steps (its size is Open)
+    try {
+      const round = findRoute(w, x.a, x.b);
+      check(round && !round.includes(x.F) && round.length > 3, `sown, with the discomfort on, the way goes round it: ${round}`);
+      const home = findRoute(w, st.farmsteads[x.f.id].house, x.F);
+      check(home && home[home.length - 1] === x.F, 'a route still ends on the field in crop (its holder works it)');
+      w.worn[x.F] = 2; // a path over it: the way between the strips
+      const along = findRoute(w, x.a, x.b);
+      check(along && along[1] === x.F, `along a path the field is crossed in crop: ${along}`);
+      w.worn[x.F] = 0;
+    } finally {
+      [DISCOMFORT.weight, DISCOMFORT.standing] = was;
+    }
     x.fd.stage = 'stooks';
     sweep(st);
     check(w.shut[x.F] === 0, 'reaped, the field is open');
@@ -67,7 +77,7 @@ function across(w, st) {
   }
 }
 
-// a field that is a house's only way out stays open in crop
+// a field that is a house's only way out is crossed in crop (no field closes a way: Kim, 29 Nov)
 {
   const { w, st } = make(),
     f = st.farmsteads[0],
@@ -88,11 +98,11 @@ function across(w, st) {
   for (const g of st.farmsteads) for (const q of g.fields) if (q !== fd) q.stage = 'stubble';
   fd.stage = 'sown';
   sweep(st);
-  check(w.shut[F] === 2, `the house's only way out stays open in crop: ${w.shut[F]}`);
+  check(w.shut[F] === 1, `the house's only way out is marked standing in crop: ${w.shut[F]}`);
   check(through(w, F), 'and it is crossed');
 }
 
-// a meadow in grass: crossed where passage is free, closed where it is `ways`
+// a meadow in grass: no discomfort where passage is free, marked standing where it is `ways`
 for (const [rule, want] of [
   ['free', 0],
   ['ways', 1],
@@ -114,10 +124,10 @@ for (const [rule, want] of [
   const m = f.meadows[0];
   m.stage = 'grass';
   sweep(st);
-  check((w.shut[m.tile] === 1) === (want === 1), `passage ${rule}: a meadow in grass is ${want ? 'closed' : 'open'}: ${w.shut[m.tile]}`);
+  check((w.shut[m.tile] === 1) === (want === 1), `passage ${rule}: a meadow in grass is ${want ? 'marked standing' : 'not marked'}: ${w.shut[m.tile]}`);
   m.stage = 'mown';
   sweep(st);
-  check(w.shut[m.tile] === 0, `passage ${rule}: a mown meadow is open`);
+  check(w.shut[m.tile] === 0, `passage ${rule}: a mown meadow is not marked`);
 }
 
 if (failed) {

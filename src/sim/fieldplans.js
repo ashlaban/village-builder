@@ -196,19 +196,20 @@ VB['sim/fieldplans'] = (() => {
     const w = st.w,
       own = new Set(f.fields.map((fd) => fd.tile)),
       may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
-      k = siteTerms();
-    let best = -1,
-      bs = -Infinity;
+      k = siteTerms(),
+      scored = [];
     for (const [t, d] of gateSteps(w, f.house, REACH)) {
       if (d < 1 || fieldBar(st, t, free, built, may) !== null) continue;
-      const s = siteScore(st, t, d, k) * (nextTo(w, t, own) ? SITE.together : 1);
-      if (s > bs) {
-        bs = s;
-        best = t;
-      }
+      scored.push([t, siteScore(st, t, d, k) * (nextTo(w, t, own) ? SITE.together : 1)]);
     }
-    return best;
+    // the best that its makers can walk to by land all year (VB-329): asked best first, so one search is made as a rule
+    scored.sort((a, b) => b[1] - a[1]); // stable: of equal scores the first found, as before
+    for (const [t] of scored) if (reachable(st, f, t)) return t;
+    return -1;
   }
+  // Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
+  // byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
+  const reachable = (st, f, t) => !st.pathCache || VB['sim/routes'].byLandAllYear(st, st.villages[f.village].center, t);
   // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
   const mayTake = (st, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
   // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
@@ -218,12 +219,9 @@ VB['sim/fieldplans'] = (() => {
     const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951)
     if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
     if (d < 1) return 'the house stands there';
-    return fieldBar(
-      st,
-      t,
-      mayTake(st, f, hh),
-      built,
-      farmedLand(st.w, st.villages, st.villages[f.village], f.house, st),
+    return (
+      fieldBar(st, t, mayTake(st, f, hh), built, farmedLand(st.w, st.villages, st.villages[f.village], f.house, st)) ||
+      (reachable(st, f, t) ? null : 'there is no way there by land')
     );
   }
   // The holder's own choice of its next field's tile (VB-248's land step): the best free tile, or with none, the best stake it may contest;

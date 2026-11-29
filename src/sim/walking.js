@@ -82,6 +82,9 @@ VB['sim/walking'] = (() => {
       [B.MOUNTAIN]: 0.5,
     },
     wet: { [B.MARSH]: 0.6 },
+    // a field in crop, or a meadow in grass under the custom `ways` (sim/passage, w.shut 1), crossed off a path (below OPEN_WAY): its
+    // size is Open (Kim, 29 Nov: to be measured as the detour it is worth, in minutes; its own thread); a provisional allowance
+    standing: 1,
     ford: 2.3,
     bridge: 0,
     load: [1, 1.5, 2.5],
@@ -94,8 +97,8 @@ VB['sim/walking'] = (() => {
   // buildings (VB-402). Greens, fields and meadows cost 1. A worn tile is walked faster by its stage (VB-110), a field or meadow too,
   // and its wear takes away a share of what its ground costs above meadow (PATHS.clear, VB-439; not at a ford or on a bridge);
   // the green (w.dev 2) wears no path.
-  // A field in crop, or a meadow in grass where the practice `passage` is `ways` (sim/passage, VB-816: w.shut 1), is closed like a house
-  // but along a path or a lane worn over it (stage OPEN_WAY and up: the way between the strips).
+  // A field in crop, or a meadow in grass where the practice `passage` is `ways` (sim/passage, VB-816: w.shut 1), is crossed as any field
+  // (Kim, 29 Nov: fields and meadows are passable to all); standing, it is a discomfort to the route search (DISCOMFORT.standing).
   // The ground by season (VB-808; design.md, Climate and travel beyond walking, The ground by season; WINTER): ice that bears is crossed at
   // WINTER.ice whatever lies under it (a lake, every river tile, the sea near land); snow, and the soft ground of the thaw, multiply what a
   // tile with no lane trodden on it costs; frozen marsh is ground of WINTER.marsh in place of TERRAIN's.
@@ -106,7 +109,6 @@ VB['sim/walking'] = (() => {
     let c;
     if (w.dev && w.dev[i]) {
       if (w.dev[i] !== 1) c = w.dev[i] === 3 ? Infinity : 1;
-      else if (w.shut && w.shut[i] === 1 && s < OPEN_WAY) c = Infinity;
       else c = w.worn ? 1 / PATHS.speed[s] : 1;
     } else if (w.river && w.river[i]) {
       const x = w.crossing[i] === 1 ? TERRAIN.ford : w.crossing[i] === 2 ? TERRAIN.bridge : Infinity;
@@ -238,15 +240,21 @@ VB['sim/walking'] = (() => {
     return n !== o && through(w, n) ? 1 : 0;
   };
   const gateMiss = (w, i, j) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
-  // A tile a route may end at but not cross: a house, or a field or meadow closed by passage (VB-816).
-  const ended = (w, i) => !!w.dev && (w.dev[i] === 3 || (!!w.shut && w.shut[i] === 1));
+  // A tile a route may end at but not cross: a house (fields and meadows are crossed, Kim 29 Nov).
+  const ended = (w, i) => !!w.dev && w.dev[i] === 3;
   // The two tests of sim/hex cutsOff, on the ground as it stands (VB-402, VB-816): `shut`, no route crosses j; `end`, j is a place a
-  // route must reach from an open tile beside it (a house, a closed field). A closed field counts as shut though a path or a lane
-  // crosses it now: nobody else walks it while it is closed, and its way fades.
+  // route must reach from an open tile beside it (a house).
   const cutTests = (w) => ({
-    shut: (j) => j < 0 || !through(w, j) || (!!w.shut && w.shut[j] === 1),
+    shut: (j) => j < 0 || !through(w, j),
     end: (j) => j >= 0 && ended(w, j),
   });
+  // Whether `to` is within `steps` steps of `from` over tiles a walker crosses on the summer's ground (groundCost with no season: no ice,
+  // no snow; houses, water and rivers away from their crossings bar it), the goal reached whatever it is. A breadth-first search, kept
+  // nowhere (VB-329: a field's site reached all year).
+  function summerReach(w, from, to, steps) {
+    if (from === to) return true;
+    return bfs(w, from, steps, (j) => j === to || groundCost(w, j, 0) < Infinity).dist.has(to);
+  }
   // The rule for breadth-first searches of what is in walking reach (sim/hex bfs): passable tiles only.
   const walkable = (w) => (j) => passable(w, j);
   // The tiles within `steps` walking steps of `from`, in the order the breadth-first search finds them (sim/hex bfs under `walkable`,
@@ -330,6 +338,8 @@ VB['sim/walking'] = (() => {
   // The discomfort of tile i (DISCOMFORT): its footing, less what its wear has cleared, and its wet; 0 where it is firm (a field, a
   // meadow, the green, a house, a bridge) or closed. Read by the route search only when DISCOMFORT.weight is not 0.
   function discomfort(w, i) {
+    if (w.dev && w.dev[i] === 1 && w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY)
+      return DISCOMFORT.standing;
     if (w.water[i] || (w.dev && w.dev[i])) return 0;
     if (w.river && w.river[i]) return w.crossing[i] === 1 ? DISCOMFORT.ford : DISCOMFORT.bridge;
     const b = w.biome[i],
@@ -413,6 +423,7 @@ VB['sim/walking'] = (() => {
     partOf,
     slopeFactor,
     stepCost,
+    summerReach,
     trailStep,
     unblazed,
     discomfort,

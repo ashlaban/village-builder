@@ -423,6 +423,9 @@ VB['sim/routes'] = (() => {
     if (p) return p.length > 1 || p[0] !== to;
     return !!findRoute(st.w, from, to);
   }
+  // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
+  // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
+  const byLandAllYear = (st, from, to) => VB['sim/walking'].summerReach(st.w, from, to, ROUTE.reach);
   // A walk refused for want of a route: counted (VB-329).
   const refused = (st) => st.routeFallbacks++;
   // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
@@ -482,6 +485,7 @@ VB['sim/routes'] = (() => {
     route,
     hasRoute,
     canWalk,
+    byLandAllYear,
     refused,
     costChanged,
     groundChanged,
