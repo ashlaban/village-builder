@@ -87,5 +87,24 @@ VB['sim/decisions'] = (() => {
     return r.chosen;
   }
   const LOG = 30;
-  return { ask, defineKind, setPresider, procedureFor, agentOf, agentWhy, LOG };
+  // A pawn's voice put beforehand (VB-297; the door of target-v2 4.5): a question that gives a pawn a ballot reads the answer put here under
+  // the question's key; the player answers for the played pawn (the page checks that). @state st.answers: absent, or {pawn id: {key: option}},
+  // each kept until its question is put. `answer` returns true or why it cannot be taken; `answered` returns the option kept for the
+  // pawn and key (and forgets it), or null.
+  function answer(st, pawn, key, option) {
+    if (!st.pawns[pawn] || !st.pawns[pawn].alive) return `pawn ${pawn} is not living`;
+    if (!Number.isInteger(option) || option < 0) return `${option} is not an option`;
+    if (!st.answers) st.answers = {};
+    (st.answers[pawn] || (st.answers[pawn] = {}))[key] = option;
+    return true;
+  }
+  function answered(st, pawn, key) {
+    const a = st.answers && st.answers[pawn];
+    if (!a || a[key] === undefined) return null;
+    const o = a[key];
+    delete a[key];
+    if (!Object.keys(a).length) delete st.answers[pawn];
+    return o;
+  }
+  return { answer, answered, ask, defineKind, setPresider, procedureFor, agentOf, agentWhy, LOG };
 })();
