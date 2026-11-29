@@ -2,7 +2,7 @@
 //   what
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 VB['sim/matching'] = (() => {
-  const { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL } = VB['sim/rules'];
+  const { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } = VB['sim/rules'];
   const { heldBy } = VB['sim/offers'];
   // Who asks in match offer o, and who is asked (VB-693): the man's side asks, unless the offer was made by the woman's (`asker`)
   const askerOf = (o) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
@@ -80,8 +80,19 @@ VB['sim/matching'] = (() => {
   const visitOf = (st, p) => (p.visited && p.visited.year === roundYear(st.t) ? p.visited.village : null);
   // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
   // (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
+  // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).
+  const metAt = (st, a, b) => {
+    const x = a.gathered,
+      y = b.gathered;
+    return !!x && !!y && x.host === y.host && cal(st.t).year - Math.min(x.year, y.year) <= MARRIAGE.gatheredYears;
+  };
+  // ... or the two were at one gathering within the last 3 years, which counts as the visit (VB-298; design.md, The gathering)
   const courts = (st, m, f, vm, vf) =>
-    vm === vf || hoursBetween(st, vm, vf) <= TRAVEL.dayWalk || visitOf(st, m) === vf || visitOf(st, f) === vm;
+    vm === vf ||
+    hoursBetween(st, vm, vf) <= TRAVEL.dayWalk ||
+    visitOf(st, m) === vf ||
+    visitOf(st, f) === vm ||
+    metAt(st, m, f);
   VB.counter(
     'guestWalk',
     "Entries of the asking queue read at a village's round for the women who visited it (sim/matching poolFor, VB-292)",
@@ -91,14 +102,22 @@ VB['sim/matching'] = (() => {
   // living: the pool of v's round, built from those villages' households, not from the island's living filtered. A pawn of no household
   // is in no village's pool. One table read a village, and a member read a pawn of the pool (counted as `roundWalk` by sim/lifecycle);
   // and the asking queue read once for the women who came as guests (`guestWalk`).
+  // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
+  const gathers = (st, u, met) =>
+    met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
   function poolFor(st, v) {
     const out = [],
       n = st.villages.length,
       seen = new Set(),
+      met = new Set(), // hosts of the gatherings the village's living were at within the last years (VB-298)
       inPool = new Set();
     for (let k = -1; k < n; k++) {
       const u = k < 0 ? v : k;
-      if (k >= 0 && (u === v || !(hoursBetween(st, v, u) <= TRAVEL.dayWalk || (seen.has(u) && byLand(st, v, u)))))
+      if (
+        k >= 0 &&
+        (u === v ||
+          !(hoursBetween(st, v, u) <= TRAVEL.dayWalk || ((seen.has(u) || gathers(st, u, met)) && byLand(st, v, u))))
+      )
         continue;
       inPool.add(u);
       for (const fid of st.villages[u].farmsteads) {
@@ -110,6 +129,8 @@ VB['sim/matching'] = (() => {
           if (!p.alive) continue;
           out.push(id);
           if (k < 0 && p.visited && visitOf(st, p) !== null) seen.add(p.visited.village);
+          if (k < 0 && p.gathered && cal(st.t).year - p.gathered.year <= MARRIAGE.gatheredYears)
+            met.add(p.gathered.host);
         }
       }
     }
@@ -136,6 +157,7 @@ VB['sim/matching'] = (() => {
       -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw +
       nearTerm(st, settlementIdOf(st, m), settlementIdOf(st, f)) +
       noise * MARRIAGE.noise +
+      (metAt(st, m, f) ? MARRIAGE.gathered : 0) +
       (MARRIAGE.liking * (opinionOf(st, m.id, f.id) + opinionOf(st, f.id, m.id))) / 2
     ); // opinion (VB-275)
   }
@@ -378,5 +400,6 @@ VB['sim/matching'] = (() => {
     marryBar,
     roundYear,
     courts,
+    metAt,
   };
 })();

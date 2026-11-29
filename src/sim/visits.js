@@ -229,6 +229,15 @@ VB['sim/visits'] = (() => {
         a = st.agents[e.pawn],
         hh = st.households[e.household];
       if (!p.alive || spouseOf(st, p.id) !== null || p.retired || p.servant || p.household !== e.household) continue;
+      // a man whose village goes to a gathering this winter goes there first (VB-298): the gathering's matches (sim/gathering) may marry him,
+      // and a plan whose man is married is dropped above; else he sets out two days after it ends, the guests being home
+      const going = VB['sim/gathering'].ahead(st, settlementIdOf(st, p));
+      if (going) {
+        const due = going.end + 2 * DAY + WORK[0];
+        Due.append(st.visits, { ...e, due }, due, dueKey);
+        VB.count.visitLater++;
+        continue;
+      }
       if (hh.dissolved || !a || a.away !== undefined || travelling(a)) continue;
       if (!leaves(st, p.id)) continue; // the last keeper at home with a child under 7 weighs it and stays (VB-1693)
       const hours = hoursFrom(st, hh, e.village);
@@ -246,6 +255,10 @@ VB['sim/visits'] = (() => {
       visit(st, a, e.village);
     }
   }
+  VB.counter(
+    'visitLater',
+    "Visits put off until after the gathering of the man's village (sim/visits visitsDue, VB-298)",
+  );
   VB.counter('visits', 'Visits arrived at the village visited (sim/visits, VB-289)');
   // @state pawn.visited: null, or {village, year}: the village the pawn last visited, and the year of the moving round the visit followed
   //   (sim/matching roundYear at its arrival), so that it counts until the next round is over (sim/matching reads it); overwritten by the

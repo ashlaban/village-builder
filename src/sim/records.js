@@ -199,6 +199,7 @@ VB['sim/records'] = (() => {
       drank: R.t || 0, // the hour it last drank (sim/thirst, VB-1585): at its making
       kinPush: null,
       visited: null,
+      gathered: null,
     };
     // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
     // the household mends it from its cloth (nothing appears)
