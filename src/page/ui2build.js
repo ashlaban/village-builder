@@ -433,8 +433,7 @@ function renderBuild(f) {
       `${B.icon()}<span>Tap a marked tile</span>` +
       '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
   } else if (!B) delete u2.help.dataset.what;
-  for (const b of u2.tabs.children)
-    if (b.dataset.tab === 'build') b.classList.toggle('call', buildCalls(f) && !hud.place && hud.tab !== 'build');
+  hud.buildCall = buildCalls(f) && !hud.place && hud.tab !== 'build'; // the mode button's mark (page/ui2modes)
   if (key === placeKey) return;
   placeKey = key;
   placeG.clear();

@@ -1,0 +1,125 @@
+// @sys page/ui2modes: the bottom corners of the new interface: the mode selector with its submodes, and the map's lens
+// ======== modes and lenses (Kim's mobile layout, 28 Nov; the modes as Kim gave them, 29 Nov 2026) ========
+// Bottom left, the mode: Plan (crop and animal planning), Build, Info (pawn, household, village) and Culture; the submodes of the mode on
+// sit beside its button. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
+// fold at a time (page/ui2 u2Fold). The mode is read off what is open (hud.tab, hud.place), so a tab opened from a callout moves it too.
+// Animal planning, the village and culture are placeholders for now (Kim, 29 Nov).
+const U2_MODES = [
+  { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
+  { k: 'build', name: 'Build', icon: () => actIcon('build') },
+  { k: 'info', name: 'Info', icon: () => ICON.eye },
+  { k: 'culture', name: 'Culture', icon: () => ICON.customs },
+];
+const U2_SUBS = {
+  plan: [
+    { k: 'crops', tab: null, name: 'Crop planning', icon: () => goodIcon('field') },
+    { k: 'animals', tab: 'animals', name: 'Animal planning', icon: () => goodIcon('beast') },
+  ],
+  info: [
+    { k: 'pawn', tab: 'me', name: 'Pawn', icon: () => actIcon('me') },
+    { k: 'household', tab: 'stores', name: 'Household', icon: () => actIcon('home') },
+    { k: 'village', tab: 'village', name: 'Village', icon: () => actIcon('village') },
+  ],
+};
+// the tabs not built yet: a sheet with their icon and name only
+const U2_SOON = {
+  animals: { name: 'Animal planning', icon: () => goodIcon('beast') },
+  village: { name: 'Village', icon: () => actIcon('village') },
+  culture: { name: 'Culture', icon: () => ICON.customs },
+};
+const soonHTML = (s) => `<p class="u2-soon">${s.icon()}<span>Not built yet</span></p>`;
+const U2_LENSES = [
+  { k: '', name: 'Plain', icon: 'minimap' },
+  { k: 'land', name: 'Land', icon: 'land' },
+  { k: 'fertility', name: 'Fertility', icon: 'fertility' },
+  { k: 'woodland', name: 'Woodland', icon: 'woodland' },
+  { k: 'grazing', name: 'Grazing', icon: 'grazing' },
+  { k: 'wear', name: 'Paths', icon: 'wear' },
+];
+let u2ModeKey = '';
+function u2ModeNow() {
+  if (hud.place || hud.tab === 'build') return 'build';
+  if (hud.tab === 'culture') return 'culture';
+  if (['me', 'stores', 'village'].includes(hud.tab)) return 'info';
+  return 'plan';
+}
+function u2SubNow(mode) {
+  const subs = U2_SUBS[mode];
+  return subs ? (subs.find((s) => s.tab === (hud.tab || null)) || subs[0]).k : '';
+}
+function renderModes() {
+  const mode = u2ModeNow(),
+    sub = u2SubNow(mode),
+    lens = overlayOn ? overlayOn.id : '',
+    mark = !!hud.buildCall || (typeof hudGaps === 'function' && hudGaps().length > 0),
+    key = `${mode}|${sub}|${lens}|${mark}|${!!hud.buildCall}`;
+  u2.dock.classList.toggle('off', mode !== 'plan');
+  if (key === u2ModeKey) return;
+  u2ModeKey = key;
+  const M = U2_MODES.find((m) => m.k === mode),
+    L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];
+  u2.mode.innerHTML = M.icon() + (mark ? '<span class="u2-badge">!</span>' : '');
+  u2.mode.setAttribute('aria-label', `Mode: ${M.name}`);
+  u2.mode.title = M.name;
+  u2.modes.innerHTML = U2_MODES.map(
+    (m) =>
+      `<button type="button" data-mode="${m.k}" aria-pressed="${m.k === mode}"${m.k === 'build' && hud.buildCall ? ' class="call"' : ''}>` +
+      `<b>${m.icon()}</b><span>${m.name}</span></button>`,
+  ).join('');
+  u2.subs.innerHTML = (U2_SUBS[mode] || [])
+    .map(
+      (s) =>
+        `<button type="button" data-sub="${s.k}" aria-pressed="${s.k === sub}" aria-label="${s.name}" title="${s.name}">${s.icon()}</button>`,
+    )
+    .join('');
+  u2.subs.hidden = !U2_SUBS[mode];
+  u2.lensbtn.innerHTML = ICON[L.icon];
+  u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
+  u2.lensbtn.title = L.name;
+  u2.lenses.innerHTML = U2_LENSES.map(
+    (l) =>
+      `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${ICON[l.icon]}</b></button>`,
+  ).join('');
+}
+// open the tab a mode or submode shows (null: the plan alone)
+function u2Open(tab) {
+  if (hud.place) buildPick(null);
+  if (tab === 'build') {
+    if (hud.tab !== 'build') hudTab('build');
+  } else {
+    hud.tab = tab;
+    hud.msg = hud.sinfo = hud.binfo = hud.yard = null;
+    hud.key = '';
+    u2.sheet.scrollTop = 0;
+  }
+  hud.markKey = '';
+}
+if (UI2) {
+  u2.mode.addEventListener('click', () => u2Fold(u2.modes.hidden ? 'modes' : null));
+  u2.lensbtn.addEventListener('click', () => u2Fold(u2.lenses.hidden ? 'lenses' : null));
+  u2.bottom.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-mode]'),
+      s = e.target.closest('[data-sub]'),
+      l = e.target.closest('[data-u2lens]');
+    if (m) {
+      const k = m.dataset.mode;
+      if (k === 'plan') u2Open(null);
+      else if (k === 'build') u2Open('build');
+      else if (k === 'info') u2Open(hud.infoTab || 'me');
+      else u2Open(k);
+      u2Fold(null);
+    } else if (s) {
+      const sub = Object.values(U2_SUBS)
+        .flat()
+        .find((x) => x.k === s.dataset.sub);
+      if (sub.tab && U2_SUBS.info.includes(sub)) hud.infoTab = sub.tab;
+      u2Open(sub.tab);
+    } else if (l) {
+      chooseOverlay(null);
+      if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);
+      u2Fold(null);
+    } else return;
+    u2ModeKey = '';
+    if (st && played() >= 0) renderHud();
+  });
+}

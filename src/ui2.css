@@ -43,7 +43,24 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-fold b { width: 48px; height: 48px; border-radius: 12px; border: var(--line); background: var(--glass); box-shadow: var(--lift); display: grid; place-items: center; }
 .u2-fold b svg { width: 22px; height: 22px; } .u2-fold b .u2-chev { width: auto; }
 .u2-fold span { background: var(--glass); border-radius: 8px; padding: 4px 8px; font: 700 14px/1 var(--body); box-shadow: var(--lift); }
+.u2 .u2-fold button[aria-pressed] { background: none; color: var(--ink2); box-shadow: none; }
 .u2-fold [aria-pressed="true"] b { background: var(--ink2); color: var(--paper); }
+/* the bottom corners: the mode (its submodes beside it) at left, the map's lens at right; both unfold upwards */
+.u2 > .u2-bottom { flex: none; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+.u2-bottom > * { pointer-events: auto; }
+.u2-cornerwrap { position: relative; }
+.u2-lenscorner { margin-left: auto; }
+.u2-fold.up { top: auto; bottom: 60px; }
+.u2-fold.left { right: auto; left: 2px; align-items: flex-start; }
+.u2-fold .call b { background: #f3dfa6; }
+.u2-subs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--glass); border: var(--line); box-shadow: var(--lift); }
+.u2 .u2-subs button { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; }
+.u2 .u2-subs button[aria-pressed="true"] { background: var(--ink2); color: var(--paper); }
+.u2-subs svg { width: 24px; height: 24px; }
+.u2-badge { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 13px/18px var(--body); text-align: center; border: 1.5px solid var(--paper); }
+.u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-dockrow) { display: none !important; }
+.u2-soon { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: var(--soft); font-weight: 700; }
+.u2-soon svg { width: 32px; height: 32px; }
 /* the year, unfolded from the calendar: a row a crop, then hay and frost, over the twelve game weeks */
 .u2 > .u2-calsheet { flex: none; position: relative; padding: 10px 12px 12px; opacity: 0.999; }
 .u2-calsheet header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
@@ -292,11 +309,8 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 .u2-lbar .u2-lkeep svg { width: 10px; height: 10px; }
 .u2 .u2-chip.keep[aria-pressed="true"] { background: var(--ink2); color: var(--paper); }
 .u2 .u2-lrisk { position: absolute; top: -2px; width: 18px; height: 18px; margin-left: -9px; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink2); background: var(--red); color: #fff7ec; font: 800 12px/14px var(--body); z-index: 3; }
-.u2-tabs { display: flex; gap: 6px; flex: none; }
 .u2-planbar { min-width: 0; flex: 0 1 auto; }
 @media (max-width: 720px) { .u2-dockrow { flex-wrap: wrap; justify-content: center; } .u2-planbar { max-width: 100%; } }
-.u2 .u2-tabs button { width: 46px; min-height: 46px; padding: 0; display: grid; place-items: center; border: var(--line); border-radius: 999px; background: var(--glass); font: 800 17px var(--head); box-shadow: var(--lift); }
-.u2 .u2-tabs button[aria-pressed="true"] { background: var(--ink2); color: var(--paper); }
 .u2-sheet { background: var(--paper); }
 @media (min-width: 721px) { .u2-does, .u2-dock { align-self: flex-start; } }
 @media (max-width: 720px) {
@@ -307,9 +321,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 @media (prefers-reduced-motion: no-preference) { .u2-sheet { animation: u2up 0.2s ease-out; } }
 @keyframes u2up { from { transform: translateY(12px); opacity: 0; } }
 /* building (page/ui2build): the build button calls while nothing is built; the menu's entries; the line of help while placing */
-.u2 .u2-tabs button.call { background: #f3dfa6; animation: u2call 1.4s ease-in-out infinite; }
 @keyframes u2call { 50% { box-shadow: 0 0 0 7px rgba(192, 138, 30, 0.45); } }
-@media (prefers-reduced-motion: reduce) { .u2 .u2-tabs button.call { animation: none; box-shadow: 0 0 0 4px rgba(192, 138, 30, 0.6); } }
 .u2 .u2-build { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 10px 12px; text-align: left; border: var(--line); border-radius: 12px; background: var(--paper2); box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5); }
 .u2 .u2-build:not([disabled]):hover { background: #f3dfa6; }
 .u2 .u2-build[disabled] { cursor: not-allowed; border-style: dashed; box-shadow: none; color: var(--soft); }

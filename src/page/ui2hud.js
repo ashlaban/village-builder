@@ -16,11 +16,6 @@ const hud = {
   yard: null, // the building whose card is open in the yard (page/ui2build)
   goAt: null, // {tile, chain}: the window's act opened this tile's card (yearGo), its chain shown first
 };
-const HUD_TABS = [
-  ['build', 'Build', () => actIcon('build')],
-  ['me', 'The settler', () => actIcon('me')],
-  ['stores', 'Stores', () => goodIcon('grain')],
-];
 const HUD_DAILY = ['water', 'cook', 'fodder', 'milk']; // done every day whatever the season's order
 const hudHouse = () => {
   const id = played(),
@@ -362,14 +357,15 @@ function renderHud() {
   const hour = Math.floor(st.t),
     ctl = Sim.controlOf(st, st.player.pawn),
     key = `${hud.tab}|${hud.sinfo}|${hud.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${hud.msg ? hud.msg.text : ''}`;
-  for (const b of u2.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === hud.tab));
+  renderModes();
   u2.sheet.hidden = !hud.tab;
   if (!hud.tab || key === hud.key) return;
   hud.key = key;
   const top = u2.sheet.scrollTop,
-    body = hud.tab === 'me' ? meHTML(id) : hud.tab === 'build' ? buildHTML() : storesHTML(hh);
+    soon = U2_SOON[hud.tab],
+    body = soon ? soonHTML(soon) : hud.tab === 'me' ? meHTML(id) : hud.tab === 'build' ? buildHTML() : storesHTML(hh);
   u2.sheet.innerHTML =
-    `<header><h2>${hud.tab === 'me' ? esc(Sim.fullName(st.pawns[id])) : hud.tab === 'build' ? 'Build' : esc(f.name) + ': stores'}</h2>` +
+    `<header><h2>${soon ? soon.name : hud.tab === 'me' ? esc(Sim.fullName(st.pawns[id])) : hud.tab === 'build' ? 'Build' : esc(f.name) + ': stores'}</h2>` +
     (hud.tab === 'stores' ? factI('sinfo') : hud.tab === 'build' ? factI('binfo') : '') +
     `<button type="button" class="u2-chip" data-hud="close" aria-label="Close">Close</button></header>` +
     (hud.msg ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +
@@ -488,10 +484,6 @@ function hudClick(b) {
   hud.key = hud.markKey = hud.planKey = '';
 }
 if (UI2) {
-  u2.tabs.innerHTML = HUD_TABS.map(
-    ([k, name, icon]) =>
-      `<button type="button" data-tab="${k}" aria-pressed="false" aria-label="${name}" title="${name}">${icon()}</button>`,
-  ).join('');
   u2.u2.addEventListener('click', (e) => {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends

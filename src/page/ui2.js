@@ -29,14 +29,18 @@ const u2PaceButtons = () =>
       `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}×">` +
       `<b>${u2Chevrons(k + 1)}</b></button>`,
   ).join('');
-// One unfolded corner at a time: 'paces', 'cal' or null.
+// One unfolded corner at a time: 'paces', 'cal', 'modes', 'lenses' or null.
 function u2Fold(which) {
-  u2.paces.hidden = which !== 'paces';
-  u2.calp.hidden = which !== 'cal';
-  u2.pace.setAttribute('aria-expanded', String(which === 'paces'));
-  u2.cal.setAttribute('aria-expanded', String(which === 'cal'));
-  u2.pace.classList.toggle('on', which === 'paces');
-  u2.cal.classList.toggle('on', which === 'cal');
+  for (const [k, fold, btn] of [
+    ['paces', u2.paces, u2.pace],
+    ['cal', u2.calp, u2.cal],
+    ['modes', u2.modes, u2.mode],
+    ['lenses', u2.lenses, u2.lensbtn],
+  ]) {
+    fold.hidden = which !== k;
+    btn.setAttribute('aria-expanded', String(which === k));
+    btn.classList.toggle('on', which === k);
+  }
   if (which === 'cal') u2CalKey = '';
 }
 let u2 = null, // the shell's elements, by name
@@ -168,8 +172,14 @@ function u2Init() {
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
       <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The game days ahead: the plan's tasks against their deadlines" hidden></div>
-      <div class="u2-dockrow"><div class="u2-planbar" id="u2Plan" role="group" aria-label="The plan" hidden></div>
-      <div class="u2-tabs" id="u2Tabs" role="group" aria-label="Your farm"></div></div></div>`;
+      <div class="u2-dockrow"><div class="u2-planbar" id="u2Plan" role="group" aria-label="The plan" hidden></div></div></div>
+    <div class="u2-bottom" id="u2Bottom" hidden>
+      <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
+        <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
+      <div class="u2-subs" id="u2Subs" role="group" aria-label="Submodes"></div>
+      <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
+        <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
+    </div>`;
   root.hidden = true;
   document.body.appendChild(root);
   u2 = Object.fromEntries(
@@ -204,7 +214,7 @@ function u2Frame() {
   const playing = !!st && !site && !demo;
   u2.cal.hidden = u2.speed.hidden = !playing;
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
-  u2.dock.hidden = u2.does.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  u2.dock.hidden = u2.bottom.hidden = u2.does.hidden = !playing || played() < 0 || !u2.welcome.hidden;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.alert.hidden = true;
     if (!site) u2Marks([]);
