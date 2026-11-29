@@ -17,7 +17,7 @@ VB['sim/society'] = (() => {
     { inForceAt } = VB['sim/customs'];
   const { initRelations } = VB['sim/relations'],
     { raiseTie } = VB['sim/ties'];
-  const { YEAR, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } = VB['sim/rules'],
+  const { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } = VB['sim/rules'],
     { houseTerm } = VB['sim/house'],
     Memorial = VB['sim/memorial'],
     { SOCIAL } = VB['sim/ties'],
@@ -329,6 +329,29 @@ VB['sim/society'] = (() => {
       if (p.alive) p.standing = sumOf(standingParts(st, p));
     }
   });
+  // What household id owes and is owed (VB-320), in rations: loans, rent and the days of a debt (3 rations a day's work, the worth table's),
+  // net (positive: owed to it); keep: what it pays the alderman's keep (negative; days owed, or its share of its surplus a year), or what its
+  // own alderman is paid (positive); need: its members' rations for a year, at least 1.
+  function debtOf(st, id) {
+    const Ob = VB['sim/obligations'],
+      hh = st.households[id],
+      P = { kind: 'household', id },
+      one = (o) =>
+        o.owes.days !== undefined ? 3 * Ob.left(o) : o.owes.hours !== undefined ? (3 / 8) * Ob.left(o) : Ob.left(o);
+    let net = 0,
+      keep = 0;
+    for (const [as, sign] of [
+      ['creditor', 1],
+      ['debtor', -1],
+    ])
+      for (const o of Ob.due(st, P, as)) {
+        if (o.kind === 'loan' || o.kind === 'rent' || (o.kind === 'days' && o.source === 'debt')) net += sign * one(o);
+        else if (o.kind === 'days' && o.source === 'keep') keep += sign * one(o);
+      }
+    let need = 0;
+    for (const m of hh.members) if (st.pawns[m].alive) need += st.pawns[m].age < 14 ? 0.5 : 1;
+    return { net, keep, need: Math.max(1, need * YEAR_DAYS) };
+  }
   // Self-interest follows position: what would this option do for me, or for my children? For `people` (pawn records; all the living when
   // left out): a village's meeting refreshes its own (VB-278). Each household's first heir is ranked once a call (a memo by household);
   // the dead's interest is cleared at the death (sim/lifecycle, killPawn), so no walk of every pawn ever is made.
@@ -433,6 +456,47 @@ VB['sim/society'] = (() => {
       // children born outside marriage (VB-555; Kim, 30 Oct): one born outside, and the parent of one, lean to their inheriting as others
       if (p.outside === true || childrenOf(st, p.id).some((c) => st.pawns[c].outside === true))
         set('outside', { equal: 1 });
+      // debtors' politics (VB-320; design.md, Debtors' politics): a household that owes leans to the practices that ease the debtor ("Debts
+      // are paid with" labour, "Loans of grain are repaid" as lent), one that is owed to those that favour the creditor (land, a quarter more),
+      // each by the net debt against its year's need. "Who judges a case" and "One's own cause": no pull, for no household gains by them in a
+      // known direction (a debtor and a creditor each may stand a party). The office likewise: a household paying the alderman's keep leans
+      // to the next lesser keep (share, then days, then nothing), his own to the next heavier. "How the alderman is chosen" is a practice no
+      // pawn votes on, so it is no interest here (VB-2117).
+      if (p.household !== null && p.age >= 16) {
+        const dh = debtOf(st, p.household),
+          vid = settlementIdOf(st, p),
+          vil = st.villages && vid !== null && vid !== undefined ? st.villages[vid] : null;
+        // under the share nothing is owed: a payer's is what it would set aside (its share of a year's
+        // need, a proxy), the alderman's what his village was given
+        if (
+          vil &&
+          Customs.inForce(st, 'keep', vid) === 'share' &&
+          vil.alderman !== undefined &&
+          vil.alderman !== null
+        ) {
+          const hhA = st.pawns[vil.alderman].household;
+          if (hhA === p.household) dh.keep += vil.keep ? vil.keep.grain : 0;
+          else dh.keep -= dh.need * OFFICE.keepShare; // a proxy: the surplus is help's, above this layer
+        }
+        const lean = (dim, opt, w) => {
+          const k = I[dim],
+            o = O[k],
+            j = Customs.optIndex(dim, opt);
+          for (let q = 0; q < Customs.NOPT[k]; q++) it[o + q] = it[o + q] * (1 - w) + (q === j ? w : 0);
+        };
+        if (dh.net !== 0) {
+          const w = Math.min(1, Math.abs(dh.net) / dh.need);
+          lean('debtsPaid', dh.net < 0 ? 'labour' : 'land', w);
+          lean('loans', dh.net < 0 ? 'asLent' : 'quarter', w);
+        }
+        if (dh.keep !== 0) {
+          const w = Math.min(1, Math.abs(dh.keep) / dh.need),
+            order = ['share', 'days', 'nothing'], // the heavier first
+            cur = order.indexOf(Customs.inForce(st, 'keep', settlementIdOf(st, p))),
+            to = Math.max(0, Math.min(2, cur + (dh.keep < 0 ? 1 : -1)));
+          lean('keep', order[to], w);
+        }
+      }
       p.interest = it;
     }
   }
