@@ -59,9 +59,7 @@ VB['sim/trust'] = (() => {
       const b = best.get(g.id);
       if (!b || k > b[0] || (k === b[0] && q.born < b[1])) best.set(g.id, [k, q.born]);
     }
-    return [...best]
-      .sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || a[0] - b[0])
-      .map((x) => x[0]);
+    return [...best].sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || a[0] - b[0]).map((x) => x[0]);
   }
   // The first of them, or null
   const trusteeFor = (st, hh, ward = null) => {
@@ -206,8 +204,10 @@ VB['sim/trust'] = (() => {
     run: (st, c) => endTrust(st, trustOf(st, c.target), (c.args && c.args.why) || 'return'),
   });
   // goToKin(target, {why, ward, trustee}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
-  // nobody, or an orphaned heir with no guardian, args.ward), goes to the kin household that will hold its farm in trust (VB-309)
-  // The trustee of goToKin c: args.trustee, the kin household whose head said yes (VB-695), when it may hold the farm; else the first
+  // nobody, or an orphaned heir with no guardian, args.ward), goes to the kin household that will hold its farm in trust (VB-309). Given
+  // args.trustee, the kin household whose head said yes (the basis care, sim/service; VB-695), it goes there; else it asks the head of
+  // each of trusteesFor in turn, nearest kin first (an offer on the basis care, kind trust, due at once), until one says yes (whose
+  // settling issues goToKin with args.trustee) or a played head has still to answer.
   const trusteeOf = (st, c) => {
     const hh = st.households[c.target],
       ward = (c.args && c.args.ward) ?? null,
@@ -215,6 +215,18 @@ VB['sim/trust'] = (() => {
     if (k === undefined || k === null) return trusteeFor(st, hh, ward);
     return trusteesFor(st, hh, ward).includes(k) ? k : null;
   };
+  function askKin(st, c) {
+    const hh = st.households[c.target],
+      ward = (c.args && c.args.ward) ?? null,
+      gives = { household: hh.id, kind: 'trust', why: c.args.why };
+    for (const k of trusteesFor(st, hh, ward)) {
+      const head = st.households[k].holder;
+      if (head === null || head === c.actor) continue;
+      issue(st, { actor: c.actor, verb: 'offer', target: head, args: { basis: 'care', gives }, source: c.source });
+      if (trustOf(st, hh.id) || st.offers.some((o) => o.basis === 'care' && o.from === c.actor && o.to === head))
+        return;
+    }
+  }
   register('goToKin', {
     check: (st, c) =>
       living(st, c.actor) ||
@@ -228,7 +240,9 @@ VB['sim/trust'] = (() => {
               ? 'no kin household within reach can hold the farm'
               : null),
     run: (st, c) =>
-      holdInTrust(st, st.households[c.target], c.args.why, (c.args && c.args.ward) ?? null, trusteeOf(st, c)),
+      c.args.trustee === undefined || c.args.trustee === null
+        ? askKin(st, c)
+        : holdInTrust(st, st.households[c.target], c.args.why, c.args.ward ?? null, trusteeOf(st, c)),
   });
-  return { trusteeFor, trusteesFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };
+  return { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };
 })();
