@@ -21,6 +21,7 @@ VB['sim/eligibility'] = (() => {
   ];
   // The basis on which the pawn may take the task, or null.
   function eligible(st, task, pawn) {
+    if (task.hand !== undefined && task.hand !== pawn.id) return null; // a task its household's plan names a member for (VB-2090)
     if (Days.on(st, pawn.id) !== null) return BASES[0][1](st, task, pawn) ? 'owed' : null; // on duty: this basis only
     if (Hands.on(st, pawn.id) !== null)
       return helps(st, task, pawn) ? (Hands.hired(st, pawn.id) ? 'hired' : 'helper') : null; // lent: this basis only
