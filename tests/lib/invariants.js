@@ -1822,6 +1822,29 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: quern ${JSON.stringify(h.quern)}`);
+    // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
+    for (const [f, good] of [
+      ['whetstone', 'whetstone'],
+      ['grindstone', 'grindstone'],
+    ]) {
+      const q = h[f];
+      if (
+        q !== null &&
+        !(
+          q &&
+          globalThis.VB['sim/goods'].kindRow(good, q.kind) &&
+          Number.isFinite(q.made) &&
+          q.made <= st.t &&
+          Number.isInteger(q.grade) &&
+          q.grade >= 0 &&
+          q.grade <= 4
+        )
+      )
+        bad.push(`households[${h.id}]: ${f} ${JSON.stringify(q)}`);
+    }
+    for (const k in h.whetstones)
+      if (!globalThis.VB['sim/goods'].kindRow('whetstone', k) || !Number.isInteger(h.whetstones[k]) || h.whetstones[k] < 0)
+        bad.push(`households[${h.id}]: whetstones ${k} is ${h.whetstones[k]}`);
     // dug loads (VB-359): whole loads, and no more than the stock a household digs to; its digging ground's tiles on the map
     for (const k of ['clay', 'bogOre'])
       if (!Number.isInteger(h[k]) || h[k] < 0 || h[k] > globalThis.VB['sim/dig'].DIG.stock)
@@ -2140,6 +2163,7 @@ function checkState(st) {
             'shoes',
             'salt',
             'iron',
+            'whetstone',
             'wool',
             'yarn',
             'cloth',
@@ -4569,6 +4593,7 @@ const STORE_FIELDS = [
   'unthreshed',
   'shoes',
   'quern',
+  'whetstones',
 ];
 const KNOWN = [
   { task: 'VB-1476', re: /^pawns\[\d+\]: dead, holding a stake/ },
