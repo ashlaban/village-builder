@@ -179,6 +179,19 @@ const unctl = (st) => {
   assert.ok(ranked.some((r) => r[1] === takers[0]), `a free member takes it first: ${takers}`);
   assert.match(JSON.stringify(Sim.waits(st, head)), /'s to do/, 'the head passes its wife\'s task');
   sound(st, 'planned by hand');
+  // the named hand dies (review F1): her task is taken back by the household's plan, named for nobody, and no job of it names her
+  const st2 = make(3), hh2 = st2.households[0], head2 = hh2.holder;
+  Sim.inhabit(st2, head2);
+  Sim.setAuto(st2, head2, false);
+  Sim.advance(st2, 24);
+  const stub2 = st2.farmsteads[hh2.farmstead].fields.find((fd) => fd.stage === 'stubble').tile;
+  const wife2 = hh2.members.find((id) => id !== head2 && st2.pawns[id].sex === 'f' && st2.pawns[id].role !== 'child');
+  assert.strictEqual(Sim.plan(st2, head2, 'add', { plant: stub2, hand: wife2 }), true);
+  Sim.advance(st2, 1);
+  VB['sim/lifecycle'].killPawn(st2, wife2);
+  Sim.advance(st2, 72);
+  for (const j of st2.jobs.values()) assert.notStrictEqual(j.hand, wife2, `job ${j.key} names the dead wife`);
+  sound(st2, 'its named hand dead');
 }
 console.log(`controller ok: an empty controller on every pawn changes nothing in 10 days; two with automatic off left alone and their `
   + `queues run from the index; refusals make no controller; ended at a death; saved and loaded; by hand, a named task its hand's alone`);

@@ -388,6 +388,7 @@ VB['sim/steps'] = (() => {
     s.author = 'custom';
     s.state = 'open';
     s.why = { custom: 'taken back' };
+    s.who = []; // the household's now: whoever the day allots, never the member it was given to (VB-2090: a named hand who died)
     s.by = by;
     delete s.risk;
     delete s.kept;
