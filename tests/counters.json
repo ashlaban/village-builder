@@ -215,6 +215,7 @@
   "visits": 0,
   "courtCheck": 0.2995250069851914,
   "courtWalk": 0,
+  "careRefused": 0,
   "labourWeighed": 0,
   "wagesWeighed": 0.032411288069293095,
   "takeInWeighed": 0,

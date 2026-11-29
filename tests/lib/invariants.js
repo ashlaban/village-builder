@@ -898,6 +898,10 @@ function checkState(st) {
         if (!q || !q.alive) return false;
         return body.kind === 'pawn' ? p === body.id : body.kind === 'household' ? q.household === body.id : true;
       };
+      // VB-2090: a pawn's task step names one hand, a member of the pawn's household (the head's plan is the household's); one who
+      // has died or left since stands until the task leaves
+      const handOk = (body, s, p) =>
+        body.kind === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
       const step = (body, s, where) => {
         const duty = !!s.what && s.what.duty !== undefined;
         if (
@@ -917,7 +921,7 @@ function checkState(st) {
               s.who.length !== 1 ||
               s.state !== 'open' ||
               Sx.planFor(st, 'household', body.id).ahead.filter((x) => x.what.duty === s.what.duty).length !== 1)) ||
-          !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive))
+          !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p))
         )
           bad.push(
             `plans: ${body.kind} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,
@@ -2962,6 +2966,12 @@ function checkState(st) {
   }
   // jobs (VB-102): each worker of a job has it as its job, no worker twice, no more workers than the kind's hands
   for (const j of st.jobs.values()) {
+    // VB-2090: a job named for a hand is its household's, the hand a pawn of the household when named, and nobody else works it
+    if (
+      j.hand !== undefined &&
+      (j.owner.type !== 'household' || !st.pawns[j.hand] || j.claims.some((id) => id !== j.hand))
+    )
+      bad.push(`jobs[${j.key}]: its hand ${j.hand} is not its household's, or another works it (${j.claims})`);
     if (new Set(j.claims).size !== j.claims.length) bad.push(`jobs[${j.key}]: a worker listed twice in ${j.claims}`);
     if (j.claims.length > globalThis.VB['sim/kinds'].KINDS[j.kind].hands)
       bad.push(`jobs[${j.key}]: ${j.claims.length} workers, more than its hands`);

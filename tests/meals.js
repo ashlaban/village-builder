@@ -43,7 +43,8 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   assert.strictEqual(hh.meals, 0, 'seed is not cooked while the larder covers the day');
 }
 { // from 14:00 a household short of meals calls its best cook off other work; the job it leaves keeps its progress
-  const st = fresh(), hh = st.households[0], f = st.farmsteads[hh.farmstead]; setup(st, hh);
+  // VB-2093: a household with no herd, whose fodder would come before the cook
+  const st = fresh(), hh = st.households.find((h) => !h.herds.length && h.members.some((m) => st.pawns[m].role === 'wife')), f = st.farmsteads[hh.farmstead]; setup(st, hh);
   setClock(st, Math.floor(st.t / DAY) * DAY + 14); st.jobs.clear();
   const c = cal(st.t), mate = hh.members.filter((m) => st.pawns[m].role === 'wife')[0], a = st.agents[mate];
   hh.meals = 0; hh.grain = { barley: 100 }; hh.cookDay = -1;
