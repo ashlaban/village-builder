@@ -216,6 +216,13 @@ function checkState(st) {
           bad.push(`titles[${key}]: since ${t.since} or rent ${t.rent} out of bounds`);
       }
   }
+  // VB-317: a tenancy's end to come names a title, 'refused' at a handover or 'vacant' (a farm its tenants left)
+  for (const [key, how] of st.tenancyEnds || []) {
+    const t = st.titles && st.titles.get(key);
+    if (!t) bad.push(`tenancyEnds[${key}]: no title`);
+    else if (!(how === 'refused' || (how === 'vacant' && t.kind === 'farm')))
+      bad.push(`tenancyEnds[${key}]: ${how} on a ${t.kind}`);
+  }
   // VB-309: farms held in trust: st.liveTrusts the sorted ids of the open records of st.trusts; a live trust's farm and trustee live, its
   // household empty, its holder living with the trustee; no farm held twice
   if (st.trusts || st.liveTrusts) {
