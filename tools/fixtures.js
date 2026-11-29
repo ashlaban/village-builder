@@ -3,14 +3,14 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = r
 const { spawn } = require('child_process');
 const F = require('../tests/lib/fixtures.js');
 const KEEP = 3; // keys kept by a make, the newest first; about 15 MB each with all four saves
-// The state invariants (tests/lib/invariants.js) are checked each game week of the runs of these maps, so the extended tier's invariants
-// get the fixtures' long populous run without playing it again (Kim, 29 Nov: fold checks into the fixtures' make). The first week that
+// The state invariants (tests/lib/invariants.js) are checked each game season of the runs of these maps, so the extended tier's invariants
+// get the fixtures' long populous run without playing it again (Kim, 29 Nov: fold checks into the fixtures' make). The first season that
 // fails is kept in each fixture's stamp (`invariants`), which tests/fixtures.js asserts empty; a failure does not stop the make.
-const WATCHED = new Set(['small']), WEEK = 4;
+const WATCHED = new Set(['small']), WEEK = 12; // game days between checks: a season (a check of a 40-year state is about 0.5 s)
 const livingOf = (st) => st.pawns.filter((p) => p.alive).length;
 // One run from seeding, a year at a time, until each of `defs` ({name: def}) has fallen due: after `def.year` whole years, or (VB-202)
 // at the first year's end with at least `def.living` alive, by `def.maxYear` at the latest. `due(name, year)` is called as each does.
-// `watch` (optional): called after each game week of the run, which is then played a week at a time.
+// `watch` (optional): called every WEEK game days of the run, which is then played that many days at a time.
 function runYears(Sim, st, defs, due = () => {}, report = () => {}, watch = null) {
   const pending = new Set(Object.keys(defs));
   let year = 0;
@@ -100,7 +100,7 @@ const USAGE = `usage: node tools/fixtures.js <command>
   make [name...] make the named fixtures, or all (${Object.keys(F.FIXTURES).join(', ')}), into tests/fixtures/<key>/: one run a map
                  (small about 2 minutes, medium about 1.5, side by side), saving each fixture as the run passes it; keeps the
                  newest ${KEEP} keys
-                 The small map's run checks the state invariants each game week; a stamp keeps the first failure, which
+                 The small map's run checks the state invariants each game season; a stamp keeps the first failure, which
                  tests/fixtures.js fails on
   make-missing name...  make those of the named fixtures that the current key lacks (the extended tier's first step)
   clean          remove every key but the current one

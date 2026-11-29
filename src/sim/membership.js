@@ -82,6 +82,7 @@ VB['sim/membership'] = (() => {
     }
     for (const id of followers) setServant(st, id, true);
     if (from.length) emit(st, 'startLaid', { hh, piles: from }); // after the moves: settlers bear it on their way (sim/gifts layStart)
+    emit(st, 'founded', { household: hh.id }); // its holder holds a place now, and so does the holder's spouse left behind (sim/wishes)
     refreshRoles(st);
     st.biomeDirty.add(f.house);
     st.visualDirty = true;

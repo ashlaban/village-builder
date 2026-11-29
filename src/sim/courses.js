@@ -122,5 +122,9 @@ VB['sim/courses'] = (() => {
       { kind: 'field', ...atFarm(f) },
     );
   }
-  return { nextStep, restagger, placeField, takeRotation, swapSteps, failed, outOfTurn };
+  // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)
+  function fieldsGone(f) {
+    if (!f.fields.length) delete f.failed;
+  }
+  return { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, outOfTurn };
 })();
