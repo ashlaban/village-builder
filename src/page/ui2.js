@@ -197,7 +197,10 @@ function u2Init() {
     setSpeed(v === 0 ? (speed === 0 ? lastSpeed : 0) : v);
     u2Fold(null);
   });
-  u2.cal.addEventListener('click', () => u2Fold(u2.calp.hidden ? 'cal' : null));
+  u2.cal.addEventListener('click', () => {
+    u2Fold(u2.calp.hidden ? 'cal' : null);
+    if (!u2.calp.hidden && st) renderCal(); // drawn at once, paused or not
+  });
   u2.menu.addEventListener('click', () => showLanding());
 }
 // Each frame (page/frame): the date, the speed pressed and what the settler does, written only when they change.

@@ -68,18 +68,20 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-calsheet header b { font: 800 17px/1 var(--head); }
 .u2-calsheet header span { margin-left: auto; font: 600 13px/1 var(--body); color: var(--soft); }
 .u2-cyear { position: relative; }
-.u2-cseasons, .u2-cweeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-left: 34px; }
+.u2-cseasons, .u2-cweeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0; margin-left: 34px; }
+.u2-cseasons span { margin: 0 2px; }
 .u2-cseasons span { display: grid; place-items: center; height: 30px; border-radius: 8px; background: var(--paper2); }
 .u2-cseasons span.on { background: var(--ink2); color: var(--paper); }
 .u2-cseasons svg { width: 18px; height: 18px; }
-.u2-cweeks { grid-template-columns: repeat(12, 1fr); gap: 0; margin-top: 2px; }
+.u2-cweeks { margin-top: 2px; }
 .u2-cweeks span { font: 700 10px/18px var(--body); color: var(--soft); text-align: center; }
 .u2-cweeks span.now { color: var(--pine); font-weight: 900; }
 .u2-crow { display: flex; align-items: center; height: 34px; margin-top: 4px; }
 .u2-cicon { flex: none; width: 34px; display: grid; place-items: center; }
 .u2-cicon svg { width: 22px; height: 22px; }
 .u2-ctrack { position: relative; flex: 1; height: 100%;
-  background: repeating-linear-gradient(90deg, #b9ae92 0 1.5px, transparent 1.5px 25%), repeating-linear-gradient(90deg, #e0d6bd 0 1px, transparent 1px 8.3333%); }
+  /* the seasons' lines fall after the shown year's second game week (it begins at winter II) */
+  background: linear-gradient(90deg, transparent 16.6667%, #b9ae92 16.6667%, #b9ae92 calc(16.6667% + 1.5px), transparent calc(16.6667% + 1.5px), transparent 41.6667%, #b9ae92 41.6667%, #b9ae92 calc(41.6667% + 1.5px), transparent calc(41.6667% + 1.5px), transparent 66.6667%, #b9ae92 66.6667%, #b9ae92 calc(66.6667% + 1.5px), transparent calc(66.6667% + 1.5px), transparent 91.6667%, #b9ae92 91.6667%, #b9ae92 calc(91.6667% + 1.5px), transparent calc(91.6667% + 1.5px)), repeating-linear-gradient(90deg, #e0d6bd 0 1px, transparent 1px 8.3333%); }
 .u2 .u2-seg { position: absolute; top: 4px; bottom: 4px; padding: 0; border-radius: 7px; display: grid; place-items: center; overflow: hidden; }
 .u2-seg svg { width: 18px; height: 18px; }
 .u2 .u2-seg.sow { background: #cfe6c4; border: 1.5px solid var(--pine); color: var(--pine); }

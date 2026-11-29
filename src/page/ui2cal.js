@@ -7,15 +7,22 @@
 let u2CalKey = '',
   u2CalTap = null; // the tapped bar: {k: row key, kind, x, y} (x, y in the sheet's pixels)
 const U2_WEEK = ['I', 'II', 'III'];
+// The year as shown begins at winter's second game week (Kim, 29 Nov: winter I is December): the sim's own year still turns in spring,
+// so what is drawn is moved by U2_Y0 game days, and the year's number turns there too.
+const U2_Y0 = 40, // winter week II, in the sim's days of the year
+  u2ShownDay = (doy) => (doy - U2_Y0 + 48) % 48,
+  u2Year = (c) => c.year + (c.doy >= U2_Y0 ? 1 : 0),
+  u2WeekName = (k) => U2_WEEK[((k + U2_Y0 / 4) % 12) % 3]; // a shown game week's numeral
 const u2CropIcon = (k) => goodIcon(k === 'barley' ? 'grain' : k);
 function u2CalButton(c) {
-  const wk = Math.floor(c.doy / 4); // the game week of the year, 0 to 11 (a game week is 4 game days)
+  const wk = Math.floor(c.doy / 4), // the game week of the sim's year, 0 to 11 (a game week is 4 game days)
+    shown = Math.floor(u2ShownDay(c.doy) / 4); // and of the year as shown
   let pips = '';
   for (let k = 0; k < 12; k++)
-    pips += `<i class="${k < wk ? 'p' : k === wk ? 't' : ''}${k % 3 === 0 && k ? ' g' : ''}"></i>`;
+    pips += `<i class="${k < shown ? 'p' : k === shown ? 't' : ''}${(k + U2_Y0 / 4) % 3 === 0 && k ? ' g' : ''}"></i>`;
   const s = Sim.SEASONS[c.season];
   u2.cal.innerHTML = `<span class="u2-calrow">${seasonIcon(c.season)}<b>${U2_WEEK[wk % 3]}</b></span><span class="u2-pips">${pips}</span>`;
-  u2.cal.setAttribute('aria-label', `The calendar: ${s}, game week ${U2_WEEK[wk % 3]}, year ${c.year}`);
+  u2.cal.setAttribute('aria-label', `The calendar: ${s}, game week ${U2_WEEK[wk % 3]}, year ${u2Year(c)}`);
   u2.cal.title = `${s[0].toUpperCase() + s.slice(1)}, game week ${U2_WEEK[wk % 3]}`;
 }
 // The rows: [{k, icon, label, segs: [{a, b, kind}]}], a and b game days of the year (0 to 47), b inclusive, never across the year's end.
@@ -68,27 +75,46 @@ function renderCal() {
     pct = (d) => `${((d / N) * 100).toFixed(3)}%`,
     rows = u2CalRows(hh),
     s = Sim.SEASONS[c.season];
+  // the seasons' blocks over the shown weeks: winter's last two, spring, summer, autumn, winter's first
+  const blocks = [];
+  for (let k = 0; k < 12; k++) {
+    const se = Math.floor(((k + U2_Y0 / 4) % 12) / 3),
+      last = blocks[blocks.length - 1];
+    if (last && last.se === se) last.n++;
+    else blocks.push({ se, k, n: 1 });
+  }
   let h =
-    `<header><b>Year ${c.year}</b><span>${s[0].toUpperCase() + s.slice(1)} · week ${U2_WEEK[Math.floor(c.sday / 4)]} · day ${c.sday + 1}</span></header>` +
-    `<div class="u2-cyear"><div class="u2-cseasons">${Sim.SEASONS.map(
-      (x, k) => `<span class="${k === c.season ? 'on' : ''}" title="${x}">${seasonIcon(k)}</span>`,
-    ).join('')}</div><div class="u2-cweeks">${Array.from(
+    `<header><b>Year ${u2Year(c)}</b><span>${s[0].toUpperCase() + s.slice(1)} · week ${U2_WEEK[Math.floor(c.sday / 4)]} · day ${c.sday + 1}</span></header>` +
+    `<div class="u2-cyear"><div class="u2-cseasons">${blocks
+      .map(
+        (x) =>
+          `<span class="${x.se === c.season ? 'on' : ''}" style="grid-column:${x.k + 1}/span ${x.n}" title="${Sim.SEASONS[x.se]}">${seasonIcon(x.se)}</span>`,
+      )
+      .join('')}</div><div class="u2-cweeks">${Array.from(
       { length: 12 },
-      (_, k) => `<span class="${k === Math.floor(c.doy / 4) ? 'now' : ''}">${U2_WEEK[k % 3]}</span>`,
+      (_, k) => `<span class="${k === Math.floor(u2ShownDay(c.doy) / 4) ? 'now' : ''}">${u2WeekName(k)}</span>`,
     ).join('')}</div>`;
   for (const r of rows) {
     const label = r.label[0].toUpperCase() + r.label.slice(1);
     h += `<div class="u2-crow"><span class="u2-cicon" title="${label}">${r.icon}</span><div class="u2-ctrack">`;
+    const shown = [];
     for (const g of r.segs) {
+      // moved to the year as shown, split where it crosses the shown year's end
+      const a = u2ShownDay(g.a),
+        b = u2ShownDay(g.b);
+      if (a <= b) shown.push({ ...g, sa: g.a, a, b });
+      else shown.push({ ...g, sa: g.a, a, b: N - 1 }, { ...g, sa: g.a, a: 0, b });
+    }
+    for (const g of shown) {
       const sel = u2CalTap && u2CalTap.k === r.k && u2CalTap.kind === g.kind,
         icon = g.b - g.a < 2 ? '' : r.k === 'hay' ? actIcon('mow') : U2_SEG_ICON[g.kind] ? U2_SEG_ICON[g.kind]() : '';
       h +=
-        `<button type="button" class="u2-seg ${g.kind}${sel ? ' sel' : ''}" data-cal="${r.k}" data-kind="${g.kind}" data-a="${g.a}" ` +
+        `<button type="button" class="u2-seg ${g.kind}${sel ? ' sel' : ''}" data-cal="${r.k}" data-kind="${g.kind}" data-a="${g.sa}" ` +
         `style="left:${pct(g.a)};width:${pct(g.b - g.a + 1)}" aria-label="${esc(`${label}: ${u2SegName(r.k, g.kind)}`)}">${icon}</button>`;
     }
     h += '</div></div>';
   }
-  h += `<u class="u2-cnow" style="left:calc(34px + (100% - 34px) * ${((c.doy + 0.5) / N).toFixed(4)})"></u></div>`;
+  h += `<u class="u2-cnow" style="left:calc(34px + (100% - 34px) * ${((u2ShownDay(c.doy) + 0.5) / N).toFixed(4)})"></u></div>`;
   if (u2CalTap) h += u2CalPop(u2CalTap);
   u2.calp.innerHTML = h;
 }
