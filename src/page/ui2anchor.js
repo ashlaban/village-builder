@@ -107,9 +107,9 @@ function anchorStores(hh) {
       `<span class="u2-anum" title="${n} ${unit}">${n}<i class="u2-unit">${unitIcon()}</i></span>` +
       `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
       `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
-      '</span></li>' +
-      // the reckoning nests in the panel under its row, pushing the rows below down rather than covering them
-      (open ? `<li class="u2-arecli">${anchorReckoning(s, O, unitIcon, ahead, aheadPlan)}</li>` : '');
+      // the reckoning a panel of its own, unfolded from the seasons (Kim, 29 Nov: explicitly another unfolding panel)
+      (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
+      '</span></li>';
   }
   return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
 }

@@ -470,10 +470,9 @@ p.u2-pinfo { display: block; }
 .u2-aico { display: grid; place-items: center; }
 .u2 .u2-aday { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-height: 26px; padding: 0 6px 0 8px; border-radius: 13px; border: 1.5px solid var(--ink2); background: var(--paper); color: var(--ink2); font: 800 13px/1 var(--body); white-space: nowrap; }
 .u2-aday .u2-seasons { width: 15px; height: 15px; }
-.u2 .u2-aday.v0, .u2 .u2-astore .u2-aday.v0[aria-pressed="true"] { background: var(--pine); color: #f3fbf4; }
-.u2 .u2-aday.v1, .u2 .u2-astore .u2-aday.v1[aria-pressed="true"] { background: var(--gold2); color: #20170a; }
-.u2 .u2-aday.v2, .u2 .u2-astore .u2-aday.v2[aria-pressed="true"] { background: var(--red); color: #fff7ec; }
-.u2 .u2-astore .u2-aday[aria-pressed="true"] { outline: 2px solid var(--ink2); outline-offset: 1px; }
+.u2 .u2-aday.v0 { background: var(--pine); color: #f3fbf4; }
+.u2 .u2-aday.v1 { background: var(--gold2); color: #20170a; }
+.u2 .u2-aday.v2 { background: var(--red); color: #fff7ec; }
 .u2-unit { display: inline-flex; vertical-align: -3px; margin-left: 2px; color: var(--soft); } .u2-unit svg { width: 15px; height: 15px; }
 .u2-anum { display: inline-flex; align-items: center; justify-content: flex-end; }
 .u2-adaywrap { position: relative; display: inline-flex; justify-content: flex-end; }
@@ -492,12 +491,15 @@ p.u2-pinfo { display: block; }
 .u2 .u2-aday { flex-direction: column; gap: 0; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; font-size: 12px; }
 .u2-aday .u2-seasons { width: 11px; height: 11px; }
 .u2-abody.u2-arecp::after { right: 15px; }
-/* the reckoning in the panel's flow, under its row (it covered the row below); its ^ under the chip */
-.u2-astore li.u2-arecli { display: block; }
-.u2-abody.u2-arecp { position: relative; top: auto; right: auto; margin: 6px -4px 2px auto; width: fit-content; }
 /* units as small icons after a number: in the status line and the calendar's panels */
 .u2-ychip .u2-unit svg, .u2-q .u2-unit svg { width: 14px; height: 14px; }
 .u2-q.out { color: var(--ink2); }
 .u2-alert .u2-unit { color: inherit; opacity: 0.8; }
 /* a pressed chip is ink, as the i is (the page's own pressed buttons take the green accent, which here would read as a verdict) */
 .u2 .u2-fact[aria-pressed="true"]:not(.v0, .v1, .v2) { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
+/* a store's seasons as text after its amount, not a chip (Kim, 29 Nov): "4+" and the wheel, coloured by its verdict, in a column of one
+   width so that 3 and 4+ line up; a tap still unfolds the reckoning */
+.u2 .u2-astore .u2-aday { flex-direction: row; justify-content: flex-end; gap: 2px; width: 48px; height: 28px; min-height: 0; padding: 0 2px; border: 0; border-radius: 6px; background: none; font: 800 15px/1 var(--body); font-variant-numeric: tabular-nums; outline: 0; }
+.u2 .u2-astore .u2-aday .u2-seasons { flex: none; width: 14px; height: 14px; }
+.u2 .u2-astore .u2-aday.v0 { color: var(--pine); } .u2 .u2-astore .u2-aday.v1 { color: #8a6a17; } .u2 .u2-astore .u2-aday.v2 { color: var(--red); }
+.u2 .u2-astore .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); outline: 0; }
