@@ -423,6 +423,50 @@ VB['sim/steps'] = (() => {
   function dropDuty(plan, s) {
     plan.ahead.splice(plan.ahead.indexOf(s), 1);
   }
+  // ---- dated steps (VB-1772; design.md section 7, Plans at four scales: The days ahead, How a step becomes work, Replanning) ----
+  // @state a dated step: a step of a household's `ahead` {what: {dated: a job kind with a window (sim/hands windowEnd: plowing, sowing,
+  //   reaping, carrying the sheaves), place (the farmstead's tile)}, from, by (game days: the day its window opened to the head, the day
+  //   it ends by the head's reckoning), who (the members the head's review gave it as further hands, beside those the day gives it),
+  //   why ({step, of}: the season's routine of its kind; else {custom: 'window'}; null for an authored one), author ('custom': the
+  //   default author at the window's opening; 'pawn': through the verb plan's op `dated`), state ('open', or 'at-risk' with risk {short
+  //   (the work short by the head's estimate, hours), since (the game hour first found)}), kept (an authored one its controller keeps:
+  //   the default author never adds hands to it)}; at most one a kind. Its tasks are the household's open tasks of its kind, from its
+  //   `from` day. It leaves once none is open past its `from`, or its `by` is past. Written here only (datedOf, giveDated, manDated,
+  //   dropDated), by sim/day.
+  // The dated step of job kind `kind` in household plan `plan`, or null: a pass over its few days-ahead steps.
+  function datedOf(plan, kind) {
+    for (const s of plan.ahead) if (s.what.dated === kind) return s;
+    return null;
+  }
+  // A dated step of `kind` at `place` enters household plan `plan`, from day `from` by day `by`, its link upward `why`, by `author`,
+  // kept or not.
+  function giveDated(st, plan, kind, place, from, by, why, author = 'custom', kept = false) {
+    const s = make(st, { dated: kind, place }, author === 'custom' ? why : null, {
+      from,
+      by,
+      state: 'open',
+      author,
+      ...(kept ? { kept: true } : {}),
+    });
+    plan.ahead.push(s);
+    return s;
+  }
+  // Dated step s is given the hands `who` (the members the head adds to it, in order) and is at risk by `risk` ({short, since}), or not
+  // (null).
+  function manDated(s, who, risk) {
+    s.who = who;
+    if (risk) {
+      s.state = 'at-risk';
+      s.risk = risk;
+    } else {
+      s.state = 'open';
+      delete s.risk;
+    }
+  }
+  // Dated step s leaves household plan `plan` (its tasks done, or its window past).
+  function dropDated(plan, s) {
+    plan.ahead.splice(plan.ahead.indexOf(s), 1);
+  }
   VB.counter(
     'planRead',
     'Members of a household read for those that plan for themselves (sim/steps plannersIn, VB-1834)',
@@ -500,6 +544,10 @@ VB['sim/steps'] = (() => {
     dutyOf,
     giveDuty,
     dropDuty,
+    datedOf,
+    giveDated,
+    manDated,
+    dropDated,
     plannersIn,
     stepOfKey,
     STATES,

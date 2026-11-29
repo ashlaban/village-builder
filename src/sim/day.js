@@ -4,7 +4,7 @@
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
 VB['sim/day'] = (() => {
   const { unbound, atWork } = VB['sim/pose'];
-  const { WORK, TICKS, cal } = VB['sim/rules'],
+  const { WORK, TICKS, DAY, SEASON_DAYS, cal } = VB['sim/rules'],
     { CHILD, MATCH, absentMask } = VB['sim/roles'];
   const { age } = VB['sim/records'];
   const { travelling } = VB['sim/pose'],
@@ -93,7 +93,8 @@ VB['sim/day'] = (() => {
     if (asking && ctx.est.size) {
       const tasks = [];
       for (const [j, left] of ctx.est) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
-      const short = Math.max(Hands.shortOf(st, tasks, c), Hands.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
+      // and what its season's fit planned (VB-1778), and what its dated steps are short after its own hands (VB-1772)
+      const short = Math.max(Hands.shortOf(st, tasks, c), Hands.plannedHelp(st, hh, c), Hands.datedHelp(st, plan));
       if (short > 0) asking.push([hh.id, short]);
     }
     demandAtRisk(st, hh, w.H, w.pairs, ctx, c, plan);
@@ -136,6 +137,7 @@ VB['sim/day'] = (() => {
     pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
     const plan = planOf(st, 'household', hh.id);
     if (plan) dutyFirst(st, plan, members, pairs);
+    if (plan) datedFirst(st, plan, members, pairs);
     vitalFirst(st, hh, pairs);
     const H = Estimate.headOf(st, hh),
       ctx = {
@@ -336,7 +338,7 @@ VB['sim/day'] = (() => {
   // SWITCH.duties: whether the head's default author gives duties at its review (dutiesToGive). Off until Kim's answer (VB-1771: Q5 of
   // the four-scales plan did not show the rise in continuity it predicted, so whether the rule gives duties is Kim's); tools/q5.js and
   // tests/duties.js turn it on. Off, no rule gives a duty and the allotment is as before; a duty given through assign is weighed.
-  const SWITCH = { duties: false };
+  const SWITCH = { duties: false, dated: true };
   // The holders among `members` (those allotted) of household plan's duties: type -> pawn id, or null with none.
   function holders(plan, members) {
     if (!plan.ahead || !plan.ahead.length) return null;
@@ -414,6 +416,13 @@ VB['sim/day'] = (() => {
   function lapse(st, hh, plan, id = null) {
     if (!plan.ahead || !plan.ahead.length) return;
     for (const s of plan.ahead.slice()) {
+      if (s.what.dated !== undefined && s.who.length) {
+        // a dated step's further hand absent or gone leaves it (VB-1772): the review gives others if it is still short
+        const who = s.who.filter(
+          (m) => m !== id && st.pawns[m] && st.pawns[m].died === null && st.pawns[m].household === hh.id,
+        );
+        if (who.length < s.who.length) Steps.manDated(s, who, s.risk || null);
+      }
       if (s.what.duty === undefined) continue;
       const p = st.pawns[s.who[0]];
       if (s.who[0] === id || !p || p.died !== null || p.household !== hh.id) {
@@ -431,6 +440,214 @@ VB['sim/day'] = (() => {
     if (!hh || hh.dissolved) return;
     lapse(st, hh, plan);
     if (SWITCH.duties) for (const [type, id] of dutiesToGive(st, hh, plan)) Steps.giveDuty(st, plan, type, id);
+  });
+  // ---- dated steps (VB-1772; design.md section 7, Plans at four scales: The days ahead; How a step becomes work; Replanning) ----
+  // A dated step is work with a `from` and a `by` (sim/steps): the default author writes one when a window opens to the head (the field
+  // work whose window sim/hands windowEnd reads: plowing and sowing to the sowing's end, reaping and the sheaves to the frost the head
+  // expects), one a kind, its tasks the household's open tasks of the kind; a controller places one through the verb plan's op `dated`.
+  // The day's allotment weighs its tasks as any; at the head's review, one its hands cannot finish by its window's end by the head's
+  // estimate, even at the low end of the head's own range (not a constant band: the README's 3.5), is given further hands, members first
+  // (its `who`, whom the allotment then puts on its tasks after their best hand), and what is still short is asked of the neighbours at
+  // the morning's ask (sim/hands datedHelp). Nothing is planned in hours beyond today. SWITCH.dated off: none is written or weighed.
+  const DATED = Object.freeze(['plow', 'sow', 'reap', 'haul']);
+  const dayOf = (st) => Math.floor(st.t / DAY);
+  VB.counter(
+    'datedWeighed',
+    "Tasks of a household's dated steps weighed at its review against their window's end (sim/day reviewDated, VB-1772)",
+  );
+  VB.counter(
+    'datedHand',
+    'Members given to a dated step as further hands at its review (sim/day reviewDated, VB-1772)',
+  );
+  VB.counter(
+    'datedFirst',
+    "A dated step's further hand put on its task after the task's best hand in an allotment (sim/day datedFirst, VB-1772)",
+  );
+  // The household's open tasks of each windowed kind with the window's end (a day of the year, sim/hands windowEnd): kind -> [[job,
+  // end]], the earliest end first. A pass over the household's open tasks.
+  function windowed(st, hh, c) {
+    const out = new Map();
+    for (const j of st.jobsBy.get(`household:${hh.id}`) || none) {
+      if (!DATED.includes(j.kind)) continue;
+      const end = Hands.windowEnd(st, j, c);
+      if (end === null) continue;
+      if (!out.has(j.kind)) out.set(j.kind, []);
+      out.get(j.kind).push([j, end]);
+    }
+    for (const rows of out.values()) rows.sort((x, y) => x[1] - y[1] || x[0].id - y[0].id);
+    return out;
+  }
+  // The rows the head weighs its windowed work by (sim/hands shortOf's: [[job, work left as the head sees it, work its hands give it in
+  // a horizon]]), each task of W's: the hours the day standing gives each member at it, at the rate the head believes; with `busy`, which
+  // gains the members the day gives windowed work.
+  function datedRows(st, plan, W, H, busy) {
+    const at = new Map(),
+      day = plan.day;
+    for (const rows of W.values()) for (const [j] of rows) at.set(j.key, [j, Estimate.workFor(st, H, j), 0]);
+    VB.count.datedWeighed += at.size;
+    if (day && day.lists && day.hours)
+      for (const id of Object.keys(day.lists)) {
+        const L = day.lists[id],
+          h = day.hours[id] || [];
+        for (let i = 0; i < L.length; i++) {
+          const t = at.get(L[i]);
+          if (!t || !(h[i] > 0)) continue;
+          t[2] += h[i] * Estimate.rateFor(st, H, +id, t[0], true);
+          busy.add(+id);
+        }
+      }
+    return [...at.values()];
+  }
+  // The share of the head's estimate of task j that is the low end of its range (its estimate's reach), 1 where it cannot reckon one.
+  function lowEnd(st, H, hh, j) {
+    const e = Estimate.estimate(st, H.id, j, hh.holder === null ? null : [hh.holder]);
+    return Number.isFinite(e.mid) && e.mid > 0 ? e.lo / e.mid : 1;
+  }
+  const lowRows = (tasks, k) => tasks.map(([j, w, g]) => [j, w * k, g]);
+  // The head's review of its dated steps' work, the household's windowed work weighed together (its hands serve every window, so one
+  // short alone is not short while another's hands are spare): short of its windows' ends at the low end of the head's range, the step
+  // whose window closes first (`s`, its first task `j`) is given further hands, the members its day allots that may take its tasks and
+  // are given no windowed work (one at another window's work is not a further hand, it is taken from it), the best rate first, each its
+  // horizon's work, until the middle of the estimate is covered; still short at the low end, it is at risk with the work short (the
+  // morning asks the neighbours for the rest), the others not. An authored step is given hands only when it was at risk at the review
+  // before (its author was asked, the decision point `dated`, and has not answered), never one kept.
+  function manDated(st, hh, plan, steps, W, H, c) {
+    const busy = new Set(),
+      tasks = datedRows(st, plan, W, H, busy),
+      k = lowEnd(st, H, hh, tasks[0][0]);
+    let first = null;
+    for (const [s, rows] of steps) if (!first || rows[0][1] < first[1][0][1]) first = [s, rows];
+    const [s, rows] = first,
+      j = rows[0][0],
+      row = tasks.find((t) => t[0] === j);
+    let who = s.who;
+    for (const id of who) if (!busy.has(id)) row[2] += Estimate.rateFor(st, H, id, j, false) * dayHours();
+    if (Hands.shortOf(st, lowRows(tasks, k), c) > 1e-9 && !s.kept && (s.author === 'custom' || s.state === 'at-risk')) {
+      const more = [];
+      for (const id of hh.members) {
+        const p = st.pawns[id];
+        if (busy.has(id) || who.includes(id) || p.died !== null || !allotted(st, p) || !eligible(st, j, p)) continue;
+        const r = Estimate.rateFor(st, H, id, j, false);
+        if (r > 0) more.push([r, id]);
+      }
+      more.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+      for (const [r, id] of more) {
+        if (Hands.shortOf(st, tasks, c) <= 1e-9) break;
+        who = [...who, id];
+        row[2] += r * dayHours();
+        VB.count.datedHand++;
+      }
+    }
+    const short = Hands.shortOf(st, lowRows(tasks, k), c),
+      hour = Math.floor(st.tick / TICKS);
+    for (const [x] of steps)
+      Steps.manDated(
+        x,
+        x === s ? who : x.who,
+        x === s && short > 1e-9 ? { short: Math.round(short * 10) / 10, since: x.risk ? x.risk.since : hour } : null,
+      );
+  }
+  // At the head's review (planReviewed): a dated step whose `by` is past, or whose tasks are all done from its `from` day on, leaves;
+  // a window open with none of its kind is given one by the default author, from today by its end; those from their `from` day on are
+  // manned (manDated). A pass over the household's open tasks and its few dated steps.
+  function reviewDated(st, hh, plan, c) {
+    const W = windowed(st, hh, c),
+      d = dayOf(st),
+      now = c.season * SEASON_DAYS + c.sday;
+    for (const s of plan.ahead.slice())
+      if (s.what.dated !== undefined && (d > s.by || (d >= s.from && !W.has(s.what.dated)))) Steps.dropDated(plan, s);
+    if (!W.size) return;
+    const steps = [];
+    for (const [kind, rows] of W) {
+      const s =
+        Steps.datedOf(plan, kind) ||
+        Steps.giveDated(st, plan, kind, rows[0][0].site ?? -1, d, d + rows[rows.length - 1][1] - now, {
+          custom: 'window',
+        });
+      if (d >= s.from) steps.push([s, rows]);
+    }
+    if (steps.length)
+      manDated(
+        st,
+        hh,
+        plan,
+        steps,
+        new Map(steps.map(([s, rows]) => [s.what.dated, rows])),
+        Estimate.headOf(st, hh),
+        c,
+      );
+  }
+  on('planReviewed', (st, d) => {
+    const plan = d.plan;
+    if (!SWITCH.dated || plan.holder.type !== 'household') return;
+    const hh = st.households[plan.holder.id];
+    if (hh && !hh.dissolved && hh.farmstead !== null) reviewDated(st, hh, plan, d.c);
+  });
+  // A dated step in the allotment: its further hands' pairs for its tasks go just after each task's best pair, as further hands taken
+  // at once (their place in the hands, so the pass does not weigh them again as joined), and nothing else moves; an authored step not
+  // yet at its `from` day keeps its tasks out of the day until then. One pass over the pairs.
+  function datedFirst(st, plan, members, pairs) {
+    if (!SWITCH.dated || !plan.ahead.length) return;
+    const d = dayOf(st);
+    let who = null,
+      wait = null;
+    for (const s of plan.ahead) {
+      if (s.what.dated === undefined) continue;
+      if (s.from > d) (wait || (wait = new Set())).add(s.what.dated);
+      else if (s.who.length) (who || (who = new Map())).set(s.what.dated, new Set(s.who));
+    }
+    if (!who && !wait) return;
+    const best = new Map(), // job -> its best pair
+      after = new Map(); // job -> the further hands' pairs, to go after it
+    for (const pair of pairs) {
+      const j = pair[2],
+        W = who && who.get(j.kind);
+      if (!W) continue;
+      if (!best.has(j)) best.set(j, pair);
+      else if (W.has(pair[1])) {
+        if (!after.has(j)) after.set(j, []);
+        after.get(j).push(pair);
+      }
+    }
+    const moved = new Set();
+    for (const list of after.values()) for (const pair of list) moved.add(pair);
+    if (!moved.size && !wait) return;
+    VB.count.datedFirst += moved.size;
+    const out = [];
+    for (const pair of pairs) {
+      if (moved.has(pair) || (wait && wait.has(pair[2].kind))) continue;
+      out.push(pair);
+      const list = best.get(pair[2]) === pair ? after.get(pair[2]) : null;
+      if (list) for (const x of list) out.push([x[0], x[1], x[2], KINDS[x[2].kind].hands]);
+    }
+    pairs.length = out.length;
+    for (let i = 0; i < out.length; i++) pairs[i] = out[i];
+  }
+  // plan({op: 'dated', kind, from, by, who, kept}) on a household: its head places a dated step of a windowed kind, from day `from` by
+  // day `by` (game days, by today or later), given the members `who` (optional) as its further hands, kept (optional: the default author
+  // never adds hands to it); it takes the place of the household's dated step of the kind.
+  function datedWhy(st, c) {
+    const a = c.args || {},
+      hh = st.households[c.target];
+    if (!DATED.includes(a.kind)) return `a dated step is of a kind with a window: ${DATED.join(', ')}`;
+    if (!Number.isInteger(a.from) || !Number.isInteger(a.by) || a.from > a.by)
+      return 'a dated step has a day from and a day by';
+    if (a.by < dayOf(st)) return `day ${a.by} is past`;
+    if (hh.farmstead === null) return `household ${c.target} has no farm`;
+    for (const id of a.who || [])
+      if (!hh.members.includes(id) || st.pawns[id].died !== null) return `pawn ${id} is not a living member`;
+    return null;
+  }
+  planOp('household', 'dated', {
+    check: datedWhy,
+    run: (st, c) => {
+      const plan = planOf(st, 'household', c.target),
+        a = c.args,
+        had = Steps.datedOf(plan, a.kind);
+      if (had) Steps.dropDated(plan, had);
+      const s = Steps.giveDated(st, plan, a.kind, -1, a.from, a.by, null, 'pawn', !!a.kept);
+      if (a.who) Steps.manDated(s, a.who.slice(), null);
+    },
   });
   // The roles the household lacks today, whose ranks its holder takes (VB-1545): one pass over the members allotted.
   const standIn = (hh, members) =>

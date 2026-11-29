@@ -918,7 +918,8 @@ function checkState(st) {
       const handOk = (body, s, p) =>
         body.kind === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
       const step = (body, s, where) => {
-        const duty = !!s.what && s.what.duty !== undefined;
+        const duty = !!s.what && s.what.duty !== undefined,
+          dated = !!s.what && s.what.dated !== undefined;
         if (
           !Number.isInteger(s.id) ||
           s.id > P.stepSeq ||
@@ -936,7 +937,20 @@ function checkState(st) {
               s.who.length !== 1 ||
               s.state !== 'open' ||
               Sx.planFor(st, 'household', body.id).ahead.filter((x) => x.what.duty === s.what.duty).length !== 1)) ||
-          !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p))
+          // VB-1772: a dated step, of a household's days ahead, of a windowed kind, from a day by a day, open or at risk with its
+          // work short, at most one a kind; a further hand that has left the household since stands until the next allotment
+          (dated &&
+            (body.kind !== 'household' ||
+              where !== 'ahead' ||
+              !['plow', 'sow', 'reap', 'haul'].includes(s.what.dated) ||
+              !Number.isInteger(s.from) ||
+              !Number.isInteger(s.by) ||
+              s.from > s.by ||
+              !(s.state === 'open' ? !s.risk : s.state === 'at-risk' && s.risk && s.risk.short > 0) ||
+              Sx.planFor(st, 'household', body.id).ahead.filter((x) => x.what.dated === s.what.dated).length !== 1)) ||
+          !s.who.every(
+            (p) => within(body, p) || ((duty || dated) && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p),
+          )
         )
           bad.push(
             `plans: ${body.kind} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,

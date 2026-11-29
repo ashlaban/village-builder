@@ -349,6 +349,16 @@ VB['sim/hands'] = (() => {
     }
     return h;
   }
+  // The hours of help household plan `plan` asks today for its dated steps at risk (VB-1772; sim/day reviewDated): of each, the work its
+  // head's review found short after its own members were given it, spread over its window's days left. 0 with none at risk.
+  function datedHelp(st, plan) {
+    if (!plan || !plan.ahead || !plan.ahead.length) return 0;
+    const d = today(st);
+    let h = 0;
+    for (const s of plan.ahead)
+      if (s.what.dated !== undefined && s.risk && s.from <= d && d <= s.by) h += s.risk.short / (s.by - d + 1);
+    return h;
+  }
   // ---- the hands' day ----
   // Lent pawn id worked dt hours on a task of the household it helps (sim/work)
   function worked(st, id, dt) {
@@ -396,5 +406,5 @@ VB['sim/hands'] = (() => {
       if (st.pawns[id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
     }
   }
-  return { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, windowEnd, plannedHelp };
+  return { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, windowEnd, plannedHelp, datedHelp };
 })();
