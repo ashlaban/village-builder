@@ -298,12 +298,15 @@ VB['sim/wishes'] = (() => {
     seek(st, d.a);
     seek(st, d.b);
   });
-  on('newHead', (st, d) => {
+  // a household founded (sim/membership foundHousehold): its holder, and the holder's spouse where it stayed behind, hold a place now
+  const holderSeeks = (st, d) => {
     const h = st.households[d.household].holder,
       sp = h === null ? null : spouseOf(st, h);
     if (h !== null) seek(st, h);
     if (sp !== null) seek(st, sp);
-  });
+  };
+  on('newHead', holderSeeks);
+  on('founded', holderSeeks);
   on('rehoused', (st, d) => seek(st, d.a.id));
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)

@@ -172,6 +172,7 @@ VB['sim/fields'] = (() => {
     const i = f.fields.indexOf(fd);
     if (i < 0) return;
     f.fields.splice(i, 1);
+    VB['sim/courses'].fieldsGone(f);
     const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
     if (L.year !== c.year) L.inYear = 0;
     L.gone++;
@@ -194,11 +195,13 @@ VB['sim/fields'] = (() => {
       i = f.fields.indexOf(fd);
     if (i < 0) return;
     f.fields.splice(i, 1);
+    VB['sim/courses'].fieldsGone(f);
     const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
     L.gone++;
     delete fd.bin;
     fd.id = g.fields.length + ((g.left && g.left.gone) || 0);
     g.fields.push(fd);
+    VB['sim/courses'].joinField(g, fd); // it takes the rotation of the farm it joins (VB-350)
     st.farmDirty.add(f.id);
     st.farmDirty.add(g.id);
   }
@@ -224,6 +227,7 @@ VB['sim/fields'] = (() => {
         if (day - fd.used < LAPSE.years * YEAR_DAYS || !LIES.has(fd.stage) || fd.held > 0) continue;
         if (jobs && [...jobs].some((j) => j.field === fd)) continue;
         f.fields.splice(f.fields.indexOf(fd), 1);
+        VB['sim/courses'].fieldsGone(f);
         const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
         L.gone++; // its id is not used again (VB-768)
         st.used.delete(fd.tile);

@@ -47,6 +47,8 @@ VB['sim/away'] = (() => {
   function open(st, s) {
     st.away.push(s);
     st.agents[s.pawn].away = s.id;
+    // a stay opened (a lodge, a journey or a visit: sim/journeys) ends any walk home to pack for another (VB-2088: the 40-year save, year 20)
+    delete st.agents[s.pawn].packing;
     emit(st, 'leftDay', { pawn: s.pawn }); // its tasks at home to the others (sim/day; VB-1758)
   }
   // A new stay's id (st.awaySeq): ids are never reused.

@@ -306,9 +306,11 @@ VB['sim/sites'] = (() => {
       w.stones[tr.tile] = 0;
       clearScrub(st, tr.tile);
     } else {
-      tr.fresh = !w.dev[tr.tile];
+      const was = w.dev[tr.tile];
+      tr.fresh = !was;
       w.dev[tr.tile] = 1;
-      if (tr.fresh) costChanged(st, tr.tile);
+      if (was !== 1) costChanged(st, tr.tile); // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a
+      // given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
     }
     tended(st, tr.tile);
     delete tr.done; // lint-allow: owner the hours kept of a loaded open step, spent
