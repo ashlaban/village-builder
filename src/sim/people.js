@@ -1,15 +1,25 @@
 // @sys sim/people [kernel]: the household generators of the founders, solo and populous scenarios
 VB['sim/people'] = (() => {
   const { person, marry, makeHousehold, joinHousehold } = VB['sim/records'];
-  // @tunable FOUNDERS: the founders' ages
+  // @tunable FOUNDERS: the founders' ages and their villages' sizes
   // The founders' ages (VB-635; design.md, Starting scenarios): each couple's man is manMin to manMin+manSpan-1 years old, his wife
-  // 1 to wifeYounger years younger and at least wifeMin; the two servants are servantMin to servantMin+servantSpan-1.
-  const FOUNDERS = { manMin: 23, manSpan: 11, wifeYounger: 6, wifeMin: 19, servantMin: 16, servantSpan: 4 };
+  // 1 to wifeYounger years younger and at least wifeMin; the two servants are servantMin to servantMin+servantSpan-1. Each of the two
+  // villages has farmsMin to farmsMin+farmsSpan-1 farms, a household on each (VB-2093; Kim, 28 Nov: 4 to 6).
+  const FOUNDERS = {
+    manMin: 23,
+    manSpan: 11,
+    wifeYounger: 6,
+    wifeMin: 19,
+    servantMin: 16,
+    servantSpan: 4,
+    farmsMin: 4,
+    farmsSpan: 3,
+  };
   // @tunable SOLO: the lone settler's age
   // The solo start: one settler, a man or a woman by even chance, ageMin to ageMin+ageSpan-1 years old (18 to 25).
   const SOLO = { ageMin: 18, ageSpan: 8 };
 
-  // Founders: a young couple on every farm, and two servants who join two of the households.
+  // Founders: a young couple on every farm, none kin to another, and two servants who join two of the households.
   function foundersHouseholds(R, farmsteads) {
     const rand = R.rand,
       households = [];
@@ -125,5 +135,5 @@ VB['sim/people'] = (() => {
     });
     return { households, refused };
   }
-  return { foundersHouseholds, soloHousehold, drawSize, populousHouseholds, handHouseholds, SOLO };
+  return { foundersHouseholds, soloHousehold, drawSize, populousHouseholds, handHouseholds, SOLO, FOUNDERS };
 })();

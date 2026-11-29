@@ -2,7 +2,7 @@
 // Haymaking (VB-133), on the small islands of tests/lib/probe.js (VB-855): populous at seed 4 (6 before VB-1951's gates moved the farms: a farm with a cow and no meadow there; 7 before VB-816's custom shifted the draws: 88% there, with or without fields closed; 6 before VB-1547's evening shifted the draws: 89% of 37 meadows there, 91% of 35 before; 3 before VB-1107's custom) rakes its meadows in spring and mows and
 // carries at least 90% of them by autumn day 4; the hay goes into the household's barn; founders at seed 7 bring in hay by year 3 (VB-360); hay left
 // lying at the frost rots; every spring the meadows are grass again. Reports each household's hay against its winter's need.
-const VB = require('../src/load.js'), Sim = VB.sim, { scenario } = require('./lib/probe.js'), M = VB['sim/meadows'], { checkState } = require('./lib/invariants.js');
+const VB = require('../src/load.js'), Sim = VB.sim, { scenario, island, ROOMY } = require('./lib/probe.js'), M = VB['sim/meadows'], { checkState } = require('./lib/invariants.js');
 let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('HAY FAIL:', m); } };
 const at = (st, doy) => Sim.advance(st, doy * Sim.DAY + 6 - st.t); // to 6:00 on that day of year 1
 const meadows = (st) => st.farmsteads.flatMap((f) => f.meadows);
@@ -68,7 +68,7 @@ check(st.households.reduce((s, h) => s + h.hay, 0) === hayBefore, 'frost: rotted
 at(st, Sim.YEAR_DAYS + 1);
 check(meadows(st).every((m) => m.stage === 'grass' && !m.mown), 'spring: meadows not grass again');
 
-st = scenario('founders', 7);
+st = Sim.seed(island(7, ROOMY), 7, 'founders'); // VB-2093: two villages of 4 to 6 farms, on the roomier island
 // by the end of year 3: since VB-360 a founder starts a novice at its crafts (grinding, building), and the smallest herding household
 // (Strand) is short of hands for its last meadow in years 1 and 2 (its hay 24 and 54 against 37 and 69 before)
 at(st, 3 * Sim.YEAR_DAYS - 1);

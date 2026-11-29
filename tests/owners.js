@@ -38,7 +38,7 @@ function checkSeeding(st, label) {
 for (const [name, seed] of [['founders', 7], ['founders', 42], ['heirs', 7], ['populous', 7]]) {
   const st = scenario(name, seed);
   checkSeeding(st, `${name} ${seed}`);
-  if (name === 'founders') check(st.villages.some((v) => v.farmsteads.length === 1), 'founders: no one-farm village');
+  if (name === 'founders') check(st.villages.length === 2 && st.villages.every((v) => v.farmsteads.length >= 2), 'founders: two villages (VB-2093)');
   // succession within a household leaves owners alone; extinction passes the farm to the village
   const hh = st.households.find((h) => !h.dissolved), f = st.farmsteads[hh.farmstead];
   const before = Sim.ownerOf(st, f.house);
