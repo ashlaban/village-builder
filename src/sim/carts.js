@@ -50,7 +50,7 @@ VB['sim/carts'] = (() => {
   //   and not abandoned, which the frost does not take.
   // @notstock household.carts: land, buildings and their records (fields, meadows, a site's timber)
   const out = (st, c) => {
-    if (c.at) return true;
+    if (c.at || c.fair) return true; // standing on the road, or out with a dealer at the fair (VB-1478)
     const a = c.by === null ? null : st.agents[c.by];
     // out with its pawn on a task (a cart set out with, or fetched for a method's trip and walked empty: VB-1775)
     return !!a && !!a.job; // a cart out is with its task's hand, walking or at work (VB-1751)
@@ -66,6 +66,23 @@ VB['sim/carts'] = (() => {
     c.by = id;
     return c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand;
   }
+  // The dealer `id` of household hh takes the cart it carries to the fair on (sim/fair): the same choice as `take`, out until `unlend`;
+  // what it holds, the back's with none.
+  function lend(st, hh, id, teamFree) {
+    const n = take(st, hh, id, teamFree);
+    if (n === TRAVEL.load) return n;
+    const c = hh.carts.find((q) => q.by === id && !q.at && !q.fair);
+    c.fair = true;
+    return n;
+  }
+  // The dealer is home: the cart is free, worn by the trip (`worn` false: it never left).
+  function unlend(st, hh, id, worn = true) {
+    const c = hh.carts.find((q) => q.by === id && q.fair);
+    if (!c) return;
+    delete c.fair;
+    if (worn) home(st, hh, id);
+    else c.by = null;
+  }
   // What the cart pawn `id` has out holds, or 0; and the pawn gives its cart up (a load that fits the back needs none).
   const holds = (st, hh, id) => {
     const c = cartOf(st, hh, id);
@@ -74,7 +91,7 @@ VB['sim/carts'] = (() => {
   // The pawn is released on the road with its load: the cart it has out stands where it is (tile, x, y), with the team that drew it (VB-649);
   // that cart, or null when it had none. Its fetching is the lying load the caller puts down.
   function strand(st, hh, id, { tile, x, y }) {
-    const c = hh.carts.find((q) => q.by === id && !q.at && out(st, q));
+    const c = hh.carts.find((q) => q.by === id && !q.at && !q.fair && out(st, q));
     if (!c) return null;
     c.by = null;
     c.at = { tile, x, y, t: st.t };
@@ -124,7 +141,7 @@ VB['sim/carts'] = (() => {
   }
   function leave(st, hh, id, at = null) {
     if (at) return strand(st, hh, id, at);
-    const i = hh.carts.findIndex((c) => c.by === id && !c.at);
+    const i = hh.carts.findIndex((c) => c.by === id && !c.at && !c.fair); // a cart out at the fair is its dealer's until it is home
     if (i >= 0) {
       const c = hh.carts[i];
       c.by = null;
@@ -154,7 +171,7 @@ VB['sim/carts'] = (() => {
   }
   // A load is home: the cart it came on wears, and one worn out is gone.
   function home(st, hh, id) {
-    const i = hh.carts.findIndex((c) => c.by === id && !c.at);
+    const i = hh.carts.findIndex((c) => c.by === id && !c.at && !c.fair);
     if (i < 0) return;
     const c = hh.carts[i],
       f = st.farmsteads[hh.farmstead];
@@ -314,6 +331,8 @@ VB['sim/carts'] = (() => {
     takeUp,
     loads,
     take,
+    lend,
+    unlend,
     holds,
     leave,
     carting,

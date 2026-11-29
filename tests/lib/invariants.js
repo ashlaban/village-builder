@@ -1347,7 +1347,7 @@ function checkState(st) {
       }
       if (st.t > l.until + 4 * R.DAY)
         bad.push(`fair: pawn ${id}'s load outlasts its gathering (until ${l.until}, now ${st.t})`);
-      if (F.weight(l) > R.TRAVEL.load + 1e-9) bad.push(`fair: pawn ${id}'s load weighs ${F.weight(l)}`);
+      if (F.weight(l) > l.cap + 1e-9 || !(l.cap >= R.TRAVEL.load)) bad.push(`fair: pawn ${id}'s load weighs ${F.weight(l)}`);
       for (const x of l.lots) {
         if (!F.FAIR.goods.includes(x.good) || !(x.n > 0)) bad.push(`fair: pawn ${id}'s lot ${JSON.stringify(x)}`);
         if (
@@ -1955,6 +1955,9 @@ function checkState(st) {
         )) {
           bad.push(`households[${h.id}]: cart ${JSON.stringify(c)}`);
         }
+        // a cart out with a dealer at the fair (VB-1478): its carrier carries its household's load
+        if (c.fair !== undefined && !(c.fair === true && c.by !== null && st.pawns[c.by].load && st.pawns[c.by].load.household === h.id && !c.at))
+          bad.push(`households[${h.id}]: cart ${JSON.stringify(c)} out at the fair with no load`);
         // a cart standing out (VB-649): no carrier, and a lying 'leftCart' load of the household names it, or a hand that has taken it up
         // is leading it home (the lying load goes as it is taken up, the cart is free once it is at the house: seen with VB-1586)
         if (
