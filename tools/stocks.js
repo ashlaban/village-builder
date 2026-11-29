@@ -105,6 +105,9 @@ const QUANTITIES = [
   { id: 'villageGrain', of: 'village', name: 'the village store\'s grain', unit: 'rations', fields: ['village.grain'], good: 'grain', holder: 'village',
     kinds: ['haul'],
     none: 'a household short of food gets nothing from the village when its kin cannot help (sim/help), and a common field is not sown (VB-100)' },
+  { id: 'millLoads', of: 'village', name: 'the loads laid by for the village\'s mill (stone, timber, iron; VB-093)', unit: 'loads, blooms',
+    fields: ['village.mill'], kinds: [],
+    none: 'the village founds no mill until its households\' stores have given them all at its moving rounds (sim/mill)' },
   { id: 'stake', of: 'pawn', name: 'a pawn\'s stake: grain of its own, shares paid out (VB-032) and a servant\'s wages (VB-637), lying where it lives',
     unit: 'rations', fields: ['pawn.stake'], kinds: [],
     none: 'nothing is lost: a party for new land takes its provisions from its old households\' grain (sim/settle, sim/farmclaims), the means to '

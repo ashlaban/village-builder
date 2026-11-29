@@ -222,6 +222,7 @@ VB['sim/round'] = (() => {
     if (v === 0) for (const id of st.living) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
     VB['sim/keep'].round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
     callFilling(st, v); // the alderman calls the store's quarters (VB-673)
+    VB['sim/mill'].round(st, v); // a village's mill decided and founded (VB-093)
     // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
     const wishers = [],
       proposers = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
