@@ -322,7 +322,10 @@ VB['sim/strip'] = (() => {
   // day {made, edited}; ahead, the steps given to nobody in particular; season, a household's targets (each with its hours left, the
   // head's estimate: sim/estimate setLeft) and their sum against its labour budget (plan.budget, as last reckoned), its fit, and the
   // outer levies it bears and lays; year, a village's routines and the levies it lays, a household's year steps and levies}. Read only.
-  function strip(st, body, zoom = 'today', looker = null) {
+  const strip = (st, body, zoom = 'today', looker = null) =>
+    !body || mayRead(st, looker, body) ? stripOf(st, body, zoom, looker) : null;
+  // The strip with no actor view: for the facades, which read what the page read before the strip (VB-1765 draws the strip in their place).
+  function stripOf(st, body, zoom, looker) {
     if (!body || !ZOOMS.includes(zoom)) return null;
     const d0 = Math.floor(st.t / DAY),
       { kind, id } = body;
@@ -334,7 +337,6 @@ VB['sim/strip'] = (() => {
           : !st.villages[id]
     )
       return null;
-    if (!mayRead(st, looker, body)) return null;
     const who = looker === null || looker === undefined ? agentFor(st, body) : looker,
       out = { body: { kind, id }, zoom, looker: looker ?? null, reckoner: who, day: d0, rows: [] };
     if (kind === 'pawn') {
@@ -369,6 +371,7 @@ VB['sim/strip'] = (() => {
       Object.assign(out, {
         targets,
         left,
+        leftBy: plan && plan.head ? plan.head.pawn : null, // whose estimate the hours left are: the head's, at its last review
         budget: copy(plan && plan.budget),
         fit: copy(plan && plan.fit),
         levies: Levies.leviesOf(st, { kind: 'household', id }),
@@ -385,7 +388,7 @@ VB['sim/strip'] = (() => {
   // may not read): {household, viewer, made, edited (the last change by the verbs on the day, standing until the day is next allotted, or
   // null: {t, by, who, the words for who made it}), members: [{id, now, entries, rest, free}] (listOf)}.
   function timetable(st, hh, viewer = null) {
-    const S = strip(st, { kind: 'household', id: hh.id }, 'today', viewer);
+    const S = stripOf(st, { kind: 'household', id: hh.id }, 'today', viewer);
     if (!S || S.made === null) return null;
     const members = S.rows.filter((r) => r.list).map((r) => ({ id: r.id, ...r.list }));
     return { household: hh.id, viewer: S.reckoner, made: S.made, edited: S.edited, members };
@@ -411,7 +414,7 @@ VB['sim/strip'] = (() => {
       who = viewer === null || viewer === undefined ? (plan && plan.head ? plan.head.pawn : null) : viewer,
       house = st.farmsteads[hh.farmstead].house,
       j = a.job,
-      left = j && attentionOf(j) === 'full' ? Estimate.estimate(st, who, j) : null;
+      left = j && attentionOf(j) === 'full' ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
     const at = tileOf(st, id),
       walk = a.inside ? 0 : walkHours(st, at, house),
       load = a.load > 0 ? a.load : 0,
@@ -436,7 +439,7 @@ VB['sim/strip'] = (() => {
     const j = st.agents[id].job;
     if (!j) return null;
     const who = viewer === null || viewer === undefined ? id : viewer,
-      r = attentionOf(j) === 'full' ? Estimate.estimate(st, who, j) : null;
+      r = attentionOf(j) === 'full' ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
     return {
       key: j.key,
       label: KINDS[j.kind].label,
