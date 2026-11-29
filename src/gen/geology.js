@@ -93,7 +93,8 @@ VB['gen/geology'] = (() => {
       size: [1, 1],
       amount: [0, 0],
       rich: 1,
-    }, // a spring flows on
+      spring: true,
+    }, // a spring flows on; exactly one to a map, laid after the islands (below)
     {
       deposit: DEPOSIT.FLINT,
       host: 'flint',
@@ -228,6 +229,13 @@ VB['gen/geology'] = (() => {
       biome[i] === B.PINE ||
       biome[i] === B.HEATH ||
       biome[i] === B.MARSH;
+    // how many of the salt host's conditions a land tile meets (all of them: it is a host)
+    const saltFit = (i) =>
+      (soil(i) ? 1 : 0) +
+      (!coast[i] ? 1 : 0) +
+      (!wet[i] ? 1 : 0) +
+      (hp[i] > 0.2 && hp[i] < 0.7 ? 1 : 0) +
+      (rock[i] === ROCK.LIMESTONE || rock[i] === ROCK.SANDSTONE ? 1 : 0);
     const hosts = {
       marble: (i) => rock[i] === ROCK.LIMESTONE && hp[i] > 0.6 && biome[i] !== B.SNOW, // limestone changed by the mountain's heat
       soapstone: (i) => upland(i) && (rock[i] === ROCK.GRANITE || rock[i] === ROCK.SLATE),
@@ -267,6 +275,7 @@ VB['gen/geology'] = (() => {
       for (let k = 0; k < VEINS.length; k++) {
         const v = VEINS[k],
           draw = streams[k];
+        if (v.spring) continue; // one for the whole map, below
         const host = hosts[v.host],
           at = isle.filter((i) => host(i) && free(v, i));
         const here = draw() < v.chance * Math.min(1, at.length / v.full); // drawn even with no host, so each island's draws stay in step
@@ -312,6 +321,29 @@ VB['gen/geology'] = (() => {
           }
         }
       }
+    }
+    // ---- the salt spring: one to the map, a tile of the host the seed picks among all islands; with no such tile, the land tile
+    // meeting most of the host's conditions (ties to the seed's pick), and a free one before a taken one ----
+    for (let k = 0; k < VEINS.length; k++) {
+      const v = VEINS[k];
+      if (!v.spring) continue;
+      const draw = streams[k],
+        host = hosts[v.host],
+        land = [];
+      for (let i = 0; i < N; i++) if (!water[i]) land.push(i);
+      if (!land.length) continue;
+      let at = land.filter((i) => host(i) && !deposit[i]);
+      if (!at.length) {
+        const score = (i) => (deposit[i] ? 0 : 8) + saltFit(i);
+        let best = -1;
+        for (const i of land) best = Math.max(best, score(i));
+        at = land.filter((i) => score(i) === best);
+      }
+      const i = at[(draw() * at.length) | 0];
+      veinKind.push(v.deposit);
+      vein[i] = veinKind.length - 1;
+      deposit[i] = v.deposit;
+      depositLeft[i] = ENDLESS;
     }
     nearVeins({ N, nb, water, deposit, vein, veinNear });
     return { rock, deposit, depositLeft, vein, veinKind, veinNear };

@@ -19,11 +19,9 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-1606](backlog/VB-1606.md)<a id="VB-1606"></a> | A settler alone with a child under 7 bears its start for days while the child sits alone | - | 2 | S | The one path VB-1602 left: a lone settler's bearing of its start (11 child-days alone on seed 7) |
 | [VB-1738](backlog/VB-1738.md)<a id="VB-1738"></a> | Tuning and design review of Stories | talk | 2 | L | With Kim: why old stories sharpen to ±1 and never fade (VB-1681's measure), the Stories model and numbers reviewed, the fix chosen, built and measured |
 | [VB-1765](backlog/VB-1765.md)<a id="VB-1765"></a> | The page: the strip coloured by whose the hours are, and sovereignty on the pawn's card | plans | 2 | M | One presentation for every plan of every body: the day strip, the agenda and the Plan tab's views drawn from Sim.strip at four zooms, each hour in the colour of whose it is (a breach hatched), the levy's line across each day to come, and the pawn's sovereignty on its card. |
 | [VB-1772](backlog/VB-1772.md)<a id="VB-1772"></a> | Dated steps: work from a day and by a day, taken up on its day, with further hands when its window will be missed | plans | 2 | M | A step of the days ahead with from and by (reap the rye from day 5, by day 9) is taken up by the day's allotment on its day; one its hands cannot finish by its window's end is given further hands at the head's review; leave and an outer levy's named day are dated steps. |
-| [VB-1925](backlog/VB-1925.md)<a id="VB-1925"></a> | The generator lays exactly one salt spring a map, picked by the seed | - | 2 | S | The generator draws a salt spring per island by chance (0.1), so a map may have none or several; Kim, 27 Nov: exactly one in the whole archipelago, which is the only salt until a town brings an import. |
 | [VB-1945](backlog/VB-1945.md)<a id="VB-1945"></a> | Refactor: an older save's migrations registered by each field's owner | - | 2 | M | sim/saves 12 to 4, its writes to other owners' fields gone (VB-1406 step 7) |
 | [VB-1949](backlog/VB-1949.md)<a id="VB-1949"></a> | Refactor: the state invariants as checks by owning module, joined | - | 2 | M | tests/lib/invariants.js 24 to at most 3 a file (VB-1406, after step 4) |
 | [VB-1951](backlog/VB-1951.md)<a id="VB-1951"></a> | Plan: a building's entrance, which walks go through and the player can turn | - | 2 | M | Kim, 27 Nov: every building has an entrance, a general property of a building: walks to and from it go through it, and the player can turn it (rotate the tile). Today each kind places its own spot by a fixed offset and walks fan into the house's tile from every side. |
@@ -141,6 +139,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2088](backlog/VB-2088.md)<a id="VB-2088"></a> | Collected: the night's follow-ups (28 November) | - | 3 | M | Follow-ups from the 28 November night, collected rather than made tasks; deal with later |
 | [VB-2097](backlog/VB-2097.md)<a id="VB-2097"></a> | Gifts from the keep: the retired's reservation in the household store, given by give | life | 3 | M | The keep's reservation and gifts from it (plan VB-1122, task 4) |
 | [VB-2101](backlog/VB-2101.md)<a id="VB-2101"></a> | The levier of a past day's owed hours, kept by the booking | - | 3 | S | The strip names owed hours' levier today only: agent.book keeps none for past days |
+| [VB-2113](backlog/VB-2113.md)<a id="VB-2113"></a> | An old save keeps its springs | - | 3 | S | Old saves lack deposit arrays |
 
 </details>
 
