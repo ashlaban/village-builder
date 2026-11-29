@@ -287,6 +287,18 @@ const inheritance = (st, yes) => {
   VB['sim/membership'].setAlderman(st, v, st.households[0].holder, st.households[0].farm);
   first(st, 'grantHunt', [{ actor: v.alderman, target: v.id, args: { households: [st.households[0].id] }, source: 'meeting' }]);
 }
+{
+  // a call at another farm of the village (VB-2093: issued here; the founders' run no longer carries one by chance)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }), [{ at: [6, 4], farms: 2, sizes: [5, 5] }], { seed: 7 });
+  const ids = st.households.slice(0, 2).map((hh, i) => {
+    const p = st.pawns[hh.members.find((k) => st.pawns[k].role === 'child')];
+    Object.assign(p, { sex: i ? 'f' : 'm', born: st.t - 25.5 * YEAR, age: 25 });
+    return p.id;
+  });
+  Heirs.refreshRoles(st);
+  assert(first(st, 'callAt', [[ids[0], 1], [ids[1], 0]].map(([p, h]) => ({ actor: p, target: st.households[h].farmstead, source: 'player' }))), 'a callAt is carried');
+}
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
 const NOT_YET = [];

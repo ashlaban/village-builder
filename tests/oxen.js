@@ -56,7 +56,7 @@ for (const q of [j, second.j]) { for (const id of [...q.claims]) A.release(st, s
 
 // --- founders at seed 7, small map, 2 years: tilling done per pawn-hour of breaking and hoeing, the oxen's farm against the others
 const s2 = Sim.seed(world(7), 7, 'founders');
-const hours = new Map(), work = new Map(), teamHH = s2.households.find((h) => H.team(s2, h));
+const hours = new Map(), work = new Map(), teamHH = s2.households.find((h) => H.team(s2, h)), teams = s2.households.filter((h) => H.team(s2, h)); // VB-2093: a team in each village
 for (let k = 0; k < 2 * Sim.YEAR * 10; k++) {
   const was = new Map(); for (const q of s2.jobs.values()) if (T.kinds.includes(q.kind)) was.set(q, q.done);
   Sim.advance(s2, 0.1);
@@ -64,10 +64,10 @@ for (let k = 0; k < 2 * Sim.YEAR * 10; k++) {
   for (const a of s2.agents) if (a.job && (a.leg && a.leg.kind === 'work') && T.kinds.includes(a.job.kind)) hours.set(a.job.owner.id, (hours.get(a.job.owner.id) || 0) + 0.1);
 }
 const per = (h) => (work.get(h.id) || 0) / Math.max(1e-9, hours.get(h.id) || 0); // work hours done per pawn-hour
-const others = s2.households.filter((h) => h !== teamHH && hours.get(h.id));
+const others = s2.households.filter((h) => !teams.includes(h) && hours.get(h.id));
 // by hand a household works at most at its fastest hand's pace (VB-475: skill and no mishap), the team well above it
 const byHand = VB['sim/skills'].paceOf(1, 0) + 0.01;
-check(teamHH && per(teamHH) > 1.25 && others.every((h) => per(h) < byHand && per(h) < per(teamHH)), `rates ${s2.households.map((h) => `${h.id} ${per(h).toFixed(2)}`).join(', ')}`);
+check(teamHH && teams.every((t) => per(t) > 1.25) && others.every((h) => per(h) < byHand && teams.every((t) => per(h) < per(t))), `rates ${s2.households.map((h) => `${h.id} ${per(h).toFixed(2)}`).join(', ')}`);
 const field = Sim.KINDS.plow.hours;
 console.log(`oxen ok: founders 7, 2 years, pawn-hours to hoe a ${field}-hour field: with the oxen ${(field / per(teamHH)).toFixed(1)}, ` +
   `by hand ${others.map((h) => (field / per(h)).toFixed(1)).join(', ')}`);

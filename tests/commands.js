@@ -89,7 +89,9 @@ refusals.push([{ actor: a.id, verb: 'work', target: full.key }, /has no room/]);
 for (const [cmd, why] of refusals) { const res = issue(st, { source: 'debug', ...cmd }); assert.ok(typeof res === 'string' && why.test(res), `${JSON.stringify(cmd)}: ${res}`); }
 assert.strictEqual(snap(), before, 'a refused command changes nothing');
 // walkTo, goHome, idle (VB-168)
-const b = st.agents.find((x) => st.pawns[x.id].died === null && x.id !== a.id), home = st.farmsteads[st.households[st.pawns[b.id].household].farmstead].house;
+// VB-2093: one away from its house (a walk home from the home tile ends by the door, not on the tile) and with no load in hand (brought in first)
+const homeOf = (x) => st.farmsteads[st.households[st.pawns[x.id].household].farmstead].house;
+const b = st.agents.find((x) => st.pawns[x.id].died === null && x.id !== a.id && !(x.job && x.load > 0) && VB['sim/pose'].tileAt(st, x.x, x.y) !== homeOf(x)), home = homeOf(b);
 const there = st.farmsteads.find((f) => f.house !== home).house;
 assert.strictEqual(issue(st, { actor: b.id, verb: 'walkTo', target: there, args: { x: st.w.hx[there], y: st.w.hy[there] + 3 }, source: 'debug' }), true);
 assert.ok(b.path && b.path.length >= 2 && b.anim === 'walk', 'walking');
