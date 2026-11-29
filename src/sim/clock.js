@@ -341,6 +341,12 @@ VB['sim/clock'] = (() => {
       note: 'summer day 1: the sheep are shorn',
       run: (st) => shearing(st),
     },
+    {
+      every: 'year',
+      owner: 'sim/pottery',
+      note: 'a quarter of the pots break (VB-366)',
+      run: (st) => VB['sim/pottery'].breakAll(st),
+    },
     { every: 'year', owner: 'sim/meadows', note: 'the meadows are grass again', run: (st) => meadowsSpring(st) },
     {
       every: 'day',

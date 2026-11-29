@@ -20,6 +20,7 @@ VB['sim/norms'] = (() => {
     hide: 6, // a roe deer's hide, leather for shoes and harness (VB-424)
     iron: 30, // a bloom smelted from bog ore (VB-701; VB-364's Proposed worth): it mends a farm's tools whole
     salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
+    pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
     quern: 25,
     yarn: 12, // a skein spun from a fleece (VB-362; Proposed, slice 6's plan)
     // a length of woollen cloth woven from two skeins (VB-362; Proposed), a sound one: custom's multiplier by grade beside
