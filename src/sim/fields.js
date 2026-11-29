@@ -178,6 +178,7 @@ VB['sim/fields'] = (() => {
     L.year = c.year;
     L.inYear++;
     st.used.delete(fd.tile);
+    VB['sim/ownership'].end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
     setOwner(st, fd.tile, { type: 'village', id: f.village });
     lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
     st.farmDirty.add(f.id);
@@ -226,6 +227,7 @@ VB['sim/fields'] = (() => {
         const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
         L.gone++; // its id is not used again (VB-768)
         st.used.delete(fd.tile);
+        VB['sim/ownership'].end(st, fd.tile, 'gone back to the land'); // its title ends with the field (VB-2118)
         setOwner(st, fd.tile, { type: 'village', id: f.village });
         wild(st, fd.tile);
         n++;

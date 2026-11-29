@@ -80,6 +80,9 @@ VB['sim/fieldplans'] = (() => {
   // job of its household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
   function letGoWhy(st, f, fd) {
     if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
+    const t = st.titles && st.titles.get(fd.tile);
+    if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
+      return 'the field is not its own: only its owner lets it go (VB-2118)';
     if (!IDLE.has(fd.stage) || fd.held > 0)
       return `the field is ${fd.stage}: only a field with no crop and no sheaves is let go`;
     const mine = st.jobsBy.get(`household:${f.household}`);

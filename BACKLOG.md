@@ -19,9 +19,11 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
+| [VB-1472](backlog/VB-1472.md)<a id="VB-1472"></a> | Design: how a holder's parallel projects are limited and ranked | - | 2 | M | What replaces 'at most one project': the limit and the ranking of a holder's parallel projects |
 | [VB-1738](backlog/VB-1738.md)<a id="VB-1738"></a> | Tuning and design review of Stories | talk | 2 | L | With Kim: why old stories sharpen to ±1 and never fade (VB-1681's measure), the Stories model and numbers reviewed, the fix chosen, built and measured |
 | [VB-1765](backlog/VB-1765.md)<a id="VB-1765"></a> | The page: the strip coloured by whose the hours are, and sovereignty on the pawn's card | plans | 2 | M | One presentation for every plan of every body: the day strip, the agenda and the Plan tab's views drawn from Sim.strip at four zooms, each hour in the colour of whose it is (a breach hatched), the levy's line across each day to come, and the pawn's sovereignty on its card. |
 | [VB-1772](backlog/VB-1772.md)<a id="VB-1772"></a> | Dated steps: work from a day and by a day, taken up on its day, with further hands when its window will be missed | plans | 2 | M | A step of the days ahead with from and by (reap the rye from day 5, by day 9) is taken up by the day's allotment on its day; one its hands cannot finish by its window's end is given further hands at the head's review; leave and an outer levy's named day are dated steps. |
+| [VB-1947](backlog/VB-1947.md)<a id="VB-1947"></a> | Refactor: the tunables several domains read in files by domain, VB['sim/rules'] the joined view | - | 2 | M | sim/rules 21 to at most 5 a file (VB-1406 step 9), when Kim says |
 | [VB-1949](backlog/VB-1949.md)<a id="VB-1949"></a> | Refactor: the state invariants as checks by owning module, joined | - | 2 | M | tests/lib/invariants.js 24 to at most 3 a file (VB-1406, after step 4) |
 | [VB-1951](backlog/VB-1951.md)<a id="VB-1951"></a> | Plan: a building's entrance, which walks go through and the player can turn | - | 2 | M | Kim, 27 Nov: every building has an entrance, a general property of a building: walks to and from it go through it, and the player can turn it (rotate the tile). Today each kind places its own spot by a fixed offset and walks fan into the house's tile from every side. |
 | [VB-2089](backlog/VB-2089.md)<a id="VB-2089"></a> | Founders and Solo in one interface: the new interface for every main scenario, with no check on the scenario | - | 2 | M | ui2 shows only in solo (page/ui2 u2Live); Founders gets the old interface. Kim, 28 Nov: the two main scenarios have exactly the same mechanics and interface. Stage 1, batch A. |
@@ -151,9 +153,6 @@ Status `needs-review`: each file lists the questions Kim must answer first, and 
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-665](backlog/VB-665.md)<a id="VB-665"></a> | Housekeeping: one scale for the simulation's meters, reviewed with Kim | - | 2 | S | Inventory every bounded or signed quantity the player is shown, its range in st and on the page; propose 0 to 100 and -100 to 100 with the motivated exceptions; questions for Kim |
-| [VB-1472](backlog/VB-1472.md)<a id="VB-1472"></a> | Design: how a holder's parallel projects are limited and ranked | - | 2 | M | What replaces 'at most one project': the limit and the ranking of a holder's parallel projects |
-| [VB-1947](backlog/VB-1947.md)<a id="VB-1947"></a> | Refactor: the tunables several domains read in files by domain, VB['sim/rules'] the joined view | - | 2 | M | sim/rules 21 to at most 5 a file (VB-1406 step 9), when Kim says |
 
 </details>
 

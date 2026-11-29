@@ -13,7 +13,7 @@ VB['sim/sites'] = (() => {
   const { on } = VB['sim/events'];
   const { issue } = VB['sim/commands'];
   const { log, fullName, isHolder, spouseOf, childrenOf, atFarm } = VB['sim/records'];
-  const { ECON, BUILD } = VB['sim/rules'];
+  const { ECON, BUILD, CLAIMS } = VB['sim/rules'];
   const CL = VB['sim/claims'];
   const names = VB['sim/names'];
   const { keptDone } = VB['sim/progress'];
@@ -492,9 +492,19 @@ VB['sim/sites'] = (() => {
       farmSite(st, f, { steps, i: Math.min(plan.open, first), stages, open, done });
     }
   }
+  // Once a day, after the claims lapse (sim/claims lapseClaims): a site whose leader's stake lapsed (CLAIMS.years unworked) is given up,
+  // as a household's stake is (sim/stakes lapsedStakes); before, the site stood on with no stake (VB-2088).
+  function lapsedSites(st, dropped) {
+    for (const [, c] of dropped) {
+      if (c.by.type !== 'pawn' || c.why !== 'site') continue;
+      const s = st.sites.find((x) => staked(x) && x.leader === c.by.id);
+      if (s) end(st, s, `its stake lay unworked for ${CLAIMS.years} years`);
+    }
+  }
   VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
   return {
     worked,
+    lapsedSites,
     sitesLoaded,
     siteOf,
     ofFarm,
