@@ -4,8 +4,8 @@
 const CHARTER = [
   ['Land', ['claims', 'dispute', 'newLand', 'passage']],
   ['Inheritance', ['handover', 'heirSex', 'birthOrder', 'heirCount', 'daughterShare', 'widow', 'ownHeir', 'outside']],
-  ['Household', ['residence', 'kinLimit', 'affinity', 'feedOrder', 'matchBy', 'keep', 'loans']],
-  ['Meeting', ['voice', 'commons']],
+  ['Household', ['residence', 'kinLimit', 'affinity', 'feedOrder', 'matchBy', 'keep', 'loans', 'debtsPaid']],
+  ['Meeting', ['voice', 'commons', 'judges', 'ownCause']],
   ['Husbandry', ['stocking']],
 ];
 const SAID = {
@@ -34,6 +34,13 @@ const SAID = {
     { quarter: 'with a quarter more', asLent: 'as it was lent' },
     '.',
   ],
+  debtsPaid: [
+    'A debt not paid is paid with ',
+    { labour: 'labour', labourLand: 'labour, then land', land: 'land' },
+    '.',
+  ],
+  judges: ['A case is judged by ', { voices: 'the meeting’s voices', alderman: 'the alderman' }, '.'],
+  ownCause: ['In their own cause ', { aside: 'the parties stand aside', vote: 'the parties vote' }, '.'],
   keep: [
     'The alderman is kept with ',
     { days: 'days of the villagers’ work', share: 'a share of their surplus', nothing: 'nothing' },

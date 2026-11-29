@@ -665,7 +665,7 @@ async function actionBar() {
     const it = (name, why) => ({ verb: 'visit', target: 0, args: null, holder: null, basis: 'self', fit: null, why, kind: null, when: 'winter',
       visit: { who: holder.id, name, place, days: 5, rations: 5 } });
     Sim.opportunities = (s, id, near) => [...real.o(s, id, near), it(null, null), it('Kari Olsdotter', 'Kari Olsdotter has planned a visit already')];
-    Sim.orderVisit = (s, who, v) => { calls.push([who, v]); return true; };
+    Sim.orderVisit = (s, by, who, v) => { calls.push([who, v]); return true; }; // the page passes the player's pawn first (src/page/play.js)
     let state = null; Sim.visitState = () => state;
     q('#actBar [data-group="self"]').click(); tick(1); if (q('#actMenu').hidden) { q('#actBar [data-group="self"]').click(); tick(1); }
     const row = (name) => [...doc.querySelectorAll('#actMenu .act-row')].find((b) => b.querySelector('.nm').firstChild.textContent === name);

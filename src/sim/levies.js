@@ -925,11 +925,14 @@ VB['sim/levies'] = (() => {
       n.set(best.id, n.get(best.id) + 1);
       short--;
     }
-    for (const o of L)
+    for (const o of L) {
+      const end = Math.min(last, Math.floor((o.due - 1) / DAY));
+      if (end < c.day) continue; // overdue (its due before today): no window is opened for it, it waits to be pressed (VB-2088)
       Obligations.setLevy(st, o.id, {
-        window: [c.day, Math.min(last, Math.floor((o.due - 1) / DAY))],
+        window: [c.day, end],
         asked: Math.max(n.get(o.id), o.named.length), // the days named still to come stay asked
       });
+    }
   }
   on('seasonJudged', (st, d) => ask(st, d.hh, d.c));
   VB.counter(
@@ -1744,7 +1747,6 @@ VB['sim/levies'] = (() => {
     TERMS,
     leviesOf,
     lotsOf,
-    split,
     split,
     costOf,
     keepDay,

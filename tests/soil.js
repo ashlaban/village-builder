@@ -86,6 +86,7 @@ if (process.argv.includes('--extended')) {
   // over ten years every farm's soil wears down toward the cap, cattle or none (Vallen 1.39 -> 1.13, the fed farms 1.39 -> 1.10 to 1.13), and
   // the dung is not tested. So after the first year, when the fields are broken, each is set to SOIL.start, and judged by its loss from there.
   let start = [];
+  const everCows = [], cattleOf = (h) => H.herdsOf(st, h).filter((x) => x.species === 'cattle').reduce((s, x) => s + x.head.length, 0);
   for (let y = 0; y < 10; y++) {
     Sim.advance(st, Sim.YEAR);
     if (y === 0) {
@@ -93,12 +94,14 @@ if (process.argv.includes('--extended')) {
       start = st.farmsteads.map(mean);
     }
     const bad = checkState(st); if (bad.length) { check(false, `year ${y + 1}: ${bad.slice(0, 3).join('; ')}`); break; }
+    // a farm is "without cattle" only if it wintered none in any year, not by its herd at the end (VB-2088)
+    for (const f of st.farmsteads) if (f.household !== null) everCows[f.id] = Math.max(everCows[f.id] || 0, cattleOf(st.households[f.household]));
   }
   const rows = st.farmsteads.filter((f) => f.household !== null).map((f) => {
-    const h = st.households[f.household], cows = H.herdsOf(st, h).filter((x) => x.species === 'cattle').reduce((s, x) => s + x.head.length, 0);
+    const h = st.households[f.household], cows = cattleOf(h);
     const soil = mean(f);
     const wear = f.fields.reduce((s, q) => { const c = ROTATIONS[q.rotation || 'every'].courses; return s + c.reduce((w, k) => w + (CROPS[k] ? CROPS[k].wear || 0 : 0), 0) / c.length; }, 0);
-    return { name: f.name, cattle: cows, fields: f.fields.length, soil, start: start[f.id] ?? soil, wear };
+    return { name: f.name, cattle: cows, ever: everCows[f.id] || 0, fields: f.fields.length, soil, start: start[f.id] ?? soil, wear };
   });
   // VB-1224: a farm keeps its soil when its winter's dung covers its fields' wear, not by a count of cattle: a cow stalled HERD.stallDays
   // gives SOIL.cattle loads a day, of SOIL.perLoad soil each, less what rots on the heap until the spring carting (about a quarter of a
@@ -109,7 +112,7 @@ if (process.argv.includes('--extended')) {
   const withC = rows.filter((r) => r.cattle > 0 && r.cover >= 1);
   // a farm without cattle is judged only where its fields wear at least half of the least wear a fed farm's dung covers: one of two fields
   // (Andersgården, wear 0.08) has little to lose in ten years, and keeping its soil says nothing about the dung
-  const minWear = Math.min(...withC.map((r) => r.wear)), without = rows.filter((r) => r.cattle === 0 && r.wear >= minWear / 2);
+  const minWear = Math.min(...withC.map((r) => r.wear)), without = rows.filter((r) => r.ever === 0 && r.wear >= minWear / 2);
   check(withC.length && withC.every((r) => r.soil >= 0.95), `a farm whose dung covers its wear lost its soil: ${JSON.stringify(withC)}`);
   // a field broken after the first year starts at SOIL.fresh: judged by what each farm lost from its start, not by its soil at the end
   const lost = (r) => r.start - r.soil;

@@ -258,6 +258,7 @@ VB['sim/clock'] = (() => {
       run: (st) => {
         const lapsed = lapseClaims(st);
         lapsedStakes(st, lapsed);
+        VB['sim/sites'].lapsedSites(st, lapsed);
         lapsedFarmClaims(st, lapsed);
       },
     },
