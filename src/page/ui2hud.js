@@ -350,7 +350,7 @@ function renderHud() {
   const { id, hh, f } = hudHouse();
   if (id < 0 || !hh || !f) return;
   renderYear();
-  u2.alert.hidden = !hud.press || !!hud.tab || !!hud.place;
+  u2.alert.hidden = !hud.press || (!!hud.tab && !U2_SOON[hud.tab]) || !!hud.place;
   renderBuild(f);
   hudMarks(id, hh, f);
   renderPlan();
@@ -358,14 +358,13 @@ function renderHud() {
     ctl = Sim.controlOf(st, st.player.pawn),
     key = `${hud.tab}|${hud.sinfo}|${hud.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${hud.msg ? hud.msg.text : ''}`;
   renderModes();
-  u2.sheet.hidden = !hud.tab;
-  if (!hud.tab || key === hud.key) return;
+  u2.sheet.hidden = !hud.tab || !!U2_SOON[hud.tab]; // a mode not built yet opens no sheet (Kim, 29 Nov: sheets are not the main way)
+  if (u2.sheet.hidden || key === hud.key) return;
   hud.key = key;
   const top = u2.sheet.scrollTop,
-    soon = U2_SOON[hud.tab],
-    body = soon ? soonHTML(soon) : hud.tab === 'me' ? meHTML(id) : hud.tab === 'build' ? buildHTML() : storesHTML(hh);
+    body = hud.tab === 'me' ? meHTML(id) : hud.tab === 'build' ? buildHTML() : storesHTML(hh);
   u2.sheet.innerHTML =
-    `<header><h2>${soon ? soon.name : hud.tab === 'me' ? esc(Sim.fullName(st.pawns[id])) : hud.tab === 'build' ? 'Build' : esc(f.name) + ': stores'}</h2>` +
+    `<header><h2>${hud.tab === 'me' ? esc(Sim.fullName(st.pawns[id])) : hud.tab === 'build' ? 'Build' : esc(f.name) + ': stores'}</h2>` +
     (hud.tab === 'stores' ? factI('sinfo') : hud.tab === 'build' ? factI('binfo') : '') +
     `<button type="button" class="u2-chip" data-hud="close" aria-label="Close">Close</button></header>` +
     (hud.msg ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +

@@ -62,8 +62,6 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 :is(.u2-days, .u2-dockrow) { display: none !important; }
 .u2-badge { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 13px/18px var(--body); text-align: center; border: 1.5px solid var(--paper); }
 .u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-dockrow) { display: none !important; }
-.u2-soon { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: var(--soft); font-weight: 700; }
-.u2-soon svg { width: 32px; height: 32px; }
 /* the year, unfolded from the calendar: a row a crop, then hay and frost, over the twelve game weeks */
 .u2 > .u2-calsheet { flex: none; position: relative; padding: 10px 12px 12px; opacity: 0.999; }
 .u2-calsheet header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
