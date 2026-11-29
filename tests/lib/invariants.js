@@ -2682,6 +2682,10 @@ function checkState(st) {
   }
   // the sites of new farms under way (VB-787): ids below st.siteSeq, in order; a living leader first of its party, every member alive and
   // of one site only; its two tiles used and staked by the leader; its stage as its work; the index (sim/sites siteOf) as the parties
+  if (st.given !== undefined)
+    for (const g of st.given)
+      if (!(g.hours > 0) || st.sites.some((x) => x.house === g.house) || !(g.house >= 0 && g.house < st.w.N))
+        bad.push(`given up site at ${g.house}: no hours, a site again, or no tile`);
   if (st.sites !== undefined) {
     const Sites = VB['sim/sites'],
       member = new Map(),
