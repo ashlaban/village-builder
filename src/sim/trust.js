@@ -37,19 +37,17 @@ VB['sim/trust'] = (() => {
   // Whether household g lies within a day's walk of household hh (sim/villagehours withinDay: one village, or village greens TRAVEL.dayWalk
   // walking hours apart or less; VB-685, it had read SERVICE.reach, which does not exist, so only one village was in reach).
   const inReach = (st, g, hh) => withinDay(st, farmOf(st, g).village, farmOf(st, hh).village);
-  // The kin household that would hold hh's farm in trust, or null: the first of its kin households (sim/help's kinHouseholds: parents and
-  // children before siblings, then by id) within reach that is not itself short of people nor held in trust. For an orphaned heir (`ward`)
-  // with none, the household of its nearest grown kin within reach that is not short of people, by kinship then the oldest, as the children
-  // of a farm that empties go to kin (sim/heirs, kinHomeFor).
-  function trusteeFor(st, hh, ward = null) {
-    for (const k of kinHouseholds(st, hh)) {
-      const g = st.households[k];
-      if (!trustOf(st, k) && !shortOfPeople(st, g) && inReach(st, g, hh)) return k;
-    }
-    if (ward === null) return null;
-    const memo = new Map();
-    let best = null,
-      bk = 0;
+  // The kin households that could hold hh's farm in trust, in the order they are asked (VB-695: each one's head answers the `care` ask,
+  // sim/service): its kin households (sim/help's kinHouseholds: parents and children before siblings, then by id) within reach that are
+  // not themselves short of people nor held in trust. For an orphaned heir (`ward`) with none, the households of its grown kin within
+  // reach that are not short of people, by their nearest member's kinship, then that member the oldest, as the children of a farm that
+  // empties go to kin (sim/heirs, kinHomeFor).
+  const fit = (st, g, hh) => !g.dissolved && !trustOf(st, g.id) && !shortOfPeople(st, g) && inReach(st, g, hh);
+  function trusteesFor(st, hh, ward = null) {
+    const out = kinHouseholds(st, hh).filter((k) => fit(st, st.households[k], hh));
+    if (out.length || ward === null) return out;
+    const memo = new Map(),
+      best = new Map(); // household id -> [kinship, born] of its nearest member
     VB.count.takeInWeighed += st.living.length;
     for (const id of st.living) {
       const q = st.pawns[id];
@@ -57,19 +55,24 @@ VB['sim/trust'] = (() => {
       const g = st.households[q.household];
       if (g.dissolved || shortOfPeople(st, g) || !inReach(st, g, hh)) continue;
       const k = kinship(st, ward, id, memo);
-      if (k > bk || (k === bk && k > 0 && q.born < best.born)) {
-        best = q;
-        bk = k;
-      }
+      if (k <= 0) continue;
+      const b = best.get(g.id);
+      if (!b || k > b[0] || (k === b[0] && q.born < b[1])) best.set(g.id, [k, q.born]);
     }
-    return best ? best.household : null;
+    return [...best]
+      .sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || a[0] - b[0])
+      .map((x) => x[0]);
   }
+  // The first of them, or null
+  const trusteeFor = (st, hh, ward = null) => {
+    const list = trusteesFor(st, hh, ward);
+    return list.length ? list[0] : null;
+  };
   // Household hh (at most one grown member, nobody to come, or an orphaned heir with no guardian, `ward`) goes to its trusteeFor, which
   // holds its farm in trust: its people move there with its grain and animals; its own tasks are taken down; the house stands empty, its
   // condition kept from now as an empty farm's (sim/house's houseCondition, the clock's decay); the trustee posts the farm's field work as its
   // own (sim/jobs), and its harvest comes to the trustee's barn as any of its work's does. `why`: the end of the log line.
-  function holdInTrust(st, hh, why, ward = null) {
-    const trustee = trusteeFor(st, hh, ward);
+  function holdInTrust(st, hh, why, ward = null, trustee = trusteeFor(st, hh, ward)) {
     // a farm hh itself holds in trust goes back to its holder first, as when a trustee dies out (sim/heirs' extinct: the goBack verb,
     // 'trustee gone'); its people leave hh before hh's own go to kin
     for (const id of st.liveTrusts ? st.liveTrusts.slice() : [])
@@ -202,8 +205,16 @@ VB['sim/trust'] = (() => {
           : null),
     run: (st, c) => endTrust(st, trustOf(st, c.target), (c.args && c.args.why) || 'return'),
   });
-  // goToKin(target, {why, ward}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
+  // goToKin(target, {why, ward, trustee}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
   // nobody, or an orphaned heir with no guardian, args.ward), goes to the kin household that will hold its farm in trust (VB-309)
+  // The trustee of goToKin c: args.trustee, the kin household whose head said yes (VB-695), when it may hold the farm; else the first
+  const trusteeOf = (st, c) => {
+    const hh = st.households[c.target],
+      ward = (c.args && c.args.ward) ?? null,
+      k = c.args && c.args.trustee;
+    if (k === undefined || k === null) return trusteeFor(st, hh, ward);
+    return trusteesFor(st, hh, ward).includes(k) ? k : null;
+  };
   register('goToKin', {
     check: (st, c) =>
       living(st, c.actor) ||
@@ -213,10 +224,11 @@ VB['sim/trust'] = (() => {
           ? `pawn ${c.actor} does not hold household ${c.target}`
           : trustOf(st, c.target)
             ? `household ${c.target} is held in trust already`
-            : trusteeFor(st, st.households[c.target], (c.args && c.args.ward) ?? null) === null
+            : trusteeOf(st, c) === null
               ? 'no kin household within reach can hold the farm'
               : null),
-    run: (st, c) => holdInTrust(st, st.households[c.target], c.args.why, (c.args && c.args.ward) ?? null),
+    run: (st, c) =>
+      holdInTrust(st, st.households[c.target], c.args.why, (c.args && c.args.ward) ?? null, trusteeOf(st, c)),
   });
-  return { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };
+  return { trusteeFor, trusteesFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };
 })();
