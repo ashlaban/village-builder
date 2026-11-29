@@ -264,6 +264,8 @@ VB['sim/saves'] = (() => {
     'forage',
     'forageYear',
   ];
+  // VB-1925: the deposits as laid (the editor's, the generator's springs); a save without them has the generator's
+  WORLD.push('deposit', 'vein', 'veinKind', 'veinNear');
   WORLD.push('depositLeft', 'depositFull', 'dugDay'); // VB-359: what has been dug (sim/dig); a save without them was never dug
   WORLD.push('graze'); // VB-136: grazing pressure (sim/herds); a save without it was never grazed
   WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has the natural sources its world was generated with
@@ -389,7 +391,7 @@ VB['sim/saves'] = (() => {
     for (const k of WORLD) {
       if (!(k in data.world)) continue;
       const a = decode(data.world[k]);
-      if (w[k] && w[k].constructor === a.constructor && w[k].length === a.length)
+      if (w[k] && ArrayBuffer.isView(a) && w[k].constructor === a.constructor && w[k].length === a.length)
         w[k].set(a); // lint-allow: owner the saved world put back
       else w[k] = a; // lint-allow: owner the saved world put back
     }
