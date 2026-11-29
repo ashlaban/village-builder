@@ -69,3 +69,24 @@ Sim.advance(st, 24 * 30);
 const learnt = st.pawns.filter((q) => q.skills).length;
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(`crafts ok: halfway in ${SKILLS.half} hours, a tenth a year, the rate 0.6 to 1.3, the words, a save; ${learnt} pawns practised a craft in a month`);
+
+// ---- occupations (VB-365): the craft with most of the last 3 years' hours, over a third; dropped under a fifth
+{
+  const { occupation, worked, OCC } = VB['sim/occupations'],
+    q = { t: 10 * YEAR, pawns: [{}, {}] },
+    p = q.pawns[0];
+  assert.strictEqual(occupation(q, p), null, 'none before any work');
+  worked(q, 0, 100, 'smithing');
+  worked(q, 0, 100, null);
+  assert.strictEqual(occupation(q, p), 'smithing', 'half of the hours: called by it');
+  worked(q, 0, 200, null);
+  assert.strictEqual(occupation(q, p), 'smithing', 'a quarter keeps a name once held (hysteresis)');
+  worked(q, 1, 400, null);
+  worked(q, 1, 100, 'weaving');
+  assert.strictEqual(occupation(q, q.pawns[1]), null, 'a fifth is not over a third, and was not held');
+  worked(q, 0, 300, null);
+  assert.strictEqual(occupation(q, p), null, 'under a fifth: dropped');
+  q.t += 3 * YEAR;
+  assert.strictEqual(occupation(q, p), null, 'old hours leave the ring');
+  assert.ok(OCC.share > OCC.drop);
+}

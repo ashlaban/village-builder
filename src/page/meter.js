@@ -146,8 +146,13 @@ function traitsHTML(id) {
 // A pawn's crafts (sim/skills, VB-360): each it has learnt beyond a novice's first hours (SKILLS.shown), with its word on the fixed
 // scale (novice, able, skilled, master; Kim, 18 Nov), in the order of SKILLS.crafts; none, no line.
 function craftsLine(id) {
-  const c = VB['sim/skills'].craftsOf(st, id);
-  return c.length ? `Crafts: ${c.map((x) => `${x.craft} (${x.word})`).join(', ')}` : '';
+  const c = VB['sim/skills'].craftsOf(st, id),
+    o = VB['sim/occupations'].occupationName(st, st.pawns[id]);
+  return (
+    (o ? `Occupation: ${o}` : '') +
+    (o && c.length ? '. ' : '') +
+    (c.length ? `Crafts: ${c.map((x) => `${x.craft} (${x.word})`).join(', ')}` : '')
+  );
 }
 cardRow('person', 60, craftsLine); // a line of the person card (page/cardrows)
 // ======== the supply component (VB-667) ========
