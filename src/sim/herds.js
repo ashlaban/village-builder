@@ -290,14 +290,20 @@ VB['sim/herds'] = (() => {
   }
 
   // ---- the herds each scenario starts with ----
-  // Founders (Kim, 30 Oct): three farms keep 2 cows each, the first also a bull and the group's one pair of oxen; the first two keep 4 ewes,
-  // the first also a ram; the lone farm keeps none.
+  // Founders (Kim, 30 Oct): three farms of each village keep 2 cows each, the first also a bull and the village's one pair of oxen;
+  // the first two keep 4 ewes, the first also a ram; a lone farm keeps none.
   // `alone`: a lone farm keeps a herd too (the solo start, whose one farm is its village).
   function foundersHerds(st, alone = false) {
     const hhs = st.households.filter((h) => !h.dissolved),
       lone = (h) => !alone && st.villages[st.farmsteads[h.farmstead].village].farmsteads.length < 2;
-    const keep = hhs.filter((h) => !lone(h)).slice(0, 3);
-    keep.forEach((hh, k) => {
+    // in each village (VB-2093: the founders have two), its first three farms keep cattle, the first a bull and two oxen
+    const keep = hhs.filter((h) => !lone(h)),
+      nth = new Map();
+    keep.forEach((hh) => {
+      const v = st.farmsteads[hh.farmstead].village,
+        k = nth.get(v) || 0;
+      nth.set(v, k + 1);
+      if (k >= 3) return;
       const cattle = makeHerd(st, hh, 'cattle');
       for (let c = 0; c < 2; c++) addHead(st, cattle, 'f', bornAgo(4 + ((rnd(st.rng.herds) * 5) | 0)), 'cow');
       if (k === 0) {

@@ -7,7 +7,7 @@
 const VB = require('../src/load.js'), Sim = VB.sim, S = VB['sim/settle'];
 const { bfs } = VB['sim/hex'], { walkable } = VB['sim/walking'], { SETTLE, SPEED } = VB['sim/rules'], { checkState } = require('./lib/invariants.js');
 let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('SETTLE FAIL:', m); } };
-const { scenario } = require('./lib/probe.js');
+const { scenario, island, ROOMY } = require('./lib/probe.js');
 // The heirs scenario at seed 13: a waiting adult of village A with an unmarried adult sibling who also waits. Natural deaths off.
 function setUp() {
   const st = scenario('heirs', 13); st.naturalDeaths = false;
@@ -124,29 +124,32 @@ bad = checkState(st); check(!bad.length, `invariants after two years: ${bad.slic
   t.st.t += 30 * 24; // the next round
   check(S.provisions(t.st, party) !== null, 'the next round it gives');
 }
-// 4. Founders (at foundersSeed): a lone farm lies within reach from the crowded village. With room there, `smallVillage` offers it (VB-147), and
+// 4. Founders (at foundersSeed): a small village (the second, of at most SETTLE.smallFarms farms; the lone farm until VB-2093) lies
+// within reach from the crowded village. With room there, `smallVillage` offers it (VB-147), and
 // a plot there is asked of its alderman on the asking day (VB-697; tests/farmclaims.js), not joined unasked: the round founds. With an adult
 // of its own waiting for land, or no room, it is passed over.
 let joined = '';
 // The founders' two unmarried young are 16 to 19 and live on either farm by the seed's draw, so the first seed is taken where one of age
 // lives in the village (seed 7 had one until the villages were laid out anew, VB-402). Since VB-786 the lone farm is joined within
 // SETTLE.join hours by the villages' table and a site found within SETTLE.hours along a trail: the probe island is rough, and of seeds 1
-// to 80 these are the ones where both hold (at seed 7 the lone farm lies 10.3 hours off and no site lies within 6 hours).
+// to 80 these are the ones where both hold (at seed 7 the lone farm lies 10.3 hours off and no site lies within 6 hours). Since VB-2093
+// the founders' second village is of 4 to 6 farms where the map has room, and the probe island has no site in reach of a village of 6:
+// on the roomier 48 by 34 island, of seeds 1 to 60 only 21 has a small second village (of 1 farm) within SETTLE.join hours and a site.
 const grown = (st) => st.pawns.find((p) => p.alive && p.age >= 18 && p.age <= 45 && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id)
   && Sim.spouseOf(st, p.id) === null);
-const foundersSeed = [32, 35, 49, 73].find((seed) => grown(scenario('founders', seed)));
+const foundersSeed = 21, roomy = () => Sim.seed(island(foundersSeed, ROOMY), foundersSeed, 'founders');
 const founders = () => {
-  const st = scenario('founders', foundersSeed); st.naturalDeaths = false;
+  const st = roomy(); st.naturalDeaths = false;
   const v = st.villages[0], lone = st.villages[1], m = grown(st);
   fill(st, v); st.demand = [m.id]; m.landWait = 3; m.stake = 300;
   return { st, v, lone, m };
 };
 {
-  const t = founders(), n = t.st.villages.length, d = VB['sim/villagehours'].hoursBetween(t.st, t.v.id, t.lone.id);
+  const t = founders(), n = t.st.villages.length, d = VB['sim/villagehours'].hoursBetween(t.st, t.v.id, t.lone.id), had = t.lone.farmsteads.length;
   const small = S.smallVillage(t.st, t.v, t.m, S.waitingByVillage(t.st));
   check(d <= SETTLE.join && small && small.village === t.lone, `the lone farm lies within ${SETTLE.join} hours (${d.toFixed(1)}) and is the small village offered`);
   roll(t.st, () => S.settleRound(t.st));
-  check(t.st.sites.length === 1 && t.st.sites[0].leader === t.m.id && t.st.sites[0].village === null && t.lone.farmsteads.length === 1, 'the round stakes a new village\'s site, and joins nobody unasked');
+  check(t.st.sites.length === 1 && t.st.sites[0].leader === t.m.id && t.st.sites[0].village === null && t.lone.farmsteads.length === had, 'the round stakes a new village\'s site, and joins nobody unasked');
   bad = checkState(t.st); check(!bad.length, `invariants after founding: ${bad.slice(0, 3).join('; ')}`);
   joined = `; the lone village ${t.lone.name} ${d.toFixed(1)} hours away is offered, not joined`;
 }
