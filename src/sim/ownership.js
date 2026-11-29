@@ -1,7 +1,7 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
 VB['sim/ownership'] = (() => {
-  // @state st.owner: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
+  // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
   //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
   const party = (n) => (n === 0 ? null : n > 0 ? { type: 'household', id: n - 1 } : { type: 'village', id: -n - 1 });
   // a pawn owns land only under a title (VB-034: fields split off to an heir with no household yet), and has no code: 0, nobody's

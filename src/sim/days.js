@@ -45,7 +45,7 @@ VB['sim/days'] = (() => {
     },
     due: { names: 'levier', notice: OUTER.notice, substitute: false, commute: null, carry: true, onBreach: 'memory' },
   };
-  // @state st.daysToday: {day, by: {pawn id: [obligation id, hours worked today, 1 once its day is given]}}: the pawns on duty today, the compiled
+  // @state st.daysToday @cache: {day, by: {pawn id: [obligation id, hours worked today, 1 once its day is given]}}: the pawns on duty today, the compiled
   //   index of a task's check (Rules for cost, 6); a cache rebuilt from the levies' days named at each day's first step (sim/levies step).
   //   Written only here.
   const today = (st) => Math.floor(st.t / DAY);

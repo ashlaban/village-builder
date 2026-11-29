@@ -40,7 +40,7 @@ VB['sim/courting'] = (() => {
   // @state pawn.courtingSince: game hours, when the courtship began; null or absent when it courts nobody.
   // @state pawn.courtRefused: absent or null, else {by (the pawn who refused the pair's match: a spokesman, or the head of the home), t
   //   (game hours)}; only while it courts, cleared when the courtship ends and when the next moving round has read it (leavers).
-  // @state st.courtships[]: the man's id of each courting couple, the index of the live ones (a cache with one writer: Rules for cost,
+  // @state st.courtships @cache[]: the man's id of each courting couple, the index of the live ones (a cache with one writer: Rules for cost,
   //   1), in the order they began. Plain data, saved.
   const courts = (p) => (Number.isInteger(p.courting) ? p.courting : null);
   const village = (st, p) => settlementIdOf(st, p);

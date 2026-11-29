@@ -27,6 +27,7 @@ VB['sim/sites'] = (() => {
   const { trailOf } = VB['sim/trails'];
   const { bfs } = VB['sim/hex'];
   const { walkable } = VB['sim/walking'];
+  // @state st.siteSeq: the next site's id (see st.sites[])
   // @state st.sites[]: the sites under way, one a party, in the order staked (by id), each {id, leader (the pawn whose stake it is), party
   //   {all (the leader first), followers}, from (the village it was staked from), village (the small village it joins, or null: a new one),
   //   house, field (tiles), plot {places: [{tile, kind 'house' | 'field', steps (fell, grub, clear, break), i, fresh, done (a loaded

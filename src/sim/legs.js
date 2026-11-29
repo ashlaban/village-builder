@@ -14,6 +14,7 @@ VB['sim/legs'] = (() => {
   const { tileAt, along, poseAt } = VB['sim/pose'];
   const { workTick } = VB['sim/progress'];
   // ---- legs (VB-471, VB-473; design.md section 7, A leg, and its end; docs/review-blocks.md, step 3): a pawn is touched when its leg is due ----
+  // @state agent.path, agent.x, agent.y: described with st.agents[] (sim/scenarios); written here
   // @state agent.leg: the leg the pawn is in, or null (none: free, waiting for the working day's start; or dead):
   //   a walk {kind 'walk', t, x, y, seg, pace, h, end, due, s}: a.path walked from point seg, begun at place (x, y) after the step of tick t
   //     (it moves from step t + 1), at `pace` (map units of meadow a game hour); h[k] the hours from its start to path point seg + 1 + k;

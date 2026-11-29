@@ -59,6 +59,7 @@ VB['sim/tar'] = (() => {
   }
   const villageTar = (st, v) => pineTile(st, v) >= 0;
   // ---- the pit: a facility one household builds and owns (design.md, Skill and tools) ----
+  // @state farmstead.tarredUntil: written here
   // @state household.tarPit: {tile, village, built} or null: the household's tar pit, dug on tile `tile` of village `village`'s wood at game
   //   hour `built`; it burns only while the household's farm is in that village. Written only here.
   // @notstock household.tarPit: land, buildings and their records (fields, meadows, a site's timber)

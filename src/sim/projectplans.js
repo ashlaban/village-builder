@@ -1,6 +1,7 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
 // reserved, its open step advanced as done, reviewed when a store or a right of its holder changes, handed on, and dropped (its timber
 // left where it was carried); their record and reads are sim/projects'
+// @state st.plans.projectSeq: the next project plan's id (see st.plans.projects, sim/projects)
 VB['sim/projectplans'] = (() => {
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
   VB['sim/eventkinds'].eventKinds('sim/projectplans', {

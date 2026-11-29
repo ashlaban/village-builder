@@ -8,14 +8,14 @@ VB['sim/rotations'] = (() => {
   const { next: rnd } = VB['sim/rng'];
   const { dailyNeed } = VB['sim/hunger'];
   // ---- rotations (VB-350; design.md, Crops and rotations, The rotation) ----
-  // @state farmstead.fields[].rotation: a key of ROTATIONS (sim/crops), the same on every field of a farm; step: the field's place in it,
+  // @state farmstead.fields[].rotation @of sim/courses: a key of ROTATIONS (sim/crops), the same on every field of a farm; step: the field's place in it,
   //   whose course is the field's crop. A village's common fields (VB-100) hold barley every year.
   // @state village.rotation: the village's usual rotation, a key of ROTATIONS: the one most of its farms hold, brought up to date at its
   //   autumn meeting and at no other time (usualRotation; Kim, 11 Nov). Owned here, as a reading of its farms' fields (target-v2 4.3).
   // @notstock village.rotation: land, buildings and their records (fields, meadows, a site's timber)
-  // @state farmstead.fields[].turn: absent, or true: the field's crop was chosen out of turn for a year (the verb sowOutOfTurn, VB-355) and
+  // @state farmstead.fields[].turn @of sim/courses: absent, or true: the field's crop was chosen out of turn for a year (the verb sowOutOfTurn, VB-355) and
   //   is not its step's course; cleared when the field goes on to its next step, or its farm changes rotation.
-  // @state farmstead.rotationBy: absent, or the id of the household whose head chose the farm's rotation to keep (the verb rotation with
+  // @state farmstead.rotationBy @of sim/courses: absent, or the id of the household whose head chose the farm's rotation to keep (the verb rotation with
   //   hold, VB-355): while that household holds the farm, its rule (rotationChoice) leaves the rotation alone.
   // @notstock farmstead.rotationBy: land, buildings and their records (fields, meadows, a site's timber)
   // @state farmstead.firstRotation: absent, or a key of ROTATIONS: the rotation the farm's first fields take where its own differs from its

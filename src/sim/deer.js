@@ -4,6 +4,7 @@ VB['sim/deer'] = (() => {
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
   VB['sim/eventkinds'].eventKinds('sim/deer', {
     deerInCrop: { keep: 'generation' },
+    hunt: { keep: 'short' }, // leave to hunt given, or no alderman to give it (VB-713)
   });
   const { DEER, HERD, DAY, YEAR_DAYS } = VB['sim/rules'],
     { B } = VB['world/biomes'];
@@ -129,13 +130,47 @@ VB['sim/deer'] = (() => {
   // ---- hunting ----
   // The hunting ground of a house: the nearest forest-edge tile within DEER.hunt.reach walking steps, not built on, whose region holds
   // DEER.hunt.least deer or more (ties by the search's order), or -1.
-  function ground(st, house) {
+  // Whether household hh of farm f may hunt on tile t under its culture's rule of hunting (VB-713): under `landed` only a tile its household
+  // or its village holds; under `leave` those, and only with the village's leave for the year (v.huntRights, given by its alderman at the
+  // autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
+  function mayHunt(st, f, hh, t, rule) {
+    if (rule === 'free') return true;
+    const o = VB['sim/ownership'].ownerOf(st, t);
+    return !!o && ((o.type === 'household' && o.id === hh.id) || (o.type === 'village' && o.id === f.village));
+  }
+  // Household hh holds a `hunt` right this year: its village's alderman has given leave (sim/meetings grantHunt).
+  function holdsLeave(st, v, hh) {
+    const g = v.huntRights;
+    return !!g && g.year === VB['sim/rules'].cal(st.t).year && g.hh.includes(hh.id);
+  }
+  // The hunting rule in force for hh of farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`, once told).
+  function ruleFor(st, f) {
+    const v = st.villages[f.village],
+      s = st.cenv && st.cenv.settlements[f.village],
+      rule = s ? VB['sim/customs'].practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
+    if (rule !== 'leave' || (v.alderman !== undefined && v.alderman !== null)) return rule;
+    if (!v.huntNoLeave) {
+      v.huntNoLeave = true;
+      log(st, `${v.name} has no alderman to give leave to hunt: its own land only.`, { kind: 'hunt', village: v.id });
+    }
+    return 'landed';
+  }
+  function ground(st, house, hh = null, f = null) {
+    const rule = hh && f ? ruleFor(st, f) : 'free',
+      leave = rule === 'leave' && holdsLeave(st, st.villages[f.village], hh);
+    if (rule === 'leave' && !leave) return -1;
     const w = st.w,
       tiles = reachTiles(w, house, DEER.hunt.reach);
     for (let n = 0; n < tiles.length; n++) {
       const t = tiles[n];
       VB.count.deerGround++;
-      if (edgeTile(w, t) && !w.dev[t] && stock(st, w.region[t]) >= DEER.hunt.least) return t;
+      if (
+        edgeTile(w, t) &&
+        !w.dev[t] &&
+        stock(st, w.region[t]) >= DEER.hunt.least &&
+        (rule === 'free' || mayHunt(st, f, hh, t, rule))
+      )
+        return t;
     }
     return -1;
   }
@@ -190,7 +225,7 @@ VB['sim/deer'] = (() => {
     // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
     available: (st, hh, f, c, post) => {
       if (c.season < 2) return;
-      const t = ground(st, f.house);
+      const t = ground(st, f.house, hh, f);
       if (t >= 0) post(`hunt:h${hh.id}:${t}`, t, { farm: f });
     },
   };

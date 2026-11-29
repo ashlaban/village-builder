@@ -30,7 +30,7 @@ VB['sim/grants'] = (() => {
   const seasonKey = (c) => c.year * 4 + c.season;
   // A pawn's hands: its rate by age (a child's, sim/roles workRate) by its health; hunger, which passes, is the rate's, not the levy's.
   const handsOf = (st, p) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
-  // @state plan.grants (a household's plan's): absent until its head's first grant, then {season: {pawn id: [at (the season: year × 4 +
+  // @state plan.grants @of sim/voice (a household's plan's): absent until its head's first grant, then {season: {pawn id: [at (the season: year × 4 +
   //   season), hours a day by the clock]}, dated: [[pawn id, day (its first game day), days (whole days, at least 1), from (the game
   //   hour it begins on its first day: that day's start for a whole day), with (the pawn its leave means to visit, or null), begun (the
   //   last game day it was begun, sim/voice's, or -1)]]}: the head's grants lowering a member's levy in force, a standing
