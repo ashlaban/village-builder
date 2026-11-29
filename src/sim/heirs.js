@@ -124,6 +124,24 @@ VB['sim/heirs'] = (() => {
       emit(st, 'heirLeaves', { household: own.id }); // sim/trust ends a trust that holds it
       handOn(st, own, own.holder, hh.id, 'heir');
     }
+    // an heir who holds a farm of its own (heirsPlace finds that first) and lives at its spouse's: the spouse's farm is handed on too, as
+    // the two move here together; else it was left with its holder gone and nobody in it (the extended tier's fixtures, 29 Nov 2026:
+    // small-y40, year 36: a husband who held a farm of his own and lived on his wife's was heir to a third farm, handed on as its holders
+    // inherited elsewhere)
+    const at = hp.household !== null ? st.households[hp.household] : null,
+      mate = spouseOf(st, heir);
+    if (
+      at &&
+      at !== hh &&
+      at !== own &&
+      !at.dissolved &&
+      mate !== null &&
+      at.holder === mate &&
+      st.pawns[mate].household === at.id
+    ) {
+      emit(st, 'heirLeaves', { household: at.id });
+      handOn(st, at, mate, hh.id, 'heir');
+    }
     if (hp.household !== hh.id) {
       const from = hp.household !== null ? st.households[hp.household] : null,
         sp = spouseOf(st, heir);
