@@ -1,13 +1,11 @@
 // @suite integration
-// @suite extended --extended
-// Hunger: each rule on constructed households of the small islands (VB-854). With --extended (at night), then a report of hungry days,
-// deaths by cause and marriages over three years of founders on the default island at seeds 7 and 42 (reported, not asserted).
+// Hunger: each rule on constructed households of the small islands (VB-854). The night's report of founders' first three years
+// (hungry days, deaths of hunger, marriages) is taken on the shared runs (tests/runs.js).
 const assert = require('assert');
-const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, Culture = VB.culture, Customs = VB['sim/customs'];
+const VB = require('../src/load.js'), Sim = VB.sim, Culture = VB.culture, Customs = VB['sim/customs'];
 const { moveClock } = require('./lib/clock.js');
 const { feedHousehold } = VB['sim/hunger'], { deathRoll } = VB['sim/deaths'], { HUNGER, YEAR, YEAR_DAYS } = VB['sim/rules'], { rateOf } = VB['sim/work'];
 const { scenario } = require('./lib/probe.js');
-const world = (seed) => { const it = G.generate(seed); let r; while (!(r = it.next()).done); return r.value; };
 const fresh = (name = 'founders') => {
   const st = scenario(name);
   for (const hh of st.households) hh.meals = 0; // these checks run on grain alone (tests/meals.js covers meals)
@@ -111,14 +109,4 @@ for (const h of [0, 1]) {
   assert(parent && parent.interest[o + j] === 1, 'a parent of a young child wants children first');
 }
 
-if (process.argv.includes('--extended')) for (const seed of [7, 42]) {
-  const st = Sim.seed(world(seed), seed, 'founders'), rows = [];
-  for (let y = 1; y <= 3; y++) {
-    const d0 = st.pawns.filter((p) => p.died !== null).length, h0 = st.households.reduce((s, h) => s + h.hungryDays, 0), u0 = st.unions.length;
-    Sim.advance(st, YEAR);
-    const dead = st.pawns.filter((p) => p.died !== null && p.died > st.t - YEAR), hunger = dead.filter((p) => Sim.recordOf(st, { pawn: p.id, life: true }).some((e) => /hunger/.test(e.text || '')));
-    rows.push(`year ${y}: ${st.households.reduce((s, h) => s + h.hungryDays, 0) - h0} hungry days, ${st.pawns.filter((p) => p.died !== null).length - d0} deaths (${hunger.length} of hunger), ${st.unions.length - u0} marriages`);
-  }
-  console.log(`founders, seed ${seed}:\n  ${rows.join('\n  ')}`);
-}
 console.log('hunger ok');
