@@ -392,6 +392,8 @@ function hudClick(b) {
     { id, hh } = hudHouse();
   if (d.hud === 'close') hud.tab = null;
   else if (d.hud === 'ashut') hud.panel = hud.ainfo = null;
+  else if (d.hud === 'ringgrp')
+    hud.ring = hud.ring === +d.slot ? null : +d.slot; // a group of acts on the ring unfolds or folds
   else if (d.hud === 'face') {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
     const open = u2.facep.hidden;
@@ -503,7 +505,8 @@ if (UI2) {
   u2.u2.addEventListener('click', (e) => {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
-    if (e.target.closest('.u2-call, .u2-anch') && (performance.now() - (hud.tapAt || 0) < 450 || intro)) return;
+    if (e.target.closest('.u2-call, .u2-anch, .u2-ring') && (performance.now() - (hud.tapAt || 0) < 450 || intro))
+      return;
     const t = e.target.closest('[data-tab]'),
       b = e.target.closest('[data-hud]'),
       pc = e.target.closest('[data-pc]');

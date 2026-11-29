@@ -512,3 +512,13 @@ p.u2-pinfo { display: block; }
 .u2-facep::after { left: 26px; }
 .u2-facep header { gap: 8px; } .u2-facep header .u2-anum { color: var(--soft); }
 .u2-apeople li[data-hud] { cursor: pointer; }
+/* a tile's ring of acts (Kim, 29 Nov): small icons with a label on the outline of an invisible hexagon around the tile */
+.u2-ring { width: 0; height: 0; z-index: 3; pointer-events: none; }
+.u2 .u2-ract { position: absolute; transform: translate(-50%, -18px); display: grid; justify-items: center; gap: 3px; padding: 0; border: 0; background: none; pointer-events: auto; }
+.u2-ract i { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: var(--line); background: var(--paper); box-shadow: var(--lift); --ico-bg: var(--paper); }
+.u2-ract i svg { width: 21px; height: 21px; }
+.u2-ract.go i { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
+.u2-ract.grp i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); } .u2-ract.grp.on i { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
+.u2-ract i s { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink2); color: var(--ink2); font: 800 12px/13px var(--body); text-decoration: none; text-align: center; }
+.u2-ract span { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 11px/1 var(--body); color: var(--ink2); background: var(--glass); border-radius: 6px; padding: 2px 5px; }
+.u2-anch.place .u2-abody { min-width: 170px; }

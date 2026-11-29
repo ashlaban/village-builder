@@ -105,6 +105,9 @@ function u2Place() {
         ...[u2.sitecard, u2.does, u2.dock, u2.sheet].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top),
       ) - 6;
   u2.pins.classList.toggle('far', hex < 15);
+  // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on about as large as the tile's neighbours' centres
+  for (const a of u2Anchor.values())
+    if (a.el.classList.contains('u2-ring')) a.el.style.setProperty('--R', `${Math.max(56, hex * 1.75).toFixed(1)}px`);
   for (const a of u2Anchor.values()) {
     if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,

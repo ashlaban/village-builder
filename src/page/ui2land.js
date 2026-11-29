@@ -297,7 +297,7 @@ function hudSites(hh) {
 // The callout of tile i: what it is, how it stands, and what the settler can do there. Its first view is a header (the tile's name, "i"
 // and close), a row of icon+number chips, and the acts as icons with short labels; the words behind a chip's tap or "i" (hud.cinfo).
 const HUD_CALL_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
-function hudCall(i, id, hh, f) {
+function hudCall(i, id, hh, f, parts = false) {
   if (hud.place) return placeCall(i);
   const P0move = (hudPlanned() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
@@ -473,6 +473,14 @@ function hudCall(i, id, hh, f) {
     tail += `<button type="button" class="u2-chip" data-hud="walk" aria-label="Walk here" title="Walk here">${actIcon('walk')} Walk</button>`;
   if (tail) acts += `<div class="u2-row2">${tail}</div>`;
   const band = hud.band && hud.band.tile === i ? hud.band : null;
+  if (parts)
+    return {
+      band,
+      title,
+      facts,
+      acts,
+      fire: band && band.mark === 'house' && fireWarn() ? fireAct(fireWarn(), f, facts) : '',
+    };
   return (
     hudBand(band) +
     (band && band.mark === 'house' && fireWarn() ? fireAct(fireWarn(), f, facts) : '') +
@@ -622,8 +630,9 @@ function hudMarks(id, hh, f) {
   hud.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
-  if (hud.at >= 0)
+  if (hud.at >= 0 && hud.place)
     marks.push({ id: 'call', tile: hud.at, cls: 'u2-call', call: true, html: hudCall(hud.at, id, hh, f) });
+  else if (hud.at >= 0) marks.push(...placeMarks(hudCall(hud.at, id, hh, f, true), hud.at));
   u2Marks(marks);
 }
 // A tap on the map, in play: the tile's callout opens at it; the same tile again, or water far from land, shuts it.
@@ -640,7 +649,7 @@ function hudTap(sx, sy) {
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   hud.at = (i === hud.at && !pin) || i < 0 ? -1 : i;
   hud.band = pin && hud.at >= 0 ? pin : null;
-  hud.cinfo = null;
+  hud.cinfo = hud.ring = null;
   hud.up = !!hud.band && hud.band.mark === 'up';
   hud.tapAt = performance.now();
   hud.msg = null;
