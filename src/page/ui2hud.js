@@ -125,12 +125,16 @@ function renderYear() {
           `${x.unit ? `<small>${x.unit}</small>` : ''}</span>`,
       )
       .join('')}</button>` +
-    (Y.go
-      ? `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${Y.go.tile}" data-chain="${Y.go.chain}" ` +
-        `aria-label="${esc(`${HUD_CHAIN[Y.go.chain].name}: show where`)}" ` +
-        `title="${esc(HUD_CHAIN[Y.go.chain].name)}">${actIcon('target')}${HUD_CHAIN[Y.go.chain].icon()}<span>${YEAR_GO[Y.go.chain]}</span></button>`
-      : '') +
-    (hud.yinfo === 'year' ? `<span class="u2-ywords">${esc(Y.line)}.</span>` : '');
+    // a tap on the line unfolds its panel under it: the words, and the window's act (Kim, 29 Nov: the act's button no longer in the bar)
+    (hud.yinfo === 'year'
+      ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
+        (Y.go
+          ? `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${Y.go.tile}" data-chain="${Y.go.chain}" ` +
+            `aria-label="${esc(`${HUD_CHAIN[Y.go.chain].name}: show where`)}" ` +
+            `title="${esc(HUD_CHAIN[Y.go.chain].name)}">${actIcon('target')}${HUD_CHAIN[Y.go.chain].icon()}<span>${YEAR_GO[Y.go.chain]}</span></button>`
+          : '') +
+        '</div>'
+      : '');
   hud.press = Y.press;
 }
 // ---- the tabs ----
@@ -462,7 +466,7 @@ function hudClick(b) {
   else if (d.hud === 'ygo') {
     // the window's act: fly to its tile and open the tile's card, whose button adds the chain (its first button, "go")
     flyTo(w.hx[+d.tile], w.hy[+d.tile]);
-    hud.tab = hud.msg = null;
+    hud.tab = hud.msg = hud.yinfo = null;
     hud.at = +d.tile;
     hud.goAt = { tile: +d.tile, chain: d.chain };
     hud.tapAt = performance.now();

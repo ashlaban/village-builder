@@ -37,8 +37,7 @@ function anchorMark(hh, f) {
     return null;
   }
   const html =
-    `<div class="u2-abody"><header><h2>${esc(body.title)}</h2>` +
-    `<button type="button" class="u2-x" data-hud="ashut" aria-label="Close">×</button></header>` +
+    `<div class="u2-abody"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
     `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${factWords(body.facts, 'ainfo')}</div>`;
   return { id: `panel-${P.kind}-${P.tile}`, tile: P.tile, cls: `u2-anch ${P.kind}`, anchor: { over: P.over }, html };
 }

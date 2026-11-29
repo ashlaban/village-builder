@@ -164,6 +164,7 @@ function u2Init() {
     <div id="u2Pins"></div>
     <div class="u2-top" id="u2Top">
       <button type="button" class="u2-corner u2-cal" id="u2Cal" aria-expanded="false" hidden></button>
+      <div class="u2-alert" id="u2Alert" hidden></div>
       <div class="u2-speed" id="u2Speed" hidden>
         <button type="button" class="u2-corner" id="u2Pace" aria-expanded="false"></button>
         <div class="u2-fold" id="u2Paces" role="group" aria-label="Game speed" hidden>
@@ -173,7 +174,6 @@ function u2Init() {
         ${ICON.menu}</button>
     </div>
     <section class="u2-calsheet u2-card" id="u2Calp" aria-label="The year" hidden></section>
-    <p class="u2-alert" id="u2Alert" hidden></p>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
