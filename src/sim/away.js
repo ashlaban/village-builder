@@ -236,6 +236,7 @@ VB['sim/away'] = (() => {
     if (host) s.host = host.id;
     if (host && args.barn) s.roof = 'barn';
     if (args.until !== undefined) s.until = args.until;
+    delete a.packing; // a stay opened ends any walk home to pack for another (VB-2088: the 40-year save, year 20)
     setDown(st, a);
     provide(st, s, [hh], packOf(st, p, args.days));
     open(st, s);
