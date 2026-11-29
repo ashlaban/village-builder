@@ -9,17 +9,19 @@ VB['sim/service'] = (() => {
     leftRefused: { group: 'marriage', personal: true }, // left home for service after a head refused the one it courts (VB-036)
   });
   const { takePeopleCheck } = VB['sim/records'];
-  const { personEvent, log, fullName, spouseOf, childrenOf, isHolder, kinship, atHousehold } = VB['sim/records'];
+  const { personEvent, log, fullName, spouseOf, childrenOf, isHolder, kinship, kinDegree, atHousehold } =
+    VB['sim/records'];
   const { wishOf, moveWhy } = VB['sim/wishes'];
   const { refreshRoles, setGuardian, extinct } = VB['sim/heirs'];
   const { issue } = VB['sim/commands'];
   const { hoursBetween, withinDay, byLand } = VB['sim/villagehours'];
-  const { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK } = VB['sim/rules'];
+  const { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } = VB['sim/rules'];
   const Stores = VB['sim/stores'];
   const Obligations = VB['sim/obligations'];
   const { floorOf } = VB['sim/hunger'];
   const Offers = VB['sim/offers'];
-  const { balance } = VB['sim/relations'];
+  const { balance, opinionOf, remember } = VB['sim/relations'];
+  const { SOCIAL } = VB['sim/ties'];
   const { hasPlot } = VB['sim/allotment'];
   const { trustOf } = VB['sim/ownership'];
   const adult = (p) => p.alive && p.age >= 18;
@@ -95,41 +97,23 @@ VB['sim/service'] = (() => {
       const ward = st.pawns[hh.holder],
         f = farmOf(st, hh),
         memo = new Map();
-      // the first by kinship, then the oldest, among those within walking reach of the farm's village only (VB-290; VB-436: nobody is
-      // sent over the sea)
-      let guardian = null,
-        bk = 0;
+      // each in turn offers to come as guardian (the basis care, due at once: VB-695), by kinship, then the oldest, among those within
+      // walking reach of the farm's village only (VB-290; VB-436: nobody is sent over the sea)
+      const kin = [];
       for (const id of st.demand) {
         const q = st.pawns[id];
         if (!free(st, q) || q.household === hh.id) continue;
         if (!byLand(st, farmOf(st, st.households[q.household]).village, f.village)) continue;
         const k = kinship(st, ward.id, id, memo);
-        if (k <= 0) continue;
-        if (!guardian || k > bk || (k === bk && q.born < guardian.born)) {
-          guardian = q;
-          bk = k;
-        }
+        if (k > 0) kin.push([k, q.born, id]);
       }
-      if (guardian) {
-        moveFamily(st, guardian.id, hh.id, 'guardian');
-        setGuardian(st, hh, ward.id);
-        personEvent(st, guardian.id, 'guardian', `Became guardian of ${fullName(ward)} at ${f.name}`, false); // recorded below
-        log(
-          st,
-          `${fullName(guardian)} moves to ${f.name} as guardian of ${fullName(ward)}, who was left there with no grown kin.`,
-          {
-            kind: 'guardian',
-            pawn: guardian.id,
-            other: ward.id,
-            ...atHousehold(st, hh),
-          },
-        );
-      } else {
-        // the kin who would take the children hold the farm in trust until the heir is 18 (Kim, 13 Nov; VB-309), else it stands empty
-        const args = { why: 'is a child with no grown kin to come', ward: ward.id };
-        if (issue(st, { actor: ward.id, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true)
-          extinct(st, hh, `its heir ${fullName(ward)} is a child, with no grown kin to keep it`);
-      }
+      kin.sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2] - b[2]);
+      let r = 'no';
+      for (const [, , id] of kin) if ((r = askCare(st, ward.id, id, 'guardian', hh.id)) !== 'no') break;
+      // else the heads of kin who would take the children are asked to hold the farm in trust until the heir is 18 (Kim, 13 Nov;
+      // VB-309), else it stands empty
+      if (r === 'no') r = askTrust(st, hh, 'is a child with no grown kin to come', ward.id);
+      if (r === 'no') extinct(st, hh, `its heir ${fullName(ward)} is a child, with no grown kin to keep it`);
       refreshRoles(st);
       st.visualDirty = true;
     }
@@ -234,6 +218,195 @@ VB['sim/service'] = (() => {
       source: 'round',
     });
     return st.pawns[id].household === hhId;
+  }
+  // ---- the basis `care` of sim/offers (VB-695; plan VB-682, section 4.3): kin care asked and answered, due at once, so that a chain of
+  // asks is one call. {from (the asker: the holder of the household in need, a child heir too, its kin asking in its name; or a member of
+  // a dissolved household asking for itself), to (the one asked), gives {household (the household in need; for kind 'home', the asked
+  // head's), kind, why (goToKin's words, kind 'trust')}}. Kinds: 'guardian' (to, a landless grown relative, comes with its family as the
+  // ward's guardian), 'join' (to, a relative fit to serve, comes with its family to live and work there: VB-308), 'trust' (to, a kin head,
+  // takes the people in and holds the farm in trust: goToKin with args.trustee, sim/trust) and 'home' (to, a kin head, takes in `from`
+  // with the minors it keeps). The one asked answers; a child's yes is not asked (the minors follow). A relative says yes while still fit
+  // as it was chosen and at enmity (SOCIAL.enemy) with none of the household's grown members; a kin head no only when his household's
+  // mean hunger is HUNGER.marryBelow or more, or when he is at enmity with the asker and their kin degree is over 2. A no is
+  // SOCIAL.memories.refusedKin, a yes tookUsIn, held of the one asked by each grown member of the household in need and by its child
+  // holder (a ward) of SOCIAL.account (12) or more. ----
+  const CARE_KINDS = ['guardian', 'join', 'trust', 'home'];
+  const careHome = (st, o) => {
+    const h = o.gives && st.households[o.gives.household];
+    return h && !h.dissolved ? h : null;
+  };
+  // Relative q fit to come for `kind`, as its chooser finds it (careForOrphans: free; takeIn: unfit null, its home keeping two grown
+  // members, or holding no fields)
+  const fitToCome = (st, q, kind) => {
+    if (kind === 'guardian') return free(st, q);
+    if (unfit(st, q) !== null) return false;
+    const from = st.households[q.household];
+    return !from.dissolved && (grown(st, from) - 1 >= 2 || !farmOf(st, from).fields.length);
+  };
+  const meanHunger = (st, hh) => {
+    const ps = hh.members.map((id) => st.pawns[id]).filter((p) => p.alive);
+    return ps.length ? ps.reduce((s, p) => s + p.hunger, 0) / ps.length : 0;
+  };
+  const enemies = (st, a, b) => opinionOf(st, a, b) <= SOCIAL.enemy;
+  // Why kin head `head` would refuse pawn `asker`, or null: 'hungry' or 'enemy'
+  function kinRefusal(st, head, asker) {
+    const hh = st.pawns[head].household;
+    if (hh !== null && meanHunger(st, st.households[hh]) >= HUNGER.marryBelow) return 'hungry';
+    if (enemies(st, head, asker) && kinDegree(st, head, asker) > 2) return 'enemy';
+    return null;
+  }
+  // Why relative q would refuse to come to household hh for `kind`, or null: 'not free' or 'enemy'
+  function relativeRefusal(st, q, hh, kind) {
+    if (!fitToCome(st, q, kind)) return 'not free';
+    return hh.members.some((id) => adult(st.pawns[id]) && enemies(st, q.id, id)) ? 'enemy' : null;
+  }
+  // Those who hold the memory of the answer to care offer o
+  function careHolders(st, o) {
+    if (o.gives.kind === 'home') return st.pawns[o.from].age >= SOCIAL.account ? [o.from] : [];
+    const hh = careHome(st, o);
+    if (!hh) return [];
+    return hh.members.filter((id) => {
+      const p = st.pawns[id];
+      return p.alive && (p.age >= 18 || (id === hh.holder && p.age >= SOCIAL.account));
+    });
+  }
+  const careMemory = (st, o, key, holders = careHolders(st, o)) => {
+    if (!st.pawns[o.to].alive) return;
+    for (const id of holders) if (id !== o.to) remember(st, id, o.to, key);
+  };
+  VB.counter('careRefused', 'Kin care offers answered no (sim/service, the basis care; VB-695)');
+  function careWhy(st, o) {
+    const g = o.gives || {},
+      hh = careHome(st, o),
+      q = Number.isInteger(o.to) ? st.pawns[o.to] : null;
+    if (!CARE_KINDS.includes(g.kind)) return `there is no kind of care ${JSON.stringify(g.kind)}`;
+    if (!hh) return `there is no household ${g.household}`;
+    if (!q || !q.alive || q.household === null) return `pawn ${o.to} is not a living pawn with a home`;
+    if (g.kind === 'home' || g.kind === 'trust') {
+      const at = g.kind === 'home' ? hh : st.households[q.household];
+      if (at.holder !== o.to) return `pawn ${o.to} is not the head of a household`;
+      if (g.kind === 'home' && st.pawns[o.from].household === hh.id) return `pawn ${o.from} lives there already`;
+      return {};
+    }
+    if (q.household === hh.id) return `pawn ${o.to} lives there already`;
+    if (g.kind === 'guardian' && !(hh.holder !== null && st.pawns[hh.holder].age < 18)) return 'its holder is grown';
+    return {};
+  }
+  function careWhat(st, o) {
+    const hh = careHome(st, o),
+      at = hh ? farmOf(st, hh).name : 'a farm gone',
+      by = fullName(st.pawns[o.from]);
+    return o.gives.kind === 'guardian'
+      ? `the care of ${by} at ${at} as guardian`
+      : o.gives.kind === 'join'
+        ? `the ask of ${by} at ${at} for kin to come`
+        : o.gives.kind === 'trust'
+          ? `the ask of ${by} of ${at} to be taken in, the farm held in trust`
+          : `the ask of ${by} for a home at ${at}`;
+  }
+  // The minors pawn id keeps in its own household: its children and its spouse's under 18 who live with it, holding nothing
+  const keptMinors = (st, id) => familyOf(st, id).filter((m) => m !== id && st.pawns[m].age < 18);
+  // A yes: the moves, by verbs (move, reasons guardian and care; goToKin). True, or why it did not hold.
+  function careSettle(st, o, hh) {
+    const k = o.gives.kind,
+      q = st.pawns[o.to];
+    if (k === 'trust') {
+      const ward = hh.holder !== null && st.pawns[hh.holder].age < 18 ? hh.holder : null,
+        args = { why: o.gives.why || 'needs kin to take it in', ward, trustee: q.household };
+      return issue(st, { actor: o.from, verb: 'goToKin', target: hh.id, args, source: 'help' });
+    }
+    if (k === 'home') {
+      const p = st.pawns[o.from],
+        kids = p.age >= 18 ? keptMinors(st, p.id) : [],
+        args = { reason: 'care', ...(kids.length ? { with: kids } : {}) };
+      return issue(st, { actor: p.id, verb: 'move', target: hh.id, args, source: 'succession' });
+    }
+    if (!fitToCome(st, q, k)) return `${fullName(q)} can no longer come`;
+    const holder = st.pawns[hh.holder],
+      f = farmOf(st, hh),
+      from = farmIn(st, st.households[q.household], f.village);
+    moveFamily(st, q.id, hh.id, k === 'guardian' ? 'guardian' : 'care');
+    if (q.household !== hh.id) return `${fullName(q)} did not move`;
+    if (k === 'guardian') {
+      setGuardian(st, hh, holder.id);
+      personEvent(st, q.id, 'guardian', `Became guardian of ${fullName(holder)} at ${f.name}`, false); // recorded below
+      log(
+        st,
+        `${fullName(q)} moves to ${f.name} as guardian of ${fullName(holder)}, who was left there with no grown kin.`,
+        {
+          kind: 'guardian',
+          pawn: q.id,
+          other: holder.id,
+          ...atHousehold(st, hh),
+        },
+      );
+      return true;
+    }
+    const text = `to help ${fullName(holder)}, who was short of food and hands`;
+    personEvent(st, q.id, 'moved', `Moved to ${farmIn(st, hh)} ${text}`, false); // recorded below
+    log(st, `${fullName(q)} of ${from} moves to ${farmIn(st, hh)} ${text}.`, {
+      kind: 'moved',
+      pawn: q.id,
+      other: holder.id,
+      ...atHousehold(st, hh),
+    });
+    return true;
+  }
+  Offers.basis('care', {
+    books: 'nothing',
+    wait: () => MARRIAGE.offerDays,
+    check: careWhy,
+    answers: (st, o) => [{ key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: o.to, yes: null }],
+    weigh: (st, o) =>
+      ['home', 'trust'].includes(o.gives.kind)
+        ? kinRefusal(st, o.to, o.from) === null
+        : relativeRefusal(st, st.pawns[o.to], careHome(st, o), o.gives.kind) === null,
+    refused: (st, o, no) => {
+      VB.count.careRefused++;
+      careMemory(st, o, 'refusedKin');
+      const hh = careHome(st, o);
+      log(st, `${fullName(st.pawns[no.by])} refused ${careWhat(st, o)}.`, {
+        kind: 'offerRefused',
+        pawn: no.by,
+        other: o.from,
+        ...(hh ? atHousehold(st, hh) : {}),
+      });
+    },
+    settle: (st, o) => {
+      const hh = careHome(st, o);
+      if (!hh) return 'the household is gone';
+      const holders = careHolders(st, o), // before the people move
+        r = careSettle(st, o, hh);
+      if (r === true) careMemory(st, o, 'tookUsIn', holders);
+      return r;
+    },
+    subject: (st, o) => (o.gives.kind === 'home' ? o.from : o.gives.kind === 'trust' ? null : o.to),
+    what: careWhat,
+  });
+  // Pawn `from` makes the care offer of `kind` to pawn `to`, due at once: 'yes', 'no' (or it could not be made) or 'open' (a played pawn
+  // has yet to answer), read from the state it left
+  function askCare(st, from, to, kind, household, why = null) {
+    const r = issue(st, {
+      actor: from,
+      verb: 'offer',
+      target: to,
+      args: { basis: 'care', gives: { household, kind, ...(why ? { why } : {}) } },
+      source: 'help',
+    });
+    if (r !== true) return 'no';
+    if (st.offers.some((o) => o.basis === 'care' && o.from === from && o.to === to)) return 'open';
+    if (kind === 'trust') return trustOf(st, household) ? 'yes' : 'no';
+    return st.pawns[kind === 'home' ? from : to].household === household ? 'yes' : 'no';
+  }
+  // Household hh's holder goes to kin who hold its farm in trust (goToKin, sim/trust: it asks each kin head in turn, the basis care, kind
+  // trust): 'yes', 'no' or 'open' (a played head has still to answer)
+  function askTrust(st, hh, why, ward = null) {
+    const args = { why, ...(ward !== null ? { ward } : {}) };
+    if (issue(st, { actor: hh.holder, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true) return 'no';
+    if (trustOf(st, hh.id)) return 'yes';
+    return st.offers.some((o) => o.basis === 'care' && o.from === hh.holder && o.gives.household === hh.id)
+      ? 'open'
+      : 'no';
   }
   // Why q may not go into service at all, or null: it must be free to move, unmarried and of serving age.
   function unfit(st, q) {
@@ -586,50 +759,29 @@ VB['sim/service'] = (() => {
       )
         continue;
       const holder = st.pawns[hh.holder],
-        memo = new Map();
-      let best = null,
-        bk = 0;
+        memo = new Map(),
+        kin = [];
       VB.count.takeInWeighed += st.demand.length;
       for (const qid of st.demand) {
         const q = st.pawns[qid];
         if (q.household === null || q.household === hh.id || unfit(st, q) !== null) continue;
         const k = kinship(st, holder.id, qid, memo);
-        if (k <= 0 || (best && (k < bk || (k === bk && q.born >= best.born)))) continue;
+        if (k <= 0) continue;
         const from = st.households[q.household];
         if (from.dissolved || (grown(st, from) - 1 < 2 && farmOf(st, from).fields.length)) continue;
         if (reachHours(st, from, hh) === null) continue;
-        best = q;
-        bk = k;
+        kin.push([k, q.born, qid]);
       }
-      if (best) {
-        const from = farmIn(st, st.households[best.household], farmOf(st, hh).village);
-        moveFamily(st, best.id, hh.id, 'care');
-        personEvent(
-          st,
-          best.id,
-          'moved',
-          `Moved to ${farmIn(st, hh)} to help ${fullName(holder)}, who was short of food and hands`,
-          false,
-        ); // below
-        log(
-          st,
-          `${fullName(best)} of ${from} moves to ${farmIn(st, hh)} to help ${fullName(holder)}, who was short of food and hands.`,
-          {
-            kind: 'moved',
-            pawn: best.id,
-            other: holder.id,
-            ...atHousehold(st, hh),
-          },
-        );
-      } else {
+      // the holder asks each in turn (the basis care, due at once: VB-695), nearest kin first, then the oldest
+      kin.sort((x, y) => y[0] - x[0] || x[1] - y[1] || x[2] - y[2]);
+      let r = 'no';
+      for (const [, , qid] of kin) if ((r = askCare(st, holder.id, qid, 'join', hh.id)) !== 'no') break;
+      if (r === 'no') {
         if (!available) available = willServe(st);
         VB.count.takeInWeighed += available.length;
         const s = servantFor(st, hh, available);
-        if (s && serve(st, s.id, hh.id, 'help') === true) available = available.filter((x) => x !== s.id);
-        else {
-          const args = { why: 'was short of food and hands, with nobody to come' };
-          if (issue(st, { actor: hh.holder, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true) continue;
-        }
+        if (s && offerPlace(st, hh.holder, s.id, hh.id)) available = available.filter((x) => x !== s.id);
+        else if (askTrust(st, hh, 'was short of food and hands, with nobody to come') === 'no') continue;
       }
       refreshRoles(st);
       st.visualDirty = true;
