@@ -70,5 +70,7 @@
   "page/ui2ahead.js",
   "page/ui2build.js",
   "page/ui2wood.js",
+  "page/ui2cal.js",
+  "page/ui2modes.js",
   "page/frame.js"
 ]

@@ -16,11 +16,6 @@ const hud = {
   yard: null, // the building whose card is open in the yard (page/ui2build)
   goAt: null, // {tile, chain}: the window's act opened this tile's card (yearGo), its chain shown first
 };
-const HUD_TABS = [
-  ['build', 'Build', () => actIcon('build')],
-  ['me', 'The settler', () => actIcon('me')],
-  ['stores', 'Stores', () => goodIcon('grain')],
-];
 const HUD_DAILY = ['water', 'cook', 'fodder', 'milk']; // done every day whatever the season's order
 const hudHouse = () => {
   const id = played(),
@@ -115,20 +110,10 @@ function renderYear() {
   const { hh, f } = hudHouse();
   if (!hh) return;
   const Y = hudYear(hh, f),
-    N = Sim.YEAR_DAYS,
     key = `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${hud.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}`;
   if (key === hud.yearKey) return;
   hud.yearKey = key;
-  const pct = (d) => `${((d / N) * 100).toFixed(2)}%`,
-    band = (cls, a, b, label) =>
-      `<i class="${cls}" style="left:${pct(a)};width:${pct(b - a + 1)}" title="${label}"><span>${label}</span></i>`;
-  u2.ribbon.innerHTML =
-    `<div class="u2-ribbon" role="img" aria-label="The year: ${esc(Y.line)}">` +
-    Sim.SEASONS.map((s, k) => `<b class="s${k}${k === Y.c.season ? ' now' : ''}">${s}</b>`).join('') +
-    (Y.sow ? band('sow', Y.sow[0], Y.sow[1], 'sow') : '') +
-    band('hay', Y.hay[0], Y.hay[1], 'hay') +
-    Y.ripe.map((d) => band('ripe', d, d + 2, 'reap')).join('') +
-    `<u style="left:${pct(Y.c.doy + 0.5)}"></u></div>`;
+  // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
   u2.alert.className = `u2-alert press${Y.press}`;
   // the window's glyph and the game days left; a tap says it in words (Kim, 27 Nov)
   u2.alert.innerHTML =
@@ -365,16 +350,16 @@ function renderHud() {
   const { id, hh, f } = hudHouse();
   if (id < 0 || !hh || !f) return;
   renderYear();
-  u2.alert.hidden = !hud.press || !!hud.tab || !!hud.place;
+  u2.alert.hidden = !hud.press || (!!hud.tab && !U2_SOON[hud.tab]) || !!hud.place;
   renderBuild(f);
   hudMarks(id, hh, f);
   renderPlan();
   const hour = Math.floor(st.t),
     ctl = Sim.controlOf(st, st.player.pawn),
     key = `${hud.tab}|${hud.sinfo}|${hud.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${hud.msg ? hud.msg.text : ''}`;
-  for (const b of u2.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === hud.tab));
-  u2.sheet.hidden = !hud.tab;
-  if (!hud.tab || key === hud.key) return;
+  renderModes();
+  u2.sheet.hidden = !hud.tab || !!U2_SOON[hud.tab]; // a mode not built yet opens no sheet (Kim, 29 Nov: sheets are not the main way)
+  if (u2.sheet.hidden || key === hud.key) return;
   hud.key = key;
   const top = u2.sheet.scrollTop,
     body = hud.tab === 'me' ? meHTML(id) : hud.tab === 'build' ? buildHTML() : storesHTML(hh);
@@ -498,10 +483,6 @@ function hudClick(b) {
   hud.key = hud.markKey = hud.planKey = '';
 }
 if (UI2) {
-  u2.tabs.innerHTML = HUD_TABS.map(
-    ([k, name, icon]) =>
-      `<button type="button" data-tab="${k}" aria-pressed="false" aria-label="${name}" title="${name}">${icon()}</button>`,
-  ).join('');
   u2.u2.addEventListener('click', (e) => {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
