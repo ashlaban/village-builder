@@ -50,6 +50,7 @@ VB['sim/agents'] = (() => {
     a.inside = true;
     halt(st, a); // with no leg, its route is dropped
     unbind(a);
+    VB['sim/ironwork'].homePole(st, a); // a fence pole carried out and not used goes back in the store (VB-121)
     a.job = null;
     a.anim = 'idle';
     a.carry = null;
