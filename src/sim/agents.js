@@ -50,6 +50,7 @@ VB['sim/agents'] = (() => {
     a.inside = true;
     halt(st, a); // with no leg, its route is dropped
     unbind(a);
+    VB['sim/ironwork'].homePole(st, a); // a fence pole carried out and not used goes back in the store (VB-121)
     a.job = null;
     a.anim = 'idle';
     a.carry = null;
@@ -845,6 +846,7 @@ VB['sim/agents'] = (() => {
       (!(c.args && c.args.until >= st.t) ? `talk until ${c.args && c.args.until}, which is past` : null),
     run: (st, c) => haltForTalk(st, st.agents[c.actor], c.args.until),
   });
+  VB.migration(150, loaded); // on load, the last: the step's agents have begun; older saves' work is reckoned from now (VB-472)
   return {
     free,
     dropJob,

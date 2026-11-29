@@ -31,6 +31,19 @@ VB['sim/norms'] = (() => {
     // common stone first. 'stone' is a load of the commonest kind.
     'quern/sandstone': 25,
     'quern/granite': 20,
+    // VB-745 (Proposed): a memorial stone by its rock, in rations of the carving; its standing is sim/memorial's term, not this worth
+    memorial: 10,
+    'memorial/granite': 10,
+    'memorial/sandstone': 12,
+    'memorial/limestone': 12,
+    'memorial/soapstone': 15,
+    'memorial/marble': 30,
+    // VB-743 (Proposed, the plan of VB-702): a whetstone by its kind, slate's keener edge worth more; the grindstone, a wheel that lasts 20 years
+    whetstone: 1,
+    'whetstone/slate': 2,
+    'whetstone/sandstone': 1,
+    grindstone: 8,
+    'grindstone/sandstone': 8,
     stone: 2,
     'stone/granite': 2,
     'stone/limestone': 2,

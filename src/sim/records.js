@@ -199,6 +199,7 @@ VB['sim/records'] = (() => {
       drank: R.t || 0, // the hour it last drank (sim/thirst, VB-1585): at its making
       kinPush: null,
       visited: null,
+      gathered: null,
     };
     // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
     // the household mends it from its cloth (nothing appears)
@@ -247,6 +248,9 @@ VB['sim/records'] = (() => {
       grain: { barley: ECON.startGrain },
       meals: 0,
       flour: 0, // ground on the quern (VB-009; sim/stores holds it, sim/quern grinds it)
+      whetstone: null, // the whetstone in use, {kind, grade, made} (VB-743, sim/whetstone)
+      whetstones: {}, // the spare whetstones by kind (VB-743; sim/stores)
+      grindstone: null, // the grindstone (VB-743, sim/whetstone)
       quern: null, // the hand quern (VB-009, sim/quern); a household of the scenario's start is given one there
       wood: ECON.startWood,
       stone: {}, // the stone heap by rock (VB-332, VB-733; sim/stores)
@@ -788,6 +792,7 @@ VB['sim/records'] = (() => {
     c.actor && st.cenv && st.cenv.settlements[c.actor.settlement]
       ? null
       : `there is no settlement ${c.actor && c.actor.settlement}`;
+  VB.migration(50, nameAll); // a save from before the charge names every dependant's minder (VB-1693)
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: [

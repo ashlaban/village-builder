@@ -25,7 +25,7 @@ VB['sim/methods'] = (() => {
   // by sim/doing for a good its kind sets down); a `work` step done indoors says so (`inside`: the pawn works in the house). VB-1821: a
   // `load` step says where a load set down at its site goes (`setDown(st, j, a)`: back with the stooks or the cocks it was taken from); a
   // `go` step what its hand takes as it sets out (`setOut(st, a, j, teamFree)`, sim/agents start: the water's barrel on a cart) and the
-  // hours of its trip besides the work (`trip(st, j)`, counted in its hand's day: sim/day, sim/agenda); a `work` step that goes faster with
+  // hours of its trip besides the work (`trip(st, j)`, counted in its hand's day: sim/day, sim/ahead); a `work` step that goes faster with
   // a cart in hand says so (`carted`: sim/work's rate).
   // A PLACE is 'site' (the goal's `at`), 'store' (the goal's owner's store), 'stray' (the stray pile's place), 'home' (the store of the
   // load's owner), 'here' (where the pawn stands), or a name the view reads (view.place: 'cart', where the cart stands).
@@ -148,7 +148,7 @@ VB['sim/methods'] = (() => {
   // A kind's plan: its methods compiled, the goods it uses (what its loads take up, and its `strays`: goods it takes up only where they
   // lie stray, VB-1814, each `{good, look, words, deliver}` as a step says them), where it makes or wants them, its stray rows, what its
   // rows say of each good's load, and where its loads are set down (`to`: its first unload's place; a kind of strays only, its owner's
-  // store; null for a kind that carries nothing, VB-1820: sim/agenda's walk home, sim/reasons' woodpile).
+  // store; null for a kind that carries nothing, VB-1820: sim/ahead's walk home, sim/reasons' woodpile).
   function plan(key, K) {
     const M = K.methods,
       S = (K.strays || []).map((x) => (typeof x === 'string' ? x : x.good));
@@ -532,7 +532,7 @@ VB['sim/methods'] = (() => {
   // for whoever takes it up next. o: {inside (true: worked in the house, VB-1820: the step says it, not the kind)}.
   function labour(K, o = {}) {
     const steps = [
-      { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
+      { prim: 'go', at: 'site', ...(o.setOut ? { setOut: o.setOut } : {}), pre: [], eff: [{ at: 'site' }] },
       {
         prim: 'work',
         op: 'labour',

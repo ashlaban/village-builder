@@ -840,6 +840,11 @@ VB['sim/byre'] = (() => {
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
   VB['sim/methods'].labour(KINDS.salt, { inside: true });
+  // On load (sim/saves, VB-1945): a save from before VB-1682 marks a sheep for the cull alone
+  function cullLoaded(st) {
+    for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if (e.sheep) e.lot ??= 1;
+  }
+  VB.migration(100, cullLoaded);
   return {
     KINDS,
     byreWork,

@@ -35,7 +35,7 @@ const castOf = () => {
   const single = st.demand.find((id) => R.spouseOf(st, id) === null && VB['sim/allotment'].hasPlot(round, id));
   const heir = st.living.find((id) => H.staysWhy(st, st.pawns[id]) === 'heir to the farm at home');
   const holder = st.households[2].holder, child = st.living.find((id) => st.pawns[id].age < 18);
-  S.takeServants(st);
+  VB['sim/places'].placeAll(st, st.t, st.demand);
   const servant = lone.members.find((id) => id !== lone.holder);
   return { claimant, heir, holder, child, servant, single };
 };
@@ -158,7 +158,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
 // 7. The wish against service: the round passes it by, and it still wants land.
 {
   const plain = scene(), { st, lone } = scene(), id = cast.servant;
-  S.takeServants(plain.st);
+  VB['sim/places'].placeAll(plain.st, plain.st.t, plain.st.demand);
   assert.strictEqual(plain.st.pawns[id].household, plain.lone.id, 'left to itself, it goes into service with the lone holder');
   Sim.inhabit(st, id);
   const serve = () => ask(st, id).find((o) => o.verb === 'serve');
@@ -167,7 +167,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   Sim.wish(st, st.player.pawn, 'serve', false);
   assert.ok(/no service/.test(serve().why), serve().why);
   const home = st.pawns[id].household;
-  S.takeServants(st);
+  VB['sim/places'].placeAll(st, st.t, st.demand);
   assert.ok(st.pawns[id].household === home && !st.pawns[id].servant && st.demand.includes(id), 'declining, it stays at home and still wants land');
   assert.ok(lone.members.every((m) => m !== id), 'the holder takes another, or none');
   sound(st, 'service declined');
@@ -318,7 +318,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   // the round reads an unplayed pawn's wish as it reads the played pawn's
   const plain = scene(), other = scene(), id = cast.servant;
   Wi.setWish(other.st, id, 'serve', false);
-  S.takeServants(plain.st); S.takeServants(other.st);
+  VB['sim/places'].placeAll(plain.st, plain.st.t, plain.st.demand); VB['sim/places'].placeAll(other.st, other.st.t, other.st.demand);
   assert.ok(plain.st.pawns[id].servant && !other.st.pawns[id].servant, 'an unplayed pawn who declines service is passed by');
   assert.ok(/no service/.test(ask(other.st, id).find((o) => o.verb === 'serve').why), 'and what it may do at the round says so');
   // a whole ranking

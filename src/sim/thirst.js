@@ -81,5 +81,17 @@ VB['sim/thirst'] = (() => {
     },
   };
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { THIRST, KINDS, thirst, thirsty, drank, goes, dayEnd, loaded, line, PAGE: [['thirstLine', 'line']] };
+  VB.migration(40, loaded); // a save from before a pawn's own thirst loads as having drunk (VB-1585)
+  return {
+    THIRST,
+    KINDS,
+    thirst,
+    thirsty,
+    drank,
+    goes,
+    dayEnd,
+    loaded,
+    line,
+    PAGE: [['thirstLine', 'line']],
+  };
 })();

@@ -361,6 +361,7 @@ VB['sim/water'] = (() => {
       f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
     if (f && f.water && f.water.year !== yearOf(st.t)) find(st, f);
   });
+  VB.migration(30, wellsLoaded); // an older save's well, a boolean, is its tile (VB-1584)
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: ['waterOf', 'siteWater'],

@@ -39,8 +39,10 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   `grep -rn "VB.counter('" src`); `VB.COUNTERS` joins them in load order, and `src/vb.js` holds none.
 - **A tunable**: a table one domain reads, in that module with its `// @tunable NAME: meaning` line (`grep -rn "@tunable" src`); a
   table several read, in `src/sim/rules.js` until VB-1947 moves them into files by domain, `VB['sim/rules']` staying the joined view.
-- **A migration** (what fills a field an older save lacks): today a line in `load` of `src/sim/saves.js`; after VB-1945 registered
-  by the field's owner, run by `sim/saves` in a fixed order.
+- **A migration** (what fills a field an older save lacks, or what a load makes again from the land as loaded): declared at load by
+  the field's owner, beside its code, `VB.migration(at, fn)` (VB-1945; `grep -rn "VB.migration(" src`), fn(st, data); `sim/saves` runs
+  them on every load in the order of `at`, numbers with room between them (10 to 150 today; the agents' begun, 150, stays last), and
+  `src/vb.js` refuses a place given twice. `load` itself is not edited for it.
 - **An event kind**: today its years in `HISTORY` (`src/sim/records.js`), its group in `CHRONICLE` and `PERSONAL` and its skip stop
   in `src/sim/notable.js`, its icon and its word on the page; after VB-1946 one record declared by the module that emits it.
 - **A `Sim` name**: the module names what it gives the page in its namespace, `PAGE: ['name', ['nameOnSim', 'exportName']]` (VB-1944;

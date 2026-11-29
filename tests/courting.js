@@ -202,9 +202,13 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
   const short = st.households[2];
   for (const id of [...short.members]) if (id !== short.holder) st.pawns[id].age = Math.min(st.pawns[id].age, 10);
   st.pawns[short.holder].retired = false;
-  VB['sim/service'].serveWhereShort(st, {});
+  // and his own home would be left short of hands without him (VB-694: under SERVICE.short hands a field), so Service is shut to him
+  const home = st.households[1];
+  for (const id of home.members) if (id !== home.holder && id !== 8) st.pawns[id].age = Math.min(st.pawns[id].age, 10);
+  assert.ok(VB['sim/places'].serviceShut(st, st.pawns[8]) !== null, 'setup: his home cannot spare him');
+  VB['sim/places'].placeAll(st, st.t, [8]);
   assert.strictEqual(st.pawns[8].household, 1, 'by the hands alone he stays');
-  VB['sim/service'].serveWhereShort(st, { leavers: [8] });
+  VB['sim/places'].askPlace(st, 8, st.t, { anyHands: true });
   if (st.pawns[8].household === 2) {
     assert.ok(st.pawns[8].servant, 'in service in the other village');
     assert.ok(kinds(st, 8).includes('leftRefused'), 'a life event');

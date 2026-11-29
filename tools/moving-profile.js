@@ -8,7 +8,7 @@ const targets = {
   'sim/heirs': ['handOn', 'countDemand', 'refreshRoles'],
   'sim/round': ['movingRound'], 'sim/marriage': ['wed'],
   'sim/help': ['fillStores'], 'sim/farmclaims': ['claimFarms'], 'sim/allotment': ['startPlots'],
-  'sim/settle': ['settleRound'], 'sim/service': ['takeServants'], 'sim/cottage': ['payOwed'],
+  'sim/settle': ['settleRound'], 'sim/service': ['askPlace', 'headPlace'], 'sim/cottage': ['payOwed'],
   'sim/society': ['refreshStanding'],
 };
 function wrap(fn, name) {

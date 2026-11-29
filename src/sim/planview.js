@@ -1,12 +1,17 @@
 // @sys sim/planview [derived]: the page's reads of a pawn's plan (Sim.planView(st, pawn), VB-1746: the routine, the sleeping hours, the tasks with why each
 //   waits,
-//   what the plan has the pawn on and does next) and of the fire (Sim.fireView, VB-1653); views computed when the page asks, as sim/agenda
-//   is: they write nothing and no simulation module reads them (VB-1646; VB-1657 split them from the player's plan module;
+//   what the plan has the pawn on and does next), of the fire (Sim.fireView, VB-1653) and of the windows that press with nothing planned
+//   (Sim.planGaps, VB-1650; sim/agenda's until VB-1764); views computed when the page asks, as the strip is (sim/strip): they write
+//   nothing and no simulation module reads them (VB-1646; VB-1657 split them from the player's plan module;
 //   the pawn's own steps of its plan record since VB-1754)
 VB['sim/planview'] = (() => {
-  const { cal, DAY } = VB['sim/rules'];
+  const { cal, DAY, SEASON_DAYS } = VB['sim/rules'];
   const { timberOf, timberFree, pileOf } = VB['sim/wood'];
-  const { goalOf, goalSteps } = VB['sim/kinds'];
+  const { GOALS, goalOf, goalSteps } = VB['sim/kinds'];
+  const { CROPS } = VB['sim/crops'];
+  const { MOW_LAST, hayWanted } = VB['sim/meadows'];
+  const { heldFarms } = VB['sim/ownership'];
+  const { frostExpected } = VB['sim/weather'];
   const { pawnPlan: planOf } = VB['sim/steps'];
   const { controlOf, nextOf, waitsOf } = VB['sim/controller'];
   const today = (st) => Math.floor(st.t / DAY);
@@ -117,6 +122,58 @@ VB['sim/planview'] = (() => {
       },
     };
   }
+  // ---- the windows that press with nothing planned (VB-1650): Sim.planGaps(st, pawn), for the page's warnings ----
+  // @tunable GAPS (VB-1650): ripeDays, the days before a sown field's crop is expected ripe from which it is listed with no harvest task.
+  const GAPS = Object.freeze({ ripeDays: 3 });
+  // The windows that press at pawn id's household's tiles with no task of its plan covering them (a task at the tile of the
+  // chain, or a task by key whose job is of the chain's kinds there): [{tile, goal, deadline {t, what}, days (left: whole days to the
+  // deadline's day)}], by deadline: a field unsown in its open sowing window (plant); a meadow unmown in the haymaking window while the
+  // household wants hay (hay: it mows only then, sim/meadows hayWanted); a sown field ripe, in stooks, or within GAPS.ripeDays of its
+  // expected ripening (harvest). [] when id is no living pawn, or with no household. Over its farms' fields and meadows, a few tens;
+  // writes nothing.
+  function planGaps(st, id) {
+    if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return [];
+    const hid = st.pawns[id].household,
+      hh = hid === null ? null : st.households[hid];
+    if (!hh || hh.dissolved) return [];
+    const tasks = planOf(st, id) ? planOf(st, id).tasks : [],
+      c = cal(st.t),
+      d0 = Math.floor(st.t / DAY),
+      home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+      farms = home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid),
+      out = [];
+    let frost = null;
+    const covered = (name, tile) =>
+      tasks.some((t) =>
+        goalOf(t) ? t.kind === name && t.site === tile : t.site === tile && GOALS[name].kinds.includes(t.kind),
+      );
+    const gap = (name, tile, where) => {
+      if (covered(name, tile)) return;
+      if ((name === 'harvest' || name === 'farmstead') && frost === null) frost = frostExpected(st); // VB-1667: the move's loads
+      const deadline = GOALS[name].deadline(st, hid, where, frost);
+      if (deadline) out.push({ tile, goal: name, deadline, days: Math.floor(deadline.t / DAY) - d0 });
+    };
+    const doy = c.season * SEASON_DAYS + c.sday;
+    for (const f of farms) {
+      for (const fd of f.fields) {
+        const C = CROPS[fd.crop];
+        if ((fd.stage === 'stubble' || fd.stage === 'plowed') && !C.fallow && C.sow && C.seed > 0) {
+          const W = C.sow;
+          if (doy >= W[0] * SEASON_DAYS + W[1] && doy <= W[0] * SEASON_DAYS + W[2]) gap('plant', fd.tile, { f, fd });
+        } else if (
+          fd.stage === 'ripe' ||
+          fd.stage === 'stooks' ||
+          ((fd.stage === 'sown' || fd.stage === 'growing') && fd.sown + C.ripe - d0 <= GAPS.ripeDays)
+        )
+          gap('harvest', fd.tile, { f, fd });
+      }
+      const haying = c.season === 1 || (c.season === 2 && c.sday <= MOW_LAST);
+      let want = null;
+      for (const m of f.meadows)
+        if (m.stage === 'grass' && haying && (want ?? (want = hayWanted(st, f, hh)))) gap('hay', m.tile, { f, m });
+    }
+    return out.sort((a, b) => a.deadline.t - b.deadline.t || a.tile - b.tile);
+  }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { planView, fireView, PAGE: ['planView', 'fireView'] };
+  return { planView, fireView, planGaps, PAGE: ['planView', 'fireView', 'planGaps'] };
 })();

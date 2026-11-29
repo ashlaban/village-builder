@@ -1,6 +1,6 @@
 {
   "creators": ["sim/scenarios", "sim/layout", "sim/byhand", "sim/people"],
-  "exempt": ["sim/saves"],
+  "exempt": [],
   "plannedOwners": [],
   "ids": {
     "st.pawns[].household": "household live",
