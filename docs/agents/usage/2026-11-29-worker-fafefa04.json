@@ -1,0 +1,2753 @@
+{
+ "session": "fafefa04-64e9-5178-8726-79622fd822fd",
+ "label": "worker",
+ "models": [
+  "claude-opus-5-5"
+ ],
+ "start": "2026-11-29T00:11:46.774Z",
+ "end": "2026-11-29T04:17:13.763Z",
+ "wallMin": 245.4,
+ "activeMin": 217.8,
+ "prompts": 29,
+ "calls": 202,
+ "subagentCalls": 0,
+ "reviewCalls": 23,
+ "tokens": {
+  "input": 394,
+  "cacheWrite": 272037,
+  "cacheRead": 41319227,
+  "output": 67068
+ },
+ "context": {
+  "first": 78287,
+  "peak": 313322,
+  "firstEdit": 96147,
+  "series": [
+   [
+    5,
+    94125
+   ],
+   [
+    10,
+    100025
+   ],
+   [
+    15,
+    108780
+   ],
+   [
+    20,
+    120195
+   ],
+   [
+    25,
+    125401
+   ],
+   [
+    30,
+    131254
+   ],
+   [
+    35,
+    133982
+   ],
+   [
+    40,
+    139808
+   ],
+   [
+    45,
+    144733
+   ],
+   [
+    50,
+    150469
+   ],
+   [
+    55,
+    157030
+   ],
+   [
+    60,
+    160923
+   ],
+   [
+    65,
+    166135
+   ],
+   [
+    70,
+    171836
+   ],
+   [
+    75,
+    178722
+   ],
+   [
+    80,
+    186203
+   ],
+   [
+    85,
+    189643
+   ],
+   [
+    90,
+    194096
+   ],
+   [
+    95,
+    199164
+   ],
+   [
+    100,
+    204288
+   ],
+   [
+    105,
+    209883
+   ],
+   [
+    110,
+    212965
+   ],
+   [
+    115,
+    219419
+   ],
+   [
+    120,
+    225663
+   ],
+   [
+    125,
+    231396
+   ],
+   [
+    130,
+    237201
+   ],
+   [
+    135,
+    242480
+   ],
+   [
+    140,
+    252021
+   ],
+   [
+    145,
+    256492
+   ],
+   [
+    150,
+    262045
+   ],
+   [
+    155,
+    268236
+   ],
+   [
+    160,
+    271640
+   ],
+   [
+    165,
+    276323
+   ],
+   [
+    170,
+    281011
+   ],
+   [
+    175,
+    284494
+   ],
+   [
+    180,
+    289981
+   ],
+   [
+    185,
+    294598
+   ],
+   [
+    190,
+    298180
+   ],
+   [
+    195,
+    303155
+   ],
+   [
+    200,
+    310693
+   ],
+   [
+    202,
+    313322
+   ]
+  ]
+ },
+ "tools": {
+  "mcp__hearthbot__update_progress_checklist": {
+   "calls": 10,
+   "bytes": 150,
+   "seconds": 15.3
+  },
+  "Bash": {
+   "calls": 113,
+   "bytes": 76096,
+   "seconds": 3630
+  },
+  "Read": {
+   "calls": 1,
+   "bytes": 4855,
+   "seconds": 0
+  },
+  "Skill": {
+   "calls": 1,
+   "bytes": 22,
+   "seconds": 0
+  },
+  "ToolSearch": {
+   "calls": 1,
+   "bytes": 444,
+   "seconds": 0
+  },
+  "mcp__hearthbot__post_message": {
+   "calls": 1,
+   "bytes": 134,
+   "seconds": 0.2
+  },
+  "Write": {
+   "calls": 1,
+   "bytes": 86,
+   "seconds": 0
+  },
+  "Agent": {
+   "calls": 23,
+   "bytes": 23759,
+   "seconds": 100.3
+  },
+  "mcp__claude-code-remote__get_session": {
+   "calls": 1,
+   "bytes": 2768,
+   "seconds": 0.3
+  },
+  "mcp__hearthbot__no_reply_needed": {
+   "calls": 55,
+   "bytes": 1595,
+   "seconds": 28.5
+  },
+  "SendMessage": {
+   "calls": 10,
+   "bytes": 1630,
+   "seconds": 12.5
+  },
+  "mcp__github__create_pull_request": {
+   "calls": 12,
+   "bytes": 960,
+   "seconds": 29.8
+  },
+  "mcp__github__merge_pull_request": {
+   "calls": 12,
+   "bytes": 1308,
+   "seconds": 38.4
+  },
+  "ReadNotifications": {
+   "calls": 12,
+   "bytes": 84669,
+   "seconds": 5.1
+  }
+ },
+ "largest": [
+  {
+   "tool": "ReadNotifications",
+   "what": "",
+   "calls": 12,
+   "bytes": 84669
+  },
+  {
+   "tool": "Agent",
+   "what": "",
+   "calls": 23,
+   "bytes": 23759
+  },
+  {
+   "tool": "Bash",
+   "what": "cat docs/agents/worker.md",
+   "calls": 1,
+   "bytes": 10502
+  },
+  {
+   "tool": "Bash",
+   "what": "git worktree",
+   "calls": 8,
+   "bytes": 7143
+  },
+  {
+   "tool": "Bash",
+   "what": "/tmp/claude-0/-home-user/fafefa04-64e9-5178-8726-79622fd822f",
+   "calls": 4,
+   "bytes": 6572
+  },
+  {
+   "tool": "Bash",
+   "what": "node tools/backlog.js",
+   "calls": 2,
+   "bytes": 5529
+  },
+  {
+   "tool": "Read",
+   "what": "../../../tmp/claude/memory/team/silo/overnight-run-2026-11-28.md",
+   "calls": 1,
+   "bytes": 4855
+  },
+  {
+   "tool": "Bash",
+   "what": "ps aux",
+   "calls": 3,
+   "bytes": 4689
+  },
+  {
+   "tool": "Bash",
+   "what": "git fetch",
+   "calls": 10,
+   "bytes": 3744
+  },
+  {
+   "tool": "Bash",
+   "what": "for t",
+   "calls": 4,
+   "bytes": 3151
+  },
+  {
+   "tool": "mcp__claude-code-remote__get_session",
+   "what": "",
+   "calls": 1,
+   "bytes": 2768
+  },
+  {
+   "tool": "Bash",
+   "what": "grep -E",
+   "calls": 4,
+   "bytes": 2620
+  }
+ ],
+ "repeats": {
+  "reads": 0,
+  "readBytes": 0,
+  "commands": 0,
+  "commandBytes": 0,
+  "recent": 0
+ },
+ "tests": {
+  "runs": 20,
+  "failed": 5,
+  "streak": 2,
+  "current": 0
+ },
+ "compactions": 0,
+ "continuation": {
+  "continues": false,
+  "handoverBytes": 0,
+  "callsToEdit": 6,
+  "contextToEdit": 17860,
+  "reason": null
+ },
+ "continuations": {
+  "launched": 8,
+  "calls": 8
+ },
+ "weighted": 4807703,
+ "subagents": [
+  {
+   "agent": "a28de307",
+   "role": "implement",
+   "task": "VB-1942",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 20,
+   "tokens": {
+    "input": 40,
+    "cacheWrite": 50433,
+    "cacheRead": 415113,
+    "output": 4583
+   },
+   "weighted": 127508,
+   "first": 9819,
+   "boot": 0,
+   "peak": 31495,
+   "activeMin": 12.1,
+   "start": "2026-11-29T00:14:05.552Z",
+   "end": "2026-11-29T00:29:23.972Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     20049
+    ],
+    [
+     10,
+     24186
+    ],
+    [
+     15,
+     26732
+    ],
+    [
+     20,
+     31495
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 3,
+    "failed": 1,
+    "streak": 1,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 967,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a6cca50b",
+   "role": "implement",
+   "task": "VB-121",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 2,
+    "confirmed": true,
+    "mended": 2,
+    "rebutted": 0,
+    "unresolved": 0,
+    "followups": "VB-2097,VB-2098"
+   },
+   "model": "claude-opus-5-5",
+   "calls": 104,
+   "tokens": {
+    "input": 210,
+    "cacheWrite": 930404,
+    "cacheRead": 6552212,
+    "output": 47198
+   },
+   "weighted": 2054426,
+   "first": 9811,
+   "boot": 44270,
+   "peak": 117762,
+   "activeMin": 86.4,
+   "start": "2026-11-29T00:14:05.565Z",
+   "end": "2026-11-29T02:43:13.619Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     19165
+    ],
+    [
+     10,
+     35517
+    ],
+    [
+     15,
+     40625
+    ],
+    [
+     20,
+     45861
+    ],
+    [
+     25,
+     49971
+    ],
+    [
+     30,
+     54835
+    ],
+    [
+     35,
+     57229
+    ],
+    [
+     40,
+     59593
+    ],
+    [
+     45,
+     62982
+    ],
+    [
+     50,
+     69478
+    ],
+    [
+     55,
+     73568
+    ],
+    [
+     60,
+     78992
+    ],
+    [
+     65,
+     84586
+    ],
+    [
+     70,
+     89610
+    ],
+    [
+     75,
+     95465
+    ],
+    [
+     80,
+     98384
+    ],
+    [
+     85,
+     102219
+    ],
+    [
+     90,
+     103908
+    ],
+    [
+     95,
+     108160
+    ],
+    [
+     100,
+     115783
+    ],
+    [
+     104,
+     117762
+    ]
+   ],
+   "repeats": {
+    "reads": 3,
+    "readBytes": 1224,
+    "commands": 3,
+    "commandBytes": 93,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 12,
+    "failed": 2,
+    "streak": 1,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 491,
+    "callsToEdit": 19,
+    "contextToEdit": 34459,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   },
+   "revision": {
+    "weighted": 836799,
+    "calls": 47,
+    "activeMin": 11.4
+   }
+  },
+  {
+   "agent": "a5bb79cd",
+   "role": "implement",
+   "task": "VB-316",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 57,
+   "tokens": {
+    "input": 113,
+    "cacheWrite": 172865,
+    "cacheRead": 3191692,
+    "output": 26554
+   },
+   "weighted": 668133,
+   "first": 9816,
+   "boot": 54757,
+   "peak": 93884,
+   "activeMin": 21.1,
+   "start": "2026-11-29T00:14:05.574Z",
+   "end": "2026-11-29T00:37:27.239Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     26116
+    ],
+    [
+     10,
+     34626
+    ],
+    [
+     15,
+     38944
+    ],
+    [
+     20,
+     41655
+    ],
+    [
+     25,
+     46867
+    ],
+    [
+     30,
+     51663
+    ],
+    [
+     35,
+     76642
+    ],
+    [
+     40,
+     81202
+    ],
+    [
+     45,
+     85927
+    ],
+    [
+     50,
+     88907
+    ],
+    [
+     55,
+     93077
+    ],
+    [
+     57,
+     93884
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 12,
+    "failed": 5,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 489,
+    "callsToEdit": 31,
+    "contextToEdit": 44941,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a3b347fc",
+   "role": "implement",
+   "task": "VB-713",
+   "size": "S",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 19,
+   "tokens": {
+    "input": 40,
+    "cacheWrite": 50716,
+    "cacheRead": 350959,
+    "output": 4202
+   },
+   "weighted": 119541,
+   "first": 9808,
+   "boot": 0,
+   "peak": 26296,
+   "activeMin": 9.8,
+   "start": "2026-11-29T00:14:05.699Z",
+   "end": "2026-11-29T00:34:58.517Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     18735
+    ],
+    [
+     10,
+     22683
+    ],
+    [
+     15,
+     24424
+    ],
+    [
+     19,
+     26296
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 8,
+    "failed": 3,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 464,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a8effdff",
+   "role": "implement",
+   "task": "VB-2090",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 1,
+    "confirmed": true,
+    "mended": 1,
+    "rebutted": 0,
+    "unresolved": 0,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 113,
+   "tokens": {
+    "input": 225,
+    "cacheWrite": 302752,
+    "cacheRead": 11536619,
+    "output": 62289
+   },
+   "weighted": 1843772,
+   "first": 9718,
+   "boot": 77496,
+   "peak": 164989,
+   "activeMin": 36.7,
+   "start": "2026-11-29T00:39:10.355Z",
+   "end": "2026-11-29T01:20:55.042Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     19171
+    ],
+    [
+     10,
+     34138
+    ],
+    [
+     15,
+     45267
+    ],
+    [
+     20,
+     57378
+    ],
+    [
+     25,
+     67869
+    ],
+    [
+     30,
+     74958
+    ],
+    [
+     35,
+     80918
+    ],
+    [
+     40,
+     86434
+    ],
+    [
+     45,
+     93774
+    ],
+    [
+     50,
+     98183
+    ],
+    [
+     55,
+     105616
+    ],
+    [
+     60,
+     111992
+    ],
+    [
+     65,
+     114047
+    ],
+    [
+     70,
+     134700
+    ],
+    [
+     75,
+     139748
+    ],
+    [
+     80,
+     142507
+    ],
+    [
+     85,
+     145580
+    ],
+    [
+     90,
+     149549
+    ],
+    [
+     95,
+     153189
+    ],
+    [
+     100,
+     156537
+    ],
+    [
+     105,
+     160009
+    ],
+    [
+     110,
+     163515
+    ],
+    [
+     113,
+     164989
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 26,
+    "failed": 15,
+    "streak": 4,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 32,
+    "contextToEdit": 67778,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "aa7c030f",
+   "role": "implement",
+   "task": "VB-2093",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 100,
+   "tokens": {
+    "input": 200,
+    "cacheWrite": 160276,
+    "cacheRead": 7081827,
+    "output": 41272
+   },
+   "weighted": 1115088,
+   "first": 9720,
+   "boot": 43986,
+   "peak": 116395,
+   "activeMin": 22,
+   "start": "2026-11-29T00:39:10.370Z",
+   "end": "2026-11-29T01:06:10.694Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     20347
+    ],
+    [
+     10,
+     29304
+    ],
+    [
+     15,
+     36045
+    ],
+    [
+     20,
+     43986
+    ],
+    [
+     25,
+     47481
+    ],
+    [
+     30,
+     52935
+    ],
+    [
+     35,
+     55627
+    ],
+    [
+     40,
+     59418
+    ],
+    [
+     45,
+     63501
+    ],
+    [
+     50,
+     72231
+    ],
+    [
+     55,
+     81060
+    ],
+    [
+     60,
+     85828
+    ],
+    [
+     65,
+     92658
+    ],
+    [
+     70,
+     96258
+    ],
+    [
+     75,
+     101001
+    ],
+    [
+     80,
+     104654
+    ],
+    [
+     85,
+     107921
+    ],
+    [
+     90,
+     110143
+    ],
+    [
+     95,
+     112674
+    ],
+    [
+     100,
+     116395
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 1,
+    "commandBytes": 690,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 24,
+    "failed": 10,
+    "streak": 3,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 20,
+    "contextToEdit": 34266,
+    "reason": "ceiling"
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a5fa53e8",
+   "role": "implement",
+   "task": "VB-695",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 81,
+   "tokens": {
+    "input": 161,
+    "cacheWrite": 141670,
+    "cacheRead": 8003825,
+    "output": 55639
+   },
+   "weighted": 1255826,
+   "first": 9805,
+   "boot": 69116,
+   "peak": 149640,
+   "activeMin": 26.4,
+   "start": "2026-11-29T00:39:10.377Z",
+   "end": "2026-11-29T01:05:31.407Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     20266
+    ],
+    [
+     10,
+     41891
+    ],
+    [
+     15,
+     54740
+    ],
+    [
+     20,
+     64017
+    ],
+    [
+     25,
+     76434
+    ],
+    [
+     30,
+     98597
+    ],
+    [
+     35,
+     102284
+    ],
+    [
+     40,
+     106795
+    ],
+    [
+     45,
+     119593
+    ],
+    [
+     50,
+     125594
+    ],
+    [
+     55,
+     130119
+    ],
+    [
+     60,
+     135148
+    ],
+    [
+     65,
+     139818
+    ],
+    [
+     70,
+     144055
+    ],
+    [
+     75,
+     147272
+    ],
+    [
+     80,
+     148895
+    ],
+    [
+     81,
+     149640
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 13,
+    "failed": 7,
+    "streak": 2,
+    "current": 1
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 481,
+    "callsToEdit": 22,
+    "contextToEdit": 59311,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a9129ed6",
+   "role": "implement",
+   "task": "VB-366",
+   "size": "S",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 2,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 62,
+   "tokens": {
+    "input": 130,
+    "cacheWrite": 435231,
+    "cacheRead": 3309429,
+    "output": 23389
+   },
+   "weighted": 992057,
+   "first": 9725,
+   "boot": 55085,
+   "peak": 87072,
+   "activeMin": 53.9,
+   "start": "2026-11-29T01:06:05.442Z",
+   "end": "2026-11-29T04:16:45.123Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     22066
+    ],
+    [
+     10,
+     35933
+    ],
+    [
+     15,
+     42202
+    ],
+    [
+     20,
+     52382
+    ],
+    [
+     25,
+     60813
+    ],
+    [
+     30,
+     64490
+    ],
+    [
+     35,
+     68227
+    ],
+    [
+     40,
+     73351
+    ],
+    [
+     45,
+     77121
+    ],
+    [
+     50,
+     78840
+    ],
+    [
+     55,
+     82030
+    ],
+    [
+     60,
+     86652
+    ],
+    [
+     62,
+     87072
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 13,
+    "failed": 5,
+    "streak": 3,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 22,
+    "contextToEdit": 45360,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   },
+   "revision": {
+    "weighted": 374871,
+    "calls": 19,
+    "activeMin": 18.1
+   }
+  },
+  {
+   "agent": "a57b15c7",
+   "role": "implement",
+   "task": "VB-2093",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 65,
+   "tokens": {
+    "input": 132,
+    "cacheWrite": 49212,
+    "cacheRead": 2372318,
+    "output": 18790
+   },
+   "weighted": 392829,
+   "first": 9779,
+   "boot": 0,
+   "peak": 57182,
+   "activeMin": 17.2,
+   "start": "2026-11-29T01:06:16.319Z",
+   "end": "2026-11-29T01:23:28.273Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     16588
+    ],
+    [
+     10,
+     21609
+    ],
+    [
+     15,
+     25736
+    ],
+    [
+     20,
+     30576
+    ],
+    [
+     25,
+     34224
+    ],
+    [
+     30,
+     36835
+    ],
+    [
+     35,
+     38839
+    ],
+    [
+     40,
+     41420
+    ],
+    [
+     45,
+     43720
+    ],
+    [
+     50,
+     49151
+    ],
+    [
+     55,
+     52617
+    ],
+    [
+     60,
+     55526
+    ],
+    [
+     65,
+     57182
+    ]
+   ],
+   "repeats": {
+    "reads": 1,
+    "readBytes": 30,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 1
+   },
+   "tests": {
+    "runs": 16,
+    "failed": 3,
+    "streak": 1,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 3103,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a8a1289b",
+   "role": "review",
+   "task": "VB-2090",
+   "size": "M",
+   "status": null,
+   "review": null,
+   "model": "claude-opus-5-5",
+   "calls": 30,
+   "tokens": {
+    "input": 60,
+    "cacheWrite": 67320,
+    "cacheRead": 1262020,
+    "output": 18906
+   },
+   "weighted": 304942,
+   "first": 8087,
+   "boot": 0,
+   "peak": 67322,
+   "activeMin": 5.2,
+   "start": "2026-11-29T01:21:19.844Z",
+   "end": "2026-11-29T01:26:32.564Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     10827
+    ],
+    [
+     10,
+     41642
+    ],
+    [
+     15,
+     48464
+    ],
+    [
+     20,
+     53937
+    ],
+    [
+     25,
+     59169
+    ],
+    [
+     30,
+     67322
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 0,
+    "failed": 0,
+    "streak": 0,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a76e6709",
+   "role": "implement",
+   "task": "VB-2090",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 1,
+    "confirmed": true,
+    "mended": 1,
+    "rebutted": 0,
+    "unresolved": 0,
+    "followups": null
+   },
+   "model": "claude-opus-5-5",
+   "calls": 14,
+   "tokens": {
+    "input": 28,
+    "cacheWrite": 44879,
+    "cacheRead": 270754,
+    "output": 4933
+   },
+   "weighted": 107867,
+   "first": 9824,
+   "boot": 0,
+   "peak": 29081,
+   "activeMin": 6.5,
+   "start": "2026-11-29T01:26:39.295Z",
+   "end": "2026-11-29T01:34:57.920Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     19412
+    ],
+    [
+     10,
+     27622
+    ],
+    [
+     14,
+     29081
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 3,
+    "failed": 0,
+    "streak": 0,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 541,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   },
+   "revision": {
+    "weighted": 107867,
+    "calls": 14,
+    "activeMin": 6.5
+   }
+  },
+  {
+   "agent": "ab5ba50c",
+   "role": "implement",
+   "task": "VB-743",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 1,
+    "confirmed": true,
+    "mended": 0,
+    "rebutted": 0,
+    "unresolved": 1,
+    "followups": "VB-2111"
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 90,
+   "tokens": {
+    "input": 182,
+    "cacheWrite": 851189,
+    "cacheRead": 8502942,
+    "output": 51078
+   },
+   "weighted": 2169852,
+   "first": 9731,
+   "boot": 86241,
+   "peak": 144130,
+   "activeMin": 55.2,
+   "start": "2026-11-29T01:29:56.353Z",
+   "end": "2026-11-29T02:44:17.485Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     28156
+    ],
+    [
+     10,
+     48881
+    ],
+    [
+     15,
+     57881
+    ],
+    [
+     20,
+     73770
+    ],
+    [
+     25,
+     91355
+    ],
+    [
+     30,
+     98832
+    ],
+    [
+     35,
+     104790
+    ],
+    [
+     40,
+     109757
+    ],
+    [
+     45,
+     114896
+    ],
+    [
+     50,
+     120335
+    ],
+    [
+     55,
+     122751
+    ],
+    [
+     60,
+     125346
+    ],
+    [
+     65,
+     130153
+    ],
+    [
+     70,
+     135336
+    ],
+    [
+     75,
+     138317
+    ],
+    [
+     80,
+     139978
+    ],
+    [
+     85,
+     143101
+    ],
+    [
+     90,
+     144130
+    ]
+   ],
+   "repeats": {
+    "reads": 4,
+    "readBytes": 2735,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 14,
+    "failed": 3,
+    "streak": 1,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 24,
+    "contextToEdit": 76510,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   },
+   "revision": {
+    "weighted": 145385,
+    "calls": 9,
+    "activeMin": 0.6
+   }
+  },
+  {
+   "agent": "aabab062",
+   "role": "review",
+   "task": "VB-366",
+   "size": "S",
+   "status": null,
+   "review": null,
+   "model": "claude-sonnet-5-5",
+   "calls": 13,
+   "tokens": {
+    "input": 26,
+    "cacheWrite": 34312,
+    "cacheRead": 299604,
+    "output": 5598
+   },
+   "weighted": 100866,
+   "first": 8089,
+   "boot": 31396,
+   "peak": 34314,
+   "activeMin": 2.6,
+   "start": "2026-11-29T01:45:32.874Z",
+   "end": "2026-11-29T01:48:11.449Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     23070
+    ],
+    [
+     10,
+     31396
+    ],
+    [
+     13,
+     34314
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 2,
+    "failed": 1,
+    "streak": 1,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 10,
+    "contextToEdit": 23307,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "ac692a1a",
+   "role": "implement",
+   "task": "VB-298",
+   "size": "S",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "pass",
+    "blocking": 0,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 70,
+   "tokens": {
+    "input": 140,
+    "cacheWrite": 666902,
+    "cacheRead": 4932244,
+    "output": 31027
+   },
+   "weighted": 1482127,
+   "first": 9721,
+   "boot": 66120,
+   "peak": 112303,
+   "activeMin": 52.6,
+   "start": "2026-11-29T01:45:39.167Z",
+   "end": "2026-11-29T02:58:34.824Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     33683
+    ],
+    [
+     10,
+     56144
+    ],
+    [
+     15,
+     64465
+    ],
+    [
+     20,
+     67996
+    ],
+    [
+     25,
+     70417
+    ],
+    [
+     30,
+     75097
+    ],
+    [
+     35,
+     81074
+    ],
+    [
+     40,
+     87853
+    ],
+    [
+     45,
+     95977
+    ],
+    [
+     50,
+     99074
+    ],
+    [
+     55,
+     103473
+    ],
+    [
+     60,
+     107930
+    ],
+    [
+     65,
+     111253
+    ],
+    [
+     70,
+     112303
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 12,
+    "failed": 7,
+    "streak": 4,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 18,
+    "contextToEdit": 56399,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "abbf319b",
+   "role": "implement",
+   "task": "VB-745",
+   "size": "S",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 89,
+   "tokens": {
+    "input": 180,
+    "cacheWrite": 588903,
+    "cacheRead": 7909987,
+    "output": 42364
+   },
+   "weighted": 1739127,
+   "first": 9727,
+   "boot": 79874,
+   "peak": 141039,
+   "activeMin": 48.6,
+   "start": "2026-11-29T01:56:45.965Z",
+   "end": "2026-11-29T03:42:16.020Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     25019
+    ],
+    [
+     10,
+     43536
+    ],
+    [
+     15,
+     57370
+    ],
+    [
+     20,
+     71151
+    ],
+    [
+     25,
+     85119
+    ],
+    [
+     30,
+     87698
+    ],
+    [
+     35,
+     92982
+    ],
+    [
+     40,
+     96151
+    ],
+    [
+     45,
+     102689
+    ],
+    [
+     50,
+     107085
+    ],
+    [
+     55,
+     115206
+    ],
+    [
+     60,
+     119079
+    ],
+    [
+     65,
+     121289
+    ],
+    [
+     70,
+     124432
+    ],
+    [
+     75,
+     127547
+    ],
+    [
+     80,
+     130155
+    ],
+    [
+     85,
+     139136
+    ],
+    [
+     89,
+     141039
+    ]
+   ],
+   "repeats": {
+    "reads": 1,
+    "readBytes": 205,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 21,
+    "failed": 13,
+    "streak": 3,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 24,
+    "contextToEdit": 70147,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "aaf15b5c",
+   "role": "review",
+   "task": "VB-121",
+   "size": "M",
+   "status": null,
+   "review": null,
+   "model": "claude-opus-5-5",
+   "calls": 45,
+   "tokens": {
+    "input": 90,
+    "cacheWrite": 93034,
+    "cacheRead": 2422167,
+    "output": 34740
+   },
+   "weighted": 532299,
+   "first": 8080,
+   "boot": 0,
+   "peak": 93036,
+   "activeMin": 8,
+   "start": "2026-11-29T02:20:08.366Z",
+   "end": "2026-11-29T02:28:06.477Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     10469
+    ],
+    [
+     10,
+     40185
+    ],
+    [
+     15,
+     49177
+    ],
+    [
+     20,
+     54548
+    ],
+    [
+     25,
+     59933
+    ],
+    [
+     30,
+     67373
+    ],
+    [
+     35,
+     80545
+    ],
+    [
+     40,
+     85983
+    ],
+    [
+     45,
+     93036
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 0,
+    "failed": 0,
+    "streak": 0,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "abee1947",
+   "role": "review",
+   "task": "VB-743",
+   "size": "M",
+   "status": null,
+   "review": null,
+   "model": "claude-sonnet-5-5",
+   "calls": 24,
+   "tokens": {
+    "input": 48,
+    "cacheWrite": 59209,
+    "cacheRead": 852587,
+    "output": 11759
+   },
+   "weighted": 218113,
+   "first": 8086,
+   "boot": 50539,
+   "peak": 59211,
+   "activeMin": 4.4,
+   "start": "2026-11-29T02:39:14.005Z",
+   "end": "2026-11-29T02:43:36.936Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     10491
+    ],
+    [
+     10,
+     40458
+    ],
+    [
+     15,
+     48535
+    ],
+    [
+     20,
+     53651
+    ],
+    [
+     24,
+     59211
+    ]
+   ],
+   "repeats": {
+    "reads": 1,
+    "readBytes": 32507,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 1
+   },
+   "tests": {
+    "runs": 5,
+    "failed": 3,
+    "streak": 3,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 18,
+    "contextToEdit": 42453,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "aa328ac2",
+   "role": "implement",
+   "task": "VB-121",
+   "size": "M",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 2,
+    "confirmed": true,
+    "mended": 2,
+    "rebutted": 0,
+    "unresolved": 0,
+    "followups": "VB-2097,VB-2098"
+   },
+   "model": "claude-opus-5-5",
+   "calls": 37,
+   "tokens": {
+    "input": 78,
+    "cacheWrite": 122915,
+    "cacheRead": 1346379,
+    "output": 12486
+   },
+   "weighted": 350790,
+   "first": 9934,
+   "boot": 23053,
+   "peak": 59373,
+   "activeMin": 23.2,
+   "start": "2026-11-29T02:43:25.170Z",
+   "end": "2026-11-29T03:54:02.249Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     21603
+    ],
+    [
+     10,
+     29576
+    ],
+    [
+     15,
+     33380
+    ],
+    [
+     20,
+     39769
+    ],
+    [
+     25,
+     51796
+    ],
+    [
+     30,
+     54895
+    ],
+    [
+     35,
+     58857
+    ],
+    [
+     37,
+     59373
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 10,
+    "failed": 4,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": true,
+    "handoverBytes": 1260,
+    "callsToEdit": 7,
+    "contextToEdit": 13119,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   },
+   "revision": {
+    "weighted": 350790,
+    "calls": 37,
+    "activeMin": 23.2
+   }
+  },
+  {
+   "agent": "aeefddf5",
+   "role": "implement",
+   "task": "VB-329",
+   "size": "S",
+   "status": "failed",
+   "review": null,
+   "model": "claude-sonnet-5-5",
+   "calls": 48,
+   "tokens": {
+    "input": 96,
+    "cacheWrite": 147390,
+    "cacheRead": 2044135,
+    "output": 19483
+   },
+   "weighted": 486162,
+   "first": 9725,
+   "boot": 0,
+   "peak": 66721,
+   "activeMin": 20.1,
+   "start": "2026-11-29T02:44:43.052Z",
+   "end": "2026-11-29T03:11:53.066Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     21192
+    ],
+    [
+     10,
+     33657
+    ],
+    [
+     15,
+     38182
+    ],
+    [
+     20,
+     45014
+    ],
+    [
+     25,
+     48290
+    ],
+    [
+     30,
+     51802
+    ],
+    [
+     35,
+     55679
+    ],
+    [
+     40,
+     60170
+    ],
+    [
+     45,
+     64248
+    ],
+    [
+     48,
+     66721
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 22,
+    "failed": 5,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "a0d49f42",
+   "role": "review",
+   "task": "VB-298",
+   "size": "S",
+   "status": null,
+   "review": null,
+   "model": "claude-sonnet-5-5",
+   "calls": 33,
+   "tokens": {
+    "input": 66,
+    "cacheWrite": 63453,
+    "cacheRead": 1292942,
+    "output": 14952
+   },
+   "weighted": 283436,
+   "first": 8086,
+   "boot": 56874,
+   "peak": 63455,
+   "activeMin": 7.5,
+   "start": "2026-11-29T02:58:46.072Z",
+   "end": "2026-11-29T03:06:16.109Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     10844
+    ],
+    [
+     10,
+     39079
+    ],
+    [
+     15,
+     47015
+    ],
+    [
+     20,
+     49500
+    ],
+    [
+     25,
+     51875
+    ],
+    [
+     30,
+     58268
+    ],
+    [
+     33,
+     63455
+    ]
+   ],
+   "repeats": {
+    "reads": 1,
+    "readBytes": 90,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 0,
+    "failed": 0,
+    "streak": 0,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 29,
+    "contextToEdit": 48788,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "aa350d8e",
+   "role": "implement",
+   "task": "VB-297",
+   "size": "S",
+   "status": "done",
+   "review": {
+    "arm": "review",
+    "verdict": "revise",
+    "blocking": 2,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 63,
+   "tokens": {
+    "input": 128,
+    "cacheWrite": 170118,
+    "cacheRead": 4291992,
+    "output": 31989
+   },
+   "weighted": 801920,
+   "first": 9739,
+   "boot": 68950,
+   "peak": 95661,
+   "activeMin": 32.5,
+   "start": "2026-11-29T03:12:20.205Z",
+   "end": "2026-11-29T03:45:13.046Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     23223
+    ],
+    [
+     10,
+     42307
+    ],
+    [
+     15,
+     59669
+    ],
+    [
+     20,
+     68950
+    ],
+    [
+     25,
+     73181
+    ],
+    [
+     30,
+     76675
+    ],
+    [
+     35,
+     80718
+    ],
+    [
+     40,
+     82290
+    ],
+    [
+     45,
+     87027
+    ],
+    [
+     50,
+     88877
+    ],
+    [
+     55,
+     90397
+    ],
+    [
+     60,
+     94649
+    ],
+    [
+     63,
+     95661
+    ]
+   ],
+   "repeats": {
+    "reads": 1,
+    "readBytes": 114,
+    "commands": 1,
+    "commandBytes": 92,
+    "recent": 2
+   },
+   "tests": {
+    "runs": 14,
+    "failed": 5,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": 20,
+    "contextToEdit": 59211,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   },
+   "revision": {
+    "weighted": 187720,
+    "calls": 8,
+    "activeMin": 1.2
+   }
+  },
+  {
+   "agent": "a19c8bfc",
+   "role": "implement",
+   "task": "VB-789",
+   "size": "S",
+   "status": "done",
+   "review": {
+    "arm": "control",
+    "verdict": null,
+    "blocking": null,
+    "confirmed": false,
+    "mended": null,
+    "rebutted": null,
+    "unresolved": null,
+    "followups": null
+   },
+   "model": "claude-sonnet-5-5",
+   "calls": 41,
+   "tokens": {
+    "input": 82,
+    "cacheWrite": 247344,
+    "cacheRead": 1888823,
+    "output": 14761
+   },
+   "weighted": 571949,
+   "first": 9741,
+   "boot": 0,
+   "peak": 74002,
+   "activeMin": 21.6,
+   "start": "2026-11-29T03:12:20.211Z",
+   "end": "2026-11-29T03:38:39.478Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     17712
+    ],
+    [
+     10,
+     36721
+    ],
+    [
+     15,
+     50872
+    ],
+    [
+     20,
+     59740
+    ],
+    [
+     25,
+     62284
+    ],
+    [
+     30,
+     67745
+    ],
+    [
+     35,
+     70921
+    ],
+    [
+     40,
+     73844
+    ],
+    [
+     41,
+     74002
+    ]
+   ],
+   "repeats": {
+    "reads": 1,
+    "readBytes": 447,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 1
+   },
+   "tests": {
+    "runs": 8,
+    "failed": 5,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  },
+  {
+   "agent": "af6725ca",
+   "role": "review",
+   "task": "VB-297",
+   "size": "S",
+   "status": null,
+   "review": null,
+   "model": "claude-sonnet-5-5",
+   "calls": 13,
+   "tokens": {
+    "input": 26,
+    "cacheWrite": 38878,
+    "cacheRead": 346918,
+    "output": 6240
+   },
+   "weighted": 114515,
+   "first": 8080,
+   "boot": 0,
+   "peak": 38880,
+   "activeMin": 3.9,
+   "start": "2026-11-29T03:39:56.613Z",
+   "end": "2026-11-29T03:43:49.322Z",
+   "mergeUndone": false,
+   "series": [
+    [
+     5,
+     31626
+    ],
+    [
+     10,
+     35585
+    ],
+    [
+     13,
+     38880
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 5,
+    "failed": 2,
+    "streak": 2,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  }
+ ],
+ "review": null,
+ "summary": {
+  "weightedTotal": 22640848,
+  "orchestratorShare": 0.212,
+  "bootMedian": 55980,
+  "readMedian": 47074,
+  "weightedPerDoneTask": 1415053,
+  "perSize": {
+   "S": {
+    "n": 6,
+    "median": 615693
+   },
+   "M": {
+    "n": 10,
+    "median": 891611
+   }
+  },
+  "firstPass": 0.94,
+  "tasks": 17,
+  "review": {
+   "reviews": 6,
+   "weighted": 1554171,
+   "median": 250775,
+   "revisions": 6,
+   "revisionWeighted": 2003432,
+   "orchestratorCalls": 23
+  }
+ }
+}

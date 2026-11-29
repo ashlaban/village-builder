@@ -186,6 +186,14 @@ VB['sim/gifts'] = (() => {
       for (let i = 1; i < going.length; i++) if (st.pawns[going[i]].born < st.pawns[going[eldest]].born) eldest = i;
       going.splice(eldest, 1);
     }
+    // a lone settler with a child under 7 bears nothing (VB-1606): the road is days of loads and the child would sit at the new farm with
+    // no one of 7 or over; the start lies for the farm's hands (sim/lying, leftGrain) and is fetched by day, when fetcherOf weighs it
+    else if (
+      going.length === 1 &&
+      hh.members.every((id) => id === going[0] || !st.pawns[id].alive || age(st, st.pawns[id]) < HANDS[0]) &&
+      hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)
+    )
+      going.splice(0);
     const borne = new Map(); // bearer -> its stops
     const lying = [];
     for (const [h, m] of piles) {

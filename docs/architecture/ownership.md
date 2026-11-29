@@ -104,7 +104,8 @@ entries owned by `sim/hunger` and `sim/stores`). The frost is `sim/fields.fields
   writer. The proposal in section 8 lets seeding modules create the records they seed, and the counts below say where a field's only
   other writer is seeding.
 - **The save codec** (`sim/saves`) writes everything on a load. It appears as `w.*`, `village.*` and `village.w` because of the
-  names of its variables, and is exempt.
+  names of its variables. Since VB-1945 it is no longer exempt: what fills an older save's fields is each owner's migration
+  (`VB.migration`), and its two lines that put the saved world back carry `lint-allow: owner`.
 - **Readers** are the modules that read a field through a receiver the scan can place. `page` stands for the page script, which the
   lint already limits to reading `st`, writing it only through the `Sim` API and three flags. Calls such as `seedReserve(st, hh)` read
   through a function and are not counted as reads of `household.grain`.

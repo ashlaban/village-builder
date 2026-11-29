@@ -160,3 +160,68 @@ const { twins } = require('./lib/twins.js');
   assert.ok(a.fair.fairs[0].deals > 0, 'they dealt');
 }
 console.log(`fair: ok (${dealers.length} dealers, ${fair.deals} deals of ${fair.proposals} proposals, ${fair.noChange} for want of change, ${fair.hard} hard)`);
+
+// VB-1478: animals and carts. Each household of the tar villages (1, 3) has two cows, two heifers and its hay, the second of them an ox
+// cart with its team: a dealer leads the heifer to the gathering, the household with the cart loads more than a back's load, and what
+// comes home is counted by head; nothing that is not walked changes herd, and the cart is out until its dealer is home.
+{
+  const { makeHerd } = VB['sim/herds'], Carts = VB['sim/carts'];
+  const s2 = tinyState(tinyWorld(Array(12).fill('.'.repeat(110)), { seed: 7 }), XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [6, 5] })), { seed: 9 });
+  const h2 = (v) => s2.villages[v].farmsteads.map((f) => s2.households[s2.farmsteads[f].household]);
+  const t0 = Gt.whenHeld(s2, 0, 1)[0];
+  Sim.advance(s2, t0 - 2 * DAY - s2.t);
+  const head = (hh, kind) => ({ id: s2.headSeq++, name: kind, sex: kind === 'ox' ? 'm' : 'f', born: s2.t - 24 * 365 * 3, kind });
+  const herdOfHh = (hh) => hh.herds.map((id) => s2.herds[id]).find((hd) => hd.species === 'cattle');
+  const heads = () => s2.herds.reduce((n, hd) => n + (hd.head ? hd.head.length : 0), 0);
+  for (let v = 0; v < 4; v++)
+    h2(v).forEach((hh, i) => {
+      Stores.put(s2, hh, 'grain', v % 2 ? 60 : 900, { kind: 'harvest' }, { barley: v % 2 ? 60 : 900 });
+      if (v % 2) {
+        Stores.put(s2, hh, 'tar', 3, { kind: 'harvest' });
+        const hd = herdOfHh(hh) || makeHerd(s2, hh, 'cattle');
+        hd.head.push(head(hh, 'cow'), head(hh, 'cow'), head(hh, 'heifer'), head(hh, 'heifer'));
+        if (i === 1) {
+          hd.head.push(head(hh, 'ox'), head(hh, 'ox'));
+          hh.carts.push({ kind: 'ox', cond: 1, built: 0, by: null });
+        }
+        hh.hay = 100000;
+      }
+    });
+  const total = heads();
+  Sim.advance(s2, t0 - DAY + WORK[0] + 13 - s2.t);
+  const ds = s2.fair.loads.map((id) => s2.pawns[id]);
+  const withHeifer = ds.filter((p) => F.held(p.load, 'cattle/heifer') > 0);
+  assert.ok(withHeifer.length >= 2, `${withHeifer.length} dealers lead a heifer`);
+  assert.strictEqual(heads(), total - ds.reduce((n, p) => n + p.load.lots.filter((x) => x.head).length, 0), 'the beasts left the herds');
+  assert.ok(ds.every((p) => F.weight(p.load) <= p.load.cap - F.FAIR.room + 1e-9));
+  const carted = ds.filter((p) => p.load.cap === TRAVEL.cart);
+  assert.ok(carted.length >= 1, 'an ox cart carries 300');
+  assert.ok(ds.filter((p) => p.load.cap === TRAVEL.load).length >= 1, 'a household without carries a back load');
+  for (const p of carted) assert.ok(Carts.cartOf(s2, s2.households[p.load.household], p.id), 'the cart is out with its dealer');
+  assert.deepStrictEqual(checkState(s2).filter((x) => /fair|cart|herd/.test(x)), []);
+  // a heifer is swapped from load to load on the green, and goes home with the dealer who got it
+  Sim.advance(s2, t0 + 12 - s2.t);
+  let swapped = null;
+  for (const a of s2.fair.loads) for (const b of s2.fair.loads) {
+    if (swapped || !s2.pawns[a].load || !F.held(s2.pawns[a].load, 'cattle/heifer') || a === b) continue;
+    for (const n of [1, 2, 3]) {
+      const terms = { basis: 'swap', gives: { good: 'cattle/heifer', n: 1 }, wants: { good: 'grain', n } };
+      const why = F.swapWhy(s2, a, b, terms.gives, terms.wants);
+      if (why !== null || swapped) continue;
+      Sim.inhabit(s2, a); // the played pawn's allowance does not bind it
+      if (issue(s2, { actor: a, verb: 'offer', target: b, args: terms, source: 'player' }) === true && F.held(s2.pawns[b].load, 'cattle/heifer') > 0) swapped = [a, b];
+      Sim.uninhabit(s2);
+    }
+  }
+  assert.ok(swapped, 'a heifer changed loads');
+  const homeOf = s2.pawns[swapped[1]].load.household, nHeifers = (hh) => hh.herds.reduce((n, id) => n + (s2.herds[id].head || []).filter((h) => h.kind === 'heifer').length, 0), was = nHeifers(s2.households[homeOf]);
+  assert.deepStrictEqual(checkState(s2).filter((x) => /fair|cart|herd/.test(x)), []);
+  Sim.advance(s2, t0 + 3 * DAY + WORK[0] + 2 * DAY - s2.t);
+  assert.deepStrictEqual(s2.fair.loads, [], 'every dealer is home');
+  assert.strictEqual(heads(), total, 'every beast is back in some herd');
+  assert.ok(nHeifers(s2.households[homeOf]) >= was + 1, 'led home to the household that got it');
+  for (const g of ['cattle/heifer']) assert.ok(s2.fair.goods[g].packed > 0 && s2.fair.goods[g].packed === s2.fair.goods[g].home, JSON.stringify(s2.fair.goods[g]));
+  for (let v = 0; v < 4; v++) for (const hh of h2(v)) assert.ok(hh.carts.every((c) => !c.fair), 'the carts are home');
+  assert.deepStrictEqual(checkState(s2).filter((x) => /fair|cart|herd/.test(x)), []);
+  console.log(`fair animals: ok (${withHeifer.length} led a heifer, ${carted.length} carts out, ${s2.fair.fairs[0].deals} deals, worth ${JSON.stringify(s2.fair.fairs[0].worth)})`);
+}

@@ -3,8 +3,7 @@
 VB['sim/opportunities'] = (() => {
   const Customs = VB['sim/customs'],
     { inForceAt } = VB['sim/customs'];
-  const { cal, DAY, YEAR } = VB['sim/rules'],
-    { SERVICE } = VB['sim/service'];
+  const { cal, DAY, YEAR } = VB['sim/rules'];
   const { walkable } = VB['sim/walking'];
   const { villageOf, settlementIdOf, practice, fullName, spouseOf, childrenOf, holdingOf, spokesmanOf } =
     VB['sim/records'];
@@ -28,7 +27,7 @@ VB['sim/opportunities'] = (() => {
   const { MARRIAGE } = VB['sim/rules'],
     { MATCH } = VB['sim/roles'],
     HELP_KINDS = MATCH.help.kinds;
-  const { unfit, handsLeft } = VB['sim/service'];
+  const { serviceShut } = VB['sim/places'];
   const { ALE_EVENING, RITE } = VB['sim/rules'],
     { hoursBetween } = VB['sim/villagehours'];
   // What pawn `id` may read of the state. It filters nothing for now: every pawn knows everything (design.md, What a pawn knows). It is
@@ -319,11 +318,7 @@ VB['sim/opportunities'] = (() => {
       out.push(item('claim', f.id, null, why || check(view, p.id, 'claim', f.id, null), atRound));
     }
     // service with a holder of its village who lives alone
-    const spare =
-      stays ||
-      unfit(view, p) ||
-      (handsLeft(view, p) < SERVICE.keepHands ? 'its household cannot spare its hands' : null) ||
-      (wishes.serve === false ? 'it wishes to take no service' : null);
+    const spare = stays || serviceShut(view, p); // Service open (sim/places, VB-694)
     let lone = 0;
     for (const k of v.farmsteads) {
       const f = view.farmsteads[k],

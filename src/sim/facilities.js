@@ -206,7 +206,9 @@ VB['sim/facilities'] = (() => {
       f = house && o.farmstead !== null ? st.farmsteads[o.farmstead] : null;
     const where = house
       ? { household: o.id, ...(f ? { farm: f.id, village: f.village } : {}) }
-      : { village: fac.owner.id };
+      : fac.owner.type === 'farm' // a farm's own raised by its household's plan (the bloomery, VB-364)
+        ? { farm: o.id, village: o.village, ...(o.household !== null ? { household: o.household } : {}) }
+        : { village: fac.owner.id };
     log(st, `${f ? f.name : o.name} has built a ${F.name}.`, { kind: 'facilityBuilt', facility: fac.id, ...where });
   }
   const mended = (st, fac) => R.mend(st, fac);

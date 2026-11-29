@@ -792,6 +792,7 @@ VB['sim/records'] = (() => {
     c.actor && st.cenv && st.cenv.settlements[c.actor.settlement]
       ? null
       : `there is no settlement ${c.actor && c.actor.settlement}`;
+  VB.migration(50, nameAll); // a save from before the charge names every dependant's minder (VB-1693)
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: [

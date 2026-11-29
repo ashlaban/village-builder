@@ -216,6 +216,13 @@ function checkState(st) {
           bad.push(`titles[${key}]: since ${t.since} or rent ${t.rent} out of bounds`);
       }
   }
+  // VB-317: a tenancy's end to come names a title, 'refused' at a handover or 'vacant' (a farm its tenants left)
+  for (const [key, how] of st.tenancyEnds || []) {
+    const t = st.titles && st.titles.get(key);
+    if (!t) bad.push(`tenancyEnds[${key}]: no title`);
+    else if (!(how === 'refused' || (how === 'vacant' && t.kind === 'farm')))
+      bad.push(`tenancyEnds[${key}]: ${how} on a ${t.kind}`);
+  }
   // VB-309: farms held in trust: st.liveTrusts the sorted ids of the open records of st.trusts; a live trust's farm and trustee live, its
   // household empty, its holder living with the trustee; no farm held twice
   if (st.trusts || st.liveTrusts) {
@@ -330,12 +337,30 @@ function checkState(st) {
           bad.push(`${at}: ${O.left(o)} days owed for a loan of ${O.left(l)} left`);
       }
     });
+    // VB-1315: a keep: owed by a household to a pawn, its short days in a year, the years pressed running, the order and whose it was
+    for (const o of all) {
+      if (o.kind !== 'keep') continue;
+      const at = `obligation ${o.id} (keep)`;
+      if (o.debtor.kind !== 'household' || o.creditor.kind !== 'pawn') bad.push(`${at}: parties`);
+      if (!(o.owes.wood >= 0) || ![0, 1].includes(o.owes.milk)) bad.push(`${at}: owes ${JSON.stringify(o.owes)}`);
+      if (!o.short || !Number.isInteger(o.short.year) || !Number.isInteger(o.short.days) || o.short.days < 0)
+        bad.push(`${at}: short ${JSON.stringify(o.short)}`);
+      if (!Number.isInteger(o.pressed) || o.pressed < 0 || (o.pressedIn !== null && !Number.isInteger(o.pressedIn)))
+        bad.push(`${at}: pressed ${o.pressed} in ${o.pressedIn}`);
+      if (o.ordered !== null && !(o.ordered > 0)) bad.push(`${at}: ordered ${o.ordered}`);
+      if (typeof o.held !== 'boolean') bad.push(`${at}: held ${o.held}`);
+      if (O.isLive(o) && !st.pawns[o.creditor.id].alive) bad.push(`${at}: live, its pawn dead`);
+    }
     // VB-315: the cases pressed, one a loan, each a loan defaulted
     if (st.cases) {
       const seen = new Set();
       for (const c of st.cases) {
         const l = all[c.loan];
-        if (!l || l.kind !== 'loan' || l.status !== 'defaulted') bad.push(`case of ${c.loan}: not a loan defaulted`);
+        // VB-1315: or a keep live, pressed by the retired pawn it keeps
+        if (l && l.kind === 'keep') {
+          if (!O.isLive(l) || l.creditor.id !== c.by) bad.push(`case of ${c.loan}: a keep closed, or pressed by ${c.by}`);
+        } else if (!l || l.kind !== 'loan' || l.status !== 'defaulted')
+          bad.push(`case of ${c.loan}: not a loan defaulted`);
         if (seen.has(c.loan)) bad.push(`case of ${c.loan}: pressed twice`);
         seen.add(c.loan);
         if (!st.pawns[c.by] || !(c.since <= st.t)) bad.push(`case of ${c.loan}: by ${c.by}, since ${c.since}`);
@@ -1080,9 +1105,9 @@ function checkState(st) {
           }
           if (type === 'household')
             for (const p of list) {
-              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom'].includes(p.what))
+              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
-              if (!p.small && ['cart', 'boat', 'tarpit', 'well'].includes(p.what))
+              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is not marked small`);
               if (p.small && list.filter((q) => q.what === p.what).length > 1)
                 bad.push(`plans: household ${id} has two ${p.what} plans`);
@@ -1347,7 +1372,7 @@ function checkState(st) {
       }
       if (st.t > l.until + 4 * R.DAY)
         bad.push(`fair: pawn ${id}'s load outlasts its gathering (until ${l.until}, now ${st.t})`);
-      if (F.weight(l) > R.TRAVEL.load + 1e-9) bad.push(`fair: pawn ${id}'s load weighs ${F.weight(l)}`);
+      if (F.weight(l) > l.cap + 1e-9 || !(l.cap >= R.TRAVEL.load)) bad.push(`fair: pawn ${id}'s load weighs ${F.weight(l)}`);
       for (const x of l.lots) {
         if (!F.FAIR.goods.includes(x.good) || !(x.n > 0)) bad.push(`fair: pawn ${id}'s lot ${JSON.stringify(x)}`);
         if (
@@ -1491,6 +1516,22 @@ function checkState(st) {
       !t.every((x) => Number.isFinite(x) && x >= lo && x <= hi)
     )
       bad.push(`pawn ${p.id}: skill ${JSON.stringify(t)}`);
+    // work hours by year (VB-365): absent, or a ring of 3 years with finite hours and crafts of SKILLS.crafts
+    const hr = p.hours;
+    if (
+      hr !== undefined &&
+      !(
+        hr &&
+        hr.y.length === 3 &&
+        hr.w.length === 3 &&
+        hr.w.every((x) => Number.isFinite(x) && x >= 0) &&
+        Object.entries(hr.c).every(
+          ([c, r]) => SKS.crafts.includes(c) && r.length === 3 && r.every((x, i) => Number.isFinite(x) && x >= 0 && x <= hr.w[i] + 1e-9),
+        ) &&
+        (hr.occ === undefined || SKS.crafts.includes(hr.occ))
+      )
+    )
+      bad.push(`pawn ${p.id}: hours ${JSON.stringify(hr)}`);
     const k = p.skills;
     if (k === undefined) continue;
     if (
@@ -1958,6 +1999,9 @@ function checkState(st) {
         )) {
           bad.push(`households[${h.id}]: cart ${JSON.stringify(c)}`);
         }
+        // a cart out with a dealer at the fair (VB-1478): its carrier carries its household's load
+        if (c.fair !== undefined && !(c.fair === true && c.by !== null && st.pawns[c.by].load && st.pawns[c.by].load.household === h.id && !c.at))
+          bad.push(`households[${h.id}]: cart ${JSON.stringify(c)} out at the fair with no load`);
         // a cart standing out (VB-649): no carrier, and a lying 'leftCart' load of the household names it, or a hand that has taken it up
         // is leading it home (the lying load goes as it is taken up, the cart is free once it is at the house: seen with VB-1586)
         if (
@@ -3584,7 +3628,9 @@ function checkState(st) {
           const terms =
             o.basis === 'handover'
               ? !!st.households[g.household] && ['marriage', 'retirement'].includes(g.reason)
-              : o.basis === 'place' || o.basis === 'inheritance'
+              : o.basis === 'place'
+                ? !!st.households[g.household] && (o.servant === undefined || o.servant === o.from || o.servant === o.to)
+              : o.basis === 'inheritance'
                 ? !!st.households[g.household]
                 : o.basis === 'party'
                   ? !!st.villages[g.from] && Array.isArray(g.all) && g.all[0] === o.from
@@ -3614,7 +3660,8 @@ function checkState(st) {
         }
         if (o.round !== undefined && o.round !== true) bad.push(`${at}: round ${o.round}`);
         const sub = BASES[o.basis].subject ? BASES[o.basis].subject(st, o) : null;
-        if (BASES[o.basis].subject && !(st.pawns[sub] && st.pawns[sub].ask === o.id))
+        // a place a head offers has none: the adult it is offered to may hold several (VB-694)
+        if (BASES[o.basis].subject && sub !== null && !(st.pawns[sub] && st.pawns[sub].ask === o.id))
           bad.push(`${at}: its subject ${sub} does not hold it`);
       });
     for (const p of st.pawns) {

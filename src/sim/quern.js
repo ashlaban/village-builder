@@ -190,6 +190,7 @@ VB['sim/quern'] = (() => {
     reads: ['grit'],
     graded: { work: ['grit'] }, // VB-761: a quern's grade multiplies its grit (grinding speed) by its work, its years by its life
   });
+  VB.migration(70, quernsLoaded);
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: [['quernYears', 'yearsLeft']],
