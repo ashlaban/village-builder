@@ -88,5 +88,10 @@ console.log(`crafts ok: halfway in ${SKILLS.half} hours, a tenth a year, the rat
   assert.strictEqual(occupation(q, p), null, 'under a fifth: dropped');
   q.t += 3 * YEAR;
   assert.strictEqual(occupation(q, p), null, 'old hours leave the ring');
+  // a held name against a rival: kept while the rival is not over a third, lost to it when over
+  for (const [rival, name] of [[30, 'smithing'], [34, 'weaving']]) {
+    const r = { t: 10 * YEAR, pawns: [{ hours: { y: [10, -9, -9], w: [100, 0, 0], c: { smithing: [25, 0, 0], weaving: [rival, 0, 0] }, occ: 'smithing' } }] };
+    assert.strictEqual(occupation(r, r.pawns[0]), name, `a held quarter against a rival at ${rival}%`);
+  }
   assert.ok(OCC.share > OCC.drop);
 }

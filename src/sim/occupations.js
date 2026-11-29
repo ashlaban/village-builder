@@ -51,7 +51,7 @@ VB['sim/occupations'] = (() => {
     for (const c of SKILLS.crafts) if (by[c] > 0 && (best === null || by[c] > by[best])) best = c;
     if (best === null) return null;
     const prior = p.hours.occ;
-    if (prior && by[prior] > 0 && by[prior] / all >= OCC.drop && (best === prior || by[best] / all >= OCC.share))
+    if (prior && by[prior] > 0 && by[prior] / all >= OCC.drop && (best === prior || by[best] / all <= OCC.share))
       return prior;
     return by[best] / all > OCC.share ? best : null;
   }
@@ -66,13 +66,15 @@ VB['sim/occupations'] = (() => {
       now = yearOf(st),
       i = now % 3,
       h = p.hours || (p.hours = { y: [-9, -9, -9], w: [0, 0, 0], c: {} });
-    if (h.y[i] !== now) {
+    const rolled = h.y[i] !== now;
+    if (rolled) {
       h.y[i] = now;
       h.w[i] = 0;
       for (const c in h.c) h.c[c][i] = 0;
     }
     h.w[i] += hours;
     if (CRAFT[craft]) (h.c[craft] || (h.c[craft] = [0, 0, 0]))[i] += hours;
+    if (!craft && !rolled) return; // a name changes by a craft's hours or the year's turn: other hours only move it at the next of these
     const o = occupation(st, p);
     if (o) h.occ = o;
     else delete h.occ;
