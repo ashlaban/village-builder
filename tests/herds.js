@@ -6,15 +6,18 @@ const VB = require('../src/load.js'), Sim = VB.sim, { scenario } = require('./li
 let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('HERDS FAIL:', m); } };
 const kinds = (hd) => hd.head.map((h) => h.kind).sort().join(',');
 
-// --- founders, seed 7: three farms with cattle, the first with the bull and oxen; two with sheep, the first with the ram; the lone farm none
+// --- founders, seed 7 (VB-2093: two villages): in each village three farms with cattle, the first with the bull and oxen; two with sheep,
+// the first with the ram; the rest none
 let st = scenario('founders', 7);
-const hhs = st.households.filter((h) => !h.dissolved), loneOf = (h) => st.villages[st.farmsteads[h.farmstead].village].farmsteads.length < 2;
-const cattle = hhs.map((h) => H.herdOf(st, h, 'cattle')), sheep = hhs.map((h) => H.herdOf(st, h, 'sheep'));
-check(hhs.length === 4 && loneOf(hhs[3]), `founders: expected three village farms and a lone farm, got ${hhs.length}`);
-check(cattle[0] && kinds(cattle[0]) === 'bull,cow,cow,ox,ox', `founders: first farm's cattle ${cattle[0] && kinds(cattle[0])}`);
-check(cattle[1] && kinds(cattle[1]) === 'cow,cow' && cattle[2] && kinds(cattle[2]) === 'cow,cow', 'founders: second and third farms keep 2 cows each');
-check(!cattle[3] && !sheep[3] && !sheep[2], 'founders: the lone farm keeps no animals, the third farm no sheep');
-check(sheep[0] && sheep[0].ewes === 4 && sheep[0].rams === 1 && sheep[1] && sheep[1].ewes === 4 && sheep[1].rams === 0, 'founders: 4 ewes each, a ram at the first');
+const hhs = st.households.filter((h) => !h.dissolved), villageOf = (h) => st.farmsteads[h.farmstead].village;
+check(st.villages.length === 2 && st.villages.every((v) => v.farmsteads.length >= 3), `founders: expected two villages of 3 farms or more, got ${st.villages.map((v) => v.farmsteads.length)}`);
+for (const v of st.villages) {
+  const of = hhs.filter((h) => villageOf(h) === v.id), cattle = of.map((h) => H.herdOf(st, h, 'cattle')), sheep = of.map((h) => H.herdOf(st, h, 'sheep'));
+  check(cattle[0] && kinds(cattle[0]) === 'bull,cow,cow,ox,ox', `founders: ${v.name}'s first farm's cattle ${cattle[0] && kinds(cattle[0])}`);
+  check(cattle[1] && kinds(cattle[1]) === 'cow,cow' && cattle[2] && kinds(cattle[2]) === 'cow,cow', `founders: ${v.name}'s second and third farms keep 2 cows each`);
+  check(cattle.slice(3).every((c) => !c) && sheep.slice(2).every((x) => !x), `founders: ${v.name}'s farms past the third keep no cattle, past the second no sheep`);
+  check(sheep[0] && sheep[0].ewes === 4 && sheep[0].rams === 1 && sheep[1] && sheep[1].ewes === 4 && sheep[1].rams === 0, `founders: ${v.name}: 4 ewes each, a ram at the first`);
+}
 for (const h of hhs) {
   const want = Math.round(H.householdHay(st, h) * (Sim.HERD.stall[1] + Sim.HERD.stallDays) * Sim.HERD.startMargin);
   check(h.hay === want, `founders: household ${h.id} starts with ${h.hay} hay, wanted ${want}`);

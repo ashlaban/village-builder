@@ -19,7 +19,8 @@ VB['sim/scenarios'] = (() => {
     { buildHours } = VB['sim/villagehours'];
   const { settlementGenerator, findSite } = VB['sim/layout'];
   const ByHand = VB['sim/byhand'];
-  const { foundersHouseholds, soloHousehold, drawSize, populousHouseholds, handHouseholds } = VB['sim/people'];
+  const { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } =
+    VB['sim/people'];
   const { rebuildLiving, person, marry, nameKit, makeHousehold, joinHousehold, log, age, record, atHousehold } =
     VB['sim/records'];
   const { placeAtHome } = VB['sim/agents'];
@@ -70,9 +71,12 @@ VB['sim/scenarios'] = (() => {
     // site: the tile the player chose for the settler's farm (solo; sim/landing reads it), in place of the search's
     const center = site >= 0 ? site : findSite(w, rand, comp, (i) => comp.size[comp.id[i]] >= minLand);
     if (center < 0) throw new Error('No village site found');
-    const gen = settlementGenerator(w, rand, true),
-      village = gen.addVillage(center, solo ? 1 : 3),
-      lone = solo ? null : gen.addLoneFarm(center);
+    let gen, village, second;
+    if (solo) {
+      gen = settlementGenerator(w, rand, true);
+      village = gen.addVillage(center, 1);
+      second = null;
+    } else ({ gen, village, second } = twoVillages(w, rand, comp, center, minLand));
     const { used, farmsteads, villages } = gen.finish();
     const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
     const households = solo ? soloHousehold(R, farmsteads) : foundersHouseholds(R, farmsteads);
@@ -81,14 +85,14 @@ VB['sim/scenarios'] = (() => {
     countDemand(st);
     st.makeFields = true;
     // grain for a full year of rations, and seed for the fields the household wants
-    // The crops (VB-353): the village's three farms bring barley and rye in three courses, the lone farm barley and peas by turns; where
-    // the map had no room for it, the third farm grows the peas. One farm of the village, the backup, carries a field's seed of peas
-    // that it does not sow (farm.keeps), so one bad year at the lone farm does not lose the island its peas.
+    // The crops (VB-353; VB-2093): the first village's farms bring barley and rye in three courses, the second's barley and peas by
+    // turns; where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
+    // carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
     const farms = (v) => st.farmsteads.filter((f) => f.village === v.id);
     const rotations = new Map(villages.map((v) => [v.id, v === village ? 'three' : 'peas']));
-    for (const f of farms(village)) if (!lone && f === farms(village)[2]) f.firstRotation = 'peas';
+    for (const f of farms(village)) if (!second && !solo && f === farms(village)[2]) f.firstRotation = 'peas';
     const keyOf = (f) => f.firstRotation || rotations.get(f.village);
-    const backup = lone ? farms(village).at(-1) : farms(village)[1];
+    const backup = second ? farms(village).at(-1) : farms(village)[1];
     if (backup) st.farmsteads[backup.id].keeps = ['peas'];
     for (const v of st.villages) v.rotation = rotations.get(v.id);
     for (const hh of st.households) {
@@ -107,11 +111,52 @@ VB['sim/scenarios'] = (() => {
     seedOutland(st, false); // newcomers claim their outland on arrival; it is theirs at the first meeting
     const n = R.pawns.length,
       who = n === 1 ? 'A settler lands and founds' : `${n} settlers land and found`;
-    log(st, `${who} ${village.name}${lone ? ` and ${lone.name}` : ''}.`, { kind: 'settled', n, village: village.id });
+    log(st, `${who} ${village.name}${second ? ` and ${second.name}` : ''}.`, {
+      kind: 'settled',
+      n,
+      village: village.id,
+    });
     VB['sim/carts'].seedCarts(st, false);
     startStreams(st, seedNum);
     if (solo) landAlone(st, hand); // no cottage stands: a shelter first, then the cottage (VB-1544, VB-1666)
     return st;
+  }
+  // Founders' two villages (VB-2093; design.md, Starting scenarios, Kim 28 Nov): each of FOUNDERS.farmsMin to farmsMin+farmsSpan-1
+  // farms, the second's green on the same land within `reach` walking steps of the first's and at least VILLAGE_SPACING steps off. A
+  // site that held too few farms is set aside and the next tried, up to `tries` times; the best layout found is kept, so a map with too
+  // little room starts with smaller villages (or one) rather than none. A generator writes nothing to the world until finish().
+  const TWO = { reach: 40, tries: 12 };
+  function twoVillages(w, rand, comp, center, minLand) {
+    const n = () => FOUNDERS.farmsMin + ((rand() * FOUNDERS.farmsSpan) | 0),
+      nA = n(),
+      nB = n(),
+      skipA = new Set(),
+      skipB = new Set();
+    let a = center,
+      best = null;
+    for (let k = 0; k < TWO.tries && a >= 0; k++) {
+      const gen = settlementGenerator(w, rand, true),
+        village = gen.addVillage(a, nA);
+      const { dist } = bfs(w, a, TWO.reach, walkable(w)),
+        b = findSite(
+          w,
+          rand,
+          comp,
+          (i) => dist.has(i) && !skipB.has(i) && !gen.used.has(i) && hexSteps(w, a, i) >= VILLAGE_SPACING,
+        );
+      const second = b >= 0 ? gen.addVillage(b, nB) : null,
+        got = [village.farmsteads.length, second ? second.farmsteads.length : 0],
+        score = Math.min(...got) * 100 + got[0] + got[1];
+      if (village.farmsteads.length && (!best || score > best.score))
+        best = { gen, village, second: second && second.farmsteads.length ? second : null, score };
+      if (got[0] >= FOUNDERS.farmsMin && got[1] >= FOUNDERS.farmsMin) break;
+      if (got[0] < FOUNDERS.farmsMin || b < 0) {
+        skipA.add(a);
+        a = findSite(w, rand, comp, (i) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
+      } else skipB.add(b);
+    }
+    if (!best) throw new Error('No village site found');
+    return best;
   }
   // The lone settler lands (VB-1544; the solo start): no cottage stands on its farm, which is at the rung of its shelter (f.rung
   // 'shelter'), and its shelter is begun on the house tile (VB-1666; sim/building stakeShelter), raised by the settler's own work; it
