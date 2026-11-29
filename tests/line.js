@@ -1,7 +1,7 @@
 // @suite extended
 // The played line, reduced (VB-078; the full runs are `node tools/player.js`): the scripted player of tests/lib/line.js plays populous on the tiny
 // map; a run saved and loaded every year ends with the same state hashes as the unbroken one, with and without the player; every job a pawn
-// takes in a stepped window was taken by a work command; the commands are counted by source; and the played pawn, for one game day with the
+// takes in a stepped window was taken by a command of its own that takes a job (work, or its drink); the commands are counted by source; and the played pawn, for one game day with the
 // automatic behaviour off, does only what its queue and the dark told it.
 const assert = require('assert');
 const { playLine } = require('./lib/line.js');
@@ -21,7 +21,7 @@ const c = playLine({ ...base, player: false }), d = playLine({ ...base, player: 
 assert.deepStrictEqual(diff(c.hashes, d.hashes), [], 'an unplayed run, saved every year, ends with the unbroken run\'s hashes');
 assert.ok(!c.state.player && Object.keys(c.counts).every((s) => s !== 'player'), 'no player, no command of the player\'s');
 
-// 3. Every command has a source we know, the player's among them; jobs are taken by work commands only.
+// 3. Every command has a source we know, the player's among them; jobs are taken by commands that take a job only (tests/lib/line.js TAKES).
 assert.ok(Object.keys(a.counts).every((s) => SOURCES.has(s)), `sources: ${Object.keys(a.counts)}`);
 assert.ok(a.counts.planner.work > 0 && a.counts.player && a.counts.player.work > 0, JSON.stringify(a.counts));
 assert.ok(a.jobs.took > 0 && a.jobs.stray === 0 && a.jobs.commanded === a.jobs.took, `jobs taken by commands: ${JSON.stringify(a.jobs)}`);
