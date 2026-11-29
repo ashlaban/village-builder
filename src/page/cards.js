@@ -269,7 +269,9 @@ const toolsStat = (hh) => {
     label: 'Tools',
     value: `${Math.round(hh.tools * 100)}`,
     tone: hh.tools < 0.5 ? 'warn' : '',
-    title: `Tools at ${Math.round(hh.tools * 100)} of 100: ploughing, reaping and felling ${slow}% slower; mended in winter with iron`,
+    title:
+      `Tools at ${Math.round(hh.tools * 100)} of 100: ploughing, weeding, reaping, mowing and felling ${slow}% slower; ` +
+      'mended in winter, past half only with iron',
     meter: { value: hh.tools * 100 },
   };
 };

@@ -199,6 +199,7 @@ VB['sim/kinds'] = (() => {
     ore: { name: 'bog iron ore' },
     iron: { name: 'iron', good: 'iron' },
     tools: { name: 'tools' },
+    poles: { name: 'fence poles' },
     tar: { name: 'tar', good: 'tar' },
     salt: { name: 'salt', good: 'salt' },
     meat: { name: 'meat', food: 'meat' },
@@ -330,7 +331,7 @@ VB['sim/kinds'] = (() => {
   ASK.farmAfterPlans.push(rule('millgrain'), rule('grindAtMill')); // grain carried to a mill in reach and ground there (VB-093, sim/mill)
   ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
   ASK.farmAfterPlans.push(rule('boilsalt')); // salt (VB-700, sim/saltpan)
-  ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools')); // iron and the tools (VB-701, sim/ironwork)
+  ASK.farmAfterPlans.push(rule('smelt'), rule('mendtools'), rule('poles')); // iron, the tools and fence poles (VB-701, VB-121, sim/ironwork)
   ASK.farmAfterPlans.push(rule('cobble'), rule('harness')); // shoes and harness (VB-911, sim/leather)
   ASK.farmAfterPlans.push(rule('spin'), rule('weave')); // wool to cloth (VB-362, sim/textile)
   // the goods left lying with no goal of their own (VB-611), each brought home by a goal of its kind (sim/lying BRING, VB-1814)

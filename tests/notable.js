@@ -67,7 +67,7 @@ assert.strictEqual(Sim.eventLine(st, old), `${Sim.fullName(st.pawns[old.pawn])} 
   assert.ok(built.length, 'no cottage was built on a cleared plot in four years of heirs 7');
   for (const e of built) {
     assert.deepStrictEqual(Sim.notable(s2, e), ['farm']);
-    assert.strictEqual(s2.record.filter((x) => x.kind === 'joined' && x.farm === e.farm && x.pawn === e.pawn).length, 1, 'its holder joined it once');
+    assert.strictEqual(s2.record.filter((x) => x.kind === 'joined' && x.farm === e.farm && x.pawn === e.pawn && x.t === e.t).length, 1, 'its holder joined it once as it moved in (a later return from kin, held in trust, is its own joining)');
     // a band of opinion crossed the same hour (sim/relations' touch, when a pair is touched) is an event of its own, not the move told
     // again: at heirs 7 on the default island since VB-519's traits (affinity by compatibility), Gunnar became the enemy of a neighbour the hour he moved
     const told = Sim.chronicle(s2, { pawn: e.pawn }).filter((x) => x.ev.t === e.t && !['enemy', 'closeFriend'].includes(x.ev.kind)).map((x) => x.ev.kind);
