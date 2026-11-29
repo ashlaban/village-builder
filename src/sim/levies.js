@@ -1480,13 +1480,20 @@ VB['sim/levies'] = (() => {
   );
   // ---- a debt's days unworked (design.md, A debt's days unworked; Remedies) ----
   // On the last day of a debt's year (its due before the next day's first step), its days left are not struck by a breach: what
-  // remains is laid as a new year's `debt` levy by the creditor's agent (the field that passes under "labour, then land" for a debt
-  // left of half a field's worth waits for the land remedy, VB-1921).
+  // remains is laid as a new year's `debt` levy by the creditor's agent, unless, under "labour, then land", the debt left is half a
+  // field's worth: then its case is heard at the next meeting, where a field passes (sim/enforcement, VB-316).
   function relay(st, o) {
     const n = Obligations.left(o),
       agent = agentOf(st, o.creditor),
       debtor = o.debtor.kind === 'household' ? st.households[o.debtor.id] : null;
     if (!(n > 1e-9) || agent === null || agent === undefined || !debtor || debtor.dissolved) return;
+    // under "labour, then land" a debt left of half a field's worth goes to the next meeting instead (sim/enforcement, VB-316)
+    const d = { levy: o, heard: false };
+    emit(st, 'debtUnworked', d);
+    if (d.heard) {
+      Obligations.lapse(st, o.id, 'what was left goes to the meeting, where land is taken');
+      return;
+    }
     const again = { debtor: o.debtor, creditor: o.creditor, days: n, due: o.due + YEAR_DAYS * DAY };
     again.source = 'debt';
     const laid =
