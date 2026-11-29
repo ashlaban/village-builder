@@ -54,6 +54,10 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-fold.left { right: auto; left: 2px; align-items: flex-start; }
 .u2-fold .call b { background: #f3dfa6; }
 .u2-moderow { display: flex; align-items: center; gap: 8px; }
+.u2-fold.subs [data-mode] span { display: none; }
+.u2 .u2-fold .u2-sub { position: relative; }
+.u2-tilt { position: absolute; left: 50%; bottom: calc(100% + 2px); transform-origin: left bottom; transform: rotate(-35deg); white-space: nowrap;
+  background: var(--glass); border-radius: 8px; padding: 3px 7px; font: 700 13px/1 var(--body); font-style: normal; box-shadow: var(--lift); pointer-events: none; }
 /* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim, 29 Nov); the plan's tasks stay pinned on the land */
 .u2 :is(.u2-days, .u2-dockrow) { display: none !important; }
 .u2-badge { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 13px/18px var(--body); text-align: center; border: 1.5px solid var(--paper); }

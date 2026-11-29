@@ -213,7 +213,8 @@ function u2Frame() {
   const playing = !!st && !site && !demo;
   u2.cal.hidden = u2.speed.hidden = !playing;
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
-  u2.dock.hidden = u2.bottom.hidden = u2.does.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  u2.does.hidden = true; // what the settler does, as words: put away (Kim, 29 Nov)
+  u2.dock.hidden = u2.bottom.hidden = !playing || played() < 0 || !u2.welcome.hidden;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.alert.hidden = true;
     if (!site) u2Marks([]);
