@@ -1,0 +1,147 @@
+// @suite fast
+// Tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with its household at the
+// handover unless the owner's holder thinks ill of the heir; refused, or its household gone, it ends at the moving round, the field going
+// back to its owner or let to a household with hands to spare; a farm left vacant is let by its owner as an empty farm is claimed, and
+// its first claimant has a home to marry onto. On a tiny state: one village of three farms, a debt foreclosed by hand.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+  { checkState } = require('./lib/invariants.js'),
+  { setClock } = require('./lib/clock.js');
+const Obligations = VB['sim/obligations'],
+  Enforcement = VB['sim/enforcement'],
+  Tenancy = VB['sim/tenancy'],
+  FC = VB['sim/farmclaims'],
+  C = VB['sim/customs'];
+const { issue } = VB['sim/commands'],
+  { harvestAfter } = VB['sim/loans'],
+  { membersOf } = VB['sim/records'],
+  { opinionOf, remember } = VB['sim/relations'],
+  { killPawn } = VB['sim/lifecycle'];
+const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
+
+// A loan of `owes` from household b to a, defaulted, pressed and upheld under "land": a field (or the farm) foreclosed.
+function foreclosed(st, a, b, owes = 100) {
+  const v = st.farmsteads[a.farmstead].village;
+  st.cenv.settlements[v].practice[C.IDX.debtsPaid] = C.optIndex('debtsPaid', 'land');
+  const id = Obligations.create(st, {
+    kind: 'loan',
+    debtor: { kind: 'household', id: a.id },
+    creditor: { kind: 'household', id: b.id },
+    enforcer: { kind: 'village', id: v },
+    owes: { rations: owes },
+    lent: owes,
+    due: harvestAfter(st.t),
+  });
+  const o = st.obligations[id];
+  for (let k = 0; k < 2; k++) {
+    setClock(st, o.due);
+    a.grain = { barley: 0 };
+    Obligations.step(st);
+  }
+  issue(st, { actor: b.holder, verb: 'press', target: o.id, args: {}, source: 'planner' });
+  const was = Enforcement.CASE.base;
+  Enforcement.CASE.base = 5;
+  try {
+    Enforcement.hear(st, st.cenv.settlements[v], membersOf(st, v));
+  } finally {
+    Enforcement.CASE.base = was;
+  }
+  assert.strictEqual(o.status, 'met', 'setup: foreclosed');
+}
+function setup() {
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  st.makeFields = false;
+  Sim.advance(st, 1);
+  const [a, b] = st.households.filter((h) => !h.dissolved && h.holder !== null);
+  return { st, a, b };
+}
+const fieldTitle = (st) => [...st.titles].find(([, t]) => t.basis === 'foreclosed' && t.kind === 'field');
+// a's opinion of b pushed below 0 by grievances
+function sour(st, a, b) {
+  for (const k of ['claim', 'border', 'tookField']) remember(st, a, b, k);
+  assert(opinionOf(st, a, b) < 0, `setup: opinion ${opinionOf(st, a, b)} below 0`);
+}
+const heirOf = (st, hh) =>
+  hh.members.find((id) => id !== hh.holder && st.pawns[id].alive && st.pawns[id].age >= 14) ??
+  hh.members.find((id) => id !== hh.holder && st.pawns[id].alive);
+
+{
+  // the handover: the owner agrees, and the tenancy passes with the household
+  const { st, a, b } = setup();
+  foreclosed(st, a, b);
+  const [key, t] = fieldTitle(st),
+    heir = heirOf(st, a);
+  assert(heir !== undefined, 'setup: the tenant household has an heir');
+  const n0 = VB.count.tenanciesPassed;
+  VB['sim/heirs'].transfer(st, a, heir, 'retirement');
+  VB['sim/heirs'].refreshRoles(st); // the role cache, as the day's step reads it
+  assert.strictEqual(VB.count.tenanciesPassed, n0 + (opinionOf(st, b.holder, heir) < 0 ? 0 : 1), 'passed on');
+  assert(!st.tenancyEnds?.get(key) && st.titles.get(key).user.id === a.id, 'the tenancy runs on');
+  assert.deepStrictEqual(checkState(st), [], 'invariants passed');
+}
+{
+  // refused at the handover: the field ends at the moving round, back to its owner or let
+  const { st, a, b } = setup();
+  foreclosed(st, a, b);
+  const [key, t] = fieldTitle(st),
+    heir = heirOf(st, a),
+    from = st.farmsteads[a.farmstead];
+  sour(st, b.holder, heir);
+  VB['sim/heirs'].transfer(st, a, heir, 'retirement');
+  VB['sim/heirs'].refreshRoles(st); // the role cache, as the day's step reads it
+  assert.strictEqual(st.tenancyEnds?.get(key), 'refused', 'refused: to end at the round');
+  assert.deepStrictEqual(checkState(st), [], 'invariants refused');
+  const e0 = VB.count.tenanciesEnded;
+  Tenancy.endTenancies(st);
+  assert.strictEqual(VB.count.tenanciesEnded, e0 + 1, 'ended');
+  assert(!from.fields.some((fd) => fd.tile === key), 'the field has left the tenant farm');
+  const now = st.titles.get(key);
+  if (now) {
+    assert(now.user.id !== a.id && now.owner.id === b.id && !st.tenancyEnds?.get(key), 'let to another household');
+    assert(st.farmsteads[st.households[now.user.id].farmstead].fields.some((fd) => fd.tile === key));
+  } else
+    assert(
+      st.farmsteads[b.farmstead].fields.some((fd) => fd.tile === key),
+      "the owner's own field again",
+    );
+  assert.deepStrictEqual(checkState(st), [], 'invariants field ended');
+}
+{
+  // the tenant household dies out: its farm, foreclosed whole, stands vacant and is let by its owner to a landless adult of its village
+  const { st, a, b } = setup();
+  const f = st.farmsteads[a.farmstead];
+  for (let k = 0; k < f.fields.length; k++) foreclosed(st, a, b, 80);
+  const farm = st.titles.get(f.house);
+  assert(
+    farm && farm.kind === 'farm' && farm.user.id === a.id,
+    'setup: the farm foreclosed, the old family its tenant',
+  );
+  for (const m of [...a.members]) killPawn(st, m);
+  Sim.advance(st, 0.1);
+  assert(a.dissolved && f.household === null, 'setup: the tenants are gone');
+  Tenancy.endTenancies(st);
+  assert.strictEqual(st.tenancyEnds?.get(f.house), 'vacant', 'a vacant tenancy');
+  assert.strictEqual(FC.lettorOf(st, f), b, 'its owner lets it');
+  assert.deepStrictEqual(checkState(st), [], 'invariants vacant');
+  // a landless adult of the village: the first claimant of the vacant farm, and with a home to marry onto
+  const id = st.pawns.find((p) => p.alive && FC.barred(st, p.id) === null && p.household !== b.id)?.id;
+  assert(id !== undefined, 'setup: a landless adult of the village');
+  assert(FC.claimable(st, f), 'claimable');
+  assert.deepStrictEqual(FC.claimants(st, f, [id]), [id], 'its claimant');
+  assert(Tenancy.firstTenants(st).has(id), 'first in line: a home under "with the land"');
+  assert.strictEqual(VB['sim/matching'].matchRules(st).place(id), st.pawns[id].household, 'a place to marry');
+  // let to whoever moves in: the farm's household is its tenant
+  const l0 = VB.count.tenanciesLet;
+  FC.startClaim(st, f, id);
+  FC.moveIn(st, f);
+  assert(f.household !== null, 'moved in');
+  assert.strictEqual(VB.count.tenanciesLet, l0 + 1, 'let again');
+  assert(
+    farm.user.id === f.household && farm.owner.id === b.id && !st.tenancyEnds?.get(f.house),
+    'the new household its tenant',
+  );
+  assert.deepStrictEqual(checkState(st), [], 'invariants let');
+}
+console.log('tenancy: ok');

@@ -175,7 +175,8 @@ VB['sim/matching'] = (() => {
   // Where each pawn would live if married (placeIfMarried), memoized with the heir rankings it reads (`rank(h)`, heirRanking ranked afresh,
   // VB-277) until `clear()`, which a village's round calls after each marriage or handover it makes: ranking every farm's heirs for every
   // pair of candidates made the round cost about a second at populous medium. `homeFor(m, f, cu)`: where a couple would
-  // live, or null. Under 'land' one of them needs a place (the farm they hold or are first heir to). When both have one (VB-153): a holder
+  // live, or null. Under 'land' one of them needs a place (the farm they hold or are first heir to, or a vacant
+  // tenancy of their village they are first in line for, VB-317, living where they live until it is mended). When both have one (VB-153): a holder
   // keeps their farm, and a spouse who is only first heir lives there and stays in that line only while its farm has more fields
   // (heirRanking, VB-1141); of two holders, the couple lives where the other farm is
   // best handed on (handOn: an adult heir, then a landless adult of its village, then a child or nobody), then on the farm with more
@@ -189,6 +190,9 @@ VB['sim/matching'] = (() => {
       handed = new Map(),
       means = new Map();
     const readers = new Map(); // pawn id -> the households whose cached ranking read that pawn
+    // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
+    let tenants = null;
+    const tenant = (id) => (tenants || (tenants = VB['sim/tenancy'].firstTenants(st))).has(id);
     const rank = (h) => {
       if (!ranks.has(h)) {
         const deps = new Set();
@@ -202,6 +206,7 @@ VB['sim/matching'] = (() => {
     };
     const clear = () => {
       for (const m of [ranks, places, handed, means, readers]) m.clear();
+      tenants = null;
     };
     // After a marriage that moved only `pawns` (neither holds a farm) between households `homes`: the rankings of those homes and of every
     // household whose ranking read one of the pawns are cleared, and the places of the pawns and of the members of the cleared households.
@@ -216,6 +221,7 @@ VB['sim/matching'] = (() => {
       }
       handed.clear();
       means.clear();
+      tenants = null;
     };
     const place = (id) => {
       if (!places.has(id)) {
@@ -223,7 +229,11 @@ VB['sim/matching'] = (() => {
           held = trustOfHolder(st, id); // a holder whose farm is held in trust lives there once married (VB-309)
         places.set(
           id,
-          held ? held.household : hh && !hh.dissolved && (hh.holder === id || rank(hh.id)[0] === id) ? hh.id : null,
+          held
+            ? held.household
+            : hh && !hh.dissolved && (hh.holder === id || rank(hh.id)[0] === id || tenant(id))
+              ? hh.id
+              : null,
         );
       }
       return places.get(id);
@@ -251,7 +261,13 @@ VB['sim/matching'] = (() => {
       if (hm && hf && handsOnWell(pm) !== handsOnWell(pf)) return handsOnWell(pm) > handsOnWell(pf) ? pf : pm;
       return fieldsAt(pf) > fieldsAt(pm) ? pf : pm;
     };
+    // A place that is only a vacant tenancy in prospect yields to the other's farm.
     const homeBy = (m, f, cu, pm = place(m.id), pf = place(f.id)) => {
+      if (cu.residence === 'land' && pm !== null && pf !== null) {
+        const lm = tenant(m.id) && st.households[pm].holder !== m.id && rank(pm)[0] !== m.id,
+          lf = tenant(f.id) && st.households[pf].holder !== f.id && rank(pf)[0] !== f.id;
+        if (lm !== lf) return lm ? pf : pm;
+      }
       if (cu.residence === 'land') return pm !== null && pf !== null ? both(m, f, pm, pf) : pm !== null ? pm : pf;
       return cu.residence === 'husband' ? m.household : f.household;
     };

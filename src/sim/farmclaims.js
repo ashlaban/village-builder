@@ -25,6 +25,20 @@ VB['sim/farmclaims'] = (() => {
   const { landed, barredWhy, goesWith, contribute } = VB['sim/holding'];
   const { emit } = VB['sim/events'],
     { onFarm, projectsOf } = VB['sim/projects'];
+  const { opinionOf } = VB['sim/relations'];
+  // ---- a vacant tenancy (sim/tenancy, VB-317): a farm foreclosed whose household is gone, let by its owner as an empty farm is claimed ----
+  // The owner household of farm f when it is a vacant tenancy with a living holder to let it, or null.
+  // (st.tenancyEnds 'vacant', written by sim/tenancy at the moving round).
+  function lettorOf(st, f) {
+    const t =
+        f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant'
+          ? st.titles.get(f.house)
+          : null,
+      hh = t && t.owner.type === 'household' ? st.households[t.owner.id] : null;
+    return hh && !hh.dissolved && hh.holder !== null && st.pawns[hh.holder].alive ? hh : null;
+  }
+  // Its owner lets it only to one it does not think ill of (an opinion below 0, as at a tenant's handover).
+  const lets = (st, O, id) => opinionOf(st, O.holder, id) >= 0;
   // A claim on an empty farm being restored is its claimant's project plan (VB-123; sim/plans makes it on the event projectBegun): {...,
   //   holder: {type: 'pawn', id: the claimant}, what: 'restore', farm (its id), since (game hours), steps: [{kind: 'restore', place (the
   //   house), hours (to restore, by the condition when claimed), done (hours worked), stake: 'farm'}]}; the claimant's unrealised claim
@@ -85,9 +99,12 @@ VB['sim/farmclaims'] = (() => {
   //   assembly  the meeting assigns it to one of its own: most voice-weighted support through ties first (sim/claims, support)
   // Then married couples before singles, then the oldest. One of a married couple stands for both (the first of them).
   // Which farm a pawn would take is its own wish (pawn.wish, sim/wishes; the player's for the played pawn, VB-212, VB-680); the order is a rule.
+  // A vacant tenancy (sim/tenancy, VB-317) is let by its owner as an empty farm is claimed, to those of its own village only, and not to
+  // one its owner's holder thinks ill of.
   function claimants(st, f, ids = st.demand, rule = practice(st, f.village).claims) {
     const vid = f.village,
-      right = rule === 'kin' ? birthrightOn(st, f) : null;
+      right = rule === 'kin' ? birthrightOn(st, f) : null,
+      lettor = lettorOf(st, f);
     const home = (id) => settlementIdOf(st, st.pawns[id]);
     const near = (id) => withinDay(st, home(id), vid, CLAIMS.farmHours); // there and back in a day (VB-290)
     const degree = new Map();
@@ -98,6 +115,7 @@ VB['sim/farmclaims'] = (() => {
       }
     const keep = (id) => {
       if (!free(st, id)) return false;
+      if (lettor && (home(id) !== vid || !lets(st, lettor, id))) return false;
       const wish = wishOf(st, id, 'claim');
       if (wish !== null && wish !== f.id) return false; // its wish: no farm, or only the one it names
       if (rule === 'kin') return home(id) === vid || (degree.has(id) && near(id));
@@ -223,6 +241,11 @@ VB['sim/farmclaims'] = (() => {
     return best;
   }
   const landVillage = (st, w) => (w.farm !== undefined ? st.farmsteads[w.farm].village : w.plot);
+  // Who is asked for land `w`: a vacant tenancy's owner's holder (sim/tenancy, VB-317), else the one who speaks for its village.
+  function askedFor(st, w) {
+    const O = w.farm !== undefined ? lettorOf(st, st.farmsteads[w.farm]) : null;
+    return O ? O.holder : speakerOf(st, landVillage(st, w));
+  }
   const moveWhy = (st, id) => whose(st, id, null, 'found');
   function landWhy(st, o) {
     const w = o.wants || {},
@@ -234,8 +257,8 @@ VB['sim/farmclaims'] = (() => {
     } else if (!st.villages[w.plot]) return 'land is an empty farm or a plot in a village';
     else if (w.house !== undefined && !Number.isInteger(w.house)) return "a plot's site is a house tile";
     else if (hasPlot(st, p.id)) return `pawn ${p.id} has a plot coming`;
-    const sp = speakerOf(st, landVillage(st, w));
-    if (o.to !== (sp === null ? p.id : sp)) return 'land is asked of the one who speaks for its village';
+    const sp = askedFor(st, w);
+    if (o.to !== (sp === null ? p.id : sp)) return 'land is asked of the one who speaks for its village, or lets it';
     const whose = moveWhy(st, p.id);
     return typeof whose === 'string' ? whose : {};
   }
@@ -303,7 +326,7 @@ VB['sim/farmclaims'] = (() => {
   // Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),
   // or at `due`, the round's time, from its asking day (sim/asking, VB-823)
   function askLand(st, id, vid, wants, due = null) {
-    const sp = speakerOf(st, vid);
+    const sp = wants.farm !== undefined ? askedFor(st, wants) : speakerOf(st, vid);
     return issue(st, {
       actor: id,
       verb: 'offer',
@@ -501,6 +524,8 @@ VB['sim/farmclaims'] = (() => {
     birthrightOn,
     restoreHours,
     claimable,
+    lettorOf,
+    lets,
     startClaim,
     claimOf,
     claimants,

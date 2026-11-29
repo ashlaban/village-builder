@@ -191,6 +191,7 @@
   "sim/upgrade.js",
   "sim/outlook.js",
   "sim/trust.js",
+  "sim/tenancy.js",
   "sim/matching.js",
   "sim/visits.js",
   "sim/courting.js",
