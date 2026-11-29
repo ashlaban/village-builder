@@ -982,3 +982,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-298](backlog/VB-298.md) | Marriages between villages are made at the gathering | fair | 3 | S | The matcher pairs pawns of different villages only if both were at one gathering within 3 years; reported: marriages across villages. |
 | [VB-297](backlog/VB-297.md) | Border disputes between villages are resolved at the gathering | fair | 3 | S | A dispute over a tile between two villages of one gathering is decided there by the holders of the other villages; cairns follow. |
 | [VB-121](backlog/VB-121.md) | Winter crafts: tools and fence poles | mill | 3 | M | Tools wear with field work and are mended in winter; fence poles are cut in winter and used for mending. |
+| [VB-1602](backlog/VB-1602.md) | A child under 7 left alone at home while its household is away | - | 2 | S | populous 7: a child under 7 alone at home twice for 12 days, dry and uncooked for |
