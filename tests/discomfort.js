@@ -98,14 +98,14 @@ try {
     check(c[0] < c[1] && c[1] < c[2], `a step into the wood is minded more with each load class (${c.map((x) => x.toFixed(2))})`);
   }
 
-  // The cache: one entry for every class at weight 0; an entry a class while the weight is on.
+  // The cache: an entry a class, at weight 0 too (the standing crop weighs by load, DISCOMFORT.crop).
   {
     const w = grid(COLS, ROWS),
       st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };
     DISCOMFORT.weight = 0;
     route(st, at(2, 2), at(30, 30), 0);
     route(st, at(2, 2), at(30, 30), 2);
-    check(st.pathCache.size === 1, 'at weight 0 the classes share one cache entry');
+    check(st.pathCache.size === 2, 'at weight 0 the classes keep an entry each');
     DISCOMFORT.weight = 1;
     route(st, at(2, 2), at(30, 30), 2);
     route(st, at(30, 30), at(2, 2), 2);

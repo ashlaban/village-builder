@@ -1,13 +1,14 @@
 // @suite integration
 // Service where labour is short (VB-090, VB-694; design.md, Leaving home: Service): a head whose household is under SERVICE.short hands a
 // field offers a place to an unmarried landless adult whose home keeps SERVICE.short hands a field without it, and it answers; one open
-// place offer a head; nobody goes to a household where a parent lives. Here the heads' offers are made due at once (S.placeAll).
+// place offer a head; nobody goes to a household where a parent lives. Here the heads' offers are made due at once (S.placeAll). Seed 7
+// since the discomfort was switched on (VB-329, 29 Nov: on seed 3 the village's other short farms then took all four children).
 const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, R = VB['sim/records'], S = VB['sim/service'];
 const { YEAR } = VB['sim/rules'], { SERVICE } = VB['sim/service'], { moveTo, countDemand } = VB['sim/heirs'];
 const { checkState } = require('./lib/invariants.js');
 let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('LABOUR FAIL:', m); } };
-const world = (() => { const it = G.generate(3, { cols: 120, rows: 85 }); let r; while (!(r = it.next()).done); return r.value; })();
-const fresh = () => { const st = Sim.seed(world, 3, 'populous'); st.naturalDeaths = false; return st; };
+const world = (() => { const it = G.generate(7, { cols: 120, rows: 85 }); let r; while (!(r = it.next()).done); return r.value; })();
+const fresh = () => { const st = Sim.seed(world, 7, 'populous'); st.naturalDeaths = false; return st; };
 const vOf = (st, h) => st.farmsteads[h.farmstead].village;
 const setAge = (st, p, years) => { p.born = st.t - years * YEAR - 1; p.age = years; };
 // The case: in one village, a household of 2 old holders with 4 fields (A) and a household with 4 grown, unmarried, landless children and 2

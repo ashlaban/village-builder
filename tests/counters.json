@@ -204,6 +204,7 @@
   "dayRose": 0,
   "dayLost": 0.0011176306230790724,
   "eveningAsk": 0.7991058955015368,
+  "dayNoRoute": 0,
   "dayTake": 5.086336965632858,
   "breachTaken": 0,
   "riskCheck": 0,
