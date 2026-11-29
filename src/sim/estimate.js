@@ -165,7 +165,8 @@ VB['sim/estimate'] = (() => {
   }
   // The hands task j is reckoned with for pawn id's view of it (VB-1764; the review of 25 Nov: one reckoning, the timetable's and the
   // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
-  // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few tens of keys; nothing written.
+  // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few
+  // tens of keys; nothing written.
   function handsFor(st, j, id) {
     const p = id === null || id === undefined ? null : st.pawns[id],
       plan = p && p.household !== null && st.plans ? st.plans.households.get(p.household) : null,
