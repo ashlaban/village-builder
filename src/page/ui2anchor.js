@@ -51,64 +51,89 @@ function anchorMark(hh, f) {
   };
 }
 const ANCHOR_STORES = [
-  ['food', 'grain', 'Grain', 'rations'],
-  ['fuel', 'wood', 'Firewood', 'measures'],
-  ['hay', 'hay', 'Hay', 'loads'],
+  // the good, its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader
+  ['food', 'grain', 'Grain', () => goodIcon('meals'), 'rations'],
+  ['fuel', 'wood', 'Firewood', () => goodIcon('wood'), 'measures'],
+  ['hay', 'hay', 'Hay', () => goodIcon('cart'), 'loads'],
 ];
-const ANCHOR_STATE = { safe: ['v0', 'lasts the year'], short: ['v1', 'runs short'], bad: ['v2', 'runs badly short'] };
-// The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held, and the day it lasts to on the store alone,
-// spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of this one, at most a year); a tap on
-// the day opens the reckoning under its row.
+// The year's four seasons as one icon: a wheel in quarters, the unit a store's chip counts in.
+const SEASONS_ICON =
+  '<svg class="u2-seasons" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
+  '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" stroke="none"/></svg>';
+// Seasons as the chip says them: to the half, ½ for the half; 4+ for a year or more.
+const anchorSeasons = (x) => {
+  if (x >= 4) return '4+';
+  const h = Math.floor(x * 2) / 2,
+    w = Math.floor(h);
+  return h - w ? (w ? `${w}½` : '½') : String(w);
+};
+// The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
+// the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
+// this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
+// red. A tap on the chip unfolds the reckoning from it.
 function anchorStores(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return null;
   const S = Sim.SEASON_DAYS,
-    start = O.day - Sim.cal(O.day * Sim.DAY).sday; // the first day of the season the reckoning starts from
+    start = O.day - Sim.cal(O.day * Sim.DAY).sday, // the first day of the season the reckoning starts from
+    gone = (O.day - start) / S; // the share of this season already past
   let rows = '';
-  for (const [key, icon, name, unit] of ANCHOR_STORES) {
+  for (const [key, icon, name, unitIcon, unit] of ANCHOR_STORES) {
     const s = O[key];
     if (!s || s.state === 'none') continue;
     const n = Math.round(s.parts.store),
-      // hay's reading is the share of the winter's stall covered, not a time: its day is the stall's need eaten from its first day
-      lasts = key === 'hay' && s.own < 4 ? anchorHayLasts(s) : s.own,
-      year = lasts >= 4,
-      end = Sim.cal((start + lasts * S) * Sim.DAY),
-      left = Math.max(0, Math.round(start + lasts * S - O.day)), // game days from today
-      tone = year ? 'v0' : left < S ? 'v2' : 'v1',
-      day = year ? `${actIcon('vok')}<b>1 yr+</b>` : `${seasonIcon(end.season)}<b>${end.sday + 1}</b>`,
-      words = year ? 'Lasts a year or more' : `Lasts to ${Sim.SEASONS[end.season]} day ${end.sday + 1}`,
+      // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
+      own = s.own,
+      plan = s.with,
+      ahead = own >= 4 ? 4 : Math.max(0, own - gone), // seasons from today
+      aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
+      tone = own >= 4 ? 'v0' : plan >= 4 ? 'v1' : 'v2',
+      words =
+        own >= 4
+          ? 'Lasts a year or more on the store alone'
+          : `Lasts ${anchorSeasons(ahead)} ${ahead === 1 ? 'season' : 'seasons'} on the store alone` +
+            (plan >= 4 ? '; a year or more with the plan' : `; ${anchorSeasons(aheadPlan)} with the plan`),
       open = hud.ainfo === key;
     rows +=
-      `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span><span class="u2-anum">${n} <small>${unit}</small></span>` +
-      `<button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" aria-pressed="${open}" ` +
-      `aria-label="${esc(words)}" title="${esc(words)}">${day}</button></li>` +
-      (open ? `<li class="u2-arec">${anchorReckoning(s, O, unit, words)}</li>` : '');
+      `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span>` +
+      `<span class="u2-anum" title="${n} ${unit}">${n}<i class="u2-unit">${unitIcon()}</i></span>` +
+      `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
+      `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
+      (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
+      '</span></li>';
   }
   return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
 }
-// Hay's day, in seasons from the start of this one: the store, less what spoils, eaten at the stall's need spread evenly over the winter.
-function anchorHayLasts(s) {
-  const k = s.parts.need.findIndex((x) => x > 0),
-    W = k >= 0 ? s.parts.need[k] : 0;
-  if (!(W > 0)) return 4;
-  return k + Math.max(0, Math.min(1, (s.parts.store - s.parts.spoilt) / W));
-}
-// How the day was reckoned: what is held, the need season by season, what spoils, and what the plan brings in that is not counted.
-function anchorReckoning(s, O, unit, words) {
+// The reckoning, unfolded from the chip (a panel of its own, its ^ at the chip): what is held, the need season by season, what spoils,
+// what the plan brings in, and the seasons it comes to, alone and with the plan.
+function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
   const P = s.parts,
-    line = (icon, label, v) => `<div><span>${icon}${label}</span><b>${v}</b></div>`,
+    u = `<i class="u2-unit">${unitIcon()}</i>`,
+    line = (icon, label, v, cls = '') => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`,
+    sea = (k) => (O.season + k) % 4,
     need = P.need
-      .map((x, k) =>
-        x > 0 ? line(seasonIcon((O.season + k) % 4), Sim.SEASONS[(O.season + k) % 4], `−${Math.round(x)}`) : '',
-      )
+      .map((x, k) => (x > 0 ? line(seasonIcon(sea(k)), Sim.SEASONS[sea(k)], `−${Math.round(x)}${u}`) : ''))
       .join(''),
-    coming = (P.intakes || []).reduce((t, x) => t + x.n, 0);
+    plan = (P.intakes || [])
+      .filter((x) => x.n > 0)
+      .map((x) =>
+        line(
+          `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
+          Sim.SEASONS[sea(x.season)],
+          `+${Math.round(x.n)}${u}`,
+          'plan',
+        ),
+      )
+      .join('');
   return (
-    `<div class="u2-arecs">${line(actIcon('sack'), 'In store', `${Math.round(P.store)} ${unit}`)}${need}` +
-    (P.spoilt > 0 ? line(actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}`) : '') +
-    `</div><p>${esc(words)}, by the store alone and the need above, spoilage taken off.` +
-    (coming > 0 ? ` Not counted: ${Math.round(coming)} ${unit} the plan brings in.` : '') +
-    '</p>'
+    `<div class="u2-abody down u2-arecp"><div class="u2-arecs">` +
+    line(actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`) +
+    need +
+    (P.spoilt > 0 ? line(actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}${u}`) : '') +
+    line(actIcon('sack'), 'Alone', `${anchorSeasons(ahead)}${SEASONS_ICON}`, 'sum') +
+    plan +
+    (plan ? line(goodIcon('plan'), 'With the plan', `${anchorSeasons(aheadPlan)}${SEASONS_ICON}`, 'sum') : '') +
+    '</div></div>'
   );
 }
 function anchorFarm(hh, f) {
