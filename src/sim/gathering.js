@@ -768,8 +768,12 @@ VB['sim/gathering'] = (() => {
   // A goer's stay at the gathering opens (sim/away's lodge, at its house: VB-1175): its dealer loads there (sim/fair, VB-302), until the
   // gathering's end (its stay's until is the morning after).
   on('lodged', (st, s) => {
-    if (s.why === 'gathering')
-      emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until - WORK[0] });
+    if (s.why !== 'gathering') return;
+    emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until - WORK[0] });
+    // one who packed at home after its household planned (sent home to pack, sim/away packed) may find that the adult who was to stay
+    // has died or left meanwhile: then it turns for home, as homeLeft turns one already lodged (VB-2088: the 40-year save, year 18)
+    const hh = st.households[st.pawns[s.pawn].household];
+    if (hh && !hh.dissolved) homeLeft(st, hh, null);
   });
   // A death at home, or an adult gone to another household (sim/heirs' move: 'rehoused'), while household hh's goers lodge at the
   // gathering: if no adult is left at home, the first adult lodged there turns for home (the news is known at once: knowledge moves
