@@ -46,20 +46,6 @@ The measure (VB-1554, populous small, seed 7, 2 years): the allotment is 31% of 
 tools/contact.js (populous small, seeds 7, 11, 13, 40 years): villages in the top fifth by distinct people met at venues drift 0.0079 a key a year against 0.0096 for the rest (correlation -0.28); gathering hosts 0.0082 against 0.0095. Contact alone gives no faster drift.
 Proposed answers: (a) leave it to contact: no term; (b) add a term to attitude.malleability reading those met at venues, with a range (e.g. 1 to 1.5 times), so a busy place drifts faster by mechanism.
 
-### VB-665: One scale for the simulation's meters (VB-665) (raised 29 November 2026)
-1. Hunger: show it as "Fed" (100 minus hunger), so that a full bar is always good, or keep "Hunger" and colour its bad end? **P:** Fed, with the word Hunger in the title; the same for wetness.
-   **A (Kim, 29 Nov):** Yes, but call it Thirst, not wetness.
-2. Standing: unbounded, as a number with a meter whose scale is the village's top (at least 5) and a mark at the village mean? **P:** yes; no cap in the simulation, `meter` marks `over` past its max.
-   **A (Kim, 29 Nov):** Yes.
-3. Soil and field condition: soil as fertility against the best ground (0..100), condition 0..150 marked at 100 "unworn", tilth 0..40 as now? **P:** yes; folding them into one yield figure is a larger change.
-   **A (Kim, 29 Nov):** Each yield factor is shown as what it is in the simulation, a multiplier on a normal crop, read as a percentage (100% normal); a factor is a base unit as well (fertility, soil, 1 + tilth, wetness, weather): the page may show their product, the expected crop. Other quantities in units as readily interpretable (proposal in the thread, 29 Nov).
-4. Traits, culture values, skills, attitudes: 0..100 (x100 of the stored thousandths), no good end except skill (full is good)? **P:** yes.
-   **A (Kim, 29 Nov):** Yes.
-5. A head's bias (a multiplier about 1) as a signed -100..100 lean? **P:** yes, 0 is no lean.
-   **A (Kim, 29 Nov):** Not shown: the head does not know its own lean; at most its effect (e.g. stocks 12% more wood than the custom) in an info view.
-6. Is the scale the page's alone (simulation keeps 0..1 and so on; about 6 page files, no saved field) or the simulation's too (about 60 sim files, a save migration, a re-tuning)? **P:** the page's alone.
-   **A (Kim, 29 Nov):** Page only for now; the end goal is the simulation too: the code should make sense and be interpretable, not a random collection of variables.
-
 ## Priority 3
 
 ### VB-1406: Two lists only Kim reads or records: docs/tuning.md and tests/counters.json (VB-1406) (raised 27 November 2026)

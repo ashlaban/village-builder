@@ -2,6 +2,23 @@
 
 Questions from `QUESTIONS.md` that Kim has answered, kept as the record behind the task files and `design.md`. Each section keeps its questions, the proposed answer (**P:**) and Kim's answer (**A:**) as they stood when answered; the task files hold what was decided. A question moves here, unchanged, once it is answered; newer archives go on top. `node tools/questions.js archive` makes the move.
 
+# Archived 29 November 2026 (VB-665)
+
+## VB-665: One scale for the simulation's meters (VB-665) (raised 29 November 2026)
+1. Hunger: show it as "Fed" (100 minus hunger), so that a full bar is always good, or keep "Hunger" and colour its bad end? **P:** Fed, with the word Hunger in the title; the same for wetness.
+   **A (Kim, 29 Nov):** Yes, but call it Thirst, not wetness.
+2. Standing: unbounded, as a number with a meter whose scale is the village's top (at least 5) and a mark at the village mean? **P:** yes; no cap in the simulation, `meter` marks `over` past its max.
+   **A (Kim, 29 Nov):** Yes.
+3. Soil and field condition: soil as fertility against the best ground (0..100), condition 0..150 marked at 100 "unworn", tilth 0..40 as now? **P:** yes; folding them into one yield figure is a larger change.
+   **A (Kim, 29 Nov):** Each yield factor is shown as what it is in the simulation, a multiplier on a normal crop, read as a percentage (100% normal); a factor is a base unit as well (fertility, soil, 1 + tilth, wetness, weather): the page may show their product, the expected crop. Other quantities in units as readily interpretable (proposal in the thread, 29 Nov).
+   **A (Kim, 29 Nov):** Addendum (Kim, 29 Nov): factors can affect more than just crops. Other units: Fed yes; skill as a level with the progress remaining to the next level; condition, attitude, standing, opinion, traits as proposed in the thread (backlog/VB-665.md notes).
+4. Traits, culture values, skills, attitudes: 0..100 (x100 of the stored thousandths), no good end except skill (full is good)? **P:** yes.
+   **A (Kim, 29 Nov):** Yes.
+5. A head's bias (a multiplier about 1) as a signed -100..100 lean? **P:** yes, 0 is no lean.
+   **A (Kim, 29 Nov):** Not shown: the head does not know its own lean; at most its effect (e.g. stocks 12% more wood than the custom) in an info view.
+6. Is the scale the page's alone (simulation keeps 0..1 and so on; about 6 page files, no saved field) or the simulation's too (about 60 sim files, a save migration, a re-tuning)? **P:** the page's alone.
+   **A (Kim, 29 Nov):** Page only for now; the end goal is the simulation too: the code should make sense and be interpretable, not a random collection of variables.
+
 # Archived 29 November 2026 (VB-1947)
 
 ## VB-1947: When do the tunables move out of src/sim/rules.js (VB-1406 step 9)? (raised 27 November 2026)
