@@ -92,15 +92,20 @@ hh.iron = 0;
   check(!wood.length || (pp(0).length === 0 && pp(3).length === 1), 'poles posted in winter');
   hh.poles = P.keep;
   check(pp(3).length === 0, 'enough poles: none cut');
-  const s = { cond: 0.5 }, v = st.villages[f.village];
-  s.cond = I.mendTo(st, hh, s.cond);
-  check(s.cond === 1 && hh.poles === P.keep - 1, 'a stretch mended whole with a pole');
-  hh.poles = 0; s.cond = 0.5; s.cond = I.mendTo(st, hh, s.cond);
-  check(s.cond === P.patch, 'without a pole it is patched');
-  const other = v.farmsteads.map((id) => st.farmsteads[id]).map((x) => x.household !== null && st.households[x.household]).find((h) => h && h !== hh);
-  if (other) { other.poles = 2; hh.poles = 1; s.cond = 0.5; s.cond = I.mendTo(st, v, s.cond);
-    check(s.cond === 1 && other.poles === 1 && hh.poles === 1, "a village's stretch: a pole from the household holding most"); }
-  hh.poles = undefined; if (other) delete other.poles; }
+  // the pole is carried: taken into the hand as the mender sets out from inside its house, used by the mending, else put back at home
+  const s = { cond: 0.5 }, a = st.agents.find((x) => st.pawns[x.id].household === hh.id), inside = a.inside;
+  a.inside = true; delete a.pole; I.takePole(st, a);
+  check(a.pole === 1 && hh.poles === P.keep - 1, 'the mender sets out from its house with a pole');
+  s.cond = I.mendTo(st, a, s.cond);
+  check(s.cond === 1 && !a.pole && hh.poles === P.keep - 1, 'a stretch mended whole with the pole carried');
+  s.cond = 0.5; s.cond = I.mendTo(st, a, s.cond);
+  check(s.cond === P.patch, 'without a pole in hand it is patched');
+  a.inside = false; I.takePole(st, a);
+  check(!a.pole && hh.poles === P.keep - 1, 'no pole taken out of the store from away from the house');
+  a.inside = true; I.takePole(st, a); I.homePole(st, a);
+  check(!a.pole && hh.poles === P.keep - 1, 'a pole not used goes back into the store at home');
+  a.inside = inside;
+  hh.poles = undefined; }
 
 // --- the need term: a bloom short is worth the good's worth, beyond the target nothing
 { compiled(); const Rules = VB['sim/registry'], need = (n) => Rules.value(st, 'need', { hh, good: G, n, kept: 0 });
@@ -114,6 +119,10 @@ Sim.advance(st, 0.5 * Sim.YEAR);
 const worn = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.tools !== undefined);
 check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.length} households' tools worn`);
 { const bad = checkState(st); check(bad.length === 0, 'half a year: ' + bad.slice(0, 3).join('; ')); }
+// an estate (sim/heirs takeEstate, VB-1697) takes the poles out with the rest of the stores (VB-121)
+{ const h = st.households.find((x) => !x.dissolved && x.farmstead !== null); h.poles = 5;
+  const est = VB['sim/heirs'].takeEstate(st, h);
+  check(est.goods && est.goods.poles === 5 && !(h.poles > 0), `an estate takes the poles: ${JSON.stringify(est.goods)}`); }
 if (failed) { console.error(`ironwork: ${failed} failed`); process.exit(1); }
 const mean = worn.reduce((s, h) => s + h.tools, 0) / Math.max(1, worn.length);
 console.log(`ironwork ok: half a year, ${worn.length} households' tools worn, mean condition ${mean.toFixed(3)}`);

@@ -151,28 +151,34 @@ VB['sim/ironwork'] = (() => {
     return TOOLS.seasons.includes(season) || (season === TOOLS.autumn && c < TOOLS.autumnBelow);
   };
   // ---- fence poles (VB-121) ----
-  // The household's fence poles (household.poles, sim/stores): put by a poles trip, taken by the mending of a fence (usePole).
+  // The household's fence poles (household.poles, sim/stores): put by a poles trip, carried out by a mender of the fence (takePole).
   const polesOf = (hh) => hh.poles || 0;
-  // A pole for the mending of a stretch: the household's own; for a village's stretch (holder a village), from the household of the
-  // village holding most (the lowest id of equals), so that the village's mending draws on its households in turn. True if one was taken.
-  VB.counter(
-    'polesAsk',
-    'Farms of a village looked at for a pole when its own fence is mended: once a mending (sim/ironwork, VB-121)',
-  );
-  function usePole(st, holder) {
-    let hh = holder && holder.farmstead !== undefined ? holder : null;
-    if (!hh && holder)
-      for (const fid of holder.farmsteads) {
-        VB.count.polesAsk++;
-        const f = st.farmsteads[fid],
-          h = f.household === null ? null : st.households[f.household];
-        if (h && !h.dissolved && polesOf(h) >= 1 && (!hh || polesOf(h) > polesOf(hh))) hh = h;
-      }
-    if (!hh || polesOf(hh) < 1) return false;
-    return Stores.take(st, hh, 'poles', 1, 'mend') > 0;
+  // @state agent.pole: 1 while the pawn carries a fence pole out of its household's store to a stretch it mends (VB-121), else absent;
+  //   taken as it sets out from its house, used by the mending, put back in its household's store when it is next home (sim/agents)
+  // A mender setting out (sim/methods labour's setOut): from inside its house, a pole of its own household's taken into its hand; none
+  // where it sets out from elsewhere or the household holds none. Returns 0: nothing set out with but the pole.
+  function takePole(st, a) {
+    if (a.pole || !a.inside) return 0;
+    const hh = st.households[st.pawns[a.id].household];
+    if (hh && !hh.dissolved && polesOf(hh) >= 1 && Stores.take(st, hh, 'poles', 1, 'mend') > 0) a.pole = 1;
+    return 0;
   }
-  // The condition a stretch at `cond` is mended to (its owner writes it): whole with a pole, taken here, else POLES.patch (or what it had).
-  const mendTo = (st, holder, cond) => (usePole(st, holder) ? 1 : Math.max(cond, POLES.patch));
+  // A pole in hand brought home (sim/agents placeAtHome): into its household's store.
+  function homePole(st, a) {
+    if (!a.pole) return;
+    const hh = st.households[st.pawns[a.id].household];
+    if (hh && !hh.dissolved) Stores.put(st, hh, 'poles', a.pole, 'mend');
+    delete a.pole;
+  }
+  // The condition a stretch at `cond` is mended to by pawn `a` (its owner writes it): whole with the pole it carried, used here, else
+  // POLES.patch (or what it had).
+  function mendTo(st, a, cond) {
+    if (a && a.pole) {
+      delete a.pole;
+      return 1;
+    }
+    return Math.max(cond, POLES.patch);
+  }
   const atHouse = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.3, st.w.hy[j.site] + dy + a.oy * 0.3];
   // The job kinds (sim/kinds registers them; their fields are described there).
   const KINDS = {
@@ -277,7 +283,8 @@ VB['sim/ironwork'] = (() => {
     mendingNeed,
     smelted,
     mended,
-    usePole,
+    takePole,
+    homePole,
     mendTo,
   };
 })();

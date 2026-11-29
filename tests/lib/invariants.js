@@ -1490,6 +1490,8 @@ function checkState(st) {
   for (const a of st.agents)
     if (a.pace !== undefined && !(Number.isFinite(a.pace) && a.pace >= paceLo && a.pace <= paceHi))
       bad.push(`agent ${a.id}: pace ${a.pace}`);
+  // a fence pole carried to a stretch (VB-121, sim/ironwork): absent, or one in hand
+  for (const a of st.agents) if (a.pole !== undefined && a.pole !== 1) bad.push(`agent ${a.id}: pole ${a.pole}`);
   // a pawn's wish at the moving round (VB-680): absent or null (the default), else a ranking that holds each rung once, a farm that exists
   // or null, a pawn of the other sex or null, `by` absent or 'pawn' (authored by its controller, VB-1776); a living pawn's is not the
   // default written out unless authored
