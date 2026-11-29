@@ -55,7 +55,7 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   The marriage valve and the pace of growth (VB-633) are described bands of every full run: growth by 20 years and before and after land
   grows scarce, the year 1,000 is reached (or worked out, marked "arithmetic"), the swing between decades, the age at first marriage, the
   never married at 45 and who waits by cause. Its two runs on the medium map are weekly, not nightly (a populous medium run is 13 minutes
-  of CPU): `node tools/bands.js --runs populous-medium,founders-medium`, which `npm run nightly` adds on Sundays.
+  of CPU): `node tools/bands.js --runs populous-medium,founders-medium`, by hand only (taken out of the night on 29 Nov: Kim, a night run takes 20 to 30 minutes at most).
 - No golden file (retired by VB-408, Kim, 12 November): where an older task or document asks for `tests/golden.js` or a re-recorded
   `tests/golden.json`, `docs/testing.md` stands instead. A refactor shows its behaviour unchanged with `node tools/same.js --base REF` (`--added KEY` for a key of the state the work adds), REF the commit it started
   from: the same runs from both trees, the world and the state compared leaf by leaf, nothing recorded. Its line goes into the PR.
