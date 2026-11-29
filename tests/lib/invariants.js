@@ -341,6 +341,21 @@ function checkState(st) {
         if (!st.pawns[c.by] || !(c.since <= st.t)) bad.push(`case of ${c.loan}: by ${c.by}, since ${c.since}`);
       }
     }
+    // VB-297: border cases waiting for a gathering: two or more valid villages ascending, a tile still claimed; answers kept for living pawns
+    if (st.borderCases) {
+      const seen = new Set();
+      for (const c of st.borderCases) {
+        const ok = c.villages.length >= 2 && c.villages.every((v, i) => st.villages[v] && (i === 0 || v > c.villages[i - 1]));
+        if (!ok || !(c.since <= st.t) || !Number.isInteger(c.holder) || c.holder >= st.villages.length)
+          bad.push(`border case at ${c.t}: villages ${c.villages}, holder ${c.holder}, since ${c.since}`);
+        if (!st.claims.get(c.t)) bad.push(`border case at ${c.t}: the tile has no claims`);
+        if (seen.has(c.t)) bad.push(`border case at ${c.t}: twice`);
+        seen.add(c.t);
+      }
+    }
+    if (st.answers)
+      for (const [id, a] of Object.entries(st.answers))
+        if (!st.pawns[id] || !st.pawns[id].alive || !Object.keys(a).length) bad.push(`answers kept for pawn ${id}, not living or empty`);
     // VB-470: today's lent hands, each a living pawn lent to another live household, its hours worked within those given
     if (st.handsToday) {
       const d = st.handsToday;

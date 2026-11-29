@@ -771,6 +771,7 @@ VB['sim/gathering'] = (() => {
     if (!home && back !== null) issue(st, { actor: back, verb: 'comeHome', source: 'pawn' });
   }
   on('died', (st, d) => {
+    if (st.answers) delete st.answers[d.pawn]; // an answer put for a pawn who has died (sim/decisions, VB-297)
     const p = st.pawns[d.pawn];
     if (p.household !== null) homeLeft(st, st.households[p.household], d.pawn);
   });
