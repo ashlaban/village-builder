@@ -3,7 +3,7 @@
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
 VB['sim/day'] = (() => {
-  const { unbound, atWork } = VB['sim/pose'];
+  const { unbound, atWork, tileAt } = VB['sim/pose'];
   const { WORK, TICKS, cal } = VB['sim/rules'],
     { CHILD, MATCH, absentMask } = VB['sim/roles'];
   const { age } = VB['sim/records'];
@@ -872,6 +872,17 @@ VB['sim/day'] = (() => {
   }
   // Whether pawn a can take job j of its list now: there is room, it still may, and a task held at the side is in reach.
   const canTake = (st, a, j) => !matchBar(st, a, j);
+  VB.counter('dayNoRoute', 'Tasks refused for want of a route by land to the site (sim/day; VB-329)');
+  // Whether pawn a has a way by land to job j's site (the route cache is asked). A task refused is left out of the household's lists until
+  // its day is next allotted (plan.day.noway, the keys; the day is replaced then): no polling (rule 4).
+  function reaches(st, a, j, day) {
+    if (day && day.noway && day.noway.includes(j.key)) return false;
+    const from = tileAt(st, a.x, a.y);
+    if (from < 0 || from === j.site || VB['sim/routes'].hasRoute(st, from, j.site)) return true;
+    VB.count.dayNoRoute++;
+    if (day) (day.noway || (day.noway = [])).push(j.key);
+    return false;
+  }
   VB.counter('dayTake', 'Tasks of its list an idle pawn passes or takes (sim/day, takeDay; VB-466)');
   // Each idle pawn takes the first task of its list that it can (a task held at the side leaves it free for the next one, next step). A
   // household with no day yet, or a member its day does not know (it moved in, or was born, since) or left out, has its day allotted first. The
@@ -907,7 +918,7 @@ VB['sim/day'] = (() => {
         const key = list[i];
         VB.count.dayTake++;
         const j = st.jobs.get(key);
-        if (!j || !canTake(st, a, j)) continue;
+        if (!j || !canTake(st, a, j) || !reaches(st, a, j, plan.day)) continue;
         if (levied && (!room || (fits && fits[i] !== null && fits[i] < 0))) {
           if (!past) past = j;
           continue;
@@ -949,7 +960,7 @@ VB['sim/day'] = (() => {
         top = 0;
       for (const j of st.jobsBy.get(`${owed !== null ? Days.kindOn(st, a.id) : 'household'}:${cred}`) || none) {
         const s = bid(st, a, j, c, memo);
-        if (s > top) [best, top] = [j, s];
+        if (s > top && reaches(st, a, j, null)) [best, top] = [j, s];
       }
       if (best && issue(st, workCommand(a.id, best.key, 'planner')) === true) busy.add(a);
       else if (owed === null) Hands.release(st, a.id);

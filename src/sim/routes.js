@@ -414,6 +414,17 @@ VB['sim/routes'] = (() => {
     trimRoutes(st);
     return true;
   }
+  // Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
+  // made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
+  function canWalk(st, from, to) {
+    if (from === to) return true;
+    const N = st.w.N,
+      p = st.pathCache.get(from * N + to) || st.pathCache.get(to * N + from);
+    if (p) return p.length > 1 || p[0] !== to;
+    return !!findRoute(st.w, from, to);
+  }
+  // A walk refused for want of a route: counted (VB-329).
+  const refused = (st) => st.routeFallbacks++;
   // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
   // the day. Dropping only the routes the tile could change took as long as the searches it saved (VB-236): the late fixtures change a
   // tile on nearly every day, and the cache refills with a tenth of the routes held.
@@ -470,6 +481,8 @@ VB['sim/routes'] = (() => {
     trailReach,
     route,
     hasRoute,
+    canWalk,
+    refused,
     costChanged,
     groundChanged,
     refreshRoutes,

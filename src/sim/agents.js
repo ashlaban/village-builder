@@ -93,7 +93,22 @@ VB['sim/agents'] = (() => {
   }
   // The pawn walks to (x, y) in `tile`, outdoors, by the cheapest route (sim/legs setOut); `near`, an idle stroll to a neighbouring tile;
   // `errand`: the verb's walk to a place.
+  // Whether the pawn has no way by land to tile `tile` (VB-329; the cache is asked, so a known pair costs a lookup): a stroll to a
+  // neighbouring tile is not asked.
+  // `keep`: the act itself, which keeps the route found in the cache; a verb's check does not (it changes no state).
+  function noWay(st, a, tile, near, keep) {
+    const from = tileAt(st, a.x, a.y),
+      R = VB['sim/routes'];
+    return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
+  }
   function walkTo(st, a, tile, x, y, near, errand) {
+    if (noWay(st, a, tile, near, true)) {
+      // no route: the pawn stays where it is, idle, and the walk is counted (never a fallback's straight line over the sea)
+      VB['sim/routes'].refused(st);
+      halt(st, a);
+      a.anim = 'idle';
+      return;
+    }
     if (errand) a.errand = true;
     else delete a.errand;
     a.inside = false;
@@ -331,7 +346,7 @@ VB['sim/agents'] = (() => {
       [x, y] = spotAt(st, a, to);
     dropMind(st, a);
     walkTo(st, a, to, x, y);
-    a.homeward = true;
+    if (a.path) a.homeward = true; // with no way home it stays where it is, idle (VB-329)
   }
   // A work leg is done: its effect where the pawn stands, if it is still the step the world asks for, and on (VB-1775, VB-1750).
   function ended(st, a) {
@@ -730,7 +745,9 @@ VB['sim/agents'] = (() => {
             ? `job ${c.target} is not pawn ${c.actor}'s to take`
             : attentionOf(st.jobs.get(c.target)) !== 'full'
               ? mindWhy(st, st.agents[c.actor], st.jobs.get(c.target))
-              : null),
+              : noWay(st, st.agents[c.actor], st.jobs.get(c.target).site)
+                ? 'no way there'
+                : null),
     run: (st, c) => {
       const a = st.agents[c.actor],
         j = st.jobs.get(c.target),
@@ -772,7 +789,8 @@ VB['sim/agents'] = (() => {
     // and the walk goes ahead as it always has; refusing it would change behaviour (VB-168). A player's walk should offer open tiles only.
     check: (st, c) =>
       free(st, c.actor) ||
-      (!(Number.isInteger(c.target) && c.target >= 0 && c.target < st.w.N) ? `there is no tile ${c.target}` : null),
+      (!(Number.isInteger(c.target) && c.target >= 0 && c.target < st.w.N) ? `there is no tile ${c.target}` : null) ||
+      (noWay(st, st.agents[c.actor], c.target, !!(c.args && c.args.near)) ? 'no way there' : null),
     run: (st, c) => {
       const x = c.args && c.args.x !== undefined ? c.args.x : st.w.hx[c.target],
         y = c.args && c.args.y !== undefined ? c.args.y : st.w.hy[c.target];
@@ -786,7 +804,9 @@ VB['sim/agents'] = (() => {
   // goHome: walk home and go in (agent.homeward)
   register('goHome', {
     check: (st, c) =>
-      free(st, c.actor) || (st.pawns[c.actor].household === null ? `pawn ${c.actor} has no home` : null),
+      free(st, c.actor) ||
+      (st.pawns[c.actor].household === null ? `pawn ${c.actor} has no home` : null) ||
+      (noWay(st, st.agents[c.actor], bed(st, st.agents[c.actor])) ? 'no way there' : null),
     run: (st, c) => {
       // the job in hand is let go first, whoever sends it home (the queue, the day's end, a lent hand's hours given, its own time):
       // a hand on its way home works no task (VB-1565)
