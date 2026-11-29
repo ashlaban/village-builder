@@ -82,6 +82,7 @@ VB['sim/stores'] = (() => {
   KINDS.push('saltboil');
   // VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
   KINDS.push('smelt', 'mendtools');
+  KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
   KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
   KINDS.push('wear'); // VB-1620: a day's wear of the household's shoes (sim/leather wearDay), a routine total
   ROUTINE.push('wear');
@@ -154,6 +155,7 @@ VB['sim/stores'] = (() => {
     if (kind === 'household' && good === 'salt') return good; // salt boiled at a spring (VB-700, sim/saltpan)
     if (kind === 'household' && (good === 'wool' || good === 'yarn' || good === 'cloth')) return good; // VB-362, sim/textile
     if (kind === 'household' && (good === 'iron' || good === 'clay' || good === 'bogOre')) return good; // blooms (VB-701); dug loads, taken by the smelting
+    if (kind === 'household' && good === 'poles') return good; // fence poles cut in winter, used by the fence's mending (VB-121, sim/ironwork)
     if (kind === 'household' && good === 'fish') return 'rack'; // the catch waiting by the drying rack (VB-300)
     throw new Error(`stores: ${kind} cannot hold ${good}`);
   }
@@ -291,6 +293,11 @@ VB['sim/stores'] = (() => {
   const setIron = (hh, n) => {
     hh.iron = n;
   };
+  // @state household.poles: fence poles held, whole numbers (VB-121: cut in the village's wood in winter and carried home, one used by a
+  //   mending of the fence, sim/ironwork), undefined (none) until its first trip
+  const setPoles = (hh, n) => {
+    hh.poles = n;
+  };
   // @state household.wool: fleeces shorn and not yet spun, whole numbers (VB-144: shorn at the fold, sim/byre; spun, sim/textile), 0 at the start
   const setWool = (hh, n) => {
     hh.wool = n;
@@ -331,6 +338,7 @@ VB['sim/stores'] = (() => {
     else if (good === 'yarn') setYarn(holder, n);
     else if (good === 'salt') setSalt(holder, n);
     else if (good === 'iron') setIron(holder, n);
+    else if (good === 'poles') setPoles(holder, n);
     else if (DUG.includes(good)) setDug(holder, good, n);
     else if (good === 'flour') setFlour(holder, n);
     else setMeals(holder, n);

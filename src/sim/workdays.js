@@ -237,8 +237,9 @@ VB['sim/workdays'] = (() => {
       minAge: WORKDAY.minAge,
       spot: fenceSpot,
       worked,
+      // closed whole with a pole from one of the village's households, else patched (VB-121, sim/ironwork)
       done: (st, j) => {
-        j.stretch.cond = 1;
+        j.stretch.cond = VB['sim/ironwork'].mendTo(st, st.villages[j.owner.id], j.stretch.cond);
         j.stretch.dirty = true;
       },
       available: workdayWork,

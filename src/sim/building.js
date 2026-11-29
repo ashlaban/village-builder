@@ -817,8 +817,10 @@ VB['sim/building'] = (() => {
         return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
       },
       urgency: (st, j, c, U) => (1 - j.stretch.cond) * U.mendPerCond,
+      // mended whole with a fence pole of the household's (a village's stretch: of one of its households), else patched (VB-121, sim/ironwork)
       done: (st, j) => {
-        j.stretch.cond = 1;
+        const holder = j.farm ? st.households[j.farm.household] : st.villages[j.owner.id];
+        j.stretch.cond = VB['sim/ironwork'].mendTo(st, holder, j.stretch.cond);
         j.stretch.dirty = true;
       },
       // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own

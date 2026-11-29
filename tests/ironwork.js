@@ -14,7 +14,13 @@ const { TOOLS, IRON } = I, SEED = 8;
 const S = KINDS.smelt, M = KINDS.mendtools;
 check(S && S.hours === IRON.hours && S.hands === IRON.hands && S.craft === 'smelting', 'smelt: its hours, hands and craft');
 check(M && M.hours === TOOLS.mendHours && M.hands === 1 && M.craft === 'smithing' && M.methods[0].steps.some((s) => s.inside), 'mendtools: one hand, in the house, smithing');
-check(['smelt', 'mendtools'].every((k) => ASK.farmAfterPlans.some((e) => e[0] === k)), 'both are asked at the farm');
+check(M.type === 'crafts', 'mending is craft work');
+check(['smelt', 'mendtools', 'poles'].every((k) => ASK.farmAfterPlans.some((e) => e[0] === k)), 'all three are asked at the farm');
+{ const P = VB['sim/roles'].ROLES, want = { farmer: 6, farmhand: 7, son: 7, retired: 5, wife: 2, maid: 1, daughter: 1, child: 0 };
+  for (const [r, n] of Object.entries(want)) check((P[r].work.crafts || 0) === n, `${r} ranks crafts ${P[r].work.crafts}`);
+  check(P.farmhand.prio.mendtools === 7 && P.child.prio.mendtools === 0, 'the ranks reach the mending'); }
+const Pk = KINDS.poles;
+check(Pk && Pk.type === 'wood' && Pk.hours === I.POLES.hours && Pk.hands === 1 && Pk.methods[0].steps.some((s) => s.prim === 'haul'), 'poles: wood work, carried home');
 const G = Goods.goodOf('iron');
 check(G && G.class === 'wares' && G.unit === 'bloom' && G.quantum === 1 && G.perish === null && G.keeping, 'iron: a keeping good, a bloom');
 check(VB['sim/fair'].FAIR.goods.includes('iron'), 'iron is a good of the fair');
@@ -44,7 +50,7 @@ const compiled = () => {
   if (i >= 0) S.splice(i, 1);
 };
 compiled();
-check(near(Targets.target(st, hh, 'iron'), I.mendingNeed(hh)) && near(I.mendingNeed(hh), 0.5 * TOOLS.mendIron / TOOLS.mend), `the target is the mending need (${I.mendingNeed(hh)})`);
+check(near(Targets.target(st, hh, 'iron'), I.mendingNeed(hh)) && near(I.mendingNeed(hh), (1 - TOOLS.wooden) * TOOLS.mendIron / TOOLS.mend), `the target is the mending need above the wooden ceiling (${I.mendingNeed(hh)})`);
 const posted = (K, season) => { const o = []; K.available(st, hh, f, { season }, (key, site, extra) => o.push({ key, site, ...extra })); return o; };
 
 // --- smelting: needs the ore and the wood, in autumn and winter, while iron is wanted
@@ -61,19 +67,44 @@ check(I.smelted(st, hh) === 0 && hh.iron === 1, 'no ore left: nothing smelted');
 hh.bogOre = IRON.ore;
 check(posted(S, 2).length === 0, 'holding its need, the household smelts no more');
 
-// --- mending: in winter, a tenth of a bloom for a tenth of condition, up to whole
-check(posted(M, 2).length === 0 && posted(M, 3).length === 1, 'mending in winter');
+// --- mending: in winter, a tenth of a bloom for a tenth of condition above the wooden ceiling, up to whole; in autumn below autumnBelow
+check(posted(M, 0).length === 0 && posted(M, 2).length === 1 && posted(M, 3).length === 1, 'mending in winter, and in autumn while poor');
 const t0 = hh.tools;
 check(I.mended(st, hh) === 1 && near(hh.tools, t0 + TOOLS.mend) && near(hh.iron, 1 - TOOLS.mendIron), `a mending: ${t0} to ${hh.tools}`);
+hh.tools = 0.7;
+check(posted(M, 2).length === 0 && posted(M, 3).length === 1, 'fair tools: mended in winter, not autumn');
 hh.tools = 0.97; I.mended(st, hh);
 check(hh.tools === 1, 'mended to whole, not beyond');
 check(posted(M, 3).length === 0, 'sound tools are not mended');
 hh.tools = 0.5; hh.iron = 0;
-check(posted(M, 3).length === 0 && I.mended(st, hh) === 0 && hh.tools === 0.5, 'no iron: no mending');
+check(posted(M, 3).length === 0 && I.mended(st, hh) === 0 && hh.tools === 0.5, 'no iron: no mending above the wooden ceiling');
+hh.tools = 0.2;
+check(posted(M, 3).length === 1 && I.mended(st, hh) === 1 && near(hh.tools, 0.3) && hh.iron === 0, 'no iron: mended in wood up to the ceiling');
+hh.tools = 0.45; I.mended(st, hh);
+check(near(hh.tools, TOOLS.wooden) && I.ceiling(hh) === TOOLS.wooden, `and no further: ${hh.tools}`);
+hh.iron = 0.02; hh.tools = 0.45; I.mended(st, hh);
+check(near(hh.tools, 0.55 - 0.05 * (1 - 0.02 / 0.05)) && near(hh.iron, 0), `across the ceiling, as far as the iron goes: ${hh.tools}`);
+hh.iron = 0;
+// --- fence poles: cut in winter below the keep, brought home; a mending of the fence uses one, a village's from its households
+{ const P = I.POLES, wood = st.villages[f.village].wood;
+  hh.poles = undefined;
+  const pp = (season) => { const o = []; Pk.available(st, hh, f, { season }, (key, site) => o.push(key)); return o; };
+  check(!wood.length || (pp(0).length === 0 && pp(3).length === 1), 'poles posted in winter');
+  hh.poles = P.keep;
+  check(pp(3).length === 0, 'enough poles: none cut');
+  const s = { cond: 0.5 }, v = st.villages[f.village];
+  s.cond = I.mendTo(st, hh, s.cond);
+  check(s.cond === 1 && hh.poles === P.keep - 1, 'a stretch mended whole with a pole');
+  hh.poles = 0; s.cond = 0.5; s.cond = I.mendTo(st, hh, s.cond);
+  check(s.cond === P.patch, 'without a pole it is patched');
+  const other = v.farmsteads.map((id) => st.farmsteads[id]).map((x) => x.household !== null && st.households[x.household]).find((h) => h && h !== hh);
+  if (other) { other.poles = 2; hh.poles = 1; s.cond = 0.5; s.cond = I.mendTo(st, v, s.cond);
+    check(s.cond === 1 && other.poles === 1 && hh.poles === 1, "a village's stretch: a pole from the household holding most"); }
+  hh.poles = undefined; if (other) delete other.poles; }
 
 // --- the need term: a bloom short is worth the good's worth, beyond the target nothing
 { compiled(); const Rules = VB['sim/registry'], need = (n) => Rules.value(st, 'need', { hh, good: G, n, kept: 0 });
-  hh.iron = 0; hh.tools = 0; check(near(need(1), 30), `a bloom short is worth ${need(1)}`);
+  hh.iron = 0; hh.tools = 0; check(near(need(1), 15), `half a bloom short is worth ${need(1)}`);
   hh.tools = 1; check(need(1) === 0, 'sound tools: a bloom is worth nothing by need'); }
 
 // --- worked: the progress of a ploughing wears the tools, and the rate reads them

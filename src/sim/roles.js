@@ -6,7 +6,8 @@ VB['sim/roles'] = (() => {
   // retired 4, farmhand 3, farmer 2, and none for the mistress and the maid. Hunting (VB-139) is foraging for the men alone: none for the
   // women, the retired and children. A village duty (VB-058: the green and well; Kim, 30 Oct): farmhand and son 6, farmer 5, mistress, maid
   // and daughter 3, below the farm's own work; none for the retired and children. A village work day (VB-120; Kim, 10 Nov): 8 for every
-  // adult whatever the role (WORKDAY.prio), none for children. Jobs carry an owner that decides who may take them ----
+  // adult whatever the role (WORKDAY.prio), none for children. Crafts (VB-121: the mending of the tools; slice 6's plan, VB-185):
+  // farmhand and son 7, farmer 6, retired 5, mistress 2, maid and daughter 1, none for children. Jobs carry an owner that decides who may take them ----
   const ROLES = {
     farmer: {
       title: 'Farmer',
@@ -20,6 +21,7 @@ VB['sim/roles'] = (() => {
         threshing: 8,
         wood: 7,
         upkeep: 6,
+        crafts: 6,
         household: 2,
         husbandry: 3,
         foraging: 3,
@@ -39,6 +41,7 @@ VB['sim/roles'] = (() => {
         threshing: 2,
         wood: 2,
         upkeep: 2,
+        crafts: 2,
         household: 9,
         husbandry: 9,
         foraging: 4,
@@ -57,6 +60,7 @@ VB['sim/roles'] = (() => {
         threshing: 8,
         wood: 9,
         upkeep: 7,
+        crafts: 7,
         household: 3,
         husbandry: 4,
         foraging: 6,
@@ -76,6 +80,7 @@ VB['sim/roles'] = (() => {
         threshing: 2,
         wood: 2,
         upkeep: 1,
+        crafts: 1,
         household: 10,
         husbandry: 10,
         foraging: 5,
@@ -94,6 +99,7 @@ VB['sim/roles'] = (() => {
         threshing: 8,
         wood: 9,
         upkeep: 7,
+        crafts: 7,
         household: 3,
         husbandry: 3,
         foraging: 7,
@@ -113,6 +119,7 @@ VB['sim/roles'] = (() => {
         threshing: 2,
         wood: 2,
         upkeep: 1,
+        crafts: 1,
         household: 10,
         husbandry: 9,
         foraging: 6,
@@ -123,7 +130,17 @@ VB['sim/roles'] = (() => {
     retired: {
       title: 'Retired',
       sv: 'undantag',
-      work: { workday: 8, tending: 2, threshing: 2, upkeep: 2, household: 3, husbandry: 3, foraging: 3, herding: 4 },
+      work: {
+        workday: 8,
+        tending: 2,
+        threshing: 2,
+        upkeep: 2,
+        crafts: 5,
+        household: 3,
+        husbandry: 3,
+        foraging: 3,
+        herding: 4,
+      },
       except: { cook: 4, slaughter: 2, hunt: 0, grind: 3 },
     },
     child: {
