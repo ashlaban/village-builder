@@ -126,5 +126,39 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   const bad6 = checkState(t.st);
   check(!bad6.length, `invariants with a farm's own site: ${bad6.slice(0, 3).join('; ')}`);
 }
+// 7. VB-789: a site given up keeps its work: its hours are kept for the search, a bare site beside it scores less by SETTLE.made; a
+// site given up with its roof on is an empty farm, claimable as any
+{
+  const t = setUp(), { killPawn } = VB['sim/lifecycle'], { SETTLE } = VB['sim/rules'], s7 = t.s;
+  for (let d = 0; d < 6; d++) Sim.advance(t.st, 24);
+  s7.hours[t.m.id] = 40;
+  const house = s7.house, farms = t.st.farmsteads.length;
+  for (const id of [t.m.id, t.sib.id]) killPawn(t.st, id, 'killed');
+  Sim.advance(t.st, 24);
+  const g = t.st.given.find((x) => x.house === house);
+  check(!t.st.sites.length && g && g.hours >= 40, `the work done is kept (${JSON.stringify(t.st.given)})`);
+  check(!t.st.used.has(house) && t.st.farmsteads.length === farms, 'the tile is free again, no farm made of an unroofed site');
+  const before = SETTLE.made;
+  const v = t.v, use = { taken: new Set(), near: new Set() }, reach = new Map([[house, 10]]);
+  const sc = () => S.candidates(t.st, v, use, reach, 1).find((c) => c[0] === house);
+  const withWork = sc();
+  t.st.given = [];
+  const bare = sc();
+  check(withWork && bare && Math.abs(withWork[2] - bare[2] - (before * g.hours) / 40) < 1e-9, 'a half-made site scores SETTLE.made per 40 hours above bare ground');
+  let bad7 = checkState(t.st);
+  check(!bad7.length, `invariants after a site given up: ${bad7.slice(0, 3).join('; ')}`);
+}
+{
+  const t = setUp(), { killPawn } = VB['sim/lifecycle'], s8 = t.s, farms = t.st.farmsteads.length;
+  for (const tr of s8.plot.places) tr.i = tr.steps.length;
+  s8.plot.open = 3;
+  s8.stage = 'roofed';
+  Sites.end(t.st, s8, 'the party is gone');
+  const f = t.st.farmsteads[farms];
+  check(f && f.household === null && f.state === 'derelict' && f.house === s8.house && f.emptySince === t.st.t, 'a roofed cottage given up is an empty farm');
+  check(VB['sim/farmclaims'].claimable(t.st, f), 'it is claimable');
+  const bad8 = checkState(t.st);
+  check(!bad8.length, `invariants with the empty farm: ${bad8.slice(0, 3).join('; ')}`);
+}
 if (failed) process.exit(1);
 console.log('sites ok: staked at the round, built from home, founded at the move');

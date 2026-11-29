@@ -118,6 +118,7 @@ VB['sim/heirs'] = (() => {
     }
     hh.holder = heir;
     f.line = heir;
+    if (reason === 'death' && old !== null && old !== heir) VB['sim/memorial'].inherit(st, heir, f, old); // VB-745: a stone for the dead
     noteHolder(st, hh);
     if (old !== heir) emit(st, 'newHead', { household: hh.id }); // the head's bias, drawn once (sim/plans, VB-254)
     noteLine(st, f);

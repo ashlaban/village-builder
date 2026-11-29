@@ -182,17 +182,26 @@ VB['sim/settle'] = (() => {
   // becomes when grubbed: sim/crops clearable) nobody uses, at least SETTLE.centreApart hex steps from every village centre (VB-154), by
   // siteScore less SETTLE.perHour an hour and SETTLE.perFetch a daily hour of the site's fetch for the party's `people` (sim/water
   // siteFetch: array reads; no site is refused for its water, VB-1583), best first: [tile, hours, score]; a third of the tiles are
-  // tried, as for the generated lone farm.
+  // tried, as for the generated lone farm; a site given up with work done on it (st.given, VB-789) is always tried, and scores
+  // SETTLE.made for each 40 hours done.
   function candidates(st, v, use, reach, people = 1) {
     const w = st.w,
       out = [],
+      done = new Map((st.given || []).map((g) => [g.house, g.hours])),
       centres = st.villages.map((u) => u.center);
     for (const [t, c] of reach) {
-      if ((t * 31) % 3 || !(w.biome[t] === B.MEADOW || wooded(w, t)) || !clearable(w, t)) continue;
+      if (((t * 31) % 3 && !done.has(t)) || !(w.biome[t] === B.MEADOW || wooded(w, t)) || !clearable(w, t)) continue;
       if (use.taken.has(t) || use.near.has(t)) continue;
       if (centres.some((x) => hexSteps(w, x, t) < SETTLE.centreApart)) continue;
       const h = c / SPEED;
-      out.push([t, h, siteScore(w, t, true) - SETTLE.perHour * h - SETTLE.perFetch * siteFetch(w, t, people)]);
+      out.push([
+        t,
+        h,
+        siteScore(w, t, true) -
+          SETTLE.perHour * h -
+          SETTLE.perFetch * siteFetch(w, t, people) +
+          (SETTLE.made * (done.get(t) || 0)) / 40,
+      ]);
     }
     return out.sort((a, b) => b[2] - a[2] || a[0] - b[0]);
   }

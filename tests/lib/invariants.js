@@ -898,6 +898,10 @@ function checkState(st) {
         if (!q || !q.alive) return false;
         return body.kind === 'pawn' ? p === body.id : body.kind === 'household' ? q.household === body.id : true;
       };
+      // VB-2090: a pawn's task step names one hand, a member of the pawn's household (the head's plan is the household's); one who
+      // has died or left since stands until the task leaves
+      const handOk = (body, s, p) =>
+        body.kind === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
       const step = (body, s, where) => {
         const duty = !!s.what && s.what.duty !== undefined;
         if (
@@ -917,7 +921,7 @@ function checkState(st) {
               s.who.length !== 1 ||
               s.state !== 'open' ||
               Sx.planFor(st, 'household', body.id).ahead.filter((x) => x.what.duty === s.what.duty).length !== 1)) ||
-          !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive))
+          !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p))
         )
           bad.push(
             `plans: ${body.kind} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,
@@ -1818,6 +1822,29 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: quern ${JSON.stringify(h.quern)}`);
+    // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
+    for (const [f, good] of [
+      ['whetstone', 'whetstone'],
+      ['grindstone', 'grindstone'],
+    ]) {
+      const q = h[f];
+      if (
+        q !== null &&
+        !(
+          q &&
+          globalThis.VB['sim/goods'].kindRow(good, q.kind) &&
+          Number.isFinite(q.made) &&
+          q.made <= st.t &&
+          Number.isInteger(q.grade) &&
+          q.grade >= 0 &&
+          q.grade <= 4
+        )
+      )
+        bad.push(`households[${h.id}]: ${f} ${JSON.stringify(q)}`);
+    }
+    for (const k in h.whetstones)
+      if (!globalThis.VB['sim/goods'].kindRow('whetstone', k) || !Number.isInteger(h.whetstones[k]) || h.whetstones[k] < 0)
+        bad.push(`households[${h.id}]: whetstones ${k} is ${h.whetstones[k]}`);
     // dug loads (VB-359): whole loads, and no more than the stock a household digs to; its digging ground's tiles on the map
     for (const k of ['clay', 'bogOre'])
       if (!Number.isInteger(h[k]) || h[k] < 0 || h[k] > globalThis.VB['sim/dig'].DIG.stock)
@@ -2140,6 +2167,7 @@ function checkState(st) {
             'salt',
             'iron',
             'pot',
+            'whetstone',
             'wool',
             'yarn',
             'cloth',
@@ -2191,6 +2219,30 @@ function checkState(st) {
   const STAGES = ['stubble', 'plowed', 'sown', 'growing', 'ripe', 'stooks', 'fallow', 'scrub'],
     farmFields = new Set();
   for (const f of st.farmsteads) for (const fd of f.fields) farmFields.add(fd.tile);
+  // the memorial stones (VB-745): at most MEMORIAL.most a farm, each of a kind of the good, a grade 0 to 4, made not after now, for a dead pawn
+  // by a pawn of the farm's village; read in closed form, so none is stored beyond the list
+  for (const f of st.farmsteads)
+    if (f.memorials !== undefined) {
+      const M = globalThis.VB['sim/memorial'];
+      if (!Array.isArray(f.memorials) || f.memorials.length > M.MEMORIAL.most)
+        bad.push(`farmsteads[${f.id}]: ${f.memorials && f.memorials.length} memorial stones`);
+      else
+        for (const m of f.memorials)
+          if (
+            !(
+              globalThis.VB['sim/goods'].kindRow('memorial', m.kind) &&
+              Number.isInteger(m.grade) &&
+              m.grade >= 0 &&
+              m.grade <= 4 &&
+              Number.isFinite(m.made) &&
+              m.made <= st.t &&
+              st.pawns[m.heir] &&
+              st.pawns[m.dead] &&
+              st.pawns[m.dead].died !== null
+            )
+          )
+            bad.push(`farmsteads[${f.id}]: memorial stone ${JSON.stringify(m)}`);
+    }
   for (const v of st.villages) {
     if (v.commonFields === undefined) continue;
     if (!Array.isArray(v.commonFields)) {
@@ -2329,6 +2381,16 @@ function checkState(st) {
           !(d[1] <= st.t)
         )
           bad.push(`pawns[${p.id}]: deed ${k} ${JSON.stringify(d)}`);
+    // a claim to raise a stone for the dead (VB-745): a farm, a dead holder, the hour of taking over not after now
+    if (
+      p.inherited !== undefined &&
+      !(
+        st.farmsteads[p.inherited.farm] &&
+        st.pawns[p.inherited.dead] &&
+        p.inherited.t <= st.t
+      )
+    )
+      bad.push(`pawns[${p.id}]: inherited ${JSON.stringify(p.inherited)}`);
     if (p.alive) {
       if (!memberOf.has(p.id)) bad.push(`pawns[${p.id}]: alive but in no household`);
       else if (p.household !== memberOf.get(p.id))
@@ -2618,6 +2680,10 @@ function checkState(st) {
   }
   // the sites of new farms under way (VB-787): ids below st.siteSeq, in order; a living leader first of its party, every member alive and
   // of one site only; its two tiles used and staked by the leader; its stage as its work; the index (sim/sites siteOf) as the parties
+  if (st.given !== undefined)
+    for (const g of st.given)
+      if (!(g.hours > 0) || st.sites.some((x) => x.house === g.house) || !(g.house >= 0 && g.house < st.w.N))
+        bad.push(`given up site at ${g.house}: no hours, a site again, or no tile`);
   if (st.sites !== undefined) {
     const Sites = VB['sim/sites'],
       member = new Map(),
@@ -2966,6 +3032,12 @@ function checkState(st) {
   }
   // jobs (VB-102): each worker of a job has it as its job, no worker twice, no more workers than the kind's hands
   for (const j of st.jobs.values()) {
+    // VB-2090: a job named for a hand is its household's, the hand a pawn of the household when named, and nobody else works it
+    if (
+      j.hand !== undefined &&
+      (j.owner.type !== 'household' || !st.pawns[j.hand] || j.claims.some((id) => id !== j.hand))
+    )
+      bad.push(`jobs[${j.key}]: its hand ${j.hand} is not its household's, or another works it (${j.claims})`);
     if (new Set(j.claims).size !== j.claims.length) bad.push(`jobs[${j.key}]: a worker listed twice in ${j.claims}`);
     if (j.claims.length > globalThis.VB['sim/kinds'].KINDS[j.kind].hands)
       bad.push(`jobs[${j.key}]: ${j.claims.length} workers, more than its hands`);
@@ -3653,6 +3725,9 @@ function checkState(st) {
           bad.push(`${at}: due ${e.due}, not at ${R.WORK[0]}:00`);
       });
     for (const p of st.pawns) {
+      const gd = p.gathered; // VB-298: the last gathering, {host, year}
+      if (gd !== undefined && gd !== null && (!st.villages[gd.host] || !Number.isInteger(gd.year) || gd.year < 1 || gd.year * R.YEAR - R.YEAR > st.t))
+        bad.push(`pawns[${p.id}]: gathered ${JSON.stringify(gd)}`);
       const v = p.visited;
       if (v === undefined || v === null) continue;
       if (!st.villages[v.village] || !Number.isInteger(v.year))
@@ -4564,6 +4639,7 @@ const STORE_FIELDS = [
   'unthreshed',
   'shoes',
   'quern',
+  'whetstones',
 ];
 const KNOWN = [
   { task: 'VB-1476', re: /^pawns\[\d+\]: dead, holding a stake/ },
