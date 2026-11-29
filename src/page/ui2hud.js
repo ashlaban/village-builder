@@ -122,7 +122,7 @@ function renderYear() {
       .map(
         (x) =>
           `<span class="u2-ychip" aria-hidden="true">${x.icon}${x.n ? `<b>${esc(x.n)}</b>` : ''}` +
-          `${x.unit ? `<small>${x.unit}</small>` : ''}</span>`,
+          `${x.unit ? `<i class="u2-unit" title="game ${x.unit}">${actIcon('day')}</i>` : ''}</span>`, // the unit an icon (Kim, 29 Nov)
       )
       .join('')}</button>` +
     // a tap on the line unfolds its panel under it: the words, and the window's act (Kim, 29 Nov: the act's button no longer in the bar)

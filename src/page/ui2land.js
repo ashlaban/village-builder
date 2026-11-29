@@ -611,7 +611,8 @@ function hudMarks(id, hh, f) {
         ]
           .map(
             ([k, icon]) =>
-              `<i class="${O[k].state}">${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
+              `<i class="${O[k].state === 'none' ? 'none' : { v0: 'safe', v1: 'short', v2: 'bad' }[anchorTone(O[k])]}">` + // the chips' verdict
+              `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
           )
           .join('') +
         hudAils()

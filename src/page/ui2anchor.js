@@ -37,10 +37,13 @@ function anchorMark(hh, f) {
     return null;
   }
   const listed = (body.facts || []).find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
+  // The chips sit on the panel's edge by its origin (Kim, 29 Nov: chips at the bottom): a panel above its anchor grows upward, so what a
+  // chip unfolds goes above the chips and the chip stays under the finger; a panel below its anchor keeps them at the top.
+  const chips = `<div class="u2-facts">${factChips(body.facts || [], 'ainfo')}</div>`,
+    opened = listed ? listed.list : factWords(body.facts || [], 'ainfo');
   const html =
     `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    (body.html ||
-      `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${listed ? listed.list : factWords(body.facts, 'ainfo')}`) +
+    (body.html || (P.down ? chips + opened : opened + chips)) +
     '</div>';
   return {
     id: `panel-${P.kind}-${P.tile}`,
@@ -67,6 +70,11 @@ const anchorSeasons = (x) => {
     w = Math.floor(h);
   return h - w ? (w ? `${w}½` : '½') : String(w);
 };
+// A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim, 29 Nov: colour is a verdict, and the
+// two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
+function anchorTone(s) {
+  return s.own >= 4 ? 'v0' : s.with >= 4 ? 'v1' : 'v2';
+}
 // The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
 // the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
 // this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
@@ -87,7 +95,7 @@ function anchorStores(hh) {
       plan = s.with,
       ahead = own >= 4 ? 4 : Math.max(0, own - gone), // seasons from today
       aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
-      tone = own >= 4 ? 'v0' : plan >= 4 ? 'v1' : 'v2',
+      tone = anchorTone(s),
       words =
         own >= 4
           ? 'Lasts a year or more on the store alone'
@@ -99,8 +107,9 @@ function anchorStores(hh) {
       `<span class="u2-anum" title="${n} ${unit}">${n}<i class="u2-unit">${unitIcon()}</i></span>` +
       `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
       `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
-      (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
-      '</span></li>';
+      '</span></li>' +
+      // the reckoning nests in the panel under its row, pushing the rows below down rather than covering them
+      (open ? `<li class="u2-arecli">${anchorReckoning(s, O, unitIcon, ahead, aheadPlan)}</li>` : '');
   }
   return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
 }
