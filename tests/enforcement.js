@@ -18,7 +18,7 @@ const { issue } = VB['sim/commands'],
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 
 // A state with a loan of 40 grain (50 owed) from household b to household a, defaulted
-function defaulted() {
+function defaulted(owes = 50) {
   const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
   st.makeFields = false;
   Sim.advance(st, 1);
@@ -28,7 +28,7 @@ function defaulted() {
     debtor: { kind: 'household', id: a.id },
     creditor: { kind: 'household', id: b.id },
     enforcer: { kind: 'village', id: st.farmsteads[a.farmstead].village },
-    owes: { rations: 50 },
+    owes: { rations: owes },
     lent: 40,
     due: harvestAfter(st.t),
   });
@@ -133,5 +133,115 @@ for (const upheld of [false, true]) {
   Obligations.kind('loan').lapsed(st, o);
   const r = st.pawns[b.holder].rel.get(c.holder);
   assert(r && r.mem.debtUnpaid, "the creditor's holder remembers the last holder's living kin");
+}
+// ---- foreclosure (VB-316; design.md, Land and rights: Foreclosure; Remedies: Land) ----
+const Own = VB['sim/ownership'],
+  C = VB['sim/customs'];
+const { emit } = VB['sim/events'];
+const setPaid = (st, v, how) => (st.cenv.settlements[v].practice[C.IDX.debtsPaid] = C.optIndex('debtsPaid', how));
+// another loan of `owes` from b to a, defaulted
+function another(st, a, b, owes) {
+  const id = Obligations.create(st, {
+    kind: 'loan',
+    debtor: { kind: 'household', id: a.id },
+    creditor: { kind: 'household', id: b.id },
+    enforcer: { kind: 'village', id: st.farmsteads[a.farmstead].village },
+    owes: { rations: owes },
+    lent: owes,
+    due: harvestAfter(st.t),
+  });
+  const o = st.obligations[id];
+  for (let k = 0; k < 2; k++) {
+    setClock(st, o.due);
+    a.grain = { barley: 0 };
+    Obligations.step(st);
+  }
+  assert.strictEqual(o.status, 'defaulted', 'setup: defaulted');
+  return o;
+}
+{ // under "land": a debt of 100 takes the field of least worth; its own to the creditor, its use kept; the rest of its worth goodwill
+  const { st, a, b, o, v } = defaulted(100);
+  setPaid(st, v, 'land');
+  const f = st.farmsteads[a.farmstead],
+    want = [...f.fields].sort((x, y) => x.soil - y.soil || x.id - y.id)[0],
+    g0 = balance(st, a.holder, b.holder),
+    n0 = VB.count.fieldsForeclosed;
+  assert.strictEqual(press(st, b.holder, o), true);
+  const lines = hearWith(st, v, 5);
+  assert(/a field passes to/.test(lines[0]) && /farms it as tenants/.test(lines[0]), lines[0]);
+  assert.strictEqual(VB.count.fieldsForeclosed, n0 + 1, 'one field');
+  const t = st.titles.get(want.tile);
+  assert(t && t.kind === 'field' && t.basis === 'foreclosed', 'the field of least worth split off, foreclosed');
+  assert.deepStrictEqual([t.owner, t.user], [{ type: 'household', id: b.id }, { type: 'household', id: a.id }]);
+  assert.strictEqual(t.rent, Enforcement.TENANCY.rent, 'a quarter of its harvest');
+  assert.strictEqual(st.owner[want.tile], a.id + 1, 'its use, and so its work, stays with the debtor');
+  assert.strictEqual(o.status, 'met', 'the debt is met');
+  assert(!levyOf(st, o), 'no days laid');
+  const worth = VB['sim/rules'].SHARES.perField - 100;
+  assert(Math.abs(balance(st, a.holder, b.holder) - g0 - worth) < 1e-6, 'the worth above the debt, to the debtor');
+  const r = st.pawns[a.holder].rel.get(b.holder);
+  assert(r && r.mem.tookField, "the debtor's holder remembers: Took our field");
+  assert.deepStrictEqual(checkState(st), [], 'invariants foreclosed');
+  // the sheaves of the field come in: a quarter owed its owner as rent
+  const k0 = st.obligations.length;
+  emit(st, 'sheavesIn', { hh: a, field: want, n: 8 });
+  const rent = st.obligations.slice(k0).find((x) => x.kind === 'rent');
+  assert(rent && rent.owes.rations === 2 && rent.creditor.id === b.id && rent.debtor.id === a.id, 'a quarter of the load as rent');
+  a.grain = { barley: 500 };
+  Enforcement.payRents(st);
+  assert.strictEqual(rent.status, 'met', 'paid at the moving round from the grain above the reserve');
+  assert.deepStrictEqual(checkState(st), [], 'invariants rent paid');
+  // the other fields, a hearing each: the last passes with the house and yard
+  for (let k = 0; k < f.fields.length - 1; k++) {
+    const q = another(st, a, b, 80);
+    assert.strictEqual(press(st, b.holder, q), true);
+    const l = hearWith(st, v, 5);
+    assert.strictEqual(q.status, 'met', l[0]);
+  }
+  const farm = st.titles.get(f.house);
+  assert(farm && farm.basis === 'foreclosed', 'the farm passed with its last field');
+  assert.deepStrictEqual([farm.owner, farm.user], [{ type: 'household', id: b.id }, { type: 'household', id: a.id }]);
+  assert.strictEqual(Own.fieldsOwned(st, a.id), 0, 'the old family owns no field');
+  assert.strictEqual(Own.fieldsOwned(st, b.id), 6, 'the creditor two farms of fields');
+  assert(f.fields.every((fd) => st.owner[fd.tile] === a.id + 1), 'the old family works all of it');
+  const q = another(st, a, b, 80);
+  assert.strictEqual(press(st, b.holder, q), true);
+  hearWith(st, v, 5);
+  assert(levyOf(st, q), 'no field left to take: days of work');
+  assert.deepStrictEqual(checkState(st), [], 'invariants farm foreclosed');
+}
+{ // under "land", a debt below half a field's worth is labour
+  const { st, b, o, v } = defaulted(50);
+  setPaid(st, v, 'land');
+  press(st, b.holder, o);
+  hearWith(st, v, 5);
+  assert(levyOf(st, o) && !st.titles, 'labour, no field');
+}
+{ // under "labour, then land": days first; their year out unworked, the next meeting takes a field
+  const { st, b, o, v } = defaulted(100);
+  press(st, b.holder, o);
+  hearWith(st, v, 5);
+  const x = levyOf(st, o);
+  assert(x && !st.titles, 'labour first');
+  const d = { levy: x, heard: false };
+  emit(st, 'debtUnworked', d);
+  assert(d.heard && st.cases.length === 1 && st.cases[0].unworked, 'the days unworked: a case at the next meeting');
+  const l = hearWith(st, v, 5);
+  assert(/a field passes/.test(l[0]), l[0]);
+  assert.strictEqual(o.status, 'met');
+  assert.strictEqual([...st.titles.values()].filter((t) => t.basis === 'foreclosed').length, 1);
+  assert.deepStrictEqual(checkState(st), [], 'invariants labour then land');
+}
+{ // the owner household dies out: the land it took is its village's, the tenants stay on it
+  const { st, a, b, o, v } = defaulted(100);
+  setPaid(st, v, 'land');
+  press(st, b.holder, o);
+  hearWith(st, v, 5);
+  for (const m of [...b.members]) VB['sim/lifecycle'].killPawn(st, m);
+  Sim.advance(st, 0.1);
+  assert(b.dissolved, 'setup: the owner dissolved');
+  const t = [...st.titles.values()].find((x) => x.basis === 'vacant');
+  assert(t && t.owner.type === 'village' && t.user.id === a.id, 'the village owns it, the tenant works it');
+  assert.deepStrictEqual(checkState(st), [], 'invariants owner gone');
 }
 console.log('enforcement: ok');

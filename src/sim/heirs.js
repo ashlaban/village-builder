@@ -38,7 +38,7 @@ VB['sim/heirs'] = (() => {
   const { wishOf } = VB['sim/wishes'];
   const { stopWorkFor } = VB['sim/agents'],
     { stayOf } = VB['sim/pose'];
-  const { farmTo, heldFarms, trustOf } = VB['sim/ownership'];
+  const { farmTo, heldFarms, trustOf, holdingsOf, transfer: passOwn } = VB['sim/ownership'];
   const { issue, register } = VB['sim/commands'];
   const Stores = VB['sim/stores'];
   const { oweShare, dissolving: settleObligations } = VB['sim/obligations'];
@@ -435,6 +435,19 @@ VB['sim/heirs'] = (() => {
     Stores.close(st, hh);
     dropStakes(st, hh);
     farmTo(st, f, { type: 'village', id: f.village }); // a farm that stands empty is its village's, with its fields and meadows
+    // the land it owned on other farms (taken by a ruling, VB-316) is the village of each's, as an empty farm is; its tenants stay on it
+    for (const key of holdingsOf(st, { type: 'household', id: hh.id }, 'own')) {
+      const t = st.titles && st.titles.get(key);
+      if (t)
+        passOwn(
+          st,
+          key,
+          'own',
+          { type: 'village', id: st.farmsteads[t.farm].village },
+          'vacant',
+          'its owner household is gone',
+        );
+    }
     birthright(st, f, hh.holder); // the old family's claim on the farm for a generation (sim/farmclaims)
     // anyone left asks for a home of its nearest kin (the basis care, sim/service; VB-695), each kin household's head in turn, nearest
     // first; a grown member takes the minors it keeps, a child left asks for itself, its yes not asked; else it goes into service elsewhere
