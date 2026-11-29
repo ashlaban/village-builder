@@ -125,14 +125,18 @@ function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
         ),
       )
       .join('');
+  // the sums (Kim, 29 Nov: a Σ, and what is left in store): the store less the need and what spoils, then with the plan's intakes
+  const sum = Math.round(P.store - P.need.reduce((t, x) => t + x, 0) - (P.spoilt || 0)),
+    sumPlan = sum + Math.round((P.intakes || []).reduce((t, x) => t + x.n, 0)),
+    anchorNet = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`;
   return (
     `<div class="u2-abody down u2-arecp"><div class="u2-arecs">` +
     line(actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`) +
     need +
     (P.spoilt > 0 ? line(actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}${u}`) : '') +
-    line(actIcon('sack'), 'Alone', `${anchorSeasons(ahead)}${SEASONS_ICON}`, 'sum') +
+    line('<i class="u2-sigma">Σ</i>', '', anchorNet(sum), sum < 0 ? 'sum short' : 'sum') +
     plan +
-    (plan ? line(goodIcon('plan'), 'With the plan', `${anchorSeasons(aheadPlan)}${SEASONS_ICON}`, 'sum') : '') +
+    (plan ? line('<i class="u2-sigma">Σ</i>', '', anchorNet(sumPlan), sumPlan < 0 ? 'sum short' : 'sum') : '') +
     '</div></div>'
   );
 }

@@ -485,3 +485,10 @@ p.u2-pinfo { display: block; }
 .u2-arecs div.plan { color: var(--pine); }
 .u2-arecs span { display: inline-flex; align-items: center; gap: 4px; } .u2-arecs svg { width: 15px; height: 15px; }
 .u2-arecs b { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+/* the reckoning's sums: a small Σ; short (below nothing) in red */
+.u2-sigma { font: 800 15px/1 var(--head); font-style: normal; width: 15px; text-align: center; }
+.u2-arecs div.sum.short b { color: var(--red); }
+/* the chip as near a circle as it goes: the seasons over a small wheel (Kim, 29 Nov) */
+.u2 .u2-aday { flex-direction: column; gap: 0; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; font-size: 12px; }
+.u2-aday .u2-seasons { width: 11px; height: 11px; }
+.u2-abody.u2-arecp::after { right: 15px; }
