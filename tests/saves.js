@@ -130,5 +130,19 @@ for (const [label, make, restore, before, after] of [
   ok(!Sites.ofFarm(back, 0) && !back.farmsteads[0].rung, 'played on to the roof');
   out.push('a village-held booth cottage loaded as its farm\'s site');
 }
+{
+  // VB-1945: each migration is declared by its field's owner (VB.migration), and a load runs them in the order of their places, whatever
+  // the load order: the fifteen of the start, each at its own place, a place given twice refused, the agents' begun last
+  const fail = (m) => { failed++; console.error('SAVES FAIL: migrations:', m); };
+  const ats = VB.MIGRATIONS.map((m) => m.at);
+  if (new Set(ats).size !== ats.length) fail(`a place given twice: ${ats.join(', ')}`);
+  if (ats.length < 15) fail(`${ats.length} migrations declared, not the 15 or more of VB-1945`);
+  const last = VB.MIGRATIONS.reduce((a, m) => (m.at > a.at ? m : a));
+  if (last.fn !== VB['sim/agents'].loaded) fail('the agents begun is not the last migration');
+  let refused = false;
+  try { VB.migration(ats[0], () => {}); } catch { refused = true; }
+  if (!refused) fail(`a second migration at ${ats[0]} was taken`);
+  out.push(`${ats.length} migrations in their declared order`);
+}
 if (failed) process.exit(1);
 console.log(`saves ok: saved, loaded into a new world and advanced, each run matches the unbroken one (${out.join(', ')})`);

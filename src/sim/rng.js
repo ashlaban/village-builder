@@ -52,5 +52,10 @@ VB['sim/rng'] = (() => {
   }
   // a draw function over a stream, for code that takes one (Culture, the generators)
   const drawer = (r) => () => next(r);
+  // On load (sim/saves, VB-1945): a save from before a system's stream (VB-761's `making`) gets it from the seed and its name, as at seeding
+  function streamsLoaded(st, data) {
+    for (const k of SYSTEMS) if (!st.rng[k]) st.rng[k] = makeStream(data.seed, k);
+  }
+  VB.migration(110, streamsLoaded);
   return { next, fromState, makeStream, drawer, SYSTEMS, seeding, splitStreams };
 })();

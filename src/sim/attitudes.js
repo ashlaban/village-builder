@@ -252,6 +252,47 @@ VB['sim/attitudes'] = (() => {
     }
   }
 
+  // On load (sim/saves, VB-1945). A save made before a custom was added (VB-555: `outside`, the catalogue's last) holds its arrays by
+  // custom shorter than the catalogue: each gains the new customs' blocks from the archetype every culture starts from, which every
+  // culture held then, with no draw: the cultures' customs and the villages' practice the archetype's option; an attitude, its anchor and
+  // its interest the block of a pawn that holds that option at 0.7, the rest shared; a meeting's last support the same. The cultures'
+  // arrays grow here with the pawns' (culture.js and sim/society hold them), since how short they are tells how short the pawns' are.
+  function grownCustoms(st) {
+    const C = VB['sim/customs'];
+    if (!st.cenv || !st.cenv.cultures.length) return;
+    const old = st.cenv.cultures[0].customs.length;
+    if (old >= C.DIMS.length) return;
+    const base = C.fromArchetype('oldNordic'),
+      from = C.OFF[old],
+      block = new Float32Array(C.TOTAL - from);
+    for (let k = old; k < C.DIMS.length; k++)
+      for (let j = 0; j < C.NOPT[k]; j++) block[C.OFF[k] - from + j] = j === base[k] ? 0.7 : 0.3 / (C.NOPT[k] - 1);
+    const grow = (a) => {
+      if (!a || a.length !== from) return a;
+      const out = new Float32Array(C.TOTAL);
+      out.set(a);
+      out.set(block, from);
+      return out;
+    };
+    const longer = (a) => Int8Array.from([...a, ...base.slice(a.length)]);
+    for (const c of st.cenv.cultures) c.customs = longer(c.customs);
+    for (const v of st.cenv.settlements) {
+      if (v.practice) v.practice = longer(v.practice);
+      v.lastSupport = grow(v.lastSupport);
+    }
+    for (const p of st.pawns) {
+      p.att = grow(p.att);
+      p.anc = grow(p.anc);
+      p.interest = grow(p.interest);
+    }
+  }
+  // On load (VB-520): the leans compiled from the attitude, as it was saved or made
+  VB.migration(120, grownCustoms);
+  function leansLoaded(st) {
+    for (const p of st.pawns) if (p.att) compileLeans(p);
+  }
+  VB.migration(140, leansLoaded);
+
   return {
     P,
     WEIGH,

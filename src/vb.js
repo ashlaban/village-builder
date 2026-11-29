@@ -20,3 +20,12 @@ VB.resetCounts = () => {
   for (const name of Object.keys(VB.COUNTERS)) VB.count[name] = 0;
 };
 VB.resetCounts();
+// What a load fills in a field an older save lacks, or makes again from the land as loaded (VB-1945): the field's owner declares it at
+// load, beside its code, VB.migration(at, fn) (`grep -rn "VB.migration(" src`), here since the owners load before sim/saves; sim/saves
+// runs fn(st, data) on every load once the derived fields are rebuilt, in the order of `at` (numbers with room between them, never the
+// load order). Two at one place are an error.
+VB.MIGRATIONS = [];
+VB.migration = (at, fn) => {
+  if (VB.MIGRATIONS.some((m) => m.at === at)) throw new Error(`migration at ${at} declared twice`);
+  VB.MIGRATIONS.push({ at, fn });
+};

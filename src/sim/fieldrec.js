@@ -42,5 +42,11 @@ VB['sim/fieldrec'] = (() => {
       all = [...st.farmsteads.flatMap((f) => f.fields), ...st.villages.flatMap((v) => v.commonFields || [])];
     for (const fd of all) if (fd.ground === undefined) fd.ground = groundKey(w, fd.tile); // lint-allow: owner older field, as newField
   }
-  return { newField, groundKey, farmableKeys, grounded };
+  VB.migration(20, grounded); // an older save's field gets its ground (VB-1520)
+  return {
+    newField,
+    groundKey,
+    farmableKeys,
+    grounded,
+  };
 })();

@@ -233,6 +233,7 @@ VB['sim/climate'] = (() => {
   }
   // A band's state now (what VB-808 and on will read), by band or by a tile's row.
   const bandState = (st, b) => (st.climate ? st.climate.bands[b].state : 'open');
+  VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
   return {
     CLIMATE,
     DATES,
