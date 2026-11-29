@@ -584,7 +584,7 @@ VB['sim/meadows'] = (() => {
   return {
     KINDS,
     GOALS,
-    MOW_LAST, // the haymaking window's last autumn day (sim/agenda's deadline, VB-1644)
+    MOW_LAST, // the haymaking window's last autumn day (sim/ahead's deadline, VB-1644)
     DRY_DAYS, // the days mown hay dries before it is carried (the hay goal's, VB-1650)
     meadowWork,
     HAY,

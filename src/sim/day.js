@@ -1104,7 +1104,7 @@ VB['sim/day'] = (() => {
   // call({member}): the member is called off: its list is emptied and it is off (plan.day.off) until the day is next allotted, and it lets its
   // task go and walks home (the verb goHome: a load in hand is brought in first, or on an urgent call
   // (args.urgent) put down where it stands, VB-1893). The cost, its walk home and
-  // the load it leaves, is the timetable's callCost (sim/timetable), named before the call. Refused for one on the road or away.
+  // the load it leaves, is the timetable's callCost (sim/strip), named before the call. Refused for one on the road or away.
   register('call', {
     check: (st, c) => {
       const a = c.args || {},
