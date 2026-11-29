@@ -707,7 +707,25 @@ VB['sim/gathering'] = (() => {
         continue;
       book(st, host.holder, mine.holder, nights);
     }
+    matches(st, h, present);
     log(st, report(st, h, present.length, from), { kind: 'gatheringHeld', village: h, n: present.length });
+  }
+  // @state pawn.gathered: null, or {host (the village whose gathering it was at), year (that winter's year)}: the last gathering the pawn was
+  //   at, written on the last day of each (matches), here only; two pawns of one host within MARRIAGE.gatheredYears count as visited for the
+  //   round's pool and their score gains MARRIAGE.gathered (sim/matching metAt; VB-298). Kept by the married and the dead: it is a past.
+  // The last day's end (VB-298): who is there is on the pawn's record, and the matches are made by the round's acts (sim/asking, on this
+  // event, whose matches are the unions that it adds): the gathering's second purpose, design.md, The gathering, Marriages between villages.
+  function matches(st, h, present) {
+    const year = cal(st.t).year,
+      d = { host: h, present },
+      unions = st.unions.length;
+    for (const id of present) {
+      const p = st.pawns[id];
+      if (p.alive && p.household !== null) p.gathered = { host: h, year };
+    }
+    emit(st, 'gatheringEnds', d);
+    const g = choiceOf(st, h);
+    if (g) g.matches = (g.matches || 0) + st.unions.length - unions;
   }
   // The gathering's report (VB-303; design.md, The gathering, What the player sees), the log's line at the end of its last day: who
   // hosted, which villages came (those of the people there that day), how many were there, the border cases decided and the matches made
