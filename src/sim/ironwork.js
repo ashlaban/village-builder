@@ -10,7 +10,8 @@ VB['sim/ironwork'] = (() => {
   const Rules = VB['sim/registry'];
   const Stores = VB['sim/stores'],
     Targets = VB['sim/targets'],
-    Goods = VB['sim/goods'];
+    Goods = VB['sim/goods'],
+    Whet = VB['sim/whetstone'];
   // @tunable TOOLS: a household's tools (VB-701; Proposed, the numbers of VB-121's plan, no source but the reckoning here, for the tuning
   // run). kinds: the job kinds the tools wear at and speed (ploughing and breaking ground, reaping, felling for a plot, firewood and timber:
   // the plough's share, the spade, the sickle and the axe; VB-121 adds the hoe's weeding and the scythe's mowing, the tending and harvest
@@ -48,7 +49,7 @@ VB['sim/ironwork'] = (() => {
   //   household's first set is its own, made of what its members brought); written only here
   const condition = (hh) => (hh.tools === undefined ? 1 : hh.tools);
   // The seams for the set's grade (VB-762) and the whetstone (VB-743): what an hour wears, and the tools' share of the rate. 1 and TOOLS.share now.
-  const wearOf = () => TOOLS.wear;
+  const wearOf = (st, hh) => TOOLS.wear * Whet.wearFactor(st, hh);
   const shareOf = () => TOOLS.share;
   // The household a job's tools are of: its owner's, where a household owns it; null for a village's work (its common fields: the tools
   // its households bring are not reckoned) and for any kind the tools do not touch.
@@ -227,7 +228,9 @@ VB['sim/ironwork'] = (() => {
       // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
       // only while they are below TOOLS.autumnBelow too
       available: (st, hh, f, c, post) => {
-        if (needsMending(hh, c.season)) post(`mendtools:h${hh.id}`, f.house, { farm: f });
+        if (!needsMending(hh, c.season)) return;
+        const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
+        post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
       },
     },
     poles: {

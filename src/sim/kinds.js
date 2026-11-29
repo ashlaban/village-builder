@@ -119,9 +119,11 @@ VB['sim/kinds'] = (() => {
   KINDS.herd = VB['sim/grazing'].KIND;
   KINDS.lead = VB['sim/exchange'].KIND;
   KINDS.drove = VB['sim/droving'].KIND; // animals that changed household led home from where they stand (VB-674)
+  Object.assign(KINDS, VB['sim/whetstone'].KINDS); // cutting whetstones and hewing a grindstone (VB-743)
   Object.assign(KINDS, VB['sim/quern'].KINDS); // grinding and hewing a quern (VB-009): their records are sim/quern's
   KINDS.hunt = VB['sim/deer'].KIND; // hunting roe deer (VB-139): its record is sim/deer's
   Object.assign(KINDS, Drying.KINDS, Carts.KINDS); // herding (VB-136); drying fish and the boat (VB-300): their modules'
+  Object.assign(KINDS, VB['sim/memorial'].KINDS); // a memorial stone for the dead (VB-745)
   Object.assign(KINDS, VB['sim/tar'].KINDS); // the tar pit, burning tar, tarring the house and the boat (VB-301): sim/tar's
   Object.assign(KINDS, VB['sim/drain'].KINDS); // ditching a wet field (VB-721): sim/drain's
   Object.assign(KINDS, VB['sim/saltpan'].KINDS); // boiling salt at a spring (VB-700): sim/saltpan's
@@ -217,6 +219,8 @@ VB['sim/kinds'] = (() => {
     cattle: { name: 'cattle', good: 'cattle/cow' },
     sheep: { name: 'sheep', good: 'sheep' },
     quern: { name: 'a hand quern', good: 'quern' },
+    whetstone: { name: 'whetstones', good: 'whetstone' },
+    grindstone: { name: 'a grindstone', good: 'grindstone' },
     cart: { name: 'a cart' },
     boat: { name: 'a fishing boat' },
     'tar pit': { name: 'a tar pit' },
@@ -233,6 +237,7 @@ VB['sim/kinds'] = (() => {
     trail: { name: 'a trail' },
     facility: { name: 'a facility: a mill, a kiln, a bloomery' },
     millstones: { name: 'a pair of millstones' },
+    memorial: { name: 'a memorial stone for the dead' },
   };
   for (const [k, K] of Object.entries(KINDS)) {
     const bad =
@@ -321,7 +326,8 @@ VB['sim/kinds'] = (() => {
     rule('lead'),
     rule('drove'),
   );
-  ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern')); // the hand quern (VB-009, sim/quern)
+  ASK.farmAfterPlans.push(rule('grind'), rule('hewQuern'), rule('raiseStone')); // the hand quern (VB-009, sim/quern)
+  ASK.farmAfterPlans.push(rule('cutWhet'), rule('hewGrind')); // whetstone and grindstone (VB-743, sim/whetstone)
   ASK.farmAfterPlans.push(rule('millgrain'), rule('grindAtMill')); // grain carried to a mill in reach and ground there (VB-093, sim/mill)
   ASK.farmAfterPlans.push(rule('burntar'), rule('tarhouse'), rule('tarboat')); // tar (VB-301, sim/tar)
   ASK.farmAfterPlans.push(rule('boilsalt')); // salt (VB-700, sim/saltpan)
