@@ -2476,11 +2476,11 @@ function checkState(st) {
       )
     )
       bad.push(`pawns[${p.id}]: work days ${JSON.stringify(wd)}`);
-    // a pawn's deeds (VB-705): held, office and gift, each [v > 0, t not after now]
+    // a pawn's deeds (VB-705): held, office, gift and (VB-707) breach, each [v > 0, t not after now]
     if (p.deeds)
       for (const [k, d] of Object.entries(p.deeds))
         if (
-          !['held', 'office', 'gift'].includes(k) ||
+          !['held', 'office', 'gift', 'breach'].includes(k) ||
           !Array.isArray(d) ||
           !(d[0] > 0) ||
           !Number.isFinite(d[0]) ||
