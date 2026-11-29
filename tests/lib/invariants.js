@@ -1105,9 +1105,9 @@ function checkState(st) {
           }
           if (type === 'household')
             for (const p of list) {
-              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom'].includes(p.what))
+              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
-              if (!p.small && ['cart', 'boat', 'tarpit', 'well'].includes(p.what))
+              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is not marked small`);
               if (p.small && list.filter((q) => q.what === p.what).length > 1)
                 bad.push(`plans: household ${id} has two ${p.what} plans`);

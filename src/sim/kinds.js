@@ -216,6 +216,7 @@ VB['sim/kinds'] = (() => {
     yarn: { name: 'yarn', good: 'yarn' },
     cloth: { name: 'cloth', good: 'cloth' },
     loom: { name: 'a loom' },
+    bloomery: { name: 'a bloomery' }, // VB-364: where bog ore is smelted (sim/ironwork)
     cattle: { name: 'cattle', good: 'cattle/cow' },
     sheep: { name: 'sheep', good: 'sheep' },
     quern: { name: 'a hand quern', good: 'quern' },
