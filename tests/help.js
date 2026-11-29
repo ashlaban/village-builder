@@ -25,6 +25,7 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
   st.pawns[a.members[0]].father = b.members[0]; // b holds a parent of a member of a
   const buf = (hh) => bufferOf(st, hh.holder) * dailyNeed(st, hh);
   b.grain = { barley: seedReserve(st, b) + buf(b) + 500 }; c.grain = { barley: seedReserve(st, c) + buf(c) / 2 }; v.grain = { barley: 0 };
+  for (const h of st.households.slice(3)) h.grain = { barley: seedReserve(st, h) + buf(h) }; // VB-2093: the other founders neither ask nor give
   const bs = surplus(st, b); assert(Math.abs(bs - 500) < 1e-6, 'surplus is grain above buffer and seed reserve');
   assert.strictEqual(surplus(st, c), 0, 'below its buffer there is no surplus');
   for (const h of st.households) h.borrowedIn = h.seedAskedIn = VB['sim/help'].seasonOf(st.t); // none borrows, grain nor seed (sim/loans)
