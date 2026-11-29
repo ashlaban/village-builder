@@ -55,6 +55,9 @@ const QUANTITIES = [
     kinds: ['pick', 'quarry'],
     none: 'the house is not raised onto a stone foundation; stone is picked or quarried for it (sim/building, VB-332); the village\'s well, '
       + 'when its village digs one, waits until a heap holds a load to carry to the green (sim/green, VB-058)' },
+  { id: 'memorials', of: 'farm', name: 'memorial stones set on the farm\'s tile', unit: 'stones', fields: ['farmstead.memorials'],
+    kinds: ['raiseStone'], covers: ['pawn.inherited'],
+    none: 'no stone is raised for the dead; the heir has none of its standing (a term read in closed form, at most 3 records a farm; sim/memorial, VB-745)' },
   { id: 'whetstones', of: 'household', name: 'spare whetstones (by kind)', unit: 'whetstones', fields: ['household.whetstones'], good: 'whetstone', holder: 'household',
     kinds: ['whet'], covers: ['household.whetstone', 'household.grindstone'],
     none: 'the tools wear at their full rate; a household with slate or sandstone to hand cuts whetstones, one without asks the fair (sim/whetstone, VB-743)' },
