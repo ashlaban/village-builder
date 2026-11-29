@@ -51,12 +51,12 @@ const START_WORDS = {
   },
 };
 // The living at the start, for each map size: the least and the most of Sim.seed at the seeds of DEMO.seeds (tests/start.js runs them).
-// On the forested island (VB-780) a founders' lone farm finds no room at one seed of the tiny map, and populous seats a little fewer.
+// Founders land as two villages of 4 to 6 households (VB-2093, Kim 28 Nov).
 const START_PEOPLE = {
-  founders: { t: [8, 10], s: [10, 10], m: [10, 10], l: [10, 10] },
+  founders: { t: [18, 26], s: [18, 26], m: [20, 24], l: [20, 26] },
   solo: { t: [1, 1], s: [1, 1], m: [1, 1], l: [1, 1] },
   heirs: { t: [18, 18], s: [18, 18], m: [18, 18], l: [18, 18] },
-  populous: { t: [130, 153], s: [320, 341], m: [805, 839], l: [801, 848] },
+  populous: { t: [131, 152], s: [308, 342], m: [800, 844], l: [800, 853] },
 };
 const START_SIGNS = {
   well: 'M6 21V7M3 10l14-6M17 4v7M15 11h4v4h-4zM10 21h10',

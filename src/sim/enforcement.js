@@ -422,7 +422,7 @@ VB['sim/enforcement'] = (() => {
           `${hhName(st, hh)} owes ${days} days of work for the ${unpaid} grain unpaid.`;
       } else {
         extendLoan(st, o);
-        if (creditor !== null && debtor !== null) remember(st, creditor, debtor, 'debtUnpaid');
+        if (creditor !== null && debtor !== null && creditor !== debtor) remember(st, creditor, debtor, 'debtUnpaid'); // not of itself (VB-2088)
         const ruled = upheld ? 'upheld, with none to call the days' : 'not upheld';
         txt = `At the ${s.name} meeting: ${who} case against ${against} was ${ruled}${votes}; the debt is extended a year.`;
       }

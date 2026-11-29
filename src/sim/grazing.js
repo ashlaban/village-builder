@@ -3,8 +3,11 @@
 VB['sim/grazing'] = (() => {
   const { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } = VB['sim/rules'];
   const { bfs, hexSteps } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { route } = VB['sim/routes'];
+  const { walkable, herdStep } = VB['sim/walking'];
+  const { route, findRoute, ROUTE } = VB['sim/routes'];
+  // The way a herd is driven (VB-329): the route search, never onto a standing crop (sim/walking herdStep); not cached, as a pawn's
+  // route is (the droveway is searched once a season, its legs are short). Like route(), [to] when there is none.
+  const herdRoute = (st, from, to, cls = 0) => findRoute(st.w, from, to, ROUTE.reach, cls, herdStep) || [to];
   const { claimsOn } = VB['sim/claims'];
   // docs/review-animals.md, G6: a herd adds pressure only on the tile it grazes with its herder, and the pressure halves each year, as worn
   // paths do; forest spread reads it (VB-091; GRAZE in sim/spread). A herd's herder and the day it was last taken out are the herd's
@@ -116,7 +119,7 @@ VB['sim/grazing'] = (() => {
     let tiles = [];
     if (to >= 0) {
       VB.count.droveWays++;
-      const p = route(st, v.center, to);
+      const p = herdRoute(st, v.center, to);
       if (p[0] === v.center && p.length > 1) tiles = p.slice();
       else to = -1; // no way by land: a fallback's straight line is never walked
     }
@@ -181,8 +184,8 @@ VB['sim/grazing'] = (() => {
         k = i;
       }
     }
-    const a1 = far === T[k] ? [far] : route(st, far, T[k], cls),
-      a2 = straight(w, way.to, end) || route(st, way.to, end, cls);
+    const a1 = far === T[k] ? [far] : herdRoute(st, far, T[k], cls),
+      a2 = straight(w, way.to, end) || herdRoute(st, way.to, end, cls);
     if (a1[0] !== far || a2[0] !== way.to) return null;
     const whole = a1.concat(T.slice(k + 1), a2.slice(1));
     return out ? whole : whole.reverse();

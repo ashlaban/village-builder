@@ -119,6 +119,8 @@ if (a !== undefined && b !== undefined) {
   assert.ok(balance(st, a, b) > 0, 'the residual is booked: the other owes the player');
   // F4 (review): the residual the dialog showed is what was booked, sign and all
   assert.ok(Math.abs(balance(st, a, b) - owedBefore - shown.residual) < 1e-6, `booked ${balance(st, a, b) - owedBefore}, shown ${shown.residual}`);
+  // far above its floor by construction (VB-329: with the fields passable the run's walks moved, and this household fell near its floor)
+  st.households[st.pawns[a].load.household].grain.barley += 1000; // lint-allow: owner the test fills the household's store
   assert.strictEqual(F.swapWarning(st, a, { good: 'grain', n: 1 }), null, 'a household far above its floor is not warned');
   Sim.uninhabit(st);
 }

@@ -168,4 +168,28 @@ const heirOf = (st, hh) =>
   else assert(!st.tenancyEnds.get(f.house), 'nobody could take its people in: it stays on');
   assert.deepStrictEqual(checkState(st), [], 'invariants refused farm');
 }
+{
+  // a foreclosed field gone back to the land while its tenants are gone ends its title (VB-2118: the round's endField threw on it)
+  const { st, a, b } = setup();
+  foreclosed(st, a, b);
+  const [key] = fieldTitle(st),
+    from = st.farmsteads[a.farmstead],
+    fd = from.fields.find((x) => x.tile === key);
+  // letting it go ends its title
+  VB['sim/fields'].letGo(st, from, fd, VB['sim/rules'].cal(st.t));
+  assert(!from.fields.includes(fd) && !st.titles.has(key), 'let go: the field and its title are gone');
+  assert.deepStrictEqual(checkState(st), [], 'invariants let go');
+  // an older save that kept such a title: the round ends it, the tile its village's
+  from.fields.push(fd);
+  foreclosed(st, a, b);
+  const [key2, t2] = fieldTitle(st);
+  from.fields.splice(
+    from.fields.findIndex((x) => x.tile === key2),
+    1,
+  );
+  t2.user = { type: 'household', id: 9999 }; // its tenants gone
+  Tenancy.endTenancies(st);
+  assert(!st.titles.has(key2), 'the orphan title ended at the round');
+  assert.strictEqual(VB['sim/ownership'].ownerOf(st, key2).type, 'village', "the tile its village's");
+}
 console.log('tenancy: ok');

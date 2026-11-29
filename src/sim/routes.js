@@ -4,8 +4,18 @@
 // @state st.routeDirty, st.routeFallbacks: described with the fresh state (sim/scenarios); written here
 VB['sim/routes'] = (() => {
   const { hexSteps } = VB['sim/hex'];
-  const { through, gateMiss, stepCost, trailStep, discomfort, invalidateReach, recost, PATHS, DISCOMFORT } =
-    VB['sim/walking'];
+  const {
+    through,
+    gateMiss,
+    stepCost,
+    trailStep,
+    discomfort,
+    standingCost,
+    invalidateReach,
+    recost,
+    PATHS,
+    DISCOMFORT,
+  } = VB['sim/walking'];
   const { SPEED } = VB['sim/rules'];
   // @tunable ROUTE: the route search's bounds and its cache
   // hours: the longest walk the villages' table and a pawn's route search reach (design.md, The journey scale: 67 hours, the far side of
@@ -138,7 +148,7 @@ VB['sim/routes'] = (() => {
         if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
         const t = step(w, i, j),
           tj = time[i] + t,
-          gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t);
+          gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
         if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
         g[j] = gj;
         time[j] = tj;
@@ -365,10 +375,10 @@ VB['sim/routes'] = (() => {
     if (p.length > 1) costs(st).set(k, buffers(st.w).found);
   }
   // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
-  // so a laden walk and an unladen one between the same tiles are two entries under the one bound; with DISCOMFORT.weight 0 every class
-  // takes the quickest route, and shares one entry.
+  // so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
+  // the classes are kept apart at weight 0 too).
   function route(st, from, to, cls = 0) {
-    const c = DISCOMFORT.weight ? cls : 0,
+    const c = cls, // the standing crop weighs by load even at weight 0 (DISCOMFORT.crop)
       N = st.w.N,
       o = c * N * N,
       k = o + from * N + to;
@@ -414,6 +424,20 @@ VB['sim/routes'] = (() => {
     trimRoutes(st);
     return true;
   }
+  // Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
+  // made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
+  function canWalk(st, from, to) {
+    if (from === to) return true;
+    const N = st.w.N,
+      p = st.pathCache.get(from * N + to) || st.pathCache.get(to * N + from);
+    if (p) return p.length > 1 || p[0] !== to;
+    return !!findRoute(st.w, from, to);
+  }
+  // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
+  // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
+  const byLandAllYear = (st, from, to) => VB['sim/walking'].summerReach(st.w, from, to, ROUTE.reach);
+  // A walk refused for want of a route: counted (VB-329).
+  const refused = (st) => st.routeFallbacks++;
   // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
   // the day. Dropping only the routes the tile could change took as long as the searches it saved (VB-236): the late fixtures change a
   // tile on nearly every day, and the cache refills with a tenth of the routes held.
@@ -470,6 +494,9 @@ VB['sim/routes'] = (() => {
     trailReach,
     route,
     hasRoute,
+    canWalk,
+    byLandAllYear,
+    refused,
     costChanged,
     groundChanged,
     refreshRoutes,

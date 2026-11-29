@@ -102,10 +102,12 @@ function checkState(st) {
     if (!L) continue;
     const Y = globalThis.VB['sim/class'].CLASS.years;
     for (const k of ['elite', 'landed'])
-      if (!Number.isInteger(L[k]) || L[k] < 0 || L[k] >= 2 * Y) bad.push(`livelihood: household ${h.id} count ${k} is ${L[k]}`);
+      if (!Number.isInteger(L[k]) || L[k] < 0 || L[k] >= 2 * Y)
+        bad.push(`livelihood: household ${h.id} count ${k} is ${L[k]}`);
     for (const k of ['rent', 'keep', 'interest', 'hours', 'wages'])
       if (!(L[k] >= 0) || !Number.isFinite(L[k])) bad.push(`livelihood: household ${h.id} ${k} is ${L[k]}`);
-    if (L.last !== null && !Number.isFinite(L.last.m + L.last.ml)) bad.push(`livelihood: household ${h.id} last measure is not a number`);
+    if (L.last !== null && !Number.isFinite(L.last.m + L.last.ml))
+      bad.push(`livelihood: household ${h.id} last measure is not a number`);
   }
   // VB-354: the seasons' weather: one or two years, oldest first and consecutive, the last no later than this year (a test that sets the
   // clock jumps past the seasons' draws); at most four seasons each, warmth
@@ -207,9 +209,15 @@ function checkState(st) {
               : t.kind === 'meadow' && (f.meadows || []).some((m) => m.tile === key));
         if (!holds) bad.push(`titles[${key}]: no ${t.kind} of farmstead ${t.farm} there`);
         const heirOwns =
-          t.owner && t.owner.type === 'pawn' && st.pawns[t.owner.id] && st.pawns[t.owner.id].alive && t.basis === 'inherited'; // VB-034
+          t.owner &&
+          t.owner.type === 'pawn' &&
+          st.pawns[t.owner.id] &&
+          st.pawns[t.owner.id].alive &&
+          t.basis === 'inherited'; // VB-034
         if (!liveParty(t.owner) && !heirOwns)
-          bad.push(`titles[${key}]: owner ${JSON.stringify(t.owner)} is not a live household, a village or a living heir`);
+          bad.push(
+            `titles[${key}]: owner ${JSON.stringify(t.owner)} is not a live household, a village or a living heir`,
+          );
         if (!liveParty(t.user))
           bad.push(`titles[${key}]: user ${JSON.stringify(t.user)} is not a live household or a village`);
         if (!Number.isFinite(t.since) || t.since > st.t || !(t.rent >= 0 && t.rent <= 1))
@@ -332,7 +340,8 @@ function checkState(st) {
       // part counted whole)
       if (o.kind === 'days' && o.debt !== undefined) {
         const l = all[o.debt];
-        if (!l || l.kind !== 'loan') bad.push(`${at}: days for debt ${o.debt}, not a loan`);
+        if (!l || !['loan', 'rent'].includes(l.kind))
+          bad.push(`${at}: days for debt ${o.debt}, not a loan or rent`); // rent: VB-316
         else if (O.isLive(o) && O.left(o) * 3 > O.left(l) + 3 + 1e-9)
           bad.push(`${at}: ${O.left(o)} days owed for a loan of ${O.left(l)} left`);
       }
@@ -351,16 +360,17 @@ function checkState(st) {
       if (typeof o.held !== 'boolean') bad.push(`${at}: held ${o.held}`);
       if (O.isLive(o) && !st.pawns[o.creditor.id].alive) bad.push(`${at}: live, its pawn dead`);
     }
-    // VB-315: the cases pressed, one a loan, each a loan defaulted
+    // VB-315: the cases pressed, one a loan, each a loan (or, VB-316, a rent) defaulted
     if (st.cases) {
       const seen = new Set();
       for (const c of st.cases) {
         const l = all[c.loan];
         // VB-1315: or a keep live, pressed by the retired pawn it keeps
         if (l && l.kind === 'keep') {
-          if (!O.isLive(l) || l.creditor.id !== c.by) bad.push(`case of ${c.loan}: a keep closed, or pressed by ${c.by}`);
-        } else if (!l || l.kind !== 'loan' || l.status !== 'defaulted')
-          bad.push(`case of ${c.loan}: not a loan defaulted`);
+          if (!O.isLive(l) || l.creditor.id !== c.by)
+            bad.push(`case of ${c.loan}: a keep closed, or pressed by ${c.by}`);
+        } else if (!l || !['loan', 'rent'].includes(l.kind) || l.status !== 'defaulted')
+          bad.push(`case of ${c.loan}: not a loan or rent defaulted`); // VB-316: a rent unpaid is pressed too
         if (seen.has(c.loan)) bad.push(`case of ${c.loan}: pressed twice`);
         seen.add(c.loan);
         if (!st.pawns[c.by] || !(c.since <= st.t)) bad.push(`case of ${c.loan}: by ${c.by}, since ${c.since}`);
@@ -370,7 +380,8 @@ function checkState(st) {
     if (st.borderCases) {
       const seen = new Set();
       for (const c of st.borderCases) {
-        const ok = c.villages.length >= 2 && c.villages.every((v, i) => st.villages[v] && (i === 0 || v > c.villages[i - 1]));
+        const ok =
+          c.villages.length >= 2 && c.villages.every((v, i) => st.villages[v] && (i === 0 || v > c.villages[i - 1]));
         if (!ok || !(c.since <= st.t) || !Number.isInteger(c.holder) || c.holder >= st.villages.length)
           bad.push(`border case at ${c.t}: villages ${c.villages}, holder ${c.holder}, since ${c.since}`);
         if (!st.claims.get(c.t)) bad.push(`border case at ${c.t}: the tile has no claims`);
@@ -380,7 +391,8 @@ function checkState(st) {
     }
     if (st.answers)
       for (const [id, a] of Object.entries(st.answers))
-        if (!st.pawns[id] || !st.pawns[id].alive || !Object.keys(a).length) bad.push(`answers kept for pawn ${id}, not living or empty`);
+        if (!st.pawns[id] || !st.pawns[id].alive || !Object.keys(a).length)
+          bad.push(`answers kept for pawn ${id}, not living or empty`);
     // VB-470: today's lent hands, each a living pawn lent to another live household, its hours worked within those given
     if (st.handsToday) {
       const d = st.handsToday;
@@ -442,8 +454,14 @@ function checkState(st) {
       // VB-1779: a breach's hours run to a tick (agent.taking); the goodwill gathered toward the head is under a ration, owed to a pawn
       if (a && a.taking !== undefined && !Number.isFinite(a.taking)) bad.push(`agents[${a.id}].taking: ${a.taking}`);
       // VB-1926: a call that waits for a load in hand (agent.calledTo {key, by}) is held only by a hand with a task in hand
-      if (a && a.calledTo !== undefined && (!a.job || typeof a.calledTo.key !== 'string' || !Number.isFinite(a.calledTo.by)))
-        bad.push(`agents[${a.id}].calledTo: ${JSON.stringify(a.calledTo)} with ${a.job ? 'a task' : 'no task'} in hand`);
+      if (
+        a &&
+        a.calledTo !== undefined &&
+        (!a.job || typeof a.calledTo.key !== 'string' || !Number.isFinite(a.calledTo.by))
+      )
+        bad.push(
+          `agents[${a.id}].calledTo: ${JSON.stringify(a.calledTo)} with ${a.job ? 'a task' : 'no task'} in hand`,
+        );
       const r = a && a.book;
       if (!r) continue;
       if (r.gw !== undefined && (!(Math.abs(r.gw) < 1 + 1e-9) || !st.pawns[r.gwTo]))
@@ -687,7 +705,9 @@ function checkState(st) {
               seen.has(key) ||
               !Number.isInteger(x.by) ||
               !Number.isInteger(x.year) ||
-              !(x.what === 'routine' ? Object.hasOwn(VB['sim/routines'].VILLAGE_ROUTINES, x.value) : x.what === 'lots' && LOTS.includes(x.value))
+              !(x.what === 'routine'
+                ? Object.hasOwn(VB['sim/routines'].VILLAGE_ROUTINES, x.value)
+                : x.what === 'lots' && LOTS.includes(x.value))
             )
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
             seen.add(key);
@@ -1254,7 +1274,10 @@ function checkState(st) {
   // the village mill (VB-093): its millstones of a quern's kind and a grade; the loads laid by for it within MILL's, none negative
   for (const v of st.villages) {
     const s = v.millstones;
-    if (s !== undefined && !(s && ['sandstone', 'granite'].includes(s.kind) && Number.isInteger(s.grade) && s.grade >= 0 && s.grade < 5))
+    if (
+      s !== undefined &&
+      !(s && ['sandstone', 'granite'].includes(s.kind) && Number.isInteger(s.grade) && s.grade >= 0 && s.grade < 5)
+    )
       bad.push(`mill: village ${v.id} has millstones ${JSON.stringify(s)}`);
     const m = v.mill;
     if (m === undefined) continue;
@@ -1372,7 +1395,8 @@ function checkState(st) {
       }
       if (st.t > l.until + 4 * R.DAY)
         bad.push(`fair: pawn ${id}'s load outlasts its gathering (until ${l.until}, now ${st.t})`);
-      if (F.weight(l) > l.cap + 1e-9 || !(l.cap >= R.TRAVEL.load)) bad.push(`fair: pawn ${id}'s load weighs ${F.weight(l)}`);
+      if (F.weight(l) > l.cap + 1e-9 || !(l.cap >= R.TRAVEL.load))
+        bad.push(`fair: pawn ${id}'s load weighs ${F.weight(l)}`);
       for (const x of l.lots) {
         if (!F.FAIR.goods.includes(x.good) || !(x.n > 0)) bad.push(`fair: pawn ${id}'s lot ${JSON.stringify(x)}`);
         if (
@@ -1526,7 +1550,10 @@ function checkState(st) {
         hr.w.length === 3 &&
         hr.w.every((x) => Number.isFinite(x) && x >= 0) &&
         Object.entries(hr.c).every(
-          ([c, r]) => SKS.crafts.includes(c) && r.length === 3 && r.every((x, i) => Number.isFinite(x) && x >= 0 && x <= hr.w[i] + 1e-9),
+          ([c, r]) =>
+            SKS.crafts.includes(c) &&
+            r.length === 3 &&
+            r.every((x, i) => Number.isFinite(x) && x >= 0 && x <= hr.w[i] + 1e-9),
         ) &&
         (hr.occ === undefined || SKS.crafts.includes(hr.occ))
       )
@@ -1901,7 +1928,11 @@ function checkState(st) {
         bad.push(`households[${h.id}]: ${f} ${JSON.stringify(q)}`);
     }
     for (const k in h.whetstones)
-      if (!globalThis.VB['sim/goods'].kindRow('whetstone', k) || !Number.isInteger(h.whetstones[k]) || h.whetstones[k] < 0)
+      if (
+        !globalThis.VB['sim/goods'].kindRow('whetstone', k) ||
+        !Number.isInteger(h.whetstones[k]) ||
+        h.whetstones[k] < 0
+      )
         bad.push(`households[${h.id}]: whetstones ${k} is ${h.whetstones[k]}`);
     // dug loads (VB-359): whole loads, and no more than the stock a household digs to; its digging ground's tiles on the map
     for (const k of ['clay', 'bogOre'])
@@ -2000,7 +2031,10 @@ function checkState(st) {
           bad.push(`households[${h.id}]: cart ${JSON.stringify(c)}`);
         }
         // a cart out with a dealer at the fair (VB-1478): its carrier carries its household's load
-        if (c.fair !== undefined && !(c.fair === true && c.by !== null && st.pawns[c.by].load && st.pawns[c.by].load.household === h.id && !c.at))
+        if (
+          c.fair !== undefined &&
+          !(c.fair === true && c.by !== null && st.pawns[c.by].load && st.pawns[c.by].load.household === h.id && !c.at)
+        )
           bad.push(`households[${h.id}]: cart ${JSON.stringify(c)} out at the fair with no load`);
         // a cart standing out (VB-649): no carrier, and a lying 'leftCart' load of the household names it, or a hand that has taken it up
         // is leading it home (the lying load goes as it is taken up, the cart is free once it is at the house: seen with VB-1586)
@@ -2087,7 +2121,13 @@ function checkState(st) {
       if (!(r.lent > 0 && r.sown >= 0 && r.sown <= r.lent + 1e-9 && r.until <= st.t + globalThis.VB['sim/rules'].YEAR))
         bad.push(`households[${h.id}]: seedLent ${JSON.stringify(r)} at ${st.t}`);
     }
-    if (h.seedAskedIn !== undefined && !(Number.isInteger(h.seedAskedIn) && h.seedAskedIn <= Math.floor(st.t / (globalThis.VB['sim/rules'].SEASON_DAYS * globalThis.VB['sim/rules'].DAY))))
+    if (
+      h.seedAskedIn !== undefined &&
+      !(
+        Number.isInteger(h.seedAskedIn) &&
+        h.seedAskedIn <= Math.floor(st.t / (globalThis.VB['sim/rules'].SEASON_DAYS * globalThis.VB['sim/rules'].DAY))
+      )
+    )
       bad.push(`households[${h.id}]: seedAskedIn is ${h.seedAskedIn}`);
     // an ask for food that fell short, short of people (sim/help, VB-691): the day of it, no later than today
     if (
@@ -2102,7 +2142,10 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: clientIn is ${h.clientIn}`);
     // VB-459: the year (cal's, from 1) of its last harvest home: a whole year, not ahead of now
-    if (h.harvestIn !== undefined && !(Number.isInteger(h.harvestIn) && h.harvestIn >= 1 && h.harvestIn <= VB['sim/rules'].cal(st.t).year))
+    if (
+      h.harvestIn !== undefined &&
+      !(Number.isInteger(h.harvestIn) && h.harvestIn >= 1 && h.harvestIn <= VB['sim/rules'].cal(st.t).year)
+    )
       bad.push(`households[${h.id}]: harvestIn is ${h.harvestIn}`);
     // ale (VB-305): lots in order of their season's end, whole barrels, none kept past a season; the pours, the last BREW.maxBarrels in order of time
     {
@@ -2293,19 +2336,17 @@ function checkState(st) {
         bad.push(`farmsteads[${f.id}]: ${f.memorials && f.memorials.length} memorial stones`);
       else
         for (const m of f.memorials)
-          if (
-            !(
-              globalThis.VB['sim/goods'].kindRow('memorial', m.kind) &&
-              Number.isInteger(m.grade) &&
-              m.grade >= 0 &&
-              m.grade <= 4 &&
-              Number.isFinite(m.made) &&
-              m.made <= st.t &&
-              st.pawns[m.heir] &&
-              st.pawns[m.dead] &&
-              st.pawns[m.dead].died !== null
-            )
-          )
+          if (!(
+            globalThis.VB['sim/goods'].kindRow('memorial', m.kind) &&
+            Number.isInteger(m.grade) &&
+            m.grade >= 0 &&
+            m.grade <= 4 &&
+            Number.isFinite(m.made) &&
+            m.made <= st.t &&
+            st.pawns[m.heir] &&
+            st.pawns[m.dead] &&
+            st.pawns[m.dead].died !== null
+          ))
             bad.push(`farmsteads[${f.id}]: memorial stone ${JSON.stringify(m)}`);
     }
   for (const v of st.villages) {
@@ -2449,11 +2490,7 @@ function checkState(st) {
     // a claim to raise a stone for the dead (VB-745): a farm, a dead holder, the hour of taking over not after now
     if (
       p.inherited !== undefined &&
-      !(
-        st.farmsteads[p.inherited.farm] &&
-        st.pawns[p.inherited.dead] &&
-        p.inherited.t <= st.t
-      )
+      !(st.farmsteads[p.inherited.farm] && st.pawns[p.inherited.dead] && p.inherited.t <= st.t)
     )
       bad.push(`pawns[${p.id}]: inherited ${JSON.stringify(p.inherited)}`);
     if (p.alive) {
@@ -2576,7 +2613,8 @@ function checkState(st) {
     // place of the booth's mark farmstead.booth, which no longer is)
     if (f.rung !== undefined && f.rung !== null && f.rung !== 'timber' && f.rung !== 'shelter')
       bad.push(`farmsteads[${f.id}]: rung ${JSON.stringify(f.rung)}`);
-    if ('booth' in f) bad.push(`farmsteads[${f.id}]: the booth's mark ${JSON.stringify(f.booth)} after its load (VB-1937)`);
+    if ('booth' in f)
+      bad.push(`farmsteads[${f.id}]: the booth's mark ${JSON.stringify(f.booth)} after its load (VB-1937)`);
     // the house's condition (VB-306): 0..1 as last set, at a time not after now, and its tar not further than a barrel's years ahead
     if (f.condition !== undefined && !(f.condition >= 0 && f.condition <= 1))
       bad.push(`farmsteads[${f.id}]: condition ${f.condition}`);
@@ -2760,11 +2798,21 @@ function checkState(st) {
       // a farm's own site (VB-1937): its farm at its shelter, no leader, no party, no field, no booth, no stake, being built
       if (x.farm !== undefined) {
         const f = st.farmsteads[x.farm];
-        if (!f || f.rung !== 'shelter' || f.house !== x.house || x.leader !== null || x.party.all.length || x.field !== null)
+        if (
+          !f ||
+          f.rung !== 'shelter' ||
+          f.house !== x.house ||
+          x.leader !== null ||
+          x.party.all.length ||
+          x.field !== null
+        )
           bad.push(`${at}: a farm's own site not of farm ${x.farm} at its shelter`);
         if (x.booth !== null || x.stage !== 'building' || x.plot.places.length !== 1 || Sites.ofFarm(st, x.farm) !== x)
           bad.push(`${at}: a farm's own site with a booth, stage ${x.stage}, or not in the index`);
-        if (!(x.plot.open >= 0 && x.plot.open < 3) || x.plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length)))
+        if (
+          !(x.plot.open >= 0 && x.plot.open < 3) ||
+          x.plot.places.some((tr) => !(tr.i >= 0 && tr.i <= tr.steps.length))
+        )
           bad.push(`${at}: its steps out of range`);
         return;
       }
@@ -3629,16 +3677,17 @@ function checkState(st) {
             o.basis === 'handover'
               ? !!st.households[g.household] && ['marriage', 'retirement'].includes(g.reason)
               : o.basis === 'place'
-                ? !!st.households[g.household] && (o.servant === undefined || o.servant === o.from || o.servant === o.to)
-              : o.basis === 'inheritance'
-                ? !!st.households[g.household]
-                : o.basis === 'party'
-                  ? !!st.villages[g.from] && Array.isArray(g.all) && g.all[0] === o.from
-                  : o.basis === 'land'
-                    ? w.farm !== undefined
-                      ? !!st.farmsteads[w.farm]
-                      : !!st.villages[w.plot]
-                    : false;
+                ? !!st.households[g.household] &&
+                  (o.servant === undefined || o.servant === o.from || o.servant === o.to)
+                : o.basis === 'inheritance'
+                  ? !!st.households[g.household]
+                  : o.basis === 'party'
+                    ? !!st.villages[g.from] && Array.isArray(g.all) && g.all[0] === o.from
+                    : o.basis === 'land'
+                      ? w.farm !== undefined
+                        ? !!st.farmsteads[w.farm]
+                        : !!st.villages[w.plot]
+                      : false;
           if (!terms) bad.push(`${at}: ${o.basis}: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (!(o.answers || []).length) bad.push(`${at}: ${o.basis} with no answer to give`);
         } else {
@@ -3794,7 +3843,11 @@ function checkState(st) {
       });
     for (const p of st.pawns) {
       const gd = p.gathered; // VB-298: the last gathering, {host, year}
-      if (gd !== undefined && gd !== null && (!st.villages[gd.host] || !Number.isInteger(gd.year) || gd.year < 1 || gd.year * R.YEAR - R.YEAR > st.t))
+      if (
+        gd !== undefined &&
+        gd !== null &&
+        (!st.villages[gd.host] || !Number.isInteger(gd.year) || gd.year < 1 || gd.year * R.YEAR - R.YEAR > st.t)
+      )
         bad.push(`pawns[${p.id}]: gathered ${JSON.stringify(gd)}`);
       const v = p.visited;
       if (v === undefined || v === null) continue;
@@ -3992,7 +4045,8 @@ function checkState(st) {
       if (farm) {
         const f = st.farmsteads[fac.owner.id],
           k = `${fac.owner.id}:${fac.kind}`;
-        if (!f || fac.tile !== f.house || outs.has(k)) bad.push(`${at}: ${fac.kind} of farm ${fac.owner.id} at ${fac.tile}`);
+        if (!f || fac.tile !== f.house || outs.has(k))
+          bad.push(`${at}: ${fac.kind} of farm ${fac.owner.id} at ${fac.tile}`);
         outs.add(k);
       } else {
         if (!tileOk(fac.tile) || tiles.has(fac.tile)) bad.push(`${at}: tile ${fac.tile}`);
@@ -4733,8 +4787,15 @@ function idBreaches(st) {
       household: (id) => !!H[id],
       farm: (id) => !!st.farmsteads[id],
       village: (id) => !!st.villages[id],
+      booth: (id) => !!st.booths && st.booths.some((b) => b.id === id), // a booth away from home owns its water's fetch (sim/building)
     },
-    alive = { pawn: (id) => P[id].alive, household: (id) => !H[id].dissolved, farm: () => true, village: () => true };
+    alive = {
+      pawn: (id) => P[id].alive,
+      household: (id) => !H[id].dissolved,
+      farm: () => true,
+      village: () => true,
+      booth: () => true,
+    };
   for (const d of IDS) {
     const seen = d.unique ? new Map() : null;
     const resolve = (v, where, live) => {
