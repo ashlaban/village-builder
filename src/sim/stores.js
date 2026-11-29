@@ -881,6 +881,7 @@ VB['sim/stores'] = (() => {
     for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
     if (left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
   }
+  VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
     PAGE: ['grainOf'],

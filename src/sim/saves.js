@@ -371,39 +371,11 @@ VB['sim/saves'] = (() => {
       state: encode(state, new Set([w]), pack),
     };
   }
-  // A save made before a custom was added (VB-555: `outside`, the catalogue's last) holds its arrays by custom shorter than the catalogue:
-  // each gains the new customs' blocks from the archetype every culture starts from, which every culture held then, with no draw: the
-  // cultures' customs and the villages' practice the archetype's option; an attitude, its anchor and its interest the block of a pawn
-  // that holds that option at 0.7, the rest shared; a meeting's last support the same.
-  function grownCustoms(st) {
-    const C = VB['sim/customs'];
-    if (!st.cenv || !st.cenv.cultures.length) return;
-    const old = st.cenv.cultures[0].customs.length;
-    if (old >= C.DIMS.length) return;
-    const base = C.fromArchetype('oldNordic'),
-      from = C.OFF[old],
-      block = new Float32Array(C.TOTAL - from);
-    for (let k = old; k < C.DIMS.length; k++)
-      for (let j = 0; j < C.NOPT[k]; j++) block[C.OFF[k] - from + j] = j === base[k] ? 0.7 : 0.3 / (C.NOPT[k] - 1);
-    const grow = (a) => {
-      if (!a || a.length !== from) return a;
-      const out = new Float32Array(C.TOTAL);
-      out.set(a);
-      out.set(block, from);
-      return out;
-    };
-    const longer = (a) => Int8Array.from([...a, ...base.slice(a.length)]);
-    for (const c of st.cenv.cultures) c.customs = longer(c.customs);
-    for (const v of st.cenv.settlements) {
-      if (v.practice) v.practice = longer(v.practice);
-      v.lastSupport = grow(v.lastSupport);
-    }
-    for (const p of st.pawns) {
-      p.att = grow(p.att);
-      p.anc = grow(p.anc);
-      p.interest = grow(p.interest);
-    }
-  }
+  // ---- migrations (VB-1945) ----
+  // What a load fills in a field an older save lacks, or makes again from the land as loaded, is declared by the field's owner beside its
+  // code, VB.migration(at, fn) (src/vb.js; `grep -rn "VB.migration(" src`); a load runs them all, fn(st, data), once the derived fields
+  // are rebuilt, in the order of `at`, never in load order. sim/saves writes no field of another owner but the saved ones it puts back.
+  const migrations = () => VB.MIGRATIONS.slice().sort((x, y) => x.at - y.at);
   // A state from a save, on w: a world freshly generated from the save's seed and size.
   function load(w, data) {
     if (!data || !READS.includes(data.format))
@@ -419,36 +391,15 @@ VB['sim/saves'] = (() => {
     for (const k of WORLD) {
       if (!(k in data.world)) continue;
       const a = decode(data.world[k]);
-      if (w[k] && ArrayBuffer.isView(a) && w[k].constructor === a.constructor && w[k].length === a.length) w[k].set(a);
-      else w[k] = a;
+      if (w[k] && ArrayBuffer.isView(a) && w[k].constructor === a.constructor && w[k].length === a.length)
+        w[k].set(a); // lint-allow: owner the saved world put back
+      else w[k] = a; // lint-allow: owner the saved world put back
     }
     const st = decode(data.state, REVIVE);
     st.w = w;
     for (const k in DERIVED) st[k] = null;
     for (const k in DERIVED) if (DERIVED[k]) DERIVED[k](st);
-    VB['sim/climate'].layGround(st); // VB-808: the ground compiled on the bands' states, from the land as loaded
-    VB['sim/fieldrec'].grounded(st); // VB-1520
-    VB['sim/water'].wellsLoaded(st); // VB-1584: an older save's well, a boolean, is its tile
-    VB['sim/thirst'].loaded(st); // VB-1585: a save from before a pawn's own thirst loads as having drunk
-    VB['sim/records'].nameAll(st); // VB-1693: a save from before the charge names every dependant's minder
-    VB['sim/stores'].heapsLoaded(st); // VB-733: an older save's heap of no rock, and its quern's `rock`
-    VB['sim/quern'].quernsLoaded(st);
-    // VB-1911: an older save's farmstead.barn, .byre and .storehouse as facilities of their farms; one with no record of its storehouse
-    // reads as having it unless landed by hand (VB-1898), of its barn as having none
-    const { storehouseHad } = VB['sim/storehouse'];
-    VB['sim/facilityrecords'].outbuildingsLoaded(st, (f, kind) => kind === 'storehouse' && storehouseHad(f));
-    VB['sim/sites'].sitesLoaded(st); // VB-787: an older save has no sites under way
-    for (const hd of st.herds) for (const e of hd.cull || []) if (e.sheep) e.lot ??= 1; // VB-1682: a sheep marked alone
-    const R = VB['sim/rng']; // a save from before a system's stream (VB-761's `making`): its stream from the seed and its name, as at seeding
-    for (const k of R.SYSTEMS) if (!st.rng[k]) st.rng[k] = R.makeStream(data.seed, k);
-    grownCustoms(st); // a save from before the last custom (VB-555)
-    for (const p of st.pawns)
-      if (p.cropBias) {
-        p.cropBias.wheat ??= 1;
-        p.cropBias.oats ??= 1;
-      }
-    for (const p of st.pawns) if (p.att) VB['sim/attitudes'].compileLeans(p); // VB-520: compiled from the attitude, as it was saved or made
-    VB['sim/agents'].loaded(st); // VB-472: the step's agents have begun; older saves' work is reckoned from now
+    for (const m of migrations()) m.fn(st, data);
     return st;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
