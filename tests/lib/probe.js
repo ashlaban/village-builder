@@ -26,5 +26,5 @@ const island = (seed = 7, size = SMALL) => {
   if (!made.has(key)) made.set(key, generate(seed, size));
   return Object.fromEntries(Object.entries(made.get(key)).map(([k, v]) => [k, copy(v)]));
 };
-const scenario = (name, seed = 7) => require('../../src/load.js').sim.seed(island(seed, name === 'heirs' ? ROOMY : SMALL), seed, name);
+const scenario = (name, seed = 7) => require('../../src/load.js').sim.seed(island(seed, name === 'heirs' ? ROOMY : SMALL), seed, name, null, { spring: true }); // a spring start for a mechanism's test (VB-2120)
 module.exports = { world, state, island, generate, scenario, SMALL, ROOMY, OPEN };

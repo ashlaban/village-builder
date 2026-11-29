@@ -190,6 +190,7 @@ const twoOff = (st) => {
     f = st.farmsteads[0];
   Sim.inhabit(st, hh.holder);
   Sim.setAuto(st, st.player.pawn, false);
+  const t0 = st.t;
   Sim.advance(st, 30);
   assert.strictEqual(f.camp, true, 'automatic behaviour off: the camp waits for the player');
   assert.deepStrictEqual(Sim.stakedBooths(st), [], 'nothing placed by its own rule');
@@ -201,10 +202,10 @@ const twoOff = (st) => {
     if (placed === null && Sim.stakedBooths(st).length) placed = st.t;
     if (raised === null && f.camp === false) raised = st.t;
   }
-  assert(placed !== null && placed < 30 + 24, `placed within a day of automatic behaviour turned on (${placed})`);
+  assert(placed !== null && placed < t0 + 30 + 24, `placed within a day of automatic behaviour turned on (${placed - t0} h after the start)`);
   assert(raised !== null && !roofless(st, hh), 'the shelter raised');
   assert(VB['sim/sites'].ofFarm(st, f.id), 'the cottage begun');
-  assert(st.t < 30 + Sim.SEASON_DAYS * 24, `within a season (${st.t})`);
+  assert(st.t < t0 + 30 + Sim.SEASON_DAYS * 24, `within a season (${st.t - t0} h after the start)`);
   assert(!st.villages[f.village].fence.length, 'no fence stands for the farm placed in play');
   sound(st, 'roofed on automatic');
 }
