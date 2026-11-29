@@ -122,9 +122,35 @@ VB['sim/courses'] = (() => {
       { kind: 'field', ...atFarm(f) },
     );
   }
+  // Field fd has joined farm f (an heir's field passed on, sim/fields passField) from a farm of another rotation: it takes f's (the same on
+  // every field of a farm, VB-350). A crop or sheaves standing keep it: at its course where f's rotation has it, else out of turn (VB-355);
+  // a field with none takes the step fewest of f's fields are at that suits it best, as restagger places one.
+  function joinField(f, fd) {
+    const others = f.fields.filter((q) => q !== fd);
+    if (!others.length || fd.rotation === others[0].rotation) return;
+    const key = others[0].rotation,
+      R = ROTATIONS[key].courses;
+    fd.rotation = key;
+    delete fd.turn;
+    if (underCrop(fd)) {
+      const i = R.indexOf(fd.crop);
+      fd.step = i >= 0 ? i : 0;
+      if (i < 0) fd.turn = true;
+      return;
+    }
+    const n = R.map((k, j) => others.filter((q) => q.step === j).length),
+      least = Math.min(...n);
+    let i = -1;
+    for (let j = 0; j < R.length; j++)
+      if (n[j] === least && (i < 0 || suits(R[j], fd.crop) > suits(R[i], fd.crop))) i = j;
+    fd.step = i;
+    fd.crop = R[i];
+    unweeded(fd);
+    lies(fd);
+  }
   // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)
   function fieldsGone(f) {
     if (!f.fields.length) delete f.failed;
   }
-  return { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, outOfTurn };
+  return { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };
 })();

@@ -201,6 +201,7 @@ VB['sim/fields'] = (() => {
     delete fd.bin;
     fd.id = g.fields.length + ((g.left && g.left.gone) || 0);
     g.fields.push(fd);
+    VB['sim/courses'].joinField(g, fd); // it takes the rotation of the farm it joins (VB-350)
     st.farmDirty.add(f.id);
     st.farmDirty.add(g.id);
   }
