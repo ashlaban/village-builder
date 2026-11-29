@@ -278,6 +278,15 @@ const inheritance = (st, yes) => {
   first(st, 'sendVisit', [{ actor: st.households[0].holder, target: man, args: { village: 1 }, source: 'player' }]);
   first(st, 'visit', [0, 2].map((v) => ({ actor: woman, target: v, source: 'player' })));
 }
+{
+  // the alderman gives leave to hunt, under a culture whose rule of hunting is `leave` (VB-713)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }), [{ at: [6, 4], farms: 1, sizes: [5] }], { seed: 7 });
+  const v = st.villages[0], c = st.cenv.cultures[st.cenv.settlements[v.id].culture];
+  c.practices = { ...(c.practices || {}), hunting: 'leave' };
+  VB['sim/membership'].setAlderman(st, v, st.households[0].holder, st.households[0].farm);
+  first(st, 'grantHunt', [{ actor: v.alderman, target: v.id, args: { households: [st.households[0].id] }, source: 'meeting' }]);
+}
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
 const NOT_YET = [];
