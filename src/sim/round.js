@@ -139,6 +139,7 @@ VB['sim/round'] = (() => {
       serveWhereShort(st, { ...takeServants(st), leavers: [...leavers(st), ...unhomed] });
       payOwed(st);
       payRent(st); // the half harvest of an heir's fields (VB-034)
+      VB['sim/enforcement'].payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
       refreshStanding(st);
       if (ASK.passes === 1) lapseRound(st);
     }
