@@ -19,7 +19,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-2118](backlog/VB-2118.md)<a id="VB-2118"></a> | Crash: a field's title outlives the field (tenancy endField) | - | 1 | S | A field let go or lapsed kept its title; the moving round's endField threw reading 'tile' |
 | [VB-1738](backlog/VB-1738.md)<a id="VB-1738"></a> | Tuning and design review of Stories | talk | 2 | L | With Kim: why old stories sharpen to ±1 and never fade (VB-1681's measure), the Stories model and numbers reviewed, the fix chosen, built and measured |
 | [VB-1765](backlog/VB-1765.md)<a id="VB-1765"></a> | The page: the strip coloured by whose the hours are, and sovereignty on the pawn's card | plans | 2 | M | One presentation for every plan of every body: the day strip, the agenda and the Plan tab's views drawn from Sim.strip at four zooms, each hour in the colour of whose it is (a breach hatched), the levy's line across each day to come, and the pawn's sovereignty on its card. |
 | [VB-1772](backlog/VB-1772.md)<a id="VB-1772"></a> | Dated steps: work from a day and by a day, taken up on its day, with further hands when its window will be missed | plans | 2 | M | A step of the days ahead with from and by (reap the rye from day 5, by day 9) is taken up by the day's allotment on its day; one its hands cannot finish by its window's end is given further hands at the head's review; leave and an outer levy's named day are dated steps. |
