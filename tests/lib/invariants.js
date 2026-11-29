@@ -2187,6 +2187,30 @@ function checkState(st) {
   const STAGES = ['stubble', 'plowed', 'sown', 'growing', 'ripe', 'stooks', 'fallow', 'scrub'],
     farmFields = new Set();
   for (const f of st.farmsteads) for (const fd of f.fields) farmFields.add(fd.tile);
+  // the memorial stones (VB-745): at most MEMORIAL.most a farm, each of a kind of the good, a grade 0 to 4, made not after now, for a dead pawn
+  // by a pawn of the farm's village; read in closed form, so none is stored beyond the list
+  for (const f of st.farmsteads)
+    if (f.memorials !== undefined) {
+      const M = globalThis.VB['sim/memorial'];
+      if (!Array.isArray(f.memorials) || f.memorials.length > M.MEMORIAL.most)
+        bad.push(`farmsteads[${f.id}]: ${f.memorials && f.memorials.length} memorial stones`);
+      else
+        for (const m of f.memorials)
+          if (
+            !(
+              globalThis.VB['sim/goods'].kindRow('memorial', m.kind) &&
+              Number.isInteger(m.grade) &&
+              m.grade >= 0 &&
+              m.grade <= 4 &&
+              Number.isFinite(m.made) &&
+              m.made <= st.t &&
+              st.pawns[m.heir] &&
+              st.pawns[m.dead] &&
+              st.pawns[m.dead].died !== null
+            )
+          )
+            bad.push(`farmsteads[${f.id}]: memorial stone ${JSON.stringify(m)}`);
+    }
   for (const v of st.villages) {
     if (v.commonFields === undefined) continue;
     if (!Array.isArray(v.commonFields)) {
@@ -2325,6 +2349,16 @@ function checkState(st) {
           !(d[1] <= st.t)
         )
           bad.push(`pawns[${p.id}]: deed ${k} ${JSON.stringify(d)}`);
+    // a claim to raise a stone for the dead (VB-745): a farm, a dead holder, the hour of taking over not after now
+    if (
+      p.inherited !== undefined &&
+      !(
+        st.farmsteads[p.inherited.farm] &&
+        st.pawns[p.inherited.dead] &&
+        p.inherited.t <= st.t
+      )
+    )
+      bad.push(`pawns[${p.id}]: inherited ${JSON.stringify(p.inherited)}`);
     if (p.alive) {
       if (!memberOf.has(p.id)) bad.push(`pawns[${p.id}]: alive but in no household`);
       else if (p.household !== memberOf.get(p.id))

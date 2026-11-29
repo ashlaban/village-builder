@@ -74,6 +74,7 @@ VB['sim/stores'] = (() => {
   ROUTINE.push('hunt');
   // VB-009: grain ground to flour on the hand quern (routine), and a load of stone off the heap for a new quern (sim/quern)
   KINDS.push('grind', 'quern');
+  KINDS.push('memorial'); // VB-745: a load of stone carved into a memorial stone (sim/memorial)
   KINDS.push('mill', 'toll'); // VB-093: stone hewn into millstones; the toll of 1 in 16 left at another village's mill (sim/mill)
   ROUTINE.push('grind');
   // VB-301: a barrel of tar burnt at the household's pit, and one laid on its house or its boat (sim/tar)
