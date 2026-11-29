@@ -112,7 +112,7 @@ VB['sim/goods'] = (() => {
         id = spec.id + '/' + kind,
         worth = Norms.norm('worth', id);
       if (!props || !(worth > 0) || reads.some((p) => typeof props[p] !== 'number')) return null;
-      const row = { id, good: spec.id, kind, worth };
+      const row = { id, good: spec.id, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
       for (const p of reads) row[p] = props[p];
       if (spec.graded) row.grades = gradeRows(spec, row);
       rows[kind] = Object.freeze(row);

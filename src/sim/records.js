@@ -247,6 +247,9 @@ VB['sim/records'] = (() => {
       grain: { barley: ECON.startGrain },
       meals: 0,
       flour: 0, // ground on the quern (VB-009; sim/stores holds it, sim/quern grinds it)
+      whetstone: null, // the whetstone in use, {kind, grade, made} (VB-743, sim/whetstone)
+      whetstones: {}, // the spare whetstones by kind (VB-743; sim/stores)
+      grindstone: null, // the grindstone (VB-743, sim/whetstone)
       quern: null, // the hand quern (VB-009, sim/quern); a household of the scenario's start is given one there
       wood: ECON.startWood,
       stone: {}, // the stone heap by rock (VB-332, VB-733; sim/stores)

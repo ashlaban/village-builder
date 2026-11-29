@@ -20,7 +20,7 @@ const G = new Proxy({}, { get: (o, k) => TG(plan).goods[k] });
 
 // the registry: the goods with a maker, each declared once by its maker
 const goods = Targets.madeGoods().sort();
-assert.deepStrictEqual(goods, ['ale', 'bogOre', 'butter', 'clay', 'dried fish', 'iron', 'peat', 'quern', 'salt', 'salt meat', 'tar'], 'the made goods');
+assert.deepStrictEqual(goods, ['ale', 'bogOre', 'butter', 'clay', 'dried fish', 'grindstone', 'iron', 'peat', 'quern', 'salt', 'salt meat', 'tar', 'whetstone'], 'the made goods');
 // the default: the household's need, as its rule sets it
 assert.deepStrictEqual(
   [G.clay, G.bogOre, G.ale, G.quern, G['dried fish'], G.tar, G.butter, G['salt meat'], G.peat, G.salt, G.iron],
