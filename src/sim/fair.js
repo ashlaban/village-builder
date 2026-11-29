@@ -4,8 +4,9 @@
 //   `swap`), the fair's counts and its log line
 // @state pawn.load: absent or null, else {household (the household whose goods it carries), until (the game hour the gathering ends:
 //   from then the load goes into that household's store once its dealer is home), lots[] ({good, n (units: rations, barrels, hides), parts
-//   (grain: rations by crop), until (a larder good's: when it spoils), got (true: taken in a swap, to be passed on)})}: what the pawn
-//   carries to exchange. Written only here; plain data, saved with the pawn.
+//   (grain: rations by crop), until (a larder good's: when it spoils), head (an animal's: its record in the herd it left, the lot one
+//   head), got (true: taken in a swap, to be passed on)}), cap (what the load may weigh: the back's, or the cart's it has out, VB-1478)}:
+//   what the pawn carries to exchange. Written only here; plain data, saved with the pawn.
 // @state st.fair: absent until the first load, else {loads[] (ids of the pawns with a load, in the order they were loaded), fairs[] (the
 //   fairs held this year: {host (village), year, dealers, proposals, deals, worth ({good: rations of customary worth that changed hands}),
 //   noChange (refused deals both sides would have taken at a ratio whole quanta cannot make), hard (hard bargains), told (its log line is
@@ -24,7 +25,9 @@ VB['sim/fair'] = (() => {
     Norms = VB['sim/norms'];
   const Offers = VB['sim/offers'];
   const { issue, register } = VB['sim/commands'];
-  const { needValue, propriety, KEEPING } = VB['sim/exchange'];
+  const { needValue, propriety, spares, KEEPING } = VB['sim/exchange'];
+  const { herdOf, makeHerd, hasTeam } = VB['sim/herds'],
+    Carts = VB['sim/carts'];
   const { book, remember } = VB['sim/relations'];
   const { takeFood, addFood, larderOf } = VB['sim/larder'];
   const { floorOf } = VB['sim/hunger'];
@@ -34,11 +37,13 @@ VB['sim/fair'] = (() => {
   const { on } = VB['sim/events'];
   const { bed, travelling, placeOf, tileAt } = VB['sim/pose'];
   const Lying = VB['sim/lying'];
-  // The tunables (the agent's starting values; design.md, The fair): the goods a load may hold (animals walk and are not loaded yet);
-  // the weight of a lump in rations of a back load (3 sacks or lots, or 2 barrels, a back; a hide is light); the hours of a fair's day in
+  // The tunables (the agent's starting values; design.md, The fair): the goods a load may hold (an animal walks beside its dealer and weighs nothing, VB-1478);
+  // the most animals a dealer leads (animals); the weight of a lump in rations of a back load (3 sacks or lots, or 2 barrels, a back; a
+  // hide is light); the hours of a fair's day in
   // which dealers propose, a slice of them each hour, [from, to); the others it proposes to after its partners; a quantum is packed while
   // giving it up costs its household at most `bring` times its customary worth (its margin), and `room` of the back load is left for
   // what it takes (a sack, or a lot); the played pawn's hours to answer.
+  const ANIMALS = ['cattle/heifer', 'cattle/steer', 'cattle/cow']; // an ox is the team's, and stays
   const FAIR = {
     goods: [
       'grain',
@@ -51,8 +56,10 @@ VB['sim/fair'] = (() => {
       'iron',
       'whetstone/slate',
       'whetstone/sandstone',
+      ...ANIMALS,
     ],
-    weight: { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5, whetstone: 1 },
+    animals: 2,
+    weight: { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5, whetstone: 1, head: 0 },
     hours: [10, 16],
     others: 4,
     bring: 1,
@@ -63,6 +70,7 @@ VB['sim/fair'] = (() => {
   const worth = (good) => Norms.norm('worth', good);
   const quantum = (good) => Goods.goodOf(good).quantum;
   const weightOf = (good) => FAIR.weight[Goods.goodOf(good).lump];
+  const isAnimal = (good) => Goods.goodOf(good).unit === 'head';
   const inLarder = (good) => good !== 'grain' && Goods.goodOf(good).class === 'food';
   const fairOf = (st) => st.fair || (st.fair = { loads: [], fairs: [], goods: {} });
   const tally = (st, good) => {
@@ -104,6 +112,7 @@ VB['sim/fair'] = (() => {
         }
       }
       if (x.until !== undefined) part.until = x.until;
+      if (x.head) part.head = x.head;
       x.n -= k;
       n -= k;
       out.push(part);
@@ -114,6 +123,7 @@ VB['sim/fair'] = (() => {
   // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
   function spare(st, hh, good) {
     if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
+    if (isAnimal(good)) return hh.farmstead !== null && spares(st, hh, Goods.goodOf(good).subtype) ? 1 : 0;
     if (good === 'tar') return hh.tar || 0;
     if (good === 'hide') return hh.hides || 0;
     if (good === 'salt') return hh.salt || 0; // boiled at a spring (VB-700)
@@ -134,6 +144,16 @@ VB['sim/fair'] = (() => {
   function packLot(st, hh, good) {
     const n = quantum(good),
       why = { kind: 'fair', to: 'the fair' };
+    if (isAnimal(good)) {
+      // the head leaves its herd (as sim/droving's giveAnimal takes it; its hay stays in the barn, the beast is back in days)
+      const src = herdOf(st, hh, 'cattle'),
+        [head] = src.head.splice(
+          src.head.findIndex((h) => h.kind === Goods.goodOf(good).subtype),
+          1,
+        );
+      src.cull = src.cull.filter((e) => src.head.some((h) => h.id === e.head));
+      return { good, n: 1, head };
+    }
     if (good === 'grain') {
       const parts = {};
       return { good, n: Stores.takeSpare(st, hh, n, why, parts), parts };
@@ -148,7 +168,10 @@ VB['sim/fair'] = (() => {
   // Lot x goes into household hh's store (a larder good spoils by its own date)
   function unpackLot(st, hh, x) {
     const why = { kind: 'fair', from: 'the fair' };
-    if (x.good === 'grain') Stores.put(st, hh, 'grain', x.n, why, x.parts);
+    const herd = x.head ? herdOf(st, hh, 'cattle') || makeHerd(st, hh, 'cattle') : null;
+    if (herd)
+      herd.head.push(x.head); // led home by the dealer who got it
+    else if (x.good === 'grain') Stores.put(st, hh, 'grain', x.n, why, x.parts);
     else if (!inLarder(x.good)) Stores.put(st, hh, x.good, x.n, why);
     else {
       addFood(st, hh, x.good, x.n, Math.max(0, (x.until - st.t) / DAY));
@@ -173,18 +196,26 @@ VB['sim/fair'] = (() => {
     }
     order.sort((a, b) => a[0] - b[0] || FAIR.goods.indexOf(a[1]) - FAIR.goods.indexOf(b[1]));
     const lots = [];
-    let w = 0;
+    // what it carries: the household's best cart free, an ox cart if its team is (sim/carts), else the back's load
+    let w = 0,
+      animals = 0;
+    const cap = hh.farmstead === null ? TRAVEL.load : Carts.lend(st, hh, p.id, hasTeam(st, hh));
     for (const [, g] of order)
-      while (w + weightOf(g) <= TRAVEL.load - FAIR.room + TOLERANCE) {
+      while (w + weightOf(g) <= cap - FAIR.room + TOLERANCE) {
+        if (isAnimal(g) && animals >= FAIR.animals) break;
         const c = cost(st, hh, g);
         if (c === null || c > FAIR.bring) break;
         const x = packLot(st, hh, g);
         tally(st, g).packed += x.n;
         lots.push(x);
         w += weightOf(g);
+        if (isAnimal(g)) animals++;
       }
-    if (!lots.length) return;
-    p.load = { household: hh.id, until: d.until, lots };
+    if (!lots.length) {
+      Carts.unlend(st, hh, p.id, false);
+      return;
+    }
+    p.load = { household: hh.id, until: d.until, lots, cap };
     f.loads.push(p.id);
   }
   on('gatheringSetOut', loadUp);
@@ -200,8 +231,10 @@ VB['sim/fair'] = (() => {
     if (hh.dissolved)
       hh = p.household === null || st.households[p.household].dissolved ? null : st.households[p.household];
     for (const x of l.lots)
-      if (hh && !lost) unpackLot(st, hh, x);
+      if (hh && !lost && (!x.head || hh.farmstead !== null)) unpackLot(st, hh, x);
       else tally(st, x.good).lost += x.n;
+    const owner = st.households[l.household];
+    if (!owner.dissolved) Carts.unlend(st, owner, p.id); // the cart and its team are home
     p.load = null;
     f.loads.splice(f.loads.indexOf(p.id), 1);
   }
@@ -233,6 +266,14 @@ VB['sim/fair'] = (() => {
         );
         tally(st, 'grain').laid += x.n;
       }
+    // an animal on the road is found by its household's own: it goes back to the herd it left
+    if (a && !hh.dissolved && hh.farmstead !== null)
+      for (const x of p.load.lots)
+        if (x.head) {
+          unpackLot(st, hh, x);
+          x.n = 0;
+        }
+    p.load.lots = p.load.lots.filter((x) => x.n > TOLERANCE);
     unload(st, p, true);
   });
   // ---- the swap ----
@@ -265,8 +306,8 @@ VB['sim/fair'] = (() => {
     if (held(q.load, wants.good) + TOLERANCE < t) return `${fullName(q)} carries no ${t} ${wants.good}`;
     const wg = gives.n * weightOf(gives.good),
       wt = wants.n * weightOf(wants.good);
-    if (weight(p.load) - wg + wt > TRAVEL.load + TOLERANCE || weight(q.load) - wt + wg > TRAVEL.load + TOLERANCE)
-      return 'it would load one of them beyond a back load';
+    if (weight(p.load) - wg + wt > p.load.cap + TOLERANCE || weight(q.load) - wt + wg > q.load.cap + TOLERANCE)
+      return 'it would load one of them beyond its load';
     const hp = st.households[p.load.household],
       hq = st.households[q.load.household];
     if (propriety(st, hp, gives.good, wants.good) === 'none' || propriety(st, hq, wants.good, gives.good) === 'none')

@@ -15,12 +15,13 @@ VB['sim/enforcement'] = (() => {
     debtForgiven: {}, // a debt defaulted forgiven by its creditor
     case: {}, // a case heard at a village's meeting, and its ruling
     foreclosed: {}, // a field (or the farm with its last field) passed to a creditor by a ruling, its old household its tenant (VB-316)
+    keepPressed: {}, // a retired pawn's keep pressed, kept short (VB-1315)
   });
   const Own = VB['sim/ownership'];
   const Obligations = VB['sim/obligations'];
   const { register, issue } = VB['sim/commands'];
-  const { on } = VB['sim/events'];
-  const { YEAR, YEAR_DAYS, SEASON_DAYS, DAY, SHARES } = VB['sim/rules'];
+  const { on, emit } = VB['sim/events'];
+  const { YEAR, YEAR_DAYS, SEASON_DAYS, DAY, SHARES, KEEP } = VB['sim/rules'];
   const { dailyNeed } = VB['sim/hunger'];
   const { opinionOf, remember, book } = VB['sim/relations'];
   const Traits = VB['sim/traits'];
@@ -41,6 +42,8 @@ VB['sim/enforcement'] = (() => {
     debtUnpaid: { label: 'Left a debt to us unpaid', v: -0.15, cap: -0.45, days: 3 * YEAR_DAYS },
     // the debtor's holder and spouse of the creditor's holder, at a foreclosure (VB-316): fading over 10 years
     tookField: { label: 'Took our field', v: -0.3, cap: -0.6, days: 10 * YEAR_DAYS },
+    // a retired pawn of the holder whose household kept its keep short (VB-1315; plan VB-1122, section 3): fading over 3 years
+    keptShort: { label: 'Kept me short', v: -0.2, cap: -0.4, days: 3 * YEAR_DAYS },
   });
   // @tunable TENANCY: a field foreclosed (VB-316; design.md, Remedies; slices.md 3.5; VB-184's decisions): taken when the debt left is at
   //   least `least` rations (half a field's worth, SHARES.perField / 2); its tenant owes `rent` of each harvest and `days` days of work
@@ -49,7 +52,8 @@ VB['sim/enforcement'] = (() => {
   const BASIS = 'foreclosed';
   // the kinds of debt pressed and heard: a loan defaulted, and a rent unpaid two moving rounds (VB-316)
   const DEBTS = ['loan', 'rent'];
-  // @state st.cases: the debts pressed and not yet heard, absent until the first: [{loan (the id of a loan defaulted, sim/obligations),
+  // @state st.cases: the debts pressed and not yet heard, absent until the first: [{loan (the id of a loan defaulted, sim/obligations, or of
+  //   a keep pressed by its retired pawn, VB-1315),
   //   by (the pawn who pressed it), since (the hour)}], one a loan, in the order pressed. Heard at the debtor's village's meeting and
   //   dropped there, or when the loan closes (forgiven, paid, lapsed). Written only here.
   const cases = (st) => st.cases || (st.cases = []);
@@ -87,6 +91,16 @@ VB['sim/enforcement'] = (() => {
   const waiting = (st, o) =>
     o.status === 'defaulted' && !caseOf(st, o.id) && !levies(st, o).some((x) => x.status !== 'overdue');
   const isDebt = (st, id) => !!(st.obligations && st.obligations[id] && DEBTS.includes(st.obligations[id].kind));
+  // Why pawn `actor` may not press keep o now, or null (VB-1315): it is the retired pawn kept, living in the house that keeps it, the keep
+  // was short KEEP.shortDays this year, and its case is not on an agenda already
+  function keepWhy(st, actor, o) {
+    if (!Obligations.isLive(o) || o.creditor.id !== actor) return 'only the one kept presses its keep';
+    if (st.pawns[actor].household !== o.debtor.id)
+      return 'the keep is pressed by one who lives in the house that keeps it';
+    if (o.short.year !== Math.floor(st.t / YEAR) || o.short.days < KEEP.shortDays) return 'the keep was not kept short';
+    if (o.pressedIn === Math.floor(st.t / YEAR) || caseOf(st, o.id)) return 'the keep is pressed already';
+    return null;
+  }
   // Why pawn `actor` may not choose for loan id now (press, extend), or null
   function choiceWhy(st, actor, id) {
     const o = isDebt(st, id) ? st.obligations[id] : null;
@@ -109,10 +123,34 @@ VB['sim/enforcement'] = (() => {
   );
   // An event's detail: the debt left, at the debtor's household
   const at = (st, o) => ({ n: Math.round(Obligations.left(o)), ...atHousehold(st, st.households[o.debtor.id]) });
-  // press(target: a loan defaulted): a case on the agenda of the debtor's village's next meeting
+  const isKeep = (st, id) => !!(st.obligations && st.obligations[id] && st.obligations[id].kind === 'keep');
+  VB.counter('keepsPressed', 'Keeps pressed by their retired pawn, kept short, a case each (sim/enforcement, VB-1315)');
+  // A keep pressed: the years running it has been, and its case on the agenda of its village's next meeting
+  function pressKeep(st, c) {
+    const o = st.obligations[c.target],
+      y = Math.floor(st.t / YEAR);
+    Obligations.setKeep(st, o.id, { pressed: o.pressedIn === y - 1 ? o.pressed + 1 : 1, pressedIn: y });
+    cases(st).push({ loan: o.id, by: c.actor, since: st.t });
+    VB.count.keepsPressed++;
+    const hh = st.households[o.debtor.id];
+    personEvent(
+      st,
+      c.actor,
+      'keepPressed',
+      `Pressed ${hhName(st, hh)} for its keep, kept short, to be heard at the meeting`,
+      {
+        n: o.short.days,
+        other: hh.holder,
+        ...atHousehold(st, hh),
+      },
+    );
+  }
+  // press(target: a loan defaulted, or a keep kept short, VB-1315): a case on the agenda of the debtor's village's next meeting
   register('press', {
-    check: (st, c) => choiceWhy(st, c.actor, c.target),
+    check: (st, c) =>
+      isKeep(st, c.target) ? keepWhy(st, c.actor, st.obligations[c.target]) : choiceWhy(st, c.actor, c.target),
     run: (st, c) => {
+      if (isKeep(st, c.target)) return pressKeep(st, c);
       const o = st.obligations[c.target];
       cases(st).push({ loan: o.id, by: c.actor, since: st.t });
       VB.count.debtsPressed++;
@@ -198,15 +236,20 @@ VB['sim/enforcement'] = (() => {
     "Voices weighed on a case at a village's meeting, at most its voices a case (sim/enforcement, VB-315)",
   );
   // Pawn id's leaning on case q: above 0 it upholds
+  // (a keep's case, q.keep: by the voice's opinions alone, VB-1315; it owes no debt of the kind, and the debt's remedy is not at stake)
   function lean(st, id, q) {
     const p = st.pawns[id],
       k = OFF[IDX.debtsPaid];
-    let x = CASE.base + CASE.leaning * (p.att[k + 2] - p.att[k]);
+    let x = CASE.base + (q.keep ? 0 : CASE.leaning * (p.att[k + 2] - p.att[k]));
     if (id === q.creditor) x += 1;
     else if (q.creditor !== null) x += opinionOf(st, id, q.creditor);
     if (id === q.debtor) x -= 1;
     else if (q.debtor !== null) x -= opinionOf(st, id, q.debtor);
-    if (p.household !== null && Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').length)
+    if (
+      !q.keep &&
+      p.household !== null &&
+      Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').some((o) => o.kind !== 'keep')
+    )
       x -= CASE.owing;
     return x;
   }
@@ -323,6 +366,11 @@ VB['sim/enforcement'] = (() => {
     const out = [];
     for (const c of st.cases.slice()) {
       const o = st.obligations[c.loan];
+      if (o.kind === 'keep') {
+        const txt = hearKeep(st, s, people, o);
+        if (txt) out.push(txt);
+        continue;
+      }
       if (o.status !== 'defaulted') {
         drop(st, o.id);
         continue;
@@ -383,6 +431,104 @@ VB['sim/enforcement'] = (() => {
     }
     return out;
   }
+  // ---- the keep's case (VB-1315; plan VB-1122, section 3; design.md, The retired: The keep short) ----
+  VB.counter('keepCasesHeard', "Keeps' cases heard at a village's meeting (sim/enforcement, VB-1315)");
+  VB.counter('keepCasesUpheld', "Keeps' cases upheld at a village's meeting (sim/enforcement, VB-1315)");
+  VB.counter(
+    'farmsReclaimed',
+    'Farms given back to their old holder by a keep upheld after KEEP.reclaim years pressed (sim/enforcement, VB-1315)',
+  );
+  // Keep o's case at village s's meeting, as a debt's (the voices, the parties' household standing aside unless "One's own cause" lets
+  // it vote, or the alderman): upheld, the household is ordered to give the keep (its retired served with the first at a short meal for a
+  // year, sim/hunger), and, pressed KEEP.reclaim years running, the farm is given back to its old holder (as the provincial laws allowed:
+  // the plan's close call). Not upheld, nothing follows. The line for the meeting log, or null when the case is not this village's.
+  function hearKeep(st, s, people, o) {
+    const hh = st.households[o.debtor.id];
+    if (!Obligations.isLive(o) || !hh || hh.dissolved || !st.pawns[o.creditor.id].alive) {
+      drop(st, o.id);
+      return null;
+    }
+    if (villageOfHh(st, hh) !== s.id) return null;
+    drop(st, o.id);
+    const creditor = o.creditor.id,
+      debtor = hh.holder !== null && st.pawns[hh.holder].alive ? hh.holder : null,
+      aside = inForce(st, 'ownCause', s.id) === 'aside',
+      voices = people.filter((p) => voiceOf(st, p, s) > 0 && !(aside && p.household === hh.id)).map((p) => p.id);
+    const q = { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, keep: true, creditor, debtor, voices },
+      upheld = ask(st, q) === 1;
+    VB.count.keepCasesHeard++;
+    const b = st.decisionLog && st.decisionLog[0],
+      votes = b && b.kind === 'case' && b.procedure === 'vote' ? `, by ${b.support[1]} to ${b.support[0]}` : '',
+      who = fullName(st.pawns[creditor]),
+      against = debtor !== null ? fullName(st.pawns[debtor]) : hhName(st, hh),
+      head = `At the ${s.name} meeting: ${who}'s case for a keep kept short by ${against} was`;
+    let txt;
+    if (!upheld) txt = `${head} not upheld${votes}.`;
+    else {
+      VB.count.keepCasesUpheld++;
+      const back = o.pressed >= KEEP.reclaim ? reclaimer(st, hh, o) : null;
+      if (back !== null) {
+        VB.count.farmsReclaimed++;
+        txt = `${head} upheld${votes}; pressed ${o.pressed} years running, ${hhName(st, hh)} is given back to ${fullName(st.pawns[back])}.`;
+        const sp = spouseOf(st, back);
+        for (const k of [...Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'keep')])
+          if (k.creditor.id === back || k.creditor.id === sp) {
+            drop(st, k.id);
+            Obligations.lapse(st, k.id, 'the farm was given back to its old holder');
+          }
+        emit(st, 'farmReclaimed', { household: hh.id, pawn: back }); // sim/heirs gives it back (transfer, 'reclaim')
+      } else {
+        Obligations.setKeep(st, o.id, { ordered: st.t + YEAR });
+        txt = `${head} upheld${votes}; ${hhName(st, hh)} is to give the keep in full.`;
+      }
+    }
+    log(st, txt, { kind: 'case', pawn: creditor, other: debtor, n: o.short.days, ...atHousehold(st, hh) });
+    return txt;
+  }
+  // Who of keep o's pawn and its spouse held the farm, alive and retired in household hh: the one it goes back to, or null
+  function reclaimer(st, hh, o) {
+    const id = o.held ? o.creditor.id : spouseOf(st, o.creditor.id);
+    if (id === null || id === undefined) return null;
+    const p = st.pawns[id];
+    return p.alive && p.retired && p.household === hh.id ? id : null;
+  }
+  // A day short (sim/hunger's walk of members): counted in its year; at KEEP.shortDays the retired remembers it of the holder and, its
+  // own agent's choice when it is not played, presses the keep
+  VB.counter(
+    'keepShortDays',
+    'Days a retired pawn went short while its store held its ration (sim/enforcement, VB-1315)',
+  );
+  on('keepShort', (st, d) => {
+    const o = Obligations.due(st, { kind: 'pawn', id: d.pawn }, 'creditor', 'keep').find(
+      (x) => x.debtor.id === d.household,
+    );
+    if (!o) return;
+    VB.count.keepShortDays++;
+    const y = Math.floor(st.t / YEAR),
+      days = (o.short.year === y ? o.short.days : 0) + 1;
+    Obligations.setKeep(st, o.id, { short: { year: y, days } });
+    if (days !== KEEP.shortDays) return;
+    const holder = st.households[d.household].holder;
+    if (holder !== null && holder !== d.pawn && st.pawns[holder].alive) remember(st, d.pawn, holder, 'keptShort');
+    if (!unplanned(st, d.pawn)) issue(st, { actor: d.pawn, verb: 'press', target: o.id, args: {}, source: 'planner' });
+  });
+  // a retired pawn whose keep a hearing ordered given eats with the first at a short meal (sim/hunger)
+  VB['sim/registry'].contribute({
+    rule: 'meal.first',
+    source: 'sim/enforcement',
+    key: 'keep',
+    label: 'A keep ordered given',
+    tunables: [],
+    value: (st, p) => (Obligations.keepOrdered(st, p.id) ? 1 : 0),
+  });
+  // The keep ends at its pawn's death
+  on('died', (st, d) => {
+    if (!st.obligationsBy) return;
+    for (const o of [...Obligations.due(st, { kind: 'pawn', id: d.pawn }, 'creditor', 'keep')]) {
+      drop(st, o.id);
+      Obligations.lapse(st, o.id, 'the one kept has died');
+    }
+  });
   // ---- the days worked off (design.md, Remedies: each hour is booked against the debt) ----
   VB.counter(
     'debtDaysGiven',

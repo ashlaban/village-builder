@@ -10,6 +10,7 @@ VB['sim/heirs'] = (() => {
     estate: {}, // a farm's new household takes up what the household that died out left in its stores (VB-1697)
     share: { personal: true },
     renounced: { group: 'land' }, // an inheritance renounced by one in line who holds a place (VB-824)
+    keep: {}, // a retired pawn's keep ended (VB-1315: lapsed at its death, or with the farm given back)
   });
   const { home } = VB['sim/records'];
   const { setServant, living, noteRoles } = VB['sim/records'];
@@ -41,12 +42,13 @@ VB['sim/heirs'] = (() => {
   const { farmTo, heldFarms, trustOf, holdingsOf, transfer: passOwn } = VB['sim/ownership'];
   const { issue, register } = VB['sim/commands'];
   const Stores = VB['sim/stores'];
-  const { oweShare, dissolving: settleObligations } = VB['sim/obligations'];
+  const Obligations = VB['sim/obligations'],
+    { oweShare, dissolving: settleObligations } = Obligations;
   const { dropStakes } = VB['sim/stakes'];
   const { birthright, claimOf } = VB['sim/farmclaims'];
   const { landed } = VB['sim/holding'];
   const { hoursBetween, byLand } = VB['sim/villagehours'];
-  const { SHARES, GOODWILL } = VB['sim/rules'],
+  const { SHARES, GOODWILL, KEEP, YEAR_DAYS } = VB['sim/rules'],
     { houseCondition } = VB['sim/house'];
   const { passGoodwill } = VB['sim/relations'];
   const { passHerds, payInAnimals } = VB['sim/droving'];
@@ -54,7 +56,7 @@ VB['sim/heirs'] = (() => {
     { ECON, TRAVEL } = VB['sim/rules'];
   const { abandoned } = VB['sim/fields'],
     { dropPlan } = VB['sim/plans'],
-    { emit } = VB['sim/events'];
+    { emit, on } = VB['sim/events'];
   const { heirsPlace, heirRanking, ownFirstOf } = VB['sim/heirranking'];
   const Terms = VB['sim/terms'],
     { divide } = VB['sim/heirland'];
@@ -81,7 +83,9 @@ VB['sim/heirs'] = (() => {
   }
   // reason: 'death', 'marriage', 'retirement', 'married away' (the holder married onto a spouse's farm), 'inherited away' (the holder, or
   // the holder's spouse, takes a larger farm as its heir: handOn's 'heir') or 'claim' (a landless adult takes a farm left with no heir;
-  // nobody is owed shares of it). An heir who holds a place, or lives on a spouse's, hands that place on first (heirsPlace; VB-1141).
+  // nobody is owed shares of it) or 'reclaim' (the old holder, retired in the house, given the farm back by a hearing of its keep, VB-1315:
+  // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
+  // hands that place on first (heirsPlace; VB-1141).
   // Pawn id moves to household target (the move command), for this module's acts.
   const move = (st, id, target, args) => issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
   // Pawn id asks the head of household k for a home there (the basis care, kind home: sim/service, VB-695), due at once: whether it moved in
@@ -93,6 +97,22 @@ VB['sim/heirs'] = (() => {
       args: { basis: 'care', gives: { household: k, kind: 'home' } },
       source: 'succession',
     }) === true && st.pawns[id].household === k;
+  // The keep of retired pawn id (undantag; VB-1315; design.md, The retired): an obligation of the household it retires in, from now to
+  // its death, of one adult's rations a year, KEEP.wood loads of firewood a winter and, where the farm has a cow, one cow's milk. Met
+  // at the table (the farmstead is one place): nothing moves. One a pawn: a keep it has already is kept.
+  VB.counter('keepsBooked', 'Keeps booked for a retired pawn at a handover (sim/heirs, VB-1315)');
+  function bookKeep(st, hh, id, held = false) {
+    if (Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep').length) return;
+    const cow = hh.herds.some((k) => (st.herds[k].head || []).some((h) => h.kind === 'cow'));
+    Obligations.create(st, {
+      kind: 'keep',
+      debtor: { kind: 'household', id: hh.id },
+      creditor: { kind: 'pawn', id },
+      owes: { rations: st.ECON.ration.adult * YEAR_DAYS, wood: KEEP.wood, milk: cow ? 1 : 0 },
+      held,
+    });
+    VB.count.keepsBooked++;
+  }
   function transfer(st, hh, heir, reason, from = null) {
     const f = st.farmsteads[hh.farmstead],
       cu = farmPractice(st, f),
@@ -125,17 +145,26 @@ VB['sim/heirs'] = (() => {
     // at a retirement or a holder's death, a share of the old holder's goodwill passes to the new holder (design.md, The gift: Who books)
     if (old !== null && old !== heir && (reason === 'retirement' || reason === 'death'))
       passGoodwill(st, old, heir, GOODWILL.share);
-    if (op && op.alive && op.household === hh.id && op.id !== heir) {
+    if (reason === 'reclaim') {
+      // the farm given back to its old holder by a hearing of its keep (VB-1315): it and its spouse hold again, retired no longer
+      for (const id of [heir, spouseOf(st, heir)])
+        if (id !== null && st.pawns[id].alive && st.pawns[id].retired) {
+          st.pawns[id].retired = false;
+          noteRoles(id);
+        }
+    } else if (op && op.alive && op.household === hh.id && op.id !== heir) {
       op.retired = true;
       noteRoles(op.id);
+      bookKeep(st, hh, op.id, true);
       const s = spouseOf(st, old);
       if (s !== null && st.pawns[s].alive) {
         st.pawns[s].retired = true;
         noteRoles(s);
+        if (st.pawns[s].household === hh.id) bookKeep(st, hh, s);
       }
     }
     // shares for the siblings who do not inherit
-    if (cu.heirCount !== 'one' && reason !== 'claim') {
+    if (cu.heirCount !== 'one' && reason !== 'claim' && reason !== 'reclaim') {
       const sibs = siblingsOf(st, heir).filter((q) => st.pawns[q].alive);
       const wt = (q) => Terms.shareWeight(st, cu, q);
       // a widow's morning gift is hers before any division, and a dowry given is an advance on the share (sim/terms, VB-276)
@@ -178,7 +207,7 @@ VB['sim/heirs'] = (() => {
           );
       }
     }
-    if (cu.heirCount !== 'one' && reason !== 'claim') Terms.settleAdvance(st, heir, hh);
+    if (cu.heirCount !== 'one' && reason !== 'claim' && reason !== 'reclaim') Terms.settleAdvance(st, heir, hh);
     personEvent(st, heir, 'inherited', `Took over ${f.name} (${reason})`, false); // recorded below
     log(
       st,
@@ -194,7 +223,9 @@ VB['sim/heirs'] = (() => {
                   ? ` as ${fullName(op)} moves away` // the heir to another farm, or its spouse: op holds this one either way
                   : reason === 'claim'
                     ? `, left with no heir when ${fullName(op)} moved away`
-                    : ' as the old holder retires'
+                    : reason === 'reclaim'
+                      ? ` again, given back by the meeting for a keep kept short by ${fullName(op)}`
+                      : ' as the old holder retires'
         }.`,
       { kind: 'inherited', pawn: heir, other: op ? op.id : null, ...atHousehold(st, hh) },
     );
@@ -786,6 +817,12 @@ VB['sim/heirs'] = (() => {
     );
   };
   // handOn(target, {household, reason}): the actor, holding household args.household, hands it to the heir `target`
+  // a farm given back to its old holder by a hearing of its keep (VB-1315, sim/enforcement)
+  on('farmReclaimed', (st, d) => {
+    const hh = st.households[d.household];
+    transfer(st, hh, d.pawn, 'reclaim');
+    refreshRoles(st, hh.members);
+  });
   register('handOn', {
     check: (st, c) =>
       !home(st, c.args && c.args.household)
