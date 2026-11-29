@@ -33,6 +33,10 @@ VB['sim/ties'] = (() => {
       // sim/offers: a refusal of goods offered or asked for (VB-690) is a memory of both: the one refused, and, fainter, the one who refused
       refusedUs: { label: 'Refused what we offered', v: -0.1, cap: -0.3, days: 2 * YEAR_DAYS },
       refusedThem: { label: 'We refused them', v: -0.05, cap: -0.15, days: YEAR_DAYS },
+      // sim/service (VB-695; plan VB-682, 4.3): kin care asked and answered; each of 12 or more of the household in need, of the one who
+      // refused it (a relative who would not come, a kin head who would not take them in) or who said yes
+      refusedKin: { label: 'Refused us in need', v: -0.4, cap: -0.4, days: 5 * YEAR_DAYS },
+      tookUsIn: { label: 'Took us in', v: 0.3, cap: 0.3, days: 5 * YEAR_DAYS },
       // sim/fair: an animal given for food in want (a hard bargain, VB-302), of the one who drove it
       hardBargain: { label: 'Drove a hard bargain with us', v: -0.1, cap: -0.3, days: 3 * YEAR_DAYS },
       // sim/byre: an unherded herd got into the field through a broken stretch of fence; about the holder of the stretch's keeper (VB-136)
