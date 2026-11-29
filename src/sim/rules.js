@@ -202,6 +202,10 @@ VB['sim/rules'] = (() => {
     // walking hours over which the villages' term falls by e (VB-288): sameVillage x exp(-hours / nearHours), 0.45 at a day's walk (12 h);
     // the tie's own scale (its decay exp(-d / 25) in steps is about 8 h of walking)
     nearHours: 8,
+    // score added when the two were at one gathering within `gatheredYears` years (VB-298; a starting value, Kim, 10 Nov):
+    // the village term is 2 at home, 0.45 at 12 hours
+    gathered: 0.5,
+    gatheredYears: 3,
     liking: 1, // score per point of the mean of the two young's opinions of each other (VB-275); a stranger's opinion is 0
     minScore: -1.5, // lowest score accepted, by the spokesman who asks and by each who answers
     // score per point of a spokesman's opinion of the other side's spokesman (VB-693; plan VB-682, 4.1): 0 between strangers
