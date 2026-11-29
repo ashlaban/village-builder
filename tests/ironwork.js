@@ -53,36 +53,29 @@ compiled();
 check(near(Targets.target(st, hh, 'iron'), I.mendingNeed(hh)) && near(I.mendingNeed(hh), (1 - TOOLS.wooden) * TOOLS.mendIron / TOOLS.mend), `the target is the mending need above the wooden ceiling (${I.mendingNeed(hh)})`);
 const posted = (K, season) => { const o = []; K.available(st, hh, f, { season }, (key, site, extra) => o.push({ key, site, ...extra })); return o; };
 
-// --- the bloomery (VB-364): a facility of one stage, of stone and clay, on the household's land or outland within BLOOM.reach of its house
-const Records = VB['sim/facilityrecords'], Fac = VB['sim/facilities'], B = I.BLOOM, ref = { type: 'household', id: hh.id };
-const BF = Records.FACILITY.bloomery, hex = VB['sim/hex'];
-check(BF && BF.small && BF.can.includes('smelt') && BF.stages.length === 1 && BF.stages[0].hours === B.hours &&
-  BF.stages[0].loads.stone === B.stone && BF.stages[0].loads.clay === B.clay, 'the bloomery: one stage of its hours, stone and clay');
-check(BF.may(st, f.house, ref) !== null && BF.may(st, f.house, { type: 'village', id: f.village }) !== null, 'not on the house, nor a village\'s');
-let site = -1, far = -1;
-for (let t = 0; t < st.w.N; t++) {
-  const d = hex.hexSteps(st.w, t, f.house), may = !st.w.water[t] && !st.used.has(t) && (st.owner[t] === hh.id + 1 || st.owner[t] === -f.village - 1);
-  if (site < 0 && d >= 1 && d <= B.reach && !BF.may(st, t, ref)) site = t;
-  if (far < 0 && d === B.reach + 1 && may) far = t;
-  if (d <= B.reach && st.owner[t] === 0 && !st.w.water[t]) check(BF.may(st, t, ref) !== null, 'not on wilderness');
-}
-check(site >= 0, 'a tile of its own land or outland in reach may hold it');
-check(far < 0 || /within/.test(BF.may(st, far, ref)), 'not beyond its reach');
-{ const other = st.liveHouseholds.map((id) => st.households[id]).find((h) => h.id !== hh.id && h.farmstead !== null);
-  const t = st.farmsteads[other.farmstead].fields.map((x) => x.tiles || []).flat()[0];
-  check(t === undefined || BF.may(st, t, ref) !== null, 'not on another household\'s field'); }
+// --- the bloomery (VB-364): a farm's outbuilding at its house, of one stage of stone and clay, that wears
+const Records = VB['sim/facilityrecords'], Fac = VB['sim/facilities'], B = I.BLOOM, M2 = VB['sim/makings'].makingOf('bloomery');
+const BF = Records.FACILITY.bloomery;
+check(BF && BF.farm && BF.can.includes('smelt') && BF.stages.length === 1 && BF.stages[0].hours === B.hours &&
+  BF.stages[0].loads.stone === B.stone && BF.stages[0].loads.clay === B.clay, 'the bloomery: a farm\'s, one stage of its hours, stone and clay');
+check(M2 && M2.small, 'begun as a small making');
 hh.clay = 0; VB['sim/stores'].put(st, hh, 'stone/granite', B.stone, 'start');
-check(/clay/.test(Fac.foundWhy(st, 'bloomery', site, ref) || ''), 'founding wants the clay free in the stores');
-// --- smelting: at a standing bloomery, needs the ore and the wood, in autumn and winter, while iron is wanted
+check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in the stores');
+// --- smelting: at the farm's standing bloomery, needs the ore and the wood, in autumn and winter, while iron is wanted
 hh.bogOre = IRON.ore; hh.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
-const bloomery = Records.make(st, 'bloomery', site, ref, st.t);
+const bloomery = Records.seedOn(st, f, 'bloomery');
+check(bloomery.owner.type === 'farm' && bloomery.owner.id === f.id && bloomery.tile === f.house, 'it stands at the house, the farm\'s own (it passes with the farm)');
+check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
+{ const t = st.t; bloomery.condAt = t - Sim.YEAR;
+  const c = Fac.conditionOf(st, bloomery); bloomery.condAt = t;
+  check(c < 1 && near(c, 1 - B.wear), `it wears: ${c} a year after it is built`); }
 hh.bogOre = IRON.ore - 1;
 check(posted(S, 2).length === 0, 'too little ore: no smelting');
 hh.bogOre = IRON.ore;
 check(posted(S, 0).length === 0, 'no smelting in spring');
 const p = posted(S, 2);
-check(p.length === 1 && p[0].site === bloomery.tile && p[0].key === `smelt:h${hh.id}`, 'smelting at the bloomery in autumn');
+check(p.length === 1 && p[0].site === f.house && p[0].key === `smelt:h${hh.id}`, 'smelting at the farm\'s bloomery in autumn');
 const wood0 = hh.wood;
 check(I.smelted(st, hh) === 1 && hh.iron === 1 && hh.bogOre === 0 && near(hh.wood, wood0 - IRON.wood), `a bloom from ${IRON.ore} ore and ${IRON.wood} wood`);
 check(hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'iron' && e.n === 1) && hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'bogOre' && e.n === -IRON.ore), 'through the ledger');
@@ -135,20 +128,23 @@ hh.iron = 0;
   hh.iron = 0; hh.tools = 0; check(near(need(1), 15), `half a bloom short is worth ${need(1)}`);
   hh.tools = 1; check(need(1) === 0, 'sound tools: a bloom is worth nothing by need'); }
 
-// --- the head's rule (VB-364): on its planning day a household with the ore of a bloom, wanting iron, and the stone and clay free founds a
-// bloomery in reach of its house (a fresh state: the one above stands)
+// --- the head's rule (VB-364): on its planning day a household with the ore of a bloom, wanting iron, and the stone and clay free begins
+// its farm's bloomery, which its hands raise; none with sound tools or short of ore (a fresh state: the one above stands)
 { const st2 = Sim.seed(island(SEED), SEED, 'populous');
-  const h2 = st2.liveHouseholds.map((id) => st2.households[id]).find((h) => h.farmstead !== null && st2.farmsteads[h.farmstead].household === h.id && h.holder !== null);
-  const f2 = st2.farmsteads[h2.farmstead], ref2 = { type: 'household', id: h2.id };
-  const Stores = VB['sim/stores'];
-  h2.tools = 0.3; h2.bogOre = IRON.ore; h2.clay = B.clay; h2.wood = 80;
-  if (Stores.heldOf(h2, 'stone') < B.stone) Stores.put(st2, h2, 'stone/granite', B.stone, 'start');
-  const mine = () => Records.ofOwner(st2, ref2).map((id) => st2.facilities[id]).filter((x) => x.kind === 'bloomery');
-  for (let d = 0; d < 20 && !mine().length; d++) { h2.bogOre = Math.max(h2.bogOre, IRON.ore); Sim.advance(st2, Sim.DAY); }
-  const b = mine()[0];
-  check(b && hex.hexSteps(st2.w, b.tile, f2.house) <= B.reach, `the household founds a bloomery in reach: ${b && b.tile}`);
-  check(b && VB['sim/projects'].projectsOf(st2, 'household', h2.id).some((x) => x.facility === b.id), 'its plan builds it');
-  const bad = checkState(st2); check(bad.length === 0, 'a bloomery founded: ' + bad.slice(0, 3).join('; ')); }
+  const hhs = st2.liveHouseholds.map((id) => st2.households[id]).filter((h) => h.farmstead !== null && st2.farmsteads[h.farmstead].household === h.id && h.holder !== null);
+  const Stores = VB['sim/stores'], [h2, h3, h4] = hhs;
+  const give = (h, ore, tools) => { h.tools = tools; h.bogOre = ore; h.clay = B.clay; h.wood = 80;
+    if (Stores.heldOf(h, 'stone') < B.stone) Stores.put(st2, h, 'stone/granite', B.stone, 'start'); };
+  give(h2, IRON.ore, 0.3); give(h3, IRON.ore, 1); give(h4, IRON.ore - 1, 0.3);
+  const fac = (h) => Records.ofOwner(st2, { type: 'farm', id: h.farmstead }).map((id) => st2.facilities[id]).find((x) => x.kind === 'bloomery');
+  const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'bloomery');
+  for (let d = 0; d < 20 && !fac(h2); d++) { h2.bogOre = Math.max(h2.bogOre, IRON.ore); h3.tools = 1; h4.bogOre = Math.min(h4.bogOre, IRON.ore - 1); Sim.advance(st2, Sim.DAY); }
+  check(fac(h2) && begun(h2), 'with the ore, iron wanted, stone and clay: the bloomery is begun at the farm');
+  check(!fac(h3) && !begun(h3), `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'iron')} ${h3.iron})`);
+  check(!fac(h4) && !begun(h4), 'short of ore: none begun');
+  for (let d = 0; d < 48 && !(fac(h2) && fac(h2).built !== null); d++) { h2.bogOre = Math.max(h2.bogOre, IRON.ore); Sim.advance(st2, Sim.DAY); }
+  check(fac(h2) && fac(h2).built !== null, `raised by the household's hands: ${fac(h2) && fac(h2).built}`);
+  const bad = checkState(st2); check(bad.length === 0, 'a bloomery raised: ' + bad.slice(0, 3).join('; ')); }
 
 // --- worked: the progress of a ploughing wears the tools, and the rate reads them
 { const bad = checkState(st).filter((m) => /iron|tools|ledger/.test(m)); check(bad.length === 0, 'invariants: ' + bad.slice(0, 3).join('; ')); }

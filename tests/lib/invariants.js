@@ -1098,12 +1098,9 @@ function checkState(st) {
           }
           if (type === 'household')
             for (const p of list) {
-              // a facility of a small kind (the bloomery, VB-364) is a small construction too
-              const smallKind = p.what === 'facility' && st.facilities && st.facilities[p.facility] &&
-                VB['sim/facilityrecords'].FACILITY[st.facilities[p.facility].kind].small;
-              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom'].includes(p.what) && !smallKind)
+              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
-              if (!p.small && ['cart', 'boat', 'tarpit', 'well'].includes(p.what))
+              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'bloomery'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is not marked small`);
               if (p.small && list.filter((q) => q.what === p.what).length > 1)
                 bad.push(`plans: household ${id} has two ${p.what} plans`);
