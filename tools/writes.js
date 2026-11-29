@@ -20,10 +20,14 @@ const { tokenize } = require('./wrap.js');
 const { scopesOf } = require('./write-scopes.js');
 const { dependencies } = require('./dependencies.js');
 const { validateOwners } = require('./owner-policy.js');
+const { stateOwners } = require('./lib/stateowners.js');
 const ROOT = path.join(__dirname, '..');
 const { readSource } = require('./lib/source.js');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.js');
+// VB-1942: the owners are read from the @state lines (tools/lib/stateowners.js); src/owners.json adds the creators, the exempt,
+// plannedOwners, the id-typed fields, and any field its line cannot place (its `fields`, which win).
 const OWNERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/owners.json'), 'utf8'));
+const LINES = stateOwners(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')), { skip: OWNERS.creators });
 const ownerOf = (field) => typeof OWNERS.fields[field] === 'string' ? OWNERS.fields[field] : OWNERS.fields[field]?.owner;
 const categoryOf = (field) => OWNERS.fields[field]?.category || (ownerOf(field) === 'signal' ? 'signal' : 'field');
 const allowedWriter = (field, mod) => field.endsWith('.*') ?
@@ -77,6 +81,11 @@ const KEYWORDS = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', '
   'for', 'switch', 'function', 'const', 'let', 'var', 'else', 'do', 'catch', 'export', 'default']);
 const SKIP_ROOTS = new Set(['VB', 'module', 'globalThis', 'exports']);
 const ENTITIES = new Set(['claim', 'st', 'w', 'cenv', ...Object.values(COLL)]);
+// a field of a record the scan does not type (a step, a booth) has its @state line, but no owner check can see its writes
+const CHECKABLE = /^[A-Za-z]+\.[A-Za-z_$][\w$]*((\[\])?\.[A-Za-z_$][\w$]*)?$/;
+OWNERS.fields = { ...Object.fromEntries(Object.entries(LINES.fields).filter(([f]) => CHECKABLE.test(f) && ENTITIES.has(f.split('.')[0]))),
+  ...(OWNERS.fields || {}) };
+if (LINES.errors.length) throw new Error(LINES.errors.join('\n'));
 const policyErrors = validateOwners(OWNERS, { modules: new Set(manifest.map((f) => f.replace(/\.js$/, ''))), entities: ENTITIES });
 if (policyErrors.length) throw new Error(policyErrors.join('\n'));
 const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '||=', '&&=', '??=', '|=', '&=', '^=', '<<=', '>>=', '>>>=']);

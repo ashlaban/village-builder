@@ -1,7 +1,8 @@
 // @sys sim/membership [social]: founding a household on a farm, coordinating records, supplies, land and moving; the village's alderman (VB-314)
+// @state village.aldermanSince, aldermanYear, aldermanFarm: see village.alderman
 // @state village.alderman: the pawn (a holder of the village) who holds its office, or null/absent; aldermanSince (hours), aldermanYear (the year
 //   chosen; a term by turns ends with it), aldermanFarm (the farmstead whose holder served last by turns)
-// @notstock village.alderman: identity, links and membership
+// @notstock village.alderman, village.aldermanSince, village.aldermanYear, village.aldermanFarm: identity, links and membership
 VB['sim/membership'] = (() => {
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
   VB['sim/eventkinds'].eventKinds('sim/membership', {

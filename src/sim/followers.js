@@ -56,7 +56,7 @@ VB['sim/followers'] = (() => {
     },
   });
   // @state pawn.looksTo: the living pawn this pawn looks to, its lord, or null/absent; written only here. Never itself, never in a cycle.
-  // @state st.followers: Map of lord id -> Set of the ids looking to it; a cache owned here, derived, not saved (sim/saves DERIVED), built
+  // @state st.followers @cache: Map of lord id -> Set of the ids looking to it; a cache owned here, derived, not saved (sim/saves DERIVED), built
   //   at its first use
   function index(st) {
     if (st.followers) return st.followers;

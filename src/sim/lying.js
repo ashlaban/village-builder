@@ -9,6 +9,7 @@ VB['sim/lying'] = (() => {
   const { log, atHousehold } = VB['sim/records'];
   const { TRAVEL, LYING } = VB['sim/rules'];
   const { emit } = VB['sim/events'];
+  // @state job.left: written here
   // @state st.lying: absent, or [{id, kind, n, tile, x, y, t, owner, of}]: the loads lying where their carrier was released on the road,
   //   in the order they were put down (id): `kind` the job kind that carried it (haul, hay, wood, wellstone; VB-1748 the kinds that make
   //   their good where the work is done: fish, rackfish, hunt, gather, dig, boilsalt, pick, quarry), `n` the load in that kind's
@@ -20,7 +21,7 @@ VB['sim/lying'] = (() => {
   //   road; its amount `n` falls a day once the frost has come (VB-1910). Written only here; plain data, saved (with the sharing of
   //   the fields and meadows it names); absent until the first and once empty.
   // @state st.lyingSeq: the last lying load's id (ids are never reused); absent until the first.
-  // @state st.lyingBy: a cache owned here, derived and not saved (sim/saves DERIVED, built at its first use): the loads lying by owner,
+  // @state st.lyingBy @cache: a cache owned here, derived and not saved (sim/saves DERIVED, built at its first use): the loads lying by owner,
   //   `type:id` to the entries of st.lying it owns, in their order; so a pile of an owner's is found without a scan (VB-1775).
   const keyOf = (o) => `${o.type}:${o.id}`;
   function index(st) {

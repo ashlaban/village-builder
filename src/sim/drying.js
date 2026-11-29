@@ -45,7 +45,7 @@ VB['sim/drying'] = (() => {
   );
   // ---- the village's reach (the reach test, as VB-117's): fishing water (a river, a lake or the sea) next to a bank within FISH.reach
   // walking steps of one of its houses. The world's water does not change in play, so the test changes only with the village's farms. ----
-  // @state village.fishing: {farms, near}: the reach test as of the village's farms (farms: how many it had when tested; near: whether
+  // @state village.fishing @cache: {farms, near}: the reach test as of the village's farms (farms: how many it had when tested; near: whether
   //   fishing water was in reach of one of their houses); a cache, written only here, tested again when the village has a new farm.
   // @notstock village.fishing: land, buildings and their records (fields, meadows, a site's timber)
   function nearWater(st, house) {
