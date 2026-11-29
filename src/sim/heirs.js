@@ -278,6 +278,7 @@ VB['sim/heirs'] = (() => {
     ['wool', 'wool'],
     ['yarn', 'yarn'],
     ['iron', 'iron'],
+    ['poles', 'poles'],
     ['clay', 'clay'],
     ['bogOre', 'bogOre'],
     ['rack', 'fish'],
@@ -285,7 +286,7 @@ VB['sim/heirs'] = (() => {
     ['meals', 'meals'],
   ];
   // The goods counted in whole numbers (sim/stores' state): what the frost has worn of them is put in whole (passEstate).
-  const WHOLE = new Set(['tar', 'hide', 'wool', 'yarn', 'clay', 'bogOre', 'cloth']);
+  const WHOLE = new Set(['tar', 'hide', 'poles', 'wool', 'yarn', 'clay', 'bogOre', 'cloth']);
   // Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots], ale: [lots]}, only
   // what it holds; null when it holds none of them.
   function takeGoods(st, hh) {
@@ -875,5 +876,6 @@ VB['sim/heirs'] = (() => {
     setGuardian,
     handOn,
     heirFor,
+    takeEstate, // read by tests/ironwork.js (VB-121)
   };
 })();

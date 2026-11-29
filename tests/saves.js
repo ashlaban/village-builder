@@ -59,7 +59,8 @@ for (const [label, make, restore, before, after] of [
     p.born = st.t - 25.5 * Y; p.age = 25;
   }
   VB['sim/wishes'].seedAsking(st); VB['sim/heirs'].refreshRoles(st);
-  while (!(st.t >= 3 * Sim.SEASON_DAYS * DAY && st.agents.some((a) => a.job && a.job.plot))) Sim.advance(st, DAY);
+  // by the hour: a cottage is worked in the day, and a day's step can land each night on its builders off the plot (VB-121)
+  while (!(st.t >= 3 * Sim.SEASON_DAYS * DAY && st.agents.some((a) => a.job && a.job.plot)) && st.t < 2 * Y) Sim.advance(st, 1);
   const text = JSON.stringify(Sim.save(st)), load = (d) => Sim.load(world(), JSON.parse(JSON.stringify(d)));
   const one = load(JSON.parse(text)), two = load(Sim.save(load(JSON.parse(text))));
   Sim.advance(one, 6 * DAY); Sim.advance(two, 6 * DAY);
