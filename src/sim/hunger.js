@@ -129,13 +129,18 @@ VB['sim/hunger'] = (() => {
   });
   // The groups a short meal is served in, one after the other, by the household's feedOrder: its children or its workers first and then
   // the rest, or everyone together. mem: its living members, as pawns.
+  // Who is served with the first at a short meal besides the feed order's first: a retired member for whom the rule `meal.first` is above
+  // 0, its terms contributed by the modules whose rules they are (sim/enforcement: a keep a hearing ordered given, VB-1315)
+  Rules.declare({ id: 'meal.first', owner: 'sim/hunger', combine: 'sum', base: () => 0 });
   function feedGroups(st, hh, mem) {
     const order = st.cenv ? farmPractice(st, st.farmsteads[hh.farmstead]).feedOrder : 'equal';
     const worker = (p) => {
       const a = age(st, p);
       return a >= 14 && a < 60 && !p.retired;
     };
-    const first = order === 'children' ? (p) => age(st, p) < 14 : order === 'workers' ? worker : null;
+    const by = order === 'children' ? (p) => age(st, p) < 14 : order === 'workers' ? worker : null,
+      // a retired member whose keep a hearing ordered given is served with the first (VB-1315, contributed by sim/enforcement)
+      first = by && ((p) => by(p) || (p.retired && Rules.value(st, 'meal.first', p) > 0));
     return first ? [mem.filter(first), mem.filter((p) => !first(p))] : [mem];
   }
   // The members a short meal reaches last, as pawn ids: the feed order's last group with anyone in it. Reads only.
@@ -187,6 +192,7 @@ VB['sim/hunger'] = (() => {
     const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R, // the seed lent for the sowing is not eaten (VB-1973)
       lack = rest - late - avail,
       dip = lack > 1e-9 && seed > 0 ? Math.min(lack, seed) : 0; // the seed the meal needs
+    let had = Infinity; // what the store held for the day's meal, when it was short
     if (avail + dip >= rest - late) {
       // the larder's pieces may sum past what was asked by a rounding error, so what is left to eat is never below 0 (populous 3, year 15)
       const left = Math.max(0, rest - late),
@@ -202,6 +208,7 @@ VB['sim/hunger'] = (() => {
       if (dip > 0) eatSeed(st, hh, grain - Math.min(grain, spare));
     } else {
       let left = avail + early + late;
+      had = left;
       for (const group of feedGroups(st, hh, mem)) {
         const gneed = group.reduce((s, p) => s + need.get(p), 0),
           give = Math.min(left, gneed);
@@ -234,6 +241,15 @@ VB['sim/hunger'] = (() => {
       ate(st, p, eaten.get(p), need.get(p), cold, ...drink(p));
       hungryDay(p); // a child's hungry days, for its traits at 15 (sim/traits, VB-519)
       sum += p.hunger;
+      // a retired member gone short while the store held its ration, and served less of it than the household's share (the rest ate
+      // first): a day its keep fell short (VB-1315, sim/enforcement). Shared out evenly, a short day is nobody's keep kept short.
+      if (
+        p.retired &&
+        had !== Infinity &&
+        had >= need.get(p) - 1e-9 &&
+        eaten.get(p) < need.get(p) * Math.min(1, had / total) - 1e-9
+      )
+        emit(st, 'keepShort', { pawn: p.id, household: hh.id });
     }
     if (fed)
       for (const p of fed) {
