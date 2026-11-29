@@ -447,4 +447,12 @@ p.u2-pinfo { display: block; }
 .u2-ypanel .u2-ywords { margin: 0; padding: 0; }
 .u2 .u2-top .u2-alert .u2-yline[aria-pressed="true"] { background: rgba(31, 42, 38, 0.12); color: inherit; border-radius: 999px; }
 .u2-anch.down { padding-bottom: 0; padding-top: 10px; }
-.u2-aacts { display: flex; flex-wrap: wrap; gap: 6px; }
+/* a thin list of people in a panel: a name a line, the opinion as a coloured number */
+.u2-alist { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; min-width: 150px; font-size: 14px; }
+.u2-alist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 1px 2px; border-bottom: 1px solid rgba(31, 42, 38, 0.12); }
+.u2-alist li:last-child { border-bottom: 0; }
+.u2-alist small { color: var(--soft); font-size: 12px; }
+.u2-alist b { min-width: 38px; padding: 0 5px; border-radius: 9px; text-align: right; font: 800 13px/18px var(--body); font-variant-numeric: tabular-nums; }
+.u2-alist b svg { width: 16px; height: 16px; vertical-align: -3px; }
+.u2-alist .o2 { background: var(--pine); color: #f3fbf4; } .u2-alist .o1 { color: var(--pine); } .u2-alist .o0 { color: var(--soft); }
+.u2-alist .o-1 { color: var(--red); } .u2-alist .o-2 { background: var(--red); color: #fff7ec; }

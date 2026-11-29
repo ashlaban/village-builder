@@ -36,9 +36,10 @@ function anchorMark(hh, f) {
     hud.panel = null;
     return null;
   }
+  const listed = body.facts.find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
   const html =
     `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${factWords(body.facts, 'ainfo')}${body.acts || ''}</div>`;
+    `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${listed ? listed.list : factWords(body.facts, 'ainfo')}</div>`;
   return {
     id: `panel-${P.kind}-${P.tile}`,
     tile: P.tile,
@@ -75,29 +76,13 @@ function anchorStores(hh) {
 }
 function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
-    adults = alive.filter((p) => p.age >= 18).length,
-    kids = alive.length - adults,
     meadows = (f.meadows || []).length,
     camp = hudCamp(f),
     FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
     rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '';
   const facts = [
-    {
-      k: 'people',
-      icon: goodIcon('people'),
-      n: String(adults),
-      label: `${adults} grown`,
-      why: `${adults} grown ${adults === 1 ? 'person' : 'people'} in the household.`,
-    },
-    kids
-      ? {
-          k: 'kids',
-          icon: goodIcon('child'),
-          n: String(kids),
-          label: `${kids} ${kids === 1 ? 'child' : 'children'}`,
-          why: `${kids} ${kids === 1 ? 'child' : 'children'} in the household.`,
-        }
-      : null,
+    // the household's people as one chip, its icon only; a tap lists them with their opinion of the settler (Kim, 29 Nov)
+    { k: 'people', icon: goodIcon('people'), n: '', label: 'The household', list: anchorPeople(alive) },
     rung
       ? {
           k: 'house',
@@ -122,15 +107,23 @@ function anchorFarm(hh, f) {
       why: `${meadows} hay ${meadows === 1 ? 'meadow' : 'meadows'} of the farm.`,
     },
   ].filter(Boolean);
-  // the ways on from the farmstead (a trial, Kim 29 Nov: "show me"): its stores, as the panel under the gauges; the settler's card
-  const id = played(),
-    acts =
-      `<div class="u2-aacts"><button type="button" class="u2-chip" data-hud="astores">${goodIcon('grain')} Stores</button>` +
-      (id >= 0
-        ? `<button type="button" class="u2-chip" data-tab="me">${actIcon('me')} ${esc(st.pawns[id].given)}</button>`
-        : '') +
-      '</div>';
-  return { title: f.name, facts, acts };
+  return { title: f.name, facts };
+}
+// A thin list of people: each name and the person's opinion of the settler played, -100 to +100, coloured by it (o: a band of 20 a
+// step, o-2 to o2); the settler itself marked as you.
+function anchorPeople(list) {
+  const me = played();
+  return `<ul class="u2-alist">${list
+    .map((p) => {
+      if (p.id === me) return `<li><span>${esc(p.given)}</span><b class="you">${actIcon('me')}</b></li>`;
+      const o = me >= 0 ? Math.round(100 * Sim.opinionOf(st, p.id, me)) : 0,
+        band = o >= 50 ? 2 : o >= 15 ? 1 : o > -15 ? 0 : o > -50 ? -1 : -2;
+      return (
+        `<li><span>${esc(p.given)}${p.age < 18 ? ` <small>${Math.floor(p.age)}</small>` : ''}</span>` +
+        `<b class="o${band}" title="${esc(`Opinion of you: ${o > 0 ? '+' : ''}${o}`)}">${o > 0 ? '+' : ''}${o}</b></li>`
+      );
+    })
+    .join('')}</ul>`;
 }
 function anchorGreen(v) {
   if (!v) return null;
