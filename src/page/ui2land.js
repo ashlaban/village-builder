@@ -135,37 +135,6 @@ function fieldPin(fd) {
         : ': the sowing is not open now.'),
   ];
 }
-// ---- icons first, the words a tap away (Kim, 27 Nov: "informational text should be used sparingly, and only after at least one click"),
-// the plan card's pattern (page/ui2plan planCard) for every surface ----
-// A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a
-// sentence behind "i" with no chip of its own)}. slot: the key of hud that holds which fact's words are open, its k, or 'all' under "i"
-// (a slot's facts share one list of keys). Every chip has its why: missing information on expansion is a bug.
-const factNum = (f) => (f.n === '' || f.n === undefined || f.n === null ? '' : `<b>${esc(f.n)}</b>`);
-const factChip = (f, slot) =>
-  `<button type="button" class="u2-fact ${f.cls || ''}" data-hud="pinfo" data-slot="${slot}" data-k="${esc(f.k)}" ` +
-  `aria-pressed="${hud[slot] === f.k}" aria-label="${esc(f.label || f.why)}" title="${esc(f.label || f.why)}">${f.icon}${factNum(f)}</button>`;
-const factChips = (facts, slot) =>
-  facts
-    .filter((f) => f && f.chip !== false)
-    .map((f) => factChip(f, slot))
-    .join('');
-// The "i" that opens every sentence of a slot (k 'all'), or the sentences of one group of it (k its own).
-const factI = (slot, k = 'all', label = 'What it means') =>
-  `<button type="button" class="u2-i" data-hud="pinfo" data-slot="${slot}" data-k="${esc(k)}" aria-pressed="${hud[slot] === k}" ` +
-  `aria-label="${esc(label)}" title="${esc(label)}">i</button>`;
-// The words open in a slot: the tapped chip's sentence, or all of them under "i" (all false: not these), or those of `group`.
-function factWords(facts, slot, group, all = true) {
-  const cur = hud[slot],
-    shown = facts.filter((f) => f && ((all && cur === 'all') || cur === f.k || (group && cur === group)));
-  return shown.length
-    ? `<ul class="u2-pinfo">${shown
-        .map(
-          (f) =>
-            `<li><span class="u2-fact ${f.cls || ''}">${f.icon}${factNum(f)}</span><span>${esc(f.why)}</span></li>`,
-        )
-        .join('')}</ul>`
-    : '';
-}
 // A mark's own explanation, in the callout of its tile when the mark was what was tapped (Kim, 24 Nov: a tap on anything standing on a
 // tile opens that tile's callout, the mark's icon repeated in a band on top). Its words are behind a tap on the band (Kim, 27 Nov).
 const hudBand = (b) =>

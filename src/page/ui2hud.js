@@ -1,18 +1,78 @@
 // @sys page/ui2hud: the new interface in play: the year's ribbon with its windows and the nearest deadline, the settler's card and the stores, and the clicks
 // ======== the played settler's year, day and stores ========
 // All of it reads st and acts through Sim: the head's verbs (Sim.head: project, target, order), the queue (Sim.queue, unqueue,
-// setAuto). The page's own state, never saved: hud = {tab: 'today' | 'plan' | 'stores' | null, msg: {text, bad}}.
+// setAuto). hud is the page's own state of the new interface, never saved; every field is declared here, null when nothing is open.
+// The `…info` fields are the open chip of a surface (its words unfolded, page/ui2land factChips): one each, so that a tap on one surface
+// does not fold another's.
 const hud = {
+  // ---- what is open ----
+  /** @type {string | null} the open sheet: only 'build' draws one (Kim, 29 Nov: sheets are not the main way to tell) */
   tab: null,
+  /** @type {{text: string, bad?: boolean} | null} the answer to the last act, or why it was refused */
   msg: null,
+  /** the tile whose panel and ring are open, or -1 */
   at: -1,
-  sites: null,
+  /** @type {{kind: 'stores' | 'farm' | 'green', tile: number, over: string | null, down?: boolean, id?: number} | null}
+   * the panel anchored in the world (page/ui2anchor) */
+  panel: null,
+  /** @type {number | null} the pawn the portrait shows (null: the played one) */
+  face: null,
+  /** @type {string | null} what is being placed on the map (page/ui2build) */
+  place: null,
+  /** @type {string | null} the building whose card is open in the yard (page/ui2build) */
+  yard: null,
+  yardShow: false, // a yard card just opened: scrolled into view once
+  /** @type {{tile: number, chain: string} | null} the window's act opened this tile's panel (yearGo), its chain shown first */
+  goAt: null,
+  /** @type {{mark: string, tile: number} | null} the mark tapped for the open panel (a pin, the gauges, the build-up pin) */
+  band: null,
+  up: false, // the build-up pin was tapped: the ladder in the panel
+  // ---- the ring of acts round the open tile (page/ui2place) ----
+  /** @type {number | null} the unfolded group of acts */
+  ring: null,
+  /** @type {string | null} the act unfolded by a first tap (its strip of walk, takes, gives, carry) */
+  ract: null,
+  carryOpen: false, // the shortcuts of where a load goes
+  /** @type {string | null} where a load goes: 'home' only, for now */
+  carryTo: null,
+  rcalc: false, // the unfolded act's reckoning by hand, cart and ox cart
+  /** @type {{tile: number, keys: string[]} | null} the open ring's order, kept while its tile stays open (ringSteady) */
+  ringOrder: null,
+  /** @type {{tile: number, n: number} | null} the amount on a forest's Fell slider */
+  fellAt: null,
+  /** @type {number | null} the amount Fell offers next, the one last chosen */
+  fellN: null,
+  // ---- the plan bar (page/ui2plan, ui2day) ----
+  /** @type {string | null} the open card of the plan bar */
   pc: null,
-  pinfo: null,
-  yard: null, // the building whose card is open in the yard (page/ui2build)
-  goAt: null, // {tile, chain}: the window's act opened this tile's card (yearGo), its chain shown first
-  ringOrder: null, // {tile, keys}: the open ring's order, kept while its tile stays open (page/ui2place ringSteady)
-  sheaves: null, // Map tile -> the most its stooks held this year (hudHarvestNews)
+  /** @type {{from: number, to: number, worse: object[]} | null} a move of a task that made others late, shown before it is kept */
+  pmove: null,
+  /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
+  sleepWas: null,
+  days3: false, // the day strip shows three days, not one
+  // ---- the open chip of each surface ----
+  /** @type {string | null} */ cinfo: null, // a tile's panel
+  /** @type {string | null} */ ainfo: null, // the anchored panel
+  /** @type {string | null} */ finfo: null, // the portrait's panel
+  /** @type {string | null} */ pinfo: null, // the plan bar
+  /** @type {string | null} */ binfo: null, // the Build sheet
+  /** @type {string | null} */ yinfo: null, // the season's line
+  // ---- read off the state and kept between frames ----
+  press: 0, // how pressing the season's window is: 0, 1, 2 (the season's line)
+  buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
+  /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
+  pins: null,
+  tapAt: 0, // when the last tap opened something: a second tap that soon presses nothing in it
+  /** @type {object | null} the household's sites, reckoned once an hour (hudSites) */
+  sites: null,
+  /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
+  placeTiles: null,
+  /** @type {object | null} the wood nearest the farm, kept by its key (page/ui2wood) */
+  woodNear: null,
+  /** @type {Map<number, number> | null} tile -> the most its stooks held this year (hudHarvestNews) */
+  sheaves: null,
+  /** @type {string | null} */ dayHTML: null, // the day strip as last written
+  /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
 const HUD_DAILY = ['water', 'cook', 'fodder', 'milk']; // done every day whatever the season's order
 const hudHouse = () => {
@@ -173,13 +233,6 @@ function renderYear() {
 function hudMsg(r, done) {
   hud.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
   redraw('sheet');
-}
-// A field's name: what is planted on it (Kim, 30 Nov: "Barley field", not a number); fallow and overgrown say so.
-function fieldName(fd) {
-  const C = VB['sim/crops'].CROPS[fd.crop];
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') return 'Overgrown field';
-  if (!C || C.fallow) return 'Fallow field';
-  return `${cap(fd.crop)} field`;
 }
 const HUD_PROJECT = {
   field: 'a new field',

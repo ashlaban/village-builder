@@ -1,4 +1,4 @@
-// @sys page/ui2kit: the new interface's shared formatters: counts with their unit, game days and spans of work (as words or as the theme's icon), capitals
+// @sys page/ui2kit: the new interface's shared kit: formatters, the fact chips and their words, verdict colours, the redraw rule, a field's name
 // ======== the new interface's kit: formatters every surface shares ========
 // One place for how the interface says a number and its unit, so that every surface says it the same way. Pure functions of their
 // arguments (and Sim's constants): no page state, no DOM. Typed with JSDoc so that the file can become a TypeScript module as it is.
@@ -148,4 +148,42 @@ function needsDraw(part, key) {
 }
 function redraw(...parts) {
   for (const p of parts) U2_DRAWN.delete(p);
+}
+// ---- the fact: icons first, the words a tap away (Kim, 27 Nov: "informational text should be used sparingly, and only after at least one click"),
+// the plan card's pattern (page/ui2plan planCard) for every surface ----
+// A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a
+// sentence behind "i" with no chip of its own)}. slot: the key of hud that holds which fact's words are open, its k, or 'all' under "i"
+// (a slot's facts share one list of keys). Every chip has its why: missing information on expansion is a bug.
+const factNum = (f) => (f.n === '' || f.n === undefined || f.n === null ? '' : `<b>${esc(f.n)}</b>`);
+const factChip = (f, slot) =>
+  `<button type="button" class="u2-fact ${f.cls || ''}" data-hud="pinfo" data-slot="${slot}" data-k="${esc(f.k)}" ` +
+  `aria-pressed="${hud[slot] === f.k}" aria-label="${esc(f.label || f.why)}" title="${esc(f.label || f.why)}">${f.icon}${factNum(f)}</button>`;
+const factChips = (facts, slot) =>
+  facts
+    .filter((f) => f && f.chip !== false)
+    .map((f) => factChip(f, slot))
+    .join('');
+// The "i" that opens every sentence of a slot (k 'all'), or the sentences of one group of it (k its own).
+const factI = (slot, k = 'all', label = 'What it means') =>
+  `<button type="button" class="u2-i" data-hud="pinfo" data-slot="${slot}" data-k="${esc(k)}" aria-pressed="${hud[slot] === k}" ` +
+  `aria-label="${esc(label)}" title="${esc(label)}">i</button>`;
+// The words open in a slot: the tapped chip's sentence, or all of them under "i" (all false: not these), or those of `group`.
+function factWords(facts, slot, group, all = true) {
+  const cur = hud[slot],
+    shown = facts.filter((f) => f && ((all && cur === 'all') || cur === f.k || (group && cur === group)));
+  return shown.length
+    ? `<ul class="u2-pinfo">${shown
+        .map(
+          (f) =>
+            `<li><span class="u2-fact ${f.cls || ''}">${f.icon}${factNum(f)}</span><span>${esc(f.why)}</span></li>`,
+        )
+        .join('')}</ul>`
+    : '';
+}
+// A field's name: what is planted on it (Kim, 30 Nov: "Barley field", not a number); fallow and overgrown say so.
+function fieldName(fd) {
+  const C = VB['sim/crops'].CROPS[fd.crop];
+  if (fd.stage === 'fallow' || fd.stage === 'scrub') return 'Overgrown field';
+  if (!C || C.fallow) return 'Fallow field';
+  return `${cap(fd.crop)} field`;
 }
