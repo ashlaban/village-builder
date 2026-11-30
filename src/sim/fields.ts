@@ -16,7 +16,7 @@ import { lossOver } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetFactor } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
-import { isOpen, isResting } from './landyear.ts';
+import { isOpen, TASKS, doneAt } from './landyear.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
@@ -63,10 +63,10 @@ function unsown(st, c) {
 //   browsed: absent, or the times roe deer got into it since it was sown (VB-139; each takes DEER.crop.loss of its yield)
 const hoed = (fd) => {
   if (CROPS[fd.crop].fallow) fd.rest = 1;
-  else fd.stage = 'plowed';
+  else fd.stage = TASKS.plow.leaves;
 };
 function sown(fd, c) {
-  fd.stage = 'sown';
+  fd.stage = TASKS.sow.leaves;
   fd.sown = c.day;
   fd.used = c.day;
   delete fd.trampled;
@@ -109,8 +109,8 @@ function standing(st: State, fd) {
 // stubble, gone on to its next course), is reaped of nothing (VB-356: a lost crop was reaped all the same, and a next course of fallow
 // gave a NaN load).
 function reaped(st: State, fd, c) {
-  if (fd.stage !== 'ripe') return;
-  fd.stage = 'stooks';
+  if (!doneAt('reap', fd)) return;
+  fd.stage = TASKS.reap.leaves;
   fd.reaped = c.day;
   fd.used = c.day;
   fd.held = Math.round(standing(st, fd) * (0.9 + rnd(st.rng.fields) * 0.2));
@@ -150,7 +150,7 @@ const binned = (fd, seq) => {
 function reclaimed(st: State, fd) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
-  if (isResting(fd)) fd.stage = 'stubble'; // its picture follows the stage (page/animate)
+  if (doneAt('reclaim', fd)) fd.stage = TASKS.reclaim.leaves; // its picture follows the stage (page/animate)
 }
 function abandoned(f) {
   for (const fd of f.fields) cropEnds(fd, false);
