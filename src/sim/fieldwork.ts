@@ -23,7 +23,7 @@ import { fieldsWorkable, fieldProject } from './fieldplans.ts';
 import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
 import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
-import { isOpen, isResting } from './landyear.ts';
+import { isOpen, TASKS, doneAt } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
@@ -175,7 +175,7 @@ const KINDS = {
     available: (st, hh, fd, c, post, f) => {
       if (
         sowing(st, fd, c) &&
-        fd.stage === 'stubble' &&
+        doneAt('plow', fd) &&
         !(CROPS[fd.crop].fallow && fd.rest === 1) &&
         (CROPS[fd.crop].fallow || underHands(st, hh, fd, c, homeOf(st, hh, f)))
       )
@@ -209,7 +209,7 @@ const KINDS = {
     },
     // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
     available: (st, hh, fd, c, post, f) => {
-      if (fd.stage === 'plowed' && sowWhy(st, hh, fd, c) === null && underHands(st, hh, fd, c, homeOf(st, hh, f)))
+      if (doneAt('sow', fd) && sowWhy(st, hh, fd, c) === null && underHands(st, hh, fd, c, homeOf(st, hh, f)))
         post('sow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'sow'));
     },
   },
@@ -232,7 +232,7 @@ const KINDS = {
     done: (st, j, hh, c) => reaped(st, j.field, c),
     // a ripe field
     available: (st, hh, fd, c, post, f) => {
-      if (fd.stage === 'ripe') post('reap:' + fieldKey(f, fd), fd.tile, reapJob(st, f, fd));
+      if (doneAt('reap', fd)) post('reap:' + fieldKey(f, fd), fd.tile, reapJob(st, f, fd));
     },
   },
   haul: {
@@ -347,7 +347,7 @@ const KINDS = {
     done: (st, j) => reclaimed(st, j.field),
     // a field gone to grass or scrub while the farm stood empty is cleared again (VB-033)
     available: (st, hh, fd, c, post, f) => {
-      if (isResting(fd))
+      if (doneAt('reclaim', fd))
         post('reclaim:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, hours: reclaimHours(st, fd) });
     },
   },
@@ -383,13 +383,7 @@ const KINDS = {
 M_sim_methods.labour(KINDS.thresh, { inside: true });
 // The field stages each field kind is asked at (sim/kinds' ASK.fieldAt, sim/jobs' due rules, the guide): the asking order's, declared
 // here beside the kinds' `available`, which reads the stage again (VB-1820: no field of the kind)
-const STAGES = {
-  plow: ['stubble'],
-  sow: ['plowed'],
-  reap: ['ripe'],
-  haul: ['stooks', 'stubble'], // the stubble: a load of its sheaves left lying (VB-1815)
-  reclaim: ['fallow', 'scrub'],
-};
+const STAGES = Object.fromEntries(Object.entries(TASKS).map(([k, t]) => [k, t.at])); // sim/landyear TASKS
 // ---- the sheaves and the manure as goals (VB-1812; design.md section 7, The task as a plan): read from the world at each leg's end ----
 
 // The sheaves: the stooks pitched on the cart (fetched first while they are more than a back load) or the back, carried to the barn (a
