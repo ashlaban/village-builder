@@ -50,9 +50,13 @@ function hudYear(hh, f) {
     press = 1;
     chips = [{ icon: actIcon('build'), n: '!', label: 'Build the farmstead' }];
   } else if (sow && c.doy <= sow[1] && sown < Math.max(1, fields.length)) {
-    const n = sow[1] - c.doy + 1;
+    // the days left as a field's pin counts them (Kim, 30 Nov: the two disagreed): the nearest sowing a field waits for unplanned,
+    // else the last spring sowing's end, today included
+    const gap = hudGaps().find((g) => g.goal === 'plant'),
+      n = gap ? gap.days : sow[1] - c.doy + 1,
+      by = gap ? Sim.cal(gap.deadline.t).sday + 1 : sow[1] + 1;
     line = fields.length
-      ? `Sow by spring day ${sow[1] + 1}: ${fmtDays(n)} left, ${sown} of ${plural(fields.length, 'field')} sown`
+      ? `Sow by spring day ${by}: ${fmtDays(n)} left, ${sown} of ${plural(fields.length, 'field')} sown`
       : `Sowing closes after spring day ${sow[1] + 1}: ${fmtDays(n)} left, and no field is broken yet`;
     press = n <= 3 ? 2 : 1;
     win = 'plant';
