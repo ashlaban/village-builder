@@ -1,14 +1,13 @@
 // @sys sim/storehouse [material]: the storehouse on posts (*härbre*) as a building (VB-1898; design.md, Settlements and look, Farmstead, 27 Nov):
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { BUILD } from './rules.ts';
-import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import { dayLoss, GRAIN } from './goods.ts';
 import { grainOf } from './stores.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import * as Fac from './facilityrecords.ts';
+import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 //   the making `storehouse` (a project of the household at its house, its stages the job kinds storewalls and
 //   storeroof, the walls waiting for their timber), its check storehouseWhy, the storehouses the run begins with and an older save's; the
 //   grain it keeps (a farm with one loses BUILD.storehouse.loss as much grain to spoilage: storeLoss; the day's loss, grainLoss, one
@@ -21,48 +20,19 @@ import * as Fac from './facilityrecords.ts';
 
 // Why household hh may not begin a storehouse now, or null: a farm of its own with none, its cottage built, a village wood to fell its
 // timber in, none under way; beside any other project (VB-1668), as the byre.
-function storehouseWhy(st: State, hh: Household) {
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hh.id) return `the household has no farm of its own`;
-  if (Fac.standing(st, f, 'storehouse')) return `${f.name} has a storehouse`;
-  if (f.rung === 'shelter') return `${f.name} has no cottage yet`;
-  if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
-  return Projects.underWay(st, hh.id, 'storehouse') ? `the household has a storehouse under way` : null;
-}
+const storehouseWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'storehouse');
 declare('storehouse', {
   why: (st, hh) => storehouseWhy(st, hh),
   begin: (st, hh, f) => Fac.stepsOn(st, 'storehouse', f),
   made: (st, hh, f, plan) => Fac.foundOn(st, 'storehouse', f, plan),
 });
-// A stage done: the next opens (sim/plans), the storehouse raised by it (sim/facilityrecords raiseOn); with the roof on, the farm has its
-// storehouse. The holder is the farm's household (j.owner).
-const done = (st, j) =>
-  Projects.stepEnds(
-    st,
-    j,
-    j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
-    (st, j, hh, plan) => Fac.raiseOn(st, plan),
-  );
-const kind = (verb, name, anim, i, gives) => ({
-  at: ['farm'],
-  needs: i === 0 ? ['timber'] : [],
-  gives,
-  verb,
-  go: 'Going to build the storehouse',
-  name,
-  label: 'Storehouse',
-  anim,
-  hours: BUILD.storehouse.hours[i],
-  hands: Infinity,
-  type: 'wood',
-  project: true,
-  spot: standAt('storehouse'),
-  done,
-});
-const KINDS = {
-  storewalls: kind("Raising the storehouse's walls", 'Raise the storehouse', 'chop', 0, []),
-  storeroof: kind('Roofing the storehouse', 'Roof the storehouse', 'mallet', 1, ['storehouse']),
-};
+const KINDS = stageKinds(
+  { go: 'Going to build the storehouse', label: 'Storehouse', spot: 'storehouse', hours: BUILD.storehouse.hours },
+  [
+    ['storewalls', "Raising the storehouse's walls", 'Raise the storehouse', 'chop', []],
+    ['storeroof', 'Roofing the storehouse', 'Roof the storehouse', 'mallet', ['storehouse']],
+  ],
+);
 // ---- the grain it keeps ----
 // The grain household hh's store would lose today with no storehouse: by grain's keeping (sim/goods), its tiers `yearNeed` (a year of
 // the household's need) held each.

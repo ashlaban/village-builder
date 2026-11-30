@@ -1,6 +1,6 @@
 // @sys sim/timberhouse [material]: the timber house (VB-1664), the rung of the main building above the cottage: farmstead.rung, the rung stored
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { stageKinds } from './outbuildings.ts';
 import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
@@ -55,24 +55,11 @@ function built(st, j) {
 }
 const done = (st, j) =>
   Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, built);
-const kind = (verb, name, anim, i, gives) => ({
-  at: ['farm'],
-  needs: i === 0 ? ['timber'] : [],
-  gives,
-  verb,
-  go: 'Going to build the farmhouse',
-  name,
-  label: 'Farmhouse',
-  anim,
-  hours: BUILD.timberHouse.hours[i],
-  hands: Infinity,
-  type: 'wood',
-  project: true,
-  spot: standAt('farmhouse'),
-  done,
-});
-const KINDS = {
-  timberframe: kind("Raising the farmhouse's frame", 'Raise the frame', 'chop', 0, []),
-  timberroof: kind('Roofing the farmhouse', 'Roof the farmhouse', 'mallet', 1, ['house']),
-};
+const KINDS = stageKinds(
+  { go: 'Going to build the farmhouse', label: 'Farmhouse', spot: 'farmhouse', hours: BUILD.timberHouse.hours, done },
+  [
+    ['timberframe', "Raising the farmhouse's frame", 'Raise the frame', 'chop', []],
+    ['timberroof', 'Roofing the farmhouse', 'Roof the farmhouse', 'mallet', ['house']],
+  ],
+);
 export { KINDS, STAGES, timberSteps, timberWhy };

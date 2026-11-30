@@ -1,10 +1,9 @@
 // @sys sim/byrehouse [material]: the byre as a building (VB-1665): the making `byre` (a project of the household at its house, its stages the
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
 import { BUILD } from './rules.ts';
-import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
 import * as Fac from './facilityrecords.ts';
+import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 //   job kinds byrewalls and byreroof, the walls waiting for their timber), its check byreWhy, the byres the run begins with and an older
 //   save's; the byre itself is a facility of its farm (VB-1911: its row in sim/ladder OUTBUILDINGS, its record sim/facilityrecords'); the stall
 //   winter it shelters is sim/byre's (a farm without one winters its animals in the open: HERD.openLean)
@@ -15,48 +14,16 @@ import * as Fac from './facilityrecords.ts';
 
 // Why household hh may not begin a byre now, or null: a farm of its own with none, its cottage built, a village wood to fell its timber
 // in, none under way; beside any other project (VB-1668; the byre is a large project, as the barn is).
-function byreWhy(st: State, hh: Household) {
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hh.id) return `the household has no farm of its own`;
-  if (Fac.standing(st, f, 'byre')) return `${f.name} has a byre`;
-  if (f.rung === 'shelter') return `${f.name} has no cottage yet`;
-  if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
-  return Projects.underWay(st, hh.id, 'byre') ? `the household has a byre under way` : null;
-}
+const byreWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'byre');
 declare('byre', {
   why: (st, hh) => byreWhy(st, hh),
   begin: (st, hh, f) => Fac.stepsOn(st, 'byre', f),
   made: (st, hh, f, plan) => Fac.foundOn(st, 'byre', f, plan),
 });
-// A stage done: the next opens (sim/plans), the byre raised by it (sim/facilityrecords raiseOn); with the roof on, the farm has its byre. The
-// holder is the farm's household (j.owner).
-const done = (st, j) =>
-  Projects.stepEnds(
-    st,
-    j,
-    j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
-    (st, j, hh, plan) => Fac.raiseOn(st, plan),
-  );
-const kind = (verb, name, anim, i, gives) => ({
-  at: ['farm'],
-  needs: i === 0 ? ['timber'] : [],
-  gives,
-  verb,
-  go: 'Going to build the byre',
-  name,
-  label: 'Byre',
-  anim,
-  hours: BUILD.byre.hours[i],
-  hands: Infinity,
-  type: 'wood',
-  project: true,
-  spot: standAt('byre'),
-  done,
-});
-const KINDS = {
-  byrewalls: kind("Raising the byre's walls", 'Raise the byre', 'chop', 0, []),
-  byreroof: kind('Roofing the byre', 'Roof the byre', 'mallet', 1, ['byre']),
-};
+const KINDS = stageKinds({ go: 'Going to build the byre', label: 'Byre', spot: 'byre', hours: BUILD.byre.hours }, [
+  ['byrewalls', "Raising the byre's walls", 'Raise the byre', 'chop', []],
+  ['byreroof', 'Roofing the byre', 'Roof the byre', 'mallet', ['byre']],
+]);
 // ---- the byres the run begins with ----
 // At seeding (sim/scenarios makeState): every farm has its byre, as the stall winter assumed before VB-1665.
 function seedByres(st: State) {
