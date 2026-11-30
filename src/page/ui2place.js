@@ -466,7 +466,7 @@ function fellMove(e) {
   if (n === null || (hud.fellAt && hud.fellAt.tile === +svg.dataset.tile && hud.fellAt.n === n)) return;
   hud.fellAt = { tile: +svg.dataset.tile, n };
   hud.fellN = n; // the amount a forest tile's Fell offers next
-  hud.markKey = '';
+  redraw('marks');
   renderHud();
 }
 if (UI2) {

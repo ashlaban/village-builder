@@ -43,7 +43,7 @@ function u2Fold(which) {
     btn.setAttribute('aria-expanded', String(which === k));
     btn.classList.toggle('on', which === k);
   }
-  if (which === 'cal') u2CalKey = '';
+  if (which === 'cal') redraw('cal');
 }
 let u2 = null, // the shell's elements, by name
   u2Clock = -1,
@@ -56,7 +56,6 @@ let u2 = null, // the shell's elements, by name
 const u2Anchor = new Map();
 const U2_PANEL_Z = 1, // the zoom at which an anchored panel shows at its own size (page/ui2anchor)
   U2_PANEL_MAX = Infinity; // no cap: a fixed size on the landscape, zoomed in as the map is (Kim, 30 Nov) // id -> {el, tile, html, anchor, off, world}
-let u2PlaceKey = '';
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
@@ -66,10 +65,10 @@ function u2Marks(list) {
       a = { el: document.createElement('div'), html: null };
       u2.pins.appendChild(a.el);
       u2Anchor.set(m.id, a);
-      u2PlaceKey = '';
+      redraw('place');
     }
-    if (a.tile !== m.tile || !!a.anchor !== !!m.anchor) u2PlaceKey = '';
-    if (String(a.off) !== String(m.off) || !!a.world !== !!m.world) u2PlaceKey = '';
+    if (a.tile !== m.tile || !!a.anchor !== !!m.anchor) redraw('place');
+    if (String(a.off) !== String(m.off) || !!a.world !== !!m.world) redraw('place');
     a.tile = m.tile;
     a.off = m.off || null; // [dx, dy]: where it stands from its tile's centre, in pixels at the zoom U2_PANEL_Z (scaled with the map)
     a.world = !!m.world; // a set size on the landscape, as the anchored panels (the house's gauges; Kim, 30 Nov)
@@ -78,7 +77,7 @@ function u2Marks(list) {
       a.html = m.html;
       a.el.className = `u2-mark ${m.cls || ''}`;
       a.el.innerHTML = m.html;
-      u2PlaceKey = '';
+      redraw('place');
     }
   }
   for (const [id, a] of u2Anchor)
@@ -91,8 +90,7 @@ function u2Place() {
   if (!u2Anchor.size || !w) return;
   const r = stage.getBoundingClientRect(),
     key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(4)},${r.width},${r.height}`;
-  if (key === u2PlaceKey) return;
-  u2PlaceKey = key;
+  if (!needsDraw('place', key)) return;
   const hex = w.R * cam.z; // a tile's radius on the screen
   u2.pins.classList.toggle('far', hex < 15);
   // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on about as large as the tile's neighbours' centres

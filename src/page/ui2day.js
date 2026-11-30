@@ -150,6 +150,6 @@ if (UI2)
   u2.days.addEventListener('click', (e) => {
     if (e.target.closest('[data-pc]')) return; // a piece: the plan bar's click opens its card
     hud.days3 = !hud.days3;
-    hud.planKey = '';
+    redraw('plan');
     if (st) renderHud();
   });
