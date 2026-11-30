@@ -10,7 +10,7 @@ const { readSource } = require('./lib/source.js');
 const ROOT = path.join(__dirname, '..');
 const VB = require('../src/load.js'), { DIMS } = VB['sim/customs'];
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'));
-const files = manifest.filter((f) => f.startsWith('sim/') && f !== 'sim/customs.js');
+const files = manifest.filter((f) => f.startsWith('sim/') && f !== 'sim/customs.ts');
 const keys = DIMS.map((d) => d.key), esc = (k) => k.replace(/[$]/g, '\\$&');
 
 function readers() {
@@ -20,7 +20,7 @@ function readers() {
     by.add(how);
   };
   for (const f of files) {
-    const mod = f.replace(/\.js$/, ''), src = readSource('src/' + f);
+    const mod = f.replace(/\.[jt]s$/, ''), src = readSource('src/' + f);
     const vars = new Set(['cu', 'cust']);
     for (const m of src.matchAll(/\b(\w+)\s*=\s*(?:\w+\s*\|\|\s*)?(?:farmPractice|practice)\(/g)) vars.add(m[1]);
     for (const key of keys) {

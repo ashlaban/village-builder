@@ -12,7 +12,7 @@ const { canon } = require('./lib/canon.js');
 // built of others there)
 const WRAPPED = ['start', 'walkTo', 'goHome', 'idle', 'haltForTalk', 'wed', 'startClaim', 'raiseBooth', 'settleFarm', 'found', 'finishCottage', 'settleGift', 'carryGift', 'setRoutines', 'setGathering', 'setGoing', 'swapLoads', 'endTrust', 'holdInTrust',
   'setTarget', 'nameTile', 'setOrder', 'holdProject', 'beginLand', 'beginMaking', 'giveUp', 'planVisit'], calls = [];
-const files = fs.readdirSync(path.join(__dirname, '../src/sim')).map((x) => 'src/sim/' + x).concat(['src/sim.js']);
+const files = fs.readdirSync(path.join(__dirname, '../src/sim')).map((x) => 'src/sim/' + x).concat(['src/sim.ts']);
 const text = Object.fromEntries(files.map((f) => [f, readSource(f)]));
 const definedIn = Object.fromEntries(WRAPPED.map((n) => [n, files.find((f) => new RegExp(`function ${n}\\(`).test(text[f]))]));
 for (const n of WRAPPED) if (!definedIn[n]) throw new Error(`no module defines ${n}`);
@@ -44,7 +44,7 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
 // raiseBooth, the verb raiseBooth's act, VB-1172) and a trail (sim/trails, the verb blaze's act, VB-447); and the clock begins none.
 {
   const emitters = files.filter((f) => /emit\(st, 'projectBegun'/.test(text[f])).sort();
-  assert.deepStrictEqual(emitters, ['src/sim/building.js', 'src/sim/expansion.js', 'src/sim/farmclaims.js', 'src/sim/trails.js'], 'projectBegun is emitted by a verb\'s act alone');
+  assert.deepStrictEqual(emitters, ['src/sim/building.ts', 'src/sim/expansion.ts', 'src/sim/farmclaims.ts', 'src/sim/trails.ts'], 'projectBegun is emitted by a verb\'s act alone');
   const { looks, makingOf } = VB['sim/makings'];
   assert.deepStrictEqual(looks().map((M) => M.what), ['loom', 'boat', 'tarpit', 'drain', 'cart'], 'the heads weigh the four small constructions and ditching a wet field (VB-721, VB-362)');
   assert.ok(makingOf('barn') && makingOf('heirFarm') && !makingOf('barn').look, 'the barn and the heir\'s farm are makings of the menu');
@@ -57,8 +57,8 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
 {
   const pages = fs.readdirSync(path.join(__dirname, '../src/page')).map((x) => 'src/page/' + x);
   const givers = files.concat(pages).filter((f) => /verb: 'give'/.test(text[f] || readSource(f))).sort();
-  assert.deepStrictEqual(givers, ['src/page/gift.js', 'src/sim/help.js', 'src/sim/keep.js'], 'a new caller of give says how its gift is carried');
-  const cmd = text['src/sim/gifts.js'];
+  assert.deepStrictEqual(givers, ['src/page/gift.js', 'src/sim/help.ts', 'src/sim/keep.ts'], 'a new caller of give says how its gift is carried');
+  const cmd = text['src/sim/gifts.ts'];
   assert.strictEqual(cmd.split('settleGift(').length - 1, 1, 'settleGift is called once');
   assert.ok(/carryGift\([^]*haulGift\([^]*fetchGift\([^]*else settleGift\(/.test(cmd), 'and only after the carried, hauled and fetched gifts');
 }

@@ -21,7 +21,7 @@ foundations are in** (see the pick order in `BACKLOG.md`).
 
 | Point | Tasks |
 | --- | --- |
-| Commands: pawns start jobs directly (`start` in `src/sim/agents.js`) (P0) | VB-076 (plan, priority 1), then its implement tasks. |
+| Commands: pawns start jobs directly (`start` in `src/sim/agents.ts`) (P0) | VB-076 (plan, priority 1), then its implement tasks. |
 | Save and load; the state holds closures (P0) | VB-073 (state as plain data), VB-074 (save and restore), VB-077 (saves in the page), VB-078 (wrap-up). |
 | One random stream for every system | VB-072 (one stream per system, saveable). |
 | A typed event log, not text messages (P1) | VB-075 (the record of events), then VB-098 (notifications) and VB-099 (the chronicle). |

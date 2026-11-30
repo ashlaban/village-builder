@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), { tokenize } = require('../too
 
 // every log(st, text, event) call in the simulation passes its event: two commas at the call's own depth
 const missing = [];
-for (const f of fs.readdirSync(path.join(__dirname, '../src/sim')).map((x) => 'src/sim/' + x).concat(['src/sim.js'])) {
+for (const f of fs.readdirSync(path.join(__dirname, '../src/sim')).map((x) => 'src/sim/' + x).concat(['src/sim.ts'])) {
   const src = readSource(f), toks = tokenize(src).filter((t) => t.t !== 'com');
   for (let i = 0; i + 1 < toks.length; i++) {
     const t = toks[i], prev = toks[i - 1];
@@ -48,7 +48,7 @@ assert.deepStrictEqual(unlisted, [], `kinds written with no record (sim/eventkin
     if (r.skip !== undefined && !Object.hasOwn(S.STOPS, r.skip)) bad.push(`${k}: skip ${r.skip}`);
     if (r.personal !== undefined && r.personal !== true) bad.push(`${k}: personal ${r.personal}`);
     if (r.word !== undefined && !(typeof r.word === 'string' && r.word)) bad.push(`${k}: word ${r.word}`);
-    const own = path.join(__dirname, '../src', r.owner + '.js');
+    const own = path.join(__dirname, '../src', r.owner + '.ts');
     if (!fs.existsSync(own)) bad.push(`${k}: owner ${r.owner}`);
     // its owner writes it: the kind's name, as a literal, outside its own declaration (LEGACY: kinds only older saves hold)
     else if (!LEGACY.has(k) && readSource(own).split(`'${k}'`).length < 2 && !new RegExp(`\\b${k}\\b`).test(readSource(own).replace(/^ {4}\w+: \{.*$/gm, '')))
@@ -58,7 +58,7 @@ assert.deepStrictEqual(unlisted, [], `kinds written with no record (sim/eventkin
 }
 // the skip and the chronicle share their readers through sim/eventline, neither reading the other (review of VB-1946, F2)
 for (const [a, b] of [['skip', 'notable'], ['notable', 'skip']])
-  assert.ok(!readSource(`src/sim/${a}.js`).includes(`VB['sim/${b}']`), `sim/${a} reads sim/${b}: a reader both need belongs in sim/eventline`);
+  assert.ok(!readSource(`src/sim/${a}.ts`).includes(`'./${b}.ts'`), `sim/${a} reads sim/${b}: a reader both need belongs in sim/eventline`);
 // On the small islands of tests/lib/probe.js (VB-856; founders ten years and heirs three on the default island before): founders three years
 // and twelve days, saved and loaded in the third year's fold on the way.
 const { island, ROOMY } = require('./lib/probe.js'), world = () => island(7);

@@ -202,18 +202,18 @@ check(Mood.word(24) === 'miserable' && Mood.word(25) === 'low' && Mood.word(45) 
 
 // --- no other module of the simulation reads mood: only sim/mood itself, the Sim facade, and sim/exchange's term, which reads level
 {
-  const src = path.join(__dirname, '..', 'src'), READER = 'exchange.js';
+  const src = path.join(__dirname, '..', 'src'), READER = 'exchange.ts';
   for (const f of fs.readdirSync(path.join(src, 'sim'))) {
-    if (f === 'mood.js') continue;
+    if (f === 'mood.ts') continue;
     const code = readSource(path.join(src, 'sim', f)).replace(/\/\/.*$/gm, ''); // its code, not its comments
     if (f === READER) {
-      // as a destructured VB['sim/mood'] or, once modules are ES modules (VB-379), as an import of './mood.js'
-      const names = code.match(/\{[^{}]*\}\s*=\s*VB\['sim\/mood'\]|import \{[^{}]*\} from '\.\/mood\.js'/g) || [];
+      // as a destructured VB['sim/mood'] or, once modules are ES modules (VB-379), as an import of './mood.ts'
+      const names = code.match(/\{[^{}]*\}\s*=\s*VB\['sim\/mood'\]|import \{[^{}]*\} from '\.\/mood\.ts'/g) || [];
       const plain = (names[0] || '').replace(/^import /, '').replace(/ as /g, ': ');
-      check(names.length === 1 && /^\{\s*MOOD,\s*level: moodOf,\s*word: moodWord\s*\}/.test(plain) && code.split(/VB\['sim\/mood'\]|'\.\/mood\.js'/).length === 2, `sim/exchange takes MOOD and level only: ${names}`);
+      check(names.length === 1 && /^\{\s*MOOD,\s*level: moodOf,\s*word: moodWord\s*\}/.test(plain) && code.split(/VB\['sim\/mood'\]|'\.\/mood\.ts'/).length === 2, `sim/exchange takes MOOD and level only: ${names}`);
       check(!/\.mods\b|Mood\.of|\bof\(/.test(code), 'sim/exchange reads no modifier list');
       check((code.match(/moodOf\(/g) || []).length === 2, 'sim/exchange reads mood in its one term, and words it for the panel');
-    } else check(!/sim\/mood|\/mood\.js'|\.mods\b|moodOf/.test(code), `src/sim/${f} reads mood`);
+    } else check(!/sim\/mood|\/mood\.ts'|\.mods\b|moodOf/.test(code), `src/sim/${f} reads mood`);
   }
 }
 if (failed) process.exit(1);

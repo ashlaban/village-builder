@@ -37,7 +37,7 @@
 //   Goods outside sim/stores (the hay, sim/byre) have no ledger to read and are not here.
 // --json: the years as data, a record a year ({year, food: {all, villages}, grain, goods, people, spread, goodwill, labour, properties}),
 //   and the run's account of each good (`goods`).
-// Read from the stores' ledgers and yearly totals (src/sim/stores.js) at each year's turn, and from a closing household's ledger as it
+// Read from the stores' ledgers and yearly totals (src/sim/stores.ts) at each year's turn, and from a closing household's ledger as it
 // closes, which is counted by wrapping sim/stores' close at load, as tools/perf.js wraps its systems (tests/lib/load.js): `load()` replaces
 // require('../src/load.js'). The larder's takes and losses are in the ledger since VB-683.
 // Used by tools/sim.js (`const a = require('./accounts.js')`, `VB = a.load()`, `const r = a.report(VB, st)`, `r.advanceYear()`,

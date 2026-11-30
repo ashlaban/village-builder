@@ -6,11 +6,11 @@ const cp = require('child_process'), os = require('os'), zlib = require('zlib');
 const root = path.join(__dirname, '..');
 // An isolated load permits small rules without changing the simulation registry.
 // A fresh copy of sim/registry in a sandbox of its own: an ES module is one instance per process, so its text is run as a script, its
-// import of src/vb.js read from the sandbox's VB (VB.counter as src/vb.js gives it, VB-1934) and its export list returned (VB-378).
+// import of src/vb.ts read from the sandbox's VB (VB.counter as src/vb.ts gives it, VB-1934) and its export list returned (VB-378).
 function isolatedRegistry() {
   const box = { VB: { count: {}, counter: (name) => (box.VB.count[name] = 0) } };
-  const text = readSource('src/sim/registry.js')
-    .replace(/^import \* as VB from '\.\.\/vb\.js';$/m, '')
+  const text = readSource('src/sim/registry.ts')
+    .replace(/^import \* as VB from '\.\.\/vb\.ts';$/m, '')
     .replace(/^export \{([^}]*)\};$/m, (_, names) => `this.EXPORTS = { ${names.split(',').map((n) => n.trim().split(/\s+as\s+/).reverse().join(': ')).join(', ')} };`);
   vm.runInNewContext(text, box);
   return box.EXPORTS;

@@ -312,7 +312,7 @@ async function js(o, a, b, name = '') {
     if (!same(v[1], v[2])) resolved.push(n);
     text = text.replace(placeholder(n) + (n.startsWith('table:') ? '\n' : ''), () => body);
   }
-  if (/^src\/.*\.js$/.test(name)) {
+  if (/^src\/.*\.[jt]s$/.test(name)) {
     const prettier = require('prettier');
     text = await prettier.format(text, { ...((await prettier.resolveConfig(require('path').join(__dirname, '..', name))) || {}), filepath: name });
   }

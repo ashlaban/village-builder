@@ -23,7 +23,7 @@ const { validateOwners } = require('./owner-policy.js');
 const { stateOwners } = require('./lib/stateowners.js');
 const ROOT = path.join(__dirname, '..');
 const { readSource } = require('./lib/source.js');
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.js');
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.ts');
 // VB-1942: the owners are read from the @state lines (tools/lib/stateowners.js); src/owners.json adds the creators, the exempt,
 // plannedOwners, the id-typed fields, and any field its line cannot place (its `fields`, which win).
 const OWNERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/owners.json'), 'utf8'));
@@ -86,7 +86,7 @@ const CHECKABLE = /^[A-Za-z]+\.[A-Za-z_$][\w$]*((\[\])?\.[A-Za-z_$][\w$]*)?$/;
 OWNERS.fields = { ...Object.fromEntries(Object.entries(LINES.fields).filter(([f]) => CHECKABLE.test(f) && ENTITIES.has(f.split('.')[0]))),
   ...(OWNERS.fields || {}) };
 if (LINES.errors.length) throw new Error(LINES.errors.join('\n'));
-const policyErrors = validateOwners(OWNERS, { modules: new Set(manifest.map((f) => f.replace(/\.js$/, ''))), entities: ENTITIES });
+const policyErrors = validateOwners(OWNERS, { modules: new Set(manifest.map((f) => f.replace(/\.[jt]s$/, ''))), entities: ENTITIES });
 if (policyErrors.length) throw new Error(policyErrors.join('\n'));
 const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '||=', '&&=', '??=', '|=', '&=', '^=', '<<=', '>>=', '>>>=']);
 const MUTATORS = new Set(['push', 'splice', 'set', 'delete', 'add', 'clear', 'pop', 'shift', 'unshift', 'sort', 'reverse', 'fill']);
@@ -447,7 +447,7 @@ function scanned(file, mod, returns, src) {
 }
 
 // ---- assembling the report ----
-const keyOf = (f) => f.replace(/\.js$/, '');
+const keyOf = (f) => f.replace(/\.[jt]s$/, '');
 const order = manifest.map(keyOf);
 const GEN = new Set(['gen', 'gen/rivers', 'gen/climate', 'gen/geology', 'draw/paths', 'draw/marks']); // the world generator, which runs before the state exists, and the drawing, which writes none
 // a field: the entity and its first field (household.larder[].n -> household.larder)
@@ -464,7 +464,7 @@ const entityOf = (p) => p.split('.')[0];
 
 // The ownership check needs only the simulation modules, without generator writes or page reads.
 function build(sources = {}, { stateOnly = false } = {}) {
-  const files = stateOnly ? manifest.filter((f) => f === 'culture.js' || f.startsWith('sim/')) : manifest;
+  const files = stateOnly ? manifest.filter((f) => f === 'culture.ts' || f.startsWith('sim/')) : manifest;
   const first = files.map((f) => scan('src/' + f, keyOf(f), {}, sources['src/' + f]));
   const returns = {};
   for (const m of first) for (const [n, p] of Object.entries(m.rets)) returns[m.mod + ':' + n] = p;

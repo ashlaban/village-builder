@@ -28,7 +28,7 @@ of the player's is queued or under way, and at three of them while the automatic
 
 | Site | File | Today | With a player's command queued or under way | Switch off, queue empty |
 |---|---|---|---|---|
-| Idle pawns bid for jobs every 6 minutes, or idle about | `src/sim/clock.js:95-104`, `src/sim/jobs.js:193-221` | the planner issues `work`, `walkTo`, `idle` | not in the idle list; the queue's head is issued | not in the idle list |
+| Idle pawns bid for jobs every 6 minutes, or idle about | `src/sim/clock.ts:95-104`, `src/sim/jobs.ts:193-221` | the planner issues `work`, `walkTo`, `idle` | not in the idle list; the queue's head is issued | not in the idle list |
 | Working pawns look up each hour for more urgent work | `jobs.js:130-145` | `work` on a better job | skipped | skipped |
 | The best cook is called off other work from 14:00 | `jobs.js:32-44` | `work` on the cooking | skipped (another cook may be called) | skipped |
 | Everyone goes home at the end of work | `clock.js:40-46` | `release`, then `goHome` | skipped while the command lasts | goes home (needs) |
@@ -62,9 +62,9 @@ lists:
 | Kind | From | Basis | Why not, when shown greyed |
 |---|---|---|---|
 | Work of its household and village | each kind's `available` (VB-208) for the holders it may work for, matched to the posted job | member, servant, villager | the planner's reasons (`explainIdle`, `jobs.js:152`): taken, not its work, a poor fit that waits |
-| Walk to a tile, go home, idle | the verbs; tiles the walking rule opens (`walkable`, `src/sim/routes.js`) | itself | the verb's check |
+| Walk to a tile, go home, idle | the verbs; tiles the walking rule opens (`walkable`, `src/sim/routes.ts`) | itself | the verb's check |
 | A cause | each custom's options other than its village's practice | itself | already argued for |
-| Move out, claim an empty farm, take service (at the round) | `wantsOut` (`src/sim/heirs.js:371`), `claimable` (`src/sim/farmclaims.js`), the service rule (`src/sim/service.js`) | itself | the rule that bars it now |
+| Move out, claim an empty farm, take service (at the round) | `wantsOut` (`src/sim/heirs.ts:371`), `claimable` (`src/sim/farmclaims.ts`), the service rule (`src/sim/service.ts`) | itself | the rule that bars it now |
 
 Measured on 7 November: a pawn may take 1.5 open jobs on average at 10:00 at small-y40 (at most 7), and 1.3 at medium-y5 (at most 48),
 so the list is short. Its cost is a handful of reads, under 1 ms a call (VB-209 measures it). `forPawn` for every holder every hour is
@@ -79,7 +79,7 @@ small-y40, 33.5 at medium-y5 and 102.7 at medium-y60, which the refactor keeps w
 
 ## 4. The meeting: advocacy only
 
-The meeting has no ballots: support is the mean of voiced pawns' attitudes weighted by voice and prestige (`src/culture.js:240-248`),
+The meeting has no ballots: support is the mean of voiced pawns' attitudes weighted by voice and prestige (`src/culture.ts:240-248`),
 and a practice changes when the leading option beats it by a margin (`culture.js:249-268`). Advocacy already gives a pawn a voice beyond
 its own attitude. An advocate's ties weigh it by prestige times 3 (`advocacyWeight`) and press its option (`culture.js:180-183`), and
 its own attitude is pulled towards its cause (`culture.js:201`). Kim chose this door alone: the player's pawn takes up a cause with the
@@ -89,7 +89,7 @@ its own attitude is pulled towards its cause (`culture.js:201`). Kim chose this 
 
 Decided on 30 October: autosave at each moving round and when the page is hidden, the last 3 kept, files to and from disk, the whole
 world saved, saves from another build refused. VB-074 built saves in Node that regenerate the world from its seed and size, and refuse
-only by a hand-kept `FORMAT` (`src/sim/saves.js:101-113`). Kim's answers of 7 and 8 November:
+only by a hand-kept `FORMAT` (`src/sim/saves.ts:101-113`). Kim's answers of 7 and 8 November:
 - each save names its build (a hash of `src/` written by `build.py`), so a save from any other build is refused. Within one build the
   world regenerates exactly, and the save keeps only the tiles the simulation changes. The whole world would add 14.3 MB at medium
   (6.2 MB at small) of typed arrays.

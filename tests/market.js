@@ -33,7 +33,7 @@ for (const seed of [7, 42]) {
 const start = fs.readFileSync(path.join(__dirname, '../src/page/start.js'), 'utf8');
 check(!/START_ORDER = \[[^\]]*market/.test(start), 'not offered on the start screen');
 for (const f of fs.readdirSync(path.join(__dirname, '../src/sim')))
-  if (f !== 'scenarios.js' && f !== 'rules.js')
+  if (f !== 'scenarios.ts' && f !== 'rules.ts')
     check(!/['"]market['"]/.test(fs.readFileSync(path.join(__dirname, '../src/sim', f), 'utf8')), `${f} reads the label`);
 if (failed) process.exit(1);
 console.log('market ok');

@@ -946,10 +946,10 @@ state, so the fields written rose while the unowned share fell.
   rules became `CALENDAR` entries naming their owners (VB-241); unplaced writes fell from 5 to 0. The simulation grew (the task's note counts
   VB-174 to VB-179 at +211 lines in all); the gain is one writer for a field, not fewer lines.
 - **The baseline is not empty.** The 7 sites are `sim/heirs` `refreshRoles` writing `pawn.role`, a cache owned by `sim/records`
-  (`src/sim/heirs.js`, `refreshRoles`). The fix is small: move the loop into `sim/records` as the cache's rebuild (a follow-up task, in the PR note).
+  (`src/sim/heirs.ts`, `refreshRoles`). The fix is small: move the loop into `sim/records` as the cache's rebuild (a follow-up task, in the PR note).
 - **Writes outside an owner that the check does not count**, from the scan: creation modules writing what they seed (`sim/layout` and
   `sim/scenarios` on `farmstead.fields`, `village.wood`, `household.grain`, `pawn.events`), the save codec (`household.totals`,
-  `village.totals`), and four `lint-allow: owner` lines: `src/sim/fish.js:27` (`w.lakeSize`) and three in `src/sim/plans.js` (243, 249, 264:
+  `village.totals`), and four `lint-allow: owner` lines: `src/sim/fish.ts:27` (`w.lakeSize`) and three in `src/sim/plans.ts` (243, 249, 264:
   `plan.reserved`, `plan.reasons`, `plan.dirty`, whose owner is `sim/stores`). The plans lines are the one place an owner's field is written by another
   module on purpose; whether `sim/plans` should own them is not decided here.
 - **Cycles.** The one strongly connected component has 22 modules (relations, exchange, help, expansion, farmclaims, building, kinds, agents,
@@ -1013,7 +1013,7 @@ archipelago, with no institution, market, tenancy or traveller, so the scenario 
 | Exchange: offer goods for sale? | no | `sim/exchange` is the gift only (its `@sys` line). Barter at the fair: future, VB-302. |
 | Exchange: buy without the market owning the goods? | structure yes | Inventory is the household's (`sim/stores`); no market exists to own it. |
 | Exchange: trade under obligations? | no | No trade. |
-| Relationships: across settlements? | yes | `pawn.ties` and `pawn.rel` (`sim/relations`) are keyed by pawn id, not by household or village; `dropTies` runs at death only (`src/sim/lifecycle.js:40`). |
+| Relationships: across settlements? | yes | `pawn.ties` and `pawn.rel` (`sim/relations`) are keyed by pawn id, not by household or village; `dropTies` runs at death only (`src/sim/lifecycle.ts:40`). |
 | Relationships: change when people move apart? | yes | Familiarity rises with talk and hours together and decays (`relations` `dailyTies`); kin keep a floor (`floorKin`). Not checked: a test of two pawns in different villages. |
 | Relationships: independent of household? | yes | Same keys; a marriage is `st.unions`, not a household field. |
 | Information: only through plausible paths? | no | Decided, design.md "What a pawn knows": all know all. `opportunities` `actorView` is `(st) => st`, the seam that filters nothing. `tools/gossip.js` (experiment, `tests/gossip.js`) is offline; VB-186 is the plan. |

@@ -291,8 +291,8 @@ function grainReads(ast, src) {
 }
 const ADD = new Set(['+=', '++', 'push', 'unshift']), TAKE = new Set(['-=', '--', 'filter', 'splice', 'shift', 'pop']);
 function build() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.js');
-  const keyOf = (f) => f.replace(/\.js$/, ''), map = writes(), byField = new Map(map.fields.map((f) => [f.field, f]));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')).filter((f) => f !== 'vb.ts');
+  const keyOf = (f) => f.replace(/\.[jt]s$/, ''), map = writes(), byField = new Map(map.fields.map((f) => [f.field, f]));
   // read sites by module, as the writes map finds them (its two passes: the functions' returns, then the reads)
   const sources = manifest.map((f) => ({ f, mod: keyOf(f), src: readSource('src/' + f) }));
   const returns = {};

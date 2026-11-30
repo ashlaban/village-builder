@@ -1,12 +1,8 @@
 // @suite fast
 // VB-1473: sim/due, the due-queue helper, on constructed lists: ties, removal of an absent entry, an empty list, the take.
-const { readSource } = require('../tools/lib/source.js');
-const assert = require('assert'), vm = require('vm');
-// alone, without the other modules: in a sandbox as an IIFE, or required as an ES module with no imports (VB-379)
-const sandbox = { VB: {} };
-const esm = require('fs').existsSync(require('path').join(__dirname, '..', 'src', 'package.json'));
-if (!esm) vm.runInNewContext(readSource('src/sim/due.js'), sandbox);
-const D = esm ? require('../src/sim/due.js') : sandbox.VB['sim/due'];
+const assert = require('assert');
+// alone, without the other modules: an ES module with no imports (VB-379)
+const D = require('../src/sim/due.ts');
 const due = (e) => e.due, id = (e) => e.id, at = (k, ctx) => ctx[k], self = (k) => k;
 const ids = (q) => q.map((e) => e.id).join(',');
 // An empty list: every search gives 0, nothing is removed, nothing is due.

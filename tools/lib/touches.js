@@ -33,7 +33,7 @@ function fileOf(root, target) {
   for (const ext of ['.js', '.ts']) if (fs.existsSync(path.join(root, 'src', target + ext))) return `src/${target}${ext}`;
   return `src/${target}.js`;
 }
-// a place ("src/sim/jobs.js:120", "AGENTS.md", ".claude/agents/vb-task.md:33") as a Touches item: a module key under src/, else the path
+// a place ("src/sim/jobs.ts:120", "AGENTS.md", ".claude/agents/vb-task.md:33") as a Touches item: a module key under src/, else the path
 function targetOf(place) {
   const m = /((?:[\w.-]+\/)*[\w.-]+\.\w+)(?::\d+)?/.exec(String(place || ''));
   if (!m || !TARGET.test(m[1])) return null;

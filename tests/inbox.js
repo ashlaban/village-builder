@@ -30,9 +30,9 @@ r = run('', 'start', A);
 expect('start reserves two IDs', r.ok && r.out.includes([0, 1].map((i) => pad(last + 1 + i)).join(' ')), r.out);
 r = run('', 'start', B, '2');
 expect('a second block follows the first', r.ok && r.out.includes(`${pad(last + 3)} ${pad(last + 4)}`), r.out);
-r = run('', 'claim', A, 'src/sim/herds.js');
+r = run('', 'claim', A, 'src/sim/herds.ts');
 expect('a first claim is free', r.ok, r.out);
-r = run('', 'claim', B, 'src/sim/herds.js', 'src/sim/stores.js');
+r = run('', 'claim', B, 'src/sim/herds.ts', 'src/sim/stores.ts');
 expect('a second claim names the holder and exits 1', !r.ok && r.out.includes(`also being edited by ${A}`), r.out);
 
 r = run('- [ ] The herd is led.', 'note', A, 'task', `id=${N}`, 'name=Herds are led | to a new farm', 'priority=2', 'size=M', 'summary=Herds walk.', 'status=needs-review',
@@ -55,8 +55,8 @@ expect('a question needs its text', !r.ok && /--body/.test(r.out), r.out);
 r = run('1. Is it so? **P:** yes.', 'note', A, 'question', 'priority=2', 'title=the inbox test', `about=${N}`, '--body', '-');
 expect('a question note', r.ok, r.out);
 for (const a of [['tuning', 'parameter=`X.y` 3', 'means=a | thing', 'measured=low', 'proposed=more'], ['candidate', 'rule=Animals are led, never carried'],
-  ['teleport', 'where=src/sim/herds.js:420', 'what=hay jumps'], ['teleport', 'where=src/sim/herds.js:99', 'what=wool jumps'],
-  ['act', 'where=src/sim/clock.js:7', 'what=the calendar culls'], ['decision', 'what=a', 'why=b']]) {
+  ['teleport', 'where=src/sim/herds.ts:420', 'what=hay jumps'], ['teleport', 'where=src/sim/herds.ts:99', 'what=wool jumps'],
+  ['act', 'where=src/sim/clock.ts:7', 'what=the calendar culls'], ['decision', 'what=a', 'why=b']]) {
   r = run('', 'note', A, ...a);
   expect(`a ${a[0]} note`, r.ok, r.out);
 }
@@ -67,7 +67,7 @@ r = run('', 'result', A, 'status=done', 'commit=abc1234', 'size=M', 'model=opus'
 expect('a result', r.ok, r.out);
 r = run('', 'status');
 expect('status: the done task, the running one with its claims, the open notes', r.ok && r.out.includes(`${A} done abc1234`)
-  && r.out.includes(`${B} running; editing src/sim/herds.js, src/sim/stores.js`) && /1 task, 1 question, 1 tuning, 1 candidate/.test(r.out), r.out);
+  && r.out.includes(`${B} running; editing src/sim/herds.ts, src/sim/stores.ts`) && /1 task, 1 question, 1 tuning, 1 candidate/.test(r.out), r.out);
 r = run('', 'results', '--json');
 expect('results as JSON', r.ok && JSON.parse(r.out).find((x) => x.task === A).size === 'M', r.out);
 r = run('- [ ] The check passes.', 'note', A, 'task', `id=${pad(last + 2)}`, 'name=x', 'priority=1', 'size=S', 'summary=s', 'status=ready',
@@ -91,7 +91,7 @@ expect('a task note\'s footprint is its Touches line; a note not ready without o
 const collected = (name) =>
   fs.readdirSync(path.join(dir, 'backlog')).map((f) => file('backlog/' + f)).filter((t) => t.includes(`: ${name}`) && !/^Status: done/m.test(t));
 expect('the teleports are lines of one open collecting task', collected('Teleports found, collected').length === 1
-  && collected('Teleports found, collected')[0].includes(`- [ ] From ${A}: src/sim/herds.js:420: hay jumps\n- [ ] From ${A}: src/sim/herds.js:99: wool jumps`));
+  && collected('Teleports found, collected')[0].includes(`- [ ] From ${A}: src/sim/herds.ts:420: hay jumps\n- [ ] From ${A}: src/sim/herds.ts:99: wool jumps`));
 expect('the act is a line of its own collecting task, ready', collected('Acts with no pawn, collected').length === 1
   && /^Status: ready$/m.test(collected('Acts with no pawn, collected')[0]) && collected('Acts with no pawn, collected')[0].includes('the calendar culls'));
 expect('the done task left the Ready table', !file('BACKLOG.md').split('\n## Ready\n')[1].split('\n## ')[0].includes(`[${A}]`));

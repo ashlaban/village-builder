@@ -1,5 +1,5 @@
 // @suite integration
-// Climate at generation (VB-342): the seed's wind, erosion, rain carried by the wind and moisture dealt out by it (src/gen/climate.js).
+// Climate at generation (VB-342): the seed's wind, erosion, rain carried by the wind and moisture dealt out by it (src/gen/climate.ts).
 // The rules on small made-up grids: rain falls on the side of a ridge that faces the wind and little behind it; erosion lowers land, never
 // moves the coast and never raises a cell above its neighbours' reach; moisture hands the old values out again in the order of wetness.
 // On generated worlds: the same seed gives the same wind, rain, moisture and biomes; the wet land is the moist land.

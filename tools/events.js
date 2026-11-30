@@ -5,10 +5,10 @@ const fs = require('fs'), path = require('path');
 function scan(root = path.join(__dirname, '..', 'src')) {
   const kinds = {}, files = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) =>
-    (e.isDirectory() ? walk(path.join(d, e.name)) : /\.js$/.test(e.name) && files.push(path.join(d, e.name))));
+    (e.isDirectory() ? walk(path.join(d, e.name)) : /\.[jt]s$/.test(e.name) && files.push(path.join(d, e.name))));
   walk(root);
   for (const f of files.sort()) {
-    const mod = path.relative(root, f).replace(/\.js$/, ''), src = fs.readFileSync(f, 'utf8');
+    const mod = path.relative(root, f).replace(/\.[jt]s$/, ''), src = fs.readFileSync(f, 'utf8');
     if (mod === 'sim/events') continue;
     const add = (kind, how, i) => {
       const k = kinds[kind] || (kinds[kind] = { emitters: [], subscribers: [] });

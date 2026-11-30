@@ -185,7 +185,7 @@ if (cmd === 'init') {
   console.log(JSON.stringify({ started: rs.map((r) => r.task), running: rs.filter((r) => !r.status || r.status === 'continue').map((r) => r.task),
     claims: all('SELECT file, task FROM claims') }));
 } else if (cmd === 'claim') {
-  // a file, or a function of one (sim/jobs:allot, src/sim/jobs.js:allot; VB-1678): two claims clash on one file when either is the
+  // a file, or a function of one (sim/jobs:allot, src/sim/jobs.ts:allot; VB-1678): two claims clash on one file when either is the
   // whole file or both name the same function
   const { fileOf } = require('./lib/touches.js');
   const norm = (a) => { const m = /^(.*?):([A-Za-z_$][\w$]*)$/.exec(a), f = m ? m[1] : a;

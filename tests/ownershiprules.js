@@ -4,8 +4,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const { readSource } = require('../tools/lib/source.js');
 const { scan, build, OWNERS, markdown, fieldOf, ownerOf } = require('../tools/writes.js');
 const { collect, audit } = require('./ownership.js');
-const file = 'src/sim/deaths.js', mod = 'sim/deaths';
-const writes = (src, m = mod) => scan('src/' + m + '.js', m, {}, src).writes.filter((w) => w.path).map((w) => ({ ...w, mod: m, file }));
+const file = 'src/sim/deaths.ts', mod = 'sim/deaths';
+const writes = (src, m = mod) => scan('src/' + m + '.ts', m, {}, src).writes.filter((w) => w.path).map((w) => ({ ...w, mod: m, file }));
 for (const src of [
   'st.owner[0] = 1;', 'st.owner[0] += 1;', 'st.owner[0]++;', '--st.owner[0];', 'delete st.owner[0];',
   'st.owner.fill(0);', 'const { owner } = st; owner[0] = 1;', "st['owner'][0] = 1;",
@@ -90,7 +90,7 @@ for (const src of ['let store = st.owner; if (flag) store = st.claims; store.cle
 // A malformed declaration must never turn an owned field into a freely writable field.
 const { validateOwners } = require('../tools/owner-policy.js');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/manifest.json'), 'utf8'));
-const context = { modules: new Set(manifest.map((f) => f.replace(/\.js$/, ''))),
+const context = { modules: new Set(manifest.map((f) => f.replace(/\.[jt]s$/, ''))),
   entities: new Set(Object.keys(OWNERS.fields).map((f) => f.split('.')[0])) };
 assert.deepStrictEqual(validateOwners(OWNERS, context), []);
 for (const spec of [null, '', 4, [], {}, {ownerModule: 'sim/records'},
@@ -111,10 +111,10 @@ console.log('ownership rules ok: writes rejected, creation/signals/exemptions al
 // VB-243: a write through a parameter named `home` (the case found on 10 November) fails as an unplaced write, not unseen.
 {
   const { auditUnresolved } = require('./ownership.js');
-  const src = readSource('src/sim/herds.js') + '\nfunction f(st, home) { home.grain = 0; }';
-  const b = build({ 'src/sim/herds.js': src }, { stateOnly: true });
+  const src = readSource('src/sim/herds.ts') + '\nfunction f(st, home) { home.grain = 0; }';
+  const b = build({ 'src/sim/herds.ts': src }, { stateOnly: true });
   assert(b.unresolved.some((u) => u.mod === 'sim/herds' && /home\.grain/.test(u.text)), 'home.grain reaches the unresolved list');
-  assert(auditUnresolved(b.unresolved, {}).some((e) => /home\.grain/.test(e) && /herds\.js:\d+/.test(e)), 'and fails the unresolved check');
+  assert(auditUnresolved(b.unresolved, {}).some((e) => /home\.grain/.test(e) && /herds\.ts:\d+/.test(e)), 'and fails the unresolved check');
   assert.deepStrictEqual(auditUnresolved([], {}), []);
 }
 // VB-1942: the owners are read from the @state lines; a marker belongs to the name before it

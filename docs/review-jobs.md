@@ -1,6 +1,6 @@
 # Review: the job system, and whether to rethink it
 
-15 November 2026. A review of how work is chosen and done in the game today (`src/sim/plans.js`, `kinds.js`, `jobs.js`, `agents.js`), set
+15 November 2026. A review of how work is chosen and done in the game today (`src/sim/plans.ts`, `kinds.js`, `jobs.js`, `agents.js`), set
 against `design.md` section 7, against how other games and the literature allot work, and against the rules for cost. It answers one
 question: would a rethink give better play, a cheaper simulation or cleaner code. Kim's answers of 15 November are in section 8; they
 start option B and keep option C in scope.
@@ -258,7 +258,7 @@ a throwaway mock before any plan, as the balance mocks were (`docs/balance/mocks
 
 ## 9. B as built (VB-466, 15 November 2026)
 
-The head's day is in: `allot`, `takeDay` and `helpers` in `src/sim/jobs.js`, the day saved on the household's plan, `design.md` section 7
+The head's day is in: `allot`, `takeDay` and `helpers` in `src/sim/jobs.ts`, the day saved on the household's plan, `design.md` section 7
 rewritten. Three things turned out other than section 6 says:
 
 - **Not cheaper.** The jobs line is 40.9 ms a day against 38.6 (populous small, seed 7, 4 years), within the noise of the two runs. The

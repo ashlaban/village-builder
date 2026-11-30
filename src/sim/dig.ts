@@ -1,0 +1,185 @@
+// @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
+import * as VB from '../vb.ts';
+import { DEPOSIT, ENDLESS } from '../world/geology.ts';
+import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
+import * as M_sim_methods from './methods.ts';
+import { targetOf } from './steps.ts';
+import { bfs } from './hex.ts';
+import { passable } from './walking.ts';
+import { isOutland } from './territory.ts';
+import * as Stores from './stores.ts';
+import * as Targets from './targets.ts';
+//   digging ground
+// What shows at the surface and needs no facility is dug: clay, bog iron and peat. The hidden ores, flint, amber and salt wait for their goods
+// (design.md, Goods of place and side crafts, In the ground). The loads go into the household's store (sim/stores dig) and nothing uses clay
+// and bog iron until slice 6 (VB-185), so a household digs those in its slack, and only up to DIG.stock loads of each. Peat is fuel (VB-367):
+// cut in summer into the peat stack, where it dries, and burnt in place of wood (sim/hunger warmHouse); it never grows back.
+
+// Proposed (VB-359, 11 Nov), until slice 6's plan gives the goods a use: hours a load; reach, walking steps from the house; stock,
+// the loads of each good a household keeps (the default of its head's target, VB-698); regrow, the loads a worked bog iron tile regains
+// a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
+// done in the household's slack.
+const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
+// The goods dug, by deposit: the household's store (hh[good]) and the ledger's good.
+const GOODS = { [DEPOSIT.CLAY]: 'clay', [DEPOSIT.BOG_IRON]: 'bogOre', [DEPOSIT.PEAT]: 'peat' };
+const DUG = Object.values(GOODS); // peat last
+const goodOf = (w, i) => (w.deposit ? GOODS[w.deposit[i]] || null : null); // a world made without the ground layers has nothing to dig
+const today = (st) => Math.floor(st.t / DAY);
+// @state w.depositLeft: the loads left in the tile's deposit (gen/geology describes it); written here once dug
+// @state w.depositFull: Uint16Array per tile; the loads the tile's deposit began with (gen/geology's amount), set at its first digging,
+//   0 on a tile never dug; made with w.dugDay at the first digging of the run (a world never dug has neither)
+// @state w.dugDay: Int32Array per tile; the game day of the tile's last digging plus 1, 0 on a tile never dug
+function marks(w) {
+  if (!w.dugDay) {
+    w.dugDay = new Int32Array(w.N);
+    w.depositFull = new Uint16Array(w.N);
+  }
+}
+// The loads tile i has left now: w.depositLeft as of its last digging, and for bog iron DIG.regrow a whole year since, up to its first
+// amount (rule 3: read in closed form, no yearly pass). Clay does not grow back; an ENDLESS tile never falls.
+function left(st, i) {
+  const w = st.w,
+    n = w.depositLeft ? w.depositLeft[i] : 0;
+  if (n === ENDLESS || w.deposit[i] !== DEPOSIT.BOG_IRON || !w.dugDay || !w.dugDay[i]) return n;
+  const years = Math.floor((today(st) - (w.dugDay[i] - 1)) / YEAR_DAYS);
+  return Math.min(w.depositFull[i], n + years * DIG.regrow);
+}
+// One load is dug from tile i: its loads left fall by 1 (a tile at 0 keeps its deposit's kind: it is spent, not gone). Returns the
+// loads got, 1 or 0 when the tile was spent meanwhile. The only writer of w.depositLeft, w.depositFull and w.dugDay.
+function digLoad(st, i) {
+  const w = st.w,
+    n = left(st, i);
+  if (!goodOf(w, i) || n <= 0) return 0;
+  if (n === ENDLESS) return 1;
+  marks(w);
+  if (!w.dugDay[i]) w.depositFull[i] = w.depositLeft[i];
+  w.depositLeft[i] = n - 1;
+  w.dugDay[i] = today(st) + 1;
+  return 1;
+}
+// Whether the household may dig on tile t: its own land, its village's outland, or wilderness.
+const mayDig = (st, hh, f, t) => {
+  const o = st.owner[t];
+  return o === 0 || o === hh.id + 1 || isOutland(st, t, f.village);
+};
+const diggable = (st, hh, f, t, good) => goodOf(st.w, t) === good && left(st, t) > 0 && mayDig(st, hh, f, t);
+// The trips of peat the household still wants (VB-367): in summer, the shortfall of its fuel pile (wood and peat at PEAT.worth, all
+// peat held, wet or dry) against the winter's goal, in the trips that would fill it; 0 otherwise.
+function peatTrips(st, hh) {
+  const c = cal(st.t),
+    plan = st.plans.households.get(hh.id);
+  if (c.season !== 1 || !plan) return 0;
+  const short =
+    targetOf(plan, 'wood').seasons[1] - (hh.wood - Stores.reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0));
+  return short > 1e-9 ? Math.ceil(short / (PEAT.worth * st.ECON.woodPerTrip)) : 0;
+}
+// The goods the household still wants, below its head's target for each (VB-698): clay and bog iron while it holds fewer loads (by
+// default DIG.stock); peat while it holds less than the target and is short of fuel, or, in summer, while the head chose a target (by
+// default none of its own: the fuel pile's goal is the woodpile's, sim/plans).
+function wants(st, hh, good) {
+  const T = Targets.target(st, hh, good),
+    held = hh[good] || 0;
+  if (good !== 'peat' || held >= T) return held < T;
+  return peatTrips(st, hh) > 0 || (T < Infinity && cal(st.t).season === 1);
+}
+// The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare
+// hours dig (a trip of peat brings ECON.woodPerTrip units), where its digging ground has the good (as last searched: the view reads
+// no new search; a ground not yet searched is taken to have it).
+const inReach = (hh, f, good) => !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt[good] >= 0;
+for (const good of DUG)
+  Targets.made({
+    good,
+    unit: good === 'peat' ? 'unit' : 'load',
+    whole: good !== 'peat',
+    need: (st, hh) => (good === 'peat' ? Infinity : DIG.stock),
+    most: (st, hh, f, spare) =>
+      inReach(hh, f, good) ? Math.floor(spare / DIG.hours) * (good === 'peat' ? st.ECON.woodPerTrip : 1) : 0,
+    held: (st, hh) => hh[good] || 0,
+  });
+VB.counter(
+  'digGround',
+  'Tiles within reach of a house searched for its digging ground, when its want opens, at most once a year (sim/dig; VB-359)',
+);
+// @state household.digAt: {house, year, clay, bogOre} or undefined: the household's digging ground, searched from its house in the game
+//   year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched when the want opens and
+//   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
+function search(st, hh, f) {
+  const w = st.w,
+    { dist } = bfs(w, f.house, DIG.reach, (j) => passable(w, j)),
+    at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS) };
+  VB.count.digGround += dist.size;
+  for (const good of DUG) at[good] = -1;
+  // the village's wood is far when none of it lies within PEAT.far steps of the house (VB-367)
+  const wood = st.villages[f.village].wood || [];
+  at.far = !wood.some((t) => dist.has(t) && dist.get(t) <= PEAT.far);
+  for (const t of dist.keys()) {
+    const good = goodOf(w, t);
+    if (good && at[good] < 0 && diggable(st, hh, f, t, good)) at[good] = t;
+  }
+  hh.digAt = at;
+  return at;
+}
+// The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach.
+function digSite(st, hh, f) {
+  const want = DUG.filter((g) => wants(st, hh, g));
+  if (!want.length) return null;
+  let at = hh.digAt;
+  const year = Math.floor(today(st) / YEAR_DAYS);
+  const stale =
+    !at ||
+    at.house !== f.house ||
+    want.some((g) => (at[g] >= 0 ? !diggable(st, hh, f, at[g], g) : at.year !== year)) ||
+    (want.includes('peat') && at.year !== year); // far is read again a year on
+  if (stale) at = search(st, hh, f);
+  // peat first, when the wood is far or summer is ending; else the good it holds fewest loads of
+  if (want.includes('peat') && at.peat >= 0 && (at.far || cal(st.t).sday >= PEAT.late))
+    return { tile: at.peat, good: 'peat' };
+  let best = null;
+  for (const g of want) if (g !== 'peat' && at[g] >= 0 && (!best || (hh[g] || 0) < (hh[best] || 0))) best = g;
+  return best ? { tile: at[best], good: best } : null;
+}
+// The job kind (sim/kinds registers it as KINDS.dig; its fields are described there): a load a trip, carried home, in the slack.
+const KIND = {
+  verb: 'Digging',
+  go: 'Going to dig',
+  name: 'Dig clay, bog iron or peat',
+  at: ['bog'],
+  needs: [],
+  gives: ['clay', 'ore', 'peat'],
+  label: 'Digging',
+  anim: 'hoe',
+  hours: DIG.hours,
+  hands: 1,
+  type: 'upkeep',
+  spot: (st, a, j) => [st.w.hx[j.site] + a.ox * 0.4, st.w.hy[j.site] + a.oy * 0.4],
+  // peat weighs the pile's shortfall of its goal, as the firewood does, but never less than the upkeep's
+  urgency: (st, j) => {
+    if (j.good !== 'peat') return DIG.urgency;
+    const hh = st.households[j.farm.household],
+      goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
+      free = hh.wood - Stores.reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
+    return Math.max(DIG.urgency, (goal - free) / goal);
+  },
+  // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
+  // meanwhile, or the stock is full); a trip of peat brings ECON.woodPerTrip units, as a firewood trip does
+  make: (st, a, j, frac, hh) => {
+    a.load = wants(st, hh, j.good) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
+  },
+  // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
+  available: (st, hh, f, c, post) => {
+    const at = digSite(st, hh, f);
+    if (at) post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good });
+  },
+};
+// the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
+M_sim_methods.trip(KIND, 'earth', {
+  look: 'basket',
+  words: 'Carrying the load home',
+  // home with the basket: its load into the store
+  deliver: (st, j, hh, f, a) => {
+    if (a.load > 0) Stores.dug(st, hh, j.good, a.load);
+  },
+});
+// PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
+const X_PAGE = [['depositLeftNow', 'left']];
+export { DIG, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };

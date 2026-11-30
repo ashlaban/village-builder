@@ -132,7 +132,7 @@ So the elite does not need to be kept from dissolving: it needs mechanisms that 
 
 ![Market potential of each land tile on the small map at seed 7, year 80, on foot and with boats, with villages by size and the best site and best shore site marked](img/cities-potential-small-7.png)
 
-Market potential (Harris 1954) is the number of people within easy reach of a tile: the sum over villages of their people times exp(−cost / 12), with walking costs as in `src/sim/routes.js`, so a village 12 steps away counts at 37% and one 30 steps away (a day's walk) at 8%.
+Market potential (Harris 1954) is the number of people within easy reach of a tile: the sum over villages of their people times exp(−cost / 12), with walking costs as in `src/sim/routes.ts`, so a village 12 steps away counts at 37% and one 30 steps away (a day's walk) at 8%.
 
 - **On foot,** each island is its own market area, and the best site is a meadow in the densest cluster of villages.
 - **With boats** (a water tile within 3 tiles of land costs 0.35, putting out 3), the islands join into one area, the best site gains the other islands' people, and the best shore site lies in the bay closest to the dense cluster: the harbour a ship would call at and a town would grow around.
@@ -155,13 +155,13 @@ These are outside towns, but they shape what a town must do, and they belong to 
 
 Their hunger is labour, not food: one person cannot plough, reap, thresh, fetch water and wood, and cook at once. Historically a farm needed a couple, and servants filled the gaps.
 
-**Two holders cannot marry each other.** Under the default residence custom ("with the land"), a couple needs exactly one place to live: two people who each hold a farm, or are first heir to one, cannot marry (`homeFor` in `src/sim/lifecycle.js`). Every lone settler becomes such a holder, so the lone stay lone unless a landless partner is free; tiny seed 11 had 1–8 single men and 0–14 single women holding farms at the decade ends. Heir–heiress marriages were the historical way farms were joined, and they are a path to the elite (Phase 2).
+**Two holders cannot marry each other.** Under the default residence custom ("with the land"), a couple needs exactly one place to live: two people who each hold a farm, or are first heir to one, cannot marry (`homeFor` in `src/sim/lifecycle.ts`). Every lone settler becomes such a holder, so the lone stay lone unless a landless partner is free; tiny seed 11 had 1–8 single men and 0–14 single women holding farms at the decade ends. Heir–heiress marriages were the historical way farms were joined, and they are a path to the elite (Phase 2).
 
 ## 4. A toy town
 
 The request's idea: towns draw the landless, and their deaths outrun their births, so a town can be the sink for the late game's surplus of births. The probe tests it with a town kept off the map, on the tiny map at seeds 3, 7, 11 and 42 for 100 years (`--town 1` in `docs/cities/probe.js`).
 
-**The toy.** The town is a list of people (age, sex, married). Two hours after each moving round, every landless adult of 18–45 still waiting in a crowded village goes there with a chance of 0.3, with spouse and minor children, while the town was fed the year before; the map loses them through the death path, as "left for the town". Each year the town eats a year of rations; dies by the game's hazard by age (`hazard` in `src/sim/rules.js`) times 1.8, and up to 4 times more when it went short; bears at the rate of the map's married women times 0.8; and its single adults marry at 0.3 a year, with no land needed. It draws from its own random stream, so with no migrants a run is identical to the game's year by year (checked at seed 11). It is fed in one of three ways:
+**The toy.** The town is a list of people (age, sex, married). Two hours after each moving round, every landless adult of 18–45 still waiting in a crowded village goes there with a chance of 0.3, with spouse and minor children, while the town was fed the year before; the map loses them through the death path, as "left for the town". Each year the town eats a year of rations; dies by the game's hazard by age (`hazard` in `src/sim/rules.ts`) times 1.8, and up to 4 times more when it went short; bears at the rate of the map's married women times 0.8; and its single adults marry at 0.3 a year, with no land needed. It draws from its own random stream, so with no migrants a run is identical to the game's year by year (checked at seed 11). It is fed in one of three ways:
 
 - **buys above one year:** from households' threshed grain above their seed and one year of their own need, in proportion to what each can spare, every year;
 - **buys above two years:** the same, above two years of need: roughly the grain that would rot, since storage loss takes 20% of the second year's worth and 40% beyond;
@@ -224,7 +224,7 @@ The current game has no way for wealth to grow beyond one farm (section 3.3). Th
 
 ### Phase 4: the town (bases 6 and 8)
 
-- **Kinds of settlement.** Village; market place (*köping*: a fair and at least 3 households that live by trade or craft); town (*stad*: chartered, Phase 5, or 10 such households and a church). The culture model already has a settlement kind `city`: its people's attitudes move 2.2 times as fast and are less anchored (0.15 against 0.35), and it weighs three times as much at the culture's reckoning (`src/culture.js`). A market place takes that kind.
+- **Kinds of settlement.** Village; market place (*köping*: a fair and at least 3 households that live by trade or craft); town (*stad*: chartered, Phase 5, or 10 such households and a church). The culture model already has a settlement kind `city`: its people's attitudes move 2.2 times as fast and are less anchored (0.15 against 0.35), and it weighs three times as much at the culture's reckoning (`src/culture.ts`). A market place takes that kind.
 - **Burgage plots.** A town is laid out in plots (*tomter*): a house tile and a yard, no fields, along a street from the market place, as the design's town of 35–40 tiles with about 11 houses and a 7-tile market.
 - **Living in town.** Town households buy their food at the market, which in a town is held every few days; in a dearth the town goes short first, or buys from ships, and the farms keep their reserve (section 4). In a town a couple needs a plot or a place in a household, not land, to marry: the town is where the landless can marry. Servants in town households (maids, journeymen) come from the landless of the country.
 - **The urban penalty.** In a town the death hazard is multiplied by 1.8 (section 4), more in crowded plots; epidemics, later, start in towns along the ships' routes.

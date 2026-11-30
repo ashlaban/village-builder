@@ -10,7 +10,7 @@
 //   The scenario (a tool, not the game: it loads no module of src/): three villages on a tiny map, A (10 households) and B (8) on one
 //   island, 6 hours apart, C (8) on another; talk in the household, about the village (well, green, fields), at the one alehouse, in A,
 //   which B's adults visit less often, and at the yearly gathering and fair in A on winter days 1 to 3, at most 6 contacts a goer.
-//   Day 0 is spring day 1; a season is 12 days and a year 48, as in the game (src/sim/rules.js).
+//   Day 0 is spring day 1; a season is 12 days and a year 48, as in the game (src/sim/rules.ts).
 //   Cases: true, a breach the source witnessed alone; lie, the same story invented by the same pawn, with three of the subject's
 //   customers (and the subject) holding first-hand good memories of him, who deny it.
 //   Prints the bands of target-v2 10.2 for each model (the median and range over the seeds, and in how many seeds each is in band),

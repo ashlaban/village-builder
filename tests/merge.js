@@ -129,7 +129,7 @@ expect('js: a table marked on one side only is left to the text merge', !m.clean
 m = driveS(table([['x', 1], ['y', 2]]).replace('// @merge', '// a word\n// @merge'), table([['x', 1], ['y', 2], ['p', 3]]).replace('// @merge', '// ours\n// @merge'),
   table([['x', 1], ['y', 2], ['q', 4]]).replace('// @merge', '// theirs\n// @merge'), 'tools/t.js');
 expect('js: a conflict outside the table leaves the whole file to the text merge', !m.clean && m.text.includes('// ours') && m.text.includes('// theirs'), m.text);
-for (const f of ['src/page/icons.js', 'tests/suites.js', 'tools/sim.js', 'tools/perf.js', 'src/sim/jobs.js', 'src/sim/clock.js']) {
+for (const f of ['src/page/icons.js', 'tests/suites.js', 'tools/sim.js', 'tools/perf.js', 'src/sim/jobs.ts', 'src/sim/clock.ts']) {
   const t = fs.readFileSync(path.join(root, f), 'utf8');
   m = driveS(t, t, t, f);
   expect(`js: ${f} merged with itself is unchanged`, m.clean && m.text === t, m.err);

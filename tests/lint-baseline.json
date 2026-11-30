@@ -1,5 +1,5 @@
 {
- "src/sim/records.js": {
+ "src/sim/records.ts": {
   "lines": 733
  },
  "src/page/rigs.js": {

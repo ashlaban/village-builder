@@ -106,8 +106,8 @@ for (const [mod, code] of [['gen/cover', "const bad = VB['draw/bake'];"], ['sim/
   const DRAWN = new Set(['sim/clock', 'sim/scenarios', 'sim/fields', 'sim/meadows']);
   const SRC = path.join(__dirname, '..', 'src'), parseOf = (src) => /^\s*(import|export)\b/m.test(src) ? parse(src, { ecmaVersion: 'latest', sourceType: 'module' }) : parse(src, { ecmaVersion: 'latest', allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
   const files = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'))
-    .map((f) => ({ mod: f.replace(/\.js$/, ''), src: readSource(path.join(SRC, f)) }))
-    .concat(JSON.parse(fs.readFileSync(path.join(SRC, 'page.json'), 'utf8')).map((f) => ({ mod: f.replace(/\.js$/, ''), src: readSource(path.join(SRC, f)) })));
+    .map((f) => ({ mod: f.replace(/\.[jt]s$/, ''), src: readSource(path.join(SRC, f)) }))
+    .concat(JSON.parse(fs.readFileSync(path.join(SRC, 'page.json'), 'utf8')).map((f) => ({ mod: f.replace(/\.[jt]s$/, ''), src: readSource(path.join(SRC, f)) })));
   const tags = drawnTags(files), fields = tags.map((t) => t.field).join();
   for (const f of ['st.weather', 'st.climate']) assert(fields.includes(f), `${f} is tagged @drawn`);
   assert(tags.some((t) => t.names.includes('frostDay')), "the year's frost is tagged @drawn, read raw by frostDay");

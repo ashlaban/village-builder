@@ -74,7 +74,7 @@ for (const f of files) readSource(f).split('\n').forEach((l, i) => {
 });
 // the customs in force are read through one door (VB-231): outside culture and sim/customs no module under src/sim indexes a settlement's
 // practice or a culture's customs; it asks inForce, inForceAt or customOf of sim/customs
-for (const f of files.filter((f) => f.startsWith('src/sim/') && f !== 'src/sim/customs.js')) readSource(f).split('\n').forEach((l, i) => {
+for (const f of files.filter((f) => f.startsWith('src/sim/') && f !== 'src/sim/customs.ts')) readSource(f).split('\n').forEach((l, i) => {
   if (/\.(practice|customs)\[/.test(l)) errors.push(`${f}:${i + 1} indexes a practice array: read the custom in force through sim/customs (inForce, inForceAt, customOf)`);
 });
 // the page only reads st: it may set visualDirty, naturalDeaths and driftMul, and clear rigDirty, farmDirty, villageDirty, treeDirty, biomeDirty, pathDirty and landDirty
@@ -104,7 +104,7 @@ for (const n of LEFT_RULES) if (!tunables.has(n)) errors.push(`${n} left sim/rul
 const tagged = { w: new Set(), st: new Set() };
 for (const f of files) for (const line of readSource(f).split('\n').filter((l) => l.includes('@state '))) for (const m of line.matchAll(/\b(w|st)\.([\w,]+)/g)) m[2].split(',').forEach((k) => tagged[m[1]].add(k));
 const VB = require('../src/load.js');
-for (const f of files.filter((f) => f !== 'src/vb.js')) {
+for (const f of files.filter((f) => f !== 'src/vb.ts')) {
   readSource(f).split('\n').forEach((line, i) => {
     for (const hit of counterUses(line, new Set(Object.keys(VB.COUNTERS)))) errors.push(`${f}:${i + 1} forbidden counter use: ${hit} (only standalone increments; use braces for conditional increments)`);
   });
@@ -113,8 +113,8 @@ for (const f of files.filter((f) => f !== 'src/vb.js')) {
 // lint's 6 to 7 seconds; the generator gives every size the same keys)
 const { generate, scenario } = require('./lib/probe.js');
 const w = generate(7), states = [scenario('founders', 7), scenario('heirs', 7)];
-for (const k of Object.keys(w)) if (!tagged.w.has(k)) errors.push(`src/gen.js: top-level key w.${k} has no @state tag`);
-for (const k of new Set(states.flatMap((s) => Object.keys(s)))) if (k !== 'w' && !tagged.st.has(k)) errors.push(`src/sim.js: top-level key st.${k} has no @state tag`);
+for (const k of Object.keys(w)) if (!tagged.w.has(k)) errors.push(`src/gen.ts: top-level key w.${k} has no @state tag`);
+for (const k of new Set(states.flatMap((s) => Object.keys(s)))) if (k !== 'w' && !tagged.st.has(k)) errors.push(`src/sim.ts: top-level key st.${k} has no @state tag`);
 const readers = exportReaders(Object.fromEntries(files.filter((f) => f !== 'src/load.js').map((f) => [key(f), readSource(f)])), FACADES);
 const width = fs.existsSync(WIDTH) ? JSON.parse(fs.readFileSync(WIDTH, 'utf8')) : {}, wide = {};
 for (const f of files) {

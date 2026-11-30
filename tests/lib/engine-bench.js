@@ -7,11 +7,11 @@ const fs = require('fs'), os = require('os'), path = require('path'), { spawnSyn
 const FILE = __filename;
 // [file, [[what to find, what plain has in its place]]]; a miss throws, so a changed workaround is noticed here.
 const PLAIN = {
-  sift: ['sim/relations.js', [[
+  sift: ['sim/relations.ts', [[
     /function sift\(r, keep\) \{[\s\S]*?\n {2}\}\n/,
     'function sift(r, keep) {\n    let n = 0;\n    for (const k of Object.keys(r.mem)) if (keep(k)) n++; else delete r.mem[k];\n    return n > 0;\n  }\n',
   ]]],
-  drift: ['sim/attitudes.js', [[
+  drift: ['sim/attitudes.ts', [[
     'driftPerson(hooks.byId(id), hooks, dt, rand, mul, means, tgt, press, sq);',
     (src) => {
       const m = /function driftPerson\(p, hooks[^)]*\) \{\n([\s\S]*?)\n {2}\}\n/.exec(src);
