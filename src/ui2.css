@@ -365,10 +365,6 @@ p.u2-pinfo { display: block; }
 .u2 .u2-call .u2-act { display: inline-flex; align-items: center; gap: 4px; }
 .u2-call .u2-act svg, .u2-call .u2-chip svg, .u2-sheet .u2-chip svg { width: 20px; height: 20px; flex: none; vertical-align: -4px; }
 .u2 .u2-call .u2-chip, .u2 .u2-sheet .u2-chip { display: inline-flex; align-items: center; gap: 4px; }
-.u2-chains .u2-act, .u2-jobrow .u2-act { flex: 1 1 auto; }
-.u2-cjob { display: grid; gap: 4px; }
-.u2-jobrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.u2-jobname { flex: 1; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; } .u2-jobname svg { width: 22px; height: 22px; flex: none; }
 .u2-call .u2-act b, .u2-call .u2-chip b { font-weight: 800; }
 .u2-alert:has(.u2-yline) { padding: 2px 4px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
 .u2 .u2-yline { display: inline-flex; gap: 8px; align-items: center; min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }

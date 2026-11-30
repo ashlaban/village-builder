@@ -5,37 +5,31 @@
 // the outline of an invisible larger hexagon around the tile. The panel covers the hexagon's two upper corners, so the acts take the
 // other four: the tile's main act on the right, Walk always on the left, the rest on the lower corners; when there are more, the lower
 // left corner is a group whose acts unfold on the outline of a hexagon twice as large, near it, as the submodes unfold beside a mode.
-// The acts are the callout's own buttons (hudCall), relaid: what they do is unchanged.
+// The acts are plain data (Act, page/ui2kit), drawn only here: the ring is the one place a tile's acts show.
 const RING_SLOT = [0, 60, 120, 180]; // degrees, y downwards: right, lower right, lower left, left
-// The callout's act buttons as ring entries: the button's data-* (what a tap does), its last icon and its label.
-function ringActs(html) {
-  const t = document.createElement('template');
-  t.innerHTML = html;
-  const acts = [...t.content.querySelectorAll('button')]
-    .filter((b) => (b.dataset.hud || b.dataset.tab) && b.dataset.hud !== 'pinfo' && b.dataset.hud !== 'uptoggle')
-    .map((b) => {
-      const svgs = b.querySelectorAll('svg'),
-        said = `${b.getAttribute('aria-label') || ''} ${b.title || ''}`;
-      return {
-        icon: svgs.length ? svgs[svgs.length - 1].outerHTML : '',
-        label: (b.textContent || '').trim().replace(/\s+/g, ' ') || b.getAttribute('aria-label') || '',
-        attrs: [...b.attributes]
-          .filter((a) => a.name.startsWith('data-') || a.name === 'aria-label' || a.name === 'title')
-          .map((a) => `${a.name}="${esc(a.value)}"`)
-          .join(' '),
-        go: b.classList.contains('go'),
-        walk: b.dataset.hud === 'walk',
-        plan: /plan/i.test(said), // adds a task to the plan: a small + on it
-      };
-    });
-  return acts;
-}
+/** @type {(a: Act) => string} the act's attributes on its button */
+const actAttrs = (a) =>
+  Object.entries(a.data)
+    .map(([k, v]) => `data-${k}="${esc(String(v))}"`)
+    .concat(a.say ? [`aria-label="${esc(a.say)}"`, `title="${esc(a.say)}"`] : [])
+    .concat(Object.entries(a.aria || {}).map(([k, v]) => `aria-${k}="${esc(v)}"`))
+    .join(' ');
+// The same act twice (the fire's mend and the house's own cutting): the first kept.
+const actsOnce = (acts) => {
+  const seen = new Set();
+  return acts.filter((a) => {
+    const k = JSON.stringify(a.data);
+    return !seen.has(k) && seen.add(k);
+  });
+};
 const ringAt = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
 const ringItem = (a, [dx, dy], cls = '') =>
-  `<button type="button" class="u2-ract${a.go ? ' go' : ''}${cls}" ${a.attrs || ''} ` +
+  `<button type="button" class="u2-ract${a.go ? ' go' : ''}${cls}" ${actAttrs(a)} ` +
   `style="left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})">` +
   `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}</i><span>${esc(a.label)}</span></button>`;
+/** @param {Act[]} acts */
 function ringHTML(acts) {
+  acts = actsOnce(acts);
   const walk = acts.filter((a) => a.walk),
     rest = acts.filter((a) => !a.walk).sort((a, b) => b.go - a.go),
     slots = [];
@@ -53,11 +47,10 @@ function ringHTML(acts) {
     }
     const open = hud.ring === s;
     h += ringItem(
-      {
-        icon: actIcon('queue'),
-        label: `${a.group.length} more`,
-        attrs: `data-hud="ringgrp" data-slot="${s}" aria-expanded="${open}"`,
-      },
+      act({ hud: 'ringgrp', slot: s }, actIcon('queue'), `${a.group.length} more`, {
+        say: `${a.group.length} more acts`,
+        aria: { expanded: String(open) },
+      }),
       ringAt(deg, 1),
       ` grp${open ? ' on' : ''}`,
     );
@@ -72,19 +65,19 @@ function ringHTML(acts) {
   }
   return h;
 }
+/**
+ * What a tapped tile shows: its name, the panel's own body above its words, its facts (chips and sentences), and its acts.
+ * @typedef {{name: string, body: string, facts: object[], acts: Act[]}} PlaceView
+ */
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
+/** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
-  const { f } = hudHouse(),
-    field = f ? f.fields.find((x) => x.tile === i) : null;
   const chips = P.facts.some((x) => x.chip !== false)
     ? `<div class="u2-facts">${factChips(P.facts, 'cinfo')}</div>`
     : '';
   const html =
-    `<div class="u2-abody"><header><h2>${esc(String(P.title).split(':')[0])}</h2></header>` + // the place's name only; its state is in the chips +
-    (field ? '' : hudBand(P.band)) + // a field's pin is said by its own group (Kim, 30 Nov: no i on the field panel)
-    P.fire +
-    (field ? placeField(field) : '') +
-    placeList(i) +
+    `<div class="u2-abody"><header><h2>${esc(P.name)}</h2></header>` +
+    P.body +
     factWords(P.facts, 'cinfo') +
     // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
     (hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '') +
@@ -92,7 +85,7 @@ function placeMarks(P, i) {
     '</div>';
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
-    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(ringActs(P.acts)) },
+    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts) },
   ];
 }
 // ---- a field's own group (Kim, 30 Nov): what is sown, how its work stands, when it is ripe, and what it is expected to give ----

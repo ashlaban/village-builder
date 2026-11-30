@@ -419,7 +419,6 @@ function hudClick(b) {
   } else if (d.hud === 'buildpick') buildPick(d.what);
   else if (d.hud === 'placeoff') buildPick(null);
   else if (d.hud === 'buildhere') buildHere();
-  else if (d.hud === 'uptoggle') hud.up = !hud.up;
   else if (d.hud === 'upgrade') ladderAdd(d.kind, d.what);
   else if (d.hud === 'yard') {
     hud.yard = hud.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
@@ -476,8 +475,7 @@ function hudClick(b) {
       d.hud === 'padd' ? 'Back in the routine.' : 'Dropped from the routine.',
     );
     if (d.hud === 'pdrop') hud.pc = 'sleep';
-  } else if (d.hud === 'shut') hud.at = -1;
-  else if (d.hud === 'walk')
+  } else if (d.hud === 'walk')
     hudMsg(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: hud.at }), 'Queued: walk here.');
   else if (d.hud === 'chain')
     hudMsg(

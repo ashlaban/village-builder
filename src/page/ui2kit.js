@@ -87,3 +87,13 @@ function fmtWork(h, as = 'long') {
  */
 const roundIcon = (icon, badge = '', square = '') =>
   `${square === '' ? '' : `<s>${square}</s>`}${icon}${badge === '' ? '' : `<b>${badge}</b>`}`;
+// ---- acts as plain data (page/ui2place draws them on a tile's ring, the one place they show) ----
+/**
+ * An act on a tile's ring: what a tap does (`data`, the button's data-* attributes as page/ui2hud hudClick reads them), its icon and
+ * short label, its sentence for a screen reader and a long press (`say`), whether it is the tile's main act (`go`), whether it adds a
+ * task to the plan (`plan`: a small + on it), whether it is Walk (`walk`: always on the left), and any other aria-* (`aria`).
+ * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
+ *   walk?: boolean, aria?: Record<string, string>}} Act
+ */
+/** @type {(data: Record<string, string | number>, icon: string, label: string, more?: Partial<Act>) => Act} */
+const act = (data, icon, label, more = {}) => ({ data, icon, label, ...more });

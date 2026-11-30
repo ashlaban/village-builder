@@ -230,7 +230,8 @@ function yardTile(x) {
   );
 }
 // A building's card: its name and "i", what it gives, what it takes, its stages, how it stands and Build; the words behind the "i".
-function yardCard(x, slot) {
+// Tapping its tile again folds it. Without `withAct`, no Build here: on a tile's panel it is the ring's (yardAct).
+function yardCard(x, slot, withAct = true) {
   const L = ladderOf(x.what),
     pre = `y-${x.what}-`,
     s = yardState(x),
@@ -279,21 +280,20 @@ function yardCard(x, slot) {
           )
           .join('')}</div>`
       : '';
-  const act =
-    s === 'can'
+  const build =
+    withAct && s === 'can'
       ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="${x.kind}" data-what="${esc(x.what)}" ` +
         `aria-label="${esc(`Build the ${L.name.toLowerCase()}`)}">${actIcon('plus')} Build</button>`
       : '';
   return (
     `<div class="u2-ycard"><div class="u2-yhead">${L.icon()}<b>${esc(L.name)}</b>` +
-    `${factI(slot, pre, `${L.name}: what it means`)}` +
-    `<button type="button" class="u2-x" data-hud="yard" data-what="${esc(x.what)}" aria-label="Close">×</button></div>` +
+    `${factI(slot, pre, `${L.name}: what it means`)}</div>` +
     `<div class="u2-facts">${factChips([give, ...takes].filter(Boolean), slot)}</div>${bar}` +
-    `<div class="u2-facts">${factChips([now], slot)}${act}</div>${factWords(facts, slot, pre)}</div>`
+    `<div class="u2-facts">${factChips([now], slot)}${build}</div>${factWords(facts, slot, pre)}</div>`
   );
 }
 // The yard of farm f: the house (its size and its parts), the outbuildings as tiles, the open card; the key to it behind the slot's "i".
-function ladderHTML(f, slot = 'cinfo') {
+function ladderHTML(f, slot = 'cinfo', withAct = true) {
   const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
   if (!V) return '';
   const X = yardEntries(V),
@@ -339,8 +339,19 @@ function ladderHTML(f, slot = 'cinfo') {
       .map(yardTile)
       .join('')}</div>`;
   const open = X.find((x) => x.what === hud.yard);
-  if (open) h += yardCard(open, slot);
+  if (open) h += yardCard(open, slot, withAct);
   return h + factWords(key, slot, 'y-key');
+}
+// The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
+function yardAct(V) {
+  const x = yardEntries(V).find((e) => e.what === hud.yard);
+  if (!x || yardState(x) !== 'can') return null;
+  const L = ladderOf(x.what);
+  return act({ hud: 'upgrade', kind: x.kind, what: x.what }, L.icon(), 'Build', {
+    say: `Build the ${L.name.toLowerCase()}`,
+    go: true,
+    plan: true,
+  });
 }
 // Build: the next rung (upgrade), the foundation, or an outbuilding, as one task of the plan at the house.
 function ladderAdd(kind, what) {
@@ -441,8 +452,9 @@ function renderBuild(f) {
   for (const j of placeTiles(f)) if (j !== hud.at) placeG.poly(hexPoly(j, 0.86));
   placeG.fill({ color: 0xfff7ec, alpha: 0.28 }).stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
 }
-// A tile's callout while placing: the site's reading, as the landing screen words it, and the one act, or why the tile will not take it.
-function placeCall(i) {
+// A tile while placing, as its place panel and ring show it (page/ui2place PlaceView): the site's reading, as the landing screen words
+// it, and the one act, Build here, or why the tile will not take it.
+function placingView(i) {
   const B = BUILD_WHAT[hud.place],
     r = Sim.landing.read(w, i, false),
     wd = siteWords(r),
@@ -491,25 +503,19 @@ function placeCall(i) {
       icon: actIcon('plus'),
       why: `Added to the plan, done by ${st.pawns[played()].given}.`,
     });
-  let h =
-    `<div class="u2-verdict"><h2>${esc(VB['world/biomes'].BIOMES[w.biome[i]].name)}</h2>${factI('cinfo')}` +
-    '<button type="button" class="u2-x" data-hud="shut" aria-label="Close">×</button></div>' +
-    `<div class="u2-facts">${factChips(facts, 'cinfo')}</div>`;
+  let body = '';
   if (!w.water[i]) {
-    h += '<div class="u2-rows">';
+    body += '<div class="u2-rows">';
     for (const k of ['water', 'soil', 'wood'])
-      h += `<div class="u2-row">${SITE_ICON[k]}<b>${esc(wd[k][0])}</b>${sitePips(r[k].band)}</div>`;
-    h += '</div>';
+      body += `<div class="u2-row">${SITE_ICON[k]}<b>${esc(wd[k][0])}</b>${sitePips(r[k].band)}</div>`;
+    body += '</div>';
   }
-  h += factWords([...facts, ...cost], 'cinfo');
-  if (hud.msg) h += `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>`;
-  if (!why)
-    h +=
-      `<div class="u2-acts"><button type="button" class="u2-act go" data-hud="buildhere" aria-label="${esc(B.here)}">` +
-      `${actIcon('plus')}${B.icon()} Build here</button>` +
-      (cost.length ? `<div class="u2-facts">${factChips(cost, 'cinfo')}</div>` : '') +
-      '</div>';
-  return h;
+  return {
+    name: VB['world/biomes'].BIOMES[w.biome[i]].name,
+    body,
+    facts: [...facts, ...cost],
+    acts: why ? [] : [act({ hud: 'buildhere' }, B.icon(), 'Build here', { say: B.here, go: true, plan: true })],
+  };
 }
 function buildHere() {
   const what = hud.place,

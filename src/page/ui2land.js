@@ -179,29 +179,6 @@ const hudDaysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t /
 const HUD_VERDICT = { 'in time': 0, tight: 1, late: 2 };
 // An agenda entry's verdict: its own, or the whole chain's it leads to (a field broken now, sown in time?).
 const hudVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
-// An agenda entry as the chips of a job in a tile's callout (job j): its work, its deadline and its verdict, as the plan's card shows them
-// (page/ui2ahead), and the site's words; keys `j<j>…` in the callout's slot.
-function hudJobFacts(e, j) {
-  if (!e) return [];
-  const d = laneDeadline(e),
-    v = hudVerdict(e),
-    pre = `j${j}`;
-  return [
-    e.hours ? { ...laneWorkFact(e), k: `${pre}w` } : null,
-    d
-      ? {
-          k: `${pre}d`,
-          icon: laneDeadIcon(d),
-          n: laneDayN(d.t),
-          cls: v === 'late' ? 'v2' : '',
-          label: `Deadline: ${d.what}, ${laneDate(d.t)}`,
-          why: `Deadline: ${d.what}, ${laneDate(d.t)} (${laneInWords(d.t)}).`,
-        }
-      : null,
-    v ? { ...laneVerdictFact(e), k: `${pre}v` } : null,
-    e.why ? { k: `${pre}s`, icon: goodIcon('tile'), n: '', label: 'The site', why: `${cap(e.why)}.` } : null,
-  ].filter(Boolean);
-}
 // ---- a job's recipe (Kim, 27 Nov: every job shows what it needs and what it gives, as icons) ----
 // Where it is done and what it takes, an arrow, and what it gives: read from the kind's own record (sim/kinds `at`, `needs`, `gives`),
 // a chain of the plan by its own row. Places and goods with no glyph are left out of the icons, never out of the sentence.
@@ -291,11 +268,12 @@ function hudSites(hh) {
     };
   return hud.sites;
 }
-// The callout of tile i: what it is, how it stands, and what the settler can do there. Its first view is a header (the tile's name, "i"
-// and close), a row of icon+number chips, and the acts as icons with short labels; the words behind a chip's tap or "i" (hud.cinfo).
+// Tile i as the place panel and its ring show it (page/ui2place): what it is, how it stands (facts: chips, their words behind a tap),
+// and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
 const HUD_CALL_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
-function hudCall(i, id, hh, f, parts = false) {
-  if (hud.place) return placeCall(i);
+/** @returns {PlaceView} */
+function placeView(i, id, hh, f) {
+  if (hud.place) return placingView(i);
   const P0move = (hudPlanned() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
     fi = f.fields.findIndex((q) => q.tile === i),
@@ -313,14 +291,17 @@ function hudCall(i, id, hh, f, parts = false) {
         seen.add(o.kind),
     );
   let title,
-    acts = '';
+    build = null, // Build: the camp's build menu, or the yard's open card
+    body = ''; // the panel's own rows, above its words
+  /** @type {Act[]} */
+  const acts = [];
   const facts = [], // the tile's own chips and sentences, all of them under the header's "i"
     say = (k, icon, why, more = {}) => facts.push({ k, icon, n: '', why, ...more });
   const camp = hudCamp(f),
     P0 = hudPlanned(),
     placed = i !== f.house && P0 && P0.tasks.some((t) => t.kind === 'farmstead' && t.site === i);
   if (i === f.house) {
-    title = camp === 'camp' ? `${f.name}: camp` : camp === 'staked' ? `${f.name}: staked` : f.name;
+    title = f.name; // the place's name only; its state is in the chips
     if (camp === 'camp')
       say(
         'camp',
@@ -340,34 +321,34 @@ function hudCall(i, id, hh, f, parts = false) {
     for (const [icon, words] of hudAils()) say(`ail-${icon}`, goodIcon(icon), words, { cls: 'v2', label: words });
     say('who', actIcon('me'), `${st.pawns[id].given}: ${Sim.describe(st, id)}.`, { chip: false });
     if (camp === 'camp' && !buildTasked())
-      acts += `<button type="button" class="u2-act go" data-tab="build" aria-label="The build menu">${actIcon('build')} Build</button>`;
+      build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
     const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
     if (FV) {
-      if (FV.rung !== 'camp') title = `${f.name}: ${ladderOf(FV.rung).name.toLowerCase()}`;
       const now = ladderBuilding(FV);
       if (now) say('building', actIcon('build'), now, { n: fmtWork(FV.building.hoursLeft, 'short'), label: now });
-      // the upgrade icon's card, opened by the icon on the land or by this button
-      acts +=
-        `<button type="button" class="u2-chip up" data-hud="uptoggle" aria-pressed="${!!hud.up}">${actIcon('build')} Build up</button>` +
-        (hud.up ? `<div class="u2-ladder">${ladderHTML(f)}</div>` : '');
+      // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
+      if (hud.up) {
+        body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
+        const up = yardAct(FV);
+        if (up) build = up; // the main act, before the jobs (below)
+      }
     }
     const room = hudRoom(hh, f, FV);
     if (room) facts.push(room);
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
-    acts += wood.act;
+    if (wood.act) acts.push(wood.act);
     say('gauges', goodIcon('grain'), hudGauges(hh), { chip: false });
-    acts +=
-      `<div class="u2-row2"><button type="button" class="u2-chip" data-tab="stores">${goodIcon('grain')} Stores</button>` +
-      `<button type="button" class="u2-chip" data-tab="me">${actIcon('me')} ${esc(st.pawns[id].given)}</button></div>`;
+    acts.push(
+      act({ tab: 'stores' }, goodIcon('grain'), 'Stores'),
+      act({ tab: 'me' }, actIcon('me'), st.pawns[id].given),
+    );
   } else if (placed) {
     title = 'The farmstead’s place';
     say('placed', actIcon('home'), 'The farmstead is to stand here: it is in the plan.', { label: 'In the plan' });
   } else if (fi >= 0) {
-    const [t, sub] = fieldLine(f.fields[fi]),
-      [icon, n, press, why] = fieldPin(f.fields[fi]);
-    title = t;
-    if (!parts) say('field', icon, `${sub}. ${why}`, { n, cls: press ? `v${press}` : '', label: sub }); // the panel's own group says it
+    title = fieldName(f.fields[fi]);
+    body += placeField(f.fields[fi]); // the field's own group says its state
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
@@ -382,36 +363,36 @@ function hudCall(i, id, hh, f, parts = false) {
     const water = waterLines(i)[0];
     if (water) say('water', goodIcon('water'), `${water}.`, { label: water });
   }
-  const A = Sim.agenda(st, st.player.pawn);
   const P = hudPlanned();
-  let jobsHTML = '';
+  /** @type {Act[]} */
+  const jobActs = [];
   jobs.slice(0, 3).forEach((o, n) => {
-    const e = hudEntry(A, o.target),
-      inPlan = P && P.tasks.some((t) => t.key === o.target),
+    const inPlan = P && P.tasks.some((t) => t.key === o.target),
       name = Sim.KINDS[o.kind].name,
       icon = actIcon(KIND_ICON[o.kind] || 'hoe'),
-      jf = [recipeFact(o.kind, `j${n}r`), ...hudJobFacts(e, n)].filter(Boolean);
-    let row = '';
+      now = `Do it now: ${name.toLowerCase()}`;
     if (P && !inPlan)
-      row +=
-        `<button type="button" class="u2-act${n ? '' : ' go'}" data-hud="planadd" data-target="${esc(o.target)}" ` +
-        `aria-label="${esc(`${name}: add to the plan`)}" title="${esc(`${name}: add to the plan`)}">${actIcon('plus')}${icon} ${esc(name)}</button>`;
-    else if (P) {
-      row += `<span class="u2-jobname">${icon}<b>${esc(name)}</b></span>`;
-      jf.unshift({ k: `j${n}p`, icon: actIcon('queue'), n: '', label: 'In the plan', why: `${name} is in the plan.` });
-    }
+      jobActs.push(
+        act({ hud: 'planadd', target: o.target }, icon, name, {
+          say: `${name}: add to the plan`,
+          go: !n,
+          plan: true,
+        }),
+      );
     if (o.when === 'now' || !P)
-      row +=
-        `<button type="button" class="${P ? 'u2-chip' : `u2-act${n ? '' : ' go'}`}" data-hud="job" data-target="${esc(o.target)}" data-site="-1" ` +
-        `data-name="${esc(P ? `do it now: ${name.toLowerCase()}` : name)}" aria-label="${esc(P ? `Do it now: ${name.toLowerCase()}` : name)}" ` +
-        `title="${esc(P ? `Do it now: ${name.toLowerCase()}` : name)}">${P ? `${actIcon('walk')} Now` : `${icon} ${esc(name)}`}</button>`;
-    jobsHTML +=
-      `<div class="u2-cjob"><div class="u2-jobrow">${row}</div>` +
-      (jf.length ? `<div class="u2-facts">${factChips(jf, 'cinfo')}</div>` : '') +
-      factWords(jf, 'cinfo', `j${n}`, false) +
-      '</div>';
+      jobActs.push(
+        act(
+          { hud: 'job', target: o.target, site: -1, name: P ? now.toLowerCase() : name },
+          P ? actIcon('walk') : icon,
+          P ? 'Now' : name,
+          { say: P ? now : name, go: !P && !n },
+        ),
+      );
   });
-  if (i !== f.house) acts += woodActs(i, f, facts);
+  if (i !== f.house) {
+    const fell = woodActs(i, f, facts);
+    if (fell) acts.push(fell);
+  }
   const here = (V.projects || []).find((p) => p.tile === i) || null, // the project under way on this tile, of several (VB-1651)
     making = !!here && here.what === 'field',
     unsown = fi >= 0 && !['sown', 'growing', 'ripe', 'stooks'].includes(f.fields[fi].stage);
@@ -447,47 +428,29 @@ function hudCall(i, id, hh, f, parts = false) {
         chip: false,
       },
     );
-  const chainHTML = chains.length
-    ? '<div class="u2-row2 u2-chains">' +
-      chains
-        .map(
-          (c, k) =>
-            `<button type="button" class="u2-act${k ? '' : ' go'}" data-hud="chain" data-chain="${c}" ` +
-            `aria-label="${esc(`${offer(c)}: one task of the plan, ${HUD_CHAIN[c].done}`)}" title="${esc(offer(c))}">` +
-            `${actIcon('plus')}${HUD_CHAIN[c].icon()} ${esc(HUD_CALL_SHORT[c] || HUD_CHAIN[c].name)}</button>`,
-        )
-        .join('') +
-      '</div>'
-    : '';
-  if (chains.length) jobsHTML = jobsHTML.replace('u2-act go', 'u2-act');
-  acts = chainHTML + jobsHTML + acts;
-  let tail = '';
-  if (here)
-    tail +=
-      `<button type="button" class="u2-chip" data-hud="drop" data-id="${here.id}" aria-label="Give this work up" ` +
-      `title="Give this work up">${actIcon('no')} Give up</button>`;
-  if (!w.water[i] && !w.river[i] && i !== f.house)
-    tail += `<button type="button" class="u2-chip" data-hud="walk" aria-label="Walk here" title="Walk here">${actIcon('walk')} Walk</button>`;
-  if (tail) acts += `<div class="u2-row2">${tail}</div>`;
-  const band = hud.band && hud.band.tile === i ? hud.band : null;
-  if (parts)
-    return {
-      band,
-      title,
-      facts,
-      acts,
-      fire: band && band.mark === 'house' && fireWarn() ? fireAct(fireWarn(), f, facts) : '',
-    };
-  return (
-    hudBand(band) +
-    (band && band.mark === 'house' && fireWarn() ? fireAct(fireWarn(), f, facts) : '') +
-    `<div class="u2-verdict"><h2>${esc(title)}</h2>${facts.length ? factI('cinfo') : ''}` +
-    '<button type="button" class="u2-x" data-hud="shut" aria-label="Close">×</button></div>' +
-    (facts.some((x) => x.chip !== false) ? `<div class="u2-facts">${factChips(facts, 'cinfo')}</div>` : '') +
-    factWords(facts, 'cinfo') +
-    (hud.msg && !hud.tab ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +
-    (acts ? `<div class="u2-acts">${acts}</div>` : '')
+  // a chain of the plan first, the tile's main act; then its jobs, then what else it offers
+  const chainActs = chains.map((c, k) =>
+    act({ hud: 'chain', chain: c }, HUD_CHAIN[c].icon(), HUD_CALL_SHORT[c] || HUD_CHAIN[c].name, {
+      say: `${offer(c)}: one task of the plan, ${HUD_CHAIN[c].done}`,
+      go: !k,
+      plan: true,
+    }),
   );
+  if (chains.length) for (const a of jobActs) a.go = false;
+  acts.unshift(...chainActs, ...jobActs);
+  if (here) acts.push(act({ hud: 'drop', id: here.id }, actIcon('no'), 'Give up', { say: 'Give this work up' }));
+  if (!w.water[i] && !w.river[i] && i !== f.house)
+    acts.push(act({ hud: 'walk' }, actIcon('walk'), 'Walk', { say: 'Walk here', walk: true }));
+  // the house's mark tapped while its fire wants seeing to: what mends it, the main act
+  const band = hud.band && hud.band.tile === i ? hud.band : null,
+    fire = band && band.mark === 'house' && fireWarn() ? fireAct(fireWarn(), f, facts) : null;
+  // Build, or what mends the fire, before all else
+  for (const first of [build, fire].filter(Boolean)) {
+    for (const a of acts) a.go = false;
+    acts.unshift(first);
+  }
+  if (fi < 0) body = hudBand(band) + body; // a field's pin is said by its own group
+  return { name: title, body: body + placeList(i), facts, acts };
 }
 function hudMarks(id, hh, f) {
   const O = Sim.supplyOutlook(st, hh.id),
@@ -652,9 +615,7 @@ function hudMarks(id, hh, f) {
   hud.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
-  if (hud.at >= 0 && hud.place)
-    marks.push({ id: 'call', tile: hud.at, cls: 'u2-call', call: true, html: hudCall(hud.at, id, hh, f) });
-  else if (hud.at >= 0) marks.push(...placeMarks(hudCall(hud.at, id, hh, f, true), hud.at));
+  if (hud.at >= 0) marks.push(...placeMarks(placeView(hud.at, id, hh, f), hud.at));
   u2Marks(marks);
 }
 // A tap on the map, in play: the tile's callout opens at it; the same tile again, or water far from land, shuts it.
