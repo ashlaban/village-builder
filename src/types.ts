@@ -954,3 +954,10 @@ export interface Offer {
   // a match offer's (sim/marriage), not seen in the probe runs (VB-382 part 3)
   courted?: any;
 }
+
+// A holder of stores (sim/stores; VB-237, VB-383): a pawn, a household or a village. sim/stores tells them apart by a field only
+// that kind has (`farmstead`, `center`, `given`), and TypeScript narrows on the same test (`'farmstead' in holder`).
+export type Holder = Pawn | Household | Village;
+
+// A store of grain, with a ledger and yearly totals (sim/stores): a household's or a village's (VB-383).
+export type Store = Household | Village;

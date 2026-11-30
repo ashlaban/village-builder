@@ -35,6 +35,12 @@ for (const line of out.split('\n')) {
   (lines[m[1]] ||= []).push(line);
 }
 const total = Object.values(counts).reduce((a, b) => a + b, 0);
+// a syntax error (TS1xxx) stops the check early, so the counts would fall: it fails outright
+const syntax = out.split('\n').filter((l) => / error TS1\d{3}:/.test(l));
+if (syntax.length) {
+  console.log(syntax.join('\n') + '\ntypes: FAIL (a syntax error; the check did not run to the end)');
+  process.exit(1);
+}
 if (r.status !== 0 && !total) {
   // tsc failed for another reason (a bad tsconfig, a crash): show it
   console.log(out.trim());
