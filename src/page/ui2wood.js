@@ -11,7 +11,18 @@ const fireWarn = () => {
   const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
   return F && (F.short || F.cold) ? F : null;
 };
-const fireTitle = (F) => (F.wood < 1 ? 'No firewood' : `Firewood for ${plural(F.nights, 'night')}`);
+// In seasons, as the stores' chip counts it (anchorAhead); in nights only before the first reckoning.
+function fireSeasons() {
+  const p = st.player ? st.pawns[st.player.pawn] : null,
+    O = p && p.household !== null ? Sim.supplyOutlook(st, p.household) : null;
+  return O && O.fuel && O.fuel.state !== 'none' ? anchorAhead(O, O.fuel) : null;
+}
+function fireTitle(F) {
+  if (F.wood < 1) return 'No firewood';
+  const a = fireSeasons();
+  if (a === null) return `Firewood for ${plural(F.nights, 'night')}`;
+  return a >= 4 ? 'Firewood for a year or more' : `Firewood for ${anchorSeasons(a)} ${a === 1 ? 'season' : 'seasons'}`;
+}
 // The warning's words, the band of the house's callout when its mark is tapped.
 // the same verdict as the stores' (fireView reads the outlook's fuel: VB-1661)
 const fireVerdict = (F) =>
@@ -80,7 +91,7 @@ function woodActs(i, f, facts) {
       icon: actIcon('no') + actIcon('chop'),
       n: '',
       label: 'Not for felling',
-      why: `Not for felling: ${String(why).replace(/\b(at|tile) \d+\b/g, 'here')}.`,
+      why: `Not for felling: ${plainWords(why)}.`,
     });
     return null;
   }
@@ -145,11 +156,13 @@ function fireAct(F, f, facts) {
 // The house's wood: a chip of what lies at home ({fact}), and cutting it when it can be cut ({act}, or null).
 function houseWood(F) {
   if (!F) return { fact: null, act: null };
+  const a = fireSeasons(),
+    O = a === null ? null : Sim.supplyOutlook(st, st.pawns[st.player.pawn].household);
   const fact = {
     k: 'wood',
     icon: goodIcon('wood'),
-    n: String(F.nights),
-    cls: F.short ? (F.wood < 1 ? 'v2' : 'v1') : '',
+    n: a === null ? String(F.nights) : anchorSeasons(a),
+    cls: O ? anchorTone(O.fuel) : F.short ? (F.wood < 1 ? 'v2' : 'v1') : '', // the stores' colour, as its number
     label: fireTitle(F),
     why: `${fireTitle(F)}; ${woodTimber(F.timber)} at home to cut.`,
   };

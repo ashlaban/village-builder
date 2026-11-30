@@ -217,11 +217,31 @@ function chainHours(name, i) {
     G = hh ? VB['sim/kinds'].goalSteps(st, hh.id, name, i) : null;
   return G && G.steps.length ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : undefined;
 }
-/** @param {Act[]} acts */
-function ringHTML(acts) {
+// The ring keeps its order while its tile stays open (the playtest of 30 Nov: a press moved the next act under the finger, and the
+// next tap hit the wrong one): the acts seen before keep their places, a new one comes after them, a gone one leaves its place to the
+// next. Page state (hud.ringOrder), dropped when another tile opens.
+/** @param {Act[]} rest @param {number} tile */
+function ringSteady(rest, tile) {
+  const o = hud.ringOrder && hud.ringOrder.tile === tile ? hud.ringOrder.keys : [],
+    rank = (a) => {
+      const k = o.indexOf(actKey(a));
+      return k < 0 ? Infinity : k;
+    },
+    out = rest
+      .map((a, i) => [a, i])
+      .sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j)
+      .map(([a]) => a);
+  hud.ringOrder = { tile, keys: [...o, ...out.map(actKey).filter((k) => !o.includes(k))] };
+  return out;
+}
+/** @param {Act[]} acts @param {number} tile */
+function ringHTML(acts, tile) {
   acts = actsOnce(acts);
   const walk = acts.filter((a) => a.walk),
-    rest = acts.filter((a) => !a.walk).sort((a, b) => b.go - a.go),
+    rest = ringSteady(
+      acts.filter((a) => !a.walk).sort((a, b) => b.go - a.go),
+      tile,
+    ),
     slots = [];
   if (rest[0]) slots.push([0, rest[0]]);
   const more = rest.slice(1);
@@ -275,7 +295,7 @@ function placeMarks(P, i) {
     '</div>';
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
-    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts) },
+    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts, i) },
   ];
 }
 // ---- a field's own group (Kim, 30 Nov): what is sown, how its work stands, when it is ripe, and what it is expected to give ----

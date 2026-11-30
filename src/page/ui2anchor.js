@@ -63,18 +63,6 @@ const ANCHOR_STORES = [
 const SEASONS_ICON =
   '<svg class="u2-seasons" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
   '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" stroke="none"/></svg>';
-// Seasons as the chip says them: to the half, ½ for the half; 4+ for a year or more.
-const anchorSeasons = (x) => {
-  if (x >= 4) return '4+';
-  const h = Math.floor(x * 2) / 2,
-    w = Math.floor(h);
-  return h - w ? (w ? `${w}½` : '½') : String(w);
-};
-// A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim, 29 Nov: colour is a verdict, and the
-// two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
-function anchorTone(s) {
-  return s.own >= 4 ? 'v0' : s.with >= 4 ? 'v1' : 'v2';
-}
 // The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
 // the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
 // this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
@@ -82,9 +70,7 @@ function anchorTone(s) {
 function anchorStores(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return null;
-  const S = Sim.SEASON_DAYS,
-    start = O.day - Sim.cal(O.day * Sim.DAY).sday, // the first day of the season the reckoning starts from
-    gone = (O.day - start) / S; // the share of this season already past
+  const gone = anchorGone(O); // the share of this season already past
   let rows = '';
   for (const [key, icon, name, unitIcon, unit] of ANCHOR_STORES) {
     const s = O[key];
@@ -93,7 +79,7 @@ function anchorStores(hh) {
       // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
       own = s.own,
       plan = s.with,
-      ahead = own >= 4 ? 4 : Math.max(0, own - gone), // seasons from today
+      ahead = anchorAhead(O, s), // seasons from today
       aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
       tone = anchorTone(s),
       words =

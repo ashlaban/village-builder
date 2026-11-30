@@ -15,6 +15,8 @@ const hud = {
   planKey: '',
   yard: null, // the building whose card is open in the yard (page/ui2build)
   goAt: null, // {tile, chain}: the window's act opened this tile's card (yearGo), its chain shown first
+  ringOrder: null, // {tile, keys}: the open ring's order, kept while its tile stays open (page/ui2place ringSteady)
+  sheaves: null, // Map tile -> the most its stooks held this year (hudHarvestNews)
 };
 const HUD_DAILY = ['water', 'cook', 'fodder', 'milk']; // done every day whatever the season's order
 const hudHouse = () => {
@@ -45,7 +47,12 @@ function hudYear(hh, f) {
     win = null,
     chips = [];
   const left = (icon, n, label) => ({ icon, n: String(n), label, unit: n === 1 ? 'day' : 'days' }); // game days, the label says
-  if (buildCalls(f)) {
+  const news = f ? hudHarvestNews(f) : null;
+  if (news) {
+    line = news.line;
+    press = news.lost ? 2 : 1; // shown: a calm line (0) hides the bubble
+    chips = [{ icon: news.icon, n: news.n, label: news.line }];
+  } else if (buildCalls(f)) {
     line = 'Nothing is built yet: the build button places your farmstead';
     press = 1;
     chips = [{ icon: actIcon('build'), n: '!', label: 'Build the farmstead' }];
@@ -89,6 +96,33 @@ function hudYear(hh, f) {
   }
   const go = win && f ? yearGo(win, hh, f) : null;
   return { c, sow, hay, ripe, line, press: go ? Math.max(1, press) : press, chips, go }; // a window's act shows the line, calm or not
+}
+// What the year's crop came to, for HARVEST_NEWS game days after (the playtest of 30 Nov: grain fell after a harvest and nothing said
+// why): a crop of the farm lost to the frost or left standing (the record's frost line, its words), else the played pawn's harvest
+// task just ended with its sheaves in, and how much came home (the most the field's stooks held, watched here: page state, never st).
+// {line, icon, n, lost}, or null.
+const HARVEST_NEWS = 3;
+function hudHarvestNews(f) {
+  const seen = hud.sheaves || (hud.sheaves = new Map()),
+    since = st.t - HARVEST_NEWS * Sim.DAY;
+  for (const fd of f.fields)
+    if (fd.stage === 'stooks') seen.set(fd.tile, Math.max(seen.get(fd.tile) || 0, fd.held || 0));
+  for (let i = st.record.length - 1; i >= 0 && st.record[i].t >= since; i--) {
+    const ev = st.record[i];
+    if (ev.kind === 'frost' && ev.farm === f.id)
+      return { line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''), icon: goodIcon('cold'), n: '!', lost: true };
+  }
+  const P = Sim.planView(st, st.player.pawn),
+    last = P && P.last;
+  if (!last || last.kind !== 'harvest' || last.t < since) return null;
+  if (last.which !== 'in') return { line: 'The harvest was lost', icon: goodIcon('cold'), n: '!', lost: true };
+  const n = Math.round(seen.get(last.site) || 0);
+  return {
+    line: n > 0 ? `Harvest in: ${n} rations of sheaves home, to thresh` : 'Harvest in',
+    icon: goodIcon('grain'),
+    n: n > 0 ? `+${n}` : '✓',
+    lost: false,
+  };
 }
 // The window's act (the playtest of 27 Nov: a window with no way to it): the tile the window's work is best begun at, for a chain of
 // work the plan does not hold yet: a pressing gap of the plan (Sim.planGaps), else the farm's own field or meadow, else the tile the
@@ -142,7 +176,7 @@ function renderYear() {
 }
 // ---- the tabs ----
 function hudMsg(r, done) {
-  hud.msg = r === true ? { text: done } : { text: cap(String(r)), bad: true };
+  hud.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
   hud.key = '';
 }
 // The settler's own card: what it does and why, its health and mood with what moves them, its sleep, and what happened lately.
