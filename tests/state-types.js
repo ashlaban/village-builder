@@ -46,4 +46,11 @@ for (const sc of ['founders', 'heirs']) {
   }
 }
 assert.deepStrictEqual([...missing.keys()].sort(), [], 'keys of a seeded state not declared in src/types.ts');
-console.log(`state-types: ok (${Object.keys(declared).length} interfaces; every key of ${records} records declared)`);
+// the verbs (VB-383): VerbArgs has one row for each verb registered with sim/commands, and no other
+const rows = /^export interface VerbArgs \{\n([\s\S]*?)^\}/m.exec(text)[1];
+const typed = [...rows.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort();
+const registered = Object.keys(require('../src/load.js')['sim/commands'].VERBS).sort();
+assert.deepStrictEqual(typed, registered, "src/types.ts's VerbArgs rows are the registered verbs");
+console.log(
+  `state-types: ok (${Object.keys(declared).length} interfaces; every key of ${records} records declared; ${typed.length} verbs)`,
+);

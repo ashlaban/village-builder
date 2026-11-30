@@ -144,6 +144,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2119](backlog/VB-2119.md)<a id="VB-2119"></a> | Slice 6a report (VB-365 criterion 2) | - | 3 | S | The first half's report, populous small x 4 seeds x 30 years |
 | [VB-2123](backlog/VB-2123.md)<a id="VB-2123"></a> | The load order from the import graph, the manifest's order dropped | yardstick | 3 | M | After the switch, the import graph decides the order of evaluation; results change once, saves need not be kept (Kim, 30 Nov). |
 | [VB-2127](backlog/VB-2127.md)<a id="VB-2127"></a> | Merge the remaining small duplicates from the clones report | yardstick | 3 | S | VB-2125's clusters left after Kim's first six decisions (30 Nov): journey stops haulStop/fetchStop (look closer first), records addHolder/addLine (a sorted multimap add), names farmName/villageName (pickName), draw bend in paths and rivers (one drawing helper). |
+| [VB-2130](backlog/VB-2130.md)<a id="VB-2130"></a> | Actors act through their head: investigate the household and settlement actors | yardstick | 3 | S | Commands are issued with a household ({household}, when it has no holder) or a settlement's meeting ({settlement}) as actor; Kim (30 Nov): a village or household acts through its head. Investigate each site and propose the change; no behaviour change until Kim decides. |
 
 </details>
 

@@ -1,5 +1,5 @@
 // @sys sim/places [social]: service offered and taken (VB-694; plan VB-682, sections 3 and 4.2): the basis `place` of sim/offers; a head
-import type { Household, State } from '../types.ts';
+import type { Command, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, cal } from './rules.ts';
@@ -120,7 +120,13 @@ Offers.basis('place', {
     if (!hh) return 'the household is gone';
     // a grown heir whose farm kin hold in trust goes back to it with the servant (VB-309)
     if (trustOf(st, hh.id)) {
-      const back = { actor: hh.holder, verb: 'goBack', target: hh.id, args: { why: 'servant' }, source: 'round' };
+      const back: Command = {
+        actor: hh.holder,
+        verb: 'goBack',
+        target: hh.id,
+        args: { why: 'servant' },
+        source: 'round',
+      };
       if (issue(st, back) !== true) return 'the farm stays in trust';
     }
     const r = serve(st, servantOf(o), hh.id, o.help ? 'help' : 'round');

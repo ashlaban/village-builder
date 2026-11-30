@@ -1,5 +1,5 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
-import type { State } from '../types.ts';
+import type { CommandOf, State } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
@@ -132,7 +132,7 @@ function bid(st: State, a, j, c, memo) {
   return typeof r === 'number' ? r : -1;
 }
 // The command that sets pawn id to work at the job with key `key`, the same whoever chooses it.
-const workCommand = (id, key, source) => ({ actor: id, verb: 'work', target: key, source });
+const workCommand = (id, key, source): CommandOf<'work'> => ({ actor: id, verb: 'work', target: key, source });
 // The jobs a pawn may bid for: its household's and its village's, in increasing id.
 const none = new Set();
 // When one of the two is empty, the other as it stands (VB-227: most villages post nothing of their own); callers only read it.
