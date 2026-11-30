@@ -23,7 +23,7 @@ function anchorTap(pin, i, f) {
   hud.at = -1; // one thing open on the map at a time
   hud.band = null;
   hud.tapAt = performance.now();
-  hud.markKey = '';
+  redraw('marks');
   return true;
 }
 // The panel as a mark for u2Marks (page/ui2land hudMarks), or null.
@@ -399,8 +399,7 @@ function faceRender(me) {
   const p = st.pawns[id],
     url = faceOf(id),
     bkey = `${id}|${url ? 1 : 0}`;
-  if (u2.face.dataset.key !== bkey) {
-    u2.face.dataset.key = bkey;
+  if (needsDraw('face', bkey)) {
     u2.face.innerHTML = url ? `<img class="u2-faceimg" src="${url}" alt="">` : actIcon('me');
     u2.face.setAttribute('aria-label', `${p.given}: what they are doing and how they are`);
     u2.face.classList.toggle('other', id !== me);
@@ -408,8 +407,7 @@ function faceRender(me) {
   if (u2.facep.hidden) return;
   const facts = faceFacts(id),
     key = `${id}|${Math.floor(st.t)}|${hud.finfo}|${followPlayed}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
-  if (u2.facep.dataset.key === key) return;
-  u2.facep.dataset.key = key;
+  if (!needsDraw('facep', key)) return;
   u2.facep.innerHTML = panelInner({
     title: Sim.fullName(p),
     aside: `<span class="u2-anum">${Math.floor(p.age)}</span>`,

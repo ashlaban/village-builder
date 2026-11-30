@@ -480,8 +480,7 @@ function hudMarks(id, hh, f) {
       JSON.stringify(hud.panel || 0),
       hud.ainfo,
     ].join('|');
-  if (key === hud.markKey) return;
-  hud.markKey = key;
+  if (!needsDraw('marks', key)) return;
   const marks = [];
   f.fields.forEach((fd, k) => {
     const [icon, n, press, why] = fieldPin(fd);
@@ -648,7 +647,7 @@ function hudTap(sx, sy) {
   hud.up = !!hud.band && hud.band.mark === 'up';
   hud.tapAt = performance.now();
   hud.msg = null;
-  hud.markKey = '';
+  redraw('marks');
   sel = hud.at;
   hoverDirty = true;
   return true;

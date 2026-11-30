@@ -3,8 +3,7 @@
 // The mode is the page's own state, never saved: site = {seed, best: the sites pointed to, at: the tile read or -1, read: its reading,
 // lens: the overlay shown, msg, busy}. While it is open there is no state (st is null): the world is as generated, and Sim.seed lays
 // the farm on the tile chosen (its option `site`).
-let site = null,
-  siteKey = '';
+let site = null;
 const siteG = new PIXI.Graphics(), // the ground read round the tile: one path, one fill
   siteAtG = new PIXI.Graphics(); // the tile itself
 L.hover.addChild(siteG, siteAtG);
@@ -98,7 +97,7 @@ function openSite(seed) {
 }
 function closeSite() {
   site = null;
-  siteKey = '';
+  redraw('site');
   siteG.clear();
   siteAtG.clear();
   u2Marks([]);
@@ -217,8 +216,7 @@ function renderSite() {
 // The marks drawn on the map itself: the tile read, and the ground its first fields are looked for in; again when the tile or zoom changes.
 function siteMarks() {
   const mk = `${site.at}|${cam.z.toFixed(3)}`;
-  if (mk === siteKey) return;
-  siteKey = mk;
+  if (!needsDraw('site', mk)) return;
   siteG.clear();
   siteAtG.clear();
   if (site.at < 0) return;

@@ -1,18 +1,14 @@
 // @sys page/ui2hud: the new interface in play: the year's ribbon with its windows and the nearest deadline, the settler's card and the stores, and the clicks
 // ======== the played settler's year, day and stores ========
 // All of it reads st and acts through Sim: the head's verbs (Sim.head: project, target, order), the queue (Sim.queue, unqueue,
-// setAuto). The page's own state, never saved: hud = {tab: 'today' | 'plan' | 'stores' | null, msg: {text, bad}, key: what was drawn}.
+// setAuto). The page's own state, never saved: hud = {tab: 'today' | 'plan' | 'stores' | null, msg: {text, bad}}.
 const hud = {
   tab: null,
   msg: null,
-  key: '',
-  yearKey: '',
   at: -1,
-  markKey: '',
   sites: null,
   pc: null,
   pinfo: null,
-  planKey: '',
   yard: null, // the building whose card is open in the yard (page/ui2build)
   goAt: null, // {tile, chain}: the window's act opened this tile's card (yearGo), its chain shown first
   ringOrder: null, // {tile, keys}: the open ring's order, kept while its tile stays open (page/ui2place ringSteady)
@@ -148,8 +144,7 @@ function renderYear() {
   if (!hh) return;
   const Y = hudYear(hh, f),
     key = `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${hud.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}`;
-  if (key === hud.yearKey) return;
-  hud.yearKey = key;
+  if (!needsDraw('year', key)) return;
   // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
   u2.alert.className = `u2-alert press${Y.press}`;
   // the window's glyph and the game days left; a tap says it in words (Kim, 27 Nov)
@@ -177,7 +172,7 @@ function renderYear() {
 // ---- the tabs ----
 function hudMsg(r, done) {
   hud.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
-  hud.key = '';
+  redraw('sheet');
 }
 // A field's name: what is planted on it (Kim, 30 Nov: "Barley field", not a number); fallow and overgrown say so.
 function fieldName(fd) {
@@ -207,8 +202,7 @@ function renderHud() {
     key = `${hud.tab}|${hud.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${hud.msg ? hud.msg.text : ''}`;
   renderModes();
   u2.sheet.hidden = hud.tab !== 'build'; // the one sheet left: Build's menu (Kim, 29 Nov: sheets are not the main way to tell)
-  if (u2.sheet.hidden || key === hud.key) return;
-  hud.key = key;
+  if (u2.sheet.hidden || !needsDraw('sheet', key)) return;
   const top = u2.sheet.scrollTop,
     body = buildHTML();
   u2.sheet.innerHTML =
@@ -236,7 +230,7 @@ function hudPanelTab(tab) {
     hud.at = -1;
   } else return false;
   hud.tab = null;
-  hud.markKey = '';
+  redraw('marks');
   return true;
 }
 function hudTab(tab) {
@@ -245,7 +239,7 @@ function hudTab(tab) {
   if (tab === 'build') buildPick(null); // the menu again: what was being placed is let go
   hud.tab = open;
   hud.msg = hud.binfo = hud.yard = null;
-  hud.key = '';
+  redraw('sheet');
   u2.sheet.scrollTop = 0;
 }
 function hudClick(b) {
@@ -363,7 +357,7 @@ function hudClick(b) {
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
     );
   } else if (d.hud === 'drop') hudMsg(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.');
-  hud.key = hud.markKey = hud.planKey = '';
+  redraw('sheet', 'marks', 'plan');
 }
 if (UI2) {
   u2.u2.addEventListener('click', (e) => {
@@ -376,23 +370,23 @@ if (UI2) {
     if (pc && st && played() >= 0) {
       hud.pc = hud.pc === pc.dataset.pc ? null : pc.dataset.pc;
       hud.msg = hud.pmove = hud.pinfo = null;
-      hud.planKey = '';
+      redraw('plan');
       return renderHud(); // the map stays where it is: a task's card has "Show" for its place
     }
     // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
     const u = e.target.closest('[data-unfold]');
     if (u && hud.ract !== u.dataset.unfold && st && played() >= 0) {
       hud.ract = u.dataset.unfold;
-      hud.markKey = '';
+      redraw('marks');
       return renderHud();
     }
     if (hud.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
       hud.ract = hud.carryOpen = null;
-      hud.markKey = '';
+      redraw('marks');
     }
     if (t && st && played() >= 0) {
       hudTab(t.dataset.tab);
-      hud.markKey = '';
+      redraw('marks');
     } else if (b && st && played() >= 0) hudClick(b);
     else return;
     renderHud();

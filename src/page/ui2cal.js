@@ -4,8 +4,7 @@
 // shows the season and the week (I to III) over twelve pips, one a game week; a tap unfolds the year: a row per crop the household
 // holds seed for, then hay and frost, across the twelve game weeks, with a line at today. A tap on a bar unfolds a small panel right
 // there with what the bar does not already show (needs → gives, as icons); its words are behind its i.
-let u2CalKey = '',
-  u2CalTap = null; // the tapped bar: {k: row key, kind, x, y} (x, y in the sheet's pixels)
+let u2CalTap = null; // the tapped bar: {k: row key, kind, x, y} (x, y in the sheet's pixels)
 const U2_WEEK = ['I', 'II', 'III'];
 // The year as shown begins at winter's second week (Kim, 29 Nov: winter I is December): the sim's own year still turns in spring,
 // so what is drawn is moved by U2_Y0 game days, and the year's number turns there too. A run starts at winter II (VB-2120), in the
@@ -70,8 +69,7 @@ function renderCal() {
   const hh = hudHouse().hh || { grain: {} }; // watching: every crop
   const c = Sim.cal(st.t),
     key = `${c.year}|${c.doy}|${Object.keys(hh.grain || {}).join()}|${u2CalTap ? `${u2CalTap.k}${u2CalTap.kind}${u2CalTap.info}` : ''}`;
-  if (key === u2CalKey) return;
-  u2CalKey = key;
+  if (!needsDraw('cal', key)) return;
   const N = Sim.YEAR_DAYS,
     pct = (d) => `${((d / N) * 100).toFixed(3)}%`,
     rows = u2CalRows(hh),
@@ -186,7 +184,7 @@ if (UI2) {
           };
     } else if (!e.target.closest('.u2-cpop')) u2CalTap = null;
     else return;
-    u2CalKey = '';
+    redraw('cal');
     renderCal();
   });
 }

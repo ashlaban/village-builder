@@ -43,8 +43,7 @@ const U2_LENSES = [
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'wear', name: 'Paths', icon: 'wear' },
 ];
-let u2ModeKey = '',
-  u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
+let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
   if (hud.place || hud.tab === 'build') return 'build';
   if (hud.tab === 'culture' || hud.tab === 'population') return 'isles';
@@ -63,8 +62,7 @@ function renderModes() {
     mark = played() >= 0 && (!!hud.buildCall || hudGaps().length > 0),
     key = `${mode}|${sub}|${lens}|${mark}|${!!hud.buildCall}|${u2SubsOpen}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
-  if (key === u2ModeKey) return;
-  u2ModeKey = key;
+  if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
     L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];
   u2.mode.innerHTML = M.icon() + (mark ? '<span class="u2-badge">!</span>' : '');
@@ -106,15 +104,15 @@ function u2Open(tab) {
   } else {
     hud.tab = tab;
     hud.msg = hud.binfo = hud.yard = null;
-    hud.key = '';
+    redraw('sheet');
     u2.sheet.scrollTop = 0;
   }
-  hud.markKey = '';
+  redraw('marks');
 }
 if (UI2) {
   u2.mode.addEventListener('click', () => {
     u2SubsOpen = '';
-    u2ModeKey = '';
+    redraw('modes');
     u2Fold(u2.modes.hidden ? 'modes' : null);
     if (st && played() >= 0) renderHud();
   });
@@ -147,7 +145,7 @@ if (UI2) {
       if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);
       u2Fold(null);
     } else return;
-    u2ModeKey = '';
+    redraw('modes');
     if (st && played() >= 0) renderHud();
   });
 }

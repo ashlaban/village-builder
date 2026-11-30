@@ -133,3 +133,15 @@ const anchorGone = (O) => Sim.cal(O.day * Sim.DAY).sday / Sim.SEASON_DAYS;
 // Seasons a store s of outlook O lasts from today, on the store alone: 4 for a year or more (the stores' round chip, and the house's
 // firewood chip, one number: the playtest of 30 Nov saw "26 nights" beside "1½ seasons").
 const anchorAhead = (O, s) => (s.own >= 4 ? 4 : Math.max(0, s.own - anchorGone(O)));
+// ---- when a part of the screen is drawn again: one rule for all of them ----
+// Each part keys what it shows (a string of everything it reads); needsDraw(part, key) is false while the key is the one last drawn,
+// and true, the key kept, when it changed. redraw(...parts) forgets the parts' last keys, so they are drawn on the next frame.
+const U2_DRAWN = new Map();
+function needsDraw(part, key) {
+  if (U2_DRAWN.get(part) === key) return false;
+  U2_DRAWN.set(part, key);
+  return true;
+}
+function redraw(...parts) {
+  for (const p of parts) U2_DRAWN.delete(p);
+}
