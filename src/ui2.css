@@ -544,7 +544,11 @@ p.u2-pinfo { display: block; }
 .u2-runf { position: absolute; z-index: 2; translate: -50% calc(-100% - 22px); display: flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 10px; border: var(--line); background: var(--paper); box-shadow: var(--lift); white-space: nowrap; pointer-events: none; }
 .u2-runf::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; margin-left: -6px; background: var(--paper); border-right: var(--line); border-bottom: var(--line); transform: rotate(45deg); } /* the pointer at its act, as the panels' */
 .u2-rpart:has(b) { margin-right: 7px; }
-.u2-rcarry { position: relative; display: inline-flex; }
+.u2-ring:has(.u2-runf) .u2-ract.u2-rtarget, .u2-ring:has(.u2-runf) .u2-ract.u2-rpick { opacity: 1; }
+.u2-rtarget i svg:first-child { position: absolute; left: 2px; top: 6px; width: 15px; height: 15px; } /* the cart, set off to the left */
+.u2-rtarget i svg + svg { position: absolute; left: 8px; top: 3px; width: 14px; height: 14px; } /* the target over it */
+.u2 .u2-ract.u2-rpick:disabled { opacity: 0.4 !important; }
+.u2-rway { width: auto; display: inline-flex; } .u2 .u2-rway svg + svg { width: 13px; height: 13px; margin-left: -3px; align-self: end; }
 .u2-runf.calc { pointer-events: auto; cursor: pointer; }
 .u2-rcalc { position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; padding: 4px 6px; border-radius: 10px; border: var(--line); background: var(--paper); box-shadow: var(--lift); cursor: default; }
 .u2-rcalc table { border-collapse: collapse; font: 700 10px/1.1 var(--body); color: var(--ink2); font-variant-numeric: tabular-nums; }
@@ -552,13 +556,6 @@ p.u2-pinfo { display: block; }
 .u2-rcalc svg { width: 14px; height: 14px; vertical-align: -3px; } .u2-rcalc td svg + svg { width: 11px; height: 11px; margin-left: -2px; }
 .u2-rcalc td.on { background: rgba(31, 42, 38, 0.1); } .u2-rcalc td.none { opacity: 0.45; }
 .u2-rcalc small { margin-left: 2px; color: var(--soft); font-size: 8.5px; } .u2-rcalc tr:last-child { border-top: 1px solid rgba(31, 42, 38, 0.25); }
-.u2 .u2-rto { position: relative; display: inline-flex; align-items: center; gap: 0; height: 24px; padding: 0 3px; border: var(--line); border-radius: 8px; background: var(--paper2); pointer-events: auto; }
-.u2 .u2-rto svg { width: 16px; height: 16px; } .u2 .u2-rto[aria-expanded="true"] { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
-.u2-rto s { position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 1px solid var(--ink2); color: var(--ink2); } .u2-rto s svg { width: 10px !important; height: 10px !important; }
-.u2-rpick { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; display: flex; gap: 4px; padding: 3px; border-radius: 12px; border: var(--line); background: var(--paper); box-shadow: var(--lift); }
-.u2 .u2-rpick button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: var(--line); border-radius: 50%; background: var(--paper); pointer-events: auto; }
-.u2 .u2-rpick button svg { width: 16px; height: 16px; } .u2 .u2-rpick button[aria-pressed="true"] { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
-.u2 .u2-rpick button:disabled { opacity: 0.35; }
 .u2-rsum { display: inline-flex; align-items: center; gap: 2px; margin-left: 3px; padding-left: 5px; border-left: 1px solid rgba(31, 42, 38, 0.25); font: 800 10px/1 var(--body); color: var(--ink2); } .u2-rsum i { font: 800 12px/1 var(--head); }
 .u2-rside { display: inline-flex; gap: 3px; }
 .u2-rpart { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }

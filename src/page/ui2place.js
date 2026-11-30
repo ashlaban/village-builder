@@ -38,29 +38,36 @@ function ringItem(a, at, cls = '') {
     (open ? ringUnfold(a, at) : '')
   );
 }
-// Where what is carried goes: a target button (a target and a cart, the target's icon on it), whose tap unfolds the shortcuts above it:
+// Where what is carried goes: a target on the outline of a hexagon round the unfolded act, at its lower left, as the acts lie round a
+// tile (Kim, 30 Nov): a target over a cart, and the target's name. Its tap unfolds the shortcuts on the outline of a hexagon round it:
 // the village, home and a tile. Home only for now: the sim carries every load home; the others show, but cannot be chosen.
 const CARRY_TO = [
-  ['village', () => actIcon('village'), 'To the village'],
+  ['village', () => actIcon('village'), 'Village'],
   ['home', () => actIcon('home'), 'Home'],
-  ['tile', () => goodIcon('tile'), 'To a tile'],
+  ['tile', () => goodIcon('tile'), 'A tile'],
 ];
-function carryTo() {
+const CARRY_AT = 120, // degrees from the act, y downwards: lower left
+  CARRY_R = 0.8; // the hexagon's radius, in ring radii
+function carryTo([x, y]) {
   const open = !!hud.carryOpen,
-    to = CARRY_TO.find(([k]) => k === (hud.carryTo || 'home'));
-  return (
-    `<span class="u2-rcarry"><button type="button" class="u2-rto" data-hud="carryto" aria-expanded="${open}" ` +
-    `aria-label="Transport to: ${esc(to[2].toLowerCase())}" title="Transport to">${actIcon('target')}${goodIcon('cart')}` +
-    `<s>${to[1]()}</s></button>` +
-    (open
-      ? `<span class="u2-rpick">${CARRY_TO.map(
-          ([k, icon, say]) =>
-            `<button type="button" data-hud="carrypick" data-to="${k}" aria-label="${esc(say)}" title="${esc(say)}" ` +
-            `aria-pressed="${k === to[0]}"${k === 'home' ? '' : ' disabled'}>${icon()}</button>`,
-        ).join('')}</span>`
-      : '') +
-    '</span>'
-  );
+    to = CARRY_TO.find(([k]) => k === (hud.carryTo || 'home')),
+    [dx, dy] = ringAt(CARRY_AT, CARRY_R),
+    at = [x + dx, y + dy];
+  let h =
+    `<button type="button" class="u2-ract u2-rtarget${open ? ' open' : ''}" data-hud="carryto" aria-expanded="${open}" ` +
+    `aria-label="Transport to: ${esc(to[2].toLowerCase())}" title="Transport to" style="${ringAtCSS(at)}">` +
+    `<i>${goodIcon('cart')}${actIcon('target')}</i><span>${esc(to[2])}</span></button>`;
+  // the shortcuts on the outline of a hexagon round the target: its upper left, left and lower left corners, clear of the act and of
+  // Fell's slider on its right
+  if (open)
+    CARRY_TO.forEach(([k, icon, say], n) => {
+      const [ex, ey] = ringAt([240, 180, 120][n], CARRY_R);
+      h +=
+        `<button type="button" class="u2-ract u2-rpick${k === to[0] ? ' go' : ''}" data-hud="carrypick" data-to="${k}" ` +
+        `aria-label="${esc(say)}" title="${esc(say)}" aria-pressed="${k === to[0]}"${k === 'home' ? '' : ' disabled'} ` +
+        `style="${ringAtCSS([at[0] + ex, at[1] + ey])}"><i>${icon()}</i><span>${esc(say)}</span></button>`;
+    });
+  return h;
 }
 // What an unfolded act takes and gives, in a thin panel above it whose pointer points at it: the walk to its site, what it takes,
 // what it gives and the carrying of it to its target, the parts it has in that order, each step's hours above the arrow into the
@@ -77,7 +84,13 @@ function ringUnfold(a, at) {
   else if (nodes.length) nodes[0][1] += R.hours || 0; // nothing taken: the walk's arrow leads on into the work
   let h = nodes.length ? '' : arrow(R.hours); // nothing before it: the work's arrow leads into what it gives
   nodes.push([side(R.gives), R.carry]);
-  if (R.carry !== undefined) nodes.push([`<span class="u2-rside">${carryTo()}</span>`, 0]);
+  if (R.carry !== undefined) {
+    const way = HAUL.find(([by]) => by === (R.haul ? R.haul.by : 'back'));
+    nodes.push([
+      `<span class="u2-rside"><span class="u2-rpart u2-rway" title="${esc(way[1])}">${way[2]()}</span></span>`,
+      0,
+    ]);
+  }
   nodes.forEach(([icons, hours], k) => (h += icons + (k < nodes.length - 1 ? arrow(hours) : '')));
   const total = (R.walk || 0) + (R.hours || 0) + (R.carry || 0);
   if (total && (R.walk !== undefined || R.carry !== undefined))
@@ -86,6 +99,7 @@ function ringUnfold(a, at) {
   const calc = R.haul && hud.rcalc ? haulCalc(R) : '';
   return (
     `<div class="u2-runf${R.haul ? ' calc' : ''}" style="${ringAtCSS(at)}"${R.haul ? ' data-hud="rcalc"' : ''}>${calc}${h}</div>` +
+    (R.carry !== undefined ? carryTo(at) : '') +
     (a.slider ? fellSVG(a, at) : '')
   );
 }
