@@ -961,3 +961,133 @@ export type Holder = Pawn | Household | Village;
 
 // A store of grain, with a ledger and yearly totals (sim/stores): a household's or a village's (VB-383).
 export type Store = Household | Village;
+
+// The verbs and their arguments (VB-383): one row a verb registered with sim/commands, its args' keys as the verbs read them and the
+// callers give them (drafted 30 Nov 2026 from the code; each `any`, all optional, until written out). A misspelt verb, source or
+// argument in a command literal fails tsc; tests/state-types.js checks that the rows are the registered verbs.
+export interface VerbArgs {
+  answer: { yes?: any };
+  argue: { dim?: any; option?: any };
+  ask: { basis?: any; wants?: any };
+  assign: { demand?: any; duty?: any; from?: any; key?: any; to?: any };
+  attend: Record<string, any>;
+  auto: { on?: any };
+  beginCottage: Record<string, any>;
+  blaze: { from?: any; to?: any };
+  breach: { hours?: any; levy?: any };
+  call: { demand?: any; key?: any; member?: any; urgent?: any };
+  callAle: Record<string, any>;
+  callAt: Record<string, any>;
+  callWorkday: { day?: any; of?: any };
+  chargeTar: { household?: any };
+  claim: Record<string, any>;
+  comeHome: Record<string, any>;
+  commute: { day?: any };
+  courses: { a?: any; b?: any };
+  cull: { animals?: any };
+  dayOrder: Record<string, any>;
+  decide: { dim?: any; option?: any };
+  deliver: Record<string, any>;
+  drink: Record<string, any>;
+  dropBooth: Record<string, any>;
+  dropCause: Record<string, any>;
+  dropProject: { hold?: any; id?: any };
+  extend: Record<string, any>;
+  fetchChild: Record<string, any>;
+  fillStore: Record<string, any>;
+  finishCottage: { village?: any };
+  forgive: { day?: any };
+  found: { kind?: any; owner?: any };
+  foundHousehold: { grain?: any; members?: any; piles?: any };
+  gathering: { by?: any; hosting?: any; prefs?: any };
+  give: { carrier?: any; good?: any; keep?: any; n?: any };
+  goBack: { why?: any };
+  goGathering: Record<string, any>;
+  goHome: { urgent?: any };
+  goToKin: { trustee?: any; ward?: any; why?: any };
+  grant: { day?: any; days?: any; from?: any; term?: any };
+  grantHunt: { households?: any };
+  haltForTalk: { until?: any };
+  handOn: { household?: any; reason?: any };
+  idle: { until?: any };
+  kill: Record<string, any>;
+  layOut: { what?: any };
+  leave: Record<string, any>;
+  letField: { field?: any };
+  letIn: { pawn?: any };
+  levy: { creditor?: any; days?: any; debt?: any; debtor?: any; due?: any; source?: any; terms?: any; window?: any };
+  lodge: { barn?: any; days?: any; host?: any; until?: any; walk?: any; why?: any };
+  marry: { home?: any };
+  match: { partner?: any; terms?: any };
+  move: { reason?: any; text?: any };
+  name: { day?: any; from?: any; pawn?: any };
+  offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
+  order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
+  pastime: { until?: any; with?: any };
+  placeFarmstead: Record<string, any>;
+  plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
+  plotToVillage: { plan?: any; why?: any };
+  press: Record<string, any>;
+  project: { tile?: any; what?: any };
+  propose: Record<string, any>;
+  queue: { cmd?: any };
+  raiseBooth: { guests?: any };
+  rally: { dim?: any; option?: any };
+  release: { days?: any };
+  renounce: { from?: any };
+  repay: { n?: any };
+  retire: Record<string, any>;
+  rotation: { rotation?: any; short?: any };
+  routines: { by?: any; routines?: any };
+  sendVisit: { village?: any };
+  skip: { hours?: any };
+  slander: { kind?: any };
+  sleep: { hours?: any; until?: any };
+  sowOutOfTurn: { crop?: any; tile?: any };
+  stakeSite: { field?: any; from?: any; house?: any; party?: any };
+  stayHome: Record<string, any>;
+  substitute: { day?: any; pawn?: any };
+  swap: { gives?: any; wants?: any };
+  takeUp: { from?: any };
+  target: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
+  tile: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
+  transfer: { day?: any; to?: any };
+  unqueue: { i?: any };
+  upkeep: Record<string, any>;
+  visit: Record<string, any>;
+  walkTo: { near?: any; x?: any; y?: any };
+  wish: { value?: any };
+  work: { by?: any; call?: any; urgent?: any };
+}
+export type Verb = keyof VerbArgs;
+// who chooses an act (sim/commands SOURCES)
+export type Source =
+  | 'planner'
+  | 'player'
+  | 'pawn'
+  | 'round'
+  | 'meeting'
+  | 'occasion'
+  | 'talk'
+  | 'help'
+  | 'offer'
+  | 'asking'
+  | 'courting'
+  | 'handover'
+  | 'succession'
+  | 'death'
+  | 'trust'
+  | 'found'
+  | 'restoration'
+  | 'preview'
+  | 'construction'
+  | 'debug';
+// Who acts: a pawn's id; a household with no holder acts as itself ({household}, sim/plans), and a settlement's meeting as the
+// settlement ({settlement}, sim/meetings, sim/gathering, sim/society). sim/commands' head comment says "a pawn id" only.
+export type Actor = number | { household: number } | { settlement: number };
+// A command (sim/commands): plain data, its args checked against its verb's row.
+export type Command = {
+  [V in Verb]: { actor: Actor; verb: V; target?: any; args?: VerbArgs[V]; source: Source };
+}[Verb];
+// One verb's command, e.g. CommandOf<'work'>.
+export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
