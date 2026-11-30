@@ -22,5 +22,17 @@ const isOpen = (fd) => PHASE[fd.stage] === 'open';
 const isStanding = (fd) => PHASE[fd.stage] === 'standing';
 const underCrop = (fd) => PHASE[fd.stage] === 'standing' || PHASE[fd.stage] === 'stooks';
 const isResting = (fd) => PHASE[fd.stage] === 'resting';
+// The land tasks on a field: the stages each is done at (sim/kinds asks a field kind only there, ASK.fieldAt; its rule reads it again)
+// and the stage it leaves the field in (sim/fields hoed, sown, reaped, reclaimed; carried in: sim/fields cropEnds). Carrying in at the
+// stubble: a load of its sheaves left lying beside it (VB-1815).
+const TASKS = Object.freeze({
+  plow: { at: ['stubble'], leaves: 'plowed' },
+  sow: { at: ['plowed'], leaves: 'sown' },
+  reap: { at: ['ripe'], leaves: 'stooks' },
+  haul: { at: ['stooks', 'stubble'], leaves: 'stubble' },
+  reclaim: { at: ['fallow', 'scrub'], leaves: 'stubble' },
+});
+// Whether land task `kind` is done at field fd's stage.
+const doneAt = (kind: keyof typeof TASKS, fd: { stage: string }) => TASKS[kind].at.includes(fd.stage);
 
-export { PHASE, phaseOf, isOpen, isStanding, underCrop, isResting };
+export { PHASE, phaseOf, isOpen, isStanding, underCrop, isResting, TASKS, doneAt };
