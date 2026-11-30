@@ -18,7 +18,7 @@
  "src/sim/authored.ts": 3,
  "src/sim/away.ts": 8,
  "src/sim/births.ts": 1,
- "src/sim/building.ts": 16,
+ "src/sim/building.ts": 14,
  "src/sim/byre.ts": 13,
  "src/sim/camp.ts": 13,
  "src/sim/chores.ts": 3,

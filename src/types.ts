@@ -914,6 +914,16 @@ export interface Job {
   plot?: any;
   cottage?: boolean;
   poor?: boolean;
+  /** a booth's job: the pawn whose staked booth it raises, and the booth's id (sim/building) */
+  boothOf?: number;
+  boothId?: number;
+  /** a roofless household's job, before other work (VB-1544) */
+  shelter?: boolean;
+  /** timber fetched to a site of felling (sim/building) */
+  onSite?: boolean;
+  /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
+  moving?: boolean;
+  parts?: Record<string, number>;
   /** @state src/sim/methods.ts:354 */
   made?: number;
   from?: number;
