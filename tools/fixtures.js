@@ -36,7 +36,7 @@ function makeMap(map, names) {
     if (F.git(['status', '--porcelain', '--', 'src']).toString().trim()) commit += '-dirty';
   } catch { /* the key names the sources; the commit is only for the reader */ }
   const it = VB.gen.generate(F.SEED, { cols, rows }); let r; while (!(r = it.next()).done);
-  const st = Sim.seed(r.value, F.SEED, F.SCENARIO), minutes = () => (Date.now() - started) / 60000;
+  const st = Sim.seed(r.value, F.SEED, F.SCENARIO, null, { spring: true }), minutes = () => (Date.now() - started) / 60000;
   const save = (name, year) => {
     const def = F.spec(name), data = Sim.save(st), json = Buffer.from(JSON.stringify(data)), compressed = zlib.gzipSync(json);
     if (key !== F.key()) throw new Error('the sources changed during the make; make the fixtures again');

@@ -68,7 +68,7 @@ check(st.households.reduce((s, h) => s + h.hay, 0) === hayBefore, 'frost: rotted
 at(st, Sim.YEAR_DAYS + 1);
 check(meadows(st).every((m) => m.stage === 'grass' && !m.mown), 'spring: meadows not grass again');
 
-st = Sim.seed(island(7, ROOMY), 7, 'founders'); // VB-2093: two villages of 4 to 6 farms, on the roomier island
+st = Sim.seed(island(7, ROOMY), 7, 'founders', null, { spring: true }); // the days of year 1 from its spring (VB-2120) // VB-2093: two villages of 4 to 6 farms, on the roomier island
 // by the end of year 3: since VB-360 a founder starts a novice at its crafts (grinding, building), and the smallest herding household
 // (Strand) is short of hands for its last meadow in years 1 and 2 (its hay 24 and 54 against 37 and 69 before)
 at(st, 3 * Sim.YEAR_DAYS - 1);

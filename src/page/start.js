@@ -14,10 +14,10 @@ const START_WORDS = {
     name: 'Founders',
     line: 'Strangers, a few houses, and land no one has broken.',
     year: [
+      ['Late winter', 'Land, cut wood, wait for the thaw'],
       ['Spring', 'Break fields, sow'],
       ['Summer', 'Clear meadows, make hay'],
-      ['Autumn', 'A small first harvest'],
-      ['Winter', 'Live on stores'],
+      ['Autumn', 'A small first harvest, then winter on stores'],
     ],
     stores: 'A year’s grain to eat and seed to sow, and next to no fields or meadows',
   },
@@ -25,10 +25,10 @@ const START_WORDS = {
     name: 'Solo',
     line: 'One young settler, alone: no roof, and land no one has broken.',
     year: [
+      ['Late winter', 'Land, make camp, wait for the thaw'],
       ['Spring', 'Raise a booth, break a field, sow'],
       ['Summer', 'Clear a meadow, make hay, lay a foundation'],
-      ['Autumn', 'Reap it all alone'],
-      ['Winter', 'Raise the cottage, live on stores'],
+      ['Autumn', 'Reap it all alone; the cottage by winter'],
     ],
     stores: 'A year’s grain for one, seed to sow, a few beasts; no house, no fields or meadows',
   },
@@ -416,7 +416,7 @@ function renderStart() {
   $('startStories').innerHTML = storyCards(start.sc, start.pressed);
   renderWho();
 }
-// The year ahead in four steps: the mock's, with the heirs' ages read from the run.
+// The year ahead in four steps: the mock's, with the heirs' ages read from the run; founders and solo from the landing in late winter (VB-2120).
 function yearAhead(r) {
   if (START_WORDS[r.sc].year) return START_WORDS[r.sc].year;
   const living = st.pawns.filter((p) => p.died === null),

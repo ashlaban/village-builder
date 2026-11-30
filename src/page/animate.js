@@ -340,7 +340,7 @@ function updateClock() {
   $('clockDate').textContent =
     `${Sim.SEASONS[c.season][0].toUpperCase() + Sim.SEASONS[c.season].slice(1)}, day ${c.sday + 1}`;
   $('clockYear').textContent =
-    `Year ${c.year}, ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    `Year ${Sim.shownYearOf(c.year, c.doy)}, ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 function updateSettlement(dt) {
   if (!st) return;

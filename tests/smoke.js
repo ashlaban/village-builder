@@ -1,7 +1,7 @@
 // @suite extended
 // The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped, regenerating, the toasts, the goodwill rows and
 // the action bar. Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
-const P = require('./lib/dompage').openPage({ label: 'SMOKE' });
+const P = require('./lib/dompage').openPage({ label: 'SMOKE', spring: true }); // a spring start (VB-2120): the herds out and the carts at work by the checks
 const { win, doc, fail, tick } = P;
 const names = ['water', 'waves', 'lod2', 'lod1', 'lod0', 'fields', 'fences', 'grid', 'regions', 'objects', 'labels', 'hover', 'shadows', 'clouds'];
 const state = () => { const lay = P.APP.stage.children[0].children; return names.map((n, k) => `${n}:${lay[k].children.length}/${lay[k].children.filter((c) => c.visible).length}`).join(' '); };

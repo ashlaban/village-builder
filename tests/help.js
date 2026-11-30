@@ -7,7 +7,7 @@ const VB = require('../src/load.js'), Sim = VB.sim, { island } = require('./lib/
 const { setClock, moveClock } = require('./lib/clock.js');
 const { askFood, fillStores, surplus, askDaysAt, seasonOf } = VB['sim/help'], { dailyNeed, seedReserve } = VB['sim/hunger'], { HELP } = VB['sim/rules'];
 const fresh = () => {
-  const st = Sim.seed(island(7), 7, 'founders');
+  const st = Sim.seed(island(7), 7, 'founders', null, { spring: true });
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   for (const hh of st.households) { hh.grain = { barley: seedReserve(st, hh) }; hh.meals = 0; }
   // the store gives through its alderman (VB-673): the holder of the village's last farm
@@ -19,7 +19,7 @@ const shareFood = (st) => { for (const id of st.liveHouseholds) askFood(st, st.h
 // VB-461: a gift from another farmstead or the village store is set aside at the ask and fetched; run the day's fetches to their end
 const settle = (st) => { for (let s = 0; s < 6 * 48 && st.away.some((j) => j.why === 'fetch'); s++) Sim.advance(st, 0.5); assert(!st.away.some((j) => j.why === 'fetch'), 'the fetches are over'); };
 const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the floor and the holder's reserve, by its generosity
-{ const st = Sim.seed(island(7), 7, 'populous'); for (const p of st.pawns) { const b = bufferOf(st, p.id); assert(b >= HELP.floorDays && b <= HELP.floorDays + 40, 'buffer 20..60 days by generosity'); } }
+{ const st = Sim.seed(island(7), 7, 'populous', null, { spring: true }); for (const p of st.pawns) { const b = bufferOf(st, p.id); assert(b >= HELP.floorDays && b <= HELP.floorDays + 40, 'buffer 20..60 days by generosity'); } }
 { // a household above its buffer gives to a hungry kin household; one below its buffer does not
   const st = fresh(), [a, b, c] = st.households, v = st.villages[st.farmsteads[a.farmstead].village];
   st.pawns[a.members[0]].father = b.members[0]; // b holds a parent of a member of a
@@ -96,7 +96,7 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
 }
 { // a run keeps every invariant: two years, through two moving rounds (seven and a half years of 360 days before VB-856; the long runs
   // of tests/invariants.js check every invariant at night)
-  const st = Sim.seed(island(7), 7, 'founders'); for (let y = 0; y < 2; y++) Sim.advance(st, Sim.YEAR);
+  const st = Sim.seed(island(7), 7, 'founders', null, { spring: true }); for (let y = 0; y < 2; y++) Sim.advance(st, Sim.YEAR);
   assert(st.villages.every((v) => Sim.grainOf(v) >= 0 && Number.isFinite(Sim.grainOf(v))), 'village stores stay non-negative');
   assert.deepStrictEqual(checkState(st), [], 'the invariants hold');
 }

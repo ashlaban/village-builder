@@ -24,7 +24,7 @@ if (process.argv[2] === 'child') {
     process.stdout.write(JSON.stringify({ out: rep.result() }));
     process.exit(0);
   }
-  const { island, ROOMY } = require('./lib/probe.js'), st = Sim.seed(island(SEED, ROOMY), SEED, SCENARIO);
+  const { island, ROOMY } = require('./lib/probe.js'), st = Sim.seed(island(SEED, ROOMY), SEED, SCENARIO, null, { spring: true }); // whole years from a spring start (VB-2120)
   const hashOf = () => crypto.createHash('sha1').update(JSON.stringify(Sim.save(st))).digest('hex');
   let out = null, t, hash;
   if (accounts) {

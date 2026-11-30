@@ -29,8 +29,8 @@ function overviewStats(S) {
           icon: 'sheaves',
           label: 'Harvest',
           value: `${pct}%`,
-          note: `of a year's need, year ${S.harvest.year}`,
-          title: `The harvest of year ${S.harvest.year}, against a year of the village's need now`,
+          note: `of a year's need, year ${Sim.shownYearOf(S.harvest.year, 2 * Sim.SEASON_DAYS)}`, // an autumn's, in the year shown
+          title: `The harvest of year ${Sim.shownYearOf(S.harvest.year, 2 * Sim.SEASON_DAYS)}, against a year of the village's need now`,
           tone: pct < 100 ? 'warn' : '',
           meter: { value: pct, max: 200, marks: [{ at: 100, label: "a year's need" }] },
         },
@@ -190,9 +190,7 @@ function showVillage(id) {
   const lines = [
     `${people} people in ${lived.length} ${lived.length === 1 ? 'household' : 'households'}${empty ? `, ${empty} empty` : ''}`,
     v.well !== null ? 'A shared well and woods' : 'Shared woods',
-    v.founded
-      ? `Founded in year ${Math.floor(v.founded.t / Sim.YEAR) + 1} from ${mother.name} by ${name(v.founded.by)}`
-      : '',
+    v.founded ? `Founded in year ${Sim.shownYear(v.founded.t)} from ${mother.name} by ${name(v.founded.by)}` : '',
     v.crowded > 0 ? `Crowded: ${v.crowded} adults wait for land, and there is no room to clear` : '',
     daughters.length ? `Daughter villages: ${daughters.map((u) => u.name).join(', ')}` : '',
     out.length ? `Want to move out: ${out.map(name).join(', ')}` : '',

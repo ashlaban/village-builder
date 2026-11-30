@@ -10,7 +10,7 @@ const world = r.value;
 // the son are both hoeing, so it does not depend on when they take their first jobs (that moves with every change to the random draws).
 const hoeing = (a) => !!a.job && a.job.kind === 'plow' && (a.leg && a.leg.kind === 'work');
 function morning() {
-  const st = Sim.seed(world, 7, 'heirs'), hh = st.households[0];
+  const st = Sim.seed(world, 7, 'heirs', null, { spring: true }), hh = st.households[0];
   for (const id of hh.members.slice(3)) { const p = st.pawns[id]; p.died = st.t; p.alive = false; }
   hh.members = hh.members.slice(0, 3);
   // no manure to cart (VB-137), which outranks hoeing: whether the heap holds a load moves with the random draws

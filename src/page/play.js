@@ -572,7 +572,7 @@ function endSummary(dead) {
   for (const e of evs) if (!line.includes(e.pawn)) line.push(e.pawn);
   if (!line.includes(dead)) line.push(dead);
   const t0 = evs.length ? evs[0].t : 0,
-    yr = (t) => Sim.cal(t).year + 1,
+    yr = (t) => Sim.shownYear(t),
     held = new Set(line),
     farms = [
       ...new Set(
@@ -653,8 +653,9 @@ function endSkip(stop) {
   skipNote.id = 'skipNote';
   skipNote.dataset.why = stop.why;
   skipNote.stopEv = ev || null; // the notice of this event is this note, not a toast as well (VB-1101)
-  const c = Sim.cal(st.t);
-  skipNote.textContent = `${task ? 'Stopped' : 'Skip stopped'}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}, year ${c.year}: ${stop.text}`;
+  const c = Sim.cal(st.t),
+    y = Sim.shownYear(st.t);
+  skipNote.textContent = `${task ? 'Stopped' : 'Skip stopped'}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}, year ${y}: ${stop.text}`;
   skipNote.addEventListener('click', dropSkipNote);
   $('toasts').appendChild(skipNote);
   if (stop.why === 'offer') showOffer(stop.offer); // the offer, where it is answered (VB-1100)

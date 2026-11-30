@@ -7,7 +7,7 @@ VB['sim/scenarios'] = (() => {
   });
   const { B } = VB['world/biomes'];
   const { fromState, drawer, seeding, splitStreams } = VB['sim/rng'];
-  const { YEAR, TICKS, ECON, TESTBED, SEASON_DAYS, cal } = VB['sim/rules'],
+  const { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, cal } = VB['sim/rules'],
     { CROPS, ROTATIONS, openGround: farmable } = VB['sim/crops'];
   const { seal } = VB['sim/registry'];
   const { makeCamp } = VB['sim/camp'];
@@ -509,8 +509,34 @@ VB['sim/scenarios'] = (() => {
     startStreams(st, seedNum);
     return st;
   }
-  function makeState(w, S, R, households, farmsteads, villages, used, scenario) {
+  // The start (VB-2120; Kim, 29 Nov: option a): every scenario starts at winter II, 6:00, 8 game days before the spring of year 2 on the
+  // sim's own clock, whose year still turns in spring (the 8 days are year 1's winter stub; the calendar's year 1 begins there, page/ui2cal).
+  // A start in spring (year 1, day 1, 6:00) is kept for the tests of a mechanism: seed(..., { spring: true }).
+  const START_DAYS = 8,
+    START = YEAR - START_DAYS * DAY + 6,
+    SPRING = 6;
+  let springStart = false; // set by seed() for one seeding: makeState reads it
+  // The times before the start were drawn as before a start at SPRING: moved by `by` hours, so each pawn's age, each union's years and
+  // each empty farm's years stand at the start as they did.
+  function moveBefore(R, farmsteads, by) {
+    if (!by) return;
+    for (const p of R.pawns) {
+      p.born += by;
+      if (p.died !== null) p.died += by;
+      if (p.servedSince !== null) p.servedSince += by;
+      p.drank += by;
+      p.dress.at += by;
+    }
+    for (const u of R.unions) {
+      u.start += by;
+      if (u.end !== null) u.end += by;
+    }
+    for (const f of farmsteads) if (f.emptySince !== undefined && f.emptySince !== null) f.emptySince += by;
+  }
+  // t0: the start hour, START unless seed() was asked for a spring start (or a test's own state, tests/lib/tiny.js, passes SPRING)
+  function makeState(w, S, R, households, farmsteads, villages, used, scenario, t0 = springStart ? SPRING : START) {
     seal();
+    moveBefore(R, farmsteads, t0 - SPRING);
     VB['sim/water'].layWalk(w); // VB-1581: the walk to fresh water, from the land as generated
     // VB-1582: the wells the run starts with, as sources on the map (design.md, Water by the site, At the start)
     VB['sim/water'].startWells(w, villages, farmsteads, scenario !== 'founders' && scenario !== 'solo');
@@ -638,8 +664,8 @@ VB['sim/scenarios'] = (() => {
     //   reckoned at its yearly reckoning and at a split (culture.js, through sim/traits' addValues); an archetype's at the start
     rand(); // the yearly weather factor's draw (VB-354 left it to sim/weather), kept so that seeding draws as before
     const st = {
-      t: 6,
-      tick: 6 * TICKS,
+      t: t0,
+      tick: t0 * TICKS,
       rng: seeding(S),
       w,
       ECON,
@@ -769,7 +795,8 @@ VB['sim/scenarios'] = (() => {
   // the farm as it is. `trim`: barley is a year's food and the seed its own fields sow, no more (a populous farm's fields are all barley's before).
   function giveCrops(st, keyFor, trim = false) {
     const c = cal(st.t),
-      sown = c.day - c.doy - 2 * SEASON_DAYS + 2;
+      sownDoy = 2 * SEASON_DAYS + 2, // autumn day 3, the last before the start (this year's at a winter start, VB-2120)
+      sown = c.day - c.doy + sownDoy - (c.doy >= sownDoy ? 0 : 4 * SEASON_DAYS);
     for (const f of st.farmsteads) {
       const key = f.household === null ? null : keyFor(f);
       if (!key) continue;
@@ -825,6 +852,14 @@ VB['sim/scenarios'] = (() => {
   // (solo: no field begun at the landing, VB-1651).
   function seed(w, seedNum, scenario = 'founders', places = null, opts = null) {
     if (scenario === 'manual') return seedManual(w, seedNum, places);
+    springStart = !!(opts && opts.spring);
+    try {
+      return seedAt(w, seedNum, scenario, opts);
+    } finally {
+      springStart = false;
+    }
+  }
+  function seedAt(w, seedNum, scenario, opts) {
     const st =
       scenario === 'heirs'
         ? seedHeirs(w, seedNum)
@@ -838,7 +873,18 @@ VB['sim/scenarios'] = (() => {
               scenario === 'solo' && !!(opts && opts.hand),
             );
     if (opts && opts.rye) giveRye(st);
+    if (!springStart) winterStores(st);
     return st;
+  }
+  // The stores of a winter start (VB-2120): each household's grain as its spring start gave it, and the barley it eats over the
+  // START_DAYS game days of winter to spring besides, so that what it carries to the harvest stands as it did. Its hay has the days of
+  // winter left already (sim/herds startHay); its wood is as it was (measured 29 Nov, seed 7: no household cold or short of wood over
+  // the 8 days).
+  function winterStores(st) {
+    for (const id of st.liveHouseholds) {
+      const hh = st.households[id];
+      if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + START_DAYS * dailyNeed(st, hh);
+    }
   }
   // The sites a played solo settler is offered (VB-1613; design.md, Settling in steps, The played pawn): the first is the one a settler not
   // played takes (the search's, as `seed(w, n, 'solo')` lands it), then the best SETTLE.shown of sim/settle's search from it, each with its
@@ -862,8 +908,10 @@ VB['sim/scenarios'] = (() => {
     seedPopulous,
     makeState,
     startStreams,
+    START,
+    SPRING,
     seed,
     soloSites,
-    PAGE: ['seed', 'soloSites'],
+    PAGE: ['seed', 'soloSites', 'START'],
   };
 })();

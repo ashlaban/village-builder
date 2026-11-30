@@ -53,7 +53,7 @@ function renderDrawer() {
 let agendaMsg = null,
   agendaHTML = '';
 const AGENDA_OTHERS = 6;
-const when = (y) => `year ${Math.floor(y) + 1}, ${Sim.SEASONS[Math.floor((y % 1) * 4) % 4]}`;
+const when = (y) => `year ${Sim.shownYear(y * Sim.YEAR)}, ${Sim.SEASONS[Math.floor((y % 1) * 4) % 4]}`; // y in years
 const yrs = (x) => `${Math.max(0, x).toFixed(1)} ${Math.max(0, x).toFixed(1) === '1.0' ? 'year' : 'years'}`;
 function renderAgenda() {
   const id = played();
@@ -202,7 +202,7 @@ function updateDebug() {
     days = nextMeeting();
   $('dbgWhen').textContent = skipping
     ? $('dbgWhen').textContent
-    : `Year ${c.year}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}. Next meetings in ${days} ${days === 1 ? 'day' : 'days'}.`;
+    : `Year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}. Next meetings in ${days} ${days === 1 ? 'day' : 'days'}.`;
   const id = selected(),
     p = id >= 0 ? st.pawns[id] : null;
   $('dbgSel').textContent = p

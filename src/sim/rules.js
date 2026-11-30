@@ -23,6 +23,12 @@ VB['sim/rules'] = (() => {
       day,
     };
   };
+  // The year as the page shows it (Kim, 29 and 30 Nov; VB-2120): it begins at winter's second game week, day SHOWN_DOY of the sim's year
+  // (winter I is December), while the sim's own year turns in spring. A run starts there, so the year shown is 1 from the start to the next
+  // winter II. shownYear(t) of a time, shownYearOf(year, doy) of a date of the sim's calendar.
+  const SHOWN_DOY = 40,
+    shownYear = (t) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
+    shownYearOf = (year, doy) => year - (doy >= SHOWN_DOY ? 0 : 1);
   const WORK = [6, 18];
   // The dark part of the day for a calendar date, [start, end] in hours (start > end when it runs past midnight): 4 hours at
   // midsummer, 8 at midwinter and 6 at the equinoxes, centred on 1:00.
@@ -724,7 +730,22 @@ VB['sim/rules'] = (() => {
   });
   return {
     // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['cal', 'DAY', 'YEAR', 'YEAR_DAYS', 'SEASON_DAYS', 'ECON', 'TRAVEL', 'WORK', 'dark', 'HERD', 'CLAIMS'],
+    PAGE: [
+      'cal',
+      'shownYear',
+      'shownYearOf',
+      'SHOWN_DOY',
+      'DAY',
+      'YEAR',
+      'YEAR_DAYS',
+      'SEASON_DAYS',
+      'ECON',
+      'TRAVEL',
+      'WORK',
+      'dark',
+      'HERD',
+      'CLAIMS',
+    ],
     TRAITS,
     DAY,
     SEASON_DAYS,
@@ -732,6 +753,9 @@ VB['sim/rules'] = (() => {
     YEAR,
     TICKS,
     cal,
+    shownYear,
+    shownYearOf,
+    SHOWN_DOY,
     WORK,
     dark,
     ECON,

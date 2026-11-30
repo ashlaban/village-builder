@@ -14,7 +14,7 @@ const U = ECON.unground; // grain a ration, cooked unground (VB-009)
 const { island, ROOMY } = require('./lib/probe.js'), world7 = island(7, ROOMY); // the roomy island (heirs needs its room), generated once (VB-862: the full map took 2 s)
 // a household with no larder, fields growing (no seed held back), no project plan, and a known store
 function home(grain = 1000) {
-  const st = Sim.seed(world7, 7, 'founders'), hh = st.households[0], f = st.farmsteads[hh.farmstead];
+  const st = Sim.seed(world7, 7, 'founders', null, { spring: true }), hh = st.households[0], f = st.farmsteads[hh.farmstead];
   for (const fd of f.fields) fd.stage = 'growing';
   VB['sim/projectplans'].dropAll(st, 'household', hh.id);
   hh.larder = []; hh.meals = 0; hh.grain = { barley: grain }; hh.hungryDays = 0;
@@ -134,7 +134,7 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
 // --- a run: fish and gathered food go into pots, a cook at work at the end of work finishes, the state keeps its invariants
 check(KINDS.cook.late === true, 'the cook\'s job is finished after the end of work');
 {
-  const st = Sim.seed(world7, 7, 'heirs'); // heirs: larger households, where a cook is still at the pot at the end of work (at 12 tiles an hour
+  const st = Sim.seed(world7, 7, 'heirs', null, { spring: true }); // heirs: larger households, where a cook is still at the pot at the end of work (at 12 tiles an hour
   // the founders' cooks are done by then)
   const pots = [0, 0, 0, 0], pot = Pot.cookMeal;
   let late = 0, finished = 0;

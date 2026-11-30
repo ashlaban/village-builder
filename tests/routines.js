@@ -11,7 +11,7 @@ const { refreshJobs } = VB['sim/jobs'], { eligible } = VB['sim/eligibility'], { 
 const { villageOf } = VB['sim/records'];
 const { checkState } = require('./lib/invariants.js');
 const world7 = require('./lib/probe.js').island(7); // the small island, generated once (VB-862: the full map took 2 s)
-const fresh = () => Sim.seed(world7, 7, 'founders');
+const fresh = () => Sim.seed(world7, 7, 'founders', null, { spring: true });
 const vmends = (st, vid) => [...st.jobs.values()].filter((j) => j.kind === 'mend' && j.owner.type === 'village' && j.owner.id === vid);
 const failures = (st) => st.record.filter((e) => typeof e === 'object' && e.kind === 'meetingFailed');
 // a village with a fence and people with a voice, its stretches worn below mending

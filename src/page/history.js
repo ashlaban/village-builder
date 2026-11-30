@@ -11,12 +11,14 @@ const HISTORY_ROWS = 200; // lines drawn; a filter by kind reaches the older one
 $('historyKinds').innerHTML = [['', 'All'], ...Object.entries(Sim.CHRONICLE).map(([key, g]) => [key, g.label])]
   .map(([key, label]) => `<button type="button" data-history="${key}" aria-pressed="${key === ''}">${label}</button>`)
   .join('');
-// When an event happened: the year, and for those of the run its season and day (the dates from before the start are only years).
+// When an event happened: the year shown (sim/rules shownYear), and for those of the run its season and day (the dates from before
+// the start are only years).
 function whenOf(t) {
-  const c = Sim.cal(t);
-  return t < 0
-    ? `Year ${String(c.year).replace('-', '−')}`
-    : `Year ${c.year}, ${Sim.SEASONS[c.season]}, day ${c.sday + 1}`;
+  const c = Sim.cal(t),
+    y = Sim.shownYear(t);
+  return t < Sim.START
+    ? `Year ${String(y).replace('-', '−')}`
+    : `Year ${y}, ${Sim.SEASONS[c.season]}, day ${c.sday + 1}`;
 }
 // A line of the record with the names of its pawns, farm and village as links that select them: each name where the line first has it.
 function linkNames(text, ev) {
