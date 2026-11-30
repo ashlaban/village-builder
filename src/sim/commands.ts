@@ -3,6 +3,8 @@ import type { Command, State, Verb } from '../types.ts';
 import { atLoad } from './registry.ts';
 // module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 
+// Actors (VB-2130): an actor is a pawn id, but six sites act as a household with no holder ({household}) or as a settlement's meeting
+// ({settlement}). Kim's rule (30 Nov 2026) is that a village or household acts through its head: flagged for investigation, unchanged.
 // A command names its actor (a pawn id), a verb from VERBS, its target and arguments, and its source, one of SOURCES. Each verb checks
 // the command and returns why it is refused, or null; then carries it out. The systems below a verb are unchanged: a command decides
 // nothing, it only puts a name between choosing and doing. A verb's check holds for any pawn (VB-681): it asks the actor's right (the

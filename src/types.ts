@@ -1083,7 +1083,8 @@ export type Source =
   | 'construction'
   | 'debug';
 // Who acts: a pawn's id; a household with no holder acts as itself ({household}, sim/plans), and a settlement's meeting as the
-// settlement ({settlement}, sim/meetings, sim/gathering, sim/society). sim/commands' head comment says "a pawn id" only.
+// settlement ({settlement}, sim/meetings, sim/gathering, sim/society). Kim (30 Nov 2026): a village or household acts through its
+// head, so the two non-pawn forms are flagged for investigation (VB-2130), and kept here as they are until Kim decides.
 export type Actor = number | { household: number } | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
 export type Command = {
