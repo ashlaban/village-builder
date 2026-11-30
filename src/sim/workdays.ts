@@ -1,5 +1,6 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
 import type { State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
@@ -223,7 +224,7 @@ const fenceSpot = (st, a, j) => {
     s = j.stretch;
   return [s.mx + (w.hx[j.site] - s.mx) * 0.25 + a.ox * 0.4, s.my + (w.hy[j.site] - s.my) * 0.25 + 3 + a.oy * 0.2];
 };
-const clearSpot = (st, a, j) => [st.w.hx[j.site] + a.ox * 0.8, st.w.hy[j.site] + a.oy * 0.6];
+const clearSpot = standAt('clearing');
 // The job kinds (sim/kinds takes them in): the work day's own type of work, `workday` (ROLES: 8 for every adult), unlimited hands, all
 // together (no hand's bid falls for those already at it, sim/fit).
 const KINDS = {

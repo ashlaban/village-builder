@@ -32,6 +32,57 @@ const hexDist = (q1, r1, q2, r2) => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
+// ---- where a worker stands at a job ----
+// A kind's spot by name (sim/kinds `spot`; drawn on screen, and the tile a worker stands on is read from it): [dx, dy, kx, ky], dx, dy
+// from its site's centre (the hex's screen place, w.hx/w.hy) and kx, ky the share of the pawn's own offset (a.ox, a.oy, drawn at birth)
+// it stands off by, so a crowd at one site does not stack: small by a building, wide over a field.
+const SPOTS = Object.freeze({
+  // on the site's tile at large
+  site: [0, 0, 0.4, 0.3],
+  pit: [0, 0, 0.4, 0.4], // a pit dug, a salt spring
+  field: [0, 0, 0.6, 0.6], // sheaves or hay carried off a field or a meadow
+  roaming: [0, 0, 0.5, 0.4], // herding on the pasture, hunting
+  clearing: [0, 0, 0.8, 0.6], // a village's work day on the commons
+  front: [0, 4, 0.4, 0.3], // before a village's work
+  felling: [-8, 6, 0.4, 0],
+  // at a farmstead's house
+  house: [0, 0, 0.3, 0.3],
+  door: [-12, 14, 0.3, 0.15], // indoor work, by the door of its house (as sim/agents' spotAt)
+  byreDoor: [-20, 5, 0.3, 0.2],
+  foundation: [-4, 14, 0.4, 0],
+  tarring: [-6, 2, 0.2, 0.2],
+  chopping: [10, 8, 0.3, 0],
+  // a building being raised
+  farmhouse: [12, 2, 0.4, 0.3],
+  storehouse: [14, 7, 0.4, 0.3],
+  byre: [-16, 4, 0.4, 0.3],
+  barn: [16, 2, 0.4, 0.3],
+  // crafts round the house, each at its own place so two at once do not stand together
+  spinning: [-3, 3, 0.3, 0.3],
+  loom: [3, 3, 0.3, 0.3],
+  cobbling: [4, 2, 0.3, 0.3],
+  harness: [-4, 2, 0.3, 0.3],
+  quern: [-2, 4, 0.2, 0.2],
+  quernHewing: [-6, 12, 0.2, 0.2],
+  whetstones: [-6, 14, 0.2, 0.2],
+  grindstone: [-8, 14, 0.2, 0.2],
+  smelter: [-12, 8, 0.3, 0.3],
+  kiln: [12, 8, 0.3, 0.3],
+  tarKiln: [4, 2, 0.4, 0.3],
+  memorial: [8, 10, 0.2, 0.2],
+  // at a mill
+  mill: [0, 4, 0.3, 0.3],
+  millstones: [6, 4, 0.4, 0.3],
+} as const);
+type Spot = keyof typeof SPOTS;
+// The spot function of a kind (st, a, j) => [x, y]: where pawn a stands at job j's site; the name is read once, when the kind is made.
+function standAt(name: Spot) {
+  const [dx, dy, kx, ky] = SPOTS[name];
+  return (st: { w: Pick<World, 'hx' | 'hy'> }, a, j) => [
+    st.w.hx[j.site] + dx + a.ox * kx,
+    st.w.hy[j.site] + dy + a.oy * ky,
+  ];
+}
 // Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
 function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {
   for (let k = 0; k < 6; k++) {
@@ -86,4 +137,4 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 
-export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, hexLocator, csample };
+export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, SPOTS, standAt, hexLocator, csample };

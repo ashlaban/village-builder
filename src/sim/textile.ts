@@ -1,5 +1,6 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { SEASON_DAYS } from './rules.ts';
@@ -117,7 +118,6 @@ function loomBuilt(st, j, hh) {
   hh.loom = { built: st.t };
   log(st, `${f.name} has built a loom.`, { kind: 'loomBuilt', ...atFarm(f) });
 }
-const atHouse = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.3, st.w.hy[j.site] + dy + a.oy * 0.3];
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS = {
   spin: {
@@ -137,7 +137,7 @@ const KINDS = {
     reach: TEXTILE.reach,
     rate: TEXTILE.rate,
     rank,
-    spot: atHouse(-3, 3),
+    spot: standAt('spinning'),
     urgency: () => TEXTILE.urgency,
     // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
     worked: (st, j, dt) => {
@@ -165,7 +165,7 @@ const KINDS = {
     type: 'household',
     craft: 'weaving',
     rank,
-    spot: atHouse(3, 3),
+    spot: standAt('loom'),
     urgency: () => TEXTILE.urgency,
     done: (st, j, hh, c, maker) => {
       woven(st, hh, maker);
@@ -189,7 +189,7 @@ const KINDS = {
     type: 'upkeep',
     craft: 'building',
     project: true,
-    spot: atHouse(3, 3),
+    spot: standAt('loom'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, loomBuilt),
   },
 };

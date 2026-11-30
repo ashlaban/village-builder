@@ -1,5 +1,6 @@
 // @sys sim/byrehouse [material]: the byre as a building (VB-1665): the making `byre` (a project of the household at its house, its stages the
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import { BUILD } from './rules.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
@@ -49,7 +50,7 @@ const kind = (verb, name, anim, i, gives) => ({
   hands: Infinity,
   type: 'wood',
   project: true,
-  spot: (st, a, j) => [st.w.hx[j.site] - 16 + a.ox * 0.4, st.w.hy[j.site] + 4 + a.oy * 0.3],
+  spot: standAt('byre'),
   done,
 });
 const KINDS = {

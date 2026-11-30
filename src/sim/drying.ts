@@ -1,5 +1,6 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
@@ -294,7 +295,7 @@ const KINDS = {
     type: 'wood',
     craft: 'building', // VB-360
     project: true,
-    spot: (st, a, j) => [st.w.hx[j.site] + a.ox * 0.4, st.w.hy[j.site] + a.oy * 0.3],
+    spot: standAt('site'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, boatBuilt),
   },
   fish: {

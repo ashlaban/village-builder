@@ -1,5 +1,6 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, weeding, reaping,
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -245,7 +246,7 @@ const KINDS = {
     hands: Infinity,
     type: 'harvest',
     window: { from: WORK[0] - 1 }, // dry by the morning
-    spot: (st, a, j) => [st.w.hx[j.site] + a.ox * 0.6, st.w.hy[j.site] + a.oy * 0.6],
+    spot: standAt('field'),
     urgency: (st, j, c, U) => Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
     available: (st, hh, fd, c, post, f) => {
       if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)

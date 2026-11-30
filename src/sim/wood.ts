@@ -1,5 +1,6 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import { PEAT, TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { fireOf } from './house.ts';
@@ -242,7 +243,7 @@ const KINDS = {
     hours: WOOD_HOURS.fell,
     hands: 1,
     type: 'wood',
-    spot: (st, a, j) => [st.w.hx[j.site] - 8 + a.ox * 0.4, st.w.hy[j.site] + 6],
+    spot: standAt('felling'),
     // a goal (VB-1775): the tile's trees felled, their timber loaded on the cart or the back and carried home, and back for more while the
     // goal wants loads (woodNeed); a cut at any leg goes on from what lies at the tile or is in hand
     need: woodNeed,
@@ -306,7 +307,7 @@ const KINDS = {
     hours: WOOD_HOURS.cut,
     hands: 1,
     type: 'wood',
-    spot: (st, a, j) => [st.w.hx[j.site] + 10 + a.ox * 0.3, st.w.hy[j.site] + 8],
+    spot: standAt('chopping'),
     // a goal (VB-1775), the firewood table of docs/plans/four-scales/README.md 3.2: the timber at home cut while the pile wants loads
     // (fireNeed); with none home, felled in the village's wood, carried home and cut
     need: fireNeed,

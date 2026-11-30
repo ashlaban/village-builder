@@ -1,5 +1,6 @@
 // @sys sim/trails [material]: blazing a trail (VB-447): the verb blaze, its route through the wood and its plan of a job a wooded tile, worked by the
 import type { State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { emit } from './events.ts';
 import { register } from './commands.ts';
@@ -108,7 +109,7 @@ function blazed(st, j) {
   });
 }
 // The job kind (sim/kinds joins it; a kind's fields are described there). Two hands to a tile: one marks and cuts, one clears.
-const atSite = (st, a, j) => [st.w.hx[j.site] + a.ox * 0.4, st.w.hy[j.site] + a.oy * 0.3];
+const atSite = standAt('site');
 const KINDS = {
   blaze: {
     verb: 'Blazing a trail',

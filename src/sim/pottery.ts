@@ -1,5 +1,6 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
@@ -65,7 +66,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'pottery',
-    spot: (st, a, j) => [st.w.hx[j.site] + 12 + a.ox * 0.3, st.w.hy[j.site] + 8 + a.oy * 0.3],
+    spot: standAt('kiln'),
     urgency: () => POTS.urgency,
     done: (st, j, hh) => {
       fired(st, hh);

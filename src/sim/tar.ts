@@ -1,5 +1,6 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -237,7 +238,6 @@ Rules.contribute({
   },
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
-const atSite = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.4, st.w.hy[j.site] + dy + a.oy * 0.3];
 const warm = (c) => c.season !== WINTER;
 const KINDS = {
   tarpit: {
@@ -253,7 +253,7 @@ const KINDS = {
     hands: TAR.hands,
     type: 'wood',
     project: true,
-    spot: atSite(0, 0),
+    spot: standAt('site'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, pitDug),
   },
   burntar: {
@@ -268,7 +268,7 @@ const KINDS = {
     hours: TAR.barrelHours,
     hands: TAR.hands,
     type: 'wood',
-    spot: atSite(4, 2),
+    spot: standAt('tarKiln'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       burnt(st, hh);
@@ -293,7 +293,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: (st, a, j) => [st.w.hx[j.site] - 6 + a.ox * 0.2, st.w.hy[j.site] + 2 + a.oy * 0.2],
+    spot: standAt('tarring'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarHouse(st, hh);
@@ -314,7 +314,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: atSite(0, 0),
+    spot: standAt('site'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarBoat(st, hh);
