@@ -187,13 +187,16 @@ function placeList(i) {
   return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
 }
 
-// ======== the felling amount: a long tap on Fell unfolds the amounts along the hex outline (Kim, 30 Nov) ========
-// A plain tap fells the amount last chosen (hud.fellN, 1 at first). Held FELL_HOLD ms, Fell unfolds its stops on the outline of the
-// hexagon twice the ring's (as a group of acts unfolds), from beside it and away from the panel: 1, 2, 3, 5, 10, 20, 30, 50, 100, none
-// past the trees left. Sliding over a stop shows its number on Fell; letting go on it plans that many (Kim: plan on release); letting go
-// elsewhere cancels.
+// ======== the felling amount: a long tap on Fell unfolds a slider along the hex outline (Kim, 30 Nov) ========
+// A plain tap fells the amount last chosen (hud.fellN, 1 at first). Held FELL_HOLD ms, Fell unfolds a slider: a track on the outline of
+// the hexagon twice the ring's (as a group of acts unfolds), from Fell's corner round the lower half, away from the panel above, and a
+// thumb with the amount that follows the finger along it. The track is a little logarithmic: it moves in even steps through 1, 2, 3, 5,
+// 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Letting go on the track plans that many (Kim: plan on
+// release); letting go away from it cancels.
 const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
-  FELL_HOLD = 450;
+  FELL_HOLD = 450,
+  FELL_SIDES = 3, // the track's length in sides of its hexagon: from one side corner round the bottom to the other
+  FELL_OFF = 0.7; // how far from the track (in ring radii) a release still counts
 // A point on the outline of a hexagon of radius r whose corners lie at 0, 60, ... degrees (y downwards): s counts sides from the corner
 // at 0 degrees, clockwise.
 function hexOutline(s, r) {
@@ -203,22 +206,82 @@ function hexOutline(s, r) {
     b = ((k + 1) * Math.PI) / 3;
   return [r * (Math.cos(a) + (Math.cos(b) - Math.cos(a)) * f), r * (Math.sin(a) + (Math.sin(b) - Math.sin(a)) * f)];
 }
-let fellHold = null; // {btn, ring, timer, open, pick, swallow}
-function fellStops(btn, ring) {
-  const max = +btn.dataset.max || 1,
-    left = parseFloat(btn.style.left.replace(/.*\*\s*/, '')) || 0, // the act's place on the ring: calc(var(--R) * dx)
-    dir = left >= 0 ? 1 : -1, // from the right side clockwise (down), from the left anticlockwise (down): away from the panel above
-    s0 = left >= 0 ? 0 : 3,
-    stops = FELL_STOPS.filter((n) => n <= max);
-  return stops
-    .map((n, k) => {
-      const [x, y] = hexOutline((s0 + dir * (k + 1) * 0.36 + 6) % 6, 2);
-      return y < -0.3
-        ? ''
-        : `<button type="button" class="u2-ract sub u2-fstop" data-fstop="${n}" style="left:calc(var(--R) * ${x.toFixed(3)});` +
-            `top:calc(var(--R) * ${y.toFixed(3)})" aria-label="${plural(n, 'tree')}"><i><b>${n}</b></i></button>`;
-    })
-    .join('');
+// The steps of the slider for a tile with `max` trees: the stops under it, and the trees left as the last.
+const fellSteps = (max) => {
+  const st = FELL_STOPS.filter((n) => n < max);
+  return [...st, Math.min(max, 100)];
+};
+let fellHold = null; // {btn, ring, timer, open, svg, pts, steps, pick, start}
+// The track's point at u (0 at Fell's corner, 1 at its end), in ring radii.
+const fellAt = (H, u) => hexOutline((((H.s0 + H.dir * u * FELL_SIDES) % 6) + 6) % 6, 2);
+function fellDraw(H) {
+  const n = H.steps.length,
+    k = H.pick === null ? H.start : H.pick,
+    u = n > 1 ? k / (n - 1) : 0,
+    pts = (a, b) => {
+      const out = [];
+      for (let q = 0; q <= 60; q++)
+        out.push(
+          fellAt(H, a + ((b - a) * q) / 60)
+            .map((v) => v.toFixed(3))
+            .join(','),
+        );
+      return out.join(' ');
+    },
+    [tx, ty] = fellAt(H, u),
+    ticks = H.steps
+      .map((v, j) => {
+        const [x, y] = fellAt(H, n > 1 ? j / (n - 1) : 0),
+          [ox, oy] = [x * 1.13, y * 1.13]; // the step's number just outside the track
+        return (
+          `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="0.05" class="tick${j <= k ? ' on' : ''}"/>` +
+          `<text x="${ox.toFixed(3)}" y="${(oy + 0.06).toFixed(3)}" class="${j === k ? 'on' : ''}">${v}</text>`
+        );
+      })
+      .join('');
+  H.svg.innerHTML =
+    `<polyline class="track" points="${pts(0, 1)}"/><polyline class="fill" points="${pts(0, u)}"/>${ticks}` +
+    `<circle class="thumb" cx="${tx.toFixed(3)}" cy="${ty.toFixed(3)}" r="0.3"/>` +
+    `<text class="thumbn" x="${tx.toFixed(3)}" y="${(ty + 0.1).toFixed(3)}">${H.steps[k]}</text>`;
+  const label = H.btn.querySelector('span');
+  if (label) label.textContent = `Fell ${H.steps[k]}`;
+}
+function fellOpen(H) {
+  const R = parseFloat(getComputedStyle(H.ring).getPropertyValue('--R')) || 30,
+    left = parseFloat(H.btn.style.left.replace(/.*\*\s*/, '')) || 0; // the act's place on the ring: calc(var(--R) * dx)
+  H.open = true;
+  H.dir = left >= 0 ? 1 : -1; // from the right corner clockwise (down), from the left anticlockwise (down): away from the panel
+  H.s0 = left >= 0 ? 0 : 3;
+  H.steps = fellSteps(+H.btn.dataset.max || 1);
+  const n = +H.btn.dataset.n || 1;
+  H.start = Math.max(
+    0,
+    H.steps.findIndex((v) => v >= n),
+  );
+  H.pick = null;
+  H.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  H.svg.setAttribute('class', 'u2-fslider');
+  H.svg.setAttribute('viewBox', '-2.6 -2.6 5.2 5.2');
+  H.svg.style.cssText = `width:${(5.2 * R).toFixed(1)}px;height:${(5.2 * R).toFixed(1)}px`;
+  H.ring.appendChild(H.svg);
+  H.btn.classList.add('sliding');
+  fellDraw(H);
+}
+// The finger at (cx, cy) on the screen: the nearest step on the track, or null when it is off the track.
+function fellPick(H, cx, cy) {
+  const m = H.svg.getScreenCTM();
+  if (!m) return null;
+  const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()),
+    n = H.steps.length;
+  let best = null,
+    d = Infinity;
+  for (let q = 0; q <= 120; q++) {
+    const u = q / 120,
+      [x, y] = fellAt(H, u),
+      e = Math.hypot(p.x - x, p.y - y);
+    if (e < d) ((d = e), (best = u));
+  }
+  return d > FELL_OFF ? null : Math.round(best * (n - 1));
 }
 function fellEnd(plan) {
   const H = fellHold;
@@ -226,17 +289,13 @@ function fellEnd(plan) {
   if (!H) return;
   clearTimeout(H.timer);
   if (!H.open) return;
-  H.swallow = true;
-  for (const el of H.ring.querySelectorAll('.u2-fstop')) el.remove();
+  H.svg.remove();
   H.btn.classList.remove('sliding');
-  if (plan && H.pick) {
-    hud.fellN = H.pick;
-    hudClick({ dataset: { hud: 'fell', tile: H.btn.dataset.tile, n: String(H.pick) }, closest: () => null });
-    renderHud();
-  } else {
-    hud.markKey = ''; // the act's label back to the amount last chosen
-    renderHud();
-  }
+  if (plan && H.pick !== null) {
+    hud.fellN = H.steps[H.pick];
+    hudClick({ dataset: { hud: 'fell', tile: H.btn.dataset.tile, n: String(hud.fellN) }, closest: () => null });
+  } else hud.markKey = ''; // the act's label back to the amount last chosen
+  renderHud();
   // the click that follows the release presses nothing
   const eat = (e) => {
     e.stopPropagation();
@@ -249,29 +308,27 @@ if (UI2) {
   u2.pins.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('.u2-ract[data-hud="fell"]');
     if (!btn) return;
-    const ring = btn.closest('.u2-ring');
-    fellHold = { btn, ring, open: false, pick: 0 };
-    fellHold.timer = setTimeout(() => {
-      if (!fellHold || fellHold.btn !== btn) return;
-      fellHold.open = true;
-      btn.classList.add('sliding');
-      ring.insertAdjacentHTML('beforeend', fellStops(btn, ring));
+    const H = (fellHold = { btn, ring: btn.closest('.u2-ring'), open: false });
+    H.timer = setTimeout(() => {
+      if (fellHold !== H) return;
+      fellOpen(H);
       if (navigator.vibrate) navigator.vibrate(10);
     }, FELL_HOLD);
   });
   window.addEventListener('pointermove', (e) => {
     const H = fellHold;
     if (!H || !H.open) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY),
-      stop = el && el.closest('.u2-fstop');
-    H.pick = stop ? +stop.dataset.fstop : 0;
-    for (const s of H.ring.querySelectorAll('.u2-fstop')) s.classList.toggle('on', s === stop);
-    const label = H.btn.querySelector('span');
-    if (label) label.textContent = H.pick ? `Fell ${H.pick}` : 'Fell …';
+    const k = fellPick(H, e.clientX, e.clientY);
+    H.off = k === null;
+    if (k !== null && k !== H.pick) {
+      H.pick = k;
+      fellDraw(H);
+    }
+    H.svg.classList.toggle('off', H.off);
   });
-  window.addEventListener('pointerup', () => fellEnd(true));
+  window.addEventListener('pointerup', () => fellEnd(fellHold && !fellHold.off));
   window.addEventListener('pointercancel', () => fellEnd(false));
   u2.pins.addEventListener('contextmenu', (e) => {
-    if (e.target.closest('.u2-ract[data-hud="fell"]')) e.preventDefault(); // a long tap is the amounts, not the browser's menu
+    if (e.target.closest('.u2-ract[data-hud="fell"]')) e.preventDefault(); // a long tap is the slider, not the browser's menu
   });
 }

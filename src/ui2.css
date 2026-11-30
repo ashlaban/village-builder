@@ -531,8 +531,15 @@ p.u2-pinfo { display: block; }
 .u2 .u2-afield .u2-aday svg { flex: none; width: 15px; height: 15px; color: var(--soft); }
 .u2 .u2-afield .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); color: var(--ink2); outline: 0; }
 .u2-afield .u2-anum svg { width: 15px; height: 15px; vertical-align: -3px; }
-/* the felling amounts unfolded along the hex outline (Kim, 30 Nov) */
+/* the felling slider along the hex outline (Kim, 30 Nov) */
 .u2 .u2-ract[data-hud="fell"] { touch-action: none; -webkit-touch-callout: none; user-select: none; }
-.u2-fstop i b { font: 800 11px/1 var(--body); }
-.u2 .u2-fstop.on i { background: var(--ink2); color: var(--paper); transform: scale(1.25); }
 .u2 .u2-ract.sliding i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); }
+.u2-fslider { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+.u2-fslider .track { fill: none; stroke: var(--paper); stroke-width: 0.22; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0.02px 0.06px rgba(15, 22, 19, 0.5)); }
+.u2-fslider .fill { fill: none; stroke: var(--ink2); stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round; }
+.u2-fslider .tick { fill: var(--soft); } .u2-fslider .tick.on { fill: var(--paper); }
+.u2-fslider text { font: 800 0.2px var(--body); fill: var(--ink2); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 0.06px; }
+.u2-fslider text.on { opacity: 0; }
+.u2-fslider .thumb { fill: var(--ink2); stroke: var(--paper); stroke-width: 0.06; }
+.u2-fslider .thumbn { font-size: 0.28px; fill: var(--paper); stroke: none; }
+.u2-fslider.off { opacity: 0.55; }
