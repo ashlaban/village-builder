@@ -8,7 +8,7 @@ VB['sim/herds'] = (() => {
   });
   const { next: rnd } = VB['sim/rng'];
   const { B } = VB['world/biomes'];
-  const { DAY, YEAR, TICKS, HERD, stalled } = VB['sim/rules'];
+  const { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } = VB['sim/rules'];
   const { log, atFarm } = VB['sim/records'];
   const { bfs, hexSteps } = VB['sim/hex'];
   const { walkable } = VB['sim/walking'];
@@ -383,9 +383,13 @@ VB['sim/herds'] = (() => {
     startHay(st, HERD.stall[1]);
   }
   // Hay in the barn for `days` stall days, with a margin.
+  // `days` of the stall from the spring; a run that starts in winter (VB-2120: winter II, 8 game days before the spring) has the days of
+  // winter left besides, so that its herds stand as at a spring start
   function startHay(st, days) {
+    const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
+      left = doy >= 3 * SEASON_DAYS ? YEAR_DAYS - doy : 0;
     for (const hh of st.households)
-      if (!hh.dissolved) hh.hay = Math.round(householdHay(st, hh) * days * HERD.startMargin);
+      if (!hh.dissolved) hh.hay = Math.round(householdHay(st, hh) * (days + left) * HERD.startMargin);
   }
 
   // Whether the household has a team (team(st, hh) !== null), without making the list: read every step a ploughman works (VB-205).

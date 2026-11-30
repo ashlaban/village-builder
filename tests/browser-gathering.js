@@ -32,9 +32,9 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     await page.click('#choosePlay'); // the suggested pawn: a holder of the first village
     await page.click('[data-speed="0"]');
     await page.evaluate(() => { const b = document.querySelector('#tile [data-panel-close], #tileClose'); if (b) b.click(); });
-    // on to the first gathering of its village as it begins: the notice says so on the next frames
+    // on to the first gathering of its village as it begins (its rite or its meeting, which concern every pawn of the village: within 56 game days, as a run starts 8 days before spring, VB-2120; the first may be a household's ale evening, which concerns its guests): the notice says so on the next frames
     await page.evaluate(async () => { const st = window.__gatherTest.st, v = Sim.settlementIdOf(st, st.pawns[st.player.pawn]);
-      for (let k = 0; k < 10 * 240 * 4 && !st.occasions.some((x) => x.village === v && st.t >= x.start); k++) {
+      for (let k = 0; k < 10 * 24 * 56 && !st.occasions.some((x) => x.village === v && st.t >= x.start && (x.kind === 'rite' || x.kind === 'meeting')); k++) {
         Sim.advance(st, 0.1); if (k % 240 === 0) await new Promise((r) => setTimeout(r, 0)); } });
     await page.waitForFunction(() => [...document.querySelectorAll('#toasts .toast')].some((t) => /gathers on|begins (on|at)/.test(t.textContent)));
     // and on until people stand at it

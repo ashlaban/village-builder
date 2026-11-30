@@ -877,13 +877,13 @@ VB['sim/scenarios'] = (() => {
     return st;
   }
   // The stores of a winter start (VB-2120): each household's grain as its spring start gave it, and the barley it eats over the
-  // START_DAYS game days of winter to spring besides, so that what it carries to the harvest stands as it did (wood and hay as they were:
-  // measured, 29 Nov, seed 7, no household cold or short of wood over the stub).
+  // START_DAYS game days of winter to spring besides, so that what it carries to the harvest stands as it did. Its hay has the days of
+  // winter left already (sim/herds startHay); its wood is as it was (measured 29 Nov, seed 7: no household cold or short of wood over
+  // the 8 days).
   function winterStores(st) {
     for (const id of st.liveHouseholds) {
       const hh = st.households[id];
-      if (!hh.grain) continue;
-      hh.grain.barley = (hh.grain.barley || 0) + START_DAYS * dailyNeed(st, hh);
+      if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + START_DAYS * dailyNeed(st, hh);
     }
   }
   // The sites a played solo settler is offered (VB-1613; design.md, Settling in steps, The played pawn): the first is the one a settler not

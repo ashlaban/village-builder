@@ -3,7 +3,7 @@
 // whose year still turns in spring. On the small generated islands of tests/lib/probe.js, seed 7, each of founders, solo, heirs and
 // populous seeded at its start and again with { spring: true } (the tests' spring start): the clock at year 1, winter, day 40 of the
 // year, 6:00, its tick count the hour's; the people, their unions and the empty farms as old at the start as at a spring start; each
-// household's barley its spring start's and START_DAYS days of its need besides, everything else in store the same; a rye field sown on
+// household's barley and hay its spring start's and START_DAYS days of its need and its herds' besides, its wood the same; a rye field sown on
 // autumn day 3 before the start; the state sound at the start and at the spring, nobody hungry or dead of the 8 days.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -11,6 +11,8 @@ const VB = require('../src/load.js'),
   { YEAR, DAY, TICKS, cal } = VB['sim/rules'],
   { START, SPRING } = VB['sim/scenarios'],
   { dailyNeed } = VB['sim/hunger'],
+  Herds = VB['sim/herds'],
+  { HERD } = VB['sim/rules'],
   { island, SMALL, ROOMY } = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 const SEED = 7,
@@ -53,17 +55,23 @@ for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
     assert(Math.abs(hh.grain.barley - (hs.grain.barley + DAYS * dailyNeed(st, hh))) < 1e-9, `${sc}: household ${id}'s barley`);
     for (const k of Object.keys(hs.grain)) if (k !== 'barley') assert.strictEqual(hh.grain[k], hs.grain[k], `${sc}: household ${id}'s ${k}`);
     assert.strictEqual(hh.wood, hs.wood, `${sc}: household ${id}'s wood`);
+    const hay = Math.round(Herds.householdHay(st, hh) * DAYS * HERD.startMargin);
+    assert(Math.abs(hh.hay - (hs.hay + hay)) <= 1, `${sc}: household ${id}'s hay, 8 stall days more (${hs.hay} to ${hh.hay})`);
   }
   assert.deepStrictEqual(checkState(st), [], `${sc}: sound at the start`);
-  const living = st.living.length;
+  const living = st.living.length,
+    cows = (s) => s.herds.reduce((n, h) => n + (h.head || []).filter((x) => x.kind === 'cow').length, 0),
+    cows0 = cows(st);
+  assert.strictEqual(cows0, cows(sp), `${sc}: the same cows`);
   Sim.advance(st, YEAR - (st.t % YEAR));
   assert.deepStrictEqual([cal(st.t).year, cal(st.t).doy], [2, 0], `${sc}: at the spring`);
   assert.deepStrictEqual(checkState(st), [], `${sc}: sound at the spring`);
   const died = st.pawns.filter((p) => p.died !== null && p.died >= START).length;
   // the populous' hundreds may lose one to age or illness in 8 days (1 of 725 at seed 7 on the medium map); none to hunger: below
   assert(died <= (sc === 'populous' ? living / 100 : 0), `${sc}: ${died} of ${living} dead over the 8 days`);
+  assert(cows(st) >= cows0 - 1, `${sc}: the cows kept over the 8 days (${cows0} to ${cows(st)})`);
   for (const id of st.living) assert(!(st.pawns[id].hunger > 0), `${sc}: pawn ${id} not hungry at the spring`);
 }
 console.log(
-  'winterstart: founders, solo, heirs and populous start at winter II 6:00 (year 1, day 41), as old and stocked as a spring start but for 8 days of barley; sound to the spring, nobody hungry',
+  'winterstart: founders, solo, heirs and populous start at winter II 6:00 (year 1, day 41), as old and stocked as a spring start but for 8 days of barley and hay, the herds kept; sound to the spring, nobody hungry',
 );
