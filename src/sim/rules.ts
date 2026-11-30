@@ -10,7 +10,7 @@ const DAY = 24,
 // The clock counts whole 6-minute steps (st.tick, sim/clock; VB-235): TICKS of them an hour. The hour, the day and the year the clock is
 // working through are found from the count, never by adding a tolerance to st.t.
 const TICKS = 10;
-const cal = (t) => {
+const cal = (t: number) => {
   const day = Math.floor(t / DAY),
     y = Math.floor(day / YEAR_DAYS),
     doy = day - y * YEAR_DAYS;
@@ -23,6 +23,8 @@ const cal = (t) => {
     day,
   };
 };
+// A moment's calendar, as cal gives it.
+type Cal = ReturnType<typeof cal>;
 // The year as the page shows it (Kim, 29 and 30 Nov; VB-2120): it begins at winter's second game week, day SHOWN_DOY of the sim's year
 // (winter I is December), while the sim's own year turns in spring. A run starts there, so the year shown is 1 from the start to the next
 // winter II. shownYear(t) of a time, shownYearOf(year, doy) of a date of the sim's calendar.
@@ -750,6 +752,7 @@ const X_PAGE = [
   'HERD',
   'CLAIMS',
 ];
+export type { Cal };
 export {
   X_PAGE as PAGE,
   TRAITS,
