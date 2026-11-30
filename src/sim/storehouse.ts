@@ -1,5 +1,6 @@
 // @sys sim/storehouse [material]: the storehouse on posts (*härbre*) as a building (VB-1898; design.md, Settlements and look, Farmstead, 27 Nov):
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { BUILD } from './rules.ts';
 import * as Projects from './projects.ts';
@@ -55,7 +56,7 @@ const kind = (verb, name, anim, i, gives) => ({
   hands: Infinity,
   type: 'wood',
   project: true,
-  spot: (st, a, j) => [st.w.hx[j.site] + 14 + a.ox * 0.4, st.w.hy[j.site] + 7 + a.oy * 0.3],
+  spot: standAt(14, 7, 0.4, 0.3),
   done,
 });
 const KINDS = {

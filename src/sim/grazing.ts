@@ -1,5 +1,6 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -298,7 +299,7 @@ const KIND = {
   reach: HERD.herding.reach,
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },
-  spot: (st, a, j) => [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + a.oy * 0.4],
+  spot: standAt(0, 0, 0.5, 0.4),
   urgency: (st, j, c, U) => U.herd,
   draw: (st, j) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
   held: (st, j, a, c) => driveOut(st, st.households[j.owner.id], a.id, c),

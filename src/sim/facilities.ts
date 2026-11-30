@@ -1,5 +1,6 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
 import type { State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
@@ -233,7 +234,7 @@ function villageWork(st: State, v, at, c, post) {
       });
   }
 }
-const spot = (st, a, j) => [st.w.hx[j.site] + a.ox * 0.4, st.w.hy[j.site] + 4 + a.oy * 0.3];
+const spot = standAt(0, 4, 0.4, 0.3);
 const kind = (verb, go, name, label, anim, gives, done, more = {}) => ({
   at: ['site'],
   needs: [],

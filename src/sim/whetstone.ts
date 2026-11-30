@@ -1,5 +1,6 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -180,7 +181,7 @@ function hewn(st: State, hh: Household, by = null) {
   };
   return true;
 }
-const atHome = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.2, st.w.hy[j.site] + dy + a.oy * 0.2];
+const atHome = (dx, dy) => standAt(dx, dy, 0.2);
 const KINDS = {
   cutWhet: {
     verb: 'Cutting whetstones',

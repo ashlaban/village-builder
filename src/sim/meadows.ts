@@ -1,5 +1,6 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
 import type { Household, State, World } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -459,7 +460,7 @@ const KINDS = {
     hours: 1.5,
     hands: Infinity,
     type: 'harvest',
-    spot: (st, a, j) => [st.w.hx[j.site] + a.ox * 0.6, st.w.hy[j.site] + a.oy * 0.6],
+    spot: standAt(0, 0, 0.6),
     urgency: (st, j, c, U) => U.haul,
     available: meadowWork,
   },

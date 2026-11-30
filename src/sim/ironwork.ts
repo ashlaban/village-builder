@@ -1,5 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
@@ -237,7 +238,7 @@ function mendTo(st: State, a, cond) {
   }
   return Math.max(cond, POLES.patch);
 }
-const atHouse = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.3, st.w.hy[j.site] + dy + a.oy * 0.3];
+const atHouse = (dx, dy) => standAt(dx, dy, 0.3);
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS = {
   smelt: {
@@ -303,7 +304,7 @@ const KINDS = {
     hours: POLES.hours,
     hands: 1,
     type: 'wood',
-    spot: (st, a, j) => [st.w.hx[j.site] - 8 + a.ox * 0.4, st.w.hy[j.site] + 6],
+    spot: standAt(-8, 6, 0.4, 0),
     urgency: () => IRON.urgency,
     // a tile drawn from the village's wood, as a firewood trip's
     draw: (st, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),

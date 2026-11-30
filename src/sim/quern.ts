@@ -1,5 +1,6 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { rockKey } from '../world/geology.ts';
 import { YEAR } from './rules.ts';
@@ -121,7 +122,7 @@ function hewn(st: State, hh: Household, by = null) {
   });
   return true;
 }
-const atHome = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.2, st.w.hy[j.site] + dy + a.oy * 0.2];
+const atHome = (dx, dy) => standAt(dx, dy, 0.2);
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS = {
   grind: {

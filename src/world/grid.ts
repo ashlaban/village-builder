@@ -32,6 +32,11 @@ const hexDist = (q1, r1, q2, r2) => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
+// Where a worker stands at job j: dx, dy from its site's centre (the hex's screen place, w.hx/w.hy), spread by the pawn's own offset
+// (a.ox, a.oy) times kx, ky so that a crowd at one site does not stack. A kind's `spot` (sim/kinds); a place on screen, no rule.
+const standAt =
+  (dx: number, dy: number, kx: number, ky = kx) =>
+  (st: { w: Pick<World, 'hx' | 'hy'> }, a, j) => [st.w.hx[j.site] + dx + a.ox * kx, st.w.hy[j.site] + dy + a.oy * ky];
 // Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
 function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {
   for (let k = 0; k < 6; k++) {
@@ -86,4 +91,4 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 
-export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, hexLocator, csample };
+export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, standAt, hexLocator, csample };

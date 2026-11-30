@@ -1,5 +1,6 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { SEASON_DAYS } from './rules.ts';
@@ -117,7 +118,7 @@ function loomBuilt(st, j, hh) {
   hh.loom = { built: st.t };
   log(st, `${f.name} has built a loom.`, { kind: 'loomBuilt', ...atFarm(f) });
 }
-const atHouse = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.3, st.w.hy[j.site] + dy + a.oy * 0.3];
+const atHouse = (dx, dy) => standAt(dx, dy, 0.3);
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS = {
   spin: {

@@ -1,5 +1,6 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
 import type { State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
 import { pawnPlan } from './steps.ts';
@@ -180,8 +181,7 @@ Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its fin
 // indoor kind's work stands by the door of its house (as sim/agents' spotAt)
 for (const k in KINDS) {
   const K = KINDS[k].methods ? KINDS[k] : M_sim_methods.labour(KINDS[k]);
-  if (!K.spot && K.methods.some((m) => m.steps.some((s) => s.inside)))
-    K.spot = (st, a, j) => [st.w.hx[j.site] - 12 + a.ox * 0.3, st.w.hy[j.site] + 14 + a.oy * 0.15];
+  if (!K.spot && K.methods.some((m) => m.steps.some((s) => s.inside))) K.spot = standAt(-12, 14, 0.3, 0.15);
 }
 // ---- where a kind is worked, what it takes and what it gives (VB-1124): each kind's record declares `at` (the places of PLACES where its
 // work is done), `needs` (the things of THINGS it takes or must find there: a good used up, a tool or a facility) and `gives` (the

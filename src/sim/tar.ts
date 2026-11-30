@@ -1,5 +1,6 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -237,7 +238,7 @@ Rules.contribute({
   },
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
-const atSite = (dx, dy) => (st, a, j) => [st.w.hx[j.site] + dx + a.ox * 0.4, st.w.hy[j.site] + dy + a.oy * 0.3];
+const atSite = (dx, dy) => standAt(dx, dy, 0.4, 0.3);
 const warm = (c) => c.season !== WINTER;
 const KINDS = {
   tarpit: {
@@ -293,7 +294,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: (st, a, j) => [st.w.hx[j.site] - 6 + a.ox * 0.2, st.w.hy[j.site] + 2 + a.oy * 0.2],
+    spot: standAt(-6, 2, 0.2),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarHouse(st, hh);

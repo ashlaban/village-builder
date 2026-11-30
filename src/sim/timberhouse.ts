@@ -1,5 +1,6 @@
 // @sys sim/timberhouse [material]: the timber house (VB-1664), the rung of the main building above the cottage: farmstead.rung, the rung stored
 import type { Household, State } from '../types.ts';
+import { standAt } from '../world/grid.ts';
 import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
@@ -67,7 +68,7 @@ const kind = (verb, name, anim, i, gives) => ({
   hands: Infinity,
   type: 'wood',
   project: true,
-  spot: (st, a, j) => [st.w.hx[j.site] + 12 + a.ox * 0.4, st.w.hy[j.site] + 2 + a.oy * 0.3],
+  spot: standAt(12, 2, 0.4, 0.3),
   done,
 });
 const KINDS = {
