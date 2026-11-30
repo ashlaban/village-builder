@@ -1,5 +1,9 @@
 # TypeScript: the tasks (VB-055's plan)
 
+> Revised 30 November 2026: the code is now 231 modules, not 63, so the move to ES modules is one re-runnable script (VB-376 to
+> VB-378) in place of three hand chunks, the manifest keeps its order through the switch, and `strict` goes by a ratchet with a
+> full push decided by Kim after VB-384's count. The task files are the current text; the sections below are the 12 November draft.
+
 > Testing policy updated by VB-408 (12 November 2026): [Testing](testing.md) supersedes the golden-file,
 > suite membership and CI requirements below. There are no permanent behavior baselines to update.
 > Refactors preserve behavior through focused contracts and `tools/same.js` against their starting commit.
