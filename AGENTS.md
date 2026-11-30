@@ -91,7 +91,7 @@ Every tool under `tools/` answers `--help` with its options, without running: re
   [--json]` (VB-403: the year's food account closed to `unexplained`, people, spread, goodwill, labour and the balance properties).
 - Baselines that only fall: `node tests/lint.js --update`, `node tests/ownership.js --update`.
 - In `docs/commands.md` only: fixtures, bands, cost growth, the review tools (`hours`, `stocks`, `store-flows`), `gossip`, `rules`,
-  `writes`, `calibrate`, `wrap`, `shot`, `village-shot`, `cover`, `bench`, `agent-usage`.
+  `writes`, `calibrate`, `shot`, `village-shot`, `cover`, `bench`, `agent-usage`.
 
 ## Finding things
 - Find a thing by the grep of its declaration, not by a list file (VB-1406): module map `grep -rn "^// @sys" src`; state schema and

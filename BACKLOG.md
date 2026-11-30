@@ -144,7 +144,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2117](backlog/VB-2117.md)<a id="VB-2117"></a> | Debtors' politics on how the alderman is chosen | debt | 3 | S | Pawns get an interest in 'How the alderman is chosen' (a practice, not a custom: none today) |
 | [VB-2119](backlog/VB-2119.md)<a id="VB-2119"></a> | Slice 6a report (VB-365 criterion 2) | - | 3 | S | The first half's report, populous small x 4 seeds x 30 years |
 | [VB-2123](backlog/VB-2123.md)<a id="VB-2123"></a> | The load order from the import graph, the manifest's order dropped | yardstick | 3 | M | After the switch, the import graph decides the order of evaluation; results change once, saves need not be kept (Kim, 30 Nov). |
-| [VB-2125](backlog/VB-2125.md)<a id="VB-2125"></a> | A report of duplicated functions and missed abstractions in the simulation | yardstick | 3 | S | A tool ranks exact clones, near clones and functions doing the same job under other names in the simulation; the top clusters get a proposal each for Kim. |
 
 </details>
 
