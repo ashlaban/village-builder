@@ -676,7 +676,7 @@ function spouseOf(st: State, id, t = st.t) {
 const childrenOf = (st: State, id) => [...(index(st).children.get(id) || [])];
 // The ancestors of `ids`, one to `generations` up (VB-224); each is reached first at its nearest generation, and walked from there.
 function ancestorsOf(st: State, ids, generations) {
-  const out = new Set();
+  const out = new Set<number>();
   for (let up = 0, gen = ids; up < generations && gen.length; up++) {
     const next = [];
     for (const id of gen)

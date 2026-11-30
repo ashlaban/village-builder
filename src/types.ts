@@ -888,7 +888,7 @@ export interface Job {
   step: number | null;
   farm?: any;
   amount?: number;
-  live: boolean;
+  live?: boolean;
   /** @state src/sim/work.ts:55 */
   at?: number;
   /** @state src/sim/work.ts:55 */
@@ -1092,3 +1092,6 @@ export type Command = {
 }[Verb];
 // One verb's command, e.g. CommandOf<'work'>.
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
+
+// Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
+export type OwnerRef = { type: 'pawn' | 'household' | 'village'; id: number };
