@@ -211,14 +211,16 @@ const fellSteps = (max) => {
   return [...st, Math.min(max, 100)];
 };
 let fellHold = null; // {btn, ring, timer, open, svg, pts, steps, pick, start}
-// The track's point at u (0 at its first step, 1 at its last), in ring radii (the ring through Fell is radius 1): a stretch of the
-// ring's own hexagon centred on Fell, FELL_SPAN tile widths long (Kim, 30 Nov: much smaller, at most 3 hexes, centred on the action's
-// hex), running down from the side nearer the panel so that the amounts grow away from it.
-const FELL_SPAN = 3,
-  FELL_HALF = () => (FELL_SPAN * Math.sqrt(3)) / 1.8 / 2; // half the track in ring radii (a tile is sqrt(3)/1.8 ring radii)
+// The track's point at u (0 at its first step, 1 at its last), in ring radii (the ring through the acts is radius 1): a straight line
+// just outside the ring, square to Fell's direction and centred on it, FELL_SPAN tile widths long (Kim, 30 Nov: straight, on the
+// outside hexagon, a little wider and shorter than before), running down so that the amounts grow away from the panel.
+const FELL_SPAN = 2.5,
+  FELL_RAD = 1.32, // the line's distance from the tile's centre, in ring radii: clear of Fell's button and its label
+  FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / 1.8; // a tile is sqrt(3)/1.8 ring radii wide
 function fellAt(H, u) {
-  const h = FELL_HALF();
-  return hexOutline((((H.s0 + H.dir * (u * 2 * h - h)) % 6) + 6) % 6, 1);
+  const [cx, cy] = [H.nx * FELL_RAD, H.ny * FELL_RAD],
+    t = (u - 0.5) * FELL_LEN;
+  return [cx + H.tx * t, cy + H.ty * t];
 }
 function fellDraw(H) {
   const n = H.steps.length,
@@ -238,7 +240,7 @@ function fellDraw(H) {
     ticks = H.steps
       .map((v, j) => {
         const [x, y] = fellAt(H, n > 1 ? j / (n - 1) : 0),
-          [ox, oy] = [x * 1.13, y * 1.13]; // the step's number just outside the track
+          [ox, oy] = [x + H.nx * 0.2, y + H.ny * 0.2]; // the step's number just outside the track
         return (
           `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="0.03" class="tick${j <= k ? ' on' : ''}"/>` +
           `<text x="${ox.toFixed(3)}" y="${(oy + 0.04).toFixed(3)}" class="${j === k ? 'on' : ''}">${v}</text>`
@@ -257,8 +259,10 @@ function fellOpen(H) {
     left = parseFloat(H.btn.style.left.replace(/.*\*\s*/, '')) || 0, // the act's place on the ring: calc(var(--R) * dx)
     top = parseFloat(H.btn.style.top.replace(/.*\*\s*/, '')) || 0;
   H.open = true;
-  H.dir = left >= 0 ? 1 : -1; // on the right clockwise (down), on the left anticlockwise (down): the amounts grow away from the panel
-  H.s0 = Math.round(((Math.atan2(top, left) * 3) / Math.PI + 6) % 6); // Fell's corner of the ring, in sides from 0 degrees
+  const a = Math.atan2(top, left); // Fell's direction from the tile's centre
+  [H.nx, H.ny] = [Math.cos(a), Math.sin(a)];
+  [H.tx, H.ty] = [-H.ny, H.nx]; // along the line; turned so that it runs down (the amounts grow away from the panel)
+  if (H.ty < 0 || (H.ty === 0 && H.tx * left < 0)) [H.tx, H.ty] = [-H.tx, -H.ty];
   H.steps = fellSteps(+H.btn.dataset.max || 1);
   const n = +H.btn.dataset.n || 1;
   H.start = Math.max(
@@ -268,8 +272,8 @@ function fellOpen(H) {
   H.pick = null;
   H.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   H.svg.setAttribute('class', 'u2-fslider');
-  H.svg.setAttribute('viewBox', '-1.6 -1.6 3.2 3.2');
-  H.svg.style.cssText = `width:${(3.2 * R).toFixed(1)}px;height:${(3.2 * R).toFixed(1)}px`;
+  H.svg.setAttribute('viewBox', '-2.6 -2.6 5.2 5.2');
+  H.svg.style.cssText = `width:${(5.2 * R).toFixed(1)}px;height:${(5.2 * R).toFixed(1)}px`;
   H.ring.appendChild(H.svg);
   H.btn.classList.add('sliding');
   fellDraw(H);
