@@ -393,7 +393,7 @@ let made;
   assert.strictEqual(cowWanted(st, hh), true, 'wanted');
 }
 
-// a raised hay target is met by the next winter: a household with meadows for more than its animals' need rakes and mows for two winters by its
+// a raised hay target is met by the next winter: a household with meadows for more than its animals' need mows for two winters by its
 // template (the meadows mown together overshoot it) and for three by its head's choice
 const hay = [];
 // the seed is one whose meadows give three winters: the herds drawn at seeding move with every custom added (VB-711, VB-826, VB-555), and
@@ -402,7 +402,7 @@ const hay = [];
 for (const raise of [false, true]) {
   const { st, hh, f } = scene({ herds: true, seed: 7 }); // seed 7 since VB-1951 moved the draws (12 drew the first household no herd)
   for (const id of hh.herds) {
-    // a cow and five ewes: three winters' need is within what the four meadows give, raked
+    // a cow and five ewes: three winters' need is within what the four meadows give
     const hd = st.herds[id];
     if (hd.species === 'cattle') hd.head.length = 1;
     else {
@@ -440,17 +440,19 @@ for (const raise of [false, true]) {
   if (raise) sound(st, 'a raised hay target');
 }
 const w = (x) => x.toFixed(2);
-// the template's overshoot is up to a meadow past three winters: the meadows taken together are mown to the end once begun (with the stepping's sum of
-// tenths falling short of a task's hours, the fourth was left 0.9 h short at nightfall and taken down; VB-472 ends it at its hours)
+// the template's overshoot: the meadows taken together are mown to the end once begun (with the stepping's sum of tenths falling short of a
+// task's hours, the fourth was left 0.9 h short at nightfall and taken down; VB-472 ends it at its hours). Until VB-2128 the unraked
+// meadows' 80% kept it within a meadow past three winters; with every meadow at its full hay all four are mown and it holds about
+// 5.8, which the tuning collects (VB-2088): here only that two winters are held and no more than the meadows gave
 const meadowHay = hay[0].expected / hay[0].meadows / hay[0].need; // one meadow's hay, in winters
 assert.ok(
-  hay[0].atWinter >= 2 && hay[0].atWinter < 3 + meadowHay,
-  `by its template the household holds two winters' hay at the start of winter, overshot by less than a meadow past three (${w(hay[0].atWinter)}, below ${w(3 + meadowHay)})`,
+  hay[0].atWinter >= 2 && hay[0].atWinter <= hay[0].winters,
+  `by its template the household holds two winters' hay at the start of winter, at most what it brought in (${w(hay[0].atWinter)}, peak ${w(hay[0].winters)})`,
 );
 // VB-1561: the target reckons with what the stack loses before the winter (the autumn's stall days and the spoilage), so a target met early in
-// the window is still met at the winter's start; the meadows begun together overshoot it by less than a meadow past what was wanted.
+// the window is still met at the winter's start (its overshoot as the template's, above)
 assert.ok(
-  hay[1].atWinter >= 3 && hay[1].atWinter < hay[1].wanted / hay[1].need + meadowHay,
+  hay[1].atWinter >= 3 && hay[1].atWinter <= hay[1].winters,
   `by its head's choice three at the start of winter (${w(hay[1].atWinter)} winters of ${hay[1].need.toFixed(1)}, ${w(hay[1].winters)} at its peak, ${w(hay[1].wanted / hay[1].need)} wanted at its last mowing, a meadow ${w(meadowHay)}; meadows give ${hay[1].expected})`,
 );
 

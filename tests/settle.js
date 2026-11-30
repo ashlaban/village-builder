@@ -311,8 +311,19 @@ const founders = () => {
   const st = roomy();
   st.naturalDeaths = false;
   const v = st.villages[0],
-    lone = st.villages[1],
-    m = grown(st);
+    lone = st.villages[1];
+  // the founders are couples and their children: since VB-2128 (no weeding, so cheaper fields moved the seeding's draws) seed 21 has no
+  // single adult in the first village, so its eldest single youth is made 18
+  let m = grown(st);
+  if (!m) {
+    m = st.pawns
+      .filter(
+        (p) => p.alive && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id) && Sim.spouseOf(st, p.id) === null,
+      )
+      .sort((a, b) => b.age - a.age)[0];
+    m.born = st.t - 18 * Sim.YEAR - 1;
+    m.age = 18;
+  }
   fill(st, v);
   st.demand = [m.id];
   m.landWait = 3;
