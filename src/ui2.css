@@ -116,7 +116,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 @keyframes u2pulse { 50% { box-shadow: 0 0 0 5px rgba(168, 57, 43, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .u2-round.gap { animation: none; } }
 .u2-round.next { border-style: dashed; opacity: 0.85; }
-.u2 .far .u2-round { width: 22px; height: 22px; } .u2 .far .u2-round svg { width: 15px; height: 15px; } .u2 .far .u2-round b { display: none; }
+.u2 .far > .u2-mark.u2-round { display: none; } /* zoomed out past reading, the pins go (page/ui2 u2Place); their size scales with the map */
 .u2-round b .u2-unit { margin-left: 1px; vertical-align: -2px; color: inherit; opacity: 0.75; } .u2-round b .u2-unit svg { width: 11px; height: 11px; } /* a day count's icon in the badge (Kim) */
 .u2-gauges { pointer-events: none; display: flex; gap: 3px; padding: 3px 5px; border-radius: 8px; border: var(--line); background: var(--glass); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
 .u2-gauges i { display: grid; justify-items: center; gap: 1px; font-style: normal; color: var(--ink2); }

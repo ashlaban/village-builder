@@ -603,7 +603,7 @@ function mapTap(sx, sy) {
   let pin = (ui.pins || []).find((p) => {
     const a = u2Anchor.get(p.mark),
       r = a && a.el.getBoundingClientRect();
-    return r && sx >= r.left - 6 && sx <= r.right + 6 && sy >= r.top - 6 && sy <= r.bottom + 6;
+    return r && r.width > 0 && sx >= r.left - 6 && sx <= r.right + 6 && sy >= r.top - 6 && sy <= r.bottom + 6;
   });
   // among the open ring's acts, a mark under the ring is not tapped (the playtest of 30 Nov: a near miss on the ring opened the stores
   // gauge under it); the tile under the finger is

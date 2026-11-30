@@ -1,0 +1,102 @@
+// @suite extended
+// The new interface's top bar on a phone (Kim, 30 Nov): the calendar, the season's line, the speed and the menu all stand in it from the
+// first frame of play, a calm winter included (the line had been hidden while nothing pressed, and every game opens in winter, so the bar
+// read as gone). And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
+const { builtPage } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const root = path.join(__dirname, '..'),
+  pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(
+  builtPage({ ui2: true }).replace(
+    HOOK,
+    'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; } };\n' +
+      HOOK,
+  ),
+);
+assert(html.includes('window.__topTest'), 'page hook exists');
+// what of the top bar shows: each of its parts by id, and whether it has a size on the screen and lies in the bar's band
+const BAR = () =>
+  Object.fromEntries(
+    ['u2Cal', 'u2Alert', 'u2Pace', 'u2Menu'].map((id) => {
+      const el = document.getElementById(id),
+        r = el.getBoundingClientRect();
+      return [id, !!el && !el.closest('[hidden]') && r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom < 90];
+    }),
+  );
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 664 },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      }),
+      errors = [];
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    // populous, tiny, seed 7: a farmer of Sandsta played from the first day, in winter with nothing pressing
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(
+      () => !document.getElementById('u2').hidden && document.querySelector('#u2Alert .u2-yline'),
+    );
+    await page.waitForTimeout(500);
+    const bar = await page.evaluate(BAR);
+    assert.deepStrictEqual(
+      bar,
+      { u2Cal: true, u2Alert: true, u2Pace: true, u2Menu: true },
+      `the top bar shows its calendar, season's line, speed and menu: ${JSON.stringify(bar)}`,
+    );
+    const calm = await page.evaluate(() => document.querySelector('#u2Alert .u2-yline').title);
+    assert(/winter/i.test(calm), `the game opens in a calm winter, and the line says so: "${calm}"`);
+    // the pins: their size a set share of a hex's at two zooms, and none drawn zoomed far out
+    const at = async (z) => {
+      await page.evaluate((z) => window.__topTest.zoom(z), z);
+      await page.waitForTimeout(400);
+      return page.evaluate(() => ({
+        hex: window.__topTest.R * window.__topTest.z, // a hex's radius on the screen
+        pins: [...document.querySelectorAll('#u2Pins > .u2-mark.u2-round')].map(
+          (el) => el.getBoundingClientRect().width,
+        ),
+      }));
+    };
+    const near = await at(1.3),
+      nearer = await at(2.2),
+      far = await at(0.5);
+    assert(near.pins.length > 0, 'the played farm shows pins on its land');
+    const share = (v) => v.pins[0] / v.hex;
+    assert(
+      Math.abs(share(near) - share(nearer)) < 0.02,
+      `a pin keeps its size against a hex as the map zooms in: ${share(near).toFixed(3)} vs ${share(nearer).toFixed(3)}`,
+    );
+    assert(
+      far.pins.every((x) => x === 0),
+      `zoomed out to a hex of ${far.hex.toFixed(0)} px the pins are not drawn: ${far.pins}`,
+    );
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    console.log(
+      `top bar OK (line: "${calm}"); pins ${share(near).toFixed(2)} of a hex's radius at both zooms, gone at a hex of ${far.hex.toFixed(0)} px`,
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

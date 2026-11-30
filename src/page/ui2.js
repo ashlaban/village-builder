@@ -54,6 +54,10 @@ let u2 = null, // the shell's elements, by name
 // when its html changes; u2Place puts each at its tile every frame the camera or the list has changed.
 const u2Anchor = new Map();
 const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own size (page/ui2anchor); it scales with the map, uncapped
+// a field's pin (a round mark, page/ui2kit roundIcon) has a set size on the landscape too (Kim): its own size at this zoom, where a
+// hex is about 36 px across its corner, as the game opens on a phone; zoomed out until a hex is under U2_PIN_HEX px it is not drawn
+const U2_PIN_Z = 1.3,
+  U2_PIN_HEX = 24;
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
@@ -90,7 +94,8 @@ function u2Place() {
     key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(4)},${r.width},${r.height}`;
   if (!needsDraw('place', key)) return;
   const hex = w.R * cam.z; // a tile's radius on the screen
-  u2.pins.classList.toggle('far', hex < 15);
+  u2.pins.classList.toggle('far', hex < U2_PIN_HEX); // too small to read: the pins go (ui2.css)
+  const pin = ` scale(${(cam.z / U2_PIN_Z).toFixed(3)})`;
   // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on about as large as the tile's neighbours' centres
   for (const a of u2Anchor.values())
     if (a.el.classList.contains('u2-ring')) a.el.style.setProperty('--R', `${(w.R * U2_PANEL_Z * 1.8).toFixed(1)}px`); // scaled with the map
@@ -99,7 +104,11 @@ function u2Place() {
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
       y = r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z;
     // a tile's ring of acts has a fixed size on the landscape (Kim): scaled with the map about the tile's centre
-    const ring = a.el.classList.contains('u2-ring') ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})` : '';
+    const ring = a.el.classList.contains('u2-ring')
+      ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})`
+      : a.el.classList.contains('u2-round')
+        ? pin // a pin, scaled with the map about its centre
+        : '';
     // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
     // landscape, so that it stays at its tile as the map is zoomed out (Kim: marks drawn on the wrong tile)
     if (a.off) {
