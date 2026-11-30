@@ -19,7 +19,9 @@ for (const id of st.liveHouseholds) {
 }
 for (const v of st.villages) assert.deepStrictEqual(st.plans.villages.get(v.id).body, { kind: 'village', id: v.id });
 // a project made for a household is a year step of its plan, its steps linked under it; done steps marked, the open one open
-const hh = st.households.find((h) => !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].household === h.id),
+const hh = st.households.find(
+    (h) => !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].household === h.id,
+  ),
   plan = st.plans.households.get(hh.id),
   f = st.farmsteads[hh.farmstead];
 const tile = f.house; // a tile of the farm: the record does not check the land
@@ -31,9 +33,15 @@ const p = VB['sim/projectplans'].makeProject(st, 'household', hh.id, {
   ],
 });
 const y = plan.year.find((s) => s.what.project === p.id);
-assert(y && y.author === 'custom' && y.state === 'open' && y.why.custom === 'test', 'the project is a year step of its plan');
+assert(
+  y && y.author === 'custom' && y.state === 'open' && y.why.custom === 'test',
+  'the project is a year step of its plan',
+);
 assert.deepStrictEqual(y.left, { lo: 10, mid: 10, hi: 10 }, 'its hours still to do are its steps');
-assert(p.steps.every((s) => Number.isInteger(s.id) && s.why.step === y.id && s.why.of === `household:${hh.id}`), 'each step links up');
+assert(
+  p.steps.every((s) => Number.isInteger(s.id) && s.why.step === y.id && s.why.of === `household:${hh.id}`),
+  'each step links up',
+);
 assert.deepStrictEqual(
   p.steps.map((s) => s.state),
   ['open', 'planned'],
@@ -68,43 +76,82 @@ assert.strictEqual(Sim.plans(st, { kind: 'pawn', id: 0 }), null, 'a pawn that ho
 // routine's task names its step, and its chain runs up to the target; the head's order keeps the steps, its author the head's verb; at
 // the season's turn its steps are made again (the last folded), the fields' target carried; a store's target read by Steps.targetOf
 {
-  const S = plan.season, Se = VB['sim/seasonal'], c = Sim.cal(st.t);
-  assert.deepStrictEqual(S.slice(0, 4).map((s) => s.what.target.store), ['wood', 'hay', 'seed', 'fields'], 'the targets come first');
-  assert(S.every((s) => s.author === 'custom' && s.from <= c.day && s.by === c.day - c.sday + VB['sim/rules'].SEASON_DAYS - 1), 'by the custom, this season');
+  const S = plan.season,
+    Se = VB['sim/seasonal'],
+    c = Sim.cal(st.t);
+  assert.deepStrictEqual(
+    S.slice(0, 4).map((s) => s.what.target.store),
+    ['wood', 'hay', 'seed', 'fields'],
+    'the targets come first',
+  );
+  assert(
+    S.every(
+      (s) => s.author === 'custom' && s.from <= c.day && s.by === c.day - c.sday + VB['sim/rules'].SEASON_DAYS - 1,
+    ),
+    'by the custom, this season',
+  );
   assert.deepStrictEqual(Se.routinesOf(plan), Se.ROUTINES[c.season], "the routines in the template's order");
-  const wood = S.find((s) => s.what.routine === 'wood'), other = S.find((s) => s.what.routine && s.what.routine !== 'wood' && !['hay', 'mow'].includes(s.what.routine));
+  const wood = S.find((s) => s.what.routine === 'wood'),
+    other = S.find((s) => s.what.routine && s.what.routine !== 'wood' && !['hay', 'mow'].includes(s.what.routine));
   assert.deepStrictEqual(wood.why, { step: S[0].id, of: `household:${hh.id}` }, 'the wood routine serves the woodpile');
   assert.deepStrictEqual(other.why, { custom: 'template' });
   assert.strictEqual(Steps.targetOf(plan, 'wood'), S[0].what.target);
   assert.strictEqual(Steps.targetOf(plan, 'none'), null);
-  const jw = VB['sim/jobs'].post(st, `wood:test:${hh.id}`, 'wood', { type: 'household', id: hh.id }, tile, { farm: f, chosen: true });
+  const jw = VB['sim/jobs'].post(st, `wood:test:${hh.id}`, 'wood', { type: 'household', id: hh.id }, tile, {
+    farm: f,
+    chosen: true,
+  });
   assert.strictEqual(jw.step, wood.id, "a routine's task names the routine");
-  assert.deepStrictEqual(Sim.why(st, jw).map((s) => s.id), [wood.id, S[0].id], 'its chain runs up to the target');
-  const turned = [...Se.routinesOf(plan)].reverse(), ids = new Set(S.map((s) => s.id));
+  assert.deepStrictEqual(
+    Sim.why(st, jw).map((s) => s.id),
+    [wood.id, S[0].id],
+    'its chain runs up to the target',
+  );
+  const turned = [...Se.routinesOf(plan)].reverse(),
+    ids = new Set(S.map((s) => s.id));
   Se.setOrder(st, hh.id, turned);
   assert.deepStrictEqual(Se.routinesOf(plan), turned);
-  assert(plan.season.every((s) => ids.has(s.id)) && plan.season.filter((s) => s.what.routine).every((s) => s.author === 'pawn'), "the head's order keeps the steps");
+  assert(
+    plan.season.every((s) => ids.has(s.id)) &&
+      plan.season.filter((s) => s.what.routine).every((s) => s.author === 'pawn'),
+    "the head's order keeps the steps",
+  );
   assert.strictEqual(Sim.headView(st, hh.id).orderBy, 'head');
-  const F = Steps.targetOf(plan, 'fields'), was = { level: F.level, workable: F.workable }, first = S[0].id;
+  const F = Steps.targetOf(plan, 'fields'),
+    was = { level: F.level, workable: F.workable },
+    first = S[0].id;
   Se.seasonal(st, plan, Sim.cal(st.t + VB['sim/rules'].SEASON_DAYS * DAY));
   const F2 = Steps.targetOf(plan, 'fields');
-  assert(plan.season[0].id > first && F2 !== F && F2.level === was.level && F2.workable === was.workable, 'the season made again, the fields carried');
-  assert(plan.season.every((s) => s.author === 'custom'), "the template's order again");
-  assert.deepStrictEqual(require('./lib/invariants.js').checkState(st).filter((x) => x.startsWith('plans')).filter((x) => !/not in the current season/.test(x)), [], 'the record holds');
+  assert(
+    plan.season[0].id > first && F2 !== F && F2.level === was.level && F2.workable === was.workable,
+    'the season made again, the fields carried',
+  );
+  assert(
+    plan.season.every((s) => s.author === 'custom'),
+    "the template's order again",
+  );
+  assert.deepStrictEqual(
+    require('./lib/invariants.js')
+      .checkState(st)
+      .filter((x) => x.startsWith('plans'))
+      .filter((x) => !/not in the current season/.test(x)),
+    [],
+    'the record holds',
+  );
 }
 // VB-1826: a season step's hours left by its head's estimate: a wood target below its level has lo <= mid <= hi, more than 0; met, 0
 {
   const hh2 = st.households.find((h) => !h.dissolved && st.plans.households.get(h.id).head);
   const pl = st.plans.households.get(hh2.id),
-    W = Steps.targetOf(pl, "wood");
+    W = Steps.targetOf(pl, 'wood');
   const c = VB['sim/rules'].cal(st.t);
   const left = () => pl.season.find((s) => s.what.target && s.what.target.store === 'wood').left;
   W.seasons[c.season] = hh2.wood + 5 * st.ECON.woodPerTrip;
-  VB["sim/plans"].reviewed(st, pl, c);
+  VB['sim/plans'].reviewed(st, pl, c);
   const l = left();
   assert(l.lo <= l.mid && l.mid <= l.hi && l.mid > 0, 'a wood target below its level has hours left');
   W.seasons[c.season] = 0;
-  VB["sim/plans"].reviewed(st, pl, c);
+  VB['sim/plans'].reviewed(st, pl, c);
   assert.strictEqual(left().mid, 0, 'one met has none');
   // VB-1867: seed and a made good below their level have hours left too
   const S = Steps.targetOf(pl, 'seed'),

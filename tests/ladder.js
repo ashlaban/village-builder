@@ -36,7 +36,8 @@ assert.deepStrictEqual(OUTBUILDINGS.barn.needs, { timber: BUILD.barn.timber, sto
 // of its household stands beside its house and it has a camp or one staked there; a shelter else; a cottage on the ground or on stone.
 function expected(st, f) {
   if (f.camp === true) return 'camp';
-  if (f.rung === 'shelter' && f.shelter) return f.shelter.built !== null && B.boothCondition(st, f.shelter) > 0 ? 'shelter' : 'camp';
+  if (f.rung === 'shelter' && f.shelter)
+    return f.shelter.built !== null && B.boothCondition(st, f.shelter) > 0 ? 'shelter' : 'camp';
   if (f.rung === 'shelter') {
     const near = (t) => hexSteps(st.w, t, f.house) <= 1;
     if (st.booths.some((b) => b.by === f.household && near(b.tile))) return 'shelter';
@@ -57,8 +58,16 @@ function sweep(st, tag, seen) {
     const v = Sim.farmView(st, f.id, st.player && st.player.pawn);
     assert.deepStrictEqual(JSON.parse(JSON.stringify(v)), v, `${tag}: farm ${f.id}'s view is plain data`);
     assert.strictEqual(v.rung, r);
-    assert(v.next.every((n) => RUNGS[n.what].from === r && n.ok === (n.why === null)), `${tag}: farm ${f.id}'s next`);
-    assert(v.outbuildings.every((o) => o.ok === (o.why === null) && o.built === !!VB['sim/facilityrecords'].standing(st, f, o.what)), `${tag}: outbuildings`);
+    assert(
+      v.next.every((n) => RUNGS[n.what].from === r && n.ok === (n.why === null)),
+      `${tag}: farm ${f.id}'s next`,
+    );
+    assert(
+      v.outbuildings.every(
+        (o) => o.ok === (o.why === null) && o.built === !!VB['sim/facilityrecords'].standing(st, f, o.what),
+      ),
+      `${tag}: outbuildings`,
+    );
   }
   assert.strictEqual(hash(st), before, `${tag}: the views wrote nothing`);
 }
@@ -80,7 +89,8 @@ for (const [name, opts] of [
   sweep(st, `${tag}, a year on`, seen);
 }
 if (!only || only.includes('solo')) assert(seen.has('camp') && seen.has('shelter'), `rungs seen: ${[...seen]}`);
-if (!only || only.includes('populous')) assert(seen.has('cottage') && seen.has('ground') && seen.has('on stone'), `rungs seen: ${[...seen]}`);
+if (!only || only.includes('populous'))
+  assert(seen.has('cottage') && seen.has('ground') && seen.has('on stone'), `rungs seen: ${[...seen]}`);
 
 if (only && !only.includes('solo')) process.exit(0);
 // ---- 3. the hand-planned landing: a camp, its booth raised, then the cottage is next ----
@@ -92,11 +102,37 @@ if (only && !only.includes('solo')) process.exit(0);
   let v = Sim.farmView(st, 0, st.player && st.player.pawn);
   assert.strictEqual(v.rung, 'camp');
   assert.strictEqual(v.building, null);
-  assert.deepStrictEqual(v.next, [{ what: 'shelter', needs: RUNGS.shelter.needs, ok: true, why: null, planned: false }]);
+  assert.deepStrictEqual(v.next, [
+    { what: 'shelter', needs: RUNGS.shelter.needs, ok: true, why: null, planned: false },
+  ]);
   assert.deepStrictEqual(v.outbuildings, [
-    { what: 'storehouse', built: false, needs: OUTBUILDINGS.storehouse.needs, ok: false, why: `${f.name} has no cottage yet`, planned: false, building: null },
-    { what: 'barn', built: false, needs: OUTBUILDINGS.barn.needs, ok: false, why: `${f.name} has no cottage yet`, planned: false, building: null },
-    { what: 'byre', built: false, needs: OUTBUILDINGS.byre.needs, ok: false, why: `${f.name} has no cottage yet`, planned: false, building: null },
+    {
+      what: 'storehouse',
+      built: false,
+      needs: OUTBUILDINGS.storehouse.needs,
+      ok: false,
+      why: `${f.name} has no cottage yet`,
+      planned: false,
+      building: null,
+    },
+    {
+      what: 'barn',
+      built: false,
+      needs: OUTBUILDINGS.barn.needs,
+      ok: false,
+      why: `${f.name} has no cottage yet`,
+      planned: false,
+      building: null,
+    },
+    {
+      what: 'byre',
+      built: false,
+      needs: OUTBUILDINGS.byre.needs,
+      ok: false,
+      why: `${f.name} has no cottage yet`,
+      planned: false,
+      building: null,
+    },
   ]);
   assert.strictEqual(v.foundation.why, `${f.name} has no cottage yet`, 'no foundation under a shelter');
   Sim.inhabit(st, st.households[0].holder);
@@ -118,6 +154,8 @@ if (only && !only.includes('solo')) process.exit(0);
   v = Sim.farmView(st, 0, st.player && st.player.pawn);
   assert.strictEqual(v.rung, 'shelter');
   assert.strictEqual(v.building, null);
-  assert.deepStrictEqual(v.next, [{ what: 'cottage', needs: RUNGS.cottage.needs, ok: true, why: null, planned: false }]);
+  assert.deepStrictEqual(v.next, [
+    { what: 'cottage', needs: RUNGS.cottage.needs, ok: true, why: null, planned: false },
+  ]);
 }
 console.log('ladder: ok');

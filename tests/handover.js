@@ -11,7 +11,8 @@ const VB = require('../src/load.js'),
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { DAY, YEAR, HANDOVER } = VB['sim/rules'];
-const { heirRanking } = VB['sim/heirranking'], { refreshRoles } = VB['sim/heirs'];
+const { heirRanking } = VB['sim/heirranking'],
+  { refreshRoles } = VB['sim/heirs'];
 const { conclude } = VB['sim/offers'];
 const { dailyLife } = VB['sim/lifecycle'];
 const { dueRound } = VB['sim/asking'];
@@ -160,7 +161,11 @@ for (const at of ['holds', 'spouse']) {
   st.farmsteads[2].fields.length = st.farmsteads[0].fields.length - 1;
   VB['sim/trust'].holdInTrust(st, st.households[2], 'is alone');
   const t = st.trusts[0];
-  assert.deepStrictEqual([t.household, t.trustee, st.pawns[2].household], [2, 0, 0], 'the scene: her parents hold her farm in trust');
+  assert.deepStrictEqual(
+    [t.household, t.trustee, st.pawns[2].household],
+    [2, 0, 0],
+    'the scene: her parents hold her farm in trust',
+  );
   sound(st, 'held in trust');
   Sim.killPawn(st, 0);
   assert.strictEqual(st.households[0].holder, 2);
@@ -184,12 +189,19 @@ for (const at of ['holds', 'spouse']) {
   assert.deepStrictEqual([line(st).ranking, line(st, 2).ranking], [[2], [8]], 'the scene');
   // her asking, made while she was grown, falls due before she comes of age: the scene's, not the case's
   const minorSound = (what) =>
-    assert.deepStrictEqual(checkState(st).filter((b) => !/before it comes of age/.test(b)), [], `invariants, ${what}`);
+    assert.deepStrictEqual(
+      checkState(st).filter((b) => !/before it comes of age/.test(b)),
+      [],
+      `invariants, ${what}`,
+    );
   minorSound('a ward on the smaller place');
   Sim.killPawn(st, 0);
   const small = st.households[2];
   assert.deepStrictEqual([st.households[0].holder, small.holder, st.pawns[2].household], [2, 8, 0]);
-  assert.ok(small.guardian === null && small.ward === null, `no guardian left behind: ${small.guardian}, ward ${small.ward}`);
+  assert.ok(
+    small.guardian === null && small.ward === null,
+    `no guardian left behind: ${small.guardian}, ward ${small.ward}`,
+  );
   minorSound('after the ward leaves the smaller place');
 }
 
@@ -456,15 +468,27 @@ const { twins } = require('./lib/twins.js');
 // VB-1776: on automatic with nothing queued, the played holder at the custom's time offers the farm as the same holder unplayed, and
 // the played heir with a place elsewhere inherits at a death as any heir does (it is asked only while its controller drives it)
 {
-  const [a] = twins(() => world({ handover: 'age60' }), 0, (st) => birthday(st, 0), 'the holder at the custom’s time');
-  assert.strictEqual(a.offers.filter((o) => o.basis === 'handover').length, 1, 'the played holder on automatic offers the farm');
+  const [a] = twins(
+    () => world({ handover: 'age60' }),
+    0,
+    (st) => birthday(st, 0),
+    'the holder at the custom’s time',
+  );
+  assert.strictEqual(
+    a.offers.filter((o) => o.basis === 'handover').length,
+    1,
+    'the played holder on automatic offers the farm',
+  );
   const away = () => {
     const st = world({ handover: 'death' });
     issue(st, { actor: 2, verb: 'move', target: 1, args: { reason: 'service' }, source: 'round' });
     return st;
   };
   const [h] = twins(away, 2, (st) => Sim.killPawn(st, 0), 'the heir at a death');
-  assert.ok(!h.offers.some((o) => o.basis === 'inheritance'), 'the played heir on automatic is not asked: it inherits as any heir');
+  assert.ok(
+    !h.offers.some((o) => o.basis === 'inheritance'),
+    'the played heir on automatic is not asked: it inherits as any heir',
+  );
 }
 console.log(
   'handover ok: the line as asked gives the ranking, with why each of the others would not take it; a holder offers on its own day at the ' +

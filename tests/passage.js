@@ -58,7 +58,10 @@ function across(w, st) {
       DISCOMFORT.weight = weight;
       try {
         const round = findRoute(w, x.a, x.b);
-        check(round && !round.includes(x.F) && round.length > 3, `sown (weight ${weight}), the way goes round it: ${round}`);
+        check(
+          round && !round.includes(x.F) && round.length > 3,
+          `sown (weight ${weight}), the way goes round it: ${round}`,
+        );
         const home = findRoute(w, st.farmsteads[x.f.id].house, x.F);
         check(home && home[home.length - 1] === x.F, 'a route still ends on the field in crop (its holder works it)');
         w.worn[x.F] = 2; // a path over it: the way between the strips
@@ -124,7 +127,10 @@ for (const [rule, want] of [
   const m = f.meadows[0];
   m.stage = 'grass';
   sweep(st);
-  check((w.shut[m.tile] === 1) === (want === 1), `passage ${rule}: a meadow in grass is ${want ? 'marked standing' : 'not marked'}: ${w.shut[m.tile]}`);
+  check(
+    (w.shut[m.tile] === 1) === (want === 1),
+    `passage ${rule}: a meadow in grass is ${want ? 'marked standing' : 'not marked'}: ${w.shut[m.tile]}`,
+  );
   m.stage = 'mown';
   sweep(st);
   check(w.shut[m.tile] === 0, `passage ${rule}: a mown meadow is not marked`);

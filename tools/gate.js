@@ -22,30 +22,56 @@
 //   (`--out docs/gate/base.json`).
 //   Internal: --run SCENARIO SEED prints one run's result (what the parent starts).
 require('./help.js')(__filename);
-const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
-const SCENARIOS = ['founders', 'populous'], SEEDS = [7, 11, 42], YEARS = 10, HELD = 48, STEP = 6;
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  cp = require('child_process');
+const SCENARIOS = ['founders', 'populous'],
+  SEEDS = [7, 11, 42],
+  YEARS = 10,
+  HELD = 48,
+  STEP = 6;
 const HUNGER = new Set(['hunger', 'starvation']);
 
 // The comparison of a result with its base, on data alone: the failures as lines, and the printed rows.
 function compare(cur, base) {
-  const fails = [], rows = [];
+  const fails = [],
+    rows = [];
   for (const r of cur.runs) {
-    const b = (base.runs || []).find((x) => x.scenario === r.scenario && x.seed === r.seed), name = `${r.scenario} ${r.seed}`;
-    if (!b) { rows.push({ run: name, note: 'not in the base' }); continue; }
+    const b = (base.runs || []).find((x) => x.scenario === r.scenario && x.seed === r.seed),
+      name = `${r.scenario} ${r.seed}`;
+    if (!b) {
+      rows.push({ run: name, note: 'not in the base' });
+      continue;
+    }
     for (const s of r.settlements) {
       const bs = b.settlements.find((x) => x.id === s.id);
-      if (s.extinct && s.why === 'hunger' && bs && !bs.extinct) fails.push(`${name}: settlement ${s.id} extinct by hunger, alive in the base`);
+      if (s.extinct && s.why === 'hunger' && bs && !bs.extinct)
+        fails.push(`${name}: settlement ${s.id} extinct by hunger, alive in the base`);
       if (s.living0 > 0 && !s.extinct && s.living10 * 2 < s.living0 && (!bs || s.living10 * 2 < bs.living10))
-        fails.push(`${name}: settlement ${s.id} collapsed (${s.living0} to ${s.living10}${bs ? `, base ${bs.living10}` : ''})`);
+        fails.push(
+          `${name}: settlement ${s.id} collapsed (${s.living0} to ${s.living10}${bs ? `, base ${bs.living10}` : ''})`,
+        );
     }
     if (r.stuck > b.stuck) fails.push(`${name}: ${r.stuck} tasks held over ${HELD} hours, base ${b.stuck}`);
-    if (r.unexplained > b.unexplained + 1 + 0.001 * r.produced) fails.push(`${name}: unexplained ${r.unexplained}, base ${b.unexplained}`);
-    const row = { run: name, hungryDays: `${r.hungryDays} (base ${b.hungryDays})`, hungerDeaths: `${r.hungerDeaths} (base ${b.hungerDeaths})`, stuck: `${r.stuck} (base ${b.stuck})`, unexplained: `${r.unexplained} (base ${b.unexplained})` };
+    if (r.unexplained > b.unexplained + 1 + 0.001 * r.produced)
+      fails.push(`${name}: unexplained ${r.unexplained}, base ${b.unexplained}`);
+    const row = {
+      run: name,
+      hungryDays: `${r.hungryDays} (base ${b.hungryDays})`,
+      hungerDeaths: `${r.hungerDeaths} (base ${b.hungerDeaths})`,
+      stuck: `${r.stuck} (base ${b.stuck})`,
+      unexplained: `${r.unexplained} (base ${b.unexplained})`,
+    };
     if (r.band) {
-      const rg = (x, f) => { const v = [x[f], ...(x.band || []).map((e) => e[f])]; return [Math.min(...v), Math.max(...v)]; },
+      const rg = (x, f) => {
+          const v = [x[f], ...(x.band || []).map((e) => e[f])];
+          return [Math.min(...v), Math.max(...v)];
+        },
         show = (a) => (a[0] === a[1] ? String(a[0]) : `${a[0]}-${a[1]}`);
       for (const f of ['hungryDays', 'hungerDeaths']) {
-        const a = rg(r, f), c = rg(b, f);
+        const a = rg(r, f),
+          c = rg(b, f);
         row[f] = `${show(a)} (base ${show(c)})${a[0] <= c[1] && c[0] <= a[1] ? ' inside the noise' : ''}`;
       }
     }
@@ -60,9 +86,15 @@ function compare(cur, base) {
 // for ever is held.
 function sample(s, seen, stuck) {
   for (const j of s.jobs.values()) {
-    if (!j.claims.length || j.rate > 0) { seen.delete(j); continue; }
+    if (!j.claims.length || j.rate > 0) {
+      seen.delete(j);
+      continue;
+    }
     const mark = `${j.done}|${j.made}|${j.left}`,
-      laden = j.claims.some((id) => { const a = s.agents[id]; return a && a.job && a.job.key === j.key && a.carry && a.path; });
+      laden = j.claims.some((id) => {
+        const a = s.agents[id];
+        return a && a.job && a.job.key === j.key && a.carry && a.path;
+      });
     let e = seen.get(j);
     if (!e || e.mark !== mark) seen.set(j, (e = { mark, since: s.t, laden: null }));
     if (!laden) e.laden = null;
@@ -77,13 +109,29 @@ function sample(s, seen, stuck) {
 
 // One run, in this process: the accounts report steps the years; Sim.advance is wrapped to sample the held tasks.
 function run(scenario, seed, perturb = 0) {
-  const accounts = require('./accounts.js'), VB = accounts.load(), G = VB.gen, Sim = VB.sim;
+  const accounts = require('./accounts.js'),
+    VB = accounts.load(),
+    G = VB.gen,
+    Sim = VB.sim;
   const it = G.generate(seed, { cols: 180, rows: 130 });
-  let r; while (!(r = it.next()).done);
-  const st = Sim.seed(r.value, seed, scenario, null, {}), Rec = VB['sim/records'];
-  const living = () => { const m = new Map(st.villages.map((v) => [v.id, 0])); for (const id of st.living) { const v = Rec.settlementIdOf(st, st.pawns[id]); if (v !== null) m.set(v, (m.get(v) || 0) + 1); } return m; };
+  let r;
+  while (!(r = it.next()).done);
+  const st = Sim.seed(r.value, seed, scenario, null, {}),
+    Rec = VB['sim/records'];
+  const living = () => {
+    const m = new Map(st.villages.map((v) => [v.id, 0]));
+    for (const id of st.living) {
+      const v = Rec.settlementIdOf(st, st.pawns[id]);
+      if (v !== null) m.set(v, (m.get(v) || 0) + 1);
+    }
+    return m;
+  };
   for (let k = 0; k < perturb; k++) VB['sim/rng'].next(st.rng.talk);
-  const l0 = living(), hungry0 = st.households.reduce((s, h) => s + h.hungryDays, 0), seen = new Map(), stuck = new Set(); let nextSample = st.t;
+  const l0 = living(),
+    hungry0 = st.households.reduce((s, h) => s + h.hungryDays, 0),
+    seen = new Map(),
+    stuck = new Set();
+  let nextSample = st.t;
   const adv = Sim.advance;
   Sim.advance = (s, dt) => {
     adv(s, dt);
@@ -94,65 +142,131 @@ function run(scenario, seed, perturb = 0) {
   const acc = accounts.report(VB, st);
   for (let y = 0; y < YEARS; y++) acc.advanceYear();
   Sim.advance = adv;
-  const out = acc.result(), l1 = living();
-  let unexplained = 0, produced = 0;
-  for (const y of out.years) { unexplained += Math.abs(y.food.all.unexplained); produced += y.food.all.produced; }
-  const caused = new Map(), deathOf = new Map(); // pawn -> cause; settlement -> causes of its last deaths, latest first
+  const out = acc.result(),
+    l1 = living();
+  let unexplained = 0,
+    produced = 0;
+  for (const y of out.years) {
+    unexplained += Math.abs(y.food.all.unexplained);
+    produced += y.food.all.produced;
+  }
+  const caused = new Map(),
+    deathOf = new Map(); // pawn -> cause; settlement -> causes of its last deaths, latest first
   for (const e of st.record) if (e && e.kind === 'died') caused.set(e.pawn, e.cause || 'unknown');
   for (const p of st.pawns.filter((q) => !q.alive && q.household !== null).sort((a, b) => b.died - a.died)) {
-    const v = Rec.settlementIdOf(st, p), a = deathOf.get(v) || deathOf.set(v, []).get(v);
+    const v = Rec.settlementIdOf(st, p),
+      a = deathOf.get(v) || deathOf.set(v, []).get(v);
     if (a.length < 5) a.push(caused.get(p.id) || 'unknown');
   }
-  const settlements = [...l0.keys()].filter((id) => l0.get(id) > 0 || (l1.get(id) || 0) > 0).map((id) => {
-    const a = l0.get(id) || 0, b = l1.get(id) || 0, causes = deathOf.get(id) || [], hung = causes.filter((c) => HUNGER.has(c)).length;
-    return { id, name: st.villages[id].name || String(id), living0: a, living10: b, extinct: a > 0 && b === 0,
-      why: a > 0 && b === 0 ? (causes.length && hung * 2 >= causes.length ? 'hunger' : causes[0] || 'unknown') : null };
-  });
+  const settlements = [...l0.keys()]
+    .filter((id) => l0.get(id) > 0 || (l1.get(id) || 0) > 0)
+    .map((id) => {
+      const a = l0.get(id) || 0,
+        b = l1.get(id) || 0,
+        causes = deathOf.get(id) || [],
+        hung = causes.filter((c) => HUNGER.has(c)).length;
+      return {
+        id,
+        name: st.villages[id].name || String(id),
+        living0: a,
+        living10: b,
+        extinct: a > 0 && b === 0,
+        why: a > 0 && b === 0 ? (causes.length && hung * 2 >= causes.length ? 'hunger' : causes[0] || 'unknown') : null,
+      };
+    });
   let hungerDeaths = 0;
   for (const c of caused.values()) if (HUNGER.has(c)) hungerDeaths++;
-  return { scenario, seed, settlements, stuck: stuck.size, unexplained: Math.round(unexplained), produced: Math.round(produced),
-    hungryDays: st.households.reduce((s, h) => s + h.hungryDays, 0) - hungry0, hungerDeaths };
+  return {
+    scenario,
+    seed,
+    settlements,
+    stuck: stuck.size,
+    unexplained: Math.round(unexplained),
+    produced: Math.round(produced),
+    hungryDays: st.households.reduce((s, h) => s + h.hungryDays, 0) - hungry0,
+    hungerDeaths,
+  };
 }
 
-const line = (r) => `${r.scenario.padEnd(8)} ${String(r.seed).padStart(2)}  settlements ${r.settlements.length}  ` +
-  r.settlements.map((s) => `${s.id}:${s.living0}>${s.living10}${s.extinct ? ' EXTINCT(' + s.why + ')' : ''}`).join(' ') +
+const line = (r) =>
+  `${r.scenario.padEnd(8)} ${String(r.seed).padStart(2)}  settlements ${r.settlements.length}  ` +
+  r.settlements
+    .map((s) => `${s.id}:${s.living0}>${s.living10}${s.extinct ? ' EXTINCT(' + s.why + ')' : ''}`)
+    .join(' ') +
   `  stuck ${r.stuck}  unexplained ${r.unexplained}  hungry-days ${r.hungryDays}  hunger-deaths ${r.hungerDeaths}`;
 
 function main() {
-  const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-  if (args[0] === '--run') { process.stdout.write(JSON.stringify(run(args[1], +args[2], +args[3] || 0))); return; }
-  const jobs = +(opt('jobs') || Math.min(6, os.cpus().length)), todo = SCENARIOS.flatMap((s) => SEEDS.map((n) => [s, n, 0])), runs = [], bandN = args.includes('--band') ? Math.max(1, +opt('band') || 2) : 0;
+  const args = process.argv.slice(2),
+    opt = (n) => {
+      const i = args.indexOf('--' + n);
+      return i >= 0 ? args[i + 1] : null;
+    };
+  if (args[0] === '--run') {
+    process.stdout.write(JSON.stringify(run(args[1], +args[2], +args[3] || 0)));
+    return;
+  }
+  const jobs = +(opt('jobs') || Math.min(6, os.cpus().length)),
+    todo = SCENARIOS.flatMap((s) => SEEDS.map((n) => [s, n, 0])),
+    runs = [],
+    bandN = args.includes('--band') ? Math.max(1, +opt('band') || 2) : 0;
   if (bandN) for (const n of SEEDS) for (let k = 1; k <= bandN; k++) todo.push(['populous', n, k]);
-  const t0 = Date.now(); let next = 0, bad = 0;
+  const t0 = Date.now();
+  let next = 0,
+    bad = 0;
   const worker = async () => {
     while (next < todo.length) {
       const [s, n, k] = todo[next++];
       const out = await new Promise((res) => {
-        const c = cp.spawn(process.execPath, [__filename, '--run', s, String(n), String(k)], { stdio: ['ignore', 'pipe', 'inherit'] }); let b = '';
-        c.stdout.on('data', (d) => (b += d)); c.on('close', (code) => res(code === 0 ? JSON.parse(b) : null));
+        const c = cp.spawn(process.execPath, [__filename, '--run', s, String(n), String(k)], {
+          stdio: ['ignore', 'pipe', 'inherit'],
+        });
+        let b = '';
+        c.stdout.on('data', (d) => (b += d));
+        c.on('close', (code) => res(code === 0 ? JSON.parse(b) : null));
       });
-      if (!out) { bad++; console.error(`run ${s} ${n} failed`); } else runs.push(Object.assign(out, { k }));
+      if (!out) {
+        bad++;
+        console.error(`run ${s} ${n} failed`);
+      } else runs.push(Object.assign(out, { k }));
     }
   };
   Promise.all(Array.from({ length: Math.max(1, jobs) }, worker)).then(() => {
     if (bad) process.exit(2);
     const at = (r) => todo.findIndex((t) => t[0] === r.scenario && t[1] === r.seed && t[2] === 0);
-    const extra = runs.filter((r) => r.k > 0), main6 = runs.filter((r) => !r.k).sort((a, b) => at(a) - at(b));
+    const extra = runs.filter((r) => r.k > 0),
+      main6 = runs.filter((r) => !r.k).sort((a, b) => at(a) - at(b));
     for (const r of main6) {
       const e = extra.filter((x) => x.scenario === r.scenario && x.seed === r.seed).sort((a, b) => a.k - b.k);
       if (e.length) r.band = e.map((x) => ({ hungryDays: x.hungryDays, hungerDeaths: x.hungerDeaths }));
       delete r.k;
     }
-    runs.length = 0; runs.push(...main6);
-    let commit = ''; try { commit = cp.execSync('git rev-parse --short HEAD', { cwd: path.join(__dirname, '..') }).toString().trim(); } catch (e) { /* no git */ }
+    runs.length = 0;
+    runs.push(...main6);
+    let commit = '';
+    try {
+      commit = cp
+        .execSync('git rev-parse --short HEAD', { cwd: path.join(__dirname, '..') })
+        .toString()
+        .trim();
+    } catch (e) {
+      /* no git */
+    }
     const res = { commit, years: YEARS, wallSeconds: Math.round((Date.now() - t0) / 1000), runs };
     if (opt('out')) fs.writeFileSync(opt('out'), JSON.stringify(res, null, 1) + '\n');
-    if (args.includes('--json')) console.log(JSON.stringify(res, null, 1)); else { for (const r of runs) console.log(line(r)); console.log(`wall ${res.wallSeconds} s, ${jobs} at a time`); }
+    if (args.includes('--json')) console.log(JSON.stringify(res, null, 1));
+    else {
+      for (const r of runs) console.log(line(r));
+      console.log(`wall ${res.wallSeconds} s, ${jobs} at a time`);
+    }
     if (opt('base')) {
       const c = compare(res, JSON.parse(fs.readFileSync(opt('base'), 'utf8')));
-      if (!args.includes('--json')) { console.table(c.rows); console.log(c.ok ? 'gate: holds' : 'gate: FAILS\n' + c.fails.join('\n')); }
+      if (!args.includes('--json')) {
+        console.table(c.rows);
+        console.log(c.ok ? 'gate: holds' : 'gate: FAILS\n' + c.fails.join('\n'));
+      }
       process.exit(c.ok ? 0 : 1);
     }
   });
 }
-if (require.main === module) main(); else module.exports = { compare, run, sample };
+if (require.main === module) main();
+else module.exports = { compare, run, sample };

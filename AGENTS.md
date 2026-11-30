@@ -91,18 +91,19 @@ Every tool under `tools/` answers `--help` with its options, without running: re
   [--json]` (VB-403: the year's food account closed to `unexplained`, people, spread, goodwill, labour and the balance properties).
 - Baselines that only fall: `node tests/lint.js --update`, `node tests/ownership.js --update`.
 - In `docs/commands.md` only: fixtures, bands, cost growth, the review tools (`hours`, `stocks`, `store-flows`), `gossip`, `rules`,
-  `writes`, `calibrate`, `wrap`, `shot`, `village-shot`, `cover`, `bench`, `agent-usage`.
+  `writes`, `calibrate`, `shot`, `village-shot`, `cover`, `bench`, `agent-usage`.
 
 ## Finding things
 - Find a thing by the grep of its declaration, not by a list file (VB-1406): module map `grep -rn "^// @sys" src`; state schema and
-  owners `grep -rn "@state" src`; tunables `grep -rn "@tunable" src`, beside the tables of `src/sim/rules.js` that several domains read
+  owners `grep -rn "@state" src`; tunables `grep -rn "@tunable" src`, beside the tables of `src/sim/rules.ts` that several domains read
   (VB-419); verbs `grep -rn "register('" src`; work counters `grep -rn "VB.counter('" src`; job kinds `grep -rn "const KINDS = " src`. The lists not yet turned into declarations (modules
   in load order `src/manifest.json` and, at the same place, its import in `src/load.js`; a layer is the `[layer]` tag of the `@sys` line, VB-1941)
   are still read and edited until their step lands (`docs/architecture/modules.md`, Adding things).
 - Source is read through `readSource(file)` (`tools/lib/source.js`), never `readFileSync`, so that `.ts` is read as JavaScript.
 - The terrain's codes, names and grid (`B`, the biomes' names, `treeStage`, `ROCK`, `DEPOSIT`, `hexLocator`, `csample`, a river's kind)
   are `src/world/*` (VB-1501): read them there, not through the `gen` facade, which is the generator and the bake.
-- A module and its users: grep its file in imports, `from './hex.js'` or `/hex.js'`, and `VB['<key>']` in the tests, tools and page (VB-378). Definitions are `function name(` or `const name = (`; sections are `// ----` headers.
+- A module and its users: grep its file in imports, `from './hex.ts'` or `/hex.ts'`, and `VB['<key>']` in the tests, tools and page (VB-378).
+- The simulation's modules are TypeScript files that Node runs as they are, by stripping their types (VB-380): Node 22.18 or later (`engines` in `package.json`). Imports name the `.ts` extension, and only erasable syntax is allowed (no `enum`, `namespace` or parameter properties; `tsconfig.json`). The page (`src/page/`), `src/load.js`, the tests and the tools stay JavaScript. Definitions are `function name(` or `const name = (`; sections are `// ----` headers.
 - The page script is `src/page/*.js`, in the order of `src/page.json`; `build.js` splices them, without their `@sys` line, into the one closure
   in `src/body.html`. They are not `VB` modules: they share the closure's variables (grep `src/page` for a name), and run in order.
 - The map's drawing is `src/draw/*` (`draw/bake`, `draw/marks`, `draw/paths`, `draw/rivers`), the presentation layer, listed after `sim.js`:
@@ -118,29 +119,29 @@ Every tool under `tools/` answers `--help` with its options, without running: re
   `tests/ownership.js` checks this; `// lint-allow: owner <reason>` exempts one line. Its schema validates owners against the manifest and
   `plannedOwners`; remove a planned name when its module lands.
 - `st` is plain data: no functions, and no state kept aside in module closures, or a loaded run drifts (`tests/plaindata.js`, `tests/saves.js`).
-  A world field the simulation writes goes into the `WORLD` list of `src/sim/saves.js`.
+  A world field the simulation writes goes into the `WORLD` list of `src/sim/saves.ts`.
 - A new act a pawn or the moving round chooses gets a verb, registered at load by the module that carries the act out
   (`register(verb, {check, run})` of `sim/commands`, VB-228) and reached by `issue(st, {actor, verb, target, args, source})`; a verb checks
   the act is possible and returns why not; `tests/commands.js` checks that only the verbs call the acts they wrap. `sim/commands` imports no domain.
 - A job kind's record is declared as `KINDS` by the module whose state its work changes, beside the rules it calls; `sim/kinds` is the
   registry (the join in a fixed order, the fetch kinds, the roles' ranks, the asking order `ASK`) and holds no domain's rule (VB-418; how
   to add one: `docs/architecture/modules.md`, Adding things).
-- Events are written by `log(st, text, event)` and `personEvent(...)` (`src/sim/records.js`); a log line names its event's kind, pawn and
+- Events are written by `log(st, text, event)` and `personEvent(...)` (`src/sim/records.ts`); a log line names its event's kind, pawn and
   place (`atHousehold`, `atFarm`); `tests/record.js` checks every call. The village log and the History tabs are views of the record
-  (`Sim.villageLog`, `Sim.chronicle`, `src/sim/notable.js`): there is no `st.events`.
-- Food moves through `src/sim/stores.js` operations, each with a good and a reason.
+  (`Sim.villageLog`, `Sim.chronicle`, `src/sim/notable.ts`): there is no `st.events`.
+- Food moves through `src/sim/stores.ts` operations, each with a good and a reason.
 - A rule of `VB['sim/registry']` is declared or contributed to before the first seed or load, which seals the registry; rules never enter saved state.
 - The page script draws and only reads `st`. It writes to `st` through the `Sim` API and three flags, `visualDirty`, `naturalDeaths`, `driftMul`,
   and clears `rigDirty`, `farmDirty`, `villageDirty`, `treeDirty`, `biomeDirty`, `pathDirty` and `landDirty` after redrawing; the lint enforces this.
 - A new loop over a growing collection, or over pairs, adds a work counter, declared at load by its module beside the loop it counts:
-  `VB.counter(name, meaning)` (`src/vb.js`, VB-1934); `VB.COUNTERS` is the joined list, and `src/vb.js` is not edited for it.
+  `VB.counter(name, meaning)` (`src/vb.ts`, VB-1934); `VB.COUNTERS` is the joined list, and `src/vb.ts` is not edited for it.
 - A table whose entries may come in any order (icons, a tool's reports, the test lists) is marked `// @merge union` on the line before it,
   an entry on lines of its own: entries added on two branches then merge by name (`tools/merge.js`, VB-1679). Not a table whose order is
   saved state or determinism (`KINDS`, rule contributions, event subscribers).
-- Determinism: all randomness comes from seeded streams (`src/sim/rng.js`): each system draws from its own, `rnd(st.rng.<system>)`, and a
+- Determinism: all randomness comes from seeded streams (`src/sim/rng.ts`): each system draws from its own, `rnd(st.rng.<system>)`, and a
   new system adds its name to `SYSTEMS` there; tests force chances with `fix` on a stream. No `Math.random`, `Date` or `performance.now` in
   the modules (the page script may use them); the lint enforces it, and `// lint-allow: clock <reason>` exempts a line.
-- Time is in game hours: `DAY`, `SEASON_DAYS`, `YEAR_DAYS` and `YEAR` are defined once, in `src/sim/rules.js`.
+- Time is in game hours: `DAY`, `SEASON_DAYS`, `YEAR_DAYS` and `YEAR` are defined once, in `src/sim/rules.ts`.
 - Ids are array indexes (`pawns`, `households`, `farmsteads`, fences) and are never reused.
 - Tunables, a new job kind and a new custom: `docs/architecture/modules.md`, Adding things.
 - A module's length is not capped (VB-413). Code goes where its concern lives, formatted by Prettier. Over 700 formatted lines (the

@@ -1,12 +1,24 @@
 // @suite fast
 // First marriages exclude pre-existing unions and remarriages, but include people who later die.
-const assert = require('assert'), { summarize } = require('../tools/marriage-demography.js');
-const st = { t: 60, living: [0, 1, 2, 3, 4], pawns: [
-  { id: 0, sex: 'f', born: 10 }, { id: 1, sex: 'f', born: 15 }, { id: 2, sex: 'f', born: 5 },
-  { id: 3, sex: 'f', born: 16 }, { id: 4, sex: 'm', born: 10 }, { id: 5, sex: 'm', born: 0 },
-], unions: [
-  { a: 0, b: 5, start: 35 }, { a: 0, b: 4, start: 55 }, { a: 2, b: 4, start: 45 },
-] };
+const assert = require('assert'),
+  { summarize } = require('../tools/marriage-demography.js');
+const st = {
+  t: 60,
+  living: [0, 1, 2, 3, 4],
+  pawns: [
+    { id: 0, sex: 'f', born: 10 },
+    { id: 1, sex: 'f', born: 15 },
+    { id: 2, sex: 'f', born: 5 },
+    { id: 3, sex: 'f', born: 16 },
+    { id: 4, sex: 'm', born: 10 },
+    { id: 5, sex: 'm', born: 0 },
+  ],
+  unions: [
+    { a: 0, b: 5, start: 35 },
+    { a: 0, b: 4, start: 55 },
+    { a: 2, b: 4, start: 45 },
+  ],
+};
 const out = summarize(st, 40, 1);
 assert.strictEqual(out.marriagesPerYear, 2 / 20);
 assert.strictEqual(out.firstMarriageAge, (45 - 5 + 45 - 10) / 2);

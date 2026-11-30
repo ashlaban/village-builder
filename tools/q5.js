@@ -137,7 +137,15 @@ if (args.includes('--json')) {
 }
 const pc = (x) => (x === null ? 'n/a' : (100 * x).toFixed(1) + '%');
 console.log(`${scenario} seed ${seed} ${map} map, ${years} years: duties (VB-1771) against none`);
-console.log(`  member-days beginning with yesterday's type: ${pc(on.share)} with duties, ${pc(off.share)} without (of ${on.days}; the plan's figure: 72% or more)`);
-console.log(`  windowed tasks begun no later with duties: ${noLater} of ${both}, ${pc(out.windowed.share)} (95% or more); earlier ${earlier}, later ${both - noLater} (two runs that part from the first change of work differ both ways)`);
-console.log(`  vital hours unmet at the evening's end: ${on.unmet.toFixed(0)} with duties, ${off.unmet.toFixed(0)} without (within 10%)`);
-console.log(`  hungry household-days ${on.hungry} / ${off.hungry}; duties put first ${on.dutyFirst}, lists read ${on.dutyRead}`);
+console.log(
+  `  member-days beginning with yesterday's type: ${pc(on.share)} with duties, ${pc(off.share)} without (of ${on.days}; the plan's figure: 72% or more)`,
+);
+console.log(
+  `  windowed tasks begun no later with duties: ${noLater} of ${both}, ${pc(out.windowed.share)} (95% or more); earlier ${earlier}, later ${both - noLater} (two runs that part from the first change of work differ both ways)`,
+);
+console.log(
+  `  vital hours unmet at the evening's end: ${on.unmet.toFixed(0)} with duties, ${off.unmet.toFixed(0)} without (within 10%)`,
+);
+console.log(
+  `  hungry household-days ${on.hungry} / ${off.hungry}; duties put first ${on.dutyFirst}, lists read ${on.dutyRead}`,
+);

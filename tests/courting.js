@@ -8,7 +8,8 @@ const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { DAY, YEAR, TICKS } = VB['sim/rules'], { COURT } = VB['sim/courting'];
+const { DAY, YEAR, TICKS } = VB['sim/rules'],
+  { COURT } = VB['sim/courting'];
 // The clock set to time t
 const at = (st, t) => {
   st.tick = Math.round(t * TICKS);
@@ -39,7 +40,14 @@ const map = [
 // village 1: household 2. Aged: the heirs 2 (21) and 8 (22); 4 (20) and 10 (21), who are heirs to nothing; 9 (17); 5 (15).
 function world(eve = false) {
   // seed 982 and these sizes draw this scene (VB-1951 moved the draws; tests/roundoffers, suit, terms and handover share it)
-  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }, { at: [11, 2], farms: 1, sizes: [4] }], { seed: 982 });
+  const st = tinyState(
+    tinyWorld(map),
+    [
+      { at: [3, 5], farms: 2, sizes: [6, 5] },
+      { at: [11, 2], farms: 1, sizes: [4] },
+    ],
+    { seed: 982 },
+  );
   const aged = (id, years) => {
     st.pawns[id].born = st.t - years * YEAR - DAY;
     st.pawns[id].age = years;
@@ -74,7 +82,11 @@ const sour = (st, a, b) => {
 const goodTalk = (st, a, b) => emit(st, 'goodTalk', { a, b, oa: Rel.opinionOf(st, a, b), ob: Rel.opinionOf(st, b, a) });
 const courting = (st, a, b) => st.pawns[a].courting === b && st.pawns[b].courting === a;
 const kinds = (st, id) => st.pawns[id].events.map((i) => st.record[i].kind);
-const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filter((e) => e.kind === kind).pop();
+const last = (st, id, kind) =>
+  st.pawns[id].events
+    .map((i) => st.record[i])
+    .filter((e) => e.kind === kind)
+    .pop();
 
 // 1. The gate: each condition in turn bars it; a good talk of two it allows starts the courtship, a life event of both
 {
@@ -83,9 +95,16 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
   goodTalk(st, 8, 2);
   assert.ok(!courting(st, 8, 2), 'a good talk of two who do not yet like each other starts nothing');
   fond(st, 8, 2);
-  assert.ok(Rel.opinionOf(st, 8, 2) >= COURT.opinion && Rel.opinionOf(st, 2, 8) >= COURT.opinion, 'the two like each other');
+  assert.ok(
+    Rel.opinionOf(st, 8, 2) >= COURT.opinion && Rel.opinionOf(st, 2, 8) >= COURT.opinion,
+    'the two like each other',
+  );
   assert.strictEqual(barred(st, 8, 2), null, 'two who like and know each other may court');
-  assert.strictEqual(barred(st, 8, 2, 0.39, 0.9), 'they do not like each other enough', 'his opinion under COURT.opinion');
+  assert.strictEqual(
+    barred(st, 8, 2, 0.39, 0.9),
+    'they do not like each other enough',
+    'his opinion under COURT.opinion',
+  );
   assert.strictEqual(barred(st, 8, 2, 0.9, 0.39), 'they do not like each other enough', 'hers under it');
   st.pawns[2].ties.delete(8);
   assert.strictEqual(barred(st, 8, 2, 0.9, 0.9), 'they do not know each other well enough', 'her tie under COURT.tie');
@@ -129,15 +148,26 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
   goodTalk(st, 8, 2);
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
   assert.ok(o && o.basis === 'match' && o.courted === true && o.round === true, 'their offer is open');
-  assert.deepStrictEqual([o.from, o.to, o.gives.man, o.wants.woman, o.due], [8, 2, 8, 2, dueRound(st)], 'from him to her, due at the round');
-  assert.deepStrictEqual(o.answers.map((a) => a.key).sort(), ['man', 'manSide', 'woman', 'womanSide'], 'the two and their spokesmen answer');
+  assert.deepStrictEqual(
+    [o.from, o.to, o.gives.man, o.wants.woman, o.due],
+    [8, 2, 8, 2, dueRound(st)],
+    'from him to her, due at the round',
+  );
+  assert.deepStrictEqual(
+    o.answers.map((a) => a.key).sort(),
+    ['man', 'manSide', 'woman', 'womanSide'],
+    'the two and their spokesmen answer',
+  );
   assert.strictEqual(askCourted(st, 2), 'held', 'no second offer while it is open');
   assert.strictEqual(askFor(st, 8), 'held');
   sound(st, 'the offer open');
   at(st, dueRound(st));
   movingRound(st);
   assert.strictEqual(R.spouseOf(st, 8), 2, 'they marry at the round');
-  assert.ok(st.pawns[8].courting === null && st.pawns[2].courting === null && st.courtships.length === 0, 'married, they court no more');
+  assert.ok(
+    st.pawns[8].courting === null && st.pawns[2].courting === null && st.courtships.length === 0,
+    'married, they court no more',
+  );
   assert.ok(!kinds(st, 8).includes('courtingEnded'), 'the marriage is the event');
   sound(st, 'married');
 }
@@ -148,7 +178,11 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
   fond(st, 10, 4);
   goodTalk(st, 10, 4);
   assert.ok(courting(st, 10, 4), 'they court');
-  assert.strictEqual(st.pawns[10].ask == null && askCourted(st, 10), 'wait', 'neither has a farm to live on: they wait');
+  assert.strictEqual(
+    st.pawns[10].ask == null && askCourted(st, 10),
+    'wait',
+    'neither has a farm to live on: they wait',
+  );
   assert.strictEqual(askFor(st, 4) !== 'match' && st.offers.length, 0, 'her asking makes no offer either');
   // an arranged match is not made for one who courts
   const bar = VB['sim/matching'].matchBar(st, 8, 4);
@@ -224,7 +258,10 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
   fond(st, 10, 4);
   goodTalk(st, 10, 4);
   sour(st, 4, 10);
-  assert.ok(st.pawns[10].courting === null && st.pawns[4].courting === null, 'her liking cooled: it ended where she was touched');
+  assert.ok(
+    st.pawns[10].courting === null && st.pawns[4].courting === null,
+    'her liking cooled: it ended where she was touched',
+  );
   assert.strictEqual(last(st, 10, 'courtingEnded').reason, 'cooled');
   assert.strictEqual(last(st, 4, 'courtingEnded').other, 10);
   assert.deepStrictEqual(st.courtships, []);
@@ -303,7 +340,10 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
   assert.ok(courting(st, 8, 2), 'the played pawn courts');
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
   assert.ok(o && o.answers.find((a) => a.key === 'man').yes === null, 'its answer is not given for it');
-  assert.strictEqual(issue(st, { actor: 8, verb: 'answer', target: o.id, args: { yes: false }, source: 'player' }), true);
+  assert.strictEqual(
+    issue(st, { actor: 8, verb: 'answer', target: o.id, args: { yes: false }, source: 'player' }),
+    true,
+  );
   assert.ok(R.spouseOf(st, 8) === null && courting(st, 8, 2), 'the player said no: they court on, unmarried');
   assert.ok(st.pawns[2].courtRefused == null, 'a no of one of the two is no head’s refusal');
   sound(st, 'played');
@@ -313,13 +353,20 @@ const last = (st, id, kind) => st.pawns[id].events.map((i) => st.record[i]).filt
 {
   const { twins } = require('./lib/twins.js');
   const { offerKnown } = VB['sim/asking'];
-  const [a] = twins(() => world(true), 2, (st) => {
-    fond(st, 8, 2);
-    goodTalk(st, 8, 2);
-    offerKnown(st, { woman: 2, man: 8, t: st.t, until: st.t + DAY });
-  }, 'the courting pair answered now');
+  const [a] = twins(
+    () => world(true),
+    2,
+    (st) => {
+      fond(st, 8, 2);
+      goodTalk(st, 8, 2);
+      offerKnown(st, { woman: 2, man: 8, t: st.t, until: st.t + DAY });
+    },
+    'the courting pair answered now',
+  );
   const o = a.offers.find((x) => x.courted && x.to === 2);
   assert.ok(!o || o.answers.find((x) => x.key === 'woman').yes !== null, 'her answer given, played or not');
   sound(a, 'answered now, played');
 }
-console.log('courting ok: the gate, one at a time, the offer and the marriage, the wait, the refusal and service, the endings, the played pawn');
+console.log(
+  'courting ok: the gate, one at a time, the offer and the marriage, the wait, the refusal and service, the endings, the played pawn',
+);

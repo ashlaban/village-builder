@@ -1,7 +1,8 @@
 // A party settled at once (VB-787): the verb stakeSite, the site's work done as if worked (its tiles cleared and broken, its cottage
 // roofed), then the verb leave. The leave's answer (true, or why not), or the stake's refusal.
 module.exports = function settleNow(VB, st, actor, args) {
-  const { issue } = VB['sim/commands'], Sites = VB['sim/sites'];
+  const { issue } = VB['sim/commands'],
+    Sites = VB['sim/sites'];
   const n = st.siteSeq,
     r = issue(st, { actor, verb: 'stakeSite', args, source: 'round' });
   if (r !== true) return r;

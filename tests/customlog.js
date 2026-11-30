@@ -4,7 +4,11 @@
 // pawn's leanings against its village's practice (sim/leanings, leansOf); a cause taken up is notable and told with its pawn's name.
 // A tiny state of one village, its voices' minds on one custom set by hand.
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim, Customs = VB['sim/customs'], M = VB['sim/meetings'], L = VB['sim/leanings'];
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  Customs = VB['sim/customs'],
+  M = VB['sim/meetings'],
+  L = VB['sim/leanings'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 
 const w = tinyWorld(Array.from({ length: 10 }, () => '.'.repeat(14))),
@@ -46,7 +50,10 @@ const recorded = st.record.length;
 meet();
 const close = st.meetingLog.find((e) => e.close);
 assert.ok(close, 'a near miss is noted');
-assert.ok(close.text.startsWith(`At the ${s.name} meeting: ${label} stays “${way(x)}”, narrowly: “${way(y)}”`), close.text);
+assert.ok(
+  close.text.startsWith(`At the ${s.name} meeting: ${label} stays “${way(x)}”, narrowly: “${way(y)}”`),
+  close.text,
+);
 assert.ok(close.text.endsWith(`needed ${Math.round(need * 100)}% more.`), close.text);
 assert.ok(!st.record.slice(recorded).some((e) => e.kind === 'custom'), 'the near miss is not a record event');
 assert.strictEqual(s.practice[d], x);
@@ -65,7 +72,10 @@ assert.strictEqual(
   line.text,
   `At the ${s.name} meeting: ${label} is now “${way(y)}” (was “${way(x)}”), by 80% against 20%; it needed ${Math.round(changed.need * 100)}% more.`,
 );
-assert.ok(st.record.some((e) => e.kind === 'custom' && e.text === line.text), 'told in the record');
+assert.ok(
+  st.record.some((e) => e.kind === 'custom' && e.text === line.text),
+  'told in the record',
+);
 
 // leanings: the widest first, none under LEAN_MIN, none where the practice is favoured
 const p = people[0],
@@ -79,7 +89,14 @@ for (let j = 0; j < n; j++) p.att[o + j] = j === x ? 0.48 : j === y ? 0.52 : 0;
 assert.deepStrictEqual(L.leansOf(p, practice), [], `a lead under ${L.LEAN_MIN} is no leaning`);
 
 // a cause taken up on its own is notable, told with the name; one ended or dropped is not
-const ev = { t: st.t, kind: 'cause', pawn: p.id, text: 'Took up the cause: heirs, any child', reason: 'natural', village: 0 };
+const ev = {
+  t: st.t,
+  kind: 'cause',
+  pawn: p.id,
+  text: 'Took up the cause: heirs, any child',
+  reason: 'natural',
+  village: 0,
+};
 assert.deepStrictEqual(Sim.notable(st, ev), ['cause']);
 assert.strictEqual(Sim.eventLine(st, ev), `${Sim.fullName(p)} took up the cause: heirs, any child.`);
 assert.strictEqual(Sim.notable(st, { ...ev, reason: 'lapsed', text: 'x' }), null);

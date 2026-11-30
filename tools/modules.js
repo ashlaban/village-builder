@@ -5,13 +5,21 @@
 // node tools/modules.js --layer NAME    one layer only (kernel, material, social, agency, derived, presentation, or roots)
 // node tools/modules.js --json          [{key, layer, purpose, file}], in load order
 require('./help.js')(__filename);
-const fs = require('fs'), path = require('path'), { readSource } = require('./lib/source.js'), { sysLines } = require('./dependencies.js');
+const fs = require('fs'),
+  path = require('path'),
+  { readSource } = require('./lib/source.js'),
+  { sysLines } = require('./dependencies.js');
 
 function map() {
   const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'layers.json'), 'utf8'));
   const rows = sysLines().map((s) => {
     const head = readSource(s.file).split('\n', 1)[0];
-    return { key: s.key, layer: s.layer || (L.roots.includes(s.key) ? 'roots' : null), purpose: head.slice(head.indexOf(': ') + 2), file: s.file };
+    return {
+      key: s.key,
+      layer: s.layer || (L.roots.includes(s.key) ? 'roots' : null),
+      purpose: head.slice(head.indexOf(': ') + 2),
+      file: s.file,
+    };
   });
   return { order: [...L.layers, 'roots'], rows };
 }
@@ -26,7 +34,16 @@ function markdown({ order, rows }, only = null) {
 }
 module.exports = { map, markdown };
 if (require.main === module) {
-  const m = map(), at = process.argv.indexOf('--layer'), only = at > 0 ? process.argv[at + 1] : null;
-  if (process.argv.includes('--json')) console.log(JSON.stringify(m.rows.filter((r) => !only || r.layer === only), null, 1));
+  const m = map(),
+    at = process.argv.indexOf('--layer'),
+    only = at > 0 ? process.argv[at + 1] : null;
+  if (process.argv.includes('--json'))
+    console.log(
+      JSON.stringify(
+        m.rows.filter((r) => !only || r.layer === only),
+        null,
+        1,
+      ),
+    );
   else console.log(markdown(m, only));
 }

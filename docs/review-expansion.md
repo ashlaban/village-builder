@@ -6,7 +6,7 @@ Measurements are from `populous` on the small map (about 350–660 people) at se
 
 ## 1. The state of the game
 
-A landless adult can get a household of their own in one way only: the village clears a plot (VB-031) and builds its cottage (VB-032). Claiming an empty farm (VB-033) is a stub that returns null, service where labour is short (VB-090) is not built, and splitting land (VB-034) waits for VB-032's follow-ups. A plot needs a house tile and a field within 6 steps of the green (`findSite`, `src/sim/expansion.js`), and a village runs at most two plots at a time.
+A landless adult can get a household of their own in one way only: the village clears a plot (VB-031) and builds its cottage (VB-032). Claiming an empty farm (VB-033) is a stub that returns null, service where labour is short (VB-090) is not built, and splitting land (VB-034) waits for VB-032's follow-ups. A plot needs a house tile and a field within 6 steps of the green (`findSite`, `src/sim/expansion.ts`), and a village runs at most two plots at a time.
 
 Nobody ever leaves their village, and no village is founded during play. Once the land within 6 steps is taken, the village's landless adults wait for life: under the default residence custom ("with the land") they cannot marry either.
 

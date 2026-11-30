@@ -62,11 +62,17 @@ Stores.put(st, hh, 'iron', 3, 'smelt');
 if (water !== undefined) check(found(water) === 'it stands on land', 'the kind tests the tile');
 check(found(tile) === true, 'the head founds a shed');
 const fac = Rec.at(st, tile);
-check(fac && fac.id === n0 && fac.stage === 0 && fac.built === null && fac.owner.id === hh.id, `the record: ${JSON.stringify(fac)}`);
+check(
+  fac && fac.id === n0 && fac.stage === 0 && fac.built === null && fac.owner.id === hh.id,
+  `the record: ${JSON.stringify(fac)}`,
+);
 check(Rec.ofOwner(st, me).join() === String(n0), 'indexed by owner');
 const plan = Projects.projectsOf(st, 'household', hh.id).find((p) => p.what === 'facility');
 check(
-  plan && plan.steps.length === 2 && plan.steps.every((s) => s.kind === 'raisestage' && s.place === tile) && plan.steps[0].spends.iron === 2,
+  plan &&
+    plan.steps.length === 2 &&
+    plan.steps.every((s) => s.kind === 'raisestage' && s.place === tile) &&
+    plan.steps[0].spends.iron === 2,
   `the plan's steps are the stages: ${JSON.stringify(plan && plan.steps)}`,
 );
 check(Stores.reserved(st, hh, 'iron') >= 2, 'the loads are reserved from the founding');
@@ -78,9 +84,15 @@ for (let d = 0; d < 30 && fac.built === null; d++) {
   Sim.advance(st, DAY);
   if (fac.stage === 1) sawStage = true;
 }
-check(fac.built !== null && fac.stage === 2 && fac.done === 0, `the shed is built by the household's hands (${JSON.stringify(fac)})`);
+check(
+  fac.built !== null && fac.stage === 2 && fac.done === 0,
+  `the shed is built by the household's hands (${JSON.stringify(fac)})`,
+);
 check(sawStage || fac.built !== null, 'the stages are raised in turn');
-check(Math.abs(Stores.heldOf(hh, 'iron') - 1) < 1e-9, `the frame took its 2 loads of iron (${Stores.heldOf(hh, 'iron')})`);
+check(
+  Math.abs(Stores.heldOf(hh, 'iron') - 1) < 1e-9,
+  `the frame took its 2 loads of iron (${Stores.heldOf(hh, 'iron')})`,
+);
 check(!Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'facility'), 'the plan is finished');
 let bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
@@ -91,7 +103,10 @@ fac.condAt = t0 - 3 * YEAR; // as if built three years ago (the test's hand on i
 check(Math.abs(Fac.conditionOf(st, fac) - 0.4) < 1e-9, `0.2 a year: 0.4 after three (${Fac.conditionOf(st, fac)})`);
 check(/standing, in 40%/.test(Fac.view(st, fac).stage), 'the panel names its condition');
 for (let d = 0; d < 40 && fac.condAt < t0; d++) Sim.advance(st, DAY);
-check(fac.condAt >= t0 && Fac.conditionOf(st, fac) > 0.9, `mended on the owner's offer (${Fac.conditionOf(st, fac)}, at ${fac.condAt})`);
+check(
+  fac.condAt >= t0 && Fac.conditionOf(st, fac) > 0.9,
+  `mended on the owner's offer (${Fac.conditionOf(st, fac)}, at ${fac.condAt})`,
+);
 check(Fac.upkeepWhy(st, fac.id) === 'it is whole' || Fac.conditionOf(st, fac) > 0.9, 'once whole, no upkeep');
 // a half-built facility outlives its dropped plan, and is taken up again where it stood
 Stores.put(st, hh, 'iron', 2, 'smelt');
@@ -100,12 +115,18 @@ const fac2 = Rec.at(st, other);
 for (let h = 0; h < 24 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 1);
 const p2 = Projects.projectsOf(st, 'household', hh.id).find((p) => p.facility === fac2.id);
 if (p2) issue(st, { actor: hh.holder, verb: 'dropProject', target: hh.id, args: { id: p2.id }, source: 'player' });
-check(fac2.done > 0 && fac2.built === null && Rec.at(st, other) === fac2, `half-built, it stands (${JSON.stringify(fac2)})`);
+check(
+  fac2.done > 0 && fac2.built === null && Rec.at(st, other) === fac2,
+  `half-built, it stands (${JSON.stringify(fac2)})`,
+);
 const done2 = fac2.done;
 check(found(other) === true, 'taken up again');
 const p3 = Projects.projectsOf(st, 'household', hh.id).find((p) => p.facility === fac2.id);
 const open2 = [6, 4][fac2.stage]; // the stage it stood at: the frame's 6 hours, or the roof's 4 once the frame was done in one leg
-check(p3 && Math.abs(p3.steps[0].hours + done2 - open2) < 1e-6 && fac2.id === n0 + 1, `its open stage less the hours done (${p3 && p3.steps[0].hours})`);
+check(
+  p3 && Math.abs(p3.steps[0].hours + done2 - open2) < 1e-6 && fac2.id === n0 + 1,
+  `its open stage less the hours done (${p3 && p3.steps[0].hours})`,
+);
 check(st.facilities.length === n0 + 2, 'ids are never reused');
 // a village's: its plan, the job posted at the village
 const v = st.villages[f.village];
@@ -114,16 +135,30 @@ const vt = (() => {
   return -1;
 })();
 const vf = Fac.found(st, 'testhut', vt, { type: 'village', id: v.id });
-check(vf && vf.owner.type === 'village' && Projects.projectsOf(st, 'village', v.id).some((p) => p.facility === vf.id), `a village's (${String(vf)})`);
+check(
+  vf && vf.owner.type === 'village' && Projects.projectsOf(st, 'village', v.id).some((p) => p.facility === vf.id),
+  `a village's (${String(vf)})`,
+);
 for (let d = 0; d < 3; d++) Sim.advance(st, DAY);
-check([...st.jobs.values()].some((j) => j.kind === 'raisestage' && j.owner.type === 'village') || vf.done > 0 || vf.built !== null, 'its stage is posted at the village');
+check(
+  [...st.jobs.values()].some((j) => j.kind === 'raisestage' && j.owner.type === 'village') ||
+    vf.done > 0 ||
+    vf.built !== null,
+  'its stage is posted at the village',
+);
 bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 // a save keeps the records and builds the index again
 const back = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));
-check(JSON.stringify(back.facilities) === JSON.stringify(st.facilities) && Rec.at(back, tile).id === n0, 'saved and loaded');
+check(
+  JSON.stringify(back.facilities) === JSON.stringify(st.facilities) && Rec.at(back, tile).id === n0,
+  'saved and loaded',
+);
 // the invariants see a broken record
 fac.stage = 7;
-check(checkState(st).some((m) => m.startsWith(`facilities[${n0}]`)), 'an invariant misses a stage past the kind');
+check(
+  checkState(st).some((m) => m.startsWith(`facilities[${n0}]`)),
+  'an invariant misses a stage past the kind',
+);
 if (failed) process.exit(1);
 console.log('facilities ok');

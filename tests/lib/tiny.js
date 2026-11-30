@@ -9,42 +9,121 @@
 //   const st = tinyState(w, [{ at: [2, 1], farms: 2 }, { at: [8, 2], farms: 1 }], { seed: 7 });
 // Rows run north to south, columns west to east; odd rows are shifted half a tile east, as the generator lays them (pointy-top, odd-r).
 // Characters: . meadow, h heath, m marsh, F forest, P pine, ^ hills, M mountain, * snow, ~ sea, o lake, , beach.
-const VB = require('../../src/load.js'), G = VB.gen, { mulberry32 } = VB['gen/noise'], { B } = VB['world/biomes'], { DIR_EVEN, DIR_ODD } = VB['world/grid'];
-const CHARS = { '.': B.MEADOW, h: B.HEATH, m: B.MARSH, F: B.FOREST, P: B.PINE, '^': B.HILLS, M: B.MOUNTAIN, '*': B.SNOW, '~': B.SEA, o: B.LAKE, ',': B.BEACH };
+const VB = require('../../src/load.js'),
+  G = VB.gen,
+  { mulberry32 } = VB['gen/noise'],
+  { B } = VB['world/biomes'],
+  { DIR_EVEN, DIR_ODD } = VB['world/grid'];
+const CHARS = {
+  '.': B.MEADOW,
+  h: B.HEATH,
+  m: B.MARSH,
+  F: B.FOREST,
+  P: B.PINE,
+  '^': B.HILLS,
+  M: B.MOUNTAIN,
+  '*': B.SNOW,
+  '~': B.SEA,
+  o: B.LAKE,
+  ',': B.BEACH,
+};
 
 // rows: array of equal-length strings. opt.stones: stones on every meadow tile (0..255, default 0); opt.seed: for the fixed tile noise.
 function tinyWorld(rows, opt = {}) {
-  const ROWS = rows.length, COLS = rows[0].length, N = COLS * ROWS, R = 28, SQ3 = Math.sqrt(3), HW = SQ3 * R, AP = (SQ3 / 2) * R;
+  const ROWS = rows.length,
+    COLS = rows[0].length,
+    N = COLS * ROWS,
+    R = 28,
+    SQ3 = Math.sqrt(3),
+    HW = SQ3 * R,
+    AP = (SQ3 / 2) * R;
   if (rows.some((r) => r.length !== COLS)) throw new Error('tinyWorld: rows of different lengths');
-  const W = Math.ceil(HW * (COLS + 0.5)), H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R), STEP = 16, CW = Math.ceil(W / STEP) + 2, CH = Math.ceil(H / STEP) + 2;
-  const hx = new Float32Array(N), hy = new Float32Array(N), he = new Float32Array(N), hp = new Float32Array(N), hm = new Float32Array(N);
-  const biome = new Uint8Array(N), water = new Uint8Array(N), ocean = new Uint8Array(N), hrnd = new Float32Array(N), nb = new Int32Array(N * 6);
-  const trees = new Float32Array(N), treesMax = new Uint8Array(N), stones = new Uint8Array(N), landDist = new Int16Array(N);
+  const W = Math.ceil(HW * (COLS + 0.5)),
+    H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R),
+    STEP = 16,
+    CW = Math.ceil(W / STEP) + 2,
+    CH = Math.ceil(H / STEP) + 2;
+  const hx = new Float32Array(N),
+    hy = new Float32Array(N),
+    he = new Float32Array(N),
+    hp = new Float32Array(N),
+    hm = new Float32Array(N);
+  const biome = new Uint8Array(N),
+    water = new Uint8Array(N),
+    ocean = new Uint8Array(N),
+    hrnd = new Float32Array(N),
+    nb = new Int32Array(N * 6);
+  const trees = new Float32Array(N),
+    treesMax = new Uint8Array(N),
+    stones = new Uint8Array(N),
+    landDist = new Int16Array(N);
   const rand = mulberry32(opt.seed ?? 1);
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
-    const i = row * COLS + col, ch = rows[row][col], b = CHARS[ch];
-    if (b === undefined) throw new Error(`tinyWorld: unknown tile '${ch}' at ${col}, ${row}`);
-    hx[i] = HW * (col + 0.5 * (row & 1)) + AP; hy[i] = 1.5 * R * row + R;
-    biome[i] = b; water[i] = b === B.SEA || b === B.LAKE ? 1 : 0; ocean[i] = b === B.SEA ? 1 : 0;
-    he[i] = water[i] ? -0.1 : b === B.HILLS ? 0.5 : b === B.MOUNTAIN || b === B.SNOW ? 0.8 : 0.2; hp[i] = water[i] ? 0 : he[i];
-    hm[i] = b === B.MARSH ? 0.8 : b === B.HEATH ? 0.25 : 0.5; hrnd[i] = rand();
-    if (b === B.FOREST || b === B.PINE) trees[i] = treesMax[i] = b === B.PINE ? 80 : 60;
-    if (b === B.MEADOW) stones[i] = opt.stones ?? 0;
-    landDist[i] = water[i] ? 1 : 0;
-    const dirs = row & 1 ? DIR_ODD : DIR_EVEN;
-    for (let d = 0; d < 6; d++) {
-      const c2 = col + dirs[d][0], r2 = row + dirs[d][1];
-      nb[i * 6 + d] = c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS ? r2 * COLS + c2 : -1;
+  for (let row = 0; row < ROWS; row++)
+    for (let col = 0; col < COLS; col++) {
+      const i = row * COLS + col,
+        ch = rows[row][col],
+        b = CHARS[ch];
+      if (b === undefined) throw new Error(`tinyWorld: unknown tile '${ch}' at ${col}, ${row}`);
+      hx[i] = HW * (col + 0.5 * (row & 1)) + AP;
+      hy[i] = 1.5 * R * row + R;
+      biome[i] = b;
+      water[i] = b === B.SEA || b === B.LAKE ? 1 : 0;
+      ocean[i] = b === B.SEA ? 1 : 0;
+      he[i] = water[i] ? -0.1 : b === B.HILLS ? 0.5 : b === B.MOUNTAIN || b === B.SNOW ? 0.8 : 0.2;
+      hp[i] = water[i] ? 0 : he[i];
+      hm[i] = b === B.MARSH ? 0.8 : b === B.HEATH ? 0.25 : 0.5;
+      hrnd[i] = rand();
+      if (b === B.FOREST || b === B.PINE) trees[i] = treesMax[i] = b === B.PINE ? 80 : 60;
+      if (b === B.MEADOW) stones[i] = opt.stones ?? 0;
+      landDist[i] = water[i] ? 1 : 0;
+      const dirs = row & 1 ? DIR_ODD : DIR_EVEN;
+      for (let d = 0; d < 6; d++) {
+        const c2 = col + dirs[d][0],
+          r2 = row + dirs[d][1];
+        nb[i * 6 + d] = c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS ? r2 * COLS + c2 : -1;
+      }
     }
-  }
-  const land = N - water.reduce((s, x) => s + x, 0), CN = CW * CH;
+  const land = N - water.reduce((s, x) => s + x, 0),
+    CN = CW * CH;
   return {
-    seed: opt.seed ?? 1, name: 'Tiny', R, COLS, ROWS, RR: 7, W, H, HW, AP, N, STEP, CW, CH, KS: W / 3264,
-    elev: new Float32Array(CN), macro: new Float32Array(CN).fill(0.5),
-    hx, hy, he, hp, hm, biome, water, ocean, hrnd, nb, landDist,
-    region: new Int32Array(N), regions: [{ cq: 0, cr: 0, tiles: N, land, label: 1 }],
-    ang: new Float32Array(2 * N), trees, treesMax, stones,
-    river: new Uint16Array(N), riverTo: new Int32Array(N).fill(-1), crossing: new Uint8Array(N), rivers: [],
+    seed: opt.seed ?? 1,
+    name: 'Tiny',
+    R,
+    COLS,
+    ROWS,
+    RR: 7,
+    W,
+    H,
+    HW,
+    AP,
+    N,
+    STEP,
+    CW,
+    CH,
+    KS: W / 3264,
+    elev: new Float32Array(CN),
+    macro: new Float32Array(CN).fill(0.5),
+    hx,
+    hy,
+    he,
+    hp,
+    hm,
+    biome,
+    water,
+    ocean,
+    hrnd,
+    nb,
+    landDist,
+    region: new Int32Array(N),
+    regions: [{ cq: 0, cr: 0, tiles: N, land, label: 1 }],
+    ang: new Float32Array(2 * N),
+    trees,
+    treesMax,
+    stones,
+    river: new Uint16Array(N),
+    riverTo: new Int32Array(N).fill(-1),
+    crossing: new Uint8Array(N),
+    rivers: [],
     ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome }), // w.fresh and w.waterDepth, as the generator lays them (VB-1581)
   };
 }
@@ -59,13 +138,22 @@ const tileAt = (w, col, row) => row * w.COLS + col;
 // opt.gates: false opens every house on every side (a test of something else than the gate, VB-1951);
 // opt.outland: true (default) the villages hold their outland, 'claimed' they have only claimed it, false neither. Nothing is advanced: st.t is the start of year 1.
 function tinyState(w, villages, opt = {}) {
-  const { settlementGenerator } = VB['sim/layout'], { populousHouseholds, drawSize } = VB['sim/people'];
-  const { nameKit } = VB['sim/records'], { makeState } = VB['sim/scenarios'], { initCulture } = VB['sim/society'];
+  const { settlementGenerator } = VB['sim/layout'],
+    { populousHouseholds, drawSize } = VB['sim/people'];
+  const { nameKit } = VB['sim/records'],
+    { makeState } = VB['sim/scenarios'],
+    { initCulture } = VB['sim/society'];
   // the land is laid by a stream of its own (VB-1951), so that the people drawn after it do not move when the layout's rules change
-  const S = VB['sim/rng'].fromState(((opt.seed ?? 1) * 2654435761) ^ 0x7177), rand = VB['sim/rng'].drawer(S), sizes = [];
-  const gen = settlementGenerator(w, VB['sim/rng'].drawer(VB['sim/rng'].fromState(((opt.seed ?? 1) * 2246822519) ^ 0x1a7d)));
+  const S = VB['sim/rng'].fromState(((opt.seed ?? 1) * 2654435761) ^ 0x7177),
+    rand = VB['sim/rng'].drawer(S),
+    sizes = [];
+  const gen = settlementGenerator(
+    w,
+    VB['sim/rng'].drawer(VB['sim/rng'].fromState(((opt.seed ?? 1) * 2246822519) ^ 0x1a7d)),
+  );
   for (const v of villages) {
-    if (v.house) { // a lone farm whose house stands on this very tile, placed by hand (sim/byhand farmAt), its fields as the generator's
+    if (v.house) {
+      // a lone farm whose house stands on this very tile, placed by hand (sim/byhand farmAt), its fields as the generator's
       const f = VB['sim/byhand'].farmAt(w, gen, Array.isArray(v.house) ? tileAt(w, v.house[0], v.house[1]) : v.house);
       if (!f) throw new Error(`tinyState: no farm can stand at ${v.house}`);
       sizes[f.id] = v.sizes ? v.sizes[0] : drawSize(rand);
@@ -73,16 +161,22 @@ function tinyState(w, villages, opt = {}) {
     }
     const c = Array.isArray(v.at) ? tileAt(w, v.at[0], v.at[1]) : v.at;
     const made = gen.addVillage(c, v.farms);
-    made.farmsteads.forEach((fid, k) => { sizes[fid] = v.sizes ? v.sizes[k] : drawSize(rand); });
+    made.farmsteads.forEach((fid, k) => {
+      sizes[fid] = v.sizes ? v.sizes[k] : drawSize(rand);
+    });
   }
   const { used, farmsteads, villages: vs } = gen.finish();
   if (opt.gates === false) w.gate.fill(-1); // opt.gates false: every house open on every side, as before gates (VB-1951)
   const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
   const households = populousHouseholds(R, farmsteads, sizes);
   const st = makeState(w, S, R, households, farmsteads, vs, used, 'populous', VB['sim/scenarios'].SPRING); // a spring start, as before VB-2120
-  initCulture(st, null); VB['sim/heirs'].countDemand(st);
+  initCulture(st, null);
+  VB['sim/heirs'].countDemand(st);
   if (opt.customs) for (const s of st.cenv.settlements) setPractice(st, s.id, opt.customs);
-  if (opt.herds) { VB['sim/herds'].populousHerds(st); VB['sim/meadows'].placeMeadows(st); }
+  if (opt.herds) {
+    VB['sim/herds'].populousHerds(st);
+    VB['sim/meadows'].placeMeadows(st);
+  }
   if (opt.outland !== false) VB['sim/territory'].seedOutland(st, opt.outland !== 'claimed'); // as the populous scenario; 'claimed': as the founders
   VB['sim/scenarios'].startStreams(st, opt.seed ?? 1);
   if (!opt.winter) openGround(st);
@@ -100,9 +194,12 @@ function openGround(st) {
 }
 // Sets village vid's practice of the given customs: {key: option key}.
 function setPractice(st, vid, customs) {
-  const C = VB.culture, Customs = VB['sim/customs'], s = st.cenv.settlements[vid];
+  const C = VB.culture,
+    Customs = VB['sim/customs'],
+    s = st.cenv.settlements[vid];
   for (const [key, opt] of Object.entries(customs)) {
-    const k = Customs.IDX[key], o = Customs.optIndex(key, opt);
+    const k = Customs.IDX[key],
+      o = Customs.optIndex(key, opt);
     if (k === undefined || o < 0) throw new Error(`setPractice: no custom ${key}: ${opt}`);
     s.practice[k] = o;
   }
@@ -110,13 +207,15 @@ function setPractice(st, vid, customs) {
 // A pawn's foresight as head (sim/traits' skill: the mean of wits and husbandry) set to `skill` (VB-351): 0.55 an ordinary head, 0.3 a poor
 // one, 0.8 a good one (sim/rotations' SOWING).
 function setForesight(st, id, skill) {
-  const N = VB['sim/rules'].TRAITS.names, t = st.pawns[id].traits;
+  const N = VB['sim/rules'].TRAITS.names,
+    t = st.pawns[id].traits;
   t[N.indexOf('wits')] = t[N.indexOf('husbandry')] = skill;
 }
 // Ordinary weather (sim/weather, VB-354), for a test built on the calendar as it was before the seasons were drawn: this year and the last
 // at the normal, all four seasons of this year set now (none is drawn later in it), the thaw on spring's first day and the frost on
 // autumn's last. A later year is drawn as any.
 function ordinaryWeather(st) {
-  for (const y of st.weather) Object.assign(y, { seasons: [0, 1, 2, 3].map(() => [0, 0]), thaw: 0, frost: VB['sim/rules'].SEASON_DAYS - 1 });
+  for (const y of st.weather)
+    Object.assign(y, { seasons: [0, 1, 2, 3].map(() => [0, 0]), thaw: 0, frost: VB['sim/rules'].SEASON_DAYS - 1 });
 }
 module.exports = { tinyWorld, tinyState, tileAt, setPractice, setForesight, ordinaryWeather, openGround, CHARS };

@@ -6,20 +6,35 @@
 require('./help.js')(__filename);
 module.exports = (st) => {
   const { reachCosts } = require('../src/load.js')['sim/routes'];
-  const T = st.villageHours, n = st.villages.length, all = [], near = [];
+  const T = st.villageHours,
+    n = st.villages.length,
+    all = [],
+    near = [];
   const q = (a, p) => {
-    const i = (a.length - 1) * p, lo = Math.floor(i); return a.length ? +(a[lo] + (a[Math.ceil(i)] - a[lo]) * (i - lo)).toFixed(2) : null; };
+    const i = (a.length - 1) * p,
+      lo = Math.floor(i);
+    return a.length ? +(a[lo] + (a[Math.ceil(i)] - a[lo]) * (i - lo)).toFixed(2) : null;
+  };
   for (let v = 0; v < n; v++) {
     let least = Infinity;
-    for (let u = 0; u < n; u++) if (u !== v && T[v][u] !== null) { least = Math.min(least, T[v][u]); if (u > v) all.push(T[v][u]); }
+    for (let u = 0; u < n; u++)
+      if (u !== v && T[v][u] !== null) {
+        least = Math.min(least, T[v][u]);
+        if (u > v) all.push(T[v][u]);
+      }
     if (least < Infinity) near.push(least);
   }
   let byLand = 0;
   const centres = st.villages.map((v) => v.center);
-  for (let v = 0; v < n; v++) byLand += reachCosts(st.w, centres[v], Infinity, centres).filter((c, u) => u > v && c !== null).length;
-  all.sort((a, b) => a - b); near.sort((a, b) => a - b);
+  for (let v = 0; v < n; v++)
+    byLand += reachCosts(st.w, centres[v], Infinity, centres).filter((c, u) => u > v && c !== null).length;
+  all.sort((a, b) => a - b);
+  near.sort((a, b) => a - b);
   return {
-    villages: n, pairs: n * (n - 1) / 2, byLand, byLandWithinReach: all.length,
+    villages: n,
+    pairs: (n * (n - 1)) / 2,
+    byLand,
+    byLandWithinReach: all.length,
     hours: { least: q(all, 0), q1: q(all, 0.25), median: q(all, 0.5), q3: q(all, 0.75), most: q(all, 1) },
     nearestNeighbour: { median: q(near, 0.5), most: q(near, 1), villagesWithOne: near.length },
     within12: all.filter((h) => h <= 12).length,

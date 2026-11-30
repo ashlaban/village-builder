@@ -6,27 +6,41 @@ const V = () => globalThis.VB; // the loaded modules of the test's own load (tes
 const targetOf = (plan, k) => V()['sim/steps'].targetOf(plan, k);
 function targets(plan) {
   const t = (k) => targetOf(plan, k);
-  const field = (k, f) => ({ get: () => t(k)[f], set: (v) => { t(k)[f] = v; }, enumerable: true });
-  return Object.defineProperties({}, {
-    wood: field('wood', 'seasons'),
-    woodSecond: field('wood', 'second'),
-    hayWinters: field('hay', 'level'),
-    seed: field('seed', 'level'),
-    perHand: field('fields', 'perHand'),
-    fields: field('fields', 'level'),
-    workable: field('fields', 'workable'),
-    ahead: { get: () => ({ season: t('wood').ahead.season, wood: t('wood').ahead.wood, hay: t('hay').ahead }), enumerable: true },
-    goods: {
-      get: () => {
-        const G = plan.season.filter((s) => s.what.target && s.what.target.good);
-        return G.length ? Object.fromEntries(G.map((s) => [s.what.target.good, s.what.target.level])) : undefined;
-      },
-      enumerable: true,
+  const field = (k, f) => ({
+    get: () => t(k)[f],
+    set: (v) => {
+      t(k)[f] = v;
     },
+    enumerable: true,
   });
+  return Object.defineProperties(
+    {},
+    {
+      wood: field('wood', 'seasons'),
+      woodSecond: field('wood', 'second'),
+      hayWinters: field('hay', 'level'),
+      seed: field('seed', 'level'),
+      perHand: field('fields', 'perHand'),
+      fields: field('fields', 'level'),
+      workable: field('fields', 'workable'),
+      ahead: {
+        get: () => ({ season: t('wood').ahead.season, wood: t('wood').ahead.wood, hay: t('hay').ahead }),
+        enumerable: true,
+      },
+      goods: {
+        get: () => {
+          const G = plan.season.filter((s) => s.what.target && s.what.target.good);
+          return G.length ? Object.fromEntries(G.map((s) => [s.what.target.good, s.what.target.level])) : undefined;
+        },
+        enumerable: true,
+      },
+    },
+  );
 }
 function season(plan) {
-  const S = plan.season, R = S.filter((s) => s.what.routine), c = V()['sim/rules'].cal(S[0].from * V()['sim/rules'].DAY);
+  const S = plan.season,
+    R = S.filter((s) => s.what.routine),
+    c = V()['sim/rules'].cal(S[0].from * V()['sim/rules'].DAY);
   return {
     steps: R.map((s) => s.what.routine),
     by: R.some((s) => s.author === 'pawn') ? 'head' : undefined,

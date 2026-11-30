@@ -19,9 +19,16 @@ function dependencies(tree, src, mod) {
       if (key === 'vb') continue;
       for (const sp of s.specifiers)
         if (sp.type === 'ImportNamespaceSpecifier') ns.set(sp.local.name, key);
-        else out.push({ key, line: src.slice(0, s.start).split('\n').length, atLoad: true, allowed: false, dynamic: false });
+        else
+          out.push({
+            key,
+            line: src.slice(0, s.start).split('\n').length,
+            atLoad: true,
+            allowed: false,
+            dynamic: false,
+          });
     }
-  const prop = (n) => n.computed ? n.property.value : n.property.name;
+  const prop = (n) => (n.computed ? n.property.value : n.property.name);
   const line = (n) => src.slice(0, n.start).split('\n').length;
   function walk(n, parent, depth = 0, fn = null) {
     if (!n || typeof n.type !== 'string') return;
@@ -31,16 +38,28 @@ function dependencies(tree, src, mod) {
     }
     if (n.type === 'Identifier' && ns.has(n.name) && parent?.type !== 'ImportNamespaceSpecifier') {
       const key = ns.get(n.name);
-      const command = key === 'sim/commands' && parent?.type === 'MemberExpression' && parent.object === n && prop(parent) === 'issue';
+      const command =
+        key === 'sim/commands' &&
+        parent?.type === 'MemberExpression' &&
+        parent.object === n &&
+        prop(parent) === 'issue';
       out.push({ key, line: line(n), atLoad: depth === 0, allowed: command, dynamic: false });
     }
-    if (!esm && n.type === 'MemberExpression' && n.object.type === 'Identifier' && n.object.name === 'VB' &&
-      !(parent?.type === 'AssignmentExpression' && parent.left === n)) {
-      const key = prop(n), dynamic = typeof key !== 'string';
-      const command = key === 'sim/commands' && parent?.type === 'MemberExpression' &&
-        parent.object === n && prop(parent) === 'issue';
-      out.push({ key: dynamic ? '*' : key, line: line(n), atLoad: depth <= 1,
-        allowed: command, dynamic });
+    if (
+      !esm &&
+      n.type === 'MemberExpression' &&
+      n.object.type === 'Identifier' &&
+      n.object.name === 'VB' &&
+      !(parent?.type === 'AssignmentExpression' && parent.left === n)
+    ) {
+      const key = prop(n),
+        dynamic = typeof key !== 'string';
+      const command =
+        key === 'sim/commands' &&
+        parent?.type === 'MemberExpression' &&
+        parent.object === n &&
+        prop(parent) === 'issue';
+      out.push({ key: dynamic ? '*' : key, line: line(n), atLoad: depth <= 1, allowed: command, dynamic });
     }
     for (const child of Object.values(n)) {
       if (Array.isArray(child)) child.forEach((c) => walk(c, n, depth, fn));
@@ -54,23 +73,27 @@ function dependencies(tree, src, mod) {
 function violations(deps) {
   const errors = [];
   for (const d of deps) {
-    for (const l of d.importSites || []) if (l.dynamic) {
-      errors.push(`src/${d.mod}.js:${l.line} forbidden lookup of dynamic module`);
-    }
-    for (const key of d.imports) if (deps.findIndex((m) => m.mod === key) > deps.indexOf(d)) {
-      const line = d.importSites?.find((s) => s.key === key)?.line || 1;
-      errors.push(`src/${d.mod}.js:${line} import of later module ${key}`);
-    }
-    for (const l of d.lookups) if (l.dynamic || l.later && !l.allowed) {
-      errors.push(`src/${d.mod}.js:${l.line} forbidden lookup of ${l.dynamic ? 'dynamic module' : l.key}`);
-    }
+    for (const l of d.importSites || [])
+      if (l.dynamic) {
+        errors.push(`src/${d.mod}.js:${l.line} forbidden lookup of dynamic module`);
+      }
+    for (const key of d.imports)
+      if (deps.findIndex((m) => m.mod === key) > deps.indexOf(d)) {
+        const line = d.importSites?.find((s) => s.key === key)?.line || 1;
+        errors.push(`src/${d.mod}.js:${line} import of later module ${key}`);
+      }
+    for (const l of d.lookups)
+      if (l.dynamic || (l.later && !l.allowed)) {
+        errors.push(`src/${d.mod}.js:${l.line} forbidden lookup of ${l.dynamic ? 'dynamic module' : l.key}`);
+      }
   }
   return errors;
 }
 
 // VB-230: the layer rule (target-v2 3.1). Calls go downward; a module of a lower layer naming a higher one is an upward call, unless it is
 // `issue` (the command door). Composition roots are apart. `emit` needs no exclusion: it is a call down into `sim/events` (VB-229); hook contributions join the exclusions as they land.
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 // A module's layer is the tag of its first line, `// @sys key [layer]: ...` (VB-1941); src/layers.json holds only the layer names, in order,
 // and the composition roots, which have none.
 const SYS = /^\/\/ @sys (\S+)(?: \[([a-z]+)\])?: /;
@@ -88,7 +111,8 @@ function loadLayers(lines = sysLines()) {
   return { names: l.layers, roots: l.roots, of };
 }
 function missingLayers(mods, L = loadLayers()) {
-  return mods.filter((m) => L.of[m] === undefined && !L.roots.includes(m))
+  return mods
+    .filter((m) => L.of[m] === undefined && !L.roots.includes(m))
     .map((m) => `${m} has no layer: its first line is "// @sys ${m} [${L.names.join('|')}]: ..." (VB-1941)`);
 }
 // Upward edges as {from, to, line, kind}; deps is the list of {mod, importSites, lookups}.
@@ -97,11 +121,20 @@ function upward(deps, L = loadLayers()) {
   for (const d of deps) {
     const a = L.of[d.mod];
     if (a === undefined) continue;
-    const edges = [...(d.importSites || []).map((s) => ({ ...s, kind: 'import' })), ...d.lookups.map((s) => ({ ...s, kind: 'lookup' }))];
+    const edges = [
+      ...(d.importSites || []).map((s) => ({ ...s, kind: 'import' })),
+      ...d.lookups.map((s) => ({ ...s, kind: 'lookup' })),
+    ];
     for (const e of edges) {
       const b = L.of[e.key];
       if (e.allowed || b === undefined || b <= a) continue;
-      out.push({ from: d.mod, to: e.key, line: e.line, kind: e.kind, text: `src/${d.mod}.js:${e.line} ${L.names[a]} -> ${L.names[b]}: ${e.key}` });
+      out.push({
+        from: d.mod,
+        to: e.key,
+        line: e.line,
+        kind: e.kind,
+        text: `src/${d.mod}.js:${e.line} ${L.names[a]} -> ${L.names[b]}: ${e.key}`,
+      });
     }
   }
   return out;
@@ -115,24 +148,43 @@ function drawnTags(files) {
   const tags = [];
   for (const { mod, src } of files)
     for (const m of src.matchAll(/^\s*\/\/ @drawn (\S+)[^:\n]*:\s*([^\n]+)$/gm))
-      tags.push({ owner: mod, field: m[1], names: m[2].split(',').map((x) => x.trim()).filter(Boolean) });
+      tags.push({
+        owner: mod,
+        field: m[1],
+        names: m[2]
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean),
+      });
   return tags;
 }
 function drawnReads(tree, src, mod, tags) {
-  const out = [], line = (n) => src.slice(0, n.start).split('\n').length;
+  const out = [],
+    line = (n) => src.slice(0, n.start).split('\n').length;
   const key = (n) => (n.computed ? (n.property.type === 'Literal' ? n.property.value : null) : n.property.name);
   const ownerOf = (n, alias) => {
     if (!n) return null;
     if (n.type === 'MemberExpression' && n.object.type === 'Identifier' && n.object.name === 'VB') return key(n);
     return n.type === 'Identifier' && alias.has(n.name) ? alias.get(n.name) : null;
   };
-  const lines = src.split('\n'), allowed = (n) => /\/\/ drawn-allow: \S/.test(lines[line(n) - 1] || '');
-  const alias = new Map(), taken = new WeakSet(), found = (owner, name, n) => {
-    if (allowed(n)) return;
-    for (const t of tags)
-      if (t.owner !== mod && (name.startsWith('.') ? t.names.includes(name) : t.owner === owner && t.names.includes(name)))
-        out.push({ owner: t.owner, name, line: line(n), text: `src/${mod}.js:${line(n)} reads ${t.field}'s draw (${name}, ${t.owner})` });
-  };
+  const lines = src.split('\n'),
+    allowed = (n) => /\/\/ drawn-allow: \S/.test(lines[line(n) - 1] || '');
+  const alias = new Map(),
+    taken = new WeakSet(),
+    found = (owner, name, n) => {
+      if (allowed(n)) return;
+      for (const t of tags)
+        if (
+          t.owner !== mod &&
+          (name.startsWith('.') ? t.names.includes(name) : t.owner === owner && t.names.includes(name))
+        )
+          out.push({
+            owner: t.owner,
+            name,
+            line: line(n),
+            text: `src/${mod}.js:${line(n)} reads ${t.field}'s draw (${name}, ${t.owner})`,
+          });
+    };
   // ES modules (VB-379): `import { frostDay } from './weather.js'` names it; `import * as W` makes W an alias of the module
   for (const s of tree.body || [])
     if (s.type === 'ImportDeclaration') {
@@ -153,9 +205,11 @@ function drawnReads(tree, src, mod, tags) {
       }
     }
     if (n.type === 'ObjectPattern' && !taken.has(n))
-      for (const p of n.properties) if (p.type === 'Property' && !p.computed && p.key.type === 'Identifier') found(null, '.' + p.key.name, p);
+      for (const p of n.properties)
+        if (p.type === 'Property' && !p.computed && p.key.type === 'Identifier') found(null, '.' + p.key.name, p);
     if (n.type === 'MemberExpression') {
-      const k = key(n), o = ownerOf(n.object, alias);
+      const k = key(n),
+        o = ownerOf(n.object, alias);
       if (typeof k === 'string') found(o, o ? k : '.' + k, n);
     }
     for (const child of Object.values(n)) {
@@ -166,9 +220,22 @@ function drawnReads(tree, src, mod, tags) {
   walk(tree);
   return out;
 }
-module.exports = { dependencies, keyOfImport, violations, SYS, sysLines, loadLayers, missingLayers, upward, drawnTags, drawnReads };
+module.exports = {
+  dependencies,
+  keyOfImport,
+  violations,
+  SYS,
+  sysLines,
+  loadLayers,
+  missingLayers,
+  upward,
+  drawnTags,
+  drawnReads,
+};
 if (require.main === module) {
-  const { build } = require('./writes.js'), r = build(), up = upward(r.deps);
+  const { build } = require('./writes.js'),
+    r = build(),
+    up = upward(r.deps);
   const n = r.deps.reduce((t, d) => t + d.lookups.length + (d.importSites || []).length, 0);
   console.log(up.map((u) => u.text).join('\n') + `\n${up.length} upward of ${n} edges`);
 }

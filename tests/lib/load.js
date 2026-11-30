@@ -76,7 +76,7 @@ function patchableSource(text, key) {
 }
 
 function loadPatchable(wrap) {
-  const { registerHooks } = require('module'),
+  const { registerHooks, stripTypeScriptTypes } = require('module'),
     { fileURLToPath } = require('url');
   const manifest = new Set(
     JSON.parse(fs.readFileSync(path.join(SRC_DIR, 'manifest.json'), 'utf8')).map((f) => f.slice(0, -3)),
@@ -91,8 +91,10 @@ function loadPatchable(wrap) {
     load(url, context, next) {
       const r = next(url, context);
       const key = keyOf(url);
-      if (!key || r.format !== 'module') return r;
-      return { ...r, source: patchableSource(String(r.source), key), shortCircuit: true };
+      if (!key || (r.format !== 'module' && r.format !== 'module-typescript')) return r;
+      // A .ts module's types go first (as Node would strip them), so that acorn reads plain JavaScript (VB-380).
+      const js = r.format === 'module' ? String(r.source) : stripTypeScriptTypes(String(r.source));
+      return { ...r, format: 'module', source: patchableSource(js, key), shortCircuit: true };
     },
   });
   const setters = new Map(),

@@ -126,10 +126,10 @@ Every tool run from `tools/` answers `--help` with its options, without running:
 - Also: `node tools/gossip.js` (VB-187's experiment: stories against opinion averaging in a reduced scenario; `docs/gossip-experiment.md`), `node
   tools/rules.js` (rule owners; a pawn's death hazard), `node tools/customs.js` (each custom's readers in `src/sim`, by the door or by `practice()`; VB-231), `node tools/writes.js` (each field's writers and readers; dependencies and cycles), `node
   tests/dependencies.js` (no lookups into later modules but command dispatch), `npm run calibrate` (customs; `node tests/calibrate.js natural 2 50` is
-  quick), `node tools/wrap.js FILE...` (breaks lines over 160 characters; for `tests/` and `tools/`, `src/` has Prettier), `node tools/shot.js` (screenshots of the page), `node
+  quick), `npm run format` (Prettier over `src/`, `tests/` and `tools/`), `node tools/shot.js` (screenshots of the page), `node
   tools/village-shot.js` (one generated village on a really tiny island, to judge villages and roads), `node tools/bench.js` (the budget's lines at
   `medium-y5` and `medium-ref`).
-- Land cover: `node tools/cover.js [--map M] [--seeds 7,11,42]` prints each biome's share of a generated island's land; the thresholds are `COVER` in `src/gen.js`.
+- Land cover: `node tools/cover.js [--map M] [--seeds 7,11,42]` prints each biome's share of a generated island's land; the thresholds are `COVER` in `src/gen.ts`.
 - Token use: `node tools/usage-page.js [--dir DIR] [--out FILE] [--changes FILE] [--json]` writes `docs/usage.html` (derived, never committed; the Pages
   workflow makes it): the weighted cost of each task from the runs in `docs/agents/usage`, by size and model, by kind of token, by turns (model calls) and turns against cost, and the
   sessions that belong to no one task (orchestrators, and work outside a task) apart; the cost of tasks over time with the rows of

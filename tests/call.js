@@ -4,10 +4,17 @@
 // call in a week; a call is an evening in the farm's yard, the caller and the household asked; two calls raise his tie to her until she
 // is in his match list (sim/opportunities).
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim, O = VB['sim/occasions'], R = VB['sim/relations'], E = VB['sim/encounters'], A = VB['sim/agents'];
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  O = VB['sim/occasions'],
+  R = VB['sim/relations'],
+  E = VB['sim/encounters'],
+  A = VB['sim/agents'];
 const OP = VB['sim/opportunities'];
-const { DAY, YEAR, TICKS } = VB['sim/rules'], { issue } = VB['sim/commands'];
-const { state } = require('./lib/probe.js'), { checkState } = require('./lib/invariants.js');
+const { DAY, YEAR, TICKS } = VB['sim/rules'],
+  { issue } = VB['sim/commands'];
+const { state } = require('./lib/probe.js'),
+  { checkState } = require('./lib/invariants.js');
 
 const st = state();
 st.naturalDeaths = false;
@@ -16,7 +23,8 @@ const vil = (h) => st.farmsteads[h.farmstead].village;
 const hm = hhs.find((h) => hhs.some((g) => vil(g) !== vil(h)));
 const hw = hhs.find((g) => vil(g) !== vil(hm));
 const pick = (hh, sex) => hh.members.find((id) => st.pawns[id].age >= 18 && st.pawns[id].sex === sex);
-const man = pick(hm, 'm'), woman = pick(hw, 'f');
+const man = pick(hm, 'm'),
+  woman = pick(hw, 'f');
 assert.ok(man !== undefined && woman !== undefined, 'a man and a woman of age in two villages');
 // the two unmarried, of age, fit to marry (a constructed state's own tweak)
 for (const id of [man, woman]) {
@@ -49,7 +57,10 @@ assert.ok(typeof r === 'string' && /this week/.test(r), `one call a week: ${r}`)
 assert.strictEqual(calls().length, 1);
 assert.deepStrictEqual(calls()[0].for, [man]);
 const asked = (o) => o.asked.map((g) => g.id);
-assert.ok(asked(calls()[0]).includes(man) && asked(calls()[0]).includes(woman), 'the caller and the household are asked');
+assert.ok(
+  asked(calls()[0]).includes(man) && asked(calls()[0]).includes(woman),
+  'the caller and the household are asked',
+);
 
 // the evening: the two stand at the yard, the others are indoors, and the talk hours run; then the occasion ends
 function evening() {
@@ -85,5 +96,9 @@ t0 = tie();
 evening();
 assert.ok(tie() > t0, `a second call raises it again (${t0} to ${tie()})`);
 assert.strictEqual(known().length, 1, 'she is in his match list');
-assert.deepStrictEqual(checkState(st).filter((b) => /occasion|called/.test(b)), [], 'the occasions hold'); // the rest of the state was bent by the test
+assert.deepStrictEqual(
+  checkState(st).filter((b) => /occasion|called/.test(b)),
+  [],
+  'the occasions hold',
+); // the rest of the state was bent by the test
 console.log('call: ok');

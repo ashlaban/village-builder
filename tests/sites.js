@@ -4,43 +4,96 @@
 // made), blazes the trail, the two clear its tiles and build its cottage from their old household, and they move when its roof is on,
 // founding the household and the village then; a party whose home has no grain to spare sends no worker to lodge there; and a save taken
 // at each step plays on as the unbroken run.
-const VB = require('../src/load.js'), Sim = VB.sim, S = VB['sim/settle'], Sites = VB['sim/sites'];
-const { bfs } = VB['sim/hex'], { checkState } = require('./lib/invariants.js');
-const probe = require('./lib/probe.js'), { scenario } = probe;
-let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('SITES FAIL:', m); } };
-const roll = (st, f) => { const rs = new Set(Object.values(st.rng)); rs.forEach((r) => { r.fix = 0; }); try { f(); } finally { rs.forEach((r) => { delete r.fix; }); } };
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  S = VB['sim/settle'],
+  Sites = VB['sim/sites'];
+const { bfs } = VB['sim/hex'],
+  { checkState } = require('./lib/invariants.js');
+const probe = require('./lib/probe.js'),
+  { scenario } = probe;
+let failed = 0;
+const check = (ok, m) => {
+  if (!ok) {
+    failed++;
+    console.error('SITES FAIL:', m);
+  }
+};
+const roll = (st, f) => {
+  const rs = new Set(Object.values(st.rng));
+  rs.forEach((r) => {
+    r.fix = 0;
+  });
+  try {
+    f();
+  } finally {
+    rs.forEach((r) => {
+      delete r.fix;
+    });
+  }
+};
 function setUp() {
-  const st = scenario('heirs', 13); st.naturalDeaths = false;
-  const inA = (p) => p.alive && p.age >= 18 && p.age <= 45 && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id) && Sim.spouseOf(st, p.id) === null;
+  const st = scenario('heirs', 13);
+  st.naturalDeaths = false;
+  const inA = (p) =>
+    p.alive &&
+    p.age >= 18 &&
+    p.age <= 45 &&
+    Sim.settlementIdOf(st, p) === 0 &&
+    !Sim.isHolder(st, p.id) &&
+    Sim.spouseOf(st, p.id) === null;
   const m = st.pawns.find((p) => inA(p) && Sim.siblingsOf(st, p.id).some((q) => inA(st.pawns[q])));
-  const sib = Sim.siblingsOf(st, m.id).map((q) => st.pawns[q]).find(inA);
+  const sib = Sim.siblingsOf(st, m.id)
+    .map((q) => st.pawns[q])
+    .find(inA);
   const v = st.villages[0];
   for (const [t] of bfs(st.w, v.center, 6, () => true).dist) st.used.add(t);
   for (const u of st.villages) VB['sim/territory'].reckonWood(st, u);
-  st.demand = [m.id, sib.id]; m.landWait = 2; sib.landWait = 2; m.stake = 300;
+  st.demand = [m.id, sib.id];
+  m.landWait = 2;
+  sib.landWait = 2;
+  m.stake = 300;
   roll(st, () => S.settleRound(st));
   return { st, v, m, sib, s: st.sites[0] };
 }
 const told = (st, kind) => st.record.some((e) => e.kind === kind);
 // 1. the stake: a site, nobody moved, no household nor village made
 const { st, m, sib, s } = setUp();
-const villages = st.villages.length, households = st.households.length, home = m.household;
-check(s && s.leader === m.id && s.party.all.includes(sib.id) && s.village === null, `a site is staked by the leader for the party (${JSON.stringify(s && s.party)})`);
-check(st.villages.length === villages && m.household === home && sib.household === home, 'nobody moves, and no village is made');
+const villages = st.villages.length,
+  households = st.households.length,
+  home = m.household;
+check(
+  s && s.leader === m.id && s.party.all.includes(sib.id) && s.village === null,
+  `a site is staked by the leader for the party (${JSON.stringify(s && s.party)})`,
+);
+check(
+  st.villages.length === villages && m.household === home && sib.household === home,
+  'nobody moves, and no village is made',
+);
 check(told(st, 'siteStaked'), 'the stake is told');
-check(st.claims.get(s.house).some((c) => c.by.type === 'pawn' && c.by.id === m.id), "the stake is the leader's");
-let bad = checkState(st); check(!bad.length, `invariants at the stake: ${bad.slice(0, 3).join('; ')}`);
+check(
+  st.claims.get(s.house).some((c) => c.by.type === 'pawn' && c.by.id === m.id),
+  "the stake is the leader's",
+);
+let bad = checkState(st);
+check(!bad.length, `invariants at the stake: ${bad.slice(0, 3).join('; ')}`);
 // 2. to the move, a save taken at each stage (staked, built, roofed) played on beside the unbroken run
 const { canon } = require('./lib/canon.js');
 const saves = {};
 // a save at a stage, loaded into the island made again from its seed, plays three days as the unbroken run does
 const playsOn = (stage) => {
-  const text = JSON.stringify(Sim.save(st)), data = JSON.parse(text), back = Sim.load(probe.island(data.seed, data), data);
-  const ahead = JSON.parse(text), run = Sim.load(probe.island(ahead.seed, ahead), ahead);
-  Sim.advance(back, 72); Sim.advance(run, 72);
-  for (const k of ['sites', 'households', 'away', 'booths', 'villages']) check(canon(back[k]) === canon(run[k]), `a save at ${stage}: ${k} as the unbroken run`);
+  const text = JSON.stringify(Sim.save(st)),
+    data = JSON.parse(text),
+    back = Sim.load(probe.island(data.seed, data), data);
+  const ahead = JSON.parse(text),
+    run = Sim.load(probe.island(ahead.seed, ahead), ahead);
+  Sim.advance(back, 72);
+  Sim.advance(run, 72);
+  for (const k of ['sites', 'households', 'away', 'booths', 'villages'])
+    check(canon(back[k]) === canon(run[k]), `a save at ${stage}: ${k} as the unbroken run`);
 };
-let moved = null, lodged = 0;
+let moved = null,
+  lodged = 0;
 saves[s.stage] = -1; // the save at the stake, before its trail is blazed
 playsOn(s.stage);
 for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
@@ -53,14 +106,24 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && moved === null; d++) {
   if (!st.sites.length) moved = d;
   else check(m.household === home, 'the party lives at home until the move');
 }
-check(moved !== null, `the party moves (site at ${s.stage}, steps ${s.plot.places.map((t) => t.i)}, stage ${s.plot.open})`);
-check(st.households.length === households + 1 && m.household !== home && st.households[m.household].holder === m.id, 'the household is founded at the move, the leader its head');
+check(
+  moved !== null,
+  `the party moves (site at ${s.stage}, steps ${s.plot.places.map((t) => t.i)}, stage ${s.plot.open})`,
+);
+check(
+  st.households.length === households + 1 && m.household !== home && st.households[m.household].holder === m.id,
+  'the household is founded at the move, the leader its head',
+);
 check(st.villages.length === villages + 1, 'the village is founded at the move');
 const f = st.farmsteads[st.households[m.household].farmstead];
 check(f && f.rung !== 'shelter' && !f.shelter, 'its cottage stands: no booth, no shelter');
 for (const k of ['siteRoofed', 'left']) check(told(st, k), `the ${k} is told`);
-check(Object.values(s.hours).reduce((a, b) => a + b, 0) > 100, `the party worked at the site (${JSON.stringify(s.hours)})`);
-bad = checkState(st); check(!bad.length, `invariants after the move: ${bad.slice(0, 3).join('; ')}`);
+check(
+  Object.values(s.hours).reduce((a, b) => a + b, 0) > 100,
+  `the party worked at the site (${JSON.stringify(s.hours)})`,
+);
+bad = checkState(st);
+check(!bad.length, `invariants after the move: ${bad.slice(0, 3).join('; ')}`);
 console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Object.keys(saves).join(', ')}`);
 // 3. a home with no grain to spare sends no worker to lodge
 {
@@ -76,13 +139,20 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
 }
 // 4. a leader who dies is followed by the party's next adult, the stake passing to it; with nobody left, the site is given up
 {
-  const t = setUp(), { killPawn } = VB['sim/lifecycle'];
+  const t = setUp(),
+    { killPawn } = VB['sim/lifecycle'];
   killPawn(t.st, t.m.id, 'killed');
   Sim.advance(t.st, 24);
   const s4 = t.st.sites[0];
-  check(s4 && s4.leader === t.sib.id && !s4.party.all.includes(t.m.id), `the sibling leads the site (${s4 && s4.leader})`);
+  check(
+    s4 && s4.leader === t.sib.id && !s4.party.all.includes(t.m.id),
+    `the sibling leads the site (${s4 && s4.leader})`,
+  );
   check(told(t.st, 'siteLeader'), 'the new leader is told');
-  check(s4 && t.st.claims.get(s4.house).some((c) => c.by.type === 'pawn' && c.by.id === t.sib.id), "the stake is the new leader's");
+  check(
+    s4 && t.st.claims.get(s4.house).some((c) => c.by.type === 'pawn' && c.by.id === t.sib.id),
+    "the stake is the new leader's",
+  );
   let bad4 = checkState(t.st);
   check(!bad4.length, `invariants after the leader's death: ${bad4.slice(0, 3).join('; ')}`);
   killPawn(t.st, t.sib.id, 'killed');
@@ -96,66 +166,107 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
 // 5. a member who comes to hold a household (here the leader, heir to its parents) leaves the party and stays at its holding: the next
 // adult leads, and the move takes no holder from its household (the gate's crash, populous 11: a head who moved left its house headless)
 {
-  const t = setUp(), { killPawn } = VB['sim/lifecycle'], home5 = t.st.households[t.m.household];
+  const t = setUp(),
+    { killPawn } = VB['sim/lifecycle'],
+    home5 = t.st.households[t.m.household];
   for (const id of [home5.holder, Sim.spouseOf(t.st, home5.holder)]) if (id !== null) killPawn(t.st, id, 'killed');
   const heir = home5.holder;
-  check(t.s.party.all.includes(heir) && Sim.isHolder(t.st, heir), `a member of the party is heir to the home (${heir})`);
+  check(
+    t.s.party.all.includes(heir) && Sim.isHolder(t.st, heir),
+    `a member of the party is heir to the home (${heir})`,
+  );
   Sim.advance(t.st, 24);
   const s5 = t.st.sites[0];
   check(s5 && !s5.party.all.includes(heir) && s5.leader !== heir, `the heir leaves the party (${s5 && s5.party.all})`);
   for (let d = 0; d < 2 * Sim.YEAR_DAYS && t.st.sites.length; d++) Sim.advance(t.st, 24);
-  check(home5.holder === heir && t.st.pawns[heir].household === home5.id, 'the heir stays the head of its household, living there');
+  check(
+    home5.holder === heir && t.st.pawns[heir].household === home5.id,
+    'the heir stays the head of its household, living there',
+  );
   const bad5 = checkState(t.st);
   check(!bad5.length, `invariants after the heir stays: ${bad5.slice(0, 3).join('; ')}`);
 }
 // 6. a farm's own site beside a staked one (VB-1937: a booth household's cottage, as an older save loads it): the island's site work posts
 // nothing for it, its household's members are of no party (they may stake one), and no lodger sets out for it (it has no booth)
 {
-  const t = setUp(), home6 = t.st.households[t.m.household];
+  const t = setUp(),
+    home6 = t.st.households[t.m.household];
   const f6 = t.st.farmsteads.find((g) => g.household !== null && g.household !== home6.id && !g.rung);
   f6.rung = 'shelter'; // a test's write: the farm has no cottage yet, as sim/sites sitesLoaded sets it
-  const own = Sites.farmSite(t.st, f6), hh6 = t.st.households[f6.household];
-  check(t.st.sites.length === 2 && Sites.ofFarm(t.st, f6.id) === own && own.booth === null && !own.party.all.length, 'the farm\'s own site stands beside the staked one');
+  const own = Sites.farmSite(t.st, f6),
+    hh6 = t.st.households[f6.household];
+  check(
+    t.st.sites.length === 2 && Sites.ofFarm(t.st, f6.id) === own && own.booth === null && !own.party.all.length,
+    "the farm's own site stands beside the staked one",
+  );
   const keys = [];
   Sites.siteWork(t.st, null, null, { hour: 8 }, (key) => keys.push(key));
-  check(keys.some((k) => k.startsWith(`site:s${t.s.id}.`)) && !keys.some((k) => k.startsWith(`site:s${own.id}.`)), `the island's site work posts nothing for a farm's own site (${keys})`);
-  check(hh6.members.every((id) => Sites.siteOf(t.st, id) === null), 'its household\'s members are of no site\'s party');
-  const { WORK } = VB['sim/rules'], idle = hh6.members.map((id) => t.st.pawns[id]).filter((p) => p.alive);
+  check(
+    keys.some((k) => k.startsWith(`site:s${t.s.id}.`)) && !keys.some((k) => k.startsWith(`site:s${own.id}.`)),
+    `the island's site work posts nothing for a farm's own site (${keys})`,
+  );
+  check(
+    hh6.members.every((id) => Sites.siteOf(t.st, id) === null),
+    "its household's members are of no site's party",
+  );
+  const { WORK } = VB['sim/rules'],
+    idle = hh6.members.map((id) => t.st.pawns[id]).filter((p) => p.alive);
   const left = VB['sim/away'].siteLodgers(t.st, idle, { hour: WORK[0] });
-  check(left.length === idle.length && !(t.st.away || []).some((x) => hh6.members.includes(x.pawn)), 'none of them lodges at it');
+  check(
+    left.length === idle.length && !(t.st.away || []).some((x) => hh6.members.includes(x.pawn)),
+    'none of them lodges at it',
+  );
   const bad6 = checkState(t.st);
   check(!bad6.length, `invariants with a farm's own site: ${bad6.slice(0, 3).join('; ')}`);
 }
 // 7. VB-789: a site given up keeps its work: its hours are kept for the search, a bare site beside it scores less by SETTLE.made; a
 // site given up with its roof on is an empty farm, claimable as any
 {
-  const t = setUp(), { killPawn } = VB['sim/lifecycle'], { SETTLE } = VB['sim/rules'], s7 = t.s;
+  const t = setUp(),
+    { killPawn } = VB['sim/lifecycle'],
+    { SETTLE } = VB['sim/rules'],
+    s7 = t.s;
   for (let d = 0; d < 6; d++) Sim.advance(t.st, 24);
   s7.hours[t.m.id] = 40;
-  const house = s7.house, farms = t.st.farmsteads.length;
+  const house = s7.house,
+    farms = t.st.farmsteads.length;
   for (const id of [t.m.id, t.sib.id]) killPawn(t.st, id, 'killed');
   Sim.advance(t.st, 24);
   const g = t.st.given.find((x) => x.house === house);
   check(!t.st.sites.length && g && g.hours >= 40, `the work done is kept (${JSON.stringify(t.st.given)})`);
-  check(!t.st.used.has(house) && t.st.farmsteads.length === farms, 'the tile is free again, no farm made of an unroofed site');
+  check(
+    !t.st.used.has(house) && t.st.farmsteads.length === farms,
+    'the tile is free again, no farm made of an unroofed site',
+  );
   const before = SETTLE.made;
-  const v = t.v, use = { taken: new Set(), near: new Set() }, reach = new Map([[house, 10]]);
+  const v = t.v,
+    use = { taken: new Set(), near: new Set() },
+    reach = new Map([[house, 10]]);
   const sc = () => S.candidates(t.st, v, use, reach, 1).find((c) => c[0] === house);
   const withWork = sc();
   t.st.given = [];
   const bare = sc();
-  check(withWork && bare && Math.abs(withWork[2] - bare[2] - (before * g.hours) / 40) < 1e-9, 'a half-made site scores SETTLE.made per 40 hours above bare ground');
+  check(
+    withWork && bare && Math.abs(withWork[2] - bare[2] - (before * g.hours) / 40) < 1e-9,
+    'a half-made site scores SETTLE.made per 40 hours above bare ground',
+  );
   let bad7 = checkState(t.st);
   check(!bad7.length, `invariants after a site given up: ${bad7.slice(0, 3).join('; ')}`);
 }
 {
-  const t = setUp(), { killPawn } = VB['sim/lifecycle'], s8 = t.s, farms = t.st.farmsteads.length;
+  const t = setUp(),
+    { killPawn } = VB['sim/lifecycle'],
+    s8 = t.s,
+    farms = t.st.farmsteads.length;
   for (const tr of s8.plot.places) tr.i = tr.steps.length;
   s8.plot.open = 3;
   s8.stage = 'roofed';
   Sites.end(t.st, s8, 'the party is gone');
   const f = t.st.farmsteads[farms];
-  check(f && f.household === null && f.state === 'derelict' && f.house === s8.house && f.emptySince === t.st.t, 'a roofed cottage given up is an empty farm');
+  check(
+    f && f.household === null && f.state === 'derelict' && f.house === s8.house && f.emptySince === t.st.t,
+    'a roofed cottage given up is an empty farm',
+  );
   check(VB['sim/farmclaims'].claimable(t.st, f), 'it is claimable');
   const bad8 = checkState(t.st);
   check(!bad8.length, `invariants with the empty farm: ${bad8.slice(0, 3).join('; ')}`);

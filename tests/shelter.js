@@ -52,11 +52,12 @@ const roll = (st, f) => {
     if (back.booths.some((b) => b.tile === tile)) raised = back.t;
   }
   assert(raised !== null, 'the booth raised');
-  assert(!B.roofless(back, back.households[0]) && rungOf(back, bf) === 'shelter', 'under the booth, read as the shelter rung');
+  assert(
+    !B.roofless(back, back.households[0]) && rungOf(back, bf) === 'shelter',
+    'under the booth, read as the shelter rung',
+  );
   assert.strictEqual(bf.shelter, undefined, 'no shelter made for it');
   sound(back, 'an older save, its booth raised');
 }
 assert(BOOTH.hours > 0);
-console.log(
-  'shelter: an older save\'s booth kept',
-);
+console.log("shelter: an older save's booth kept");

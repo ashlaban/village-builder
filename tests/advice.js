@@ -57,14 +57,21 @@ function world(customs = {}, herds = false) {
     source: 'pawn',
   });
   assert.strictEqual(r, true, `the scene's handover: ${r}`);
-  assert.ok(st.households[0].holder === 2 && st.pawns[0].retired, 'the scene: 0 is retired, his daughter 2 holds the farm');
+  assert.ok(
+    st.households[0].holder === 2 && st.pawns[0].retired,
+    'the scene: 0 is retired, his daughter 2 holds the farm',
+  );
   return st;
 }
 // The head's opinion of the adviser pushed by memories, until the advice's weight lies on the side asked
 function lean(st, head, adviser, yes) {
   for (let i = 0; i < 20 && weightOf(st, head, adviser) >= ADVICE.heed !== yes; i++)
     remember(st, head, adviser, yes ? 'ale' : 'claim');
-  assert.strictEqual(weightOf(st, head, adviser) >= ADVICE.heed, yes, `the scene: the head ${yes ? 'heeds' : 'does not heed'}`);
+  assert.strictEqual(
+    weightOf(st, head, adviser) >= ADVICE.heed,
+    yes,
+    `the scene: the head ${yes ? 'heeds' : 'does not heed'}`,
+  );
 }
 const advice = (st, actor, target, gives, source = 'pawn') =>
   issue(st, { actor, verb: 'offer', target, args: { basis: 'advice', gives }, source });
@@ -78,7 +85,10 @@ const hay = (st) => st.plans.households.get(0).chosen;
   assert.ok(/is not retired/.test(advice(st, 3, 2, t)), 'a member who is not retired does not advise');
   assert.ok(/does not live with the head/.test(advice(st, 0, 6, t)), 'nor another household’s head');
   assert.ok(/one advises the head on/.test(advice(st, 0, 2, { verb: 'marry', args: {} })), 'only the head’s verbs');
-  assert.ok(/hay must be from/.test(advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 9 } })), 'under their checks');
+  assert.ok(
+    /hay must be from/.test(advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 9 } })),
+    'under their checks',
+  );
   sound(st, 'advice refused at its check');
 }
 // 2. The head takes advice by opinion and standing, and carries it out itself; a no books nothing
@@ -89,7 +99,11 @@ const hay = (st) => st.plans.households.get(0).chosen;
   assert.strictEqual(advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 1.5 } }), true);
   assert.ok(!hay(st) || hay(st).hay === null, 'a head who thinks little of the adviser does not take it');
   assert.strictEqual(told(st, 'offerRefused', 2).length, 1, 'the no is told');
-  assert.strictEqual(st.pawns[0].rel.get(2) ? JSON.stringify(st.pawns[0].rel.get(2).mem) : null, mem, 'and nobody remembers it');
+  assert.strictEqual(
+    st.pawns[0].rel.get(2) ? JSON.stringify(st.pawns[0].rel.get(2).mem) : null,
+    mem,
+    'and nobody remembers it',
+  );
   lean(st, 2, 0, true);
   assert.strictEqual(advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 1.5 } }), true);
   assert.strictEqual(hay(st).hay, 1.5, 'a head who thinks well of the adviser takes it: the target is the head’s');
@@ -106,7 +120,10 @@ const hay = (st) => st.plans.households.get(0).chosen;
   assert.strictEqual(advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 1.5 } }), true);
   assert.strictEqual(st.offers.length, 1, 'the played head’s answer is waited for');
   const o = st.offers[0];
-  assert.strictEqual(issue(st, { actor: 2, verb: 'answer', target: o.id, args: { yes: true }, source: 'player' }), true);
+  assert.strictEqual(
+    issue(st, { actor: 2, verb: 'answer', target: o.id, args: { yes: true }, source: 'player' }),
+    true,
+  );
   assert.strictEqual(hay(st).hay, 1.5, 'its yes carries it out, whatever its pawn’s own judgement');
   sound(st, 'the played head');
 }
@@ -122,7 +139,11 @@ const hay = (st) => st.plans.households.get(0).chosen;
   advise(st, st.pawns[0], st.households[0]);
   assert.strictEqual(hay(st).hay, t.n, 'and the head takes it');
   assert.strictEqual(st.pawns[0].advisedIn, Math.floor(st.t / YEAR), 'once a year');
-  assert.strictEqual(targetAdvice(st, st.households[0]), null, 'the plan now agrees with the custom: nothing to advise');
+  assert.strictEqual(
+    targetAdvice(st, st.households[0]),
+    null,
+    'the plan now agrees with the custom: nothing to advise',
+  );
   sound(st, 'the unplayed retired advises');
 }
 // 5. A grandchild's match: under the heads, the grandparent's wish is carried to the head, who asks it; under the couple, no say
@@ -142,7 +163,11 @@ function matchScene(matchBy) {
     if (!askingIn(st, 0).some((e) => e.pawn === man)) enqueue(st, man, st.t);
     for (let i = 0; i < 6; i++) remember(st, 0, man, 'ale');
     const m = matchAdvice(st, st.pawns[0], st.pawns[5], st.households[0]);
-    assert.deepStrictEqual(m, { pawn: 5, partner: man }, 'the grandparent wishes the match with the one it thinks best of');
+    assert.deepStrictEqual(
+      m,
+      { pawn: 5, partner: man },
+      'the grandparent wishes the match with the one it thinks best of',
+    );
     lean(st, 2, 0, true);
     assert.strictEqual(advice(st, 0, 2, { verb: 'match', args: m }), true);
     const o = st.offers.find((x) => x.basis === 'match');
@@ -162,10 +187,15 @@ const { twins } = require('./lib/twins.js');
 // VB-1776: on automatic with nothing queued, the played head answers advice at once as unplayed; the played retired advises at the
 // planning day (sim/advice planReviewed) and the played grandchild is advised for, as the same pawns unplayed
 {
-  const [h] = twins(world, 2, (st) => {
-    lean(st, 2, 0, false);
-    advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 1.5 } });
-  }, 'the head advised');
+  const [h] = twins(
+    world,
+    2,
+    (st) => {
+      lean(st, 2, 0, false);
+      advice(st, 0, 2, { verb: 'target', args: { store: 'hay', n: 1.5 } });
+    },
+    'the head advised',
+  );
   assert.strictEqual(h.offers.length, 0, 'the played head on automatic answers at once');
   const scene = () => {
     const { st, man } = matchScene('heads');
@@ -174,11 +204,15 @@ const { twins } = require('./lib/twins.js');
     lean(st, 2, 0, true);
     return st;
   };
-  const day = (st) => VB['sim/events'].emit(st, 'planReviewed', { why: 'day', plan: st.plans.households.get(0), c: Sim.cal(st.t) });
+  const day = (st) =>
+    VB['sim/events'].emit(st, 'planReviewed', { why: 'day', plan: st.plans.households.get(0), c: Sim.cal(st.t) });
   const [r] = twins(scene, 0, day, 'the retired at the planning day');
   assert.strictEqual(r.pawns[0].advisedIn, Math.floor(r.t / YEAR), 'the played retired on automatic advises');
   const [g] = twins(scene, 5, day, 'the grandchild advised for');
-  assert.ok(g.offers.some((o) => o.basis === 'match' && o.wants.woman === 5), 'the played grandchild on automatic is advised for');
+  assert.ok(
+    g.offers.some((o) => o.basis === 'match' && o.wants.woman === 5),
+    'the played grandchild on automatic is advised for',
+  );
 }
 console.log(
   'advice ok: only the retired advise their own head on its verbs; taken by opinion and standing, carried out by the head, a no ' +

@@ -11,25 +11,52 @@
 //   --no-flight    above REF's highest only, not the other branches in flight (to replay the renumberings of the past)
 // Exit 0 with "nothing to renumber" when no ID meets one of REF's.
 require('./help.js')(__filename);
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'),
+  path = require('path'),
+  { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..');
-const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
-const onto = opt('--onto'), dry = args.includes('--dry'), commit = !args.includes('--no-commit'), flight = !args.includes('--no-flight');
-const fail = (m) => { console.error('renumber: ' + m); process.exit(1); };
-const git = (...a) => { const r = spawnSync('git', ['-C', root, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.status) fail(`git ${a.join(' ')}: ${r.stderr.trim()}`); return r.stdout; };
-const num = (id) => +id.slice(3), pad = (n) => 'VB-' + String(n).padStart(3, '0');
+const args = process.argv.slice(2),
+  opt = (k) => {
+    const i = args.indexOf(k);
+    return i < 0 ? null : args[i + 1];
+  };
+const onto = opt('--onto'),
+  dry = args.includes('--dry'),
+  commit = !args.includes('--no-commit'),
+  flight = !args.includes('--no-flight');
+const fail = (m) => {
+  console.error('renumber: ' + m);
+  process.exit(1);
+};
+const git = (...a) => {
+  const r = spawnSync('git', ['-C', root, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (r.status) fail(`git ${a.join(' ')}: ${r.stderr.trim()}`);
+  return r.stdout;
+};
+const num = (id) => +id.slice(3),
+  pad = (n) => 'VB-' + String(n).padStart(3, '0');
 const idOf = (f) => (/^backlog\/(VB-\d{3,})\.md$/.exec(f) || [])[1];
 
 // the map, for HEAD (or any commit) about to merge ONTO: { base, map, title }, map empty when nothing meets
 function plan(head, onto, { flight = true } = {}) {
   const base = git('merge-base', head, onto).trim();
-  const added = git('diff', '--name-only', '--diff-filter=A', '--no-renames', base, head, '--', 'backlog/').split('\n').map(idOf).filter(Boolean);
+  const added = git('diff', '--name-only', '--diff-filter=A', '--no-renames', base, head, '--', 'backlog/')
+    .split('\n')
+    .map(idOf)
+    .filter(Boolean);
   const theirs = new Set(git('ls-tree', '--name-only', onto, 'backlog/').split('\n').map(idOf).filter(Boolean));
   const met = added.filter((id) => theirs.has(id)).sort((a, b) => num(a) - num(b));
-  if (!met.length) return { base, map: new Map(), title: `nothing to renumber: none of the ${added.length} tasks this branch added is on ${onto}` };
+  if (!met.length)
+    return {
+      base,
+      map: new Map(),
+      title: `nothing to renumber: none of the ${added.length} tasks this branch added is on ${onto}`,
+    };
   // the new IDs: above REF's highest, and above every branch in flight but this one's own
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').trim();
-  const inFlight = flight ? require('./lib/ids.js').highestId(root, { exclude: [`origin/${branch}`] }) : { where: 'this checkout' };
+  const inFlight = flight
+    ? require('./lib/ids.js').highestId(root, { exclude: [`origin/${branch}`] })
+    : { where: 'this checkout' };
   // only the IDs that meet move, so the fewest files change; above REF's, the branch's own that stay, and the branches in flight
   const kept = added.filter((id) => !theirs.has(id)).map(num);
   const top = Math.max(...[...theirs].map(num), ...kept, inFlight.where === 'this checkout' ? 0 : inFlight.max);
@@ -37,14 +64,21 @@ function plan(head, onto, { flight = true } = {}) {
   const map = new Map(moving.map((id, i) => [id, pad(top + 1 + i)]));
   const span = (ids) => `${ids[0]} to ${ids[ids.length - 1]}`;
   const taken = [...theirs].filter((id) => num(id) >= num(met[0])).sort((a, b) => num(a) - num(b));
-  return { base, map, title: `Backlog: this branch's tasks renumbered, ${span([...map.values()])} (${onto.replace(/^origin\//, '')} took ${span(taken)})` };
+  return {
+    base,
+    map,
+    title: `Backlog: this branch's tasks renumbered, ${span([...map.values()])} (${onto.replace(/^origin\//, '')} took ${span(taken)})`,
+  };
 }
 module.exports = { plan };
 if (require.main === module) main();
 function main() {
   if (!onto) fail('--onto REF (--help)');
   const { base, map, title } = plan('HEAD', onto, { flight });
-  if (!map.size) { console.log('renumber: ' + title); process.exit(0); }
+  if (!map.size) {
+    console.log('renumber: ' + title);
+    process.exit(0);
+  }
   console.log(title);
   for (const [a, b] of map) console.log(`  ${a} -> ${b}`);
   if (dry) process.exit(0);
@@ -60,19 +94,30 @@ function main() {
     if (!fs.existsSync(p)) continue;
     const buf = fs.readFileSync(p);
     if (buf.includes(0)) continue; // binary
-    const text = buf.toString('utf8'), to = swap(f); // a path named after a task moves with it (backlog/VB-N.md, docs/plans/VB-N-*.md)
+    const text = buf.toString('utf8'),
+      to = swap(f); // a path named after a task moves with it (backlog/VB-N.md, docs/plans/VB-N-*.md)
     if (to !== f || swap(text) !== text) files.set(f, [to, swap(text)]);
   }
   for (const [f, [to]] of files) if (to !== f) git('rm', '-q', f);
-  for (const [, [to, text]] of files) { fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true }); fs.writeFileSync(path.join(root, to), text); }
+  for (const [, [to, text]] of files) {
+    fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
+    fs.writeFileSync(path.join(root, to), text);
+  }
   git('add', '--', ...[...files.values()].map(([to]) => to));
-  const sync = spawnSync(process.execPath, [path.join(__dirname, 'backlog.js'), 'sync'], { cwd: root, encoding: 'utf8' });
+  const sync = spawnSync(process.execPath, [path.join(__dirname, 'backlog.js'), 'sync'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
   if (sync.status) fail('tools/backlog.js sync failed after renumbering:\n' + sync.stdout + sync.stderr);
   git('add', '--', 'BACKLOG.md', 'BACKLOG_ARCHIVE.md');
   console.log(`renumber: ${files.size} files changed`);
   const common = git('rev-parse', '--git-common-dir').trim();
   if (fs.existsSync(path.resolve(root, common, 'vb-inbox.db'))) {
-    const r = spawnSync(process.execPath, [path.join(__dirname, 'inbox.js'), 'renumber', ...[...map].map(([a, b]) => `${a}=${b}`)], { cwd: root, encoding: 'utf8' });
+    const r = spawnSync(
+      process.execPath,
+      [path.join(__dirname, 'inbox.js'), 'renumber', ...[...map].map(([a, b]) => `${a}=${b}`)],
+      { cwd: root, encoding: 'utf8' },
+    );
     process.stdout.write(r.stdout + r.stderr);
   }
   if (commit) {

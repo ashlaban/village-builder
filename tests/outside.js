@@ -39,7 +39,14 @@ const map = [
 // 7, sons 8 to 10); village 1, household 2. The heirs 2 (21) and 8 (22); 4 (20) and 10 (21), heirs to nothing. Seed 11 (VB-1951 moved
 // the draws; at courting's seed 982 a home was found for 10 and 4 before the birth).
 function world() {
-  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }, { at: [11, 2], farms: 1, sizes: [4] }], { seed: 11 });
+  const st = tinyState(
+    tinyWorld(map),
+    [
+      { at: [3, 5], farms: 2, sizes: [6, 5] },
+      { at: [11, 2], farms: 1, sizes: [4] },
+    ],
+    { seed: 11 },
+  );
   const aged = (id, years) => {
     st.pawns[id].born = st.t - years * YEAR - DAY;
     st.pawns[id].age = years;
@@ -97,7 +104,10 @@ const kinds = (st) => st.record.map((e) => e.kind);
 
 // The chance: COURT.conceive a year at the peak of the married curve, by the same curve
 assert.ok(Math.abs(courtChance(22) * YEAR_DAYS - COURT.conceive) < 1e-9, 'COURT.conceive a year at the peak');
-assert.ok(courtChance(37) < courtChance(22) && courtChance(14) === 0 && courtChance(50) === 0, 'by the curve of married women');
+assert.ok(
+  courtChance(37) < courtChance(22) && courtChance(14) === 0 && courtChance(50) === 0,
+  'by the curve of married women',
+);
 assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
 
 // 1. A courting woman conceives, an unmarried one who courts nobody never does; known COURT.known days on, the couple's open offer of
@@ -110,14 +120,23 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   sound(st, 'courting');
   conceive(st);
   const f = st.pawns[2];
-  assert.ok(f.pregnantUntil !== null && f.pregnantBy === 8 && f.pregnantCourting === true, 'she conceives by the man she courts');
-  for (const id of [4, 9]) assert.strictEqual(st.pawns[id].pregnantUntil, null, `${id}, unmarried and courting nobody, does not`);
-  assert.deepStrictEqual(st.courtDue, [{ woman: 2, man: 8, t: st.t + COURT.known * DAY, until: st.t + (COURT.known + COURT.wait) * DAY }]);
+  assert.ok(
+    f.pregnantUntil !== null && f.pregnantBy === 8 && f.pregnantCourting === true,
+    'she conceives by the man she courts',
+  );
+  for (const id of [4, 9])
+    assert.strictEqual(st.pawns[id].pregnantUntil, null, `${id}, unmarried and courting nobody, does not`);
+  assert.deepStrictEqual(st.courtDue, [
+    { woman: 2, man: 8, t: st.t + COURT.known * DAY, until: st.t + (COURT.known + COURT.wait) * DAY },
+  ]);
   sound(st, 'a child on the way');
   known(st, 8, 2);
   assert.strictEqual(st.courtDue.length, 0, 'the entry is read');
   assert.strictEqual(R.spouseOf(st, 8), 2, 'the offer is answered out of the round: they marry');
-  assert.ok(st.pawns[8].ask === null && !st.offers.some((x) => x.basis === 'match'), 'the offer of the round is closed');
+  assert.ok(
+    st.pawns[8].ask === null && !st.offers.some((x) => x.basis === 'match'),
+    'the offer of the round is closed',
+  );
   const c = bear(st, 2);
   assert.ok(c !== undefined && st.pawns[c].father === 8, 'the child is born, its father the man she courted');
   assert.ok(st.pawns[c].outside !== true && !kinds(st).includes('bornOutside'), 'born in marriage');
@@ -146,7 +165,13 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   const e = st.record.find((x) => x.kind === 'bornOutside');
   assert.ok(e && e.pawn === c && e.other === 4 && e.by === 10 && e.household === p.household, 'an event of the record');
   sound(st, 'born outside marriage');
-  const wed = issue(st, { actor: 10, verb: 'marry', target: 4, args: { home: st.pawns[4].household }, source: 'round' });
+  const wed = issue(st, {
+    actor: 10,
+    verb: 'marry',
+    target: 4,
+    args: { home: st.pawns[4].household },
+    source: 'round',
+  });
   assert.strictEqual(wed, true, `they marry: ${wed}`);
   assert.strictEqual(p.outside, false, 'legitimated by the later marriage');
   const l = st.record.find((x) => x.kind === 'legitimated');
@@ -167,7 +192,11 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   assert.strictEqual(st.courtDue[0].t, e.t + DAY, 'by a day');
   at(st, e.until);
   st.courtDue[0].t = e.until;
-  assert.strictEqual(offerKnown(st, st.courtDue.shift()), 'hungry', 'not past COURT.wait days: the round will offer it');
+  assert.strictEqual(
+    offerKnown(st, st.courtDue.shift()),
+    'hungry',
+    'not past COURT.wait days: the round will offer it',
+  );
   assert.ok(st.courtDue.length === 0 && R.spouseOf(st, 8) === null, 'no entry left, unmarried');
   st.pawns[2].hunger = 0;
   st.pawns[2].servant = true;
@@ -208,13 +237,26 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   for (const v of old.cenv.settlements) v.practice = v.practice.slice(0, k);
   for (const p of old.pawns) for (const f of ['att', 'anc']) if (p[f]) p[f] = p[f].slice(0, from);
   const back = VB.sim.load(st.w, JSON.parse(JSON.stringify(VB.sim.save(old))));
-  assert.ok(back.cenv.cultures.every((c) => c.customs.length === C.DIMS.length && c.customs[k] === C.optIndex('outside', 'after')));
+  assert.ok(
+    back.cenv.cultures.every(
+      (c) => c.customs.length === C.DIMS.length && c.customs[k] === C.optIndex('outside', 'after'),
+    ),
+  );
   assert.ok(back.cenv.settlements.every((v) => !v.practice || v.practice.length === C.DIMS.length));
   const p = back.pawns.find((x) => x.att);
   assert.strictEqual(p.att.length, C.TOTAL);
-  assert.ok(Math.abs(p.att[from + C.optIndex('outside', 'after')] - 0.7) < 1e-6, 'the block of one who holds the default');
-  assert.deepStrictEqual(Array.from(p.att.slice(0, from)), Array.from(st.pawns[p.id].att.slice(0, from)), 'the rest as saved');
+  assert.ok(
+    Math.abs(p.att[from + C.optIndex('outside', 'after')] - 0.7) < 1e-6,
+    'the block of one who holds the default',
+  );
+  assert.deepStrictEqual(
+    Array.from(p.att.slice(0, from)),
+    Array.from(st.pawns[p.id].att.slice(0, from)),
+    'the rest as saved',
+  );
   VB.sim.advance(back, 2 * DAY);
   sound(back, 'an old save, loaded and advanced');
 }
-console.log('outside ok: a courting conception, the offer out of the round, a child outside marriage and its legitimation, the custom');
+console.log(
+  'outside ok: a courting conception, the offer out of the round, a child outside marriage and its legitimation, the custom',
+);

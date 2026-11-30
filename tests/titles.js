@@ -7,9 +7,14 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState, checkCaches } = require('./lib/invariants.js');
-const O = VB['sim/ownership'], { holdings } = VB['sim/claims'], { estateWorth } = VB['sim/terms'], { refreshJobs } = VB['sim/jobs'];
+const O = VB['sim/ownership'],
+  { holdings } = VB['sim/claims'],
+  { estateWorth } = VB['sim/terms'],
+  { refreshJobs } = VB['sim/jobs'];
 const { cal } = VB['sim/rules'];
-const st = tinyState(tinyWorld(Array.from({ length: 10 }, () => '..............')), [{ at: [6, 5], farms: 2 }], { seed: 7 });
+const st = tinyState(tinyWorld(Array.from({ length: 10 }, () => '..............')), [{ at: [6, 5], farms: 2 }], {
+  seed: 7,
+});
 const clean = (when) => {
   const bad = [...checkState(st), ...checkCaches(st)];
   assert.deepStrictEqual(bad, [], `${when}: invariants`);
@@ -46,7 +51,10 @@ const land1 = holdings(st);
 assert.strictEqual(land1.households.get(A.id).fields, land0.households.get(A.id).fields - 1, 'A counts a field less');
 assert.strictEqual(land1.households.get(B.id).fields, land0.households.get(B.id).fields + 1, 'B counts a field more');
 const per = VB['sim/rules'].SHARES.perField;
-assert.ok(Math.abs(estateWorth(st, st.households[A.id]) - (worth0.a - per)) < 1e-9, 'the share rule counts own: A less a field');
+assert.ok(
+  Math.abs(estateWorth(st, st.households[A.id]) - (worth0.a - per)) < 1e-9,
+  'the share rule counts own: A less a field',
+);
 assert.ok(Math.abs(estateWorth(st, st.households[B.id]) - (worth0.b + per)) < 1e-9, 'B a field more');
 // a save keeps the title
 const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
@@ -79,7 +87,11 @@ clean('ended');
 // a farm's own passes whole: its fields with it
 O.transfer(st, fa.house, 'own', { type: 'village', id: v.id }, 'ruling', 'test');
 assert.deepStrictEqual(O.ownerOf(st, tile), { type: 'village', id: v.id }, 'a farm title covers its fields');
-assert.strictEqual(estateWorth(st, st.households[A.id]), Math.max(0, worth0.a - fa.fields.length * per), 'A owns no field');
+assert.strictEqual(
+  estateWorth(st, st.households[A.id]),
+  Math.max(0, worth0.a - fa.fields.length * per),
+  'A owns no field',
+);
 clean('farm titled');
 O.end(st, fa.house, 'test');
 clean('farm ended');

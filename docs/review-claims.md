@@ -6,7 +6,7 @@ Measurements are from `populous` on the tiny map (seeds 7 and 42, 10–15 years)
 
 ## 1. The state of the game
 
-**Owners exist; claims and territory do not.** `st.owner` (`src/sim/ownership.js`) gives each tile one owner: a household, a village or nobody. It is set when:
+**Owners exist; claims and territory do not.** `st.owner` (`src/sim/ownership.ts`) gives each tile one owner: a household, a village or nobody. It is set when:
 - a scenario seeds its farms: houses and fields to their households; the green and the commons wood to the village;
 - a household starts a field or meadow project (`startProject`, `startMeadow`): the tile is owned **from the first hour**, before any work;
 - a village starts a plot for a landless adult (`startPlot`): the village owns it until the cottage stands, then the new household does;
@@ -101,7 +101,7 @@ In order, each its own commit with its tests on tiny worlds:
 | Task | What |
 | --- | --- |
 | VB-155 | `tests/lib/tiny.js`: a world from a text map with villages placed by hand; `--report land` in `tools/sim.js` |
-| VB-042 | `src/sim/claims.js`: claims, their strength and lapse, the Disputed claims custom, `holdings` |
+| VB-042 | `src/sim/claims.ts`: claims, their strength and lapse, the Disputed claims custom, `holdings` |
 | VB-004 | The Land overlay and the claims in the tile panel; `tools/shot.js` |
 | VB-156 | The outland claimed by need; taking in land, settlers and the commons wood respect it |
 | VB-157 | Border disputes by custom, cairns and grudges |

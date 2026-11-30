@@ -4,10 +4,16 @@
 require('./help.js')(__filename);
 const F = require('../tests/lib/fixtures.js');
 const { run, stopAll } = require('../tests/lib/runner.js');
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { process.exitCode = 1; stopAll(); });
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.on(signal, () => {
+    process.exitCode = 1;
+    stopAll();
+  });
 async function nightly() {
-  const made = await run(['node', 'tools/fixtures.js', 'make-missing', ...Object.keys(F.FIXTURES)],
-    { cwd: F.root, timeoutMs: 1800000 });
+  const made = await run(['node', 'tools/fixtures.js', 'make-missing', ...Object.keys(F.FIXTURES)], {
+    cwd: F.root,
+    timeoutMs: 1800000,
+  });
   console.log(made.output);
   if (!made.ok) throw new Error('fixture preparation failed');
   const checks = await run(['node', 'tests/run.js', 'extended', '--verbose'], { cwd: F.root, timeoutMs: 3600000 });
@@ -21,4 +27,7 @@ async function nightly() {
   console.log('nightly: measurements in docs/bench; targets are advisory');
   if (failed) throw new Error(failed);
 }
-nightly().catch((e) => { console.error('nightly: ' + e.message); process.exitCode = 1; });
+nightly().catch((e) => {
+  console.error('nightly: ' + e.message);
+  process.exitCode = 1;
+});

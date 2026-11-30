@@ -1,6 +1,7 @@
 // Source of src/ read as JavaScript text (VB-373). Tools and tests that scan or parse src/ read it through readSource, so that once a
 // file is .ts its types are blanked first: stripTypeScriptTypes (node:module, Node 22.23) keeps every line and column.
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const ROOT = path.join(__dirname, '../..');
 
 function stripTypes(text) {

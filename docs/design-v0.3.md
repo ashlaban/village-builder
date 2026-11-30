@@ -509,7 +509,7 @@ The job hours were revised to the long-work scale on 30 October 2026; stones in 
 
 ### Households short of people (built 1 November; recorded 2 November)
 
-The stability review (`docs/review-stability.md`) added rules that keep a household from dying out for want of hands. Built, numbers in `MARRIAGE`, `SERVICE` and `SETTLE` (`src/sim/rules.js`). (Decided by Kim, 1 Nov; the numbers Agreed, 2 Nov)
+The stability review (`docs/review-stability.md`) added rules that keep a household from dying out for want of hands. Built, numbers in `MARRIAGE`, `SERVICE` and `SETTLE` (`src/sim/rules.ts`). (Decided by Kim, 1 Nov; the numbers Agreed, 2 Nov)
 
 - **Marriage of two holders.** Two people who each hold a place may marry; the farm they leave is handed on to an heir who can keep it, else to the landless adult of its village who has waited longest, else it stands empty until claimed (VB-033).
 - **The means to marry.** A couple marries only with a year and a half of food in store (`MARRIAGE.means` 1.5); a home with fewer than two adults is exempt.

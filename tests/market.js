@@ -24,7 +24,10 @@ for (const seed of [7, 42]) {
   for (const a of plots)
     for (const b of plots)
       check(hexSteps(st.w, a.house, b.house) <= 2, `seed ${seed}: plots ${a.id} and ${b.id} within 2 steps`);
-  check(plots.every((f) => f.household !== null), `seed ${seed}: every plot is lived in`);
+  check(
+    plots.every((f) => f.household !== null),
+    `seed ${seed}: every plot is lived in`,
+  );
   check(
     st.record.some((e) => typeof e === 'object' && /not evidence that a town emerges/.test(e.text || '')),
     `seed ${seed}: the start's log says it is not evidence of a town`,
@@ -33,7 +36,10 @@ for (const seed of [7, 42]) {
 const start = fs.readFileSync(path.join(__dirname, '../src/page/start.js'), 'utf8');
 check(!/START_ORDER = \[[^\]]*market/.test(start), 'not offered on the start screen');
 for (const f of fs.readdirSync(path.join(__dirname, '../src/sim')))
-  if (f !== 'scenarios.js' && f !== 'rules.js')
-    check(!/['"]market['"]/.test(fs.readFileSync(path.join(__dirname, '../src/sim', f), 'utf8')), `${f} reads the label`);
+  if (f !== 'scenarios.ts' && f !== 'rules.ts')
+    check(
+      !/['"]market['"]/.test(fs.readFileSync(path.join(__dirname, '../src/sim', f), 'utf8')),
+      `${f} reads the label`,
+    );
 if (failed) process.exit(1);
 console.log('market ok');

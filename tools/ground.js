@@ -8,13 +8,26 @@ require('./help.js')(__filename);
 const REACH = [12, 30];
 // the report of one run: { seed, villages: [{ village, name, green, in: { kind: [bool by reach] } }] }
 function ofRun(VB, st, seed, reaches) {
-  const w = st.w, Geo = VB['world/geology'], B = VB['world/biomes'].B, { bfs } = VB['sim/hex'], { walkable } = VB['sim/walking'];
-  const rocks = Geo.ROCKS.slice(1).map((r) => r.key), deps = Geo.DEPOSITS.slice(1), far = Math.max(...reaches);
+  const w = st.w,
+    Geo = VB['world/geology'],
+    B = VB['world/biomes'].B,
+    { bfs } = VB['sim/hex'],
+    { walkable } = VB['sim/walking'];
+  const rocks = Geo.ROCKS.slice(1).map((r) => r.key),
+    deps = Geo.DEPOSITS.slice(1),
+    far = Math.max(...reaches);
   const villages = [];
   for (const v of st.villages) {
     if (!v || !v.farmsteads || !v.farmsteads.length) continue;
-    const { dist } = bfs(w, v.center, far, walkable(w)), found = st.finds.get(v.id) || [], into = {};
-    const mark = (k, d) => { const a = (into[k] ||= reaches.map(() => false)); reaches.forEach((R, i) => { if (d <= R) a[i] = true; }); };
+    const { dist } = bfs(w, v.center, far, walkable(w)),
+      found = st.finds.get(v.id) || [],
+      into = {};
+    const mark = (k, d) => {
+      const a = (into[k] ||= reaches.map(() => false));
+      reaches.forEach((R, i) => {
+        if (d <= R) a[i] = true;
+      });
+    };
     for (const [t, d] of dist) {
       if (w.deposit[t]) {
         const dep = deps[w.deposit[t] - 1];
@@ -37,10 +50,12 @@ function ofRun(VB, st, seed, reaches) {
 }
 // the runs of the other seeds, seeded and advanced as the main one (years)
 function others(VB, seeds, { scenario, size, years }) {
-  const Sim = VB.sim, out = [];
+  const Sim = VB.sim,
+    out = [];
   for (const s of seeds) {
     const it = VB.gen.generate(s, { cols: size[0], rows: size[1] });
-    let r; while (!(r = it.next()).done);
+    let r;
+    while (!(r = it.next()).done);
     const st = Sim.seed(r.value, s, scenario);
     if (years > 0) Sim.advance(st, years * Sim.YEAR);
     out.push({ st, seed: s });
@@ -59,18 +74,37 @@ function report(VB, runs, reaches = REACH) {
     return row;
   });
   const cell = (v, k) => (v.in[k] || reaches.map(() => false)).map((b) => (b ? 'y' : '-')).join('');
-  const rows = per.flatMap((p) => p.villages.map((v) => ({ seed: p.seed, village: v.village, name: v.name, green: v.green,
-    ...Object.fromEntries(kinds.map((k) => [k, cell(v, k)])) })));
-  return { reaches, maps: per.length, villages: per.reduce((a, p) => a + p.villages.length, 0),
-    green: per.flatMap((p) => p.villages).reduce((a, v) => ((a[v.green] = (a[v.green] || 0) + 1), a), {}), summary, rows };
+  const rows = per.flatMap((p) =>
+    p.villages.map((v) => ({
+      seed: p.seed,
+      village: v.village,
+      name: v.name,
+      green: v.green,
+      ...Object.fromEntries(kinds.map((k) => [k, cell(v, k)])),
+    })),
+  );
+  return {
+    reaches,
+    maps: per.length,
+    villages: per.reduce((a, p) => a + p.villages.length, 0),
+    green: per.flatMap((p) => p.villages).reduce((a, v) => ((a[v.green] = (a[v.green] || 0) + 1), a), {}),
+    summary,
+    rows,
+  };
 }
 function print(out) {
-  console.log(`ground: ${out.villages} villages on ${out.maps} map${out.maps > 1 ? 's' : ''}; each kind by reach ${out.reaches.join(', ')} walking steps (y = in reach; found: = a hidden ore the village has found)`);
+  console.log(
+    `ground: ${out.villages} villages on ${out.maps} map${out.maps > 1 ? 's' : ''}; each kind by reach ${out.reaches.join(', ')} walking steps (y = in reach; found: = a hidden ore the village has found)`,
+  );
   for (const r of out.rows) {
-    const { seed, village, name, green, ...kinds } = r, has = Object.entries(kinds).filter(([, c]) => c.includes('y'));
-    console.log(`seed ${seed} village ${village} ${name} (green ${green}): ${has.map(([k, c]) => `${k} ${c}`).join(', ') || 'nothing'}`);
+    const { seed, village, name, green, ...kinds } = r,
+      has = Object.entries(kinds).filter(([, c]) => c.includes('y'));
+    console.log(
+      `seed ${seed} village ${village} ${name} (green ${green}): ${has.map(([k, c]) => `${k} ${c}`).join(', ') || 'nothing'}`,
+    );
   }
   console.log('rock under the green:', JSON.stringify(out.green));
-  console.log('summary, villages (and maps) with the kind in reach:'); console.table(out.summary);
+  console.log('summary, villages (and maps) with the kind in reach:');
+  console.table(out.summary);
 }
 module.exports = { report, others, print, REACH };

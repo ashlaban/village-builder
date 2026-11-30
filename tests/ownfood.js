@@ -16,4 +16,6 @@ const y2 = r.samples[2].food;
 assert(y2 && y2.need > 0 && y2.made > 0, `year 2 counts own food and need: ${JSON.stringify(y2)}`);
 const v = B.PROBES.ownFoodShare(r.samples, 1);
 assert(v > 0.3 && v < 5, `own food over need in a plausible range: ${v}`);
-console.log(`ownfood: ok (populous tiny seed 7, year 2: ${y2.made.toFixed(0)} made of ${y2.need.toFixed(0)} needed, ${v.toFixed(2)})`);
+console.log(
+  `ownfood: ok (populous tiny seed 7, year 2: ${y2.made.toFixed(0)} made of ${y2.need.toFixed(0)} needed, ${v.toFixed(2)})`,
+);
