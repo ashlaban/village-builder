@@ -113,7 +113,9 @@ const steps = (w, a, b) => {
   assert(Wk.iced(w, stopAt(night)), 'cut at 18:00 it would stand on the ice');
   const at = stopAt(l.due);
   assert(!Wk.iced(w, at) && !w.water[at], `it stops at the shore instead (tile ${at})`);
-  out.push(`a journey's leg stops at the shore at ${(((l.due / TICKS) % DAY) + 0).toFixed(1)}h, not on the ice at 18:00`);
+  out.push(
+    `a journey's leg stops at the shore at ${(((l.due / TICKS) % DAY) + 0).toFixed(1)}h, not on the ice at 18:00`,
+  );
   Legs.halt(st, a);
   a.homeward = true;
   a.journey = null;
@@ -122,11 +124,18 @@ const steps = (w, a, b) => {
   const north = tileAt(w, 12, 2),
     south = tileAt(w, 12, 9);
   assert.strictEqual(Routes.route(st, north, south).length - 1, 7, 'cached over the ice');
-  st.climate.due.push({ at: st.t, band: 0, date: 'thaw' }, { at: st.t, band: 1, date: 'thaw' }, { at: st.t, band: 2, date: 'thaw' });
+  st.climate.due.push(
+    { at: st.t, band: 0, date: 'thaw' },
+    { at: st.t, band: 1, date: 'thaw' },
+    { at: st.t, band: 2, date: 'thaw' },
+  );
   Climate.fallDue(st, st.t);
   assert.strictEqual(st.pathCache.size, 0, 'the routes cached are emptied on the date');
   const round = Routes.route(st, north, south);
-  assert(round.length - 1 >= 20 && !round.some((t) => w.water[t]), `on the thaw's day the route goes round (${round.length - 1} steps)`);
+  assert(
+    round.length - 1 >= 20 && !round.some((t) => w.water[t]),
+    `on the thaw's day the route goes round (${round.length - 1} steps)`,
+  );
   assert.deepStrictEqual(groundBad(st), [], 'the ground compiled as the rule, after the thaw');
 }
 // The winter table (sim/villagehours): two villages across the lake, its hours over a normal winter's ice while ice bears, the land table's
@@ -134,18 +143,32 @@ const steps = (w, a, b) => {
 {
   const VH = VB['sim/villagehours'],
     w = tinyWorld(map),
-    st = tinyState(w, [{ at: [12, 0], farms: 1, sizes: [2] }, { at: [12, 11], farms: 1, sizes: [2] }], { seed: 7 });
+    st = tinyState(
+      w,
+      [
+        { at: [12, 0], farms: 1, sizes: [2] },
+        { at: [12, 11], farms: 1, sizes: [2] },
+      ],
+      { seed: 7 },
+    );
   Climate.layGround(st);
   VH.buildHours(st);
   const land = VH.hoursBetween(st, 0, 1);
   for (let j = 0; j < VH.ROW_STEPS; j++) VH.winterStep(st, j);
   const winter = st.winterHours[0][1];
-  assert(winter !== null && winter < land, `the winter table finds the way over the ice shorter: ${winter} against ${land} hours`);
+  assert(
+    winter !== null && winter < land,
+    `the winter table finds the way over the ice shorter: ${winter} against ${land} hours`,
+  );
   assert.strictEqual(VH.hoursBetween(st, 0, 1), land, 'open water: the land table answers');
   for (const b of st.climate.bands) b.state = 'lakeBears';
   assert.strictEqual(VH.hoursBetween(st, 0, 1), winter, 'ice bears: the winter table answers');
   assert.strictEqual(VH.hoursBetween(st, 0, 1, 'land'), land, 'asked for the land table');
-  assert.deepStrictEqual(checkState(st).filter((m) => m.startsWith('winterHours')), [], 'the winter table as its invariant asks');
+  assert.deepStrictEqual(
+    checkState(st).filter((m) => m.startsWith('winterHours')),
+    [],
+    'the winter table as its invariant asks',
+  );
   out.push(`between villages across the lake ${winter.toFixed(2)} hours in winter, ${land.toFixed(2)} by land`);
 }
 console.log(`winter ok: ${out.join('; ')}`);

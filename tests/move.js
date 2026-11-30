@@ -32,7 +32,8 @@ const actor = (st) => (st.player ? st.player.pawn : st.households[0].holder);
 const stepsOf = (st, t) => stepsTo(st.w, st.farmsteads[0].house, t, st.w.N, walkable(st.w));
 // A tile `n` walking steps from the landing that takes the farmstead.
 const tileAt = (st, n) => {
-  for (let t = 0; t < st.w.N; t++) if (stepsOf(st, t) === n && Sim.placeWhy(st, actor(st), 'farmstead', t) === null) return t;
+  for (let t = 0; t < st.w.N; t++)
+    if (stepsOf(st, t) === n && Sim.placeWhy(st, actor(st), 'farmstead', t) === null) return t;
   return -1;
 };
 // What the household has, wherever it lies: grain, firewood, hay, carts and animals, at home, lying, standing at the landing.
@@ -96,16 +97,24 @@ function move(st, t, placed = () => {}, days = 60) {
   assert.deepStrictEqual(Object.keys(c), ['steps', 'trips', 'hours', 'frost']);
   assert.strictEqual(c.steps, 12);
   assert(c.trips.cart > 0 && c.trips.back > c.trips.cart && c.hours > 0, JSON.stringify(c));
-  assert.deepStrictEqual(Sim.moveCost(st, st.player.pawn, f.house), { steps: 0, trips: { cart: 0, back: 0 }, hours: 0, frost: false });
+  assert.deepStrictEqual(Sim.moveCost(st, st.player.pawn, f.house), {
+    steps: 0,
+    trips: { cart: 0, back: 0 },
+    hours: 0,
+    frost: false,
+  });
   assert(Sim.moveCost(st, st.player.pawn, tileAt(st, 2)).hours < c.hours, 'nearer is cheaper');
   assert.strictEqual(Sim.moveCost(st, st.player.pawn, -1), null);
   // an island: walled off by water all round, the walkable parts labelled again
   const isl = tileAt(st, 6),
     ring = [];
   for (let d = 0; d < 6; d++) if (w.nb[isl * 6 + d] >= 0) ring.push(w.nb[isl * 6 + d]);
-  for (const u of ring) (w.water[u] = 1), invalidateReach(w, u);
-  assert.match(String(Sim.placeWhy(st, st.player ? st.player.pawn : null, 'farmstead', isl)), /not reachable on foot from the camp/);
-  for (const u of ring) (w.water[u] = 0), invalidateReach(w, u);
+  for (const u of ring) ((w.water[u] = 1), invalidateReach(w, u));
+  assert.match(
+    String(Sim.placeWhy(st, st.player ? st.player.pawn : null, 'farmstead', isl)),
+    /not reachable on foot from the camp/,
+  );
+  for (const u of ring) ((w.water[u] = 0), invalidateReach(w, u));
   assert.strictEqual(Sim.placeWhy(st, st.player ? st.player.pawn : null, 'farmstead', isl), null);
   sound(st, 'refusals');
   // unplayed, the head's own rule places on the landing, and nothing moves
@@ -130,15 +139,29 @@ for (const n of [2, 10, 24]) {
   const r = move(st, t, () => {
     assert.strictEqual(f.house, t, 'the house moved');
     const at = holdings(st);
-    for (const k of Object.keys(before)) assert(Math.abs(at[k] - before[k]) < 1e-6, `${k} conserved: ${before[k]}, ${at[k]}`);
-    assert(Math.abs(Stores.grainOf(hh) - Math.min(TRAVEL.load, before.grain)) < 1e-6, 'the head carries one back load of grain');
+    for (const k of Object.keys(before))
+      assert(Math.abs(at[k] - before[k]) < 1e-6, `${k} conserved: ${before[k]}, ${at[k]}`);
+    assert(
+      Math.abs(Stores.grainOf(hh) - Math.min(TRAVEL.load, before.grain)) < 1e-6,
+      'the head carries one back load of grain',
+    );
     assert.strictEqual(hh.wood, 0);
     assert.strictEqual(hh.hay, 0);
     const left = st.lying.filter((l) => l.tile === land).map((l) => l.kind);
-    assert.deepStrictEqual(left.sort(), ['hay', 'leftCart', 'leftGrain', 'leftTimber'], 'the loads and the cart at the landing');
-    assert(hh.carts.every((c) => c.at && c.at.tile === land && c.at.kept), 'the carts stand at the landing');
+    assert.deepStrictEqual(
+      left.sort(),
+      ['hay', 'leftCart', 'leftGrain', 'leftTimber'],
+      'the loads and the cart at the landing',
+    );
+    assert(
+      hh.carts.every((c) => c.at && c.at.tile === land && c.at.kept),
+      'the carts stand at the landing',
+    );
     assert.deepStrictEqual(hh.herds, []);
-    assert(st.herdsAway.length && st.herdsAway.every((id) => st.herds[id].tile === land), 'the herds stand at the landing');
+    assert(
+      st.herdsAway.length && st.herdsAway.every((id) => st.herds[id].tile === land),
+      'the herds stand at the landing',
+    );
     assert.strictEqual(v.center, t, "the lone farm's village follows its house");
     sound(st, `moved ${n}`);
     first = Sim.planView(st, st.player.pawn).tasks[0];
@@ -149,7 +172,10 @@ for (const n of [2, 10, 24]) {
   for (const k of ['drove', 'leftCart', 'leftGrain', 'leftHay', 'leftTimber', 'shelter'])
     assert(r.seen.has(k), `the view named ${k}: ${[...r.seen]}`);
   assert(!st.lying && !st.herdsAway, 'everything fetched');
-  assert(hh.carts.every((c) => !c.at), 'the carts home');
+  assert(
+    hh.carts.every((c) => !c.at),
+    'the carts home',
+  );
   const after = holdings(st);
   assert.strictEqual(after.carts, before.carts);
   // VB-1670: what the page's callout and the agenda reckon is what the move takes, within a quarter: the work of the move's trips
@@ -160,7 +186,9 @@ for (const n of [2, 10, 24]) {
   );
   assert(near(r.cost.hours, r.worked), report[report.length - 1]);
   assert(near(r.reckoned, r.hours), report[report.length - 1]);
-  report.push(`${n} steps: roof ${Math.round(r.hours)} h after placing, ${r.hungry} hungry days (grain at home at least ${Math.round(r.low)}, ${hh.members.length} members), laid ${[...r.laid]}`);
+  report.push(
+    `${n} steps: roof ${Math.round(r.hours)} h after placing, ${r.hungry} hungry days (grain at home at least ${Math.round(r.low)}, ${hh.members.length} members), laid ${[...r.laid]}`,
+  );
   sound(st, `raised ${n} off`);
 }
 // ---- 2b. VB-1777: the same move for a head no one plays, through the same verb: the house moves, the shelter is raised at the same hour,
@@ -173,9 +201,16 @@ for (const n of [2, 10, 24]) {
   assert.strictEqual(tileAt(unplayed, 10), t, 'the same tile takes the farmstead');
   const a = move(played, t),
     b = move(unplayed, t);
-  assert(b.raised !== null && unplayed.farmsteads[0].house === t, 'the unplayed head moved its house and raised its shelter');
+  assert(
+    b.raised !== null && unplayed.farmsteads[0].house === t,
+    'the unplayed head moved its house and raised its shelter',
+  );
   assert.strictEqual(VB['sim/steps'].pawnPlan(unplayed, actor(unplayed)).last.which, 'raised');
-  assert.strictEqual(b.raised, a.raised, `the shelter raised at the same hour (played ${a.raised}, unplayed ${b.raised})`);
+  assert.strictEqual(
+    b.raised,
+    a.raised,
+    `the shelter raised at the same hour (played ${a.raised}, unplayed ${b.raised})`,
+  );
   assert.deepStrictEqual(holdings(unplayed), holdings(played), 'the same holdings home');
   sound(unplayed, 'the unplayed move');
 }
@@ -214,10 +249,15 @@ for (const n of [2, 10, 24]) {
   while (VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 }); // the move left undone, to the frost
   Sim.setAuto(st, st.player.pawn, false);
   const herds = st.herdsAway.length;
-  VB['sim/lying'].frost(st); VB['sim/lying'].decay(st, 48);
+  VB['sim/lying'].frost(st);
+  VB['sim/lying'].decay(st, 48);
   VB['sim/carts'].cartsFrost(st);
   VB['sim/droving'].frost(st);
-  assert.deepStrictEqual(st.lying.map((l) => l.kind), hh.carts.map(() => 'leftCart'), 'only the carts\' loads kept');
+  assert.deepStrictEqual(
+    st.lying.map((l) => l.kind),
+    hh.carts.map(() => 'leftCart'),
+    "only the carts' loads kept",
+  );
   assert(hh.carts.length && hh.carts.every((c) => c.at && c.at.kept), 'the carts kept');
   assert.strictEqual(st.herdsAway.length, herds, 'the herds kept');
   sound(st, 'the frost');

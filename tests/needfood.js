@@ -55,7 +55,10 @@ const at = (d) => {
   return spareUrgency(st, fish, U);
 };
 const lean = (d) => U.fishLean - ((U.fishLean - U.fishCalm) * d) / U.fishCalmDays;
-check(Math.abs(at(U.needDays / 2) - Math.max(lean(U.needDays / 2), U.need / 2)) < 1e-9, 'half the need at half needDays');
+check(
+  Math.abs(at(U.needDays / 2) - Math.max(lean(U.needDays / 2), U.need / 2)) < 1e-9,
+  'half the need at half needDays',
+);
 check(Math.abs(at(U.needDays) - lean(U.needDays)) < 1e-9, 'at needDays, the lean curve: no step');
 // food in store: a season's need; fishing falls below the ploughing and the woodpile
 at(30);

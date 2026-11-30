@@ -34,7 +34,8 @@ assert(near(meanAt(1, life), 1.12, 0.005) && near(meanAt(1, work), 1.06, 0.005),
 assert(near(meanAt(0, worth), 0.77, 0.005) && near(meanAt(1, worth), 1.47, 0.005), 'worth: 0.77 to 1.47');
 
 // ---- the registry: a graded good's kind carries one row a grade (sim/goods) ----
-const Goods = VB['sim/goods'], Rules = VB['sim/registry'];
+const Goods = VB['sim/goods'],
+  Rules = VB['sim/registry'];
 const granite = Goods.kindRow('quern', 'granite');
 assert.strictEqual(granite.grades.length, 5, 'five rows');
 assert(Object.isFrozen(granite.grades) && Object.isFrozen(granite.grades[0]), 'frozen');
@@ -86,7 +87,10 @@ assert.strictEqual(maker(st, [q.id, p.id], 'stonework'), q.id, 'a tie: the first
 // the worth rule takes the grade in its context
 const quern = Goods.goodOf('quern');
 assert(near(Rules.value(st, 'worth', { good: quern }), Norms.norm('worth', 'quern')), 'no grade: sound');
-assert(near(Rules.value(st, 'worth', { good: quern, grade: 4 }), 4 * Norms.norm('worth', 'quern')), 'a masterwork: four times');
+assert(
+  near(Rules.value(st, 'worth', { good: quern, grade: 4 }), 4 * Norms.norm('worth', 'quern')),
+  'a masterwork: four times',
+);
 // ---- the quern: hewn with a grade drawn by its hewer's stonework; it lasts and grinds by its grade ----
 const Q = VB['sim/quern'];
 const hh = st.households[p.household];

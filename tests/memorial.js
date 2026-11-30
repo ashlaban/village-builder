@@ -3,26 +3,59 @@
 // the heap, raises a stone for the dead (24 hours of sandstone, 40 granite, 30 marble ...), one on the farm's tile, at most 3; the heir's
 // standing gains the kind's term (granite 0.02 ... marble 0.08) times the grade's worth, fading straight over 30 years, read from when it
 // was raised, under one cap with the well-kept house; a log line and a line in the dead's history.
-const VB = require('../src/load.js'), Mem = VB['sim/memorial'], Stores = VB['sim/stores'], Goods = VB['sim/goods'];
-const { YEAR } = VB['sim/rules'], { KINDS, ASK } = VB['sim/kinds'];
-const { state } = require('./lib/probe.js'), { checkState } = require('./lib/invariants.js');
-let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('MEMORIAL FAIL:', m); } };
+const VB = require('../src/load.js'),
+  Mem = VB['sim/memorial'],
+  Stores = VB['sim/stores'],
+  Goods = VB['sim/goods'];
+const { YEAR } = VB['sim/rules'],
+  { KINDS, ASK } = VB['sim/kinds'];
+const { state } = require('./lib/probe.js'),
+  { checkState } = require('./lib/invariants.js');
+let failed = 0;
+const check = (ok, m) => {
+  if (!ok) {
+    failed++;
+    console.error('MEMORIAL FAIL:', m);
+  }
+};
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 const { MEMORIAL } = Mem;
 const KS = ['granite', 'sandstone', 'limestone', 'soapstone', 'marble'];
-check(MEMORIAL.within === 3 && MEMORIAL.most === 3 && MEMORIAL.fade === 30, 'within 3 years, at most 3, fading over 30');
-check(KS.every((k, i) => MEMORIAL.term[k] === [0.02, 0.03, 0.04, 0.05, 0.08][i]), 'the terms by kind');
-check(KS.every((k, i) => MEMORIAL.hours[k] === [40, 24, 20, 12, 30][i]), 'the hours by kind');
-check(KINDS.raiseStone && KINDS.raiseStone.craft === 'stonework' && ASK.farmAfterPlans.some((e) => e[0] === 'raiseStone'), 'the job, asked at the farm');
-check(Goods.kindRow('memorial', 'marble').grades[1].worth > Goods.kindRow('memorial', 'granite').grades[1].worth, 'marble the finest');
+check(
+  MEMORIAL.within === 3 && MEMORIAL.most === 3 && MEMORIAL.fade === 30,
+  'within 3 years, at most 3, fading over 30',
+);
+check(
+  KS.every((k, i) => MEMORIAL.term[k] === [0.02, 0.03, 0.04, 0.05, 0.08][i]),
+  'the terms by kind',
+);
+check(
+  KS.every((k, i) => MEMORIAL.hours[k] === [40, 24, 20, 12, 30][i]),
+  'the hours by kind',
+);
+check(
+  KINDS.raiseStone && KINDS.raiseStone.craft === 'stonework' && ASK.farmAfterPlans.some((e) => e[0] === 'raiseStone'),
+  'the job, asked at the farm',
+);
+check(
+  Goods.kindRow('memorial', 'marble').grades[1].worth > Goods.kindRow('memorial', 'granite').grades[1].worth,
+  'marble the finest',
+);
 
-const st = state(), hh = st.households.find((h) => !h.dissolved && h.holder !== null), f = st.farmsteads[hh.farmstead];
+const st = state(),
+  hh = st.households.find((h) => !h.dissolved && h.holder !== null),
+  f = st.farmsteads[hh.farmstead];
 const heir = st.pawns[hh.holder];
 const dead = st.pawns.find((p) => p.id !== heir.id);
-const posts = () => { const o = []; KINDS.raiseStone.available(st, hh, f, {}, (k, s, x) => o.push({ k, s, ...x })); return o; };
+const posts = () => {
+  const o = [];
+  KINDS.raiseStone.available(st, hh, f, {}, (k, s, x) => o.push({ k, s, ...x }));
+  return o;
+};
 hh.stone = { marble: 1, granite: 2 }; // lint-allow: owner a test's heap
 check(posts().length === 0, 'no claim: no stone');
-dead.died = 0; dead.alive = false; // lint-allow: owner a test's pawn
+dead.died = 0;
+dead.alive = false; // lint-allow: owner a test's pawn
 Mem.inherit(st, heir.id, f, dead.id);
 check(posts().length === 1 && posts()[0].hours === 30, 'an heir with marble on the heap: 30 hours');
 hh.stone = { granite: 2 };
@@ -35,7 +68,13 @@ check(posts().length === 0 && !Mem.claimOf(st, heir), 'past 3 years: the claim i
 heir.inherited.t = st.t;
 const t0 = Stores.heldOf(hh, 'stone/marble');
 check(Mem.raise(st, hh, null), 'raised');
-check(Mem.memorialsOf(f).length === 1 && Mem.memorialsOf(f)[0].kind === 'marble' && Mem.memorialsOf(f)[0].grade === 1 && Stores.heldOf(hh, 'stone/marble') === t0 - 1, 'marble, sound, the load off the heap');
+check(
+  Mem.memorialsOf(f).length === 1 &&
+    Mem.memorialsOf(f)[0].kind === 'marble' &&
+    Mem.memorialsOf(f)[0].grade === 1 &&
+    Stores.heldOf(hh, 'stone/marble') === t0 - 1,
+  'marble, sound, the load off the heap',
+);
 check(!heir.inherited && posts().length === 0, 'one stone an inheritance');
 check(near(Mem.termOf(st, heir), 0.08), 'a sound marble stone: 0.08');
 st.t += 15 * YEAR;
@@ -43,16 +82,32 @@ check(near(Mem.termOf(st, heir), 0.04), 'half faded in 15 years');
 st.t += 15 * YEAR;
 check(Mem.termOf(st, heir) === 0, 'none in 30');
 st.t -= 30 * YEAR;
-check(near(Mem.capped(0.08, 0.23), 0.07) && Mem.capped(0.08, 0.1) === 0.08 && Mem.capped(0.08, 0.4) === 0, 'under one cap with the house');
+check(
+  near(Mem.capped(0.08, 0.23), 0.07) && Mem.capped(0.08, 0.1) === 0.08 && Mem.capped(0.08, 0.4) === 0,
+  'under one cap with the house',
+);
 const parts = VB['sim/society'].standingParts(st, heir);
-check(parts.some(([l, v]) => l === 'Stones raised for the dead' && v > 0), 'the standing line');
-check(st.record.some((e) => e.kind === 'memorial' && e.pawn === heir.id) && dead.events.some((i) => st.record[i].kind === 'memorial'), "a log line and a line in the dead's history");
+check(
+  parts.some(([l, v]) => l === 'Stones raised for the dead' && v > 0),
+  'the standing line',
+);
+check(
+  st.record.some((e) => e.kind === 'memorial' && e.pawn === heir.id) &&
+    dead.events.some((i) => st.record[i].kind === 'memorial'),
+  "a log line and a line in the dead's history",
+);
 f.memorials.push({ ...f.memorials[0] }, { ...f.memorials[0] });
-hh.stone = { marble: 1 }; Mem.inherit(st, heir.id, f, dead.id);
+hh.stone = { marble: 1 };
+Mem.inherit(st, heir.id, f, dead.id);
 check(posts().length === 0 && !Mem.raise(st, hh), 'a farm keeps at most 3');
 const mine = () => checkState(st).filter((m) => /memorial|inherited/.test(m)); // the dead was made by hand: its other ties are not the check's
 check(!mine().length, 'invariants: ' + mine().join('; '));
-f.memorials.pop(); f.memorials.pop(); f.memorials[0].dead = 99999;
+f.memorials.pop();
+f.memorials.pop();
+f.memorials[0].dead = 99999;
 check(mine().length > 0, 'a stone for no pawn is refused');
-if (failed) { console.error(`memorial: ${failed} failed`); process.exit(1); }
+if (failed) {
+  console.error(`memorial: ${failed} failed`);
+  process.exit(1);
+}
 console.log('memorial ok');

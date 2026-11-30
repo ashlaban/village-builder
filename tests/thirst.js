@@ -49,13 +49,22 @@ const farmBy = (steps, size, opt = {}) => {
 {
   const { st, hh } = farmBy(4, 3);
   const p = st.pawns[hh.holder];
-  check(typeof p.drank === 'number' && Thirst.thirst(st, p) === st.t - p.drank, 'thirst is the hours since the pawn last drank');
+  check(
+    typeof p.drank === 'number' && Thirst.thirst(st, p) === st.t - p.drank,
+    'thirst is the hours since the pawn last drank',
+  );
   check(THIRST.thirsty === 24 && THIRST.leave === 36, 'thirsty at 24 hours, leaving at 36');
-  check(KINDS.drink && KINDS.drink.hours === THIRST.sip && VB['sim/commands'].VERBS.drink, 'the kind and the verb drink');
+  check(
+    KINDS.drink && KINDS.drink.hours === THIRST.sip && VB['sim/commands'].VERBS.drink,
+    'the kind and the verb drink',
+  );
   Thirst.drank(st, p, st.t - 30);
   check(Thirst.thirst(st, p) <= st.t - p.drank && !Thirst.thirsty(st, p), 'a drink never moves the hour back');
   p.drank = st.t - 30; // a test's write
-  check(Thirst.thirsty(st, p) && /Thirsty/.test(Sim.thirstLine(st, p.id)), `the panel says thirsty at 30 hours (${Sim.thirstLine(st, p.id)})`);
+  check(
+    Thirst.thirsty(st, p) && /Thirsty/.test(Sim.thirstLine(st, p.id)),
+    `the panel says thirsty at 30 hours (${Sim.thirstLine(st, p.id)})`,
+  );
   p.drank = st.t - 40; // a test's write
   check(/Parched/.test(Sim.thirstLine(st, p.id)), 'and parched from 36');
   for (const q of st.pawns) delete q.drank; // a save from before VB-1585
@@ -65,14 +74,19 @@ const farmBy = (steps, size, opt = {}) => {
     'a save without the hour loads as having drunk',
   );
   delete st.pawns[0].drank;
-  check(checkState(st).some((m) => m.includes('drank')), 'the invariant sees a pawn with no hour');
+  check(
+    checkState(st).some((m) => m.includes('drank')),
+    'the invariant sees a pawn with no hour',
+  );
 }
 
 // ---- 2. the dry day's health is the pawn's own ----
 {
   const { st, hh } = farmBy(4, 4);
   while (cal(st.t).hour !== 0 || Math.floor(st.t / DAY) < 2) tick(st);
-  const adults = hh.members.map((id) => st.pawns[id]).filter((p) => p.died === null && age(st, p) >= 15 && age(st, p) < 60);
+  const adults = hh.members
+    .map((id) => st.pawns[id])
+    .filter((p) => p.died === null && age(st, p) >= 15 && age(st, p) < 60);
   check(adults.length >= 2, `two adults to compare (${adults.length})`);
   const [a, b] = adults,
     day = Math.floor(st.t / DAY) - 1;
@@ -85,9 +99,15 @@ const farmBy = (steps, size, opt = {}) => {
   a.hungerLog.length = b.hungerLog.length = 0;
   VB['sim/hunger'].feedHousehold(st, hh, 1);
   check(a.health >= 50, `who drank at a source loses nothing on the household's dry day (${a.health})`);
-  check(Math.abs(50 - b.health - HEALTH.dry) < 1e-9, `who ended the day without a drink loses HEALTH.dry (${50 - b.health})`);
+  check(
+    Math.abs(50 - b.health - HEALTH.dry) < 1e-9,
+    `who ended the day without a drink loses HEALTH.dry (${50 - b.health})`,
+  );
   check(hh.dryLog[hh.dryLog.length - 1] === 1, "the day is the household's dry day still: nothing was cooked for it");
-  check(st.thirstDue && st.thirstDue.some((e) => e.pawn === b.id) && !st.thirstDue.some((e) => e.pawn === a.id), 'only the thirsty one is held due');
+  check(
+    st.thirstDue && st.thirstDue.some((e) => e.pawn === b.id) && !st.thirstDue.some((e) => e.pawn === a.id),
+    'only the thirsty one is held due',
+  );
   check(st.thirstDue.find((e) => e.pawn === b.id).at === b.drank + THIRST.leave, 'at 36 hours without a drink');
   // marsh water drunk by itself: HEALTH.marsh at that day's end, and the meal restores
   st.thirstDue.length = 0;
@@ -105,7 +125,10 @@ const farmBy = (steps, size, opt = {}) => {
   a.hunger = c0.hunger;
   delete a.marsh;
   lone(st, a, true, 0, 0, false);
-  check(Math.abs(a.health - withMarsh - HEALTH.marsh) < 1e-9, `marsh water drunk costs HEALTH.marsh (${a.health - withMarsh})`);
+  check(
+    Math.abs(a.health - withMarsh - HEALTH.marsh) < 1e-9,
+    `marsh water drunk costs HEALTH.marsh (${a.health - withMarsh})`,
+  );
   st.t -= DAY;
 }
 
@@ -123,7 +146,7 @@ const farmBy = (steps, size, opt = {}) => {
     if (h < 8 || h > 13) continue;
     for (const id of hh.members) {
       const a = st.agents[id];
-      if (a.job && a.job.kind === 'mow' && (a.leg && a.leg.kind === 'work') && Thirst.goes(st, st.pawns[id])) who = id;
+      if (a.job && a.job.kind === 'mow' && a.leg && a.leg.kind === 'work' && Thirst.goes(st, st.pawns[id])) who = id;
     }
   }
   check(who !== null, 'a member mows on a summer morning');
@@ -141,12 +164,21 @@ const farmBy = (steps, size, opt = {}) => {
     check(dry === 1 && st.thirstDue.some((e) => e.pawn === who), 'a pawn that ended its day thirsty is held due');
     check(a.job === mowing, 'under 36 hours it mows on');
     while (a.job === mowing && st.t < p.drank + THIRST.leave + 0.5) tick(st);
-    check(a.job && a.job.kind === 'drink' && a.job.site === src.tile, `at 36 hours it leaves the mowing to drink (${a.job && a.job.kind})`);
+    check(
+      a.job && a.job.kind === 'drink' && a.job.site === src.tile,
+      `at 36 hours it leaves the mowing to drink (${a.job && a.job.kind})`,
+    );
     check(!mowing.claims.includes(who), 'the mowing is let go');
     check(/Going to drink|Drinking/.test(Sim.describe(st, who)), `its card says so (${Sim.describe(st, who)})`);
     const ev = st.record.slice(n0).find((e) => e.kind === 'thirst');
     check(
-      ev && ev.pawn === who && ev.farm === f.id && ev.household === hh.id && ev.tile === src.tile && ev.reason === 'mow' && /left mow/.test(ev.text),
+      ev &&
+        ev.pawn === who &&
+        ev.farm === f.id &&
+        ev.household === hh.id &&
+        ev.tile === src.tile &&
+        ev.reason === 'mow' &&
+        /left mow/.test(ev.text),
       `the log names the event, the pawn, the place and what was left (${JSON.stringify(ev)})`,
     );
     const before = p.drank;
@@ -162,9 +194,15 @@ const farmBy = (steps, size, opt = {}) => {
     check(!checkState(st).length, `invariants: ${checkState(st).slice(0, 3).join('; ')}`);
     // the played pawn may be given the verb: pending while it goes and drinks, then done
     const r = perform(st, { actor: who, verb: 'drink', source: 'player' });
-    check(r.status === 'pending' && active(st, { actor: who, verb: 'drink' }, r.ref), `the verb, given by the player, is under way (${JSON.stringify(r)})`);
+    check(
+      r.status === 'pending' && active(st, { actor: who, verb: 'drink' }, r.ref),
+      `the verb, given by the player, is under way (${JSON.stringify(r)})`,
+    );
     for (let i = 0; i < 4 * TICKS && active(st, { actor: who, verb: 'drink' }, r.ref); i++) tick(st);
-    check(!active(st, { actor: who, verb: 'drink' }, r.ref) && Thirst.thirst(st, p) < 0.5, 'and ends when it has drunk');
+    check(
+      !active(st, { actor: who, verb: 'drink' }, r.ref) && Thirst.thirst(st, p) < 0.5,
+      'and ends when it has drunk',
+    );
   }
 }
 
@@ -173,7 +211,10 @@ const farmBy = (steps, size, opt = {}) => {
   const { st, hh, f } = farmBy(0, 5);
   check(f.water.tile === -1, 'no water in reach of the farm');
   const why = issue(st, { actor: hh.holder, verb: 'drink', source: 'pawn' });
-  check(typeof why === 'string' && /no source of fresh water within 8 hours/.test(why), `refused with the reason (${why})`);
+  check(
+    typeof why === 'string' && /no source of fresh water within 8 hours/.test(why),
+    `refused with the reason (${why})`,
+  );
   check(!st.agents[hh.holder].job || st.agents[hh.holder].job.kind !== 'drink', 'and nothing is begun');
   check(Drinking.sourceFor(st, st.pawns[hh.holder]).tile === -1, 'sourceFor: none');
   const child = hh.members.map((id) => st.pawns[id]).find((p) => age(st, p) < 7);
@@ -190,7 +231,10 @@ const farmBy = (steps, size, opt = {}) => {
   Thirst.dayEnd(st, p, false);
   check(st.thirstDue.length === 1, 'the thirsty holder is held due');
   tick(st);
-  check(st.thirstDue.length === 0 && (!st.agents[p.id].job || st.agents[p.id].job.kind !== 'drink'), 'with no source it is asked once and goes nowhere');
+  check(
+    st.thirstDue.length === 0 && (!st.agents[p.id].job || st.agents[p.id].job.kind !== 'drink'),
+    'with no source it is asked once and goes nowhere',
+  );
 }
 // ---- 5. a house with nobody at home has no dry day ----
 {
@@ -213,20 +257,34 @@ const farmBy = (steps, size, opt = {}) => {
     src = Water.sourceOf(st, f),
     site = src.tile + 12; // twelve tiles beyond the brook: the farm's source is the brook's near side
   while (cal(st.t).hour !== 16) tick(st);
-  const r = issue(st, { actor: id, verb: 'lodge', target: site, args: { why: 'work', days: 3, jobs: [] }, source: 'pawn' });
+  const r = issue(st, {
+    actor: id,
+    verb: 'lodge',
+    target: site,
+    args: { why: 'work', days: 3, jobs: [] },
+    source: 'pawn',
+  });
   check(r === true, `the holder lodges at a site (${r})`);
   while (cal(st.t).hour !== 23) tick(st);
   check(a.away !== undefined && VB['sim/pose'].bed(st, a) === site, 'it sleeps at the site');
   p.drank = st.t - THIRST.leave + 0.5; // a test's write
   Thirst.dayEnd(st, p, false);
   const here = Drinking.sourceFor(st, p);
-  check(here.tile >= 0 && here.tile !== f.house, `the site's source is found from where it stands (${JSON.stringify(here)})`);
+  check(
+    here.tile >= 0 && here.tile !== f.house,
+    `the site's source is found from where it stands (${JSON.stringify(here)})`,
+  );
   for (let i = 0; i < TICKS && !(a.job && a.job.kind === 'drink'); i++) tick(st);
-  check(a.job && a.job.kind === 'drink' && a.job.site === here.tile, `at 36 hours it goes to drink there (${a.job && a.job.kind})`);
+  check(
+    a.job && a.job.kind === 'drink' && a.job.site === here.tile,
+    `at 36 hours it goes to drink there (${a.job && a.job.kind})`,
+  );
   const before = p.drank;
   for (let i = 0; i < 6 * TICKS && p.drank === before; i++) tick(st);
   check(p.drank > before && hh.waterDay !== cal(st.t).day, 'it drinks; the fetch home is not its to take from there');
   check(!checkState(st).length, `invariants: ${checkState(st).slice(0, 3).join('; ')}`);
 }
 if (failed) process.exit(1);
-console.log('thirst ok: thirst from the hour last drunk; the dry day the pawn\'s own; a mower leaves at 36 hours, drinks and fetches; no source refused');
+console.log(
+  "thirst ok: thirst from the hour last drunk; the dry day the pawn's own; a mower leaves at 36 hours, drinks and fetches; no source refused",
+);

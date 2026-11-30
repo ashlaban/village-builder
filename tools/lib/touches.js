@@ -6,8 +6,10 @@
 //   new sim/wells                    a module or a file the task creates
 // or `unknown (<reason>)`, for a plan task or when the writer cannot tell. A module's import block, export list and `@sys` header are
 // implied; the list and bookkeeping files (manifest, owners, layers, the backlog) are not named while they are lists (VB-1406).
-const fs = require('fs'), path = require('path');
-const NAME = /^[A-Za-z_$][\w$]*$/, TARGET = /^[\w.-]+(\/[\w.-]+)*$/;
+const fs = require('fs'),
+  path = require('path');
+const NAME = /^[A-Za-z_$][\w$]*$/,
+  TARGET = /^[\w.-]+(\/[\w.-]+)*$/;
 // the line's text -> { unknown: reason } | { items: [{ target, names: [], created }] }; throws with the reason when malformed
 function parseTouches(text) {
   const t = String(text).trim();
@@ -30,7 +32,8 @@ function parseTouches(text) {
 // the file an item stands for: a path as it is, a module key as src/<key>.js (or .ts)
 function fileOf(root, target) {
   if (/\.\w+$/.test(target)) return target;
-  for (const ext of ['.js', '.ts']) if (fs.existsSync(path.join(root, 'src', target + ext))) return `src/${target}${ext}`;
+  for (const ext of ['.js', '.ts'])
+    if (fs.existsSync(path.join(root, 'src', target + ext))) return `src/${target}${ext}`;
   return `src/${target}.js`;
 }
 // a place ("src/sim/jobs.ts:120", "AGENTS.md", ".claude/agents/vb-task.md:33") as a Touches item: a module key under src/, else the path

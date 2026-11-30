@@ -1001,13 +1001,21 @@
     const { handsFor } = VB['sim/estimate'];
     const S = Sim.strip(st, { kind: 'household', id: hh.id }, 'today', head);
     for (const r of S.rows) {
-      const L = Sim.taskLeft(st, r.id, head), e = r.list && L && r.list.entries.find((x) => x.key === L.key && !x.part && !x.side);
-      if (e && L.left) assert.ok(Math.abs(L.left.mid - e.mid) < 1e-9, `pawn ${r.id}: the card's range is the Today entry's`);
-      if (st.agents[r.id].job) assert.ok(handsFor(st, st.agents[r.id].job, r.id).includes(r.id), 'the pawn among the hands');
+      const L = Sim.taskLeft(st, r.id, head),
+        e = r.list && L && r.list.entries.find((x) => x.key === L.key && !x.part && !x.side);
+      if (e && L.left)
+        assert.ok(Math.abs(L.left.mid - e.mid) < 1e-9, `pawn ${r.id}: the card's range is the Today entry's`);
+      if (st.agents[r.id].job)
+        assert.ok(handsFor(st, st.agents[r.id].job, r.id).includes(r.id), 'the pawn among the hands');
     }
-    const key = (S.rows.find((r) => r.list && r.list.entries.length) || {}).list?.entries[0].key, j = key && st.jobs.get(key);
+    const key = (S.rows.find((r) => r.list && r.list.entries.length) || {}).list?.entries[0].key,
+      j = key && st.jobs.get(key);
     if (j) for (const m of living(hh)) assert.ok(handsFor(st, j, m).includes(m), `pawn ${m}: its own hands counted`);
-    assert.strictEqual(Sim.strip(st, { kind: 'household', id: hh.id }, 'season', member).leftBy, st.plans.households.get(hh.id).head.pawn, "the head's estimate, named");
+    assert.strictEqual(
+      Sim.strip(st, { kind: 'household', id: hh.id }, 'season', member).leftBy,
+      st.plans.households.get(hh.id).head.pawn,
+      "the head's estimate, named",
+    );
   }
   // 7. cost: for the body looked at only: a row a member, a row a household for the village (none for its members)
   {

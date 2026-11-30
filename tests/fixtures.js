@@ -1,7 +1,11 @@
 // @suite extended
 // Verify late-game states: the small pair, made here if missing (the extended runner makes it first), and the medium ones where made.
-const assert = require('assert'), F = require('./lib/fixtures.js'), { checkState } = require('./lib/invariants.js');
-const VB = require('../src/load.js'), Sim = VB.sim, { compareRankings } = require('./lib/heir-rankings.js');
+const assert = require('assert'),
+  F = require('./lib/fixtures.js'),
+  { checkState } = require('./lib/invariants.js');
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  { compareRankings } = require('./lib/heir-rankings.js');
 const SMALL = ['small-y5', 'small-y40'];
 assert(F.ensure(SMALL), 'the small fixtures could not be made');
 let loaded = 0;
@@ -12,12 +16,20 @@ for (const name of Object.keys(F.FIXTURES)) {
   const inv = fixture.stamp.invariants;
   assert(!inv, `${name}: its run broke the invariants on day ${inv && inv.day}: ${inv && inv.bad.join('; ')}`);
   // Check the optimized multi-source occupancy against independent per-mark radius searches on late worlds.
-  const st = fixture.st, { bfs } = VB['sim/hex'], { SETTLE } = VB['sim/rules'];
-  const expected = { taken: new Set(st.used), near: new Set() }, marks = VB['sim/fieldplans'].builtTiles(st);
+  const st = fixture.st,
+    { bfs } = VB['sim/hex'],
+    { SETTLE } = VB['sim/rules'];
+  const expected = { taken: new Set(st.used), near: new Set() },
+    marks = VB['sim/fieldplans'].builtTiles(st);
   for (let t = 0; t < st.w.N; t++) if (st.owner[t] !== 0 || st.claims.has(t)) expected.taken.add(t);
-  for (const f of st.farmsteads) { for (const fd of f.fields) marks.add(fd.tile); if (f.household !== null) for (const p of VB['sim/projects'].projectsOf(st, 'household', f.household)) marks.add(p.steps[p.open].place); }
+  for (const f of st.farmsteads) {
+    for (const fd of f.fields) marks.add(fd.tile);
+    if (f.household !== null)
+      for (const p of VB['sim/projects'].projectsOf(st, 'household', f.household)) marks.add(p.steps[p.open].place);
+  }
   const X = VB['sim/expansion'];
-  for (const v of st.villages) for (const p of [...v.plots, ...X.livePlots(st, v)]) for (const tr of X.tilesOf(p)) marks.add(tr.tile);
+  for (const v of st.villages)
+    for (const p of [...v.plots, ...X.livePlots(st, v)]) for (const tr of X.tilesOf(p)) marks.add(tr.tile);
   for (const v of st.villages) for (const t of v.wood || []) expected.near.add(t); // no house or field in a village's wood (VB-786)
   for (const t of marks) {
     expected.taken.add(t);
@@ -33,8 +45,11 @@ for (const name of Object.keys(F.FIXTURES)) {
   Sim.advance(st, Sim.DAY);
   const bad = checkState(fixture.st);
   assert.deepStrictEqual(bad, [], `${name}: ${bad.slice(0, 8).join('; ')}`);
-  console.log(`${name}: loaded (key ${fixture.stamp.key}); ${ranks.checked} rankings by line match the full list (a claim mattered in`
-    + ` ${ranks.claimed}); advanced one day; invariants pass; ${reach.routed} of ${reach.pairs} pairs of greens by land agree with the route search`); loaded++;
+  console.log(
+    `${name}: loaded (key ${fixture.stamp.key}); ${ranks.checked} rankings by line match the full list (a claim mattered in` +
+      ` ${ranks.claimed}); advanced one day; invariants pass; ${reach.routed} of ${reach.pairs} pairs of greens by land agree with the route search`,
+  );
+  loaded++;
 }
 const total = Object.keys(F.FIXTURES).length;
 console.log(`fixtures: ${loaded}/${total} saves checked; ${total - loaded} not made (node tools/fixtures.js make)`);

@@ -4,9 +4,13 @@
 // at once are both left alone by the planner; any pawn's queue runs, from the index of the queues that hold a command; the verbs refuse
 // what is not the pawn's; a death ends the controller; a save keeps them.
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim, { QUEUE_MAX, controlOf } = VB['sim/controller'];
+const VB = require('../src/load.js'),
+  Sim = VB.sim,
+  { QUEUE_MAX, controlOf } = VB['sim/controller'];
 const { issue } = VB['sim/commands'];
-const { tinyWorld, tinyState } = require('./lib/tiny.js'), { canon, sha, kept } = require('./lib/canon.js'), { checkState } = require('./lib/invariants.js');
+const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+  { canon, sha, kept } = require('./lib/canon.js'),
+  { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const make = (hours = 0) => {
   const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
@@ -24,9 +28,14 @@ const unctl = (st) => {
 
 // 1. An empty controller on every living pawn changes nothing: ten days hash as the run with none, once the records are taken out.
 {
-  const plain = make(), ctl = make();
+  const plain = make(),
+    ctl = make();
   for (const id of ctl.living) assert.strictEqual(own(ctl, id, 'auto', { on: true }), true);
-  assert.deepStrictEqual(ctl.controlled, [...ctl.living].sort((x, y) => x - y), 'every living pawn has one');
+  assert.deepStrictEqual(
+    ctl.controlled,
+    [...ctl.living].sort((x, y) => x - y),
+    'every living pawn has one',
+  );
   assert.deepStrictEqual(ctl.queued, [], 'and nothing is queued');
   for (const st of [plain, ctl]) Sim.advance(st, 10 * Sim.DAY);
   sound(ctl, 'an empty controller on every pawn');
@@ -45,7 +54,8 @@ const unctl = (st) => {
     assert.strictEqual(own(st, id, 'auto', { on: false }), true);
   }
   assert.strictEqual(st.player, null, 'no pawn is played');
-  let took = 0, others = 0;
+  let took = 0,
+    others = 0;
   for (let n = 0; n < 80; n++) {
     Sim.advance(st, 0.1);
     for (const id of [a, b]) if (st.agents[id].job) took++;
@@ -56,13 +66,19 @@ const unctl = (st) => {
   sound(st, 'two with automatic off');
   const to = st.villages[0].center;
   for (const id of [a, b]) assert.strictEqual(own(st, id, 'queue', { cmd: { verb: 'walkTo', target: to } }), true);
-  assert.deepStrictEqual(st.queued, [a, b].sort((x, y) => x - y), 'both queues in the index');
+  assert.deepStrictEqual(
+    st.queued,
+    [a, b].sort((x, y) => x - y),
+    'both queues in the index',
+  );
   assert.strictEqual(controlOf(st, a).queue[0].source, 'pawn', 'the command keeps who queued it');
   Sim.advance(st, 0.1);
-  for (const id of [a, b]) assert.ok(controlOf(st, id).queue[0].begun !== null && st.agents[id].path, `pawn ${id} walks as queued`);
+  for (const id of [a, b])
+    assert.ok(controlOf(st, id).queue[0].begun !== null && st.agents[id].path, `pawn ${id} walks as queued`);
   for (let n = 0; n < 100 && st.queued.length; n++) Sim.advance(st, 0.1);
   assert.deepStrictEqual(st.queued, [], 'the walks done, the index is empty');
-  for (const id of [a, b]) assert.ok(!controlOf(st, id).queue.length && !controlOf(st, id).auto, 'the switch stays off');
+  for (const id of [a, b])
+    assert.ok(!controlOf(st, id).queue.length && !controlOf(st, id).auto, 'the switch stays off');
   sound(st, 'two queues run');
   // a save keeps the controllers and the index
   const back = Sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(Sim.save(st))));
@@ -74,28 +90,43 @@ const unctl = (st) => {
 
 // 3. The verbs: the pawn's own, and checked; a death ends the controller and takes it out of the index.
 {
-  const st = make(4.5), id = st.households[0].holder;
+  const st = make(4.5),
+    id = st.households[0].holder;
   assert.ok(/on or off/.test(own(st, id, 'auto', { on: 'yes' })), 'auto takes a boolean');
   assert.ok(/no verb fly/.test(own(st, id, 'queue', { cmd: { verb: 'fly' } })), 'an unknown verb is not queued');
   assert.ok(/no verb queue/.test(own(st, id, 'queue', { cmd: { verb: 'queue' } })), 'nor a controller verb');
-  assert.ok(/no verb skip/.test(own(st, id, 'queue', { cmd: { verb: 'skip', args: { hours: 1 } } })), 'nor the world\'s');
+  assert.ok(
+    /no verb skip/.test(own(st, id, 'queue', { cmd: { verb: 'skip', args: { hours: 1 } } })),
+    "nor the world's",
+  );
   assert.ok(/no command 0/.test(own(st, id, 'unqueue', { i: 0 })), 'an empty queue has nothing to take off');
   assert.strictEqual(st.pawns[id].control, undefined, 'refusals make no controller');
-  for (let n = 0; n < QUEUE_MAX; n++) assert.strictEqual(own(st, id, 'queue', { cmd: { verb: 'idle', args: { until: st.t + 1 } } }), true);
+  for (let n = 0; n < QUEUE_MAX; n++)
+    assert.strictEqual(own(st, id, 'queue', { cmd: { verb: 'idle', args: { until: st.t + 1 } } }), true);
   assert.ok(/full/.test(own(st, id, 'queue', { cmd: { verb: 'goHome' } })), 'the queue holds QUEUE_MAX');
   assert.strictEqual(own(st, id, 'unqueue', { i: QUEUE_MAX - 1 }), true);
   assert.strictEqual(controlOf(st, id).queue.length, QUEUE_MAX - 1);
   sound(st, 'a queue filled');
   VB['sim/lifecycle'].killPawn(st, id);
-  assert.ok(st.pawns[id].control === undefined && !st.controlled.includes(id) && !st.queued.includes(id), 'ended at its death');
-  assert.ok(/not a living pawn/.test(String(own(st, id, 'auto', { on: false }))), 'a dead pawn has no controller to switch');
+  assert.ok(
+    st.pawns[id].control === undefined && !st.controlled.includes(id) && !st.queued.includes(id),
+    'ended at its death',
+  );
+  assert.ok(
+    /not a living pawn/.test(String(own(st, id, 'auto', { on: false }))),
+    'a dead pawn has no controller to switch',
+  );
   sound(st, 'its pawn dead');
   // played, a pawn's controller starts fresh, and the player's leaving ends it (VB-1745 review, F2)
   const b = st.households[0].members.find((m) => st.pawns[m].alive && m !== id);
   own(st, b, 'auto', { on: false });
   own(st, b, 'queue', { cmd: { verb: 'goHome' } });
   assert.strictEqual(Sim.inhabit(st, b), true);
-  assert.deepStrictEqual(st.pawns[b].control, { auto: true, queue: [], refused: null }, 'inhabited, its controller starts fresh');
+  assert.deepStrictEqual(
+    st.pawns[b].control,
+    { auto: true, queue: [], refused: null },
+    'inhabited, its controller starts fresh',
+  );
   assert.strictEqual(Sim.setAuto(st, st.player.pawn, false), true);
   assert.strictEqual(Sim.uninhabit(st), true);
   assert.strictEqual(st.pawns[b].control, undefined, 'left, its controller ends: its own logic again');
@@ -105,7 +136,10 @@ const unctl = (st) => {
   VB['sim/lifecycle'].killPawn(st, b);
   assert.strictEqual(st.player.pawn, b, 'the player keeps its dead pawn');
   assert.ok(controlOf(st, b).auto && !controlOf(st, b).queue.length, 'its switch reads on, nothing queued');
-  assert.ok(/not a living pawn/.test(String(Sim.setAuto(st, st.player.pawn, true))), 'the switch of a dead pawn is refused');
+  assert.ok(
+    /not a living pawn/.test(String(Sim.setAuto(st, st.player.pawn, true))),
+    'the switch of a dead pawn is refused',
+  );
   sound(st, 'the played pawn dead');
 }
 // 3. VB-2090: the played head's plan is the household's. With automatic planning off, a task naming its wife is posted for her alone
@@ -115,7 +149,9 @@ const unctl = (st) => {
 {
   const FIELD = ['sow', 'reap', 'hay', 'firewood', 'cutpile', 'plow', 'mow', 'wood'];
   const week = (auto) => {
-    const st = make(3), hh = st.households[0], seen = new Set();
+    const st = make(3),
+      hh = st.households[0],
+      seen = new Set();
     Sim.inhabit(st, hh.holder);
     Sim.setAuto(st, hh.holder, auto);
     for (let n = 0; n < 4 * 24; n++) {
@@ -124,36 +160,57 @@ const unctl = (st) => {
     }
     return { st, hh, seen };
   };
-  const off = week(false), on = week(true);
+  const off = week(false),
+    on = week(true);
   assert.ok(VB['sim/steps'].byHand(off.st, 0) && !VB['sim/steps'].byHand(on.st, 0), 'by hand only with it off');
-  assert.deepStrictEqual([...off.seen].filter((k) => k !== 'plow' && k !== 'wood'), [], 'an empty plan posts none of the field work in a week');
-  assert.ok(on.seen.has('sow') && on.seen.has('firewood'), `with it on the household's rules post them: ${[...on.seen]}`);
+  assert.deepStrictEqual(
+    [...off.seen].filter((k) => k !== 'plow' && k !== 'wood'),
+    [],
+    'an empty plan posts none of the field work in a week',
+  );
+  assert.ok(
+    on.seen.has('sow') && on.seen.has('firewood'),
+    `with it on the household's rules post them: ${[...on.seen]}`,
+  );
   // named and unnamed, on a fresh state: the head's own sowing first, its wife's ploughing, and a sowing for whoever fits best
-  const st = make(3), hh = st.households[0], head = hh.holder;
+  const st = make(3),
+    hh = st.households[0],
+    head = hh.holder;
   Sim.inhabit(st, head);
   Sim.setAuto(st, head, false);
   Sim.advance(st, 24);
-  const f = st.farmsteads[hh.farmstead], tile = (stage) => f.fields.filter((fd) => fd.stage === stage).map((fd) => fd.tile);
-  const [mine, free] = tile('plowed'), [stub] = tile('stubble');
+  const f = st.farmsteads[hh.farmstead],
+    tile = (stage) => f.fields.filter((fd) => fd.stage === stage).map((fd) => fd.tile);
+  const [mine, free] = tile('plowed'),
+    [stub] = tile('stubble');
   const wife = hh.members.find((id) => id !== head && st.pawns[id].sex === 'f' && st.pawns[id].role !== 'child');
-  assert.ok(mine !== undefined && free !== undefined && stub !== undefined && wife !== undefined, 'two fields to sow, one to plough, a wife');
+  assert.ok(
+    mine !== undefined && free !== undefined && stub !== undefined && wife !== undefined,
+    'two fields to sow, one to plough, a wife',
+  );
   assert.match(String(Sim.plan(st, head, 'add', { plant: stub, hand: 99 })), /no living member/);
   assert.match(String(Sim.plan(st, wife, 'add', { plant: stub, hand: head })), /only the household's head/);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: mine, hand: head }), true);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: stub, hand: wife }), true);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: free }), true);
-  const who = new Map(), at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
-  let firstWife = null, ranked = null, given = null;
+  const who = new Map(),
+    at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
+  let firstWife = null,
+    ranked = null,
+    given = null;
   for (let n = 0; n < 120; n++) {
     Sim.advance(st, 0.1);
     const j = at(free);
     if (j && !ranked) {
       // the free members' fits for the unnamed sowing as it is posted (no task in hand, and hours of their levy left: a levied member
       // past it is on its own hours, VB-1762), the allotment's score, best first
-      const c = Sim.cal(st.t), L = VB['sim/levies'];
+      const c = Sim.cal(st.t),
+        L = VB['sim/levies'];
       const levyLeft = (p) => !L.levied(st, hh, p) || L.capacity(st, hh, p, c) > 1e-9;
-      ranked = hh.members.filter((id) => id !== head && st.agents[id] && !st.agents[id].job && levyLeft(st.pawns[id]))
-        .map((id) => [VB['sim/fit'].score(st, st.pawns[id], j, c, new Map()) ?? -1, id]).sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+      ranked = hh.members
+        .filter((id) => id !== head && st.agents[id] && !st.agents[id].job && levyLeft(st.pawns[id]))
+        .map((id) => [VB['sim/fit'].score(st, st.pawns[id], j, c, new Map()) ?? -1, id])
+        .sort((x, y) => y[0] - x[0] || x[1] - y[1]);
     }
     const day = st.plans.households.get(0).day;
     if (j && given === null) given = hh.members.find((id) => day.lists[id] && day.lists[id][0] === j.key) ?? null;
@@ -171,16 +228,24 @@ const unctl = (st) => {
   assert.ok(firstWife !== null && firstWife <= 2, `at her next free hour (${firstWife} h)`);
   assert.deepStrictEqual([...(who.get(mine) || [])], [head], "the head's own sowing is its own");
   const takers = [...(who.get(free) || [])];
-  assert.ok(takers.length && takers[0] !== head, `the unnamed sowing taken first by a free member, the head joining once its own is done: ${takers}`);
+  assert.ok(
+    takers.length && takers[0] !== head,
+    `the unnamed sowing taken first by a free member, the head joining once its own is done: ${takers}`,
+  );
   // the allotment gives its work first to the free member of the best fit, who takes it (another may join where hours are left)
   // the household's day gives its work first to the free member of the best fit; a member may still keep its levied hours for itself
   // (sim/levies takes, VB-1762), and the next free member takes it
   assert.strictEqual(given, ranked[0][1], `the day gives it to the best fit: ${JSON.stringify(ranked)}`);
-  assert.ok(ranked.some((r) => r[1] === takers[0]), `a free member takes it first: ${takers}`);
-  assert.match(JSON.stringify(Sim.waits(st, head)), /'s to do/, 'the head passes its wife\'s task');
+  assert.ok(
+    ranked.some((r) => r[1] === takers[0]),
+    `a free member takes it first: ${takers}`,
+  );
+  assert.match(JSON.stringify(Sim.waits(st, head)), /'s to do/, "the head passes its wife's task");
   sound(st, 'planned by hand');
   // the named hand dies (review F1): her task is taken back by the household's plan, named for nobody, and no job of it names her
-  const st2 = make(3), hh2 = st2.households[0], head2 = hh2.holder;
+  const st2 = make(3),
+    hh2 = st2.households[0],
+    head2 = hh2.holder;
   Sim.inhabit(st2, head2);
   Sim.setAuto(st2, head2, false);
   Sim.advance(st2, 24);
@@ -193,5 +258,7 @@ const unctl = (st) => {
   for (const j of st2.jobs.values()) assert.notStrictEqual(j.hand, wife2, `job ${j.key} names the dead wife`);
   sound(st2, 'its named hand dead');
 }
-console.log(`controller ok: an empty controller on every pawn changes nothing in 10 days; two with automatic off left alone and their `
-  + `queues run from the index; refusals make no controller; ended at a death; saved and loaded; by hand, a named task its hand's alone`);
+console.log(
+  `controller ok: an empty controller on every pawn changes nothing in 10 days; two with automatic off left alone and their ` +
+    `queues run from the index; refusals make no controller; ended at a death; saved and loaded; by hand, a named task its hand's alone`,
+);

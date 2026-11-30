@@ -41,7 +41,10 @@ for (const p of plan) {
   };
   assert.deepStrictEqual(got, want, `the plan's dates at ${p.lat} in a winter of ${p.sev}`);
   const ts = DATES.map((k) => d[k]).filter((x) => x !== null);
-  assert(ts.every((t, i) => !i || t >= ts[i - 1]), `in order at ${p.lat}, ${p.sev}: ${JSON.stringify(d)}`);
+  assert(
+    ts.every((t, i) => !i || t >= ts[i - 1]),
+    `in order at ${p.lat}, ${p.sev}: ${JSON.stringify(d)}`,
+  );
 }
 assert(
   DATES.every((k) => Cl.datesOf(57, 0)[k] === null),
@@ -56,7 +59,10 @@ assert.deepStrictEqual(
   [60, 59, 58],
   'the medium map',
 );
-assert.deepStrictEqual([0, 66, 67, 133, 134, 199].map((r) => Cl.bandOfRow(medium, r)), [0, 0, 1, 1, 2, 2]);
+assert.deepStrictEqual(
+  [0, 66, 67, 133, 134, 199].map((r) => Cl.bandOfRow(medium, r)),
+  [0, 0, 1, 1, 2, 2],
+);
 assert.strictEqual(Cl.latOf({}), 59, 'a world made before VB-807 is the middle world');
 
 // ---- the growing year: none moved on the middle world; a colder world's thaw later and its frost earlier ----
@@ -115,4 +121,6 @@ if (process.argv.includes('--report')) {
     );
   }
 }
-console.log('latitude: the plan\'s dates at five latitudes and three winters; bands; the growing year; dates falling on a tiny state');
+console.log(
+  "latitude: the plan's dates at five latitudes and three winters; bands; the growing year; dates falling on a tiny state",
+);

@@ -22,11 +22,18 @@ for (const [map, seed, size] of [
   assert.strictEqual(st.villages.length, 2, `two villages, ${tag}`);
   for (const v of st.villages) {
     const hhs = st.households.filter((h) => st.farmsteads[h.farmstead].village === v.id);
-    assert(hhs.length >= lo && hhs.length <= hi, `${tag}: village ${v.name} has ${hhs.length} households, not ${lo} to ${hi}`);
+    assert(
+      hhs.length >= lo && hhs.length <= hi,
+      `${tag}: village ${v.name} has ${hhs.length} households, not ${lo} to ${hi}`,
+    );
     for (const h of hhs) {
       const adults = h.members.map((id) => st.pawns[id]).filter((p) => !p.servant);
       assert.strictEqual(adults.length, 2, `${tag}: a couple on farm ${h.farmstead}`);
-      assert.strictEqual(VB['sim/records'].spouseOf(st, adults[0].id), adults[1].id, `${tag}: the couple on farm ${h.farmstead} is married`);
+      assert.strictEqual(
+        VB['sim/records'].spouseOf(st, adults[0].id),
+        adults[1].id,
+        `${tag}: the couple on farm ${h.farmstead} is married`,
+      );
     }
     assert(
       hhs.some((h) => st.herds.some((g) => g.household === h.id && g.species === 'cattle')),
@@ -43,7 +50,13 @@ for (const [map, seed, size] of [
       if (a.id < b.id)
         for (const x of a.members)
           for (const y of b.members)
-            assert.strictEqual(kinDegree(st, x, y), Infinity, `${tag}: households ${a.id} and ${b.id} are kin (${x}, ${y})`);
-  console.log(`  ok   ${tag}: ${st.villages.map((v) => v.farmsteads.length).join(' and ')} households, ${st.pawns.length} founders`);
+            assert.strictEqual(
+              kinDegree(st, x, y),
+              Infinity,
+              `${tag}: households ${a.id} and ${b.id} are kin (${x}, ${y})`,
+            );
+  console.log(
+    `  ok   ${tag}: ${st.villages.map((v) => v.farmsteads.length).join(' and ')} households, ${st.pawns.length} founders`,
+  );
 }
 console.log('scenarios: ok');

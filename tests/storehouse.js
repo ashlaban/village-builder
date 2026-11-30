@@ -53,8 +53,15 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
     saved.state.farmsteads.forEach(write);
     return saved;
   };
-  const oldCamp = Sim.load(tinyWorld(rows), older(camp, (f) => (f.byre = null))); // a camp saved before VB-1898
-  assert.strictEqual(has(oldCamp, oldCamp.farmsteads[0], 'storehouse'), null, 'an older save of a camp reads as having no storehouse');
+  const oldCamp = Sim.load(
+    tinyWorld(rows),
+    older(camp, (f) => (f.byre = null)),
+  ); // a camp saved before VB-1898
+  assert.strictEqual(
+    has(oldCamp, oldCamp.farmsteads[0], 'storehouse'),
+    null,
+    'an older save of a camp reads as having no storehouse',
+  );
   sound(oldCamp, 'older camp');
   Sim.advance(st, 3);
   const old = Sim.load(
@@ -71,7 +78,10 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
   );
   assert(has(old, a, 'barn') && has(old, a, 'barn').built === 2, 'the barn it had');
   assert.strictEqual(has(old, b, 'barn'), null, 'and none where it had none');
-  assert(old.farmsteads.every((f) => !('barn' in f || 'byre' in f || 'storehouse' in f)), 'the fields taken out');
+  assert(
+    old.farmsteads.every((f) => !('barn' in f || 'byre' in f || 'storehouse' in f)),
+    'the fields taken out',
+  );
   sound(old, 'older save');
   const made = VB['sim/layout'].makeFarmstead(st.w, st.farmsteads.length, -1, [], null, new Set());
   assert(!('storehouse' in made), 'a farm made in play has no storehouse');
@@ -179,7 +189,10 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
 {
   const src = fs.readFileSync(path.join(__dirname, '../src/page/settlement.js'), 'utf8');
   const grab = (name) => src.match(new RegExp(`^const ${name} = .*$`, 'm'))[0];
-  const yardOut = new Function('Sim', 'st', `${grab('yardOut')}\nreturn yardOut;`)({ standing: (st, f, k) => f[k] || null }, null);
+  const yardOut = new Function('Sim', 'st', `${grab('yardOut')}\nreturn yardOut;`)(
+    { standing: (st, f, k) => f[k] || null },
+    null,
+  );
   assert.deepStrictEqual(yardOut({ barn: { built: 0 }, storehouse: { built: 0 } }), ['barn', 'harbre']);
   assert.deepStrictEqual(yardOut({ barn: null, storehouse: { built: 0 } }), ['harbre']);
   assert.deepStrictEqual(yardOut({}), [], 'a farm with neither draws neither');

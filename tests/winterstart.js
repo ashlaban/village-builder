@@ -26,7 +26,11 @@ assert.deepStrictEqual(
   [1, 1, 1, 2, 0],
   'the year shown turns at winter II',
 );
-assert.deepStrictEqual([shownYearOf(1, 40), shownYearOf(2, 0), shownYearOf(2, 39), shownYearOf(2, 40)], [1, 1, 1, 2], 'and by the calendar');
+assert.deepStrictEqual(
+  [shownYearOf(1, 40), shownYearOf(2, 0), shownYearOf(2, 39), shownYearOf(2, 40)],
+  [1, 1, 1, 2],
+  'and by the calendar',
+);
 for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
   const land = () => island(SEED, sc === 'heirs' ? ROOMY : SMALL),
     st = Sim.seed(land(), SEED, sc),
@@ -34,7 +38,11 @@ for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
     c = cal(st.t);
   assert.strictEqual(st.t, START, `${sc}: the start hour`);
   assert.strictEqual(st.tick, START * TICKS, `${sc}: the tick count`);
-  assert.deepStrictEqual([c.year, c.season, c.doy, c.sday, c.hour], [1, 3, 40, 4, 6], `${sc}: year 1, winter, day 41 of the year, 6:00`);
+  assert.deepStrictEqual(
+    [c.year, c.season, c.doy, c.sday, c.hour],
+    [1, 3, 40, 4, 6],
+    `${sc}: year 1, winter, day 41 of the year, 6:00`,
+  );
   assert.strictEqual(sp.t, SPRING, `${sc}: the spring start`);
   const by = START - SPRING;
   assert.strictEqual(st.pawns.length, sp.pawns.length, `${sc}: the same people`);
@@ -60,11 +68,18 @@ for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
     const hh = st.households[id],
       hs = sp.households[id];
     if (!hh.grain) continue;
-    assert(Math.abs(hh.grain.barley - (hs.grain.barley + DAYS * dailyNeed(st, hh))) < 1e-9, `${sc}: household ${id}'s barley`);
-    for (const k of Object.keys(hs.grain)) if (k !== 'barley') assert.strictEqual(hh.grain[k], hs.grain[k], `${sc}: household ${id}'s ${k}`);
+    assert(
+      Math.abs(hh.grain.barley - (hs.grain.barley + DAYS * dailyNeed(st, hh))) < 1e-9,
+      `${sc}: household ${id}'s barley`,
+    );
+    for (const k of Object.keys(hs.grain))
+      if (k !== 'barley') assert.strictEqual(hh.grain[k], hs.grain[k], `${sc}: household ${id}'s ${k}`);
     assert.strictEqual(hh.wood, hs.wood, `${sc}: household ${id}'s wood`);
     const hay = Math.round(Herds.householdHay(st, hh) * DAYS * HERD.startMargin);
-    assert(Math.abs(hh.hay - (hs.hay + hay)) <= 1, `${sc}: household ${id}'s hay, 8 stall days more (${hs.hay} to ${hh.hay})`);
+    assert(
+      Math.abs(hh.hay - (hs.hay + hay)) <= 1,
+      `${sc}: household ${id}'s hay, 8 stall days more (${hs.hay} to ${hh.hay})`,
+    );
   }
   assert.deepStrictEqual(checkState(st), [], `${sc}: sound at the start`);
   const living = st.living.length,

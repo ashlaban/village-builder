@@ -7,7 +7,8 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { DAY, YEAR, SEASON_DAYS, ASK } = VB['sim/rules'], { SOCIAL } = VB['sim/ties'];
+const { DAY, YEAR, SEASON_DAYS, ASK } = VB['sim/rules'],
+  { SOCIAL } = VB['sim/ties'];
 const { moveWhy } = VB['sim/wishes'];
 const { BASES } = VB['sim/offers'];
 const { roundPhase, ROUND_STEPS } = VB['sim/round'];
@@ -32,7 +33,14 @@ const map = [
 // The children are aged as each case needs: 2 (21), 4 (20), 5 (19), 8 (a man of 22), 10 (a man of 20); 9 young. The steps below are
 // run as a later day of the round (d 1), so that the first day's choosers stay out of the scene: only the offers made here are answered.
 function world() {
-  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }, { at: [11, 2], farms: 1, sizes: [4] }], { seed: 982 });
+  const st = tinyState(
+    tinyWorld(map),
+    [
+      { at: [3, 5], farms: 2, sizes: [6, 5] },
+      { at: [11, 2], farms: 1, sizes: [4] },
+    ],
+    { seed: 982 },
+  );
   const aged = (id, years) => {
     st.pawns[id].born = st.t - years * YEAR - DAY;
     st.pawns[id].age = years;
@@ -53,10 +61,18 @@ const keys = (w) => (typeof w === 'string' ? w : w.map((a) => `${a.key} ${a.by}`
   const st = world();
   assert.strictEqual(R.spokesmanOf(st, 10), 6, 'the scene: a son of the house, spoken for by its holder');
   // an adult leaves for service, or new land, without leave: its own yes, and the receiving head's
-  assert.strictEqual(keys(moveWhy(st, 10, 0, 'service')), 'self 10, head 0', 'service: the pawn and the head it comes to');
+  assert.strictEqual(
+    keys(moveWhy(st, 10, 0, 'service')),
+    'self 10, head 0',
+    'service: the pawn and the head it comes to',
+  );
   assert.strictEqual(keys(moveWhy(st, 10, null, 'settle')), 'self 10', 'new land: the pawn alone');
   // a marriage asks the head left too, as spokesman
-  assert.strictEqual(keys(moveWhy(st, 10, 0, 'marriage')), 'self 10, head 0, left 6', 'a marriage: the head left speaks');
+  assert.strictEqual(
+    keys(moveWhy(st, 10, 0, 'marriage')),
+    'self 10, head 0, left 6',
+    'a marriage: the head left speaks',
+  );
   // one who speaks for itself is not asked twice
   assert.strictEqual(keys(moveWhy(st, 6, 0, 'marriage')), 'self 6, head 0', 'a holder speaks for himself');
   // one under 18 needs the head it leaves, and goes into service only with the grown pawn who keeps it
@@ -65,12 +81,19 @@ const keys = (w) => (typeof w === 'string' ? w : w.map((a) => `${a.key} ${a.by}`
   // one whose keepers no longer live with it (a dissolved household's child, placed by sim/heirs' extinct) is placed in service
   const { father, mother } = st.pawns[9];
   st.pawns[9].father = st.pawns[9].mother = null;
-  assert.strictEqual(keys(moveWhy(st, 9, 0, 'service')), 'self 9, head 0, left 6', 'a minor with no keeper at home is placed');
+  assert.strictEqual(
+    keys(moveWhy(st, 9, 0, 'service')),
+    'self 9, head 0, left 6',
+    'a minor with no keeper at home is placed',
+  );
   Object.assign(st.pawns[9], { father, mother });
   assert.strictEqual(keys(moveWhy(st, 9, 0, 'care')), 'head 0', 'under a care offer its kin answer for it');
   const why = issue(st, { actor: 9, verb: 'move', target: 0, args: { reason: 'service' }, source: 'round' });
   assert.ok(typeof why === 'string' && st.pawns[9].household === 1, `the move verb reads it: ${why}`);
-  assert.strictEqual(issue(st, { actor: 10, verb: 'move', target: 0, args: { reason: 'service' }, source: 'round' }), true);
+  assert.strictEqual(
+    issue(st, { actor: 10, verb: 'move', target: 0, args: { reason: 'service' }, source: 'round' }),
+    true,
+  );
 }
 
 // The round's first day at noon, from the state's time: the due time of an offer made for the round
@@ -114,7 +137,10 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
     args: { basis: 'place', gives: { household: 0 }, due, round: true },
     source: 'round',
   });
-  assert.ok(typeof again === 'string' && /open offer about its future/.test(again), `one open offer about its future a pawn: ${again}`);
+  assert.ok(
+    typeof again === 'string' && /open offer about its future/.test(again),
+    `one open offer about its future a pawn: ${again}`,
+  );
   offer(6, 0, { basis: 'match', gives: { man: 8, home: 1 }, wants: { woman: 4 } });
   st.pawns[3].born = st.t - 25 * YEAR;
   st.pawns[3].age = 25;
@@ -146,7 +172,10 @@ const steps = (st, d, now, to = VILLAGE_STEPS) => {
     assert.deepStrictEqual(order, ['handover', 'match', 'land', 'party', 'place'], 'the order of the bases in a step');
     assert.strictEqual(VB.count.offersAnswered - n0, 5, 'one answer an open offer (offersAnswered)');
     assert.strictEqual(st.offers.length, 0);
-    assert.ok([2, 3, 5, 8, 10].every((id) => st.pawns[id].ask === null || st.pawns[id].ask === undefined), 'the asks are let go');
+    assert.ok(
+      [2, 3, 5, 8, 10].every((id) => st.pawns[id].ask === null || st.pawns[id].ask === undefined),
+      'the asks are let go',
+    );
   } finally {
     for (const b of Object.keys(saved)) Object.assign(BASES[b], saved[b]);
   }
@@ -201,7 +230,10 @@ const hate = (st, a, b) => {
   });
   steps(st, 1, d1);
   const next = st.offers.find((o) => o.basis === 'match' && o.gives.man === 10);
-  assert.ok(next && next.wants.woman !== 4 && next.due === d1 + DAY && next.round, `asked anew, due the next day: ${JSON.stringify(next)}`);
+  assert.ok(
+    next && next.wants.woman !== 4 && next.due === d1 + DAY && next.round,
+    `asked anew, due the next day: ${JSON.stringify(next)}`,
+  );
   assert.strictEqual(st.pawns[10].ask, next.id);
   steps(st, 2, d1 + DAY);
   assert.strictEqual(R.spouseOf(st, 10), next.wants.woman, 'and answered on the next day');
@@ -234,20 +266,29 @@ const { twins } = require('./lib/twins.js');
 // VB-1776: on automatic with nothing queued, the played woman refuses the match as she would unplayed (her judgement at once, its
 // reason read: sim/offers make, sim/marriage refusedMatch), and the played man, refused, has his side ask anew (sim/round askAgain)
 for (const id of [4, 10]) {
-  const [a] = twins(world, id, (st) => {
-    hate(st, 4, 10);
-    const d1 = roundNoon(st, 0);
-    issue(st, {
-      actor: 6,
-      verb: 'offer',
-      target: 0,
-      args: { basis: 'match', gives: { man: 10, home: 1 }, wants: { woman: 4 }, due: d1, round: true },
-      source: 'round',
-    });
-    steps(st, 1, d1);
-  }, id === 4 ? 'the woman refuses' : 'the man refused');
+  const [a] = twins(
+    world,
+    id,
+    (st) => {
+      hate(st, 4, 10);
+      const d1 = roundNoon(st, 0);
+      issue(st, {
+        actor: 6,
+        verb: 'offer',
+        target: 0,
+        args: { basis: 'match', gives: { man: 10, home: 1 }, wants: { woman: 4 }, due: d1, round: true },
+        source: 'round',
+      });
+      steps(st, 1, d1);
+    },
+    id === 4 ? 'the woman refuses' : 'the man refused',
+  );
   assert.strictEqual(R.spouseOf(a, 10), null, 'refused');
-  if (id === 10) assert.ok(a.offers.some((o) => o.basis === 'match' && o.gives.man === 10 && o.wants.woman !== 4), 'his side asks anew');
+  if (id === 10)
+    assert.ok(
+      a.offers.some((o) => o.basis === 'match' && o.gives.man === 10 && o.wants.woman !== 4),
+      'his side asks anew',
+    );
 }
 console.log(
   'roundoffers ok: whose yes a move needs (the pawn, the head it comes to, the head left for a marriage or a minor; no minor in service ' +

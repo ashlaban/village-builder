@@ -50,7 +50,8 @@ assert.strictEqual(said(), 1, 'said once a village');
 const a = st.households[st.farmsteads[v.farmsteads[0]].household].holder;
 v.alderman = a;
 assert.strictEqual(g(), -1, 'leave: neither without the grant');
-const give = (actor) => issue(st, { actor, verb: 'grantHunt', target: v.id, args: { households: [hh.id] }, source: 'meeting' });
+const give = (actor) =>
+  issue(st, { actor, verb: 'grantHunt', target: v.id, args: { households: [hh.id] }, source: 'meeting' });
 assert.notStrictEqual(give(a + 1000), true, 'only the alderman gives leave');
 assert.strictEqual(give(a), true, 'the alderman gives leave');
 assert.strictEqual(g(), farT, 'leave: its own land, with the grant');

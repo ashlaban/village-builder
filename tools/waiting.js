@@ -31,14 +31,17 @@ const censusHour = (R) => (2 * R.SEASON_DAYS + 10) * R.DAY;
 
 // Is p of the pool: alive, unmarried, not retired, of the least age to marry and under MAX_AGE.
 function inPool(VB, st, p) {
-  const { MARRIAGE } = VB['sim/rules'], { spouseOf, age } = VB['sim/records'];
+  const { MARRIAGE } = VB['sim/rules'],
+    { spouseOf, age } = VB['sim/records'];
   if (!p.alive || p.retired || spouseOf(st, p.id) !== null) return false;
   const a = age(st, p);
   return a >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom) && a < MAX_AGE;
 }
 // The outcome of a pair (pawns of the two sexes), as an index of CAUSES: hungry, kin, home, score, means or free (never none).
 function pairOutcome(VB, st, a, b, rules) {
-  const { MARRIAGE, HUNGER } = VB['sim/rules'], R = VB['sim/records'], M = VB['sim/matching'];
+  const { MARRIAGE, HUNGER } = VB['sim/rules'],
+    R = VB['sim/records'],
+    M = VB['sim/matching'];
   if (!(a.hunger < HUNGER.marryBelow) || !(b.hunger < HUNGER.marryBelow)) return 0;
   const m = a.sex === 'm' ? a : b,
     f = m === a ? b : a,
@@ -47,14 +50,16 @@ function pairOutcome(VB, st, a, b, rules) {
   const home = rules.homeFor(m, f, cu);
   if (home === null) return 3;
   const widowed = R.wasWidowed(st, m.id) || R.wasWidowed(st, f.id);
-  if (M.matchScore(st, { ...m, age: R.age(st, m) }, { ...f, age: R.age(st, f) }, 0.5, widowed) < MARRIAGE.minScore) return 4;
+  if (M.matchScore(st, { ...m, age: R.age(st, m) }, { ...f, age: R.age(st, f) }, 0.5, widowed) < MARRIAGE.minScore)
+    return 4;
   return rules.affords(home) ? 6 : 5;
 }
 // The census now: {counts: {cause: n}, n, servants, pool: [pawn ids], causeOf: {id: cause}}.
 function census(VB, st) {
   const rules = VB['sim/matching'].matchRules(st);
   const pool = st.living.map((id) => st.pawns[id]).filter((p) => inPool(VB, st, p));
-  const counts = Object.fromEntries(CAUSES.map((c) => [c, 0])), causeOf = {};
+  const counts = Object.fromEntries(CAUSES.map((c) => [c, 0])),
+    causeOf = {};
   let servants = 0;
   for (const p of pool) {
     let best = 1; // none, unless a pawn of the other sex is in the pool
@@ -90,16 +95,37 @@ function fates(VB, st, c, recordFrom) {
     if (Number.isInteger(e.other)) seen[e.kind].add(e.other);
   }
   const open = new Set();
-  for (const o of st.offers) if (o.basis === 'match') { open.add(o.gives.man); open.add(o.wants.woman); }
-  const out = Object.fromEntries(FATES.map((f) => [f, 0])), of = {};
-  let wed = 0, died = 0;
+  for (const o of st.offers)
+    if (o.basis === 'match') {
+      open.add(o.gives.man);
+      open.add(o.wants.woman);
+    }
+  const out = Object.fromEntries(FATES.map((f) => [f, 0])),
+    of = {};
+  let wed = 0,
+    died = 0;
   for (const id of Object.keys(c.partners).map(Number)) {
     const p = st.pawns[id];
-    if (!p.alive) { died++; continue; }
-    if (R.spouseOf(st, id) !== null) { wed++; continue; }
+    if (!p.alive) {
+      died++;
+      continue;
+    }
+    if (R.spouseOf(st, id) !== null) {
+      wed++;
+      continue;
+    }
     const gone = c.partners[id].every((q) => !st.pawns[q].alive || R.spouseOf(st, q) !== null);
-    const f = seen.putOff.has(id) ? 'putOff' : seen.matchRefused.has(id) ? 'refused' : seen.offerLapsed.has(id) ? 'lapsed'
-      : gone ? 'taken' : open.has(id) ? 'open' : 'unmatched';
+    const f = seen.putOff.has(id)
+      ? 'putOff'
+      : seen.matchRefused.has(id)
+        ? 'refused'
+        : seen.offerLapsed.has(id)
+          ? 'lapsed'
+          : gone
+            ? 'taken'
+            : open.has(id)
+              ? 'open'
+              : 'unmatched';
     out[f]++;
     of[id] = f;
   }
@@ -113,7 +139,8 @@ function yearFacts(VB, st, t0, t1, recordFrom) {
   const { YEAR, MARRIAGE } = VB['sim/rules'],
     R = VB['sim/records'];
   const first = new Map();
-  for (const u of st.unions) for (const id of [u.a, u.b]) if (!first.has(id) || u.start < first.get(id)) first.set(id, u.start);
+  for (const u of st.unions)
+    for (const id of [u.a, u.b]) if (!first.has(id) || u.start < first.get(id)) first.set(id, u.start);
   const ages = { f: [0, 0], m: [0, 0] };
   let marriages = 0;
   for (const u of st.unions) {
@@ -163,8 +190,24 @@ function byPeriods(years, span = 20) {
     const k = Math.floor((y.year - 1) / span);
     let r = rows.find((x) => x.k === k);
     if (!r) {
-      r = { k, from: y.year, to: y.year, start: y.start, counts: Object.fromEntries(CAUSES.map((c) => [c, 0])), n: 0, servants: 0,
-        fates: Object.fromEntries(FATES.map((f) => [f, 0])), wed: 0, died: 0, ages: { f: [0, 0], m: [0, 0] }, reached45: 0, neverMarried: 0, marriages: 0, putOff: 0, livingYears: 0 };
+      r = {
+        k,
+        from: y.year,
+        to: y.year,
+        start: y.start,
+        counts: Object.fromEntries(CAUSES.map((c) => [c, 0])),
+        n: 0,
+        servants: 0,
+        fates: Object.fromEntries(FATES.map((f) => [f, 0])),
+        wed: 0,
+        died: 0,
+        ages: { f: [0, 0], m: [0, 0] },
+        reached45: 0,
+        neverMarried: 0,
+        marriages: 0,
+        putOff: 0,
+        livingYears: 0,
+      };
       rows.push(r);
     }
     r.to = y.year;
@@ -182,7 +225,13 @@ function byPeriods(years, span = 20) {
     for (const s of ['f', 'm']) for (const i of [0, 1]) r.ages[s][i] += f.ages[s][i];
     for (const key of ['reached45', 'neverMarried', 'marriages', 'putOff']) r[key] += f[key];
     r.livingYears += f.living;
-    Object.assign(r, { living: f.living, households: f.households, single: f.single, adults: f.adults, landWait: f.landWait });
+    Object.assign(r, {
+      living: f.living,
+      households: f.households,
+      single: f.single,
+      adults: f.adults,
+      landWait: f.landWait,
+    });
   }
   const r3 = (x) => (Number.isFinite(x) ? +x.toFixed(3) : null);
   return rows.map((r) => ({
@@ -211,7 +260,9 @@ function byPeriods(years, span = 20) {
 // For tools/sim.js: advanceYear() in place of Sim.advance(st, YEAR), the census at the round's day; result() the periods' rows and the
 // years; print(out).
 function report(VB, st) {
-  const R = VB['sim/rules'], Sim = VB.sim, years = [];
+  const R = VB['sim/rules'],
+    Sim = VB.sim,
+    years = [];
   function advanceYear() {
     const t0 = st.t,
       from = st.record.length,
@@ -229,13 +280,35 @@ function report(VB, st) {
     } else Sim.advance(st, R.YEAR);
     years.push({ year: Math.round(st.t / R.YEAR), start, census: c, facts: yearFacts(VB, st, t0, st.t, from) });
   }
-  const result = () =>
-    ({ periods: byPeriods(years),
-    years: years.map((y) => ({ year: y.year, ...(y.census ? y.census.counts : {}), ...(y.census && y.census.fates ? y.census.fates.fates : {}), counted: y.census ? y.census.n : 0, ...y.facts, ages: undefined })) });
+  const result = () => ({
+    periods: byPeriods(years),
+    years: years.map((y) => ({
+      year: y.year,
+      ...(y.census ? y.census.counts : {}),
+      ...(y.census && y.census.fates ? y.census.fates.fates : {}),
+      counted: y.census ? y.census.n : 0,
+      ...y.facts,
+      ages: undefined,
+    })),
+  });
   function print(out) {
-    console.log(`who waits to marry, at the moving round's day, by 20 years (shares of those counted; ${CAUSES.join(', ')}):`);
+    console.log(
+      `who waits to marry, at the moving round's day, by 20 years (shares of those counted; ${CAUSES.join(', ')}):`,
+    );
     console.table(out.periods);
   }
   return { advanceYear, result, print };
 }
-module.exports = { CAUSES, FATES, fates, MAX_AGE, censusHour, inPool, pairOutcome, census, yearFacts, byPeriods, report };
+module.exports = {
+  CAUSES,
+  FATES,
+  fates,
+  MAX_AGE,
+  censusHour,
+  inPool,
+  pairOutcome,
+  census,
+  yearFacts,
+  byPeriods,
+  report,
+};

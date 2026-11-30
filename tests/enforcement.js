@@ -54,11 +54,16 @@ function hearWith(st, v, base) {
   }
 }
 
-{ // pressed, heard, upheld: a levy of days laid, each day booked against the loan
+{
+  // pressed, heard, upheld: a levy of days laid, each day booked against the loan
   const { st, a, b, o, v } = defaulted();
-  assert.notStrictEqual(press(st, a.holder, o), true, 'only the creditor\'s holder presses');
-  assert.strictEqual(press(st, b.holder, o), true, 'the creditor\'s holder presses');
-  assert.deepStrictEqual(st.cases.map((c) => c.loan), [o.id], 'a case on the agenda');
+  assert.notStrictEqual(press(st, a.holder, o), true, "only the creditor's holder presses");
+  assert.strictEqual(press(st, b.holder, o), true, "the creditor's holder presses");
+  assert.deepStrictEqual(
+    st.cases.map((c) => c.loan),
+    [o.id],
+    'a case on the agenda',
+  );
   assert.notStrictEqual(press(st, b.holder, o), true, 'one case a loan');
   assert.deepStrictEqual(checkState(st), [], 'invariants pressed');
   const lines = hearWith(st, v, 5);
@@ -67,7 +72,10 @@ function hearWith(st, v, base) {
   assert.deepStrictEqual(st.cases, [], 'heard and off the agenda');
   const x = levyOf(st, o);
   assert(x, 'a levy of days laid for the debt');
-  assert.deepStrictEqual([x.source, x.owes.days, x.debtor, x.creditor], ['debt', Enforcement.daysFor(50), o.debtor, o.creditor]);
+  assert.deepStrictEqual(
+    [x.source, x.owes.days, x.debtor, x.creditor],
+    ['debt', Enforcement.daysFor(50), o.debtor, o.creditor],
+  );
   assert.deepStrictEqual(checkState(st), [], 'invariants upheld');
   assert.strictEqual(Obligations.fulfil(st, x.id, 2, 'days worked'), null);
   assert.strictEqual(o.delivered, 6, 'two days worked: six rations off the loan');
@@ -77,7 +85,8 @@ function hearWith(st, v, base) {
   assert(!levyOf(st, o), 'the loan met: its days owed lapse');
   assert.deepStrictEqual(checkState(st), [], 'invariants paid');
 }
-{ // not upheld: extended a year, remembered
+{
+  // not upheld: extended a year, remembered
   const { st, a, b, o, v } = defaulted();
   assert.strictEqual(press(st, b.holder, o), true);
   const lines = hearWith(st, v, -5);
@@ -86,10 +95,11 @@ function hearWith(st, v, base) {
   assert(o.due > st.t, 'due again later');
   assert(!levyOf(st, o), 'no days laid');
   const r = st.pawns[b.holder].rel.get(a.holder);
-  assert(r && r.mem.debtUnpaid, 'the creditor\'s holder remembers the debt left unpaid');
+  assert(r && r.mem.debtUnpaid, "the creditor's holder remembers the debt left unpaid");
   assert.deepStrictEqual(checkState(st), [], 'invariants not upheld');
 }
-{ // forgiven: goodwill to the creditor's holder's credit
+{
+  // forgiven: goodwill to the creditor's holder's credit
   const { st, a, b, o } = defaulted();
   const g0 = balance(st, b.holder, a.holder);
   assert.strictEqual(issue(st, { actor: b.holder, verb: 'forgive', target: o.id, args: {}, source: 'planner' }), true);
@@ -97,7 +107,8 @@ function hearWith(st, v, base) {
   assert(balance(st, b.holder, a.holder) > g0, 'its worth booked as goodwill');
   assert.deepStrictEqual(checkState(st), [], 'invariants forgiven');
 }
-{ // extended by the creditor: a year more
+{
+  // extended by the creditor: a year more
   const { st, b, o } = defaulted();
   assert.strictEqual(issue(st, { actor: b.holder, verb: 'extend', target: o.id, args: {}, source: 'planner' }), true);
   assert.strictEqual(o.status, 'overdue');
@@ -126,7 +137,10 @@ for (const upheld of [false, true]) {
   }
   assert.deepStrictEqual(checkState(st), [], 'invariants lapsed');
   assert.deepStrictEqual(alive, [], 'the tiny founders have no kin between farms');
-  assert(!st.pawns[b.holder].rel.get(a.holder) || !st.pawns[b.holder].rel.get(a.holder).mem.debtUnpaid, 'none for the dead');
+  assert(
+    !st.pawns[b.holder].rel.get(a.holder) || !st.pawns[b.holder].rel.get(a.holder).mem.debtUnpaid,
+    'none for the dead',
+  );
   // the rule's own case of a kin outside, called as the lapse calls it: the dead holder's father taken as the third household's holder
   const c = st.households.find((h) => h !== a && h !== b && !h.dissolved && h.holder !== null);
   st.pawns[a.holder].father = c.holder;
@@ -159,7 +173,8 @@ function another(st, a, b, owes) {
   assert.strictEqual(o.status, 'defaulted', 'setup: defaulted');
   return o;
 }
-{ // under "land": a debt of 100 takes the field of least worth; its own to the creditor, its use kept; the rest of its worth goodwill
+{
+  // under "land": a debt of 100 takes the field of least worth; its own to the creditor, its use kept; the rest of its worth goodwill
   const { st, a, b, o, v } = defaulted(100);
   setPaid(st, v, 'land');
   const f = st.farmsteads[a.farmstead],
@@ -172,7 +187,13 @@ function another(st, a, b, owes) {
   assert.strictEqual(VB.count.fieldsForeclosed, n0 + 1, 'one field');
   const t = st.titles.get(want.tile);
   assert(t && t.kind === 'field' && t.basis === 'foreclosed', 'the field of least worth split off, foreclosed');
-  assert.deepStrictEqual([t.owner, t.user], [{ type: 'household', id: b.id }, { type: 'household', id: a.id }]);
+  assert.deepStrictEqual(
+    [t.owner, t.user],
+    [
+      { type: 'household', id: b.id },
+      { type: 'household', id: a.id },
+    ],
+  );
   assert.strictEqual(t.rent, Enforcement.TENANCY.rent, 'a quarter of its harvest');
   assert.strictEqual(st.owner[want.tile], a.id + 1, 'its use, and so its work, stays with the debtor');
   assert.strictEqual(o.status, 'met', 'the debt is met');
@@ -186,7 +207,10 @@ function another(st, a, b, owes) {
   const k0 = st.obligations.length;
   emit(st, 'sheavesIn', { hh: a, field: want, n: 8 });
   const rent = st.obligations.slice(k0).find((x) => x.kind === 'rent');
-  assert(rent && rent.owes.rations === 2 && rent.creditor.id === b.id && rent.debtor.id === a.id, 'a quarter of the load as rent');
+  assert(
+    rent && rent.owes.rations === 2 && rent.creditor.id === b.id && rent.debtor.id === a.id,
+    'a quarter of the load as rent',
+  );
   a.grain = { barley: 500 };
   Enforcement.payRents(st);
   assert.strictEqual(rent.status, 'met', 'paid at the moving round from the grain above the reserve');
@@ -200,24 +224,35 @@ function another(st, a, b, owes) {
   }
   const farm = st.titles.get(f.house);
   assert(farm && farm.basis === 'foreclosed', 'the farm passed with its last field');
-  assert.deepStrictEqual([farm.owner, farm.user], [{ type: 'household', id: b.id }, { type: 'household', id: a.id }]);
+  assert.deepStrictEqual(
+    [farm.owner, farm.user],
+    [
+      { type: 'household', id: b.id },
+      { type: 'household', id: a.id },
+    ],
+  );
   assert.strictEqual(Own.fieldsOwned(st, a.id), 0, 'the old family owns no field');
   assert.strictEqual(Own.fieldsOwned(st, b.id), 6, 'the creditor two farms of fields');
-  assert(f.fields.every((fd) => st.owner[fd.tile] === a.id + 1), 'the old family works all of it');
+  assert(
+    f.fields.every((fd) => st.owner[fd.tile] === a.id + 1),
+    'the old family works all of it',
+  );
   const q = another(st, a, b, 80);
   assert.strictEqual(press(st, b.holder, q), true);
   hearWith(st, v, 5);
   assert(levyOf(st, q), 'no field left to take: days of work');
   assert.deepStrictEqual(checkState(st), [], 'invariants farm foreclosed');
 }
-{ // under "land", a debt below half a field's worth is labour
+{
+  // under "land", a debt below half a field's worth is labour
   const { st, b, o, v } = defaulted(50);
   setPaid(st, v, 'land');
   press(st, b.holder, o);
   hearWith(st, v, 5);
   assert(levyOf(st, o) && !st.titles, 'labour, no field');
 }
-{ // under "labour, then land": days first; their year out unworked, the next meeting takes a field
+{
+  // under "labour, then land": days first; their year out unworked, the next meeting takes a field
   const { st, b, o, v } = defaulted(100);
   press(st, b.holder, o);
   hearWith(st, v, 5);
@@ -232,7 +267,8 @@ function another(st, a, b, owes) {
   assert.strictEqual([...st.titles.values()].filter((t) => t.basis === 'foreclosed').length, 1);
   assert.deepStrictEqual(checkState(st), [], 'invariants labour then land');
 }
-{ // the owner household dies out: the land it took is its village's, the tenants stay on it
+{
+  // the owner household dies out: the land it took is its village's, the tenants stay on it
   const { st, a, b, o, v } = defaulted(100);
   setPaid(st, v, 'land');
   press(st, b.holder, o);

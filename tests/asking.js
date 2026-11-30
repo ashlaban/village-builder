@@ -29,7 +29,14 @@ const map = [
 // Two villages: village 0 holds households 0 (holder 0, daughters 2 to 5) and 1 (holder 6, children 8 to 10); village 1 household 2.
 // Aged as each case needs: daughters 2 (21), 4 (20), 5 (19); sons 8 (22) and 10 (20); 9 young.
 function world() {
-  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2 }, { at: [11, 2], farms: 1 }], { seed: 2 }); // seed 2 since VB-1951 moved the draws
+  const st = tinyState(
+    tinyWorld(map),
+    [
+      { at: [3, 5], farms: 2 },
+      { at: [11, 2], farms: 1 },
+    ],
+    { seed: 2 },
+  ); // seed 2 since VB-1951 moved the draws
   const aged = (id, years) => {
     st.pawns[id].born = st.t - years * YEAR - DAY;
     st.pawns[id].age = years;
@@ -82,7 +89,10 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   const o = st.offers.find((x) => x.id === st.pawns[8].ask);
   assert.ok(o && o.basis === 'match' && o.gives.man === 8 && o.round === true, 'his spokesman offered him');
   assert.strictEqual(o.due, dueRound(st), 'due at the moving round');
-  assert.ok(o.answers.every((a) => a.yes === null), 'nobody answers before the round');
+  assert.ok(
+    o.answers.every((a) => a.yes === null),
+    'nobody answers before the round',
+  );
   delete st.rng.society.fix;
   sound(st, 'an offer made at an asking');
   const n = st.offers.length;
@@ -147,13 +157,20 @@ const onItsDay = (id, t) => Math.abs(((((t - ASK.hour) % SEASON) + SEASON) % SEA
   const spoken = R.spokesmanOf(st, 8);
   assert.strictEqual(askFor(st, 8), 'match', `his match is asked, by pawn ${spoken}`);
   const mine = st.offers.find((x) => x.id === st.pawns[8].ask);
-  assert.ok(mine.answers.every((a) => a.yes === null), 'and the player answers it, as the others, by the round');
+  assert.ok(
+    mine.answers.every((a) => a.yes === null),
+    'and the player answers it, as the others, by the round',
+  );
   VB['sim/offers'].conclude(st, mine, 'the test');
   VB.sim.wish(st, st.player.pawn, 'match', false);
   assert.notStrictEqual(askFor(st, 8), 'match', 'not this year: no match is asked for him');
   VB.sim.wish(st, st.player.pawn, 'match', null);
   assert.strictEqual(VB.sim.inhabit(st, 6), true);
-  assert.strictEqual(askFor(st, 8), 'match', 'his spokesman played: the match is asked, and the player answers for his side');
+  assert.strictEqual(
+    askFor(st, 8),
+    'match',
+    'his spokesman played: the match is asked, and the player answers for his side',
+  );
   delete st.rng.society.fix;
   sound(st, 'the played pawn');
 }
@@ -172,11 +189,16 @@ const askingOf = (st, id) => {
   VB['sim/asking'].askingDay(st);
 };
 {
-  const [a] = twins(world, 8, (st) => {
-    st.rng.society.fix = 0.1;
-    st.pawns[8].hunger = 0.6;
-    askingOf(st, 8);
-  }, 'askFor, the son hungry');
+  const [a] = twins(
+    world,
+    8,
+    (st) => {
+      st.rng.society.fix = 0.1;
+      st.pawns[8].hunger = 0.6;
+      askingOf(st, 8);
+    },
+    'askFor, the son hungry',
+  );
   assert.ok(!Number.isInteger(a.pawns[8].ask), 'hungry: no match is asked, played or not');
   assert.strictEqual(VB['sim/wishes'].wishOf(a, 8, 'match'), false, 'his own choosing: not this year');
 }

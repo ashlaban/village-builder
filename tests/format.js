@@ -1,7 +1,9 @@
 // @suite fast
 // The sources under src/ are formatted by Prettier (.prettierrc.json; VB-380): a file that `npm run format` would change fails.
-const { spawnSync } = require('child_process'), path = require('path');
-const root = path.join(__dirname, '..'), bin = path.join(root, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+const { spawnSync } = require('child_process'),
+  path = require('path');
+const root = path.join(__dirname, '..'),
+  bin = path.join(root, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
 // Prettier's cache (node_modules/.cache/prettier), keyed by each file's content and the options, checks again only what changed: 6 s
 // of CPU cold, under half a second warm (VB-862).
 const args = [bin, '--check', 'src/**/*.{js,ts}', '--log-level', 'warn', '--cache', '--cache-strategy', 'content'];

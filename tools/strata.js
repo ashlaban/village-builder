@@ -22,7 +22,8 @@
 require('./help.js')(__filename);
 const KINDS_OF = {
   farm: 'plow sow reap haul weed thresh clear break ditch meadow reclaim rake mow hay fodder manure milk shear slaughter salt fell grub fish gather herd lead hunt boat cart leftCart restore workclear fetchHaul fetchHay fetchLeftCart leftHay drove fetchFish fetchGather fetchHunt',
-  craft: 'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar tarhouse tarboat dig boilsalt smelt mendtools fire cobble harness spin weave loom fetchRackfish fetchDig fetchBoilsalt hewMillstones raiseStone',
+  craft:
+    'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar tarhouse tarboat dig boilsalt smelt mendtools fire cobble harness spin weave loom fetchRackfish fetchDig fetchBoilsalt hewMillstones raiseStone',
   household:
     'wood firewood cutpile cook water boothwater drink grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof timber poles booth shelter leftTimber leftGrain pick quarry raise green wellstone well sweep workfence mend repair mendcart housewell raisestage mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone blaze fetchPick fetchQuarry',
 };
@@ -83,15 +84,24 @@ function collector(VB, st) {
         sk(was).out++;
       } else if (was === undefined && p.born >= t0 && v !== null) sk(v).births++;
     }
-    for (const p of st.pawns) if (p.died !== null && p.died >= t0 && p.household !== null) {
-      const v = villageOf(p);
-      if (v !== null) sk(v).deaths++;
-    }
+    for (const p of st.pawns)
+      if (p.died !== null && p.died >= t0 && p.household !== null) {
+        const v = villageOf(p);
+        if (v !== null) sk(v).deaths++;
+      }
     // grain given to a village's households or store from a household of another village, from the ledgers' entries of this year
     const home = new Map(st.farmsteads.map((f) => [f.name, f.village])),
       scan = (holder, v) => {
         for (const e of holder.ledger || [])
-          if (e.t >= t0 && e.kind === 'gift' && typeof e.from === 'string' && e.n > 0 && home.has(e.from) && home.get(e.from) !== v) sk(v).given += e.n;
+          if (
+            e.t >= t0 &&
+            e.kind === 'gift' &&
+            typeof e.from === 'string' &&
+            e.n > 0 &&
+            home.has(e.from) &&
+            home.get(e.from) !== v
+          )
+            sk(v).given += e.n;
       };
     let live = 0;
     for (const id of st.liveHouseholds) {
@@ -151,10 +161,17 @@ function collector(VB, st) {
       });
       const villages = [...Array(nv).keys()].map((v) => ({
         village: v,
-        ...line(merge(ys, (Y, o) => { for (const c in Y.hours[v] || {}) bump(o, c, Y.hours[v][c]); })),
+        ...line(
+          merge(ys, (Y, o) => {
+            for (const c in Y.hours[v] || {}) bump(o, c, Y.hours[v][c]);
+          }),
+        ),
       }));
       const sink = [...Array(nv).keys()].map((v) => {
-        const s = merge(ys, (Y, o) => { const x = Y.sink[v] || {}; for (const k in x) bump(o, k, x[k]); }),
+        const s = merge(ys, (Y, o) => {
+            const x = Y.sink[v] || {};
+            for (const k in x) bump(o, k, x[k]);
+          }),
           py = s.pop0 || 0,
           b = py ? s.births / py : 0,
           dd = py ? s.deaths / py : 0,
@@ -164,8 +181,15 @@ function collector(VB, st) {
           mdb = dd > b ? M / (dd - b) : Infinity,
           sc = c ? S / c : 0;
         return {
-          village: v, people: (yr(z).sink[v] || {}).pop1 || 0, in: s.in || 0, out: s.out || 0, birthsPer1000: 1000 * b, deathsPer1000: 1000 * dd,
-          MoverDMinusB: mdb, SoverC: sc, binds: mdb === Infinity && sc === 0 ? 'neither' : mdb <= sc ? 'M / (d - b)' : 'S / c',
+          village: v,
+          people: (yr(z).sink[v] || {}).pop1 || 0,
+          in: s.in || 0,
+          out: s.out || 0,
+          birthsPer1000: 1000 * b,
+          deathsPer1000: 1000 * dd,
+          MoverDMinusB: mdb,
+          SoverC: sc,
+          binds: mdb === Infinity && sc === 0 ? 'neither' : mdb <= sc ? 'M / (d - b)' : 'S / c',
         };
       });
       out.push({ label: `years ${a}-${z}`, from: a, to: z, island: line(island), villages, sink, heads: heads(z) });
@@ -197,7 +221,11 @@ if (require.main === module) {
   const loadFrom = opt('load', null);
   let loaded = null;
   if (loadFrom) {
-    const d = JSON.parse((loadFrom.endsWith('.gz') ? zlib.gunzipSync(fs.readFileSync(loadFrom)) : fs.readFileSync(loadFrom)).toString('utf8'));
+    const d = JSON.parse(
+      (loadFrom.endsWith('.gz') ? zlib.gunzipSync(fs.readFileSync(loadFrom)) : fs.readFileSync(loadFrom)).toString(
+        'utf8',
+      ),
+    );
     loaded = d && d.build && d.save ? d.save : d;
   }
   const mapOf = (d) => Object.keys(SIZES).find((k) => SIZES[k][0] === d.cols && SIZES[k][1] === d.rows);
@@ -231,19 +259,33 @@ if (require.main === module) {
   for (const Y of col.years.values()) for (const [k, h] of Object.entries(Y.kinds)) kinds[k] = (kinds[k] || 0) + h;
   const unknown = Object.keys(kinds).filter((k) => classOf(k) === 'unclassified');
   if (json) {
-    console.log(JSON.stringify({ scenario, seed, map, years: last, decades: res, kinds, unclassified: unknown }, (k, v) => (v === Infinity ? 'inf' : v), 1));
+    console.log(
+      JSON.stringify(
+        { scenario, seed, map, years: last, decades: res, kinds, unclassified: unknown },
+        (k, v) => (v === Infinity ? 'inf' : v),
+        1,
+      ),
+    );
     process.exit(0);
   }
-  console.log(`${scenario} seed ${seed} ${map}, to year ${last}${loaded ? ` (from the save at year ${start})` : ''}; hours sampled ${every === 'step' ? 'every step' : 'every hour'}`);
+  console.log(
+    `${scenario} seed ${seed} ${map}, to year ${last}${loaded ? ` (from the save at year ${start})` : ''}; hours sampled ${every === 'step' ? 'every step' : 'every hour'}`,
+  );
   for (const d of res) {
     console.log(`\n== ${d.label} ==`);
-    console.log(`work line per 1,000 hours of the three figures (island ${Math.round(d.island.hours)} h; household work ${Math.round(d.island.household)} h, apart; unclassified ${Math.round(d.island.unclassified)} h)`);
+    console.log(
+      `work line per 1,000 hours of the three figures (island ${Math.round(d.island.hours)} h; household work ${Math.round(d.island.household)} h, apart; unclassified ${Math.round(d.island.unclassified)} h)`,
+    );
     console.log('figure        measure  target  residual   proposed band (not applied)');
     for (const c of FIGURES) {
       const m = d.island[c];
-      console.log(`${NAMES[c].padEnd(12)} ${f1(m).padStart(8)} ${String(TARGET[c]).padStart(7)} ${(m === null ? '-' : f1(m - TARGET[c])).padStart(9)}   ${PROPOSED[c].join(' to ')}`);
+      console.log(
+        `${NAMES[c].padEnd(12)} ${f1(m).padStart(8)} ${String(TARGET[c]).padStart(7)} ${(m === null ? '-' : f1(m - TARGET[c])).padStart(9)}   ${PROPOSED[c].join(' to ')}`,
+      );
     }
-    console.log('village   hours  farming  not farming  elite  | people   in  out  b/1000  d/1000  M/(d-b)   S/c  binds');
+    console.log(
+      'village   hours  farming  not farming  elite  | people   in  out  b/1000  d/1000  M/(d-b)   S/c  binds',
+    );
     d.villages.forEach((v, i) => {
       const s = d.sink[i];
       console.log(
@@ -252,9 +294,20 @@ if (require.main === module) {
     });
     const n = d.heads,
       N = n.elite + n.craft + n.farm || 1;
-    console.log(`heads per 1,000 households (of ${N}): elite ${f1((1000 * n.elite) / N)} (no class view yet), craft ${f1((1000 * n.craft) / N)} (by hours, not food), farm ${f1((1000 * n.farm) / N)}`);
+    console.log(
+      `heads per 1,000 households (of ${N}): elite ${f1((1000 * n.elite) / N)} (no class view yet), craft ${f1((1000 * n.craft) / N)} (by hours, not food), farm ${f1((1000 * n.farm) / N)}`,
+    );
   }
-  console.log('\nshare of not-farming hours whose product left the household: cannot yet be told (no good is followed from its maker to a buyer or a recipient)');
+  console.log(
+    '\nshare of not-farming hours whose product left the household: cannot yet be told (no good is followed from its maker to a buyer or a recipient)',
+  );
   if (unknown.length) console.log(`unclassified kinds (outside the figures): ${unknown.join(', ')}`);
-  console.log('hours by kind: ' + Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, h]) => `${k} (${classOf(k)}) ${Math.round(h)}`).join(', '));
+  console.log(
+    'hours by kind: ' +
+      Object.entries(kinds)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 14)
+        .map(([k, h]) => `${k} (${classOf(k)}) ${Math.round(h)}`)
+        .join(', '),
+  );
 }

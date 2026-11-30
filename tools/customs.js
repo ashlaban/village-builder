@@ -5,13 +5,16 @@
 // and the listing says which keys have no reader found.
 // node tools/customs.js [--json]
 require('./help.js')(__filename);
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const { readSource } = require('./lib/source.js');
 const ROOT = path.join(__dirname, '..');
-const VB = require('../src/load.js'), { DIMS } = VB['sim/customs'];
+const VB = require('../src/load.js'),
+  { DIMS } = VB['sim/customs'];
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'));
 const files = manifest.filter((f) => f.startsWith('sim/') && f !== 'sim/customs.ts');
-const keys = DIMS.map((d) => d.key), esc = (k) => k.replace(/[$]/g, '\\$&');
+const keys = DIMS.map((d) => d.key),
+  esc = (k) => k.replace(/[$]/g, '\\$&');
 
 function readers() {
   const out = Object.fromEntries(keys.map((k) => [k, {}]));
@@ -20,19 +23,28 @@ function readers() {
     by.add(how);
   };
   for (const f of files) {
-    const mod = f.replace(/\.[jt]s$/, ''), src = readSource('src/' + f);
+    const mod = f.replace(/\.[jt]s$/, ''),
+      src = readSource('src/' + f);
     const vars = new Set(['cu', 'cust']);
     for (const m of src.matchAll(/\b(\w+)\s*=\s*(?:\w+\s*\|\|\s*)?(?:farmPractice|practice)\(/g)) vars.add(m[1]);
     for (const key of keys) {
       const k = esc(key);
-      if (new RegExp(`\\b(?:inForce|customOf)\\(\\s*\\w+\\s*,\\s*'${k}'`).test(src) || new RegExp(`\\bIDX\\.${k}\\b|\\bIDX\\['${k}'\\]`).test(src))
+      if (
+        new RegExp(`\\b(?:inForce|customOf)\\(\\s*\\w+\\s*,\\s*'${k}'`).test(src) ||
+        new RegExp(`\\bIDX\\.${k}\\b|\\bIDX\\['${k}'\\]`).test(src)
+      )
         add(key, mod, 'door');
       const viaVar = [...vars].some((v) => new RegExp(`\\b${v}\\.${k}\\b`).test(src));
       const viaCall = new RegExp(`\\b(?:farmPractice|practice)\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)\\.${k}\\b`).test(src);
       if (viaVar || viaCall) add(key, mod, 'practice');
     }
   }
-  return Object.fromEntries(Object.entries(out).map(([k, by]) => [k, Object.fromEntries(Object.entries(by).map(([m, s]) => [m, [...s].sort()]))]));
+  return Object.fromEntries(
+    Object.entries(out).map(([k, by]) => [
+      k,
+      Object.fromEntries(Object.entries(by).map(([m, s]) => [m, [...s].sort()])),
+    ]),
+  );
 }
 
 const r = readers();

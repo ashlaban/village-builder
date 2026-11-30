@@ -20,7 +20,14 @@ const grid = (COLS, ROWS) => {
     const c = i % COLS,
       r = (i / COLS) | 0,
       o = r & 1 ? 1 : 0;
-    const cand = [[c - 1, r], [c + 1, r], [c - 1 + o, r - 1], [c + o, r - 1], [c - 1 + o, r + 1], [c + o, r + 1]];
+    const cand = [
+      [c - 1, r],
+      [c + 1, r],
+      [c - 1 + o, r - 1],
+      [c + o, r - 1],
+      [c - 1 + o, r + 1],
+      [c + o, r + 1],
+    ];
     cand.forEach(([x, y], k) => {
       if (x >= 0 && x < COLS && y >= 0 && y < ROWS) nb[i * 6 + k] = y * COLS + x;
     });
@@ -61,11 +68,16 @@ try {
     DISCOMFORT.weight = 1;
     const p = findRoute(w, from, to),
       byBridge = p.includes(at(20, 4 + d));
-    if (ratio <= 1.9) check(byBridge, `d ${d}: the way round takes ${ratio.toFixed(2)} times the wading, and the bridge is taken`);
-    if (ratio >= 2.1) check(!byBridge, `d ${d}: the way round takes ${ratio.toFixed(2)} times the wading, and the ford is taken`);
+    if (ratio <= 1.9)
+      check(byBridge, `d ${d}: the way round takes ${ratio.toFixed(2)} times the wading, and the bridge is taken`);
+    if (ratio >= 2.1)
+      check(!byBridge, `d ${d}: the way round takes ${ratio.toFixed(2)} times the wading, and the ford is taken`);
     if (byBridge) bridged++;
     else forded++;
-    check(Math.abs(routeCost(w, p) - (byBridge ? round : wade)) < 1e-9, `d ${d}: the walk takes the time of the route taken`);
+    check(
+      Math.abs(routeCost(w, p) - (byBridge ? round : wade)) < 1e-9,
+      `d ${d}: the walk takes the time of the route taken`,
+    );
   }
   check(bridged > 0 && forded > 0, `near bridges are taken, far ones are not (${bridged} and ${forded})`);
 
@@ -88,14 +100,19 @@ try {
       if (wooded(findRoute(w, a, b, undefined, cls)) && first[cls] === Infinity) first[cls] = d;
     }
   }
-  check(first[0] <= first[1] && first[1] <= first[2] && first[0] < first[2],
-    `the farther the gap a walker still goes round by, the heavier its load (gaps from ${first.join(', ')} rows away are passed by)`);
+  check(
+    first[0] <= first[1] && first[1] <= first[2] && first[0] < first[2],
+    `the farther the gap a walker still goes round by, the heavier its load (gaps from ${first.join(', ')} rows away are passed by)`,
+  );
   {
     const w = grid(COLS, ROWS);
     w.biome[at(5, 5)] = B.FOREST;
     DISCOMFORT.weight = 1;
     const c = [0, 1, 2].map((cls) => choiceCost(w, at(4, 5), at(5, 5), cls));
-    check(c[0] < c[1] && c[1] < c[2], `a step into the wood is minded more with each load class (${c.map((x) => x.toFixed(2))})`);
+    check(
+      c[0] < c[1] && c[1] < c[2],
+      `a step into the wood is minded more with each load class (${c.map((x) => x.toFixed(2))})`,
+    );
   }
 
   // The cache: an entry a class, at weight 0 too (the standing crop weighs by load, DISCOMFORT.crop).

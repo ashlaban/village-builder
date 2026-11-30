@@ -5,18 +5,29 @@
 // worth booked between the two who dealt. The fair's log line counts the deals, what changed hands, those that failed for want of change
 // and the hard bargains; the dealers carry what they hold home, and the goods are conserved.
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim;
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const Gt = VB['sim/gathering'], F = VB['sim/fair'], Stores = VB['sim/stores'], Rules = VB['sim/registry'], { issue } = VB['sim/commands'];
-const { DAY, WORK, TRAVEL } = VB['sim/rules'], { balance } = VB['sim/relations'];
+const Gt = VB['sim/gathering'],
+  F = VB['sim/fair'],
+  Stores = VB['sim/stores'],
+  Rules = VB['sim/registry'],
+  { issue } = VB['sim/commands'];
+const { DAY, WORK, TRAVEL } = VB['sim/rules'],
+  { balance } = VB['sim/relations'];
 const issues = (st) => checkState(st).filter((x) => /fair|gathering|away/.test(x));
 
 // four villages of two farms in a row, as tests/going.js: the grain villages (0 and 2) hold far beyond two years' need, the others little
 // grain and tar and hides to spare
 const XS = [4, 30, 56, 82];
-const st = tinyState(tinyWorld(Array(12).fill('.'.repeat(110)), { seed: 7 }), XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [6, 5] })), { seed: 9 });
-const start = Gt.whenHeld(st, 0, 1)[0], end = start + 3 * DAY;
+const st = tinyState(
+  tinyWorld(Array(12).fill('.'.repeat(110)), { seed: 7 }),
+  XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [6, 5] })),
+  { seed: 9 },
+);
+const start = Gt.whenHeld(st, 0, 1)[0],
+  end = start + 3 * DAY;
 Sim.advance(st, start - 2 * DAY - st.t);
 const hhOf = (v) => st.villages[v].farmsteads.map((f) => st.households[st.farmsteads[f].household]);
 for (let v = 0; v < 4; v++)
@@ -35,30 +46,63 @@ assert.ok(st.fair && st.fair.loads.length >= 6, `${st.fair && st.fair.loads.leng
 const dealers = st.fair.loads.slice();
 const eve = JSON.stringify(Sim.save(st)); // VB-1776's twins, below
 for (const id of dealers) {
-  const l = st.pawns[id].load, hh = st.households[l.household];
-  assert.strictEqual(st.pawns[id].household, hh.id, 'a dealer carries its own household\'s goods');
+  const l = st.pawns[id].load,
+    hh = st.households[l.household];
+  assert.strictEqual(st.pawns[id].household, hh.id, "a dealer carries its own household's goods");
   assert.ok(hh.gathering.go[0] === id, 'the first goer deals');
   assert.ok(F.weight(l) <= TRAVEL.load - F.FAIR.room + 1e-9, `load ${F.weight(l)}`);
   const v = st.farmsteads[hh.farmstead].village;
   if (v % 2 === 0) assert.ok(F.held(l, 'grain') > 0 && !F.held(l, 'tar'), 'a grain village brings grain');
   else assert.ok(F.held(l, 'tar') > 0 && !F.held(l, 'grain'), 'a tar village brings tar, not the grain it needs');
-  assert.ok((hh.ledger || []).some((e) => e.kind === 'fair' && e.n < 0), 'packed through the stores');
+  assert.ok(
+    (hh.ledger || []).some((e) => e.kind === 'fair' && e.n < 0),
+    'packed through the stores',
+  );
 }
 assert.deepStrictEqual(issues(st), []);
 
 // the refusals: the verb settles only an offer; one's own household, one far away, a load beyond a back load
-const [g0, t0] = [dealers.find((id) => F.held(st.pawns[id].load, 'grain') > 0), dealers.find((id) => F.held(st.pawns[id].load, 'tar') > 0)];
-assert.match(String(issue(st, { actor: g0, verb: 'swap', target: t0, args: { gives: { good: 'grain', n: 1 }, wants: { good: 'tar', n: 1 } }, source: 'pawn' })), /settled from an offer/);
-const far = st.agents[g0].occasion === null && st.agents[t0].occasion === null ? F.swapWhy(st, g0, t0, { good: 'grain', n: 1 }, { good: 'tar', n: 1 }) : null;
+const [g0, t0] = [
+  dealers.find((id) => F.held(st.pawns[id].load, 'grain') > 0),
+  dealers.find((id) => F.held(st.pawns[id].load, 'tar') > 0),
+];
+assert.match(
+  String(
+    issue(st, {
+      actor: g0,
+      verb: 'swap',
+      target: t0,
+      args: { gives: { good: 'grain', n: 1 }, wants: { good: 'tar', n: 1 } },
+      source: 'pawn',
+    }),
+  ),
+  /settled from an offer/,
+);
+const far =
+  st.agents[g0].occasion === null && st.agents[t0].occasion === null
+    ? F.swapWhy(st, g0, t0, { good: 'grain', n: 1 }, { good: 'tar', n: 1 })
+    : null;
 if (far !== null) assert.match(far, /not in one place|back load/);
 // between strangers a deal's allowance is near zero; a gift's is the giver's grain above its floor
-const ctx = { giver: g0, receiver: t0, from: st.households[st.pawns[g0].load.household], to: st.households[st.pawns[t0].load.household] };
-const S1 = VB['sim/ties'].SOCIAL.standing, was = [st.pawns[g0].standing, st.pawns[t0].standing];
+const ctx = {
+  giver: g0,
+  receiver: t0,
+  from: st.households[st.pawns[g0].load.household],
+  to: st.households[st.pawns[t0].load.household],
+};
+const S1 = VB['sim/ties'].SOCIAL.standing,
+  was = [st.pawns[g0].standing, st.pawns[t0].standing];
 st.pawns[t0].standing = S1.base; // a stranger of a member's standing; above it, standing makes an opinion (VB-706)
-assert.ok(Math.abs(Rules.value(st, 'dealAllowance', ctx)) < 1, `a deal's allowance between strangers: ${Rules.value(st, 'dealAllowance', ctx)}`);
+assert.ok(
+  Math.abs(Rules.value(st, 'dealAllowance', ctx)) < 1,
+  `a deal's allowance between strangers: ${Rules.value(st, 'dealAllowance', ctx)}`,
+);
 assert.ok(Rules.value(st, 'allowance', ctx) > 100, "a gift's allowance is larger");
 st.pawns[t0].standing = S1.base + 1; // a stranger of standing is thought well of, a swap with it is allowed more (VB-706)
-assert.ok(Rules.value(st, 'dealAllowance', ctx) > 1, `standing allows a stranger more: ${Rules.value(st, 'dealAllowance', ctx)}`);
+assert.ok(
+  Rules.value(st, 'dealAllowance', ctx) > 1,
+  `standing allows a stranger more: ${Rules.value(st, 'dealAllowance', ctx)}`,
+);
 st.pawns[t0].standing = was[1];
 
 // the first day at noon: the dealers stand on the green together and some have dealt
@@ -75,7 +119,8 @@ assert.deepStrictEqual(issues(st), []);
   const c = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
   Sim.advance(c, start + 2 * DAY + F.FAIR.hours[1] - c.t);
   const villageOf = (id) => c.farmsteads[c.households[c.pawns[id].load.household].farmstead].village;
-  const on = dealers.filter((id) => c.pawns[id].load && c.agents[id].occasion != null), swaps = () => c.offers.filter((o) => o.basis === 'swap');
+  const on = dealers.filter((id) => c.pawns[id].load && c.agents[id].occasion != null),
+    swaps = () => c.offers.filter((o) => o.basis === 'swap');
   const to = on.find((id) => villageOf(id) === day.village);
   assert.ok(to !== undefined && swaps().length === 0, 'a dealer of the host is on the green, and no swap is open');
   Sim.inhabit(c, to);
@@ -89,25 +134,47 @@ assert.deepStrictEqual(issues(st), []);
       }
   const deals = c.fair.fairs[0].deals;
   assert.ok(terms && swaps().length === 1 && swaps()[0].to === to, 'the swap waits for the played pawn');
-  assert.deepStrictEqual(checkState(c).filter((x) => /fair|offers\[/.test(x)), []);
+  assert.deepStrictEqual(
+    checkState(c).filter((x) => /fair|offers\[/.test(x)),
+    [],
+  );
   Sim.setAuto(c, to, true); // its own logic takes it home; the swap stays open, unanswered
   Sim.advance(c, end + 2 - c.t);
   assert.strictEqual(c.pawns[to].load, null, 'the fair is over: the dealer has unpacked');
   assert.deepStrictEqual(swaps(), [], 'no swap outlives its load');
   assert.strictEqual(c.fair.fairs[0].deals, deals, 'a lapsed swap is no deal');
-  assert.ok(c.record.some((e) => e && e.kind === 'offerLapsed' && /^A swap of .* lapsed: the fair is over\.$/.test(e.text)), 'the lapse is told');
-  assert.deepStrictEqual(checkState(c).filter((x) => /fair|offers\[/.test(x)), []);
+  assert.ok(
+    c.record.some((e) => e && e.kind === 'offerLapsed' && /^A swap of .* lapsed: the fair is over\.$/.test(e.text)),
+    'the lapse is told',
+  );
+  assert.deepStrictEqual(
+    checkState(c).filter((x) => /fair|offers\[/.test(x)),
+    [],
+  );
 }
 
 // the played pawn proposes through the same verb, and its allowance does not bind it: it offers more than it gains, and the other
 // takes it by its own need
-const a = here.find((id) => F.held(st.pawns[id].load, 'grain') >= 20), b = here.find((id) => F.held(st.pawns[id].load, 'hide') >= 1 && st.pawns[id].load.household !== st.pawns[a].load.household);
+const a = here.find((id) => F.held(st.pawns[id].load, 'grain') >= 20),
+  b = here.find(
+    (id) => F.held(st.pawns[id].load, 'hide') >= 1 && st.pawns[id].load.household !== st.pawns[a].load.household,
+  );
 if (a !== undefined && b !== undefined) {
   Sim.inhabit(st, a);
   // VB-303: what its swap dialog reads: both sides' goods in whole quanta at their customary worth, and the residual that would be booked
-  const sides = Sim.fairSides(st, a), other = sides && sides.dealers.find((d) => d.id === b);
-  assert.ok(sides && other && sides.mine.some((x) => x.good === 'grain' && x.n >= 2) && other.goods.some((x) => x.good === 'hide'), 'both sides shown');
-  assert.ok(sides.dealers.every((d) => d.household !== st.pawns[a].load.household), 'not its own household');
+  const sides = Sim.fairSides(st, a),
+    other = sides && sides.dealers.find((d) => d.id === b);
+  assert.ok(
+    sides &&
+      other &&
+      sides.mine.some((x) => x.good === 'grain' && x.n >= 2) &&
+      other.goods.some((x) => x.good === 'hide'),
+    'both sides shown',
+  );
+  assert.ok(
+    sides.dealers.every((d) => d.household !== st.pawns[a].load.household),
+    'not its own household',
+  );
   const shown = Sim.swapTerms(st, a, b, { good: 'grain', n: 2 }, { good: 'hide', n: 1 });
   assert.strictEqual(shown.why, null);
   assert.ok(shown.give > 0 && shown.get > 0, JSON.stringify(shown));
@@ -118,10 +185,17 @@ if (a !== undefined && b !== undefined) {
   assert.ok(F.held(st.pawns[b].load, 'grain') >= 20, 'the other took the grain');
   assert.ok(balance(st, a, b) > 0, 'the residual is booked: the other owes the player');
   // F4 (review): the residual the dialog showed is what was booked, sign and all
-  assert.ok(Math.abs(balance(st, a, b) - owedBefore - shown.residual) < 1e-6, `booked ${balance(st, a, b) - owedBefore}, shown ${shown.residual}`);
+  assert.ok(
+    Math.abs(balance(st, a, b) - owedBefore - shown.residual) < 1e-6,
+    `booked ${balance(st, a, b) - owedBefore}, shown ${shown.residual}`,
+  );
   // far above its floor by construction (VB-329: with the fields passable the run's walks moved, and this household fell near its floor)
   st.households[st.pawns[a].load.household].grain.barley += 1000; // lint-allow: owner the test fills the household's store
-  assert.strictEqual(F.swapWarning(st, a, { good: 'grain', n: 1 }), null, 'a household far above its floor is not warned');
+  assert.strictEqual(
+    F.swapWarning(st, a, { good: 'grain', n: 1 }),
+    null,
+    'a household far above its floor is not warned',
+  );
   Sim.uninhabit(st);
 }
 
@@ -138,9 +212,18 @@ assert.match(line.text, /deals? made.*failed for want of change.*hard/);
 // VB-303: the gathering's report, in the log and the host's chronicle: who hosted, which villages came, cases and matches, the fair's deals
 const told = st.record.find((e) => e && e.kind === 'gatheringHeld');
 assert.ok(told, 'the gathering is reported');
-assert.match(told.text, /^The gathering at .+ ends: hosted by .+, with .+; \d+ were there on its last day; at the fair \d+ came to deal, \d+ deals? made \(rations' worth: .*grain \d+.*\), \d+ failed for want of change, \d+ hard bargains?/);
-assert.ok(!/border case|match/.test(told.text), 'no case or match is told until the gathering hears one (VB-297, VB-298)');
-assert.ok(Sim.chronicle(st, { village: told.village }).some((r) => /hosted by/.test(r.text)), "in the host's chronicle");
+assert.match(
+  told.text,
+  /^The gathering at .+ ends: hosted by .+, with .+; \d+ were there on its last day; at the fair \d+ came to deal, \d+ deals? made \(rations' worth: .*grain \d+.*\), \d+ failed for want of change, \d+ hard bargains?/,
+);
+assert.ok(
+  !/border case|match/.test(told.text),
+  'no case or match is told until the gathering hears one (VB-297, VB-298)',
+);
+assert.ok(
+  Sim.chronicle(st, { village: told.village }).some((r) => /hosted by/.test(r.text)),
+  "in the host's chronicle",
+);
 assert.ok(st.record.filter((e) => e && e.kind === 'swap').length >= 2 * fair.deals - 2, 'each side records its deal');
 assert.deepStrictEqual(issues(st), []);
 Sim.advance(st, 2 * DAY);
@@ -151,28 +234,47 @@ for (const g in st.fair.goods) {
 }
 // the grain villages hold tar and hides now, which they had none of
 let wares = 0;
-for (const v of [0, 2]) for (const hh of hhOf(v)) wares += (hh.tar || 0) + (hh.hides || 0) - before.get(hh.id)[1] - before.get(hh.id)[2];
+for (const v of [0, 2])
+  for (const hh of hhOf(v)) wares += (hh.tar || 0) + (hh.hides || 0) - before.get(hh.id)[1] - before.get(hh.id)[2];
 assert.ok(wares > 0, 'tar and hides went to the grain villages');
 assert.deepStrictEqual(issues(st), []);
 const { twins } = require('./lib/twins.js');
 // VB-1776: on automatic with nothing queued, a played dealer deals through the fair's first day as the same dealer unplayed (its own
 // proposals, and its answers at once: sim/fair dealHour, sim/offers make)
 {
-  const [a] = twins(() => Sim.load(st.w, JSON.parse(eve)), dealers[0], (c) => Sim.advance(c, start + F.FAIR.hours[1] - c.t), 'a fair day');
+  const [a] = twins(
+    () => Sim.load(st.w, JSON.parse(eve)),
+    dealers[0],
+    (c) => Sim.advance(c, start + F.FAIR.hours[1] - c.t),
+    'a fair day',
+  );
   assert.ok(a.fair.fairs[0].deals > 0, 'they dealt');
 }
-console.log(`fair: ok (${dealers.length} dealers, ${fair.deals} deals of ${fair.proposals} proposals, ${fair.noChange} for want of change, ${fair.hard} hard)`);
+console.log(
+  `fair: ok (${dealers.length} dealers, ${fair.deals} deals of ${fair.proposals} proposals, ${fair.noChange} for want of change, ${fair.hard} hard)`,
+);
 
 // VB-1478: animals and carts. Each household of the tar villages (1, 3) has two cows, two heifers and its hay, the second of them an ox
 // cart with its team: a dealer leads the heifer to the gathering, the household with the cart loads more than a back's load, and what
 // comes home is counted by head; nothing that is not walked changes herd, and the cart is out until its dealer is home.
 {
-  const { makeHerd } = VB['sim/herds'], Carts = VB['sim/carts'];
-  const s2 = tinyState(tinyWorld(Array(12).fill('.'.repeat(110)), { seed: 7 }), XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [6, 5] })), { seed: 9 });
+  const { makeHerd } = VB['sim/herds'],
+    Carts = VB['sim/carts'];
+  const s2 = tinyState(
+    tinyWorld(Array(12).fill('.'.repeat(110)), { seed: 7 }),
+    XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [6, 5] })),
+    { seed: 9 },
+  );
   const h2 = (v) => s2.villages[v].farmsteads.map((f) => s2.households[s2.farmsteads[f].household]);
   const t0 = Gt.whenHeld(s2, 0, 1)[0];
   Sim.advance(s2, t0 - 2 * DAY - s2.t);
-  const head = (hh, kind) => ({ id: s2.headSeq++, name: kind, sex: kind === 'ox' ? 'm' : 'f', born: s2.t - 24 * 365 * 3, kind });
+  const head = (hh, kind) => ({
+    id: s2.headSeq++,
+    name: kind,
+    sex: kind === 'ox' ? 'm' : 'f',
+    born: s2.t - 24 * 365 * 3,
+    kind,
+  });
   const herdOfHh = (hh) => hh.herds.map((id) => s2.herds[id]).find((hd) => hd.species === 'cattle');
   const heads = () => s2.herds.reduce((n, hd) => n + (hd.head ? hd.head.length : 0), 0);
   for (let v = 0; v < 4; v++)
@@ -194,36 +296,69 @@ console.log(`fair: ok (${dealers.length} dealers, ${fair.deals} deals of ${fair.
   const ds = s2.fair.loads.map((id) => s2.pawns[id]);
   const withHeifer = ds.filter((p) => F.held(p.load, 'cattle/heifer') > 0);
   assert.ok(withHeifer.length >= 2, `${withHeifer.length} dealers lead a heifer`);
-  assert.strictEqual(heads(), total - ds.reduce((n, p) => n + p.load.lots.filter((x) => x.head).length, 0), 'the beasts left the herds');
+  assert.strictEqual(
+    heads(),
+    total - ds.reduce((n, p) => n + p.load.lots.filter((x) => x.head).length, 0),
+    'the beasts left the herds',
+  );
   assert.ok(ds.every((p) => F.weight(p.load) <= p.load.cap - F.FAIR.room + 1e-9));
   const carted = ds.filter((p) => p.load.cap === TRAVEL.cart);
   assert.ok(carted.length >= 1, 'an ox cart carries 300');
   assert.ok(ds.filter((p) => p.load.cap === TRAVEL.load).length >= 1, 'a household without carries a back load');
-  for (const p of carted) assert.ok(Carts.cartOf(s2, s2.households[p.load.household], p.id), 'the cart is out with its dealer');
-  assert.deepStrictEqual(checkState(s2).filter((x) => /fair|cart|herd/.test(x)), []);
+  for (const p of carted)
+    assert.ok(Carts.cartOf(s2, s2.households[p.load.household], p.id), 'the cart is out with its dealer');
+  assert.deepStrictEqual(
+    checkState(s2).filter((x) => /fair|cart|herd/.test(x)),
+    [],
+  );
   // a heifer is swapped from load to load on the green, and goes home with the dealer who got it
   Sim.advance(s2, t0 + 12 - s2.t);
   let swapped = null;
-  for (const a of s2.fair.loads) for (const b of s2.fair.loads) {
-    if (swapped || !s2.pawns[a].load || !F.held(s2.pawns[a].load, 'cattle/heifer') || a === b) continue;
-    for (const n of [1, 2, 3]) {
-      const terms = { basis: 'swap', gives: { good: 'cattle/heifer', n: 1 }, wants: { good: 'grain', n } };
-      const why = F.swapWhy(s2, a, b, terms.gives, terms.wants);
-      if (why !== null || swapped) continue;
-      Sim.inhabit(s2, a); // the played pawn's allowance does not bind it
-      if (issue(s2, { actor: a, verb: 'offer', target: b, args: terms, source: 'player' }) === true && F.held(s2.pawns[b].load, 'cattle/heifer') > 0) swapped = [a, b];
-      Sim.uninhabit(s2);
+  for (const a of s2.fair.loads)
+    for (const b of s2.fair.loads) {
+      if (swapped || !s2.pawns[a].load || !F.held(s2.pawns[a].load, 'cattle/heifer') || a === b) continue;
+      for (const n of [1, 2, 3]) {
+        const terms = { basis: 'swap', gives: { good: 'cattle/heifer', n: 1 }, wants: { good: 'grain', n } };
+        const why = F.swapWhy(s2, a, b, terms.gives, terms.wants);
+        if (why !== null || swapped) continue;
+        Sim.inhabit(s2, a); // the played pawn's allowance does not bind it
+        if (
+          issue(s2, { actor: a, verb: 'offer', target: b, args: terms, source: 'player' }) === true &&
+          F.held(s2.pawns[b].load, 'cattle/heifer') > 0
+        )
+          swapped = [a, b];
+        Sim.uninhabit(s2);
+      }
     }
-  }
   assert.ok(swapped, 'a heifer changed loads');
-  const homeOf = s2.pawns[swapped[1]].load.household, nHeifers = (hh) => hh.herds.reduce((n, id) => n + (s2.herds[id].head || []).filter((h) => h.kind === 'heifer').length, 0), was = nHeifers(s2.households[homeOf]);
-  assert.deepStrictEqual(checkState(s2).filter((x) => /fair|cart|herd/.test(x)), []);
+  const homeOf = s2.pawns[swapped[1]].load.household,
+    nHeifers = (hh) =>
+      hh.herds.reduce((n, id) => n + (s2.herds[id].head || []).filter((h) => h.kind === 'heifer').length, 0),
+    was = nHeifers(s2.households[homeOf]);
+  assert.deepStrictEqual(
+    checkState(s2).filter((x) => /fair|cart|herd/.test(x)),
+    [],
+  );
   Sim.advance(s2, t0 + 3 * DAY + WORK[0] + 2 * DAY - s2.t);
   assert.deepStrictEqual(s2.fair.loads, [], 'every dealer is home');
   assert.strictEqual(heads(), total, 'every beast is back in some herd');
   assert.ok(nHeifers(s2.households[homeOf]) >= was + 1, 'led home to the household that got it');
-  for (const g of ['cattle/heifer']) assert.ok(s2.fair.goods[g].packed > 0 && s2.fair.goods[g].packed === s2.fair.goods[g].home, JSON.stringify(s2.fair.goods[g]));
-  for (let v = 0; v < 4; v++) for (const hh of h2(v)) assert.ok(hh.carts.every((c) => !c.fair), 'the carts are home');
-  assert.deepStrictEqual(checkState(s2).filter((x) => /fair|cart|herd/.test(x)), []);
-  console.log(`fair animals: ok (${withHeifer.length} led a heifer, ${carted.length} carts out, ${s2.fair.fairs[0].deals} deals, worth ${JSON.stringify(s2.fair.fairs[0].worth)})`);
+  for (const g of ['cattle/heifer'])
+    assert.ok(
+      s2.fair.goods[g].packed > 0 && s2.fair.goods[g].packed === s2.fair.goods[g].home,
+      JSON.stringify(s2.fair.goods[g]),
+    );
+  for (let v = 0; v < 4; v++)
+    for (const hh of h2(v))
+      assert.ok(
+        hh.carts.every((c) => !c.fair),
+        'the carts are home',
+      );
+  assert.deepStrictEqual(
+    checkState(s2).filter((x) => /fair|cart|herd/.test(x)),
+    [],
+  );
+  console.log(
+    `fair animals: ok (${withHeifer.length} led a heifer, ${carted.length} carts out, ${s2.fair.fairs[0].deals} deals, worth ${JSON.stringify(s2.fair.fairs[0].worth)})`,
+  );
 }

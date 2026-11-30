@@ -284,7 +284,11 @@ expect(
 const { css, at } = stylesheet();
 const themes = themeKeys(readSource('src/page/options.js'));
 const errors = check(css, themes, pageDefined());
-for (const e of errors) expect(false, e.replace(/\bline (\d+)/g, (_, n) => at(Number(n))));
+for (const e of errors)
+  expect(
+    false,
+    e.replace(/\bline (\d+)/g, (_, n) => at(Number(n))),
+  );
 // the list was read whole: VB-1535 cut VB-1530's 40 to 28, a list of scales; fewer is fine, a list near empty is a misread
 expect(tokenList(css).length >= 20, `the token list holds ${tokenList(css).length} tokens, VB-1535 wrote 28`);
 

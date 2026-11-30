@@ -6,7 +6,9 @@ function browserHTML(html) {
   if (process.env.VB_FULL_RENDER === '1') return html;
   const hook = 'app.ticker.add((tk) => {';
   if (!html.includes(hook)) throw new Error('browserHTML: the page no longer has the ticker hook');
-  return html.replace(hook, `
+  return html.replace(
+    hook,
+    `
     app.ticker.remove(app.render, app);
     let fixtureWorld = null, fixtureAt = 0;
     app.ticker.add(() => {
@@ -15,6 +17,7 @@ function browserHTML(html) {
       if (fixtureWorld === w && now - fixtureAt < 1000) return;
       app.render(); fixtureWorld = w; fixtureAt = now;
     }, null, -25);
-    app.ticker.add((tk) => {`);
+    app.ticker.add((tk) => {`,
+  );
 }
 module.exports = { browserHTML };

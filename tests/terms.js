@@ -188,7 +188,11 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     'string',
     'her side gives the dowry',
   );
-  assert.strictEqual(typeof Sim.wish(st, st.player.pawn, 'match', 8, { for: 6 }), 'string', 'only for one it speaks for');
+  assert.strictEqual(
+    typeof Sim.wish(st, st.player.pawn, 'match', 8, { for: 6 }),
+    'string',
+    'only for one it speaks for',
+  );
   assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', 8, { for: 2, terms: { dowry: 200 } }), true);
   assert.deepStrictEqual(
     st.pawns[0].proposal,

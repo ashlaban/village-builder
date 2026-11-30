@@ -57,7 +57,8 @@ function crowd(st, to, n) {
   assert(!crowded(st, hh), 'a founders household fits its cottage');
   crowd(st, hh, ROOM.cottage + 1);
   assert(crowded(st, hh), `crowded: ${hh.members.length} in a cottage of ${ROOM.cottage}`);
-  for (const m of hh.members) assert(mods(st, m).includes('crowded'), `${m} feels the crowding, the head's family as well`);
+  for (const m of hh.members)
+    assert(mods(st, m).includes('crowded'), `${m} feels the crowding, the head's family as well`);
   const tenants = hh.members;
   const mood = Mood.level(st, tenants[0]);
   f.rung = 'timber'; // a test's write: the house built up
@@ -89,7 +90,13 @@ function crowd(st, to, n) {
   const hh = st.households[st.pawns[0].household],
     f = st.farmsteads[hh.farmstead];
   for (const p of projectsOf(st, 'household', hh.id))
-    VB['sim/commands'].issue(st, { actor: 0, verb: 'dropProject', target: hh.id, args: { id: p.id }, source: 'player' });
+    VB['sim/commands'].issue(st, {
+      actor: 0,
+      verb: 'dropProject',
+      target: hh.id,
+      args: { id: p.id },
+      source: 'player',
+    });
   const v = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(v.rung, 'cottage');
   assert.deepStrictEqual(v.next, [{ what: 'timber', needs: RUNGS.timber.needs, ok: true, why: null, planned: false }]);
@@ -100,9 +107,17 @@ function crowd(st, to, n) {
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'timber' })), /already planned/);
   assert.strictEqual(Sim.farmView(st, f.id, st.player && st.player.pawn).next[0].planned, true);
   const before = chainSteps(st, hh.id, 'upgrade', f.house).steps;
-  assert.deepStrictEqual(before.map((y) => y.kind), ['timber', 'timberframe', 'timberroof']);
-  assert.strictEqual(before[0].n, Math.ceil((BUILD.timberHouse.timber - 6) / st.ECON.woodPerTrip - 1e-9), 'trips for what home does not cover');
-  for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'timberhouse'); i++) Sim.advance(st, 0.1);
+  assert.deepStrictEqual(
+    before.map((y) => y.kind),
+    ['timber', 'timberframe', 'timberroof'],
+  );
+  assert.strictEqual(
+    before[0].n,
+    Math.ceil((BUILD.timberHouse.timber - 6) / st.ECON.woodPerTrip - 1e-9),
+    'trips for what home does not cover',
+  );
+  for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'timberhouse'); i++)
+    Sim.advance(st, 0.1);
   const p = projectsOf(st, 'household', hh.id).find((q) => q.what === 'timberhouse');
   assert(p, 'begun by the task');
   Sim.advance(st, 1); // the head's hour: the timber at home goes into the frame
@@ -114,19 +129,31 @@ function crowd(st, to, n) {
   const back = Sim.load(world(), saved),
     again = Sim.load(world(), saved);
   const run = (s) => {
-    for (let i = 0; i < 120 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'upgrade'); i++) Sim.advance(s, 0.1);
+    for (
+      let i = 0;
+      i < 120 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'upgrade');
+      i++
+    )
+      Sim.advance(s, 0.1);
   };
   run(back);
   run(again);
   assert.strictEqual(hash(back), hash(again), 'a loaded run goes on the same');
   run(st);
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'roof', JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last));
+  assert.strictEqual(
+    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    'roof',
+    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+  );
   assert.strictEqual(f.rung, 'timber');
   const w = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(w.rung, 'timber');
   assert.deepStrictEqual(w.next, [], 'nothing above the timber house yet');
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'timber' })), /built from a cottage/);
+  assert.match(
+    String(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'timber' })),
+    /built from a cottage/,
+  );
   sound(back, 'loaded mid-chain');
   console.log(`  by the plan: finished on day ${(st.t / DAY).toFixed(1)}`);
 }
@@ -178,10 +205,15 @@ function crowd(st, to, n) {
   assert(Math.abs(T.woodSecond - ROOM.timberFire * U.woodSecond) < 1e-9, "the second hand's level");
   // the supply outlook's fuel burns the same smaller fire
   const need = (h) => VB['sim/outlook'].reckon(st, h, st.plans.households.get(h.id)).fuel.parts.need;
-  assert(Math.abs(need(hh)[0] - ROOM.timberFire * need(g)[0]) < 0.1, `the outlook's need: ${need(hh)} against ${need(g)}`);
+  assert(
+    Math.abs(need(hh)[0] - ROOM.timberFire * need(g)[0]) < 0.1,
+    `the outlook's need: ${need(hh)} against ${need(g)}`,
+  );
   for (const [plan, [head, chosen]] of kept) Object.assign(plan, { head, chosen }); // their heads back
   sound(st, 'goals');
   console.log(`  goals: a timber house's winter goal ${T.wood[3].toFixed(1)}, a cottage's ${U.wood[3].toFixed(1)}`);
 }
-console.log('timberhouse: the rungs\' room, a crowded house weighs on everyone in it, the smaller fire, an older save; by the plan, the '
-  + 'timber at home first, a save mid-chain the same; by a crowded head\'s own rule, in winter; the cutting goals the house\'s own fire');
+console.log(
+  "timberhouse: the rungs' room, a crowded house weighs on everyone in it, the smaller fire, an older save; by the plan, the " +
+    "timber at home first, a save mid-chain the same; by a crowded head's own rule, in winter; the cutting goals the house's own fire",
+);

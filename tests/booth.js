@@ -39,7 +39,7 @@ assert.ok(
 const Projects = VB['sim/projects'];
 const plans = () => Projects.projectsOf(st, 'pawn', id).filter((p) => p.what === 'booth');
 assert.strictEqual(st.booths.length, 0, 'nothing stands while it is staked');
-assert.ok(plans().length === 1 && st.boothSeq === 1, 'the booth is the staking pawn\'s plan');
+assert.ok(plans().length === 1 && st.boothSeq === 1, "the booth is the staking pawn's plan");
 const plan = plans()[0];
 assert.ok(
   plan.booth === 0 && plan.tile === tile && plan.holder.type === 'pawn' && plan.holder.id === id,
@@ -61,7 +61,10 @@ assert.ok(st.booths.length === 1, 'the booth is raised');
 const b = st.booths[0];
 assert.ok(raisingOpen !== null && b.built >= raisingOpen, 'the raising opened once its wood lay there');
 assert.ok(b.wood >= BOOTH.wood, `its wood lay there first: ${b.wood}`);
-assert.ok(b.id === 0 && b.tile === tile && b.by === hh.id && b.maker === id, 'the booth stands for its maker\'s household');
+assert.ok(
+  b.id === 0 && b.tile === tile && b.by === hh.id && b.maker === id,
+  "the booth stands for its maker's household",
+);
 assert.ok(b.cond === 1 && b.condAt === b.built, 'whole when raised');
 assert.strictEqual(plans().length, 0, 'its plan is finished');
 assert.deepStrictEqual(checkState(st), [], 'invariants, raised');
@@ -169,9 +172,13 @@ assert.ok(
 // and its raising before the tasks it came for, and sleeps under its roof once raised; a stay of BOOTH.worth nights or fewer stakes none.
 // Staking takes no time, so one away may stake; giving it up (dropBooth) leaves its wood lying at its tile for the household.
 {
-  const s2 = tinyState(tinyWorld(Array(9).fill('.'.repeat(W)), { seed: 3 }), [{ at: [6, 4], farms: 2, sizes: [5, 4] }], {
-    seed: 3,
-  });
+  const s2 = tinyState(
+    tinyWorld(Array(9).fill('.'.repeat(W)), { seed: 3 }),
+    [{ at: [6, 4], farms: 2, sizes: [5, 4] }],
+    {
+      seed: 3,
+    },
+  );
   const h2 = s2.households[0],
     f2 = s2.farmsteads[h2.farmstead];
   Stores.put(s2, h2, 'grain', 400, 'harvest', { barley: 400 });
@@ -194,21 +201,30 @@ assert.ok(
   const mine = booths(p1);
   assert.ok(mine.length === 1 && mine[0].tile === at1, 'a longer stay under the open sky stakes a booth at its bed');
   const stay = s2.away.find((x) => x.pawn === p1);
-  assert.ok(stay.roof === 'none' && stay.jobs[stay.jobs.length - 1] === `booth:o${mine[0].booth}`, "its booth's work first");
+  assert.ok(
+    stay.roof === 'none' && stay.jobs[stay.jobs.length - 1] === `booth:o${mine[0].booth}`,
+    "its booth's work first",
+  );
   // staking while away: the verb's check is the pawn's life and the ground's, not whether it is free
-  assert.strictEqual(issue(s2, { actor: p1, verb: 'raiseBooth', target: at3, source: 'pawn' }), true, 'one away stakes');
+  assert.strictEqual(
+    issue(s2, { actor: p1, verb: 'raiseBooth', target: at3, source: 'pawn' }),
+    true,
+    'one away stakes',
+  );
   const other = booths(p1).find((q) => q.tile === at3);
   for (let h = 0; h < 10 * DAY && !s2.booths.length; h++) Sim.advance(s2, 1);
   assert.ok(s2.booths.length === 1 && s2.booths[0].tile === at1, 'the lodger raised its booth');
   const still = s2.away.find((x) => x.pawn === p1);
   assert.ok(still && still.roof === 'booth', `the stay sleeps under it: ${still && still.roof}`);
-  assert.deepStrictEqual(checkState(s2), [], 'invariants, a lodger\'s booth');
+  assert.deepStrictEqual(checkState(s2), [], "invariants, a lodger's booth");
   // given up: only by its maker, and only before it is raised; its wood lies at its tile
   const P2 = s2.plans.projects.pawn.get(p1).find((q) => q === other);
   assert.ok(P2, 'the second booth is still staked');
   P2.steps[0].wood = 1; // a trip's half brought (the test writes it, as a trip would)
   assert.ok(/did not stake/.test(issue(s2, { actor: p2, verb: 'dropBooth', target: other.booth, source: 'pawn' })));
-  assert.ok(/stands already/.test(issue(s2, { actor: p1, verb: 'dropBooth', target: s2.booths[0].id, source: 'pawn' })));
+  assert.ok(
+    /stands already/.test(issue(s2, { actor: p1, verb: 'dropBooth', target: s2.booths[0].id, source: 'pawn' })),
+  );
   const lying0 = (s2.lying || []).length;
   assert.strictEqual(issue(s2, { actor: p1, verb: 'dropBooth', target: other.booth, source: 'player' }), true);
   assert.ok(!booths(p1).some((q) => q === other), 'its plan is dropped');
@@ -221,22 +237,40 @@ assert.ok(
 // a booth household's cottage, as an older save loads it (VB-1937): its farm's own site, beside no booth of a site's (site.booth null), its
 // household in no party; no lodger sets out for it, and its members raise a booth of their own as any pawn
 {
-  const s3 = tinyState(tinyWorld(Array(9).fill('.'.repeat(W)), { seed: 3 }), [{ at: [6, 4], farms: 2, sizes: [5, 4] }], {
-    seed: 3,
-  });
+  const s3 = tinyState(
+    tinyWorld(Array(9).fill('.'.repeat(W)), { seed: 3 }),
+    [{ at: [6, 4], farms: 2, sizes: [5, 4] }],
+    {
+      seed: 3,
+    },
+  );
   const h3 = s3.households[0],
     f3 = s3.farmsteads[h3.farmstead];
   f3.rung = 'shelter'; // a test's write: the farm has no cottage yet, as sim/sites sitesLoaded sets it
   const Sites = VB['sim/sites'],
     own = Sites.farmSite(s3, f3);
-  assert.ok(own.booth === null && own.leader === null && !own.party.all.length, "a farm's own site has no booth, leader or party");
-  assert.ok(h3.members.every((m) => Sites.siteOf(s3, m) === null), 'its household is of no party');
+  assert.ok(
+    own.booth === null && own.leader === null && !own.party.all.length,
+    "a farm's own site has no booth, leader or party",
+  );
+  assert.ok(
+    h3.members.every((m) => Sites.siteOf(s3, m) === null),
+    'its household is of no party',
+  );
   const idle = h3.members.map((m) => s3.pawns[m]);
   const { WORK } = VB['sim/rules'];
-  assert.strictEqual(VB['sim/away'].siteLodgers(s3, idle, { hour: WORK[0] }).length, idle.length, 'nobody lodges at it');
+  assert.strictEqual(
+    VB['sim/away'].siteLodgers(s3, idle, { hour: WORK[0] }).length,
+    idle.length,
+    'nobody lodges at it',
+  );
   const m3 = h3.members.find((m) => s3.pawns[m].age >= 14 && s3.pawns[m].age < 60),
     t3 = tileAt(s3.w, (f3.house % s3.w.COLS) + 8, Math.floor(f3.house / s3.w.COLS));
-  assert.strictEqual(issue(s3, { actor: m3, verb: 'raiseBooth', target: t3, source: 'pawn' }), true, 'a member stakes a booth');
+  assert.strictEqual(
+    issue(s3, { actor: m3, verb: 'raiseBooth', target: t3, source: 'pawn' }),
+    true,
+    'a member stakes a booth',
+  );
   assert.deepStrictEqual(checkState(s3), [], "invariants, a farm's own site");
 }
 console.log('booth ok');

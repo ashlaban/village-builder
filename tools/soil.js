@@ -59,7 +59,9 @@ function corr(xs, ys) {
 module.exports = (VB, st, { period = 'decade' } = {}) => {
   if (!['year', 'decade'].includes(period)) throw new Error('soil: --period is year or decade');
   const Sim = VB.sim,
-    { YEAR_DAYS, YEAR } = VB['sim/rules'], { SOIL } = VB['sim/crops'], { TILTH } = VB['sim/soil'],
+    { YEAR_DAYS, YEAR } = VB['sim/rules'],
+    { SOIL } = VB['sim/crops'],
+    { TILTH } = VB['sim/soil'],
     { tilthOf } = VB['sim/soil'];
   const span = period === 'year' ? 1 : 10,
     perDay = 1 - Math.pow(1 - SOIL.rot, 1 / YEAR_DAYS);
@@ -69,7 +71,12 @@ module.exports = (VB, st, { period = 'decade' } = {}) => {
   let lastYear = 0;
   const tally = (p, k) => {
     if (!acc.has(p))
-      acc.set(p, Object.fromEntries(CLASSES.map((c) => [c, { farmDays: 0, fieldDays: 0, cap: 0, beyond: 0, rot: 0, grain: 0, reaped: 0 }])));
+      acc.set(
+        p,
+        Object.fromEntries(
+          CLASSES.map((c) => [c, { farmDays: 0, fieldDays: 0, cap: 0, beyond: 0, rot: 0, grain: 0, reaped: 0 }]),
+        ),
+      );
     return acc.get(p)[k];
   };
   function day(p) {
@@ -87,7 +94,10 @@ module.exports = (VB, st, { period = 'decade' } = {}) => {
           l = last.get(key),
           sur = fd.surplusYear === year ? fd.surplus : 0;
         if (l && fd.tilthAt !== l.at) {
-          const loads = Math.max(0, (fd.tilth - l.tilth * Math.exp(-(fd.tilthAt - l.at) / (TILTH.years * YEAR))) / TILTH.perLoad),
+          const loads = Math.max(
+              0,
+              (fd.tilth - l.tilth * Math.exp(-(fd.tilthAt - l.at) / (TILTH.years * YEAR))) / TILTH.perLoad,
+            ),
             beyond = Math.min(loads, Math.max(0, sur - (l.sy === year ? l.surplus : 0)));
           a.beyond += beyond;
           a.cap += loads - beyond;
@@ -184,7 +194,13 @@ module.exports = (VB, st, { period = 'decade' } = {}) => {
       meadows.push({
         years: label,
         villages: vs.length,
-        corr: r2(corr(vs.map((v) => v.meadowRatio), vs.map((v) => v.tilth)), 3),
+        corr: r2(
+          corr(
+            vs.map((v) => v.meadowRatio),
+            vs.map((v) => v.tilth),
+          ),
+          3,
+        ),
         outran: out.length,
         outranTilth: mean(out),
         other: rest.length,

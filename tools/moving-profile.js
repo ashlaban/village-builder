@@ -2,24 +2,37 @@
 // Times are inclusive and exclusive of nested wrapped calls. Counts and hashes remain comparable with moving-bench.js.
 require('./help.js')(__filename);
 const crypto = require('crypto');
-const rows = new Map(), stack = [];
+const rows = new Map(),
+  stack = [];
 let active = false;
 const targets = {
   'sim/heirs': ['handOn', 'countDemand', 'refreshRoles'],
-  'sim/round': ['movingRound'], 'sim/marriage': ['wed'],
-  'sim/help': ['fillStores'], 'sim/farmclaims': ['claimFarms'], 'sim/allotment': ['startPlots'],
-  'sim/settle': ['settleRound'], 'sim/service': ['askPlace', 'headPlace'], 'sim/cottage': ['payOwed'],
+  'sim/round': ['movingRound'],
+  'sim/marriage': ['wed'],
+  'sim/help': ['fillStores'],
+  'sim/farmclaims': ['claimFarms'],
+  'sim/allotment': ['startPlots'],
+  'sim/settle': ['settleRound'],
+  'sim/service': ['askPlace', 'headPlace'],
+  'sim/cottage': ['payOwed'],
   'sim/society': ['refreshStanding'],
 };
 function wrap(fn, name) {
   return function (...args) {
     if (!active) return fn.apply(this, args);
-    const start = performance.now(); stack.push(0);
-    try { return fn.apply(this, args); } finally {
-      const ms = performance.now() - start, nested = stack.pop();
+    const start = performance.now();
+    stack.push(0);
+    try {
+      return fn.apply(this, args);
+    } finally {
+      const ms = performance.now() - start,
+        nested = stack.pop();
       if (stack.length) stack[stack.length - 1] += ms;
       const row = rows.get(name) || { name, calls: 0, totalMs: 0, selfMs: 0, longestMs: 0 };
-      row.calls++; row.totalMs += ms; row.selfMs += ms - nested; row.longestMs = Math.max(row.longestMs, ms);
+      row.calls++;
+      row.totalMs += ms;
+      row.selfMs += ms - nested;
+      row.longestMs = Math.max(row.longestMs, ms);
       rows.set(name, row);
     }
   };
@@ -28,14 +41,31 @@ const hooks = {};
 for (const [key, names] of Object.entries(targets)) {
   hooks[key] = Object.fromEntries(names.map((name) => [name, (fn) => wrap(fn, name)]));
 }
-const VB = require('../tests/lib/load.js').loadModules({ wrap: hooks }), F = require('../tests/lib/fixtures.js');
+const VB = require('../tests/lib/load.js').loadModules({ wrap: hooks }),
+  F = require('../tests/lib/fixtures.js');
 for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['small-y40', 'medium-ref']) {
   const fixture = F.loadFixture(name);
   if (!fixture) throw new Error(`${name}: fixture required`);
   const { st } = fixture;
-  rows.clear(); VB.resetCounts(); active = true;
-  try { VB.sim.movingRound(st); } finally { active = false; }
-  const hash = crypto.createHash('sha256').update(JSON.stringify(VB.sim.save(st))).digest('hex');
-  console.log(JSON.stringify({ name, households: st.liveHouseholds.length, roundRank: VB.count.heirRank,
-    saveHash: hash, profile: [...rows.values()].sort((a, b) => b.selfMs - a.selfMs) }));
+  rows.clear();
+  VB.resetCounts();
+  active = true;
+  try {
+    VB.sim.movingRound(st);
+  } finally {
+    active = false;
+  }
+  const hash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(VB.sim.save(st)))
+    .digest('hex');
+  console.log(
+    JSON.stringify({
+      name,
+      households: st.liveHouseholds.length,
+      roundRank: VB.count.heirRank,
+      saveHash: hash,
+      profile: [...rows.values()].sort((a, b) => b.selfMs - a.selfMs),
+    }),
+  );
 }
