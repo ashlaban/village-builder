@@ -18,6 +18,7 @@ import { addFood } from './larder.ts';
 import * as Stores from './stores.ts';
 import { spareUrgency } from './hunger.ts';
 import { trample } from './fields.ts';
+import { isStanding } from './landyear.ts';
 // forest-edge tiles; their grazing at the edges, their browsing of crops through a broken fence, and hunting them in autumn and winter
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -93,8 +94,6 @@ function deerGraze(st: State, c) {
       graze(st, e[(((c.day * S + k) % e.length) + e.length) % e.length], (n * DEER.graze) / S);
   }
 }
-// A standing crop, sown and not yet reaped.
-const STANDING = ['sown', 'growing', 'ripe'];
 VB.counter(
   'deerCrop',
   'Fields of villages with a broken fence stretch tested for roe deer in the crop, once a summer day (sim/deer; VB-139)',
@@ -112,7 +111,7 @@ function browseCrops(st: State) {
       if (g.household === null) continue;
       for (const fd of g.fields) {
         VB.count.deerCrop++;
-        if (!STANDING.includes(fd.stage) || !byWood(w, fd.tile)) continue;
+        if (!isStanding(fd) || !byWood(w, fd.tile)) continue;
         if (!broken.some((s) => s.edges.some((e) => hexSteps(w, e.tile, fd.tile) <= 1))) continue;
         const d = density(st, w.region[fd.tile]);
         if (!(d > 0) || rnd(st.rng.deer) >= DEER.crop.chance * d) continue;

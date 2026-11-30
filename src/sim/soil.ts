@@ -3,6 +3,7 @@ import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
 import { CROPS, SOIL, wetLoss } from './crops.ts';
+import { isOpen } from './landyear.ts';
 //   VB-718)
 
 // @tunable TILTH: tilth (VB-717; docs/review-yields.md, 4): a field's slow soil, built by dung and fading over decades. Estimates, with no medieval
@@ -30,7 +31,7 @@ function manureWanted(st: State, f, hh: Household, c) {
   if (c.season !== 0 || c.sday < SOIL.window[0] || c.sday > SOIL.window[1] || !(hh.manure >= 1)) return null;
   let best = null;
   for (const fd of f.fields) {
-    if ((fd.stage !== 'stubble' && fd.stage !== 'plowed') || fd.soil >= SOIL.cap - 1e-9) continue;
+    if (!isOpen(fd) || fd.soil >= SOIL.cap - 1e-9) continue;
     if (!best || fd.soil < best.soil) best = fd;
   }
   if (best) return [best, Math.min(hh.manure, (SOIL.cap - best.soil) / SOIL.perLoad), false];
@@ -38,7 +39,7 @@ function manureWanted(st: State, f, hh: Household, c) {
     lowT = Infinity,
     room = 0;
   for (const fd of f.fields) {
-    if (fd.stage !== 'stubble' && fd.stage !== 'plowed') continue;
+    if (!isOpen(fd)) continue;
     const left = TILTH.surplus - surplusOf(st, fd);
     if (left < 1 - 1e-9) continue;
     const t = tilthOf(st, fd);

@@ -23,6 +23,7 @@ import { fieldsWorkable, fieldProject } from './fieldplans.ts';
 import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
 import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
+import { isOpen, isResting } from './landyear.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -345,7 +346,7 @@ const KINDS = {
     done: (st, j) => reclaimed(st, j.field),
     // a field gone to grass or scrub while the farm stood empty is cleared again (VB-033)
     available: (st, hh, fd, c, post, f) => {
-      if (fd.stage === 'fallow' || fd.stage === 'scrub')
+      if (isResting(fd))
         post('reclaim:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, hours: reclaimHours(st, fd) });
     },
   },
@@ -494,7 +495,7 @@ const plant = {
   // a field not yet sown this year with its sowing window not shut
   why: (st, { fd }, tile) => {
     if (!sowable(fd.crop)) return `the field at ${tile} lies ${fd.crop} this year`;
-    if (fd.stage !== 'stubble' && fd.stage !== 'plowed')
+    if (!isOpen(fd))
       return SOWN.includes(fd.stage) ? `the field at ${tile} is sown` : `the field at ${tile} is ${fd.stage}`;
     if (shut(st, fd.crop)) return `the ${fd.crop} sowing is over for this year`;
     return null;
@@ -506,7 +507,7 @@ const plant = {
       C = CROPS[crop],
       win = sowWindow(st, crop),
       open = !where.fd;
-    if (!sowable(crop) || !(open || where.fd.stage === 'stubble' || where.fd.stage === 'plowed')) return [];
+    if (!sowable(crop) || !(open || isOpen(where.fd))) return [];
     const out = open || where.fd.stage === 'stubble' ? ['plow', 'sow'] : ['sow'];
     return out.map((kind) => ({
       kind,
@@ -520,7 +521,7 @@ const plant = {
   gone: (st, { fd }) => {
     if (SOWN.includes(fd.stage)) return 'sown';
     if (!sowable(fd.crop)) return 'fallow';
-    if (fd.stage !== 'stubble' && fd.stage !== 'plowed') return 'gone';
+    if (!isOpen(fd)) return 'gone';
     return shut(st, fd.crop) ? 'closed' : null;
   },
   deadline: (st, hid, where) => {

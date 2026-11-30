@@ -20,6 +20,7 @@ import * as Offers from './offers.ts';
 import { askDaysAt, seasonOf } from './help.ts';
 import { setAside } from './gifts.ts';
 import { askedOf } from './exchange.ts';
+import { isOpen } from './landyear.ts';
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
 // 16 Nov: the borrower wants grain now and gives a promise) to a lender of its village, its store, then a trade partner; a yes sets the
 // grain aside as the borrower's and has it fetched, and books an obligation of kind `loan`, repaid at the end of autumn (the verb
@@ -120,8 +121,7 @@ function seedShort(st: State, hh: Household) {
     let want = 0,
       m = 0;
     for (const fd of fields)
-      if ((fd.stage === 'stubble' || fd.stage === 'plowed') && sownNext(fd) === k && m++ < cap)
-        want += k === 'barley' ? seedPer(st, hh) : C.seed;
+      if (isOpen(fd) && sownNext(fd) === k && m++ < cap) want += k === 'barley' ? seedPer(st, hh) : C.seed;
     const short = want - Stores.grainOf(hh, k);
     if (short <= 1e-9) continue;
     n += short;

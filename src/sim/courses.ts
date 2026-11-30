@@ -3,7 +3,8 @@ import type { Household, State } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
-import { underCrop, fieldAt, courseFor } from './rotations.ts';
+import { fieldAt, courseFor } from './rotations.ts';
+import { underCrop } from './landyear.ts';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
 const isVillage = (x) => 'center' in x; // a village's common field (VB-100) remembers no lost crop

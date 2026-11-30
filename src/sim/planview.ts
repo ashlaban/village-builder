@@ -11,6 +11,7 @@ import { timberOf, timberFree, pileOf } from './wood.ts';
 import { GOALS, goalOf, goalSteps } from './kinds.ts';
 import { controlOf, nextOf, waitsOf } from './controller.ts';
 import { supplyOutlook, reckon } from './outlook.ts';
+import { isOpen } from './landyear.ts';
 //   waits,
 //   what the plan has the pawn on and does next), of the fire (Sim.fireView, VB-1653) and of the windows that press with nothing planned
 //   (Sim.planGaps, VB-1650; sim/agenda's until VB-1764); views computed when the page asks, as the strip is (sim/strip): they write
@@ -159,7 +160,7 @@ function planGaps(st: State, id) {
   for (const f of farms) {
     for (const fd of f.fields) {
       const C = CROPS[fd.crop];
-      if ((fd.stage === 'stubble' || fd.stage === 'plowed') && !C.fallow && C.sow && C.seed > 0) {
+      if (isOpen(fd) && !C.fallow && C.sow && C.seed > 0) {
         const W = C.sow;
         if (doy >= W[0] * SEASON_DAYS + W[1] && doy <= W[0] * SEASON_DAYS + W[2]) gap('plant', fd.tile, { f, fd });
       } else if (

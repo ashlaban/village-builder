@@ -16,6 +16,7 @@ import { lossOver } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetFactor } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
+import { isOpen, isResting } from './landyear.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
@@ -43,7 +44,7 @@ function unsown(st, c) {
     for (const f of st.farmsteads)
       if (f.household !== null)
         for (const fd of f.fields)
-          if (fd.crop === k && (fd.stage === 'stubble' || fd.stage === 'plowed')) {
+          if (fd.crop === k && isOpen(fd)) {
             missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
             nextStep(fd);
           }
@@ -143,7 +144,7 @@ const binned = (fd, seq) => {
 function reclaimed(st: State, fd) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') fd.stage = 'stubble'; // its picture follows the stage (page/animate)
+  if (isResting(fd)) fd.stage = 'stubble'; // its picture follows the stage (page/animate)
 }
 function abandoned(f) {
   for (const fd of f.fields) {

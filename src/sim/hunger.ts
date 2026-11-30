@@ -16,6 +16,7 @@ import * as Thirst from './thirst.ts';
 import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Storehouse from './storehouse.ts';
+import { isOpen } from './landyear.ts';
 // @state household.cold, coldLog: written here
 
 // The seed kept for a field: the standing plan's target (from its culture's template, sim/plans; VB-252), the crop's seed (barley's) before it has one.
@@ -38,7 +39,7 @@ function seedNeed(st: State, hh: Household, crop) {
   let barley = 0,
     other = 0;
   for (const fd of fields) {
-    if (fd.stage !== 'stubble' && fd.stage !== 'plowed') continue;
+    if (!isOpen(fd)) continue;
     const k = sownNext(fd);
     if (k === null || (crop !== undefined && k !== crop)) continue;
     if (k === 'barley') barley++;
@@ -61,8 +62,7 @@ function seedNeed(st: State, hh: Household, crop) {
 // Does a field bear crop k now, or sow it next?
 function kept(fields, k) {
   for (const fd of fields) {
-    const s = fd.stage;
-    if (s === 'stubble' || s === 'plowed' ? sownNext(fd) === k : fd.crop === k) return true;
+    if (isOpen(fd) ? sownNext(fd) === k : fd.crop === k) return true;
   }
   return false;
 }
