@@ -19,6 +19,14 @@ const SEED = 7,
   DAYS = 8;
 assert.strictEqual(START, YEAR - DAYS * DAY + 6, 'the start: 8 game days before the second year turns, 6:00');
 assert.strictEqual(SPRING, 6, 'the spring start: year 1, day 1, 6:00');
+// the year shown (sim/rules shownYear, Kim 30 Nov): 1 from the start to the next winter II, then 2; a spring start's first spring is 0
+const { shownYear, shownYearOf } = VB['sim/rules'];
+assert.deepStrictEqual(
+  [START, YEAR, YEAR + 39 * DAY + 23, YEAR + 40 * DAY, SPRING].map(shownYear),
+  [1, 1, 1, 2, 0],
+  'the year shown turns at winter II',
+);
+assert.deepStrictEqual([shownYearOf(1, 40), shownYearOf(2, 0), shownYearOf(2, 39), shownYearOf(2, 40)], [1, 1, 1, 2], 'and by the calendar');
 for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
   const land = () => island(SEED, sc === 'heirs' ? ROOMY : SMALL),
     st = Sim.seed(land(), SEED, sc),

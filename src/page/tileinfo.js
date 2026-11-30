@@ -282,14 +282,11 @@ function claimLines(i) {
   // an open claim is said once, by its meter (claimStats); a held one has no meter, and is a line
   const out = Sim.claimsOn(st, i)
     .filter((c) => c.state === 'realised')
-    .map(
-      (c) =>
-        `Held ${WHY[c.why]} by ${who(c.by)}${c.until !== null ? ` until year ${Math.floor(c.until / Sim.YEAR) + 1}` : ''}`,
-    );
+    .map((c) => `Held ${WHY[c.why]} by ${who(c.by)}${c.until !== null ? ` until year ${Sim.shownYear(c.until)}` : ''}`);
   const cairn = st.cairns && st.cairns.get(i);
   if (cairn)
     out.push(
-      `A cairn between ${st.villages[cairn.a].name} and ${st.villages[cairn.b].name}, set in year ${Math.floor(cairn.t / Sim.YEAR) + 1}`,
+      `A cairn between ${st.villages[cairn.a].name} and ${st.villages[cairn.b].name}, set in year ${Sim.shownYear(cairn.t)}`,
     );
   return out;
 }

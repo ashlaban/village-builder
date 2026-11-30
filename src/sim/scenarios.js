@@ -912,6 +912,6 @@ VB['sim/scenarios'] = (() => {
     SPRING,
     seed,
     soloSites,
-    PAGE: ['seed', 'soloSites'],
+    PAGE: ['seed', 'soloSites', 'START'],
   };
 })();

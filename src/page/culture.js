@@ -109,14 +109,15 @@ function cultureMeetings() {
       }: nothing changed.</p>`;
     quiet = [];
   };
+  const shown = (y) => Sim.shownYearOf(y, 2 * Sim.SEASON_DAYS); // the meetings and the round are in autumn: the year shown (sim/rules)
   for (const e of st.meetingLog) {
     if (e.text === NONE) {
-      quiet.push(e.year);
+      quiet.push(shown(e.year));
       continue;
     }
     flush();
-    if (e.year !== year) {
-      year = e.year;
+    if (shown(e.year) !== year) {
+      year = shown(e.year);
       h += `<h3 class="lead">Year ${year}</h3>`;
     }
     h += `<p class="said">${esc(e.text)}</p>`;

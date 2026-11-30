@@ -13,7 +13,7 @@ function saveLabel(s) {
     pl = s.player ? `, playing ${Sim.fullName(s.pawns[s.player.pawn])}` : '';
   return (
     `${s.w.name} (${s.scenario}, seed ${s.w.seed}, ${SIZE_NAMES[sizeKey(s.w.COLS, s.w.ROWS)] || `${s.w.COLS} by ${s.w.ROWS}`}): ` +
-    `year ${c.year}, ${Sim.SEASONS[c.season]}${pl}`
+    `year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]}${pl}`
   );
 }
 const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
@@ -112,7 +112,7 @@ async function saveToFile() {
     a = document.createElement('a'),
     url = URL.createObjectURL(p.blob);
   a.href = url;
-  a.download = `${s.w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${s.scenario}-${s.w.seed}-year${Sim.cal(s.t).year}.json.gz`;
+  a.download = `${s.w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${s.scenario}-${s.w.seed}-year${Sim.shownYear(s.t)}.json.gz`;
   document.body.appendChild(a);
   a.click();
   a.remove();

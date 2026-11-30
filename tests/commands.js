@@ -662,7 +662,7 @@ console.log('commands ok: move (VB-822): each refusal changes nothing; each reas
   // still called on the state below, a second guard
   const READS = ['save', 'levyOf', 'levies', 'hours', 'recordOf', 'headView', 'strip', 'timetable', 'callCost', 'taskLeft', 'taskFrom', 'taskStop', 'sheetNotes', 'controlOf', 'standing',
     'wishesOf', 'opportunities', 'offerPreview', 'fairSides', 'swapTerms', 'foodDays', 'successor', 'villageSummary', 'supplyOutlook',
-    'siteWater', 'giftOutlook', 'harvestEstimate', 'villageOutlook', 'cal', 'age', 'birthYear', 'fullName', 'spouseOf', 'childrenOf',
+    'siteWater', 'giftOutlook', 'harvestEstimate', 'villageOutlook', 'cal', 'shownYear', 'shownYearOf', 'age', 'birthYear', 'fullName', 'spouseOf', 'childrenOf',
     'siblingsOf', 'spousesOf', 'kinship', 'kinDegree', 'describe', 'pastimeOf', 'villageOf', 'dark', 'heirRanking', 'practice',
     'farmPractice', 'wantsOut', 'isHolder', 'holdingOf', 'standingParts', 'moodOf', 'sleepOf', 'planView', 'fireView', 'waits', 'moodWord',
     'traitLabels', 'traitAct', 'settlementIdOf', 'membersOf', 'voiceOf', 'hooks', 'ownerOf', 'seedReserve', 'grainOf', 'shareOwed',

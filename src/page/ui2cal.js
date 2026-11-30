@@ -10,9 +10,9 @@ const U2_WEEK = ['I', 'II', 'III'];
 // The year as shown begins at winter's second game week (Kim, 29 Nov: winter I is December): the sim's own year still turns in spring,
 // so what is drawn is moved by U2_Y0 game days, and the year's number turns there too. A run starts at winter II (VB-2120), in the
 // sim's year 1, whose spring is the sim's year 2: the year shown is 1 from the start to the next winter II.
-const U2_Y0 = 40, // winter week II, in the sim's days of the year
+const U2_Y0 = Sim.SHOWN_DOY, // winter week II, in the sim's days of the year (sim/rules)
   u2ShownDay = (doy) => (doy - U2_Y0 + 48) % 48,
-  u2Year = (c) => c.year - (c.doy >= U2_Y0 ? 0 : 1),
+  u2Year = (c) => Sim.shownYearOf(c.year, c.doy),
   u2WeekName = (k) => U2_WEEK[((k + U2_Y0 / 4) % 12) % 3]; // a shown game week's numeral
 const u2CropIcon = (k) => goodIcon(k === 'barley' ? 'grain' : k);
 function u2CalButton(c) {

@@ -94,7 +94,8 @@ const refocusTree = (id) => {
   treeOpen.clear();
 };
 const yearStr = (y) => (y < 0 ? `−${-y}` : String(y));
-const deathYear = (p) => Math.floor(p.died / Sim.YEAR) + 1;
+const deathYear = (p) => Sim.shownYear(p.died),
+  bornYear = (p) => Sim.shownYear(p.born); // the year shown (sim/rules shownYear)
 const SVGNS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => {
   const e = document.createElementNS(SVGNS, tag);
@@ -232,7 +233,7 @@ function drawTreePerson(svg, L, id, q) {
   t1.textContent = Sim.fullName(p);
   const t2 = el('text', { x: 14, y: 40, class: 's' }, g);
   t2.textContent = dead
-    ? `${yearStr(Sim.birthYear(p))} to ${yearStr(deathYear(p))}, aged ${Math.floor((p.died - p.born) / Sim.YEAR)}`
+    ? `${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}, aged ${Math.floor((p.died - p.born) / Sim.YEAR)}`
     : `${Sim.ROLES[p.role] ? (p.role === 'farmer' && p.sex === 'f' ? (isWidow(p) ? 'Widow' : 'Holder') : Sim.ROLES[p.role].title) : p.role}, ${p.age}`;
   const t3 = el('text', { x: 14, y: 56, class: 's' }, g);
   t3.textContent = dead
@@ -356,13 +357,13 @@ function renderTreeInfo() {
     .filter((e) => e.text)
     .slice(-8)
     .reverse()
-    .map((e) => `<li>Year ${yearStr(Math.floor(e.t / Sim.YEAR) + 1)}: ${esc(e.text)}</li>`)
+    .map((e) => `<li>Year ${yearStr(Sim.shownYear(e.t))}: ${esc(e.text)}</li>`)
     .join('');
   box.innerHTML = `<h3 class="head">${esc(Sim.fullName(p))}</h3>
       <p>${
         dead
-          ? `Lived from year ${yearStr(Sim.birthYear(p))} to ${yearStr(deathYear(p))}.`
-          : `${esc(roleLine(p))}, ${p.age}. Born in year ${yearStr(Sim.birthYear(p))}${p.born < 0 ? ', before the landing' : ''}.`
+          ? `Lived from year ${yearStr(bornYear(p))} to ${yearStr(deathYear(p))}.`
+          : `${esc(roleLine(p))}, ${p.age}. Born in year ${yearStr(bornYear(p))}${p.born < Sim.START ? ', before the landing' : ''}.`
       }</p>
       ${f ? `<p>${dead ? 'Lived' : 'Lives'} at ${esc(f.name)}${v ? ` in ${esc(v)}` : ''}.</p>` : ''}
       <dl>

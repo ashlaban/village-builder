@@ -142,7 +142,7 @@ function renderSettlers() {
             Sim.villageLog(st)
               .map((e) => {
                 const c = Sim.cal(e.t);
-                return `<p>Year ${c.year}, ${Sim.SEASONS[c.season]}: ${linkNames(e.text, e.ev)}</p>`;
+                return `<p>Year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]}: ${linkNames(e.text, e.ev)}</p>`;
               })
               .join('') +
             '</div>'
@@ -256,7 +256,7 @@ cardRow('person', 20, (id) => {
     : heirs.length
       ? `Heir to ${heirs.map((x) => x.name).join(' and ')}`
       : p.servant && typeof p.servedSince === 'number'
-        ? `In service at ${f.name} since year ${yearStr(Math.floor(p.servedSince / Sim.YEAR) + 1)}, and marries by leaving service at the moving round`
+        ? `In service at ${f.name} since year ${yearStr(Sim.shownYear(p.servedSince))}, and marries by leaving service at the moving round`
         : p.retired
           ? `Retired at ${f.name}`
           : p.age >= 18 && st.demand.includes(id)
