@@ -193,7 +193,7 @@
  "src/sim/stakes.ts": 14,
  "src/sim/steps.ts": 144,
  "src/sim/storehouse.ts": 17,
- "src/sim/stores.ts": 241,
+ "src/sim/stores.ts": 159,
  "src/sim/stories.ts": 139,
  "src/sim/strip.ts": 133,
  "src/sim/tar.ts": 80,
