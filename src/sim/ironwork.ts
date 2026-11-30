@@ -160,21 +160,13 @@ Goods.declareGood({
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth the
 // good's customary worth a bloom, so a village with no bog takes iron at the fair and as a gift; beyond the target it is a keeping good.
-const worthCtx = { good: null }; // reused: the term allocates nothing
-const lack = (due, n) => (due > n ? due - n : 0);
 Rules.contribute({
   rule: 'need',
   source: 'sim/ironwork',
   key: 'iron',
   label: 'Iron, for mending the tools',
   tunables: ['TOOLS.mendIron', 'TOOLS.mend'],
-  value: (st, c) => {
-    if (c.good.id !== 'iron' || !c.hh) return 0;
-    const due = Targets.target(st, c.hh, 'iron'),
-      n = ironOf(c.hh);
-    worthCtx.good = c.good;
-    return (Rules.value(st, 'worth', worthCtx) / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
-  },
+  value: Targets.lackWorth('iron', ironOf),
 });
 // The firewood the household may burn in the pit: its pile less what a project holds back.
 const freeWood = (st, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');

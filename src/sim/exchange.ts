@@ -272,6 +272,16 @@ function askGives(st, from, to, n, owed = false) {
   const k = Math.min(n, most);
   return k >= HELP.askLeast - TOLERANCE ? k : 0;
 }
+// The party asked by offer o (an ask; a loan, sim/loans): village `store`'s store, which answers through its alderman, at home (VB-673),
+// or the household pawn o.to holds; else why there is none.
+function askedOf(st: State, o, store) {
+  if (store !== undefined) {
+    if (!st.villages[store]) return `there is no village ${store}`;
+    return agentWhy(st, store, o.to) || st.villages[store];
+  }
+  const to = Number.isInteger(o.to) && st.pawns[o.to] && st.pawns[o.to].died === null ? holdingOf(st, o.to) : null;
+  return !to || to.dissolved ? `pawn ${o.to} holds no household` : to;
+}
 // Would pawn id's no to the ask o break faith (VB-707): it owes the asker the ask's worth and holds that much above its floor
 function debt(st, o, id) {
   const from = Offers.partyOf(st, o.parties.to);
@@ -291,15 +301,9 @@ Offers.basis('ask', {
     if (o.gives) return 'an ask gives nothing';
     if (!(want && want.good === 'grain')) return 'only grain is asked for';
     if (!(Number.isFinite(want.n) && want.n > 0)) return `cannot ask for ${want.n}`;
-    let to;
-    if (vid !== undefined) {
-      if (!st.villages[vid]) return `there is no village ${vid}`;
-      const why = agentWhy(st, vid, o.to); // the store answers through its alderman, at home (VB-673)
-      if (why) return why;
-      to = st.villages[vid];
-    } else {
-      to = Number.isInteger(o.to) && st.pawns[o.to] && st.pawns[o.to].died === null ? holdingOf(st, o.to) : null;
-      if (!to || to.dissolved) return `pawn ${o.to} holds no household`;
+    const to = askedOf(st, o, vid);
+    if (typeof to === 'string') return to;
+    if (vid === undefined) {
       if (to.id === p.household) return "one cannot ask one's own household";
       if (farOf(st, to, st.households[p.household]) === null) return `${nameOf(st, to)} is beyond reach by land`;
     }
@@ -621,6 +625,7 @@ export {
   KEEPING,
   ALE,
   kinHouseholds,
+  askedOf,
   cowWanted,
   reviewWant,
   startInLife,
