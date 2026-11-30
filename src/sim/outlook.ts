@@ -222,8 +222,9 @@ function cropDays(fd, c, end, fn) {
     if (first && (fd.stage === 'stooks' || fd.stage === 'ripe')) day = c.day;
     else if (first && fd.sown !== null && fd.sown !== undefined) day = Math.max(c.day, fd.sown + C.ripe);
     else {
-      const S = sowSpan(k),
-        open = yearOf(from) + S[0],
+      const S = sowSpan(k);
+      if (!S) return;
+      const open = yearOf(from) + S[0],
         last = yearOf(from) + S[1];
       day = (from <= last ? Math.max(from, open) : open + YEAR_DAYS) + C.ripe;
     }
