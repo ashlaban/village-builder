@@ -237,9 +237,10 @@ function renderHud() {
   if (id < 0 || !hh || !f) return;
   renderYear();
   faceRender(id);
-  // the season's line stands in the top bar all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every game
-  // now opens in a calm winter); only a tab over it or a tile's ring hides it
-  u2.alert.hidden = (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;
+  // the season's line fills the top bar all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every game
+  // now opens in a calm winter); a tab over it or a tile's ring empties it, and the bar stays (Kim: filled, also with no content)
+  u2.alert.hidden = false;
+  u2.alert.classList.toggle('empty', (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place);
   renderBuild(f);
   landMarks(id, hh, f);
   renderPlan();

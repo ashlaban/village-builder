@@ -65,6 +65,33 @@ const BAR = () =>
     );
     const calm = await page.evaluate(() => document.querySelector('#u2Alert .u2-yline').title);
     assert(/winter/i.test(calm), `the game opens in a calm winter, and the line says so: "${calm}"`);
+    // the line fills the bar from the calendar to the speed (Kim), and stays, empty, while a tile's ring is open
+    const fill = () =>
+      page.evaluate(() => {
+        const box = (id) => document.getElementById(id).getBoundingClientRect(),
+          a = box('u2Alert');
+        return {
+          gaps: [Math.round(a.left - box('u2Cal').right), Math.round(box('u2Speed').left - a.right)],
+          shown: !document.getElementById('u2Alert').hidden && a.width > 0,
+        };
+      });
+    const full = await fill();
+    assert(full.shown && full.gaps.every((g) => g >= 0 && g <= 10), `the line fills the bar: ${JSON.stringify(full)}`);
+    // a tap on a field of the farm (a pin's tile) opens its ring; the bar stays filled
+    await page.evaluate(() => {
+      const r = document.querySelector('#u2Pins > .u2-mark.u2-round').getBoundingClientRect();
+      window.__tapAt = [r.left + r.width / 2, r.top + r.height / 2];
+    });
+    const [tx, ty] = await page.evaluate(() => window.__tapAt);
+    await page.touchscreen.tap(tx, ty);
+    await page.waitForTimeout(500);
+    const open = await fill();
+    assert(
+      open.shown && open.gaps.every((g) => g >= 0 && g <= 10),
+      `with a tile open the bar stays: ${JSON.stringify(open)}`,
+    );
+    await page.touchscreen.tap(tx, ty); // the same tile again shuts it
+    await page.waitForTimeout(300);
     // the pins: their size a set share of a hex's at two zooms, and none drawn zoomed far out
     const at = async (z) => {
       await page.evaluate((z) => window.__topTest.zoom(z), z);
