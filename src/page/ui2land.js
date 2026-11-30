@@ -92,8 +92,14 @@ function hudMoving(hh, f) {
   return { tile, parts, frost, lying: lying.length };
 }
 // The windows that press with no task of the plan for them (Sim.planGaps, VB-1650).
+// Their `days` are counted as the rest of the page counts days left (hudDaysTo: today included), so that a field's pin, the season's
+// line and the lane agree (Kim, 30 Nov); the sim's own count leaves today out.
 const hudGaps = () =>
-  Sim.planGaps && HUD_CHAIN ? (Sim.planGaps(st, st.player.pawn) || []).filter((g) => HUD_CHAIN[g.goal]) : [];
+  Sim.planGaps && HUD_CHAIN
+    ? (Sim.planGaps(st, st.player.pawn) || [])
+        .filter((g) => HUD_CHAIN[g.goal])
+        .map((g) => ({ ...g, days: hudDaysTo(g.deadline.t) }))
+    : [];
 // A field's pin: the icon of what it waits for, a number of days where one counts (to ripe, or left to sow), and how pressing it is.
 // The words are the tile's callout (fieldLine), a tap away.
 function fieldPin(fd) {
@@ -273,7 +279,6 @@ function recipeFact(kind, k = 'recipe') {
     '.';
   return { k, icon, n: '', cls: 'recipe', label: why.slice(0, -1), why };
 }
-const hudPin = (icon, n = '') => `${icon}${n === '' ? '' : `<b>${n}</b>`}`;
 // The tiles the next field or meadow may be laid on (page/plan's planSites, the head's own checks), read once an hour.
 function hudSites(hh) {
   const hour = Math.floor(st.t);
@@ -362,7 +367,7 @@ function hudCall(i, id, hh, f, parts = false) {
     const [t, sub] = fieldLine(f.fields[fi]),
       [icon, n, press, why] = fieldPin(f.fields[fi]);
     title = t;
-    say('field', icon, `${sub}. ${why}`, { n, cls: press ? `v${press}` : '', label: sub });
+    if (!parts) say('field', icon, `${sub}. ${why}`, { n, cls: press ? `v${press}` : '', label: sub }); // the panel's own group says it
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
@@ -516,15 +521,21 @@ function hudMarks(id, hh, f) {
   f.fields.forEach((fd, k) => {
     const [icon, n, press, why] = fieldPin(fd);
     if (fd.tile !== hud.at)
-      marks.push({ id: `f${k}`, tile: fd.tile, cls: `u2-pin press${press}`, html: hudPin(icon, n), why });
+      marks.push({
+        id: `f${k}`,
+        tile: fd.tile,
+        cls: `u2-round press${press}`,
+        html: roundIcon(icon, Number.isFinite(n) ? fmtDays(n, 'icon') : n),
+        why,
+      });
   });
   for (const p of V.projects || [])
     if (p.tile >= 0 && p.tile !== hud.at)
       marks.push({
         id: `site${p.id}`,
         tile: p.tile,
-        cls: 'u2-pin work',
-        html: hudPin(actIcon(KIND_ICON[p.step] || 'build')),
+        cls: 'u2-round work',
+        html: roundIcon(actIcon(KIND_ICON[p.step] || 'build')),
         why: `Work under way here: ${hudKind(p.step).toLowerCase()}. The mark is its tool.`,
       });
   for (const what of ['field', 'meadow'])
@@ -532,8 +543,8 @@ function hudMarks(id, hh, f) {
       marks.push({
         id: `next${what}`,
         tile: V.tiles[what],
-        cls: 'u2-pin next',
-        html: hudPin(goodIcon(what)),
+        cls: 'u2-round next',
+        html: roundIcon(goodIcon(what)),
         why: `Marked for the next ${what === 'field' ? 'field' : 'hay meadow'}: nothing is begun here yet.`,
       });
   // the plan's pins: each queued job at its tile, its place in the queue at one shoulder and the days until it is done at the other;
@@ -551,6 +562,22 @@ function hudMarks(id, hh, f) {
     if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === hud.at) return;
     const days = t.e && Number.isFinite(t.e.ends) ? hudDaysTo(t.e.ends) : '',
       v = (t.e && hudVerdict(t.e)) || '';
+    // a field's sowing planned (Kim, 30 Nov): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
+    const sowing =
+        t.kind === 'plant' &&
+        f.fields.some((x) => x.tile === t.site && (x.stage === 'stubble' || x.stage === 'plowed')),
+      d = sowing && laneDeadline(t.e);
+    if (d) {
+      const left = hudDaysTo(d.t);
+      planned.set(t.site, {
+        why: `${hudKind(t.kind)} is number ${k + 1} in the plan (the square); ${fmtDays(left)} left to sow (the round number).`,
+        id: `q${t.site}`,
+        tile: t.site,
+        cls: `u2-round plan ${v === 'late' ? 'press2' : 'press1'}`,
+        html: roundIcon(hudTaskIcon(t), fmtDays(left, 'icon'), k + 1),
+      });
+      return;
+    }
     planned.set(t.site, {
       why:
         `${hudKind(t.kind)} is number ${k + 1} in the plan (the square).` +
@@ -558,8 +585,8 @@ function hudMarks(id, hh, f) {
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
-      cls: `u2-pin plan press${(t.e && HUD_VERDICT[hudVerdict(t.e)]) || 0}`,
-      html: `<s>${k + 1}</s>${hudPin(hudTaskIcon(t), days)}`,
+      cls: `u2-round plan press${(t.e && HUD_VERDICT[hudVerdict(t.e)]) || 0}`,
+      html: roundIcon(hudTaskIcon(t), days === '' ? '' : fmtDays(days, 'icon'), k + 1),
     });
   });
   // a window that presses with nothing in the plan for it: a red pin with the days left, before the field's own
@@ -568,8 +595,8 @@ function hudMarks(id, hh, f) {
       planned.set(g.tile, {
         id: `gap${g.tile}`,
         tile: g.tile,
-        cls: 'u2-pin press2 gap',
-        html: hudPin(HUD_CHAIN[g.goal].icon(), g.days),
+        cls: 'u2-round press2 gap',
+        html: roundIcon(HUD_CHAIN[g.goal].icon(), fmtDays(g.days, 'icon')),
         why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
       });
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
@@ -580,9 +607,9 @@ function hudMarks(id, hh, f) {
     marks.push({
       id: 'up',
       tile: f.house,
-      cls: 'u2-pin up',
+      cls: 'u2-round up',
       off: [24, -4], // beside the gauges, on the farmstead's tile
-      html: hudPin(actIcon('build')),
+      html: roundIcon(actIcon('build')),
       why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
     });
   const mv = hudMoving(hh, f);
@@ -590,8 +617,8 @@ function hudMarks(id, hh, f) {
     marks.push({
       id: 'landing',
       tile: mv.tile,
-      cls: `u2-pin landing${mv.frost && mv.lying ? ' press1' : ''}`,
-      html: hudPin(goodIcon('flour'), mv.frost && mv.lying ? hudDaysTo(mv.frost.t) : ''),
+      cls: `u2-round landing${mv.frost && mv.lying ? ' press1' : ''}`,
+      html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(hudDaysTo(mv.frost.t), 'icon') : ''),
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
         (mv.frost && mv.lying

@@ -51,7 +51,7 @@ const LONG = () =>
       f.booth = false;
       f.rung = 'cottage'; // settled in steps, its shelter roofed (VB-1937 leaves a settled farm at the shelter)
       VB['sim/facilityrecords'].seedOn(st, f, 'byre'); // VB-1911: a facility of the farm
-      document.querySelector('[data-tab="build"]').click();
+      document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2modes): the land's own Build button shows only at a camp
     });
     await page.waitForFunction(() => document.querySelector('#u2Sheet .u2-tiles'));
     const first = await page.evaluate(

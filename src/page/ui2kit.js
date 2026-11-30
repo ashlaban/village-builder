@@ -74,3 +74,16 @@ function fmtWork(h, as = 'long') {
       ? `${n}${unitIcon('day', 'days of work')}`
       : `${n} ${d === 1 ? 'day' : 'days'}`;
 }
+
+/**
+ * The round icon with a small badge: the interface's one display element for a status on the land (a pin) and wherever a round icon
+ * carries a count (Kim, 30 Nov). The inner HTML of an element of class `u2-round` (its tone a class beside it: press1 gold, press2 red,
+ * work, plan, next): the icon, the badge at its upper right (a number, or a number and its unit's icon: fmtDays(n, 'icon')), and a
+ * square at its upper left (a place in the plan). An empty badge or square is left out.
+ * @param {string} icon HTML
+ * @param {string | number} [badge]
+ * @param {string | number} [square]
+ * @returns {string} HTML
+ */
+const roundIcon = (icon, badge = '', square = '') =>
+  `${square === '' ? '' : `<s>${square}</s>`}${icon}${badge === '' ? '' : `<b>${badge}</b>`}`;
