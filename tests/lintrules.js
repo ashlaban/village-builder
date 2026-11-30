@@ -126,4 +126,29 @@ assert.deepStrictEqual(
     'a task of its own no longer counts',
   );
 }
+// functionLengths (VB-381): block bodies counted and named by their enclosing names; a one-line arrow is not counted
+const { functionLengths } = require('./lint-rules.js');
+assert.deepStrictEqual(
+  functionLengths(
+    [
+      'function outer(a) {',
+      '  const inner = (b) => {',
+      '    return b;',
+      '  };',
+      '  const one = (c) => c;',
+      '  [a].forEach(() => {});',
+      '  return inner(a);',
+      '}',
+      'const table = { run() {',
+      '  return 1;',
+      '} };',
+    ].join('\n'),
+  ),
+  [
+    { name: 'outer', line: 1, lines: 8 },
+    { name: 'outer.inner', line: 2, lines: 3 },
+    { name: 'outer#2', line: 6, lines: 1 },
+    { name: 'table.run', line: 9, lines: 3 },
+  ],
+);
 console.log('lintrules ok');

@@ -69,6 +69,7 @@ To time or count a function in Node, call `loadModules({ wrap })` from `tests/li
   in terms of the work and state the module handles. A module that changes another's state calls the owner's operations.
 - A module has no cap on its length (VB-413): over 700 formatted lines (`src/` is formatted by Prettier, `npm run format`) the lint asks for an open line naming it in the split collector, "Refactor: module splits, collected", added by the task that
   takes it there with `node tools/backlog.js collect split where=<key> what=...` (VB-414; Kim, 25 November). The same line is asked for when a module over 15 exports gains one (VB-415; the `sim` facade is not counted, nor an export read only by a registry: a job kind's `done`, a calendar entry's `run`, a verb's body; the list is `REGISTRIES` in `tests/lint.js`, VB-454). Put code where its concern lives, not where there is room.
+- A function is at most 60 formatted lines (VB-381; today's longer ones in `tests/function-baseline.json`, which only falls): split it into named steps.
 - Tunables: a table one domain reads lives in that domain's module with a `// @tunable NAME: meaning` line above it (VB-419;
   `grep -rn "@tunable" src`, the lint holds it for each table that left `sim/rules`); the tables several domains read (the calendar, `ECON`,
   `FOODS`, `HERD`, `TRAVEL` and the like) stay in `src/sim/rules.ts`; `KINDS` (job kinds) in each domain's module, joined by `src/sim/kinds.ts`; `RIVERS` and `FORDS` in `src/gen/rivers.ts`; `LOOK`

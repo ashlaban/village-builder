@@ -10,16 +10,28 @@
 // Width the same way (VB-415): a module over 15 exports, counted on its loaded namespace, may add one only with such a task open;
 // tests/width-baseline.json holds the modules over 15 at their counts, which only fall. `sim`, the facade that gathers the others, is not counted,
 // nor a module's PAGE list (VB-1944) and a name in it that only the facade or a registry reads: given to the page alone, it is no interface.
+// A function over 60 formatted lines fails (VB-381), unless tests/function-baseline.json holds it ("file:outer.inner": lines, today's
+// long ones), where its length only falls; a new function starts at the limit. A function is any with a block body (functionLengths).
 const { readSource } = require('../tools/lib/source.js');
 const fs = require('fs'),
   path = require('path'),
-  { clockUse, pageWrites, counterUses, splitTask, exportReaders, leftOut } = require('./lint-rules.js');
+  {
+    clockUse,
+    pageWrites,
+    counterUses,
+    splitTask,
+    exportReaders,
+    leftOut,
+    functionLengths,
+  } = require('./lint-rules.js');
 const root = path.join(__dirname, '..'),
   BASE = path.join(__dirname, 'lint-baseline.json');
 const SPLIT_LINES = 700,
   MAX_COLS = 160,
   MAX_EXPORTS = 15,
   WIDTH = path.join(__dirname, 'width-baseline.json'),
+  MAX_FUNCTION = 60,
+  FUNCTIONS = path.join(__dirname, 'function-baseline.json'),
   FACADES = new Set(['sim']);
 // The registries (VB-454): modules that know every domain by design and call back what the others export for them. An export read by
 // registries alone is no interface another domain can lean on, so the width lint leaves it out. A module joins only here, with its reason.
@@ -244,8 +256,24 @@ for (const f of files) {
         'name it in the PR, and go on',
     );
 }
+const longBase = fs.existsSync(FUNCTIONS) ? JSON.parse(fs.readFileSync(FUNCTIONS, 'utf8')) : {},
+  long = {};
+for (const f of files)
+  for (const { name, line, lines } of functionLengths(readSource(f))) {
+    if (lines <= MAX_FUNCTION) continue;
+    const k = `${f}:${name}`,
+      was = longBase[k] || 0;
+    long[k] = was ? Math.min(was, lines) : lines;
+    if (lines < was) notes.push(`${k}: improved (lines ${was} -> ${lines}); run lint.js --update`);
+    if (lines > Math.max(was, MAX_FUNCTION))
+      errors.push(
+        `${f}:${line} function ${name} is ${lines} lines, over ${was ? `its baseline of ${was}` : MAX_FUNCTION}: split it into named steps ` +
+          '(do not pack lines to make room)',
+      );
+  }
 if (process.argv.includes('--update')) {
   fs.writeFileSync(WIDTH, JSON.stringify(wide, null, 1) + '\n');
+  fs.writeFileSync(FUNCTIONS, JSON.stringify(long, null, 1) + '\n');
   const next = {};
   for (const f of files.concat(pageFiles)) {
     const c = cur[f],
@@ -256,7 +284,7 @@ if (process.argv.includes('--update')) {
       next[f] = { ...(kept > SPLIT_LINES ? { lines: kept } : {}), ...(n ? { longLines: n } : {}) };
   }
   fs.writeFileSync(BASE, JSON.stringify(next, null, 1) + '\n');
-  console.log('lint-baseline.json and width-baseline.json updated');
+  console.log('lint-baseline.json, width-baseline.json and function-baseline.json updated');
   process.exit(0);
 }
 notes.forEach((n) => console.log(n));
