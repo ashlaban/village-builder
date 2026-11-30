@@ -6,7 +6,8 @@
 const assert = require('assert'),
   VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
-const { setOut, visit } = VB['sim/journeys'], { lodgeWhy } = VB['sim/away'];
+const { setOut, visit } = VB['sim/journeys'],
+  { lodgeWhy } = VB['sim/away'];
 const { emit } = VB['sim/events'];
 const { stayOf } = VB['sim/pose'];
 const { issue } = VB['sim/commands'];
@@ -17,7 +18,14 @@ const Sim = VB.sim;
 const W = 60;
 const world = tinyWorld(Array(9).fill('.'.repeat(W)), { seed: 7 });
 const two = () =>
-  tinyState(world, [{ at: [6, 4], farms: 1, sizes: [5] }, { at: [W - 8, 4], farms: 1, sizes: [5] }], { seed: 7 });
+  tinyState(
+    world,
+    [
+      { at: [6, 4], farms: 1, sizes: [5] },
+      { at: [W - 8, 4], farms: 1, sizes: [5] },
+    ],
+    { seed: 7 },
+  );
 const hourOf = (st) => st.t - Math.floor(st.t / DAY) * DAY;
 const to = (st, h) => Sim.advance(st, (((h - hourOf(st)) % DAY) + DAY) % DAY || DAY);
 const houseOf = (st, hh) => st.farmsteads[hh.farmstead].house;
@@ -53,7 +61,10 @@ const rehome = (st, a, hh) => emit(st, 'rehoused', { a, old: null, hh, carry: tr
   const { st, a } = journey('move');
   arrive(st, a);
   assert.strictEqual(st.away.length, 0, 'a move ends at its arrival');
-  assert.ok(st.pawns[a.id].events.some((k) => st.record[k].kind === 'arrived'), 'and the mover has arrived');
+  assert.ok(
+    st.pawns[a.id].events.some((k) => st.record[k].kind === 'arrived'),
+    'and the mover has arrived',
+  );
 }
 {
   const { st, a, j, other } = journey('carry');
@@ -79,8 +90,10 @@ for (const kind of ['fetch', 'haul']) {
   if (j.host !== undefined) {
     // a guest of a house (VB-1151): at his host's door he rests, and leaves the house as his days there end (legDue's leaveHost)
     arrive(st, a);
-    assert.ok(st.away.length === 1 && j.bed !== null, 'a guest at his host\'s door rests there');
-    j.bed = null; j.roof = 'none'; delete j.host;
+    assert.ok(st.away.length === 1 && j.bed !== null, "a guest at his host's door rests there");
+    j.bed = null;
+    j.roof = 'none';
+    delete j.host;
   }
   arrive(st, a);
   assert.strictEqual(st.away.length, 0, 'a visitor back home ends as a move does');
@@ -102,7 +115,10 @@ for (const kind of ['move', 'carry', 'fetch', 'haul', 'visit']) {
 {
   const { st, a, j } = journey('visit');
   morning(st, a);
-  assert.ok(a.journey === 'walk' && j.stay === TRAVEL.stay, 'a visitor not yet there walks on, his days as a guest untouched');
+  assert.ok(
+    a.journey === 'walk' && j.stay === TRAVEL.stay,
+    'a visitor not yet there walks on, his days as a guest untouched',
+  );
 }
 
 // ---- a death away: a bearer's grain lies where he fell, what lies at the stops goes back ----
@@ -133,8 +149,14 @@ for (const kind of ['fetch', 'haul']) {
     const pack = j.food / st.ECON.uncooked,
       grain0 = Stores.grainOf(giver);
     die(st, a);
-    assert.ok(Math.abs(lyingGrain(st) - pack - (held ? 5 : 0)) < 1e-9, `a ${kind}er ${held ? 'with' : 'without'} a load lays it down`);
-    assert.ok(Math.abs(Stores.grainOf(giver) - grain0 - (held ? 0 : 5)) < 1e-9, `what lies at a ${kind}'s stops goes back`);
+    assert.ok(
+      Math.abs(lyingGrain(st) - pack - (held ? 5 : 0)) < 1e-9,
+      `a ${kind}er ${held ? 'with' : 'without'} a load lays it down`,
+    );
+    assert.ok(
+      Math.abs(Stores.grainOf(giver) - grain0 - (held ? 0 : 5)) < 1e-9,
+      `what lies at a ${kind}'s stops goes back`,
+    );
     assert.strictEqual(st.away.length, 0, `a ${kind}'s stay ends where he fell`);
   }
 }
@@ -156,7 +178,10 @@ for (const kind of ['fetch', 'haul']) {
 for (const kind of ['fetch', 'haul']) {
   const out = journey(kind);
   rehome(out.st, out.a, out.other);
-  assert.ok(out.j.gift === null && out.j.back && out.j.to === houseOf(out.st, out.other), `a ${kind}er on his way out turns`);
+  assert.ok(
+    out.j.gift === null && out.j.back && out.j.to === houseOf(out.st, out.other),
+    `a ${kind}er on his way out turns`,
+  );
   const { st, a, j, other } = journey(kind);
   arrive(st, a);
   const was = j.to;
@@ -167,7 +192,10 @@ for (const kind of ['fetch', 'haul']) {
   const { st, a, j, other } = journey('visit');
   arrive(st, a);
   rehome(st, a, other);
-  assert.ok(j.back && j.stay === 0 && j.guest === undefined && j.to === houseOf(st, other), 'a visit is over at a change of home');
+  assert.ok(
+    j.back && j.stay === 0 && j.guest === undefined && j.to === houseOf(st, other),
+    'a visit is over at a change of home',
+  );
 }
 
 // ---- a lodger's stay under the word 'visit' is no journey: its death takes the common course ----
@@ -185,6 +213,11 @@ for (const kind of ['fetch', 'haul']) {
     pack = s.food / st.ECON.uncooked;
   assert.ok(s.why === 'visit' && s.jobs && s.village === undefined, "a lodger's stay with the caller's word 'visit'");
   die(st, st.agents[id]);
-  assert.ok(st.away.length === 0 && Math.abs(lyingGrain(st) - pack) < 1e-9, 'a lodger who dies lays down only its pack');
+  assert.ok(
+    st.away.length === 0 && Math.abs(lyingGrain(st) - pack) < 1e-9,
+    'a lodger who dies lays down only its pack',
+  );
 }
-console.log('journey kinds: arrival, morning, death and change of home of move, carry, fetch, haul and visit, and a lodger');
+console.log(
+  'journey kinds: arrival, morning, death and change of home of move, carry, fetch, haul and visit, and a lodger',
+);

@@ -31,10 +31,20 @@ function village() {
   const hh = st.households[st.pawns[0].household],
     f = st.farmsteads[hh.farmstead];
   assert.strictEqual(hh.holder, 0, 'pawn 0 heads its household');
-  for (const p of projectsOf(st, 'household', hh.id)) VB['sim/commands'].issue(st, { actor: 0, verb: 'dropProject', target: hh.id, args: { id: p.id }, source: 'player' });
+  for (const p of projectsOf(st, 'household', hh.id))
+    VB['sim/commands'].issue(st, {
+      actor: 0,
+      verb: 'dropProject',
+      target: hh.id,
+      args: { id: p.id },
+      source: 'player',
+    });
   VB['sim/facilityrecords'].raze(st, f, 'barn'); // VB-1898: a seeded farm has its barn; this one is made without
   Sim.advance(st, 2 * DAY);
-  assert(f.rung !== 'shelter' && f.grade === 'ground' && !VB['sim/facilityrecords'].standing(st, f, 'barn'), 'a cottage on the ground with no barn');
+  assert(
+    f.rung !== 'shelter' && f.grade === 'ground' && !VB['sim/facilityrecords'].standing(st, f, 'barn'),
+    'a cottage on the ground with no barn',
+  );
   return { st, hh, f };
 }
 // Runs until no task of `kind` is left in the plan (or `days` pass), noting each wait and each agenda kind laid.
@@ -42,15 +52,25 @@ function run(st, kind, days = 80) {
   const waits = new Set(),
     laid = new Set();
   let ends = 0;
-  for (let i = 0; i < days * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === kind); i++) {
+  for (
+    let i = 0;
+    i < days * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === kind);
+    i++
+  ) {
     Sim.advance(st, 0.1);
     for (const t of Sim.planView(st, st.player.pawn).tasks) {
       // VB-1755: a chain whose last step another hand finished after the plan's housekeeping (the pawn at a daily task meanwhile)
       // reads "nothing is left" until the next step's housekeeping drops it: once, never longer
       if (t.waits && t.waits.why === 'refused' && /^nothing is left to do/.test(t.waits.text) && ++ends <= 1) continue;
-      if (t.waits) waits.add(t.waits.why + (t.waits.kind ? `:${t.waits.kind}` : '') + (t.waits.why === 'refused' ? `:${t.waits.text}` : ''));
+      if (t.waits)
+        waits.add(
+          t.waits.why +
+            (t.waits.kind ? `:${t.waits.kind}` : '') +
+            (t.waits.why === 'refused' ? `:${t.waits.text}` : ''),
+        );
     }
-    if (i % 10 === 0) for (const g of Sim.agenda(st, st.player.pawn).days.flat()) if (g.what === 'task') laid.add(g.kind);
+    if (i % 10 === 0)
+      for (const g of Sim.agenda(st, st.player.pawn).days.flat()) if (g.what === 'task') laid.add(g.kind);
   }
   return { waits, laid };
 }
@@ -64,25 +84,62 @@ function run(st, kind, days = 80) {
   let v = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(v.rung, 'cottage');
   assert(!v.next.some((n) => n.what === 'stone'), 'the foundation is no rung');
-  assert.deepStrictEqual(v.foundation, { grade: 'ground', needs: FOUNDATION.needs, ok: true, why: null, planned: false, building: null });
+  assert.deepStrictEqual(v.foundation, {
+    grade: 'ground',
+    needs: FOUNDATION.needs,
+    ok: true,
+    why: null,
+    planned: false,
+    building: null,
+  });
   assert.deepStrictEqual(v.outbuildings, [
-    { what: 'storehouse', built: true, needs: OUTBUILDINGS.storehouse.needs, ok: false, why: `${f.name} has a storehouse`, planned: false, building: null },
+    {
+      what: 'storehouse',
+      built: true,
+      needs: OUTBUILDINGS.storehouse.needs,
+      ok: false,
+      why: `${f.name} has a storehouse`,
+      planned: false,
+      building: null,
+    },
     { what: 'barn', built: false, needs: OUTBUILDINGS.barn.needs, ok: true, why: null, planned: false, building: null },
-    { what: 'byre', built: true, needs: OUTBUILDINGS.byre.needs, ok: false, why: `${f.name} has a byre`, planned: false, building: null },
+    {
+      what: 'byre',
+      built: true,
+      needs: OUTBUILDINGS.byre.needs,
+      ok: false,
+      why: `${f.name} has a byre`,
+      planned: false,
+      building: null,
+    },
   ]);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house + 1 })), /house is not at/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house })), /name the outbuilding/);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'tower' })), /no outbuilding tower/);
+  assert.match(
+    String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'tower' })),
+    /no outbuilding tower/,
+  );
   const other = st.farmsteads.find((g) => g.id !== f.id);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: other.house })), /house is not at/, "another's house");
+  assert.match(
+    String(Sim.plan(st, st.player.pawn, 'add', { foundation: other.house })),
+    /house is not at/,
+    "another's house",
+  );
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true);
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })), /planned already/);
   v = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(v.foundation.planned, true);
   assert.strictEqual(v.foundation.why, 'the stone foundation is planned already');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' }), true);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' })), /already planned/, 'one outbuilding task at a house');
-  assert.strictEqual(Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.find((o) => o.what === 'barn').planned, true);
+  assert.match(
+    String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' })),
+    /already planned/,
+    'one outbuilding task at a house',
+  );
+  assert.strictEqual(
+    Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.find((o) => o.what === 'barn').planned,
+    true,
+  );
   sound(st, 'refusals');
 }
 // ---- 2. the foundation by the plan alone: its stone, its raising outside the slack; the house keeps its grade ----
@@ -91,7 +148,11 @@ function run(st, kind, days = 80) {
   const t0 = st.t;
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true);
   const { waits, laid } = run(st, 'foundation');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'raised', JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last));
+  assert.strictEqual(
+    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    'raised',
+    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+  );
   assert.strictEqual(f.grade, 'stone');
   assert.strictEqual(VB['sim/rules'].cal(st.t).season, 0, 'raised in spring, outside the slack: the plan says when');
   assert(st.t - t0 < 80 * DAY);
@@ -103,7 +164,9 @@ function run(st, kind, days = 80) {
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })), /stands on stone/);
   assert.strictEqual(v.rung, 'cottage', 'a cottage on stone');
   sound(st, 'raised');
-  console.log(`  foundation: raised in ${((st.t - t0) / DAY).toFixed(1)} days; waits ${[...waits].join(', ')}; laid ${[...laid].join(', ')}`);
+  console.log(
+    `  foundation: raised in ${((st.t - t0) / DAY).toFixed(1)} days; waits ${[...waits].join(', ')}; laid ${[...laid].join(', ')}`,
+  );
 }
 // ---- 3. the task authored stands, the switch on or off (VB-1753; it waited for the slack on automatic): the plan says when ----
 {
@@ -112,10 +175,17 @@ function run(st, kind, days = 80) {
   Stores.put(st, hh, 'stone/granite', BUILD.foundationStone, 'pick');
   Sim.setAuto(st, st.player.pawn, true);
   const r = chainSteps(st, hh.id, 'foundation', f.house).steps;
-  assert.deepStrictEqual(r.map((y) => y.kind), ['raise']);
+  assert.deepStrictEqual(
+    r.map((y) => y.kind),
+    ['raise'],
+  );
   assert.strictEqual(r[0].from, -Infinity, 'on automatic, in spring, the authored raising does not wait for the slack');
   Sim.setAuto(st, st.player.pawn, false);
-  assert.strictEqual(chainSteps(st, hh.id, 'foundation', f.house).steps[0].from, -Infinity, 'by hand, the plan says when');
+  assert.strictEqual(
+    chainSteps(st, hh.id, 'foundation', f.house).steps[0].from,
+    -Infinity,
+    'by hand, the plan says when',
+  );
 }
 // ---- 4. the barn by the plan alone, the timber at home first; a save and a load mid-chain go on the same ----
 {
@@ -125,12 +195,23 @@ function run(st, kind, days = 80) {
   Stores.put(st, hh, 'timber', 6, 'felling');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' }), true);
   const before = chainSteps(st, hh.id, 'outbuilding', f.house).steps;
-  assert.deepStrictEqual(before.map((y) => y.kind), ['barnbase', 'timber', 'barnwalls', 'barnroof']);
-  assert.strictEqual(before[1].n, Math.ceil((BUILD.barn.timber - 6 - had) / st.ECON.woodPerTrip - 1e-9), 'trips for what home does not cover');
-  for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'barn'); i++) Sim.advance(st, 0.1);
+  assert.deepStrictEqual(
+    before.map((y) => y.kind),
+    ['barnbase', 'timber', 'barnwalls', 'barnroof'],
+  );
+  assert.strictEqual(
+    before[1].n,
+    Math.ceil((BUILD.barn.timber - 6 - had) / st.ECON.woodPerTrip - 1e-9),
+    'trips for what home does not cover',
+  );
+  for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'barn'); i++)
+    Sim.advance(st, 0.1);
   const p = projectsOf(st, 'household', hh.id).find((q) => q.what === 'barn');
   assert(p, 'begun by the task');
-  assert.strictEqual(Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.find((o) => o.what === 'barn').building.what, 'barn');
+  assert.strictEqual(
+    Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.find((o) => o.what === 'barn').building.what,
+    'barn',
+  );
   for (let i = 0; i < 40 * 240 && p.open === 0; i++) Sim.advance(st, 0.1);
   assert.strictEqual(p.steps[1].kind, 'barnwalls');
   assert(p.steps[1].wood >= 6, `the walls took the timber at home: ${p.steps[1].wood}`);
@@ -144,7 +225,11 @@ function run(st, kind, days = 80) {
   assert.strictEqual(hash(back), hash(again), 'a loaded run goes on the same');
   const { waits, laid } = run(st, 'outbuilding');
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'built', JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last));
+  assert.strictEqual(
+    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    'built',
+    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+  );
   assert(VB['sim/facilityrecords'].standing(st, f, 'barn'), 'the farm has its barn');
   assert(laid.has('barnwalls') && laid.has('barnroof'), `the agenda lays its steps: ${[...laid]}`);
   const v = Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.find((o) => o.what === 'barn');
@@ -158,36 +243,76 @@ function run(st, kind, days = 80) {
 {
   const { st, hh, f } = village();
   const { VERBS } = VB['sim/commands'],
-    verb = (what) => VERBS.project.check(st, { actor: 0, verb: 'project', target: hh.id, args: { what }, source: 'player' });
+    verb = (what) =>
+      VERBS.project.check(st, { actor: 0, verb: 'project', target: hh.id, args: { what }, source: 'player' });
   VB['sim/byrehouse'].noByre(st, f); // the farm without the byre the seed gives it
   Stores.put(st, hh, 'timber', BUILD.barn.timber + BUILD.byre.timber, 'felling');
   Stores.put(st, hh, 'stone/granite', BUILD.foundationStone, 'pick');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' }), true);
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'byre' }), true, 'a byre beside the barn at the house');
+  assert.strictEqual(
+    Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'byre' }),
+    true,
+    'a byre beside the barn at the house',
+  );
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true, 'the foundation beside both');
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' })), /already planned/, 'one barn');
-  assert.match(String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })), /planned already/, 'one foundation');
+  assert.match(
+    String(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'barn' })),
+    /already planned/,
+    'one barn',
+  );
+  assert.match(
+    String(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house })),
+    /planned already/,
+    'one foundation',
+  );
   let saved = null,
     all = false;
   const under = (s) => {
-    const v = Sim.farmView(s, s.households[hh.id].farmstead === null ? f.id : s.households[hh.id].farmstead, s.player && s.player.pawn);
-    return [v.outbuildings.find((o) => o.what === 'barn').building, v.outbuildings.find((o) => o.what === 'byre').building, v.foundation.building];
+    const v = Sim.farmView(
+      s,
+      s.households[hh.id].farmstead === null ? f.id : s.households[hh.id].farmstead,
+      s.player && s.player.pawn,
+    );
+    return [
+      v.outbuildings.find((o) => o.what === 'barn').building,
+      v.outbuildings.find((o) => o.what === 'byre').building,
+      v.foundation.building,
+    ];
   };
-  for (let i = 0; i < 120 * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding' || t.kind === 'foundation'); i++) {
+  for (
+    let i = 0;
+    i < 120 * 240 &&
+    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding' || t.kind === 'foundation');
+    i++
+  ) {
     Sim.advance(st, 0.1);
     if (!saved && under(st).every((b) => b)) {
       all = true;
-      const whys = Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.map((o) => o.why).concat(Sim.farmView(st, f.id, st.player && st.player.pawn).foundation.why);
-      assert(whys.every((w) => w === null || !/has a (?!barn|byre|stone foundation)\w+ under way/.test(w)), `no why names another making: ${whys}`);
+      const whys = Sim.farmView(st, f.id, st.player && st.player.pawn)
+        .outbuildings.map((o) => o.why)
+        .concat(Sim.farmView(st, f.id, st.player && st.player.pawn).foundation.why);
+      assert(
+        whys.every((w) => w === null || !/has a (?!barn|byre|stone foundation)\w+ under way/.test(w)),
+        `no why names another making: ${whys}`,
+      );
       assert.match(String(verb('barn')), /has a barn under way/, 'a second barn refused');
       assert.match(String(verb('byre')), /has a byre under way/, 'a second byre refused');
-      assert.deepStrictEqual(Sim.headView(st, hh.id).projects.map((p) => p.what).sort(), ['barn', 'byre'], 'headView().projects');
+      assert.deepStrictEqual(
+        Sim.headView(st, hh.id)
+          .projects.map((p) => p.what)
+          .sort(),
+        ['barn', 'byre'],
+        'headView().projects',
+      );
       saved = JSON.parse(JSON.stringify(Sim.save(st)));
     }
   }
   assert(all && saved, 'the barn, the byre and the foundation under way together');
   const has = (k) => !!VB['sim/facilityrecords'].standing(st, f, k);
-  assert(has('barn') && has('byre') && f.grade === 'stone', `all three carried through: barn ${has('barn')}, byre ${has('byre')}, ${f.grade}`);
+  assert(
+    has('barn') && has('byre') && f.grade === 'stone',
+    `all three carried through: barn ${has('barn')}, byre ${has('byre')}, ${f.grade}`,
+  );
   sound(st, 'three side by side');
   const back = Sim.load(world(), saved),
     again = Sim.load(world(), saved);
@@ -203,8 +328,17 @@ function run(st, kind, days = 80) {
   const { st } = village();
   const hh = st.households.find((h) => !h.dissolved && h.holder !== null && h.holder !== 0 && h.farmstead !== null),
     f = st.farmsteads[hh.farmstead],
-    act = (args) => VB['sim/commands'].issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args, source: 'pawn' });
-  for (const p of projectsOf(st, 'household', hh.id)) act({ what: null }) && VB['sim/commands'].issue(st, { actor: hh.holder, verb: 'dropProject', target: hh.id, args: { id: p.id }, source: 'pawn' });
+    act = (args) =>
+      VB['sim/commands'].issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args, source: 'pawn' });
+  for (const p of projectsOf(st, 'household', hh.id))
+    act({ what: null }) &&
+      VB['sim/commands'].issue(st, {
+        actor: hh.holder,
+        verb: 'dropProject',
+        target: hh.id,
+        args: { id: p.id },
+        source: 'pawn',
+      });
   VB['sim/facilityrecords'].raze(st, f, 'barn'); // VB-1898: a seeded farm has its barn; this one is made without
   const fields = f.fields.length;
   assert.strictEqual(act({ what: 'field' }), true, 'a field begun');
@@ -215,8 +349,13 @@ function run(st, kind, days = 80) {
   sound(st, 'a field and a barn');
   const barn = () => !!VB['sim/facilityrecords'].standing(st, f, 'barn');
   for (let d = 0; d < 200 && !(barn() && f.fields.length > fields); d++) Sim.advance(st, DAY);
-  assert(barn() && f.fields.length > fields, `both carried through: barn ${barn()}, fields ${fields} to ${f.fields.length}`);
+  assert(
+    barn() && f.fields.length > fields,
+    `both carried through: barn ${barn()}, fields ${fields} to ${f.fields.length}`,
+  );
 }
-console.log('farmtasks: by hand neither begun by itself; the refusals; the foundation by the plan, outside the slack, and the slack wait '
-  + 'for a head left to its rule; the barn by the plan, the timber at home first; a save mid-chain the same; a barn, a byre and the '
-  + 'foundation side by side; an unplayed head\'s field and barn by the verb');
+console.log(
+  'farmtasks: by hand neither begun by itself; the refusals; the foundation by the plan, outside the slack, and the slack wait ' +
+    'for a head left to its rule; the barn by the plan, the timber at home first; a save mid-chain the same; a barn, a byre and the ' +
+    "foundation side by side; an unplayed head's field and barn by the verb",
+);

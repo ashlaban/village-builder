@@ -158,7 +158,12 @@ function village(play, auto) {
   const built = (v) => ({
     build: v.st.plans.households.get(v.hh.id).build,
     projects: projectsOf(v.st, 'household', v.hh.id).map((p) => p.what),
-    farm: { grade: v.f.grade, rung: v.f.rung, barn: !!VB['sim/facilityrecords'].standing(v.st, v.f, 'barn'), byre: !!VB['sim/facilityrecords'].standing(v.st, v.f, 'byre') },
+    farm: {
+      grade: v.f.grade,
+      rung: v.f.rung,
+      barn: !!VB['sim/facilityrecords'].standing(v.st, v.f, 'barn'),
+      byre: !!VB['sim/facilityrecords'].standing(v.st, v.f, 'byre'),
+    },
     jobs: [...v.st.jobs.values()]
       .filter((j) => j.owner && j.owner.type === 'household' && j.owner.id === v.hh.id)
       .map((j) => j.key)
@@ -172,7 +177,11 @@ function village(play, auto) {
     sound(v.st, play ? 'played, the switch off' : 'unplayed, the switch off');
     return v;
   });
-  assert.deepStrictEqual(built(a), built(b), 'nothing authored, the switch off: the household builds the same, played or not');
+  assert.deepStrictEqual(
+    built(a),
+    built(b),
+    'nothing authored, the switch off: the household builds the same, played or not',
+  );
   same(a.st, b.st, 'nothing authored, the switch off: the played head against the unplayed');
 }
 // 2c. Nothing authored, the switch on: the played head and the unplayed one run to the same state.
@@ -225,7 +234,10 @@ function village(play, auto) {
     assert.strictEqual(Sim.plan(st, id, 'add', { upgrade: f.house, what: 'cottage' }), true, 'the cottage authored');
     Sim.plan(st, id, 'keep', { i: VB['sim/steps'].pawnPlan(st, id).tasks.length - 1 }); // VB-1842: not taken back as late
     for (let d = 0; d < 30 && f.rung === 'shelter'; d++) Sim.advance(st, DAY);
-    assert(f.rung !== 'shelter', `the cottage roofed by the plan within 30 days (${st.player ? 'played' : 'unplayed'})`);
+    assert(
+      f.rung !== 'shelter',
+      `the cottage roofed by the plan within 30 days (${st.player ? 'played' : 'unplayed'})`,
+    );
     assert.notStrictEqual(Sim.cal(st.t).season, 3, 'the authored cottage did not wait for the winter slack');
     assert(st.t - t0 < 30 * DAY);
     sound(st, 'the cottage roofed');

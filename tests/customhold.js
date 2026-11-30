@@ -3,7 +3,9 @@
 // culture's custom, the voices that favour the new way move their anchors P.hold of the way to their attitudes; the others keep theirs.
 // The culture's change names the villages that took it up and those that kept the old. A constructed environment, no simulation.
 const assert = require('assert');
-const C = require('../src/load.js').culture, Customs = require('../src/load.js')['sim/customs'], Attitudes = require('../src/load.js')['sim/attitudes'];
+const C = require('../src/load.js').culture,
+  Customs = require('../src/load.js')['sim/customs'],
+  Attitudes = require('../src/load.js')['sim/attitudes'];
 
 const d = Customs.IDX.heirCount,
   o = Customs.OFF[d],
@@ -21,10 +23,27 @@ function world(shares) {
   const env = { t: 0, cultures: [], settlements: [], people: [], driftMul: 1 };
   const c = C.makeCulture(env, 'Test', custom, 0);
   shares.forEach((list, k) => {
-    const s = { id: k, name: 'V' + k, culture: c.id, kind: 'village', tie: k === 0 ? 1 : 0.5, practice: Int8Array.from(custom), list: [] };
+    const s = {
+      id: k,
+      name: 'V' + k,
+      culture: c.id,
+      kind: 'village',
+      tie: k === 0 ? 1 : 0.5,
+      practice: Int8Array.from(custom),
+      list: [],
+    };
     env.settlements.push(s);
     for (const [a, voice] of list) {
-      const p = { id: env.people.length, alive: true, age: 40, att: att(a), anc: att(0), ties: new Map(), standing: 1, voice };
+      const p = {
+        id: env.people.length,
+        alive: true,
+        age: 40,
+        att: att(a),
+        anc: att(0),
+        ties: new Map(),
+        standing: 1,
+        voice,
+      };
       env.people.push(p);
       s.list.push(p);
     }
@@ -42,11 +61,23 @@ function world(shares) {
 
 // a village meeting: three voices for y carry it over one for x; a pawn with no voice holds no anchor
 {
-  const { env, hooks } = world([[[0.9, 1], [0.9, 1], [0.8, 1], [0.1, 1], [0.9, 0]]]);
+  const { env, hooks } = world([
+    [
+      [0.9, 1],
+      [0.9, 1],
+      [0.8, 1],
+      [0.1, 1],
+      [0.9, 0],
+    ],
+  ]);
   const s = env.settlements[0];
   s.tie = 0; // a village with no tie to a centre: the margin to leave the custom is P.margin, times fewVoices for its four voices
   const ch = C.meeting(env, hooks, s);
-  assert.deepStrictEqual(ch.map((c) => [c.dim, c.to]), [[d, y]], 'the meeting changes heirCount alone');
+  assert.deepStrictEqual(
+    ch.map((c) => [c.dim, c.to]),
+    [[d, y]],
+    'the meeting changes heirCount alone',
+  );
   assert.strictEqual(s.practice[d], y);
   const [a, , , against, mute] = s.list;
   assert(Math.abs(a.anc[o + y] - 0.9 * C.P.hold) < 1e-6, `a voice that carried it holds to it (${a.anc[o + y]})`);
@@ -92,6 +123,6 @@ for (const yes of [true, false]) {
   const x1 = C.cultureYear(env, hooks, c).changes.find((q) => q.dim === d);
   assert.deepStrictEqual(asked, [[0, d, y]], 'the take-up is asked of the village through decide');
   assert.deepStrictEqual([x1.took, x1.kept], yes ? [[0], []] : [[], []], yes ? 'taken up' : 'refused: neither');
-  assert.strictEqual(env.settlements[0].practice[d], yes ? y : x, 'the practice is the act\'s');
+  assert.strictEqual(env.settlements[0].practice[d], yes ? y : x, "the practice is the act's");
 }
 console.log('customhold: ok');

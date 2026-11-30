@@ -2,12 +2,16 @@
 // the last DAYS days, read with `git ls-tree` (no fetch: the caller fetches when it wants the latest). A new ID is taken above it, so
 // two sessions working side by side do not take the same one once either has pushed. Outside a git checkout, the files alone.
 // Tasks set aside as ideas keep their IDs (`docs/ideas/**/VB-N.md`, Kim, 25 November): they are counted too, so no ID is reused.
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'),
+  path = require('path'),
+  { spawnSync } = require('child_process');
 const DAYS = 14;
 const PLACES = ['backlog', 'docs/ideas'];
 const walk = (dir) =>
   fs.existsSync(dir)
-    ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [e.name]))
+    ? fs
+        .readdirSync(dir, { withFileTypes: true })
+        .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [e.name]))
     : [];
 const idsIn = (names) => names.map((f) => +((/(?:^|\/)VB-(\d+)\.md$/.exec(f) || [])[1] || 0));
 function highestId(root, { exclude = [], days = DAYS } = {}) {
@@ -23,7 +27,10 @@ function highestId(root, { exclude = [], days = DAYS } = {}) {
     const ls = git('ls-tree', '-r', '--name-only', ref, ...PLACES.map((p) => p + '/'));
     if (ls.status) continue;
     const m = Math.max(0, ...idsIn(ls.stdout.split('\n')));
-    if (m > max) { max = m; where = ref; }
+    if (m > max) {
+      max = m;
+      where = ref;
+    }
   }
   return { max, where };
 }

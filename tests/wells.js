@@ -32,10 +32,16 @@ const brook = (w, i) => {
   w.fresh[i] = FRESH.BROOK;
 };
 // ---- 1. the one rule of a well's cost ----
-check(wellHours(2) === 24 && wellStone(2) === 2, `a well in 2 m of ground: 24 hours and 2 loads (${wellHours(2)}, ${wellStone(2)})`);
-check(wellHours(10) === 56 && wellStone(10) === 6, `in 10 m: 56 hours and 6 loads (${wellHours(10)}, ${wellStone(10)})`);
+check(
+  wellHours(2) === 24 && wellStone(2) === 2,
+  `a well in 2 m of ground: 24 hours and 2 loads (${wellHours(2)}, ${wellStone(2)})`,
+);
+check(
+  wellHours(10) === 56 && wellStone(10) === 6,
+  `in 10 m: 56 hours and 6 loads (${wellHours(10)}, ${wellStone(10)})`,
+);
 check(wellStone(1) === 2 && wellStone(4) === 3 && wellStone(20) === 11, 'shallow 2 or 3 loads, the deepest 11');
-check([0, 1, 2].map(bandStone).join() === '3,6,11', 'the stone set aside is the band\'s most');
+check([0, 1, 2].map(bandStone).join() === '3,6,11', "the stone set aside is the band's most");
 
 // A lone farm of `n` people with a brook `steps` tiles east of its house, in ground `depth` metres to the water; the farm's starting
 // well taken away.
@@ -54,13 +60,20 @@ const lone = (steps, depth, n = 4) => {
   Water.find(st, f);
   return { st, w, hh, f };
 };
-const project = (st, hh, what = 'well') => issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what }, source: 'player' });
+const project = (st, hh, what = 'well') =>
+  issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what }, source: 'player' });
 const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p) => p.what === 'well') || null;
 // ---- 2. a household inland digs: the stone gathered, the well by the house in its depth's hours, the fetch the drawing alone ----
 {
   const { st, w, hh, f } = lone(7, 2);
-  check(near(f.water.walk, 0.875) && Wells.pays(st, f), `7 steps of meadow off, a well pays (${JSON.stringify(f.water)})`);
-  check(Wells.stoneLacking(st, hh, f) === 3 && /loads of stone/.test(project(st, hh)), `with no stone on the heap the verb says so (${project(st, hh)}; lacking ${Wells.stoneLacking(st, hh, f)})`);
+  check(
+    near(f.water.walk, 0.875) && Wells.pays(st, f),
+    `7 steps of meadow off, a well pays (${JSON.stringify(f.water)})`,
+  );
+  check(
+    Wells.stoneLacking(st, hh, f) === 3 && /loads of stone/.test(project(st, hh)),
+    `with no stone on the heap the verb says so (${project(st, hh)}; lacking ${Wells.stoneLacking(st, hh, f)})`,
+  );
   let begun = null,
     days = 0;
   for (; days < 60 && w.fresh[f.house] !== FRESH.WELL; days++) {
@@ -74,13 +87,24 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     }
   }
   check(
-    begun && begun.step.kind === 'housewell' && begun.step.place === f.house && begun.step.hours === 24 && begun.reserved === 3 && begun.small,
+    begun &&
+      begun.step.kind === 'housewell' &&
+      begun.step.place === f.house &&
+      begun.step.hours === 24 &&
+      begun.reserved === 3 &&
+      begun.small,
     `the head gathers 3 loads and begins a well of 24 hours on the house's tile (${JSON.stringify(begun)})`,
   );
   check(w.fresh[f.house] === FRESH.WELL && !wellPlan(st, hh), `water is struck within 60 days (${days})`);
   const took = hh.ledger.filter((x) => x.kind === 'build' && x.good === 'stone').reduce((n, x) => n - x.n, 0);
-  check(took === 2, `the lining took 2 loads of the 3 set aside (${took}; ${JSON.stringify(hh.ledger.filter((x) => x.good === 'stone'))})`);
-  check(f.water.tile === f.house && f.water.walk === 0 && near(tripHours(f.water.walk), 0.1), `its fetch falls to 0.1 hours a trip (${JSON.stringify(f.water)})`);
+  check(
+    took === 2,
+    `the lining took 2 loads of the 3 set aside (${took}; ${JSON.stringify(hh.ledger.filter((x) => x.good === 'stone'))})`,
+  );
+  check(
+    f.water.tile === f.house && f.water.walk === 0 && near(tripHours(f.water.walk), 0.1),
+    `its fetch falls to 0.1 hours a trip (${JSON.stringify(f.water)})`,
+  );
   check(near(Sim.waterOf(st, f).hours, WATER.draw), 'the page is told the same');
   check(!Wells.pays(st, f) && /has a well/.test(project(st, hh)), `one already: no second (${project(st, hh)})`);
   const bad = checkState(st);
@@ -89,7 +113,10 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
 // ---- 3. a household beside a brook does not dig ----
 {
   const { st, w, hh, f } = lone(1, 2);
-  check(near(f.water.walk, 0.125) && !Wells.pays(st, f) && Wells.stoneLacking(st, hh, f) === 0, `a step from the brook a shallow well does not pay (${JSON.stringify(f.water)})`);
+  check(
+    near(f.water.walk, 0.125) && !Wells.pays(st, f) && Wells.stoneLacking(st, hh, f) === 0,
+    `a step from the brook a shallow well does not pay (${JSON.stringify(f.water)})`,
+  );
   Stores.put(st, hh, 'stone/granite', 6, 'pick');
   Sim.advance(st, 16 * DAY);
   check(!wellPlan(st, hh) && w.fresh[f.house] === FRESH.NONE, 'and with stone on the heap its head begins none');
@@ -100,21 +127,37 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   const four = lone(1, 10),
     { st, w, hh, f } = lone(1, 10, 12),
     W = Sim.waterOf(st, f);
-  check(four.hh.members.length === 4 && !Wells.pays(four.st, four.f), 'four, a step from the brook in middling ground: one trip a day, no well pays');
-  check(hh.members.length === 12 && near(f.water.walk, four.f.water.walk, 1e-9), `twelve at the same walk (${hh.members.length}, ${f.water.walk})`);
   check(
-    W.people === 12 && W.hand === 2 && W.cart === 0 && near(W.hours, 2 * tripHours(f.water.walk), 1e-9) && W.byHand === W.hours,
+    four.hh.members.length === 4 && !Wells.pays(four.st, four.f),
+    'four, a step from the brook in middling ground: one trip a day, no well pays',
+  );
+  check(
+    hh.members.length === 12 && near(f.water.walk, four.f.water.walk, 1e-9),
+    `twelve at the same walk (${hh.members.length}, ${f.water.walk})`,
+  );
+  check(
+    W.people === 12 &&
+      W.hand === 2 &&
+      W.cart === 0 &&
+      near(W.hours, 2 * tripHours(f.water.walk), 1e-9) &&
+      W.byHand === W.hours,
     `their day's fetch is two trips by hand (${JSON.stringify(W)})`,
   );
   check(Wells.pays(st, f), 'a well pays the twelve');
   // with a hand cart the twelve fetch in one trip, the cheaper: the well saves less, and in middling ground does not pay
   hh.carts = [{ kind: 'hand', cond: 1, built: 0, by: null }]; // a test's write
   const C = Sim.waterOf(st, f);
-  check(C.kind === 'hand' && C.cart === 1 && C.hand === 0 && C.hours < C.byHand && C.byHand === W.hours, `with a cart, one trip of its barrel (${JSON.stringify(C)})`);
-  check(!Wells.pays(st, f), 'and the well no longer pays: what it saves is the cart\'s trip, not two by hand');
+  check(
+    C.kind === 'hand' && C.cart === 1 && C.hand === 0 && C.hours < C.byHand && C.byHand === W.hours,
+    `with a cart, one trip of its barrel (${JSON.stringify(C)})`,
+  );
+  check(!Wells.pays(st, f), "and the well no longer pays: what it saves is the cart's trip, not two by hand");
   hh.carts = [];
   for (const id of hh.members.slice(0, 7)) if (id !== hh.holder) st.agents[id].away = {}; // a test's write: six or seven of them away
-  check(Sim.waterOf(st, f).people <= 6 && !Wells.pays(st, f), `with six at home it is one trip again, and no well pays (${Sim.waterOf(st, f).people})`);
+  check(
+    Sim.waterOf(st, f).people <= 6 && !Wells.pays(st, f),
+    `with six at home it is one trip again, and no well pays (${Sim.waterOf(st, f).people})`,
+  );
   for (const id of hh.members) delete st.agents[id].away;
   Stores.put(st, hh, 'stone/granite', 6, 'pick');
   Stores.put(four.st, four.hh, 'stone/granite', 6, 'pick');
@@ -122,7 +165,10 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   for (; days < 60 && w.fresh[f.house] !== FRESH.WELL; days++) Sim.advance(st, DAY);
   Sim.advance(four.st, 16 * DAY);
   check(w.fresh[f.house] === FRESH.WELL, `the twelve dig their well (${days} days)`);
-  check(!wellPlan(four.st, four.hh) && four.w.fresh[four.f.house] === FRESH.NONE, 'and the four, with the stone on their heap, begin none');
+  check(
+    !wellPlan(four.st, four.hh) && four.w.fresh[four.f.house] === FRESH.NONE,
+    'and the four, with the stone on their heap, begin none',
+  );
   const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 }
@@ -139,7 +185,10 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   const { st, hh, f } = lone(7, 6);
   Stores.put(st, hh, 'stone/granite', 12, 'pick');
   check(project(st, hh, 'meadow') === true || project(st, hh, 'field') === true, 'a land project begun');
-  check(Wells.stoneLacking(st, hh, f) === 0, 'the head\'s own rule means no well beside it: no stone is gathered for one');
+  check(
+    Wells.stoneLacking(st, hh, f) === 0,
+    "the head's own rule means no well beside it: no stone is gathered for one",
+  );
   check(project(st, hh) === true, 'the verb begins one beside it (VB-1668)');
 }
 // ---- 5. the village's well: the green where the water is reckoned shallowest, the well's step by the depth; none where the ground has none ----
@@ -147,7 +196,10 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   const w = tinyWorld(meadow(24, 12)),
     st = tinyState(w, [{ at: [10, 5], farms: 3 }], { seed: 7, gates: false }),
     v = st.villages[0];
-  check(v.well === v.center && w.fresh[v.well] === FRESH.WELL, `the starting village's well is its tile, on the green (${v.well})`);
+  check(
+    v.well === v.center && w.fresh[v.well] === FRESH.WELL,
+    `the starting village's well is its tile, on the green (${v.well})`,
+  );
   // the village as one that has yet to lay out its green (a test's writes)
   w.fresh[v.well] = FRESH.NONE;
   v.green = false;
@@ -168,26 +220,47 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   }
   const shallow = Green.greenProject(st, v);
   check(
-    shallow.steps[0].place !== t0 && w.waterDepth[shallow.steps[0].place] === 2 && shallow.steps[1].hours === 24 && shallow.steps[1].stone === 2,
+    shallow.steps[0].place !== t0 &&
+      w.waterDepth[shallow.steps[0].place] === 2 &&
+      shallow.steps[1].hours === 24 &&
+      shallow.steps[1].stone === 2,
     `the green is laid where the water is shallowest: 24 hours and 2 loads (${JSON.stringify(shallow.steps[1])})`,
   );
   for (let i = 0; i < w.N; i++) w.waterDepth[i] = NO_WELL;
   const none = Green.greenProject(st, v);
-  check(none.steps.length === 1 && none.steps[0].kind === 'green', `ground with no well: the green alone (${none.steps.map((s) => s.kind)})`);
+  check(
+    none.steps.length === 1 && none.steps[0].kind === 'green',
+    `ground with no well: the green alone (${none.steps.map((s) => s.kind)})`,
+  );
   Green.KINDS.green.done(st, { village: v.id, site: none.steps[0].place, step: none.steps[0] }); // not its plan's step: nothing
-  check(!v.green, 'a step that is not the plan\'s changes nothing');
+  check(!v.green, "a step that is not the plan's changes nothing");
 }
 // ---- 6. a save from before the well was a tile ----
 {
-  const old = { villages: [{ well: true, center: 41 }, { well: false, center: 7 }, { well: 12, center: 12 }, { well: null, center: 3 }] };
+  const old = {
+    villages: [
+      { well: true, center: 41 },
+      { well: false, center: 7 },
+      { well: 12, center: 12 },
+      { well: null, center: 3 },
+    ],
+  };
   Water.wellsLoaded(old);
-  check(old.villages.map((v) => v.well).join() === '41,,12,', `the boolean becomes the green's tile, or none (${old.villages.map((v) => v.well)})`);
+  check(
+    old.villages.map((v) => v.well).join() === '41,,12,',
+    `the boolean becomes the green's tile, or none (${old.villages.map((v) => v.well)})`,
+  );
   const w = tinyWorld(meadow(24, 12)),
     st = tinyState(w, [{ at: [10, 5], farms: 3 }], { seed: 7, gates: false }),
     data = JSON.parse(JSON.stringify(Sim.save(st)));
   const back = Sim.load(st.w, data);
-  check(back.villages[0].well === st.villages[0].well && back.w.fresh[back.villages[0].well] === FRESH.WELL, 'a save keeps the well\'s tile and its source');
+  check(
+    back.villages[0].well === st.villages[0].well && back.w.fresh[back.villages[0].well] === FRESH.WELL,
+    "a save keeps the well's tile and its source",
+  );
   check(bandHours(1).join() === '32,56', 'the band shown: middling, 32 to 56 hours');
 }
 if (failed) process.exit(1);
-console.log('wells ok: the cost by the depth; a household inland gathers stone, digs and fetches at its door; none by a brook, none in ground with no well; the green by the water');
+console.log(
+  'wells ok: the cost by the depth; a household inland gathers stone, digs and fetches at its door; none by a brook, none in ground with no well; the green by the water',
+);

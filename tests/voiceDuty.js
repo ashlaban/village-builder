@@ -18,7 +18,9 @@ const Voice = VB['sim/voice'],
   { VOICE } = Voice,
   { KINDS } = VB['sim/kinds'],
   { WORK } = VB['sim/rules'];
-const st = tinyState(tinyWorld(Array(20).fill('.'.repeat(36))), [{ at: [8, 10], farms: 2, sizes: [5, 4] }], { seed: 2 });
+const st = tinyState(tinyWorld(Array(20).fill('.'.repeat(36))), [{ at: [8, 10], farms: 2, sizes: [5, 4] }], {
+  seed: 2,
+});
 Sim.advance(st, 3);
 const A = st.households[0],
   plan = planOf(st, 'household', A.id),
@@ -28,7 +30,13 @@ const kin = A.members.filter((id) => id !== A.holder && age(st, st.pawns[id]) >=
 assert.ok(kin.length >= 2, 'two members besides the head');
 const [m, n] = kin;
 const ask = (id, type) =>
-  issue(st, { actor: id, verb: 'ask', target: A.holder, args: { basis: 'duty', wants: { duty: type } }, source: 'pawn' });
+  issue(st, {
+    actor: id,
+    verb: 'ask',
+    target: A.holder,
+    args: { basis: 'duty', wants: { duty: type } },
+    source: 'pawn',
+  });
 const holder = () => (Steps.dutyOf(plan, T) ? Steps.dutyOf(plan, T).who[0] : null);
 const setSkill = (id, v) => {
   st.pawns[id].skill = st.pawns[id].skill.slice();

@@ -49,7 +49,10 @@ function run(levelled) {
   let r;
   while (!(r = it.next()).done);
   const st = Sim.seed(r.value, seed, scenario, null, {});
-  const five = st.households.filter((hh) => !hh.dissolved && headOf(st, hh) !== null).slice(0, heads).map((hh) => hh.id),
+  const five = st.households
+      .filter((hh) => !hh.dissolved && headOf(st, hh) !== null)
+      .slice(0, heads)
+      .map((hh) => hh.id),
     mine = new Set(five);
   const seen = new Map(), // `${key}@${year}` -> {j, dl (the last deadline read, a game hour, or null), hh}
     missed = new Map(), // the same key -> {kind, hh, why}
@@ -97,7 +100,8 @@ function run(levelled) {
     }
     const open = [];
     for (const id of five)
-      for (const j of st.jobsBy.get(`household:${id}`) || []) if (!KINDS[j.kind].daily && !planned.has(j.key)) open.push(j);
+      for (const j of st.jobsBy.get(`household:${id}`) || [])
+        if (!KINDS[j.kind].daily && !planned.has(j.key)) open.push(j);
     const c = cal(st.t),
       due = (j) => {
         const d = order === 'deadline' && WINDOWED.has(j.kind) ? deadlineOf(st, j, c) : null;
@@ -108,7 +112,8 @@ function run(levelled) {
     for (const j of open) {
       let best = null;
       for (const h of hs)
-        if (load.get(h) < SPAN && eligible(st, j, st.pawns[h]) && (best === null || load.get(h) < load.get(best))) best = h;
+        if (load.get(h) < SPAN && eligible(st, j, st.pawns[h]) && (best === null || load.get(h) < load.get(best)))
+          best = h;
       if (best === null) continue;
       const res = Sim.plan(st, best, 'add', { key: j.key });
       if (res === true) {
@@ -199,18 +204,29 @@ const out = {
   years,
   default: base,
   levelled: lev,
-  difference: { five: diff(base.five_missed.all, lev.five_missed.all), all: diff(base.all_missed.all, lev.all_missed.all) },
+  difference: {
+    five: diff(base.five_missed.all, lev.five_missed.all),
+    all: diff(base.all_missed.all, lev.all_missed.all),
+  },
 };
 if (json) console.log(JSON.stringify(out, null, 1));
 else {
   const line = (name, r) =>
     `${name.padEnd(9)} windows missed: the five ${r.five_missed.all} (${JSON.stringify(r.five_missed.byKind)}${r.five_missed.by ? `, ${r.five_missed.by} by their by` : ''}${r.five_missed.authored ? `; ${r.five_missed.authored} of them authored` : ''}), all ${r.all_missed.all} (${JSON.stringify(r.all_missed.byKind)})`;
-  console.log(`${scenario} ${map} seed ${seed}, ${years} years, the controller by ${order}; the five households ${base.five.join(', ')}`);
+  console.log(
+    `${scenario} ${map} seed ${seed}, ${years} years, the controller by ${order}; the five households ${base.five.join(', ')}`,
+  );
   console.log(line('default', base));
   console.log(line('levelled', lev));
   if (args.includes('--detail'))
-    for (const [name, r] of [['default', base], ['levelled', lev]])
-      for (const m of r.list) console.log(`  ${name} ${m.key} ${m.why}${m.authored ? ' authored' : ''}, ${m.hands} hands${m.trace ? `, by day ${m.trace.by}, at risk from hour ${m.trace.risk === undefined ? '-' : m.trace.risk}, taken back ${m.trace.back === undefined ? 'no' : `hour ${m.trace.back}`}, task gone ${m.trace.end === undefined ? 'never' : `hour ${m.trace.end}`}` : ''}`);
+    for (const [name, r] of [
+      ['default', base],
+      ['levelled', lev],
+    ])
+      for (const m of r.list)
+        console.log(
+          `  ${name} ${m.key} ${m.why}${m.authored ? ' authored' : ''}, ${m.hands} hands${m.trace ? `, by day ${m.trace.by}, at risk from hour ${m.trace.risk === undefined ? '-' : m.trace.risk}, taken back ${m.trace.back === undefined ? 'no' : `hour ${m.trace.back}`}, task gone ${m.trace.end === undefined ? 'never' : `hour ${m.trace.end}`}` : ''}`,
+        );
   console.log(`  authored ${lev.authored} tasks by ${lev.heads.length} heads; refused ${JSON.stringify(lev.refused)}`);
   const d = out.difference;
   console.log(

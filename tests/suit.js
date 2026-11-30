@@ -8,7 +8,8 @@ const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { DAY, YEAR, SEASON_DAYS, ASK, MARRIAGE } = VB['sim/rules'], { SOCIAL } = VB['sim/ties'];
+const { DAY, YEAR, SEASON_DAYS, ASK, MARRIAGE } = VB['sim/rules'],
+  { SOCIAL } = VB['sim/ties'];
 const { seedAsking } = VB['sim/wishes'];
 const { askFor } = VB['sim/asking'];
 const { movingRound } = VB['sim/round'];
@@ -33,7 +34,14 @@ const map = [
 // Village 0: household 0 (holder 0, his wife 1, daughters 2 to 5) and household 1 (holder 6, his wife 7, sons 8 and 10, daughter 9);
 // village 1, under an hour's walk away: household 2 (holder 11, his wife 12, daughter 13, son 14). Aged as each case needs.
 function world(ages) {
-  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }, { at: [11, 2], farms: 1, sizes: [4] }], { seed: 982 });
+  const st = tinyState(
+    tinyWorld(map),
+    [
+      { at: [3, 5], farms: 2, sizes: [6, 5] },
+      { at: [11, 2], farms: 1, sizes: [4] },
+    ],
+    { seed: 982 },
+  );
   for (const [id, years] of Object.entries(ages)) {
     st.pawns[id].born = st.t - years * YEAR - DAY;
     st.pawns[id].age = years;
@@ -68,7 +76,10 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   assert.strictEqual(offer(st, 8, 2, 1), true);
   assert.strictEqual(offer(st, 14, 2, 2), true, 'she may be asked by a second');
   const [a, b] = st.offers;
-  assert.ok(a.gives.man === 8 && b.gives.man === 14 && st.pawns[8].ask === a.id && st.pawns[14].ask === b.id, 'each asker holds his offer');
+  assert.ok(
+    a.gives.man === 8 && b.gives.man === 14 && st.pawns[8].ask === a.id && st.pawns[14].ask === b.id,
+    'each asker holds his offer',
+  );
   const read = (o) => sideScore(st, st.pawns[o.gives.man], st.pawns[2], 0.5, 0, o.from);
   assert.ok(read(b) > read(a), `her father reads the second higher: ${read(a)} against ${read(b)}`);
   sound(st, 'two offers to one woman');
@@ -97,7 +108,10 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   const no = told(st, mark, 'matchRefused').find((e) => e.pawn === 14 && e.other === 2);
   assert.ok(no && no.by === 0 && no.reason === 'score', `told, with who and why: ${JSON.stringify(no)}`);
   for (const id of [14, 2])
-    assert.ok(st.pawns[id].events.some((i) => st.record[i].kind === 'matchRefused'), `in the life of ${id}`);
+    assert.ok(
+      st.pawns[id].events.some((i) => st.record[i].kind === 'matchRefused'),
+      `in the life of ${id}`,
+    );
   assert.ok(remembers(st, 11, 0, 'refusedSuit'), 'the spokesman who asked remembers the one who refused');
   assert.ok(!remembers(st, 0, 2, 'refusedMatch'), 'the daughter refused nothing');
   sound(st, 'a suit refused');
@@ -138,7 +152,10 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
     assert.ok(remembers(st, 2, 0, 'marriedAgainst'), 'and remembers him for it');
     const ev = told(st, mark, 'marriedAgainst');
     assert.ok(ev.length === 1 && ev[0].pawn === 2 && ev[0].other === 14, 'the match against her wish is told');
-    assert.ok(st.pawns[2].events.some((i) => st.record[i].kind === 'marriedAgainst'), 'and in her life');
+    assert.ok(
+      st.pawns[2].events.some((i) => st.record[i].kind === 'marriedAgainst'),
+      'and in her life',
+    );
     assert.ok(st.pawns[2].courting === null && st.pawns[10].courting === null, 'the courtship is over');
     sound(st, 'a courting member yielded');
   }
@@ -153,14 +170,20 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   st.t += ASK.womenFrom * SEASON; // the same day of the summer (nothing is stepped: only the asking is read)
   assert.strictEqual(askFor(st, 13), 'match', 'in summer her father asks for her');
   const o = st.offers.find((x) => x.id === st.pawns[13].ask);
-  assert.ok(o && o.asker === 'woman' && o.from === 11 && o.to === 6 && o.gives.man === 8 && o.wants.woman === 13, JSON.stringify(o));
+  assert.ok(
+    o && o.asker === 'woman' && o.from === 11 && o.to === 6 && o.gives.man === 8 && o.wants.woman === 13,
+    JSON.stringify(o),
+  );
   assert.ok(typeof o.fancy === 'number', 'the fancy drawn at the asking is kept');
   assert.notStrictEqual(askFor(st, 8), 'match', 'asked, he asks nobody himself');
   assert.strictEqual(st.offers.length, 1);
   // a widow who holds the farm asks in spring
   const w = world({ 8: 23 });
   VB['sim/lifecycle'].killPawn(w, 0);
-  assert.ok(R.holdingOf(w, 1) !== null && R.spokesmanOf(w, 1) === 1, 'the scene: the widow holds the farm and speaks for herself');
+  assert.ok(
+    R.holdingOf(w, 1) !== null && R.spokesmanOf(w, 1) === 1,
+    'the scene: the widow holds the farm and speaks for herself',
+  );
   assert.strictEqual(askFor(w, 1), 'match', 'she asks from the first');
   assert.strictEqual(w.offers.find((x) => x.id === w.pawns[1].ask).asker, 'woman');
   sound(w, 'a widow asked');
@@ -171,7 +194,14 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   const st = world({ 2: 21, 8: 22, 13: 20, 14: 24 });
   const fake = [];
   for (let k = 0; k < ASK.held; k++)
-    fake.push({ id: 1000 + k, basis: 'match', asker: 'woman', gives: { man: 8, home: 0 }, wants: { woman: -1 }, answers: [] });
+    fake.push({
+      id: 1000 + k,
+      basis: 'match',
+      asker: 'woman',
+      gives: { man: 8, home: 0 },
+      wants: { woman: -1 },
+      answers: [],
+    });
   st.offers.push(...fake); // the count of those asking him is all that is read
   const ask = (from, to, man, woman, home) =>
     issue(st, {
@@ -192,4 +222,6 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   assert.strictEqual(ask(11, 0, 14, 2, 2), true, 'she is asked by a second');
   sound(st, 'the caps');
 }
-console.log("suit ok: the better of two offers; a suit refused and remembered; courting, refusing and yielding; a woman's side asks from the summer; the caps");
+console.log(
+  "suit ok: the better of two offers; a suit refused and remembered; courting, refusing and yielding; a woman's side asks from the summer; the caps",
+);

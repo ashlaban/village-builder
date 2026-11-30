@@ -1,0 +1,323 @@
+// @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
+import { hexLocator, csample } from '../world/grid.ts';
+import { B, treeStage } from '../world/biomes.ts';
+import { mulberry32 } from '../gen/noise.ts';
+import * as M_sim_walking from '../sim/walking.ts';
+import { PIGMENTS, SEA, LAKE } from './pigments.ts';
+import * as Season from './season.ts';
+import * as M_draw_paths from './paths.ts';
+import * as M_draw_rivers from './rivers.ts';
+import * as M_draw_marks from './marks.ts';
+
+// Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
+const TEX = 512;
+const LV = [
+  { size: 512, scale: 1 },
+  { size: 1536, scale: 1 / 3 },
+  { size: 4608, scale: 1 / 9 },
+];
+
+// Low-resolution water colour layer, one texel per coarse cell: a painted sea, in flat bands of blue-grey that darken away from the
+// land, each blended into the next over a narrow edge; a lake is one flat colour.
+// P: the world's paint (draw/paint).
+function bakeWater(w, P, ctx) {
+  const { CW, CH, elev, KS } = w;
+  const img = ctx.createImageData(CW, CH),
+    D = img.data;
+  for (let cy = 0; cy < CH; cy++)
+    for (let cx = 0; cx < CW; cx++) {
+      const k = cy * CW + cx,
+        i = P.chex[k];
+      let c = LAKE;
+      if (!(i >= 0 && w.biome[i] === B.LAKE)) {
+        const depth =
+          0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
+          0.15 * Math.min(1, Math.max(0, -elev[k]) * 1.5);
+        const u = Math.max(0, Math.min(0.9999, depth)) * (SEA.length - 1),
+          n = Math.floor(u + 0.5),
+          fr = u + 0.5 - n;
+        const a = SEA[Math.max(0, n - 1)],
+          b = SEA[n],
+          q = n > 0 && fr < 0.12 ? 0.5 + fr / 0.24 : 1;
+        c = [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q];
+      }
+      D[k * 4] = c[0];
+      D[k * 4 + 1] = c[1];
+      D[k * 4 + 2] = c[2];
+      D[k * 4 + 3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+}
+
+// One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
+// Generator: yields every 16 texel rows so the caller can spread work across frames. look: the rows' season looks (draw/season
+// rowLooks), or none for summer's: the land tinted and under snow, the water iced, a band at a time (VB-083).
+const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
+function* bakeChunk(w, P, l, cx, cy, img, look = null) {
+  const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
+    { tile, shade, tr, tg, tb } = P;
+  const lv = LV[l],
+    inv = 1 / lv.scale,
+    x0 = cx * lv.size,
+    y0 = cy * lv.size;
+  const full = l === 0,
+    far = l === 2;
+  const D = img.data,
+    loc = hexLocator(w),
+    o = [0, 0],
+    pr = new Float32Array(6);
+  // the ice on water tile i by its row's look: a lake's from the frost, the sea's within reach of land where the sound shuts
+  const near = look && look.some((c) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
+  const iceOf = (i) => {
+    const c = look[(i / COLS) | 0];
+    return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);
+  };
+  // the contour of the coast and the seam where two biomes meet, in map units: at least most of a texel wide, blended over half a texel
+  const COAST = Math.max(1.5, 0.8 * inv),
+    SEAM = Math.max(0.6, 0.45 * inv),
+    SOFT = 0.5 * inv;
+  const tn = (x, y) => {
+    const xf = Math.floor(x),
+      yf = Math.floor(y),
+      tx = x - xf,
+      ty = y - yf;
+    const x0 = xf & 255,
+      y0 = yf & 255,
+      x1 = (x0 + 1) & 255,
+      y1 = (y0 + 1) & 255;
+    const a = tile[y0 * 256 + x0],
+      b = tile[y0 * 256 + x1],
+      c = tile[y1 * 256 + x0],
+      d = tile[y1 * 256 + x1];
+    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+  };
+  for (let ty = 0; ty < TEX; ty++) {
+    const y = y0 + (ty + 0.5) * inv;
+    if (y < H)
+      for (let tx = 0, p = ty * TEX * 4; tx < TEX; tx++, p += 4) {
+        const x = x0 + (tx + 0.5) * inv;
+        if (x >= W) break;
+        let i = loc(x, y, o);
+        if (i < 0 || (water[i] && (far || landDist[i] > 1) && !(look && iceOf(i)))) continue;
+        let dx = o[0],
+          dy = o[1];
+        if (full) {
+          // hand-painted tile edges: jitter only matters near an edge, and only re-locates within 2.4 units of one
+          const ed0 = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
+          if (ed0 < 7.6) {
+            const jx = (tn(x * 0.09, y * 0.09) - 0.5) * 3.2,
+              jy = (tn(x * 0.09 + 97, y * 0.09 + 31) - 0.5) * 3.2;
+            if (ed0 < 2.4) {
+              i = loc(x + jx, y + jy, o);
+              if (i < 0) continue;
+              dx = o[0];
+              dy = o[1];
+            } else {
+              dx += jx;
+              dy += jy;
+            }
+          }
+        }
+        const pa = dx,
+          pb = 0.5 * dx - 0.866 * dy,
+          pc = -0.5 * dx - 0.866 * dy;
+        if (water[i]) {
+          const ic = look ? iceOf(i) : 0;
+          if (ic) {
+            // ice: flat, mottled, with streaks along the wind; the land's contour runs round it as round open water
+            const c = Season.ICE_RGB[ic],
+              s = Season.ICE_STREAK[ic],
+              m = 1 + (tn(x * 0.05 + 5, y * 0.05 + 11) - 0.5) * 0.08,
+              q = tn(x * 0.03 + 17, y * 0.22 + 3) > 0.66 ? 0.7 : 0;
+            D[p] = (c[0] + (s[0] - c[0]) * q) * m;
+            D[p + 1] = (c[1] + (s[1] - c[1]) * q) * m;
+            D[p + 2] = (c[2] + (s[2] - c[2]) * q) * m;
+            D[p + 3] = 255;
+            continue;
+          }
+          if (far) continue;
+          // the shore: a band of limewash along the land and, on the closer levels, one fine line off it
+          let md = 99;
+          pr[0] = pa;
+          pr[1] = pb;
+          pr[2] = pc;
+          pr[3] = -pa;
+          pr[4] = -pb;
+          pr[5] = -pc;
+          for (let d = 0; d < 6; d++) {
+            const j = nb[i * 6 + d];
+            if (j >= 0 && !water[j] && AP - pr[d] < md) md = AP - pr[d];
+          }
+          const A =
+            Math.max(md < 3.2 ? 0.86 : 0, Math.max(0, 1 - Math.abs(md - 7.6) / (0.55 * Math.max(1, inv * 0.6))) * 0.5) *
+            (ocean[i] ? 1 : 0.7);
+          if (A > 0.002) {
+            D[p] = 238;
+            D[p + 1] = 238;
+            D[p + 2] = 222;
+            D[p + 3] = A * 255;
+          }
+          continue;
+        }
+        // Land, as a mural's ground: the tile's flat pigment with the mottling of old plaster, under the light of the land's own relief
+        // (so that height reads), with no bevel round a tile: one dark contour along the coast and a faint seam where two biomes meet.
+        const bt = biome[i];
+        let f = 1 + (tn(x * 0.045 + 7, y * 0.045 + 3) - 0.5) * 0.07;
+        if (!far) f += (tn(x * 0.8, y * 0.8) - 0.5) * 0.035;
+        else if (bt === B.FOREST || bt === B.PINE) f *= tn(x * 0.12, y * 0.12) > 0.5 ? 1.04 : 0.9; // far view: canopy stands in for the trees
+        const sh = csample(w, shade, x, y) - 1;
+        f *= 1 + (sh < -0.45 ? -0.45 : sh > 0.32 ? 0.32 : sh) * PIGMENTS[bt].shade;
+        const aa = Math.abs(pa),
+          ab = Math.abs(pb),
+          ac = Math.abs(pc);
+        let mp, dir;
+        if (aa >= ab && aa >= ac) {
+          mp = aa;
+          dir = pa > 0 ? 0 : 3;
+        } else if (ab >= ac) {
+          mp = ab;
+          dir = pb > 0 ? 1 : 4;
+        } else {
+          mp = ac;
+          dir = pc > 0 ? 2 : 5;
+        }
+        const ed = AP - mp,
+          jn = nb[i * 6 + dir];
+        let k = 0;
+        if (jn >= 0 && water[jn]) k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
+        else if (jn >= 0 && !far && biome[jn] !== bt) k = Math.min(1, Math.max(0, (SEAM - ed) / SOFT)) * 0.3;
+        let r = tr[i],
+          g = tg[i],
+          b = tb[i];
+        const m = look && Season.MIX[Season.tintOf(look[(i / COLS) | 0])][bt];
+        if (m) {
+          r += (m[0] - r) * m[3];
+          g += (m[1] - g) * m[3];
+          b += (m[2] - b) * m[3];
+        }
+        r *= f;
+        g *= f;
+        b *= f;
+        D[p] = r + (INK[0] - r) * k;
+        D[p + 1] = g + (INK[1] - g) * k;
+        D[p + 2] = b + (INK[2] - b) * k;
+        D[p + 3] = 255;
+      }
+    if ((ty & 15) === 15) yield ty / TEX;
+  }
+}
+
+// Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
+// a chunk edge are drawn identically on both sides.
+// look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
+function decorateChunk(w, ctx, l, cx, cy, S, look = null) {
+  if (l >= 2) return;
+  const { R, HW, AP, COLS, ROWS, hx, hy, biome, seed } = w;
+  const lv = LV[l],
+    sc = lv.scale,
+    x0 = cx * lv.size,
+    y0 = cy * lv.size,
+    x1 = x0 + lv.size,
+    y1 = y0 + lv.size;
+  const full = l === 0,
+    M = 36,
+    items = [];
+  const r0 = Math.max(0, Math.floor((y0 - M - R) / (1.5 * R)) - 1),
+    r1 = Math.min(ROWS - 1, Math.ceil((y1 + M - R) / (1.5 * R)) + 1);
+  const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW) - 1),
+    c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW) + 1);
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++) {
+      const i = row * COLS + col,
+        b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST ? B.FOREST : biome[i]; // scrub drawn as wood (VB-091)
+      if (w.dev && w.dev[i]) continue; // farmland and yards are drawn by the settlement layer
+      if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
+      const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
+        tint = look ? Season.tintOf(look[row]) : 0;
+      const spot = (rr) => {
+        const a = rnd() * Math.PI * 2,
+          d = Math.sqrt(rnd()) * rr * R;
+        return [hx[i] + Math.cos(a) * d, hy[i] + Math.sin(a) * d * 0.9];
+      };
+      if (b === B.FOREST || b === B.PINE) {
+        const n = (b === B.PINE ? 4 : 4) + ((rnd() * 2.4) | 0),
+          shown = w.trees ? Math.max(1, Math.round((n * treeStage(w, i)) / 4)) : n;
+        for (let k = 0; k < n; k++) {
+          const [x, y] = spot(0.62);
+          const pine = b === B.PINE ? rnd() < 0.92 : rnd() < 0.15;
+          const item = { t: pine ? 'pine' : 'broad', x, y, sc: 0.85 + rnd() * 0.3, v: (rnd() * 10) | 0, k: tint };
+          if (k < shown) items.push(item);
+        }
+      } else if (b === B.MEADOW) {
+        const u = rnd();
+        if (u < 0.07) {
+          const [x, y] = spot(0.4);
+          items.push({ t: 'broad', x, y, sc: 0.95, v: (rnd() * 10) | 0, k: tint });
+        } else if (u < 0.13) {
+          const [x, y] = spot(0.5);
+          items.push({ t: 'shrub', x, y, v: (rnd() * 4) | 0 });
+        }
+        const s = (rnd() * 1e9) >>> 0; // drawn whether or not the flowers are out, so the stones fall alike in every season
+        if (full && tint <= Season.TINT.spring) items.push({ t: 'flowers', x: hx[i], y: hy[i], s });
+        if (full && w.stones) {
+          for (let k = Math.ceil(w.stones[i] / 70); k > 0; k--) {
+            const [x, y] = spot(0.6);
+            items.push({ t: 'stone', x, y, r: 1.8 + rnd() * 2 });
+          }
+        }
+      } else if (b === B.HEATH) {
+        const n = 2 + ((rnd() * 2) | 0);
+        for (let k = 0; k < n; k++) {
+          const [x, y] = spot(0.65);
+          items.push({ t: 'shrub', x, y, v: (rnd() * 4) | 0 });
+        }
+        if (full && rnd() < 0.5) {
+          const [x, y] = spot(0.6);
+          items.push({ t: 'stone', x, y, r: 2 + rnd() * 2 });
+        }
+      } else if (b === B.HILLS) {
+        if (rnd() < 0.12) {
+          const [x, y] = spot(0.5);
+          items.push({ t: 'pine', x, y, sc: 0.85, v: (rnd() * 8) | 0 });
+        }
+        if (full) {
+          const n = 1 + ((rnd() * 3) | 0);
+          for (let k = 0; k < n; k++) {
+            const [x, y] = spot(0.65);
+            items.push({ t: 'stone', x, y, r: 2 + rnd() * 3 });
+          }
+        }
+        for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
+          const [x, y] = spot(0.5);
+          items.push({ t: 'hump', x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
+        }
+      } else if (b === B.MOUNTAIN || b === B.SNOW) {
+        for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
+          const [x, y] = spot(0.5),
+            wd = R * (0.42 + rnd() * 0.2) * (b === B.SNOW ? 1.15 : 1);
+          items.push({
+            t: 'crag',
+            x,
+            y: y + R * 0.3,
+            wd,
+            h: wd * (1.25 + rnd() * 0.35),
+            snow: b === B.SNOW,
+            v: rnd(),
+          });
+        }
+      } else if (b === B.MARSH) {
+        items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
+      } else if (b === B.BEACH) {
+        if (full && rnd() < 0.15) {
+          const [x, y] = spot(0.5);
+          items.push({ t: 'stone', x, y, r: 1.8 + rnd() * 2 });
+        }
+      }
+    }
+  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort((a, b) => a.y - b.y); // none on rivers or paths
+  ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+  M_draw_marks.draw(ctx, items, S, R, full, mulberry32);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+export { bakeWater, bakeChunk, decorateChunk, LV, TEX };

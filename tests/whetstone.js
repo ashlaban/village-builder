@@ -2,7 +2,8 @@
 // VB-743: the whetstone's factor on the wear and the grindstone's on the mending hours, by the registry's rows
 const assert = require('assert');
 require('../src/load.js');
-const W = VB['sim/whetstone'], Goods = VB['sim/goods'];
+const W = VB['sim/whetstone'],
+  Goods = VB['sim/goods'];
 const st = { t: 0 };
 const hh = { whetstone: { kind: 'slate', grade: 1, made: 0 }, grindstone: { kind: 'sandstone', grade: 1, made: 0 } };
 assert.strictEqual(W.wearFactor(st, hh), 0.75);

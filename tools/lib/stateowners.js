@@ -11,7 +11,8 @@
 // src/owners.json keeps what no line can say: the creators, the exempt, plannedOwners, the id-typed fields, and in its `fields` the page
 // flags (signals, which several modules document in prose) and any field a line cannot place (w.fresh: its line and its @notstock tag are
 // gen/water's, and tools/stocks.js wants the tag beside the line); its entries win over the lines.
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const { readSource } = require('./source.js');
 const ROOT = path.join(__dirname, '../..');
 const inScope = (mod) => mod === 'culture' || mod.startsWith('sim/');
@@ -27,8 +28,13 @@ function parseHeader(line) {
   let entity = null;
   for (let part of head.split(',').map((x) => x.trim())) {
     const marks = { cache: false, signal: false, open: false, of: null };
-    part = part.replace(/\s+@of\s+(\S+)/, (_, mod) => ((marks.of = mod), '')).replace(/\s+@(cache|signal|open)\b/g, (_, k) => ((marks[k] = true), '')).trim();
-    const dotted = part.match(/^([a-z]+(?:\.[A-Za-z_]\w*(?:\[\]|\{\}|<>)*)*?)\.([A-Za-z_]\w*)((?:\[\]|\{\}|<>)*(?:\.[A-Za-z_]\w*)?)$/);
+    part = part
+      .replace(/\s+@of\s+(\S+)/, (_, mod) => ((marks.of = mod), ''))
+      .replace(/\s+@(cache|signal|open)\b/g, (_, k) => ((marks[k] = true), ''))
+      .trim();
+    const dotted = part.match(
+      /^([a-z]+(?:\.[A-Za-z_]\w*(?:\[\]|\{\}|<>)*)*?)\.([A-Za-z_]\w*)((?:\[\]|\{\}|<>)*(?:\.[A-Za-z_]\w*)?)$/,
+    );
     const bare = part.match(/^([A-Za-z_]\w*)(?:\[\]|\{\}|<>)*$/);
     let name = null;
     if (dotted) {
@@ -41,27 +47,37 @@ function parseHeader(line) {
 }
 // { fields: {field: owner | {owner, category: 'cache'} | 'signal'}, where: {field: 'src/x.js:N'}, errors: [...] }
 // skip: modules whose unmarked lines name no owner (src/owners.json's creators: sim/scenarios lists what a fresh state holds)
-function stateOwners(manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')), { skip = [] } = {}) {
-  const claims = new Map(), errors = [];
+function stateOwners(
+  manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8')),
+  { skip = [] } = {},
+) {
+  const claims = new Map(),
+    errors = [];
   for (const f of manifest) {
     const mod = f.replace(/\.(js|ts)$/, '');
     if (!inScope(mod)) continue;
-    readSource('src/' + f).split('\n').forEach((line, i) => {
-      for (const h of parseHeader(line) || []) {
-        if (skip.includes(mod) && !h.of && !h.signal) continue;
-        const list = claims.get(h.name) || claims.set(h.name, []).get(h.name);
-        list.push({ mod, where: `src/${f}:${i + 1}`, ...h });
-      }
-    });
+    readSource('src/' + f)
+      .split('\n')
+      .forEach((line, i) => {
+        for (const h of parseHeader(line) || []) {
+          if (skip.includes(mod) && !h.of && !h.signal) continue;
+          const list = claims.get(h.name) || claims.set(h.name, []).get(h.name);
+          list.push({ mod, where: `src/${f}:${i + 1}`, ...h });
+        }
+      });
   }
-  const fields = {}, where = {};
+  const fields = {},
+    where = {};
   for (const [name, list] of claims) {
     if (list.some((c) => c.open)) continue;
     const owners = new Set(list.map((c) => (c.signal ? 'signal' : c.of || c.mod)));
-    const own = list.filter((c) => !c.of && !c.signal), cache = list.some((c) => c.cache);
+    const own = list.filter((c) => !c.of && !c.signal),
+      cache = list.some((c) => c.cache);
     if (owners.size > 1 || new Set(own.map((c) => c.mod)).size > 1) {
-      errors.push(`${name}: @state lines name more than one owner (${list.map((c) => `${c.where}${c.of ? ' @of ' + c.of : ''}`).join(', ')}); ` +
-        'keep the unmarked line in the owner and mark the others `@of OWNER`');
+      errors.push(
+        `${name}: @state lines name more than one owner (${list.map((c) => `${c.where}${c.of ? ' @of ' + c.of : ''}`).join(', ')}); ` +
+          'keep the unmarked line in the owner and mark the others `@of OWNER`',
+      );
       continue;
     }
     const owner = [...owners][0];

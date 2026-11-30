@@ -658,7 +658,10 @@ let fitSeen = '';
   );
   assert.ok(F.demand >= 0 && F.demand < F.short, `the rest demanded (${F.demand} of ${F.short})`);
   const told = s.record.filter((e) => e.kind === 'seasonShort');
-  assert.ok(told.length === 1 && /lowered its target of whetstone, tar/.test(told[0].text), told.map((e) => e.text).join());
+  assert.ok(
+    told.length === 1 && /lowered its target of whetstone, tar/.test(told[0].text),
+    told.map((e) => e.text).join(),
+  );
   // the next review of the season judges nothing again, and the lowering stands
   const m = VB.count.fitJudged,
     level = tar.what.target.level;
@@ -831,7 +834,9 @@ let fitSeen = '';
   const lay = (actor, args) => issue(st, { actor, verb: 'levy', args, source: 'player' });
   const toB = { kind: 'household', id: B.id };
   assert.ok(
-    /only the one who acts/.test(lay(hand, { creditor: { kind: 'household', id: A.id }, debtor: toB, source: 'debt', days: 2 })),
+    /only the one who acts/.test(
+      lay(hand, { creditor: { kind: 'household', id: A.id }, debtor: toB, source: 'debt', days: 2 }),
+    ),
     "only the levier's agent lays a levy",
   );
   assert.ok(
@@ -1030,11 +1035,11 @@ let fitSeen = '';
   const g0 = balance(st, A.holder, B.holder);
   L = construct('debt', { substitute: false, names: 'levier' }, lady);
   judge(L);
+  assert.ok(O.left(L) === 4 && !L.named.length, `released: a day struck (${O.left(L)}, ${JSON.stringify(L.named)})`);
   assert.ok(
-    O.left(L) === 4 && !L.named.length,
-    `released: a day struck (${O.left(L)}, ${JSON.stringify(L.named)})`,
+    Math.abs(balance(st, A.holder, B.holder) - g0 - OU2.worth) < 1e-6,
+    "the grant booked as the agent's goodwill",
   );
-  assert.ok(Math.abs(balance(st, A.holder, B.holder) - g0 - OU2.worth) < 1e-6, "the grant booked as the agent's goodwill");
   O.forgive(st, L.id, A.holder);
   // (4) the agent on its own commands: the ask stays open for it; the day is commuted at the terms' rate, from the store to the levier's
   const agentCtl = st.pawns[A.holder].control;
@@ -1075,7 +1080,11 @@ let fitSeen = '';
     Sim.decisions(st, A.holder).some((x) => x.point === 'breach' && x.levy === L.id),
     'a breach to answer: a decision point of the agent',
   );
-  assert.ok(/no breach/.test(issue(st, { actor: A.holder, verb: 'forgive', target: L.id, args: { day: today() + 1 }, source: 'player' })));
+  assert.ok(
+    /no breach/.test(
+      issue(st, { actor: A.holder, verb: 'forgive', target: L.id, args: { day: today() + 1 }, source: 'player' }),
+    ),
+  );
   assert.strictEqual(
     issue(st, { actor: A.holder, verb: 'forgive', target: L.id, args: { day: today() }, source: 'player' }),
     true,
@@ -1095,7 +1104,10 @@ let fitSeen = '';
   // the checks say why not
   L = construct('due', {}, hand);
   const verb = (actor, v, args) => issue(st, { actor, verb: v, target: L.id, args, source: 'player' });
-  assert.ok(/no other/.test(verb(B.holder, 'substitute', { day: today(), pawn: other ?? hand })), 'a due sends the one named');
+  assert.ok(
+    /no other/.test(verb(B.holder, 'substitute', { day: today(), pawn: other ?? hand })),
+    'a due sends the one named',
+  );
   assert.ok(/not goods/.test(verb(B.holder, 'commute', { day: today() })), 'a due is not commuted');
   assert.ok(/levied head/.test(verb(A.holder, 'commute', { day: today() })));
   assert.ok(/levier answers/.test(verb(B.holder, 'release', { day: today() })), 'only its agent releases');
@@ -1114,7 +1126,10 @@ let fitSeen = '';
   fB0.crop = 'barley';
   const reaps = [];
   const postReap = (k, hours) => {
-    const r = Jobs.post(st, `reap:f${fB.id}.q${k}`, 'reap', { type: 'household', id: B.id }, fB0.tile, { field: fB0, farm: fB });
+    const r = Jobs.post(st, `reap:f${fB.id}.q${k}`, 'reap', { type: 'household', id: B.id }, fB0.tile, {
+      field: fB0,
+      farm: fB,
+    });
     r.hours = hours;
     reaps.push(r);
     return r;
@@ -1156,24 +1171,29 @@ let fitSeen = '';
   Sim.advance(st, 3 * DAY);
   const nd = st.obligations[st.obligations.length - 1];
   assert.ok(
-    od.status === 'lapsed' && nd !== od && nd.source === 'debt' && O.left(nd) === 3 && nd.due === od.due + VB['sim/rules'].YEAR_DAYS * DAY,
+    od.status === 'lapsed' &&
+      nd !== od &&
+      nd.source === 'debt' &&
+      O.left(nd) === 3 &&
+      nd.due === od.due + VB['sim/rules'].YEAR_DAYS * DAY,
     `relaid for a new year (${od.status}, ${nd.source} ${O.left(nd)})`,
   );
   O.forgive(st, nd.id, A.holder);
   // a day of a debt lent (transfer) is not a debt to the household it is lent to: on its day, its last, it is sent, not relaid (review F1)
   const nLent = st.obligations.length,
-    lent = st.obligations[
-      O.create(st, {
-        kind: 'days',
-        debtor: toB,
-        creditor: { kind: 'household', id: A.id },
-        owes: { days: 1 },
-        due: (today() + 2) * DAY,
-        source: 'debt',
-        terms: { ...TERMS.debt, carry: false, lent: true },
-        window: [today() + 1, today() + 1],
-      })
-    ];
+    lent =
+      st.obligations[
+        O.create(st, {
+          kind: 'days',
+          debtor: toB,
+          creditor: { kind: 'household', id: A.id },
+          owes: { days: 1 },
+          due: (today() + 2) * DAY,
+          source: 'debt',
+          terms: { ...TERMS.debt, carry: false, lent: true },
+          window: [today() + 1, today() + 1],
+        })
+      ];
   O.setLevy(st, lent.id, { named: [{ day: today() + 1, pawn: hand }] });
   while (today() < lent.window[0]) Sim.advance(st, 1);
   Sim.advance(st, 0.2);

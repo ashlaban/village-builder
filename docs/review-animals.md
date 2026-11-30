@@ -239,7 +239,7 @@ Answered on 31 October: questions 1 to 4 as proposed (the first pull request bui
 
 ## 9. Other findings
 
-- **A pawn can be allotted two cleared plots.** At founders seed 7, small map, year 2, both of Skogvik's plots go to Arvid Arvidsson (pawn 8), the second one cleared for Elin Ivarsdotter (pawn 9): `allot` (`src/sim/expansion.js`) excludes household holders but not holders of a cleared plot. It shows twice in the settlers panel ("Plot cleared, for Arvid Arvidsson"). Proposed as a small task of its own.
+- **A pawn can be allotted two cleared plots.** At founders seed 7, small map, year 2, both of Skogvik's plots go to Arvid Arvidsson (pawn 8), the second one cleared for Elin Ivarsdotter (pawn 9): `allot` (`src/sim/expansion.ts`) excludes household holders but not holders of a cleared plot. It shows twice in the settlers panel ("Plot cleared, for Arvid Arvidsson"). Proposed as a small task of its own.
 
 ## 10. Built in the first pull request (31 October)
 

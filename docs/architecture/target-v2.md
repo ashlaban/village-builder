@@ -147,6 +147,9 @@ higher one goes only through:
 Each is declared in a registry, so a lint (`tools/rules.js`, beside `tools/writes.js`) can list every upward influence; a
 contribution that reads something it has not declared is the hidden coupling this rule exists to catch.
 
+The layer check reads calls from `VB['key']` lookups or from ES imports alike (VB-379): a named import is a call at load, a
+namespace's name a call where it is used; only `issue` through `sim/commands` passes upward.
+
 A lower layer's act reaches a higher layer in two ways, both in the kernel (4.1):
 
 - **Events** (Decided, Kim, 9 Nov): the lower module emits; higher modules subscribe at load, and run at once, in load order. A
@@ -168,7 +171,7 @@ declared in one table, because it decides outcomes (what decays, such as goodwil
 form, by the rules for cost): in autumn, harvest, then stores, then dues, then plans, then the meeting
 (autumn day 10), then the moving round (day 11).
 
-The table exists (VB-241, 12 November): `CALENDAR` in `src/sim/clock.js`, entries by step, hour, day, season or year, or at a named day and
+The table exists (VB-241, 12 November): `CALENDAR` in `src/sim/clock.ts`, entries by step, hour, day, season or year, or at a named day and
 step, each with its owner; `node tools/sim.js --report calendar` prints it, and `tests/clock.js` holds its order.
 
 ## 4. Domains
@@ -376,7 +379,7 @@ temperament after the Big Five, and aptitudes for families of skills.
 | Aptitudes | body, hands, husbandry, wits | inheritance, and a childhood with or without hunger |
 
 At birth the heritable part is the midparent value plus noise and the rest the culture's draw; the learned part then moves toward
-the household and the culture until the trait sets in youth (the anchor mechanism `src/culture.js` already uses for attitudes).
+the household and the culture until the trait sets in youth (the anchor mechanism `src/culture.ts` already uses for attitudes).
 Founders draw from their culture. This answers `design.md`'s open question on inherited traits.
 
 ```ts
@@ -1073,7 +1076,7 @@ VB-173 to VB-180 (`ownership.md` section 7) fit this target unchanged in order. 
   `src/layers.json`, `src/owners.json`, `src/manifest.json`, the `Sim` facade, the save migrations in `sim/saves`, the event kinds'
   tables, `sim/rules`' export block, `src/head.html`'s one stylesheet and the cards' rows) become declarations by their owners, joined
   in a fixed order, one task a step (the steps and their order: `docs/plans/VB-1406-overlap.md`, section 5). No Decided mechanism
-  moves: `design.md` names `src/sim/rules.js` as where numbers live ("Households short of people"), a place, not a mechanism.
+  moves: `design.md` names `src/sim/rules.ts` as where numbers live ("Households short of people"), a place, not a mechanism.
 
 ### 11.3 Proposed tasks, in order of dependency
 

@@ -5,19 +5,32 @@
 // target is met by the next winter; a target, the hold on projects, the order and the project under way are set, checked and cleared.
 const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
-const VB = require('../src/load.js'), Sim = VB.sim;
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
 const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { DAY, cal } = VB['sim/rules'], F = VB['sim/fieldplans'], M = VB['sim/meadows'], P = VB['sim/plans'], C = VB['sim/commands'];
-const Projects = VB['sim/projects'], { winterNeed } = VB['sim/herds'], { cowWanted } = VB['sim/exchange'];
+const { DAY, cal } = VB['sim/rules'],
+  F = VB['sim/fieldplans'],
+  M = VB['sim/meadows'],
+  P = VB['sim/plans'],
+  C = VB['sim/commands'];
+const Projects = VB['sim/projects'],
+  { winterNeed } = VB['sim/herds'],
+  { cowWanted } = VB['sim/exchange'];
 const map = Array.from({ length: 12 }, () => '.'.repeat(20));
 // One village of three farms: household 0 (8 people) wants more fields than it has.
 function scene(opt = {}) {
   const st = tinyState(tinyWorld(map), [{ at: [9, 6], farms: 3, sizes: [8, 3, 6] }], { seed: 5, ...opt });
-  const hh = st.households[0], f = st.farmsteads[hh.farmstead], plan = st.plans.households.get(hh.id);
+  const hh = st.households[0],
+    f = st.farmsteads[hh.farmstead],
+    plan = st.plans.households.get(hh.id);
   return { st, hh, f, plan };
 }
-const sound = (st, label) => { Sim.refreshRoles(st); const bad = checkState(st); assert.deepStrictEqual(bad.slice(0, 3), [], `${label}: invariants`); };
+const sound = (st, label) => {
+  Sim.refreshRoles(st);
+  const bad = checkState(st);
+  assert.deepStrictEqual(bad.slice(0, 3), [], `${label}: invariants`);
+};
 const snap = (st, hh) => JSON.stringify([st.plans.households.get(hh.id), Projects.ownOf(st, hh.id)]);
 let refusals = 0;
 // A refusal returns its reason, a string matching re, and changes nothing of the plan.
@@ -26,37 +39,111 @@ const refused = (st, hh, got, re, label) => {
   refusals++;
 };
 
-{ // only the head: no pawn played, a pawn that is not the head, a household with no plan, a verb that is not a choice of the plan
-  const { st, hh, f } = scene(), before = snap(st, hh);
+{
+  // only the head: no pawn played, a pawn that is not the head, a household with no plan, a verb that is not a choice of the plan
+  const { st, hh, f } = scene(),
+    before = snap(st, hh);
   refused(st, hh, Sim.head(st, -1, 'target', { store: 'hay', n: 3 }), /there is no pawn -1/, 'no player');
   const other = hh.members.find((id) => id !== hh.holder && Sim.inhabit(st, id) === true);
-  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3 }), /is not the head of the household/, 'a member that is not the head');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: F.pickField(st, f, hh) }), /is not the head/, 'its tile');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'order', { steps: [...SP(st.plans.households.get(hh.id)).steps].reverse() }), /is not the head/, 'its order');
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3 }),
+    /is not the head of the household/,
+    'a member that is not the head',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: F.pickField(st, f, hh) }),
+    /is not the head/,
+    'its tile',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'order', { steps: [...SP(st.plans.households.get(hh.id)).steps].reverse() }),
+    /is not the head/,
+    'its order',
+  );
   refused(st, hh, Sim.head(st, st.player.pawn, 'project', { what: 'none' }), /is not the head/, 'its project');
   refused(st, hh, Sim.head(st, st.player.pawn, 'dropProject', {}), /is not the head/, 'dropping its project');
   refused(st, hh, Sim.head(st, st.player.pawn, 'kill', {}), /not a choice of the plan/, 'another verb');
   // another household's head, issued directly: the verb's own check
-  refused(st, hh, Sim.command(st, { actor: st.households[1].holder, verb: 'target', target: hh.id, args: { store: 'hay', n: 3 }, source: 'player' }),
-    /is not the head of the household/, "another household's head");
-  refused(st, hh, Sim.command(st, { actor: { household: hh.id }, verb: 'target', target: hh.id, args: { store: 'hay', n: 3 }, source: 'pawn' }),
-    /only the head/, 'the household itself while it has a holder');
-  refused(st, hh, Sim.command(st, { actor: other, verb: 'target', target: 99, args: { store: 'hay', n: 3 }, source: 'player' }), /no household 99/, 'no such household');
+  refused(
+    st,
+    hh,
+    Sim.command(st, {
+      actor: st.households[1].holder,
+      verb: 'target',
+      target: hh.id,
+      args: { store: 'hay', n: 3 },
+      source: 'player',
+    }),
+    /is not the head of the household/,
+    "another household's head",
+  );
+  refused(
+    st,
+    hh,
+    Sim.command(st, {
+      actor: { household: hh.id },
+      verb: 'target',
+      target: hh.id,
+      args: { store: 'hay', n: 3 },
+      source: 'pawn',
+    }),
+    /only the head/,
+    'the household itself while it has a holder',
+  );
+  refused(
+    st,
+    hh,
+    Sim.command(st, { actor: other, verb: 'target', target: 99, args: { store: 'hay', n: 3 }, source: 'player' }),
+    /no household 99/,
+    'no such household',
+  );
   assert.strictEqual(snap(st, hh), before, 'refusals change nothing');
 }
 
 let made;
-{ // the tile: refused with its reason; chosen, the land step begins the field there and the field is made there
+{
+  // the tile: refused with its reason; chosen, the land step begins the field there and the field is made there
   const { st, hh, f, plan } = scene();
   assert.strictEqual(Sim.inhabit(st, hh.holder), true);
-  const own = F.pickField(st, f, hh), before = snap(st, hh);
+  const own = F.pickField(st, f, hh),
+    before = snap(st, hh);
   assert.ok(f.fields.length < TG(plan).fields && own >= 0, 'the household wants a field and has a tile to pick');
   const other = st.farmsteads[st.households[2].farmstead];
-  refused(st, hh, Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: other.fields[0].tile }), /claimed|in use/, "another farm's field");
-  refused(st, hh, Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: tileAt(st.w, 0, 0) }), /not within \d+ steps' walk/, 'a tile out of reach');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: f.house }), /the house stands there/, 'the house');
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: other.fields[0].tile }),
+    /claimed|in use/,
+    "another farm's field",
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: tileAt(st.w, 0, 0) }),
+    /not within \d+ steps' walk/,
+    'a tile out of reach',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: f.house }),
+    /the house stands there/,
+    'the house',
+  );
   refused(st, hh, Sim.head(st, st.player.pawn, 'tile', { what: 'field', tile: st.w.N }), /no tile/, 'no such tile');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'tile', { what: 'pond', tile: own }), /no land project pond/, 'no such land');
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'tile', { what: 'pond', tile: own }),
+    /no land project pond/,
+    'no such land',
+  );
   assert.strictEqual(snap(st, hh), before, 'refused tiles change nothing');
   // a tile the head may take that is not its rule's pick
   let tile = -1;
@@ -71,34 +158,77 @@ let made;
   let d = 0;
   while (!Projects.ownOf(st, hh.id) && d++ < 12) Sim.advance(st, DAY);
   const p = Projects.ownOf(st, hh.id);
-  assert.ok(p && p.what === 'field' && p.steps[0].place === tile, `the land step begins the field on the chosen tile (${p && p.steps[0].place}, not ${tile})`);
+  assert.ok(
+    p && p.what === 'field' && p.steps[0].place === tile,
+    `the land step begins the field on the chosen tile (${p && p.steps[0].place}, not ${tile})`,
+  );
   assert.strictEqual(plan.tiles.field, -1, 'the tile is used');
   // a second: the verb refuses it to neither (VB-1668); the holder's land step begins none while one is under way, its own choice
-  const second = (source) => VB['sim/commands'].VERBS.project.check(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'field' }, source });
-  assert.strictEqual(second('pawn'), null, 'a second project, by the head\'s verb as its rule issues it');
+  const second = (source) =>
+    VB['sim/commands'].VERBS.project.check(st, {
+      actor: hh.holder,
+      verb: 'project',
+      target: hh.id,
+      args: { what: 'field' },
+      source,
+    });
+  assert.strictEqual(second('pawn'), null, "a second project, by the head's verb as its rule issues it");
   assert.strictEqual(second('player'), null, 'a second project, by the played head');
   for (d = 0; !f.fields.some((fd) => fd.tile === tile) && d < 60; d++) Sim.advance(st, DAY);
-  assert.ok(f.fields.some((fd) => fd.tile === tile), 'the field is made on the chosen tile');
+  assert.ok(
+    f.fields.some((fd) => fd.tile === tile),
+    'the field is made on the chosen tile',
+  );
   made = d;
   sound(st, 'a chosen tile');
 }
 
-{ // the project: begun at once on a tile, given up, held off and let go again
+{
+  // the project: begun at once on a tile, given up, held off and let go again
   const { st, hh, f, plan } = scene();
   Sim.inhabit(st, hh.holder);
   const own = F.pickField(st, f, hh);
   refused(st, hh, Sim.head(st, st.player.pawn, 'dropProject', {}), /no project under way/, 'nothing to drop');
   refused(st, hh, Sim.head(st, st.player.pawn, 'project', { what: 'ship' }), /no project ship/, 'no such making');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'project', { what: 'boat' }), /no wood to fell/, "a boat, under the check every head's look meets (VB-678)");
-  refused(st, hh, Sim.head(st, st.player.pawn, 'project', { what: 'field', tile: f.house }), /the house stands there/, 'a project on a tile that will not do');
-  assert.strictEqual(Sim.head(st, st.player.pawn, 'project', { what: 'field' }), true, "a field begun now, on the holder's pick");
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'project', { what: 'boat' }),
+    /no wood to fell/,
+    "a boat, under the check every head's look meets (VB-678)",
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'project', { what: 'field', tile: f.house }),
+    /the house stands there/,
+    'a project on a tile that will not do',
+  );
+  assert.strictEqual(
+    Sim.head(st, st.player.pawn, 'project', { what: 'field' }),
+    true,
+    "a field begun now, on the holder's pick",
+  );
   let p = Projects.ownOf(st, hh.id);
   assert.ok(p && p.what === 'field' && p.steps[0].place === own, 'on the tile its rule would pick');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'dropProject', { id: p.id + 1 }), /no project \d+ under way/, 'another project');
-  assert.strictEqual(Sim.head(st, st.player.pawn, 'dropProject', { id: p.id, hold: true }), true, 'given up, and projects held off');
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'dropProject', { id: p.id + 1 }),
+    /no project \d+ under way/,
+    'another project',
+  );
+  assert.strictEqual(
+    Sim.head(st, st.player.pawn, 'dropProject', { id: p.id, hold: true }),
+    true,
+    'given up, and projects held off',
+  );
   assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no project');
   assert.ok(Projects.heldOff(st, hh.id) && Sim.headView(st, hh.id).heldOff, 'held off');
-  assert.ok(Sim.villageLog(st, Infinity).some((e) => /its head chose to/.test(e.text)), 'told in the log');
+  assert.ok(
+    Sim.villageLog(st, Infinity).some((e) => /its head chose to/.test(e.text)),
+    'told in the log',
+  );
   for (let d = 0; d < 6; d++) Sim.advance(st, DAY);
   assert.strictEqual(Projects.ownOf(st, hh.id), null, 'its rule begins none while the head holds off');
   assert.ok(f.fields.length < TG(plan).fields, 'though it wants a field');
@@ -107,24 +237,66 @@ let made;
   for (let d = 0; !Projects.ownOf(st, hh.id) && d < 12; d++) Sim.advance(st, DAY);
   p = Projects.ownOf(st, hh.id);
   assert.ok(p && p.what === 'field', 'and its rule begins a field again');
-  assert.strictEqual(Sim.head(st, st.player.pawn, 'project', { what: 'none' }), true, 'held off with a project under way: it goes on');
+  assert.strictEqual(
+    Sim.head(st, st.player.pawn, 'project', { what: 'none' }),
+    true,
+    'held off with a project under way: it goes on',
+  );
   assert.ok(Projects.ownOf(st, hh.id) && Projects.heldOff(st, hh.id));
   sound(st, 'projects');
 }
 
-{ // the targets: within their bounds, lasting over the season's plan, cleared; the order, until the next season's plan
+{
+  // the targets: within their bounds, lasting over the season's plan, cleared; the order, until the next season's plan
   const { st, hh, plan } = scene({ herds: true });
   Sim.inhabit(st, hh.holder);
   // a head that reacts, with no bias (VB-254): its rule's targets are the template's
-  { const t = st.pawns[hh.holder].traits, I = VB['sim/traits'].IDX; t[I.wits] = t[I.husbandry] = 0.02; } // wits and husbandry
+  {
+    const t = st.pawns[hh.holder].traits,
+      I = VB['sim/traits'].IDX;
+    t[I.wits] = t[I.husbandry] = 0.02;
+  } // wits and husbandry
   plan.head.bias = { wood: 1, hay: 1, seed: 1, fields: 1 };
-  const E = st.ECON, T = TG(plan), before = snap(st, hh), was = { hay: 2, wood: [E.woodTarget, E.woodWinter, E.woodWinter, E.woodTarget] };
-  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3.5 }), /hay must be from 0 to 3/, 'hay over three winters');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: -1 }), /hay must be from 0 to 3/, 'hay below none');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'fields', n: T.workable + 1 }), /fields must be from 0 to/, 'more fields than the hands can till');
+  const E = st.ECON,
+    T = TG(plan),
+    before = snap(st, hh),
+    was = { hay: 2, wood: [E.woodTarget, E.woodWinter, E.woodWinter, E.woodTarget] };
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3.5 }),
+    /hay must be from 0 to 3/,
+    'hay over three winters',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: -1 }),
+    /hay must be from 0 to 3/,
+    'hay below none',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'target', { store: 'fields', n: T.workable + 1 }),
+    /fields must be from 0 to/,
+    'more fields than the hands can till',
+  );
   refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'fields', n: 1.5 }), /whole number/, 'half a field');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'wood', n: 2 * st.ECON.woodWinter + 1 }), /wood must be from 0 to/, "wood over twice the winter's goal");
-  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'cow', n: 2 }), /cow must be from 0 to 1/, 'two cows');
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'target', { store: 'wood', n: 2 * st.ECON.woodWinter + 1 }),
+    /wood must be from 0 to/,
+    "wood over twice the winter's goal",
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'target', { store: 'cow', n: 2 }),
+    /cow must be from 0 to 1/,
+    'two cows',
+  );
   refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'wool', n: 1 }), /no target wool/, 'no such target');
   refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'hay' }), /names n/, 'no number');
   assert.strictEqual(snap(st, hh), before, 'refused targets change nothing');
@@ -132,38 +304,85 @@ let made;
   assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'wood', n: 2 * st.ECON.woodWinter }), true);
   assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'fields', n: 0 }), true);
   assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'cow', n: 0 }), true);
-  assert.deepStrictEqual([T.hayWinters, T.wood, T.fields], [3, Array(4).fill(2 * st.ECON.woodWinter), 0], 'the targets are the head\'s at once');
+  assert.deepStrictEqual(
+    [T.hayWinters, T.wood, T.fields],
+    [3, Array(4).fill(2 * st.ECON.woodWinter), 0],
+    "the targets are the head's at once",
+  );
   const V = Sim.headView(st, hh.id);
-  assert.deepStrictEqual(V.targets.hay, { now: 3, custom: 2, chosen: 3, bounds: [0, 3] }, 'the page reads the target, the custom\'s, the choice and the bounds');
+  assert.deepStrictEqual(
+    V.targets.hay,
+    { now: 3, custom: 2, chosen: 3, bounds: [0, 3] },
+    "the page reads the target, the custom's, the choice and the bounds",
+  );
   assert.deepStrictEqual(V.targets.fields.bounds, [0, T.workable]);
-  { // a save carries the choices
+  {
+    // a save carries the choices
     const st2 = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
-    assert.deepStrictEqual(Sim.headView(st2, hh.id), Sim.headView(st, hh.id), 'a loaded run holds the head\'s choices');
+    assert.deepStrictEqual(Sim.headView(st2, hh.id), Sim.headView(st, hh.id), "a loaded run holds the head's choices");
   }
   // the order of the season's routines
-  const sp = () => SP(plan), steps = [...sp().steps], turned = [...steps].reverse();
-  refused(st, hh, Sim.head(st, st.player.pawn, 'order', { steps: steps.slice(1) }), /each of the season's/, 'a routine left out');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'order', { steps: [steps[0], ...steps.slice(0, -1)] }), /each of the season's/, 'a routine twice');
-  refused(st, hh, Sim.head(st, st.player.pawn, 'order', { steps: ['nothing', ...steps.slice(1)] }), /not a routine of the season/, 'a routine of no season');
+  const sp = () => SP(plan),
+    steps = [...sp().steps],
+    turned = [...steps].reverse();
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'order', { steps: steps.slice(1) }),
+    /each of the season's/,
+    'a routine left out',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'order', { steps: [steps[0], ...steps.slice(0, -1)] }),
+    /each of the season's/,
+    'a routine twice',
+  );
+  refused(
+    st,
+    hh,
+    Sim.head(st, st.player.pawn, 'order', { steps: ['nothing', ...steps.slice(1)] }),
+    /not a routine of the season/,
+    'a routine of no season',
+  );
   assert.strictEqual(Sim.head(st, st.player.pawn, 'order', { steps: turned }), true);
-  assert.deepStrictEqual([sp().steps, sp().by, Sim.headView(st, hh.id).orderBy], [turned, 'head', 'head'], 'the order is the head\'s');
+  assert.deepStrictEqual(
+    [sp().steps, sp().by, Sim.headView(st, hh.id).orderBy],
+    [turned, 'head', 'head'],
+    "the order is the head's",
+  );
   const season = cal(st.t).season;
   for (let d = 0; (cal(st.t).season === season || sp().season === season) && d < 30; d++) Sim.advance(st, DAY);
   assert.ok(sp().season !== season && sp().by === undefined, "the next season's plan is the template's again");
   assert.strictEqual(Sim.headView(st, hh.id).orderBy, 'template');
-  assert.deepStrictEqual([T.hayWinters, T.wood, T.fields], [3, Array(4).fill(2 * st.ECON.woodWinter), 0], 'the targets last over the season\'s plan');
+  assert.deepStrictEqual(
+    [T.hayWinters, T.wood, T.fields],
+    [3, Array(4).fill(2 * st.ECON.woodWinter), 0],
+    "the targets last over the season's plan",
+  );
   assert.strictEqual(Projects.ownOf(st, hh.id), null, 'with no field wanted its rule begins none');
   assert.strictEqual(cowWanted(st, hh), false, 'no cow wanted');
-  for (const store of ['hay', 'wood', 'fields', 'cow']) assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store, n: null }), true, `${store} cleared`);
+  for (const store of ['hay', 'wood', 'fields', 'cow'])
+    assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store, n: null }), true, `${store} cleared`);
   for (let d = 0; d < 6; d++) Sim.advance(st, DAY); // a review within its planning days
-  assert.strictEqual(T.fields, F.fieldsWanted(st, hh, T.workable), "the fields are the rule's again at the next review");
+  assert.strictEqual(
+    T.fields,
+    F.fieldsWanted(st, hh, T.workable),
+    "the fields are the rule's again at the next review",
+  );
   for (let d = 0; sp().season !== 0 && d < 60; d++) Sim.advance(st, DAY);
   for (let d = 0; d < 6; d++) Sim.advance(st, DAY);
-  assert.deepStrictEqual([T.hayWinters, T.wood], [was.hay, was.wood], "and hay and wood the template's from the next season's plan");
+  assert.deepStrictEqual(
+    [T.hayWinters, T.wood],
+    [was.hay, was.wood],
+    "and hay and wood the template's from the next season's plan",
+  );
   sound(st, 'targets and order');
 }
 
-{ // a cow wanted by the head's choice, whatever its hands, while it holds a meadow and has no cattle
+{
+  // a cow wanted by the head's choice, whatever its hands, while it holds a meadow and has no cattle
   const { st, hh, f } = scene({ herds: true });
   Sim.inhabit(st, hh.holder);
   for (const id of hh.herds) if (st.herds[id].species === 'cattle') st.herds[id].head.length = 0;
@@ -182,49 +401,105 @@ const hay = [];
 // (VB-816: seed 4 drew no herd for the first household; 12 gives a cow and sheep and 3.0 winters at its peak)
 for (const raise of [false, true]) {
   const { st, hh, f } = scene({ herds: true, seed: 7 }); // seed 7 since VB-1951 moved the draws (12 drew the first household no herd)
-  for (const id of hh.herds) { // a cow and five ewes: three winters' need is within what the four meadows give, raked
+  for (const id of hh.herds) {
+    // a cow and five ewes: three winters' need is within what the four meadows give, raked
     const hd = st.herds[id];
-    if (hd.species === 'cattle') hd.head.length = 1; else { hd.ewes = 5; hd.rams = 0; hd.lambs = 0; }
+    if (hd.species === 'cattle') hd.head.length = 1;
+    else {
+      hd.ewes = 5;
+      hd.rams = 0;
+      hd.lambs = 0;
+    }
   }
   Sim.inhabit(st, hh.holder);
   if (raise) assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3 }), true);
-  let peak = 0, need = 0, wanted = 0; // wanted: the most the head's rule asked for in the haymaking (the target and the stack's loss to winter)
+  let peak = 0,
+    need = 0,
+    wanted = 0; // wanted: the most the head's rule asked for in the haymaking (the target and the stack's loss to winter)
   while (cal(st.t).season !== 3) {
     Sim.advance(st, DAY);
-    if (hh.hay > peak) { peak = hh.hay; need = winterNeed(st, hh); }
-    const c = cal(st.t), n = winterNeed(st, hh), target = TG(st.plans.households.get(hh.id)).hayWinters * n;
-    if ((c.season === 1 || c.season === 2) && M.hayWanted(st, f, hh)) wanted = Math.max(wanted, target + M.hayLostToWinter(st, f, target, n));
+    if (hh.hay > peak) {
+      peak = hh.hay;
+      need = winterNeed(st, hh);
+    }
+    const c = cal(st.t),
+      n = winterNeed(st, hh),
+      target = TG(st.plans.households.get(hh.id)).hayWinters * n;
+    if ((c.season === 1 || c.season === 2) && M.hayWanted(st, f, hh))
+      wanted = Math.max(wanted, target + M.hayLostToWinter(st, f, target, n));
   }
-  hay.push({ peak, need, wanted, winters: peak / need, atWinter: hh.hay / winterNeed(st, hh), meadows: f.meadows.length, expected: M.expectedHay(f) });
+  hay.push({
+    peak,
+    need,
+    wanted,
+    winters: peak / need,
+    atWinter: hh.hay / winterNeed(st, hh),
+    meadows: f.meadows.length,
+    expected: M.expectedHay(f),
+  });
   if (raise) sound(st, 'a raised hay target');
 }
 const w = (x) => x.toFixed(2);
 // the template's overshoot is up to a meadow past three winters: the meadows taken together are mown to the end once begun (with the stepping's sum of
 // tenths falling short of a task's hours, the fourth was left 0.9 h short at nightfall and taken down; VB-472 ends it at its hours)
 const meadowHay = hay[0].expected / hay[0].meadows / hay[0].need; // one meadow's hay, in winters
-assert.ok(hay[0].atWinter >= 2 && hay[0].atWinter < 3 + meadowHay, `by its template the household holds two winters' hay at the start of winter, overshot by less than a meadow past three (${w(hay[0].atWinter)}, below ${w(3 + meadowHay)})`);
+assert.ok(
+  hay[0].atWinter >= 2 && hay[0].atWinter < 3 + meadowHay,
+  `by its template the household holds two winters' hay at the start of winter, overshot by less than a meadow past three (${w(hay[0].atWinter)}, below ${w(3 + meadowHay)})`,
+);
 // VB-1561: the target reckons with what the stack loses before the winter (the autumn's stall days and the spoilage), so a target met early in
 // the window is still met at the winter's start; the meadows begun together overshoot it by less than a meadow past what was wanted.
-assert.ok(hay[1].atWinter >= 3 && hay[1].atWinter < hay[1].wanted / hay[1].need + meadowHay,
-  `by its head's choice three at the start of winter (${w(hay[1].atWinter)} winters of ${hay[1].need.toFixed(1)}, ${w(hay[1].winters)} at its peak, ${w(hay[1].wanted / hay[1].need)} wanted at its last mowing, a meadow ${w(meadowHay)}; meadows give ${hay[1].expected})`);
+assert.ok(
+  hay[1].atWinter >= 3 && hay[1].atWinter < hay[1].wanted / hay[1].need + meadowHay,
+  `by its head's choice three at the start of winter (${w(hay[1].atWinter)} winters of ${hay[1].need.toFixed(1)}, ${w(hay[1].winters)} at its peak, ${w(hay[1].wanted / hay[1].need)} wanted at its last mowing, a meadow ${w(meadowHay)}; meadows give ${hay[1].expected})`,
+);
 
-{ // the holder's own rule goes through the verb: a household with no player, and one with no holder, begin their fields by `project`
+{
+  // the holder's own rule goes through the verb: a household with no player, and one with no holder, begin their fields by `project`
   const { st, hh, f } = scene();
   let d = 0;
   while (!Projects.ownOf(st, hh.id) && d++ < 12) Sim.advance(st, DAY);
   assert.ok(Projects.ownOf(st, hh.id), 'with no player the land step begins a field');
   assert.strictEqual(st.plans.households.get(hh.id).chosen, undefined, 'and no choice is recorded');
-  const h2 = st.households[2], f2 = st.farmsteads[h2.farmstead];
+  const h2 = st.households[2],
+    f2 = st.farmsteads[h2.farmstead];
   if (!Projects.ownOf(st, h2.id)) {
     const t = F.pickField(st, f2, h2);
-    refused(st, h2, Sim.command(st, { actor: { household: h2.id }, verb: 'project', target: h2.id, args: { what: 'field', tile: t }, source: 'pawn' }),
-      /only the head/, 'the household itself while it has a holder');
-    assert.strictEqual(Sim.command(st, { actor: h2.holder, verb: 'project', target: h2.id, args: { what: 'field', tile: t }, source: 'pawn' }), true, "the holder's rule's verb");
+    refused(
+      st,
+      h2,
+      Sim.command(st, {
+        actor: { household: h2.id },
+        verb: 'project',
+        target: h2.id,
+        args: { what: 'field', tile: t },
+        source: 'pawn',
+      }),
+      /only the head/,
+      'the household itself while it has a holder',
+    );
+    assert.strictEqual(
+      Sim.command(st, {
+        actor: h2.holder,
+        verb: 'project',
+        target: h2.id,
+        args: { what: 'field', tile: t },
+        source: 'pawn',
+      }),
+      true,
+      "the holder's rule's verb",
+    );
     assert.strictEqual(Projects.ownOf(st, h2.id).steps[0].place, t);
   }
-  assert.deepStrictEqual(Object.keys(C.VERBS).filter((v) => ['target', 'tile', 'order', 'project', 'dropProject'].includes(v)).length, 5, 'the five verbs of the plan');
+  assert.deepStrictEqual(
+    Object.keys(C.VERBS).filter((v) => ['target', 'tile', 'order', 'project', 'dropProject'].includes(v)).length,
+    5,
+    'the five verbs of the plan',
+  );
   assert.ok(typeof P.headView === 'function' && Sim.headView(st, 99) === null, 'no view of a household with no plan');
-  sound(st, 'the holder\'s rule');
+  sound(st, "the holder's rule");
 }
-console.log(`head ok: only the head chooses; a chosen tile's field made there in ${made} days; ${refusals} refusals with their reasons change nothing; ` +
-  `targets, order and the hold on projects set and cleared; hay at the start of winter ${w(hay[0].atWinter)} winters by the template, ${w(hay[1].atWinter)} by a target of 3 (${w(hay[1].wanted / hay[1].need)} wanted with the loss to winter, a meadow ${w(meadowHay)})`);
+console.log(
+  `head ok: only the head chooses; a chosen tile's field made there in ${made} days; ${refusals} refusals with their reasons change nothing; ` +
+    `targets, order and the hold on projects set and cleared; hay at the start of winter ${w(hay[0].atWinter)} winters by the template, ${w(hay[1].atWinter)} by a target of 3 (${w(hay[1].wanted / hay[1].need)} wanted with the loss to winter, a meadow ${w(meadowHay)})`,
+);

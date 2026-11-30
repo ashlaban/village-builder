@@ -6,48 +6,102 @@
 // spring carting in a run. With --extended (at night), founders at seed 7 on the small map, 10 years: farms whose wintered cattle's dung covers
 // their fields' wear keep their soil, the farm without declines (a balance of a decade's crops and dung, which a small state cannot show).
 // The fields are set to SOIL.start after the first year: founders breaks fresh ground, above the cap dung reaches (VB-1361).
-const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, { scenario } = require('./lib/probe.js'), H = VB['sim/herds'], Y = VB['sim/byre'], F = VB['sim/fields'];
-const { HERD } = VB['sim/rules'], { CROPS, ROTATIONS } = VB['sim/crops'];
+const VB = require('../src/load.js'),
+  G = VB.gen,
+  Sim = VB.sim,
+  { scenario } = require('./lib/probe.js'),
+  H = VB['sim/herds'],
+  Y = VB['sim/byre'],
+  F = VB['sim/fields'];
+const { HERD } = VB['sim/rules'],
+  { CROPS, ROTATIONS } = VB['sim/crops'];
 const { checkState } = require('./lib/invariants.js');
-let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('SOIL FAIL:', m); } };
-const world = (seed, size = [120, 85]) => { const it = G.generate(seed, { cols: size[0], rows: size[1] }); let r; while (!(r = it.next()).done); return r.value; };
+let failed = 0;
+const check = (ok, m) => {
+  if (!ok) {
+    failed++;
+    console.error('SOIL FAIL:', m);
+  }
+};
+const world = (seed, size = [120, 85]) => {
+  const it = G.generate(seed, { cols: size[0], rows: size[1] });
+  let r;
+  while (!(r = it.next()).done);
+  return r.value;
+};
 const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), sday: doy % 12, hour });
-const S = Sim.SOIL, near = (a, b) => Math.abs(a - b) < 1e-9;
+const S = Sim.SOIL,
+  near = (a, b) => Math.abs(a - b) < 1e-9;
 
 // --- every field starts at 1; the crop yields by its soil and wears it, not below the floor
 let st = scenario('populous', 7);
-check(st.farmsteads.every((f) => f.fields.every((fd) => fd.soil === S.start)), 'a field does not start at soil 1');
-const f0 = st.farmsteads.find((f) => f.household !== null && f.fields.length >= 3 && H.herdOf(st, st.households[f.household], 'cattle'));
-const hh0 = st.households[f0.household], fd = f0.fields[0], reap = Sim.KINDS.reap.done;
+check(
+  st.farmsteads.every((f) => f.fields.every((fd) => fd.soil === S.start)),
+  'a field does not start at soil 1',
+);
+const f0 = st.farmsteads.find(
+  (f) => f.household !== null && f.fields.length >= 3 && H.herdOf(st, st.households[f.household], 'cattle'),
+);
+const hh0 = st.households[f0.household],
+  fd = f0.fields[0],
+  reap = Sim.KINDS.reap.done;
 const ratios = [];
 for (const soil of [1, 0.8, 0.76]) {
-  fd.soil = soil; fd.weedMiss = 0; fd.stage = 'ripe'; reap(st, { field: fd }, hh0, cal(30)); // a ripe field (VB-356: only one is reaped)
+  fd.soil = soil;
+  fd.weedMiss = 0;
+  fd.stage = 'ripe';
+  reap(st, { field: fd }, hh0, cal(30)); // a ripe field (VB-356: only one is reaped)
   ratios.push(fd.held / (CROPS.barley.yield * fd.fert * soil * VB['sim/weather'].cropFactor(st, 'barley')));
   check(near(fd.soil, Math.max(S.floor, soil - CROPS.barley.wear)), `soil ${soil} after a crop: ${fd.soil}`);
 }
-check(ratios.every((x) => x > 0.88 && x < 1.12), `yield not in proportion to the soil: ${ratios.map((x) => x.toFixed(2))}`);
+check(
+  ratios.every((x) => x > 0.88 && x < 1.12),
+  `yield not in proportion to the soil: ${ratios.map((x) => x.toFixed(2))}`,
+);
 
 // --- fodder puts the day's dung on the heap
-const animals = H.herdsOf(st, hh0), cattle = animals.filter((h) => h.species === 'cattle').reduce((s, h) => s + h.head.length, 0);
+const animals = H.herdsOf(st, hh0),
+  cattle = animals.filter((h) => h.species === 'cattle').reduce((s, h) => s + h.head.length, 0);
 const sheep = animals.filter((h) => h.species === 'sheep').reduce((s, h) => s + h.ewes + h.rams + h.lambs, 0);
-hh0.manure = 0; Y.fodderDone(st, hh0, cal(40));
-check(near(hh0.manure, S.cattle * cattle + S.sheep * sheep), `fodder: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`);
+hh0.manure = 0;
+Y.fodderDone(st, hh0, cal(40));
+check(
+  near(hh0.manure, S.cattle * cattle + S.sheep * sheep),
+  `fodder: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`,
+);
 check(hh0.fodderDay === 40, 'fodder does not mark the day');
 
 // --- carting: spring days 1-6 only, a load or more on the heap, the poorest field not yet sown; a load raises it 0.04 to the cap
-for (const [k, q] of f0.fields.entries()) { q.stage = 'stubble'; q.soil = [0.9, 0.8, 1.1][k] ?? 1.1; }
+for (const [k, q] of f0.fields.entries()) {
+  q.stage = 'stubble';
+  q.soil = [0.9, 0.8, 1.1][k] ?? 1.1;
+}
 hh0.manure = 3;
 const w = VB['sim/soil'].manureWanted(st, f0, hh0, cal(2));
-check(w && w[0] === f0.fields[1] && near(w[1], 3), `carting: wanted ${w && w[0].id}, ${w && w[1]} loads; wanted field 1, 3 loads`);
-check(!VB['sim/soil'].manureWanted(st, f0, hh0, cal(S.window[1] + 1)) && !VB['sim/soil'].manureWanted(st, f0, hh0, cal(20)), 'carting outside spring days 1-6');
+check(
+  w && w[0] === f0.fields[1] && near(w[1], 3),
+  `carting: wanted ${w && w[0].id}, ${w && w[1]} loads; wanted field 1, 3 loads`,
+);
+check(
+  !VB['sim/soil'].manureWanted(st, f0, hh0, cal(S.window[1] + 1)) && !VB['sim/soil'].manureWanted(st, f0, hh0, cal(20)),
+  'carting outside spring days 1-6',
+);
 f0.fields[1].stage = 'sown';
 check(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[0] === f0.fields[0], 'carting to a sown field');
-hh0.manure = 0.5; check(!VB['sim/soil'].manureWanted(st, f0, hh0, cal(2)), 'carting with less than a load on the heap');
-hh0.manure = 10; f0.fields[0].soil = 1.1;
-check(near(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[1], (S.cap - 1.1) / S.perLoad), 'carting more than the soil can take');
+hh0.manure = 0.5;
+check(!VB['sim/soil'].manureWanted(st, f0, hh0, cal(2)), 'carting with less than a load on the heap');
+hh0.manure = 10;
+f0.fields[0].soil = 1.1;
+check(
+  near(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[1], (S.cap - 1.1) / S.perLoad),
+  'carting more than the soil can take',
+);
 const toCap = (S.cap - 1.1) / S.perLoad;
 VB['sim/soil'].manureDone(st, f0.fields[0], hh0, toCap);
-check(near(f0.fields[0].soil, S.cap) && near(hh0.manure, 10 - toCap), `after ${toCap} loads: soil ${f0.fields[0].soil}, heap ${hh0.manure}`);
+check(
+  near(f0.fields[0].soil, S.cap) && near(hh0.manure, 10 - toCap),
+  `after ${toCap} loads: soil ${f0.fields[0].soil}, heap ${hh0.manure}`,
+);
 VB['sim/soil'].manureDone(st, f0.fields[2], hh0, 100);
 check(near(hh0.manure, 0) && f0.fields[2].soil <= S.cap + 1e-9, 'spreading more than the heap holds');
 
@@ -55,28 +109,58 @@ check(near(hh0.manure, 0) && f0.fields[2].soil <= S.cap + 1e-9, 'spreading more 
 st = scenario('founders', 7);
 Sim.advance(st, Sim.YEAR);
 // the carting test is of barley land in stubble (the scenarios' crops, VB-353, give fields other courses): every field is made so
-for (const f of st.farmsteads) for (const [k, q] of f.fields.entries()) Object.assign(q, { crop: 'barley', rotation: 'every', step: 0, stage: 'stubble', soil: S.start - 0.1 * (k % 3) - 0.01 * k }); // below the cap, the poorest apart
+for (const f of st.farmsteads)
+  for (const [k, q] of f.fields.entries())
+    Object.assign(q, {
+      crop: 'barley',
+      rotation: 'every',
+      step: 0,
+      stage: 'stubble',
+      soil: S.start - 0.1 * (k % 3) - 0.01 * k,
+    }); // below the cap, the poorest apart
 for (const f of st.farmsteads) delete f.failed; // a crop lost is kept only under a rotation of two crops (sim/courses clears it as this one is set)
-const heaps = st.farmsteads.filter((f) => f.household !== null).map((f) => ({ f, h: st.households[f.household], heap: st.households[f.household].manure,
-  soils: f.fields.map((q) => q.soil) }));
+const heaps = st.farmsteads
+  .filter((f) => f.household !== null)
+  .map((f) => ({
+    f,
+    h: st.households[f.household],
+    heap: st.households[f.household].manure,
+    soils: f.fields.map((q) => q.soil),
+  }));
 Sim.advance(st, (S.window[1] + 1) * Sim.DAY);
-const fed = heaps.filter((x) => x.heap >= 2), bare = heaps.filter((x) => !(x.heap > 0));
+const fed = heaps.filter((x) => x.heap >= 2),
+  bare = heaps.filter((x) => !(x.heap > 0));
 check(fed.length >= 2 && bare.length >= 1, `founders: ${fed.length} farms with a heap, ${bare.length} without`);
 // the head's hands may be on a job begun before the test set the fields (a sowing claimed already): one farm in three may cart late
 const carted = (x) => x.h.manure < x.heap && x.f.fields.some((q, k) => q.soil - x.soils[k] > 1e-9);
-check(fed.filter(carted).length >= fed.length - 1, `carted: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`);
+check(
+  fed.filter(carted).length >= fed.length - 1,
+  `carted: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
+);
 for (const x of fed.filter(carted)) {
   const up = x.f.fields.map((q, k) => q.soil - x.soils[k]);
   const poorest = x.soils.indexOf(Math.min(...x.soils));
   // the poorest field not yet sown when the carting began: with five or six fields some are sown first (VB-353), so no manured field is
   // richer than an unsown one left bare
   const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && (q.stage === 'stubble' || q.stage === 'plowed'));
-  check(up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9)), `${x.f.name}: the poorest field not manured`);
+  check(
+    up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9)),
+    `${x.f.name}: the poorest field not manured`,
+  );
 }
 // a reaping begun before the test set the fields may draw on a field (its harvest), but nothing manures it: no field is richer
-for (const x of bare) check(x.f.fields.every((q, k) => k >= x.soils.length || q.soil <= x.soils[k] + 1e-9), `${x.f.name}: no heap, yet its soil rose`);
-{ const bad = checkState(st); check(!bad.length, 'founders after the carting: ' + bad.slice(0, 3).join('; ')); }
-console.log(`soil ok: founders 7, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`);
+for (const x of bare)
+  check(
+    x.f.fields.every((q, k) => k >= x.soils.length || q.soil <= x.soils[k] + 1e-9),
+    `${x.f.name}: no heap, yet its soil rose`,
+  );
+{
+  const bad = checkState(st);
+  check(!bad.length, 'founders after the carting: ' + bad.slice(0, 3).join('; '));
+}
+console.log(
+  `soil ok: founders 7, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
+);
 
 // --- at night: founders seed 7 (small map), 10 years: the soil of farms with and without cattle
 if (process.argv.includes('--extended')) {
@@ -86,37 +170,70 @@ if (process.argv.includes('--extended')) {
   // over ten years every farm's soil wears down toward the cap, cattle or none (Vallen 1.39 -> 1.13, the fed farms 1.39 -> 1.10 to 1.13), and
   // the dung is not tested. So after the first year, when the fields are broken, each is set to SOIL.start, and judged by its loss from there.
   let start = [];
-  const everCows = [], cattleOf = (h) => H.herdsOf(st, h).filter((x) => x.species === 'cattle').reduce((s, x) => s + x.head.length, 0);
+  const everCows = [],
+    cattleOf = (h) =>
+      H.herdsOf(st, h)
+        .filter((x) => x.species === 'cattle')
+        .reduce((s, x) => s + x.head.length, 0);
   for (let y = 0; y < 10; y++) {
     Sim.advance(st, Sim.YEAR);
     if (y === 0) {
       for (const f of st.farmsteads) for (const q of f.fields) q.soil = S.start;
       start = st.farmsteads.map(mean);
     }
-    const bad = checkState(st); if (bad.length) { check(false, `year ${y + 1}: ${bad.slice(0, 3).join('; ')}`); break; }
+    const bad = checkState(st);
+    if (bad.length) {
+      check(false, `year ${y + 1}: ${bad.slice(0, 3).join('; ')}`);
+      break;
+    }
     // a farm is "without cattle" only if it wintered none in any year, not by its herd at the end (VB-2088)
-    for (const f of st.farmsteads) if (f.household !== null) everCows[f.id] = Math.max(everCows[f.id] || 0, cattleOf(st.households[f.household]));
+    for (const f of st.farmsteads)
+      if (f.household !== null) everCows[f.id] = Math.max(everCows[f.id] || 0, cattleOf(st.households[f.household]));
   }
-  const rows = st.farmsteads.filter((f) => f.household !== null).map((f) => {
-    const h = st.households[f.household], cows = cattleOf(h);
-    const soil = mean(f);
-    const wear = f.fields.reduce((s, q) => { const c = ROTATIONS[q.rotation || 'every'].courses; return s + c.reduce((w, k) => w + (CROPS[k] ? CROPS[k].wear || 0 : 0), 0) / c.length; }, 0);
-    return { name: f.name, cattle: cows, ever: everCows[f.id] || 0, fields: f.fields.length, soil, start: start[f.id] ?? soil, wear };
-  });
+  const rows = st.farmsteads
+    .filter((f) => f.household !== null)
+    .map((f) => {
+      const h = st.households[f.household],
+        cows = cattleOf(h);
+      const soil = mean(f);
+      const wear = f.fields.reduce((s, q) => {
+        const c = ROTATIONS[q.rotation || 'every'].courses;
+        return s + c.reduce((w, k) => w + (CROPS[k] ? CROPS[k].wear || 0 : 0), 0) / c.length;
+      }, 0);
+      return {
+        name: f.name,
+        cattle: cows,
+        ever: everCows[f.id] || 0,
+        fields: f.fields.length,
+        soil,
+        start: start[f.id] ?? soil,
+        wear,
+      };
+    });
   // VB-1224: a farm keeps its soil when its winter's dung covers its fields' wear, not by a count of cattle: a cow stalled HERD.stallDays
   // gives SOIL.cattle loads a day, of SOIL.perLoad soil each, less what rots on the heap until the spring carting (about a quarter of a
   // year), against what its fields' rotations wear a year (each course's crop wear, a fallow's mend not counted). Vallen (founders 7 before
   // VB-353: 2 cattle on 5 fields of barley every year, cover 0.7) fell to 0.90 by that balance, as it should; a farm between no cattle and a
   // full cover is reported, not judged.
-  for (const r of rows) r.cover = (r.cattle * S.cattle * HERD.stallDays * S.perLoad * Math.pow(1 - S.rot, 0.25)) / Math.max(1e-9, r.wear);
+  for (const r of rows)
+    r.cover = (r.cattle * S.cattle * HERD.stallDays * S.perLoad * Math.pow(1 - S.rot, 0.25)) / Math.max(1e-9, r.wear);
   const withC = rows.filter((r) => r.cattle > 0 && r.cover >= 1);
   // a farm without cattle is judged only where its fields wear at least half of the least wear a fed farm's dung covers: one of two fields
   // (Andersgården, wear 0.08) has little to lose in ten years, and keeping its soil says nothing about the dung
-  const minWear = Math.min(...withC.map((r) => r.wear)), without = rows.filter((r) => r.ever === 0 && r.wear >= minWear / 2);
-  check(withC.length && withC.every((r) => r.soil >= 0.95), `a farm whose dung covers its wear lost its soil: ${JSON.stringify(withC)}`);
+  const minWear = Math.min(...withC.map((r) => r.wear)),
+    without = rows.filter((r) => r.ever === 0 && r.wear >= minWear / 2);
+  check(
+    withC.length && withC.every((r) => r.soil >= 0.95),
+    `a farm whose dung covers its wear lost its soil: ${JSON.stringify(withC)}`,
+  );
   // a field broken after the first year starts at SOIL.fresh: judged by what each farm lost from its start, not by its soil at the end
   const lost = (r) => r.start - r.soil;
-  check(!without.length || without.every((r) => lost(r) > 0 && lost(r) > Math.max(...withC.map(lost))), `a farm without cattle kept its soil: ${JSON.stringify(rows)}`);
-  console.log(`soil ok (extended): founders 7 after 10 years: ${rows.map((r) => `${r.name} ${r.cattle} cattle, ${r.fields} fields, cover ${r.cover.toFixed(1)}, soil ${r.start.toFixed(2)} -> ${r.soil.toFixed(2)}`).join('; ')}`);
+  check(
+    !without.length || without.every((r) => lost(r) > 0 && lost(r) > Math.max(...withC.map(lost))),
+    `a farm without cattle kept its soil: ${JSON.stringify(rows)}`,
+  );
+  console.log(
+    `soil ok (extended): founders 7 after 10 years: ${rows.map((r) => `${r.name} ${r.cattle} cattle, ${r.fields} fields, cover ${r.cover.toFixed(1)}, soil ${r.start.toFixed(2)} -> ${r.soil.toFixed(2)}`).join('; ')}`,
+  );
 }
 if (failed) process.exit(1);

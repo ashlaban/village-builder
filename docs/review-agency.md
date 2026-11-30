@@ -2,7 +2,7 @@
 
 23 November 2026. A review of everything a pawn chooses (its work, its free hours, its life), asked for by Kim for play feel. It follows
 `docs/review-jobs.md` (15 November), which reviewed the job system alone and led to the head's day and to work as blocks; what that
-review settled is not argued again here. Read for it: `src/sim/jobs.js`, `agents.js`, `wishes.js`, `offers.js`, `commands.js`,
+review settled is not argued again here. Read for it: `src/sim/jobs.ts`, `agents.js`, `wishes.js`, `offers.js`, `commands.js`,
 `plandays.js`, `relations.js`, `mood.js`, `traits.js`; `design.md` section 7; `docs/architecture/target-v2.md` section 4.5.
 Measurements are from `populous` on the small map, seed 7, two years, at `359be20c`.
 

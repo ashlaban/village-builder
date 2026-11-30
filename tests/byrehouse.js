@@ -33,7 +33,10 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
 // ---- 1. at seeding, a camp, an older save ----
 {
   const st = fresh();
-  assert(st.farmsteads.every((f) => byre(st, f) && byre(st, f).built === st.t), 'every farm at seeding has its byre');
+  assert(
+    st.farmsteads.every((f) => byre(st, f) && byre(st, f).built === st.t),
+    'every farm at seeding has its byre',
+  );
   const camp = Sim.seed(tinyWorld(rows), 7, 'solo', null, { hand: true });
   assert.strictEqual(byre(camp, camp.farmsteads[0]), null, 'a camp landed by hand has none');
   sound(camp, 'camp');
@@ -45,8 +48,14 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   saved.state.facilities = [];
   for (const f of saved.state.farmsteads) f.byre = f.barn = f.storehouse = { built: 1 };
   const old = Sim.load(world(), saved);
-  assert(old.farmsteads.every((f) => byre(old, f) && byre(old, f).built === 1 && byre(old, f).condition === 1), 'an older save reads as having its byres, whole');
-  assert(old.farmsteads.every((f) => Fac.standing(old, f, 'barn').built === 1 && !('barn' in f)), 'and the barns it had, as facilities');
+  assert(
+    old.farmsteads.every((f) => byre(old, f) && byre(old, f).built === 1 && byre(old, f).condition === 1),
+    'an older save reads as having its byres, whole',
+  );
+  assert(
+    old.farmsteads.every((f) => Fac.standing(old, f, 'barn').built === 1 && !('barn' in f)),
+    'and the barns it had, as facilities',
+  );
   sound(old, 'older save');
   // a farm made in play (sim/layout makeFarmstead, as a new cottage's or a settler's) has none, and a save and a load keep it so (the
   // extended tier's tests/line.js found a loaded run giving such farms a byre: undefined read as an older save's)
@@ -55,7 +64,11 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   const bare = st.farmsteads.find((f) => f.household !== null);
   unbuild(st, bare);
   const back = Sim.load(world(), JSON.parse(JSON.stringify(Sim.save(st))));
-  assert.strictEqual(byre(back, back.farmsteads[bare.id]), null, 'a farm with no byre has none after a save and a load');
+  assert.strictEqual(
+    byre(back, back.farmsteads[bare.id]),
+    null,
+    'a farm with no byre has none after a save and a load',
+  );
 }
 // ---- 2. the stall winter in the open: the lean HERD.openLean times as fast, the rest the same ----
 {
@@ -87,7 +100,13 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   const hh = st.households[st.pawns[0].household],
     f = st.farmsteads[hh.farmstead];
   for (const p of projectsOf(st, 'household', hh.id))
-    VB['sim/commands'].issue(st, { actor: 0, verb: 'dropProject', target: hh.id, args: { id: p.id }, source: 'player' });
+    VB['sim/commands'].issue(st, {
+      actor: 0,
+      verb: 'dropProject',
+      target: hh.id,
+      args: { id: p.id },
+      source: 'player',
+    });
   const byreOf = () => Sim.farmView(st, f.id, st.player && st.player.pawn).outbuildings.find((o) => o.what === 'byre');
   assert.deepStrictEqual(byreOf(), {
     what: 'byre',
@@ -102,15 +121,31 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   unbuild(st, f);
   Sim.advance(st, 2 * DAY);
   assert(!projectsOf(st, 'household', hh.id).some((p) => p.what === 'byre'), 'by hand, not begun by itself');
-  assert.deepStrictEqual(byreOf(), { what: 'byre', built: false, needs: OUTBUILDINGS.byre.needs, ok: true, why: null, planned: false, building: null });
+  assert.deepStrictEqual(byreOf(), {
+    what: 'byre',
+    built: false,
+    needs: OUTBUILDINGS.byre.needs,
+    ok: true,
+    why: null,
+    planned: false,
+    building: null,
+  });
   console.log(`  view: ${JSON.stringify(byreOf())}`);
   Stores.put(st, hh, 'timber', 6, 'felling');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { outbuilding: f.house, what: 'byre' }), true);
   assert.strictEqual(byreOf().planned, true);
   const before = chainSteps(st, hh.id, 'outbuilding', f.house).steps;
-  assert.deepStrictEqual(before.map((y) => y.kind), ['timber', 'byrewalls', 'byreroof']);
-  assert.strictEqual(before[0].n, Math.ceil((BUILD.byre.timber - (hh.timber || 0)) / st.ECON.woodPerTrip - 1e-9), 'trips for what home does not cover');
-  for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'byre'); i++) Sim.advance(st, 0.1);
+  assert.deepStrictEqual(
+    before.map((y) => y.kind),
+    ['timber', 'byrewalls', 'byreroof'],
+  );
+  assert.strictEqual(
+    before[0].n,
+    Math.ceil((BUILD.byre.timber - (hh.timber || 0)) / st.ECON.woodPerTrip - 1e-9),
+    'trips for what home does not cover',
+  );
+  for (let i = 0; i < 240 && !projectsOf(st, 'household', hh.id).some((p) => p.what === 'byre'); i++)
+    Sim.advance(st, 0.1);
   const p = projectsOf(st, 'household', hh.id).find((q) => q.what === 'byre');
   assert(p, 'begun by the task');
   Sim.advance(st, 1); // the head's hour: the timber at home goes into the walls
@@ -121,14 +156,23 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   const back = Sim.load(world(), saved),
     again = Sim.load(world(), saved);
   const run = (s) => {
-    for (let i = 0; i < 80 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'outbuilding'); i++) Sim.advance(s, 0.1);
+    for (
+      let i = 0;
+      i < 80 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'outbuilding');
+      i++
+    )
+      Sim.advance(s, 0.1);
   };
   run(back);
   run(again);
   assert.strictEqual(hash(back), hash(again), 'a loaded run goes on the same');
   run(st);
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'built', JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last));
+  assert.strictEqual(
+    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    'built',
+    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+  );
   assert(byre(st, f) && byre(st, f).built <= st.t, 'the farm has its byre');
   assert.strictEqual(byreOf().built, true);
   sound(back, 'loaded mid-chain');
@@ -146,9 +190,18 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   }
   assert(begun !== null, 'the head began a byre by itself');
   assert(byre(st, f), `built within sixty days (begun on day ${(begun / DAY).toFixed(1)})`);
-  assert(st.farmsteads.filter((g) => g !== f && g.household !== null).every((g) => !projectsOf(st, 'household', g.household).some((p) => p.what === 'byre')), 'none where a byre stands');
+  assert(
+    st.farmsteads
+      .filter((g) => g !== f && g.household !== null)
+      .every((g) => !projectsOf(st, 'household', g.household).some((p) => p.what === 'byre')),
+    'none where a byre stands',
+  );
   sound(st, 'own rule');
-  console.log(`  own rule: begun on day ${(begun / DAY).toFixed(1)}, built on day ${(byre(st, f).built / DAY).toFixed(1)}`);
+  console.log(
+    `  own rule: begun on day ${(begun / DAY).toFixed(1)}, built on day ${(byre(st, f).built / DAY).toFixed(1)}`,
+  );
 }
-console.log('byrehouse: a byre at seeding, none on a camp, an older save reads as having one; the lean in the open; by the plan, the timber '
-  + 'at home first, a save mid-chain the same; by the head\'s own rule');
+console.log(
+  'byrehouse: a byre at seeding, none on a camp, an older save reads as having one; the lean in the open; by the plan, the timber ' +
+    "at home first, a save mid-chain the same; by the head's own rule",
+);

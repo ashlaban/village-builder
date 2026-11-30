@@ -37,7 +37,7 @@ Read from the source at `4ef37fa`. The counts are of assignment sites found with
 | Commands may fail; events are facts (section 7; Rules 10 and 13) | `issue(st, {actor, verb, target, args, source})` checks a verb and returns why not (VB-167 to VB-171); `st.record` keeps typed events, not every change (VB-075) |
 | Persistence keeps references across domains (section 7) | The save codec keeps shared objects, Maps, Sets and typed arrays; `st` is plain data (VB-073, VB-074) |
 | The player acts through the same rules (Principle 10) | Decided in `design.md` (Commands): the player is one more source of commands; VB-169 builds it |
-| The work coordinator owns no production rule (section 4.3) | A job kind is one record in `KINDS` (`src/sim/kinds.js`) with its own finishing and delivering; matching (`src/sim/jobs.js`) ranks and assigns only. A new kind needs no change to the matcher |
+| The work coordinator owns no production rule (section 4.3) | A job kind is one record in `KINDS` (`src/sim/kinds.ts`) with its own finishing and delivering; matching (`src/sim/jobs.ts`) ranks and assigns only. A new kind needs no change to the matcher |
 | No event bus, no central manager (prompt, section 9) | There is none. `sim/clock` runs the systems in a fixed daily order and holds no rules of its own |
 | Do not over-decompose; complexity is earned (Rule 12; Principle 14) | The refactor rules in `BACKLOG.md`, and the working rules of `AGENTS.md`: a general rule at the third special case, a refactor says what fell |
 | Questions for every change (stress tests, section 15) | Largely the impact note of `AGENTS.md`: the modules and state a change reads and writes, new coupling, why an existing abstraction does not fit |

@@ -373,35 +373,38 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     });
   // land tiles on the open map, the best meadows first (or those 4 to `far` steps from a tile, at most `n`), to press on until one takes
   const tries = (near, far = 8, n = 40) =>
-    page.evaluate(([near, far, n]) => {
-      const w = window.__ed.w,
-        c = window.__ed.cam,
-        r = document.getElementById('stage').getBoundingClientRect(),
-        out = [];
-      const ax = (i) => {
-        const row = (i / w.COLS) | 0,
-          col = i % w.COLS;
-        return [col - ((row - (row & 1)) >> 1), row];
-      };
-      const steps = (a, b) => {
-        const [q1, r1] = ax(a),
-          [q2, r2] = ax(b);
-        return (Math.abs(q1 - q2) + Math.abs(r1 - r2) + Math.abs(q1 + r1 - q2 - r2)) / 2;
-      };
-      for (let i = 0; i < w.N; i++) {
-        const x = r.left + r.width / 2 + (w.hx[i] - c.x) * c.z,
-          y = r.top + r.height / 2 + (w.hy[i] - c.y) * c.z;
-        if (w.water[i] || w.biome[i] !== 5 || w.river[i] || x < 420 || x > 1180 || y < 120 || y > 740) continue;
-        if (
-          near >= 0
-            ? steps(i, near) < 4 || steps(i, near) > far
-            : ![0, 1, 2, 3, 4, 5].every((d) => w.nb[i * 6 + d] >= 0 && w.biome[w.nb[i * 6 + d]] === 5)
-        )
-          continue;
-        out.push({ x, y });
-      }
-      return out.slice(0, n);
-    }, [near, far, n]);
+    page.evaluate(
+      ([near, far, n]) => {
+        const w = window.__ed.w,
+          c = window.__ed.cam,
+          r = document.getElementById('stage').getBoundingClientRect(),
+          out = [];
+        const ax = (i) => {
+          const row = (i / w.COLS) | 0,
+            col = i % w.COLS;
+          return [col - ((row - (row & 1)) >> 1), row];
+        };
+        const steps = (a, b) => {
+          const [q1, r1] = ax(a),
+            [q2, r2] = ax(b);
+          return (Math.abs(q1 - q2) + Math.abs(r1 - r2) + Math.abs(q1 + r1 - q2 - r2)) / 2;
+        };
+        for (let i = 0; i < w.N; i++) {
+          const x = r.left + r.width / 2 + (w.hx[i] - c.x) * c.z,
+            y = r.top + r.height / 2 + (w.hy[i] - c.y) * c.z;
+          if (w.water[i] || w.biome[i] !== 5 || w.river[i] || x < 420 || x > 1180 || y < 120 || y > 740) continue;
+          if (
+            near >= 0
+              ? steps(i, near) < 4 || steps(i, near) > far
+              : ![0, 1, 2, 3, 4, 5].every((d) => w.nb[i * 6 + d] >= 0 && w.biome[w.nb[i * 6 + d]] === 5)
+          )
+            continue;
+          out.push({ x, y });
+        }
+        return out.slice(0, n);
+      },
+      [near, far, n],
+    );
   const pressUntil = async (list, more) => {
     for (const p of list) {
       await page.mouse.click(p.x, p.y);

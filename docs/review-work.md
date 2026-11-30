@@ -6,8 +6,8 @@ draft to be filed once Kim has answered. Sources: `docs/architecture/target-v2.m
 15; `docs/roadmap.md` section 3.3; `docs/review-architecture.md` section 2, point 3; `docs/architecture/stress-tests.md` Test C; `docs/review-life.md`
 (slice 2).
 
-Where the code stands: slice 2's VB-208 is done. Each `KINDS` record has `available(st, holder, at, c, post, f)` (`src/sim/kinds.js`), `refreshJobs`
-(`src/sim/jobs.js:40`) asks the rules in the order of `ASK` (kinds.js, end), and `Opportunities.forPawn` (`src/sim/opportunities.js`) calls the same
+Where the code stands: slice 2's VB-208 is done. Each `KINDS` record has `available(st, holder, at, c, post, f)` (`src/sim/kinds.ts`), `refreshJobs`
+(`src/sim/jobs.ts:40`) asks the rules in the order of `ASK` (kinds.js, end), and `Opportunities.forPawn` (`src/sim/opportunities.ts`) calls the same
 rules for one pawn with `post` replaced by a recorder. So the first half of the target's "opportunities" exists for jobs. What is missing is
 everything that is not a job: the choices made around the postings (below), a holder, a plan, a cache and a task that is not a posting.
 

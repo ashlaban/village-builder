@@ -8,7 +8,7 @@
 // store, a pile or a hand, and no load left in a free pawn's hands at the day's end.
 // node tests/methods.js [--runs N] (default 1000; the 10,000 of Q1 at night) [--time N] (microseconds an ask, N asks; told, not asserted)
 const assert = require('assert');
-const VB = require('../src/load.js');
+const VB = require('./lib/load.js').loadModules({ patchable: true });
 const M = VB['sim/methods'],
   { next: rnd, makeStream } = VB['sim/rng'];
 const arg = (n, d) => {

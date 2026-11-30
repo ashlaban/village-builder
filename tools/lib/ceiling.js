@@ -5,4 +5,12 @@
 // The voluntary reset (VB-1616): once a run's context reaches RESET_AT tokens, it may hand over at a boundary or when stuck, from its
 // VOLUNTARY_FROM-th call, VOLUNTARY times a task, besides the continuations at the ceiling. RESET_AT is the estimate's proposal
 // (docs/review-agent-workflow.md, section 10). STUCK is the failure streak, or the repeated reads and commands, at which `calls` hints.
-module.exports = { CEILING: 120, WARN: 15, CONTINUATIONS: 2, RESET_AT: 160e3, VOLUNTARY_FROM: 30, VOLUNTARY: 1, STUCK: 3 };
+module.exports = {
+  CEILING: 120,
+  WARN: 15,
+  CONTINUATIONS: 2,
+  RESET_AT: 160e3,
+  VOLUNTARY_FROM: 30,
+  VOLUNTARY: 1,
+  STUCK: 3,
+};

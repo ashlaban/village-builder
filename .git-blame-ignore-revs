@@ -1,2 +1,7 @@
 # Formatting only: src/ with Prettier 3.10.1 (VB-380, 13 November 2026)
 21ecd40451b08d377ec1796853ef7d5c2d7cf0ef
+# The move to ES modules: tools/esm-codemod.js's output and its formatting (VB-378, 30 November 2026)
+408a690993209f1d46610f5a24ef7eb0dc4f04d1
+c0c0fad3a440d1080157df5b39f118921c0b0440
+# tests/ and tools/ formatted by Prettier (VB-380, 30 November 2026)
+0815d95687433fae0f485b2e804a10358a8e80a2

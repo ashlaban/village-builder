@@ -1,0 +1,79 @@
+// @sys sim/norms [kernel]: the norms on goods: customary worth, the classes of goods and what custom calls an exchange between them
+// A kernel module: pure tables and one pure reading of them; it imports nothing (VB-417: out of culture, which drifts and votes).
+
+// ===== Norms (VB-299; design.md, The fair and Goods of place, Quanta and worth; target-v2 4.4): usual quantities, one table for every
+// culture until norms learn from deals (slice 8). Rations are the one unit of account. =====
+// Customary worth of one quantum of each good the fair trades (Agreed, 10 Nov): a sack of grain, a lot of salt meat, butter or dried
+// fish (10 rations each), a barrel of tar or ale, a head of cattle by kind, a sheep. Heirs' shares paid in animals read the same table.
+const WORTH = Object.freeze({
+  grain: 10,
+  butter: 15,
+  'salt meat': 15,
+  'dried fish': 15,
+  tar: 8,
+  ale: 14,
+  'cattle/cow': 40,
+  'cattle/ox': 50,
+  'cattle/heifer': 20,
+  'cattle/steer': 20,
+  sheep: 6,
+  hide: 6, // a roe deer's hide, leather for shoes and harness (VB-424)
+  iron: 30, // a bloom smelted from bog ore (VB-701; VB-364's Proposed worth): it mends a farm's tools whole
+  salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
+  pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
+  quern: 25,
+  yarn: 12, // a skein spun from a fleece (VB-362; Proposed, slice 6's plan)
+  // a length of woollen cloth woven from two skeins (VB-362; Proposed), a sound one: custom's multiplier by grade beside
+  cloth: 40, // a hand quern's stone, hewn of sandstone or granite (VB-009; Proposed, slice 6's plan): a good of place
+  // VB-733 (Proposed; design.md, "A good, its material and its kind", D14: custom's row for each good and kind, never computed from the properties): a
+  // quern by its rock,
+  // granite's slower grit worth less; a load of stone by its rock, the common building stones least, those with a use of their own more
+  // (sandstone hews the quern; soapstone and marble wait for the pot, lime and the memorial), so that a take of any kind spends the
+  // common stone first. 'stone' is a load of the commonest kind.
+  'quern/sandstone': 25,
+  'quern/granite': 20,
+  // VB-745 (Proposed): a memorial stone by its rock, in rations of the carving; its standing is sim/memorial's term, not this worth
+  memorial: 10,
+  'memorial/granite': 10,
+  'memorial/sandstone': 12,
+  'memorial/limestone': 12,
+  'memorial/soapstone': 15,
+  'memorial/marble': 30,
+  // VB-743 (Proposed, the plan of VB-702): a whetstone by its kind, slate's keener edge worth more; the grindstone, a wheel that lasts 20 years
+  whetstone: 1,
+  'whetstone/slate': 2,
+  'whetstone/sandstone': 1,
+  grindstone: 8,
+  'grindstone/sandstone': 8,
+  stone: 2,
+  'stone/granite': 2,
+  'stone/limestone': 2,
+  'stone/slate': 2,
+  'stone/sandstone': 3,
+  'stone/soapstone': 3,
+  'stone/marble': 4,
+});
+// The three classes of goods (Decided, 10 Nov): food; wares (animals, cloth and labour; today animals, and tar beside them); land.
+const CLASSES = Object.freeze(['food', 'wares', 'land']);
+// What custom calls an exchange of a good of one class for one of another (Agreed, 10 Nov), from the side that gives `from` and takes `to`:
+// 'none' (not offered at all: land, until slice 5's "Debts are paid with"), 'hard' (a hard bargain: allowed, and remembered against the
+// side that drove it), 'ordinary' (within a class), 'admired' (food for an animal, freely). PROPER is their order, worst first.
+const PROPER = Object.freeze(['none', 'hard', 'ordinary', 'admired']);
+const NORMS = Object.freeze({ hardBelowDays: 60 }); // an animal given for food by a household holding fewer days of need is a hard bargain
+// Custom's worth of a made piece by its grade of workmanship (VB-761; Proposed, the plan of VB-702, 13.1), times the worth of its good and
+// kind, in the order of sim/workmanship's grades (shoddy, sound, good, fine, masterwork): one table for every culture until norms learn.
+const WORKMANSHIP = Object.freeze([0.6, 1, 1.25, 2, 4]);
+// norm('worth', good): rations a quantum (undefined for a good with no customary worth). norm('workmanship', grade): custom's
+// multiplier for a grade. norm('proper', fromClass, toClass, days): a word of
+// PROPER; days is the food the giving side's household holds, in days of its need. Pure: no state, no allocation.
+function norm(key, a, b, days) {
+  if (key === 'worth') return WORTH[a];
+  if (key === 'workmanship') return WORKMANSHIP[a];
+  if (key !== 'proper') throw new Error('Unknown norm: ' + key);
+  if (!CLASSES.includes(a) || !CLASSES.includes(b)) throw new Error(`Unknown class of goods: ${a}, ${b}`);
+  if (a === 'land' || b === 'land') return 'none';
+  if (a === b) return 'ordinary';
+  return a === 'wares' && b === 'food' && days < NORMS.hardBelowDays ? 'hard' : 'admired';
+}
+
+export { WORTH, CLASSES, PROPER, NORMS, norm };

@@ -58,20 +58,36 @@ const lodge = (st, id, site, days = 4) =>
   issue(st, { actor: id, verb: 'lodge', target: site, args: { why: 'work', days, jobs: [KEY] }, source: 'pawn' });
 // a booth stands at the site (a test's write, as tests/night.js: its staking and raising are tests/booth.js')
 const raise = (st, hh, site, maker) =>
-  st.booths.push({ id: st.boothSeq++, tile: site, by: hh.id, maker, guests: [], built: st.t, wood: 20, cond: 1, condAt: st.t });
+  st.booths.push({
+    id: st.boothSeq++,
+    tile: site,
+    by: hh.id,
+    maker,
+    guests: [],
+    built: st.t,
+    wood: 20,
+    cond: 1,
+    condAt: st.t,
+  });
 
 // ---- 1. the booth's fetch: posted at its source, walked by one who sleeps there before its tasks; the day it is not in ----
 {
   const { st, hh, site, brook, grown } = scene();
   const [x, y] = grown;
-  check(KINDS.boothwater && KINDS.boothwater.vital && VB['sim/doing'].carriesTo('boothwater') === 'booth', 'the kind boothwater, lived by, carried to its site');
+  check(
+    KINDS.boothwater && KINDS.boothwater.vital && VB['sim/doing'].carriesTo('boothwater') === 'booth',
+    'the kind boothwater, lived by, carried to its site',
+  );
   to(st, 5);
   raise(st, hh, site, x);
   const b = st.booths[0];
   keep(st, hh, site);
   to(st, 6);
   const lodged = [lodge(st, x, site), lodge(st, y, site)];
-  check(lodged.every((r) => r === true), `two of the household lodge at the booth (${lodged})`);
+  check(
+    lodged.every((r) => r === true),
+    `two of the household lodge at the booth (${lodged})`,
+  );
   check(stayOf(st, x).roof === 'booth' && stayOf(st, y).roof === 'booth', 'under its roof');
   const day = cal(st.t).day;
   let fetcher = null,
@@ -83,9 +99,18 @@ const raise = (st, hh, site, maker) =>
     for (const id of [x, y]) if (st.agents[id].job && st.agents[id].job.kind === 'boothwater') fetcher = id;
   }
   check(b.waterDay === day, `the booth's water is in on the day they came (${b.waterDay} against ${day})`);
-  check(b.water && b.water.tile === brook && b.water.cls === FRESH.BROOK, `its source found once, the brook (${JSON.stringify(b.water)})`);
-  check(sawJob && sawJob.owner === 'booth' && sawJob.site === brook && sawJob.dest === site, `a job of the booth's, at the source, to its tile (${JSON.stringify(sawJob)})`);
-  check(fetcher !== null && st.pawns[fetcher].drank >= day * DAY, 'one who sleeps there walked it, and drank at the source');
+  check(
+    b.water && b.water.tile === brook && b.water.cls === FRESH.BROOK,
+    `its source found once, the brook (${JSON.stringify(b.water)})`,
+  );
+  check(
+    sawJob && sawJob.owner === 'booth' && sawJob.site === brook && sawJob.dest === site,
+    `a job of the booth's, at the source, to its tile (${JSON.stringify(sawJob)})`,
+  );
+  check(
+    fetcher !== null && st.pawns[fetcher].drank >= day * DAY,
+    'one who sleeps there walked it, and drank at the source',
+  );
   check(!st.jobs.has(`boothwater:o${b.id}`), 'the fetch is taken down once the water is in');
   to(st, 12);
   const other = fetcher === x ? y : x;
@@ -93,8 +118,11 @@ const raise = (st, hh, site, maker) =>
   check(st.agents[fetcher].job && st.agents[fetcher].job.key === KEY, 'and the fetcher after its fetch');
   check(checkState(st).length === 0, `invariants, the water in: ${checkState(st)}`);
   to(st, 1);
-  check(!Thirst.thirsty(st, st.pawns[x]) && !Thirst.thirsty(st, st.pawns[y]), 'neither ends the day thirsty: the booth had its water');
-  check(st.pawns[other].drank === day * DAY + Thirst.THIRST.meal, 'who did not draw drank at the day\'s meal');
+  check(
+    !Thirst.thirsty(st, st.pawns[x]) && !Thirst.thirsty(st, st.pawns[y]),
+    'neither ends the day thirsty: the booth had its water',
+  );
+  check(st.pawns[other].drank === day * DAY + Thirst.THIRST.meal, "who did not draw drank at the day's meal");
   // the second day its water is fetched again
   to(st, 5);
   keep(st, hh, site);
@@ -110,9 +138,15 @@ const raise = (st, hh, site, maker) =>
   check(b.waterDay === day + 1 && !st.jobs.has(`boothwater:o${b.id}`), 'no fetch is posted with no source in reach');
   const h0 = [x, y].map((id) => st.pawns[id].health);
   to(st, 1);
-  check(Thirst.thirsty(st, st.pawns[x]) && Thirst.thirsty(st, st.pawns[y]), 'the day its water is not in, they end the day thirsty: not watered by the roof');
+  check(
+    Thirst.thirsty(st, st.pawns[x]) && Thirst.thirsty(st, st.pawns[y]),
+    'the day its water is not in, they end the day thirsty: not watered by the roof',
+  );
   check((st.thirstDue || []).length === due0 + 2, 'and each is held due to go for its own drink');
-  check([x, y].every((id, i) => st.pawns[id].health < h0[i]), 'the dry day costs each its health');
+  check(
+    [x, y].every((id, i) => st.pawns[id].health < h0[i]),
+    'the dry day costs each its health',
+  );
   check(checkState(st).length === 0, `invariants, a dry booth: ${checkState(st)}`);
 }
 
@@ -129,17 +163,23 @@ const raise = (st, hh, site, maker) =>
   check(lodge(st, x, site) === true, 'one lodges in the afternoon');
   // it comes to its bed after the end of work, when no day is given out: the pawn is sent to drink, as the played pawn may be
   Sim.advance(st, 3.2);
-  check(a.away !== undefined && !a.job && b.waterDay === undefined, `at its bed after work, the booth's water not in (${a.leg && a.leg.kind})`);
+  check(
+    a.away !== undefined && !a.job && b.waterDay === undefined,
+    `at its bed after work, the booth's water not in (${a.leg && a.leg.kind})`,
+  );
   const day = cal(st.t).day;
   check(issue(st, { actor: x, verb: 'drink', source: 'player' }) === true, 'the verb drink is accepted');
-  check(a.job && a.job.kind === 'drink' && a.job.site === brook, 'it goes to the booth\'s source, with no search of its own');
+  check(
+    a.job && a.job.kind === 'drink' && a.job.site === brook,
+    "it goes to the booth's source, with no search of its own",
+  );
   let took = false;
   for (let h = 0; h < 3 && b.waterDay !== day; h += 0.1) {
     Sim.advance(st, 0.1);
     if (a.job && a.job.kind === 'boothwater') took = true;
   }
   check(st.pawns[x].drank >= day * DAY + 18.7, 'it drank at the source');
-  check(took, 'and took the booth\'s fetch from there');
+  check(took, "and took the booth's fetch from there");
   check(b.waterDay === day, 'the booth has its water too');
   check(checkState(st).length === 0, `invariants, the fetch taken at the source: ${checkState(st)}`);
 }
@@ -190,7 +230,10 @@ const raise = (st, hh, site, maker) =>
   check(s && s.noWater === cal(st.t).day, `it found no source that day (${s && s.noWater})`);
   check(a.job && a.job.key === KEY, 'and is at its task');
   const drink = Sim.opportunities(st, x).find((o) => o.verb === 'drink');
-  check(drink && /no source of fresh water/.test(drink.why), `Drink is refused with the verb's reason (${drink && drink.why})`);
+  check(
+    drink && /no source of fresh water/.test(drink.why),
+    `Drink is refused with the verb's reason (${drink && drink.why})`,
+  );
   check(checkState(st).length === 0, `invariants, no water: ${checkState(st)}`);
 }
 
@@ -200,7 +243,10 @@ const raise = (st, hh, site, maker) =>
   const x = grown[0];
   to(st, 8);
   const of = () => Sim.opportunities(st, x).filter((o) => o.verb === 'drink');
-  check(of().length === 1 && of()[0].why === null && of()[0].holder === null && of()[0].basis === 'self', `Drink, an act of its own (${JSON.stringify(of())})`);
+  check(
+    of().length === 1 && of()[0].why === null && of()[0].holder === null && of()[0].basis === 'self',
+    `Drink, an act of its own (${JSON.stringify(of())})`,
+  );
   const a = st.agents[x],
     was = a.journey;
   a.journey = 'rest'; // a test's write: on the road
@@ -209,4 +255,6 @@ const raise = (st, hh, site, maker) =>
 }
 
 if (failed) process.exit(1);
-console.log("boothwater ok: a booth's water is walked for by who sleeps there; a dry booth's day is its sleepers' own thirst; the drink takes the fetch; the open sky drinks each morning; Drink is offered");
+console.log(
+  "boothwater ok: a booth's water is walked for by who sleeps there; a dry booth's day is its sleepers' own thirst; the drink takes the fetch; the open sky drinks each morning; Drink is offered",
+);

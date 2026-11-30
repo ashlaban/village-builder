@@ -1,15 +1,20 @@
 // @suite fast
 // Compare current runs to each other, never to an approved historical fingerprint.
-const assert = require('assert'), VB = require('../src/load.js'), Sim = VB.sim;
-const { world, state } = require('./lib/probe.js'), { canon, kept } = require('./lib/canon.js');
+const assert = require('assert'),
+  VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { world, state } = require('./lib/probe.js'),
+  { canon, kept } = require('./lib/canon.js');
 const { checkState } = require('./lib/invariants.js');
 function plain(value, seen = new Set()) {
   assert.notStrictEqual(typeof value, 'function', 'simulation state must contain no functions');
   if (!value || typeof value !== 'object' || seen.has(value) || ArrayBuffer.isView(value)) return;
   seen.add(value);
-  for (const child of value instanceof Map ? [...value].flat() : value instanceof Set ? value : Object.values(value)) plain(child, seen);
+  for (const child of value instanceof Map ? [...value].flat() : value instanceof Set ? value : Object.values(value))
+    plain(child, seen);
 }
-const a = state(), b = state();
+const a = state(),
+  b = state();
 for (let day = 0; day < 3; day++) {
   for (const s of [a, b]) Sim.advance(s, Sim.DAY);
   plain({ ...a, w: null });
@@ -28,9 +33,13 @@ assert.deepStrictEqual(checkState(loaded), [], 'loaded continuation invariants')
 console.log('continuity: repeatability, daily invariants and JSON save/load continuation pass');
 // VB-1191: a plot given up leaves a gap in a village's numbers, which is no fault; a number used twice is
 {
-  const s = state(), v = s.villages[0];
+  const s = state(),
+    v = s.villages[0];
   v.plots.push({ id: 0, village: v.id, farmstead: 0, tiles: [] }, { id: 2, village: v.id, farmstead: 0, tiles: [] });
   assert(!checkState(s).some((m) => /plots numbered/.test(m)), 'a gap in plot numbers is allowed');
   v.plots.push({ id: 2, village: v.id, farmstead: 0, tiles: [] });
-  assert(checkState(s).some((m) => /plots numbered/.test(m)), 'a number twice is caught');
+  assert(
+    checkState(s).some((m) => /plots numbered/.test(m)),
+    'a number twice is caught',
+  );
 }

@@ -15,9 +15,13 @@ const to = (st, h) => Sim.advance(st, (((h - hourOf(st)) % DAY) + DAY) % DAY || 
 const tile = (st, id) => tileAt(st, ...placeOf(st, st.agents[id]));
 
 function run(childFirst) {
-  const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(60)), { seed: 3 }), [{ at: [6, 4], farms: 2, sizes: [3, 1] }], {
-    seed: 3,
-  });
+  const st = tinyState(
+    tinyWorld(Array(9).fill('.'.repeat(60)), { seed: 3 }),
+    [{ at: [6, 4], farms: 2, sizes: [3, 1] }],
+    {
+      seed: 3,
+    },
+  );
   const [A, B] = st.households;
   assert.strictEqual(A.members.length, 3, 'a household of three');
   const grown = A.holder,
@@ -34,8 +38,12 @@ function run(childFirst) {
   }
   to(st, 9); // the working day, both outdoors or in at their house
   const home = st.farmsteads[B.farmstead].house;
-  const move = (id) => issue(st, { actor: id, verb: 'move', target: B.id, args: { reason: 'service' }, source: 'debug' });
-  assert.match(String(issue(st, { actor: kid, verb: 'fetchChild', target: grown, source: 'debug' })), /under 7 fetches no one|not of/);
+  const move = (id) =>
+    issue(st, { actor: id, verb: 'move', target: B.id, args: { reason: 'service' }, source: 'debug' });
+  assert.match(
+    String(issue(st, { actor: kid, verb: 'fetchChild', target: grown, source: 'debug' })),
+    /under 7 fetches no one|not of/,
+  );
   if (childFirst) {
     for (const id of B.members) {
       st.pawns[id].born = st.t - 5.5 * YEAR; // a test's write: the household moved to has no grown of its own

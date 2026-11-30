@@ -11,7 +11,8 @@ const { tinyWorld } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const { projectsOf } = VB['sim/projects'],
-  { wallsOf } = VB['sim/sites'], cottageOf = (st, hid) => VB['sim/sites'].ofFarm(st, st.households[hid].farmstead),
+  { wallsOf } = VB['sim/sites'],
+  cottageOf = (st, hid) => VB['sim/sites'].ofFarm(st, st.households[hid].farmstead),
   { RUNGS } = VB['sim/ladder'],
   { BUILD } = VB['sim/rules'],
   Stores = VB['sim/stores'];
@@ -20,7 +21,8 @@ const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invarian
 const hash = (st) => sha(canon(kept(st)));
 const add = (st, what, tile = st.farmsteads[0].house) => {
   const r = Sim.plan(st, st.player.pawn, 'add', { upgrade: tile, what });
-  if (r === true) Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
+  if (r === true)
+    Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   return r;
 };
 // The played solo settler by hand, its shelter raised on the landing by the farmstead task.
@@ -43,10 +45,16 @@ function run(st, days = 40) {
   const waits = new Set(),
     laid = new Set();
   let trips = 0;
-  for (let i = 0; i < days * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'upgrade'); i++) {
+  for (
+    let i = 0;
+    i < days * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'upgrade');
+    i++
+  ) {
     Sim.advance(st, 0.1);
-    for (const t of Sim.planView(st, st.player.pawn).tasks) if (t.waits) waits.add(t.waits.why + (t.waits.kind ? `:${t.waits.kind}` : ''));
-    if (i % 10 === 0) for (const g of Sim.agenda(st, st.player.pawn).days.flat()) if (g.what === 'task') laid.add(g.kind);
+    for (const t of Sim.planView(st, st.player.pawn).tasks)
+      if (t.waits) waits.add(t.waits.why + (t.waits.kind ? `:${t.waits.kind}` : ''));
+    if (i % 10 === 0)
+      for (const g of Sim.agenda(st, st.player.pawn).days.flat()) if (g.what === 'task') laid.add(g.kind);
     if (st.jobs.has('timber:s0')) trips++;
   }
   return { waits, laid, trips };
@@ -88,17 +96,27 @@ function run(st, days = 40) {
   // VB-1666: built up in place: the cottage's stages on the house tile itself, worked while the household lives in the shelter there
   for (let i = 0; i < 240 && !cottageOf(st, 0); i++) Sim.advance(st, 0.1);
   const p = cottageOf(st, 0);
-  assert(p && p.house === f.house && p.plot.steps.every((k) => k.place === f.house), 'the cottage on the shelter\'s tile');
+  assert(
+    p && p.house === f.house && p.plot.steps.every((k) => k.place === f.house),
+    "the cottage on the shelter's tile",
+  );
   assert(f.shelter && f.shelter.built !== null && !VB['sim/building'].roofless(st, hh), 'under the shelter meanwhile');
   const { waits, laid, trips } = run(st);
   assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks, [], 'the task has left');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'roof', JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last));
+  assert.strictEqual(
+    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    'roof',
+    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+  );
   assert(!f.rung, 'out of the shelter');
   assert.strictEqual(f.shelter, null, 'the shelter gone: the cottage stands in its place');
-  assert.strictEqual(cottageOf(st, 0), null, 'the cottage\'s site ended');
+  assert.strictEqual(cottageOf(st, 0), null, "the cottage's site ended");
   assert(trips > 0, 'timber trips fetched for the walls');
   assert(waits.has('sleep') && waits.has('unposted:walls'), `waits given: ${[...waits]}`);
-  assert(['foundation', 'walls', 'roof'].every((k) => laid.has(k)), `the agenda lays its steps: ${[...laid]}`);
+  assert(
+    ['foundation', 'walls', 'roof'].every((k) => laid.has(k)),
+    `the agenda lays its steps: ${[...laid]}`,
+  );
   const v = Sim.farmView(st, 0, st.player && st.player.pawn);
   assert.strictEqual(v.rung, 'cottage');
   assert.deepStrictEqual(
@@ -151,5 +169,7 @@ function run(st, days = 40) {
   assert(!back.farmsteads[0].rung);
   sound(back, 'loaded mid-chain');
 }
-console.log('upgrade: the refusals; the booth to the cottage by the plan alone, its waits and agenda; the timber at home first; '
-  + 'farmView next with the task check and planned; a save mid-chain the same');
+console.log(
+  'upgrade: the refusals; the booth to the cottage by the plan alone, its waits and agenda; the timber at home first; ' +
+    'farmView next with the task check and planned; a save mid-chain the same',
+);

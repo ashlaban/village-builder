@@ -40,7 +40,10 @@ const waterAt = (d, h) => {
   return key;
 };
 // the rule's declarations: water and cooking lived by, and the water alone begun in the evening
-check(KINDS.water.vital === true && KINDS.cook.vital === true && !KINDS.reap.vital && !KINDS.clear.vital, 'the kinds lived by');
+check(
+  KINDS.water.vital === true && KINDS.cook.vital === true && !KINDS.reap.vital && !KINDS.clear.vital,
+  'the kinds lived by',
+);
 check(KINDS.water.evening && !KINDS.cook.evening, 'only the water is begun in the evening');
 // the water's rule posts at the end of work's last ask (18:00) and not from the evening's hour
 const posted = [],
@@ -50,14 +53,23 @@ for (const hour of [WORK[1], MATCH.day.evening]) {
   KINDS.water.available(st, hh, f, { hour, day: 0 }, (key) => posted.push([hour, key]));
 }
 hh.waterDay = waterWas; // the probe's own, so that the run below is the settler's as seeded (VB-1544)
-check(posted.length === 1 && posted[0][0] === WORK[1], `the water posted at 18:00, not at 20:00 (${JSON.stringify(posted)})`);
+check(
+  posted.length === 1 && posted[0][0] === WORK[1],
+  `the water posted at 18:00, not at 20:00 (${JSON.stringify(posted)})`,
+);
 // 1. day 3: the settler clears land at 17:54; at 18:00 the clearing, not lived by, is let go and he goes home
 const D1 = 4; // day 3 until VB-1666 put the shelter on the house tile
 until(D1, WORK[1] - 0.1);
 const clearing = a.job;
-check(clearing && clearing.kind === 'clear' && (a.leg && a.leg.kind === 'work'), `at 17:54 the settler clears (${clearing && clearing.kind})`);
+check(
+  clearing && clearing.kind === 'clear' && a.leg && a.leg.kind === 'work',
+  `at 17:54 the settler clears (${clearing && clearing.kind})`,
+);
 until(D1, WORK[1] + 0.1);
-check(!a.job && (!!a.homeward || a.inside), `at 18:00 the clearing is let go (${a.job && a.job.kind}, ${a.leg && a.leg.kind})`);
+check(
+  !a.job && (!!a.homeward || a.inside),
+  `at 18:00 the clearing is let go (${a.job && a.job.kind}, ${a.leg && a.leg.kind})`,
+);
 // 2. day 16 (day 5 until VB-721 moved the settler's field to drier ground, day 10 until VB-1544 had him raise a booth first): water
 // taken at 17:42 is still his after 18:00, and delivered that evening
 const D2 = 20; // day 16 until VB-1666
@@ -93,7 +105,10 @@ check(a.inside && !a.job, `and the settler, free, has gone in (inside ${a.inside
 const D4 = 24; // day 20 until VB-1666
 const k14 = waterAt(D4, MATCH.day.evening + 0.5);
 until(D4, 23.5);
-check(hh.waterDay !== D4 && !a.job && st.jobs.get(k14) && !st.jobs.get(k14).claims.length, 'water wanted at 20:30 is not begun');
+check(
+  hh.waterDay !== D4 && !a.job && st.jobs.get(k14) && !st.jobs.get(k14).claims.length,
+  'water wanted at 20:30 is not begun',
+);
 // 5. the wood of a cold house is lived by; of a warm house with a full pile, not
 const wood = { kind: 'wood', farm: f },
   was = [hh.cold, hh.wood, hh.timber];

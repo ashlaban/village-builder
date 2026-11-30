@@ -42,16 +42,23 @@ const of = (list, point, body) =>
   const pts = Sim.decisions(st, head);
   assert.strictEqual(hash(st), before, 'asking writes nothing');
   assert.strictEqual(st.commanded, undefined, 'and records nothing');
-  for (const k of ['year', 'season', 'ahead', 'allot']) assert.strictEqual(of(pts, k, body).length, 1, `a head's ${k} point`);
+  for (const k of ['year', 'season', 'ahead', 'allot'])
+    assert.strictEqual(of(pts, k, body).length, 1, `a head's ${k} point`);
   for (let i = 1; i < pts.length; i++) assert.ok(pts[i - 1].deadline <= pts[i].deadline, 'by deadline');
   for (const x of pts) assert.ok(x.deadline >= st.t, `${x.point}'s deadline is ahead`);
   const year = of(pts, 'year', body)[0],
     m = VB['sim/meetings'].MEETING;
   const c = VB['sim/rules'].cal(year.deadline);
-  assert.ok(c.season === m.season && c.sday === m.sday && c.hour === m.hour, "the year's: the meeting's agenda closing");
-  assert.strictEqual(of(pts, 'ahead', body)[0].deadline, plan.nextReview, "the days ahead: its planning day");
+  assert.ok(
+    c.season === m.season && c.sday === m.sday && c.hour === m.hour,
+    "the year's: the meeting's agenda closing",
+  );
+  assert.strictEqual(of(pts, 'ahead', body)[0].deadline, plan.nextReview, 'the days ahead: its planning day');
   const allot = of(pts, 'allot', body)[0];
-  assert.ok([WORK[0] - 1, 14].includes(VB['sim/rules'].cal(allot.deadline).hour), 'the allotment: the morning or 14:00');
+  assert.ok(
+    [WORK[0] - 1, 14].includes(VB['sim/rules'].cal(allot.deadline).hour),
+    'the allotment: the morning or 14:00',
+  );
   assert.strictEqual(VB.count.pointOffer - n0, st.offers.length, 'each open offer looked at once, a call');
   const ald = VB['sim/decisions'].agentOf(st, st.villages[0].id);
   // a member that is no head and plans nothing has none of these
@@ -65,7 +72,10 @@ const of = (list, point, body) =>
   const ahead = of(pts, 'ahead', body)[0].deadline;
   Sim.advance(st, Math.ceil((Math.max(ahead, allot.deadline) - st.t) * TICKS) / TICKS + 0.1);
   assert.ok(plan.reviewed >= ahead, `reviewed at ${plan.reviewed}, its planning day ${ahead}`);
-  assert.ok(plan.day.made >= allot.deadline, `the day allotted at ${plan.day.made}, the point's hour ${allot.deadline}`);
+  assert.ok(
+    plan.day.made >= allot.deadline,
+    `the day allotted at ${plan.day.made}, the point's hour ${allot.deadline}`,
+  );
   const later = Sim.decisions(st, head);
   assert.ok(of(later, 'ahead', body)[0].deadline > ahead, 'the next planning day is the next point');
   assert.deepStrictEqual(Sim.decisions(st, 9999), [], 'no pawn, no point');
@@ -79,9 +89,16 @@ const of = (list, point, body) =>
   const ald = VB['sim/decisions'].agentOf(st, v.id);
   assert.ok(ald !== null && ald !== undefined, 'the meeting chose an alderman');
   const year = of(Sim.decisions(st, ald), 'year', { kind: 'village', id: v.id });
-  assert.ok(year.length === 1 && year[0].deadline === VB['sim/points'].meetingAfter(st.t), "the alderman's year, the meeting's");
+  assert.ok(
+    year.length === 1 && year[0].deadline === VB['sim/points'].meetingAfter(st.t),
+    "the alderman's year, the meeting's",
+  );
   const other = st.living.find((id) => id !== ald);
-  assert.strictEqual(of(Sim.decisions(st, other), 'year', { kind: 'village', id: v.id }).length, 0, 'no one else has it');
+  assert.strictEqual(
+    of(Sim.decisions(st, other), 'year', { kind: 'village', id: v.id }).length,
+    0,
+    'no one else has it',
+  );
 }
 
 // 2. A leg's end with automatic behaviour off is a point at once, the queue first; a step at risk is its author's, until the next review.
@@ -101,11 +118,18 @@ const of = (list, point, body) =>
   assert.strictEqual(Sim.plan(st, id, 'add', { key: j.key }), true);
   const plan = st.plans.households.get(hh.id),
     s = Steps.pawnPlan(st, id).steps[0];
-  assert.strictEqual(of(Sim.decisions(st, id), 'ahead', { kind: 'pawn', id })[0].deadline, plan.nextReview, 'its own days ahead');
+  assert.strictEqual(
+    of(Sim.decisions(st, id), 'ahead', { kind: 'pawn', id })[0].deadline,
+    plan.nextReview,
+    'its own days ahead',
+  );
   assert.strictEqual(of(Sim.decisions(st, id), 'risk').length, 0, 'no step at risk');
   Steps.atRisk(st, s, { short: 3, since: Math.floor(st.t) });
   const risk = of(Sim.decisions(st, id), 'risk');
-  assert.ok(risk.length === 1 && risk[0].step === s.id && risk[0].deadline === plan.nextReview, 'at risk, until the next review');
+  assert.ok(
+    risk.length === 1 && risk[0].step === s.id && risk[0].deadline === plan.nextReview,
+    'at risk, until the next review',
+  );
   assert.strictEqual(st.commanded.length, 3, 'the three commands through the facades recorded');
   assert.deepStrictEqual(
     st.commanded.map((e) => e.cmd.verb),
@@ -139,12 +163,22 @@ const of = (list, point, body) =>
   const o = st.offers[0],
     n0 = VB.count.pointOffer,
     ask = of(Sim.decisions(st, INGEBORG), 'ask');
-  assert.ok(st.offers.length >= 1 && VB.count.pointOffer - n0 === st.offers.length, 'each open offer looked at once, a call');
-  assert.ok(ask.length === 1 && ask[0].offer === o.id && ask[0].deadline === Math.ceil(o.due / DAY) * DAY, 'the ask, until the day it falls due turns');
+  assert.ok(
+    st.offers.length >= 1 && VB.count.pointOffer - n0 === st.offers.length,
+    'each open offer looked at once, a call',
+  );
+  assert.ok(
+    ask.length === 1 && ask[0].offer === o.id && ask[0].deadline === Math.ceil(o.due / DAY) * DAY,
+    'the ask, until the day it falls due turns',
+  );
   for (const p of st.living) {
     // of each open offer (a short head's place, made on his own day, is one too: VB-694)
     const owes = st.offers.filter((x) => x.answers.some((a) => a.by === p && a.yes === null)).length;
-    assert.strictEqual(of(Sim.decisions(st, p), 'ask').length, owes, `pawn ${p}: an ask only where it has an answer to give`);
+    assert.strictEqual(
+      of(Sim.decisions(st, p), 'ask').length,
+      owes,
+      `pawn ${p}: an ask only where it has an answer to give`,
+    );
   }
   Sim.advance(st, Math.round((ask[0].deadline - st.t) * TICKS) / TICKS);
   assert.ok(!st.offers.includes(o), 'past its deadline the judgement answered');
@@ -184,7 +218,10 @@ const of = (list, point, body) =>
   assert.ok(walks >= 2, `the controller answered its legs' ends: ${walks}`);
   sound(st, 'a scripted controller');
   const entries = st.commanded.slice(from);
-  assert.ok(entries.every((e, i) => !i || e.tick >= entries[i - 1].tick) && entries.length >= walks + 2, 'each with its time');
+  assert.ok(
+    entries.every((e, i) => !i || e.tick >= entries[i - 1].tick) && entries.length >= walks + 2,
+    'each with its time',
+  );
   const back = Sim.load(tinyWorld(rows), saved);
   VB['sim/agents'].release(back, back.agents[id]);
   Sim.replay(back, entries);
@@ -229,7 +266,11 @@ const of = (list, point, body) =>
   assert.strictEqual(Sim.orderVisit(s, man, man, 2), true, 'a visit to the third village ordered');
   Sim.advance(s, 10);
   const entries = (s.commanded || []).slice(from);
-  assert.deepStrictEqual(entries.map((e) => e.cmd.verb), ['visit'], 'the order recorded');
+  assert.deepStrictEqual(
+    entries.map((e) => e.cmd.verb),
+    ['visit'],
+    'the order recorded',
+  );
   const back = Sim.load(world3(), saved);
   Sim.replay(back, entries);
   Sim.advance(back, (s.tick - back.tick) / TICKS);
@@ -258,7 +299,11 @@ console.log(
   for (const m of others.slice(1)) st.agents[m].away = { until: st.t + 100 };
   VB['sim/day'].allot(st, hh, c);
   const n0 = VB.count.dayWould;
-  assert.strictEqual(of(Sim.decisions(st, head), 'allot', body).length, 0, 'a household of two, its day as the rule would make it: none');
+  assert.strictEqual(
+    of(Sim.decisions(st, head), 'allot', body).length,
+    0,
+    'a household of two, its day as the rule would make it: none',
+  );
   assert.ok(VB.count.dayWould > n0, 'the day weighed, counted');
   const plan = st.plans.households.get(hh.id),
     lists = plan.day.lists,
@@ -267,12 +312,20 @@ console.log(
   assert.ok(who, 'a day with work in it');
   const struck = would[who][0];
   lists[who] = lists[who].filter((t) => t !== struck);
-  assert.strictEqual(of(Sim.decisions(st, head), 'allot', body).length, 1, `${struck} struck from the standing day: an allotment point`);
+  assert.strictEqual(
+    of(Sim.decisions(st, head), 'allot', body).length,
+    1,
+    `${struck} struck from the standing day: an allotment point`,
+  );
   // the household of one: the other away too, the day allotted as the rule would
   st.agents[others[0]].away = { until: st.t + 100 };
   VB['sim/day'].allot(st, hh, c);
   const h1 = hash(st);
-  assert.strictEqual(of(Sim.decisions(st, head), 'allot', body).length, 0, 'a household of one, its day as the rule would make it: none');
+  assert.strictEqual(
+    of(Sim.decisions(st, head), 'allot', body).length,
+    0,
+    'a household of one, its day as the rule would make it: none',
+  );
   assert.strictEqual(hash(st), h1, 'asking writes nothing');
   assert.ok(VB.count.dayWould > n0, 'the day weighed, counted');
 }

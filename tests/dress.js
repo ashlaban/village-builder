@@ -1,8 +1,14 @@
 // @suite fast
 // Dress (VB-363, sim/dress): worn out in DRESS.years in closed form; mended from the household's cloth on its planning day (a child's
 // length lasts twice as long); in rags the cold costs DRESS.cold times and standing DRESS.shame.
-const assert = require('assert'), VB = require('../src/load.js'), Sim = VB.sim, { island } = require('./lib/probe.js');
-const D = VB['sim/dress'], { DRESS } = D, Stores = VB['sim/stores'], { YEAR } = VB['sim/rules'];
+const assert = require('assert'),
+  VB = require('../src/load.js'),
+  Sim = VB.sim,
+  { island } = require('./lib/probe.js');
+const D = VB['sim/dress'],
+  { DRESS } = D,
+  Stores = VB['sim/stores'],
+  { YEAR } = VB['sim/rules'];
 const st = Sim.seed(island(8), 8, 'populous');
 const hh = st.households[st.liveHouseholds.find((id) => st.households[id].farmstead !== null)];
 const p = st.pawns[hh.members.find((m) => st.pawns[m].alive && st.pawns[m].role !== 'child')];
@@ -19,7 +25,10 @@ hh.cloth = [0, 2, 0, 0, 0];
 assert.strictEqual(D.mend(st, p, hh), true);
 assert.strictEqual(Stores.heldOf(hh, 'cloth'), 1);
 assert(D.worth(st, p) === 1 && !D.rags(st, p));
-assert(hh.ledger.some((e) => e.kind === 'dress' && e.good === 'cloth' && e.n === -1), 'through the ledger');
+assert(
+  hh.ledger.some((e) => e.kind === 'dress' && e.good === 'cloth' && e.n === -1),
+  'through the ledger',
+);
 assert.strictEqual(D.mend(st, p, hh), false, 'sound dress is not mended');
 // a child's length lasts twice as long
 p.role = 'child';

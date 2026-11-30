@@ -6,19 +6,30 @@
 // same verb; the verb `sowOutOfTurn` under its checks (the field free, the crop's window open, a field's seed of it), the field going on
 // to its next step when its year out of turn is over, a year's rest, and back to its turn; the played head reaching both through
 // Sim.head; the field's view for its tile's card; a refusal changes nothing; the invariants of each state.
-const assert = require('assert'), VB = require('../src/load.js');
-const { DAY, SEASON_DAYS, YEAR_DAYS, cal } = VB['sim/rules'], { CROPS, ROTATIONS } = VB['sim/crops'];
-const F = VB['sim/fields'], Rotations = VB['sim/rotations'], Plans = VB['sim/plans'], { issue } = VB['sim/commands'];
+const assert = require('assert'),
+  VB = require('../src/load.js');
+const { DAY, SEASON_DAYS, YEAR_DAYS, cal } = VB['sim/rules'],
+  { CROPS, ROTATIONS } = VB['sim/crops'];
+const F = VB['sim/fields'],
+  Rotations = VB['sim/rotations'],
+  Plans = VB['sim/plans'],
+  { issue } = VB['sim/commands'];
 const { setClock } = require('./lib/clock.js');
 const { tinyWorld, tinyState, setForesight } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 const ok = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants: ${what}`);
 const at = (season, sday, year = 1) => ((year - 1) * YEAR_DAYS + season * SEASON_DAYS + sday) * DAY + 8; // 08:00 of that day
-const crops = (f) => f.fields.map((fd) => fd.crop).sort().join();
+const crops = (f) =>
+  f.fields
+    .map((fd) => fd.crop)
+    .sort()
+    .join();
 function farm(usual, grain, t = at(0, 2)) {
   const st = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
-  const f = st.farmsteads[0], hh = st.households[f.household], v = st.villages[f.village];
+  const f = st.farmsteads[0],
+    hh = st.households[f.household],
+    v = st.villages[f.village];
   setForesight(st, hh.holder, 0.55); // an ordinary head: the village's usual rotation (VB-351)
   while (f.fields.length > 3) f.fields.pop();
   assert.strictEqual(f.fields.length, 3, 'the tiny farm has three fields');
@@ -34,12 +45,14 @@ function farm(usual, grain, t = at(0, 2)) {
   return s;
 }
 const refused = (s, verb, args, re, actor) => {
-  const before = JSON.stringify(s.f), r = s.cmd(verb, args, actor);
+  const before = JSON.stringify(s.f),
+    r = s.cmd(verb, args, actor);
   assert(typeof r === 'string' && re.test(r), `${verb} ${JSON.stringify(args)} refused for ${re}: ${r}`);
   assert.strictEqual(JSON.stringify(s.f), before, 'a refusal changes nothing');
 };
 
-{ // the verb rotation: its checks, and any rotation there is seed for
+{
+  // the verb rotation: its checks, and any rotation there is seed for
   const s = farm('every', { barley: 400, peas: CROPS.peas.seed });
   const other = s.hh.members.find((id) => id !== s.hh.holder);
   if (other !== undefined) refused(s, 'rotation', { rotation: 'two' }, /only its head/, other);
@@ -49,33 +62,51 @@ const refused = (s, verb, args, re, actor) => {
   refused(s, 'rotation', { rotation: 'three' }, /no seed of rye: a field takes 25 and its store holds 0/);
   // the village farms barley every year; the head takes barley and peas by turns all the same, and keeps it
   assert.strictEqual(s.cmd('rotation', { rotation: 'peas', hold: true }), true, 'barley and peas by turns');
-  assert(s.f.fields.every((fd) => fd.rotation === 'peas' && fd.crop === ROTATIONS.peas.courses[fd.step]), 'every field in the rotation');
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'peas' && fd.crop === ROTATIONS.peas.courses[fd.step]),
+    'every field in the rotation',
+  );
   assert.strictEqual(crops(s.f), 'barley,barley,peas', 'staggered');
   assert.strictEqual(s.f.rotationBy, s.hh.id, 'kept by its head');
   ok(s.st, 'a rotation chosen');
   s.review(at(0, 3));
-  assert(s.f.fields.every((fd) => fd.rotation === 'peas'), "the rule leaves the head's choice alone");
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'peas'),
+    "the rule leaves the head's choice alone",
+  );
   // a field under a crop the new rotation has not: the change waits
   const peas = s.f.fields.find((fd) => fd.crop === 'peas');
   F.sown(peas, cal(s.st.t));
   refused(s, 'rotation', { rotation: 'two' }, /stands under peas, which two courses has not/);
-  assert.strictEqual(Rotations.fieldView(s.st, peas.tile).rotations.find((r) => r.key === 'two').why, s.cmd('rotation', { rotation: 'two' }), "the view's reason is the verb's");
+  assert.strictEqual(
+    Rotations.fieldView(s.st, peas.tile).rotations.find((r) => r.key === 'two').why,
+    s.cmd('rotation', { rotation: 'two' }),
+    "the view's reason is the verb's",
+  );
   Object.assign(peas, { stage: 'stubble', sown: null });
   // given back to the rule: at its next review the farm takes the village's usual rotation again, through the same verb
   assert.strictEqual(s.cmd('rotation', { rotation: null }), true, 'given back');
   assert(s.f.rotationBy === undefined && s.f.fields.every((fd) => fd.rotation === 'peas'), 'nothing moves at once');
   s.review(at(0, 4));
-  assert(s.f.fields.every((fd) => fd.rotation === 'every' && fd.crop === 'barley'), "the rule takes the village's usual rotation");
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'every' && fd.crop === 'barley'),
+    "the rule takes the village's usual rotation",
+  );
   ok(s.st, 'given back');
   // without hold the choice lasts until the rule's next review
   assert.strictEqual(s.cmd('rotation', { rotation: 'two' }), true);
   assert(s.f.rotationBy === undefined && s.f.fields.every((fd) => fd.rotation === 'two'));
   s.review(at(0, 5));
-  assert(s.f.fields.every((fd) => fd.rotation === 'every'), 'not kept: the rule chooses again');
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'every'),
+    'not kept: the rule chooses again',
+  );
 }
-{ // the rule goes through the verb: with the verb gone, the review changes nothing
+{
+  // the rule goes through the verb: with the verb gone, the review changes nothing
   const s = farm('three', { barley: 400, rye: 100 });
-  const V = VB['sim/commands'].VERBS, run = V.rotation.run;
+  const V = VB['sim/commands'].VERBS,
+    run = V.rotation.run;
   let calls = 0;
   V.rotation.run = (st, c) => {
     calls++;
@@ -85,10 +116,14 @@ const refused = (s, verb, args, re, actor) => {
   s.review(at(0, 3));
   V.rotation.run = run;
   assert.strictEqual(calls, 1, 'the rule issued the verb once');
-  assert(s.f.fields.every((fd) => fd.rotation === 'three'), 'and the farm took three courses');
+  assert(
+    s.f.fields.every((fd) => fd.rotation === 'three'),
+    'and the farm took three courses',
+  );
   ok(s.st, 'the rule');
 }
-{ // sown out of turn: rye on a farm of barley every year, in autumn
+{
+  // sown out of turn: rye on a farm of barley every year, in autumn
   const s = farm('every', { barley: 400, rye: CROPS.rye.seed, peas: CROPS.peas.seed }, at(0, 2));
   const [a, b, c] = s.f.fields;
   refused(s, 'sowOutOfTurn', { tile: -1, crop: 'rye' }, /no field on tile/);
@@ -103,10 +138,26 @@ const refused = (s, verb, args, re, actor) => {
   assert(a.crop === 'peas' && a.turn === true && a.step === 0 && a.rotation === 'every', JSON.stringify(a));
   ok(s.st, 'out of turn');
   s.review(at(0, 3));
-  assert(a.crop === 'peas' && s.f.fields.every((fd) => fd.rotation === 'every'), 'the rule leaves a field out of turn alone');
+  assert(
+    a.crop === 'peas' && s.f.fields.every((fd) => fd.rotation === 'every'),
+    'the rule leaves a field out of turn alone',
+  );
   const view = Rotations.fieldView(s.st, a.tile);
-  assert(view.turn && view.crop === 'peas' && view.next.crop === 'peas' && view.label === 'barley every year', JSON.stringify(view));
-  assert.deepStrictEqual(view.seed.map((x) => [x.crop, x.held, x.field]), [['barley', 400, 25], ['rye', 25, 25], ['peas', 20, 20], ['wheat', 0, 48], ['oats', 0, 17]], 'the seed held of each crop');
+  assert(
+    view.turn && view.crop === 'peas' && view.next.crop === 'peas' && view.label === 'barley every year',
+    JSON.stringify(view),
+  );
+  assert.deepStrictEqual(
+    view.seed.map((x) => [x.crop, x.held, x.field]),
+    [
+      ['barley', 400, 25],
+      ['rye', 25, 25],
+      ['peas', 20, 20],
+      ['wheat', 0, 48],
+      ['oats', 0, 17],
+    ],
+    'the seed held of each crop',
+  );
   // back to its turn, and out again; when its crop is in, the field goes on in its rotation
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: a.tile, crop: 'barley' }), true, 'back to its turn');
   assert(a.crop === 'barley' && a.turn === undefined);
@@ -115,7 +166,10 @@ const refused = (s, verb, args, re, actor) => {
   a.stage = 'ripe';
   F.reaped(s.st, a, cal(s.st.t));
   F.carried(a, 1e9); // its stooks carried in: the field is hauled
-  assert(a.crop === 'barley' && a.turn === undefined && a.step === 0, `its year over, barley again: ${JSON.stringify(a)}`);
+  assert(
+    a.crop === 'barley' && a.turn === undefined && a.step === 0,
+    `its year over, barley again: ${JSON.stringify(a)}`,
+  );
   ok(s.st, 'its year over');
   // rye in autumn; short of seed it is refused; a year's rest needs no seed and no window
   Object.assign(a, { stage: 'stubble', sown: null, reaped: null, held: 0 });
@@ -132,18 +186,32 @@ const refused = (s, verb, args, re, actor) => {
   assert(s.f.fields.every((fd) => fd.rotation === 'every') && a.crop === 'rye', 'the field waits');
   // a change of rotation ends the year out of turn of a field not sown
   assert.strictEqual(s.cmd('rotation', { rotation: 'two', hold: true }), true);
-  assert(s.f.fields.every((fd) => fd.turn === undefined && fd.crop === ROTATIONS.two.courses[fd.step]), 'every field in its turn');
+  assert(
+    s.f.fields.every((fd) => fd.turn === undefined && fd.crop === ROTATIONS.two.courses[fd.step]),
+    'every field in its turn',
+  );
   ok(s.st, 'a new rotation');
 }
-{ // the played head reaches both through Sim.head; a pawn that is not the head is refused
+{
+  // the played head reaches both through Sim.head; a pawn that is not the head is refused
   const s = farm('every', { barley: 400, peas: 100 });
   assert.strictEqual(VB.sim.head(s.st, -1, 'rotation', { rotation: 'peas' }), 'there is no pawn -1');
   assert.strictEqual(VB.sim.inhabit(s.st, s.hh.holder), true);
-  assert.strictEqual(VB.sim.head(s.st, s.st.player.pawn, 'rotation', { rotation: 'peas', hold: true }), true, 'the played head sets the rotation');
+  assert.strictEqual(
+    VB.sim.head(s.st, s.st.player.pawn, 'rotation', { rotation: 'peas', hold: true }),
+    true,
+    'the played head sets the rotation',
+  );
   const fd = s.f.fields.find((q) => q.crop === 'barley');
-  assert.strictEqual(VB.sim.head(s.st, s.st.player.pawn, 'sowOutOfTurn', { tile: fd.tile, crop: 'peas' }), true, 'and sows a field out of turn');
+  assert.strictEqual(
+    VB.sim.head(s.st, s.st.player.pawn, 'sowOutOfTurn', { tile: fd.tile, crop: 'peas' }),
+    true,
+    'and sows a field out of turn',
+  );
   assert(fd.turn === true && fd.crop === 'peas');
   ok(s.st, 'the played head');
   assert.strictEqual(Rotations.fieldView(s.st, s.f.house), null, 'no field on the house');
 }
-console.log('sowing ok: the verb rotation under its checks, kept and given back; the rule through the verb; a field sown out of turn, rested, back to its turn and on in its rotation; the played head');
+console.log(
+  'sowing ok: the verb rotation under its checks, kept and given back; the rule through the verb; a field sown out of turn, rested, back to its turn and on in its rotation; the played head',
+);

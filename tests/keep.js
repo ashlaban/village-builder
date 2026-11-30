@@ -6,8 +6,22 @@ const VB = require('../src/load.js');
 const { tinyWorld, tinyState, setPractice } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { OFFICE } = VB['sim/rules'];
-const Ob = VB['sim/obligations'], Keep = VB['sim/keep'], Culture = VB.culture, Customs = VB['sim/customs'];
-const map = ['..............', '...FF.........', '...FF.........', '..............', '..........FF..', '..............', '.........^^...', '..............', '~.............', '~~............'];
+const Ob = VB['sim/obligations'],
+  Keep = VB['sim/keep'],
+  Culture = VB.culture,
+  Customs = VB['sim/customs'];
+const map = [
+  '..............',
+  '...FF.........',
+  '...FF.........',
+  '..............',
+  '..........FF..',
+  '..............',
+  '.........^^...',
+  '..............',
+  '~.............',
+  '~~............',
+];
 function world(option) {
   const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 3 }], { seed: 7 });
   setPractice(st, 0, { keep: option });
@@ -16,7 +30,10 @@ function world(option) {
   v.alderman = st.households[st.farmsteads[v.farmsteads[0]].household].holder;
   return { st, v, s: st.cenv.settlements[0] };
 }
-assert.deepStrictEqual(Customs.DIMS[Customs.IDX.keep].opts.map((o) => o[0]), ['days', 'share', 'nothing']);
+assert.deepStrictEqual(
+  Customs.DIMS[Customs.IDX.keep].opts.map((o) => o[0]),
+  ['days', 'share', 'nothing'],
+);
 assert.strictEqual(Customs.fromArchetype('oldNordic')[Customs.IDX.keep], 0, 'days by default');
 {
   const { st, v, s } = world('days');
@@ -45,7 +62,10 @@ assert.strictEqual(Customs.fromArchetype('oldNordic')[Customs.IDX.keep], 0, 'day
   const before = VB['sim/stores'].grainOf(other);
   Keep.round(st, 0);
   assert(VB['sim/stores'].grainOf(other) < before, 'a share is set aside');
-  assert(JSON.stringify(other.totals || []).includes('keep') || (other.ledger || []).some((e) => e.kind === 'keep'), 'with the reason keep');
+  assert(
+    JSON.stringify(other.totals || []).includes('keep') || (other.ledger || []).some((e) => e.kind === 'keep'),
+    'with the reason keep',
+  );
   assert(v.keep.grain > 0 && v.keep.payers === v.farmsteads.length - 1);
   checkState(st);
 }
