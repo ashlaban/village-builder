@@ -1,19 +1,30 @@
 // @sys sim/followers [social]: whom a pawn looks to (VB-708; design.md, Patronage; Kim, 16 Nov: followers are dependants): pawn.looksTo over a table
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } from './rules.js';
+import * as Rules from './registry.js';
+import { on, emit } from './events.js';
+import * as M_sim_commands from './commands.js';
+import { log, fullName, atHousehold, holdingOf, settlementIdOf } from './records.js';
+import { SOCIAL } from './ties.js';
+import { balance, remember } from './relations.js';
+import * as Obligations from './obligations.js';
+import { dailyNeed } from './hunger.js';
 //   of bonds (goodwill owed above PATRON.above, service; later a tenancy and days owed add rows), the live index of followers by lord, a
 //   tie begun and broken (its bond ended, or the lord failed the follower), and the standing term by followers
-VB['sim/followers'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/followers', {
+  M_sim_eventkinds.eventKinds('sim/followers', {
     follower: {}, // a tie of a follower to its lord begun or ended, with why (VB-708)
   });
-  const { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } = VB['sim/rules'];
-  const Obligations = VB['sim/obligations'];
-  const Rules = VB['sim/registry'];
-  const { balance, remember } = VB['sim/relations'];
-  const { SOCIAL } = VB['sim/ties'];
-  const { dailyNeed } = VB['sim/hunger'];
-  const { log, fullName, atHousehold, holdingOf, settlementIdOf } = VB['sim/records'];
-  const { on, emit } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable PATRON: the tie of a follower to its lord (VB-708; design.md, Balance loops and targets, Patronage)
   // `above`: a pawn that owes another of its village more goodwill than this many days of its household's need holds a patron's bond to it
   // (design.md: 30), weighing owed / (above x need), at most `most`. `service`: a servant's bond to the holder of its household, weight 1.
@@ -309,7 +320,7 @@ VB['sim/followers'] = (() => {
       if (live) continue;
       // laid by the patron's household's holder through the verb levy, its days asked as the keep's are (sim/levies, VB-1767)
       if (lh.holder === null) continue;
-      const done = VB['sim/commands'].issue(st, {
+      const done = M_sim_commands.issue(st, {
         actor: lh.holder,
         verb: 'levy',
         args: { debtor: { kind: 'household', id: hh.id }, source: 'patron', days: PATRON.days, due: nextAutumn(st.t) },
@@ -408,21 +419,5 @@ VB['sim/followers'] = (() => {
     for (let x = lordOf(st, id); x !== null && n <= st.pawns.length; x = lordOf(st, x)) n++;
     return n;
   }
-  return {
-    PATRON,
-    BONDS,
-    index,
-    lordOf,
-    bondTo,
-    weightiest,
-    review,
-    take,
-    followerTerm,
-    followers,
-    depthOf,
-    reaches,
-    owePatronDays,
-    clientOf,
-    clientsOf,
-  };
-})();
+  export { PATRON, BONDS, index, lordOf, bondTo, weightiest, review, take, followerTerm, followers, depthOf, reaches, owePatronDays, clientOf, clientsOf };
+

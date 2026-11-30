@@ -1,11 +1,13 @@
 // @sys sim/villagehours [kernel]: the symmetric tables of walking hours between village greens, by land and over a normal winter's ice (VB-808),
+import { SPEED, TRAVEL, DAY } from './rules.js';
+import { withGround } from './walking.js';
+import { ROUTE, reachCosts } from './routes.js';
+import { normalGround, bandOfRow } from './climate.js';
 // and its distance queries
-VB['sim/villagehours'] = (() => {
-  const { SPEED, TRAVEL, DAY } = VB['sim/rules'],
-    { ROUTE } = VB['sim/routes'];
-  const { reachCosts } = VB['sim/routes'];
-  const { withGround } = VB['sim/walking'],
-    { normalGround, bandOfRow } = VB['sim/climate'];
+
+  
+  
+  
 
   // ---- walking hours between villages (VB-286) ----
   // @state st.villageHours: array, a row for each village id, each of length the number of villages; row[u] the walking hours from village v's
@@ -142,18 +144,5 @@ VB['sim/villagehours'] = (() => {
   const sameVillage = (st, a, b) => a === b;
   const withinDay = (st, a, b, hours = TRAVEL.dayWalk) => hoursBetween(st, a, b) <= hours;
   const byLand = (st, a, b) => hoursBetween(st, a, b) < Infinity;
-  return {
-    sameVillage,
-    withinDay,
-    byLand,
-    buildHours,
-    villageAdded,
-    refreshHoursStep,
-    hoursBetween,
-    ROW_STEPS,
-    WINTER_HOURS,
-    WINTER_AT,
-    winterDay,
-    winterStep,
-  };
-})();
+  export { sameVillage, withinDay, byLand, buildHours, villageAdded, refreshHoursStep, hoursBetween, ROW_STEPS, WINTER_HOURS, WINTER_AT, winterDay, winterStep };
+

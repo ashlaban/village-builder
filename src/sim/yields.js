@@ -1,13 +1,16 @@
 // @sys sim/yields [material]: a head's remembered yield of each source of food (VB-767): a household's yearly tally of rations by source, booked by
+import { FIELDS } from './rules.js';
+import { CROPS } from './crops.js';
+import { on } from './events.js';
+import * as Traits from './traits.js';
 // sim/stores with each food operation, closed at the head's planning day after the harvest into a ring of FIELDS.memory years a source;
 // what the head expects of a source (poor and mean), how cautious it is, and what it trusts its sources other than its fields to bring
 // (trusted, which sim/fieldplans' fieldsWanted takes off the food its fields must grow: VB-768).
 // Design: docs/plans/VB-189.md section 5.5; principle "The future is someone's estimate" (the future is someone's estimate).
-VB['sim/yields'] = (() => {
-  const { FIELDS } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const { on } = VB['sim/events'];
-  const Traits = VB['sim/traits'];
+
+  
+  
+  
   // The sources, and which reason books to which. A trade is booked as a gift of the one who gave (sim/exchange), so 'deals' stays 0 until
   // a reason of its own exists; days worked for others are paid as a 'share' (sim/cottage).
   const SOURCES = Object.freeze(['fields', 'animals', 'fish', 'wild', 'deals', 'work', 'gifts']);
@@ -101,5 +104,5 @@ VB['sim/yields'] = (() => {
     const hh = st.households[d.plan.holder.id];
     if (!hh.dissolved && of(hh).closed !== d.c.year) close(hh, d.c.year);
   });
-  return { SOURCES, book, expects, caution, trusted, of, close };
-})();
+  export { SOURCES, book, expects, caution, trusted, of, close };
+

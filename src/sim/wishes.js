@@ -1,17 +1,24 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.js';
+import { on } from './events.js';
+import * as Due from './due.js';
+import { age, spokesmanOf, spouseOf, holdingOf, personEvent, fullName, settlementIdOf } from './records.js';
+import { of as traitOf } from './traits.js';
 // to "where do I live next year", chosen by the pawn before the round (its ambition, its hunger) and by the player for the pawn it plays
 // (the wish verb); wishOf, the one read of it, where the round asks what a pawn itself wants; whose yes a move needs (moveWhy); and
 // the asking day's due-queue, when each pawn who seeks next reviews its wish (VB-823)
-VB['sim/wishes'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/wishes', {
+  M_sim_eventkinds.eventKinds('sim/wishes', {
     wishLapsed: { personal: true, skip: 'wish' }, // the played pawn's wish for a match ended or passed by, with why (VB-1113)
   });
-  const Due = VB['sim/due'];
-  const { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } = VB['sim/rules'];
-  const { of: traitOf } = VB['sim/traits'];
-  const { age, spokesmanOf, spouseOf, holdingOf, personEvent, fullName, settlementIdOf } = VB['sim/records'];
-  const { on } = VB['sim/events'];
+  
+  
+  
+  
+  
   // @tunable WISH: a pawn's wish at the moving round: its rungs and what each weighs
   // A pawn's wish at the moving round (sim/wishes, VB-680; docs/plans/VB-682.md, section 3): `rungs`, the answers to "where do I live next
   // year" in their default ranking, best first (heir to the farm it lives on, a match, an empty farm, a plot, new land, service, stay at
@@ -308,23 +315,6 @@ VB['sim/wishes'] = (() => {
   on('newHead', holderSeeks);
   on('founded', holderSeeks);
   on('rehoused', (st, d) => seek(st, d.a.id));
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['wishesOf'],
-    WISH,
-    RUNGS,
-    chooseWishes,
-    chooseWish,
-    wishOf,
-    wishesOf,
-    setWish,
-    resetWish,
-    authored,
-    endPartner,
-    moveWhy,
-    nextAsking,
-    seedAsking,
-    seek,
-    askingIn,
-  };
-})();
+  const X_PAGE = ['wishesOf'];
+export { X_PAGE as PAGE, WISH, RUNGS, chooseWishes, chooseWish, wishOf, wishesOf, setWish, resetWish, authored, endPartner, moveWhy, nextAsking, seedAsking, seek, askingIn };
+

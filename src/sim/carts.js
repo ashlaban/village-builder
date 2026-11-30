@@ -1,15 +1,24 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
+import * as M_sim_eventkinds from './eventkinds.js';
+import { TRAVEL, SEASON_DAYS } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { on } from './events.js';
+import { log, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import { hasTeam } from './herds.js';
+import * as Lying from './lying.js';
 // wear with each trip and are mended; the head counts the loads that found no cart free and begins another through the verb project (VB-678)
 // Design: design.md, Carts. A pawn taking a load from the field takes the household's best free cart: an ox cart if its team is free, else a
 // hand cart, else the load goes on the back (TRAVEL). Today only sheaves are carried by the load (sim/kinds, haul); hay, firewood and manure
 // are to follow. Reads sim/herds (the team), sim/projects; writes household.carts and household.cartMiss, and declares the cart's making and ends its project.
-VB['sim/carts'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/carts', {
+  M_sim_eventkinds.eventKinds('sim/carts', {
     cartBuilt: {}, // a household's new cart (VB-327)
     cartGone: { keep: 'generation' }, // a cart worn out (VB-327)
   });
-  const { TRAVEL, SEASON_DAYS } = VB['sim/rules'];
+  
   // The tunables (the distance review, Kim, 12 Nov): a load is `load` rations on the back, `hand` on a hand cart and `cart` on an ox
   // cart (it was 90 with two oxen: Kim, 10 Nov; a back load is 25 to 30 kg, a hand cart's 100 to 150 kg on a track, an ox cart's 500 to
   // 800 kg, halved here since sheaves and hay fill a cart before they weigh it down; from memory, unchecked). pace: a laden pawn's speed
@@ -29,12 +38,10 @@ VB['sim/carts'] = (() => {
     misses: 6,
     manure: { hand: 1.5, ox: 2.5 },
   };
-  const { hasTeam } = VB['sim/herds'],
-    Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { log, atFarm } = VB['sim/records'];
-  const { on } = VB['sim/events'],
-    Lying = VB['sim/lying'];
+  
+  
+  
+  
   // @state household.carts[]: {kind ('hand' | 'ox'), cond (1 new; mended below CART.mendAt; gone at 0), built (game hour), by (the pawn
   //   that has it out with a load, or null)}: the household's carts, in the order they were made. Written only here.
   // @state household.cartMiss: loads taken on the back because no cart was free while more waited, since the head's last yearly look at a
@@ -306,7 +313,7 @@ VB['sim/carts'] = (() => {
       },
     },
   };
-  VB['sim/methods'].bring(KINDS.leftCart, 'leftCart', {
+  M_sim_methods.bring(KINDS.leftCart, 'leftCart', {
     look: 'sack',
     words: 'Leading the cart and its team home',
     deliver: (st, j, hh) => fetched(st, hh, j.cart.kind, j.cart.built),
@@ -325,25 +332,5 @@ VB['sim/carts'] = (() => {
     c.by = id;
     return c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand;
   }
-  return {
-    KINDS,
-    CART,
-    takeUp,
-    loads,
-    take,
-    lend,
-    unlend,
-    holds,
-    leave,
-    carting,
-    cartingRate,
-    pace,
-    home,
-    missed,
-    oxOut,
-    out,
-    cartOf,
-    cartsFrost,
-    seedCarts,
-  };
-})();
+  export { KINDS, CART, takeUp, loads, take, lend, unlend, holds, leave, carting, cartingRate, pace, home, missed, oxOut, out, cartOf, cartsFrost, seedCarts };
+

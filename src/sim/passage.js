@@ -1,13 +1,16 @@
 // @sys sim/passage [material]: passage on foot (VB-816): a field in crop, and a meadow in grass where the custom says so, marked standing
+import * as VB from '../vb.js';
+import { inForce } from './customs.js';
+import { costChanged } from './routes.js';
 //   (crossed by all, Kim 29 Nov; a discomfort to the route search, sim/walking DISCOMFORT.standing)
 // ===== Passage on foot (design.md, Built ways, passage and upkeep: Passage on foot, Decided 3 Nov; target-v2 4.2) =====
 // Read where a tile lies, not by who walks, so that one ground serves every walker (sim/walking): a field from its sowing to its reaping
 // is crossed by all, its holder included, at a discomfort (design.md, Passage on foot, Kim 29 Nov: fields and meadows are passable to all;
 // yards and houses stay closed). The custom `passage` of the village whose land it is says whether a meadow in grass (from spring's first
 // day to its mowing) is a discomfort too: `free`, the start of every culture, no; `ways`, yes.
-VB['sim/passage'] = (() => {
-  const { costChanged } = VB['sim/routes'];
-  const { inForce } = VB['sim/customs'];
+
+  
+  
   // @tunable PASSAGE: hayLost, the hay a crossing of a meadow in grass tramples (in units of hay): 0 until measured, so no household loses
   // hay to walkers yet and nothing leans a village to `ways` but the customs' drift and the meeting (VB-816's notes say what would)
   const PASSAGE = { hayLost: 0 };
@@ -88,5 +91,5 @@ VB['sim/passage'] = (() => {
   function unshut(st) {
     if (st.w.shut) st.w.shut.fill(0);
   }
-  return { PASSAGE, STANDING, passageDay, counts, unshut };
-})();
+  export { PASSAGE, STANDING, passageDay, counts, unshut };
+

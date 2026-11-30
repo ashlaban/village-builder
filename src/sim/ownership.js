@@ -1,6 +1,6 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
-VB['sim/ownership'] = (() => {
+
   // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
   //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
   const party = (n) => (n === 0 ? null : n > 0 ? { type: 'household', id: n - 1 } : { type: 'village', id: -n - 1 });
@@ -210,23 +210,6 @@ VB['sim/ownership'] = (() => {
     void why;
     return true;
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['ownerOf', 'setOwner'],
-    ownerOf,
-    setOwner,
-    seedOwners,
-    farmTo,
-    trustOf,
-    trustOfHolder,
-    heldFarms,
-    titleAt,
-    ownedCodes,
-    holdingsOf,
-    fieldsOwned,
-    split,
-    transfer,
-    grant,
-    end,
-  };
-})();
+  const X_PAGE = ['ownerOf', 'setOwner'];
+export { X_PAGE as PAGE, ownerOf, setOwner, seedOwners, farmTo, trustOf, trustOfHolder, heldFarms, titleAt, ownedCodes, holdingsOf, fieldsOwned, split, transfer, grant, end };
+

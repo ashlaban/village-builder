@@ -1,7 +1,12 @@
 // @sys sim/saves: saving and loading a run (VB-074): the state as JSON-compatible data, with shared objects, Maps, Sets and typed arrays kept
-VB['sim/saves'] = (() => {
-  const { seal } = VB['sim/registry'];
-  const { rebuildLiving } = VB['sim/records'];
+import * as VB from '../vb.js';
+import { seal } from './registry.js';
+import * as M_sim_water from './water.js';
+import { rebuildLiving } from './records.js';
+import * as M_sim_climate from './climate.js';
+
+  
+  
   // ---- encoding a graph of plain data ----
   // encode(v) gives JSON-compatible data; decode(encode(v)) is a deep copy of v with the same sharing: an object reached twice comes back as
   // one object. An object reached more than once carries "$id" where it first appears (in the order of a depth-first walk) and is "$ref"
@@ -386,8 +391,8 @@ VB['sim/saves'] = (() => {
       );
     }
     seal();
-    VB['sim/water'].layWalk(w); // VB-1581: before the saved fields are put back, so from the land as generated, as at seeding
-    w.lat = typeof data.lat === 'number' ? data.lat : VB['sim/climate'].CLIMATE.worlds.middle; // a save before VB-807: the middle world
+    M_sim_water.layWalk(w); // VB-1581: before the saved fields are put back, so from the land as generated, as at seeding
+    w.lat = typeof data.lat === 'number' ? data.lat : M_sim_climate.CLIMATE.worlds.middle; // a save before VB-807: the middle world
     for (const k of WORLD) {
       if (!(k in data.world)) continue;
       const a = decode(data.world[k]);
@@ -403,5 +408,6 @@ VB['sim/saves'] = (() => {
     return st;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { encode, decode, save, load, FORMAT, READS, DERIVED, PAGE: ['save', 'load'] };
-})();
+  const X_PAGE = ['save', 'load'];
+export { encode, decode, save, load, FORMAT, READS, DERIVED, X_PAGE as PAGE };
+

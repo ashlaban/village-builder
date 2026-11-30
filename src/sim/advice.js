@@ -1,36 +1,36 @@
 // @sys sim/advice [agency]: the retired's voice (VB-1316; design.md, Inheritance, The retired; docs/plans/VB-1122.md, section 3): the basis `advice`
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR, MARRIAGE, ASK, cal } from './rules.js';
+import { on } from './events.js';
+import { issue, VERBS } from './commands.js';
+import { fullName, settlementIdOf, membersOf, matchByOf, spouseOf, age, spokesmanOf, practice, log, atHousehold, unplanned } from './records.js';
+import { askingIn } from './wishes.js';
+import { opinionOf } from './relations.js';
+import * as Offers from './offers.js';
+import { headView } from './plans.js';
+import { kinOk } from './matching.js';
+import { askMatch, dueRound } from './asking.js';
 //   of sim/offers, by which a retired member of a household offers its head one of the head's own verbs (a target, the rotation, the
 //   season's order, a crop out of turn, or a grandchild's match), which the head takes by its opinion of the adviser and the adviser's
 //   standing and then carries out itself; and an unplayed retired pawn's own advice, once a year at its head's spring planning day
 // @state pawn.advisedIn (VB-1316): absent, else the year (game years since the start) in which the retired pawn last gave its spring
 //   advice (sim/advice): once a year. Plain data, saved with the pawn.
-VB['sim/advice'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/advice', {
+  M_sim_eventkinds.eventKinds('sim/advice', {
     advice: { keep: 'generation' }, // a retired member's advice taken by its head (VB-1316)
   });
-  const Offers = VB['sim/offers'];
-  const { issue, VERBS } = VB['sim/commands'];
-  const { YEAR, MARRIAGE, ASK, cal } = VB['sim/rules'];
-  const { opinionOf } = VB['sim/relations'];
-  const {
-    fullName,
-    settlementIdOf,
-    membersOf,
-    matchByOf,
-    spouseOf,
-    age,
-    spokesmanOf,
-    practice,
-    log,
-    atHousehold,
-    unplanned,
-  } = VB['sim/records'];
-  const { headView } = VB['sim/plans'];
-  const { askingIn } = VB['sim/wishes'];
-  const { kinOk } = VB['sim/matching'];
-  const { askMatch, dueRound } = VB['sim/asking'];
-  const { on } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable ADVICE: the retired's advice to its head: when the head takes it, and when an unplayed retired gives it
   // The head takes advice when its opinion of the adviser (-1 to 1) times the adviser's standing over its village's mean reaches `heed`
   // (a parent's bond alone is 0.3); an unplayed retired advises a store's target where the head's departs from the custom's (its
@@ -238,5 +238,5 @@ VB['sim/advice'] = (() => {
       advise(st, p, hh);
     }
   });
-  return { ADVICE, ADVISED, adviceWhy, weightOf, targetAdvice, matchAdvice, advise };
-})();
+  export { ADVICE, ADVISED, adviceWhy, weightOf, targetAdvice, matchAdvice, advise };
+

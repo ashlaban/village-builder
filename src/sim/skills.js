@@ -1,11 +1,14 @@
 // @sys sim/skills [kernel]: a pawn's skill at each type of work (VB-475: a stand-in drawn once, from the stream `traits`, that does not grow) and
+import { YEAR } from './rules.js';
+import { next as rnd } from './rng.js';
+import { pass, of as traitOf } from './traits.js';
 // at each craft (VB-360: learnt by doing, faster with aptitude, fading unused, read in closed form), and what they do to a hand's rate:
 // skill speeds the work, and a mishap drawn at a work leg's start (the stream `mishap`) slows it, less for a skilled hand; a hand of
 // middling skill works at the norm on average; a craft's level multiplies the rate from a novice's to a master's.
-VB['sim/skills'] = (() => {
-  const { next: rnd } = VB['sim/rng'];
-  const { YEAR } = VB['sim/rules'];
-  const { pass, of: traitOf } = VB['sim/traits'];
+
+  
+  
+  
   // @state pawn.skill (VB-475): the pawn's skill at each type of work, in the order of SKILL.types (an array, to keep the save small),
   //   each to a thousandth within TRAITS.bounds (0.5 the middle); drawn from the stream `traits` around the middle, as a placed pawn's
   //   temperament is (Traits.pass), at birth (born, after its traits) and at seed for those a scenario places (seedSkills); it does not grow.
@@ -153,21 +156,5 @@ VB['sim/skills'] = (() => {
   // times its craft's rate for a kind that names one (`craft`); to a thousandth, so the save stays small. One read of the craft's level.
   const workPace = (st, id, type, craft) =>
     craft ? Math.round(legPace(st, id, type) * craftRate(level(st, id, craft)) * 1000) / 1000 : legPace(st, id, type);
-  return {
-    SKILL,
-    SKILLS,
-    NORM,
-    born,
-    seedSkills,
-    skillOf,
-    paceOf,
-    legPace,
-    level,
-    grownBy,
-    practise,
-    craftRate,
-    wordOf,
-    craftsOf,
-    workPace,
-  };
-})();
+  export { SKILL, SKILLS, NORM, born, seedSkills, skillOf, paceOf, legPace, level, grownBy, practise, craftRate, wordOf, craftsOf, workPace };
+

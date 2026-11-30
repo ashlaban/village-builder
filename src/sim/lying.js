@@ -1,14 +1,18 @@
 // @sys sim/lying [material]: loads lying where their carrier fell (VB-611): a load on its way home whose carrier died on the road, or whose household
+import * as VB from '../vb.js';
+import { TRAVEL, LYING } from './rules.js';
+import { emit } from './events.js';
+import { log, atHousehold } from './records.js';
 // dissolved, is put down where it was, as a pile with title the stray method of the owner's goal that uses it fetches (sim/methods;
 // the goods with no goal of their own, BRING, VB-1814) and carries home; one nobody fetches loses a share of itself each game day once
 // the autumn frost has come, and is gone under its quantum (decay, VB-1910). A good made where the work is done (VB-1748: the catch,
 // game, wild food, what is dug, salt, a basket of stone) lies so too, and the yield of a fishing, hunting or gathering trip cut at its
 // work (sim/agents cutTrip). Writes st.lying; read by sim/doing
 // (the piles of the goals' view), sim/kinds (the rule that posts the goals of BRING) and sim/agents (release lays a load down).
-VB['sim/lying'] = (() => {
-  const { log, atHousehold } = VB['sim/records'];
-  const { TRAVEL, LYING } = VB['sim/rules'];
-  const { emit } = VB['sim/events'];
+
+  
+  
+  
   // @state job.left: written here
   // @state st.lying: absent, or [{id, kind, n, tile, x, y, t, owner, of}]: the loads lying where their carrier was released on the road,
   //   in the order they were put down (id): `kind` the job kind that carried it (haul, hay, wood, wellstone; VB-1748 the kinds that make
@@ -341,26 +345,5 @@ VB['sim/lying'] = (() => {
     }
     return { n, lost };
   }
-  return {
-    lay,
-    leave,
-    take,
-    left,
-    BRING,
-    bringWork,
-    ownedPiles: ownedBy,
-    pilesAt,
-    keep,
-    takeFrom,
-    frost,
-    decay,
-    lossOver,
-    estateSize,
-    lyingOut,
-    pileAt,
-    amountAt,
-    strayOf,
-    put,
-    takeAt,
-  };
-})();
+  export { lay, leave, take, left, BRING, bringWork, ownedBy as ownedPiles, pilesAt, keep, takeFrom, frost, decay, lossOver, estateSize, lyingOut, pileAt, amountAt, strayOf, put, takeAt };
+

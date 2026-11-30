@@ -1,4 +1,19 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR, SEASON_DAYS } from './rules.js';
+import { HOUSE, houseCondition, houseTarred } from './house.js';
+import * as Rules from './registry.js';
+import { register, issue } from './commands.js';
+import { agentWhy } from './decisions.js';
+import { log, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import { fellTree } from './forest.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import * as Drying from './drying.js';
 // household its alderman charges with it (chargeTar, VB-673),
 // burning tar in the slack of early summer, and a barrel spent on the house (f.tarredUntil) or on the fishing boat; tar's need term
 // Design: design.md, Goods of place and side crafts (Goods of place, First goods, A well-kept house, The fishing boat; What each good is
@@ -6,24 +21,20 @@
 // weeks between sowing and haymaking; a barrel is the farm's, held for its house and its boat (a keeping good, sim/stores). Tar gives no
 // standing by itself, only through the well-kept house (HOUSE.termTarred, sim/house). Without the fair (VB-302) a barrel never leaves the
 // household that burnt it: only the pit's own household tars its house and its boat.
-VB['sim/tar'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/tar', {
+  M_sim_eventkinds.eventKinds('sim/tar', {
     tarPit: {}, // a household's tar pit dug (VB-301)
   });
-  const { YEAR, SEASON_DAYS } = VB['sim/rules'],
-    { HOUSE, houseCondition, houseTarred } = VB['sim/house'];
-  const { B } = VB['world/biomes'];
-  const Rules = VB['sim/registry'];
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { log, atFarm } = VB['sim/records'];
-  const { register, issue } = VB['sim/commands'],
-    { agentWhy } = VB['sim/decisions'];
-  const { fellTree } = VB['sim/forest'];
-  const Drying = VB['sim/drying'],
-    Targets = VB['sim/targets'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // Proposed (VB-301, the task's numbers; the pit's and the tarring's hours are this task's own, for Kim's review): a barrel takes `barrelHours`
   // of work at the pit and one pine tree of the village's wood (a load of pine wood), burnt from summer day 0 to `burnDays` (early summer,
   // between the sowing and the haymaking: the slack); a pit is dug in `pitHours` by `hands` hands; tarring a house or a boat takes
@@ -321,19 +332,5 @@ VB['sim/tar'] = (() => {
       },
     },
   };
-  return {
-    TAR,
-    KINDS,
-    pineTile,
-    villageTar,
-    pitOf,
-    villagePit,
-    mostHands,
-    chargeStep,
-    dueCount,
-    houseDue,
-    burnt,
-    tarHouse,
-    tarBoat,
-  };
-})();
+  export { TAR, KINDS, pineTile, villageTar, pitOf, villagePit, mostHands, chargeStep, dueCount, houseDue, burnt, tarHouse, tarBoat };
+

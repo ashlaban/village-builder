@@ -1,20 +1,32 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
+import * as M_sim_rules from './rules.js';
+import * as M_sim_roles from './roles.js';
+import { on } from './events.js';
+import { register } from './commands.js';
+import { age, home, leaves, leaveCost, hungerLoss } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import { cannotOffer, giftOf, make, delivery } from './offers.js';
+import { booked, settleGift } from './exchange.js';
+import { stayOf } from './pose.js';
+import { setDown } from './agents.js';
+import { setOut, addFetchStop, bear } from './journeys.js';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
-VB['sim/gifts'] = (() => {
-  const { setOut, addFetchStop, bear } = VB['sim/journeys'];
-  const { stayOf } = VB['sim/pose'];
-  const Lying = VB['sim/lying'],
-    { on } = VB['sim/events'];
-  const { cannotOffer, giftOf, make, delivery } = VB['sim/offers'];
-  const { age, home, leaves, leaveCost, hungerLoss } = VB['sim/records'];
-  const { booked, settleGift } = VB['sim/exchange'];
-  const { register } = VB['sim/commands'];
-  const HANDS = VB['sim/rules'].AGES.hands,
-    CHILD_FROM = VB['sim/roles'].CHILD.from;
-  const Stores = VB['sim/stores'];
-  const { hoursBetween } = VB['sim/villagehours'];
-  const { setDown } = VB['sim/agents'];
+
+  
+  
+  
+  
+  
+  
+  
+  const HANDS = M_sim_rules.AGES.hands,
+    CHILD_FROM = M_sim_roles.CHILD.from;
+  
+  
+  
   // A gift of n grain from household `from` to household `to`, further than a day's walk (VB-291; Kim, 10 Nov: carried, not sent): the
   // grain leaves the giver's store as the carrier, one of its adults, sets out; the receiver books it when he arrives (delivered).
   // Only the verb `deliver` calls it.
@@ -296,5 +308,5 @@ VB['sim/gifts'] = (() => {
     },
   });
   on('startLaid', (st, e) => layStart(st, e.hh, e.piles));
-  return { setAside };
-})();
+  export { setAside };
+

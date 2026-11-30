@@ -1,17 +1,21 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
+import * as VB from '../vb.js';
+import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, cal } from './rules.js';
+import { CROPS } from './crops.js';
+import { MATCH } from './roles.js';
+import { emit, on } from './events.js';
+import * as Projects from './projects.js';
+import * as Yields from './yields.js';
+import { goodOf, dayLoss, keepsDays, GRAIN, CROP_LIST, CROP_GOOD, GOOD_CROP, isGrain, grainGood, kindRow, baseOf, kindIn } from './goods.js';
+import { addFood, takeFood, takeAll } from './larder.js';
 // reservations, grain by crop, a good by kind (the stone heap by rock, VB-733) and ale brewed, poured and spoiling (VB-305)
-VB['sim/stores'] = (() => {
-  const { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, cal } = VB['sim/rules'],
-    { MATCH } = VB['sim/roles'],
-    { CROPS } = VB['sim/crops'];
-  const { addFood, takeFood, takeAll } = VB['sim/larder'];
+
+  
+  
   const WOOD_LOW = MATCH.urgency.woodLow;
-  const { goodOf, dayLoss, keepsDays, GRAIN, CROP_LIST, CROP_GOOD, GOOD_CROP, isGrain, grainGood } = VB['sim/goods'],
-    { kindRow, baseOf, kindIn } = VB['sim/goods'];
+  
   const STAKE_CROP = 'barley';
-  const { emit, on } = VB['sim/events'],
-    Projects = VB['sim/projects'],
-    Yields = VB['sim/yields'];
+  
   const KINDS = [
     'harvest',
     'gift',
@@ -889,52 +893,6 @@ VB['sim/stores'] = (() => {
     if (left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
   }
   VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['grainOf'],
-    passShoes,
-    dug,
-    peatDry,
-    dry,
-    cookLarder,
-    grainOf,
-    heldOf,
-    heapsLoaded,
-    grainGood,
-    partsOk,
-    partsSum,
-    takeSpare,
-    CROP_LIST,
-    STAKE_CROP,
-    KINDS,
-    ROUTINE,
-    RESERVE,
-    yearNow,
-    close,
-    yearSum,
-    record,
-    put,
-    take,
-    move,
-    mealsFrom,
-    cook,
-    sheaf,
-    thresh,
-    start,
-    spoil,
-    villageDay,
-    prune,
-    follow,
-    reserve,
-    release,
-    releaseAll,
-    reserved,
-    aleOf,
-    estateLots,
-    putLots,
-    brew,
-    spoilAle,
-    pour,
-    aleStanding,
-  };
-})();
+  const X_PAGE = ['grainOf'];
+export { X_PAGE as PAGE, passShoes, dug, peatDry, dry, cookLarder, grainOf, heldOf, heapsLoaded, grainGood, partsOk, partsSum, takeSpare, CROP_LIST, STAKE_CROP, KINDS, ROUTINE, RESERVE, yearNow, close, yearSum, record, put, take, move, mealsFrom, cook, sheaf, thresh, start, spoil, villageDay, prune, follow, reserve, release, releaseAll, reserved, aleOf, estateLots, putLots, brew, spoilAle, pour, aleStanding };
+

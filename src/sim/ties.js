@@ -1,8 +1,12 @@
 // @sys sim/ties [kernel]: familiarity between pawns, its decay scale, kin floor and hours shared at home.
-VB['sim/ties'] = (() => {
-  const { YEAR, DAY, YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'];
-  const { kinNear } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
+import * as VB from '../vb.js';
+import { YEAR, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.js';
+import { emit } from './events.js';
+import { kinNear } from './records.js';
+
+  
+  
+  
   // @tunable SOCIAL: relationships (docs/review-relationships.md; VB-240, Kim 10 Nov): one pawn's opinion of another (-1..1) is derived:
   // the bond's value (kin, spouse, housemate), plus affinity, affinity.weight * compatibility * min(1, tie / affinity.known), the pair's
   // fixed compatibility shown as the two grow familiar, plus timed memories of things that happened. A memory gains v at each event, up to
@@ -211,17 +215,5 @@ VB['sim/ties'] = (() => {
   function countHomeHours(p) {
     p.homeHours += SOCIAL.talk.every;
   }
-  return {
-    SOCIAL,
-    initTies,
-    scaleOf,
-    tieOf,
-    addTie,
-    raiseTie,
-    dropTies,
-    renormalise,
-    dailyTies,
-    floorKin,
-    countHomeHours,
-  };
-})();
+  export { SOCIAL, initTies, scaleOf, tieOf, addTie, raiseTie, dropTies, renormalise, dailyTies, floorKin, countHomeHours };
+

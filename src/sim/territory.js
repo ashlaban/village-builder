@@ -1,21 +1,30 @@
 // @sys sim/territory [material]: the village's outland (utmark), claimed by need at the meetings and its own a year and a day later; borders settled by
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { customOf } from './customs.js';
+import { CLAIMS, YEAR, WOOD } from './rules.js';
+import { emit } from './events.js';
+import { bfs } from './hex.js';
+import { walkable } from './walking.js';
+import { log, practice } from './records.js';
+import * as CL from './claims.js';
+import * as Disputes from './disputes.js';
 // custom and marked with cairns; land a household or village may take in; the village's wood, the area it cuts its firewood in (VB-326)
 // @state village.wood: described with st.villages[] (sim/scenarios); written here
-VB['sim/territory'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/territory', {
+  M_sim_eventkinds.eventKinds('sim/territory', {
     border: { group: 'land' },
     noWood: { keep: 'generation' },
   });
-  const { B } = VB['world/biomes'];
-  const { CLAIMS, YEAR, WOOD } = VB['sim/rules'];
-  const { bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { customOf } = VB['sim/customs'];
-  const CL = VB['sim/claims'],
-    Disputes = VB['sim/disputes'];
-  const { log, practice } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
   // Land lies in three rings (claims review, docs/review-claims.md): the infield of houses, fields, meadows, greens and plots (owned and in use,
   // st.used, or a green); the outland, village land not in use, held in common (its pasture, wood and land to take in); and wilderness, held by
   // nobody. A village claims outland by need at its autumn meeting (landMeeting); a claim unopposed until the next meeting becomes its own.
@@ -420,24 +429,6 @@ VB['sim/territory'] = (() => {
     if (settled) settleOutland(st, true);
     for (const v of st.villages) reckonWood(st, v);
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['woodOf'],
-    isOutland,
-    freeFor,
-    outlandOf,
-    tally,
-    claimOutland,
-    settleOutland,
-    casesFor,
-    hearCase,
-    borderRule,
-    reckonWood,
-    woodTaken,
-    woodWhy,
-    woodOf,
-    landMeeting,
-    seedOutland,
-    occupied,
-  };
-})();
+  const X_PAGE = ['woodOf'];
+export { X_PAGE as PAGE, isOutland, freeFor, outlandOf, tally, claimOutland, settleOutland, casesFor, hearCase, borderRule, reckonWood, woodTaken, woodWhy, woodOf, landMeeting, seedOutland, occupied };
+

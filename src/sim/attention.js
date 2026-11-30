@@ -1,14 +1,20 @@
 // @sys sim/attention [agency]: the charge a pawn minds beside its task (VB-251; `mind`, VB-1750): taken up and let go, within reach or out of it,
+import { cal } from './rules.js';
+import { on, emit } from './events.js';
+import { workTick } from './progress.js';
+import { KINDS } from './kinds.js';
+import { unbound, here, tileAt, endTile } from './pose.js';
+import { halt, begin } from './legs.js';
+import { attentionOf, inReach, manning, settle, rerate } from './work.js';
 // and looked at as the holder's leg begins and ends; split from sim/agents (VB-422)
-VB['sim/attention'] = (() => {
-  const { unbound } = VB['sim/pose'];
-  const { cal } = VB['sim/rules'];
-  const { KINDS } = VB['sim/kinds'],
-    { workTick } = VB['sim/progress'];
-  const { on, emit } = VB['sim/events'];
-  const { here, tileAt, endTile } = VB['sim/pose'];
-  const { halt, begin } = VB['sim/legs'];
-  const { attentionOf, inReach, manning, settle, rerate } = VB['sim/work'];
+
+  
+  
+  
+  
+  
+  
+  
   // ---- a held charge (VB-251, VB-1750; design.md section 7, A held charge): a pawn holds one task (a.job), and besides it one charge ----
   // @state agent.mind: absent, or the charges the pawn minds beside its task and its walks, in the order taken up: jobs of st.jobs listing
   //   the pawn among their workers (j.claims), at most one that bars its holder's other work and one that `yields` (the herd at the side,
@@ -140,20 +146,5 @@ VB['sim/attention'] = (() => {
     }
   }
   on('legChanged', mindCheck);
-  return {
-    charges,
-    chargeOf,
-    minds,
-    mindWhy,
-    hold,
-    unhold,
-    dropMind,
-    offerWhy,
-    reachAfter,
-    mindCheck,
-    assign,
-    holds,
-    inSlot,
-    loaded,
-  };
-})();
+  export { charges, chargeOf, minds, mindWhy, hold, unhold, dropMind, offerWhy, reachAfter, mindCheck, assign, holds, inSlot, loaded };
+

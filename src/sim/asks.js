@@ -1,4 +1,12 @@
 // @sys sim/asks [agency]: the asks for goods (VB-699; principle "Place matters"; principle "The future is someone's estimate"; principle "Every act is a
+import * as VB from '../vb.js';
+import { YEAR, TRAVEL } from './rules.js';
+import { on } from './events.js';
+import * as Goods from './goods.js';
+import * as Targets from './targets.js';
+import { district } from './gathering.js';
+import { FAIR } from './fair.js';
+import { headSkill, goodTargets } from './seasonal.js';
 //   pawn's"):
 //   a household that lacks a good it needs and
 //   cannot make where it lives asks for it, an ask open until met or a year old; a head whose place gives the good reads, once a year after
@@ -12,14 +20,14 @@
 //   tally ({[good]: {asked, met, lapsed}}: counts since the start)}. Written only here; plain data, saved.
 // @state plan.placed (a household's standing plan): absent until its head first reads the asks, else {year (the year it read them), goods
 //   ({[good]: n}: what the head reckons it can place beyond its need, read by sim/seasonal's goodTargets), heard (asks it heard of)}.
-VB['sim/asks'] = (() => {
-  const Targets = VB['sim/targets'];
-  const { FAIR } = VB['sim/fair'];
-  const Goods = VB['sim/goods'];
-  const { YEAR, TRAVEL } = VB['sim/rules'];
-  const { district } = VB['sim/gathering'];
-  const { headSkill, goodTargets } = VB['sim/seasonal'];
-  const { on } = VB['sim/events'];
+
+  
+  
+  
+  
+  
+  
+  
   // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
   //   four such goods today, tar, dried fish, salt and iron; VB-701 raised it from 3 with iron); hears, the head's skill from which it
   //   hears of the asks of the villages its own gathers with (below it, only its own village's); season, the season from whose first
@@ -159,5 +167,5 @@ VB['sim/asks'] = (() => {
   });
   // The open asks of a good, live ones (for the page and the measures); allocates.
   const openOf = (st, good) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
-  return { ASKS, review, read, placedOf, openOf, heardFrom, carried };
-})();
+  export { ASKS, review, read, placedOf, openOf, heardFrom, carried };
+

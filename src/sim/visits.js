@@ -1,30 +1,45 @@
 // @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } from './rules.js';
+import { on } from './events.js';
+import { issue, register } from './commands.js';
+import * as Due from './due.js';
+import { hasRoute } from './routes.js';
+import { living, leaves, log, personEvent, age, spouseOf, wasWidowed, settlementIdOf, practice, fullName, atHousehold, spokesmanOf } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import { wishOf, askingIn } from './wishes.js';
+import * as Stores from './stores.js';
+import { dailyNeed, rationOf } from './hunger.js';
+import { travelling, stayOf, placeOf, tileAt } from './pose.js';
+import { visit, visitDays } from './journeys.js';
+import { command } from './controller.js';
+import * as M_sim_gathering from './gathering.js';
+import { kinOk, matchScore, matchRules, meansOf, roundYear } from './matching.js';
 //   within a day's walk at his village's round chooses the nearest village beyond it that holds a woman he could marry (seekVisit) and
 //   plans a visit there by the verb `visit`; the plans wait in a due-queue and are set out in winter (visitsDue), as journeys of sim/journeys;
 //   the villages any pawn might visit (visitChoices), a visit's state for its sheet and the played pawn's order for one (VB-292)
-VB['sim/visits'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/visits', {
+  M_sim_eventkinds.eventKinds('sim/visits', {
     visited: { group: 'marriage' }, // a suitor's visit to another village (VB-289)
     visitOff: { keep: 'generation', group: 'marriage' }, // kept home by the farm's food
   });
-  const { command } = VB['sim/controller'];
-  const Due = VB['sim/due'],
-    dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
-  const { living, leaves } = VB['sim/records'];
-  const { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } = VB['sim/rules'];
-  const { on } = VB['sim/events'];
-  const { log, personEvent, age, spouseOf, wasWidowed, settlementIdOf, practice, fullName, atHousehold, spokesmanOf } =
-    VB['sim/records'];
-  const { hoursBetween } = VB['sim/villagehours'];
-  const { dailyNeed, rationOf } = VB['sim/hunger'];
-  const Stores = VB['sim/stores'];
-  const { travelling, stayOf, placeOf, tileAt } = VB['sim/pose'];
-  const { hasRoute } = VB['sim/routes'];
-  const { visit, visitDays } = VB['sim/journeys'];
-  const { kinOk, matchScore, matchRules, meansOf, roundYear } = VB['sim/matching'];
-  const { wishOf, askingIn } = VB['sim/wishes'];
-  const { issue, register } = VB['sim/commands'];
+  
+  const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const WINTER = 3,
     SPREAD = 6; // the days from winter's first over which the visits planned at the round set out, by household (Rules for cost, 5)
   // @state st.visits[]: the visits planned and not yet set out, in the order of `due`, then of planning: {pawn, village, due, household}:
@@ -231,7 +246,7 @@ VB['sim/visits'] = (() => {
       if (!p.alive || spouseOf(st, p.id) !== null || p.retired || p.servant || p.household !== e.household) continue;
       // a man whose village goes to a gathering this winter goes there first (VB-298): the gathering's matches (sim/gathering) may marry him,
       // and a plan whose man is married is dropped above; else he sets out two days after it ends, the guests being home
-      const going = VB['sim/gathering'].ahead(st, settlementIdOf(st, p));
+      const going = M_sim_gathering.ahead(st, settlementIdOf(st, p));
       if (going) {
         const due = going.end + 2 * DAY + WORK[0];
         Due.append(st.visits, { ...e, due }, due, dueKey);
@@ -291,15 +306,6 @@ VB['sim/visits'] = (() => {
     run: (st, c) => planVisit(st, c.target, c.args.village),
   });
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    visitWhy,
-    sendWhy,
-    planVisit,
-    seekVisit,
-    visitsDue,
-    visitChoices,
-    visitState,
-    orderVisit,
-    PAGE: ['orderVisit', 'visitState'],
-  };
-})();
+  const X_PAGE = ['orderVisit', 'visitState'];
+export { visitWhy, sendWhy, planVisit, seekVisit, visitsDue, visitChoices, visitState, orderVisit, X_PAGE as PAGE };
+

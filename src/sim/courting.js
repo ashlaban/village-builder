@@ -1,19 +1,26 @@
 // @sys sim/courting [social]: courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns who have come to like each
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR } from './rules.js';
+import { on, emit } from './events.js';
+import { personEvent, fullName, spouseOf, settlementIdOf, practice, age } from './records.js';
+import { tieOf } from './ties.js';
+import { opinionOf, remember } from './relations.js';
+import { kinOk } from './matching.js';
 //   other court, from a good talk (no pass over pairs); it ends when the liking cools, one marries another or dies, or after COURT.years
 //   with no offer of theirs open; a head's refusal of their match is remembered by both, who may ask for service at the next round. The
 //   pair's own offer is made by sim/asking, and answered as a match (sim/marriage)
-VB['sim/courting'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/courting', {
+  M_sim_eventkinds.eventKinds('sim/courting', {
     courting: { keep: 'generation', group: 'marriage', personal: true }, // a courtship begun, and ended unmarried (VB-036)
     courtingEnded: { keep: 'generation', group: 'marriage', personal: true },
   });
-  const { YEAR } = VB['sim/rules'];
-  const { personEvent, fullName, spouseOf, settlementIdOf, practice, age } = VB['sim/records'],
-    { tieOf } = VB['sim/ties'];
-  const { opinionOf, remember } = VB['sim/relations'];
-  const { kinOk } = VB['sim/matching'];
-  const { on, emit } = VB['sim/events'];
+  
+  
+  
+  
+  
   // @tunable COURT: courting: who courts, how it grows and how it ends
   // Courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns of `minAge` or more court once each holds the
   // other at an opinion of `opinion` with a tie of `tie`, read when the two have a good talk; it ends when either's opinion of the other
@@ -184,5 +191,6 @@ VB['sim/courting'] = (() => {
     st.courtships = [];
     for (const id of st.living) if (st.pawns[id].sex === 'm' && courts(st.pawns[id]) !== null) st.courtships.push(id);
   }
-  return { COURT, barred, review, refused, leavers, seedCourtships, courtedBy: (st, id) => courts(st.pawns[id]) };
-})();
+  const X_courtedBy = (st, id) => courts(st.pawns[id]);
+export { COURT, barred, review, refused, leavers, seedCourtships, X_courtedBy as courtedBy };
+

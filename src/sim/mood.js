@@ -1,12 +1,17 @@
 // @sys sim/mood [social]: a pawn's mood (VB-062), 50 plus its modifiers, computed when asked and stored nowhere; the event modifiers (pawn.mods),
+import { DAY } from './rules.js';
+import { crowded } from './house.js';
+import { on } from './events.js';
+import { spouseOf, childrenOf } from './records.js';
+import { owedBy, tiredMood } from './sleep.js';
 //   written at a wedding, a birth and a death. Read by the pawn's card, and by one rule: the giver's mood in the allowance of a gift
 //   (sim/exchange, VB-875; tests/mood.js holds that no other module reads it)
-VB['sim/mood'] = (() => {
-  const { DAY } = VB['sim/rules'];
-  const { on } = VB['sim/events'];
-  const { spouseOf, childrenOf } = VB['sim/records'];
-  const { owedBy, tiredMood } = VB['sim/sleep'];
-  const { crowded } = VB['sim/house'];
+
+  
+  
+  
+  
+  
   // @tunable MOOD: mood (VB-062; design.md, Traits, talk and stories: Mood): 50 plus its modifiers' values, within 0 to 100; shown, and read
   //   by one rule, the allowance of a gift (`gives`, VB-875)
   // Starting values, each a feeling's weight on that scale (Kim, 30 Oct: "talked with a friend +5"). For a state, read from it: hungry,
@@ -117,16 +122,9 @@ VB['sim/mood'] = (() => {
   // A word for a mood: miserable under 25, low under 45, content under 65, happy.
   const word = (m) => (m < 25 ? 'miserable' : m < 45 ? 'low' : m < 65 ? 'content' : 'happy');
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    MOOD,
-    of,
-    level,
-    word,
-    feel,
-    EVENT,
-    PAGE: [
+  const X_PAGE = [
       ['moodOf', 'of'],
       ['moodWord', 'word'],
-    ],
-  };
-})();
+    ];
+export { MOOD, of, level, word, feel, EVENT, X_PAGE as PAGE };
+

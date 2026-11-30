@@ -1,9 +1,12 @@
 // @sys sim/entrances [kernel]: a building's entrance (VB-1951; Kim, 27 Nov 2026): w.gate, the side of a house's hex that walks enter and leave it
+import { bfs } from './hex.js';
+import { through, walkable } from './walking.js';
+import { findRoute } from './routes.js';
 // by, set when the house is placed, facing the nearest worn way or else its village's centre; and the gate's point, where walks pass it
-VB['sim/entrances'] = (() => {
-  const { through, walkable } = VB['sim/walking'];
-  const { bfs } = VB['sim/hex'];
-  const { findRoute } = VB['sim/routes'];
+
+  
+  
+  
   // @tunable GATE: `way`, how far a new house looks for a worn way (a path or a lane) to face, in walking steps (with none in reach it
   // faces its village's centre); `stage`, the wear that counts as a way; `turnHours`, the work of moving a farmstead's gate (its posts
   // and the fence piece that closes the old side, sim/gateturn): half a day's work.
@@ -93,5 +96,5 @@ VB['sim/entrances'] = (() => {
     const n = w.nb[i * 6 + s];
     return [(w.hx[i] + w.hx[n]) / 2, (w.hy[i] + w.hy[n]) / 2];
   }
-  return { GATE, initGates, gateSide, faceGate, turnGate, gateSteps, clearGate, sansGate, gatePoint, nearestWay };
-})();
+  export { GATE, initGates, gateSide, faceGate, turnGate, gateSteps, clearGate, sansGate, gatePoint, nearestWay };
+

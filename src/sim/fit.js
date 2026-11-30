@@ -1,24 +1,36 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
+import { WORK, cal } from './rules.js';
+import { ROLES, CHILD, MATCH, absentMask } from './roles.js';
+import * as Rules from './registry.js';
+import { hexSteps } from './hex.js';
+import { villageOf, age, unplanned } from './records.js';
+import { claimPrio } from './farmclaims.js';
+import { commonPrio } from './commons.js';
+import { KINDS, isOpen, carriedOn } from './kinds.js';
+import * as Days from './days.js';
+import * as Hands from './hands.js';
+import { eligible } from './eligibility.js';
+import { bed } from './pose.js';
+import { attentionOf } from './work.js';
+import { offerWhy } from './attention.js';
+import { planOf } from './plans.js';
+import * as Grants from './grants.js';
+import * as Levies from './levies.js';
 // less the walk, the bars to taking it, the bid; why an idle pawn has no work. Read-only, drawing nothing: read by the head's day and the
 // pawn on duty (sim/day) and by the Actions list (sim/opportunities), which choose by it and take with the one command (workCommand)
-VB['sim/fit'] = (() => {
-  const { WORK, cal } = VB['sim/rules'],
-    { ROLES, CHILD, MATCH, absentMask } = VB['sim/roles'];
-  const { hexSteps } = VB['sim/hex'];
-  const { villageOf, age, unplanned } = VB['sim/records'];
-  const { bed } = VB['sim/pose'],
-    { offerWhy } = VB['sim/attention'],
-    { attentionOf } = VB['sim/work'];
-  const { eligible } = VB['sim/eligibility'];
-  const { KINDS, isOpen, carriedOn } = VB['sim/kinds'];
-  const Days = VB['sim/days'];
-  const Hands = VB['sim/hands'],
-    Grants = VB['sim/grants'];
-  const { claimPrio } = VB['sim/farmclaims'];
-  const Rules = VB['sim/registry'];
-  const { commonPrio } = VB['sim/commons'];
-  const Levies = VB['sim/levies'],
-    { planOf } = VB['sim/plans'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable PLOT_PRIO: who clears a new plot, by role
   // Who clears a new plot for the village (see sim/expansion): by role; those waiting for the plot take 9 whatever their role.
   const PLOT_PRIO = { waiting: 9, farmhand: 7, maid: 7, son: 5, daughter: 5, farmer: 3 };
@@ -208,18 +220,6 @@ VB['sim/fit'] = (() => {
     return `${KINDS[r.kind].label}: ${r.reason}`;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    score,
-    bid,
-    appraise,
-    matchBar,
-    joined,
-    allotted,
-    standOf,
-    explainIdle,
-    idleLine,
-    workCommand,
-    jobsFor,
-    PAGE: ['explainIdle', 'idleLine'],
-  };
-})();
+  const X_PAGE = ['explainIdle', 'idleLine'];
+export { score, bid, appraise, matchBar, joined, allotted, standOf, explainIdle, idleLine, workCommand, jobsFor, X_PAGE as PAGE };
+

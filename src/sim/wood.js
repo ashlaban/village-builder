@@ -1,17 +1,27 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
+import { PEAT, TRAVEL, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { fireOf } from './house.js';
+import { targetOf, plansIn, taskAt } from './steps.js';
+import * as M_sim_projects from './projects.js';
+import { woodWhy } from './territory.js';
+import { fellTree, drawWood } from './forest.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import * as M_sim_cottageplan from './cottageplan.js';
+import * as M_sim_expansion from './expansion.js';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
 // Like sim/chores, it takes from the world (sim/forest's trees, sim/lying's piles) and puts into the house (sim/stores' timber and wood), so
 // it lives above both, in the material layer. sim/kinds joins its KINDS and GOALS into the registry.
-VB['sim/wood'] = (() => {
-  const { targetOf, plansIn, taskAt } = VB['sim/steps'];
-  const { woodWhy } = VB['sim/territory'];
-  const Stores = VB['sim/stores'],
-    { reserved } = Stores;
-  const { PEAT, TRAVEL, cal } = VB['sim/rules'];
-  const { fellTree, drawWood } = VB['sim/forest'];
-  const Lying = VB['sim/lying'];
-  const { fireOf } = VB['sim/house'];
+
+  
+  
+  const { reserved } = Stores;
+  
+  
+  
+  
   // The woodpile's goal this season, and the level under which a second hand cuts: the household's standing plan's targets (sim/plans).
   const woodTargets = (st, hh) => targetOf(st.plans.households.get(hh.id), 'wood');
   // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367).
@@ -89,16 +99,16 @@ VB['sim/wood'] = (() => {
     const sites = [];
     if (hh.farmstead !== null) {
       const f = st.farmsteads[hh.farmstead];
-      sites.push(VB['sim/cottageplan'].farmTimber(st, f)); // its farm's own cottage (VB-1937)
+      sites.push(M_sim_cottageplan.farmTimber(st, f)); // its farm's own cottage (VB-1937)
       // every step still to come of its project plans that carries timber, not only the open one (the barn's walls wait on its foundation)
-      for (const plan of VB['sim/projects'].projectsOf(st, 'household', hh.id))
+      for (const plan of M_sim_projects.projectsOf(st, 'household', hh.id))
         for (let i = plan.open; i < plan.steps.length; i++)
           if (plan.steps[i].timber) sites.push({ site: plan.steps[i], need: plan.steps[i].timber });
-      for (const n of VB['sim/expansion'].plotTimber(st, st.villages[f.village]))
+      for (const n of M_sim_expansion.plotTimber(st, st.villages[f.village]))
         if (n.owner.id === hh.id && n.owner.type === 'household') sites.push(n);
     }
     let kept = 0;
-    for (const n of sites) if (n) kept += VB['sim/projects'].lacks(n.site, n.need);
+    for (const n of sites) if (n) kept += M_sim_projects.lacks(n.site, n.need);
     return kept;
   };
   // The timber home that no building step holds back (VB-1932): what a firewood task cuts, whatever the pile holds.
@@ -370,7 +380,7 @@ VB['sim/wood'] = (() => {
   };
   // the cutting where timber lies: a load of it cut at the tile into the hand (its own first, then nobody's), carried home and stacked
   // on the woodpile, while timber the household may cut lies there, whatever the pile holds (VB-1932)
-  VB['sim/methods'].carry(KINDS.cutpile, 'cutpile', {
+  M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
     op: 'cut',
     hours: WOOD_HOURS.cut,
     look: 'logs',
@@ -521,5 +531,5 @@ VB['sim/wood'] = (() => {
     },
   };
   const GOALS = { fell, firewood };
-  return { KINDS, GOALS, WOOD_HOURS, fireAmount, fuelFree, timberOf, timberFree, pileOf };
-})();
+  export { KINDS, GOALS, WOOD_HOURS, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+

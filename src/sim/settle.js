@@ -1,44 +1,73 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-VB['sim/settle'] = (() => {
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.js';
+import { CROPS, SOIL, fertility, openGround as farmable, clearable, clearedFertility } from './crops.js';
+import { issue, register } from './commands.js';
+import { next as rnd, drawer } from './rng.js';
+import { bfs, hexSteps, cutsOff } from './hex.js';
+import * as names from './names.js';
+import { cutTests } from './walking.js';
+import { siteFetch, siteWater } from './water.js';
+import { costChanged, trailReach } from './routes.js';
+import { placeFields, siteScore, woodNear, makeFarmstead } from './layout.js';
+import { living, log, fullName, spouseOf, unionOf, siblingsOf, kinNear, settlementIdOf, atFarm } from './records.js';
+import { villageAdded, hoursBetween } from './villagehours.js';
+import { bufferOf, act } from './traits.js';
+import { wishOf, moveWhy } from './wishes.js';
+import { projectsOf } from './projects.js';
+import { keepsWard, mayHoldFarm, goesWith } from './holding.js';
+import { reckonWood, woodTaken } from './territory.js';
+import { stake } from './stakes.js';
+import * as Stores from './stores.js';
+import { reserved } from './stores.js';
+import * as Offers from './offers.js';
+import { builtTiles, fieldProject } from './fieldplans.js';
+import { findSite, activePlots, building, roomAt, livePlots, tilesOf } from './expansion.js';
+import { siteWell } from './wells.js';
+import { makeProject } from './projectplans.js';
+import * as M_sim_sites from './sites.js';
+import * as Sites from './sites.js';
+import { makePlan } from './plans.js';
+import { foundHousehold } from './membership.js';
+import { farmName } from './cottage.js';
+import { addSettlement } from './society.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/settle', {
+  M_sim_eventkinds.eventKinds('sim/settle', {
     left: { group: 'land', notice: 'farm', skip: 'farm', word: 'parties setting out for new land' },
     siteStaked: {}, // a site of a new farm staked at the round, its trail blazed, its cottage roofed (sim/sites, VB-787)
     noLand: {},
   });
-  const { living } = VB['sim/records'];
-  const { issue, register } = VB['sim/commands'];
-  const Offers = VB['sim/offers'];
-  const { next: rnd, drawer } = VB['sim/rng'];
-  const { B } = VB['world/biomes'];
-  const { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } = VB['sim/rules'],
-    { CROPS, SOIL, fertility, openGround: farmable, clearable, clearedFertility } = VB['sim/crops'];
-  const { bufferOf, act } = VB['sim/traits'];
-  const { wishOf, moveWhy } = VB['sim/wishes'];
-  const { reserved } = VB['sim/stores'];
-  const { bfs, hexSteps, cutsOff } = VB['sim/hex'];
-  const { cutTests } = VB['sim/walking'],
-    { villageAdded, hoursBetween } = VB['sim/villagehours'],
-    { costChanged, trailReach } = VB['sim/routes'];
-  const { log, fullName, spouseOf, unionOf, siblingsOf, kinNear, settlementIdOf, atFarm } = VB['sim/records'];
-  const { placeFields, siteScore, woodNear, makeFarmstead } = VB['sim/layout'];
-  const names = VB['sim/names'];
-  const { builtTiles, fieldProject } = VB['sim/fieldplans'];
-  const { stake } = VB['sim/stakes'];
-  const { findSite, activePlots, building, roomAt, livePlots, tilesOf } = VB['sim/expansion'];
-  const Sites = VB['sim/sites'];
-  const { foundHousehold } = VB['sim/membership'];
-  const { farmName } = VB['sim/cottage'];
-  const { addSettlement } = VB['sim/society'];
-  const { makePlan } = VB['sim/plans'],
-    { makeProject } = VB['sim/projectplans'];
-  const { projectsOf } = VB['sim/projects'];
-  const { reckonWood, woodTaken } = VB['sim/territory'];
-  const { siteFetch, siteWater } = VB['sim/water'];
-  const { siteWell } = VB['sim/wells'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const MAX_PLOTS = 2; // plots and booths under way in a village, as sim/expansion's projects at a time
   const listed = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  const { keepsWard, mayHoldFarm, goesWith } = VB['sim/holding'];
+  
   // ---- who waits, and which villages are crowded ----
   // The adults of each village who want out (st.demand) and have no plot coming: village id -> pawn ids, in demand order.
   function waitingByVillage(st) {
@@ -102,7 +131,7 @@ VB['sim/settle'] = (() => {
   // households' grain, the settler's household first. An old household keeps its seed and the food of those who stay for its holder's buffer
   // (HELP) or until the harvest, whichever is longer, as kin keep theirs before giving (sim/help). {grain, gifts: [[household, grain]]}, or
   // null when it is not enough (and nothing is taken).
-  const Stores = VB['sim/stores'];
+  
   const rationsOf = (st, ids) =>
     ids.reduce((s, id) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
   function provisions(st, all) {
@@ -318,8 +347,8 @@ VB['sim/settle'] = (() => {
       piles.push([h, n]);
     }
     const text = `Left ${home.name} to settle at ${f.name}, ${v.name}`;
-    const wood = site ? Math.min(ECON.woodWinter, Math.max(0, VB['sim/sites'].wallsOf(site).wood || 0)) : 0; // the rest burnt where it lies, as a plot's
-    if (site) VB['sim/sites'].end(st, site); // the site is the farm now: the leader's stake ends, the household's own begin
+    const wood = site ? Math.min(ECON.woodWinter, Math.max(0, M_sim_sites.wallsOf(site).wood || 0)) : 0; // the rest burnt where it lies, as a plot's
+    if (site) M_sim_sites.end(st, site); // the site is the farm now: the leader's stake ends, the household's own begin
     const hh = foundHousehold(st, f, party.all, settler.id, {
       grain,
       piles,
@@ -575,21 +604,5 @@ VB['sim/settle'] = (() => {
       });
     },
   });
-  return {
-    waitingByVillage,
-    markCrowded,
-    partyOf,
-    provisions,
-    landInUse,
-    reachOf,
-    candidates,
-    newSite,
-    sites,
-    smallVillage,
-    foundedName,
-    settleFarm,
-    found,
-    leaveChance,
-    settleRound,
-  };
-})();
+  export { waitingByVillage, markCrowded, partyOf, provisions, landInUse, reachOf, candidates, newSite, sites, smallVillage, foundedName, settleFarm, found, leaveChance, settleRound };
+

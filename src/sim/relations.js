@@ -1,8 +1,22 @@
 // @sys sim/relations [social]: relationships between pawns: compatibility, opinion derived from kin, familiarity and memories, talk, company for the idle,
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DIMS } from './customs.js';
+import { DAY, YEAR, TICKS, GOODWILL, TRAITS, HANDOVER } from './rules.js';
+import { MATCH } from './roles.js';
+import * as Rules from './registry.js';
+import { on, emit } from './events.js';
+import { issue } from './commands.js';
+import { next as rnd } from './rng.js';
+import { personEvent, fullName, spouseOf, settlementIdOf, age } from './records.js';
+import * as Ties from './ties.js';
+import { SOCIAL } from './ties.js';
+import * as Traits from './traits.js';
+import { partners, atHome } from './encounters.js';
 // and the people a pawn knows; owns opinion memories, bands and goodwill
-VB['sim/relations'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/relations', {
+  M_sim_eventkinds.eventKinds('sim/relations', {
     closeFriend: { keep: 'short', personal: true },
     enemy: { keep: 'short', personal: true },
     friend: { keep: 'short', personal: true },
@@ -10,23 +24,19 @@ VB['sim/relations'] = (() => {
     quarrel: { keep: 'short', personal: true }, // cross words that became a quarrel (VB-520)
     helped: { keep: 'short', personal: true }, // helped another household of the village with its work (VB-106)
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, YEAR, TICKS, GOODWILL, TRAITS, HANDOVER } = VB['sim/rules'],
-    { MATCH } = VB['sim/roles'],
-    { SOCIAL } = VB['sim/ties'];
-  const Traits = VB['sim/traits'],
-    { DIMS } = VB['sim/customs'];
-  const { personEvent, fullName, spouseOf, settlementIdOf, age } = VB['sim/records'];
-  const { partners, atHome } = VB['sim/encounters'];
-  const { on, emit } = VB['sim/events'];
-  const { issue } = VB['sim/commands'];
+  
+  
+  
+  
+  
+  
+  
   const M = SOCIAL.memories; // the land's memories, from events (sim/stakes, sim/territory, sim/herds), are the three `on` below
   // ---- allowance (VB-216): how much one agent would give up to another in one deal, in rations, never below 0. Its context is
   //   {giver, receiver, from, to}: the two agents (pawn ids, or null for a household without a holder) and the two households, reused.
   //   Terms: grain above the floor (sim/hunger), goodwill and opinion (sim/exchange), the holder's own reserve (sim/help), the giver's
   //   mood (sim/exchange, VB-875).
-  const Rules = VB['sim/registry'],
-    ORDER = ['slack', 'goodwill', 'opinion', 'reserve', 'patron', 'mood'];
+  const ORDER = ['slack', 'goodwill', 'opinion', 'reserve', 'patron', 'mood'];
   Rules.declare({
     id: 'allowance',
     owner: 'sim/relations',
@@ -36,7 +46,7 @@ VB['sim/relations'] = (() => {
     order: ORDER,
   });
 
-  const Ties = VB['sim/ties'];
+  
   const { scaleOf, tieOf, addTie } = Ties;
   const TIES = SOCIAL.ties;
   function initRelations(st, p) {
@@ -660,34 +670,6 @@ VB['sim/relations'] = (() => {
     if (k) out.unshift({ label: WORDS[k][st.pawns[b].sex === 'f' ? 1 : 0], value: SOCIAL.situational[k] });
     return out;
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['compat', 'bond', 'bondWord', 'opinionOf', 'opinionWord', 'relationsOf', 'reasonsOf', 'goodwillOf'],
-    initRelations,
-    workedTogether,
-    dailyTies,
-    compat,
-    bond,
-    bondWord,
-    memNow,
-    opinionOf,
-    bandOf,
-    touch,
-    remember,
-    fadeRelations,
-    forget,
-    talkHour,
-    talkWeight,
-    quarrelMaybe,
-    companyFor,
-    opinionWord,
-    relationsOf,
-    reasonsOf,
-    balance,
-    book,
-    addGoodwill,
-    passGoodwill,
-    endGoodwill,
-    goodwillOf,
-  };
-})();
+  const X_PAGE = ['compat', 'bond', 'bondWord', 'opinionOf', 'opinionWord', 'relationsOf', 'reasonsOf', 'goodwillOf'];
+export { X_PAGE as PAGE, initRelations, workedTogether, dailyTies, compat, bond, bondWord, memNow, opinionOf, bandOf, touch, remember, fadeRelations, forget, talkHour, talkWeight, quarrelMaybe, companyFor, opinionWord, relationsOf, reasonsOf, balance, book, addGoodwill, passGoodwill, endGoodwill, goodwillOf };
+

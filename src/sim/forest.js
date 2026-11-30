@@ -1,11 +1,17 @@
 // @sys sim/forest [kernel]: felling, regrowth and clearing of forest tiles
-VB['sim/forest'] = (() => {
-  const { B, treeStage, setBiome } = VB['world/biomes'];
-  const { YEAR_DAYS, WOOD } = VB['sim/rules'];
-  const { next } = VB['sim/rng'];
-  const { costChanged } = VB['sim/routes'];
-  const { woodTaken } = VB['sim/territory'];
-  const { emit } = VB['sim/events'];
+import { B, treeStage, setBiome } from '../world/biomes.js';
+import { YEAR_DAYS, WOOD } from './rules.js';
+import { emit } from './events.js';
+import { next } from './rng.js';
+import { costChanged } from './routes.js';
+import { woodTaken } from './territory.js';
+
+  
+  
+  
+  
+  
+  
   const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in this many game years
   // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
   const FELL_HOURS = 10,
@@ -87,5 +93,5 @@ VB['sim/forest'] = (() => {
       stageChanged(st, tile, was);
     }
   }
-  return { FELL_HOURS, GRUB_HOURS, wooded, fellAll, fellTree, drawWood, growTrees, clearTile };
-})();
+  export { FELL_HOURS, GRUB_HOURS, wooded, fellAll, fellTree, drawWood, growTrees, clearTile };
+

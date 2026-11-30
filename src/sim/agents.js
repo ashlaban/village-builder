@@ -1,33 +1,51 @@
 // @sys sim/agents [agency]: what a pawn does with its legs: a task's next leg read from the world (set out, arrive, a load home, done, released;
+import * as VB from '../vb.js';
+import { cal, DAY, TICKS, WORK } from './rules.js';
+import * as Methods from './methods.js';
+import { on, emit } from './events.js';
+import { register, issue } from './commands.js';
+import * as M_sim_routes from './routes.js';
+import { living, commanded } from './records.js';
+import * as Skills from './skills.js';
+import { worked as prospected } from './prospect.js';
+import { workedTogether } from './relations.js';
+import { driveHome } from './grazing.js';
+import * as Lying from './lying.js';
+import * as M_sim_ironwork from './ironwork.js';
+import { workTick } from './progress.js';
+import * as Carts from './carts.js';
+import { isOpen, KINDS, carriedOn } from './kinds.js';
+import * as Days from './days.js';
+import { eligible } from './eligibility.js';
+import { unbound, atWork, tileAt, here, endTile, placeOf, travelling, stayOf, bed } from './pose.js';
+import { legsOf, waitLeg, roadWait, unleg, halt, begin, repace, setOut, putAt, workAt, walked, dueLegs, restamp } from './legs.js';
+import { attentionOf, settle, rerate, retune, dequeue, teamKind, ownerKey, withOxen, teamFree, dueWork } from './work.js';
+import * as Doing from './doing.js';
+import * as Attention from './attention.js';
+import { minds, mindWhy, hold, unhold, dropMind, reachAfter, mindCheck, assign, inSlot, holds } from './attention.js';
 // no phases, VB-1751), home placement, talks, death, a journey's walking, the step that takes the legs and tasks due, and the verbs;
 // its legs are sim/legs', its work sim/work's (VB-422)
-VB['sim/agents'] = (() => {
-  const { unbound, atWork } = VB['sim/pose'];
-  const { living, commanded } = VB['sim/records'];
-  const { isOpen } = VB['sim/kinds'];
-  const { register, issue } = VB['sim/commands'];
-  const { cal, DAY, TICKS, WORK } = VB['sim/rules'];
-  const { eligible } = VB['sim/eligibility'];
-  const Carts = VB['sim/carts'];
-  const { driveHome } = VB['sim/grazing'];
-  const { workedTogether } = VB['sim/relations'];
-  const { on, emit } = VB['sim/events'];
-  const { worked: prospected } = VB['sim/prospect'];
-  const { KINDS, carriedOn } = VB['sim/kinds'],
-    { workTick } = VB['sim/progress'];
-  const Lying = VB['sim/lying'];
-  const Days = VB['sim/days'];
-  const Doing = VB['sim/doing'],
-    Methods = VB['sim/methods'],
-    { DONE } = Methods;
-  const Skills = VB['sim/skills'];
-  const { tileAt, here, endTile, placeOf, travelling, stayOf, bed } = VB['sim/pose'];
-  const { attentionOf, settle, rerate, retune, dequeue, teamKind, ownerKey, withOxen, teamFree, dueWork } =
-    VB['sim/work'];
-  const { minds, mindWhy, hold, unhold, dropMind, reachAfter, mindCheck, assign, inSlot, holds } = VB['sim/attention'],
-    Attention = VB['sim/attention'];
-  const { legsOf, waitLeg, roadWait, unleg, halt, begin, repace, setOut, putAt, workAt, walked, dueLegs, restamp } =
-    VB['sim/legs'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const { DONE } = Methods;
+  
+  
+  
+  
+  
   // the spot by the door of the house on tile `house`, where pawn a would stand
   const spotAt = (st, a, house) => [st.w.hx[house] - 12 + a.ox * 0.3, st.w.hy[house] + 14 + a.oy * 0.15];
   // By the door of pawn a's household's house, wherever it sleeps: where an indoor task is done, and a load for the door is brought.
@@ -50,7 +68,7 @@ VB['sim/agents'] = (() => {
     a.inside = true;
     halt(st, a); // with no leg, its route is dropped
     unbind(a);
-    VB['sim/ironwork'].homePole(st, a); // a fence pole carried out and not used goes back in the store (VB-121)
+    M_sim_ironwork.homePole(st, a); // a fence pole carried out and not used goes back in the store (VB-121)
     a.job = null;
     a.anim = 'idle';
     a.carry = null;
@@ -99,13 +117,13 @@ VB['sim/agents'] = (() => {
   // `keep`: the act itself, which keeps the route found in the cache; a verb's check does not (it changes no state).
   function noWay(st, a, tile, near, keep) {
     const from = tileAt(st, a.x, a.y),
-      R = VB['sim/routes'];
+      R = M_sim_routes;
     return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
   }
   function walkTo(st, a, tile, x, y, near, errand) {
     if (noWay(st, a, tile, near, true)) {
       // no route: the pawn stays where it is, idle, and the walk is counted (never a fallback's straight line over the sea)
-      VB['sim/routes'].refused(st);
+      M_sim_routes.refused(st);
       halt(st, a);
       a.anim = 'idle';
       return;
@@ -854,36 +872,5 @@ VB['sim/agents'] = (() => {
     run: (st, c) => haltForTalk(st, st.agents[c.actor], c.args.until),
   });
   VB.migration(150, loaded); // on load, the last: the step's agents have begun; older saves' work is reckoned from now (VB-472)
-  return {
-    free,
-    dropJob,
-    homeSpot,
-    placeAtHome,
-    placeByDoor,
-    idle,
-    haltForTalk,
-    stillAtDeath,
-    walkTo,
-    workSpot,
-    start,
-    release,
-    freeHands,
-    stopWorkFor,
-    complete,
-    wantsWork,
-    arrived,
-    goHome,
-    standStill,
-    loaded,
-    stepAgents,
-    rest,
-    describe,
-    restOnRoad,
-    walkLeg,
-    turnTo,
-    setDown,
-    stop,
-    waitIndoors,
-    standBy,
-  };
-})();
+  export { free, dropJob, homeSpot, placeAtHome, placeByDoor, idle, haltForTalk, stillAtDeath, walkTo, workSpot, start, release, freeHands, stopWorkFor, complete, wantsWork, arrived, goHome, standStill, loaded, stepAgents, rest, describe, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, standBy };
+

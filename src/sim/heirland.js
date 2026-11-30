@@ -1,23 +1,33 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
+import * as M_sim_eventkinds from './eventkinds.js';
+import { SHARES, cal } from './rules.js';
+import { on, emit } from './events.js';
+import { hexSteps } from './hex.js';
+import * as Own from './ownership.js';
+import { personEvent, settlementIdOf, atHousehold } from './records.js';
+import { landed } from './holding.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { passField } from './fields.js';
+import { splitSite, startPlot } from './expansion.js';
+import { hasPlot } from './allotment.js';
 // heirs): at a handover under "land split between heirs" the farm's fields are divided between the heir and the siblings who want land;
 // a sibling's fields are split off and owned by it (sim/ownership's titles, basis `inherited`), worked by the old household for half their
 // harvest (the obligation `rent`) until the house the village builds by them stands, when its household takes them as its farm's
-VB['sim/heirland'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/heirland', {
+  M_sim_eventkinds.eventKinds('sim/heirland', {
     rent: {}, // half the harvest of an heir's split fields paid to it (VB-034)
   });
-  const Own = VB['sim/ownership'];
-  const Obligations = VB['sim/obligations'],
-    Stores = VB['sim/stores'];
-  const { on, emit } = VB['sim/events'];
-  const { hexSteps } = VB['sim/hex'];
-  const { SHARES, cal } = VB['sim/rules'];
-  const { landed } = VB['sim/holding'],
-    { passField } = VB['sim/fields'];
-  const { hasPlot } = VB['sim/allotment'];
-  const { splitSite, startPlot } = VB['sim/expansion'];
-  const { personEvent, settlementIdOf, atHousehold } = VB['sim/records'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // the share of each harvest of an heir's fields owed it while the old household works them (design.md: half the harvest, Agreed 30 Oct;
   // a tenancy's quarter, VB-316, is the same relation with another share)
   const RENT = 0.5;
@@ -163,5 +173,5 @@ VB['sim/heirland'] = (() => {
     }
     return moved.length;
   }
-  return { RENT, BASIS, wantsLand, apportion, divide, payRent, heldOf, settle };
-})();
+  export { RENT, BASIS, wantsLand, apportion, divide, payRent, heldOf, settle };
+

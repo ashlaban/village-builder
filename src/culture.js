@@ -1,10 +1,12 @@
 // @sys culture [social]: the cultures and their customs in force: a pawn's culture made, its causes, the villages' meetings, the yearly reckoning and the split
+import * as VB from './vb.js';
+import { DIMS, OFF, NOPT, TOTAL, PRACTICES } from './sim/customs.js';
+import * as A from './sim/attitudes.js';
 // ===== Customs: one culture-wide set, local practice per settlement =====
 // A settlement's practice changes only at its yearly meeting; the culture's customs change only at the yearly reckoning after all
 // meetings. What each person holds, and its daily drift, is sim/attitudes' (VB-417); the causes argued here move it through pull and hold.
-const Culture = (() => {
-  const { DIMS, OFF, NOPT, TOTAL, PRACTICES } = VB['sim/customs'],
-    A = VB['sim/attitudes'];
+
+  
 
   // Years and shares: the causes, the meetings' margins, the hold of a change, the reckoning and the split.
   const P = {
@@ -373,8 +375,9 @@ const Culture = (() => {
     cultureYear,
     split,
   };
-  return api;
-})();
-VB['culture'] = Culture;
-if (typeof module !== 'undefined') module.exports = Culture;
+  export { P, NAME_PREFS, makeCulture, initPerson, advocate, causeFree, endCause, entrepreneurs, support, margin, fewVoices, setPractice, meeting, cultureYear, split };
+const Culture = { P, NAME_PREFS, makeCulture, initPerson, advocate, causeFree, endCause, entrepreneurs, support, margin, fewVoices, setPractice, meeting, cultureYear, split };
+
+
+
 if (typeof globalThis !== 'undefined') globalThis.Culture = Culture;

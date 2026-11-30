@@ -1,19 +1,27 @@
 // @sys sim/storehouse [material]: the storehouse on posts (*härbre*) as a building (VB-1898; design.md, Settlements and look, Farmstead, 27 Nov):
+import * as VB from '../vb.js';
+import { BUILD } from './rules.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import { dayLoss, GRAIN } from './goods.js';
+import { grainOf } from './stores.js';
+import * as M_sim_facilityrecords from './facilityrecords.js';
+import * as Fac from './facilityrecords.js';
 //   the making `storehouse` (a project of the household at its house, its stages the job kinds storewalls and
 //   storeroof, the walls waiting for their timber), its check storehouseWhy, the storehouses the run begins with and an older save's; the
 //   grain it keeps (a farm with one loses BUILD.storehouse.loss as much grain to spoilage: storeLoss; the day's loss, grainLoss, one
 //   reckoning for sim/hunger's spoilGrain and sim/aims' weighing of a storehouse); the storehouse itself is a facility of its farm
 //   (VB-1911: its row in sim/ladder OUTBUILDINGS, its record sim/facilityrecords')
-VB['sim/storehouse'] = (() => {
-  const { BUILD } = VB['sim/rules'];
-  const Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { dayLoss, GRAIN } = VB['sim/goods'];
-  const { grainOf } = VB['sim/stores'];
+
+  
+  
+  
+  
+  
   // The farm's storehouse (VB-1898, VB-1911): the facility `storehouse` of its farm (sim/facilities, loaded after this module), where its
   //   threshed grain and food keep (storeLoss). Every farm that stands at seeding has one (seedStorehouses), but a camp landed by hand
   //   (noStorehouse); a farm made in play (a settler's, an heir's) has none until its household builds it.
-  const Fac = VB['sim/facilityrecords'];
+  
   // Why household hh may not begin a storehouse now, or null: a farm of its own with none, its cottage built, a village wood to fell its
   // timber in, none under way; beside any other project (VB-1668), as the byre.
   function storehouseWhy(st, hh) {
@@ -84,15 +92,7 @@ VB['sim/storehouse'] = (() => {
   // On load (sim/saves, VB-1945; VB-1911): an older save's farmstead.barn, .byre and .storehouse as facilities of their farms; one with no
   // record of its storehouse reads as having it unless landed by hand (VB-1898), of its barn as having none
   const outbuildingsLoaded = (st) =>
-    VB['sim/facilityrecords'].outbuildingsLoaded(st, (f, kind) => kind === 'storehouse' && storehouseHad(f));
+    M_sim_facilityrecords.outbuildingsLoaded(st, (f, kind) => kind === 'storehouse' && storehouseHad(f));
   VB.migration(80, outbuildingsLoaded);
-  return {
-    KINDS,
-    storehouseWhy,
-    grainLoss,
-    storeLoss,
-    seedStorehouses,
-    noStorehouse,
-    storehouseHad,
-  };
-})();
+  export { KINDS, storehouseWhy, grainLoss, storeLoss, seedStorehouses, noStorehouse, storehouseHad };
+

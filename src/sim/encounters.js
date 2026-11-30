@@ -1,11 +1,14 @@
 // @sys sim/encounters [social]: who meets whom (VB-521; design.md, Where pawns meet; target-v2, section 4.4): a table of encounter kinds, each saying
+import * as VB from '../vb.js';
+import { ALE_EVENING, RITE, GATHERING } from './rules.js';
+import { next as rnd } from './rng.js';
+import { SOCIAL } from './ties.js';
 //   who is present, whom a pawn may draw as a partner, how strangers mix and what is said to all; the talk round (sim/relations) asks it for
 //   partners. Encounters read no plan and have only social effects.
-VB['sim/encounters'] = (() => {
-  const { next: rnd } = VB['sim/rng'];
-  const { ALE_EVENING, RITE } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const { GATHERING } = VB['sim/rules'];
+
+  
+  
+  
   const T = SOCIAL.talk;
   // Scratch (derived, not state): seen[id] === look marks a pawn already drawn for the pawn whose partners are sought; lists, the cells read.
   let seen = new Int32Array(1024),
@@ -264,5 +267,5 @@ VB['sim/encounters'] = (() => {
     });
     return { out, cells, cellOf, size: NEAR, herders: { cells: far, size: FAR, list }, calls, callAt, x: px, y: py };
   }
-  return { ENCOUNTERS, atHome, partners, outdoors, present, said, callerRule };
-})();
+  export { ENCOUNTERS, atHome, partners, outdoors, present, said, callerRule };
+

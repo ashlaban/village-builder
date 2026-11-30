@@ -1,31 +1,40 @@
 // @sys sim/venues [agency]: the village's gatherings by custom (VB-522; split from sim/occasions, VB-1270): the ale evening a holder opens its house
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import { DAY, BREW, ALE_EVENING, RITE, cal } from './rules.js';
+import { on, emit } from './events.js';
+import { issue, register } from './commands.js';
+import { next as rnd } from './rng.js';
+import { fullName, log, atFarm, age, unplanned } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import { SOCIAL, addTie } from './ties.js';
+import * as Traits from './traits.js';
+import * as Encounters from './encounters.js';
+import { opinionOf } from './relations.js';
+import * as Stores from './stores.js';
+import { free } from './agents.js';
+import { pourAle, owing, bookAll } from './feast.js';
+import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.js';
 //   for (its check, its asking, the holder's choice at its planning day, what its end pours and books) and the season's rite on the green
 //   (its day, its asking, its leader and the ties to it); sim/occasions calls, sends and ends them
 // @state village.riteDays: [spring, summer, winter] days (0-based) of a village's own rites, each within RITE.spread days after the season's day;
 //   drawn when first asked, absent before (VB-775)
 // @notstock village.riteDays: identity, links and membership
-VB['sim/venues'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/venues', {
+  M_sim_eventkinds.eventKinds('sim/venues', {
     aleEvening: { keep: 'short', group: 'custom' }, // a holder's open house on a barrel of its ale (VB-522)
     rite: { keep: 'generation', group: 'custom' }, // the season's rite on a village green, and who led it (VB-522)
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, BREW, ALE_EVENING, RITE, cal } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const { fullName, log, atFarm, age, unplanned } = VB['sim/records'];
-  const { issue, register } = VB['sim/commands'];
-  const { free } = VB['sim/agents'];
-  const { hoursBetween } = VB['sim/villagehours'],
-    { opinionOf } = VB['sim/relations'],
-    { addTie } = VB['sim/ties'],
-    { on, emit } = VB['sim/events'],
-    Encounters = VB['sim/encounters'],
-    Stores = VB['sim/stores'],
-    Traits = VB['sim/traits'],
-    Customs = VB['sim/customs'];
-  const { pourAle, owing, bookAll } = VB['sim/feast'];
-  const { OCCASIONS, call, yard, dayOf, onEnd } = VB['sim/occasions'];
+  
+  
+  
+  
+  
+  
+  
+  
   const MIN_AGE = SOCIAL.talk.minAge; // younger children stay at home
   // ---- the ale evening (VB-522; design.md, Where pawns meet: The ale evening) ----
   const ADULT = 16; // who is asked to an ale evening or comes to the rite: the adults
@@ -277,5 +286,5 @@ VB['sim/venues'] = (() => {
     check: (st, c) => free(st, c.actor) || cannotCallAle(st, c.actor),
     run: (st, c) => callAle(st, c.actor),
   });
-  return { spareAle, cannotCallAle, callAle, riteDay, callRites };
-})();
+  export { spareAle, cannotCallAle, callAle, riteDay, callRites };
+

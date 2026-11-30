@@ -1,5 +1,5 @@
 // @sys sim/hex [kernel]: hex-grid search, paths and land components, and where a house would close a way or a green in
-VB['sim/hex'] = (() => {
+
   // ---- hex helpers ----
   function bfs(w, from, maxSteps, pass) {
     const dist = new Map([[from, 0]]),
@@ -139,5 +139,5 @@ VB['sim/hex'] = (() => {
     };
     return n >= GREEN_HOUSES || side(1) || side(5);
   }
-  return { bfs, stepsTo, pathTo, land, hexSteps, landComponents, cutsOff, rimFull };
-})();
+  export { bfs, stepsTo, pathTo, land, hexSteps, landComponents, cutsOff, rimFull };
+

@@ -1,13 +1,15 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
+import { atLoad } from './registry.js';
+import * as Projects from './projects.js';
 //   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
 //   condition (raiseOn, mend, workedOn); a farm's outbuildings (the barn, the byre and the storehouse, kinds declared `farm`), read by
 //   standing, begun as their household's making (stepsOn, foundOn), seeded (seedOn), razed at a camp's landing and read from an older
 //   save (outbuildingsLoaded). Loaded early, before the modules that read a farm's outbuildings (sim/storehouse, sim/byre ...); the verbs
 //   `found` and `upkeep`, the job kinds and the view are sim/facilities'.
 // Cost (docs/cost.md, rule 9): facilities are few; they are read by tile and by owner through the index, never all walked but at a load.
-VB['sim/facilityrecords'] = (() => {
-  const { atLoad } = VB['sim/registry'];
-  const Projects = VB['sim/projects'];
+
+  
+  
   // ---- the kinds (declared at load by each craft's module, as sim/makings and sim/commands are) ----
   // A kind is {name, stages: [{hours (work hours), loads ({[good]: n}, taken from the owner's stores with the reason `build` as the stage
   // is done, reserved from its founding), name (what the stage is called, optional)}], may(st, tile, owner): why the kind may not stand on
@@ -177,21 +179,6 @@ VB['sim/facilityrecords'] = (() => {
       }
     }
   }
-  return {
-    FACILITY,
-    declare,
-    at,
-    ofOwner,
-    make,
-    raiseOn,
-    workedOn,
-    mend,
-    standing,
-    stepsOn,
-    foundOn,
-    seedOn,
-    raze,
-    outbuildingsLoaded,
-    PAGE: ['standing'],
-  };
-})();
+  const X_PAGE = ['standing'];
+export { FACILITY, declare, at, ofOwner, make, raiseOn, workedOn, mend, standing, stepsOn, foundOn, seedOn, raze, outbuildingsLoaded, X_PAGE as PAGE };
+

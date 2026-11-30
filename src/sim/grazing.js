@@ -1,14 +1,21 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
+import * as VB from '../vb.js';
+import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { bfs, hexSteps } from './hex.js';
+import { walkable, herdStep } from './walking.js';
+import { route, findRoute, ROUTE } from './routes.js';
+import { claimsOn } from './claims.js';
 //   (VB-709)
-VB['sim/grazing'] = (() => {
-  const { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } = VB['sim/rules'];
-  const { bfs, hexSteps } = VB['sim/hex'];
-  const { walkable, herdStep } = VB['sim/walking'];
-  const { route, findRoute, ROUTE } = VB['sim/routes'];
+
+  
+  
+  
+  
   // The way a herd is driven (VB-329): the route search, never onto a standing crop (sim/walking herdStep); not cached, as a pawn's
   // route is (the droveway is searched once a season, its legs are short). Like route(), [to] when there is none.
   const herdRoute = (st, from, to, cls = 0) => findRoute(st.w, from, to, ROUTE.reach, cls, herdStep) || [to];
-  const { claimsOn } = VB['sim/claims'];
+  
   // docs/review-animals.md, G6: a herd adds pressure only on the tile it grazes with its herder, and the pressure halves each year, as worn
   // paths do; forest spread reads it (VB-091; GRAZE in sim/spread). A herd's herder and the day it was last taken out are the herd's
   // (st.herds[], sim/herds), written here.
@@ -319,25 +326,6 @@ VB['sim/grazing'] = (() => {
       post(key, f.house, { farm: f });
     },
   };
-  VB['sim/methods'].mind(KIND); // the herd minded at the side, a charge held across other legs (VB-1750)
-  return {
-    yearScale,
-    grazeOf,
-    milkFactor,
-    graze,
-    herdsBack,
-    halveGraze,
-    heads,
-    herdLoad,
-    grazable,
-    pasture,
-    todaysPasture,
-    droveRoute,
-    driveOut,
-    unshorn,
-    driveHome,
-    driven,
-    unherded,
-    KIND,
-  };
-})();
+  M_sim_methods.mind(KIND); // the herd minded at the side, a charge held across other legs (VB-1750)
+  export { yearScale, grazeOf, milkFactor, graze, herdsBack, halveGraze, heads, herdLoad, grazable, pasture, todaysPasture, droveRoute, driveOut, unshorn, driveHome, driven, unherded, KIND };
+

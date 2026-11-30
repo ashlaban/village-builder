@@ -1,14 +1,18 @@
 // @sys sim/prospect [kernel]: what each village knows of the ores in its uplands (VB-358): a hidden vein is found by work done near it
+import * as Geo from '../world/geology.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { next as rnd } from './rng.js';
+import { villageOf, fullName, log, atHousehold } from './records.js';
 // Bedrock, clay, peat, bog iron, flint, amber and salt springs show at the surface and are known to all. The upland ores (the deposits
 // marked `hidden` in gen/geology) are not: a village knows a vein once one of its pawns has come on it while working within reach.
-VB['sim/prospect'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/prospect', {
+  M_sim_eventkinds.eventKinds('sim/prospect', {
     oreFound: { group: 'land' },
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { villageOf, fullName, log, atHousehold } = VB['sim/records'];
-  const Geo = VB['world/geology'];
+  
+  
+  
   // hours: work hours within reach of a vein (w.veinNear: 2 tiles) for an even chance times two of finding it: a finished job of h work
   // hours finds it with chance h / hours, at most 1. Drawn as the work ends, so no tally of hours is kept (Rules for cost 3).
   const PROSPECT = { hours: 60 };
@@ -51,14 +55,9 @@ VB['sim/prospect'] = (() => {
     );
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    PROSPECT,
-    knows,
-    known,
-    worked,
-    PAGE: [
+  const X_PAGE = [
       ['knowsDeposit', 'knows'],
       ['depositKnown', 'known'],
-    ],
-  };
-})();
+    ];
+export { PROSPECT, knows, known, worked, X_PAGE as PAGE };
+

@@ -1,25 +1,39 @@
 // @sys sim/places [social]: service offered and taken (VB-694; plan VB-682, sections 3 and 4.2): the basis `place` of sim/offers; a head
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { MARRIAGE, cal } from './rules.js';
+import { issue } from './commands.js';
+import { trustOf } from './ownership.js';
+import { personEvent, log, fullName, kinship, atHousehold } from './records.js';
+import { hoursBetween, withinDay } from './villagehours.js';
+import { SOCIAL } from './ties.js';
+import { wishOf, moveWhy, askingIn } from './wishes.js';
+import { remember } from './relations.js';
+import * as Stores from './stores.js';
+import { floorOf } from './hunger.js';
+import * as Offers from './offers.js';
+import { refreshRoles } from './heirs.js';
+import { SERVICE, unfit, handsLeft, hands, handsPerField, serve, reachHours } from './service.js';
 //   short of hands offers a place on his own day, an adult whose best open rung is Service asks one; each answers by its own judgement at
 //   the moving round, which makes the move, reason service (sim/service serve)
-VB['sim/places'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/places', {
+  M_sim_eventkinds.eventKinds('sim/places', {
     leftRefused: { group: 'marriage', personal: true }, // left home for service after a head refused the one it courts (VB-036)
   });
-  const { personEvent, log, fullName, kinship, atHousehold } = VB['sim/records'];
-  const { wishOf, moveWhy, askingIn } = VB['sim/wishes'];
-  const { refreshRoles } = VB['sim/heirs'];
-  const { issue } = VB['sim/commands'];
-  const { hoursBetween, withinDay } = VB['sim/villagehours'];
-  const { MARRIAGE, cal } = VB['sim/rules'];
-  const Stores = VB['sim/stores'];
-  const { floorOf } = VB['sim/hunger'];
-  const Offers = VB['sim/offers'],
-    { answerOpinion } = Offers;
-  const { remember } = VB['sim/relations'];
-  const { SOCIAL } = VB['sim/ties'];
-  const { trustOf } = VB['sim/ownership'];
-  const { SERVICE, unfit, handsLeft, hands, handsPerField, serve, reachHours } = VB['sim/service'];
+  
+  
+  
+  
+  
+  
+  
+  
+  const { answerOpinion } = Offers;
+  
+  
+  
+  
   const adult = (p) => p.alive && p.age >= 18;
   const farmOf = (st, hh) => st.farmsteads[hh.farmstead];
   const fieldsOf = (st, hh) => Math.max(1, farmOf(st, hh).fields.length);
@@ -328,5 +342,5 @@ VB['sim/places'] = (() => {
     refreshRoles(st);
     st.visualDirty = true;
   }
-  return { shortOf, serviceShut, headPlace, askPlace, placeAll, placeKey, servantOf };
-})();
+  export { shortOf, serviceShut, headPlace, askPlace, placeAll, placeKey, servantOf };
+

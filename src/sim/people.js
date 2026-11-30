@@ -1,6 +1,7 @@
 // @sys sim/people [kernel]: the household generators of the founders, solo and populous scenarios
-VB['sim/people'] = (() => {
-  const { person, marry, makeHousehold, joinHousehold } = VB['sim/records'];
+import { person, marry, makeHousehold, joinHousehold } from './records.js';
+
+  
   // @tunable FOUNDERS: the founders' ages and their villages' sizes
   // The founders' ages (VB-635; design.md, Starting scenarios): each couple's man is manMin to manMin+manSpan-1 years old, his wife
   // 1 to wifeYounger years younger and at least wifeMin; the two servants are servantMin to servantMin+servantSpan-1. Each of the two
@@ -135,5 +136,5 @@ VB['sim/people'] = (() => {
     });
     return { households, refused };
   }
-  return { foundersHouseholds, soloHousehold, drawSize, populousHouseholds, handHouseholds, SOLO, FOUNDERS };
-})();
+  export { foundersHouseholds, soloHousehold, drawSize, populousHouseholds, handHouseholds, SOLO, FOUNDERS };
+

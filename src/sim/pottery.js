@@ -1,11 +1,12 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). Pots are not graded yet (VB-761's grades wait for a
 // graded count in the store: a follow-up); every pot is sound.
-VB['sim/pottery'] = (() => {
-  const Stores = VB['sim/stores'],
-    Goods = VB['sim/goods'];
+
+  
   // @tunable POTS: pots (VB-366; Proposed, slice 6's plan of 11 Nov, for the tuning run). load: pots a firing gives, from a load of clay and
   // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
   // save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
@@ -75,5 +76,5 @@ VB['sim/pottery'] = (() => {
       },
     },
   };
-  return { POTS, KINDS, saved, fired, breakAll, wants };
-})();
+  export { POTS, KINDS, saved, fired, breakAll, wants };
+

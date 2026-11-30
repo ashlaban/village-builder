@@ -1,10 +1,14 @@
 // @sys sim/byhand [kernel]: what is placed by hand on a settlement generator: the editor's farm, field or green on a very tile; the market town's packed plots
-VB['sim/byhand'] = (() => {
-  const { SETTLE } = VB['sim/rules'],
-    { openGround: farmable } = VB['sim/crops'];
-  const { hexSteps, bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { nextTo, placeFields, loneVillage, farmIn, fieldOn } = VB['sim/layout'];
+import { SETTLE } from './rules.js';
+import { openGround as farmable } from './crops.js';
+import { hexSteps, bfs } from './hex.js';
+import { walkable } from './walking.js';
+import { nextTo, placeFields, loneVillage, farmIn, fieldOn } from './layout.js';
+
+  
+  
+  
+  
   // A field or a meadow placed by hand is of the farm nearest within HAND_REACH steps (sim/meadows' own reach).
   const HAND_REACH = 6;
   // gen: a settlementGenerator of sim/layout, before its finish(). Each is false (null) where the tile cannot take what is placed.
@@ -127,5 +131,5 @@ VB['sim/byhand'] = (() => {
     }
     return at;
   }
-  return { HAND_REACH, farmAt, greenAt, fieldAt, packPlots };
-})();
+  export { HAND_REACH, farmAt, greenAt, fieldAt, packPlots };
+

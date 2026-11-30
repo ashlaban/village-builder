@@ -1,17 +1,23 @@
 // @sys sim/weather [kernel]: the seasons' weather a crop asks for (VB-354; design.md, Crops and the weather): for the archipelago, each season's
+import * as M_sim_eventkinds from './eventkinds.js';
+import { SEASON_DAYS, cal } from './rules.js';
+import { CROPS } from './crops.js';
+import { next as rnd } from './rng.js';
+import { log } from './records.js';
+import { shiftOf } from './climate.js';
 // warmth and wetness drawn at its start, and each year's thaw and first autumn frost; read by the crops and the meadows at reaping and
 // mowing, by the sowing window (the thaw) and by the frost's day. The world layer's climate (target-v2 4.2) until the weather branch
 // answers the same question a region.
-VB['sim/weather'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/weather', {
+  M_sim_eventkinds.eventKinds('sim/weather', {
     weather: { keep: 'short' }, // a season's weather, named as it begins (VB-354)
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { CROPS } = VB['sim/crops'];
-  const { log } = VB['sim/records'];
-  const { shiftOf } = VB['sim/climate'];
-  const { SEASON_DAYS, cal } = VB['sim/rules'];
+  
+  
+  
+  
+  
   // @tunable SEASONS: the seasons' names, in the year's order
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
   // The draw (Agreed, 11 Nov, starting values): a season's warmth and wetness each from -1 to 1 about the normal, most seasons near it (the
@@ -151,24 +157,6 @@ VB['sim/weather'] = (() => {
     const W = CROPS[k].sow;
     return c.season === W[0] && c.sday >= (W[0] === 0 ? Math.max(W[1], thawDay(st)) : W[1]) && c.sday <= W[2];
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['SEASONS'],
-    SEASONS,
-    WEATHER,
-    seasonBegins,
-    seedWeather,
-    winterAhead,
-    season,
-    reading,
-    factorOf,
-    factor,
-    cropFactor,
-    ripeShift,
-    thawDay,
-    frostDay,
-    frostExpected,
-    frostSeen,
-    sowOpen,
-  };
-})();
+  const X_PAGE = ['SEASONS'];
+export { X_PAGE as PAGE, SEASONS, WEATHER, seasonBegins, seedWeather, winterAhead, season, reading, factorOf, factor, cropFactor, ripeShift, thawDay, frostDay, frostExpected, frostSeen, sowOpen };
+

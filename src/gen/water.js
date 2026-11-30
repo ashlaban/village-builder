@@ -1,10 +1,15 @@
 // @sys gen/water [kernel]: the map's fresh water as the generator lays it: each tile's source (w.fresh) from the lakes, the rivers and the marsh, and
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import { ROCK } from '../world/geology.js';
+import { KIND } from '../world/rivers.js';
+import { FRESH, WELL, NO_WELL } from '../world/water.js';
 // the depth to the ground's water on land (w.waterDepth), from the tile's rise above the nearest water surface
-VB['gen/water'] = (() => {
-  const { B } = VB['world/biomes'];
-  const { ROCK } = VB['world/geology'];
-  const { KIND } = VB['world/rivers'];
-  const { FRESH, WELL, NO_WELL } = VB['world/water'];
+
+  
+  
+  
+  
   // @tunable WATERTABLE: the depth to the ground's water, from the terrain (design.md, Water by the site, The water table; Proposed, Kim's
   // starting values of 23 November). metres: what w.he 1 is read as on land (the median land tile 32 m above the sea); a tile's rise is its
   // height above the nearest water surface by steps over land: the sea at 0, a lake at its lowest bank, a river's tile at its own height.
@@ -130,5 +135,5 @@ VB['gen/water'] = (() => {
     // @notstock w.waterDepth: the generated world
     return { fresh, waterDepth };
   }
-  return { WATERTABLE, lay };
-})();
+  export { WATERTABLE, lay };
+

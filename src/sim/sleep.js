@@ -1,7 +1,7 @@
 // @sys sim/sleep [material]: sleep owed (VB-1643): the SLEEP tunable, what the hours owed cost in mood (sim/mood) and health (sim/hunger), and
 //   the page's read of the played pawn's sleep. The hours are every pawn's (pawn.sleep, VB-1645): sim/sleepers keeps them and carries
 //   out the verb `sleep`
-VB['sim/sleep'] = (() => {
+
   // @tunable SLEEP: sleep for every pawn (VB-1643, VB-1645; Kim, 24 Nov: "Night work at a cost; sleep can be a planned action. Sleep
   //   deprivation affects mood and (to a lesser degree initially, health)"). Starting values.
   // need: hours of sleep a day; each hour awake owes need / (24 - need) of an hour (need 8: half an hour), each hour asleep pays one,
@@ -42,5 +42,6 @@ VB['sim/sleep'] = (() => {
     };
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { SLEEP, AWAKE, owedBy, tiredMood, tiredHealth, sleepOf, PAGE: ['sleepOf'] };
-})();
+  const X_PAGE = ['sleepOf'];
+export { SLEEP, AWAKE, owedBy, tiredMood, tiredHealth, sleepOf, X_PAGE as PAGE };
+

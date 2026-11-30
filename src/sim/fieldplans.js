@@ -1,24 +1,43 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
-VB['sim/fieldplans'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { ECON, FIELDS, SPEED, cal, YEAR_DAYS } = VB['sim/rules'],
-    { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } = VB['sim/crops'],
-    { groundKey } = VB['sim/fieldrec'];
-  const { rotationOf, courseFor } = VB['sim/rotations'];
-  const { age } = VB['sim/records'];
-  const { team } = VB['sim/herds'];
-  const { bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { nextTo, farmedLand, useFieldScore } = VB['sim/layout'];
-  const { gateSteps } = VB['sim/entrances'];
-  const { freeFor } = VB['sim/territory'];
-  const { stake, contest, contestable } = VB['sim/stakes'];
-  const Projects = VB['sim/projects'],
-    Stores = VB['sim/stores'];
-  const { scrubHours } = VB['sim/spread'];
-  const { wooded, FELL_HOURS, GRUB_HOURS } = VB['sim/forest'];
-  const { seedPer } = VB['sim/hunger'];
-  const { trusted } = VB['sim/yields'];
+import * as VB from '../vb.js';
+import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.js';
+import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.js';
+import { targetOf } from './steps.js';
+import { bfs } from './hex.js';
+import { walkable } from './walking.js';
+import * as M_sim_routes from './routes.js';
+import { gateSteps } from './entrances.js';
+import { groundKey } from './fieldrec.js';
+import { nextTo, farmedLand, useFieldScore } from './layout.js';
+import { age } from './records.js';
+import * as M_sim_weather from './weather.js';
+import * as Projects from './projects.js';
+import { freeFor } from './territory.js';
+import { stake, contest, contestable } from './stakes.js';
+import { wooded, FELL_HOURS, GRUB_HOURS } from './forest.js';
+import { scrubHours } from './spread.js';
+import { team } from './herds.js';
+import { trusted } from './yields.js';
+import * as Stores from './stores.js';
+import { seedPer } from './hunger.js';
+import { rotationOf, courseFor } from './rotations.js';
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const REACH = 4,
     SCRUB_HOURS = 10,
     STONE_HOURS = 20,
@@ -212,7 +231,7 @@ VB['sim/fieldplans'] = (() => {
   }
   // Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
   // byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
-  const reachable = (st, f, t) => !st.pathCache || VB['sim/routes'].byLandAllYear(st, st.villages[f.village].center, t);
+  const reachable = (st, f, t) => !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
   // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
   const mayTake = (st, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
   // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
@@ -288,30 +307,9 @@ VB['sim/fieldplans'] = (() => {
     if (!n) return null;
     const hands = handsOf(st, hh),
       days = hands ? Math.ceil(hours / (hands * HARVEST_DAY)) : Infinity,
-      left = Math.max(0, VB['sim/weather'].frostExpected(st) - c.sday); // the frost the head expects (VB-1175)
+      left = Math.max(0, M_sim_weather.frostExpected(st) - c.sday); // the frost the head expects (VB-1175)
     return { fields: n, days, left, late: days > left, hands };
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['harvestEstimate', 'fieldsWanted'],
-    yearlyRations,
-    fieldsWorkable,
-    fieldsWanted,
-    clearHours,
-    BREAK_HOURS,
-    builtTiles,
-    fieldWhy,
-    pickField,
-    chooseTile,
-    siteScore,
-    siteTerms,
-    beginField,
-    fieldProject,
-    fellSteps,
-    newFieldSeed,
-    harvestEstimate,
-    letGoWhy,
-    fieldToLetGo,
-    freesFields,
-  };
-})();
+  const X_PAGE = ['harvestEstimate', 'fieldsWanted'];
+export { X_PAGE as PAGE, yearlyRations, fieldsWorkable, fieldsWanted, clearHours, BREAK_HOURS, builtTiles, fieldWhy, pickField, chooseTile, siteScore, siteTerms, beginField, fieldProject, fellSteps, newFieldSeed, harvestEstimate, letGoWhy, fieldToLetGo, freesFields };
+

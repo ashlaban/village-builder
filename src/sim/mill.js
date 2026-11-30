@@ -1,4 +1,19 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import { DAY, YEAR } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as M_sim_registry from './registry.js';
+import { issue } from './commands.js';
+import { agentOf } from './decisions.js';
+import { bfs, hexSteps } from './hex.js';
+import * as Workmanship from './workmanship.js';
+import { freeFor } from './territory.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
+import * as Records from './facilityrecords.js';
+import { dailyNeed } from './hunger.js';
+import * as Facilities from './facilities.js';
 // tile, hills first; decided at the moving round by a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
 // iron carried load by load from its households' stores to the mill's tile (millstuff) until it holds them all; and grinding at the mill:
@@ -9,19 +24,14 @@
 // is a facility (sim/facilities, VB-361) owned by the village, raised as its commons job.
 // Cost (docs/cost.md): a village's round looks at its own facilities by the index and, wanting a mill, its tiles within MILL.reach once a
 // round (millAsk); a household reads the island's mills (one a village at most) once a game day at most, cached by its house.
-VB['sim/mill'] = (() => {
-  const { DAY, YEAR } = VB['sim/rules'];
-  const { B } = VB['world/biomes'];
-  const { bfs, hexSteps } = VB['sim/hex'];
-  const Facilities = VB['sim/facilities'],
-    Records = VB['sim/facilityrecords'],
-    Stores = VB['sim/stores'],
-    Goods = VB['sim/goods'],
-    Workmanship = VB['sim/workmanship'],
-    { freeFor } = VB['sim/territory'];
-  const { agentOf } = VB['sim/decisions'];
-  const { issue } = VB['sim/commands'];
-  const { dailyNeed } = VB['sim/hunger'];
+
+  
+  
+  
+  
+  
+  
+  
   // @tunable MILL: the village mill (VB-093; Agreed, 30 Oct: the windmill's hours, the speed, the toll; Decided, 11 Nov: the water mill's
   // hours, the stones and the iron; the rest Proposed). farms: the occupied farms a village has before it builds one; reach: steps from
   // the green to the mill's tile; use: steps from a household's house to a mill it grinds at; water, wind: the hours of raising each;
@@ -225,7 +235,7 @@ VB['sim/mill'] = (() => {
   }
   const inReach = (st, hh) => hh.farmstead !== null && millFor(st, hh, st.farmsteads[hh.farmstead]) !== null;
   // sim/quern's rule: a household with a mill in reach neither hews a quern nor turns one
-  VB['sim/registry'].contribute({
+  M_sim_registry.contribute({
     rule: 'millNear',
     source: 'sim/mill',
     key: 'mill',
@@ -309,7 +319,7 @@ VB['sim/mill'] = (() => {
   }
   const flourLow = (st, hh) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
   const carried = (K, key, words, look) =>
-    VB['sim/methods'].carry(K, key, {
+    M_sim_methods.carry(K, key, {
       look,
       words,
       deliver: (st, j, hh, f, a) => loadLaid(st, j, a.load),
@@ -421,7 +431,7 @@ VB['sim/mill'] = (() => {
   carried(KINDS.millgrain, 'millgrain', 'Carrying grain to the mill', 'sack');
   for (const K of [KINDS.millstuff, KINDS.millgrain])
     Object.assign(K, { places: { dest: (st, g) => g.job.dest }, can: { source: (st, g) => loadFree(st, g.job) } });
-  VB['sim/methods'].trip(KINDS.grindAtMill, 'flour', {
+  M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
     look: 'sack',
     words: 'Carrying the flour home',
     deliver: (st, j, hh, f, a) => Stores.put(st, hh, 'flour', a.load, 'grind'),
@@ -456,22 +466,5 @@ VB['sim/mill'] = (() => {
         own,
       );
   }
-  return {
-    MILL,
-    KINDS,
-    KIND_LIST,
-    isMill,
-    ownMill,
-    speedOf,
-    siteFor,
-    round,
-    millFor,
-    inReach,
-    hewn,
-    ground,
-    batch,
-    loadTaken,
-    loadLaid,
-    villageWork,
-  };
-})();
+  export { MILL, KINDS, KIND_LIST, isMill, ownMill, speedOf, siteFor, round, millFor, inReach, hewn, ground, batch, loadTaken, loadLaid, villageWork };
+

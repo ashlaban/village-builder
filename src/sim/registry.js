@@ -1,5 +1,6 @@
 // @sys sim/registry [kernel]: load-time rules and ordered contributions; hot values and checked explanations
-VB['sim/registry'] = (() => {
+import * as VB from '../vb.js';
+
   // Code, never saved state. Nothing may register once a simulation has been seeded or loaded.
   const rules = new Map();
   // Contributions to a rule not yet declared wait here (a module loading before the rule's owner registers its own terms).
@@ -203,5 +204,5 @@ VB['sim/registry'] = (() => {
     );
   }
   // atLoad: other load-time tables (sim/stores' goods) close with the rules.
-  return { declare, contribute, value, draw, explain, list, seal, atLoad };
-})();
+  export { declare, contribute, value, draw, explain, list, seal, atLoad };
+

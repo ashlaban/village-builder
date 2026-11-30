@@ -1,10 +1,13 @@
 // @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
+import { BUILD } from './rules.js';
+import { emit } from './events.js';
+import { issue } from './commands.js';
+import * as Projects from './projects.js';
 // farm's own cottage is its site's, sim/sites, VB-1937): the stages' steps, the walls' timber (VB-328), and a stage finished
-VB['sim/cottageplan'] = (() => {
-  const { issue } = VB['sim/commands'];
-  const { BUILD } = VB['sim/rules'];
-  const Projects = VB['sim/projects'],
-    { emit } = VB['sim/events'];
+
+  
+  
+  
   const COTTAGE = ['foundation', 'walls', 'roof'],
     COTTAGE_HOURS = { foundation: 30, walls: 60, roof: 30 }; // stages in order; hours as in KINDS
   // The village a plot lies in (sim/expansion: `village` on every plot made since VB-255; a village's plot without it, its holder's).
@@ -59,17 +62,5 @@ VB['sim/cottageplan'] = (() => {
     const owner = { type: 'household', id: f.household };
     return { key: `timber:s${s.id}`, site: siteWalls(s), need: timberNeed(s.plot.open), dest: f.house, owner };
   }
-  return {
-    homeSite,
-    siteWalls,
-    farmTimber,
-    COTTAGE,
-    COTTAGE_HOURS,
-    villageOf,
-    wallsOf,
-    timberNeed,
-    waitsForTimber,
-    cottageSteps,
-    finishCottageStage,
-  };
-})();
+  export { homeSite, siteWalls, farmTimber, COTTAGE, COTTAGE_HOURS, villageOf, wallsOf, timberNeed, waitsForTimber, cottageSteps, finishCottageStage };
+

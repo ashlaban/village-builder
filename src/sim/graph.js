@@ -1,6 +1,7 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
+import * as VB from '../vb.js';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
-VB['sim/graph'] = (() => {
+
   // Each role: the kind of its `from` and of its `to`. A pawn may hold several edges of one role over time, and edges of several roles at once
   // (the multi-membership test, docs/architecture/stress-tests.md, section 4): a later employer, guild or parish is a new role, not a redesign.
   // resides: the household a pawn lives in (pawn.household, household.members); service: in service (pawn.servant, pawn.servedSince), to the
@@ -300,21 +301,5 @@ VB['sim/graph'] = (() => {
     }
     return bad;
   }
-  return {
-    liveFrom,
-    liveTo,
-    link,
-    end,
-    leave,
-    single,
-    cultureOf,
-    made,
-    dissolved,
-    wed,
-    unwed,
-    born,
-    died,
-    migrate,
-    check,
-  };
-})();
+  export { liveFrom, liveTo, link, end, leave, single, cultureOf, made, dissolved, wed, unwed, born, died, migrate, check };
+

@@ -1,10 +1,13 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
+import * as Norms from './norms.js';
+import { FOODS, HERD, YEAR_DAYS, SEASON_DAYS } from './rules.js';
+import { CROPS } from './crops.js';
+import * as Rules from './registry.js';
+import * as Workmanship from './workmanship.js';
 //   rules
-VB['sim/goods'] = (() => {
-  const { FOODS, HERD, YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const Rules = VB['sim/registry'],
-    Norms = VB['sim/norms'];
+
+  
+  
   const GRAIN = 'grain',
     CROP_LIST = Object.freeze(Object.keys(CROPS).filter((c) => CROPS[c].seed > 0)),
     CROP_GOOD = {},
@@ -124,7 +127,7 @@ VB['sim/goods'] = (() => {
   // lasts, read by the good's own module from its row. Each kind's row carries `grades`, one frozen row a grade, compiled here at load:
   // {id, good, kind, grade, worth (custom's worth of the kind times custom's multiplier for the grade), life, work, ...the properties read,
   // those named scaled by work}, so a reader allocates nothing. The grade is not part of a good's id. ----
-  const Workmanship = VB['sim/workmanship'];
+  
   function gradeRows(spec, row) {
     const W = Workmanship.WORKMANSHIP,
       scaled = spec.graded.work || NO_KINDS;
@@ -336,25 +339,5 @@ VB['sim/goods'] = (() => {
     base: (st, c) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
     clamp: [0, Norms.PROPER.length - 1],
   });
-  return {
-    GOODS,
-    keepingOf,
-    dayLoss,
-    shares,
-    tierLoss,
-    keepsDays,
-    declareGood,
-    goodOf,
-    goods,
-    kindRow,
-    kindsOf,
-    baseOf,
-    kindIn,
-    GRAIN,
-    CROP_LIST,
-    CROP_GOOD,
-    GOOD_CROP,
-    isGrain,
-    grainGood,
-  };
-})();
+  export { GOODS, keepingOf, dayLoss, shares, tierLoss, keepsDays, declareGood, goodOf, goods, kindRow, kindsOf, baseOf, kindIn, GRAIN, CROP_LIST, CROP_GOOD, GOOD_CROP, isGrain, grainGood };
+

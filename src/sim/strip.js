@@ -1,4 +1,19 @@
 // @sys sim/strip [derived]: the strip (VB-1764; design.md section 7, Plans at four scales: The page; The timetable): every body's plan, at every
+import * as VB from '../vb.js';
+import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.js';
+import { targetOf, planFor } from './steps.js';
+import { agentOf } from './decisions.js';
+import { findRoute, routeCost } from './routes.js';
+import { fullName } from './records.js';
+import { winterNeed } from './herds.js';
+import * as Obligations from './obligations.js';
+import { KINDS } from './kinds.js';
+import { atWork, placeOf, tileAt } from './pose.js';
+import { attentionOf, doneOf } from './work.js';
+import { planOf } from './plans.js';
+import * as Estimate from './estimate.js';
+import * as Levies from './levies.js';
+import * as Ahead from './ahead.js';
 //   horizon, read through one function, Sim.strip(st, body, zoom, looker): a pawn, a household's members or a village's households, a row
 //   each, their hours by part (sim/levies: owed with its levier, levied, demanded, given, kept, taken); past days exact (Sim.hours); today's
 //   list as ranges by the looker's estimate (each member's list laid end to end with its walks, VB-477's timetable; a pawn's own queue and
@@ -9,24 +24,23 @@
 // Principle (principle "The future is someone's estimate"): what is shown of the future is some pawn's estimate (sim/estimate).
 // Principle (principle "Like is shown alike"): one view of every plan; Sim.timetable and Sim.agenda are thin facades over it (VB-1765
 // removes them with the page's drawings).
-VB['sim/strip'] = (() => {
-  const { targetOf, planFor } = VB['sim/steps'];
-  const { atWork } = VB['sim/pose'];
-  const { SPEED, DAY, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'];
-  const { findRoute, routeCost } = VB['sim/routes'];
-  const { placeOf, tileAt } = VB['sim/pose'];
-  const { KINDS } = VB['sim/kinds'];
-  const { attentionOf, doneOf } = VB['sim/work'];
-  const { planOf } = VB['sim/plans'];
-  const Estimate = VB['sim/estimate'];
-  const { cal } = VB['sim/rules'];
-  const { winterNeed } = VB['sim/herds'];
-  const { fullName } = VB['sim/records'];
-  const Levies = VB['sim/levies'],
-    { PARTS } = Levies;
-  const Obligations = VB['sim/obligations'];
-  const { agentOf } = VB['sim/decisions'];
-  const Ahead = VB['sim/ahead'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const { PARTS } = Levies;
+  
+  
+  
   // The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk.
   // A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is read; else one is searched and not kept, so that
   // looking at the page never changes the saved cache, nor what its bound would evict. None found: the walk's own fallback.
@@ -552,16 +566,6 @@ VB['sim/strip'] = (() => {
     return null;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    ZOOMS,
-    strip,
-    mayRead,
-    timetable,
-    agenda,
-    callCost,
-    taskLeft,
-    taskFrom,
-    taskStop,
-    PAGE: ['strip', 'timetable', 'agenda', 'callCost', 'taskLeft', 'taskFrom', 'taskStop'],
-  };
-})();
+  const X_PAGE = ['strip', 'timetable', 'agenda', 'callCost', 'taskLeft', 'taskFrom', 'taskStop'];
+export { ZOOMS, strip, mayRead, timetable, agenda, callCost, taskLeft, taskFrom, taskStop, X_PAGE as PAGE };
+

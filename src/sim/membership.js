@@ -1,25 +1,37 @@
 // @sys sim/membership [social]: founding a household on a farm, coordinating records, supplies, land and moving; the village's alderman (VB-314)
+import * as M_sim_eventkinds from './eventkinds.js';
+import { ECON, TRAVEL, cal } from './rules.js';
+import { MATCH } from './roles.js';
+import { emit } from './events.js';
+import { issue, register } from './commands.js';
+import { farmTo } from './ownership.js';
+import * as M_sim_graph from './graph.js';
+import { living, makeHousehold, joinHousehold, setServant, home } from './records.js';
+import { onFarm } from './projects.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import { makePlan } from './plans.js';
+import * as M_sim_heirs from './heirs.js';
+import { refreshRoles } from './heirs.js';
 // @state village.aldermanSince, aldermanYear, aldermanFarm: see village.alderman
 // @state village.alderman: the pawn (a holder of the village) who holds its office, or null/absent; aldermanSince (hours), aldermanYear (the year
 //   chosen; a term by turns ends with it), aldermanFarm (the farmstead whose holder served last by turns)
 // @notstock village.alderman, village.aldermanSince, village.aldermanYear, village.aldermanFarm: identity, links and membership
-VB['sim/membership'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/membership', {
+  M_sim_eventkinds.eventKinds('sim/membership', {
     provisions: {},
   });
-  const { living } = VB['sim/records'];
-  const { makeHousehold, joinHousehold, setServant, home } = VB['sim/records'];
-  const { farmTo } = VB['sim/ownership'];
-  const Stores = VB['sim/stores'];
-  const { ECON, TRAVEL, cal } = VB['sim/rules'],
-    { MATCH } = VB['sim/roles'];
-  const { makePlan } = VB['sim/plans'];
-  const { refreshRoles } = VB['sim/heirs'];
-  const { issue, register } = VB['sim/commands'];
-  const { onFarm } = VB['sim/projects'];
-  const Lying = VB['sim/lying'],
-    { emit } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // Found on an existing farm. Supplies are booked before membership changes so stakes remain in the old household's ledger.
   // Its first wood (VB-328): `wood` loads from its plot (a cottage's), then from the piles of the homes its members leave, up to ECON.startWood
   // in all and never leaving a pile under MATCH.urgency.woodLow; settlers (`carry` false) bring none and cut on arrival. Nothing comes
@@ -71,7 +83,7 @@ VB['sim/membership'] = (() => {
     st.households.push(hh);
     makePlan(st, 'household', hh.id);
     farmTo(st, f, { type: 'household', id: hh.id }); // with the use of its fields split off to an heir (VB-034)
-    VB['sim/heirs'].passEstate(st, f, hh); // what the household before left in its stores passes with the farm (VB-1697)
+    M_sim_heirs.passEstate(st, f, hh); // what the household before left in its stores passes with the farm (VB-1697)
     for (const id of members) {
       if (unhomed && st.pawns[id].household === null) joinHousehold(st, hh, id);
       else {
@@ -118,10 +130,10 @@ VB['sim/membership'] = (() => {
   // (the last turn's). The meeting chooses him and the office is vacated by `id` null (sim/meetings).
   function setAlderman(st, v, id, farm = null) {
     v.alderman = id;
-    VB['sim/graph'].single(st, 'alderman', v.id, id);
+    M_sim_graph.single(st, 'alderman', v.id, id);
     v.aldermanSince = id === null ? null : st.t;
     v.aldermanYear = id === null ? null : cal(st.t).year;
     if (farm !== null) v.aldermanFarm = farm;
   }
-  return { foundHousehold, setAlderman };
-})();
+  export { foundHousehold, setAlderman };
+

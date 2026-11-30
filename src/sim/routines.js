@@ -1,26 +1,35 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
+import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.js';
+import { emit } from './events.js';
+import * as Steps from './steps.js';
+import { register, issue } from './commands.js';
+import { agentOf, agentWhy } from './decisions.js';
+import { log, fullName, settlement, unplanned } from './records.js';
+import * as Stores from './stores.js';
+import { seedNeed } from './hunger.js';
+import * as Tar from './tar.js';
+import * as Green from './green.js';
+import * as Workdays from './workdays.js';
+import * as Commons from './commons.js';
+import { makeProject } from './projectplans.js';
+import * as Facilities from './facilities.js';
+import * as Days from './days.js';
 // it chooses, the founders' first choice, the meeting's verb that sets them, and the steps the village's review takes for them, each
 // by its alderman at home (VB-673: the green's project and a common field's, verb layOut; the work day's call; the tar pit's charge), and
 // the common fields' seed
-VB['sim/routines'] = (() => {
-  const { cal, DAY, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'];
-  const Days = VB['sim/days'];
-  const { log, fullName } = VB['sim/records'];
-  const Steps = VB['sim/steps'];
-  const { emit } = VB['sim/events'];
-  const { settlement, unplanned } = VB['sim/records'];
-  const { agentOf, agentWhy } = VB['sim/decisions'];
-  const Stores = VB['sim/stores'],
-    SEED_CROP = 'barley',
-    SEED = Stores.grainGood(SEED_CROP);
-  const { seedNeed } = VB['sim/hunger'];
-  const { makeProject } = VB['sim/projectplans'];
-  const { register, issue } = VB['sim/commands'];
-  const Green = VB['sim/green'],
-    Workdays = VB['sim/workdays'],
-    Commons = VB['sim/commons'],
-    Tar = VB['sim/tar'],
-    Facilities = VB['sim/facilities'];
+
+  
+  
+  
+  
+  
+  
+  
+  const SEED_CROP = 'barley', SEED = Stores.grainGood(SEED_CROP);
+  
+  
+  
+  
   // @state plan.routinesBy, routinesYear: kept with plan.routines
   // @state plan.routines (a village's; VB-257): the keys of VILLAGE_ROUTINES the village does this year, at most MAX_ROUTINES, each a source
   //   of the village's tasks (sim/jobs asks only their kinds); plan.routinesBy: how they were set, 'founded' (the founders' choice, until
@@ -314,19 +323,5 @@ VB['sim/routines'] = (() => {
     if (a !== null) Tar.chargeStep(st, v, a);
     if (a !== null) Facilities.villageUpkeep(st, v, a); // its facilities' upkeep (VB-361)
   }
-  return {
-    VILLAGE_ROUTINES,
-    MAX_ROUTINES,
-    rankRoutines,
-    chooseRoutines,
-    routinesWhy,
-    setRoutines,
-    routineAsks,
-    founded,
-    villageSteps,
-    routineWhy,
-    stepOf,
-    owns,
-    nextCall,
-  };
-})();
+  export { VILLAGE_ROUTINES, MAX_ROUTINES, rankRoutines, chooseRoutines, routinesWhy, setRoutines, routineAsks, founded, villageSteps, routineWhy, stepOf, owns, nextCall };
+

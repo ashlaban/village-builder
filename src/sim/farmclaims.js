@@ -1,31 +1,46 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR, CLAIMS, MARRIAGE } from './rules.js';
+import { CROPS } from './crops.js';
+import { emit } from './events.js';
+import { issue, register } from './commands.js';
+import { living, spouseOf, kinDegree, practice, settlementIdOf, log, fullName, personEvent, atFarm, atHousehold } from './records.js';
+import { withinDay } from './villagehours.js';
+import { bufferOf } from './traits.js';
+import { wishOf, moveWhy as whose } from './wishes.js';
+import { onFarm, projectsOf } from './projects.js';
+import { landed, barredWhy, goesWith, contribute } from './holding.js';
+import { opinionOf } from './relations.js';
+import * as CL from './claims.js';
+import * as Disputes from './disputes.js';
+import * as Stores from './stores.js';
+import { reserved } from './stores.js';
+import * as Offers from './offers.js';
+import { keptDone } from './progress.js';
+import { activePlots, MAX_PLOTS } from './expansion.js';
+import { hasPlot } from './allotment.js';
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
-VB['sim/farmclaims'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/farmclaims', {
+  M_sim_eventkinds.eventKinds('sim/farmclaims', {
     claim: { group: 'land', notice: 'farm', skip: 'farm', word: 'farms claimed' },
     claimEnded: {},
   });
-  const { living } = VB['sim/records'];
-  const { issue, register } = VB['sim/commands'];
-  const { YEAR, CLAIMS, MARRIAGE } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const Offers = VB['sim/offers'];
-  const { bufferOf } = VB['sim/traits'];
-  const { withinDay } = VB['sim/villagehours'];
-  const { keptDone } = VB['sim/progress'];
-  const { spouseOf, kinDegree, practice, settlementIdOf, log, fullName, personEvent, atFarm, atHousehold } =
-    VB['sim/records'];
-  const { wishOf, moveWhy: whose } = VB['sim/wishes'];
-  const CL = VB['sim/claims'],
-    Disputes = VB['sim/disputes'];
-  const { reserved } = VB['sim/stores'];
-  const { activePlots, MAX_PLOTS } = VB['sim/expansion'],
-    { hasPlot } = VB['sim/allotment'];
-  const { landed, barredWhy, goesWith, contribute } = VB['sim/holding'];
-  const { emit } = VB['sim/events'],
-    { onFarm, projectsOf } = VB['sim/projects'];
-  const { opinionOf } = VB['sim/relations'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // ---- a vacant tenancy (sim/tenancy, VB-317): a farm foreclosed whose household is gone, let by its owner as an empty farm is claimed ----
   // The owner household of farm f when it is a vacant tenancy with a living holder to let it, or null.
   // (st.tenancyEnds 'vacant', written by sim/tenancy at the moving round).
@@ -408,7 +423,7 @@ VB['sim/farmclaims'] = (() => {
     }
   }
   // ---- moving in (the roof mended): a new household, as a new plot's (Kim, 1 Nov) ----
-  const Stores = VB['sim/stores'];
+  
   const rationsOf = (st, ids) =>
     ids.reduce((s, id) => s + (st.pawns[id].age >= 14 ? st.ECON.ration.adult : st.ECON.ration.child), 0);
   // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
@@ -516,26 +531,5 @@ VB['sim/farmclaims'] = (() => {
       available: claimWork,
     },
   };
-  return {
-    KINDS,
-    claimWork,
-    claimOn,
-    birthright,
-    birthrightOn,
-    restoreHours,
-    claimable,
-    lettorOf,
-    lets,
-    startClaim,
-    claimOf,
-    claimants,
-    claimFarms,
-    claimableFarm,
-    claimPrio,
-    restored,
-    lapsedFarmClaims,
-    askLand,
-    moveIn,
-    barred,
-  };
-})();
+  export { KINDS, claimWork, claimOn, birthright, birthrightOn, restoreHours, claimable, lettorOf, lets, startClaim, claimOf, claimants, claimFarms, claimableFarm, claimPrio, restored, lapsedFarmClaims, askLand, moveIn, barred };
+

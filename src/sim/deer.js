@@ -1,22 +1,37 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_customs from './customs.js';
+import * as M_sim_rules from './rules.js';
+import { DEER, HERD, DAY, YEAR_DAYS } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { next as rnd } from './rng.js';
+import { hexSteps } from './hex.js';
+import { reachTiles } from './walking.js';
+import * as M_sim_ownership from './ownership.js';
+import { log, atFarm } from './records.js';
+import { graze } from './grazing.js';
+import { addFood } from './larder.js';
+import * as Stores from './stores.js';
+import { spareUrgency } from './hunger.js';
+import { trample } from './fields.js';
 // forest-edge tiles; their grazing at the edges, their browsing of crops through a broken fence, and hunting them in autumn and winter
-VB['sim/deer'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/deer', {
+  M_sim_eventkinds.eventKinds('sim/deer', {
     deerInCrop: { keep: 'generation' },
     hunt: { keep: 'short' }, // leave to hunt given, or no alderman to give it (VB-713)
   });
-  const { DEER, HERD, DAY, YEAR_DAYS } = VB['sim/rules'],
-    { B } = VB['world/biomes'];
-  const { next: rnd } = VB['sim/rng'];
-  const { hexSteps } = VB['sim/hex'];
-  const { reachTiles } = VB['sim/walking'];
-  const { graze } = VB['sim/grazing'];
-  const { trample } = VB['sim/fields'];
-  const { addFood } = VB['sim/larder'],
-    { spareUrgency } = VB['sim/hunger'];
-  const Stores = VB['sim/stores'];
-  const { log, atFarm } = VB['sim/records'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The deer live by the woods and graze the open land beside them (design.md, Animals: forest edges and meadows). A region's deer are one
   // stock, as fish are a water tile's (sim/fish): no deer is followed, and none walks from one region to another (they are counted where
   // they live; a region with no forest edge has none, and one that gains its first edge gains no deer until deer can move, later).
@@ -135,19 +150,19 @@ VB['sim/deer'] = (() => {
   // autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
   function mayHunt(st, f, hh, t, rule) {
     if (rule === 'free') return true;
-    const o = VB['sim/ownership'].ownerOf(st, t);
+    const o = M_sim_ownership.ownerOf(st, t);
     return !!o && ((o.type === 'household' && o.id === hh.id) || (o.type === 'village' && o.id === f.village));
   }
   // Household hh holds a `hunt` right this year: its village's alderman has given leave (sim/meetings grantHunt).
   function holdsLeave(st, v, hh) {
     const g = v.huntRights;
-    return !!g && g.year === VB['sim/rules'].cal(st.t).year && g.hh.includes(hh.id);
+    return !!g && g.year === M_sim_rules.cal(st.t).year && g.hh.includes(hh.id);
   }
   // The hunting rule in force for hh of farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`, once told).
   function ruleFor(st, f) {
     const v = st.villages[f.village],
       s = st.cenv && st.cenv.settlements[f.village],
-      rule = s ? VB['sim/customs'].practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
+      rule = s ? M_sim_customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
     if (rule !== 'leave' || (v.alderman !== undefined && v.alderman !== null)) return rule;
     if (!v.huntNoLeave) {
       v.huntNoLeave = true;
@@ -230,10 +245,10 @@ VB['sim/deer'] = (() => {
     },
   };
   // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
-  VB['sim/methods'].trip(KIND, 'game', {
+  M_sim_methods.trip(KIND, 'game', {
     look: 'game',
     words: 'Coming home from the hunt',
     deliver: (st, j, hh, f, a) => game(st, hh, a.load),
   });
-  return { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };
-})();
+  export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };
+

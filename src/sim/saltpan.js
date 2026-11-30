@@ -1,4 +1,16 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
+import * as VB from '../vb.js';
+import { DEPOSIT } from '../world/geology.js';
+import { YEAR_DAYS, DAY } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Rules from './registry.js';
+import { bfs } from './hex.js';
+import { passable } from './walking.js';
+import { fellTree } from './forest.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import { mayDig } from './dig.js';
 // in a pan over wood cut at the spring, the salt carried home), and salt as a made good and a good of the fair
 // Design: design.md, Goods, production and animals (Goods of place; In the ground: salt springs, rare, inland on limestone or sandstone,
 // which flow on); AGENTS.md, Deciding without Kim (7, 9, 16). Salt is boiled, never dug: brine from the spring is boiled down in an iron
@@ -6,17 +18,12 @@
 // Sea salt is not made: the island's shore is cold and its sea brackish (a Baltic of a few parts in a thousand against a spring's tens),
 // so boiling sea water would take ten times the wood a measure, and the sun does not dry it in pans; the medieval north bought its
 // salt or boiled it at springs (Lüneburg). The salt is used up by the salting (sim/byre); without it the meat is smoked and keeps less.
-VB['sim/saltpan'] = (() => {
-  const { YEAR_DAYS, DAY } = VB['sim/rules'];
-  const { DEPOSIT } = VB['world/geology'];
-  const { bfs } = VB['sim/hex'],
-    { passable } = VB['sim/walking'],
-    { fellTree } = VB['sim/forest'];
-  const Rules = VB['sim/registry'];
-  const Stores = VB['sim/stores'],
-    Targets = VB['sim/targets'],
-    Goods = VB['sim/goods'],
-    { mayDig } = VB['sim/dig'];
+
+  
+  
+  
+  
+  
   // @tunable SALT: the boiling at a salt spring (VB-700; Proposed, no source but the reckoning here, for the tuning run). reach: walking
   // steps from the house to a spring a household boils at (DIG.reach's, a long half day there and back); hours: a boiling's work by one
   // hand, the wood cut and the pan kept on the boil; yield: measures of salt a boiling gives (a measure weighs a ration of load: a pan
@@ -149,11 +156,11 @@ VB['sim/saltpan'] = (() => {
     },
   };
   // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
-  VB['sim/methods'].trip(KINDS.boilsalt, 'salt', {
+  M_sim_methods.trip(KINDS.boilsalt, 'salt', {
     look: 'basket',
     words: 'Carrying the salt home',
     // home with the salt: into the store
     deliver: (st, j, hh, f, a) => Stores.put(st, hh, 'salt', a.load, 'saltboil'),
   });
-  return { SALT, KINDS, isSpring, springOf, wants };
-})();
+  export { SALT, KINDS, isSpring, springOf, wants };
+

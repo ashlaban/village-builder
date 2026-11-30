@@ -1,4 +1,25 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
+import * as VB from '../vb.js';
+import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.js';
+import { on } from './events.js';
+import { issue } from './commands.js';
+import { next as rnd } from './rng.js';
+import * as Due from './due.js';
+import { age, spouseOf, settlementIdOf, practice, spokesmanOf, matchByOf, holdingOf, fullName, unplanned } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import { tieOf } from './ties.js';
+import { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } from './wishes.js';
+import { landed, mayHoldFarm } from './holding.js';
+import { conclude } from './offers.js';
+import { findSite } from './expansion.js';
+import { claimableFarm, askLand, barred } from './farmclaims.js';
+import { heirRanking } from './heirranking.js';
+import { placeIfMarried, staysWhy } from './heirs.js';
+import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy } from './matching.js';
+import { COURT } from './courting.js';
+import { askPlace, headPlace, servantOf } from './places.js';
+import { smallVillage, waitingByVillage, reachOf } from './settle.js';
+import { handover } from './marriage.js';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for, due at the moving round, which answers it: a match, by its spokesman (askMatch, which the round
 //   also uses to ask anew after a refusal), or an empty farm (the basis land); a plot, at home or (with no site there) of a small village within
@@ -8,27 +29,22 @@
 //   where it is next read (staleWhy: an asking, or the round). A holder's own day is its birthday: it considers handing the farm on
 //   (sim/marriage's rule, VB-824), by an offer due at the round. A courting pair with a child on the way makes its offer out of the
 //   round once the pregnancy is known (VB-555: st.courtDue).
-VB['sim/asking'] = (() => {
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } = VB['sim/rules'];
-  const { age, spouseOf, settlementIdOf, practice, spokesmanOf, matchByOf, holdingOf, fullName, unplanned } =
-      VB['sim/records'],
-    { tieOf } = VB['sim/ties'];
-  const { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy } = VB['sim/matching'];
-  const { hoursBetween } = VB['sim/villagehours'];
-  const { claimableFarm, askLand, barred } = VB['sim/farmclaims'];
-  const { heirRanking } = VB['sim/heirranking'],
-    { placeIfMarried, staysWhy } = VB['sim/heirs'];
-  const { findSite } = VB['sim/expansion'];
-  const { smallVillage, waitingByVillage, reachOf } = VB['sim/settle'];
-  const { issue } = VB['sim/commands'];
-  const { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } = VB['sim/wishes'];
-  const { conclude } = VB['sim/offers'];
-  const Due = VB['sim/due'],
-    { COURT } = VB['sim/courting'];
-  const { askPlace, headPlace, servantOf } = VB['sim/places'];
-  const { handover } = VB['sim/marriage'],
-    { on } = VB['sim/events'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const AUTUMN = 2;
   // The time an offer made now is due at the moving round: the noon of the round's next day still to come (ASK.passes days from sday
   // ASK.day of autumn), this year's or the next's.
@@ -39,7 +55,7 @@ VB['sim/asking'] = (() => {
   }
   // Under the custom `matchBy` 'heads' (VB-826) a spokesman asks for a member whatever its wish or courtship: the member's no is its own
   const headsOf = (st, p) => matchByOf(st, p) === 'heads';
-  const { landed, mayHoldFarm } = VB['sim/holding'];
+  
   // Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
   // the asker has taken a place.
   function staleWhy(st, o) {
@@ -399,5 +415,5 @@ VB['sim/asking'] = (() => {
     // a head short of hands offers a place, due at the round's second day: service last, for those nothing else took (VB-694)
     headPlace(st, hh, dueRound(st) + (ASK.passes > 1 ? DAY : 0));
   });
-  return { askingDay, askFor, askMatch, askCourted, offerKnown, staleWhy, dueRound };
-})();
+  export { askingDay, askFor, askMatch, askCourted, offerKnown, staleWhy, dueRound };
+

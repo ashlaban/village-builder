@@ -1,9 +1,12 @@
 // @sys sim/hosting [agency]: a guest's bed in another household's house (VB-1151; design.md, Sleeping away from home): whether a head will have
+import * as Kin from './records.js';
+import * as M_sim_wishes from './wishes.js';
+import { opinionOf } from './relations.js';
 // a pawn as a guest (hostWhy, the rule of the verb lodge's guest), the households a visitor asks for a bed at the village he visits
 // (askBed); split from sim/away (VB-1474)
-VB['sim/hosting'] = (() => {
-  const Kin = VB['sim/records'];
-  const { opinionOf } = VB['sim/relations'];
+
+  
+  
   // @tunable HOSTING: a guest's bed (VB-1151): asks, the households a visitor asks for a bed, one after the other, before he sleeps at the green
   const HOSTING = { asks: 3 };
   // The households of village v a visitor asks for a bed, in the order he asks (VB-1151): the house of the woman he came for (an unmarried
@@ -14,7 +17,7 @@ VB['sim/hosting'] = (() => {
       own = st.households[p.household],
       seen = new Set(),
       want = [];
-    for (const e of VB['sim/wishes'].askingIn(st, v)) {
+    for (const e of M_sim_wishes.askingIn(st, v)) {
       const q = st.pawns[e.pawn],
         hid = q.household;
       if (!q.alive || hid === null || hid === own.id || seen.has(hid)) continue;
@@ -39,5 +42,5 @@ VB['sim/hosting'] = (() => {
       return `the head of household ${host.id} will not have pawn ${id} as a guest`;
     return null;
   }
-  return { HOSTING, askBed, hostWhy };
-})();
+  export { HOSTING, askBed, hostWhy };
+

@@ -1,32 +1,48 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { inForce } from './customs.js';
+import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS } from './rules.js';
+import { CROPS } from './crops.js';
+import { on } from './events.js';
+import { targetOf } from './steps.js';
+import { issue, register } from './commands.js';
+import { agentOf, agentWhy } from './decisions.js';
+import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, kinNear } from './records.js';
+import { withinDay, byLand } from './villagehours.js';
+import { opinionOf, remember } from './relations.js';
+import { CROP_LIST } from './goods.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.js';
+import * as Offers from './offers.js';
+import { askDaysAt, seasonOf } from './help.js';
+import { setAside } from './gifts.js';
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
 // 16 Nov: the borrower wants grain now and gives a promise) to a lender of its village, its store, then a trade partner; a yes sets the
 // grain aside as the borrower's and has it fetched, and books an obligation of kind `loan`, repaid at the end of autumn (the verb
 // `repay`), overdue at the first harvest unpaid, defaulted at the second
-VB['sim/loans'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/loans', {
+  M_sim_eventkinds.eventKinds('sim/loans', {
     loan: {}, // a loan of grain made (VB-312)
     loanRepaid: {}, // a loan's repayment at the harvest, in whole or in part (VB-312)
     loanDefaulted: {}, // a loan unpaid after its second harvest (VB-312; VB-315 hears it)
   });
-  const Offers = VB['sim/offers'],
-    Obligations = VB['sim/obligations'],
-    Stores = VB['sim/stores'];
-  const { issue, register } = VB['sim/commands'];
-  const { on } = VB['sim/events'];
-  const { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'];
-  const { floorOf, dailyNeed, sownNext, seedPer } = VB['sim/hunger'];
-  const { targetOf } = VB['sim/steps'];
-  const { CROPS } = VB['sim/crops'],
-    { CROP_LIST } = VB['sim/goods'];
-  const { opinionOf, remember } = VB['sim/relations'];
-  const { inForce } = VB['sim/customs'];
-  const { agentOf, agentWhy } = VB['sim/decisions'];
-  const { withinDay, byLand } = VB['sim/villagehours'];
-  const { personEvent, log, fullName, atHousehold, holdingOf, unplanned, kinNear } = VB['sim/records'];
-  const { askDaysAt, seasonOf } = VB['sim/help'];
-  const { setAside } = VB['sim/gifts'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable LOAN: grain loans (design.md, Grain loans; Interest and due; Overdue and default)
   // A loan is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to what is
   // repaid, by the practice "Loans of grain are repaid"; the harvests a loan falls due at before it is defaulted.
@@ -500,5 +516,5 @@ VB['sim/loans'] = (() => {
       else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });
     },
   });
-  return { LOAN, borrow, borrowSeed, seedShort, windowOf, lack, spareOf, lends, refuses, harvestAfter };
-})();
+  export { LOAN, borrow, borrowSeed, seedShort, windowOf, lack, spareOf, lends, refuses, harvestAfter };
+

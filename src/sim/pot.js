@@ -1,20 +1,24 @@
 // @sys sim/pot [material]: fresh food (fish, gathered food) held in batches by the day it came in and lost past its shelf life when the store is next
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, FOODS, FISH, ECON, SEASON_DAYS, cal } from './rules.js';
+import { CROPS } from './crops.js';
+import { log, atFarm } from './records.js';
+import { keepsDays } from './goods.js';
+import * as Stores from './stores.js';
 // touched; the pot, where the cook makes the coming day's meals from fresh food, dried fish and grain, and a pot of several foods goes further
 // Design: design.md, Economy and jobs (Goods and the farming year: Mixed meals, Meals); VB-119 (Kim, 30 Oct, 10 and 11 Nov). Beside sim/stores,
 // whose operations it moves food with (record, put, take, takeSpare, cookLarder), as sim/dig: the stores module is at the lint's size.
 // VB-388 (Kim, 12 Nov): the cook cooks the seed a short household would eat; fishing for the pot waits while fresh fish covers two days.
 // VB-009: flour from the quern (sim/quern) goes in before grain, at 1:1; grain cooked unground gives 1 / ECON.unground a ration (FOODS).
-VB['sim/pot'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/pot', {
+  M_sim_eventkinds.eventKinds('sim/pot', {
     seedEaten: { keep: 'generation' },
   });
-  const { DAY, FOODS, FISH, ECON, SEASON_DAYS, cal } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const { log, atFarm } = VB['sim/records'];
-  const { keepsDays } = VB['sim/goods'];
-  const Stores = VB['sim/stores'],
-    { record, put, take, takeSpare, cookLarder, reserved, grainOf, mealsFrom } = Stores;
+  
+  
+  
+  const { record, put, take, takeSpare, cookLarder, reserved, grainOf, mealsFrom } = Stores;
   // ---- fresh food (FOODS held 'fresh': fish, gathered food): batches {food, day (the game day it came in), qty (units)}, oldest first.
   // A batch older than its food's keeps is lost; nothing walks the households to spoil them: a batch's loss is read from its day when the
   // household's fresh store is next touched (settle: the catch, the pot, the meal; Rules for cost, 3), and freshHeld reads a stale batch as
@@ -270,19 +274,5 @@ VB['sim/pot'] = (() => {
     hh.flour +
     hh.meals +
     (hh.fresh.length ? freshHeld(st, hh) : 0);
-  return {
-    FISH_WAIT,
-    WINTER_FISH,
-    openFresh,
-    settle,
-    putFresh,
-    freshHeld,
-    takeFresh,
-    fishCovered,
-    pot,
-    cookMeal,
-    seedTold,
-    cookable,
-    spareFood,
-  };
-})();
+  export { FISH_WAIT, WINTER_FISH, openFresh, settle, putFresh, freshHeld, takeFresh, fishCovered, pot, cookMeal, seedTold, cookable, spareFood };
+

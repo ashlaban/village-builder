@@ -1,21 +1,28 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
+import * as M_sim_eventkinds from './eventkinds.js';
+import { TRAVEL } from './rules.js';
+import { on, emit } from './events.js';
+import * as Steps from './steps.js';
+import { issue } from './commands.js';
+import { log } from './records.js';
+import * as Projects from './projects.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
 // reserved, its open step advanced as done, reviewed when a store or a right of its holder changes, handed on, and dropped (its timber
 // left where it was carried); their record and reads are sim/projects'
 // @state st.plans.projectSeq: the next project plan's id (see st.plans.projects, sim/projects)
-VB['sim/projectplans'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/projectplans', {
+  M_sim_eventkinds.eventKinds('sim/projectplans', {
     projectDropped: {},
   });
-  const { TRAVEL } = VB['sim/rules'];
-  const Stores = VB['sim/stores'];
-  const Projects = VB['sim/projects'],
-    { on, emit } = VB['sim/events'],
-    { log } = VB['sim/records'];
-  const { issue } = VB['sim/commands'];
-  const Lying = VB['sim/lying'];
+  
+  
+  
+  
+  
   const { projectsOf, holderOf } = Projects;
-  const Steps = VB['sim/steps'];
+  
   // The plan out of its holder's list, and its year step out of the holder's plan record (sim/steps unlink).
   function remove(st, plan) {
     Steps.unlink(st, plan);
@@ -185,5 +192,5 @@ VB['sim/projectplans'] = (() => {
   on('plotReleased', (st, d) => dropProject(st, d.plan));
   // A plan given up by its holder's own verb or rule (sim/building: a booth staked and not raised, VB-1172), `text` told when given.
   on('projectGivenUp', (st, d) => dropProject(st, d.plan, d.text || null, d.at || {}));
-  return { makeProject, advance, drop: dropProject, remove, review, dropAll, impossible, dropWords };
-})();
+  export { makeProject, advance, dropProject as drop, remove, review, dropAll, impossible, dropWords };
+

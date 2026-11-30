@@ -1,7 +1,10 @@
 // @sys sim/fieldrec [kernel]: the one constructor of a field's record, for the generator (sim/layout) and for ground broken in play (sim/newground)
-VB['sim/fieldrec'] = (() => {
-  const { SOIL, GROUND, fertility } = VB['sim/crops'];
-  const { BIOMES } = VB['world/biomes'];
+import * as VB from '../vb.js';
+import { BIOMES } from '../world/biomes.js';
+import { SOIL, GROUND, fertility } from './crops.js';
+
+  
+  
   // @state farmstead.fields[].ground: the key of the biome (world/biomes BIOMES) the field's tile had when its project began, one with a row of
   // GROUND (sim/crops): 'meadow', 'heath', 'hills', 'marsh', or 'forest' or 'pine' (a wood broken, VB-1525). Not the tile's biome now: clearing
   // turns a wooded tile to meadow. Set here; its row gives the field's fertility (newField), and the invariant reads it.
@@ -43,10 +46,5 @@ VB['sim/fieldrec'] = (() => {
     for (const fd of all) if (fd.ground === undefined) fd.ground = groundKey(w, fd.tile); // lint-allow: owner older field, as newField
   }
   VB.migration(20, grounded); // an older save's field gets its ground (VB-1520)
-  return {
-    newField,
-    groundKey,
-    farmableKeys,
-    grounded,
-  };
-})();
+  export { newField, groundKey, farmableKeys, grounded };
+

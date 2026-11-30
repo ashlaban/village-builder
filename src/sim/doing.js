@@ -1,17 +1,25 @@
 // @sys sim/doing [agency]: the game's view for sim/methods (VB-1775): the readers `next` asks of the world (where a pawn stands, what it carries,
+import * as VB from '../vb.js';
+import { TRAVEL } from './rules.js';
+import * as Methods from './methods.js';
+import { emit } from './events.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import * as Carts from './carts.js';
+import { KINDS } from './kinds.js';
+import { here, placeOf as poseOf } from './pose.js';
+import { teamFree } from './work.js';
 // the cart it holds, the piles with title of sim/lying, a household's store), a task's goal read from its job, and the effects of the
 // steps that move goods (a cart taken, a load taken up from a pile, set down in its owner's store or where the pawn stands, a work leg's
 // effect). Walking and the work legs, and the one switch between a kind with methods and one on its phases, are sim/agents'.
-VB['sim/doing'] = (() => {
-  const Methods = VB['sim/methods'];
-  const { KINDS } = VB['sim/kinds'];
-  const Carts = VB['sim/carts'],
-    Lying = VB['sim/lying'],
-    Stores = VB['sim/stores'];
-  const { TRAVEL } = VB['sim/rules'];
-  const { here, placeOf: poseOf } = VB['sim/pose'];
-  const { teamFree } = VB['sim/work'];
-  const { emit } = VB['sim/events'];
+
+  
+  
+  
+  
+  
+  
+  
   // The goods a method carries: the kind its piles lie as (sim/lying), its store, and the store's units a load of TRAVEL.load holds. A load
   // in hand is agent.load (TRAVEL's units) of its task's owner's; what it is drawn as (agent.carry), the haul leg's words and its delivery
   // are said by the method that carries it (sim/methods: its haul and unload steps, VB-1820). A good not named here is a trip's (sim/methods
@@ -270,21 +278,5 @@ VB['sim/doing'] = (() => {
   };
   // a work leg's hours: its op's, else the task's (a trip's hours as it was posted), else its kind's
   const hoursOf = (j, s) => KINDS[j.kind].ops[s.op].hours ?? j.hours ?? KINDS[j.kind].hours;
-  return {
-    VIEW,
-    GOODS,
-    planOf,
-    said,
-    lookOf,
-    wordsOf,
-    carriesTo,
-    goalOf,
-    ask,
-    placeOf,
-    takeCart,
-    load,
-    unload,
-    work,
-    hoursOf,
-  };
-})();
+  export { VIEW, GOODS, planOf, said, lookOf, wordsOf, carriesTo, goalOf, ask, placeOf, takeCart, load, unload, work, hoursOf };
+

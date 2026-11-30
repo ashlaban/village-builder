@@ -1,9 +1,11 @@
 // @sys sim/occupations [material]: what a pawn is called by the hours it works (VB-365): the craft with most of the last 3 years' work hours,
+import { YEAR } from './rules.js';
+import { SKILLS } from './skills.js';
 // over a third of them (a smith, a weaver, a miller), with hysteresis. A view: nothing in the simulation reads it. Design: design.md,
 // Goods, production and animals (The mill and the loom); backlog/VB-185.md.
-VB['sim/occupations'] = (() => {
-  const { YEAR } = VB['sim/rules'];
-  const { SKILLS } = VB['sim/skills'];
+
+  
+  
   // @tunable OCC (VB-365; slice 6's plan, VB-185): a pawn is called by the craft that has the most of its work hours of the last 3 years
   //   (calendar years, the current one with the 2 before) when it holds over `share` of them, and loses the name when it falls under
   //   `drop` (hysteresis); `names`: what each craft's worker is called. A view: nothing in the simulation reads it.
@@ -79,5 +81,5 @@ VB['sim/occupations'] = (() => {
     if (o) h.occ = o;
     else delete h.occ;
   }
-  return { OCC, occupation, occupationName, worked };
-})();
+  export { OCC, occupation, occupationName, worked };
+

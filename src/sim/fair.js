@@ -1,4 +1,24 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Norms from './norms.js';
+import { DAY, TRAVEL, GATHERING, cal } from './rules.js';
+import * as Rules from './registry.js';
+import { on } from './events.js';
+import { issue, register } from './commands.js';
+import { next as rnd } from './rng.js';
+import { log, personEvent, fullName, living, age, unplanned } from './records.js';
+import { book, remember } from './relations.js';
+import { herdOf, makeHerd, hasTeam } from './herds.js';
+import * as Lying from './lying.js';
+import * as Goods from './goods.js';
+import { takeFood, addFood, larderOf } from './larder.js';
+import * as Stores from './stores.js';
+import { floorOf } from './hunger.js';
+import * as Offers from './offers.js';
+import { needValue, propriety, spares, KEEPING } from './exchange.js';
+import * as Carts from './carts.js';
+import { bed, travelling, placeOf, tileAt } from './pose.js';
 //   household's margin as a load, swaps it in whole quanta with the dealers it meets there (need accepts, customary worth books the
 //   residual as goodwill), and carries what it holds home; the swap (an offer on the basis `swap` of sim/offers, settled by the verb
 //   `swap`), the fair's counts and its log line
@@ -13,30 +33,26 @@
 //   written)}), goods ({good: {packed, home, laid, lost}}: units packed from the stores, put back, laid where a dealer fell on the road (sim/lying),
 //   and lost with it)}.
 //   Written only here; plain data, saved.
-VB['sim/fair'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/fair', {
+  M_sim_eventkinds.eventKinds('sim/fair', {
     fair: {}, // the fair at a gathering: its deals, what changed hands, those that failed for want of change (VB-302)
     swap: { keep: 'short' }, // a deal at the fair, each side's (VB-302)
   });
-  const Goods = VB['sim/goods'],
-    Stores = VB['sim/stores'],
-    Rules = VB['sim/registry'],
-    Norms = VB['sim/norms'];
-  const Offers = VB['sim/offers'];
-  const { issue, register } = VB['sim/commands'];
-  const { needValue, propriety, spares, KEEPING } = VB['sim/exchange'];
-  const { herdOf, makeHerd, hasTeam } = VB['sim/herds'],
-    Carts = VB['sim/carts'];
-  const { book, remember } = VB['sim/relations'];
-  const { takeFood, addFood, larderOf } = VB['sim/larder'];
-  const { floorOf } = VB['sim/hunger'];
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, TRAVEL, GATHERING, cal } = VB['sim/rules'];
-  const { log, personEvent, fullName, living, age, unplanned } = VB['sim/records'];
-  const { on } = VB['sim/events'];
-  const { bed, travelling, placeOf, tileAt } = VB['sim/pose'];
-  const Lying = VB['sim/lying'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The tunables (the agent's starting values; design.md, The fair): the goods a load may hold (an animal walks beside its dealer and weighs nothing, VB-1478);
   // the most animals a dealer leads (animals); the weight of a lump in rations of a back load (3 sacks or lots, or 2 barrels, a back; a
   // hide is light); the hours of a fair's day in
@@ -595,5 +611,6 @@ VB['sim/fair'] = (() => {
     st.fair.fairs = st.fair.fairs.filter((r) => r.year === year || !r.told);
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { FAIR, fairHour, swapWhy, swapWarning, held, weight, fairSides, swapTerms, PAGE: ['fairSides', 'swapTerms'] };
-})();
+  const X_PAGE = ['fairSides', 'swapTerms'];
+export { FAIR, fairHour, swapWhy, swapWarning, held, weight, fairSides, swapTerms, X_PAGE as PAGE };
+

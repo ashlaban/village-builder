@@ -1,22 +1,37 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, weeded, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
-VB['sim/fields'] = (() => {
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } from './rules.js';
+import { CROPS } from './crops.js';
+import { emit } from './events.js';
+import { next as rnd } from './rng.js';
+import * as M_sim_ownership from './ownership.js';
+import { setOwner } from './ownership.js';
+import { log, atFarm } from './records.js';
+import { cropFactor, ripeShift } from './weather.js';
+import * as Projects from './projects.js';
+import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.js';
+import { lossOver } from './lying.js';
+import { wearSoil, rested, tilthOf, wetFactor } from './soil.js';
+import * as M_sim_courses from './courses.js';
+import { nextStep, failed } from './courses.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/fields', {
+  M_sim_eventkinds.eventKinds('sim/fields', {
     fieldLeft: {}, // a field a household let go, its tile back to the village (VB-768)
     frost: { keep: 'generation', notice: 'farm', skip: 'farm' },
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const { log, atFarm } = VB['sim/records'];
-  const { cropFactor, ripeShift } = VB['sim/weather'];
-  const Projects = VB['sim/projects'];
-  const { clearScrub, lapse, wild, SPREAD, LAPSE } = VB['sim/spread'];
-  const { nextStep, failed } = VB['sim/courses'];
-  const { wearSoil, rested, tilthOf, wetFactor } = VB['sim/soil'];
-  const { emit } = VB['sim/events'];
-  const { setOwner } = VB['sim/ownership'];
-  const { lossOver } = VB['sim/lying'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against
   // the truth): told before the field moves on, while the task stands. A village's common field has no head to have misjudged it.
   const missed = (st, f, fd, kind, why) => {
@@ -172,14 +187,14 @@ VB['sim/fields'] = (() => {
     const i = f.fields.indexOf(fd);
     if (i < 0) return;
     f.fields.splice(i, 1);
-    VB['sim/courses'].fieldsGone(f);
+    M_sim_courses.fieldsGone(f);
     const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
     if (L.year !== c.year) L.inYear = 0;
     L.gone++;
     L.year = c.year;
     L.inYear++;
     st.used.delete(fd.tile);
-    VB['sim/ownership'].end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
+    M_sim_ownership.end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
     setOwner(st, fd.tile, { type: 'village', id: f.village });
     lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
     st.farmDirty.add(f.id);
@@ -195,13 +210,13 @@ VB['sim/fields'] = (() => {
       i = f.fields.indexOf(fd);
     if (i < 0) return;
     f.fields.splice(i, 1);
-    VB['sim/courses'].fieldsGone(f);
+    M_sim_courses.fieldsGone(f);
     const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
     L.gone++;
     delete fd.bin;
     fd.id = g.fields.length + ((g.left && g.left.gone) || 0);
     g.fields.push(fd);
-    VB['sim/courses'].joinField(g, fd); // it takes the rotation of the farm it joins (VB-350)
+    M_sim_courses.joinField(g, fd); // it takes the rotation of the farm it joins (VB-350)
     st.farmDirty.add(f.id);
     st.farmDirty.add(g.id);
   }
@@ -227,11 +242,11 @@ VB['sim/fields'] = (() => {
         if (day - fd.used < LAPSE.years * YEAR_DAYS || !LIES.has(fd.stage) || fd.held > 0) continue;
         if (jobs && [...jobs].some((j) => j.field === fd)) continue;
         f.fields.splice(f.fields.indexOf(fd), 1);
-        VB['sim/courses'].fieldsGone(f);
+        M_sim_courses.fieldsGone(f);
         const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
         L.gone++; // its id is not used again (VB-768)
         st.used.delete(fd.tile);
-        VB['sim/ownership'].end(st, fd.tile, 'gone back to the land'); // its title ends with the field (VB-2118)
+        M_sim_ownership.end(st, fd.tile, 'gone back to the land'); // its title ends with the field (VB-2118)
         setOwner(st, fd.tile, { type: 'village', id: f.village });
         wild(st, fd.tile);
         n++;
@@ -401,24 +416,5 @@ VB['sim/fields'] = (() => {
         ...placeOf(f),
       });
   }
-  return {
-    passField,
-    book,
-    hoed,
-    sown,
-    trample,
-    reaped,
-    standing,
-    carried,
-    laidDown,
-    binned,
-    reclaimed,
-    weeded,
-    abandoned,
-    letGo,
-    lapseFields,
-    fieldsDay,
-    fieldsFrost,
-    stooksDecay,
-  };
-})();
+  export { passField, book, hoed, sown, trample, reaped, standing, carried, laidDown, binned, reclaimed, weeded, abandoned, letGo, lapseFields, fieldsDay, fieldsFrost, stooksDecay };
+

@@ -1,50 +1,55 @@
 // @sys sim/marriage [agency]: a marriage (wed, the marry verb's act), the handover in life (the holder's rule for offering it, and the basis
+import * as M_sim_eventkinds from './eventkinds.js';
+import { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } from './rules.js';
+import { emit, on } from './events.js';
+import { issue, register } from './commands.js';
+import { trustOfHolder } from './ownership.js';
+import * as M_sim_graph from './graph.js';
+import { living, home, personEvent, log, fullName, spouseOf, settlementIdOf, farmPractice, holdingOf, atHousehold, spokesmanOf, matchByOf, unplanned } from './records.js';
+import { byLand } from './villagehours.js';
+import { SOCIAL, raiseTie } from './ties.js';
+import { moveWhy, wishOf } from './wishes.js';
+import { remember, opinionOf } from './relations.js';
+import * as Offers from './offers.js';
+import { startInLife } from './exchange.js';
+import { stayOf } from './pose.js';
+import * as Terms from './terms.js';
+import { clearMatchWish } from './player.js';
+import { wedding } from './occasions.js';
+import { heirRanking } from './heirranking.js';
+import { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfer } from './heirs.js';
+import { goBack } from './trust.js';
+import { meansOf, sideScore, askerOf, askedOf, askedBy, asksMatch } from './matching.js';
+import * as Courting from './courting.js';
 //   `handover`: the first in line answers, a no passes it on; VB-824), and the basis `match` of sim/offers (VB-690): what may be offered,
 //   who answers, what a yes, a no and a lapse do (split from sim/lifecycle, VB-876)
-VB['sim/marriage'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/marriage', {
+  M_sim_eventkinds.eventKinds('sim/marriage', {
     married: { group: 'marriage', notice: 'family', skip: 'family', word: 'marriages' },
     offered: { group: 'marriage' },
     matchRefused: { group: 'marriage' },
     marriedAgainst: { group: 'marriage' }, // one who courted another married the one its spokesman chose (VB-693)
     putOff: { keep: 'generation', group: 'marriage' },
   });
-  const { living, home } = VB['sim/records'];
-  const { emit, on } = VB['sim/events'];
-  const { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const {
-    personEvent,
-    log,
-    fullName,
-    spouseOf,
-    settlementIdOf,
-    farmPractice,
-    holdingOf,
-    atHousehold,
-    spokesmanOf,
-    matchByOf,
-    unplanned,
-  } = VB['sim/records'];
-  const { startInLife } = VB['sim/exchange'];
-  const { stayOf } = VB['sim/pose'];
-  const { byLand } = VB['sim/villagehours'];
-  const { heirRanking } = VB['sim/heirranking'],
-    { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfer } = VB['sim/heirs'];
-  const { issue, register } = VB['sim/commands'];
-  const { clearMatchWish } = VB['sim/player'];
-  const { moveWhy, wishOf } = VB['sim/wishes'];
-  const { meansOf, sideScore, askerOf, askedOf, askedBy, asksMatch } = VB['sim/matching'];
-  const Courting = VB['sim/courting'];
-  const Offers = VB['sim/offers'],
-    { heldBy } = Offers;
-  const { remember, opinionOf } = VB['sim/relations'],
-    { raiseTie } = VB['sim/ties'];
-  const { wedding } = VB['sim/occasions'];
-  const Terms = VB['sim/terms'];
-  const { goBack } = VB['sim/trust'],
-    { trustOfHolder } = VB['sim/ownership'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const { heldBy } = Offers;
+  
+  
+  
+  
   // A marriage (the marry command, VB-171): the union, both move to the home household, the event, ties, a spouse who held a farm of
   // their own hands it on (VB-153), and the wedding is called for the next day (VB-126).
   function wed(st, mId, fId, home) {
@@ -64,7 +69,7 @@ VB['sim/marriage'] = (() => {
     }
     m.kinPush = f.kinPush = null; // pushed at an earlier village's round, she takes the pull of the round that married her (VB-277)
     st.unions.push({ id: st.unions.length, a: mId, b: fId, start: st.t, end: null, kind: 'marriage' });
-    VB['sim/graph'].wed(st, mId, fId);
+    M_sim_graph.wed(st, mId, fId);
     const olds = [mId, fId].map((id) => st.pawns[id].household).filter((h) => h !== null && h !== home);
     for (const id of [mId, fId]) {
       if (st.pawns[id].household !== home)
@@ -659,8 +664,5 @@ VB['sim/marriage'] = (() => {
             : overSea(st, [c.actor, c.target], c.args.home)),
     run: (st, c) => wed(st, c.actor, c.target, c.args.home),
   });
-  return {
-    wed,
-    handover,
-  };
-})();
+  export { wed, handover };
+

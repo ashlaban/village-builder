@@ -1,5 +1,6 @@
 // @sys sim/rng [kernel]: seeded random streams as plain data (mulberry32), one per system, so systems do not reshuffle each other and saves can hold them
-VB['sim/rng'] = (() => {
+import * as VB from '../vb.js';
+
   // A stream is { s }: a 32-bit state. next() gives exactly the sequence of gen's mulberry32 closure started from the same state, and a stream
   // copied with JSON continues identically. A test may set `fix` on a stream: next() then returns it without advancing (every chance comes up).
   function next(r) {
@@ -57,5 +58,5 @@ VB['sim/rng'] = (() => {
     for (const k of SYSTEMS) if (!st.rng[k]) st.rng[k] = makeStream(data.seed, k);
   }
   VB.migration(110, streamsLoaded);
-  return { next, fromState, makeStream, drawer, SYSTEMS, seeding, splitStreams };
-})();
+  export { next, fromState, makeStream, drawer, SYSTEMS, seeding, splitStreams };
+

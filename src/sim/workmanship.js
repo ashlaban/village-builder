@@ -1,14 +1,16 @@
 // @sys sim/workmanship [kernel]: the five grades of workmanship on a made good (VB-761): the tunables, the odds of each grade at a maker's skill at
+import * as Norms from './norms.js';
+import { next as rnd } from './rng.js';
+import * as Traits from './traits.js';
+import * as Skills from './skills.js';
 // the craft, the draw of a piece's grade at its making (the stream `making`), the head's estimate of what its own hand's piece is worth,
 // and who of a household takes a making (its most skilled hand at the craft)
 // Design: design.md, The metals and the stones (Workmanship: Decided, 16 Nov; the numbers Proposed); docs/plans/VB-702.md, section 13.
 // The registry's rows of a graded good, kind by grade, are sim/goods' (`kindRow(good, kind).grades`); custom's worth of a grade is
 // sim/norms' (`norm('workmanship', grade)`). A grade is an index 0 to 4 into WORKMANSHIP.grades; no piece has a record or a maker's name.
-VB['sim/workmanship'] = (() => {
-  const { next: rnd } = VB['sim/rng'];
-  const Skills = VB['sim/skills'],
-    Traits = VB['sim/traits'],
-    Norms = VB['sim/norms'];
+
+  
+  
   // @tunable WORKMANSHIP (VB-761; all Proposed by the plan of VB-702, section 13): grades, the five in order (Kim's, Decided);
   //   life: what a grade multiplies a piece's life by (its years, or divides the share that breaks a year); work: what it multiplies the
   //   effect its use reads by, measured from having none (a quern's grinding speed); odds: the shares of the five grades, in hundredths,
@@ -72,5 +74,5 @@ VB['sim/workmanship'] = (() => {
     }
     return best;
   }
-  return { WORKMANSHIP, SOUND, oddsAt, skillFor, meanAt, draw, expectedWorth, maker };
-})();
+  export { WORKMANSHIP, SOUND, oddsAt, skillFor, meanAt, draw, expectedWorth, maker };
+

@@ -1,4 +1,18 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_rules from './rules.js';
+import { DAY, SPEED, WORK, TICKS, MARRIAGE, cal, ALE_EVENING, RITE, GATHERING, WORK as WORK_HOURS } from './rules.js';
+import { on } from './events.js';
+import { issue, register } from './commands.js';
+import { next as rnd } from './rng.js';
+import * as Due from './due.js';
+import { findRoute, routeCost } from './routes.js';
+import { kinNear, membersOf, voiceOf, fullName, log, atFarm, age, spouseOf, unplanned } from './records.js';
+import { SOCIAL } from './ties.js';
+import { unbound, stayOf, travelling } from './pose.js';
+import { release, walkTo, idle, free } from './agents.js';
+import { pourAle, feast, surplus, FEAST } from './feast.js';
 //   on the green (at its village's turn), the wedding feast and the funeral ale at a farm, a call at a farm (VB-1119: the verb `call`, a
 //   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite); who is asked, who sets
 //   out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving round. What the host lays out is
@@ -16,27 +30,23 @@
 //   the planning days; no later than this year (tests/lib/invariants.js). Written only here.
 // @notstock household.harvestIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state agent.occasion: the id of the occasion the pawn set out for and stands at until its end, or null
-VB['sim/occasions'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/occasions', {
+  M_sim_eventkinds.eventKinds('sim/occasions', {
     wedding: { keep: 'generation', group: 'marriage' },
     funeralAle: { keep: 'generation', group: 'life' },
   });
-  const { unbound } = VB['sim/pose'];
-  const Due = VB['sim/due'],
-    dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
-  const { release, walkTo, idle, free } = VB['sim/agents'],
-    { stayOf, travelling } = VB['sim/pose'];
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, SPEED, WORK, TICKS, MARRIAGE, cal } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const { findRoute, routeCost } = VB['sim/routes'];
-  const { kinNear, membersOf, voiceOf, fullName, log, atFarm, age, spouseOf } = VB['sim/records'];
-  const { issue, register } = VB['sim/commands'];
-  const { unplanned } = VB['sim/records'];
-  const { ALE_EVENING, RITE, GATHERING, WORK: WORK_HOURS } = VB['sim/rules'];
-  const { pourAle, feast, surplus, FEAST } = VB['sim/feast'],
-    { on } = VB['sim/events'];
+  
+  const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable CALL: a call at a farm: how long it lasts, how often, and the strangers met
   // A call at a farm (VB-1119; design.md, Where pawns meet): a pawn walks to another household's farm within a day's walk and stays from the
   // end of work to `until`; those at home meet it there as at an occasion, with `mix` the floor for strangers among the partners drawn
@@ -225,7 +235,7 @@ VB['sim/occasions'] = (() => {
     const c = cal(st.t);
     if (c.season < 2) return false;
     const year0 = c.day - c.doy,
-      autumn = year0 + 2 * VB['sim/rules'].SEASON_DAYS;
+      autumn = year0 + 2 * M_sim_rules.SEASON_DAYS;
     let reapedNow = false;
     for (const fd of f.fields) {
       if (fd.stage === 'ripe' || (fd.stage === 'sown' && fd.sown < autumn)) return false;
@@ -543,23 +553,5 @@ VB['sim/occasions'] = (() => {
       idle(st, a, until);
     },
   });
-  return {
-    OCCASIONS,
-    REACH,
-    VILLAGE_STEPS,
-    villageTurn,
-    wedding,
-    funeral,
-    harvestHome,
-    harvestGuests,
-    callMeetings,
-    cannotAttend,
-    join,
-    occasionsDue,
-    occasionLabel,
-    call,
-    yard,
-    dayOf,
-    onEnd,
-  };
-})();
+  export { OCCASIONS, REACH, VILLAGE_STEPS, villageTurn, wedding, funeral, harvestHome, harvestGuests, callMeetings, cannotAttend, join, occasionsDue, occasionLabel, call, yard, dayOf, onEnd };
+

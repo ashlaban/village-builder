@@ -1,6 +1,6 @@
 // @sys world/biomes [kernel]: the biomes' codes, keys, names and which are water, and the density stage of a tile's trees: what the generator lays,
 // the simulation changes and the drawing shows
-VB['world/biomes'] = (() => {
+
   // ---- Biomes ----
   const B = {
     DEEP: 0,
@@ -46,5 +46,5 @@ VB['world/biomes'] = (() => {
     w.biome[i] = b;
   }
 
-  return { B, BIOMES, treeStage, setBiome };
-})();
+  export { B, BIOMES, treeStage, setBiome };
+

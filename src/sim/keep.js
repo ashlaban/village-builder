@@ -1,13 +1,21 @@
 // @sys sim/keep [agency]: what the alderman is kept with (VB-463; design.md, Households and other bodies: The alderman's keep): under the village's
+import * as VB from '../vb.js';
+import { inForce } from './customs.js';
+import { OFFICE, YEAR, DAY, cal } from './rules.js';
+import { emit } from './events.js';
+import * as M_sim_commands from './commands.js';
+import { log } from './records.js';
+import * as Obligations from './obligations.js';
+import * as M_sim_help from './help.js';
 // practice `keep`, at each autumn meeting every other farm's household owes the alderman's days of work to the next meeting (sim/levies,
 // source 'keep'), or at the moving round sets aside a share of its surplus for him, fetched by a member of his household (the gift's way,
 // sim/gifts: nothing is carried but by a pawn). A vacancy, or a new alderman, ends the days owed the one before.
-VB['sim/keep'] = (() => {
-  const { OFFICE, YEAR, DAY, cal } = VB['sim/rules'];
-  const { inForce } = VB['sim/customs'];
-  const Obligations = VB['sim/obligations'];
-  const { log } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
+
+  
+  
+  
+  
+  
   // @state village.keep: {year, days (owed), grain (set aside), payers (households that owed or gave)}: the keep of the year of `year`, folded
   //   into one yearly line at the next autumn meeting (Rules for cost, 8); absent until the first. Written only here.
   // @notstock village.keep: ledgers and statistics of what moved (sim/stores, sim/hunger)
@@ -61,7 +69,7 @@ VB['sim/keep'] = (() => {
       // laid by the alderman's household's holder through the verb levy, its days asked season by season (sim/levies, VB-1767)
       const holder = st.households[hhA].holder;
       if (holder === null) continue;
-      const done = VB['sim/commands'].issue(st, {
+      const done = M_sim_commands.issue(st, {
         actor: holder,
         verb: 'levy',
         args: {
@@ -85,12 +93,12 @@ VB['sim/keep'] = (() => {
     if (optOf(st, v) !== 'share') return;
     const hhA = aldermanHousehold(st, vil);
     if (hhA === null) return;
-    const { surplus } = VB['sim/help'],
+    const { surplus } = M_sim_help,
       b = bookOf(st, vil);
     for (const hh of payers(st, vil, hhA)) {
       const n = surplus(st, hh) * OFFICE.keepShare;
       if (n <= 1e-9) continue;
-      const done = VB['sim/commands'].issue(st, {
+      const done = M_sim_commands.issue(st, {
         actor: hh.holder !== null ? hh.holder : { household: hh.id },
         verb: 'give',
         target: hhA,
@@ -104,5 +112,5 @@ VB['sim/keep'] = (() => {
       VB.count.keepGiven++;
     }
   }
-  return { meeting, round };
-})();
+  export { meeting, round };
+

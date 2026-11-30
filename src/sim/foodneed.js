@@ -1,13 +1,21 @@
 // @sys sim/foodneed [material]: how a household values food in exchange, given its stores and the time until harvest
-VB['sim/foodneed'] = (() => {
-  const { FOODS, DAY, YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'];
-  const Goods = VB['sim/goods'];
-  const { grainOf, reserved } = VB['sim/stores'];
-  const { larderOf } = VB['sim/larder'];
-  const Pot = VB['sim/pot'];
-  const { dailyNeed } = VB['sim/hunger'];
-  const { bufferOf } = VB['sim/traits'];
-  const Rules = VB['sim/registry'];
+import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.js';
+import * as Rules from './registry.js';
+import { bufferOf } from './traits.js';
+import * as Goods from './goods.js';
+import { larderOf } from './larder.js';
+import { grainOf, reserved } from './stores.js';
+import * as Pot from './pot.js';
+import { dailyNeed } from './hunger.js';
+
+  
+  
+  
+  
+  
+  
+  
+  
 
   // ---- need (VB-299; design.md, The fair: Need; target-v2 5.1): what a quantity of a good is worth to the household taking it now, in rations of
   // its welfare; the sum of each good's term, by the module that knows the need (food here, animals sim/byre, tar and ale sim/exchange). The
@@ -82,5 +90,5 @@ VB['sim/foodneed'] = (() => {
       return worth * (1 + ((NEED.lacking - 1) * filled) / Math.abs(r));
     },
   });
-  return { NEED, toHarvest, foodHeld, daysOfFood, stockWorth };
-})();
+  export { NEED, toHarvest, foodHeld, daysOfFood, stockWorth };
+

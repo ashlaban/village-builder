@@ -1,32 +1,47 @@
 // @sys sim/lifecycle [agency]: deaths (the day's death rolls, killPawn), retirement, and the daily life step (ages, a holder's birthday told as the
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { TRAITS, DAY, YEAR } from './rules.js';
+import { emit } from './events.js';
+import { register } from './commands.js';
+import { trustOfHolder } from './ownership.js';
+import { holdingOf, living, trackRoles, spouseOf, leaveHousehold, unionOf, noteDeath, log, age, fullName, noteUnionEnd, atHousehold, lifeEvent, isHolder } from './records.js';
+import { dropTies } from './ties.js';
+import { setAtAge } from './traits.js';
+import { forget, dailyTies, endGoodwill } from './relations.js';
+import * as Stores from './stores.js';
+import { dayOfDeath, CAUSES, COLD } from './deaths.js';
+import { tileAt, placeOf, travelling } from './pose.js';
+import { stillAtDeath, dropJob } from './agents.js';
+import { playerDied, clearMatchWish } from './player.js';
+import { funeral } from './occasions.js';
+import { heirRanking, successorOf } from './heirranking.js';
+import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.js';
+import { closeTrust, wardsOfAge, inheritedHeld } from './trust.js';
+import { careForOrphans } from './service.js';
+import { refreshStanding } from './society.js';
 //   event holderYear, coming of age, orphans, ties);
 //   the village meetings are sim/meetings, the moving round sim/round, marriage and its offers sim/marriage (VB-876)
-VB['sim/lifecycle'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/lifecycle', {
+  M_sim_eventkinds.eventKinds('sim/lifecycle', {
     died: { group: 'life', notice: 'family', skip: 'family', word: 'deaths' },
   });
-  const { holdingOf, living, trackRoles, spouseOf } = VB['sim/records'];
-  const { register } = VB['sim/commands'];
-  const { emit } = VB['sim/events'],
-    Stores = VB['sim/stores'];
-  const { TRAITS, DAY, YEAR } = VB['sim/rules'];
-  const { dayOfDeath, CAUSES, COLD } = VB['sim/deaths'];
-  const { leaveHousehold, unionOf, noteDeath, log, age, fullName, noteUnionEnd, atHousehold, lifeEvent, isHolder } =
-    VB['sim/records'];
-  const { setAtAge } = VB['sim/traits'];
-  const { stillAtDeath, dropJob } = VB['sim/agents'],
-    { tileAt, placeOf, travelling } = VB['sim/pose'];
-  const { heirRanking, successorOf } = VB['sim/heirranking'],
-    { transfer, succession, comeOfAge, refreshRoles, setGuardian } = VB['sim/heirs'];
-  const { careForOrphans } = VB['sim/service'];
-  const { refreshStanding } = VB['sim/society'];
-  const { playerDied, clearMatchWish } = VB['sim/player'];
-  const { forget, dailyTies, endGoodwill } = VB['sim/relations'],
-    { dropTies } = VB['sim/ties'];
-  const { funeral } = VB['sim/occasions'];
-  const { closeTrust, wardsOfAge, inheritedHeld } = VB['sim/trust'],
-    { trustOfHolder } = VB['sim/ownership'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // VB-1476: a dead pawn's grain stake is title, and passes at once (design.md, Title moves at once): to the household it lived in, where the
   // grain lies, else to its heir's household (the line's successor by its village's customs), else to the first village's store.
   function leaveStake(st, p, hh, successorOf) {
@@ -181,12 +196,6 @@ VB['sim/lifecycle'] = (() => {
     },
     run: (st, c) => retireHolder(st, holdingOf(st, c.actor).id),
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['killPawn', 'retireHolder'],
-    killPawn,
-    retireHolder,
-    dailyLife,
-    dailyDeaths,
-  };
-})();
+  const X_PAGE = ['killPawn', 'retireHolder'];
+export { X_PAGE as PAGE, killPawn, retireHolder, dailyLife, dailyDeaths };
+

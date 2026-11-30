@@ -1,4 +1,15 @@
 // @sys sim/drain [material]: draining a wet field (VB-721): the head's estimate of a ditch's gain against its hours, the making `drain` it begins
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { SEASON_DAYS, SPEED } from './rules.js';
+import { wetLoss } from './crops.js';
+import { hexSteps } from './hex.js';
+import { log, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import { siteTerms } from './fieldplans.js';
+import { DITCH, ditchOf, ditchDug } from './soil.js';
+import { onField } from './fieldwork.js';
 // through the verb project, and the ditching, dug by the household's hands at the field
 // Design: design.md, Goods and the farming year (Yield over time); docs/review-yields.md, 2.5. A field's wetness is its tile's moisture
 // (sim/crops' wetLoss, slice 10's plan VB-190, 5.1); its ditch takes away a share of the loss and silts (sim/soil's DITCH, ditchOf). A
@@ -6,20 +17,20 @@
 // estimate of the gain against the hours (principle "The future is someone's estimate"), as it weighs a new field's site (sim/fieldplans' siteScore). A
 // silted ditch is
 // dug again for the share silted, so drainage is kept by work, as tilth is by dung.
-VB['sim/drain'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/drain', {
+  M_sim_eventkinds.eventKinds('sim/drain', {
     drained: {}, // a household's wet field ditched (VB-721)
   });
-  const { SEASON_DAYS, SPEED } = VB['sim/rules'];
-  const { wetLoss } = VB['sim/crops'];
-  const { DITCH, ditchOf, ditchDug } = VB['sim/soil'];
-  const { siteTerms } = VB['sim/fieldplans'];
-  const { hexSteps } = VB['sim/hex'];
-  const Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { log, atFarm } = VB['sim/records'];
-  const { onField } = VB['sim/fieldwork'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable DRAIN: the head's reckoning of a ditch (VB-721). `again`: a ditch is dug again only once it has silted below this share of
   // its work (at DITCH.years 10, after some five years: "cleared every few years"); `day`: a day's work at the ditch, in hours, for the
   // walks out and back the head counts; `from`: the day of the year from which a head weighs it, after the harvest is in (autumn's middle).
@@ -142,5 +153,5 @@ VB['sim/drain'] = (() => {
       done: (st, j, hh) => Projects.stepEnds(st, j, hh, dug),
     },
   };
-  return { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };
-})();
+  export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };
+

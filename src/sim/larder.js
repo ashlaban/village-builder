@@ -1,7 +1,9 @@
 // @sys sim/larder [material]: household lots of perishable stored food, their withdrawal and expiry
-VB['sim/larder'] = (() => {
-  const { DAY } = VB['sim/rules'];
-  const { keepsDays } = VB['sim/goods'];
+import { DAY } from './rules.js';
+import { keepsDays } from './goods.js';
+
+  
+  
 
   // @state household.larder: lots {kind, n (rations), until (game hours)} of stored food (VB-134)
   // A lot of n rations put in now, spoiling by its food's keeping (sim/goods), or in `days` (a lot that has kept part of its time, sim/fair).
@@ -41,5 +43,6 @@ VB['sim/larder'] = (() => {
     return spoilt;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { addFood, larderOf, takeFood, takeAll, spoilFood, PAGE: ['larderOf'] };
-})();
+  const X_PAGE = ['larderOf'];
+export { addFood, larderOf, takeFood, takeAll, spoilFood, X_PAGE as PAGE };
+

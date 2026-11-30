@@ -1,34 +1,56 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import * as Attitudes from './attitudes.js';
+import * as Culture from '../culture.js';
+import { YEAR_DAYS, YEAR, OFFICE, cal } from './rules.js';
+import { issue, register } from './commands.js';
+import { defineKind, setPresider, ask } from './decisions.js';
+import { drawer } from './rng.js';
+import { personEvent, log, membersOf, voiceOf, settlementIdOf, fullName, isHolder, living, villageOf } from './records.js';
+import { opinionOf } from './relations.js';
+import { landMeeting } from './territory.js';
+import { PATRON } from './followers.js';
+import { usualRotation } from './rotations.js';
+import * as M_sim_keep from './keep.js';
+import { VILLAGE_STEPS } from './occasions.js';
+import { chooseGathering, settleGatherings } from './gathering.js';
+import * as Enforcement from './enforcement.js';
+import { chooseRoutines, VILLAGE_ROUTINES } from './routines.js';
+import * as M_sim_levies from './levies.js';
+import { refreshRoles } from './heirs.js';
+import { setAlderman } from './membership.js';
+import { updateTie, refreshStanding, refreshInterests, hooks } from './society.js';
+import * as M_sim_class from './class.js';
 //   of gathering (sim/gathering) made at its meeting, and the night's drift of attitudes, a settlement a step (split from sim/lifecycle, VB-876)
-VB['sim/meetings'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/meetings', {
+  M_sim_eventkinds.eventKinds('sim/meetings', {
     custom: { group: 'custom', notice: 'custom', skip: 'custom', word: 'changes of custom' },
     meetingFailed: { group: 'custom', notice: 'meeting' },
     alderman: {}, // the village's alderman chosen, and the office vacated (VB-314)
     workLeft: { keep: 'short' }, // a village's routine work left undone at its seasons' ends, heard at its meeting (VB-1768)
     proposal: { keep: 'short' }, // a holder's proposal to its village's meeting and its fate (VB-1770)
   });
-  const { drawer } = VB['sim/rng'];
-  const Culture = VB['culture'],
-    Attitudes = VB['sim/attitudes'],
-    Customs = VB['sim/customs'];
-  const { landMeeting } = VB['sim/territory'];
-  const { YEAR_DAYS, YEAR, OFFICE, cal } = VB['sim/rules'];
-  const { personEvent, log, membersOf, voiceOf, settlementIdOf, fullName, isHolder } = VB['sim/records'];
-  const { opinionOf } = VB['sim/relations'];
-  const { setAlderman } = VB['sim/membership'];
-  const { chooseRoutines, VILLAGE_ROUTINES } = VB['sim/routines'];
-  const { living, villageOf } = VB['sim/records'];
-  const { refreshRoles } = VB['sim/heirs'];
-  const { updateTie, refreshStanding, refreshInterests, hooks } = VB['sim/society'];
-  const { issue, register } = VB['sim/commands'];
-  const { defineKind, setPresider, ask } = VB['sim/decisions'];
-  const { VILLAGE_STEPS } = VB['sim/occasions'];
-  const { chooseGathering, settleGatherings } = VB['sim/gathering'];
-  const { usualRotation } = VB['sim/rotations'];
-  const { PATRON } = VB['sim/followers'];
-  const Enforcement = VB['sim/enforcement'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The year's meetings (VB-278; design.md, A village's meeting): on autumn day 10, each village's meeting on its own 6-minute step from noon,
   // in the order of village id from `year mod villages` (villageTurn, as the moving round's villages), then from 18:00 each culture's year,
   // and on the next step the
@@ -297,8 +319,8 @@ VB['sim/meetings'] = (() => {
     for (const text of Enforcement.hear(st, s, people)) out.push({ year: c.year, text }); // its cases (VB-315), before the office
     aldermanMeeting(st, s, people);
     giveLeave(st, s);
-    VB['sim/keep'].meeting(st, s); // the keep's days owed to the alderman now in office (VB-463)
-    VB['sim/class'].meeting(st, s); // the year's livelihoods reckoned, a village a step (VB-318)
+    M_sim_keep.meeting(st, s); // the keep's days owed to the alderman now in office (VB-463)
+    M_sim_class.meeting(st, s); // the year's livelihoods reckoned, a village a step (VB-318)
     toMeetingLog(st, out);
   }
   // A cause's end (VB-1112), told in the pawn's record with the last vote its village's meeting gave it (p.lastCause, Culture.endCause).
@@ -481,7 +503,7 @@ VB['sim/meetings'] = (() => {
   // The lots each household of village vid would bear of a reference levy under each custom, [Map household id -> lot] by option.
   function lotsUnder(st, vid) {
     const D = Math.max(1, holdersOf(st, vid).length * 2),
-      split = VB['sim/levies'].split;
+      split = M_sim_levies.split;
     return LOTS.map((rule) => new Map(split(st, vid, D, rule)[0]));
   }
   // The default author of each holder's year's review (a decision point, sim/points; its deadline the agenda's closing, as the meeting
@@ -645,16 +667,6 @@ VB['sim/meetings'] = (() => {
   // When the year's meetings begin (the calendar's, sim/clock): autumn's tenth day at noon, the agenda closing then (VB-1757: the year's
   // review, a decision point, sim/points)
   const MEETING = Object.freeze({ season: 2, sday: 9, hour: 12 });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['holdMeetings'],
-    MEETING,
-    villagesOfStep,
-    holdMeetings,
-    meetingStage,
-    routinesMeeting,
-    MEETING_STAGES,
-    nightCulture,
-    NIGHT_STEPS,
-  };
-})();
+  const X_PAGE = ['holdMeetings'];
+export { X_PAGE as PAGE, MEETING, villagesOfStep, holdMeetings, meetingStage, routinesMeeting, MEETING_STAGES, nightCulture, NIGHT_STEPS };
+

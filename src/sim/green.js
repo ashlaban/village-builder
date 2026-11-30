@@ -1,27 +1,40 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
+import { B } from '../world/biomes.js';
+import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { BUILD } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { emit, on } from './events.js';
+import { bfs } from './hex.js';
+import { walkable } from './walking.js';
+import { wellDug } from './water.js';
+import { costChanged } from './routes.js';
+import { setOwner } from './ownership.js';
+import { log } from './records.js';
+import * as Projects from './projects.js';
+import { freeFor, reckonWood } from './territory.js';
+import * as Stores from './stores.js';
 // well may choose the work as a routine at its meeting (VB-257); its review then makes it a project plan of the village (VB-123): the
 // green's tile chosen and taken, the green cleared, stone carried to it from the households' heaps, the well dug and lined, the sweep
 // raised; then the village has its green and well, its centre on the green. The well's hours and stone are by the depth of the green's
 // ground (world/water's one rule, VB-1584), the green lies where the villagers reckon the water shallowest, and a green whose ground has
 // no well is laid out without one
-VB['sim/green'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/green', {
+  M_sim_eventkinds.eventKinds('sim/green', {
     green: { group: 'land' }, // the village's green and well laid out, and done (VB-058)
   });
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'];
-  const { BUILD } = VB['sim/rules'];
-  const { B } = VB['world/biomes'];
-  const { bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'],
-    { costChanged } = VB['sim/routes'];
-  const { setOwner } = VB['sim/ownership'];
-  const { freeFor, reckonWood } = VB['sim/territory'];
-  const { log } = VB['sim/records'];
-  const { emit, on } = VB['sim/events'];
-  const { wellDug } = VB['sim/water'];
-  const { NO_WELL, band, bandMid, wellHours, wellStone } = VB['world/water'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @state village.center: described with st.villages[] (sim/scenarios); written here
   // @state the green's project plan (st.plans.projects.village; sim/projects): {what: 'green', started (game hours), steps: [{kind 'green',
   //   place, hours}, {kind 'well', place, hours, stone (the loads its lining takes: both by the depth of the tile, VB-1584), brought (loads of
@@ -312,7 +325,7 @@ VB['sim/green'] = (() => {
   };
   // The stone for the well as a goal (VB-1812; design.md section 7, The task as a plan): a load taken off the household's heap at its
   // house, carried to the well (`j.dest`) and laid there; one that falls lies as the village's pile, which the stray method fetches.
-  VB['sim/methods'].carry(KINDS.wellstone, 'wellstone', {
+  M_sim_methods.carry(KINDS.wellstone, 'wellstone', {
     look: 'basket',
     words: 'Carrying stone to the well',
     deliver: (st, j) => stoneLaid(st, j),
@@ -330,5 +343,5 @@ VB['sim/green'] = (() => {
     places: { well: (st, g) => g.job.dest },
     can: { source: (st, g) => stoneFree(st, g.job) },
   });
-  return { KINDS, greenWork, greenOf, greenSite, greenProject, laidOut, wanted, houses };
-})();
+  export { KINDS, greenWork, greenOf, greenSite, greenProject, laidOut, wanted, houses };
+

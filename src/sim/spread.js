@@ -1,15 +1,25 @@
 // @sys sim/spread [material]: forest spread into open land (VB-091): the front of open tiles beside woodland, where scrub grows to forest unless
+import * as VB from '../vb.js';
+import { B, treeStage, setBiome } from '../world/biomes.js';
+import { fullTrees } from '../gen/cover.js';
+import { DAY, YEAR_DAYS } from './rules.js';
+import { on } from './events.js';
+import { costChanged } from './routes.js';
+import * as Projects from './projects.js';
+import { woodTaken } from './territory.js';
+import { FELL_HOURS, GRUB_HOURS } from './forest.js';
+import { yearScale } from './grazing.js';
 // farming, work or grazing keeps the land open; the hours scrub adds to clearing; a field let go, wild ground again after its years (VB-1527)
-VB['sim/spread'] = (() => {
-  const { B, treeStage, setBiome } = VB['world/biomes'];
-  const { fullTrees } = VB['gen/cover'];
-  const { DAY, YEAR_DAYS } = VB['sim/rules'];
-  const { costChanged } = VB['sim/routes'];
-  const { woodTaken } = VB['sim/territory'];
-  const { FELL_HOURS, GRUB_HOURS } = VB['sim/forest'];
-  const { yearScale } = VB['sim/grazing'];
-  const Projects = VB['sim/projects'];
-  const { on } = VB['sim/events'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable GRAZE: grazing pressure (VB-136; read by forest spread, VB-091): a tile at or above keepsOpen stays open; at or above thins, its trees
   // are thinned. Pressure is 1 a cow-hour (HERD.herding), halving each game year (sim/grazing). At populous medium, seed 7, year 5, the
   // grazed tiles' pressure runs p10 15, p50 87, p90 219, p99 385, max 628: keepsOpen is a herd's half day on the tile, or a pasture's
@@ -238,5 +248,5 @@ VB['sim/spread'] = (() => {
         if (j >= 0 && open(w, j)) front.add(j);
       }
   }
-  return { GRAZE, SPREAD, LAPSE, initFront, spreadForest, tended, lapse, wild, scrubHours, clearScrub, thick };
-})();
+  export { GRAZE, SPREAD, LAPSE, initFront, spreadForest, tended, lapse, wild, scrubHours, clearScrub, thick };
+

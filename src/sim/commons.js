@@ -1,27 +1,40 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
+import { B } from '../world/biomes.js';
+import { DIMS, IDX, inForceAt } from './customs.js';
+import { cal } from './rules.js';
+import { CROPS, openGround as farmable, fertility } from './crops.js';
+import { ROLES } from './roles.js';
+import { emit } from './events.js';
+import { bfs } from './hex.js';
+import { walkable } from './walking.js';
+import { groundKey } from './fieldrec.js';
+import { log } from './records.js';
+import * as Projects from './projects.js';
+import { goodwillOf } from './relations.js';
+import { addClaim, realise } from './claims.js';
+import { freeFor } from './territory.js';
+import * as Stores from './stores.js';
+import { dailyNeed, storeRoom } from './hunger.js';
+import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.js';
+import { clearStones, broken } from './newground.js';
+import { houses } from './green.js';
 // occupied farms whose store runs short, with free meadow near its green; the village claims the tile and clears and breaks it as a farm
 // makes a field, then works it through a farm field's stages, its tasks the village's at the priorities its custom `commons` sets; the seed
 // comes from the village store and the harvest goes into it. Help a household was given leans its people towards the commons.
-VB['sim/commons'] = (() => {
-  const Projects = VB['sim/projects'],
-    Stores = VB['sim/stores'],
-    { DIMS, IDX, inForceAt } = VB['sim/customs'];
-  const { cal } = VB['sim/rules'],
-    { ROLES } = VB['sim/roles'],
-    { CROPS, openGround: farmable, fertility } = VB['sim/crops'],
-    { groundKey } = VB['sim/fieldrec'];
-  const { B } = VB['world/biomes'];
-  const { bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { freeFor } = VB['sim/territory'];
-  const { addClaim, realise } = VB['sim/claims'];
-  const { log } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
-  const { dailyNeed, storeRoom } = VB['sim/hunger'];
-  const { goodwillOf } = VB['sim/relations'];
-  const { clearHours, builtTiles, BREAK_HOURS } = VB['sim/fieldplans'],
-    { clearStones, broken } = VB['sim/newground'];
-  const { houses } = VB['sim/green'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable COMMONS: the village's common fields: when the meeting chooses them, and how many
   // Common fields worked by the village (VB-100; Kim, 10 Nov; design, Commons): a routine the meeting may choose for a village of `minFarms`
   // or more occupied farms whose store holds less than `storeDays` days of its members' need, with a free meadow tile within `reach` steps of
@@ -243,23 +256,5 @@ VB['sim/commons'] = (() => {
     clear: { ...K.clear, done: (st, j, hh) => (j.common ? cleared(st, j, hh) : K.clear.done(st, j, hh)) },
     break: { ...K.break, done: (st, j) => (j.common ? brokenUp(st, j) : K.break.done(st, j)) },
   });
-  return {
-    COMMONS,
-    common,
-    fieldsOf,
-    underWay,
-    storeDays,
-    site,
-    wanted,
-    available,
-    project,
-    begun,
-    cleared,
-    brokenUp,
-    brought,
-    work,
-    commonPrio,
-    helpLean,
-    OPTS,
-  };
-})();
+  export { COMMONS, common, fieldsOf, underWay, storeDays, site, wanted, available, project, begun, cleared, brokenUp, brought, work, commonPrio, helpLean, OPTS };
+

@@ -1,10 +1,13 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
+import { cal } from './rules.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import { log, atFarm } from './records.js';
+import { underCrop, fieldAt, courseFor } from './rotations.js';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
-VB['sim/courses'] = (() => {
-  const { underCrop, fieldAt, courseFor } = VB['sim/rotations'];
-  const { cal } = VB['sim/rules'],
-    { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { log, atFarm } = VB['sim/records'];
+
+  
+  
+  
   const isVillage = (x) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
   // The crop year's part in a change of course (sim/fields owns the stage and the weeding): a hoed field whose course is now fallow lies
   // in stubble, and a field with no crop standing has no weeding left.
@@ -152,5 +155,5 @@ VB['sim/courses'] = (() => {
   function fieldsGone(f) {
     if (!f.fields.length) delete f.failed;
   }
-  return { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };
-})();
+  export { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };
+

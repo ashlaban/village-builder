@@ -1,8 +1,11 @@
 // @sys sim/pose [material]: where a pawn is, read only: the tile at a map point, and a walker's place, pose and hours left, worked out from its leg
+import * as VB from '../vb.js';
+import { TICKS } from './rules.js';
+import { workTick } from './progress.js';
 // (sim/legs) at any moment between its start and its end, and its bed; split from sim/agents (VB-422)
-VB['sim/pose'] = (() => {
-  const { TICKS } = VB['sim/rules'];
-  const { workTick } = VB['sim/progress'];
+
+  
+  
   // The tile at map point (x, y), or -1 off the map.
   function tileAt(st, x, y) {
     const w = st.w,
@@ -118,20 +121,6 @@ VB['sim/pose'] = (() => {
     return st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    tileAt,
-    here,
-    endTile,
-    along,
-    poseAt,
-    placeOf,
-    walkHours,
-    poseOf,
-    travelling,
-    atWork,
-    unbound,
-    stayOf,
-    bed,
-    PAGE: ['placeOf', 'poseOf'],
-  };
-})();
+  const X_PAGE = ['placeOf', 'poseOf'];
+export { tileAt, here, endTile, along, poseAt, placeOf, walkHours, poseOf, travelling, atWork, unbound, stayOf, bed, X_PAGE as PAGE };
+

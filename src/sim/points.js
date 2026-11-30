@@ -1,20 +1,33 @@
 // @sys sim/points [derived]: the decision points open to a pawn's controller (VB-1757; design.md section 15, Decision points;
+import * as VB from '../vb.js';
+import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.js';
+import { MATCH } from './roles.js';
+import { pawnPlan } from './steps.js';
+import { agentOf } from './decisions.js';
+import * as M_sim_records from './records.js';
+import * as M_sim_obligations from './obligations.js';
+import { unbound, travelling } from './pose.js';
+import { controlOf } from './controller.js';
+import * as Routines from './routines.js';
+import { cadence, nextSlot } from './plandays.js';
+import * as Levies from './levies.js';
+import { allotted } from './fit.js';
+import { weighDay, dutiesToGive } from './day.js';
+import { MEETING } from './meetings.js';
 //   docs/plans/four-scales/README.md, 3.6): where the pawn's own rule, or the default author of a body it is agent of, would next act,
 //   each with its deadline in game hours, past which that rule answers as it does with no controller. A view computed when asked
 //   (Sim.decisions): nothing is stored, no simulation module reads it, and a run whose controllers never ask does no work here
-VB['sim/points'] = (() => {
-  const { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } = VB['sim/rules'],
-    { MATCH } = VB['sim/roles'];
-  const { cadence, nextSlot } = VB['sim/plandays'];
-  const { pawnPlan } = VB['sim/steps'];
-  const { agentOf } = VB['sim/decisions'];
-  const { controlOf } = VB['sim/controller'];
-  const { unbound, travelling } = VB['sim/pose'];
-  const { MEETING } = VB['sim/meetings'];
-  const { weighDay, dutiesToGive } = VB['sim/day'];
-  const { allotted } = VB['sim/fit'];
-  const Levies = VB['sim/levies'],
-    Routines = VB['sim/routines'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const SEASON = SEASON_DAYS * DAY,
     YEAR = YEAR_DAYS * DAY;
   // The hours of the day's two allotments (sim/jobs refreshJobs, sim/day allot): the morning's, an hour before work, and the afternoon's.
@@ -93,7 +106,7 @@ VB['sim/points'] = (() => {
   // alderman of), a breach to answer (`breach`, until the levier's next planning day) and a levy whose terms carry about to end with
   // days unworked (`lapse`, until its due: it carries, unless released). An ask for release is the point `ask` (sim/offers).
   function levyPoints(st, id, hh, out) {
-    const Ob = VB['sim/obligations'],
+    const Ob = M_sim_obligations,
       D = Math.floor(st.t / DAY);
     if (!st.obligationsBy) return;
     if (hh && hh.holder === id && !hh.dissolved) {
@@ -138,7 +151,7 @@ VB['sim/points'] = (() => {
       }
     }
   }
-  const unplannedHead = (st, id) => VB['sim/records'].unplanned(st, id);
+  const unplannedHead = (st, id) => M_sim_records.unplanned(st, id);
   VB.counter(
     'pointOffer',
     'Open offers looked at by Sim.decisions: each offer, a call a controller makes for its pawn (sim/points decisions, VB-1757)',
@@ -219,5 +232,6 @@ VB['sim/points'] = (() => {
       .map((x) => x[0]);
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { decisions, meetingAfter, PAGE: ['decisions'] };
-})();
+  const X_PAGE = ['decisions'];
+export { decisions, meetingAfter, X_PAGE as PAGE };
+

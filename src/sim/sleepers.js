@@ -1,15 +1,23 @@
 // @sys sim/sleepers [agency]: sleep for every pawn (VB-1645): the hours each owes (pawn.sleep), reckoned by SLEEP (sim/sleep) once an hour over
+import * as VB from '../vb.js';
+import { WORK, DAY, TICKS } from './rules.js';
+import { register, issue } from './commands.js';
+import { living } from './records.js';
+import { SLEEP, AWAKE } from './sleep.js';
+import { unbound, here, bed } from './pose.js';
+import { release, free, goHome, idle } from './agents.js';
+import { controlOf } from './controller.js';
 //   the living, the played pawn as any (VB-1776); the verb `sleep`, for the player and a pawn's own rule; and that rule, which sleeps a
 //   pawn that owes a whole night when it is free in the working day
-VB['sim/sleepers'] = (() => {
-  const { unbound } = VB['sim/pose'];
-  const { SLEEP, AWAKE } = VB['sim/sleep'];
-  const { here, bed } = VB['sim/pose'];
-  const { release, free, goHome, idle } = VB['sim/agents'];
-  const { controlOf } = VB['sim/controller'];
-  const { living } = VB['sim/records'];
-  const { register, issue } = VB['sim/commands'];
-  const { WORK, DAY, TICKS } = VB['sim/rules'];
+
+  
+  
+  
+  
+  
+  
+  
+  
   // @state pawn.sleep: absent until the pawn is first reckoned (and in a save made before VB-1645), else {owed (hours of sleep it owes, 0
   //   to SLEEP.cap), asleep (boolean: it slept when last reckoned), at (the step, st.tick, last reckoned), until (null, or the game time a
   //   sleep begun by the verb `sleep` ends)}; written here only; read by sim/sleep's owedBy for mood (sim/mood) and health (sim/hunger).
@@ -115,5 +123,5 @@ VB['sim/sleepers'] = (() => {
     active: (st, c, ref) => st.t < ref.until,
     frees: true,
   });
-  return { sleeping, reckon, adopt, hour };
-})();
+  export { sleeping, reckon, adopt, hour };
+

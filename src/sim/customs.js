@@ -2,7 +2,7 @@
 // ===== The customs in force, read (VB-231; target-v2, principle 12 and 3.1): the catalogue (DIMS, ARCHETYPES, PRACTICES) and the door =====
 // A kernel module: it imports nothing, and culture (loaded after it) is the only writer of customs, attitudes and drift. Outside culture
 // and this module no module under src/sim indexes a settlement's practice or a culture's customs (tests/lint.js holds it).
-VB['sim/customs'] = (() => {
+
   // malleability m: 1 changes most easily; the order follows the agreed ranking
   const DIMS = [
     {
@@ -439,21 +439,5 @@ VB['sim/customs'] = (() => {
     return DIMS.map((d) => optIndex(d.key, a[d.key]));
   }
 
-  return {
-    DIMS,
-    OFF,
-    NOPT,
-    TOTAL,
-    IDX,
-    optIndex,
-    ARCHETYPES,
-    PRACTICES,
-    practiceOf,
-    lotsRule,
-    fromArchetype,
-    inForce,
-    inForceAt,
-    customOf,
-    levyNorm,
-  };
-})();
+  export { DIMS, OFF, NOPT, TOTAL, IDX, optIndex, ARCHETYPES, PRACTICES, practiceOf, lotsRule, fromArchetype, inForce, inForceAt, customOf, levyNorm };
+

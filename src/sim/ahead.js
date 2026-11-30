@@ -1,31 +1,49 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
+import { toAxial, hexDist } from '../world/grid.js';
+import { DAY, SEASON_DAYS, YEAR, WORK, SPEED, cal } from './rules.js';
+import { says } from './methods.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import { pawnPlan as planOf } from './steps.js';
+import * as Water from './water.js';
+import { frostExpected } from './weather.js';
+import { projectsOf } from './projects.js';
+import { AWAKE, SLEEP, owedBy } from './sleep.js';
+import { courseFor } from './rotations.js';
+import { MOW_LAST } from './meadows.js';
+import * as Camp from './camp.js';
+import { KINDS, GOALS, goalOf, goalSteps } from './kinds.js';
+import { here, walkHours } from './pose.js';
+import { carriesTo } from './doing.js';
+import { controlOf, waitsOf, asleepAt } from './controller.js';
+import { estimate, handsFor } from './estimate.js';
+import { workFor } from './opportunities.js';
+import { windowLeft, cause } from './reasons.js';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
 //   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
 //   it ends in time; for a step of a project making a field, the steps left before the field can be sown; and the pawn's plan (its own
 //   steps, sim/steps; sim/controller nextOf) laid into today and the next two days by the feeder's rule (days, plan, owed, routine). A
 //   view computed when the page asks: it writes nothing, draws nothing, and no simulation module reads it but the strip (tests/strip.js)
-VB['sim/ahead'] = (() => {
-  const { DAY, SEASON_DAYS, YEAR, WORK, SPEED, cal } = VB['sim/rules'];
-  const { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { KINDS } = VB['sim/kinds'];
-  const { says } = VB['sim/methods'];
-  const { carriesTo } = VB['sim/doing'];
-  const { estimate, handsFor } = VB['sim/estimate'];
-  const { windowLeft, cause } = VB['sim/reasons'];
-  const { frostExpected } = VB['sim/weather'];
-  const { projectsOf } = VB['sim/projects'];
-  const { courseFor } = VB['sim/rotations'];
-  const { MOW_LAST } = VB['sim/meadows'];
-  const { workFor } = VB['sim/opportunities'];
-  const { here, walkHours } = VB['sim/pose'];
-  const { toAxial, hexDist } = VB['world/grid'];
-  const { GOALS, goalOf, goalSteps } = VB['sim/kinds'];
-  const { controlOf, waitsOf, asleepAt } = VB['sim/controller'];
-  const { pawnPlan: planOf } = VB['sim/steps'];
-  const Camp = VB['sim/camp'],
-    Water = VB['sim/water'];
-  const { AWAKE, SLEEP, owedBy } = VB['sim/sleep'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const LEN = WORK[1] - WORK[0];
   // ---- time: work and walks are laid in working hours ----
   // The game hour at which h working hours begun at t are spent: the hours outside WORK[0]..WORK[1] are skipped. Closed form, no loop.
@@ -559,5 +577,6 @@ VB['sim/ahead'] = (() => {
     });
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { agenda, after, past, buildMenu, deadlineOf, PAGE: ['buildMenu'] };
-})();
+  const X_PAGE = ['buildMenu'];
+export { agenda, after, past, buildMenu, deadlineOf, X_PAGE as PAGE };
+

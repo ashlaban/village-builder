@@ -1,4 +1,24 @@
 // @sys sim/outlook [agency]: the supply outlook (VB-666): how long a household's food, fuel and hay last, on one scale (seasons of need) over the
+import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import { fireOf } from './house.js';
+import { on } from './events.js';
+import { targetOf, plansIn } from './steps.js';
+import { frostSeen, frostExpected } from './weather.js';
+import { householdHay } from './herds.js';
+import { lyingOut, lossOver } from './lying.js';
+import * as Goods from './goods.js';
+import { larderOf } from './larder.js';
+import * as Stores from './stores.js';
+import { hands } from './targets.js';
+import * as Pot from './pot.js';
+import * as M_sim_facilityrecords from './facilityrecords.js';
+import { dailyNeed, seedPer } from './hunger.js';
+import { HAY } from './meadows.js';
+import { fuelFree, timberOf, timberFree } from './wood.js';
+import { GOALS } from './kinds.js';
+import { controlOf } from './controller.js';
+import { headSkill } from './seasonal.js';
 // four seasons from the start of the one we are in, by its head's reckoning at each review of its plan, with its doubt (VB-669); kept in
 // plan.outlook, read by the page
 // Design: docs/mocks/supply-scale.html and supply-doubt.html (the UI review with Kim, 16 Nov); principle "The future is someone's estimate" (the future
@@ -6,27 +26,24 @@
 // expects of its fields (FIELDS.expect of the full yield, as the plan reckons when it asks how many fields), the hay of its meadows in an
 // ordinary year (sim/meadows' expectedHay), the woodpile's goal of each season (its wood target's seasons); no weather to come is read. Nothing
 // reads the outlook to decide: it is a view the review keeps, so that the page never computes one.
-VB['sim/outlook'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } = VB['sim/rules'],
-    { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { on } = VB['sim/events'];
-  const { controlOf } = VB['sim/controller'];
-  const { plansIn } = VB['sim/steps'];
-  const Stores = VB['sim/stores'],
-    Goods = VB['sim/goods'];
-  const Pot = VB['sim/pot'];
-  const { dailyNeed, seedPer } = VB['sim/hunger'],
-    { larderOf } = VB['sim/larder'];
-  const { householdHay } = VB['sim/herds'];
-  const { HAY } = VB['sim/meadows'];
-  const { fuelFree, timberOf, timberFree } = VB['sim/wood'];
-  const { fireOf } = VB['sim/house'];
-  const { hands } = VB['sim/targets'];
-  const { headSkill } = VB['sim/seasonal'];
-  const { GOALS } = VB['sim/kinds'];
-  const { lyingOut, lossOver } = VB['sim/lying'];
-  const { frostSeen, frostExpected } = VB['sim/weather'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // Proposed (VB-666): `little`, a first short season whose need is covered at least this share is short a little ('short'), else badly
   // ('bad'); `woodTrips`, the firewood trips a working hand makes in a season towards the pile's goal (ECON.woodPerTrip units each), which
   // bounds the wood the plan's goal brings in a season. Named tunables of the view; nothing in the simulation reads them.
@@ -259,7 +276,7 @@ VB['sim/outlook'] = (() => {
         });
     }
     ins.sort((a, b) => a[0] - b[0]);
-    const barn = f && VB['sim/facilityrecords'].standing(st, f, 'storehouse') ? BUILD.storehouse.loss : 1, // the storehouse keeps the grain (VB-1898)
+    const barn = f && M_sim_facilityrecords.standing(st, f, 'storehouse') ? BUILD.storehouse.loss : 1, // the storehouse keeps the grain (VB-1898)
       year = D * YEAR_DAYS,
       q = Goods.shares(st, 'grain'),
       loss = (g) => (g > 0 ? (tierLoss(g + seed, year, q, barn) * g) / (g + seed) : 0);
@@ -398,7 +415,7 @@ VB['sim/outlook'] = (() => {
       if (mow > 0) ins.push([Math.max(c.day, Math.floor(mid)) + 1, 'meadows', mow]);
     }
     ins.sort((a, b) => a[0] - b[0]);
-    const barn = f && VB['sim/facilityrecords'].standing(st, f, 'barn') ? BUILD.barn.loss : 1,
+    const barn = f && M_sim_facilityrecords.standing(st, f, 'barn') ? BUILD.barn.loss : 1,
       q = Goods.shares(st, 'hay'),
       loss = (x) => tierLoss(x, W, q, barn),
       base = {
@@ -617,17 +634,6 @@ VB['sim/outlook'] = (() => {
     };
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    OUTLOOK,
-    DOUBT,
-    FRAME,
-    SUPPLIES,
-    STATES,
-    reckon,
-    supplyOutlook,
-    giftOutlook,
-    villageOutlook,
-    handOf,
-    PAGE: ['supplyOutlook', 'giftOutlook'],
-  };
-})();
+  const X_PAGE = ['supplyOutlook', 'giftOutlook'];
+export { OUTLOOK, DOUBT, FRAME, SUPPLIES, STATES, reckon, supplyOutlook, giftOutlook, villageOutlook, handOf, X_PAGE as PAGE };
+

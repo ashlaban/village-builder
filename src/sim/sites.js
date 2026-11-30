@@ -1,33 +1,60 @@
 // @sys sim/sites [material]: a party's site of a new farm (VB-787; design.md, Moving to new land, Settling in steps): staked at the moving round, its
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_rules from './rules.js';
+import { ECON, BUILD, CLAIMS } from './rules.js';
+import * as M_sim_crops from './crops.js';
+import { on } from './events.js';
+import { issue } from './commands.js';
+import { bfs } from './hex.js';
+import * as names from './names.js';
+import { walkable } from './walking.js';
+import { costChanged } from './routes.js';
+import * as M_sim_layout from './layout.js';
+import * as M_sim_ownership from './ownership.js';
+import { log, fullName, isHolder, spouseOf, childrenOf, atFarm } from './records.js';
+import * as M_sim_projects from './projects.js';
+import * as CL from './claims.js';
+import { woodTaken } from './territory.js';
+import { clearTile, fellAll } from './forest.js';
+import { clearScrub, tended } from './spread.js';
+import * as M_sim_stores from './stores.js';
+import { fellSteps } from './fieldplans.js';
+import { keptDone } from './progress.js';
+import { COTTAGE, cottageSteps, waitsForTimber, siteWalls, farmTimber } from './cottageplan.js';
+import { stepsFor, stepHours } from './expansion.js';
+import { fetchTimber, cottageWaits } from './building.js';
+import * as M_sim_projectplans from './projectplans.js';
+import { trailOf } from './trails.js';
 // house tile and first field cleared and its cottage built by the party's members from their old households, until the move founds the
 // household (sim/settle's verb leave); the site's jobs, their ends, the leader's stake on its tiles, and the leader who follows a dead one
-VB['sim/sites'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/sites', {
+  M_sim_eventkinds.eventKinds('sim/sites', {
     siteTrail: {},
     siteRoofed: {},
     siteWaits: {}, // the move from a roofed site waits, with why, once a season
     siteLeader: {}, // the party's next adult leads the site after its leader's death
     siteGivenUp: {},
   });
-  const { on } = VB['sim/events'];
-  const { issue } = VB['sim/commands'];
-  const { log, fullName, isHolder, spouseOf, childrenOf, atFarm } = VB['sim/records'];
-  const { ECON, BUILD, CLAIMS } = VB['sim/rules'];
-  const CL = VB['sim/claims'];
-  const names = VB['sim/names'];
-  const { keptDone } = VB['sim/progress'];
-  const { costChanged } = VB['sim/routes'];
-  const { clearTile, fellAll } = VB['sim/forest'];
-  const { clearScrub, tended } = VB['sim/spread'];
-  const { woodTaken } = VB['sim/territory'];
-  const { stepsFor, stepHours } = VB['sim/expansion'];
-  const { fellSteps } = VB['sim/fieldplans'];
-  const { COTTAGE, cottageSteps, waitsForTimber, siteWalls, farmTimber } = VB['sim/cottageplan'];
-  const { fetchTimber, cottageWaits } = VB['sim/building'];
-  const { trailOf } = VB['sim/trails'];
-  const { bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @state st.siteSeq: the next site's id (see st.sites[])
   // @state st.sites[]: the sites under way, one a party, in the order staked (by id), each {id, leader (the pawn whose stake it is), party
   //   {all (the leader first), followers}, from (the village it was staked from), village (the small village it joins, or null: a new one),
@@ -179,7 +206,7 @@ VB['sim/sites'] = (() => {
     const f = st.farmsteads[s.farm],
       hh = f.household === null ? null : st.households[f.household],
       wood = wallsOf(s).wood;
-    if (hh && wood > 0) VB['sim/stores'].put(st, hh, 'wood', wood, 'timber');
+    if (hh && wood > 0) M_sim_stores.put(st, hh, 'wood', wood, 'timber');
     f.rung = null; // lint-allow: owner the cottage built on its farm's own site has its roof (VB-1937)
     f.shelter = null; // lint-allow: owner the shelter taken down when the cottage on its tile has its roof (VB-1666)
     st.farmDirty.add(f.id);
@@ -325,7 +352,7 @@ VB['sim/sites'] = (() => {
     if (!roofed(s) || !prune(st, s)) return;
     const r = issue(st, { actor: s.leader, verb: 'leave', target: s.id, source: 'pawn' });
     if (r === true || typeof r !== 'string') return;
-    const season = Math.floor(st.t / (VB['sim/rules'].DAY * VB['sim/rules'].SEASON_DAYS));
+    const season = Math.floor(st.t / (M_sim_rules.DAY * M_sim_rules.SEASON_DAYS));
     if (s.told === season) return;
     s.told = season;
     log(st, `${fullName(st.pawns[s.leader])}'s new cottage stands, but the move waits: ${r}.`, {
@@ -418,8 +445,8 @@ VB['sim/sites'] = (() => {
     const ftr = s.plot.places.find((tr) => tr.kind === 'field'),
       broken = !!ftr && ftr.i >= ftr.steps.length;
     if (broken) st.used.add(s.field);
-    const f = VB['sim/layout'].makeFarmstead(st.w, st.farmsteads.length, s.house, broken ? [s.field] : [], v, st.used);
-    if (broken && ftr.fresh) f.fields[0].soil = VB['sim/crops'].SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
+    const f = M_sim_layout.makeFarmstead(st.w, st.farmsteads.length, s.house, broken ? [s.field] : [], v, st.used);
+    if (broken && ftr.fresh) f.fields[0].soil = M_sim_crops.SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
     f.condition = 1;
     f.condAt = st.t;
     f.emptySince = st.t;
@@ -435,7 +462,7 @@ VB['sim/sites'] = (() => {
       names.farmOrder(names.prefsOf(st, v.id).farm, rand),
     ); // as sim/cottage farmName
     for (const t of [f.house, ...f.fields.map((fd) => fd.tile)])
-      VB['sim/ownership'].setOwner(st, t, { type: 'village', id: v.id });
+      M_sim_ownership.setOwner(st, t, { type: 'village', id: v.id });
     costChanged(st, s.house);
     st.farmDirty.add(f.id);
     st.villageDirty.add(v.id);
@@ -472,8 +499,8 @@ VB['sim/sites'] = (() => {
     st.given ??= [];
     st.siteSeq ??= 0;
     if (!st.farmsteads.some((f) => 'booth' in f)) return;
-    const P = VB['sim/projects'],
-      { remove } = VB['sim/projectplans'];
+    const P = M_sim_projects,
+      { remove } = M_sim_projectplans;
     for (const f of st.farmsteads) {
       const booth = f.booth;
       delete f.booth; // lint-allow: owner a save's mark of a farm with no cottage, read as its rung (VB-1937)
@@ -484,7 +511,7 @@ VB['sim/sites'] = (() => {
           (f.household !== null && P.projectsOf(st, 'household', f.household).find(mine)) ||
           P.projectsOf(st, 'village', f.village).find(mine);
       if (!plan) continue;
-      VB['sim/stores'].releaseAll(plan); // its walls' timber goes with the site (the stages copied)
+      M_sim_stores.releaseAll(plan); // its walls' timber goes with the site (the stages copied)
       remove(st, plan);
       const first = plan.steps.findIndex((k) => COTTAGE.includes(k.kind)),
         stages = plan.steps.slice(first).map((k) => ({ ...k })),
@@ -504,25 +531,5 @@ VB['sim/sites'] = (() => {
     }
   }
   VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
-  return {
-    worked,
-    lapsedSites,
-    sitesLoaded,
-    siteOf,
-    ofFarm,
-    farmSite,
-    farmWork,
-    houseSteps,
-    byId,
-    stakeSite,
-    siteWork,
-    sited,
-    hoursLeft,
-    jobKeys,
-    worksAt,
-    roofed,
-    end,
-    tryMove,
-    wallsOf,
-  };
-})();
+  export { worked, lapsedSites, sitesLoaded, siteOf, ofFarm, farmSite, farmWork, houseSteps, byId, stakeSite, siteWork, sited, hoursLeft, jobKeys, worksAt, roofed, end, tryMove, wallsOf };
+

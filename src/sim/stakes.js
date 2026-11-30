@@ -1,18 +1,24 @@
 // @sys sim/stakes [material]: a household's stake on the tile of its new field or meadow (VB-158): staked when the project starts, renewed by its work,
+import * as M_sim_eventkinds from './eventkinds.js';
+import { CLAIMS } from './rules.js';
+import { emit } from './events.js';
+import { log, practice, atFarm } from './records.js';
+import * as CL from './claims.js';
+import * as Disputes from './disputes.js';
+import { isOutland } from './territory.js';
 // the household's own once made; it lapses unworked, goes with a household that dissolves, and a weakened stake may be contested by custom;
 // a stake lost is told to the project plans (sim/projects) by the event rightLost
-VB['sim/stakes'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/stakes', {
+  M_sim_eventkinds.eventKinds('sim/stakes', {
     stake: { group: 'land' },
     stakeLapsed: {},
   });
-  const { CLAIMS } = VB['sim/rules'];
-  const CL = VB['sim/claims'],
-    Disputes = VB['sim/disputes'];
-  const { isOutland } = VB['sim/territory'];
-  const { log, practice, atFarm } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
+  
+  
+  
+  
+  
   // Claims review, Decided 1 Nov: a project stakes an unrealised claim on its tile instead of owning it; breaking the ground (or finishing the
   // meadow) makes it the household's. Other households take in no staked tile (sim/territory, freeFor). The work renews the claim (the job
   // kinds' `worked`, sim/kinds), so a stake weakens only while its project stands still.
@@ -105,5 +111,5 @@ VB['sim/stakes'] = (() => {
     CL.dropAllOf(st, HH(hh.id));
     emit(st, 'rightLost', { type: 'household', id: hh.id, tile: -1, told: true });
   }
-  return { STAKE, stake, realiseStake, contestable, contest, lapsedStakes, dropStakes };
-})();
+  export { STAKE, stake, realiseStake, contestable, contest, lapsedStakes, dropStakes };
+

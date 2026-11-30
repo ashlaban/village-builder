@@ -1,18 +1,27 @@
 // @sys sim/herds [material]: households' cattle and sheep: the herds and their hay, breeding and ageing each spring, each scenario's herds (handing on:
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } from './rules.js';
+import { emit } from './events.js';
+import { next as rnd } from './rng.js';
+import { bfs, hexSteps } from './hex.js';
+import { walkable } from './walking.js';
+import { log, atFarm } from './records.js';
+import * as M_sim_grazing from './grazing.js';
 //   sim/droving)
-VB['sim/herds'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/herds', {
+  M_sim_eventkinds.eventKinds('sim/herds', {
     herdBirths: { keep: 'generation' },
     herdDeath: { keep: 'generation' },
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { B } = VB['world/biomes'];
-  const { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } = VB['sim/rules'];
-  const { log, atFarm } = VB['sim/records'];
-  const { bfs, hexSteps } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { emit } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
   // @state st.herds[]: {id, species 'cattle'|'sheep', household, home (tile where it grazes by the farm), head[] (cattle), ewes, rams, lambs
   //   (sheep), lambed (ewes lambed this spring; VB-144),
   //   cull[] ({id, head (cattle id) or sheep 'ewe'|'ram'|'lamb' and lot (how many, VB-1682), lean}: marked for slaughter), cullSeq, lean (stall days without
@@ -467,8 +476,8 @@ VB['sim/herds'] = (() => {
           : { species: 'sheep', ewes: hd.ewes, rams: hd.rams, lambs: hd.lambs },
       ),
       // the pressure of the tile grazed lately and the day's factor on the milk (VB-709, sim/grazing); the year's milk lost to the bite
-      pressure: hh.pasture ? Math.round(VB['sim/grazing'].grazeOf(st, hh.pasture.tile)) : null,
-      milkFactor: +VB['sim/grazing'].milkFactor(st, hh).toFixed(2),
+      pressure: hh.pasture ? Math.round(M_sim_grazing.grazeOf(st, hh.pasture.tile)) : null,
+      milkFactor: +M_sim_grazing.milkFactor(st, hh).toFixed(2),
       milkLostYear: +hh.totals
         .filter((x) => x.kind === 'milkbite' && x.year === Math.floor(st.t / YEAR) + 1)
         .reduce((s, x) => s + x.n, 0)
@@ -493,35 +502,6 @@ VB['sim/herds'] = (() => {
       ),
     };
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['herdsOf', 'dailyHay', 'winterNeed', 'stalled', 'years', 'describeHerds', 'herdReport', 'team', 'inMilk'],
-    COWS,
-    BULLS,
-    years,
-    dailyHay,
-    herdsOf,
-    householdHay,
-    winterNeed,
-    stalled,
-    byreRoom,
-    herdOf,
-    homeTile,
-    makeHerd,
-    addHead,
-    bullsNear,
-    ramNear,
-    spring,
-    herdsDay,
-    foundersHerds,
-    populousHerds,
-    heirsHerds,
-    startHay,
-    team,
-    hasTeam,
-    inMilk,
-    milkCows,
-    describeHerds,
-    herdReport,
-  };
-})();
+  const X_PAGE = ['herdsOf', 'dailyHay', 'winterNeed', 'stalled', 'years', 'describeHerds', 'herdReport', 'team', 'inMilk'];
+export { X_PAGE as PAGE, COWS, BULLS, years, dailyHay, herdsOf, householdHay, winterNeed, stalled, byreRoom, herdOf, homeTile, makeHerd, addHead, bullsNear, ramNear, spring, herdsDay, foundersHerds, populousHerds, heirsHerds, startHay, team, hasTeam, inMilk, milkCows, describeHerds, herdReport };
+

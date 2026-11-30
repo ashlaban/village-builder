@@ -1,8 +1,11 @@
 // @sys sim/fish [kernel]: fish in rivers, lakes and the sea (VB-117): each river and small lake tile's stock, lowered by a catch and recovering in
+import * as VB from '../vb.js';
+import { FISH, DAY } from './rules.js';
+import { reachTiles } from './walking.js';
 // closed form, and a house's fishing ground: the nearest bank within reach whose water holds fish
-VB['sim/fish'] = (() => {
-  const { FISH, DAY } = VB['sim/rules'];
-  const { reachTiles } = VB['sim/walking'];
+
+  
+  
   // Fresh stocks for a world: every water full; the settlement generator calls it, and a load of a save made before fishing.
   function initFish(w) {
     // @state w.fish: Float32Array per tile; a river or small lake tile's fish stock from 0 to 1 as of the day in w.fishDay, recovering
@@ -82,5 +85,5 @@ VB['sim/fish'] = (() => {
     }
     return null;
   }
-  return { initFish, lakeSizes, isWater, runsDown, stock, landCatch, ground };
-})();
+  export { initFish, lakeSizes, isWater, runsDown, stock, landCatch, ground };
+

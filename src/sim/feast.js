@@ -1,19 +1,25 @@
 // @sys sim/feast [agency]: what a host household lays out at an occasion at its farm (VB-458, VB-305; split from sim/occasions, VB-1270): the ale
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, BREW, YEAR_DAYS } from './rules.js';
+import * as Rules from './registry.js';
+import { emit } from './events.js';
+import { fullName, log, atFarm, age } from './records.js';
+import * as Traits from './traits.js';
+import { remember, book } from './relations.js';
+import * as Stores from './stores.js';
+import { dailyNeed } from './hunger.js';
 //   it pours and the guests' memory of it, the feast from its grain above the rule 'feast', and what each guest household owes for what it
 //   ate and drank (the gift's booking between the holders)
-VB['sim/feast'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/feast', {
+  M_sim_eventkinds.eventKinds('sim/feast', {
     feast: { keep: 'generation' }, // food laid out at a wedding or a funeral ale (VB-458)
   });
-  const { DAY, BREW, YEAR_DAYS } = VB['sim/rules'];
-  const { fullName, log, atFarm, age } = VB['sim/records'];
-  const { emit } = VB['sim/events'],
-    { remember, book } = VB['sim/relations'],
-    Stores = VB['sim/stores'];
-  const Rules = VB['sim/registry'],
-    Traits = VB['sim/traits'],
-    { dailyNeed } = VB['sim/hunger'];
+  
+  
+  
+  
   // @tunable FEAST: what a host lays out at a feast, and when it is due (`notice`: the days ahead a harvest home is called, VB-459)
   // The feast (VB-458; design.md, The gift: The feast, What a feast books; Kim, 13 Nov): at a wedding or a funeral ale at its farm, a
   // household whose grain stands above its seed and `above` years of its need lays out food: `share` of what it holds beyond that (times its
@@ -130,5 +136,6 @@ VB['sim/feast'] = (() => {
     return { eaten: eaters.length, rations: served };
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { FEAST, pourAle, surplus, explainFeast, owing, bookAll, feast, PAGE: ['explainFeast'] };
-})();
+  const X_PAGE = ['explainFeast'];
+export { FEAST, pourAle, surplus, explainFeast, owing, bookAll, feast, X_PAGE as PAGE };
+

@@ -1,12 +1,19 @@
 // @sys sim/rotations [material]: crop courses, sowing choices and village rotation customs; the head's foresight on what to sow (VB-351)
-VB['sim/rotations'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { FIELDS, cal, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'],
-    { CROPS, ROTATIONS, SOIL } = VB['sim/crops'];
-  const { log } = VB['sim/records'];
-  const Stores = VB['sim/stores'];
-  const { next: rnd } = VB['sim/rng'];
-  const { dailyNeed } = VB['sim/hunger'];
+import * as VB from '../vb.js';
+import { FIELDS, cal, SEASON_DAYS, YEAR_DAYS } from './rules.js';
+import { CROPS, ROTATIONS, SOIL } from './crops.js';
+import { targetOf } from './steps.js';
+import { next as rnd } from './rng.js';
+import { log } from './records.js';
+import * as Stores from './stores.js';
+import { dailyNeed } from './hunger.js';
+
+  
+  
+  
+  
+  
+  
   // ---- rotations (VB-350; design.md, Crops and rotations, The rotation) ----
   // @state farmstead.fields[].rotation @of sim/courses: a key of ROTATIONS (sim/crops), the same on every field of a farm; step: the field's place in it,
   //   whose course is the field's crop. A village's common fields (VB-100) hold barley every year.
@@ -366,21 +373,6 @@ VB['sim/rotations'] = (() => {
       }
   }
   VB.migration(130, biasLoaded);
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['fieldView'],
-    SOWING,
-    tierOf,
-    underCrop,
-    fieldAt,
-    rotationOf,
-    courseFor,
-    rotationChoice,
-    fieldsChoice,
-    swapWhy,
-    rotationWhy,
-    turnWhy,
-    fieldView,
-    usualRotation,
-  };
-})();
+  const X_PAGE = ['fieldView'];
+export { X_PAGE as PAGE, SOWING, tierOf, underCrop, fieldAt, rotationOf, courseFor, rotationChoice, fieldsChoice, swapWhy, rotationWhy, turnWhy, fieldView, usualRotation };
+

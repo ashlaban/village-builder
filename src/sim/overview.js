@@ -1,19 +1,32 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
+import * as VB from '../vb.js';
+import * as M_sim_rules from './rules.js';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.js';
+import { CROPS } from './crops.js';
+import { targetOf } from './steps.js';
+import { age, spouseOf } from './records.js';
+import * as Traits from './traits.js';
+import * as Stores from './stores.js';
+import { dailyNeed } from './hunger.js';
+import { toHarvest, foodHeld } from './foodneed.js';
+import * as M_sim_eventline from './eventline.js';
+import { fieldsWorkable } from './fieldplans.js';
+import * as Seasonal from './seasonal.js';
+import { heirRanking } from './heirranking.js';
+import * as M_sim_outlook from './outlook.js';
+import * as M_sim_matching from './matching.js';
 // households and idle hands, and the warnings; computed when asked and stored nowhere. The warnings that foretell are a pawn's estimate.
-VB['sim/overview'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const { age, spouseOf } = VB['sim/records'];
-  const Stores = VB['sim/stores'];
-  const { toHarvest, foodHeld } = VB['sim/foodneed'],
-    { dailyNeed } = VB['sim/hunger'];
-  const { fieldsWorkable } = VB['sim/fieldplans'];
+
+  
+  
+  
+  
+  
+  
   // The fields a farm sows: a fallow course does not count against the hands (VB-350; design.md, The rotation, Fallow and the hands).
   const sownFields = (f) => f.fields.filter((fd) => !CROPS[fd.crop].fallow).length;
-  const { heirRanking } = VB['sim/heirranking'];
-  const Seasonal = VB['sim/seasonal'],
-    Traits = VB['sim/traits'];
+  
+  
   // The overview's bounds (VB-162; Kim, 10 November, as the task's criteria, read on the game's calendar): the window of the counted facts
   // is the last HUNGER.days days, the days a pawn's hunger log holds (a season: the game's year is four seasons of SEASON_DAYS days, so the
   // criteria's 30 days stand as one season); a household is warned of as hungry on `hungry` of them (the criteria's 5 of 30, the same
@@ -24,7 +37,7 @@ VB['sim/overview'] = (() => {
     hungry: Math.ceil((HUNGER.days * 5) / 30),
     old: 60,
     bands: Object.freeze([15, 50]),
-    hands: VB['sim/rules'].AGES.hands,
+    hands: M_sim_rules.AGES.hands,
     kin: 0.1, // a household lives partly on help at this share of its year's need received (VB-1114)
   });
   const AUTUMN = 2; // the season the harvest comes in (as sim/foodneed's toHarvest)
@@ -123,7 +136,7 @@ VB['sim/overview'] = (() => {
   function helpReceived(st) {
     const out = new Map(),
       since = st.t - YEAR,
-      { helpIn } = VB['sim/eventline'];
+      { helpIn } = M_sim_eventline;
     for (let i = st.record.length - 1; i >= 0; i--) {
       const e = st.record[i];
       if (typeof e !== 'object' || e.t < since) break;
@@ -227,7 +240,7 @@ VB['sim/overview'] = (() => {
       if (p.born <= ago && (p.died === null || p.died > ago)) out.bands.ago[bandOf(age(st, p, ago))]++;
     }
     // within walking reach: the unmarried of the pool of marrying age (the round's, sim/matching)
-    const pool = VB['sim/matching'].poolFor(st, vid);
+    const pool = M_sim_matching.poolFor(st, vid);
     VB.count.overviewWalk += pool.length;
     for (const id of pool) {
       const p = st.pawns[id];
@@ -245,14 +258,8 @@ VB['sim/overview'] = (() => {
   }
   // The village store's supply outlook (VB-966) as pawn `viewer` (null: the village's eldest holder) would reckon it; computed when asked.
   const villageOutlookOf = (st, vid, viewer = null) =>
-    VB['sim/outlook'].villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
+    M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    OVERVIEW,
-    villageSummary,
-    viewerOf,
-    estimateOf,
-    villageOutlookOf,
-    PAGE: ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']],
-  };
-})();
+  const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']];
+export { OVERVIEW, villageSummary, viewerOf, estimateOf, villageOutlookOf, X_PAGE as PAGE };
+

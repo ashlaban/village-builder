@@ -1,22 +1,32 @@
 // @sys sim/player [agency]: the player (VB-169), a source of commands with one pawn at a time: the frame (which pawn, and its line's record for
+import * as M_sim_eventkinds from './eventkinds.js';
+import { HEALTH } from './rules.js';
+import { on } from './events.js';
+import { issue, active, VERBS, register } from './commands.js';
+import { holdingOf, spouseOf, personEvent, living, villageOf, fullName, spokesmanOf } from './records.js';
+import { SOCIAL } from './ties.js';
+import { setWish, resetWish, endPartner, WISH } from './wishes.js';
+import { relationsOf, opinionWord } from './relations.js';
+import { daysOfFood } from './foodneed.js';
+import { KINDS } from './kinds.js';
+import { QUEUE_MAX, controlOf, attach, detach, queueStep, command } from './controller.js';
 // the page), its pawn's death and whom it goes on as; and the facade's controller calls, keyed by pawn (VB-1746): any pawn's controller
 // (sim/controller) reached through the verbs, its wish, its choices as head, and its plan fed to its queue (the feeder, for every pawn
 // whose controller holds a plan)
-VB['sim/player'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/player', {
+  M_sim_eventkinds.eventKinds('sim/player', {
     player: { personal: true },
   });
-  const { holdingOf, spouseOf, personEvent, living, villageOf, fullName, spokesmanOf } = VB['sim/records'];
-  const { HEALTH } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const { relationsOf, opinionWord } = VB['sim/relations'];
-  const { setWish, resetWish, endPartner, WISH } = VB['sim/wishes'];
-  const { issue, active, VERBS, register } = VB['sim/commands'];
-  const { QUEUE_MAX, controlOf, attach, detach, queueStep, command } = VB['sim/controller'];
-  const { on } = VB['sim/events'];
-  const { daysOfFood } = VB['sim/foodneed'];
-  const { KINDS } = VB['sim/kinds'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // ---- the player (VB-169): one source, `player`, with one pawn at a time, whose controller's queue goes before the pawn's own logic ----
   // @state st.player: the frame (Kim, 24 Nov: whatever state the played pawn has, every pawn has; st.player holds only the frame; VB-1746):
   //   null, or {pawn (the inhabited pawn's id: which pawn the page shows and issues for; its switch, queue, last refusal and plan are its
@@ -357,24 +367,6 @@ VB['sim/player'] = (() => {
       target = held && !held.dissolved ? held.id : st.pawns[id].household;
     return command(st, { actor: id, verb, target, args: args || {}, source: 'player' });
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['head', 'inhabit', 'sheetNotes', 'uninhabit', 'queue', 'unqueue', 'setAuto', 'wish', 'answer'],
-    head,
-    QUEUE_MAX,
-    inhabit,
-    uninhabit,
-    queue,
-    unqueue,
-    setAuto,
-    wish,
-    clearMatchWish,
-    answer,
-    playerStep,
-    playerDied,
-    goOnAs,
-    TIES_MAX,
-    sheetNotes,
-    DAYS_KEPT,
-  };
-})();
+  const X_PAGE = ['head', 'inhabit', 'sheetNotes', 'uninhabit', 'queue', 'unqueue', 'setAuto', 'wish', 'answer'];
+export { X_PAGE as PAGE, head, QUEUE_MAX, inhabit, uninhabit, queue, unqueue, setAuto, wish, clearMatchWish, answer, playerStep, playerDied, goOnAs, TIES_MAX, sheetNotes, DAYS_KEPT };
+

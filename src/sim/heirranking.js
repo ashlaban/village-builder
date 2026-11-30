@@ -1,6 +1,8 @@
 // @sys sim/heirranking [social]: blood lines, succession customs and competing claims to a farm
-VB['sim/heirranking'] = (() => {
-  const { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } = VB['sim/records'];
+import * as VB from '../vb.js';
+import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } from './records.js';
+
+  
   // The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId`
   // first): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
   // siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
@@ -180,5 +182,6 @@ VB['sim/heirranking'] = (() => {
     return out;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { heirsPlace, successorOf, heirRanking, ownFirstOf, PAGE: ['heirRanking'] };
-})();
+  const X_PAGE = ['heirRanking'];
+export { heirsPlace, successorOf, heirRanking, ownFirstOf, X_PAGE as PAGE };
+

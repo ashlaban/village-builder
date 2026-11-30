@@ -1,5 +1,5 @@
 // @sys gen/biomes [kernel]: land cover thresholds (the biomes' codes and names are world/biomes', their pigments draw/pigments')
-VB['gen/biomes'] = (() => {
+
   // ---- land cover: which biome a land tile gets, from its height rank p (0 the lowest land tile, 1 the highest) and its moisture m
   // (0 dry to 1 wet, a little wetter on the coast and drier with height). Read in this order, the first that holds:
   //   snow, mountain: p above these; shore: a coast tile with p below it is sandy shore, or marsh where m is above shoreMarsh;
@@ -23,5 +23,5 @@ VB['gen/biomes'] = (() => {
     marshLow: 0.22,
     marshWet: 0.8,
   };
-  return { COVER };
-})();
+  export { COVER };
+

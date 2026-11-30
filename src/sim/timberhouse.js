@@ -1,12 +1,16 @@
 // @sys sim/timberhouse [material]: the timber house (VB-1664), the rung of the main building above the cottage: farmstead.rung, the rung stored
+import { BUILD } from './rules.js';
+import { log, fullName, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
 //   where it cannot be derived; the making `timberhouse` (a project of the household at its house, its stages the job kinds timberframe
 //   and timberroof, the frame waiting for its timber; the household lives in its cottage meanwhile) and its check timberWhy. Its room
 //   and its smaller fire are sim/house's (ROOM); the plan's task and the head's own rule that begin it, sim/upgrade's
-VB['sim/timberhouse'] = (() => {
-  const { BUILD } = VB['sim/rules'];
-  const Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { log, fullName, atFarm } = VB['sim/records'];
+
+  
+  
+  
+  
   // @state farmstead.rung (VB-1664): the rung the farm's main building stands at where it cannot be derived from the farm's state
   //   (sim/ladder rungOf derives a camp, a shelter and a cottage): 'shelter' while the farm has no cottage yet (its own site's,
   //   sim/sites, VB-1937; null again at the roof), absent or null for a cottage, 'timber' once the timber house is finished. A save from
@@ -73,5 +77,5 @@ VB['sim/timberhouse'] = (() => {
     timberframe: kind("Raising the farmhouse's frame", 'Raise the frame', 'chop', 0, []),
     timberroof: kind('Roofing the farmhouse', 'Roof the farmhouse', 'mallet', 1, ['house']),
   };
-  return { KINDS, STAGES, timberSteps, timberWhy };
-})();
+  export { KINDS, STAGES, timberSteps, timberWhy };
+

@@ -1,31 +1,47 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { HUNGER, HEALTH, HERD, FIELDS, DAY, cal } from './rules.js';
+import { says } from './methods.js';
+import { CROPS } from './crops.js';
+import { workRate } from './roles.js';
+import { on } from './events.js';
+import * as Water from './water.js';
+import { age, fullName, log, atFarm } from './records.js';
+import * as Traits from './traits.js';
+import * as Skills from './skills.js';
+import { hasTeam, winterNeed } from './herds.js';
+import * as Targets from './targets.js';
+import * as Iron from './ironwork.js';
+import { fieldKey } from './fieldwork.js';
+import { dayHours } from './byre.js';
+import { KINDS, goalSteps } from './kinds.js';
+import { atWork } from './pose.js';
+import { doneOf, attentionOf, teamKind } from './work.js';
+import { headSkill } from './seasonal.js';
 //   the causes the estimating pawn's judgement reckons with, the others at their norm, leaned by the head's lean, with an honest range; read
 //   by the head's day (sim/day allot) and told on the record when a window is missed and the truth lay outside the range
 // Principle (principle "The future is someone's estimate"): what is shown of the future is some pawn's estimate. Nothing is stored here: the estimate is
 // worked out when read, from the task, its hands and the head; the one thing drawn is the lean, plan.head.bias.hours (sim/seasonal).
-VB['sim/estimate'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/estimate', {
+  M_sim_eventkinds.eventKinds('sim/estimate', {
     misjudged: { keep: 'generation', notice: 'farm', skip: 'farm' },
   });
-  const { atWork } = VB['sim/pose'];
-  const { CROPS } = VB['sim/crops'],
-    Targets = VB['sim/targets'];
-  const { HUNGER, HEALTH, HERD, FIELDS, DAY, cal } = VB['sim/rules'],
-    { workRate } = VB['sim/roles'];
-  const { age, fullName, log, atFarm } = VB['sim/records'];
-  const Skills = VB['sim/skills'],
-    Traits = VB['sim/traits'];
-  const { KINDS, goalSteps } = VB['sim/kinds'];
-  const { says } = VB['sim/methods'];
-  const Iron = VB['sim/ironwork'];
-  const { doneOf, attentionOf, teamKind } = VB['sim/work'];
-  const { hasTeam, winterNeed } = VB['sim/herds'];
-  const { headSkill } = VB['sim/seasonal'];
-  const { fieldKey } = VB['sim/fieldwork'];
-  const { on } = VB['sim/events'];
-  const Water = VB['sim/water'],
-    { dayHours } = VB['sim/byre'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable ESTIMATE (VB-476; design.md section 7, The estimate; Kim, 15 Nov: the worker's skill moves the time taken, the head's the
   //   estimate; a poor head's range is honest and wide):
   //   reckons: the causes a judgement reckons with, in the order skill as head brings them in, each from the skill named: hunger and health
@@ -464,21 +480,5 @@ VB['sim/estimate'] = (() => {
     if (d.plan.holder.type === 'household') setLeft(st, d.plan, st.households[d.plan.holder.id], d.c);
   });
   on('windowMissed', missed);
-  return {
-    ESTIMATE,
-    judgement,
-    reckoned,
-    skillSeen,
-    estimate,
-    handsFor,
-    goalEstimate,
-    headOf,
-    workFor,
-    rateFor,
-    attended,
-    workOf,
-    span,
-    workOfTarget,
-    fieldYield,
-  };
-})();
+  export { ESTIMATE, judgement, reckoned, skillSeen, estimate, handsFor, goalEstimate, headOf, workFor, rateFor, attended, workOf, span, workOfTarget, fieldYield };
+

@@ -1,8 +1,9 @@
 // @sys draw/paths [presentation]: how worn paths look: a trail through each worn tile towards its worn neighbours, painted into the map chunks and over the
+import * as M_draw_season from './season.js';
 //   fields
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths); this module only reads w.worn. =====
 // Listed after sim.js, in the presentation layer, before draw/bake: the chunk bake keeps trees and stones off paths and lanes through `thin`.
-VB['draw/paths'] = (() => {
+
   // By stage (0 none, 1 trodden ground, 2 path, 3 lane): the trail's width in map units, and the coarsest level of detail (draw/bake LV
   // index) that still shows it: trodden ground only up close, paths and lanes at the middle level too. The overview shows none, so a path
   // that changes stage never repaints it (a full overview chunk takes about 60 ms).
@@ -293,8 +294,8 @@ VB['draw/paths'] = (() => {
     const segs = [],
       snowy = [],
       sown = [],
-      SNOW = VB['draw/season'].TINT.snow,
-      tintOf = VB['draw/season'].tintOf;
+      SNOW = M_draw_season.TINT.snow,
+      tintOf = M_draw_season.tintOf;
     for (let row = r0; row <= r1; row++)
       for (let col = c0; col <= c1; col++) {
         const i = row * COLS + col;
@@ -342,7 +343,7 @@ VB['draw/paths'] = (() => {
     ctx.setTransform(sc, 0, 0, sc, -cx * lv.size * sc, -cy * lv.size * sc);
     ctx.globalCompositeOperation = 'source-atop'; // only on land already painted
     paint(ctx, segs, sc);
-    if (snowy.length) paint(ctx, snowy, sc, VB['draw/season'].TRODDEN);
+    if (snowy.length) paint(ctx, snowy, sc, M_draw_season.TRODDEN);
     ctx.globalCompositeOperation = 'source-over';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -359,7 +360,7 @@ VB['draw/paths'] = (() => {
       sc = lv.scale;
     ctx.setTransform(sc, 0, 0, sc, -cx * lv.size * sc, -cy * lv.size * sc);
     paint(ctx, segs, sc);
-    if (snowy.length) paint(ctx, snowy, sc, VB['draw/season'].TRODDEN);
+    if (snowy.length) paint(ctx, snowy, sc, M_draw_season.TRODDEN);
     ctx.globalCompositeOperation = 'destination-in';
     ctx.beginPath();
     for (const i of sown)
@@ -415,5 +416,5 @@ VB['draw/paths'] = (() => {
     items.length = n;
     return items;
   }
-  return { LOOK, bend, door, greenWays, joins, exits, segments, drawChunk, drawOver, thin };
-})();
+  export { LOOK, bend, door, greenWays, joins, exits, segments, drawChunk, drawOver, thin };
+

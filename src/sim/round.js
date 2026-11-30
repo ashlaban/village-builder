@@ -1,37 +1,63 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import { cal, DAY, HUNGER, MARRIAGE, ASK } from './rules.js';
+import { issue } from './commands.js';
+import * as Crowding from './crowding.js';
+import { log, age, spouseOf, settlementIdOf, practice, spokesmanOf, personEvent, fullName, unplanned } from './records.js';
+import { chooseWishes, wishOf, authored } from './wishes.js';
+import { heldBy, conclude, BASES } from './offers.js';
+import { callFilling } from './help.js';
+import { startPlots } from './allotment.js';
+import { claimFarms, claimableFarm, askLand } from './farmclaims.js';
+import * as M_sim_mill from './mill.js';
+import * as M_sim_keep from './keep.js';
+import { VILLAGE_STEPS } from './occasions.js';
+import * as M_sim_enforcement from './enforcement.js';
+import { payRent } from './heirland.js';
+import { countDemand, refreshRoles } from './heirs.js';
+import * as M_sim_tenancy from './tenancy.js';
+import { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.js';
+import { seekVisit } from './visits.js';
+import { review, leavers } from './courting.js';
+import { oweWages, unpaid, unpaidLeave } from './service.js';
+import { askPlace, headPlace, placeAll, placeKey, servantOf } from './places.js';
+import { payOwed } from './cottage.js';
+import { refreshStanding } from './society.js';
+import { settleRound } from './settle.js';
+import { villagesOfStep } from './meetings.js';
+import { askMatch, askFor, staleWhy } from './asking.js';
 //   due to its people (sim/offers, in the order ASK.order; of the matches one is asked by, the best as its side reads it first, VB-693),
 //   and one refused asks anew, due the next day; on the first, each village's round (its store filled, the played pawn's wished match,
 //   its kin pressure, the visits its unmatched plan), then demand, claims, settlement and service, island-wide, each made an offer due
 //   at once; after the last, what is open lapses (split from sim/lifecycle, VB-876)
-VB['sim/round'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/round', {
+  M_sim_eventkinds.eventKinds('sim/round', {
     kinBarred: {},
   });
-  const Customs = VB['sim/customs'];
-  const Crowding = VB['sim/crowding'];
-  const { cal, DAY, HUNGER, MARRIAGE, ASK } = VB['sim/rules'];
-  const { log, age, spouseOf, settlementIdOf, practice, spokesmanOf, personEvent, fullName, unplanned } =
-    VB['sim/records'];
-  const { countDemand, refreshRoles } = VB['sim/heirs'];
-  const { kinOk, poolFor, sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } = VB['sim/matching'];
-  const { startPlots } = VB['sim/allotment'];
-  const { claimFarms, claimableFarm, askLand } = VB['sim/farmclaims'];
-  const { settleRound } = VB['sim/settle'];
-  const { oweWages, unpaid, unpaidLeave } = VB['sim/service'],
-    { askPlace, headPlace, placeAll, placeKey, servantOf } = VB['sim/places'];
-  const { payOwed } = VB['sim/cottage'],
-    { payRent } = VB['sim/heirland'];
-  const { callFilling } = VB['sim/help'];
-  const { refreshStanding } = VB['sim/society'];
-  const { issue } = VB['sim/commands'];
-  const { chooseWishes, wishOf, authored } = VB['sim/wishes'];
-  const { heldBy, conclude, BASES } = VB['sim/offers'];
-  const { VILLAGE_STEPS } = VB['sim/occasions'];
-  const { villagesOfStep } = VB['sim/meetings'];
-  const { askMatch, askFor, staleWhy } = VB['sim/asking'];
-  const { review, leavers } = VB['sim/courting'];
-  const { seekVisit } = VB['sim/visits'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const kinOpts = Customs.DIMS[Customs.IDX.kinLimit].opts.map((o) => o[0]); // strictest first
   VB.counter(
     'kinPairs',
@@ -126,7 +152,7 @@ VB['sim/round'] = (() => {
     }
     if (n === VILLAGE_STEPS) {
       countDemand(st); // who wants out: landless adults with no prospect of a farm
-      VB['sim/tenancy'].endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
+      M_sim_tenancy.endTenancies(st); // tenancies refused at a handover or left by their household end (VB-317)
       claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
       startPlots(
         st,
@@ -143,7 +169,7 @@ VB['sim/round'] = (() => {
       leaveForService(st, [...leavers(st), ...unhomed]);
       payOwed(st);
       payRent(st); // the half harvest of an heir's fields (VB-034)
-      VB['sim/enforcement'].payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
+      M_sim_enforcement.payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
       refreshStanding(st);
       if (ASK.passes === 1) lapseRound(st);
     }
@@ -253,9 +279,9 @@ VB['sim/round'] = (() => {
     VB.count.roundWalk += pool.length;
     if (v === 0) refreshRoles(st);
     if (v === 0) for (const id of st.living) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
-    VB['sim/keep'].round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
+    M_sim_keep.round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
     callFilling(st, v); // the alderman calls the store's quarters (VB-673)
-    VB['sim/mill'].round(st, v); // a village's mill decided and founded (VB-093)
+    M_sim_mill.round(st, v); // a village's mill decided and founded (VB-093)
     // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
     const wishers = [],
       proposers = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
@@ -367,11 +393,6 @@ VB['sim/round'] = (() => {
       delete st.pawns[by].proposal; // lint-allow: owner made, it ends with the marriage
     } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['movingRound'],
-    movingRound,
-    roundPhase,
-    ROUND_STEPS,
-  };
-})();
+  const X_PAGE = ['movingRound'];
+export { X_PAGE as PAGE, movingRound, roundPhase, ROUND_STEPS };
+

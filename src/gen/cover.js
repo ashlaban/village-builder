@@ -1,8 +1,9 @@
 // @sys gen/cover [kernel]: what a tile's cover holds, as the generator lays it and as the editor sets it by hand; a world's arrays kept and put back
-VB['gen/cover'] = (() => {
-  const { mulberry32 } = VB['gen/noise'],
-    { B, BIOMES, setBiome } = VB['world/biomes'],
-    { csample } = VB['world/grid'];
+import { csample } from '../world/grid.js';
+import { B, BIOMES, setBiome } from '../world/biomes.js';
+import { mulberry32 } from './noise.js';
+
+  
   // A wood's trees at full cover: +-20% around 60 (broadleaf) or 80 (pine), by the seed and the tile; none on other ground.
   const fullTrees = (seed, i, b) =>
     b !== B.FOREST && b !== B.PINE
@@ -52,5 +53,5 @@ VB['gen/cover'] = (() => {
     w.veinKind.length = 0;
     w.veinKind.push(...kept.veinKind);
   }
-  return { fullTrees, meadowStones, set, keep, restore };
-})();
+  export { fullTrees, meadowStones, set, keep, restore };
+

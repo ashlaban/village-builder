@@ -1,17 +1,25 @@
 // @sys sim/gateturn [material]: turning a farmstead's gate (VB-1951 batch 2; Kim, 27 Nov 2026: the player may turn a farmstead's gate, a building's
+import * as M_sim_eventkinds from './eventkinds.js';
+import { through } from './walking.js';
+import { costChanged } from './routes.js';
+import * as M_sim_entrances from './entrances.js';
+import { GATE, turnGate } from './entrances.js';
+import { log, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
 //   entrance being a general property; not a church's): the small making `gate` (args {side}), a project of the household at its house
 //   whose one step, the job kind turngate, moves the gate to that side when it is done (sim/entrances turnGate)
-VB['sim/gateturn'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/gateturn', {
+  M_sim_eventkinds.eventKinds('sim/gateturn', {
     gateTurned: {}, // a farmstead's gate moved (VB-1951)
   });
-  const Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { GATE, turnGate } = VB['sim/entrances'];
-  const { through } = VB['sim/walking'];
-  const { costChanged } = VB['sim/routes'];
-  const { log, atFarm } = VB['sim/records'];
+  
+  
+  
+  
+  
+  
   // Why household hh, holding farm f, may not turn its gate to side `side` now, or null: a side of the house (0 to 5) other than the
   // gate's own, opening onto land a walk may cross; one turning at a time.
   function gateWhy(st, hh, f, side) {
@@ -54,12 +62,12 @@ VB['sim/gateturn'] = (() => {
       type: 'wood',
       project: true,
       spot: (st, a, j) => {
-        const p = VB['sim/entrances'].gatePoint(st.w, j.site) || [st.w.hx[j.site], st.w.hy[j.site]];
+        const p = M_sim_entrances.gatePoint(st.w, j.site) || [st.w.hx[j.site], st.w.hy[j.site]];
         return [p[0] + a.ox * 0.3, p[1] + a.oy * 0.3];
       },
       done: (st, j) =>
         Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, turned),
     },
   };
-  return { KINDS, gateWhy };
-})();
+  export { KINDS, gateWhy };
+

@@ -1,17 +1,24 @@
 // @sys sim/water [kernel]: the walk to fresh water as a field of the map (w.freshWalk): the hours on foot over pathless ground from each land tile to
+import * as VB from '../vb.js';
+import { good, FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, sourceNear } from '../world/water.js';
+import { minHeap } from '../gen/rivers.js';
+import { SPEED, TRAVEL, YEAR, YEAR_DAYS, WORK, SETTLE } from './rules.js';
+import { on } from './events.js';
+import { hexSteps } from './hex.js';
+import { TERRAIN, slopeFactor, stepCost, through } from './walking.js';
 // the nearest source that is not marsh, searched once from the land as generated; and each farm's source (farmstead.water): where its
 // household draws its water, of what class and how long the walk, found by one search outward from the house (VB-1582); the wells the
 // map starts with and a well's entry on the map (w.fresh); and a site's water before a house stands there (siteFetch, siteWater: VB-1583;
 // plotFetch, a plot's site in a village: VB-1596); and the day's fetch by the people it is for (dayFetch: the trips by hand and with a
 // cart and their hours), the one reckoning the panel, the well's test and the site search read (VB-1604)
-VB['sim/water'] = (() => {
-  const { minHeap } = VB['gen/rivers'];
-  const { good, FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, sourceNear } = VB['world/water'];
-  const { SPEED, TRAVEL, YEAR, YEAR_DAYS, WORK, SETTLE } = VB['sim/rules'];
-  const { hexSteps } = VB['sim/hex'];
+
+  
+  
+  
+  
   const yearOf = (t) => Math.floor(t / YEAR);
-  const { TERRAIN, slopeFactor, stepCost, through } = VB['sim/walking'];
-  const { on } = VB['sim/events'];
+  
+  
   // @tunable WATER: the fetch (design.md, Water by the site; Proposed, Kim's starting values of 23 November). search: the hours one way
   // beyond which a farm has no water in reach; marshShy: a household draws at a marsh only when no good source lies within this much
   // further walk one way; draw: the hours of drawing a trip's water with a yoke of two buckets. The fetch grows with the household
@@ -362,22 +369,6 @@ VB['sim/water'] = (() => {
     if (f && f.water && f.water.year !== yearOf(st.t)) find(st, f);
   });
   VB.migration(30, wellsLoaded); // an older save's well, a boolean, is its tile (VB-1584)
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['waterOf', 'siteWater'],
-    WATER,
-    layWalk,
-    source,
-    find,
-    sourceOf,
-    dayFetch,
-    atHome,
-    waterOf,
-    siteFetch,
-    plotFetch,
-    siteWater,
-    wellDug,
-    wellsLoaded,
-    startWells,
-  };
-})();
+  const X_PAGE = ['waterOf', 'siteWater'];
+export { X_PAGE as PAGE, WATER, layWalk, source, find, sourceOf, dayFetch, atHome, waterOf, siteFetch, plotFetch, siteWater, wellDug, wellsLoaded, startWells };
+

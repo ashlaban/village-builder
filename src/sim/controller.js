@@ -1,4 +1,14 @@
 // @sys sim/controller [agency]: a controller per pawn (VB-1745): whether its own logic chooses its acts (`auto`), the commands queued for it,
+import * as VB from '../vb.js';
+import { cal, WORK, DAY, TICKS } from './rules.js';
+import { on, emit } from './events.js';
+import * as Steps from './steps.js';
+import { issue, perform, active, VERBS, register } from './commands.js';
+import { living, fullName } from './records.js';
+import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.js';
+import { eligible } from './eligibility.js';
+import { unbound } from './pose.js';
+import { release } from './agents.js';
 // which go before that logic; the verbs any pawn issues for itself (auto, queue, unqueue), the queue step for every pawn with a command
 // queued, and the controller's end at the pawn's death. The steps a pawn authors for itself in its plan record (VB-1754: its routine,
 // its sleeping hours, its ordered and dated tasks, sim/steps' pawnPlan) through the verb `plan` (sim/plans; the checks of its ops
@@ -6,17 +16,16 @@
 // feeder queues with automatic behaviour off) and why each task waits (WAITS, waitsOf; VB-1651: sim/plannext's before). The player
 // (sim/player) is one controller among others: its pawn's is made here. The one door a controller issues through, Sim.command, which
 // records each command with its game time for a replay (VB-1757: st.commanded)
-VB['sim/controller'] = (() => {
-  const { unbound } = VB['sim/pose'];
-  const { release } = VB['sim/agents'];
-  const { living, fullName } = VB['sim/records'];
-  const { cal, WORK, DAY, TICKS } = VB['sim/rules'];
-  const { issue, perform, active, VERBS, register } = VB['sim/commands'];
-  const { on, emit } = VB['sim/events'];
-  const { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } = VB['sim/kinds'];
-  const { eligible } = VB['sim/eligibility'];
-  const Steps = VB['sim/steps'],
-    { pawnPlan: planOf, planners } = Steps;
+
+  
+  
+  
+  
+  
+  
+  
+  
+  const { pawnPlan: planOf, planners } = Steps;
   const PLAN_MAX = 24;
   // @state st.queued: see st.controlled
   // @state pawn.control: absent (its own logic chooses all its acts, as every pawn's does with no controller), or {auto (boolean: true,
@@ -641,22 +650,6 @@ VB['sim/controller'] = (() => {
     st.commanded.push({ tick: st.tick, cmd: copy(c) });
     return issue(st, c);
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['command', 'controlOf', ['waits', 'waitsOf']],
-    command,
-    QUEUE_MAX,
-    PLAN_MAX,
-    NONE,
-    controlOf,
-    attach,
-    detach,
-    queueStep,
-    PLAN_OPS,
-    asleepAt,
-    WAITS,
-    RULES,
-    nextOf,
-    waitsOf,
-  };
-})();
+  const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']];
+export { X_PAGE as PAGE, command, QUEUE_MAX, PLAN_MAX, NONE, controlOf, attach, detach, queueStep, PLAN_OPS, asleepAt, WAITS, RULES, nextOf, waitsOf };
+

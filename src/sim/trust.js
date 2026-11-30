@@ -1,23 +1,36 @@
 // @sys sim/trust [agency]: a farm held in trust by kin (VB-309): a household nobody can come to goes to its nearest kin household, which works its
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { houseCondition } from './house.js';
+import { on } from './events.js';
+import { issue, register } from './commands.js';
+import { trustOf } from './ownership.js';
+import { living, home, personEvent, log, fullName, spouseOf, childrenOf, isHolder, atHousehold, kinship } from './records.js';
+import { withinDay } from './villagehours.js';
+import { passHerds } from './droving.js';
+import * as Stores from './stores.js';
+import { kinHouseholds, shortOfPeople } from './help.js';
+import { freeHands, dropJob } from './agents.js';
+import { refreshRoles, handOn } from './heirs.js';
 // fields and takes their harvest while the owner, holder and line stay the same; the trust ends at the holder's marriage, a servant, a
 // ward's coming of age, the trustee's end or the holder's death
-VB['sim/trust'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/trust', {
+  M_sim_eventkinds.eventKinds('sim/trust', {
     moved: { group: 'land', skip: 'move' },
   });
-  const { living, home } = VB['sim/records'];
-  const { personEvent, log, fullName, spouseOf, childrenOf, isHolder, atHousehold, kinship } = VB['sim/records'];
-  const { refreshRoles, handOn } = VB['sim/heirs'];
-  const { freeHands, dropJob } = VB['sim/agents'];
-  const { issue, register } = VB['sim/commands'];
-  const { houseCondition } = VB['sim/house'];
-  const { passHerds } = VB['sim/droving'];
-  const Stores = VB['sim/stores'];
-  const { kinHouseholds, shortOfPeople } = VB['sim/help'];
-  const { trustOf } = VB['sim/ownership'];
-  const { withinDay } = VB['sim/villagehours'];
-  const { on } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @state st.trusts: every farm ever held in trust (design.md, Households short of people: Held by kin when nobody can come), by id, never
   //   reused: {id, household (the household whose farm is held; its holder, owner and line unchanged), trustee (the kin household that works
   //   it), ward (its holder while a minor, else null), people (the members who went to the trustee), start, end (null while it holds), why
@@ -244,5 +257,5 @@ VB['sim/trust'] = (() => {
         ? askKin(st, c)
         : holdInTrust(st, st.households[c.target], c.args.why, c.args.ward ?? null, trusteeOf(st, c)),
   });
-  return { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };
-})();
+  export { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };
+

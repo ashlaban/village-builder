@@ -1,30 +1,48 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, weeding, reaping,
+import * as M_sim_eventkinds from './eventkinds.js';
+import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Methods from './methods.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import { emit } from './events.js';
+import { targetOf } from './steps.js';
+import { heldFarms } from './ownership.js';
+import { log, atFarm } from './records.js';
+import { sowOpen, frostExpected, frostSeen } from './weather.js';
+import { onProject, landProject } from './projects.js';
+import { workStake } from './claims.js';
+import { scrubHours, SPREAD } from './spread.js';
+import * as M_sim_lying from './lying.js';
+import * as Stores from './stores.js';
+import * as M_sim_facilityrecords from './facilityrecords.js';
+import * as M_sim_hunger from './hunger.js';
+import { courseFor } from './rotations.js';
+import { fieldsWorkable, fieldProject } from './fieldplans.js';
+import { manureWanted, manureDone } from './soil.js';
+import { finishClear, finishBreak } from './newground.js';
+import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed, weeded } from './fields.js';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
 // no field itself. sim/kinds joins KINDS into the registry, where a kind's fields are described; for a common field sim/commons wraps
 // the three kinds whose end is the village's (haul, clear, break).
-VB['sim/fieldwork'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/fieldwork', {
+  M_sim_eventkinds.eventKinds('sim/fieldwork', {
     harvest: { keep: 'generation' },
   });
-  const { targetOf } = VB['sim/steps'];
-  const Stores = VB['sim/stores'];
-  const { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, cal } = VB['sim/rules'],
-    { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { sowOpen, frostExpected, frostSeen } = VB['sim/weather'];
-  const { courseFor } = VB['sim/rotations'];
-  const { log, atFarm } = VB['sim/records'];
-  const { scrubHours, SPREAD } = VB['sim/spread'];
-  const { onProject, landProject } = VB['sim/projects'],
-    { workStake } = VB['sim/claims'];
-  const { finishClear, finishBreak } = VB['sim/newground'],
-    { manureWanted, manureDone } = VB['sim/soil'];
-  const { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed, weeded } = VB['sim/fields'];
-  const { fieldsWorkable, fieldProject } = VB['sim/fieldplans'];
-  const { heldFarms } = VB['sim/ownership'],
-    { emit } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const rowAngle = (j) => (j.farm ? j.farm.rowAngle : 0);
   // Several hands on one field start on different rows: the nth worker on row -12 + 6n, five rows across the tile.
   const firstRow = (j, a) => -12 + 6 * (Math.max(0, j.claims.indexOf(a.id)) % 5);
@@ -138,12 +156,12 @@ VB['sim/fieldwork'] = (() => {
     const base = frostNear(st, c, U),
       hh = j.farm && st.households[j.farm.household];
     if (!hh || c.season !== 2 || frostExpected(st) - c.sday > U.reapFrostWindow) return base;
-    return VB['sim/hunger'].spareDays(st, hh) < 1 ? base : Math.max(base, VB['sim/hunger'].spareUrgency(st, j, U));
+    return M_sim_hunger.spareDays(st, hh) < 1 ? base : Math.max(base, M_sim_hunger.spareUrgency(st, j, U));
   };
   // Whether a load of the household's sheaves cut from field fd lies on the road (sim/lying).
   const lyingFor = (st, hh, fd) => {
     if (!st.lying || !hh) return false;
-    const o = VB['sim/lying'].ownedPiles(st, { type: 'household', id: hh.id });
+    const o = M_sim_lying.ownedPiles(st, { type: 'household', id: hh.id });
     return !!o && o.some((l) => l.kind === 'haul' && l.of.field === fd);
   };
   const KINDS = {
@@ -279,7 +297,7 @@ VB['sim/fieldwork'] = (() => {
       gives: ['grain'],
       // the grain threshed in the barn is carried to the storehouse that keeps it (VB-2027), or the house of a farm without one
       words: (st, j) => ({
-        verb: VB['sim/facilityrecords'].standing(st, j.farm, 'storehouse')
+        verb: M_sim_facilityrecords.standing(st, j.farm, 'storehouse')
           ? 'Threshing in the barn, the grain for the storehouse'
           : 'Threshing in the barn, the grain for the house',
       }),
@@ -392,7 +410,7 @@ VB['sim/fieldwork'] = (() => {
     },
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.thresh, { inside: true });
+  M_sim_methods.labour(KINDS.thresh, { inside: true });
   // The field stages each field kind is asked at (sim/kinds' ASK.fieldAt, sim/jobs' due rules, the guide): the asking order's, declared
   // here beside the kinds' `available`, which reads the stage again (VB-1820: no field of the kind)
   const STAGES = {
@@ -404,7 +422,7 @@ VB['sim/fieldwork'] = (() => {
     reclaim: ['fallow', 'scrub'],
   };
   // ---- the sheaves and the manure as goals (VB-1812; design.md section 7, The task as a plan): read from the world at each leg's end ----
-  const Methods = VB['sim/methods'];
+  
   // The sheaves: the stooks pitched on the cart (fetched first while they are more than a back load) or the back, carried to the barn (a
   // common field's to the green, `j.dest`: VB-100), and back for more while stooks stand; a load cut at the field goes back with them,
   // one cut elsewhere lies as the household's pile, which the stray method of its sheaves' goal fetches.
@@ -616,5 +634,5 @@ VB['sim/fieldwork'] = (() => {
     },
   };
   const GOALS = { plant, harvest };
-  return { KINDS, STAGES, GOALS, sowWhy, beyondHands, rowAngle, onField, fieldKey, farmsOf };
-})();
+  export { KINDS, STAGES, GOALS, sowWhy, beyondHands, rowAngle, onField, fieldKey, farmsOf };
+

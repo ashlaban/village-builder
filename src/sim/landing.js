@@ -1,13 +1,21 @@
 // @sys sim/landing [kernel]: a site read before anyone has settled (the solo start): its soil, water, wood and room, and the best sites of a land
-VB['sim/landing'] = (() => {
-  const { B, BIOMES } = VB['world/biomes'];
-  const { fromState, drawer } = VB['sim/rng'];
-  const { farmable, openGround, fertility } = VB['sim/crops'];
-  const { bfs, hexSteps } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { settlementGenerator, siteScore } = VB['sim/layout'];
-  const { layWalk, siteFetch, dayFetch } = VB['sim/water'];
-  const { FRESHES, BANDS, band, bandMid, sourceNear } = VB['world/water'];
+import { B, BIOMES } from '../world/biomes.js';
+import { FRESHES, BANDS, band, bandMid, sourceNear } from '../world/water.js';
+import { farmable, openGround, fertility } from './crops.js';
+import { fromState, drawer } from './rng.js';
+import { bfs, hexSteps } from './hex.js';
+import { walkable } from './walking.js';
+import { layWalk, siteFetch, dayFetch } from './water.js';
+import { settlementGenerator, siteScore } from './layout.js';
+
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable LANDING: how a site is read for the settler who lands alone. soilSteps: the steps round the house its fields are looked
   // for in; fields: how many of the best tiles there are its soil; woodSteps: the steps a wood is counted within. Each of water, soil
   // and wood is banded 0 to 3, poor to fine, by the first row it meets, best first: water [hours of fetching a day for one, by a
@@ -125,5 +133,5 @@ VB['sim/landing'] = (() => {
     }
     return out;
   }
-  return { LANDING, lay, why, read, best };
-})();
+  export { LANDING, lay, why, read, best };
+

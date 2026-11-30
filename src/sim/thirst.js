@@ -1,12 +1,17 @@
 // @sys sim/thirst [material]: a pawn's own thirst (VB-1585; design.md, Water by the site, The thirsty pawn): the hour it last drank (pawn.drank), from
+import * as VB from '../vb.js';
+import { FRESH } from '../world/water.js';
+import { DAY } from './rules.js';
+import * as M_sim_roles from './roles.js';
+import { emit } from './events.js';
+import { age } from './records.js';
 // which its thirst is read in closed form, so nothing ticks; the day's end of each pawn (the meal's pass asks: did it drink today), who
 // goes for its own drink, and the job kind `drink`, a drink at a source. The verb and the leaving of work are sim/drinking's
-VB['sim/thirst'] = (() => {
-  const { DAY } = VB['sim/rules'],
-    CHILD_FROM = VB['sim/roles'].CHILD.from;
-  const { age } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
-  const { FRESH } = VB['world/water'];
+
+  const CHILD_FROM = M_sim_roles.CHILD.from;
+  
+  
+  
   // @tunable THIRST: a pawn's thirst (design.md, Water by the site, The thirsty pawn; Proposed, Kim's starting values of 23 November).
   // thirsty: the hours without a drink from which a pawn is thirsty, and a day that ends so costs it the dry day's health; leave: the
   // hours at which it leaves whatever it does and goes to drink; sip: the hours a drink at a source takes; meal: the hour of the day at
@@ -82,16 +87,6 @@ VB['sim/thirst'] = (() => {
   };
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
   VB.migration(40, loaded); // a save from before a pawn's own thirst loads as having drunk (VB-1585)
-  return {
-    THIRST,
-    KINDS,
-    thirst,
-    thirsty,
-    drank,
-    goes,
-    dayEnd,
-    loaded,
-    line,
-    PAGE: [['thirstLine', 'line']],
-  };
-})();
+  const X_PAGE = [['thirstLine', 'line']];
+export { THIRST, KINDS, thirst, thirsty, drank, goes, dayEnd, loaded, line, X_PAGE as PAGE };
+

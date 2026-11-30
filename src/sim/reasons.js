@@ -1,24 +1,32 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
+import { SEASON_DAYS, WORK, cal } from './rules.js';
+import { CROPS } from './crops.js';
+import { ROLES, CHILD } from './roles.js';
+import { targetOf, chain, stepOfKey } from './steps.js';
+import { age, fullName, commanded, unplanned } from './records.js';
+import { shiftOf } from './climate.js';
+import { frostExpected } from './weather.js';
+import { MADE, target } from './targets.js';
+import { fuelFree } from './wood.js';
+import { KINDS } from './kinds.js';
+import * as Days from './days.js';
+import * as Hands from './hands.js';
+import { travelling, stayOf } from './pose.js';
+import * as M_sim_pastimes from './pastimes.js';
+import { carriesTo } from './doing.js';
+import { idleLine } from './fit.js';
 // and its place in the member's list, the head's call, a day lent or owed, the village's work, the player's order, its own choosing, or
 // none) and one line of why, from the day's lists, the task's basis and what its kind declares; what presses is the head's estimate.
 // A view computed when a card asks: it writes nothing, draws nothing, and no simulation module reads it (tests/reasons.js)
-VB['sim/reasons'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { SEASON_DAYS, WORK, cal } = VB['sim/rules'],
-    { ROLES, CHILD } = VB['sim/roles'],
-    { CROPS } = VB['sim/crops'],
-    { frostExpected } = VB['sim/weather'],
-    { shiftOf } = VB['sim/climate'];
-  const { carriesTo } = VB['sim/doing'];
-  const { KINDS } = VB['sim/kinds'],
-    { MADE, target } = VB['sim/targets'],
-    { fuelFree } = VB['sim/wood'];
-  const { age, fullName, commanded, unplanned } = VB['sim/records'];
-  const { travelling, stayOf } = VB['sim/pose'];
-  const { chain, stepOfKey } = VB['sim/steps'];
-  const Days = VB['sim/days'],
-    Hands = VB['sim/hands'],
-    { idleLine } = VB['sim/fit'];
+
+  
+  
+  
+  
+  
+  
+  
+  
   // The view's wording: a field's window is said to close when it ends within `closing` days (the design's "within three days"); the
   // occasions the village holds, whose attending is the village's (the others, a call, an ale evening, a rite, are the pawn's own).
   const REASONS = Object.freeze({ closing: 3, village: Object.freeze(['meeting', 'gathering']) });
@@ -171,7 +179,7 @@ VB['sim/reasons'] = (() => {
       };
     if (lent !== null) return { by: 'lent', why: `nothing to take at ${farmName(st, lent)} yet` };
     // at a pastime (sim/pastimes, VB-1552), the choice is its own: the line under it says why it has no work
-    return { by: VB['sim/pastimes'].of(st, id) ? 'self' : 'none', why: noWork(st, id, p, a, c) };
+    return { by: M_sim_pastimes.of(st, id) ? 'self' : 'none', why: noWork(st, id, p, a, c) };
   }
   // The plan's step behind task j, in a few words, when nothing presses (VB-1752; design.md, Reasons shown: the chain of steps): the
   // project it is a step of, or its season's routine; null for a task no step opened.
@@ -225,15 +233,6 @@ VB['sim/reasons'] = (() => {
     return (r.why ? `${who}: ${r.why}` : who) + step;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    REASONS,
-    BY,
-    reasonOf: reasonWith,
-    reasonLine,
-    windowLeft,
-    cause,
-    planned,
-    blockedOf,
-    PAGE: ['reasonOf', 'reasonLine'],
-  };
-})();
+  const X_PAGE = ['reasonOf', 'reasonLine'];
+export { REASONS, BY, reasonWith as reasonOf, reasonLine, windowLeft, cause, planned, blockedOf, X_PAGE as PAGE };
+

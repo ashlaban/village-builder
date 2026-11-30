@@ -1,9 +1,12 @@
 // @sys sim/walking [kernel]: terrain and slope costs, the ground by season compiled into one array a world (VB-808), the discomfort routes are
+import { B } from '../world/biomes.js';
+import { YEAR_DAYS, WINTER } from './rules.js';
+import { bfs } from './hex.js';
 // chosen by, tile passability and cached reach by walking steps
-VB['sim/walking'] = (() => {
-  const { B } = VB['world/biomes'];
-  const { YEAR_DAYS, WINTER } = VB['sim/rules'];
-  const { bfs } = VB['sim/hex'];
+
+  
+  
+  
   // @tunable TERRAIN: walking: the cost of crossing a tile by its biome, relative to meadow; a pawn walks at SPEED / cost
   // Houses and fields cost 1 whatever the biome under them; water and snowfields are closed, and so is a river but at a ford or bridge.
   // Each kind of ground has its own cost (Kim, 13 Nov; VB-439): sand and heather slow a walker a little, open pine wood and rough hill
@@ -410,39 +413,5 @@ VB['sim/walking'] = (() => {
     }
     return tile >= 0 && tile < w.N ? r.parts[tile] : -1;
   }
-  return {
-    TERRAIN,
-    SLOPE,
-    PATHS,
-    DISCOMFORT,
-    GROUND,
-    tileCost,
-    compileGround,
-    withGround,
-    dropGround,
-    recost,
-    setRows,
-    ruleCost,
-    iced,
-    seaNear,
-    passable,
-    through,
-    ended,
-    gateMiss,
-    cutTests,
-    walkable,
-    reachTiles,
-    partOf,
-    slopeFactor,
-    stepCost,
-    summerReach,
-    trailStep,
-    unblazed,
-    discomfort,
-    choiceCost,
-    standingCost,
-    standing,
-    herdStep,
-    invalidateReach,
-  };
-})();
+  export { TERRAIN, SLOPE, PATHS, DISCOMFORT, GROUND, tileCost, compileGround, withGround, dropGround, recost, setRows, ruleCost, iced, seaNear, passable, through, ended, gateMiss, cutTests, walkable, reachTiles, partOf, slopeFactor, stepCost, summerReach, trailStep, unblazed, discomfort, choiceCost, standingCost, standing, herdStep, invalidateReach };
+

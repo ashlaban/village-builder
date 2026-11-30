@@ -1,20 +1,32 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_rules from './rules.js';
+import * as M_sim_events from './events.js';
+import { on } from './events.js';
+import * as Own from './ownership.js';
+import { log, fullName, atFarm, atHousehold, settlementIdOf } from './records.js';
+import { opinionOf } from './relations.js';
+import { fieldsWorkable } from './fieldplans.js';
+import { passField } from './fields.js';
+import * as FC from './farmclaims.js';
+import * as M_sim_heirs from './heirs.js';
 // its household at the handover if the owner's holder agrees, ends when the tenant household dissolves or is refused, and the owner then
 // works the field itself or lets it again; a vacant farm is let as an empty farm is claimed (sim/farmclaims), and is a home to marry onto
-VB['sim/tenancy'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/tenancy', {
+  M_sim_eventkinds.eventKinds('sim/tenancy', {
     tenancyPassed: { group: 'land' }, // a tenancy passed with its household at a handover, the owner agreeing
     tenancyEnded: { group: 'land' }, // a tenancy ended: refused at a handover, or its household gone
     tenancyLet: { group: 'land' }, // a holding let again to a new tenant
   });
-  const Own = VB['sim/ownership'];
-  const { on } = VB['sim/events'];
-  const { passField } = VB['sim/fields'];
-  const { fieldsWorkable } = VB['sim/fieldplans'];
-  const { opinionOf } = VB['sim/relations'];
-  const { log, fullName, atFarm, atHousehold, settlementIdOf } = VB['sim/records'];
-  const FC = VB['sim/farmclaims'];
+  
+  
+  
+  
+  
+  
+  
   const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
   // @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover (it ends
   //   at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
@@ -130,10 +142,10 @@ VB['sim/tenancy'] = (() => {
     }
     const g = st.farmsteads[to.farmstead],
       rent = t.rent;
-    VB['sim/events'].emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
+    M_sim_events.emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
     Own.end(st, key, why);
     setEnd(st, key, null);
-    passField(st, from.id, fd, g.id, VB['sim/rules'].cal(st.t));
+    passField(st, from.id, fd, g.id, M_sim_rules.cal(st.t));
     Own.setOwner(st, key, { type: 'household', id: to.id }); // a field of g's farm, worked by its household
     const at = { kind: 'tenancyEnded', pawn: by, ...atHousehold(st, O) };
     if (to === O) {
@@ -168,7 +180,7 @@ VB['sim/tenancy'] = (() => {
       if (t.kind === 'farm') {
         if (endOf(st, key) === 'refused' && user && f.household === user.id && user.holder !== null) {
           const by = holderOf(st, t.owner.id);
-          VB['sim/heirs'].extinct(
+          M_sim_heirs.extinct(
             st,
             user,
             `${by !== null ? fullName(st.pawns[by]) : hhName(st, st.households[t.owner.id])} would not let it to ` +
@@ -248,5 +260,5 @@ VB['sim/tenancy'] = (() => {
       VB.count.tenancyMarriages++;
     }
   });
-  return { isTenancy, endTenancies, firstTenants };
-})();
+  export { isTenancy, endTenancies, firstTenants };
+

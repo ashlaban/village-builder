@@ -1,8 +1,10 @@
 // @sys sim/eventline [derived]: an event of the record as every view reads it (VB-1946): whether it is told, whom of a household or line it
+import { ancestorsOf, fullName, age } from './records.js';
+import { CAUSES, COLD } from './deaths.js';
 // concerns, the grain a gift event received, and the event in one sentence; read by the chronicle (sim/notable) and the skip (sim/skip)
-VB['sim/eventline'] = (() => {
-  const { ancestorsOf, fullName, age } = VB['sim/records'];
-  const { CAUSES, COLD } = VB['sim/deaths'];
+
+  
+  
   // An event of the record in full that every view reads: not a folded slot (a number, sim/records), nor a pawn's own telling of an event
   // recorded beside it (`self`), which only its life reads.
   const told = (e) => typeof e === 'object' && !e.self;
@@ -42,13 +44,6 @@ VB['sim/eventline'] = (() => {
     const m = ev.kind === 'gift' && typeof ev.text === 'string' ? GIFT_IN.exec(ev.text) : null;
     return m ? { n: +m[1], from: m[2] } : null;
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['eventLine'],
-    told,
-    inLine,
-    concerns,
-    eventLine,
-    helpIn,
-  };
-})();
+  const X_PAGE = ['eventLine'];
+export { X_PAGE as PAGE, told, inLine, concerns, eventLine, helpIn };
+

@@ -1,20 +1,29 @@
 // @sys sim/help [agency]: food help between households: whom a hungry household's head asks (kin, then its lord, the village store's alderman, then kin
+import * as VB from '../vb.js';
+import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.js';
+import * as Rules from './registry.js';
+import { on } from './events.js';
+import * as M_sim_commands from './commands.js';
+import { agentOf, agentWhy } from './decisions.js';
+import { unplanned, holdingOf } from './records.js';
+import { hoursBetween, withinDay, byLand } from './villagehours.js';
+import { tieOf } from './ties.js';
+import { bufferOf } from './traits.js';
+import { reserved, grainOf } from './stores.js';
+import { dailyNeed, storeRoom } from './hunger.js';
+import { kinHouseholds, carrierOf, assessGift } from './exchange.js';
 // further away), for how much and when (at its plan's review, once a season, until the harvest; VB-691), each ask an offer on the basis
 // `ask` (sim/exchange) the one asked answers; and the village store's yearly filling, called by its alderman, each quarter a command
 // `give`; the store gives and is filled only through its alderman at home (VB-673)
-VB['sim/help'] = (() => {
-  const issue = (st, cmd) => VB['sim/commands'].issue(st, cmd); // read at each call: tools/store-flows.js caps the yearly filling by replacing it
-  const { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } = VB['sim/rules'];
-  const { hoursBetween, withinDay, byLand } = VB['sim/villagehours'];
-  const { kinHouseholds, carrierOf } = VB['sim/exchange']; // VB-390: a deal for a cow asks kin first as well
-  const { agentOf, agentWhy } = VB['sim/decisions'];
-  const { dailyNeed, storeRoom } = VB['sim/hunger'],
-    { reserved, grainOf } = VB['sim/stores'];
-  const { on } = VB['sim/events'],
-    { unplanned, holdingOf } = VB['sim/records'],
-    { assessGift } = VB['sim/exchange'];
-  const Rules = VB['sim/registry'],
-    { bufferOf } = VB['sim/traits'];
+
+  const issue = (st, cmd) => M_sim_commands.issue(st, cmd); // read at each call: tools/store-flows.js caps the yearly filling by replacing it
+  
+  
+   // VB-390: a deal for a cow asks kin first as well
+  
+  
+  
+  
   // @tunable GIFT: the good-year gift: who gives unasked, and how much
   // The good-year gift (VB-460): a holder above FEAST.above gives unasked to a tie holding under shortBelow years of its need above its seed;
   // under least rations (a sack) the walk is not worth it and none is made
@@ -235,7 +244,7 @@ VB['sim/help'] = (() => {
   }
   // fillStore(village) (VB-673): the village's alderman, at home, calls its households' quarters to its store at the village's round;
   // each household gives by its own holder (fillStores). With no alderman, or one away, the store is not filled that year.
-  VB['sim/commands'].register('fillStore', {
+  M_sim_commands.register('fillStore', {
     check: (st, c) => (st.villages[c.target] ? agentWhy(st, c.target, c.actor) : `there is no village ${c.target}`),
     run: (st, c) => fillStores(st, c.target),
   });
@@ -254,7 +263,7 @@ VB['sim/help'] = (() => {
   // seed: its allowance, at most TRAVEL.load, at most what brings the receiver to a year; under GIFT.least no gift. The verb `give`'s, carried
   // by one of the giver's own; the receiver's holder answers, and goodwill is booked on arrival (sim/exchange).
   const yearOf = (t) => Math.floor(t / YEAR);
-  const { tieOf } = VB['sim/ties'];
+  
   VB.counter(
     'giftTiesWeighed',
     'Ties of a holder weighed for the good-year gift, at most 32, on its one planning day a year (sim/help, VB-460)',
@@ -325,21 +334,6 @@ VB['sim/help'] = (() => {
     if (unplanned(st, id)) return;
     giveUnasked(st, hh);
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['kinHouseholds'],
-    GIFT,
-    goodYearGift,
-    giveUnasked,
-    surplus,
-    kinHouseholds,
-    askFood,
-    askerOf,
-    fellShort,
-    fillStores,
-    callFilling,
-    askDaysAt,
-    seasonOf,
-    shortOfPeople,
-  };
-})();
+  const X_PAGE = ['kinHouseholds'];
+export { X_PAGE as PAGE, GIFT, goodYearGift, giveUnasked, surplus, kinHouseholds, askFood, askerOf, fellShort, fillStores, callFilling, askDaysAt, seasonOf, shortOfPeople };
+

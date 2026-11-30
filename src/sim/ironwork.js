@@ -1,4 +1,16 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
+import * as M_sim_methods from './methods.js';
+import * as Rules from './registry.js';
+import { on } from './events.js';
+import { issue } from './commands.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import * as M_sim_forest from './forest.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import * as Records from './facilityrecords.js';
+import * as Whet from './whetstone.js';
 // slowing it, never barring it; bog ore smelted with firewood into a bloom at its farm's bloomery (VB-364: an outbuilding at the
 // house); a winter's mending with iron
 // Design: design.md, Goods, production and animals (Goods of place; Skill and tools); AGENTS.md, Deciding without Kim (7, 9, 16). Kim, 16
@@ -8,17 +20,10 @@
 // mending's autumn rule and a ceiling without iron); VB-743 the whetstone's multiplier on the wear. The winter crafts (VB-121): mending is
 // craft work (type crafts) up to a wooden ceiling without iron and to whole with it, in autumn too while the tools are poor; fence poles
 // cut in the village's wood in winter, used by the mending of a fence.
-VB['sim/ironwork'] = (() => {
-  const Rules = VB['sim/registry'];
-  const Stores = VB['sim/stores'],
-    Targets = VB['sim/targets'],
-    Goods = VB['sim/goods'],
-    Whet = VB['sim/whetstone'],
-    Records = VB['sim/facilityrecords'],
-    Projects = VB['sim/projects'],
-    { declare } = VB['sim/makings'];
-  const { on } = VB['sim/events'],
-    { issue } = VB['sim/commands'];
+
+  
+  
+  
   // @tunable TOOLS: a household's tools (VB-701; Proposed, the numbers of VB-121's plan, no source but the reckoning here, for the tuning
   // run). kinds: the job kinds the tools wear at and speed (ploughing and breaking ground, reaping, felling for a plot, firewood and timber:
   // the plough's share, the spade, the sickle and the axe; VB-121 adds the hoe's weeding and the scythe's mowing, the tending and harvest
@@ -303,12 +308,12 @@ VB['sim/ironwork'] = (() => {
       spot: (st, a, j) => [st.w.hx[j.site] - 8 + a.ox * 0.4, st.w.hy[j.site] + 6],
       urgency: () => IRON.urgency,
       // a tile drawn from the village's wood, as a firewood trip's
-      draw: (st, j) => VB['sim/forest'].drawWood(st, st.villages[j.farm.village]),
+      draw: (st, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
       // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
       make: (st, a, j) => {
         const t = j.site;
         a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
-        if (a.load) VB['sim/forest'].fellTree(st, t);
+        if (a.load) M_sim_forest.fellTree(st, t);
       },
       // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
       available: (st, hh, f, c, post) => {
@@ -319,7 +324,7 @@ VB['sim/ironwork'] = (() => {
     },
   };
   // carried home from the wood (sim/methods trip): the poles into the store
-  VB['sim/methods'].trip(KINDS.poles, 'poles', {
+  M_sim_methods.trip(KINDS.poles, 'poles', {
     look: 'logs',
     words: 'Carrying fence poles home',
     deliver: (st, j, hh, f, a) => {
@@ -327,23 +332,6 @@ VB['sim/ironwork'] = (() => {
     },
   });
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.mendtools, { inside: true });
-  return {
-    TOOLS,
-    IRON,
-    BLOOM,
-    POLES,
-    KINDS,
-    condition,
-    ceiling,
-    rate,
-    wear,
-    wants,
-    mendingNeed,
-    smelted,
-    mended,
-    takePole,
-    homePole,
-    mendTo,
-  };
-})();
+  M_sim_methods.labour(KINDS.mendtools, { inside: true });
+  export { TOOLS, IRON, BLOOM, POLES, KINDS, condition, ceiling, rate, wear, wants, mendingNeed, smelted, mended, takePole, homePole, mendTo };
+

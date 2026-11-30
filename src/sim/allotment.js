@@ -1,19 +1,26 @@
 // @sys sim/allotment [social]: who gets a plot (VB-032, VB-142, VB-646): the village's pick by its custom `newLand`, a household's heir's, the
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR } from './rules.js';
+import { on } from './events.js';
+import { issue } from './commands.js';
+import { log, fullName, spouseOf, settlementIdOf, personEvent, practice } from './records.js';
+import { landed, mayHoldFarm, contribute } from './holding.js';
+import { villageOf } from './cottageplan.js';
+import { livePlots, activePlots, building, cottageAt, findSite, startPlot, handToVillage, releasePlot, MAX_PLOTS } from './expansion.js';
 // allotment told, a cleared plot allotted afresh at each moving round and given up when nobody comes; and the moving round's plots, each who
 // waits asking for one (startPlots); it hears sim/expansion's plots cleared and handed to the village (VB-1475)
-VB['sim/allotment'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/allotment', {
+  M_sim_eventkinds.eventKinds('sim/allotment', {
     plot: { group: 'land' },
   });
-  const { issue } = VB['sim/commands'];
-  const { YEAR } = VB['sim/rules'];
-  const { on } = VB['sim/events'];
-  const { landed, mayHoldFarm, contribute } = VB['sim/holding'];
-  const { log, fullName, spouseOf, settlementIdOf, personEvent, practice } = VB['sim/records'];
-  const { villageOf } = VB['sim/cottageplan'];
-  const { livePlots, activePlots, building, cottageAt, findSite, startPlot, handToVillage, releasePlot, MAX_PLOTS } =
-    VB['sim/expansion'];
+  
+  
+  
+  
+  
+  
+  
   const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to have it before the village gives it up (VB-646)
   // A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot.
   function hasPlot(st, id) {
@@ -142,5 +149,5 @@ VB['sim/allotment'] = (() => {
       village: v.id,
     });
   }
-  return { hasPlot, awaitsCottage, startPlots };
-})();
+  export { hasPlot, awaitsCottage, startPlots };
+

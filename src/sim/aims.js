@@ -1,43 +1,71 @@
 // @sys sim/aims [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_rules from './rules.js';
+import { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, MARRIAGE, BUILD, cal } from './rules.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import { emit, on } from './events.js';
+import { targetOf } from './steps.js';
+import { issue, register } from './commands.js';
+import { next as rnd } from './rng.js';
+import { log, personEvent, fullName, atHousehold, isHolder } from './records.js';
+import * as Traits from './traits.js';
+import * as Projects from './projects.js';
+import { declare, looks, makingOf } from './makings.js';
+import * as M_sim_claims from './claims.js';
+import { winterNeed } from './herds.js';
+import { larderOf } from './larder.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import * as Facilities from './facilityrecords.js';
+import { storehouseWhy, grainLoss } from './storehouse.js';
+import { dailyNeed } from './hunger.js';
+import { tierOf, turnWhy } from './rotations.js';
+import { pickField, freesFields } from './fieldplans.js';
+import { pickMeadow } from './meadows.js';
+import { hayLoss } from './byre.js';
+import { findSite } from './expansion.js';
+import { hasPlot, awaitsCottage } from './allotment.js';
+import { barnSteps } from './building.js';
+import * as M_sim_drying from './drying.js';
+import * as ProjectPlans from './projectplans.js';
+import * as Seasonal from './seasonal.js';
+import * as Plans from './plans.js';
+import * as M_sim_asks from './asks.js';
+import { heirRanking } from './heirranking.js';
 // year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
 // values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn; dropped when the surplus is gone
 // a whole season. And once a year the head weighs each small construction (a boat, a cart, a tar pit) by its making's own test (VB-678);
 // all of them begun through the verb project, which the played head has as any head
-VB['sim/aims'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/aims', {
+  M_sim_eventkinds.eventKinds('sim/aims', {
     projectTaken: { group: 'land' }, // a head's project taken and finished (VB-255)
     projectDone: { group: 'land' },
   });
-  const { targetOf } = VB['sim/steps'];
-  const { barnSteps } = VB['sim/building'];
-  const Facilities = VB['sim/facilityrecords'];
-  const { emit } = VB['sim/events'];
-  const { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, MARRIAGE, BUILD, cal } = VB['sim/rules'];
-  const { next: rnd } = VB['sim/rng'];
-  const Traits = VB['sim/traits'];
-  const Projects = VB['sim/projects'];
-  const { declare, looks, makingOf } = VB['sim/makings'];
-  const Stores = VB['sim/stores'];
-  const { on } = VB['sim/events'];
-  const { log, personEvent, fullName, atHousehold, isHolder } = VB['sim/records'];
-  const { dailyNeed } = VB['sim/hunger'],
-    { hayLoss } = VB['sim/byre'],
-    { storehouseWhy, grainLoss } = VB['sim/storehouse'],
-    { larderOf } = VB['sim/larder'];
-  const { winterNeed } = VB['sim/herds'];
-  const { pickField, freesFields } = VB['sim/fieldplans'];
-  const { pickMeadow } = VB['sim/meadows'];
-  const { findSite } = VB['sim/expansion'],
-    { hasPlot, awaitsCottage } = VB['sim/allotment'];
-  const { issue, register } = VB['sim/commands'];
-  const Plans = VB['sim/plans'],
-    ProjectPlans = VB['sim/projectplans'],
-    Seasonal = VB['sim/seasonal'];
-  const { heirRanking } = VB['sim/heirranking'];
-  const { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { tierOf, turnWhy } = VB['sim/rotations'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The surplus (design.md section 7, How a holder chooses: projects; the first values of VB-255's criteria): food beyond `years` of the
   // household's need over the seed held back (the means to marry's measure, MARRIAGE.means, is the first value), and its hands idle over
   // `idle` of their work hours in the last season. The weights of the menu: `base` for each option, `heirs` for the heir's farm when two or
@@ -53,10 +81,10 @@ VB['sim/aims'] = (() => {
     idle: 1 / 3,
     base: 1,
     heirs: 2,
-    hands: VB['sim/rules'].AGES.hands,
+    hands: M_sim_rules.AGES.hands,
   });
   const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'trial']);
-  const Targets = VB['sim/targets'];
+  
   // @state plan.aim (a household's standing plan; VB-255): absent until its first review after an autumn count, then {year (the year of cal
   //   of its last yearly look at the surplus), surplus (what that look, or the last one after a project ended, found), again (true when a
   //   project of the head's ended: it looks again at its next review), project (the id of the head's project plan under way, or null), what
@@ -186,10 +214,10 @@ VB['sim/aims'] = (() => {
   // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
   // a back load (sim/asks' carried); 0 where its village does not fish.
   function fairDried(st, hh, f) {
-    if (!VB['sim/drying'].villageFishes(st, st.villages[f.village])) return 0;
+    if (!M_sim_drying.villageFishes(st, st.villages[f.village])) return 0;
     const M = Targets.MADE.get('dried fish'),
       most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours);
-    return Math.floor(Math.min(most, VB['sim/asks'].carried('dried fish')));
+    return Math.floor(Math.min(most, M_sim_asks.carried('dried fish')));
   }
   // A trial (VB-351; design.md, How the head chooses what to sow: a trial is a project): a good head (sim/rotations' tierOf) whose store
   // holds a field's seed of a crop its farm's rotation does not grow tries it on one field; the first such crop of CROPS, or null.
@@ -288,7 +316,7 @@ VB['sim/aims'] = (() => {
       });
     } else {
       A.project = A.what = A.since = A.shortSince = null; // given up, not ended: planDropped below leaves `again` as it is
-      for (const s of p.steps) if (s.stake) VB['sim/claims'].dropClaim(st, s.place, p.holder);
+      for (const s of p.steps) if (s.stake) M_sim_claims.dropClaim(st, s.place, p.holder);
       ProjectPlans.drop(st, p, text, { pawn: hh.holder, ...atHousehold(st, hh) });
     }
     A.project = A.what = A.since = A.shortSince = null;
@@ -496,5 +524,5 @@ VB['sim/aims'] = (() => {
     run: (st, c) =>
       emit(st, 'plotToVillage', { household: c.target, plan: c.args.plan, why: c.args.why || 'given up' }),
   });
-  return { AIMS, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy };
-})();
+  export { AIMS, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy };
+

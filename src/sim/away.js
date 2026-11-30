@@ -1,28 +1,45 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
+import * as VB from '../vb.js';
+import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.js';
+import { on, emit } from './events.js';
+import { issue, register } from './commands.js';
+import { hexSteps } from './hex.js';
+import { route, routeCost } from './routes.js';
+import * as Kin from './records.js';
+import { living } from './records.js';
+import { driveHome } from './grazing.js';
+import * as Stores from './stores.js';
+import * as M_sim_thirst from './thirst.js';
+import { ate, rationOf, nightCost } from './hunger.js';
+import * as M_sim_building from './building.js';
+import * as Sites from './sites.js';
+import { stayOf, travelling, tileAt, placeOf } from './pose.js';
+import { release, goHome, free, setDown } from './agents.js';
+import { hostWhy } from './hosting.js';
 // ends, and a lodger's, a bed at a place or a guest's in another house), their packs and meals; a lodger's stay by the verbs lodge and
 // comeHome, its day away, and its judgement to stake a booth at its bed (VB-1172). A journey's course is sim/journeys'; a guest's bed, sim/hosting's
-VB['sim/away'] = (() => {
-  const { living } = VB['sim/records'];
-  const { release, goHome, free } = VB['sim/agents'];
-  const { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } = VB['sim/rules'];
-  const { route, routeCost } = VB['sim/routes'];
-  const Stores = VB['sim/stores'];
-  const { ate, rationOf, nightCost } = VB['sim/hunger'];
-  const Kin = VB['sim/records'];
-  const { driveHome } = VB['sim/grazing'];
-  const { on, emit } = VB['sim/events'];
-  const { setDown } = VB['sim/agents'];
-  const { stayOf, travelling, tileAt, placeOf } = VB['sim/pose'];
-  const { hostWhy } = VB['sim/hosting'];
-  const { hexSteps } = VB['sim/hex'];
-  const Sites = VB['sim/sites'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable AWAY: sleeping away from home (VB-783; design.md, Sleeping away from home): pack, the rations a pawn away carries at most (12 days of the
   // 30 rations a back carries, the rest of the load being tools and seed); walk, the walking hours there and back over which a place is
   // worked from a bed there rather than from home (a third of the working day); yard, the steps from its house within which a pawn is at
   // home and packs from its barn (VB-1175: the house and the tiles about it, where the barn and the woodpile stand)
   const AWAY = { pack: 12, walk: 4, yard: 1 };
   // Acts this module's pawns choose (going home, coming home from a stay, work at it) go through the verbs (AGENTS.md, Every act is a pawn's).
-  const { issue, register } = VB['sim/commands'];
+  
   // ---- the stays (design.md, Moving to new land, Sleeping away from home) ----
   // @state st.away[]: the open stays, in the order they began (by id), each {id, pawn, why, bed, roof, food, from, to}: why 'move', 'carry',
   //   'fetch', 'haul' or 'visit' for a journey (VB-287, VB-291, VB-461, VB-849, VB-289), else the lodger's (the caller's word: 'work', 'visit'); bed the
@@ -123,8 +140,8 @@ VB['sim/away'] = (() => {
       j.food = Math.max(0, j.food - eat);
       let fire = 0,
         booth = null;
-      if (j.roof === 'booth' && (booth = VB['sim/building'].boothAt(st, j.bed))) {
-        if (!fires.has(booth)) fires.set(booth, VB['sim/building'].burnBooth(st, booth, st.ECON.woodUse[season]));
+      if (j.roof === 'booth' && (booth = M_sim_building.boothAt(st, j.bed))) {
+        if (!fires.has(booth)) fires.set(booth, M_sim_building.burnBooth(st, booth, st.ECON.woodUse[season]));
         fire = fires.get(booth);
       }
       const [cold, dry] = nightCost(st, season, j.roof, j.host == null ? null : st.households[j.host], fire);
@@ -132,7 +149,7 @@ VB['sim/away'] = (() => {
       // came in (VB-1601: walked for, sim/building; marsh water is poor); under the open sky none (water on a journey is Open). Read
       // back as the pawn's own thirst, so that one with no water where it stays goes to drink at the site's source (VB-1585)
       const given = booth ? booth.waterDay >= ended : dry < 1;
-      ate(st, p, eat, need, cold, ...VB['sim/thirst'].dayEnd(st, p, given, !!booth && booth.marshDay === ended));
+      ate(st, p, eat, need, cold, ...M_sim_thirst.dayEnd(st, p, given, !!booth && booth.marshDay === ended));
       if (j.bed !== null && !j.back && stayOver(st, j, eat < need - 1e-9))
         issue(st, { actor: j.pawn, verb: 'comeHome', source: 'pawn' });
     }
@@ -166,9 +183,9 @@ VB['sim/away'] = (() => {
     } else if (!(Number.isInteger(at) && at >= 0 && at < st.w.N)) return `there is no tile ${at}`;
     else {
       // a booth's bed (VB-784): for its household and whom its maker let in, BOOTH.sleeps at most
-      const b = VB['sim/building'].boothAt(st, at);
+      const b = M_sim_building.boothAt(st, at);
       if (b) {
-        if (!VB['sim/building'].boothOpenTo(st, b, id)) return `the booth at tile ${at} is not for pawn ${id}`;
+        if (!M_sim_building.boothOpenTo(st, b, id)) return `the booth at tile ${at} is not for pawn ${id}`;
         if (st.away.filter((s) => s.bed === at && s.roof === 'booth').length + packingFor(st, b, at) >= BOOTH.sleeps)
           return `the booth at tile ${at} sleeps ${BOOTH.sleeps}, and its beds are taken`;
       }
@@ -188,7 +205,7 @@ VB['sim/away'] = (() => {
   }
   // The roof over a bed on tile b: a standing booth's (VB-784), else the open sky.
   const roofAt = (st, b) => {
-    return VB['sim/building'].boothAt(st, b) ? 'booth' : 'none';
+    return M_sim_building.boothAt(st, b) ? 'booth' : 'none';
   };
   // The booth at tile t is gone (sim/building's rot): the stays that slept under it are under the open sky.
   const unroof = (st, t) => {
@@ -198,7 +215,7 @@ VB['sim/away'] = (() => {
   function roofOver(st, b) {
     let n = st.away.filter((s) => s.bed === b.tile && s.roof === 'booth').length;
     for (const s of st.away)
-      if (n < BOOTH.sleeps && s.bed === b.tile && s.roof === 'none' && VB['sim/building'].boothOpenTo(st, b, s.pawn)) {
+      if (n < BOOTH.sleeps && s.bed === b.tile && s.roof === 'none' && M_sim_building.boothOpenTo(st, b, s.pawn)) {
         s.roof = 'booth';
         n++;
       }
@@ -210,7 +227,7 @@ VB['sim/away'] = (() => {
   function stakeIfRough(st, a, days) {
     const s = stayOf(st, a.id);
     if (!s || s.roof !== 'none' || s.host !== undefined || s.bed === null || !(days > BOOTH.worth)) return;
-    if (Kin.unplanned(st, a.id) || VB['sim/building'].stakedAt(st, s.bed)) return;
+    if (Kin.unplanned(st, a.id) || M_sim_building.stakedAt(st, s.bed)) return;
     const bid = st.boothSeq;
     if (issue(st, { actor: a.id, verb: 'raiseBooth', target: s.bed, source: 'pawn' }) === true)
       s.jobs.unshift(`timber:o${bid}`, `timber:o${bid}b`, `booth:o${bid}`);
@@ -288,7 +305,7 @@ VB['sim/away'] = (() => {
   function waterFirst(st, a, s) {
     if (s.host !== undefined || s.bed === null) return false;
     if (s.roof === 'booth') {
-      const key = `boothwater:o${(VB['sim/building'].boothAt(st, s.bed) || { id: -1 }).id}`;
+      const key = `boothwater:o${(M_sim_building.boothAt(st, s.bed) || { id: -1 }).id}`;
       return st.jobs.has(key) && issue(st, { actor: a.id, verb: 'work', target: key, source: 'planner' }) === true;
     }
     const day = Math.floor(st.t / DAY);
@@ -335,7 +352,7 @@ VB['sim/away'] = (() => {
         }
       }
       // its work is done, or none is open; one whose booth is staked at its bed waits for its wood and its raising to be posted (VB-1172)
-      if (!got && !VB['sim/building'].stakedAt(st, s.bed)) issue(st, { actor: a.id, verb: 'comeHome', source: 'pawn' });
+      if (!got && !M_sim_building.stakedAt(st, s.bed)) issue(st, { actor: a.id, verb: 'comeHome', source: 'pawn' });
     }
     return rest || idle;
   }
@@ -420,20 +437,5 @@ VB['sim/away'] = (() => {
       goHome(st, a);
     },
   });
-  return {
-    AWAY,
-    open,
-    close,
-    provide,
-    packLeft,
-    packHome,
-    nextStay,
-    bedAt,
-    turn,
-    unlodge,
-    feedAway,
-    dayAway,
-    siteLodgers,
-    lodgeWhy,
-  };
-})();
+  export { AWAY, open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge, feedAway, dayAway, siteLodgers, lodgeWhy };
+

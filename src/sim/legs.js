@@ -1,18 +1,29 @@
 // @sys sim/legs [agency]: a pawn's leg (a walk, a wait or work) and the one due-queue of walks and waits: a walk set out on, begun, cut, its pace
+import * as VB from '../vb.js';
+import { DAY, TICKS, WORK, SPEED, HERD, TRAVEL } from './rules.js';
+import { emit } from './events.js';
+import * as Due from './due.js';
+import { stepCost, tileCost, iced, gateMiss } from './walking.js';
+import { route } from './routes.js';
+import { tread } from './paths.js';
+import { gatePoint } from './entrances.js';
+import { driven, droveRoute } from './grazing.js';
+import { workTick } from './progress.js';
+import * as Carts from './carts.js';
+import { unbound, tileAt, along, poseAt } from './pose.js';
 // told again and ended, its tiles trodden; split from sim/agents (VB-422). What a walk's end means for the pawn is sim/agents'
-VB['sim/legs'] = (() => {
-  const { unbound } = VB['sim/pose'];
-  const { DAY, TICKS, WORK, SPEED, HERD, TRAVEL } = VB['sim/rules'];
-  const { route } = VB['sim/routes'],
-    { stepCost, tileCost, iced, gateMiss } = VB['sim/walking'];
-  const { gatePoint } = VB['sim/entrances'];
-  const { tread } = VB['sim/paths'];
-  const { driven, droveRoute } = VB['sim/grazing'];
-  const Carts = VB['sim/carts'];
-  const Due = VB['sim/due'];
-  const { emit } = VB['sim/events'];
-  const { tileAt, along, poseAt } = VB['sim/pose'];
-  const { workTick } = VB['sim/progress'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // ---- legs (VB-471, VB-473; design.md section 7, A leg, and its end; docs/review-blocks.md, step 3): a pawn is touched when its leg is due ----
   // @state agent.path, agent.x, agent.y: described with st.agents[] (sim/scenarios); written here
   // @state agent.leg: the leg the pawn is in, or null (none: free, waiting for the working day's start; or dead):
@@ -306,20 +317,5 @@ VB['sim/legs'] = (() => {
       fn(st, a, l);
     }
   }
-  return {
-    legsOf,
-    waitLeg,
-    roadWait,
-    unleg,
-    halt,
-    begin,
-    repace,
-    setOut,
-    listenWalks,
-    putAt,
-    workAt,
-    walked,
-    dueLegs,
-    restamp,
-  };
-})();
+  export { legsOf, waitLeg, roadWait, unleg, halt, begin, repace, setOut, listenWalks, putAt, workAt, walked, dueLegs, restamp };
+

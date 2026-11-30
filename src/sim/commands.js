@@ -1,7 +1,8 @@
 // @sys sim/commands [kernel]: commands, the one way an actor acts: plain data {actor, verb, target, args, source}, checked, then carried out; each
+import { atLoad } from './registry.js';
 // module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
-VB['sim/commands'] = (() => {
-  const { atLoad } = VB['sim/registry'];
+
+  
   // A command names its actor (a pawn id), a verb from VERBS, its target and arguments, and its source, one of SOURCES. Each verb checks
   // the command and returns why it is refused, or null; then carries it out. The systems below a verb are unchanged: a command decides
   // nothing, it only puts a name between choosing and doing. A verb's check holds for any pawn (VB-681): it asks the actor's right (the
@@ -84,12 +85,5 @@ VB['sim/commands'] = (() => {
     const V = VERBS[cmd.verb];
     return !!(V && V.active && V.active(st, cmd, ref));
   };
-  return {
-    issue,
-    perform,
-    active,
-    register,
-    SOURCES,
-    VERBS,
-  };
-})();
+  export { issue, perform, active, register, SOURCES, VERBS };
+

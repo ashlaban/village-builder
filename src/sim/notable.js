@@ -1,11 +1,16 @@
 // @sys sim/notable [derived]: which events of the record are notable and why, and an event told in one sentence, histories and the village log;
+import { EVENTS, eventOf } from './eventkinds.js';
+import { YEAR } from './rules.js';
+import { index, fullName } from './records.js';
+import { CAUSES, COLD } from './deaths.js';
+import { told, concerns, eventLine, helpIn } from './eventline.js';
 // queries of the record and a pawn's life (VB-199); read-only views, no state
-VB['sim/notable'] = (() => {
-  const { index, fullName } = VB['sim/records'];
-  const { told, concerns, eventLine, helpIn } = VB['sim/eventline'];
-  const { CAUSES, COLD } = VB['sim/deaths'];
-  const { YEAR } = VB['sim/rules'];
-  const { EVENTS, eventOf } = VB['sim/eventkinds'];
+
+  
+  
+  
+  
+  
   const personal = (kind) => !!eventOf(kind, 'personal');
   // The events about a pawn (as pawn or other), household, farm or village, of the given kinds, with from <= t < to, in time order.
   // With {pawn, life: true}: the pawn's own events, read through its positions on the record (lifeOf).
@@ -231,15 +236,6 @@ VB['sim/notable'] = (() => {
     }
     return out;
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['recordOf', 'NOTABLE', 'notable', 'CHRONICLE', 'chronicle', 'villageLog'],
-    recordOf,
-    lifeOf,
-    NOTABLE,
-    notable,
-    CHRONICLE,
-    chronicle,
-    villageLog,
-  };
-})();
+  const X_PAGE = ['recordOf', 'NOTABLE', 'notable', 'CHRONICLE', 'chronicle', 'villageLog'];
+export { X_PAGE as PAGE, recordOf, lifeOf, NOTABLE, notable, CHRONICLE, chronicle, villageLog };
+

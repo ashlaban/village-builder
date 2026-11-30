@@ -1,25 +1,35 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
+import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR_DAYS, SEASON_DAYS } from './rules.js';
+import { on } from './events.js';
+import { targetOf } from './steps.js';
+import { issue } from './commands.js';
+import { WATER, dayFetch, waterOf, wellDug, siteWater } from './water.js';
+import { log, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import * as Stores from './stores.js';
 // asks and lined with stone off the household's heap; the head's test of whether a well pays, on its planning day, and the stone it wants
 // on its heap for one; the well a new site was chosen for, which its settlers dig with the booth and the clearing (VB-1587); the well
 // finished is a source on the map (sim/water)
 // Design: design.md, Goods and the farming year, Water by the site (Wells: A household's well). The well's cost is world/water's one rule
 // (wellHours, wellStone), which the village's well reads too (sim/green). What a head knows before it digs is the ground's band, never
 // the depth: it weighs the band's middle, sets aside the band's most stone, and meets the depth when water is struck.
-VB['sim/wells'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/wells', {
+  M_sim_eventkinds.eventKinds('sim/wells', {
     wellDug: {}, // a household's well dug by its house (VB-1584)
   });
-  const { targetOf } = VB['sim/steps'];
-  const { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } = VB['world/water'];
-  const { YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'];
-  const { WATER, dayFetch, waterOf, wellDug, siteWater } = VB['sim/water'];
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { issue } = VB['sim/commands'];
-  const { on } = VB['sim/events'];
-  const { log, atFarm } = VB['sim/records'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The loads of stone on household hh's heap that no plan holds.
   const free = (st, hh) => Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone');
   // Whether farm f has a well of its own, on its house's tile.
@@ -163,5 +173,5 @@ VB['sim/wells'] = (() => {
       done: (st, j, hh) => Projects.stepEnds(st, j, hh, struck),
     },
   };
-  return { KINDS, pays, stoneLacking, siteWell, stoneIn };
-})();
+  export { KINDS, pays, stoneLacking, siteWell, stoneIn };
+

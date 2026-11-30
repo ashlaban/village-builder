@@ -1,10 +1,16 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
-VB['draw/bake'] = (() => {
-  const { mulberry32 } = VB['gen/noise'];
-  const { PIGMENTS, SEA, LAKE } = VB['draw/pigments'],
-    { B, treeStage } = VB['world/biomes'],
-    { hexLocator, csample } = VB['world/grid'],
-    Season = VB['draw/season'];
+import { hexLocator, csample } from '../world/grid.js';
+import { B, treeStage } from '../world/biomes.js';
+import { mulberry32 } from '../gen/noise.js';
+import * as M_sim_walking from '../sim/walking.js';
+import { PIGMENTS, SEA, LAKE } from './pigments.js';
+import * as Season from './season.js';
+import * as M_draw_paths from './paths.js';
+import * as M_draw_rivers from './rivers.js';
+import * as M_draw_marks from './marks.js';
+
+  
+  
 
   // Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
   const TEX = 512;
@@ -64,7 +70,7 @@ VB['draw/bake'] = (() => {
       o = [0, 0],
       pr = new Float32Array(6);
     // the ice on water tile i by its row's look: a lake's from the frost, the sea's within reach of land where the sound shuts
-    const near = look && look.some((c) => Season.seaOf(c)) ? VB['sim/walking'].seaNear(w) : null;
+    const near = look && look.some((c) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
     const iceOf = (i) => {
       const c = look[(i / COLS) | 0];
       return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);
@@ -313,11 +319,11 @@ VB['draw/bake'] = (() => {
           }
         }
       }
-    VB['draw/paths'].thin(w, VB['draw/rivers'].thin(w, items, hexLocator(w)), hexLocator(w)).sort((a, b) => a.y - b.y); // none on rivers or paths
+    M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort((a, b) => a.y - b.y); // none on rivers or paths
     ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
-    VB['draw/marks'].draw(ctx, items, S, R, full, mulberry32);
+    M_draw_marks.draw(ctx, items, S, R, full, mulberry32);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  return { bakeWater, bakeChunk, decorateChunk, LV, TEX };
-})();
+  export { bakeWater, bakeChunk, decorateChunk, LV, TEX };
+

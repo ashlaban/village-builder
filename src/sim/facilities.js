@@ -1,4 +1,15 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR } from './rules.js';
+import { emit, on } from './events.js';
+import { register, issue } from './commands.js';
+import { agentWhy } from './decisions.js';
+import { log } from './records.js';
+import * as Projects from './projects.js';
+import * as Stores from './stores.js';
+import * as R from './facilityrecords.js';
+import { makeProject } from './projectplans.js';
 // the verb `found`, a facility's stages as the steps of its owner's project plan (the job kind raisestage), and its upkeep offered on the
 // owner's planning day (the verb `upkeep`, the job kind mendfacility), and the tile panel's view; the records (st.facilities, the registry
 // FACILITY of the kinds each craft's module declares, a farm's outbuildings) are sim/facilityrecords' (VB-1911).
@@ -9,21 +20,17 @@
 // Cost (docs/cost.md, rule 9): facilities are few (one or two a household that crafts, one mill a village); nothing walks them all: they
 // are read by tile and by owner through the index, their condition in closed form, and upkeep is weighed on the owner's planning day
 // among its own facilities only.
-VB['sim/facilities'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/facilities', {
+  M_sim_eventkinds.eventKinds('sim/facilities', {
     facilityBuilt: {}, // a facility's last stage raised (VB-361)
   });
-  const { YEAR } = VB['sim/rules'];
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'],
-    { makeProject } = VB['sim/projectplans'];
-  const { emit, on } = VB['sim/events'];
-  const { register, issue } = VB['sim/commands'],
-    { agentWhy } = VB['sim/decisions'];
-  const { log } = VB['sim/records'];
-  const R = VB['sim/facilityrecords'],
-    { FACILITY, at, ofOwner, make } = R;
+  
+  
+  
+  
+  
+  const { FACILITY, at, ofOwner, make } = R;
   // @tunable FACILITIES: a built facility's upkeep (VB-361). `mend`: below this condition its owner is offered its upkeep on its planning
   // day; a kind's own `wear` (condition lost a year) and `upkeep` (hours to mend it from nothing) are its record's.
   const FACILITIES = { mend: 0.6 };
@@ -294,15 +301,5 @@ VB['sim/facilities'] = (() => {
       : `standing, in ${Math.round(conditionOf(st, fac) * 100)}% condition`;
     return { name: F ? F.name : fac.kind, owner: who, stage };
   }
-  return {
-    FACILITIES,
-    KINDS,
-    conditionOf,
-    foundWhy,
-    found,
-    upkeepWhy,
-    villageUpkeep,
-    villageWork,
-    view,
-  };
-})();
+  export { FACILITIES, KINDS, conditionOf, foundWhy, found, upkeepWhy, villageUpkeep, villageWork, view };
+

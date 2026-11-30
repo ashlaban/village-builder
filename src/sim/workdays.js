@@ -1,22 +1,33 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { WORK, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { emit } from './events.js';
+import { issue } from './commands.js';
+import { agentOf } from './decisions.js';
+import { hexSteps } from './hex.js';
+import { log, age, fullName, unplanned } from './records.js';
+import { tieOf } from './ties.js';
+import { remember } from './relations.js';
+import * as Ob from './obligations.js';
+import * as M_sim_ironwork from './ironwork.js';
 // by its alderman (callWorkday, VB-673) at least OUTER.notice days ahead, its levy's lots laid for that one date (VB-1768); on spring's
 // first day the village closes its fence together and on summer's second clears scrub at its wood's edge, every adult at one priority;
 // at the day's end those who turned out gain standing for the year, a household levied that stayed away breaches (goodwill its head owes
 // the alderman), and the other holders tied to that holder remember it
-VB['sim/workdays'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/workdays', {
+  M_sim_eventkinds.eventKinds('sim/workdays', {
     workday: { keep: 'short' }, // a village's work day: who turned out and who stayed away (VB-120)
   });
-  const { WORK, DAY, SEASON_DAYS, YEAR_DAYS, cal } = VB['sim/rules'];
-  const { hexSteps } = VB['sim/hex'];
-  const { log, age, fullName, unplanned } = VB['sim/records'],
-    { tieOf } = VB['sim/ties'];
-  const { remember } = VB['sim/relations'];
-  const { emit } = VB['sim/events'];
-  const { issue } = VB['sim/commands'],
-    { agentOf } = VB['sim/decisions'];
-  const Ob = VB['sim/obligations'];
+  
+  
+  
+  
+  
+  
+  
   // @tunable WORKDAY: the village work days, their days, hours and standing
   // Village work days (VB-120; Kim, 10 Nov; design, Jobs, owners and roles: Village work days): a routine the meeting may choose for a village
   // with a fence; chosen, the village works together on `days` ([season, day of the season, what]): spring's first day the fence, its stretches
@@ -239,7 +250,7 @@ VB['sim/workdays'] = (() => {
       worked,
       // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
       done: (st, j, hh, c, aid) => {
-        j.stretch.cond = VB['sim/ironwork'].mendTo(st, st.agents[aid], j.stretch.cond);
+        j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
         j.stretch.dirty = true;
       },
       available: workdayWork,
@@ -268,21 +279,8 @@ VB['sim/workdays'] = (() => {
     },
   };
   // its worker sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
-  VB['sim/methods'].labour(KINDS.workfence, { setOut: (st, a) => VB['sim/ironwork'].takePole(st, a) });
+  M_sim_methods.labour(KINDS.workfence, { setOut: (st, a) => M_sim_ironwork.takePole(st, a) });
   // Whether the routine is open to a village (VILLAGE_ROUTINES, sim/routines): it has a fence to close.
   const wanted = (st, v) => v.fence.length > 0;
-  return {
-    WORKDAY,
-    KINDS,
-    dayOf,
-    wanted,
-    judge,
-    isWorkdayJob,
-    households,
-    edgeOf,
-    isDay,
-    begin,
-    workOf,
-    TASK,
-  };
-})();
+  export { WORKDAY, KINDS, dayOf, wanted, judge, isWorkdayJob, households, edgeOf, isDay, begin, workOf, TASK };
+

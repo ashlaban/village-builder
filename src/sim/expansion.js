@@ -1,38 +1,56 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { FIELDS, ECON, SETTLE } from './rules.js';
+import { fertility, openGround as farmable, clearable } from './crops.js';
+import { emit, on } from './events.js';
+import { bfs, hexSteps, cutsOff, rimFull } from './hex.js';
+import { walkable, cutTests } from './walking.js';
+import { plotFetch } from './water.js';
+import { costChanged } from './routes.js';
+import { gateSide, gateSteps, faceGate } from './entrances.js';
+import { FIELD_REACH, FIELD_RULE, HOUSE, farmedLand, houseScore } from './layout.js';
+import { setOwner } from './ownership.js';
+import { log, fullName } from './records.js';
+import * as Projects from './projects.js';
+import { workStake } from './claims.js';
+import { freeFor, woodTaken } from './territory.js';
+import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.js';
+import { thick, clearScrub, tended } from './spread.js';
+import * as Stores from './stores.js';
+import { BREAK_HOURS, clearHours, builtTiles } from './fieldplans.js';
+import { finishFell, finishGrub } from './newground.js';
+import { onField } from './fieldwork.js';
+import { doneOf, keptDone } from './progress.js';
+import * as M_sim_cottageplan from './cottageplan.js';
+import { COTTAGE, villageOf, wallsOf, timberNeed, waitsForTimber, cottageSteps, finishCottageStage, siteWalls } from './cottageplan.js';
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
 // moving round's plots, are sim/allotment's; the cottage's stages themselves, a plot's and a settler household's, sim/cottageplan's
-VB['sim/expansion'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/expansion', {
+  M_sim_eventkinds.eventKinds('sim/expansion', {
     plotStarted: { group: 'land' },
   });
-  const { B } = VB['world/biomes'];
-  const { doneOf, keptDone } = VB['sim/progress'];
-  const { FIELDS, ECON, SETTLE } = VB['sim/rules'],
-    { plotFetch } = VB['sim/water'],
-    { fertility, openGround: farmable, clearable } = VB['sim/crops'];
-  const Projects = VB['sim/projects'],
-    { emit, on } = VB['sim/events'];
-  const { bfs, hexSteps, cutsOff, rimFull } = VB['sim/hex'];
-  const { walkable, cutTests } = VB['sim/walking'],
-    { costChanged } = VB['sim/routes'];
-  const { log, fullName } = VB['sim/records'];
-  const { setOwner } = VB['sim/ownership'];
-  const { freeFor, woodTaken } = VB['sim/territory'];
-  const { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } = VB['sim/forest'];
-  const { thick, clearScrub, tended } = VB['sim/spread'];
-  const { BREAK_HOURS, clearHours, builtTiles } = VB['sim/fieldplans'],
-    { onField } = VB['sim/fieldwork'],
-    { finishFell, finishGrub } = VB['sim/newground'],
-    { workStake } = VB['sim/claims'];
-  const { FIELD_REACH, FIELD_RULE, HOUSE, farmedLand, houseScore } = VB['sim/layout'];
-  const { gateSide, gateSteps, faceGate } = VB['sim/entrances'];
-  const { COTTAGE, villageOf, wallsOf, timberNeed, waitsForTimber, cottageSteps, finishCottageStage, siteWalls } =
-    VB['sim/cottageplan'];
-  const homeSiteOf = VB['sim/cottageplan'].homeSite;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const homeSiteOf = M_sim_cottageplan.homeSite;
   // The site of household hh's farm's own cottage under way (sim/sites farmSite, VB-1937), or null.
   const homeSite = (st, hh) => (hh.farmstead === null ? null : homeSiteOf(st, hh.farmstead));
-  const Stores = VB['sim/stores'];
+  
   const MAX_PLOTS = 2,
     REACH = 6,
     PLOT_PEOPLE = 2; // whom a plot's water is weighed for: the couple a plot is cleared for (one trip a day at any size until VB-1586)
@@ -493,29 +511,6 @@ VB['sim/expansion'] = (() => {
       available: plotWork,
     },
   };
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['plotProgress'],
-    KINDS,
-    plotWork,
-    plotted,
-    building,
-    livePlots,
-    startPlot,
-    handToVillage,
-    releasePlot,
-    tilesOf,
-    cottageAt,
-    roomAt,
-    findSite,
-    splitSite,
-    plotJobs,
-    plotProgress,
-    finishStep,
-    activePlots,
-    MAX_PLOTS,
-    plotTimber,
-    stepsFor,
-    stepHours,
-  };
-})();
+  const X_PAGE = ['plotProgress'];
+export { X_PAGE as PAGE, KINDS, plotWork, plotted, building, livePlots, startPlot, handToVillage, releasePlot, tilesOf, cottageAt, roomAt, findSite, splitSite, plotJobs, plotProgress, finishStep, activePlots, MAX_PLOTS, plotTimber, stepsFor, stepHours };
+

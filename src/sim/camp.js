@@ -1,32 +1,49 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
+import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.js';
+import { on, emit } from './events.js';
+import { pawnPlan as planOf } from './steps.js';
+import { register, issue } from './commands.js';
+import { bfs, hexSteps, stepsTo } from './hex.js';
+import { walkable, partOf } from './walking.js';
+import * as Water from './water.js';
+import { costChanged, findRoute, routeCost } from './routes.js';
+import { faceGate, clearGate, sansGate } from './entrances.js';
+import { setOwner } from './ownership.js';
+import { living } from './records.js';
+import { lacks } from './projects.js';
+import { freeFor, woodTaken } from './territory.js';
+import { homeTile } from './herds.js';
+import * as Lying from './lying.js';
+import { leaveAt } from './droving.js';
+import * as Stores from './stores.js';
+import { stakedEach, stakeShelter } from './building.js';
+import { LANDING } from './landing.js';
 //   from the menu"): the farm kept on
 //   the landing tile with nothing on it, roofless (sim/building roofless), until its head places the farmstead (the verb `placeFarmstead`:
 //   the house moved to the tile chosen anywhere reachable on foot, the shelter begun on it, VB-1666, VB-1667) and its shelter stands; the
 //   goods, the carts and the herds left at the landing when the house moves, to be fetched (leaveLanding, VB-1667), and what that costs
 //   (moveCost, a read for the page); what the played head may build now (the build menu, a registry) and why a tile will not take it; a
 //   camp left to itself placed by its head's own rule (placeOwn, VB-1658), within LANDING.soilSteps of the landing
-VB['sim/camp'] = (() => {
-  const { register, issue } = VB['sim/commands'];
-  const { living } = VB['sim/records'];
-  const { on } = VB['sim/events'];
-  const { bfs, hexSteps, stepsTo } = VB['sim/hex'];
-  const { walkable, partOf } = VB['sim/walking'];
-  const { faceGate, clearGate, sansGate } = VB['sim/entrances'];
-  const { pawnPlan: planOf } = VB['sim/steps'];
-  const Stores = VB['sim/stores'],
-    Lying = VB['sim/lying'],
-    { leaveAt } = VB['sim/droving'];
-  const { emit } = VB['sim/events'];
-  const { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK } = VB['sim/rules'];
-  const { setOwner } = VB['sim/ownership'];
-  const { freeFor, woodTaken } = VB['sim/territory'];
-  const { costChanged, findRoute, routeCost } = VB['sim/routes'];
-  const { homeTile } = VB['sim/herds'];
-  const Water = VB['sim/water'];
-  const { BOOTH } = VB['sim/rules'];
-  const { lacks } = VB['sim/projects'];
-  const { LANDING } = VB['sim/landing'];
-  const { stakedEach, stakeShelter } = VB['sim/building'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @state farmstead.camp: absent on a farm not landed by hand; true while nothing stands on the farm of a settler who plans by hand (the
   //   solo start with `hand`: its household sleeps under the open sky, sim/building roofless), false once its shelter stands (VB-1666; in a
   //   save before it, its booth beside the house), the cottage not yet planned (VB-1655). Written here only: at the landing (makeCamp) and
@@ -438,21 +455,6 @@ VB['sim/camp'] = (() => {
     },
   };
   const GOALS = { farmstead };
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['placeWhy'],
-    BUILDS,
-    GOALS,
-    makeCamp,
-    campAt,
-    campWhy,
-    placeWhy,
-    buildMenu,
-    placeOwn,
-    leftAt,
-    moveCost,
-    moveTrips,
-    carrierOf,
-    frostAt,
-  };
-})();
+  const X_PAGE = ['placeWhy'];
+export { X_PAGE as PAGE, BUILDS, GOALS, makeCamp, campAt, campWhy, placeWhy, buildMenu, placeOwn, leftAt, moveCost, moveTrips, carrierOf, frostAt };
+

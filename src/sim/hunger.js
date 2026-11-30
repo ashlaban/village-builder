@@ -1,22 +1,33 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
+import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import { fireOf } from './house.js';
+import * as Rules from './registry.js';
+import { emit } from './events.js';
+import { targetOf } from './steps.js';
+import { age, farmPractice, frailOf, hungerLoss, thirstLoss } from './records.js';
+import { hungryDay, act } from './traits.js';
+import { owedBy, tiredHealth } from './sleep.js';
+import { takeFood } from './larder.js';
+import * as Stores from './stores.js';
+import * as Pot from './pot.js';
+import * as Thirst from './thirst.js';
+import * as Dress from './dress.js';
+import * as Pottery from './pottery.js';
+import * as Storehouse from './storehouse.js';
 // @state household.cold, coldLog: written here
-VB['sim/hunger'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { owedBy, tiredHealth } = VB['sim/sleep'];
-  const { fireOf } = VB['sim/house'];
-  const { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } = VB['sim/rules'],
-    { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { age, farmPractice, frailOf, hungerLoss, thirstLoss } = VB['sim/records'];
-  const Stores = VB['sim/stores'],
-    Pot = VB['sim/pot'],
-    { hungryDay, act } = VB['sim/traits'];
-  const Dress = VB['sim/dress'];
-  const { takeFood } = VB['sim/larder'];
-  const Storehouse = VB['sim/storehouse'],
-    Pottery = VB['sim/pottery'];
-  const Rules = VB['sim/registry'],
-    { emit } = VB['sim/events'];
-  const Thirst = VB['sim/thirst'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The seed kept for a field: the standing plan's target (from its culture's template, sim/plans; VB-252), the crop's seed (barley's) before it has one.
   function seedPer(st, hh) {
     const plan = st.plans && st.plans.households.get(hh.id);
@@ -412,25 +423,6 @@ VB['sim/hunger'] = (() => {
       lean = d >= U.fishCalmDays ? U.fishCalm : U.fishLean - ((U.fishLean - U.fishCalm) * d) / U.fishCalmDays;
     return d >= U.needDays ? lean : Math.max(lean, U.need * (1 - d / U.needDays));
   };
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['seedReserve'],
-    spareDays,
-    spareUrgency,
-    storeRoom,
-    feedHousehold,
-    ate,
-    nightCost,
-    rationOf,
-    feedGroups,
-    servedLast,
-    dailyNeed,
-    seedNeed,
-    sownNext,
-    seedPer,
-    seedReserve,
-    floorOf,
-    updateHealth,
-    spoilGrain,
-  };
-})();
+  const X_PAGE = ['seedReserve'];
+export { X_PAGE as PAGE, spareDays, spareUrgency, storeRoom, feedHousehold, ate, nightCost, rationOf, feedGroups, servedLast, dailyNeed, seedNeed, sownNext, seedPer, seedReserve, floorOf, updateHealth, spoilGrain };
+

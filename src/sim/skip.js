@@ -1,11 +1,16 @@
 // @sys sim/skip [derived]: what stops a skip to the next event that concerns the played pawn (VB-234), and the gatherings that concern a pawn as
+import { eventOf } from './eventkinds.js';
+import { YEAR, DAY, SEASON_DAYS, WORK, cal } from './rules.js';
+import { fullName, settlementIdOf } from './records.js';
+import { what as offerText } from './offers.js';
+import { told, concerns, inLine, eventLine, helpIn } from './eventline.js';
 // they begin (VB-1031); a read-only view, no state
-VB['sim/skip'] = (() => {
-  const { fullName, settlementIdOf } = VB['sim/records'];
-  const { YEAR, DAY, SEASON_DAYS, WORK, cal } = VB['sim/rules'];
-  const { what: offerText } = VB['sim/offers'];
-  const { told, concerns, inLine, eventLine, helpIn } = VB['sim/eventline'];
-  const { eventOf } = VB['sim/eventkinds'];
+
+  
+  
+  
+  
+  
   // A 'joined' whose reason has its own event (the trust's 'moved', the 'service', an inheritance or a marriage) is not a second stop.
   const JOINED_TOLD = new Set([
     'care',
@@ -307,14 +312,6 @@ VB['sim/skip'] = (() => {
     const more = aids.brief ? aids.brief(st, vid) : '';
     return `The moving round is tomorrow. Since the skip began: ${born} born, ${died} dead${more ? `; ${more}` : ''}.`;
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['SKIP', 'skipFrom', 'gatherings'],
-    SKIP,
-    skipFrom,
-    skipStop,
-    roundEve,
-    gatherings,
-    STOPS,
-  };
-})();
+  const X_PAGE = ['SKIP', 'skipFrom', 'gatherings'];
+export { X_PAGE as PAGE, SKIP, skipFrom, skipStop, roundEve, gatherings, STOPS };
+

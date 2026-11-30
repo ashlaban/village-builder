@@ -1,7 +1,8 @@
 // @sys sim/progress [material]: a task's progress now in its closed form (VB-472, VB-514): the hours done at its last reckoning plus its rate since;
+import { TICKS } from './rules.js';
 // and the hours of an open stage kept on its record while its job is posted again (VB-1407)
-VB['sim/progress'] = (() => {
-  const { TICKS } = VB['sim/rules'];
+
+  
   // The tick up to which the hands have worked: a step's work is done as the step's legs begin to be taken (sim/agents), so a hand leaving
   // at the calendar's hour (before the legs) does not work that step. Between steps (a fresh or a loaded run, st.stepAt absent or both its
   // marks at the tick) the step now has been worked.
@@ -18,5 +19,5 @@ VB['sim/progress'] = (() => {
     const live = st.jobs.get(key);
     return live ? doneOf(st, live, hours) : done;
   }
-  return { workTick, doneOf, keptDone };
-})();
+  export { workTick, doneOf, keptDone };
+

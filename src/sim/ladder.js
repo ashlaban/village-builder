@@ -1,27 +1,42 @@
 // @sys sim/ladder [agency]: the main building's rungs (a camp, a shelter, a cottage, a timber house: VB-1664), its stone foundation (a property
+import { BOOTH, BUILD, HERD } from './rules.js';
+import { HOUSE, ROOM } from './house.js';
+import { plansIn } from './steps.js';
+import { hexSteps } from './hex.js';
+import * as Projects from './projects.js';
+import * as Stores from './stores.js';
+import * as Facilities from './facilityrecords.js';
+import { storehouseWhy } from './storehouse.js';
+import { doneOf } from './progress.js';
+import { COTTAGE, COTTAGE_HOURS } from './cottageplan.js';
+import { roofless, stakedEach } from './building.js';
+import { byreWhy } from './byrehouse.js';
+import { timberWhy } from './timberhouse.js';
+import { BUILDS } from './camp.js';
+import * as M_sim_sites from './sites.js';
+import { barnWhy } from './aims.js';
 //   of the house, not a rung; VB-1663) and the outbuildings (a barn) as data, each what it is built from, needs and gives, read from the
 //   rules that build it; the rung a farm stands at (rungOf), derived from its state (but the timber house, stored: farmstead.rung,
 //   sim/timberhouse); and the farm's view for the page (farmView): what stands, what is being built, what could follow and why not now
 //   (VB-1659); the plan tasks' checks (rungWhy, upgradeWhy, VB-1660; foundationWhy, outWhy, VB-1663; sim/upgrade). Reads only.
-VB['sim/ladder'] = (() => {
-  const { BOOTH, BUILD } = VB['sim/rules'];
-  const { HOUSE, ROOM } = VB['sim/house'];
-  const { timberWhy } = VB['sim/timberhouse'];
-  const { hexSteps } = VB['sim/hex'];
-  const { doneOf } = VB['sim/progress'];
-  const { plansIn } = VB['sim/steps'];
-  const Projects = VB['sim/projects'],
-    Stores = VB['sim/stores'];
-  const { COTTAGE, COTTAGE_HOURS } = VB['sim/cottageplan'];
+
+  
+  
+  
+  
+  
+  
+  
+  
   // The site of farm f's own cottage under way (sim/sites farmSite, VB-1937), or null.
-  const homeSite = (st, f) => VB['sim/sites'].ofFarm(st, f.id);
-  const { roofless, stakedEach } = VB['sim/building'];
-  const { BUILDS } = VB['sim/camp'];
-  const { barnWhy } = VB['sim/aims'];
-  const { byreWhy } = VB['sim/byrehouse'];
-  const { storehouseWhy } = VB['sim/storehouse'];
-  const Facilities = VB['sim/facilityrecords'];
-  const { HERD } = VB['sim/rules'];
+  const homeSite = (st, f) => M_sim_sites.ofFarm(st, f.id);
+  
+  
+  
+  
+  
+  
+  
   const sum = (a) => a.reduce((s, x) => s + x, 0);
   // ---- the tables: later rungs (a timber house) and outbuildings (a byre) are added here, with the rules that build them ----
   // Each rung: `from` the rung it is built from (null: the first), `needs` {timber (loads), stone (loads), hours (of work, its stages'
@@ -196,7 +211,7 @@ VB['sim/ladder'] = (() => {
     if (c) {
       const tr = c.plot.places[0],
         step = tr.i < tr.steps.length ? tr.steps[tr.i] : c.plot.steps[c.plot.open].kind;
-      return { what: 'cottage', step, hoursLeft: VB['sim/sites'].hoursLeft(st, c) };
+      return { what: 'cottage', step, hoursLeft: M_sim_sites.hoursLeft(st, c) };
     }
     const timber = outBuilding(st, hh, f, 'timber', 'timberhouse');
     if (timber) return timber;
@@ -335,16 +350,6 @@ VB['sim/ladder'] = (() => {
     return { rung, building: building(st, hh, f), next, foundation, outbuildings };
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    RUNGS,
-    FOUNDATION,
-    OUTBUILDINGS,
-    rungOf,
-    rungWhy,
-    upgradeWhy,
-    foundationWhy,
-    outWhy,
-    farmView,
-    PAGE: ['farmView'],
-  };
-})();
+  const X_PAGE = ['farmView'];
+export { RUNGS, FOUNDATION, OUTBUILDINGS, rungOf, rungWhy, upgradeWhy, foundationWhy, outWhy, farmView, X_PAGE as PAGE };
+

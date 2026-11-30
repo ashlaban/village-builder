@@ -1,4 +1,9 @@
 // @sys sim/targets [material]: the head's target on each stored good a household makes (VB-698): the goods with a maker, declared at load by the
+import { BREW, AGES } from './rules.js';
+import * as Rules from './registry.js';
+import { targetOf } from './steps.js';
+import { age } from './records.js';
+import * as Stores from './stores.js';
 // module that makes each; the target a household's plan holds for a good (sim/plans compiles it at the head's review), its default (the
 // household's need, as the maker's rule sets it) and its bounds (what the place and the hands allow); the working hands of a household
 // Design: AGENTS.md, Deciding without Kim (7, 9, 16); design.md, Goods, production and animals. What a household makes of each good is its
@@ -6,12 +11,12 @@
 // the verb `target` (sim/commands, sim/plans' setTarget), within the bounds. A made good's maker reads the target where it asked its own
 // constant before (DIG.stock, BREW.stock, the dried fish wanted, the barrels a pit's household keeps): a held stock below the target is
 // work to post. A target is on a good, never on a grade of workmanship (Kim, 16 Nov; VB-702).
-VB['sim/targets'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { BREW, AGES } = VB['sim/rules'];
-  const Rules = VB['sim/registry'];
-  const { age } = VB['sim/records'];
-  const Stores = VB['sim/stores'];
+
+  
+  
+  
+  
+  
   // Proposed (VB-698): spareHours, the hours of a year a working hand can give to a side craft beyond what its household needs (about
   // a month of days in the slack: the hay, the harvest and the sowing take the rest); a good's top bound is its need and what the hands
   // make besides in those hours. A tunable for the tuning run, not a limit on any work: it bounds only what a head may choose.
@@ -99,5 +104,5 @@ VB['sim/targets'] = (() => {
     most: (st, hh, f, spare) => Math.floor(spare / BREW.hours),
     held: (st, hh) => Stores.aleOf(st, hh),
   });
-  return { TARGET, MADE, made, isMade, madeGoods, hands, need, target, bounds, view };
-})();
+  export { TARGET, MADE, made, isMade, madeGoods, hands, need, target, bounds, view };
+

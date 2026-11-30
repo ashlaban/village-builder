@@ -1,6 +1,8 @@
 // @sys sim/crowding [kernel]: a household's crowding (VB-766), the people within CROWD.steps of its house, and the death.hazard factor it gives, kept as arrays
-VB['sim/crowding'] = (() => {
-  const { hexSteps } = VB['sim/hex'];
+import * as VB from '../vb.js';
+import { hexSteps } from './hex.js';
+
+  
   // @tunable CROWD: crowding (VB-766; design.md, Balance loops and targets: Deaths; Kim, 16 Nov): living close costs lives, wherever it happens, and
   // stands in for disease until disease exists. A household's crowding is the people living in houses within `steps` hex steps of its
   // house, its own among them; its members' death hazard is multiplied by 1 + `per` for each beyond `free`, at most `max`. First values
@@ -97,5 +99,5 @@ VB['sim/crowding'] = (() => {
     }
     return n;
   }
-  return { CROWD, rebuild, batch, moved, founded, ended, factor, note, factorOf, fresh };
-})();
+  export { CROWD, rebuild, batch, moved, founded, ended, factor, note, factorOf, fresh };
+

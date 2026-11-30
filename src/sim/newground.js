@@ -1,24 +1,38 @@
 // @sys sim/newground [material]: new ground made: a field's site felled and grubbed when it is a wood (VB-1525), cleared of its stones, its ground
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, ECON, TRAVEL } from './rules.js';
+import { SOIL } from './crops.js';
+import { emit } from './events.js';
+import { costChanged } from './routes.js';
+import { newField } from './fieldrec.js';
+import { log, atFarm } from './records.js';
+import { woodTaken } from './territory.js';
+import { realiseStake } from './stakes.js';
+import { fellAll, clearTile } from './forest.js';
+import { clearScrub, tended } from './spread.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import { placeField } from './courses.js';
 // broken, and the new field it becomes (VB-149, VB-332)
-VB['sim/newground'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/newground', {
+  M_sim_eventkinds.eventKinds('sim/newground', {
     field: { group: 'land' },
   });
-  const { DAY } = VB['sim/rules'];
-  const { SOIL } = VB['sim/crops'];
-  const { ECON, TRAVEL } = VB['sim/rules'];
-  const { fellAll, clearTile } = VB['sim/forest'];
-  const Lying = VB['sim/lying'];
-  const { newField } = VB['sim/fieldrec'];
-  const { costChanged } = VB['sim/routes'];
-  const { log, atFarm } = VB['sim/records'];
-  const { woodTaken } = VB['sim/territory'];
-  const { realiseStake } = VB['sim/stakes'];
-  const Stores = VB['sim/stores'];
-  const { emit } = VB['sim/events'];
-  const { clearScrub, tended } = VB['sim/spread'];
-  const { placeField } = VB['sim/courses'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const STONES_PER_LOAD = 25;
   // Felling done on a wood broken to a field (VB-1525; Kim, 23 Nov): every tree standing on it is felled (sim/forest's fellAll, as a plot's
   // are) and its wood, ECON.woodPerTrip a tree, lies at the site as timber left lying, the household's (sim/lying, sim/building's
@@ -82,5 +96,5 @@ VB['sim/newground'] = (() => {
     st.biomeDirty.add(tile);
     return fd;
   }
-  return { finishFell, finishGrub, finishClear, clearStones, finishBreak, broken };
-})();
+  export { finishFell, finishGrub, finishClear, clearStones, finishBreak, broken };
+

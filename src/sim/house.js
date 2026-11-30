@@ -1,8 +1,9 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
+import { YEAR, BOOTH } from './rules.js';
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
-VB['sim/house'] = (() => {
-  const { YEAR, BOOTH } = VB['sim/rules'];
+
+  
   // @tunable HOUSE: a well-kept house (VB-306; design.md, Goods of place and side crafts: A well-kept house)
   // A farmstead's condition 0..1 (f.condition) is the value at f.condAt (game hours; 0 when never set) for an occupied house, and it wears
   // by closed form from then (rule 3: no daily pass), 0.1 a year, 0.067 while tarred (f.tarredUntil, game hours: a barrel lasts 6 years;
@@ -54,5 +55,6 @@ VB['sim/house'] = (() => {
   const fireOf = (st, hh) =>
     hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { HOUSE, ROOM, houseTarred, houseCondition, houseTerm, roomOf, crowded, fireOf, PAGE: ['houseTarred'] };
-})();
+  const X_PAGE = ['houseTarred'];
+export { HOUSE, ROOM, houseTarred, houseCondition, houseTerm, roomOf, crowded, fireOf, X_PAGE as PAGE };
+

@@ -1,46 +1,69 @@
 // @sys sim/levies [agency]: the household's levy on its members (VB-1760; design.md section 7, The levy and own hours): the hours a day by season
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import * as Norms from './norms.js';
+import { cal, DAY, WORK, AGES, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.js';
+import { CROPS } from './crops.js';
+import { CHILD, MATCH } from './roles.js';
+import { on, emit } from './events.js';
+import * as Steps from './steps.js';
+import { register, issue } from './commands.js';
+import { age, spouseOf, villageOf, fullName, log, atFarm, unplanned } from './records.js';
+import { of as traitOf } from './traits.js';
+import { opinionOf, balance, book as bookGoodwill } from './relations.js';
+import { goodOf } from './goods.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { MADE } from './targets.js';
+import { floorOf } from './hunger.js';
+import * as M_sim_offers from './offers.js';
+import { KINDS, isOpen } from './kinds.js';
+import * as Days from './days.js';
+import { windowEnd } from './hands.js';
+import { workedToday } from './work.js';
+import { setAside } from './gifts.js';
+import * as Enforcement from './enforcement.js';
+import * as Routines from './routines.js';
+import { planOf } from './plans.js';
+import { workOfTarget, fieldYield, estimate } from './estimate.js';
+import { VOICE, grantsOf, inForce, seasonKey, handsOf } from './grants.js';
 // each member owes its household by custom (sim/customs LEVY) or contract, times its hands, compiled on the household's plan; and the
 // levy left today, the head's day's capacity for a member (sim/day allot). Owns plan.levies; and
 // the booking of a pawn's working hours into the six parts at each leg's end (VB-1761; Own hours, booked; Whose an hour is), the six
 // days behind (agent.book) and the household's season's tally (plan.tally)
-VB['sim/levies'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/levies', {
+  M_sim_eventkinds.eventKinds('sim/levies', {
     days: {}, // days of work owed lapsed (sim/obligations, VB-462; the alderman's keep, VB-463)
     levyBreached: { keep: 'short' }, // a household's levied day not worked, booked as goodwill its head owes (VB-1768)
     seasonShort: { keep: 'short' }, // a head reckoned its season's work past its household's labour budget, and how it answered (VB-1778)
   });
-  const { cal, DAY, WORK, AGES, TICKS } = VB['sim/rules'],
-    { CHILD, MATCH } = VB['sim/roles'];
-  const { age, spouseOf, villageOf } = VB['sim/records'];
-  const Customs = VB['sim/customs'],
-    { levyNorm } = Customs;
-  const Routines = VB['sim/routines'],
-    Steps = VB['sim/steps'];
-  const { planOf } = VB['sim/plans'];
-  const { workedToday } = VB['sim/work'];
-  const { on, emit } = VB['sim/events'];
-  const { SEASON_DAYS, YEAR_DAYS, GOODWILL } = VB['sim/rules'];
-  const { CROPS } = VB['sim/crops'];
-  const { setAside } = VB['sim/gifts'];
-  const { of: traitOf } = VB['sim/traits'];
-  const { opinionOf, balance, book: bookGoodwill } = VB['sim/relations'];
-  const { KINDS } = VB['sim/kinds'];
-  const { windowEnd } = VB['sim/hands'];
-  const { VOICE } = VB['sim/grants'];
-  const { ASK } = VB['sim/rules'],
-    { MADE } = VB['sim/targets'];
-  const Obligations = VB['sim/obligations'],
-    Days = VB['sim/days'];
-  const Stores = VB['sim/stores'];
-  const { floorOf } = VB['sim/hunger'];
-  const { isOpen } = VB['sim/kinds'];
-  const { register, issue } = VB['sim/commands'];
-  const { workOfTarget, fieldYield, estimate } = VB['sim/estimate'];
-  const { fullName, log, atFarm, unplanned } = VB['sim/records'];
-  const Norms = VB['sim/norms'],
-    { goodOf } = VB['sim/goods'];
-  const { grantsOf, inForce, seasonKey, handsOf } = VB['sim/grants'];
+  
+  
+  const { levyNorm } = Customs;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @state plan.levies (a household's plan's; sim/plans holds the plan): absent until first read, then {at (the season compiled: year × 4
   //   + season), of: {pawn id: [hours (the row's hours a day, by the clock; null for one not levied: the head pair, a child under 7), hands
   //   (age and health, as compiled), role (the pawn's role then)]}}: each member's levy in force this season, compiled at the season's
@@ -1385,7 +1408,7 @@ VB['sim/levies'] = (() => {
   // forgive({day}): the levier's agent forgives a breach still to answer: the goodwill it booked is struck (design.md also books the
   // day's worth to the agent's credit as a gift, which would undo the striking; VB-1769 strikes it only, a note to design). The day a
   // debt still owes stays owed. On a loan defaulted, its creditor's agent forgives the debt (VB-315, sim/enforcement's rule).
-  const Enforcement = VB['sim/enforcement'];
+  
   register('forgive', {
     check: (st, c) => {
       if (Enforcement.isDebt(st, c.target)) return Enforcement.forgiveWhy(st, c);
@@ -1467,7 +1490,7 @@ VB['sim/levies'] = (() => {
     return `an ask by ${fullName(st.pawns[o.from])} to be let off a day of ${L ? L.source : 'days'} owed`;
   };
   for (const name of ['release', 'transfer'])
-    VB['sim/offers'].basis(name, {
+    M_sim_offers.basis(name, {
       asked: name, // by the verb ask (sim/offers)
       books: 'nothing',
       wait: () => 1,
@@ -1736,39 +1759,6 @@ VB['sim/levies'] = (() => {
       bears: Obligations.due(st, party, 'debtor', 'days').map(copy),
     };
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['levyOf', 'hours'],
-    step,
-    SWITCH,
-    displaced,
-    capOf,
-    OUTER,
-    TERMS,
-    leviesOf,
-    lotsOf,
-    split,
-    costOf,
-    keepDay,
-    unnamed,
-    breachCost,
-    breach,
-    breachWhy,
-    comes,
-    rowOf,
-    levyOf,
-    levied,
-    capacity,
-    fitsLess,
-    PARTS,
-    hours,
-    tallyOf,
-    leftToday,
-    GIVE,
-    DEMAND,
-    gives,
-    complies,
-    takes,
-    demands,
-  };
-})();
+  const X_PAGE = ['levyOf', 'hours'];
+export { X_PAGE as PAGE, step, SWITCH, displaced, capOf, OUTER, TERMS, leviesOf, lotsOf, split, costOf, keepDay, unnamed, breachCost, breach, breachWhy, comes, rowOf, levyOf, levied, capacity, fitsLess, PARTS, hours, tallyOf, leftToday, GIVE, DEMAND, gives, complies, takes, demands };
+

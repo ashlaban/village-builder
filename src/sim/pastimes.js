@@ -1,19 +1,28 @@
 // @sys sim/pastimes [social]: own time (VB-1552; design.md, Work, Own time; target-v2, section 4.5): the table of pastimes (who may choose each,
+import * as VB from '../vb.js';
+import { DAY, AGES, cal } from './rules.js';
+import { CHILD } from './roles.js';
+import { issue, register } from './commands.js';
+import { next as rnd } from './rng.js';
+import { living, age, settlementIdOf, siblingsOf, childrenOf, fullName } from './records.js';
+import { tieOf } from './ties.js';
+import { act } from './traits.js';
+import { atHome, callerRule } from './encounters.js';
+import { companyFor, opinionOf } from './relations.js';
+import { unbound, tileAt, placeOf, travelling } from './pose.js';
 //   where it is spent, with whom, what weighs for it, its words for the card), the choice of a pawn the planner found no task (ownTime),
 //   the verb `pastime`, which the played pawn has too, and the pawn's pastime (agent.pastime). A pastime is a walk and a wait: it reads
 //   no plan, no store and no mood, makes and uses no good, and has only the effects of the encounter it puts the pawn in (sim/encounters)
-VB['sim/pastimes'] = (() => {
-  const { unbound } = VB['sim/pose'];
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, AGES, cal } = VB['sim/rules'],
-    { CHILD } = VB['sim/roles'];
-  const { act } = VB['sim/traits'],
-    { tieOf } = VB['sim/ties'];
-  const { living, age, settlementIdOf, siblingsOf, childrenOf, fullName } = VB['sim/records'];
-  const { tileAt, placeOf, travelling } = VB['sim/pose'];
-  const { atHome, callerRule } = VB['sim/encounters'];
-  const { companyFor, opinionOf } = VB['sim/relations'];
-  const { issue, register } = VB['sim/commands'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable IDLE: how long an idle pawn waits before it looks for work again
   // An idle pawn the planner found no work looks again after wait[0] to wait[1] hours (VB-245; Kim, 10 Nov: 2 to 4, from 0.75 to 2). It hears of new
   // work meanwhile through the hourly refresh, looks again when its wait ends (a leg in sim/agents' queue, VB-473), and of an occasion by the asking.
@@ -433,5 +442,6 @@ VB['sim/pastimes'] = (() => {
     return out;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { IDLE, PASTIME, PASTIMES, ownTime, of, line, why, options, someoneToVisit, PAGE: [['pastimeOf', 'of']] };
-})();
+  const X_PAGE = [['pastimeOf', 'of']];
+export { IDLE, PASTIME, PASTIMES, ownTime, of, line, why, options, someoneToVisit, X_PAGE as PAGE };
+

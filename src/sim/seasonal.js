@@ -1,18 +1,26 @@
 // @sys sim/seasonal [agency]: a household's seasonal plan and its targets (design.md section 7, How a holder chooses: the year, foresight; VB-252,
+import { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } from './rules.js';
+import { CROPS } from './crops.js';
+import { fireOf } from './house.js';
+import * as Rules from './registry.js';
+import { on } from './events.js';
+import * as Steps from './steps.js';
+import * as Traits from './traits.js';
+import * as Targets from './targets.js';
+import { fieldsWanted, fieldsWorkable } from './fieldplans.js';
+import { KINDS } from './kinds.js';
 // VB-254): its culture's template of the year as rules, compiled at the season's turn; the head who plans, its bias and the horizon its
 // skill gives; the targets copied from the template, times the bias, with what the horizon projects and the head's own choices over them
-VB['sim/seasonal'] = (() => {
-  const { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } = VB['sim/rules'],
-    { CROPS } = VB['sim/crops'];
-  const Rules = VB['sim/registry'];
-  const Traits = VB['sim/traits'];
-  const { KINDS } = VB['sim/kinds'];
-  const { fieldsWanted, fieldsWorkable } = VB['sim/fieldplans'];
-  const { on } = VB['sim/events'];
-  const Targets = VB['sim/targets'];
-  const { fireOf } = VB['sim/house'];
-  const Steps = VB['sim/steps'],
-    { targetOf } = Steps;
+
+  
+  
+  
+  
+  
+  
+  
+  
+  const { targetOf } = Steps;
   // @state plan.season (a household's; VB-252, VB-1752): its season's steps in the plan record (sim/steps), by the default author: the
   //   targets first, each {target} with why {custom: 'template'}, then the season's routines ({routine: a kind of sim/kinds}) in the
   //   template's order, each with why the target it serves ({step, of}: wood's, hay's) or {custom: 'template'}, its author 'pawn' once its
@@ -432,21 +440,5 @@ VB['sim/seasonal'] = (() => {
       S.push(s);
     }
   }
-  return {
-    ROUTINES,
-    cultureOf,
-    routinesOf,
-    seasonNow,
-    templateOf,
-    seasonal,
-    startHeads,
-    headSkill,
-    horizonOf,
-    ORDER_LEAST,
-    chosenTargets,
-    goodTargets,
-    begin,
-    reviewTargets,
-    setOrder,
-  };
-})();
+  export { ROUTINES, cultureOf, routinesOf, seasonNow, templateOf, seasonal, startHeads, headSkill, horizonOf, ORDER_LEAST, chosenTargets, goodTargets, begin, reviewTargets, setOrder };
+

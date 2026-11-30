@@ -1,26 +1,40 @@
 // @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
+import * as VB from '../vb.js';
+import * as M_sim_rules from './rules.js';
+import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.js';
+import { says } from './methods.js';
+import { workRate } from './roles.js';
+import * as Due from './due.js';
+import { hexSteps } from './hex.js';
+import { age } from './records.js';
+import * as Skills from './skills.js';
+import * as M_sim_occupations from './occupations.js';
+import { hasTeam } from './herds.js';
+import * as Iron from './ironwork.js';
+import { book as bookHours } from './fields.js';
+import * as Progress from './progress.js';
+import * as Carts from './carts.js';
+import * as M_sim_sites from './sites.js';
+import { KINDS } from './kinds.js';
+import * as Days from './days.js';
+import * as Hands from './hands.js';
+import { unbound, atWork as inWork, tileAt, endTile } from './pose.js';
 // holders minding it), its end in the due-queue st.workDue, a hand's rate and the ox team; split from sim/agents (VB-422)
-VB['sim/work'] = (() => {
-  const { unbound, atWork: inWork } = VB['sim/pose'];
-  const { cal, TICKS, DAY, HUNGER, HEALTH, HERD } = VB['sim/rules'],
-    { workRate } = VB['sim/roles'];
-  const HANDS = VB['sim/rules'].AGES.hands;
-  const { age } = VB['sim/records'];
-  const { hexSteps } = VB['sim/hex'];
-  const Days = VB['sim/days'],
-    Hands = VB['sim/hands'],
-    { book: bookHours } = VB['sim/fields'];
-  const { hasTeam } = VB['sim/herds'];
-  const Carts = VB['sim/carts'],
-    Iron = VB['sim/ironwork'];
-  const { says } = VB['sim/methods'];
+
+  
+  
+  const HANDS = M_sim_rules.AGES.hands;
+  
+  
+  
+  
+  
+  
   const carted = (K) => !!says(K, 'carted'); // a kind whose work goes faster with a cart in hand: its method's work step says it (VB-1821)
-  const { KINDS } = VB['sim/kinds'],
-    Progress = VB['sim/progress'],
-    { workTick } = Progress;
-  const Due = VB['sim/due'];
-  const Skills = VB['sim/skills'];
-  const { tileAt, endTile } = VB['sim/pose'];
+  const { workTick } = Progress;
+  
+  
+  
   // st.jobs by key, and st.jobsBy by owner ('household:3', 'village:1'); every job leaves both together.
   const ownerKey = (o) => `${o.type}:${o.id}`;
   const attentionOf = (j) => (KINDS[j.kind].mind ? 'mind' : 'full'); // a charge minded (sim/attention), else a task in hand
@@ -131,9 +145,9 @@ VB['sim/work'] = (() => {
       if (!atWork(st, j, id)) continue;
       if (K.worked) K.worked(st, j, dt, st.agents[id], from);
       if (j.plot) j.plot.hours[id] = (j.plot.hours[id] || 0) + dt;
-      if (j.siteId !== undefined) VB['sim/sites'].worked(st, j, id, dt); // hours worked at a site (VB-787)
+      if (j.siteId !== undefined) M_sim_sites.worked(st, j, id, dt); // hours worked at a site (VB-787)
       countWork(st, id, dt, t);
-      VB['sim/occupations'].worked(st, id, dt, K.craft); // the hours worked, for the occupation it is called by (VB-365)
+      M_sim_occupations.worked(st, id, dt, K.craft); // the hours worked, for the occupation it is called by (VB-365)
       if (K.craft) Skills.practise(st, id, K.craft, dt); // hours at a craft raise the hand's skill at it (VB-360)
       if (j.field && j.farm) bookHours(j.field, st.pawns[id].household === j.farm.household, dt); // VB-462: the class reads it
       if (st.agents[id].basis === 'owed') Days.worked(st, id, dt);
@@ -274,24 +288,6 @@ VB['sim/work'] = (() => {
     }
   }
   // The work of a's task is done (dueWork): its load is taken home, it cuts another, or the task is complete.
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['withOxen'],
-    attentionOf,
-    inReach,
-    manning,
-    settle,
-    rerate,
-    retune,
-    dequeue,
-    teamKind,
-    ownerKey,
-    rateOf,
-    withOxen,
-    teamFree,
-    doneOf,
-    workedToday,
-    reckonAll,
-    dueWork,
-  };
-})();
+  const X_PAGE = ['withOxen'];
+export { X_PAGE as PAGE, attentionOf, inReach, manning, settle, rerate, retune, dequeue, teamKind, ownerKey, rateOf, withOxen, teamFree, doneOf, workedToday, reckonAll, dueWork };
+

@@ -1,15 +1,19 @@
 // @sys sim/byrehouse [material]: the byre as a building (VB-1665): the making `byre` (a project of the household at its house, its stages the
+import { BUILD } from './rules.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import * as Fac from './facilityrecords.js';
 //   job kinds byrewalls and byreroof, the walls waiting for their timber), its check byreWhy, the byres the run begins with and an older
 //   save's; the byre itself is a facility of its farm (VB-1911: its row in sim/ladder OUTBUILDINGS, its record sim/facilityrecords'); the stall
 //   winter it shelters is sim/byre's (a farm without one winters its animals in the open: HERD.openLean)
-VB['sim/byrehouse'] = (() => {
-  const { BUILD } = VB['sim/rules'];
-  const Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
+
+  
+  
+  
   // The farm's byre (VB-1665, VB-1911): the facility `byre` of its farm (sim/facilities, loaded after this module), where its animals
   // stand through the stall winter (HERD.byre places, sim/byre). Every farm that stands at seeding has one (seedByres), but a camp landed
   // by hand (noByre); a farm made in play (a settler's, sim/settle; an heir's cottage, sim/cottage) has none until its household builds it.
-  const Fac = VB['sim/facilityrecords'];
+  
   // Why household hh may not begin a byre now, or null: a farm of its own with none, its cottage built, a village wood to fell its timber
   // in, none under way; beside any other project (VB-1668; the byre is a large project, as the barn is).
   function byreWhy(st, hh) {
@@ -61,5 +65,5 @@ VB['sim/byrehouse'] = (() => {
   }
   // A camp landed by hand (sim/scenarios landAlone): nothing stands on it, a byre neither.
   const noByre = (st, f) => Fac.raze(st, f, 'byre');
-  return { KINDS, byreWhy, seedByres, noByre };
-})();
+  export { KINDS, byreWhy, seedByres, noByre };
+

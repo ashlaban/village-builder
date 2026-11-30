@@ -1,4 +1,25 @@
 // @sys sim/voice [agency]: a member's voice (VB-1555, VB-1763; design.md section 7, A member's voice; The levy and own hours, Grant and ask): a
+import * as VB from '../vb.js';
+import { DAY, WORK, SEASON_DAYS, cal, GOODWILL } from './rules.js';
+import { CHILD, MATCH } from './roles.js';
+import { emit, on } from './events.js';
+import * as M_sim_steps from './steps.js';
+import { issue, register } from './commands.js';
+import { age, fullName, log, atHousehold, living, unplanned } from './records.js';
+import { of as traitOf } from './traits.js';
+import * as M_sim_skills from './skills.js';
+import { opinionOf, remember, book as bookGoodwill } from './relations.js';
+import * as Offers from './offers.js';
+import { KINDS, dutyTypes } from './kinds.js';
+import * as Days from './days.js';
+import * as Hands from './hands.js';
+import { unbound } from './pose.js';
+import * as Pastimes from './pastimes.js';
+import { release } from './agents.js';
+import { planOf } from './plans.js';
+import * as M_sim_estimate from './estimate.js';
+import * as Grants from './grants.js';
+import * as Levies from './levies.js';
 //   member asks its head, the verb ask, an offer answered once by the head: on the basis `leave`, levy hours of a day, from an hour
 //   named (or now) to the end of the working day, or whole days (a stay away of its own); on the basis `lighter`, a standing grant of
 //   VOICE.lighter hours a day for the season. The head says no to leave when its day gave the member hours at a task with a deadline
@@ -10,27 +31,24 @@
 //   in that time, and spends the leave on a visit; and a lighter levy at the season's turn (its first review) when it took levy hours in
 //   the season before.
 // @state pawn.voiced: absent, or the game day the pawn last asked its head for leave of its own accord (VOICE.days). Written only here.
-VB['sim/voice'] = (() => {
-  const { emit, on } = VB['sim/events'];
-  const { unbound } = VB['sim/pose'];
-  const { DAY, WORK, SEASON_DAYS, cal } = VB['sim/rules'],
-    { CHILD, MATCH } = VB['sim/roles'];
-  const Offers = VB['sim/offers'];
-  const { issue } = VB['sim/commands'];
-  const { opinionOf, remember } = VB['sim/relations'];
-  const { age, fullName, log, atHousehold, living, unplanned } = VB['sim/records'];
-  const { of: traitOf } = VB['sim/traits'];
-  const { KINDS, dutyTypes } = VB['sim/kinds'];
-  const { planOf } = VB['sim/plans'];
-  const Hands = VB['sim/hands'],
-    Days = VB['sim/days'];
-  const Pastimes = VB['sim/pastimes'];
-  const { release } = VB['sim/agents'];
-  const Grants = VB['sim/grants'],
-    Levies = VB['sim/levies'];
-  const { GOODWILL } = VB['sim/rules'];
-  const { book: bookGoodwill } = VB['sim/relations'];
-  const { register } = VB['sim/commands'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const { VOICE } = Grants;
   const today = (st) => Math.floor(st.t / DAY);
   const endOfWork = (st) => today(st) * DAY + WORK[1];
@@ -460,10 +478,10 @@ VB['sim/voice'] = (() => {
   function dutyWilling(st, h, id, type) {
     const hh = homeOf(st, id);
     if (!hh || hh.holder !== h) return false;
-    const s = VB['sim/steps'].dutyOf(planOf(st, 'household', hh.id), type);
+    const s = M_sim_steps.dutyOf(planOf(st, 'household', hh.id), type);
     if (!s) return true;
     if (s.who[0] === id) return false;
-    const { skillSeen } = VB['sim/estimate'];
+    const { skillSeen } = M_sim_estimate;
     return skillSeen(st, h, id, type) > skillSeen(st, h, s.who[0], type);
   }
   VB.counter('dutyGiven', 'Duties given by a head to a member that asked (sim/voice, VB-1556)');
@@ -481,7 +499,7 @@ VB['sim/voice'] = (() => {
       const hh = homeOf(st, o.from);
       if (!hh || hh.holder !== o.to) return 'the head has changed';
       if (!dutyTypes().has(o.wants.duty)) return 'no such duty';
-      VB['sim/steps'].giveDuty(st, planOf(st, 'household', hh.id), o.wants.duty, o.from, 'pawn');
+      M_sim_steps.giveDuty(st, planOf(st, 'household', hh.id), o.wants.duty, o.from, 'pawn');
       VB.count.dutyGiven++;
       return true;
     },
@@ -513,7 +531,7 @@ VB['sim/voice'] = (() => {
     const plan = planOf(st, 'household', hh.id);
     if (!plan || !plan.ahead) return;
     for (const s of plan.ahead) if (s.what.duty !== undefined && st.pawns[s.who[0]]) st.pawns[s.who[0]].dutied = day;
-    const { skillOf } = VB['sim/skills'],
+    const { skillOf } = M_sim_skills,
       types = [...dutyTypes().keys()];
     for (const pid of hh.members) {
       VB.count.dutyLook++;
@@ -540,21 +558,7 @@ VB['sim/voice'] = (() => {
     const hh = homeOf(st, id);
     return hh ? willing(st, hh.holder, id, cal(st.t)) : null;
   }
-  return {
-    VOICE,
-    on: Grants.on,
-    leaveOf: Grants.leaveOf,
-    likely,
-    hour,
-    ask,
-    askLighter,
-    askDuty,
-    dutyLikely,
-    dutyWilling,
-    lighter,
-    begin,
-    wanted,
-    grant,
-    grantWhy,
-  };
-})();
+  const X_on = Grants.on;
+const X_leaveOf = Grants.leaveOf;
+export { VOICE, X_on as on, X_leaveOf as leaveOf, likely, hour, ask, askLighter, askDuty, dutyLikely, dutyWilling, lighter, begin, wanted, grant, grantWhy };
+

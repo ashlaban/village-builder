@@ -1,30 +1,44 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
+import * as VB from '../vb.js';
+import { FRESH, FRESHES } from '../world/water.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { WORK, cal } from './rules.js';
+import * as M_sim_roles from './roles.js';
+import { on } from './events.js';
+import { register, issue } from './commands.js';
+import * as Due from './due.js';
+import * as Water from './water.js';
+import { log, age, commanded, villageOf, fullName } from './records.js';
+import * as Thirst from './thirst.js';
+import * as Building from './building.js';
+import { KINDS, isOpen } from './kinds.js';
+import { unbound, here, travelling, stayOf } from './pose.js';
+import { holds, reachAfter } from './attention.js';
+import { free, start, release, freeHands, dropJob } from './agents.js';
+import { workCommand } from './fit.js';
+import { post } from './jobs.js';
 // may draw at and drinks, and where its household's water is not in takes the household's fetch from there; and the pawns that ended a
 // day without a drink, held due (st.thirstDue) until THIRST.leave hours without one, when each leaves whatever it does to drink
-VB['sim/drinking'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/drinking', {
+  M_sim_eventkinds.eventKinds('sim/drinking', {
     thirst: { keep: 'short' }, // a pawn that left what it did to drink, THIRST.leave hours without one (VB-1585)
   });
-  const { unbound } = VB['sim/pose'];
-  const { WORK, cal } = VB['sim/rules'],
-    EVENING = VB['sim/roles'].MATCH.day.evening;
-  const { register, issue } = VB['sim/commands'];
-  const { on } = VB['sim/events'];
-  const Due = VB['sim/due'];
-  const { log, age, commanded, villageOf, fullName } = VB['sim/records'];
-  const { here, travelling, stayOf } = VB['sim/pose'];
-  const Building = VB['sim/building'],
-    { boothFetch } = Building;
-  const { holds, reachAfter } = VB['sim/attention'];
-  const { free, start, release, freeHands, dropJob } = VB['sim/agents'];
-  const { KINDS, isOpen } = VB['sim/kinds'];
-  const { post } = VB['sim/jobs'];
-  const { workCommand } = VB['sim/fit'];
-  const Water = VB['sim/water'],
-    { FRESH, FRESHES } = VB['world/water'];
-  const Thirst = VB['sim/thirst'],
-    { THIRST } = Thirst;
+  
+  const EVENING = M_sim_roles.MATCH.day.evening;
+  
+  
+  
+  
+  
+  const { boothFetch } = Building;
+  
+  
+  
+  
+  
+  
+  const { THIRST } = Thirst;
   const NONE = { tile: -1, cls: FRESH.NONE, walk: 0 };
   // The farm pawn p lives on, when it is at home there: its household's own farm; else null (away, or of no farm).
   function homeFarm(st, p) {
@@ -61,7 +75,7 @@ VB['sim/drinking'] = (() => {
       if (why) return why;
       const p = st.pawns[c.actor];
       if (!Thirst.goes(st, p))
-        return age(st, p) < VB['sim/roles'].CHILD.from
+        return age(st, p) < M_sim_roles.CHILD.from
           ? `pawn ${c.actor} is too young to go for its drink`
           : `pawn ${c.actor} is ill in bed`;
       return sourceFor(st, p).tile < 0
@@ -180,5 +194,5 @@ VB['sim/drinking'] = (() => {
       );
     }
   }
-  return { sourceFor, step };
-})();
+  export { sourceFor, step };
+

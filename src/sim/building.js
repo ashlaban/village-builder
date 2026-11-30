@@ -1,29 +1,54 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import { rockKey } from '../world/geology.js';
+import { FRESH } from '../world/water.js';
+import { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WORK, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Methods from './methods.js';
+import * as M_sim_roles from './roles.js';
+import { HOUSE, houseCondition } from './house.js';
+import { emit, on } from './events.js';
+import { pawnPlan } from './steps.js';
+import { register } from './commands.js';
+import { bfs, hexSteps } from './hex.js';
+import { walkable } from './walking.js';
+import * as Water from './water.js';
+import { findRoute } from './routes.js';
+import { log, atFarm, living } from './records.js';
+import * as Projects from './projects.js';
+import { freeFor } from './territory.js';
+import { fellTree, drawWood } from './forest.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import * as M_sim_thirst from './thirst.js';
+import * as Fac from './facilityrecords.js';
+import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.js';
+import * as Whet from './whetstone.js';
+import * as M_sim_ironwork from './ironwork.js';
+import { keptDone } from './progress.js';
+import { farmTimber } from './cottageplan.js';
+import { plotTimber } from './expansion.js';
+import { stoneLacking, stoneIn } from './wells.js';
 // every site that lacks it, one rule over the sites their modules name (VB-1407), and the plot's wood shared out when the plot is given;
 // raising a house onto a stone foundation, with stone picked or quarried for it (VB-332); a booth, staked as its maker's project plan and
 // raised (VB-784, VB-1172), standing until it rots, its water fetched each day by one who sleeps in it (VB-1601), the booths away from
 // home; a farm's shelter on its own house tile, the first rung of its house, raised by its household before its cottage (VB-1666)
-VB['sim/building'] = (() => {
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'];
-  const { pawnPlan } = VB['sim/steps'];
-  const { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WORK, cal } = VB['sim/rules'],
-    EVENING = VB['sim/roles'].MATCH.day.evening,
-    { HOUSE, houseCondition } = VB['sim/house'];
-  const { B } = VB['world/biomes'],
-    { rockKey } = VB['world/geology'];
-  const { bfs, hexSteps } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'],
-    { findRoute } = VB['sim/routes'];
-  const { log, atFarm } = VB['sim/records'];
-  const { emit, on } = VB['sim/events'];
-  const Lying = VB['sim/lying'];
-  const { living } = VB['sim/records'];
-  const { fellTree, drawWood } = VB['sim/forest'];
-  const { plotTimber } = VB['sim/expansion'],
-    { farmTimber } = VB['sim/cottageplan'];
-  const { wantsStone: wantsQuern, hewable: hewableQuern } = VB['sim/quern'];
-  const Whet = VB['sim/whetstone'];
+
+  
+  
+  const EVENING = M_sim_roles.MATCH.day.evening;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
   // grindstone's; `hewable` tells whether a rock is one it can be had of.
   const wantsStone = (st, hh) => wantsQuern(st, hh) || Whet.wantsCut(st, hh) || Whet.wantsHew(st, hh);
@@ -36,12 +61,11 @@ VB['sim/building'] = (() => {
         : Whet.wantsHew(st, hh)
           ? Whet.hewable
           : null;
-  const { stoneLacking, stoneIn } = VB['sim/wells'];
-  const { freeFor } = VB['sim/territory'];
-  const { register } = VB['sim/commands'];
-  const { keptDone } = VB['sim/progress'];
-  const Water = VB['sim/water'],
-    { FRESH } = VB['world/water'];
+  
+  
+  
+  
+  
   // Design (Land and ecology, Timber; Agreed, Kim, 10 Nov): a cottage's walls take BUILD.timber loads (six trees, 3 loads a tree as a firewood
   // trip's); a plot's felled tiles give their trees as its wood (sim/expansion, plot.wood); a cottage or booth short of it fells the rest in
   // the village's wood before its walls are raised, as firewood trips whose load goes to the site (site.wood: a plot's or a booth's cottage's walls step).
@@ -392,7 +416,7 @@ VB['sim/building'] = (() => {
       b.waterDay = cal(st.t).day;
       if (j.poor) b.marshDay = b.waterDay;
     }
-    if (a) VB['sim/thirst'].drank(st, st.pawns[a.id]);
+    if (a) M_sim_thirst.drank(st, st.pawns[a.id]);
   }
   // Booths worn to nothing are gone and their tile is as it was; a stay that slept there is under the open sky from then. Daily, over the
   // live booths only.
@@ -545,7 +569,7 @@ VB['sim/building'] = (() => {
   //   OUTBUILDINGS), a second store building on its block, drawn beside the house, where its hay and its unthreshed sheaves keep (a farm
   //   with one loses BUILD.barn.loss as much hay: sim/byre spoilHay). Every farm that stands at seeding has one (seedBarns, VB-1898), but a
   //   camp landed by hand (noBarn); a save keeps the barns it had. One a farm; it goes with the farm, not the household.
-  const Fac = VB['sim/facilityrecords'];
+  
   // The making's plan record of farm f's barn (sim/aims declares the making): its stages from the half-built one's open stage, if any.
   const barnSteps = (st, f) => Fac.stepsOn(st, 'barn', f);
   // A stage of the barn done: the next opens (sim/plans), the barn raised by it (sim/facilityrecords raiseOn); with the roof on, the farm has
@@ -835,7 +859,7 @@ VB['sim/building'] = (() => {
       urgency: (st, j, c, U) => (1 - j.stretch.cond) * U.mendPerCond,
       // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
       done: (st, j, hh, c, aid) => {
-        j.stretch.cond = VB['sim/ironwork'].mendTo(st, st.agents[aid], j.stretch.cond);
+        j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
         j.stretch.dirty = true;
       },
       // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
@@ -878,12 +902,12 @@ VB['sim/building'] = (() => {
     },
   };
   // the mender sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
-  VB['sim/methods'].labour(UPKEEP.mend, { setOut: (st, a) => VB['sim/ironwork'].takePole(st, a) });
+  M_sim_methods.labour(UPKEEP.mend, { setOut: (st, a) => M_sim_ironwork.takePole(st, a) });
   // The timber and the booth's water as goals (VB-1812; design.md section 7, The task as a plan). The timber: a tree felled on the drawn
   // tile as the work ends (VB-1748), its timber a back load carried to the building site (`j.dest`); a carrier cut on the way leaves it
   // lying as the household's timber, which the stray method of its next timber goal carries to that goal's site. The booth's water:
   // drawn at the source, carried to the booth, spilt if cut.
-  const Methods = VB['sim/methods'];
+  
   Methods.carry(KINDS.timber, 'timber', {
     look: 'logs',
     words: 'Carrying timber to the building site',
@@ -951,36 +975,6 @@ VB['sim/building'] = (() => {
       Stores.put(st, at, 'grain', a.load, j.moving ? 'moving' : { kind: 'gift', from: 'where it lay' }, parts);
     },
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['boothCondition'],
-    UPKEEP,
-    KINDS,
-    boothAt,
-    stakedAt,
-    stakedEach,
-    stakedWork,
-    boothCondition,
-    boothOpenTo,
-    burnBooth,
-    boothSource,
-    boothFetch,
-    raiseBoothWhy,
-    raiseBooth,
-    roofless,
-    shelterStands,
-    stakeShelter,
-    fetchTimber,
-    rotBooths,
-    cottageWaits,
-    shelterRule,
-    timberWork,
-    shareWood,
-    stoneWork,
-    buildStep,
-    stoneSource,
-    barnSteps,
-    seedBarns,
-    noBarn,
-  };
-})();
+  const X_PAGE = ['boothCondition'];
+export { X_PAGE as PAGE, UPKEEP, KINDS, boothAt, stakedAt, stakedEach, stakedWork, boothCondition, boothOpenTo, burnBooth, boothSource, boothFetch, raiseBoothWhy, raiseBooth, roofless, shelterStands, stakeShelter, fetchTimber, rotBooths, cottageWaits, shelterRule, timberWork, shareWood, stoneWork, buildStep, stoneSource, barnSteps, seedBarns, noBarn };
+

@@ -1,41 +1,64 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, YEAR, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { byRiver } from './crops.js';
+import { emit } from './events.js';
+import { targetOf } from './steps.js';
+import { next as rnd } from './rng.js';
+import { bfs, hexSteps } from './hex.js';
+import { walkable } from './walking.js';
+import { costChanged } from './routes.js';
+import { nextTo, farmedLand } from './layout.js';
+import { HAND_REACH } from './byhand.js';
+import { setOwner } from './ownership.js';
+import { log, atFarm, atHousehold, age } from './records.js';
+import { factor, frostSeen } from './weather.js';
+import * as Projects from './projects.js';
+import { workStake } from './claims.js';
+import { freeFor, woodTaken } from './territory.js';
+import { stake, realiseStake, contestable, contest } from './stakes.js';
+import { scrubHours, clearScrub } from './spread.js';
+import { winterNeed } from './herds.js';
+import { lossOver } from './lying.js';
+import { dayLoss } from './goods.js';
+import * as Stores from './stores.js';
+import * as M_sim_facilityrecords from './facilityrecords.js';
+import { seedPer } from './hunger.js';
+import { builtTiles } from './fieldplans.js';
+import { onField, farmsOf } from './fieldwork.js';
 //   plan of
 // sim/plans), and the meadows of generated farms
-VB['sim/meadows'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/meadows', {
+  M_sim_eventkinds.eventKinds('sim/meadows', {
     meadow: { group: 'land' },
     hayRotted: {},
     hay: { keep: 'generation' },
   });
-  const { targetOf } = VB['sim/steps'];
-  const { next: rnd } = VB['sim/rng'];
-  const { B } = VB['world/biomes'];
-  const { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, YEAR, cal } = VB['sim/rules'],
-    { dayLoss } = VB['sim/goods'],
-    { byRiver } = VB['sim/crops'];
-  const { bfs } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'],
-    { costChanged } = VB['sim/routes'];
-  const { log, atFarm, atHousehold, age } = VB['sim/records'];
-  const { factor, frostSeen } = VB['sim/weather'];
-  const { setOwner } = VB['sim/ownership'];
-  const { nextTo, farmedLand } = VB['sim/layout'];
-  const { HAND_REACH } = VB['sim/byhand'];
-  const { hexSteps } = VB['sim/hex'];
-  const { winterNeed } = VB['sim/herds'];
-  const { builtTiles } = VB['sim/fieldplans'],
-    { onField, farmsOf } = VB['sim/fieldwork'];
-  const { workStake } = VB['sim/claims'];
-  const { freeFor, woodTaken } = VB['sim/territory'];
-  const { stake, realiseStake, contestable, contest } = VB['sim/stakes'];
-  const Stores = VB['sim/stores'];
-  const Projects = VB['sim/projects'],
-    { onProject, landProject } = Projects,
-    { emit } = VB['sim/events'],
-    { lossOver } = VB['sim/lying'];
-  const { seedPer } = VB['sim/hunger'];
-  const { scrubHours, clearScrub } = VB['sim/spread'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const { onProject, landProject } = Projects;
+  
+  
   // A meadow tile yields HAY × its site value a year in an ordinary year (VB-132): open meadow 1, marsh 0.8, heath 0.6, and 1.3 times that on
   // wet ground by a river or open water. A household with animals wants meadows for WANT × its winter's need, at most MAX; it looks for them
   // within REACH walking steps. Clearing takes CLEAR_HOURS and up to STONE_HOURS for the stones, down to KEEP_STONES of 255.
@@ -267,7 +290,7 @@ VB['sim/meadows'] = (() => {
     if (doy >= winter) return 0;
     const stall = Math.max(0, HERD.stall[1] - doy) + Math.max(0, winter - Math.max(doy, HERD.stall[0]));
     const spoil =
-      dayLoss(st, 'hay', target, need) * (VB['sim/facilityrecords'].standing(st, f, 'barn') ? BUILD.barn.loss : 1);
+      dayLoss(st, 'hay', target, need) * (M_sim_facilityrecords.standing(st, f, 'barn') ? BUILD.barn.loss : 1);
     return (stall * need) / HERD.stallDays + (winter - doy) * spoil;
   }
   // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
@@ -476,7 +499,7 @@ VB['sim/meadows'] = (() => {
       urgency: (st, j, c, U) => U.haul,
     },
   };
-  VB['sim/methods'].bring(KINDS.leftHay, 'hay', {
+  M_sim_methods.bring(KINDS.leftHay, 'hay', {
     cart: true,
     back: TRAVEL.load,
     look: 'hay',
@@ -486,7 +509,7 @@ VB['sim/meadows'] = (() => {
   // than a back load) or the back, by the rule of every load of hay (hayLoad), carried to the barn, and back for more while the meadow
   // holds hay; the stooks' rule (sim/fieldwork) for a load cut.
   const cocks = (g) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
-  VB['sim/methods'].carry(KINDS.hay, 'hay', {
+  M_sim_methods.carry(KINDS.hay, 'hay', {
     look: 'hay',
     words: 'Carrying hay to the barn',
     deliver: (st, j, hh, f, a) => hayIn(st, j.meadow, hh, f, a),
@@ -581,31 +604,5 @@ VB['sim/meadows'] = (() => {
         : null,
   };
   const GOALS = { hay };
-  return {
-    KINDS,
-    GOALS,
-    MOW_LAST, // the haymaking window's last autumn day (sim/ahead's deadline, VB-1644)
-    DRY_DAYS, // the days mown hay dries before it is carried (the hay goal's, VB-1650)
-    meadowWork,
-    HAY,
-    UNRAKED,
-    hayWanted,
-    hayLostToWinter,
-    hayLoad,
-    hayLaid,
-    meadowsSpring,
-    hayDecay,
-    meadowFert,
-    expectedHay,
-    chooseMeadow,
-    meadowWhy,
-    pickMeadow,
-    beginMeadow,
-    wantsMeadow,
-    wantsFirstMeadow,
-    addMeadow,
-    meadowProject,
-    placeMeadows,
-    meadowAt,
-  };
-})();
+  export { KINDS, GOALS, MOW_LAST, DRY_DAYS, meadowWork, HAY, UNRAKED, hayWanted, hayLostToWinter, hayLoad, hayLaid, meadowsSpring, hayDecay, meadowFert, expectedHay, chooseMeadow, meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsFirstMeadow, addMeadow, meadowProject, placeMeadows, meadowAt };
+

@@ -1,17 +1,25 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_norms from './norms.js';
+import { HERD, SHARES, TRAVEL, WORK, SPEED } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { route, routeCost, hasRoute } from './routes.js';
+import { log, atHousehold, atFarm } from './records.js';
+import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam } from './herds.js';
+import * as Lying from './lying.js';
 // paid in for a share; the owner changes where they stand, a member of the new household leads them home (the kind `drove`), and the hay
 // that goes with them is left lying at the old farm for it to fetch (sim/lying); a herd with nobody to have it stays at its farm until the
 // autumn frost, when the farm's household takes it in or it is lost. Writes st.herds' records that move and st.herdsAway.
-VB['sim/droving'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/droving', {
+  M_sim_eventkinds.eventKinds('sim/droving', {
     herdLed: { keep: 'generation' }, // animals that changed household led home, or taken in where they were left (VB-674)
   });
-  const { HERD, SHARES, TRAVEL, WORK, SPEED } = VB['sim/rules'];
-  const { route, routeCost, hasRoute } = VB['sim/routes'];
-  const { log, atHousehold, atFarm } = VB['sim/records'];
-  const { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam } = VB['sim/herds'];
-  const Lying = VB['sim/lying'];
+  
+  
+  
+  
+  
   // @state st.herdsAway: absent, or [herd ids]: the herds standing at a farm not their household's (herd.at), in the order they were left
   //   there: owned by a household that has not yet led them home, or left with nobody (household null) when theirs ended. A small live
   //   list (Rules for cost 1): a herd leaves it when it is led home, taken in or lost at the frost; absent once empty. Written only here.
@@ -151,7 +159,7 @@ VB['sim/droving'] = (() => {
     let paid = 0;
     if (!to || to.dissolved || to === from) return 0;
     for (const kind of kinds) {
-      const worth = VB['sim/norms'].norm('worth', kind === 'ewe' ? 'sheep' : 'cattle/' + kind); // the one table of customary worth (VB-299)
+      const worth = M_sim_norms.norm('worth', kind === 'ewe' ? 'sheep' : 'cattle/' + kind); // the one table of customary worth (VB-299)
       while (due - paid >= worth && giveAnimal(st, from, to, kind, led)) paid += worth;
     }
     return paid;
@@ -282,7 +290,7 @@ VB['sim/droving'] = (() => {
       }
     },
   }; // the animals haltered at the site and led home, as a load in hand: set down at the door by the kind's delivery (VB-1750)
-  VB['sim/methods'].carry(KIND, 'drove', {
+  M_sim_methods.carry(KIND, 'drove', {
     look: 'cow',
     words: 'Leading the animals home',
     deliver: (st, j, hh) => ledHome(st, j, hh), // left at the door (VB-1748): a herd led is animals walking, not a load made
@@ -295,5 +303,5 @@ VB['sim/droving'] = (() => {
     met: (st, g) => (g.job.made || 0) > 0,
   });
 
-  return { passHerds, startHerd, payInAnimals, leaveAt, frost, emptied, KIND };
-})();
+  export { passHerds, startHerd, payInAnimals, leaveAt, frost, emptied, KIND };
+

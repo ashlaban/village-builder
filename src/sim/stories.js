@@ -1,22 +1,32 @@
 // @sys sim/stories [social]: stories (VB-523; design.md, Traits, talk and stories: Stories; Kim, 3 Nov, model B): an event worth telling, known first
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, TRAITS } from './rules.js';
+import { on } from './events.js';
+import { register, issue } from './commands.js';
+import { next as rnd } from './rng.js';
+import { settlementIdOf, age, fullName, personEvent } from './records.js';
+import { SOCIAL, tieOf } from './ties.js';
+import * as Traits from './traits.js';
+import { remember, opinionOf, bond } from './relations.js';
 // to those who were there, told in talk by its salience, believed by trust and fit, sharper at each retelling, forgotten untold; a believed
 // story is remembered of its subject as hearsay (sim/relations); lies about an enemy, by pawns and the player (the verb slander), and
 // their exposure by a hearer who knows better, the source of a counter-story about the liar (VB-554); what a pawn has heard, as its
 // belief (heard, the actor view). Owns st.stories, st.storySeq and pawn.known.
-VB['sim/stories'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/stories', {
+  M_sim_eventkinds.eventKinds('sim/stories', {
     lieExposed: { keep: 'short', personal: true }, // a lie told to one who knew better (VB-554)
     heardOfUs: { keep: 'short', personal: true, notice: 'heard', skip: 'heard' }, // the played pawn heard a story of its household (VB-554)
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, TRAITS } = VB['sim/rules'];
-  const { SOCIAL, tieOf } = VB['sim/ties'];
-  const Traits = VB['sim/traits'];
-  const { settlementIdOf, age, fullName, personEvent } = VB['sim/records'];
-  const { on } = VB['sim/events'];
-  const { remember, opinionOf, bond } = VB['sim/relations'];
-  const { register, issue } = VB['sim/commands'];
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable STORY (design.md, Stories; the numbers Proposed 15 Nov from the experiment, docs/gossip-experiment.md):
   //   keep: stories a pawn holds; a story is told in a talk, by each side once, at `tell` × (0.5 + the teller's sociability), weighed by
   //   |v| × zeal × strength × `negative` for bad news × (1 + min(1, the hearer's tie to the subject / `knownTie`)) against `background`;
@@ -516,20 +526,6 @@ VB['sim/stories'] = (() => {
       })
       .sort((x, y) => y.strength - x.strength || x.story - y.story);
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['heard'],
-    STORY,
-    TALES,
-    witness,
-    strength,
-    knownOf,
-    belief,
-    tellMaybe,
-    tell,
-    invent,
-    knowsBetter,
-    lieMaybe,
-    heard: heardBy,
-  };
-})();
+  const X_PAGE = ['heard'];
+export { X_PAGE as PAGE, STORY, TALES, witness, strength, knownOf, belief, tellMaybe, tell, invent, knowsBetter, lieMaybe, heardBy as heard };
+

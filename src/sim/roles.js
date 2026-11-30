@@ -1,6 +1,6 @@
 // @sys sim/roles [kernel]: the roles and their work (VB-419, from sim/rules): each role's ranks of the types of work, a child's working rate,
 // and how hands are matched to tasks (MATCH)
-VB['sim/roles'] = (() => {
+
   // @tunable ROLES: roles and work: each role ranks types of work from 0 to 10 (`work`), with exceptions for single job kinds (`except`); sim/kinds gives
   // every kind its type and fills in `prio`, each role's rank of every kind. Herding (VB-136; Kim, 31 Oct): child 8, daughter 6, son 5,
   // retired 4, farmhand 3, farmer 2, and none for the mistress and the maid. Hunting (VB-139) is foraging for the men alone: none for the
@@ -257,5 +257,6 @@ VB['sim/roles'] = (() => {
     },
   };
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { ROLES, STAND, STAND_KEYS, absentMask, CHILD, workRate, MATCH, PAGE: ['ROLES'] };
-})();
+  const X_PAGE = ['ROLES'];
+export { ROLES, STAND, STAND_KEYS, absentMask, CHILD, workRate, MATCH, X_PAGE as PAGE };
+

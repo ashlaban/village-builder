@@ -1,9 +1,12 @@
 // @sys sim/forage [kernel]: wild food in the woods and on the heath (VB-118): each forest and heath tile's stock of berries, mushrooms and nuts, full
+import * as VB from '../vb.js';
+import { B } from '../world/biomes.js';
+import { YEAR_DAYS, DAY } from './rules.js';
+import { reachTiles } from './walking.js';
 // each spring and lowered by a trip, and a house's gathering ground: the nearest such tile within reach with something left
-VB['sim/forage'] = (() => {
-  const { YEAR_DAYS, DAY } = VB['sim/rules'],
-    { B } = VB['world/biomes'];
-  const { reachTiles } = VB['sim/walking'];
+
+  
+  
   // @tunable FORAGE: gathering (VB-118; Kim, 10 Nov, QUESTION_ARCHIVE.md, VB-117 to VB-119, question 2): berries, mushrooms and nuts on a forest or heath tile
   // within `reach` walking steps of the house, with at least `least` (a trip's take) left; a trip brings home `trip` rations times the tile's
   // stock and lowers it by `take`; every stock is full each spring. Posted from summer day `from` + 1 to the end of autumn; its second trip and
@@ -46,5 +49,5 @@ VB['sim/forage'] = (() => {
     }
     return -1;
   }
-  return { FORAGE, initForage, wild, stock, gather, ground };
-})();
+  export { FORAGE, initForage, wild, stock, gather, ground };
+

@@ -1,15 +1,23 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
+import { WORK, DAY, TICKS } from './rules.js';
+import { CROPS, ROTATIONS } from './crops.js';
+import * as M_sim_steps from './steps.js';
+import * as Due from './due.js';
+import { heldFarms } from './ownership.js';
+import { sowOpen, frostSeen, frostExpected } from './weather.js';
+import * as Traits from './traits.js';
+import * as Workdays from './workdays.js';
+import { KINDS } from './kinds.js';
 // diligence, staggered over the days and the hours of work, and out of turn when a window closes on it, its fields are due, a village's
 // work day comes or a store crosses a target; and the due-queue that opens the time-bound kinds for a household at their hours
-VB['sim/plandays'] = (() => {
-  const { WORK, DAY, TICKS } = VB['sim/rules'],
-    { CROPS, ROTATIONS } = VB['sim/crops'];
-  const { sowOpen, frostSeen, frostExpected } = VB['sim/weather'];
-  const Traits = VB['sim/traits'];
-  const { KINDS } = VB['sim/kinds'];
-  const Workdays = VB['sim/workdays'];
-  const Due = VB['sim/due'];
-  const { heldFarms } = VB['sim/ownership'];
+
+  
+  
+  
+  
+  
+  
+  
   // @state st.plans.due: [[hour, household id, index in WINDOWED]], sorted by hour, then id, then index: one entry per live household and
   //   time-bound kind, the hour its kind is next asked for the household (VB-249; Rules for cost, 4). Written only here.
   // The hours at which plans may be reviewed and the due-queue is asked: every hour from one before work starts to the end of work
@@ -95,7 +103,7 @@ VB['sim/plandays'] = (() => {
   // authored step is weighed on its `by` day and the day after, whatever its head's cadence (VB-1892). Walks planners only.
   function byDue(st, plan, c) {
     if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
-    const Steps = VB['sim/steps'];
+    const Steps = M_sim_steps;
     for (const id of Steps.plannersIn(st, plan.holder.id))
       for (const s of Steps.pawnPlan(st, id).steps) if (s.by === c.day || s.by === c.day - 1) return true;
     return false;
@@ -156,18 +164,5 @@ VB['sim/plandays'] = (() => {
   function dequeue(st, id) {
     st.plans.due = st.plans.due.filter((e) => e[1] !== id);
   }
-  return {
-    reviewHour,
-    reviewAfter,
-    cadence,
-    nextSlot,
-    closing,
-    reviewWhy,
-    mayLook,
-    WINDOWED,
-    dueNow,
-    again,
-    enqueue,
-    dequeue,
-  };
-})();
+  export { reviewHour, reviewAfter, cadence, nextSlot, closing, reviewWhy, mayLook, WINDOWED, dueNow, again, enqueue, dequeue };
+

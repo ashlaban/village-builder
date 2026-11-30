@@ -1,8 +1,10 @@
 // @sys sim/crops [kernel]: the crops, their rotations and the soil (VB-419, from sim/rules): each crop's row, the rotations a field keeps,
+import { B } from '../world/biomes.js';
+import { SEASON_DAYS } from './rules.js';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
-VB['sim/crops'] = (() => {
-  const { B } = VB['world/biomes'];
-  const { SEASON_DAYS } = VB['sim/rules'];
+
+  
+  
   // @tunable CROPS: crops (VB-346; design.md, Crops and rotations): one row each, and a field holds the key of its crop (`fd.crop`). A plain table here,
   // not the registry's: nothing yet changes a row at run time, so it is no rule with contributions; it never enters saved state. Days are game days.
   // yield: rations a field gives at fertility and soil 1; seed: rations sown on a field; sow: the window
@@ -178,21 +180,6 @@ VB['sim/crops'] = (() => {
   // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).
   const clearable = farmable,
     clearedFertility = fertility;
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['RIVER', 'byRiver', 'SOIL'],
-    CROPS,
-    ROTATIONS,
-    SOIL,
-    GROUND,
-    RIVER,
-    WET,
-    wetLoss,
-    farmable,
-    openGround,
-    byRiver,
-    fertility,
-    clearable,
-    clearedFertility,
-  };
-})();
+  const X_PAGE = ['RIVER', 'byRiver', 'SOIL'];
+export { X_PAGE as PAGE, CROPS, ROTATIONS, SOIL, GROUND, RIVER, WET, wetLoss, farmable, openGround, byRiver, fertility, clearable, clearedFertility };
+

@@ -1,12 +1,16 @@
 // @sys sim/grants [agency]: the head's grants on a member's levy (VB-1763; design.md section 7, The levy and own hours: Grant and ask; Leave, and
+import * as VB from '../vb.js';
+import { cal, DAY, WORK, HEALTH, SEASON_DAYS } from './rules.js';
+import { workRate, MATCH } from './roles.js';
+import { age } from './records.js';
+import { planOf } from './plans.js';
 //   a stay away; Children, lodgers, elders and servants): a standing grant of hours a day for a season, and a dated one (leave: from an
 //   hour to the end of the working day, or whole days), written on the household's plan by the verb grant, by a yes to a member's ask
 //   (sim/voice) or by a servant's contract (its free day at its term, sim/service); read by sim/levies as the levy in force.
-VB['sim/grants'] = (() => {
-  const { cal, DAY, WORK, HEALTH, SEASON_DAYS } = VB['sim/rules'],
-    { workRate, MATCH } = VB['sim/roles'];
-  const { age } = VB['sim/records'];
-  const { planOf } = VB['sim/plans'];
+
+  
+  
+  
   // @tunable VOICE: a member's voice (VB-1555; design.md section 7, A member's voice)
   // days: a pawn asks of its own accord when it has not visited near kin or a close friend for this many days, at most once in them;
   // from: the hour its own ask's leave begins (the afternoon's allotment, MATCH.day.afternoon); wait: the days the played head has to
@@ -91,20 +95,5 @@ VB['sim/grants'] = (() => {
     const g = grantOf(st, id);
     return g ? { from: startOf(st, g), until: endOfWork(st), begun: g[5] === today(st), with: g[4], days: g[2] } : null;
   };
-  return {
-    VOICE,
-    seasonKey,
-    handsOf,
-    grantsOf,
-    standing,
-    datedOn,
-    grantHours,
-    inForce,
-    leaveOn,
-    datedOf,
-    grantOf,
-    startOf,
-    on,
-    leaveOf,
-  };
-})();
+  export { VOICE, seasonKey, handsOf, grantsOf, standing, datedOn, grantHours, inForce, leaveOn, datedOf, grantOf, startOf, on, leaveOf };
+

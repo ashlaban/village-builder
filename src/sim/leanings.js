@@ -1,8 +1,9 @@
 // @sys sim/leanings [derived]: read-only views of a person's leanings on the customs: what draws them towards a way (VB-398), and where they
+import { OFF, NOPT, DIMS } from './customs.js';
+import { P, WEIGH } from './attitudes.js';
 //   differ from the practice in force (VB-082); no state
-VB['sim/leanings'] = (() => {
-  const { OFF, NOPT, DIMS } = VB['sim/customs'],
-    { P, WEIGH } = VB['sim/attitudes'];
+
+  
   // What draws a person towards option j of custom d, each pull as the daily drift weighs it (sim/attitudes' WEIGH, which driftPerson reads too):
   // company (those they deal with, mixed with the settlement's mean share for it, or null; friend is the tie that weighs most among those
   // who favour j above the custom's other ways), upbringing (what they learned young), cause (a cause argued near them; arguer is who argues
@@ -79,5 +80,5 @@ VB['sim/leanings'] = (() => {
     }
     return out.sort((a, b) => b.by - a.by || a.dim - b.dim).slice(0, n);
   }
-  return { pulls, leansOf, LEAN_MIN };
-})();
+  export { pulls, leansOf, LEAN_MIN };
+

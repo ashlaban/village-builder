@@ -1,7 +1,34 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-VB['sim/heirs'] = (() => {
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.js';
+import { houseCondition } from './house.js';
+import { emit, on } from './events.js';
+import { issue, register } from './commands.js';
+import { farmTo, heldFarms, trustOf, holdingsOf, transfer as passOwn } from './ownership.js';
+import { home, setServant, living, noteRoles, joinHousehold, leaveHousehold, clearMembers, noteDissolved, personEvent, log, age, fullName, spouseOf, childrenOf, siblingsOf, kinNear, isHolder, farmPractice, noteHolder, kinship, atHousehold, noteLine, unplanned } from './records.js';
+import { hoursBetween, byLand } from './villagehours.js';
+import { moveWhy, wishOf } from './wishes.js';
+import { landed } from './holding.js';
+import { passGoodwill } from './relations.js';
+import { dropStakes } from './stakes.js';
+import * as Lying from './lying.js';
+import { passHerds, payInAnimals } from './droving.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { abandoned } from './fields.js';
+import * as M_sim_leather from './leather.js';
+import { birthright, claimOf } from './farmclaims.js';
+import * as M_sim_memorial from './memorial.js';
+import { stayOf } from './pose.js';
+import { stopWorkFor } from './agents.js';
+import * as Terms from './terms.js';
+import { dropPlan } from './plans.js';
+import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.js';
+import { divide } from './heirland.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/heirs', {
+  M_sim_eventkinds.eventKinds('sim/heirs', {
     service: { group: 'land', skip: 'move' },
     inherited: { group: 'land', skip: 'inherited' },
     joined: { group: 'land', personal: true, skip: 'move' },
@@ -12,54 +39,27 @@ VB['sim/heirs'] = (() => {
     renounced: { group: 'land' }, // an inheritance renounced by one in line who holds a place (VB-824)
     keep: {}, // a retired pawn's keep ended (VB-1315: lapsed at its death, or with the farm given back)
   });
-  const { home } = VB['sim/records'];
-  const { setServant, living, noteRoles } = VB['sim/records'];
-  const { moveWhy } = VB['sim/wishes'];
-  const {
-    joinHousehold,
-    leaveHousehold,
-    clearMembers,
-    noteDissolved,
-    personEvent,
-    log,
-    age,
-    fullName,
-    spouseOf,
-    childrenOf,
-    siblingsOf,
-    kinNear,
-    isHolder,
-    farmPractice,
-    noteHolder,
-    kinship,
-    atHousehold,
-    noteLine,
-    unplanned,
-  } = VB['sim/records'];
-  const { wishOf } = VB['sim/wishes'];
-  const { stopWorkFor } = VB['sim/agents'],
-    { stayOf } = VB['sim/pose'];
-  const { farmTo, heldFarms, trustOf, holdingsOf, transfer: passOwn } = VB['sim/ownership'];
-  const { issue, register } = VB['sim/commands'];
-  const Stores = VB['sim/stores'];
-  const Obligations = VB['sim/obligations'],
-    { oweShare, dissolving: settleObligations } = Obligations;
-  const { dropStakes } = VB['sim/stakes'];
-  const { birthright, claimOf } = VB['sim/farmclaims'];
-  const { landed } = VB['sim/holding'];
-  const { hoursBetween, byLand } = VB['sim/villagehours'];
-  const { SHARES, GOODWILL, KEEP, YEAR_DAYS } = VB['sim/rules'],
-    { houseCondition } = VB['sim/house'];
-  const { passGoodwill } = VB['sim/relations'];
-  const { passHerds, payInAnimals } = VB['sim/droving'];
-  const Lying = VB['sim/lying'],
-    { ECON, TRAVEL } = VB['sim/rules'];
-  const { abandoned } = VB['sim/fields'],
-    { dropPlan } = VB['sim/plans'],
-    { emit, on } = VB['sim/events'];
-  const { heirsPlace, heirRanking, ownFirstOf } = VB['sim/heirranking'];
-  const Terms = VB['sim/terms'],
-    { divide } = VB['sim/heirland'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const { oweShare, dissolving: settleObligations } = Obligations;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The act of moving (the move command, VB-822, its only caller): pawn id changes to household hhId, for `reason`; text: the 'moved' life
   // event, when the caller says more than the farm's name (sim/settle). The pawn walks to its new home, on a journey when it lies in another
   // village (sim/journeys' moved, VB-287, by sim/events); carry false: its provisions come from the new household (settlers).
@@ -67,7 +67,7 @@ VB['sim/heirs'] = (() => {
     const p = st.pawns[id],
       old = p.household !== null ? st.households[p.household] : null;
     const hh = st.households[hhId];
-    VB['sim/leather'].carry(st, old, hh, id); // a walker takes their share of the shoes (VB-1620)
+    M_sim_leather.carry(st, old, hh, id); // a walker takes their share of the shoes (VB-1620)
     leaveHousehold(st, id);
     joinHousehold(st, hh, id, false);
     emit(st, 'rehoused', { a: st.agents[id], old, hh, carry }); // it walks to its new home (sim/journeys' moved)
@@ -156,7 +156,7 @@ VB['sim/heirs'] = (() => {
     }
     hh.holder = heir;
     f.line = heir;
-    if (reason === 'death' && old !== null && old !== heir) VB['sim/memorial'].inherit(st, heir, f, old); // VB-745: a stone for the dead
+    if (reason === 'death' && old !== null && old !== heir) M_sim_memorial.inherit(st, heir, f, old); // VB-745: a stone for the dead
     noteHolder(st, hh);
     if (old !== heir) emit(st, 'newHead', { household: hh.id }); // the head's bias, drawn once (sim/plans, VB-254)
     noteLine(st, f);
@@ -529,7 +529,7 @@ VB['sim/heirs'] = (() => {
       .map((id) => st.pawns[id])
       .find((p) => p.alive && p.household !== null && p.household !== hh.id);
     passHerds(st, hh, first ? first.household : null);
-    VB['sim/leather'].passShoes(st, hh, first ? st.households[first.household] : null); // what none could carry (VB-1620)
+    M_sim_leather.passShoes(st, hh, first ? st.households[first.household] : null); // what none could carry (VB-1620)
     layEstate(st, hh, f, estate, first ? first.household : null);
     settleObligations(st, hh, first ? first.household : null); // its debts and claims pass to its successor, or lapse (design, A dissolved debtor)
     clearMembers(st, hh);
@@ -914,25 +914,6 @@ VB['sim/heirs'] = (() => {
       ...atHousehold(st, hh),
     });
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['wantsOut', 'countDemand', 'refreshRoles'],
-    moveTo,
-    transfer,
-    extinct,
-    passEstate,
-    succession,
-    comeOfAge,
-    refreshRoles,
-    membersOf,
-    placeIfMarried,
-    wantsOut,
-    staysWhy,
-    countDemand,
-    firstHeirs,
-    setGuardian,
-    handOn,
-    heirFor,
-    takeEstate, // read by tests/ironwork.js (VB-121)
-  };
-})();
+  const X_PAGE = ['wantsOut', 'countDemand', 'refreshRoles'];
+export { X_PAGE as PAGE, moveTo, transfer, extinct, passEstate, succession, comeOfAge, refreshRoles, membersOf, placeIfMarried, wantsOut, staysWhy, countDemand, firstHeirs, setGuardian, handOn, heirFor, takeEstate };
+

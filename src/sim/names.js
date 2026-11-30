@@ -1,7 +1,10 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
-VB['sim/names'] = (() => {
-  const { B } = VB['world/biomes'];
-  const { bfs, hexSteps } = VB['sim/hex'];
+import { B } from '../world/biomes.js';
+import * as M_culture from '../culture.js';
+import { bfs, hexSteps } from './hex.js';
+
+  
+  
   // @tunable DIRNAME: the prefixes of a farm named by its direction from the green, by hex direction
   const DIRNAME = ['Öster', 'Norr', 'Norr', 'Väster', 'Söder', 'Söder'];
 
@@ -153,7 +156,7 @@ VB['sim/names'] = (() => {
   const owner = (ctx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
   const FARM = { compass, owner, position, landmark, feature, age };
   // The order of preference every culture starts with (culture.js NAME_PREFS; c.namePrefs on each culture), also used before cultures exist.
-  const DEFAULT_PREFS = VB['culture'].NAME_PREFS;
+  const DEFAULT_PREFS = M_culture.NAME_PREFS;
   const prefsOf = (st, villageId) => {
     const env = st && st.cenv,
       s = env && villageId !== null ? env.settlements[villageId] : null,
@@ -491,37 +494,5 @@ VB['sim/names'] = (() => {
   // The name of a lone farm (a one-farm village) by its surroundings within 2 steps (sim/names landmark), not one in `taken`.
   const loneFarmName = (w, f, rand, taken = new Set()) =>
     farmName({ w, f, village: null, owner: null }, taken, rand, ['landmark']);
-  return {
-    FARM,
-    PLACE,
-    VILLAGE,
-    FIRST,
-    END,
-    NEW_END,
-    DEFAULT_PREFS,
-    prefsOf,
-    farmName,
-    tileRand,
-    farmOrder,
-    landKind,
-    FARMS,
-    compass,
-    landmark,
-    owner,
-    position,
-    feature,
-    age,
-    ground,
-    join,
-    site,
-    central,
-    founder,
-    mother,
-    weighed,
-    villageName,
-    drawnName,
-    nameVillages,
-    nameFarms,
-    loneFarmName,
-  };
-})();
+  export { FARM, PLACE, VILLAGE, FIRST, END, NEW_END, DEFAULT_PREFS, prefsOf, farmName, tileRand, farmOrder, landKind, FARMS, compass, landmark, owner, position, feature, age, ground, join, site, central, founder, mother, weighed, villageName, drawnName, nameVillages, nameFarms, loneFarmName };
+

@@ -1,11 +1,176 @@
 // @sys sim: the public Sim object, joined from what each sim/* module gives the page, and what it composes itself
+import * as M_sim_eventkinds from './sim/eventkinds.js';
+import * as M_culture from './culture.js';
+import * as M_sim_rules from './sim/rules.js';
+import { TICKS } from './sim/rules.js';
+import * as M_sim_crops from './sim/crops.js';
+import * as M_sim_roles from './sim/roles.js';
+import * as M_sim_house from './sim/house.js';
+import * as Steps from './sim/steps.js';
+import * as M_sim_decisions from './sim/decisions.js';
+import * as M_sim_water from './sim/water.js';
+import * as M_sim_ownership from './sim/ownership.js';
+import * as M_sim_records from './sim/records.js';
+import * as M_sim_weather from './sim/weather.js';
+import * as M_sim_traits from './sim/traits.js';
+import * as M_sim_wishes from './sim/wishes.js';
+import * as M_sim_prospect from './sim/prospect.js';
+import * as M_sim_relations from './sim/relations.js';
+import * as M_sim_stories from './sim/stories.js';
+import * as M_sim_sleep from './sim/sleep.js';
+import * as M_sim_mood from './sim/mood.js';
+import * as M_sim_claims from './sim/claims.js';
+import * as M_sim_territory from './sim/territory.js';
+import * as M_sim_herds from './sim/herds.js';
+import * as M_sim_larder from './sim/larder.js';
+import * as M_sim_stores from './sim/stores.js';
+import * as M_sim_obligations from './sim/obligations.js';
+import * as M_sim_dig from './sim/dig.js';
+import * as M_sim_thirst from './sim/thirst.js';
+import * as M_sim_facilityrecords from './sim/facilityrecords.js';
+import * as M_sim_hunger from './sim/hunger.js';
+import * as M_sim_quern from './sim/quern.js';
+import * as M_sim_offers from './sim/offers.js';
+import * as M_sim_exchange from './sim/exchange.js';
+import * as M_sim_help from './sim/help.js';
+import * as M_sim_eventline from './sim/eventline.js';
+import * as M_sim_notable from './sim/notable.js';
+import * as M_sim_skip from './sim/skip.js';
+import { skipStop as skipStopWith } from './sim/skip.js';
+import * as M_sim_scopes from './sim/scopes.js';
+import * as M_sim_rotations from './sim/rotations.js';
+import * as M_sim_fieldplans from './sim/fieldplans.js';
+import * as M_sim_soil from './sim/soil.js';
+import * as M_sim_expansion from './sim/expansion.js';
+import * as M_sim_building from './sim/building.js';
+import { stakedEach } from './sim/building.js';
+import * as M_sim_landing from './sim/landing.js';
+import * as M_sim_camp from './sim/camp.js';
+import * as M_sim_drying from './sim/drying.js';
+import * as M_sim_memorial from './sim/memorial.js';
+import * as M_sim_kinds from './sim/kinds.js';
+import * as M_sim_pose from './sim/pose.js';
+import * as M_sim_pastimes from './sim/pastimes.js';
+import { line as pastimeLine } from './sim/pastimes.js';
+import * as M_sim_work from './sim/work.js';
+import { describe as doing } from './sim/agents.js';
+import * as M_sim_controller from './sim/controller.js';
+import { command } from './sim/controller.js';
+import * as M_sim_player from './sim/player.js';
+import * as M_sim_feast from './sim/feast.js';
+import { occasionLabel } from './sim/occasions.js';
+import * as M_sim_fair from './sim/fair.js';
+import * as M_sim_plans from './sim/plans.js';
+import * as M_sim_levies from './sim/levies.js';
+import { leviesOf } from './sim/levies.js';
+import * as M_sim_fit from './sim/fit.js';
+import * as M_sim_heirranking from './sim/heirranking.js';
+import * as M_sim_heirs from './sim/heirs.js';
+import * as M_sim_ladder from './sim/ladder.js';
+import * as M_sim_outlook from './sim/outlook.js';
+import * as M_sim_matching from './sim/matching.js';
+import * as M_sim_visits from './sim/visits.js';
+import * as M_sim_opportunities from './sim/opportunities.js';
+import { actorView, forPawn, roundChoice } from './sim/opportunities.js';
+import * as M_sim_overview from './sim/overview.js';
+import { villageSummary } from './sim/overview.js';
+import * as M_sim_society from './sim/society.js';
+import * as M_sim_lifecycle from './sim/lifecycle.js';
+import * as M_sim_meetings from './sim/meetings.js';
+import * as M_sim_round from './sim/round.js';
+import * as M_sim_preview from './sim/preview.js';
+import * as M_sim_reasons from './sim/reasons.js';
+import * as M_sim_planview from './sim/planview.js';
+import * as M_sim_points from './sim/points.js';
+import * as M_sim_ahead from './sim/ahead.js';
+import * as M_sim_strip from './sim/strip.js';
+import * as M_sim_scenarios from './sim/scenarios.js';
+import * as M_sim_clock from './sim/clock.js';
+import { advance } from './sim/clock.js';
+import * as M_sim_saves from './sim/saves.js';
+// The modules that give the page names (PAGE), in manifest order: what Object.entries(VB) gave before the move to imports (VB-376).
+const PAGE_MODULES = [
+  ['sim/eventkinds', M_sim_eventkinds],
+  ['sim/rules', M_sim_rules],
+  ['sim/crops', M_sim_crops],
+  ['sim/roles', M_sim_roles],
+  ['sim/house', M_sim_house],
+  ['sim/water', M_sim_water],
+  ['sim/ownership', M_sim_ownership],
+  ['sim/records', M_sim_records],
+  ['sim/weather', M_sim_weather],
+  ['sim/traits', M_sim_traits],
+  ['sim/wishes', M_sim_wishes],
+  ['sim/prospect', M_sim_prospect],
+  ['sim/relations', M_sim_relations],
+  ['sim/stories', M_sim_stories],
+  ['sim/sleep', M_sim_sleep],
+  ['sim/mood', M_sim_mood],
+  ['sim/claims', M_sim_claims],
+  ['sim/territory', M_sim_territory],
+  ['sim/herds', M_sim_herds],
+  ['sim/larder', M_sim_larder],
+  ['sim/stores', M_sim_stores],
+  ['sim/obligations', M_sim_obligations],
+  ['sim/dig', M_sim_dig],
+  ['sim/thirst', M_sim_thirst],
+  ['sim/facilityrecords', M_sim_facilityrecords],
+  ['sim/hunger', M_sim_hunger],
+  ['sim/quern', M_sim_quern],
+  ['sim/exchange', M_sim_exchange],
+  ['sim/help', M_sim_help],
+  ['sim/eventline', M_sim_eventline],
+  ['sim/notable', M_sim_notable],
+  ['sim/skip', M_sim_skip],
+  ['sim/scopes', M_sim_scopes],
+  ['sim/rotations', M_sim_rotations],
+  ['sim/fieldplans', M_sim_fieldplans],
+  ['sim/soil', M_sim_soil],
+  ['sim/expansion', M_sim_expansion],
+  ['sim/building', M_sim_building],
+  ['sim/camp', M_sim_camp],
+  ['sim/drying', M_sim_drying],
+  ['sim/memorial', M_sim_memorial],
+  ['sim/kinds', M_sim_kinds],
+  ['sim/pose', M_sim_pose],
+  ['sim/pastimes', M_sim_pastimes],
+  ['sim/work', M_sim_work],
+  ['sim/controller', M_sim_controller],
+  ['sim/player', M_sim_player],
+  ['sim/feast', M_sim_feast],
+  ['sim/fair', M_sim_fair],
+  ['sim/plans', M_sim_plans],
+  ['sim/levies', M_sim_levies],
+  ['sim/fit', M_sim_fit],
+  ['sim/heirranking', M_sim_heirranking],
+  ['sim/heirs', M_sim_heirs],
+  ['sim/ladder', M_sim_ladder],
+  ['sim/outlook', M_sim_outlook],
+  ['sim/matching', M_sim_matching],
+  ['sim/visits', M_sim_visits],
+  ['sim/opportunities', M_sim_opportunities],
+  ['sim/overview', M_sim_overview],
+  ['sim/society', M_sim_society],
+  ['sim/lifecycle', M_sim_lifecycle],
+  ['sim/meetings', M_sim_meetings],
+  ['sim/round', M_sim_round],
+  ['sim/preview', M_sim_preview],
+  ['sim/reasons', M_sim_reasons],
+  ['sim/planview', M_sim_planview],
+  ['sim/points', M_sim_points],
+  ['sim/ahead', M_sim_ahead],
+  ['sim/strip', M_sim_strip],
+  ['sim/scenarios', M_sim_scenarios],
+  ['sim/clock', M_sim_clock],
+  ['sim/saves', M_sim_saves],
+];
 // Each module names what it gives the page beside its exports (VB-1944): `PAGE: [name, ...]` in its returned namespace, an entry the
 // export's own name or [the name on Sim, the export's name]; `grep -rn "PAGE: \[" src` finds them. Sim joins the lists in the modules'
 // load order (src/manifest.json); a name given twice, or also composed below, throws at load. What is left here composes several
 // modules, or wraps one for the page: the skip's aids, the reads through the actor view, the debug list, the replay.
-const Sim = (() => {
+
   const joined = {};
-  for (const [key, ns] of Object.entries(VB)) {
+  for (const [key, ns] of PAGE_MODULES) {
     if (key === 'sim' || !ns || typeof ns !== 'object' || !Array.isArray(ns.PAGE)) continue;
     for (const entry of ns.PAGE) {
       const [name, exp] = Array.isArray(entry) ? entry : [entry, entry];
@@ -14,22 +179,20 @@ const Sim = (() => {
       joined[name] = ns[exp];
     }
   }
-  const { TICKS } = VB['sim/rules'];
-  const { skipStop: skipStopWith } = VB['sim/skip'];
-  const { describe: doing } = VB['sim/agents'],
-    { occasionLabel } = VB['sim/occasions'],
-    { line: pastimeLine } = VB['sim/pastimes'];
+  
+  
+  
   // What a pawn is doing, for its card: at or on its way to an occasion (VB-126), else as sim/agents tells it.
   // its pastime and with whom (sim/pastimes, VB-1552),
   const describe = (st, id) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
-  const { leviesOf } = VB['sim/levies'];
-  const { actorView, forPawn, roundChoice } = VB['sim/opportunities'];
+  
+  
   // The outer levies body ({kind, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
   const levies = (st, body) => leviesOf(actorView(st), body);
-  const { villageSummary } = VB['sim/overview'];
+  
   // Sim.command(st, cmd): the one door a controller issues through (VB-1757), keyed by the pawn it acts as (cmd.actor), each command
   // recorded with its game time (sim/controller, st.commanded); Sim.decisions(st, pawn), the points open to its controller (sim/points)
-  const { command } = VB['sim/controller'];
+  
   // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
   const skipAids = {
     choice: roundChoice,
@@ -44,7 +207,7 @@ const Sim = (() => {
   const opportunities = (st, id, near = null) => forPawn(st, actorView(st, id), id, near);
   // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
   // opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
-  const Steps = VB['sim/steps'];
+  
   const why = (st, j) => Steps.chain(actorView(st), j);
   function plans(st, body) {
     const view = actorView(st),
@@ -54,7 +217,7 @@ const Sim = (() => {
         body.kind === 'household'
           ? (view.households[body.id].holder ?? null)
           : body.kind === 'village'
-            ? (VB['sim/decisions'].agentOf(view, body.id) ?? null)
+            ? (M_sim_decisions.agentOf(view, body.id) ?? null)
             : body.id;
     // a household's labour budget and its season's fit beside its season's steps (sim/levies, VB-1778)
     const plan = r && body.kind === 'household' ? view.plans.households.get(body.id) : null;
@@ -70,7 +233,7 @@ const Sim = (() => {
     [hh.holder, ...hh.members.filter((id) => id !== hh.holder)].filter(
       (id) =>
         id !== null &&
-        typeof VB['sim/offers'].giftOf(st, hh.holder, to, { good: 'grain', n: 1, carrier: id }, 'player') !== 'string',
+        typeof M_sim_offers.giftOf(st, hh.holder, to, { good: 'grain', n: 1, carrier: id }, 'player') !== 'string',
     );
   // The facade's direct mutators are debug (VB-681): the world's hand, for the page's debug drawer and the tests, never a pawn's act; a
   // pawn acts by a verb (command, queue, head), whose check asks its right. tests/commands.js holds that none is a verb and that the page
@@ -87,8 +250,8 @@ const Sim = (() => {
     'refreshInterests',
     'countDemand',
   ];
-  const { stakedEach } = VB['sim/building'];
-  const { advance } = VB['sim/clock'];
+  
+  
   // Sim.replay(st, entries): the commands recorded since a save (entries of st.commanded, in order: a run's own record past the length the
   // saved state's had), given again on st, the save loaded, each at its game time, the clock advanced to it (VB-1757). The run then goes
   // on as it went, its record again the same. The frame (which pawn is played: Sim.inhabit, uninhabit, succeed), the debug drawer's
@@ -103,8 +266,8 @@ const Sim = (() => {
   }
 
   const composed = {
-    landing: VB['sim/landing'],
-    Culture: VB['culture'],
+    landing: M_sim_landing,
+    Culture: M_culture,
     replay,
     DEBUG,
     opportunities,
@@ -131,14 +294,15 @@ const Sim = (() => {
       for (const f of st.farmsteads) if (f.shelter && f.shelter.built === null) out.push(f.house);
       return out;
     },
-    moveCost: (st, pawn, tile) => VB['sim/camp'].moveCost(st, pawn, tile, VB['sim/weather'].frostExpected(st)), // VB-1667
+    moveCost: (st, pawn, tile) => M_sim_camp.moveCost(st, pawn, tile, M_sim_weather.frostExpected(st)), // VB-1667
     giftCarriers,
     skipStop,
   };
   for (const name of Object.keys(composed))
     if (Object.hasOwn(joined, name)) throw new Error(`sim composes ${name}, which a module also gives the page`);
-  return { ...joined, ...composed };
-})();
-VB['sim'] = Sim;
+  const Sim = { ...joined, ...composed };
+export default Sim;
+
+
 if (typeof globalThis !== 'undefined') globalThis.Sim = Sim; // the page script reads it; the bundle (VB-374) keeps the const local
-if (typeof module !== 'undefined') module.exports = Sim;
+

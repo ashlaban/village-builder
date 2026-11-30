@@ -1,6 +1,6 @@
 // @sys draw/pigments [presentation]: the colours the map is painted in: each land biome's pigments and how the relief's light tells on it, the sea's
 // bands and the lake's colour
-VB['draw/pigments'] = (() => {
+
   // Land colours are the earth pigments of a painted vault (yellow ochre, green earth, red oxide, limewash), from c to c2 by the macro
   // tint; shade: how strongly the light of the relief tells on the biome.
   const PIGMENTS = [
@@ -27,5 +27,5 @@ VB['draw/pigments'] = (() => {
     ],
     LAKE = [126, 164, 164];
 
-  return { PIGMENTS, SEA, LAKE };
-})();
+  export { PIGMENTS, SEA, LAKE };
+

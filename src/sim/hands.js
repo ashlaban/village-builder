@@ -1,4 +1,19 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
+import * as VB from '../vb.js';
+import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.js';
+import { CROPS } from './crops.js';
+import { MATCH, ROLES } from './roles.js';
+import { emit } from './events.js';
+import { issue } from './commands.js';
+import { kinNear, villageOf, age, fullName, unplanned, log, atHousehold } from './records.js';
+import { frostExpected } from './weather.js';
+import { opinionOf, remember } from './relations.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { floorOf } from './hunger.js';
+import * as Offers from './offers.js';
+import { isOpen } from './kinds.js';
+import * as Days from './days.js';
 //   not be done in its window with its own hands asks the heads of its village, nearest kin and best friends first, for hands and hours
 //   today: an offer on the basis `help` (VB-690), "two hands for six hours". The head asked answers by kinship, its opinion of the asker
 //   and its own day (the hours its allotment gave its members no task; sim/day plan.day.free), and may give fewer hours than asked. A
@@ -8,22 +23,21 @@
 // @state st.handsToday: absent until the first hand is lent or asked, then {day (game day), asked: [household ids whose head asked
 //   today], by: {pawn id: [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}: today's lent
 //   hands; a new day's first step closes yesterday's. Written only here.
-VB['sim/hands'] = (() => {
-  const { DAY, WORK, SEASON_DAYS, TICKS } = VB['sim/rules'],
-    { MATCH, ROLES } = VB['sim/roles'];
+
+  
   const HELP = MATCH.help;
-  const { CROPS } = VB['sim/crops'];
-  const { frostExpected } = VB['sim/weather'];
-  const Offers = VB['sim/offers'];
-  const { issue } = VB['sim/commands'];
-  const { opinionOf, remember } = VB['sim/relations'];
-  const { kinNear, villageOf, age, fullName, unplanned, log, atHousehold } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
-  const { isOpen } = VB['sim/kinds'];
-  const Days = VB['sim/days'];
-  const Obligations = VB['sim/obligations'];
-  const Stores = VB['sim/stores'];
-  const { floorOf } = VB['sim/hunger'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable HANDS: help asked for (VB-470)
   // A head short of hands asks at most `asks` households a morning, for at most `most` hands, each for at least `least` hours of the
   // working day left; the played head asked answers within `wait` days (else its pawn's judgement answers for it).
@@ -396,5 +410,5 @@ VB['sim/hands'] = (() => {
       if (st.pawns[id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
     }
   }
-  return { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, windowEnd, plannedHelp };
-})();
+  export { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, windowEnd, plannedHelp };
+

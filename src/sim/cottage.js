@@ -1,26 +1,39 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-VB['sim/cottage'] = (() => {
+import * as M_sim_eventkinds from './eventkinds.js';
+import { SHARES, ECON } from './rules.js';
+import { SOIL } from './crops.js';
+import { emit } from './events.js';
+import { issue, register } from './commands.js';
+import * as names from './names.js';
+import { makeFarmstead } from './layout.js';
+import { personEvent, log, fullName, atHousehold } from './records.js';
+import { stepOf } from './projects.js';
+import { landed, goesWith } from './holding.js';
+import { reckonWood } from './territory.js';
+import { startHerd, payInAnimals } from './droving.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { livePlots, cottageAt } from './expansion.js';
+import { shareWood } from './building.js';
+import { heldOf, settle } from './heirland.js';
+import { foundHousehold } from './membership.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/cottage', {
+  M_sim_eventkinds.eventKinds('sim/cottage', {
     cottage: { group: 'land', notice: 'farm', skip: 'farm', word: 'new cottages' },
   });
-  const { livePlots, cottageAt } = VB['sim/expansion'],
-    { stepOf } = VB['sim/projects'];
-  const { personEvent, log, fullName, atHousehold } = VB['sim/records'];
-  const { landed, goesWith } = VB['sim/holding'];
-  const { makeFarmstead } = VB['sim/layout'];
-  const { SHARES, ECON } = VB['sim/rules'],
-    { SOIL } = VB['sim/crops'];
-  const { foundHousehold } = VB['sim/membership'];
-  const { reckonWood } = VB['sim/territory'];
-  const { shareWood } = VB['sim/building'];
-  const { startHerd, payInAnimals } = VB['sim/droving'];
-  const Stores = VB['sim/stores'],
-    Obligations = VB['sim/obligations'],
-    { emit } = VB['sim/events'];
-  const names = VB['sim/names'],
-    { heldOf, settle } = VB['sim/heirland'];
-  const { issue, register } = VB['sim/commands'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // A new farm's name (VB-026, VB-401): by the generators the village's culture prefers, their order drawn by weight, not one another
   // farm of the village has; owner is its first holder. Drawn from the house tile's own stream, not st.rng.
   function farmName(st, v, f, owner = null) {
@@ -189,5 +202,5 @@ VB['sim/cottage'] = (() => {
         livePlots(st, st.villages[c.args.village]).find((p) => p.plot === c.target),
       ),
   });
-  return { farmName, finishCottage, payOwed };
-})();
+  export { farmName, finishCottage, payOwed };
+

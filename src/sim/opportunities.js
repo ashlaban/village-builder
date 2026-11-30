@@ -1,35 +1,55 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
+import * as Customs from './customs.js';
+import { inForceAt } from './customs.js';
+import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.js';
+import { MATCH } from './roles.js';
+import { VERBS } from './commands.js';
+import { walkable } from './walking.js';
+import { villageOf, settlementIdOf, practice, fullName, spouseOf, childrenOf, holdingOf, spokesmanOf } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import { SOCIAL } from './ties.js';
+import { wishesOf } from './wishes.js';
+import { onFarm } from './projects.js';
+import { relationsOf, opinionWord } from './relations.js';
+import * as M_sim_stories from './stories.js';
+import { advice, warning, what as offerText } from './offers.js';
+import { claimable, barred as claimBar } from './farmclaims.js';
+import { ASK, dutyTypes } from './kinds.js';
+import { eligible } from './eligibility.js';
+import * as M_sim_pastimes from './pastimes.js';
+import { goOnAs } from './player.js';
+import * as M_sim_occasions from './occasions.js';
+import * as M_sim_gathering from './gathering.js';
+import { likely as leaveLikely, dutyLikely } from './voice.js';
+import { appraise, workCommand, jobsFor } from './fit.js';
+import { heirRanking, successorOf } from './heirranking.js';
+import { staysWhy } from './heirs.js';
+import { matchBar, matchRules, kinOk } from './matching.js';
+import { visitChoices, visitWhy, sendWhy } from './visits.js';
+import { serviceShut } from './places.js';
 // whom the player may go on as after its pawn's death (VB-213)
-VB['sim/opportunities'] = (() => {
-  const Customs = VB['sim/customs'],
-    { inForceAt } = VB['sim/customs'];
-  const { cal, DAY, YEAR } = VB['sim/rules'];
-  const { walkable } = VB['sim/walking'];
-  const { villageOf, settlementIdOf, practice, fullName, spouseOf, childrenOf, holdingOf, spokesmanOf } =
-    VB['sim/records'];
-  const { ASK, dutyTypes } = VB['sim/kinds'];
-  const { claimable, barred: claimBar } = VB['sim/farmclaims'],
-    { onFarm } = VB['sim/projects'];
-  const { VERBS } = VB['sim/commands'];
-  const { goOnAs } = VB['sim/player'];
-  const { likely: leaveLikely, dutyLikely } = VB['sim/voice'];
-  const { advice, warning, what: offerText } = VB['sim/offers'];
-  const { relationsOf, opinionWord } = VB['sim/relations'];
-  const { GATHERING } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const { appraise, workCommand, jobsFor } = VB['sim/fit'];
-  const { eligible } = VB['sim/eligibility'];
-  const { heirRanking, successorOf } = VB['sim/heirranking'],
-    { staysWhy } = VB['sim/heirs'];
-  const { matchBar, matchRules, kinOk } = VB['sim/matching'];
-  const { visitChoices, visitWhy, sendWhy } = VB['sim/visits'];
-  const { wishesOf } = VB['sim/wishes'];
-  const { MARRIAGE } = VB['sim/rules'],
-    { MATCH } = VB['sim/roles'],
-    HELP_KINDS = MATCH.help.kinds;
-  const { serviceShut } = VB['sim/places'];
-  const { ALE_EVENING, RITE } = VB['sim/rules'],
-    { hoursBetween } = VB['sim/villagehours'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  const HELP_KINDS = MATCH.help.kinds;
+  
+  
   // What pawn `id` may read of the state. It filters nothing for now: every pawn knows everything (design.md, What a pawn knows). It is
   // the seam: forPawn reads the world only through its view, so what a pawn has not heard can later be left out here.
   const actorView = (st) => st;
@@ -134,7 +154,7 @@ VB['sim/opportunities'] = (() => {
     // a drink at the nearest source it may draw at (VB-1601): the verb's own reason where it is refused
     out.push(item('drink', null, null, check(view, p.id, 'drink', null, null)));
     // its own time (VB-1552): the pastimes open to it, each an item {verb: 'pastime', target: the kind, args, pastime: {name, note}}
-    for (const o of VB['sim/pastimes'].options(view, p.id))
+    for (const o of M_sim_pastimes.options(view, p.id))
       out.push(item('pastime', o.kind, o.args, o.why, { pastime: { name: o.name, note: o.note } }));
     // leave asked of its head (VB-1555): the rest of the working day free, with the head's likely answer as its pawn sees it
     const hh = p.household === null ? null : view.households[p.household];
@@ -171,7 +191,7 @@ VB['sim/opportunities'] = (() => {
   const SLANDER_PARTIES = 12;
   function slander(view, p, out) {
     if (p.age < SOCIAL.account) return;
-    const { STORY, TALES } = VB['sim/stories'],
+    const { STORY, TALES } = M_sim_stories,
       parties = [];
     for (const r of relationsOf(view, p.id)) {
       if (parties.length >= SLANDER_PARTIES) break;
@@ -241,7 +261,7 @@ VB['sim/opportunities'] = (() => {
   // The gathering its village goes to this winter (VB-295), until its household has packed: an item {verb: 'goGathering' or 'stayHome' (as
   // it goes or not), gathering: {place (the host's name), home (it sleeps at home: its village within GATHERING.homeHours, or the host)}}.
   function gathering(view, p, hh, out) {
-    const Gt = VB['sim/gathering'],
+    const Gt = M_sim_gathering,
       v = villageOf(view, p),
       at = hh.farmstead === null ? null : Gt.ahead(view, v);
     if (!at || view.t >= at.start) return;
@@ -416,7 +436,7 @@ VB['sim/opportunities'] = (() => {
   const CALL_FARMS = 8;
   function calls(view, p, out) {
     if (spouseOf(view, p.id) !== null || p.retired || p.servant || !view.villageHours) return;
-    const { REACH } = VB['sim/occasions'],
+    const { REACH } = M_sim_occasions,
       v = villageOf(view, p),
       near = view.villages
         .map((u) => [u.id, u.id === v ? 0 : hoursBetween(view, v, u.id)])
@@ -612,5 +632,6 @@ VB['sim/opportunities'] = (() => {
     return goOnAs(st, id, `The player went on as its ${s.why}, ${fullName(st.pawns[id])}`);
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { actorView, forPawn, workFor, successor, succeed, roundChoice, PAGE: ['successor', 'succeed'] };
-})();
+  const X_PAGE = ['successor', 'succeed'];
+export { actorView, forPawn, workFor, successor, succeed, roundChoice, X_PAGE as PAGE };
+

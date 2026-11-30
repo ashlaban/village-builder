@@ -1,10 +1,17 @@
 // @sys gen [kernel]: assembly of the seeded archipelago's terrain, tile and region data, and the public ArchGen API
-const ArchGen = (() => {
-  const { mulberry32, makeSimplex, fbm, smooth } = VB['gen/noise'];
-  const { COVER: BASE_COVER } = VB['gen/biomes'];
-  const { B, BIOMES } = VB['world/biomes'],
-    Grid = VB['world/grid'],
-    { DIR_EVEN, DIR_ODD, toAxial, hexDist } = Grid;
+import * as Grid from './world/grid.js';
+import { B, BIOMES } from './world/biomes.js';
+import { mulberry32, makeSimplex, fbm, smooth } from './gen/noise.js';
+import { COVER as BASE_COVER } from './gen/biomes.js';
+import * as M_gen_rivers from './gen/rivers.js';
+import * as M_gen_climate from './gen/climate.js';
+import * as M_gen_geology from './gen/geology.js';
+import * as M_gen_water from './gen/water.js';
+import * as M_gen_cover from './gen/cover.js';
+
+  
+  
+  const { DIR_EVEN, DIR_ODD, toAxial, hexDist } = Grid;
   const SQ3 = Math.sqrt(3);
 
   const SYL_A = ['Ska', 'Ul', 'Ve', 'Ar', 'Tor', 'Mal', 'Sig', 'Bre', 'Hal', 'Ost', 'Fje', 'Lun', 'Rå', 'Gry', 'Ny'];
@@ -14,7 +21,7 @@ const ArchGen = (() => {
   function* generate(seed, opt = {}) {
     // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
     const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
-    const Cover = VB['gen/cover'];
+    const Cover = M_gen_cover;
     const R = opt.R || 28,
       COLS = opt.cols || 280,
       ROWS = opt.rows || 200,
@@ -114,7 +121,7 @@ const ArchGen = (() => {
       const v = hf[k];
       elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
     }
-    VB['gen/climate'].shape(elev, CW, CH); // running water cuts its valleys and ponds in its basins before the tiles read the relief
+    M_gen_climate.shape(elev, CW, CH); // running water cuts its valleys and ponds in its basins before the tiles read the relief
     const moist = new Float32Array(CN),
       macro = new Float32Array(CN);
     for (let cy = 0; cy < CH; cy++) {
@@ -218,7 +225,7 @@ const ArchGen = (() => {
       hp = new Float32Array(N);
     for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
     // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
-    const { wind, rain } = VB['gen/climate'].tiles(
+    const { wind, rain } = M_gen_climate.tiles(
       { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx },
       mulberry32(seed ^ 0xc11a7e),
     );
@@ -284,7 +291,7 @@ const ArchGen = (() => {
       if (biome[i] !== B.MEADOW) continue;
       stones[i] = Cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
     }
-    const rivers = VB['gen/rivers'].trace({ N, nb, he, hm, water, ocean, biome }, mulberry32(seed ^ 0x2177e5));
+    const rivers = M_gen_rivers.trace({ N, nb, he, hm, water, ocean, biome }, mulberry32(seed ^ 0x2177e5));
 
     // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
     const v1q = RR + 1,
@@ -333,7 +340,7 @@ const ArchGen = (() => {
 
     const name =
       SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
-    const ground = VB['gen/geology'].lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
+    const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed });
     // @state w.lat: number; the world's latitude, degrees north at its middle row: the climate it was made in (sim/climate CLIMATE.worlds,
     //   VB-807), not drawn from the seed, so a seed's island is the same in every climate; 59, the middle world's, where none is given
     // @notstock w.lat: the generated world
@@ -409,16 +416,13 @@ const ArchGen = (() => {
       stones,
       ...rivers,
       ...ground,
-      ...VB['gen/water'].lay({ N, nb, he, hm, water, ocean, biome, river: rivers.river, rock: ground.rock }),
+      ...M_gen_water.lay({ N, nb, he, hm, water, ocean, biome, river: rivers.river, rock: ground.rock }),
     };
   }
 
-  return {
-    generate,
-    BIOMES,
-    COVER: BASE_COVER,
-  };
-})();
-VB['gen'] = ArchGen;
+  export { generate, BIOMES, BASE_COVER as COVER };
+const ArchGen = { generate, BIOMES, COVER: BASE_COVER };
+
+
 if (typeof globalThis !== 'undefined') globalThis.ArchGen = ArchGen; // the page script reads it (VB-374)
-if (typeof module !== 'undefined') module.exports = ArchGen;
+

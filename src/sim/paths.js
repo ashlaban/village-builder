@@ -1,8 +1,10 @@
 // @sys sim/paths [kernel]: worn paths: each crossing of a tile counts, the count halves each game year, and its stage (trodden, path, lane) shows
-VB['sim/paths'] = (() => {
-  const { SEASON_DAYS } = VB['sim/rules'],
-    { PATHS, recost } = VB['sim/walking'];
-  const { findRoute, costChanged } = VB['sim/routes'];
+import { SEASON_DAYS } from './rules.js';
+import { PATHS, recost } from './walking.js';
+import { findRoute, costChanged } from './routes.js';
+
+  
+  
   // The stage of a count n on a tile now at stage s: up to stage k once n reaches PATHS.at[k], down only below PATHS.keep of it,
   // so a count that hovers about a threshold does not flicker between stages.
   function stageOf(n, s) {
@@ -108,5 +110,5 @@ VB['sim/paths'] = (() => {
     for (let i = 0; i < w.N; i++) if (!bars(w, i)) n[w.worn[i]]++;
     return n;
   }
-  return { bars, stageOf, initWear, tread, fadeWear, wearIn, stageCounts, layWay, blazeTile };
-})();
+  export { bars, stageOf, initWear, tread, fadeWear, wearIn, stageCounts, layWay, blazeTile };
+

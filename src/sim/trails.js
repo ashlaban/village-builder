@@ -1,16 +1,23 @@
 // @sys sim/trails [material]: blazing a trail (VB-447): the verb blaze, its route through the wood and its plan of a job a wooded tile, worked by the
+import * as M_sim_eventkinds from './eventkinds.js';
+import { emit } from './events.js';
+import { register } from './commands.js';
+import { PATHS, trailStep, unblazed } from './walking.js';
+import { findRoute } from './routes.js';
+import { blazeTile } from './paths.js';
+import { log, living, fullName, atFarm } from './records.js';
 // blazer's household; each tile blazed becomes a path (sim/paths), a worn way kept only by being walked
-VB['sim/trails'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/trails', {
+  M_sim_eventkinds.eventKinds('sim/trails', {
     trail: {}, // a trail blazed through the wood (VB-447)
   });
-  const { emit } = VB['sim/events'];
-  const { register } = VB['sim/commands'];
-  const { log, living, fullName, atFarm } = VB['sim/records'];
-  const { PATHS, trailStep, unblazed } = VB['sim/walking'];
-  const { findRoute } = VB['sim/routes'];
-  const { blazeTile } = VB['sim/paths'];
+  
+  
+  
+  
+  
+  
   // A trail under way is its blazer's project plan (sim/projects, holder {type: 'pawn', id: the blazer}; as a staked booth is, VB-1172):
   //   {..., what: 'trail', from, to (the tiles it joins), steps: [{kind: 'blaze', place (a wooded tile of its route, in order from `from`),
   //   hours (PATHS.blaze.hours, or .again where the tile is still trodden)}]}. The blazer's household works it; the plan ends with its last
@@ -125,5 +132,5 @@ VB['sim/trails'] = (() => {
       available: trailWork,
     },
   };
-  return { KINDS, trailSteps, trailOf, trailWork };
-})();
+  export { KINDS, trailSteps, trailOf, trailWork };
+

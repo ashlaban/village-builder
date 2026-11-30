@@ -1,9 +1,13 @@
 // @sys sim/eligibility [agency]: who may take a task, and on what basis (design.md section 7; VB-250): one table of bases, each a check, in a fixed order
-VB['sim/eligibility'] = (() => {
-  const { villageOf } = VB['sim/records'];
-  const HELP = VB['sim/roles'].MATCH.help;
-  const Days = VB['sim/days'];
-  const Hands = VB['sim/hands'];
+import * as M_sim_roles from './roles.js';
+import { villageOf } from './records.js';
+import * as Days from './days.js';
+import * as Hands from './hands.js';
+
+  
+  const HELP = M_sim_roles.MATCH.help;
+  
+  
   // A hand lent to another household today (sim/hands, VB-470) helps with its field work, of the kinds help takes: a gift, nothing owed.
   const helps = (st, t, p) =>
     t.owner.type === 'household' && HELP.kinds.includes(t.kind) && Hands.on(st, p.id) === t.owner.id;
@@ -28,5 +32,5 @@ VB['sim/eligibility'] = (() => {
     for (let i = 1; i < BASES.length; i++) if (BASES[i][1](st, task, pawn)) return BASES[i][0];
     return null;
   }
-  return { eligible, BASES };
-})();
+  export { eligible, BASES };
+

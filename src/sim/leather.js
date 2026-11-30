@@ -1,14 +1,21 @@
 // @sys sim/leather [material]: leather, a first version (VB-911): a household's shoes, worn by its walkers day by day, and its team's harness, worn by
+import * as VB from '../vb.js';
+import { YEAR_DAYS } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Rules from './registry.js';
+import { age } from './records.js';
+import { hasTeam } from './herds.js';
+import * as Stores from './stores.js';
 // the years while it keeps a team; a hide cut and sewn at home into shoes, or into harness to mend the team's; the hide's need term
 // Design: VB-424 (hides from the hunt, wanted for shoes and harness); design.md, Goods, production and animals (Goods of place; Skill and
 // tools); AGENTS.md, Deciding without Kim (7, 9, 16): the wear is the sink, as the tools' iron is (sim/ironwork); nothing is barred by it
 // yet. A hide comes from the hunt (sim/deer) and from a slaughtered beast of the cattle (sim/byre).
-VB['sim/leather'] = (() => {
-  const { YEAR_DAYS } = VB['sim/rules'];
-  const Rules = VB['sim/registry'];
-  const Stores = VB['sim/stores'];
-  const { age } = VB['sim/records'];
-  const { hasTeam } = VB['sim/herds'];
+
+  
+  
+  
+  
+  
   // @tunable LEATHER: shoes and harness (VB-911; named estimates with no source but the reckoning here, rows of docs/tuning.md). shodAge:
   // from this age a member walks shod (a small child goes barefoot); shoeDays: the GAME days a walker wears a pair of turnshoes through
   // (a game day stands for a week, YEAR_DAYS 48 a year: 32 is some eight months of wear); pairs:
@@ -181,22 +188,7 @@ VB['sim/leather'] = (() => {
     },
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.cobble, { inside: true });
-  VB['sim/methods'].labour(KINDS.harness, { inside: true });
-  return {
-    LEATHER,
-    KINDS,
-    walkers,
-    shoesOf,
-    harnessOf,
-    shoeTarget,
-    wearDay,
-    carry,
-    passShoes,
-    shoesWanted,
-    harnessWanted,
-    cobbled,
-    harnessed,
-    hidesWanted,
-  };
-})();
+  M_sim_methods.labour(KINDS.cobble, { inside: true });
+  M_sim_methods.labour(KINDS.harness, { inside: true });
+  export { LEATHER, KINDS, walkers, shoesOf, harnessOf, shoeTarget, wearDay, carry, passShoes, shoesWanted, harnessWanted, cobbled, harnessed, hidesWanted };
+

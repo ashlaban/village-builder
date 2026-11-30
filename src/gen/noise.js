@@ -1,5 +1,5 @@
 // @sys gen/noise [kernel]: seeded random draws and the noise fields used to generate relief and brush texture
-VB['gen/noise'] = (() => {
+
   const SQ3 = Math.sqrt(3);
 
   function mulberry32(a) {
@@ -103,5 +103,5 @@ VB['gen/noise'] = (() => {
     return t * t * (3 - 2 * t);
   };
 
-  return { mulberry32, makeSimplex, fbm, ridged, smooth };
-})();
+  export { mulberry32, makeSimplex, fbm, ridged, smooth };
+

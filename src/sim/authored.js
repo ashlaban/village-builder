@@ -1,21 +1,32 @@
 // @sys sim/authored [agency]: an authored step and the default author (VB-1755; design.md section 7, Plans at four scales: Authors; A step at
+import * as VB from '../vb.js';
+import { WORK, TICKS, DAY, cal } from './rules.js';
+import { says } from './methods.js';
+import { CHILD } from './roles.js';
+import { on } from './events.js';
+import * as Steps from './steps.js';
+import { age } from './records.js';
+import { KINDS, GOALS, goalGone, dailyNow } from './kinds.js';
+import { eligible } from './eligibility.js';
+import { PLAN_OPS } from './controller.js';
+import { planOp } from './plans.js';
+import * as Estimate from './estimate.js';
+import { allotted } from './fit.js';
+import { slotIn } from './day.js';
 // risk, and the take-back): the expected hours of a household's daily work reserved before anything authored (reserveOf, ownHours), the
 // check of the verb plan's add and date on a pawn's own plan that refuses a task that cannot be done by its `by`, the `by` an undated task
 // is given, and at the household's review the at-risk check of its members' authored tasks and the take-back
-VB['sim/authored'] = (() => {
-  const { WORK, TICKS, DAY, cal } = VB['sim/rules'],
-    { CHILD } = VB['sim/roles'];
-  const { age } = VB['sim/records'];
-  const { eligible } = VB['sim/eligibility'];
-  const { KINDS, GOALS, goalGone, dailyNow } = VB['sim/kinds'];
-  const { says } = VB['sim/methods'];
-  const { planOp } = VB['sim/plans'];
-  const Estimate = VB['sim/estimate'];
-  const { allotted } = VB['sim/fit'];
-  const { slotIn } = VB['sim/day'];
-  const Steps = VB['sim/steps'],
-    { PLAN_OPS } = VB['sim/controller'],
-    { on } = VB['sim/events'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const none = new Set();
   // The default author fills what is not authored and does not rewrite what is, on its conditions: the household's daily work (sim/kinds
   // `daily`) is slotted in before anything authored, its expected hours reserved by the check of the verb `plan`; an authored task
@@ -244,5 +255,5 @@ VB['sim/authored'] = (() => {
   on('planReviewed', (st, d) => {
     if (d.plan.holder.type === 'household') reviewAuthored(st, d.plan, d.c);
   });
-  return { reserveOf, ownHours };
-})();
+  export { reserveOf, ownHours };
+

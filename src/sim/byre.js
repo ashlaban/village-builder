@@ -1,31 +1,49 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { inForce } from './customs.js';
+import * as Norms from './norms.js';
+import { HERD, FOODS, WORK, DAY, YEAR_DAYS, BUILD, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { SOIL } from './crops.js';
+import * as Rules from './registry.js';
+import { emit } from './events.js';
+import { register, issue } from './commands.js';
+import { next as rnd } from './rng.js';
+import { hexSteps } from './hex.js';
+import { log, atFarm, atHousehold, living } from './records.js';
+import { unherded, milkFactor, unshorn } from './grazing.js';
+import { herdsOf, dailyHay, winterNeed, stalled, years, bullsNear, inMilk, milkCows } from './herds.js';
+import * as M_sim_droving from './droving.js';
+import { dayLoss } from './goods.js';
+import { addFood, larderOf, takeAll, spoilFood } from './larder.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import * as M_sim_facilityrecords from './facilityrecords.js';
+import { trample } from './fields.js';
 // is, shearing at the fold, and hunger in the byre
 // @state household.haySpoilt: written here
-VB['sim/byre'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/byre', {
+  M_sim_eventkinds.eventKinds('sim/byre', {
     slaughter: { keep: 'generation' },
     spoiled: { keep: 'generation' },
     cattleInCrop: { keep: 'generation' },
   });
-  const Stores = VB['sim/stores'],
-    { dayLoss } = VB['sim/goods'];
-  const { next: rnd } = VB['sim/rng'];
-  const { HERD, FOODS, WORK, DAY, YEAR_DAYS, BUILD, cal } = VB['sim/rules'],
-    { SOIL } = VB['sim/crops'];
-  const Rules = VB['sim/registry'],
-    Norms = VB['sim/norms'],
-    { inForce } = VB['sim/customs'];
-  const { log, atFarm, atHousehold } = VB['sim/records'];
-  const { addFood, larderOf, takeAll, spoilFood } = VB['sim/larder'];
-  const { herdsOf, dailyHay, winterNeed, stalled, years, bullsNear, inMilk, milkCows } = VB['sim/herds'];
-  const { unherded, milkFactor, unshorn } = VB['sim/grazing'];
-  const { hexSteps } = VB['sim/hex'];
-  const { trample } = VB['sim/fields'];
-  const { emit } = VB['sim/events'];
-  const Targets = VB['sim/targets'];
-  const { register, issue } = VB['sim/commands'];
-  const { living } = VB['sim/records'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // A herd's cull[]: animals to slaughter, {id (within the herd), head (cattle head id) or sheep ('ewe'|'ram'|'lamb') and lot (how many
   // of them, VB-1682), lean}; herd.cullSeq numbers them. herd.lean counts stall days without fodder since the last count; herd.unfed stall
   // days running without full hay (VB-134).
@@ -384,7 +402,7 @@ VB['sim/byre'] = (() => {
   function spoilHay(st, hh) {
     let lost = hayLoss(st, hh);
     if (!(lost > 0)) return;
-    if (hh.farmstead !== null && VB['sim/facilityrecords'].standing(st, st.farmsteads[hh.farmstead], 'barn'))
+    if (hh.farmstead !== null && M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'barn'))
       lost *= BUILD.barn.loss; // a barn halves it (VB-255)
     hh.hay -= lost;
     hh.haySpoilt = (hh.haySpoilt || 0) + lost;
@@ -468,7 +486,7 @@ VB['sim/byre'] = (() => {
       const yesterday = { doy: (c.doy + 47) % 48 };
       if (stalled(yesterday) && c.doy !== HERD.stall[0] && hh.fodderDay !== c.day - 1)
         for (const herd of herds)
-          herd.lean += VB['sim/facilityrecords'].standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
+          herd.lean += M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
       const need = herds.reduce((s, hd) => s + dailyHay(hd), 0);
       if (hh.hay >= need) {
         hh.hay -= need;
@@ -527,7 +545,7 @@ VB['sim/byre'] = (() => {
       n,
       ...atFarm(f),
     });
-    VB['sim/droving'].emptied(st, herd); // its last animal gone, it no longer stands there (VB-1709)
+    M_sim_droving.emptied(st, herd); // its last animal gone, it no longer stands there (VB-1709)
   }
   // Ewes in milk now (VB-144): those that lambed this spring, from turn-out to the end of summer.
   const inMilkEwes = (st, herd, c) =>
@@ -742,7 +760,7 @@ VB['sim/byre'] = (() => {
   const byreStands = (st, j) => {
     const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
       f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-    return !!(f && VB['sim/facilityrecords'].standing(st, f, 'byre'));
+    return !!(f && M_sim_facilityrecords.standing(st, f, 'byre'));
   };
   // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
   const KINDS = {
@@ -839,33 +857,11 @@ VB['sim/byre'] = (() => {
     },
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.salt, { inside: true });
+  M_sim_methods.labour(KINDS.salt, { inside: true });
   // On load (sim/saves, VB-1945): a save from before VB-1682 marks a sheep for the cull alone
   function cullLoaded(st) {
     for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if (e.sheep) e.lot ??= 1;
   }
   VB.migration(100, cullLoaded);
-  return {
-    KINDS,
-    byreWork,
-    spoilHay,
-    hayLoss,
-    autumnCounts,
-    strays,
-    stray,
-    animals,
-    autumnCount,
-    emergency,
-    tidy,
-    slaughterDone,
-    saltDone,
-    milkDone,
-    fodderDone,
-    byreDay,
-    milkEwes,
-    shearing,
-    shearDone,
-    byreJobs,
-    dayHours,
-  };
-})();
+  export { KINDS, byreWork, spoilHay, hayLoss, autumnCounts, strays, stray, animals, autumnCount, emergency, tidy, slaughterDone, saltDone, milkDone, fodderDone, byreDay, milkEwes, shearing, shearDone, byreJobs, dayHours };
+

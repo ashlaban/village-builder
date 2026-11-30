@@ -1,8 +1,9 @@
 // @sys draw/rivers [presentation]: rivers drawn on the map, each river tile a curve from joint to joint, its banks, springs and reeds
+import * as M_draw_season from './season.js';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
 // drawChunk (VB-1502, from gen/rivers).
-VB['draw/rivers'] = (() => {
+
   // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
   // Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
   const width = (w, i) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
@@ -268,7 +269,7 @@ VB['draw/rivers'] = (() => {
     for (let row = r0; row <= r1; row++)
       for (let col = c0; col <= c1; col++) {
         const ls = lines(w, row * COLS + col),
-          k = look ? VB['draw/season'].lakeOf(look[row]) : 0;
+          k = look ? M_draw_season.lakeOf(look[row]) : 0;
         for (const pts of ls) {
           all.push(pts);
           ice.push(k);
@@ -287,7 +288,7 @@ VB['draw/rivers'] = (() => {
     ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
     ctx.globalCompositeOperation = 'source-atop';
     // open water in its colours; ice in the ice's (draw/season ICE_CSS), with no pale line down the middle
-    const iceCss = VB['draw/season'].ICE_CSS;
+    const iceCss = M_draw_season.ICE_CSS;
     for (let li = 0; li < layers.length; li++) {
       const [colour, h, landOnly] = layers[li];
       for (let k = 0; k < 3; k++) {
@@ -359,5 +360,5 @@ VB['draw/rivers'] = (() => {
     items.length = n;
     return items;
   }
-  return { width, lines, drawChunk, thin };
-})();
+  export { width, lines, drawChunk, thin };
+

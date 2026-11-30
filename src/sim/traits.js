@@ -1,12 +1,15 @@
 // @sys sim/traits [kernel]: the twelve traits (design.md, People, Traits, talk and stories; VB-519, on VB-254's stand-ins): four values, four of
+import { YEAR, TRAITS, HELP } from './rules.js';
+import { next as rnd } from './rng.js';
+import { settlementIdOf, spouseOf } from './records.js';
 // temperament, four aptitudes, one number in [0.02, 0.98] per pawn and trait, passed on by one equation (TRAITS, sim/rules) at birth and,
 // for the values and a hungry childhood, once at 15; placed pawns draw from their culture's distribution; all from the stream `traits`.
 // Read through Traits.of, and named by Traits.labelsOf; a head's skill and its bias, as numbers, for sim/plans; a culture's values as the
 // mean of its adults' (the hook addValues, for culture's yearly reckoning and its split)
-VB['sim/traits'] = (() => {
-  const { next: rnd } = VB['sim/rng'];
-  const { YEAR, TRAITS, HELP } = VB['sim/rules'];
-  const { settlementIdOf, spouseOf } = VB['sim/records'];
+
+  
+  
+  
   // @state pawn.traits (VB-254, VB-519): the twelve traits in the order of TRAITS.names (an array, to keep the save small), each to a
   //   thousandth within TRAITS.bounds; written at birth (Traits.born), at seed for those a scenario places and for every pawn of a save
   //   without them (seedTraits), and once at 15, the values and the lean of a hungry childhood (setAtAge). Written only here; read through
@@ -221,26 +224,9 @@ VB['sim/traits'] = (() => {
     );
   // A head's multiplier on one target, of skill s: within HEAD.bias × (1 - s) either way of 1, uniform; drawn from the stream `traits`.
   const biasOf = (st, s) => Math.round((1 + HEAD.bias * (1 - s) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000; // to a thousandth
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: [
+  const X_PAGE = [
       ['traitLabels', 'labelsOf'],
       ['traitAct', 'act'],
-    ],
-    IDX,
-    HEAD,
-    pass,
-    born,
-    setAtAge,
-    hungryDay,
-    seedTraits,
-    of,
-    act,
-    bufferOf,
-    wordOf,
-    labelsOf,
-    addValues,
-    skill,
-    biasOf,
-  };
-})();
+    ];
+export { X_PAGE as PAGE, IDX, HEAD, pass, born, setAtAge, hungryDay, seedTraits, of, act, bufferOf, wordOf, labelsOf, addValues, skill, biasOf };
+

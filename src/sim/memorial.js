@@ -1,18 +1,23 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Norms from './norms.js';
+import { YEAR } from './rules.js';
+import { emit } from './events.js';
+import { log, personEvent, fullName, atHousehold } from './records.js';
+import * as Workmanship from './workmanship.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
 // dead, at home, from a load on the heap; the stone is set on the farm's tile and gives the heir a term of standing that fades
 // Design: design.md, The metals and the stones (the memorial stone, the one carved good before the church); docs/plans/VB-702.md, 8 and 13 (a graded
 // good: the piece's grade is drawn by the maker's skill at stonework, VB-761); standing as a deed of VB-705 (sim/society).
 // Cost (docs/cost.md, rule 3): the term is read in closed form from when the stone was raised, nothing is walked; a farm keeps at most
 // MEMORIAL.most records; the job is offered by a household's own look at its members, once a round of the farm's asks.
-VB['sim/memorial'] = (() => {
-  VB['sim/eventkinds'].eventKinds('sim/memorial', { memorial: { group: 'land' } });
-  const { YEAR } = VB['sim/rules'];
-  const Goods = VB['sim/goods'],
-    Stores = VB['sim/stores'],
-    Norms = VB['sim/norms'],
-    Workmanship = VB['sim/workmanship'];
-  const { log, personEvent, fullName, atHousehold } = VB['sim/records'];
-  const { emit } = VB['sim/events'];
+
+  M_sim_eventkinds.eventKinds('sim/memorial', { memorial: { group: 'land' } });
+  
+  
+  
+  
   // @tunable MEMORIAL: the memorial stone (VB-745; all Proposed by the plan of VB-702, from general reading, none checked by search).
   // within: the years after taking over a farm in which its heir may raise a stone; most: the stones a farm keeps; fade: the years in which
   // a stone's term fades to none (straight, read from when it was raised); cap: the most the well-kept house and the stones give a holder
@@ -153,18 +158,6 @@ VB['sim/memorial'] = (() => {
     reads: [],
     graded: { work: [] },
   });
-  return {
-    PAGE: ['memorialsOf'],
-    MEMORIAL,
-    KINDS,
-    inherit,
-    memorialsOf,
-    claimOf,
-    stoneTerm,
-    termOf,
-    capped,
-    loadOf,
-    heirOf,
-    raise,
-  };
-})();
+  const X_PAGE = ['memorialsOf'];
+export { X_PAGE as PAGE, MEMORIAL, KINDS, inherit, memorialsOf, claimOf, stoneTerm, termOf, capped, loadOf, heirOf, raise };
+

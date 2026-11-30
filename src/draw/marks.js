@@ -5,7 +5,7 @@
 // and a shaded face for a
 // mountain, capped with limewash where the snow lies.
 // Listed after sim.js, in the presentation layer, before draw/bake, which calls it.
-VB['draw/marks'] = (() => {
+
   const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
   const INK = 'rgb(44,32,28)',
     LEAF = 'rgb(84,116,70)',
@@ -218,5 +218,5 @@ VB['draw/marks'] = (() => {
       else if (it.t === 'crag') crag(ctx, it, lw);
     }
   }
-  return { draw };
-})();
+  export { draw };
+

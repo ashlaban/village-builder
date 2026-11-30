@@ -1,8 +1,9 @@
 // @sys sim/holding [material]: who may come to hold a farm, and who goes with a new holder (VB-688): one table of the bars, named in a fixed order, and
+import { spouseOf, childrenOf, isHolder } from './records.js';
 // each way to a farm (a claim, a plot, settling, the ask for land, wanting out) as the list of the bars it reads; the bars whose state another
 // module owns (a claim under way, a plot coming) are contributed by it at load
-VB['sim/holding'] = (() => {
-  const { spouseOf, childrenOf, isHolder } = VB['sim/records'];
+
+  
   // A pawn with a farm already: a holder, or married to one (who lives on the spouse's farm; VB-153).
   const landed = (st, id) => {
     const sp = spouseOf(st, id);
@@ -64,5 +65,5 @@ VB['sim/holding'] = (() => {
       }
     return all;
   }
-  return { landed, keepsWard, BARS, WAYS, contribute, barredWhy, mayHoldFarm, goesWith };
-})();
+  export { landed, keepsWard, BARS, WAYS, contribute, barredWhy, mayHoldFarm, goesWith };
+

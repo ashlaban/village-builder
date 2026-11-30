@@ -1,7 +1,8 @@
 // @sys sim/rules [kernel]: the calendar, the economy and the foods, the herds, the ages of life and health, travel, given names, and the other
+import { B } from '../world/biomes.js';
 // tables several domains read (VB-419: a table one domain reads lives in that domain's module, found by its @tunable line)
-VB['sim/rules'] = (() => {
-  const { B } = VB['world/biomes'];
+
+  
   // ---- calendar: 4 seasons of 12 days; one game hour is the base unit of time ----
   const DAY = 24,
     SEASON_DAYS = 12,
@@ -728,9 +729,7 @@ VB['sim/rules'] = (() => {
     }),
     breach: Object.freeze(['claim', 'border', 'refusedMatch', 'crop', 'stayedAway', 'failedUs', 'brokeFaith']),
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: [
+  const X_PAGE = [
       'cal',
       'shownYear',
       'shownYearOf',
@@ -745,55 +744,6 @@ VB['sim/rules'] = (() => {
       'dark',
       'HERD',
       'CLAIMS',
-    ],
-    TRAITS,
-    DAY,
-    SEASON_DAYS,
-    YEAR_DAYS,
-    YEAR,
-    TICKS,
-    cal,
-    shownYear,
-    shownYearOf,
-    SHOWN_DOY,
-    WORK,
-    dark,
-    ECON,
-    FIELDS,
-    FISH,
-    AGES,
-    DEER,
-    MALE,
-    FEMALE,
-    patronym,
-    HUNGER,
-    HEALTH,
-    ILLNESS,
-    TESTBED,
-    MARRIAGE,
-    HANDOVER,
-    KEEP,
-    HELP,
-    GOODWILL,
-    TRAVEL,
-    LYING,
-    WINTER,
-    BOOTH,
-    HERD,
-    stalled,
-    FOODS,
-    SPEED,
-    BREW,
-    ALE_EVENING,
-    RITE,
-    GATHERING,
-    SHARES,
-    SETTLE,
-    ASK,
-    CLAIMS,
-    WOOD,
-    PEAT,
-    BUILD,
-    OFFICE,
-  };
-})();
+    ];
+export { X_PAGE as PAGE, TRAITS, DAY, SEASON_DAYS, YEAR_DAYS, YEAR, TICKS, cal, shownYear, shownYearOf, SHOWN_DOY, WORK, dark, ECON, FIELDS, FISH, AGES, DEER, MALE, FEMALE, patronym, HUNGER, HEALTH, ILLNESS, TESTBED, MARRIAGE, HANDOVER, KEEP, HELP, GOODWILL, TRAVEL, LYING, WINTER, BOOTH, HERD, stalled, FOODS, SPEED, BREW, ALE_EVENING, RITE, GATHERING, SHARES, SETTLE, ASK, CLAIMS, WOOD, PEAT, BUILD, OFFICE };
+

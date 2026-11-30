@@ -1,10 +1,13 @@
 // @sys draw/season [presentation]: the season's look of the map, a band at a time (VB-083; design.md, Climate and travel beyond walking): the tint of
+import { B } from '../world/biomes.js';
+import { DAY, SEASON_DAYS, YEAR_DAYS } from '../sim/rules.js';
+import * as Climate from '../sim/climate.js';
 // the land, the snow and the ice of each band of rows, read from the band's state and dates (sim/climate) and the hour; and the colours
 // the land, the water and the ways are painted in for each. It reads the run and writes nothing (Rules for cost 7).
-VB['draw/season'] = (() => {
-  const { DAY, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'];
-  const { B } = VB['world/biomes'];
-  const Climate = VB['sim/climate'];
+
+  
+  
+  
   // The land's tint: summer's full green, spring's fresh green, autumn's ochre and russet, winter's bare broadleaf with no snow, snow.
   const TINT = Object.freeze({ summer: 0, spring: 1, autumn: 2, bare: 3, snow: 4 });
   // The ice on a band's water: none, ice that does not bear (the freeze-up and the break-up), ice that bears.
@@ -127,21 +130,5 @@ VB['draw/season'] = (() => {
     [1, [null, 'rgba(198,206,214,0.55)', 'rgba(196,204,214,0.88)', 'rgba(192,202,212,0.95)']],
     [0.42, [null, null, 'rgba(226,230,236,0.45)', 'rgba(230,234,240,0.6)']],
   ]);
-  return {
-    TINT,
-    ICE,
-    TURN,
-    code,
-    tintOf,
-    lakeOf,
-    seaOf,
-    bandLook,
-    looks,
-    rowLooks,
-    MIX,
-    ICE_RGB,
-    ICE_STREAK,
-    ICE_CSS,
-    TRODDEN,
-  };
-})();
+  export { TINT, ICE, TURN, code, tintOf, lakeOf, seaOf, bandLook, looks, rowLooks, MIX, ICE_RGB, ICE_STREAK, ICE_CSS, TRODDEN };
+

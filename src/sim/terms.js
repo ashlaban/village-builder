@@ -1,4 +1,13 @@
 // @sys sim/terms [social]: a marriage's terms (VB-276; design.md, Marriage as a negotiation: Terms): the dowry (hemföljd) the bride's house gives
+import * as VB from '../vb.js';
+import * as Norms from './norms.js';
+import { SHARES } from './rules.js';
+import { emit, on } from './events.js';
+import { fieldsOwned } from './ownership.js';
+import { spouseOf, childrenOf, farmPractice, personEvent, fullName, holdingOf, atHousehold } from './records.js';
+import { herdsOf } from './herds.js';
+import { payInAnimals } from './droving.js';
+import * as Stores from './stores.js';
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
 //   is widowed; both in customary worth (sim/norms), valued once when a match is offered, the dowry led and laid at the close
 // @state pawn.advance: absent, or {household, n}: the dowry a woman was given by household `household`, in rations of customary worth;
@@ -7,15 +16,15 @@
 // @state pawn.dower: absent, or {household, n}: a widow's morning gift, hers, owed by the household `household` she was widowed in:
 //   counted out of the division at her husband's death (sim/heirs transfer, dowerOf), paid to the household she moves to from that one
 //   (what it cannot pay above its reserve lapses), paid to her in grain if it dissolves first (dissolving), and ended by her death
-VB['sim/terms'] = (() => {
-  const Norms = VB['sim/norms'];
-  const Stores = VB['sim/stores'];
-  const { herdsOf } = VB['sim/herds'];
-  const { payInAnimals } = VB['sim/droving'];
-  const { SHARES } = VB['sim/rules'];
-  const { fieldsOwned } = VB['sim/ownership'];
-  const { emit, on } = VB['sim/events'];
-  const { spouseOf, childrenOf, farmPractice, personEvent, fullName, holdingOf, atHousehold } = VB['sim/records'];
+
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable TERMS: a marriage's terms (VB-276; VB-233's proposals, inside Kim's answer of 9 November): the dowry is dowryShare of the
   // bride's share of her house's movable worth; the morning gift the lesser of giftCap (a cow's customary worth) and giftShare of the
   // groom's house's movable worth; an unplayed spokesman says yes to terms within `within` times the defaults, give or take `slack` rations
@@ -233,19 +242,5 @@ VB['sim/terms'] = (() => {
         { n: paid, ...atHousehold(st, e.hh) },
       );
   });
-  return {
-    TERMS,
-    movableWorth,
-    estateWorth,
-    shareWeight,
-    dissolving,
-    defaults,
-    termsFor,
-    setWhy,
-    fair,
-    settle,
-    advanceOf,
-    settleAdvance,
-    dowerOf,
-  };
-})();
+  export { TERMS, movableWorth, estateWorth, shareWeight, dissolving, defaults, termsFor, setWhy, fair, settle, advanceOf, settleAdvance, dowerOf };
+

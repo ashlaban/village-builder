@@ -1,28 +1,43 @@
 // @sys sim/service [social]: households short of people: a guardian for orphaned minor heirs, a servant for a holder who lives alone, kin or a
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } from './rules.js';
+import { issue } from './commands.js';
+import { trustOf } from './ownership.js';
+import { takePeopleCheck, personEvent, log, fullName, spouseOf, childrenOf, isHolder, kinship, kinDegree, atHousehold } from './records.js';
+import { hoursBetween, withinDay, byLand } from './villagehours.js';
+import { SOCIAL } from './ties.js';
+import { wishOf } from './wishes.js';
+import { balance, opinionOf, remember } from './relations.js';
+import * as Stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { floorOf } from './hunger.js';
+import * as Offers from './offers.js';
+import { hasPlot } from './allotment.js';
+import { refreshRoles, setGuardian, extinct } from './heirs.js';
 // servant for a household of at most one grown member whose ask for food fell short (VB-308), and with nobody to come, kin who hold its farm
 // in trust (VB-309); service where labour is short (VB-090)
-VB['sim/service'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/service', {
+  M_sim_eventkinds.eventKinds('sim/service', {
     guardian: { group: 'land' },
     wage: {}, // a servant's wage paid, or what was still owed of it lapsed (VB-637)
   });
-  const { takePeopleCheck } = VB['sim/records'];
-  const { personEvent, log, fullName, spouseOf, childrenOf, isHolder, kinship, kinDegree, atHousehold } =
-    VB['sim/records'];
-  const { wishOf } = VB['sim/wishes'];
-  const { refreshRoles, setGuardian, extinct } = VB['sim/heirs'];
-  const { issue } = VB['sim/commands'];
-  const { hoursBetween, withinDay, byLand } = VB['sim/villagehours'];
-  const { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } = VB['sim/rules'];
-  const Stores = VB['sim/stores'];
-  const Obligations = VB['sim/obligations'];
-  const { floorOf } = VB['sim/hunger'];
-  const Offers = VB['sim/offers'];
-  const { balance, opinionOf, remember } = VB['sim/relations'];
-  const { SOCIAL } = VB['sim/ties'];
-  const { hasPlot } = VB['sim/allotment'];
-  const { trustOf } = VB['sim/ownership'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const adult = (p) => p.alive && p.age >= 18;
   // @tunable SERVICE: service: who takes in a servant, and where labour is short
   // Service (sim/service; stability review, a slice of VB-090): a holder who lives alone takes in an unmarried adult of ages[0]..ages[1] who
@@ -615,20 +630,5 @@ VB['sim/service'] = (() => {
       st.visualDirty = true;
     }
   }
-  return {
-    SERVICE,
-    careForOrphans,
-    serve,
-    reachHours,
-    takeIn,
-    hands,
-    handsPerField,
-    unfit,
-    handsLeft,
-    oweWages,
-    payWages,
-    wagesOwed,
-    unpaid,
-    unpaidLeave,
-  };
-})();
+  export { SERVICE, careForOrphans, serve, reachHours, takeIn, hands, handsPerField, unfit, handsLeft, oweWages, payWages, wagesOwed, unpaid, unpaidLeave };
+

@@ -1,18 +1,25 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
+import * as VB from '../vb.js';
+import { DEPOSIT, ENDLESS } from '../world/geology.js';
+import { YEAR_DAYS, DAY, PEAT, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { targetOf } from './steps.js';
+import { bfs } from './hex.js';
+import { passable } from './walking.js';
+import { isOutland } from './territory.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
 //   digging ground
 // What shows at the surface and needs no facility is dug: clay, bog iron and peat. The hidden ores, flint, amber and salt wait for their goods
 // (design.md, Goods of place and side crafts, In the ground). The loads go into the household's store (sim/stores dig) and nothing uses clay
 // and bog iron until slice 6 (VB-185), so a household digs those in its slack, and only up to DIG.stock loads of each. Peat is fuel (VB-367):
 // cut in summer into the peat stack, where it dries, and burnt in place of wood (sim/hunger warmHouse); it never grows back.
-VB['sim/dig'] = (() => {
-  const { targetOf } = VB['sim/steps'];
-  const { YEAR_DAYS, DAY, PEAT, cal } = VB['sim/rules'];
-  const { DEPOSIT, ENDLESS } = VB['world/geology'];
-  const { bfs } = VB['sim/hex'],
-    { passable } = VB['sim/walking'];
-  const { isOutland } = VB['sim/territory'],
-    Stores = VB['sim/stores'],
-    Targets = VB['sim/targets'];
+
+  
+  
+  
+  
+  
   // Proposed (VB-359, 11 Nov), until slice 6's plan gives the goods a use: hours a load; reach, walking steps from the house; stock,
   // the loads of each good a household keeps (the default of its head's target, VB-698); regrow, the loads a worked bog iron tile regains
   // a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
@@ -170,7 +177,7 @@ VB['sim/dig'] = (() => {
     },
   };
   // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
-  VB['sim/methods'].trip(KIND, 'earth', {
+  M_sim_methods.trip(KIND, 'earth', {
     look: 'basket',
     words: 'Carrying the load home',
     // home with the basket: its load into the store
@@ -179,5 +186,6 @@ VB['sim/dig'] = (() => {
     },
   });
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { DIG, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, PAGE: [['depositLeftNow', 'left']] };
-})();
+  const X_PAGE = [['depositLeftNow', 'left']];
+export { DIG, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };
+

@@ -1,4 +1,23 @@
 // @sys sim/enforcement [agency]: a loan defaulted ends somewhere (VB-315; design.md, Loans, obligations and cases: Pressing; Cases at the
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { inForce, IDX, OFF } from './customs.js';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, DAY, SHARES, KEEP } from './rules.js';
+import * as M_sim_registry from './registry.js';
+import { on, emit } from './events.js';
+import { register, issue } from './commands.js';
+import { defineKind, ask } from './decisions.js';
+import * as Own from './ownership.js';
+import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, voiceOf, spouseOf } from './records.js';
+import { SOCIAL } from './ties.js';
+import * as Traits from './traits.js';
+import { opinionOf, remember, book } from './relations.js';
+import * as M_sim_stores from './stores.js';
+import * as Obligations from './obligations.js';
+import { dailyNeed } from './hunger.js';
+import { OUTER } from './days.js';
+import * as M_sim_gifts from './gifts.js';
+import { harvestAfter } from './loans.js';
 // meeting; Remedies; Partial failure; target-v2 4.5): on its planning day the creditor's holder presses, extends a year or forgives it
 // (the verbs press, extend, forgive); a debt pressed is a case on the agenda of the debtor's village's next meeting, heard there by the
 // village's practice (sim/decisions); upheld, the debtor household owes days of work (an outer levy of source `debt`, sim/levies), each
@@ -7,9 +26,9 @@
 // Land and rights: Foreclosure): its own passes to the creditor, its use stays with the debtor's household, now its tenant, owing rent
 // (a quarter of its harvest, sim/heirland, and 2 days at the owner's harvest, an outer levy of source `due`). Rent unpaid is pressed as
 // a loan is.
-VB['sim/enforcement'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/enforcement', {
+  M_sim_eventkinds.eventKinds('sim/enforcement', {
     debtPressed: {}, // a debt defaulted pressed by its creditor
     debtExtended: {}, // a debt defaulted extended a year, by its creditor or a hearing
     debtForgiven: {}, // a debt defaulted forgiven by its creditor
@@ -17,20 +36,20 @@ VB['sim/enforcement'] = (() => {
     foreclosed: {}, // a field (or the farm with its last field) passed to a creditor by a ruling, its old household its tenant (VB-316)
     keepPressed: {}, // a retired pawn's keep pressed, kept short (VB-1315)
   });
-  const Own = VB['sim/ownership'];
-  const Obligations = VB['sim/obligations'];
-  const { register, issue } = VB['sim/commands'];
-  const { on, emit } = VB['sim/events'];
-  const { YEAR, YEAR_DAYS, SEASON_DAYS, DAY, SHARES, KEEP } = VB['sim/rules'];
-  const { dailyNeed } = VB['sim/hunger'];
-  const { opinionOf, remember, book } = VB['sim/relations'];
-  const Traits = VB['sim/traits'];
-  const { inForce, IDX, OFF } = VB['sim/customs'];
-  const { defineKind, ask } = VB['sim/decisions'];
-  const { personEvent, log, fullName, atHousehold, holdingOf, unplanned, voiceOf, spouseOf } = VB['sim/records'];
-  const { OUTER } = VB['sim/days'];
-  const { SOCIAL } = VB['sim/ties'];
-  const { harvestAfter } = VB['sim/loans'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable CASE: pressing and hearing a debt (design.md, Pressing; Cases at the meeting). The creditor's holder weighs debt × (the debt
   // left over its own household's year's need) + ambition × (its ambition − 0.5) − opinion × (its opinion of the debtor's holder): it
   // presses above `press`, forgives below `forgive`, and extends a year between. A voice upholds when base + its opinion of the
@@ -513,7 +532,7 @@ VB['sim/enforcement'] = (() => {
     if (!unplanned(st, d.pawn)) issue(st, { actor: d.pawn, verb: 'press', target: o.id, args: {}, source: 'planner' });
   });
   // a retired pawn whose keep a hearing ordered given eats with the first at a short meal (sim/hunger)
-  VB['sim/registry'].contribute({
+  M_sim_registry.contribute({
     rule: 'meal.first',
     source: 'sim/enforcement',
     key: 'keep',
@@ -628,7 +647,7 @@ VB['sim/enforcement'] = (() => {
   // (sim/gifts setAside); what cannot be paid stays owed, overdue at the round's end and pressed as a loan at the next.
   function payRents(st) {
     if (!st.obligationsBy) return;
-    const Stores = VB['sim/stores'];
+    const Stores = M_sim_stores;
     for (const k of Object.keys(st.obligationsBy.creditor)) {
       const [kind, id] = k.split(':');
       if (kind !== 'household') continue;
@@ -646,10 +665,10 @@ VB['sim/enforcement'] = (() => {
         }
         const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
           pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
-        if (pay <= 0 || VB['sim/gifts'].setAside(st, hh, to, pay) !== true) continue;
+        if (pay <= 0 || M_sim_gifts.setAside(st, hh, to, pay) !== true) continue;
         Obligations.fulfil(st, o.id, pay, { kind: 'rent', id: o.id });
       }
     }
   }
-  return { CASE, TENANCY, BASIS, hear, isDebt, forgiveWhy, forgiveDebt, daysFor, fieldToTake, foreclose, payRents };
-})();
+  export { CASE, TENANCY, BASIS, hear, isDebt, forgiveWhy, forgiveDebt, daysFor, fieldToTake, foreclose, payRents };
+

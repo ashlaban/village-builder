@@ -1,12 +1,13 @@
 // @sys gen/geology [kernel]: what lies in the ground: each land tile's bedrock, and the deposits of clay and ores laid as patches and veins, by island
+import { B } from '../world/biomes.js';
+import { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND } from '../world/geology.js';
+import { mulberry32 as rng } from './noise.js';
 // ===== Geology: bedrock provinces, lenses of rare stone, and finite deposits of clay and ore (generation only: nothing digs yet) =====
 // Listed before gen.js, which calls lay with the arrays of the world in the making.
 // Measure: node tools/sim.js --scenario populous --map small --years 0 --report ground --seeds 1,2,3 [--reach 12,30]: villages with each deposit in reach.
 // The codes and names of the rocks and deposits are world/geology's.
-VB['gen/geology'] = (() => {
-  const { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND } = VB['world/geology'],
-    { B } = VB['world/biomes'],
-    { mulberry32: rng } = VB['gen/noise'];
+
+  
   // tiles: map tiles (sea included) to a bedrock province, at least `least` provinces; ragged: how far, in tiles, noise moves a border.
   const PROVINCES = { tiles: 2200, least: 3, ragged: 2.5 };
   // Lenses of stone and deposits, laid island by island in this order (the rarest first: a tile holds one deposit, the first to reach it).
@@ -403,5 +404,5 @@ VB['gen/geology'] = (() => {
     nearVeins(w);
   }
 
-  return { lay, setDeposit, reveins, PROVINCES, VEINS };
-})();
+  export { lay, setDeposit, reveins, PROVINCES, VEINS };
+

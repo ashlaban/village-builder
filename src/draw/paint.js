@@ -1,10 +1,12 @@
 // @sys draw/paint [presentation]: a world's paint, built from the world alone: each tile's colour, the light of the relief and the distance to the land per
+import { hexLocator, csample } from '../world/grid.js';
+import { BIOMES } from '../world/biomes.js';
+import { mulberry32 } from '../gen/noise.js';
+import { PIGMENTS } from './pigments.js';
 // coarse cell, and the brush texture; the page keeps one per world (page/chunks paintOf) and recolours a tile where its biome changed
-VB['draw/paint'] = (() => {
-  const { mulberry32 } = VB['gen/noise'];
-  const { PIGMENTS } = VB['draw/pigments'],
-    { BIOMES } = VB['world/biomes'],
-    { hexLocator, csample } = VB['world/grid'];
+
+  
+  
 
   // interface Paint { tr, tg, tb: Float32Array per tile, the tile's colour 0..255 (0 on water); shade: Float32Array per coarse cell, the
   //   hillshade (~1 flat); cdist: Float32Array per coarse cell, the distance to the nearest land tile (map units, 1e9 if none); chex:
@@ -137,5 +139,5 @@ VB['draw/paint'] = (() => {
     return P;
   }
 
-  return { paint, colour };
-})();
+  export { paint, colour };
+

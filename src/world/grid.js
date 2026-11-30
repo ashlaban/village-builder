@@ -1,6 +1,6 @@
 // @sys world/grid [kernel]: the hex grid's geometry: the pointy-top odd-r neighbour directions, axial coordinates and distance, the tile under a map
 // point, and the sample of a coarse-cell array at one
-VB['world/grid'] = (() => {
+
   const SQ3 = Math.sqrt(3);
 
   // neighbour directions for pointy-top odd-r: E, NE, NW, W, SW, SE
@@ -77,5 +77,5 @@ VB['world/grid'] = (() => {
     return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
   }
 
-  return { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, hexLocator, csample };
-})();
+  export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, hexLocator, csample };
+

@@ -1,30 +1,46 @@
 // @sys sim/journeys [agency]: a stay whose bed is where its leg ends (VB-287; design.md, Between villages: A journey, Provisions and the season):
+import * as M_sim_eventkinds from './eventkinds.js';
+import { cal, DAY, WORK, SPEED, TRAVEL } from './rules.js';
+import { CHILD } from './roles.js';
+import { on, emit } from './events.js';
+import { issue, register } from './commands.js';
+import { hexSteps } from './hex.js';
+import { personEvent, age, living } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import { driveHome } from './grazing.js';
+import * as Lying from './lying.js';
+import * as Stores from './stores.js';
+import { rationOf } from './hunger.js';
+import { receive } from './exchange.js';
+import { placeOf, tileAt, travelling, stayOf, endTile } from './pose.js';
+import { placeAtHome, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, standBy } from './agents.js';
+import { askBed } from './hosting.js';
+import { open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge } from './away.js';
 // setting out, the legs and their rests, arrival and the change of home (moved, a child born away, a small child fetched: VB-1240), a gift carried,
 // fetched or hauled (VB-291, VB-461), the suitor's visit there and back (VB-289), and JOURNEYS, what each kind does of its own (VB-1409); the stays'
 // record, packs and meals are sim/away's; split from sim/away (VB-1474)
-VB['sim/journeys'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/journeys', {
+  M_sim_eventkinds.eventKinds('sim/journeys', {
     setOut: {}, // a journey to a new home in another village (VB-287)
     arrived: { keep: 'generation' }, // the journey's end (VB-287)
   });
-  const { cal, DAY, WORK, SPEED, TRAVEL } = VB['sim/rules'];
-  const { hoursBetween } = VB['sim/villagehours'];
-  const { personEvent } = VB['sim/records'];
-  const Stores = VB['sim/stores'];
-  const { rationOf } = VB['sim/hunger'];
-  const { receive } = VB['sim/exchange'];
-  const { hexSteps } = VB['sim/hex'];
-  const { driveHome } = VB['sim/grazing'];
-  const { on, emit } = VB['sim/events'];
-  const Lying = VB['sim/lying'];
-  const { placeAtHome, restOnRoad, walkLeg, turnTo, setDown, stop, waitIndoors, standBy } = VB['sim/agents'];
-  const { placeOf, tileAt, travelling, stayOf, endTile } = VB['sim/pose'];
-  const { open, close, provide, packLeft, packHome, nextStay, bedAt, turn, unlodge } = VB['sim/away'];
-  const { askBed } = VB['sim/hosting'];
-  const { issue, register } = VB['sim/commands'];
-  const { age, living } = VB['sim/records'],
-    { CHILD } = VB['sim/roles'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   function addFetchStop(st, pawn, stop) {
     const stay = stayOf(st, pawn);
     if (!stay) return false;
@@ -575,5 +591,5 @@ VB['sim/journeys'] = (() => {
   on('rehoused', (st, d) => moved(st, d.a, d.old, d.hh, d.carry));
   on('placeBorn', (st, d) => placeBorn(st, d.a, d.mother, d.hh));
   on('legChanged', fetchLeg);
-  return { moved, fetchGoesOn, placeBorn, setOut, addFetchStop, bear, visit, visitDays };
-})();
+  export { moved, fetchGoesOn, placeBorn, setOut, addFetchStop, bear, visit, visitDays };
+

@@ -1,11 +1,15 @@
 // @sys sim/dress [material]: clothing that wears out (VB-363): each person's dress is a length of cloth worn out in DRESS.years, read in closed form;
+import { YEAR } from './rules.js';
+import { on } from './events.js';
+import { WORKMANSHIP } from './workmanship.js';
+import * as Stores from './stores.js';
 // on the household's planning day a person whose dress is worn takes a length from the store; in rags winter costs more health and
 // standing falls. Design: design.md, Goods, production and animals (The mill and the loom: Dress); backlog/VB-185.md.
-VB['sim/dress'] = (() => {
-  const { YEAR } = VB['sim/rules'];
-  const Stores = VB['sim/stores'];
-  const { WORKMANSHIP } = VB['sim/workmanship'];
-  const { on } = VB['sim/events'];
+
+  
+  
+  
+  
   // @tunable DRESS (VB-363; Proposed by slice 6's plan, 11 Nov): years: a length worn from new (1) to nothing (0), times the grade's life;
   //   mend: the worth under which a person takes a new length at the household's planning day; rags: the worth under which it is rags;
   //   cold: what the cold's health loss is multiplied by in rags; shame: the standing lost in rags; child: the share of a length a child
@@ -49,5 +53,5 @@ VB['sim/dress'] = (() => {
       .sort((a, b) => order(a) - order(b) || a.id - b.id);
     for (const p of who) if (!mend(st, p, hh) && Stores.heldOf(hh, 'cloth') < 1) break;
   });
-  return { DRESS, worth, rags, mend };
-})();
+  export { DRESS, worth, rags, mend };
+

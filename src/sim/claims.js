@@ -1,8 +1,11 @@
 // @sys sim/claims [material]: claims on tiles, realised and unrealised: strength, renewal and lapse, and the land each holds (disputes: sim/disputes)
-VB['sim/claims'] = (() => {
-  const { YEAR, CLAIMS } = VB['sim/rules'];
-  const { setOwner, ownedCodes } = VB['sim/ownership'];
-  const Projects = VB['sim/projects'];
+import { YEAR, CLAIMS } from './rules.js';
+import { setOwner, ownedCodes } from './ownership.js';
+import * as Projects from './projects.js';
+
+  
+  
+  
   // A claim is a wish for a tile (unrealised: a village's outland not yet its own, a household's stake before the ground is broken) or a right
   // in force that is not ownership (realised: a family's birthright on its old farm). Ownership itself is st.owner (sim/ownership).
   // @state st.claims: Map of tile to its claims [{by: {type 'pawn'|'household'|'village', id}, state 'unrealised'|'realised', why ('outland',
@@ -149,20 +152,6 @@ VB['sim/claims'] = (() => {
   const workStake = (st, j) => {
     renewClaim(st, j.site, j.owner);
   };
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['claimsOn', ['claimStrength', 'strength'], 'holdings'],
-    workStake,
-    claimsOn,
-    claimOf,
-    strength,
-    addClaim,
-    renewClaim,
-    dropClaim,
-    dropAllOf,
-    clearClaims,
-    realise,
-    lapseClaims,
-    holdings,
-  };
-})();
+  const X_PAGE = ['claimsOn', ['claimStrength', 'strength'], 'holdings'];
+export { X_PAGE as PAGE, workStake, claimsOn, claimOf, strength, addClaim, renewClaim, dropClaim, dropAllOf, clearClaims, realise, lapseClaims, holdings };
+

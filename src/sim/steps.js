@@ -1,7 +1,10 @@
 // @sys sim/steps [material]: the plan record (design.md section 7, Plans at four scales: The plan record, Authors, How a step becomes work; VB-1752):
+import * as VB from '../vb.js';
+import { DAY } from './rules.js';
+import { on } from './events.js';
 // every body's plan as lists of steps by horizon, each step with its author and its one link upward; the steps made, found by id, folded
 // and linked to the projects they hold; the step a task is opened by; and the chain of steps above a task, for its card (Reasons shown)
-VB['sim/steps'] = (() => {
+
   // @state st.plans.stepSeq: the next step's id (see st.plans, sim/plans)
   // @state plan.season @of sim/seasonal, plan.reviewed @of sim/plans: fields of the plan record described below
   // @state plan.body, plan.year, plan.ahead (VB-1752; with plan.season and plan.reviewed): the plan record of a household's and a village's
@@ -31,8 +34,8 @@ VB['sim/steps'] = (() => {
   const STATES = Object.freeze(['planned', 'open', 'at-risk', 'done', 'failed', 'dropped']),
     AUTHORS = Object.freeze(['custom', 'pawn']),
     LISTS = Object.freeze(['year', 'season', 'ahead']);
-  const { DAY } = VB['sim/rules'];
-  const { on } = VB['sim/events'];
+  
+  
   const keyOf = (body) => `${body.kind}:${body.id}`;
   const mapOf = (st, kind) => {
     const P = st.plans;
@@ -478,44 +481,5 @@ VB['sim/steps'] = (() => {
     delete plan.lastTask;
     if (!plan.year.length && !(plan.season || NONE).length && !plan.ahead.length) st.plans.pawns.delete(d.pawn);
   });
-  return {
-    pawnPlan,
-    planners,
-    plansIn,
-    taskAt,
-    setRoutine,
-    setSleep,
-    addTask,
-    byHand,
-    taskStep,
-    dropTask,
-    moveTask,
-    routineBegun,
-    keepTask,
-    dateTask,
-    atRisk,
-    takeBack,
-    onGone,
-    dropTaken,
-    dutyOf,
-    giveDuty,
-    dropDuty,
-    plannersIn,
-    stepOfKey,
-    STATES,
-    AUTHORS,
-    keyOf,
-    planFor,
-    record,
-    make,
-    find,
-    link,
-    advanced,
-    unlink,
-    stepFor,
-    setRoutines,
-    chain,
-    recordOf,
-    targetOf,
-  };
-})();
+  export { pawnPlan, planners, plansIn, taskAt, setRoutine, setSleep, addTask, byHand, taskStep, dropTask, moveTask, routineBegun, keepTask, dateTask, atRisk, takeBack, onGone, dropTaken, dutyOf, giveDuty, dropDuty, plannersIn, stepOfKey, STATES, AUTHORS, keyOf, planFor, record, make, find, link, advanced, unlink, stepFor, setRoutines, chain, recordOf, targetOf };
+

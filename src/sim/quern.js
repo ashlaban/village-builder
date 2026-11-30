@@ -1,19 +1,27 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
+import * as VB from '../vb.js';
+import { rockKey } from '../world/geology.js';
+import { YEAR } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Rules from './registry.js';
+import * as Workmanship from './workmanship.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import { dailyNeed } from './hunger.js';
 // from when it was made); grinding grain to flour at home, at the grit of the quern's rock; hewing a new quern from a load of sandstone or
 // granite on the heap, of the rock of that load (VB-733); the quern as a good of two kinds
 // Design: design.md, Long work and processing (Milling at home: Decided, Agreed) and The mill and the loom (The quern: Decided, 11 Nov;
 // Proposed numbers); The metals and the stones (The heap by its rock, VB-733). Flour is a store of sim/stores (household.flour) that the
 // cook puts in the pot at 1:1 (sim/pot); grain cooked unground gives 1 / ECON.unground a ration.
-VB['sim/quern'] = (() => {
-  const { YEAR } = VB['sim/rules'];
-  const { rockKey } = VB['world/geology'];
-  const Goods = VB['sim/goods'],
-    Stores = VB['sim/stores'],
-    { grainOf, reserved } = Stores;
-  const { dailyNeed } = VB['sim/hunger'];
-  const Targets = VB['sim/targets'];
-  const Workmanship = VB['sim/workmanship'];
-  const Rules = VB['sim/registry'];
+
+  
+  
+  const { grainOf, reserved } = Stores;
+  
+  
+  
+  
   // Proposed (slice 6's plan, VB-185, 11 Nov): years, a quern's life from when it was made; renewYears, how long before its end a new one is
   // wanted; perHour, grain ground an hour on sandstone, 1 grain to 1 flour (design.md: about 1 work hour per 4 units); grindHours, one
   // grinding job's work on sandstone (on another rock it takes 1 / its grit as long for the same flour: the registry's row of the quern's
@@ -173,7 +181,7 @@ VB['sim/quern'] = (() => {
     },
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.grind, { inside: true });
+  M_sim_methods.labour(KINDS.grind, { inside: true });
   // The quern as a good of the fair (design.md, The mill and the loom: a good of place; Culture's worth table holds it at 25 rations).
   Goods.declareGood({
     id: 'quern',
@@ -191,24 +199,6 @@ VB['sim/quern'] = (() => {
     graded: { work: ['grit'] }, // VB-761: a quern's grade multiplies its grit (grinding speed) by its work, its years by its life
   });
   VB.migration(70, quernsLoaded);
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: [['quernYears', 'yearsLeft']],
-    QUERN,
-    KINDS,
-    villageRock,
-    hewable,
-    hewLoad,
-    quernsLoaded,
-    quernOf,
-    yearsLeft,
-    speed,
-    startQuern,
-    wanted,
-    canHew,
-    wantsStone,
-    flourWanted,
-    ground,
-    hewn,
-  };
-})();
+  const X_PAGE = [['quernYears', 'yearsLeft']];
+export { X_PAGE as PAGE, QUERN, KINDS, villageRock, hewable, hewLoad, quernsLoaded, quernOf, yearsLeft, speed, startQuern, wanted, canHew, wantsStone, flourWanted, ground, hewn };
+

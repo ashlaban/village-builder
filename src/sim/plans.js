@@ -1,38 +1,54 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
+import * as VB from '../vb.js';
+import { TICKS, HERD, cal } from './rules.js';
+import { ROTATIONS } from './crops.js';
+import { emit } from './events.js';
+import * as Steps from './steps.js';
+import { issue, register, VERBS } from './commands.js';
+import { living, home } from './records.js';
+import * as Projects from './projects.js';
+import { makingOf } from './makings.js';
+import * as M_sim_claims from './claims.js';
+import { trusted } from './yields.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import { seedNeed } from './hunger.js';
+import { reviewWant } from './exchange.js';
+import { rotationWhy, turnWhy, swapWhy, fieldsChoice, rotationChoice } from './rotations.js';
+import { fieldsWanted, fieldWhy, pickField, beginField, letGoWhy, fieldToLetGo } from './fieldplans.js';
+import { takeRotation, outOfTurn, swapSteps } from './courses.js';
+import { letGo } from './fields.js';
+import { meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsFirstMeadow } from './meadows.js';
+import { buildStep } from './building.js';
+import { makeProject, drop as dropProject, dropAll, dropWords } from './projectplans.js';
+import { PLAN_OPS } from './controller.js';
+import { seasonNow, routinesOf, seasonal, templateOf, cultureOf, headSkill, horizonOf, ORDER_LEAST, chosenTargets, goodTargets, begin, reviewTargets, setOrder } from './seasonal.js';
+import { founded, villageSteps } from './routines.js';
+import { reviewAfter, cadence, nextSlot, enqueue, dequeue } from './plandays.js';
 // made, reviewed (its seasonal plan and targets, sim/seasonal; its rotation and sowing; its land step; the seed it holds back; a
 // village's routines' steps, sim/routines) and dropped; and the head's choices of its plan, each through a verb of sim/commands
-VB['sim/plans'] = (() => {
-  const { rotationWhy, turnWhy, swapWhy, fieldsChoice } = VB['sim/rotations'],
-    { takeRotation, outOfTurn, swapSteps } = VB['sim/courses'];
-  const { living, home } = VB['sim/records'];
-  const { TICKS, HERD, cal } = VB['sim/rules'],
-    { ROTATIONS } = VB['sim/crops'];
-  const Stores = VB['sim/stores'],
-    SEED_CROP = 'barley',
-    SEED = Stores.grainGood(SEED_CROP), // the seed reserved: barley's, and each other crop's its rotation sows (VB-350)
-    OTHER_CROPS = Stores.CROP_LIST.filter((k) => k !== SEED_CROP);
-  const { seedNeed } = VB['sim/hunger'];
-  const { rotationChoice } = VB['sim/rotations'];
-  const { fieldsWanted, fieldWhy, pickField, beginField, letGoWhy, fieldToLetGo } = VB['sim/fieldplans'];
-  const { letGo } = VB['sim/fields'];
-  const { trusted } = VB['sim/yields'];
-  const { makingOf } = VB['sim/makings'];
-  const Projects = VB['sim/projects'],
-    { projectsOf } = Projects,
-    { emit } = VB['sim/events'],
-    { makeProject, drop: dropProject, dropAll, dropWords } = VB['sim/projectplans'];
-  const { meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsFirstMeadow } = VB['sim/meadows'];
-  const { issue, register, VERBS } = VB['sim/commands'];
-  const { PLAN_OPS } = VB['sim/controller'];
-  const { reviewWant } = VB['sim/exchange'];
-  const Targets = VB['sim/targets'];
-  const { buildStep } = VB['sim/building'];
-  const { founded, villageSteps } = VB['sim/routines'];
-  const { reviewAfter, cadence, nextSlot, enqueue, dequeue } = VB['sim/plandays'];
-  const Steps = VB['sim/steps'];
-  const { seasonNow, routinesOf, seasonal, templateOf, cultureOf, headSkill, horizonOf, ORDER_LEAST } =
-      VB['sim/seasonal'],
-    { chosenTargets, goodTargets, begin, reviewTargets, setOrder } = VB['sim/seasonal'];
+
+  
+  
+  
+  const SEED_CROP = 'barley', SEED = Stores.grainGood(SEED_CROP), OTHER_CROPS = Stores.CROP_LIST.filter((k) => k !== SEED_CROP);
+  
+  
+  
+  
+  
+  
+  const { projectsOf } = Projects;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const { targetOf } = Steps;
   // @state plan.counted: written here (see plan.tiles)
   // @state st.plans: {households: Map of household id to plan, villages: Map of village id to plan, pawns and stepSeq (sim/steps),
@@ -277,7 +293,7 @@ VB['sim/plans'] = (() => {
   // is its household's project, sim/stakes), and the ground stays as the work left it.
   function giveUp(st, hh, plan) {
     const [text, at] = dropWords(st, plan, 'its head chose to');
-    for (const s of plan.steps) if (s.stake) VB['sim/claims'].dropClaim(st, s.place, plan.holder);
+    for (const s of plan.steps) if (s.stake) M_sim_claims.dropClaim(st, s.place, plan.holder);
     dropProject(st, plan, text, at);
   }
   // What the head may choose, for the page (VB-256): the targets now (the head's, by its foresight and bias: VB-254), the custom's (its
@@ -572,24 +588,6 @@ VB['sim/plans'] = (() => {
     },
     run: (st, c) => swapSteps(st, st.farmsteads[st.households[c.target].farmstead], c.args.a, c.args.b),
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['headView'],
-    planOp,
-    planFacade,
-    heads,
-    makePlan,
-    dropPlan,
-    planOf,
-    seedPlans,
-    reviewed,
-    landStep,
-    setTarget,
-    nameTile,
-    holdProject,
-    landWhy,
-    beginLand,
-    giveUp,
-    headView,
-  };
-})();
+  const X_PAGE = ['headView'];
+export { X_PAGE as PAGE, planOp, planFacade, heads, makePlan, dropPlan, planOf, seedPlans, reviewed, landStep, setTarget, nameTile, holdProject, landWhy, beginLand, giveUp, headView };
+

@@ -1,24 +1,29 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
+import { FRESH } from '../world/water.js';
+import { WORK, FISH, BREW, TRAVEL, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as M_sim_roles from './roles.js';
+import * as Water from './water.js';
+import { FORAGE, ground as forageGround, gather } from './forage.js';
+import { age } from './records.js';
+import { hasTeam } from './herds.js';
+import * as Stores from './stores.js';
+import { target } from './targets.js';
+import * as Pot from './pot.js';
+import * as M_sim_thirst from './thirst.js';
+import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.js';
+import * as Carts from './carts.js';
 //   what turns something of the world (the well, the woods' berries) into something in the house (the wood: sim/wood, VB-2011)
 // VB-418: these kinds have no domain module of their own. Each takes from one module (sim/water, sim/forage: the world) and puts into
 // another (sim/stores, sim/pot), so it lives above both, in the material layer: the beginning of target-v2's production (4.3). `brew`
 // goes to the ale's module when sim/stores is split (VB-416). sim/kinds joins KINDS into the registry, where a kind's fields are described.
-VB['sim/chores'] = (() => {
-  const Stores = VB['sim/stores'],
-    { target } = VB['sim/targets'];
-  const { WORK, FISH, BREW, TRAVEL, cal } = VB['sim/rules'],
-    { FORAGE } = VB['sim/forage'],
-    Carts = VB['sim/carts'],
-    { hasTeam } = VB['sim/herds'],
-    AFTERNOON = VB['sim/roles'].MATCH.day.afternoon, // the afternoon's hour, when the head allots the day again (sim/day; VB-1546)
-    EVENING = VB['sim/roles'].MATCH.day.evening; // the hour past which no evening task is begun (VB-1547)
-  const { dailyNeed, floorOf, spareDays, spareUrgency } = VB['sim/hunger'],
-    Pot = VB['sim/pot'];
-  const { ground: forageGround, gather } = VB['sim/forage'];
-  const Water = VB['sim/water'],
-    { WATER, atHome } = Water,
-    { FRESH } = VB['world/water'];
-  const { age } = VB['sim/records'];
+
+  
+  const AFTERNOON = M_sim_roles.MATCH.day.afternoon, EVENING = M_sim_roles.MATCH.day.evening; // the hour past which no evening task is begun (VB-1547)
+  
+  
+  const { WATER, atHome } = Water;
+  
   // The household has fewer meals than the coming meal needs, grain, fresh food (VB-119) or seed it would eat (VB-388) to cook it from, and
   // wood in the pile (VB-327: an empty pile cannot cook; the pot burns no wood of its own, the day's use is the hearth's) and the day's water
   // in (VB-331: a dry day's meal is eaten uncooked).
@@ -205,10 +210,10 @@ VB['sim/chores'] = (() => {
     },
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.cook, { inside: true });
-  VB['sim/methods'].labour(KINDS.brew, { inside: true });
+  M_sim_methods.labour(KINDS.cook, { inside: true });
+  M_sim_methods.labour(KINDS.brew, { inside: true });
   // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
-  VB['sim/methods'].trip(KINDS.gather, 'wild', {
+  M_sim_methods.trip(KINDS.gather, 'wild', {
     look: 'basket',
     words: 'Carrying the baskets home',
     deliver: (st, j, hh, f, a) => {
@@ -217,7 +222,7 @@ VB['sim/chores'] = (() => {
   });
   // The day's water as a goal (VB-1812; design.md section 7, The task as a plan): the barrel taken as its hand sets out (setOut), the
   // water drawn at the source into the buckets or the barrel, carried home and left at the door; a load cut on the way is spilt.
-  VB['sim/methods'].carry(KINDS.water, 'water', {
+  M_sim_methods.carry(KINDS.water, 'water', {
     look: 'buckets',
     words: 'Carrying water home',
     // a load is in, and the day's water with the first, for the people it covers (VB-1586: the household cooks once the first load
@@ -231,7 +236,7 @@ VB['sim/chores'] = (() => {
       else if (hh.waterFor !== undefined) hh.waterFor += coverOf(j);
       hh.waterDay = day;
       if (j.poor) hh.marshDay = hh.waterDay;
-      if (a) VB['sim/thirst'].drank(st, st.pawns[a.id]);
+      if (a) M_sim_thirst.drank(st, st.pawns[a.id]);
     },
     // the hours of the trip besides the drawing, which the head counts in its hand's day: the walk out and home laden
     trip: (st, j) => {
@@ -275,5 +280,5 @@ VB['sim/chores'] = (() => {
     met: (st, g) => (g.job.made || 0) > 0,
   });
   KINDS.water.spills = true;
-  return { KINDS, cookWanted };
-})();
+  export { KINDS, cookWanted };
+

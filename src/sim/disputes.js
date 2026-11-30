@@ -1,10 +1,13 @@
 // @sys sim/disputes [material]: two or more claims on one tile, settled by the "Disputed claims" custom: each claim's speaker and support, the
+import { YEAR, CLAIMS } from './rules.js';
+import { kinship, membersOf, voiceOf } from './records.js';
+import { tieOf } from './ties.js';
+import { strength } from './claims.js';
 // scores under each rule, the winner, and the grievance of the losers (split from sim/claims, VB-1176)
-VB['sim/disputes'] = (() => {
-  const { YEAR, CLAIMS } = VB['sim/rules'];
-  const { kinship, membersOf, voiceOf } = VB['sim/records'],
-    { tieOf } = VB['sim/ties'];
-  const { strength } = VB['sim/claims'];
+
+  
+  
+  
   // @state household.grievance @open: written by aggrieve, below (the rules that would have let its losing claim win, until a game hour)
   // @notstock household.grievance: a memory of a lost dispute (the rules that would have won it, until a time; sim/disputes)
   // The pawn who speaks for a claim: a pawn's own, a household's holder; a village has none.
@@ -63,5 +66,5 @@ VB['sim/disputes'] = (() => {
       if (!hh.dissolved && rules.length) hh.grievance = { rules, until: st.t + CLAIMS.grievanceYears * YEAR };
     }
   }
-  return { speaker, support, scores, settle, rulesFor, aggrieve, DISPUTE };
-})();
+  export { speaker, support, scores, settle, rulesFor, aggrieve, DISPUTE };
+

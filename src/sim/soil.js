@@ -1,8 +1,10 @@
 // @sys sim/soil [material]: a field's soil and tilth: worn by a crop, mended by manure, the heap's loads carted to the field that wants them (VB-137, VB-717,
+import * as VB from '../vb.js';
+import { YEAR } from './rules.js';
+import { CROPS, SOIL, wetLoss } from './crops.js';
 //   VB-718)
-VB['sim/soil'] = (() => {
-  const { YEAR } = VB['sim/rules'],
-    { CROPS, SOIL, wetLoss } = VB['sim/crops'];
+
+  
   // @tunable TILTH: tilth (VB-717; docs/review-yields.md, 4): a field's slow soil, built by dung and fading over decades. Estimates, with no medieval
   // Nordic source. `perLoad`: what one load of manure adds to a field's tilth (on top of its soil); `years`: the time constant of its
   // fading, in game years (e^-1 left after that long without dung); `max`: a bound for the invariant, which play should never reach.
@@ -93,18 +95,6 @@ VB['sim/soil'] = (() => {
     fd.ditchAt = st.t;
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    TILTH,
-    DITCH,
-    wearSoil,
-    rested,
-    surplusOf,
-    manureWanted,
-    manureDone,
-    tilthOf,
-    ditchOf,
-    wetFactor,
-    ditchDug,
-    PAGE: ['wetFactor', 'ditchOf', 'tilthOf'],
-  };
-})();
+  const X_PAGE = ['wetFactor', 'ditchOf', 'tilthOf'];
+export { TILTH, DITCH, wearSoil, rested, surplusOf, manureWanted, manureDone, tilthOf, ditchOf, wetFactor, ditchDug, X_PAGE as PAGE };
+

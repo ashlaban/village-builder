@@ -1,34 +1,52 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
+import * as VB from '../vb.js';
+import { WORK, TICKS, cal } from './rules.js';
+import { says } from './methods.js';
+import { CROPS } from './crops.js';
+import { CHILD, MATCH, absentMask } from './roles.js';
+import { on } from './events.js';
+import * as Steps from './steps.js';
+import { issue, register } from './commands.js';
+import * as M_sim_routes from './routes.js';
+import { age, unplanned, fullName, living } from './records.js';
+import * as Workmanship from './workmanship.js';
+import { remember } from './relations.js';
+import { GOODS } from './goods.js';
+import * as Offers from './offers.js';
+import { KINDS, isOpen, carriedOn, dutyTypes } from './kinds.js';
+import * as Days from './days.js';
+import * as Hands from './hands.js';
+import { eligible } from './eligibility.js';
+import { unbound, atWork, tileAt, travelling } from './pose.js';
+import * as Pastimes from './pastimes.js';
+import { rateOf, attentionOf, doneOf } from './work.js';
+import { release } from './agents.js';
+import { planOf, heads, planOp, planFacade } from './plans.js';
+import * as Estimate from './estimate.js';
+import * as Levies from './levies.js';
+import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.js';
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
-VB['sim/day'] = (() => {
-  const { unbound, atWork, tileAt } = VB['sim/pose'];
-  const { WORK, TICKS, cal } = VB['sim/rules'],
-    { CHILD, MATCH, absentMask } = VB['sim/roles'];
-  const { age } = VB['sim/records'];
-  const { travelling } = VB['sim/pose'],
-    { rateOf, attentionOf, doneOf } = VB['sim/work'];
-  const { issue, register } = VB['sim/commands'];
-  const { on } = VB['sim/events'];
-  const { eligible } = VB['sim/eligibility'];
-  const { KINDS, isOpen, carriedOn } = VB['sim/kinds'];
-  const { says } = VB['sim/methods'];
-  const Days = VB['sim/days'];
-  const Levies = VB['sim/levies'];
-  const Hands = VB['sim/hands'];
-  const Steps = VB['sim/steps'];
-  const { planOf, heads, planOp, planFacade } = VB['sim/plans'];
-  const Estimate = VB['sim/estimate'];
-  const { score, bid, matchBar, joined, allotted, workCommand, jobsFor } = VB['sim/fit'];
-  const Workmanship = VB['sim/workmanship'],
-    { GOODS } = VB['sim/goods'];
-  const Offers = VB['sim/offers'],
-    { remember } = VB['sim/relations'],
-    { unplanned, fullName, living } = VB['sim/records'],
-    Pastimes = VB['sim/pastimes'],
-    { release } = VB['sim/agents'],
-    { CROPS } = VB['sim/crops'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // A kind whose work makes a graded good at a craft (VB-761: the hewing of a quern): the household's most skilled hand at the craft
   // takes it (sim/workmanship maker). Kinds are fixed at load: worked out once a kind, never saved.
   const MAKES = new Map();
@@ -327,7 +345,7 @@ VB['sim/day'] = (() => {
   // gives its holder the first place for those kinds only: none has a window (sim/hands windowEnd: plowing, sowing, reaping, hauling) or a
   // season (the hay), so no hand comes late to windowed work for its duty, as under MATCH.keep (VB-1553). Kinds are fixed at load: worked
   // out once, never saved.
-  const { dutyTypes } = VB['sim/kinds'];
+  
   // Whether task j is of a kind duty `type` covers.
   const dutyCovers = (j) => {
     const S = dutyTypes().get(KINDS[j.kind].type);
@@ -878,7 +896,7 @@ VB['sim/day'] = (() => {
   function reaches(st, a, j, day) {
     if (day && day.noway && day.noway.includes(j.key)) return false;
     const from = tileAt(st, a.x, a.y);
-    if (from < 0 || from === j.site || VB['sim/routes'].hasRoute(st, from, j.site)) return true;
+    if (from < 0 || from === j.site || M_sim_routes.hasRoute(st, from, j.site)) return true;
     VB.count.dayNoRoute++;
     if (day) (day.noway || (day.noway = [])).push(j.key);
     return false;
@@ -1197,23 +1215,5 @@ VB['sim/day'] = (() => {
       if (!unplanned(st, c.actor) && unbound(a)) Pastimes.ownTime(st, a);
     },
   });
-  return {
-    allot,
-    weighDay,
-    vitalFirst,
-    takeWhy,
-    slotIn,
-    slotArrived,
-    slotOut,
-    lostHolder,
-    takeDay,
-    abed,
-    dutyRound,
-    eveningCall,
-    dayHours,
-    hoursLeft,
-    dutyTypes,
-    dutiesToGive,
-    SWITCH,
-  };
-})();
+  export { allot, weighDay, vitalFirst, takeWhy, slotIn, slotArrived, slotOut, lostHolder, takeDay, abed, dutyRound, eveningCall, dayHours, hoursLeft, dutyTypes, dutiesToGive, SWITCH };
+

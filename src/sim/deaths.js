@@ -1,11 +1,16 @@
 // @sys sim/deaths [social]: causes of death, the death.hazard rule and its daily roll, and the course of an illness, which kills (VB-1118) or passes (VB-1246)
-VB['sim/deaths'] = (() => {
-  const { next: rnd } = VB['sim/rng'];
-  const { YEAR, YEAR_DAYS, DAY, ILLNESS, HEALTH } = VB['sim/rules'],
-    { CROWD } = VB['sim/crowding'];
-  const Rules = VB['sim/registry'];
-  const { emit } = VB['sim/events'];
-  const Crowding = VB['sim/crowding'];
+import { YEAR, YEAR_DAYS, DAY, ILLNESS, HEALTH } from './rules.js';
+import * as Rules from './registry.js';
+import { emit } from './events.js';
+import { next as rnd } from './rng.js';
+import * as Crowding from './crowding.js';
+import { CROWD } from './crowding.js';
+
+  
+  
+  
+  
+  
   Rules.declare({
     id: 'death.hazard',
     owner: 'sim/deaths',
@@ -106,5 +111,5 @@ VB['sim/deaths'] = (() => {
     }
     return null;
   }
-  return { hazard, CAUSES, COLD, deathRoll, dayOfDeath };
-})();
+  export { hazard, CAUSES, COLD, deathRoll, dayOfDeath };
+

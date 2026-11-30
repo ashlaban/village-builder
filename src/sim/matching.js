@@ -1,27 +1,38 @@
 // @sys sim/matching [social]: the rules of a marriage match: the pool within a day's walk or visited (VB-289), kin degree, a home and its means, the score;
+import * as VB from '../vb.js';
+import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.js';
+import * as Rules from './registry.js';
+import { trustOfHolder } from './ownership.js';
+import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, spouseOf, age, personEvent } from './records.js';
+import { hoursBetween, byLand } from './villagehours.js';
+import { wishOf, authored } from './wishes.js';
+import { larderOf } from './larder.js';
+import { reserved, grainOf } from './stores.js';
+import { dailyNeed } from './hunger.js';
+import * as M_sim_offers from './offers.js';
+import { heldBy } from './offers.js';
+import { heirRanking } from './heirranking.js';
+import { heirFor } from './heirs.js';
+import * as M_sim_tenancy from './tenancy.js';
 //   what
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
-VB['sim/matching'] = (() => {
-  const { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } = VB['sim/rules'];
-  const { heldBy } = VB['sim/offers'];
+
+  
+  
   // Who asks in match offer o, and who is asked (VB-693): the man's side asks, unless the offer was made by the woman's (`asker`)
   const askerOf = (o) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
   const askedOf = (o) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
   // The open matches pawn id is asked by: up to ASK.held may stand at once (VB-823); and whether it asks in one itself
   const askedBy = (st, id) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
   const asksMatch = (st, id) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
-  const { dailyNeed } = VB['sim/hunger'],
-    { larderOf } = VB['sim/larder'],
-    { reserved, grainOf } = VB['sim/stores'];
-  const { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, spouseOf, age, personEvent } =
-    VB['sim/records'];
-  const { heirRanking } = VB['sim/heirranking'],
-    { heirFor } = VB['sim/heirs'];
-  const { trustOfHolder } = VB['sim/ownership'];
-  const opinionOf = (st, a, b) => VB['sim/offers'].answerOpinion(st, a, b);
-  const { hoursBetween, byLand } = VB['sim/villagehours'];
-  const { wishOf, authored } = VB['sim/wishes'];
-  const Rules = VB['sim/registry'];
+  
+  
+  
+  
+  const opinionOf = (st, a, b) => M_sim_offers.answerOpinion(st, a, b);
+  
+  
+  
   const NONE = [];
 
   // ---- the means to marry (VB-153, VB-631; design.md, Marriage, nursing and growth: The setpoint) ----
@@ -192,7 +203,7 @@ VB['sim/matching'] = (() => {
     const readers = new Map(); // pawn id -> the households whose cached ranking read that pawn
     // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
     let tenants = null;
-    const tenant = (id) => (tenants || (tenants = VB['sim/tenancy'].firstTenants(st))).has(id);
+    const tenant = (id) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
     const rank = (h) => {
       if (!ranks.has(h)) {
         const deps = new Set();
@@ -398,24 +409,6 @@ VB['sim/matching'] = (() => {
       portion: m.portion,
     };
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['meansOf', 'marryBar'],
-    kinOk,
-    poolFor,
-    matchScore,
-    sideScore,
-    askerOf,
-    askedOf,
-    askedBy,
-    asksMatch,
-    matchRules,
-    matchBar,
-    wishedMatches,
-    meansOf,
-    marryBar,
-    roundYear,
-    courts,
-    metAt,
-  };
-})();
+  const X_PAGE = ['meansOf', 'marryBar'];
+export { X_PAGE as PAGE, kinOk, poolFor, matchScore, sideScore, askerOf, askedOf, askedBy, asksMatch, matchRules, matchBar, wishedMatches, meansOf, marryBar, roundYear, courts, metAt };
+

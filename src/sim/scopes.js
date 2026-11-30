@@ -1,14 +1,18 @@
 // @sys sim/scopes [derived]: a scope on the membership graph (VB-043; design.md, One scope model for overlays, stores and trees): an entity level, the
+import { FOODS } from './rules.js';
+import { ownedCodes } from './ownership.js';
+import { liveFrom, liveTo } from './graph.js';
+import { childrenOf, kinNear } from './records.js';
+import { larderOf } from './larder.js';
+import { grainOf } from './stores.js';
+import { owed } from './obligations.js';
+import { dailyNeed, seedReserve } from './hunger.js';
 // entities chosen and a dimension, and the pawns, households, villages, tiles and stores it covers; read-only, no state
-VB['sim/scopes'] = (() => {
-  const { liveFrom, liveTo } = VB['sim/graph'];
-  const { childrenOf, kinNear } = VB['sim/records'];
-  const { ownedCodes } = VB['sim/ownership'];
-  const { FOODS } = VB['sim/rules'],
-    { grainOf } = VB['sim/stores'],
-    { larderOf } = VB['sim/larder'],
-    { owed } = VB['sim/obligations'],
-    { dailyNeed, seedReserve } = VB['sim/hunger'];
+
+  
+  
+  
+  
   const LEVELS = Object.freeze(['pawn', 'family', 'household', 'village', 'culture']);
   const DIMS = Object.freeze(['owns', 'claims', 'uses', 'works', 'kin']);
   // A family: its heads and all their descendants, living and dead (a pawn's children by sim/records' index).
@@ -139,5 +143,6 @@ VB['sim/scopes'] = (() => {
       liveFrom(st, role, id).map((k) => ({ role, to: st.edges[k].to })),
     );
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { LEVELS, DIMS, STORE_COLUMNS, inScope, storesOf, membershipsOf, PAGE: ['inScope', 'storesOf'] };
-})();
+  const X_PAGE = ['inScope', 'storesOf'];
+export { LEVELS, DIMS, STORE_COLUMNS, inScope, storesOf, membershipsOf, X_PAGE as PAGE };
+

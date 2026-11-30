@@ -1,22 +1,16 @@
 // @sys sim/routes [kernel]: least-cost path searches and the daily invalidation of the run's bounded route cache, which keeps the routes no
+import * as VB from '../vb.js';
+import { SPEED } from './rules.js';
+import { hexSteps } from './hex.js';
+import * as M_sim_walking from './walking.js';
+import { through, gateMiss, stepCost, trailStep, discomfort, standingCost, invalidateReach, recost, PATHS, DISCOMFORT } from './walking.js';
 // changed tile could have touched
 // @state st.pathCache @cache, st.routeKept @cache, st.routeCosts @cache: described with the fresh state (sim/scenarios); written here
 // @state st.routeDirty, st.routeFallbacks: described with the fresh state (sim/scenarios); written here
-VB['sim/routes'] = (() => {
-  const { hexSteps } = VB['sim/hex'];
-  const {
-    through,
-    gateMiss,
-    stepCost,
-    trailStep,
-    discomfort,
-    standingCost,
-    invalidateReach,
-    recost,
-    PATHS,
-    DISCOMFORT,
-  } = VB['sim/walking'];
-  const { SPEED } = VB['sim/rules'];
+
+  
+  
+  
   // @tunable ROUTE: the route search's bounds and its cache
   // hours: the longest walk the villages' table and a pawn's route search reach (design.md, The journey scale: 67 hours, the far side of
   // the medium island; VB-444's plan, section 6); reach: the same bound in meadow steps, hours x SPEED (536), the dearest route searched
@@ -442,7 +436,7 @@ VB['sim/routes'] = (() => {
   }
   // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
   // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
-  const byLandAllYear = (st, from, to) => VB['sim/walking'].summerReach(st.w, from, to, ROUTE.reach);
+  const byLandAllYear = (st, from, to) => M_sim_walking.summerReach(st.w, from, to, ROUTE.reach);
   // A walk refused for want of a route: counted (VB-329).
   const refused = (st) => st.routeFallbacks++;
   // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
@@ -493,19 +487,5 @@ VB['sim/routes'] = (() => {
     st.routeDirty.clear();
   }
 
-  return {
-    ROUTE,
-    findRoute,
-    routeCost,
-    reachCosts,
-    trailReach,
-    route,
-    hasRoute,
-    canWalk,
-    byLandAllYear,
-    refused,
-    costChanged,
-    groundChanged,
-    refreshRoutes,
-  };
-})();
+  export { ROUTE, findRoute, routeCost, reachCosts, trailReach, route, hasRoute, canWalk, byLandAllYear, refused, costChanged, groundChanged, refreshRoutes };
+

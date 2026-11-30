@@ -1,6 +1,6 @@
 // @sys sim/norms [kernel]: the norms on goods: customary worth, the classes of goods and what custom calls an exchange between them
 // A kernel module: pure tables and one pure reading of them; it imports nothing (VB-417: out of culture, which drifts and votes).
-VB['sim/norms'] = (() => {
+
   // ===== Norms (VB-299; design.md, The fair and Goods of place, Quanta and worth; target-v2 4.4): usual quantities, one table for every
   // culture until norms learn from deals (slice 8). Rations are the one unit of account. =====
   // Customary worth of one quantum of each good the fair trades (Agreed, 10 Nov): a sack of grain, a lot of salt meat, butter or dried
@@ -76,5 +76,5 @@ VB['sim/norms'] = (() => {
     return a === 'wares' && b === 'food' && days < NORMS.hardBelowDays ? 'hard' : 'admired';
   }
 
-  return { WORTH, CLASSES, PROPER, NORMS, norm };
-})();
+  export { WORTH, CLASSES, PROPER, NORMS, norm };
+

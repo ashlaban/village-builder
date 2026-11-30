@@ -1,19 +1,28 @@
 // @sys sim/preview [agency]: what a yes to an open offer would bring (VB-1100; design.md, Marriage as a negotiation, The player's doors): the
+import * as VB from '../vb.js';
+import { ECON } from './rules.js';
+import { issue } from './commands.js';
+import { trustOf } from './ownership.js';
+import { holdingOf, childrenOf } from './records.js';
+import { larderOf } from './larder.js';
+import { grainOf } from './stores.js';
+import { seedReserve } from './hunger.js';
+import { heirRanking, ownFirstOf } from './heirranking.js';
+import { refreshRoles } from './heirs.js';
+import { careForOrphans } from './service.js';
 //   offer is settled on a copy of the state by its basis's own rules (sim/offers' answer, the match's marry and handOn, sim/heirs, the
 //   next day's care for a farm left with no grown member, sim/service and sim/trust), and the copy is read against the state: who moves,
 //   each farm's holder after, the first heir of the home and its food. Read when the page shows an offer, never in a step; writes
 //   nothing to st. The estimate is the viewer's (principle "The future is someone's estimate"); its actor view filters nothing yet, so it equals the outcome.
-VB['sim/preview'] = (() => {
-  const { ECON } = VB['sim/rules'];
-  const { holdingOf, childrenOf } = VB['sim/records'];
-  const { issue } = VB['sim/commands'];
-  const { heirRanking, ownFirstOf } = VB['sim/heirranking'],
-    { refreshRoles } = VB['sim/heirs'];
-  const { trustOf } = VB['sim/ownership'];
-  const { careForOrphans } = VB['sim/service'];
-  const { seedReserve } = VB['sim/hunger'],
-    { larderOf } = VB['sim/larder'];
-  const { grainOf } = VB['sim/stores'];
+
+  
+  
+  
+  
+  
+  
+  
+  
   // Household hh's food in days of need: grain above the seed set aside, meals and the larder, over a day's rations of its living
   // members; null with nobody to feed. (The page's farm and the offer read this one measure.)
   function foodDays(st, hh) {
@@ -126,5 +135,6 @@ VB['sim/preview'] = (() => {
     };
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { offerPreview, foodDays, PAGE: ['offerPreview', 'foodDays'] };
-})();
+  const X_PAGE = ['offerPreview', 'foodDays'];
+export { offerPreview, foodDays, X_PAGE as PAGE };
+

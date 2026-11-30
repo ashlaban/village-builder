@@ -3,7 +3,7 @@
 // read from the world and never kept on the task; `next` takes the rule for a load in hand, then the stray method, then the first method
 // that applies, read from its last step to its first. The world is read through a view, the readers its caller gives, so the engine
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
-VB['sim/methods'] = (() => {
+
   // ---- the vocabulary (docs/plans/four-scales/README.md, 3.2) ----
   // The primitives: what a step does; carrying it out is the caller's (sim/agents, from VB-1775).
   const PRIMS = ['go', 'fetch', 'work', 'load', 'haul', 'unload', 'return', 'wait', 'mind'];
@@ -566,5 +566,5 @@ VB['sim/methods'] = (() => {
     return K;
   }
 
-  return { PRIMS, MAX, DONE, RULE, compile, says, next, placeOf, trip, carry, tend, bring, labour, mind };
-})();
+  export { PRIMS, MAX, DONE, RULE, compile, says, next, placeOf, trip, carry, tend, bring, labour, mind };
+

@@ -1,50 +1,57 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-VB['sim/society'] = (() => {
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import { inForceAt } from './customs.js';
+import * as Attitudes from './attitudes.js';
+import * as Culture from '../culture.js';
+import { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.js';
+import { houseTerm } from './house.js';
+import * as Rules from './registry.js';
+import { on } from './events.js';
+import { issue, register } from './commands.js';
+import { ask } from './decisions.js';
+import { next as rnd, drawer } from './rng.js';
+import { hexSteps } from './hex.js';
+import * as M_sim_graph from './graph.js';
+import { living, settlement, personEvent, log, age, spouseOf, childrenOf, siblingsOf, kinNear, settlementIdOf, isHolder, holdingOf, membersOf, voiceOf } from './records.js';
+import { hoursBetween } from './villagehours.js';
+import { raiseTie, SOCIAL } from './ties.js';
+import { addValues, act } from './traits.js';
+import { initRelations } from './relations.js';
+import { herdsOf, winterNeed } from './herds.js';
+import { aleStanding } from './stores.js';
+import * as M_sim_obligations from './obligations.js';
+import * as Dress from './dress.js';
+import * as Followers from './followers.js';
+import * as Memorial from './memorial.js';
+import { WORKDAY } from './workdays.js';
+import { helpLean } from './commons.js';
+import { heirRanking } from './heirranking.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/society', {
+  M_sim_eventkinds.eventKinds('sim/society', {
     split: { group: 'custom', notice: 'custom', skip: 'custom', word: 'partings of custom' },
     cause: { group: 'custom', personal: true, notice: 'cause', skip: 'cause', word: 'causes taken up' },
   });
-  const { living, settlement } = VB['sim/records'];
-  const { personEvent } = VB['sim/records'];
-  const { next: rnd, drawer } = VB['sim/rng'];
-  const Dress = VB['sim/dress'];
-  const { issue, register } = VB['sim/commands'];
-  const { ask } = VB['sim/decisions'];
-  const Culture = VB['culture'],
-    Attitudes = VB['sim/attitudes'],
-    Customs = VB['sim/customs'],
-    { inForceAt } = VB['sim/customs'];
-  const { initRelations } = VB['sim/relations'],
-    { raiseTie } = VB['sim/ties'];
-  const { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } = VB['sim/rules'],
-    { houseTerm } = VB['sim/house'],
-    Memorial = VB['sim/memorial'],
-    { SOCIAL } = VB['sim/ties'],
-    { WORKDAY } = VB['sim/workdays'];
-  const { herdsOf, winterNeed } = VB['sim/herds'];
-  const { addValues, act } = VB['sim/traits'];
-  const { hexSteps } = VB['sim/hex'];
-  const { hoursBetween } = VB['sim/villagehours'];
-  const {
-    log,
-    age,
-    spouseOf,
-    childrenOf,
-    siblingsOf,
-    kinNear,
-    settlementIdOf,
-    isHolder,
-    holdingOf,
-    membersOf,
-    voiceOf,
-  } = VB['sim/records'];
-  const Rules = VB['sim/registry'];
-  const { on } = VB['sim/events'],
-    { aleStanding } = VB['sim/stores'];
-  const { heirRanking } = VB['sim/heirranking'];
-  const { helpLean } = VB['sim/commons'];
-  const Followers = VB['sim/followers'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable TIE: a settlement's tie to its culture's centre, by the walking hours between
   // The tie of a settlement to its culture's centre (sim/society, VB-290): exp(-h / hours) for h walking hours between the two greens (the
   // table of VB-286), plus the kin term; over the sea or beyond walking reach, `sea` times the hex steps, in hours (/ SPEED).
@@ -74,7 +81,7 @@ VB['sim/society'] = (() => {
       act: (p, name, rule) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
       nameCulture: (s) => `${s.name.replace(/(by|sta|vik|nes|inge|berga|tuna|säter)$/, '') || s.name}folk`,
       onSplit: (nc, from) => {
-        for (const s of env.settlements) if (s.culture === nc.id) VB['sim/graph'].cultureOf(st, s.id, nc.id); // VB-043
+        for (const s of env.settlements) if (s.culture === nc.id) M_sim_graph.cultureOf(st, s.id, nc.id); // VB-043
         log(
           st,
           `${nc.name}: the people of ${env.settlements[nc.centres[0]].name} now keep their own customs, apart from ${from.name}.`,
@@ -125,7 +132,7 @@ VB['sim/society'] = (() => {
       divergence: 0,
     };
     st.cenv.settlements.push(s);
-    VB['sim/graph'].cultureOf(st, v.id, culture);
+    M_sim_graph.cultureOf(st, v.id, culture);
     return s;
   }
   // tie of each settlement to its culture's centre: the walking hours between the greens plus living kin across the gap. s.distance: those
@@ -333,7 +340,7 @@ VB['sim/society'] = (() => {
   // net (positive: owed to it); keep: what it pays the alderman's keep (negative; days owed, or its share of its surplus a year), or what its
   // own alderman is paid (positive); need: its members' rations for a year, at least 1.
   function debtOf(st, id) {
-    const Ob = VB['sim/obligations'],
+    const Ob = M_sim_obligations,
       hh = st.households[id],
       P = { kind: 'household', id },
       one = (o) =>
@@ -563,18 +570,6 @@ VB['sim/society'] = (() => {
         Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
     },
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['standingParts', 'hooks', 'refreshInterests', 'updateTies'],
-    TIE,
-    standingParts,
-    DEED,
-    hooks,
-    initCulture,
-    addSettlement,
-    updateTies,
-    updateTie,
-    refreshStanding,
-    refreshInterests,
-  };
-})();
+  const X_PAGE = ['standingParts', 'hooks', 'refreshInterests', 'updateTies'];
+export { X_PAGE as PAGE, TIE, standingParts, DEED, hooks, initCulture, addSettlement, updateTies, updateTie, refreshStanding, refreshInterests };
+

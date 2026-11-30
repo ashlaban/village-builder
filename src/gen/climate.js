@@ -1,8 +1,9 @@
 // @sys gen/climate [kernel]: the weather that shapes a generated world (VB-342): the seed's wind, erosion of the relief by running water, the rain the
+import { minHeap } from './rivers.js';
 // ===== Climate at generation: wind carries off the sea, and each tile's moisture from that rain and the water of its valley =====
 // Listed before gen.js, which calls it on its coarse grid (CW by CH cells, elevation above 0 land); it reads gen/rivers for its heap only.
-VB['gen/climate'] = (() => {
-  const { minHeap } = VB['gen/rivers'];
+
+  
   // Erosion: `rounds` of stream power, each lowering a cell towards the cell it drains to by k times (the root of its catchment in cells, less
   // `hillside`, so slopes that gather no water keep their shape), then `creep` of the way to the mean of its four neighbours; land stays
   // above `floor`, so the coast does not move. The drainage is found afresh every `redrain` rounds: it is most of the cost and shifts little.
@@ -320,5 +321,5 @@ VB['gen/climate'] = (() => {
     return { wind: dir, rain };
   }
 
-  return { CLIMATE, wind, drainage, catchment, erode, pond, shape, rainfall, climate, moisture, tiles };
-})();
+  export { CLIMATE, wind, drainage, catchment, erode, pond, shape, rainfall, climate, moisture, tiles };
+

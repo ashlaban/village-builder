@@ -1,8 +1,9 @@
 // @sys gen/rivers [kernel]: rivers traced over the generated terrain, from hills, mountains and marsh through lakes to the sea
+import { B } from '../world/biomes.js';
 // ===== Rivers: drainage by priority flood, catchment, sources per island, courses to the sea =====
 // Listed before gen.js, which calls trace with the arrays of the world in the making and a random source.
-VB['gen/rivers'] = (() => {
-  const { B } = VB['world/biomes'];
+
+  
   // perTiles: land tiles of an island per river source (rounded); fromWater: least steps from a source to any water;
   // spacing: least steps between two sources; own: least land tiles a new river runs before it meets water or another river;
   // Which courses become rivers goes by drainage basin (VB-342): the main stems of the largest catchments first (trace).
@@ -263,5 +264,5 @@ VB['gen/rivers'] = (() => {
     }
     return crossing;
   }
-  return { RIVERS, FORDS, minHeap, drainage, trace };
-})();
+  export { RIVERS, FORDS, minHeap, drainage, trace };
+

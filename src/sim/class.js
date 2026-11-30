@@ -1,15 +1,22 @@
 // @sys sim/class [social]: a household's class, a view the simulation does not store as truth (VB-318; design.md, Households and other bodies:
+import * as VB from '../vb.js';
+import { YEAR_DAYS } from './rules.js';
+import * as Rules from './registry.js';
+import { on, emit } from './events.js';
+import * as Own from './ownership.js';
+import { dailyNeed } from './hunger.js';
+import * as Fields from './fields.js';
 // Class): by land (tenant, cottager, peasant: derived at each read from the fields it works and owns) and by livelihood (elite, landed: held
 // with hysteresis, the counts of years running, from the year's income from others and from land against the household's need). It feeds no
 // rule: what elite stood for acts through two rule contributions, each reading the measure behind it (a year's income from others against
 // the year's need), never the label.
-VB['sim/class'] = (() => {
-  const { YEAR_DAYS } = VB['sim/rules'];
-  const Rules = VB['sim/registry'];
-  const { on, emit } = VB['sim/events'];
-  const Own = VB['sim/ownership'];
-  const Fields = VB['sim/fields'];
-  const { dailyNeed } = VB['sim/hunger'];
+
+  
+  
+  
+  
+  
+  
   // @tunable CLASS: the livelihood's cut points (Kim, 15 Nov: 1.25 in, 0.75 out "for now"), as shares of a year's need; `years`, the year
   // ends running a count takes to turn; `prio`, the holder's priority for field work (of 10) at the level that made a household elite;
   // `standing`, the standing it adds there (VB-318, Kim 11 Nov).
@@ -149,5 +156,5 @@ VB['sim/class'] = (() => {
     tunables: ['CLASS.eliteIn', 'CLASS.standing'],
     value: (st, c) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
   });
-  return { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, meeting, reckon };
-})();
+  export { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, meeting, reckon };
+

@@ -1,21 +1,33 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
+import * as VB from '../vb.js';
+import { WORK, TICKS } from './rules.js';
+import { CHILD, MATCH } from './roles.js';
+import { stepFor, byHand, taskStep } from './steps.js';
+import { trustOf, heldFarms } from './ownership.js';
+import { age } from './records.js';
+import { onProject } from './projects.js';
+import { builtTiles } from './fieldplans.js';
+import { KINDS, ASK, GOALS } from './kinds.js';
+import { ownerKey } from './work.js';
+import { freeHands, dropJob, release } from './agents.js';
+import { routineAsks } from './routines.js';
+import { reviewWhy, mayLook, WINDOWED, dueNow, again } from './plandays.js';
+import { planOf, reviewed, landStep } from './plans.js';
+import * as Levies from './levies.js';
+import { slotArrived, slotOut, slotIn } from './day.js';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning, at 14:00 and where a slot finds nobody (sim/day; VB-1758)
-VB['sim/jobs'] = (() => {
-  const { WORK, TICKS } = VB['sim/rules'],
-    { CHILD, MATCH } = VB['sim/roles'];
-  const { age } = VB['sim/records'];
-  const { freeHands, dropJob, release } = VB['sim/agents'],
-    { ownerKey } = VB['sim/work'];
-  const { KINDS, ASK, GOALS } = VB['sim/kinds'];
-  const { builtTiles } = VB['sim/fieldplans'];
-  const { trustOf, heldFarms } = VB['sim/ownership'];
-  const { planOf, reviewed, landStep } = VB['sim/plans'],
-    { routineAsks } = VB['sim/routines'],
-    { reviewWhy, mayLook, WINDOWED, dueNow, again } = VB['sim/plandays'];
-  const { onProject } = VB['sim/projects'];
-  const { slotArrived, slotOut, slotIn } = VB['sim/day'];
-  const Levies = VB['sim/levies'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // Sources (fields, households, village fences) post jobs; each job names an owner. A pawn may take a job
   // owned by its own household, or by its village if it lives there. Servants count as household members.
   // During the review or the look under way: `changed`, the holders whose days are allotted anew at its end (their keys: every household's
@@ -37,7 +49,7 @@ VB['sim/jobs'] = (() => {
   const changedFor = (owner) => {
     if (changed && owner) changed.add(ownerKey(owner));
   };
-  const { stepFor, byHand, taskStep } = VB['sim/steps'];
+  
   // ---- planning by hand (VB-2090; design.md section 15, Planning by hand): a household whose played head has automatic behaviour off
   // posts the work of its fields, meadows and wood (the kinds the goal kinds plant, harvest, hay, fell and firewood carry) only for a
   // task of its members' plans; its daily chores and the kinds no task carries yet are posted as before (VB-2091: standing orders) ----
@@ -317,5 +329,5 @@ VB['sim/jobs'] = (() => {
     allotNoted(st, c);
     return out;
   }
-  return { post, refreshJobs, lookForWork };
-})();
+  export { post, refreshJobs, lookForWork };
+

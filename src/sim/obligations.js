@@ -1,11 +1,17 @@
 // @sys sim/obligations [social]: every explicit claim of one party on another (VB-310; target-v2, 4.4): what is owed, by whom, to whom and by when,
+import * as VB from '../vb.js';
+import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, ASK } from './rules.js';
+import { emit } from './events.js';
+import * as Due from './due.js';
+import { personEvent, log, fullName, atHousehold } from './records.js';
+import * as Stores from './stores.js';
 // with a due-queue; a kind (KINDS) says when its term ends. The first kind is the heirs' share still owed (design.md, Handover and shares)
-VB['sim/obligations'] = (() => {
-  const Due = VB['sim/due'];
-  const { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, ASK } = VB['sim/rules'];
-  const { personEvent, log, fullName, atHousehold } = VB['sim/records'];
-  const Stores = VB['sim/stores'];
-  const { emit } = VB['sim/events'];
+
+  
+  
+  
+  
+  
   // @state st.obligations: every obligation ever made, by id, never reused: {id, kind (a key of KINDS), debtor, creditor (party refs:
   //   {kind: 'household' | 'village' | 'pawn', id}), owes ({rations: n} or {hours: n}), due (the hour its term ends), every (hours from one
   //   term to the next, or null: a single term), enforcer (a party ref, or null: social only), status ('open', 'part', 'overdue' while it
@@ -444,30 +450,6 @@ VB['sim/obligations'] = (() => {
     }
     return out.sort((a, b) => a[0] - b[0]);
   }
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['shareOwed'],
-    kind, // its KINDS, contributed to and read
-    create,
-    isLive,
-    setLevy,
-    setKeep,
-    keepOrdered,
-    due,
-    owed,
-    fulfil,
-    forgive,
-    lapse,
-    transfer,
-    extend,
-    onPaid,
-    onLapsed,
-    dissolving,
-    step,
-    rebuilt,
-    left,
-    oweShare,
-    shareOwed,
-    openShares,
-  };
-})();
+  const X_PAGE = ['shareOwed'];
+export { X_PAGE as PAGE, kind, create, isLive, setLevy, setKeep, keepOrdered, due, owed, fulfil, forgive, lapse, transfer, extend, onPaid, onLapsed, dissolving, step, rebuilt, left, oweShare, shareOwed, openShares };
+

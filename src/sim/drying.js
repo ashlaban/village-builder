@@ -1,4 +1,19 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { bfs } from './hex.js';
+import { passable } from './walking.js';
+import { isWater, lakeSizes, ground, landCatch } from './fish.js';
+import { age, log, atFarm } from './records.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import { larderOf } from './larder.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import * as Pot from './pot.js';
+import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.js';
 // fishing for the drying rack and hanging the catch, a side craft of spring to autumn; the fishing boat, a household's facility on
 // a shore built as a project plan (the cook puts dried fish in the winter's pot: sim/pot, VB-119)
 // Design: design.md, Goods of place and side crafts (Goods of place, First goods, Side crafts, The fishing boat; Agreed, 10 Nov). Fish are
@@ -6,24 +21,19 @@
 // and spring, to the next summer (the good's keepsDays, sim/stores). Nobody travels in a boat (slice 10). VB-301: a boat wants a barrel
 // of tar every BOAT.tarYears (sim/tar spends it); untarred that long it fishes at BOAT.leaky of its catch, and after BOAT.lostYears it is lost.
 // VB-388 (Kim, 12 Nov): the catch for the pot a household cannot eat before it spoils goes to the rack while the rack has room.
-VB['sim/drying'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/drying', {
+  M_sim_eventkinds.eventKinds('sim/drying', {
     boatLost: { keep: 'generation' }, // a fishing boat lost for want of tar (VB-301)
   });
-  const { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } = VB['sim/rules'];
-  const { bfs } = VB['sim/hex'],
-    { passable } = VB['sim/walking'];
-  const { isWater, lakeSizes, ground, landCatch } = VB['sim/fish'];
-  const { age, log, atFarm } = VB['sim/records'];
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'];
-  const { declare } = VB['sim/makings'];
-  const { dailyNeed, floorOf, spareDays, spareUrgency } = VB['sim/hunger'],
-    { larderOf } = VB['sim/larder'];
-  const Pot = VB['sim/pot'],
-    Targets = VB['sim/targets'],
-    { hands } = Targets;
+  
+  
+  
+  
+  
+  
+  
+  const { hands } = Targets;
   // Proposed (VB-300, the orchestrator's starting values for Kim): a household dries enough fish for the winter's fish share of its pot
   // (sim/pot's WINTER_FISH, VB-388) over the days without fresh fish (the winter and spring's first FISH.from days, under the ice), in
   // whole lots of `lot` rations; it fishes for the rack from spring day FISH.from + 1 to the end of autumn (VB-388: the season of fishing
@@ -347,35 +357,18 @@ VB['sim/drying'] = (() => {
     held: (st, hh) => larderOf(hh, 'dried fish'),
   });
   // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
-  VB['sim/methods'].trip(KINDS.fish, 'fish', {
+  M_sim_methods.trip(KINDS.fish, 'fish', {
     look: 'fish',
     words: 'Carrying the catch home',
     deliver: (st, j, hh, f, a) => potCatch(st, j, hh, a.load), // the catch, for the played pawn's sheet (VB-1118)
   });
-  VB['sim/methods'].trip(KINDS.rackfish, 'fish', {
+  M_sim_methods.trip(KINDS.rackfish, 'fish', {
     look: 'fish',
     words: 'Carrying the catch to the rack',
     deliver: (st, j, hh, f, a) => {
       if (a.load > 0) Stores.put(st, hh, 'fish', a.load, 'catch');
     },
   });
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: [['boatUntarred', 'untarred']],
-    DRY,
-    BOAT,
-    KINDS,
-    villageFishes,
-    fishingPlace,
-    catchOf,
-    potCatch,
-    wanted,
-    drying,
-    boatShore,
-    boatsRot,
-    untarred,
-    boatDue,
-    boatTarred,
-    hands,
-  };
-})();
+  const X_PAGE = [['boatUntarred', 'untarred']];
+export { X_PAGE as PAGE, DRY, BOAT, KINDS, villageFishes, fishingPlace, catchOf, potCatch, wanted, drying, boatShore, boatsRot, untarred, boatDue, boatTarred, hands };
+

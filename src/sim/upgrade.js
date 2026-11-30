@@ -1,4 +1,24 @@
 // @sys sim/upgrade [agency]: the main building built up a rung as a task of the player's plan (VB-1660; Kim, 24 Nov 2026: "It should then be
+import * as VB from '../vb.js';
+import { BUILD, ECON, cal } from './rules.js';
+import { crowded } from './house.js';
+import { on, emit } from './events.js';
+import { planners, plansIn, taskAt } from './steps.js';
+import { register, issue } from './commands.js';
+import { living } from './records.js';
+import * as Projects from './projects.js';
+import { makingOf } from './makings.js';
+import * as Stores from './stores.js';
+import { hands } from './targets.js';
+import * as Facilities from './facilityrecords.js';
+import { COTTAGE, cottageSteps } from './cottageplan.js';
+import * as M_sim_expansion from './expansion.js';
+import { byreWhy } from './byrehouse.js';
+import { timberWhy } from './timberhouse.js';
+import * as Camp from './camp.js';
+import * as M_sim_sites from './sites.js';
+import { KINDS, GOALS, headCmd } from './kinds.js';
+import { rungWhy, foundationWhy, outWhy, OUTBUILDINGS } from './ladder.js';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), contributed to sim/kinds' GOALS (the goal kinds, VB-1777) at
 //   load; the head's verb that begins the cottage (beginCottage: its plan made as sim/settle and sim/scenarios make it); and the timber
 //   held at home taken into the walls of a cottage so begun before any is fetched; a camp's household left to itself placing its
@@ -7,31 +27,29 @@
 //   with animals and no byre building one by its head's own rule (ownByre, VB-1665); the cottage built up to a timber house (VB-1664) as a
 //   task of the plan (the goal `upgrade`, what 'timber': the making `timberhouse`, sim/timberhouse, the timber at home first) and by a
 //   crowded household's head's own rule (ownTimber)
-VB['sim/upgrade'] = (() => {
-  const { BUILD, ECON, cal } = VB['sim/rules'];
-  const { register, issue } = VB['sim/commands'];
-  const Camp = VB['sim/camp'];
-  const { living } = VB['sim/records'];
-  const { planners, plansIn } = VB['sim/steps'];
-  const { on, emit } = VB['sim/events'];
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'],
-    Facilities = VB['sim/facilityrecords'];
+
+  
+  
+  
+  
+  
+  
+  
   const { projectsOf, lacks } = Projects;
-  const { KINDS, GOALS, headCmd } = VB['sim/kinds'];
-  const { makingOf } = VB['sim/makings'];
-  const { COTTAGE, cottageSteps } = VB['sim/cottageplan'];
+  
+  
+  
   // The site of household hid's farm's own cottage (sim/sites farmSite, VB-1937), or null.
   const siteOfHome = (st, hid) => {
     const f = farmOf(st, hid);
-    return f ? VB['sim/sites'].ofFarm(st, f.id) : null;
+    return f ? M_sim_sites.ofFarm(st, f.id) : null;
   };
-  const { taskAt } = VB['sim/steps'];
-  const { rungWhy, foundationWhy, outWhy, OUTBUILDINGS } = VB['sim/ladder'];
-  const { byreWhy } = VB['sim/byrehouse'];
-  const { timberWhy } = VB['sim/timberhouse'];
-  const { crowded } = VB['sim/house'];
-  const { hands } = VB['sim/targets'];
+  
+  
+  
+  
+  
+  
   const WALLS = COTTAGE.indexOf('walls');
   // The farm of household hid while it lives, or null.
   const farmOf = (st, hid) => {
@@ -44,7 +62,7 @@ VB['sim/upgrade'] = (() => {
   // home is its firewood, cut at the house as before.
   function homeTimber(st, hh, s) {
     if (s.plot.open > WALLS) return 0;
-    const walls = VB['sim/sites'].wallsOf(s),
+    const walls = M_sim_sites.wallsOf(s),
       n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(walls, BUILD.timber));
     if (!(n > 0)) return 0;
     const got = Stores.take(st, hh, 'timber', n, 'build');
@@ -55,7 +73,7 @@ VB['sim/upgrade'] = (() => {
   // its walls lack it.
   on('timberHome', (st, { household }) => {
     const f = plansIn(st, household).length ? farmOf(st, household) : null,
-      p = f && f.rung === 'shelter' ? VB['sim/sites'].ofFarm(st, f.id) : null;
+      p = f && f.rung === 'shelter' ? M_sim_sites.ofFarm(st, f.id) : null;
     if (p && taskAt(st, household, 'upgrade', f.house)) homeTimber(st, st.households[household], p);
   });
   // ---- the verb: the head begins its cottage ----
@@ -75,7 +93,7 @@ VB['sim/upgrade'] = (() => {
     run: (st, c) => {
       const hh = st.households[st.pawns[c.actor].household],
         f = st.farmsteads[hh.farmstead],
-        s = VB['sim/sites'].farmSite(st, f);
+        s = M_sim_sites.farmSite(st, f);
       homeTimber(st, hh, s);
     },
   });
@@ -164,11 +182,11 @@ VB['sim/upgrade'] = (() => {
       if (what === 'timber')
         return f.rung === 'shelter' || f.rung === 'timber' ? [] : makingSteps(st, f, hh, 'timberhouse', project);
       if (f.rung !== 'shelter') return [];
-      const Sites = VB['sim/sites'],
+      const Sites = M_sim_sites,
         tr = p ? p.plot.places[0] : { tile: f.house, kind: 'house', steps: Sites.houseSteps(st, f.house), i: 0 },
         clearing = tr.steps
           .slice(tr.i)
-          .map((k, n) => ({ kind: k, hours: VB['sim/expansion'].stepHours(st, { ...tr, i: tr.i + n }) })),
+          .map((k, n) => ({ kind: k, hours: M_sim_expansion.stepHours(st, { ...tr, i: tr.i + n }) })),
         list = [...clearing, ...(p ? p.plot.steps.slice(p.plot.open) : cottageSteps(f.house))],
         lack = p
           ? p.plot.open > WALLS
@@ -366,5 +384,5 @@ VB['sim/upgrade'] = (() => {
   }
   on('timberHome', (st, { household }) => outTimber(st, household));
   on('stepDone', (st, { type, id }) => (type === 'household' ? outTimber(st, id) : 0));
-  return { homeTimber, ownRung };
-})();
+  export { homeTimber, ownRung };
+

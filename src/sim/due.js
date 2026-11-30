@@ -1,6 +1,6 @@
 // @sys sim/due [kernel]: the due-queue (Rules for cost, 4) as a pure helper over a list its owner keeps sorted by a due key: where an entry stands,
 // its insert, its removal, and the taking of the entries due by a time (VB-1473). No state of its own, no domain, no randomness.
-VB['sim/due'] = (() => {
+
   // A queue is a plain array its owner holds in state. Its order is given by `key(entry, ctx)`, the entry's due time, and for a queue
   // ordered by due then id by `tie(entry, ctx)`, a number no two entries share; the queue in the order of due alone puts a new entry after
   // those due at the same time. The key functions are the owner's, made once at its load, and ctx (st, mostly) is handed to them, so that
@@ -55,5 +55,5 @@ VB['sim/due'] = (() => {
     const n = count(q, t, key, ctx);
     return n ? q.splice(0, n) : [];
   }
-  return { at, after, insert, append, remove, count, take };
-})();
+  export { at, after, insert, append, remove, count, take };
+

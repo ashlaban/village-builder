@@ -1,17 +1,26 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-VB['sim/layout'] = (() => {
-  const { B } = VB['world/biomes'];
-  const { WOOD } = VB['sim/rules'],
-    { RIVER, openGround: farmable, byRiver, fertility, clearable, clearedFertility } = VB['sim/crops'],
-    { PATHS } = VB['sim/walking'];
-  const { drawnName, nameVillages, nameFarms, loneFarmName } = VB['sim/names']; // names at seeding
-  const { bfs, hexSteps, cutsOff, rimFull } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'];
-  const { initWear, wearIn } = VB['sim/paths'];
-  const { initGates, faceGate, gateSide, gateSteps } = VB['sim/entrances'];
-  const { newField } = VB['sim/fieldrec'];
-  const { initFish } = VB['sim/fish'],
-    { initForage } = VB['sim/forage'];
+import { B } from '../world/biomes.js';
+import { WOOD } from './rules.js';
+import { RIVER, openGround as farmable, byRiver, fertility, clearable, clearedFertility } from './crops.js';
+import { bfs, hexSteps, cutsOff, rimFull } from './hex.js';
+import { drawnName, nameVillages, nameFarms, loneFarmName } from './names.js';
+import * as M_sim_walking from './walking.js';
+import { PATHS, walkable } from './walking.js';
+import { initWear, wearIn } from './paths.js';
+import { initGates, faceGate, gateSide, gateSteps } from './entrances.js';
+import { initFish } from './fish.js';
+import { initForage } from './forage.js';
+import { newField } from './fieldrec.js';
+
+  
+  
+   // names at seeding
+  
+  
+  
+  
+  
+  
   // ---- placing farms: houses, fields, fences ----
   // A farm's fields lie within FIELD_REACH walking steps of its house (VB-109).
   const FIELD_REACH = 4;
@@ -387,7 +396,7 @@ VB['sim/layout'] = (() => {
     }
     for (const f of farmsteads) for (const fd of f.fields) w.stones[fd.tile] = 0; // fields are already made: no stones
     w.dev = new Uint8Array(w.N);
-    VB['sim/walking'].dropGround(w); // the land is laid anew: the ground is compiled again at the first step (VB-808)
+    M_sim_walking.dropGround(w); // the land is laid anew: the ground is compiled again at the first step (VB-808)
     for (const j of used) w.dev[j] = 1;
     for (const f of farmsteads) w.dev[f.house] = 3; // a house: no way wears through it (sim/paths)
     for (const v of villages) if (v.green) w.dev[v.center] = 2; // the green is open ground: the ways that meet there cross it (draw/paths)
@@ -550,30 +559,5 @@ VB['sim/layout'] = (() => {
       dh = c >= 0 ? hexSteps(w, c, house) : 0;
     return (t) => !ring.has(t) && (c < 0 || hexSteps(w, c, t) >= dh);
   }
-  return {
-    settlementGenerator,
-    farmHooks,
-    FIELD_REACH,
-    FIELD_NEAR,
-    FIELD_RULE,
-    useFieldScore,
-    HOUSE,
-    farmedLand,
-    nextTo,
-    loneVillage,
-    farmIn,
-    fieldOn,
-    placeFields,
-    siteScore,
-    houseScore,
-    nameVillages,
-    makeFarmstead,
-    findSite,
-    buildVillage,
-    nameFarms,
-    loneFarmName,
-    finishLand,
-    woodNear,
-    findLoneFarm,
-  };
-})();
+  export { settlementGenerator, farmHooks, FIELD_REACH, FIELD_NEAR, FIELD_RULE, useFieldScore, HOUSE, farmedLand, nextTo, loneVillage, farmIn, fieldOn, placeFields, siteScore, houseScore, nameVillages, makeFarmstead, findSite, buildVillage, nameFarms, loneFarmName, finishLand, woodNear, findLoneFarm };
+

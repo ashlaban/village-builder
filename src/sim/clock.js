@@ -1,70 +1,128 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
-VB['sim/clock'] = (() => {
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.js';
+import { MATCH } from './roles.js';
+import { issue, register } from './commands.js';
+import { next as rnd } from './rng.js';
+import { refreshRoutes, costChanged } from './routes.js';
+import { fadeWear } from './paths.js';
+import { trustOf } from './ownership.js';
+import { log, startFold, foldHistory, commanded, unplanned } from './records.js';
+import { reckon as reckonWinter, fallDue as climateDue, layGround } from './climate.js';
+import { refreshHoursStep, ROW_STEPS, WINTER_AT, winterDay, winterStep } from './villagehours.js';
+import { seasonBegins, frostDay, frostSeen, winterAhead } from './weather.js';
+import { SOCIAL } from './ties.js';
+import { outdoors } from './encounters.js';
+import * as M_sim_projects from './projects.js';
+import { talkHour, fadeRelations } from './relations.js';
+import { lapseClaims } from './claims.js';
+import { lapsedStakes } from './stakes.js';
+import { growTrees } from './forest.js';
+import { herdsBack, halveGraze } from './grazing.js';
+import { spreadForest } from './spread.js';
+import { herdsDay, spring } from './herds.js';
+import { frost as lyingFrost, decay as lyingDecay } from './lying.js';
+import { frost as droveFrost } from './droving.js';
+import * as Stores from './stores.js';
+import * as M_sim_obligations from './obligations.js';
+import * as M_sim_pottery from './pottery.js';
+import { feedHousehold, spoilGrain } from './hunger.js';
+import { dueOffers } from './offers.js';
+import { fellShort } from './help.js';
+import { fieldsDay, fieldsFrost, stooksDecay } from './fields.js';
+import { meadowsSpring, hayDecay } from './meadows.js';
+import { passageDay } from './passage.js';
+import { byreDay, autumnCounts, strays, shearing } from './byre.js';
+import { recount, deerGraze, browseCrops } from './deer.js';
+import { wearDay as leatherWear } from './leather.js';
+import { lapsedFarmClaims } from './farmclaims.js';
+import * as M_sim_building from './building.js';
+import { boatsRot } from './drying.js';
+import { cartsFrost } from './carts.js';
+import * as Workdays from './workdays.js';
+import * as M_sim_sites from './sites.js';
+import { carriedOn } from './kinds.js';
+import * as M_sim_hands from './hands.js';
+import { travelling, placeOf } from './pose.js';
+import { ownTime } from './pastimes.js';
+import { reckonAll } from './work.js';
+import { dropMind } from './attention.js';
+import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.js';
+import { feedAway, dayAway, siteLodgers } from './away.js';
+import { fetchGoesOn } from './journeys.js';
+import * as M_sim_sleepers from './sleepers.js';
+import { playerStep } from './player.js';
+import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.js';
+import { riteDay, callRites } from './venues.js';
+import { packStep } from './gathering.js';
+import { fairHour } from './fair.js';
+import * as M_sim_levies from './levies.js';
+import * as M_sim_voice from './voice.js';
+import { takeDay, abed, dutyRound, eveningCall } from './day.js';
+import { refreshJobs, lookForWork } from './jobs.js';
+import * as M_sim_drinking from './drinking.js';
+import { ownRung } from './upgrade.js';
+import { visitsDue } from './visits.js';
+import { takeIn } from './service.js';
+import { dailyLife, dailyDeaths } from './lifecycle.js';
+import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.js';
+import { askingDay } from './asking.js';
+import { roundPhase, ROUND_STEPS } from './round.js';
+import { dailyBirths } from './births.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/clock', {
+  M_sim_eventkinds.eventKinds('sim/clock', {
     year: {},
   });
-  const { next: rnd } = VB['sim/rng'];
-  const { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } = VB['sim/rules'],
-    { SOCIAL } = VB['sim/ties'];
-  const { log, startFold, foldHistory } = VB['sim/records'];
-  const { growTrees } = VB['sim/forest'];
-  const { spreadForest } = VB['sim/spread'];
-  const { fieldsDay, fieldsFrost, stooksDecay } = VB['sim/fields'];
-  const { seasonBegins, frostDay, frostSeen, winterAhead } = VB['sim/weather'];
-  const { reckon: reckonWinter, fallDue: climateDue, layGround } = VB['sim/climate'];
-  const { refreshRoutes, costChanged } = VB['sim/routes'],
-    { refreshHoursStep, ROW_STEPS, WINTER_AT, winterDay, winterStep } = VB['sim/villagehours'];
-  const { fadeWear } = VB['sim/paths'];
-  const { feedHousehold, spoilGrain } = VB['sim/hunger'];
-  const Stores = VB['sim/stores'];
-  const { fellShort } = VB['sim/help'];
-  const Workdays = VB['sim/workdays'];
-  const { ownRung } = VB['sim/upgrade'];
-  const { placeByDoor, release, dropJob, stepAgents, rest } = VB['sim/agents'],
-    { travelling } = VB['sim/pose'],
-    { dropMind } = VB['sim/attention'],
-    { reckonAll } = VB['sim/work'];
-  const { placeOf } = VB['sim/pose'];
-  const { feedAway, dayAway, siteLodgers } = VB['sim/away'],
-    { fetchGoesOn } = VB['sim/journeys'];
-  const { refreshJobs, lookForWork } = VB['sim/jobs'],
-    { takeDay, abed, dutyRound, eveningCall } = VB['sim/day'],
-    { ownTime } = VB['sim/pastimes'];
-  const { issue, register } = VB['sim/commands'];
-  const { playerStep } = VB['sim/player'];
-  const { commanded, unplanned } = VB['sim/records'];
-  const { talkHour, fadeRelations } = VB['sim/relations'];
-  const { outdoors } = VB['sim/encounters'];
-  const { dailyLife, dailyDeaths } = VB['sim/lifecycle'];
-  const { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } = VB['sim/meetings'];
-  const { roundPhase, ROUND_STEPS } = VB['sim/round'];
-  const { dueOffers } = VB['sim/offers'];
-  const { askingDay } = VB['sim/asking'];
-  const { visitsDue } = VB['sim/visits'];
-  const { dailyBirths } = VB['sim/births'];
-  const { herdsDay, spring } = VB['sim/herds'];
-  const { meadowsSpring, hayDecay } = VB['sim/meadows'];
-  const { passageDay } = VB['sim/passage'];
-  const { frost: lyingFrost, decay: lyingDecay } = VB['sim/lying'];
-  const { frost: droveFrost } = VB['sim/droving'];
-  const { byreDay, autumnCounts, strays, shearing } = VB['sim/byre'];
-  const { herdsBack, halveGraze } = VB['sim/grazing'];
-  const { recount, deerGraze, browseCrops } = VB['sim/deer'];
-  const { wearDay: leatherWear } = VB['sim/leather'];
-  const { lapseClaims } = VB['sim/claims'];
-  const { lapsedStakes } = VB['sim/stakes'];
-  const { lapsedFarmClaims } = VB['sim/farmclaims'];
-  const { occasionsDue, callMeetings, VILLAGE_STEPS } = VB['sim/occasions'];
-  const { packStep } = VB['sim/gathering'],
-    { fairHour } = VB['sim/fair'];
-  const { riteDay, callRites } = VB['sim/venues'];
-  const { takeIn } = VB['sim/service'];
-  const { trustOf } = VB['sim/ownership'];
-  const { boatsRot } = VB['sim/drying'],
-    { cartsFrost } = VB['sim/carts'],
-    { carriedOn } = VB['sim/kinds'],
-    { MATCH } = VB['sim/roles'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
   // ---- the calendar (VB-241) ----
   // CALENDAR is everything the clock runs, in the order it runs: each 6-minute step walks the table once, top to bottom, and runs each
@@ -120,7 +178,7 @@ VB['sim/clock'] = (() => {
       every: 'hour',
       owner: 'sim/sleepers',
       note: "each pawn's sleep owed reckoned, and in the working day one that owes a night sleeps (VB-1645)",
-      run: (st, c) => VB['sim/sleepers'].hour(st, c),
+      run: (st, c) => M_sim_sleepers.hour(st, c),
     },
     {
       every: 'hour',
@@ -168,7 +226,7 @@ VB['sim/clock'] = (() => {
       at: { hour: [WORK[0] - 1, WORK[1]] },
       owner: 'sim/voice',
       note: "a member's leave (its head's dated grant) begins at its hour; after the morning's allotment, the members' own asks of leave (VB-1555, VB-1763)",
-      run: (st, c) => VB['sim/voice'].hour(st, c),
+      run: (st, c) => M_sim_voice.hour(st, c),
     },
     {
       every: 'hour',
@@ -222,7 +280,7 @@ VB['sim/clock'] = (() => {
           // the day's fire first, then the meal (VB-327: the cold reaches health); a booth farm's household with no roof yet sleeps
           // under the open sky (VB-1544)
           const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-            open = !!f && f.rung === 'shelter' && VB['sim/building'].roofless(st, hh);
+            open = !!f && f.rung === 'shelter' && M_sim_building.roofless(st, hh);
           feedHousehold(st, hh, c.season, open ? 'none' : undefined);
           spoilGrain(st, hh);
           Stores.spoilAle(st, hh);
@@ -258,7 +316,7 @@ VB['sim/clock'] = (() => {
       run: (st) => {
         const lapsed = lapseClaims(st);
         lapsedStakes(st, lapsed);
-        VB['sim/sites'].lapsedSites(st, lapsed);
+        M_sim_sites.lapsedSites(st, lapsed);
         lapsedFarmClaims(st, lapsed);
       },
     },
@@ -295,7 +353,7 @@ VB['sim/clock'] = (() => {
       run: (st) => {
         // not while a claimant mends the farm (VB-033); a house held in trust stands empty and decays as an empty farm's (VB-309)
         for (const f of st.farmsteads)
-          if ((f.household === null || trustOf(st, f.household)) && !VB['sim/projects'].onFarm(st, f.id)) {
+          if ((f.household === null || trustOf(st, f.household)) && !M_sim_projects.onFarm(st, f.id)) {
             // its restoration (VB-123)
             f.condition = Math.max(0, (f.condition ?? 1) - 0.08 / YEAR_DAYS);
             if (f.state === 'derelict' && f.condition < 0.15) {
@@ -309,7 +367,7 @@ VB['sim/clock'] = (() => {
       every: 'day',
       owner: 'sim/building',
       note: 'booths unkept rot away (VB-784)',
-      run: (st) => VB['sim/building'].rotBooths(st),
+      run: (st) => M_sim_building.rotBooths(st),
     },
     {
       every: 'day',
@@ -346,7 +404,7 @@ VB['sim/clock'] = (() => {
       every: 'year',
       owner: 'sim/pottery',
       note: 'a quarter of the pots break (VB-366)',
-      run: (st) => VB['sim/pottery'].breakAll(st),
+      run: (st) => M_sim_pottery.breakAll(st),
     },
     { every: 'year', owner: 'sim/meadows', note: 'the meadows are grass again', run: (st) => meadowsSpring(st) },
     {
@@ -579,28 +637,28 @@ VB['sim/clock'] = (() => {
       when: (st) => !!st.daysToday || !!st.obligationsDue,
       owner: 'sim/levies',
       note: "a day's calls come on duty and those who gave their hours go home (VB-462)",
-      run: (st) => VB['sim/levies'].step(st),
+      run: (st) => M_sim_levies.step(st),
     },
     {
       every: 'step',
       when: (st) => !!st.handsToday,
       owner: 'sim/hands',
       note: "the hands lent today who have given their hours go home, and a day's help closes with it (VB-470)",
-      run: (st) => VB['sim/hands'].step(st),
+      run: (st) => M_sim_hands.step(st),
     },
     {
       every: 'step',
       when: (st) => !!st.obligationsDue && st.obligationsDue.length > 0,
       owner: 'sim/obligations',
       note: 'the obligations whose term has ended go on to their next term, or are overdue (VB-310)',
-      run: (st) => VB['sim/obligations'].step(st),
+      run: (st) => M_sim_obligations.step(st),
     },
     {
       every: 'step',
       when: (st) => !!st.thirstDue && st.thirstDue.length > 0,
       owner: 'sim/drinking',
       note: 'a pawn 36 hours without a drink leaves what it does and goes to drink (VB-1585); only those that ended a day thirsty are held',
-      run: (st) => VB['sim/drinking'].step(st),
+      run: (st) => M_sim_drinking.step(st),
     },
     {
       every: 'step',
@@ -810,5 +868,6 @@ VB['sim/clock'] = (() => {
     run: (st, c) => advance(st, c.args.hours),
   });
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { CALENDAR, calendarRows, advance, ticking, stepsIn, PAGE: ['advance'] };
-})();
+  const X_PAGE = ['advance'];
+export { CALENDAR, calendarRows, advance, ticking, stepsIn, X_PAGE as PAGE };
+

@@ -1,39 +1,38 @@
 // @sys sim/births [social]: conception, pregnancy, childbirth and nursing of married women, and of courting ones (VB-555): a child born to an
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Attitudes from './attitudes.js';
+import * as Culture from '../culture.js';
+import { DAY, YEAR_DAYS, MALE, FEMALE } from './rules.js';
+import { emit, on } from './events.js';
+import { next as rnd, drawer } from './rng.js';
+import * as M_sim_graph from './graph.js';
+import { joinHousehold, person, personEvent, lifeEvent, log, fullName, spouseOf, atHousehold, kinNear, settlementIdOf, membersOf, childrenOf } from './records.js';
+import { raiseTie, floorKin } from './ties.js';
+import * as Traits from './traits.js';
+import * as M_sim_skills from './skills.js';
+import { initRelations } from './relations.js';
+import { refreshRoles } from './heirs.js';
+import { COURT } from './courting.js';
+import { killPawn } from './lifecycle.js';
 //   unmarried mother is born outside marriage, until its parents marry each other
-VB['sim/births'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/births', {
+  M_sim_eventkinds.eventKinds('sim/births', {
     born: { group: 'life', notice: 'family', skip: 'family', word: 'births' },
     bornOutside: {}, // a child born outside marriage, and one its parents' marriage made born in it (VB-555)
     legitimated: {},
     child: {},
   });
-  const { next: rnd, drawer } = VB['sim/rng'];
-  const { emit } = VB['sim/events'];
-  const { DAY, YEAR_DAYS, MALE, FEMALE } = VB['sim/rules'];
-  const {
-    joinHousehold,
-    person,
-    personEvent,
-    lifeEvent,
-    log,
-    fullName,
-    spouseOf,
-    atHousehold,
-    kinNear,
-    settlementIdOf,
-    membersOf,
-    childrenOf,
-  } = VB['sim/records'];
-  const Culture = VB['culture'],
-    Attitudes = VB['sim/attitudes'],
-    Traits = VB['sim/traits'];
-  const { initRelations } = VB['sim/relations'],
-    { raiseTie, floorKin } = VB['sim/ties'];
-  const { refreshRoles } = VB['sim/heirs'];
-  const { killPawn } = VB['sim/lifecycle'];
-  const { COURT } = VB['sim/courting'];
-  const { on } = VB['sim/events'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // @tunable BIRTH: births: natural fertility of married women (Coale and Trussell 1974), relative to ages 20-24; times in game days
   const BIRTH = {
     peak: 0.015,
@@ -92,7 +91,7 @@ VB['sim/births'] = (() => {
       ),
       p = st.pawns[id];
     p.born = st.t;
-    VB['sim/graph'].born(st, id); // its family edge (VB-043)
+    M_sim_graph.born(st, id); // its family edge (VB-043)
     p.alive = true;
     p.age = 0;
     // conceived while courting, and its mother has not married since: born outside marriage, in her household (VB-555); a widow's
@@ -100,7 +99,7 @@ VB['sim/births'] = (() => {
     if (courted && spouseOf(st, m.id) === null) p.outside = true;
     joinHousehold(st, hh, id);
     Traits.born(st, id); // its traits, from its parents by birth and its culture (VB-519)
-    VB['sim/skills'].born(st, id); // its skill at each type of work (VB-475)
+    M_sim_skills.born(st, id); // its skill at each type of work (VB-475)
     const v = settlementIdOf(st, p); // its village's norm joins its parents' (VB-1230)
     Culture.initPerson(p, Attitudes.inherit(m.att, father.att, v === null ? null : membersOf(st, v)));
     initRelations(st, p);
@@ -217,5 +216,5 @@ VB['sim/births'] = (() => {
       });
     }
   });
-  return { BIRTH, conceiveChance, courtChance, expectedBirths, dailyBirths };
-})();
+  export { BIRTH, conceiveChance, courtChance, expectedBirths, dailyBirths };
+

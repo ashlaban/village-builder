@@ -1,18 +1,22 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
+import { YEAR } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Rules from './registry.js';
+import * as Workmanship from './workmanship.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
+import * as Targets from './targets.js';
+import { villageRock } from './quern.js';
 // wear of its tools (sim/ironwork), and its spare ones, counted by kind and dealt at the fair; its grindstone of sandstone, that shortens the
 // winter's mending; both cut or hewn at home from a load of the rock on the heap
 // Design: design.md, The metals and the stones (The whetstone, The grindstone: Decided, 16 Nov; the numbers Proposed); docs/plans/VB-702.md.
 // The numbers are the registry's rows (sim/goods `rows`: a kind is a row, so a third kind is one more); a piece's grade of workmanship takes
 // its working (the share of the wear it saves, of the mending hours) and its years its life (sim/workmanship, VB-761). Known limit: the
 // grade is drawn once at a cutting and is the grade of the piece set in use then; the spares are counted by kind alone, and sound.
-VB['sim/whetstone'] = (() => {
-  const { YEAR } = VB['sim/rules'];
-  const Goods = VB['sim/goods'],
-    Stores = VB['sim/stores'],
-    Targets = VB['sim/targets'],
-    Workmanship = VB['sim/workmanship'],
-    Rules = VB['sim/registry'];
-  const { villageRock } = VB['sim/quern'];
+
+  
+  
+  
   // @tunable WHET: the whetstone and the grindstone besides their rows (VB-743; Proposed, the plan of VB-702): renewYears, how long before its
   // end a grindstone is to be replaced; urgency: a side craft's, as the quern's hewing.
   const WHET = { renewYears: 2, urgency: 0.5 };
@@ -228,20 +232,7 @@ VB['sim/whetstone'] = (() => {
       },
     },
   };
-  VB['sim/methods'].labour(KINDS.cutWhet, { inside: true });
-  VB['sim/methods'].labour(KINDS.hewGrind, { inside: true });
-  return {
-    WHET,
-    KINDS,
-    inUse,
-    wearFactor,
-    mendFactor,
-    cuttable,
-    hewable,
-    wantsCut,
-    wantsHew,
-    loadOf,
-    cut,
-    hewn,
-  };
-})();
+  M_sim_methods.labour(KINDS.cutWhet, { inside: true });
+  M_sim_methods.labour(KINDS.hewGrind, { inside: true });
+  export { WHET, KINDS, inUse, wearFactor, mendFactor, cuttable, hewable, wantsCut, wantsHew, loadOf, cut, hewn };
+

@@ -1,23 +1,34 @@
 // @sys sim/planview [derived]: the page's reads of a pawn's plan (Sim.planView(st, pawn), VB-1746: the routine, the sleeping hours, the tasks with why each
+import { cal, DAY, SEASON_DAYS } from './rules.js';
+import { CROPS } from './crops.js';
+import { fireOf } from './house.js';
+import { pawnPlan as planOf } from './steps.js';
+import { heldFarms } from './ownership.js';
+import { frostExpected } from './weather.js';
+import { MOW_LAST, hayWanted } from './meadows.js';
+import { timberOf, timberFree, pileOf } from './wood.js';
+import { GOALS, goalOf, goalSteps } from './kinds.js';
+import { controlOf, nextOf, waitsOf } from './controller.js';
+import { supplyOutlook, reckon } from './outlook.js';
 //   waits,
 //   what the plan has the pawn on and does next), of the fire (Sim.fireView, VB-1653) and of the windows that press with nothing planned
 //   (Sim.planGaps, VB-1650; sim/agenda's until VB-1764); views computed when the page asks, as the strip is (sim/strip): they write
 //   nothing and no simulation module reads them (VB-1646; VB-1657 split them from the player's plan module;
 //   the pawn's own steps of its plan record since VB-1754)
-VB['sim/planview'] = (() => {
-  const { cal, DAY, SEASON_DAYS } = VB['sim/rules'];
-  const { timberOf, timberFree, pileOf } = VB['sim/wood'];
-  const { GOALS, goalOf, goalSteps } = VB['sim/kinds'];
-  const { CROPS } = VB['sim/crops'];
-  const { MOW_LAST, hayWanted } = VB['sim/meadows'];
-  const { heldFarms } = VB['sim/ownership'];
-  const { frostExpected } = VB['sim/weather'];
-  const { pawnPlan: planOf } = VB['sim/steps'];
-  const { controlOf, nextOf, waitsOf } = VB['sim/controller'];
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const today = (st) => Math.floor(st.t / DAY);
   const empty = (st) => ({ routine: [], sleep: null, tasks: [], steps: [], day: today(st), done: [], last: null });
-  const { supplyOutlook, reckon } = VB['sim/outlook'];
-  const { fireOf } = VB['sim/house'];
+  
+  
   // ---- the page's read: Sim.planView(st, id) ----
   // A task at a tile as the view shows it: its goal kind and tile (`site`), the kind of the step open or next (`step`, null with none
   // left), whether that step's job is posted (`stands`), and its job's key (null while not posted).
@@ -175,5 +186,6 @@ VB['sim/planview'] = (() => {
     return out.sort((a, b) => a.deadline.t - b.deadline.t || a.tile - b.tile);
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return { planView, fireView, planGaps, PAGE: ['planView', 'fireView', 'planGaps'] };
-})();
+  const X_PAGE = ['planView', 'fireView', 'planGaps'];
+export { planView, fireView, planGaps, X_PAGE as PAGE };
+

@@ -1,5 +1,5 @@
 // @sys sim/eventkinds [kernel]: the kinds of event of the record (VB-1946), one record a kind declared at load by the module that writes it, joined here
-VB['sim/eventkinds'] = (() => {
+
   // How many years a kind stays on the record in full (Kim, 10 November 2026; QUESTION_ARCHIVE.md, "VB-199"): a kind with no `keep` is
   // notable and kept for good; the routine ones are folded by sim/records into one count per kind, village and year once that old.
   const KEEP = { short: 2, generation: 25 };
@@ -28,5 +28,6 @@ VB['sim/eventkinds'] = (() => {
   // The field `field` of kind's record, or undefined.
   const eventOf = (kind, field) => (Object.hasOwn(EVENTS, kind) ? EVENTS[kind][field] : undefined);
   // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944): each kind's record, read by page/notices
-  return { PAGE: ['EVENTS'], KEEP, EVENTS, eventKinds, keepOf, eventOf };
-})();
+  const X_PAGE = ['EVENTS'];
+export { X_PAGE as PAGE, KEEP, EVENTS, eventKinds, keepOf, eventOf };
+

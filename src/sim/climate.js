@@ -1,15 +1,22 @@
 // @sys sim/climate [kernel]: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): a world's latitude, the map read in
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { DAY, SEASON_DAYS, YEAR_DAYS } from './rules.js';
+import * as Due from './due.js';
+import * as Walk from './walking.js';
+import { groundChanged } from './routes.js';
+import { log } from './records.js';
 // bands of rows, each band's curve of the year's temperature, and the winter's dates, reckoned once a year on autumn day 1 from the
 // curve and the winter's warmth and taken from a due-queue as they fall; and how far a world's growing year lies from the middle world's.
 // The weather (sim/weather) draws the seasons and the year's thaw and frost about the normal; this module holds the normal itself, by
 // latitude, and the dates it gives the ground and the water: as a date falls, its band's rows come to the ground of its state
 // (sim/walking's compiled ground, VB-808), and the ground of a normal winter is what the winter table of hours is searched over.
-VB['sim/climate'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/climate', {
+  M_sim_eventkinds.eventKinds('sim/climate', {
     climate: { keep: 'short' }, // a winter's date falls in a band of the map (VB-807)
   });
-  const { DAY, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'];
+  
   // A table one domain reads lives in its domain (VB-419).
   // @tunable CLIMATE: worlds, the four climates a world is made in, by the latitude of its middle row in degrees north (middle, the default:
   //   every world made before VB-807 is the middle world); degPerRow, how much further north a row is than the row below it, so the map's
@@ -45,10 +52,9 @@ VB['sim/climate'] = (() => {
     lapse: 8,
   });
   const C = CLIMATE;
-  const { log } = VB['sim/records'];
-  const Due = VB['sim/due'];
-  const Walk = VB['sim/walking'],
-    { groundChanged } = VB['sim/routes'];
+  
+  
+  
   // The winter's dates, in the order they fall in a winter: each the first day of its kind (CLIMATE's thresholds).
   const DATES = Object.freeze(['frost', 'lakeBears', 'soundShut', 'soundBears', 'thaw', 'open']);
   const AUTUMN = 2 * SEASON_DAYS, // the day of the year (0-based) the dates are reckoned from
@@ -234,23 +240,5 @@ VB['sim/climate'] = (() => {
   // A band's state now (what VB-808 and on will read), by band or by a tile's row.
   const bandState = (st, b) => (st.climate ? st.climate.bands[b].state : 'open');
   VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
-  return {
-    CLIMATE,
-    DATES,
-    latOf,
-    bandOfRow,
-    bandLat,
-    bandName,
-    curve,
-    temp,
-    datesOf,
-    growDays,
-    shiftOf,
-    reckon,
-    fallDue,
-    seedClimate,
-    bandState,
-    layGround,
-    normalGround,
-  };
-})();
+  export { CLIMATE, DATES, latOf, bandOfRow, bandLat, bandName, curve, temp, datesOf, growDays, shiftOf, reckon, fallDue, seedClimate, bandState, layGround, normalGround };
+

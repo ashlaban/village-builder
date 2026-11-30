@@ -1,4 +1,24 @@
 // @sys sim/gathering [agency]: the gathering (VB-294; design.md, The gathering): at its autumn meeting a village with a green offers to host and every
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import { GATHERING, TRAVEL, YEAR, SEASON_DAYS, DAY, WORK, MARRIAGE, HEALTH, BREW, cal } from './rules.js';
+import { on, emit } from './events.js';
+import { issue, register } from './commands.js';
+import * as Decisions from './decisions.js';
+import { next as rnd } from './rng.js';
+import { settlement, age, spouseOf, unplanned, fullName, living, log, practice } from './records.js';
+import { hoursBetween, withinDay } from './villagehours.js';
+import * as Traits from './traits.js';
+import { book, opinionOf } from './relations.js';
+import * as Disputes from './disputes.js';
+import * as Territory from './territory.js';
+import * as Stores from './stores.js';
+import { kinHouseholds } from './exchange.js';
+import * as Green from './green.js';
+import { stayOf } from './pose.js';
+import { pourAle } from './feast.js';
+import { call, onEnd, VILLAGE_STEPS } from './occasions.js';
 //   village ranks the hosts it would walk to, by effective hours; once all have met, each goes to one gathering that stands (three villages
 //   or more, the host among them, lodged by its farms); the district is the villages of one gathering, read from the choice; going there (VB-295): each
 //   household's plan of who goes and who
@@ -18,34 +38,31 @@
 //   goer lodged in the host village, from the
 //   lodging until it packs)}: written by the verbs goGathering and stayHome (setGoing), the lodging and the packing, all here
 // @notstock household.gathering: a household's plan of who goes to the gathering (a decision, not an amount; VB-295)
-VB['sim/gathering'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/gathering', {
+  M_sim_eventkinds.eventKinds('sim/gathering', {
     gathering: { group: 'custom' }, // the villages that go to a host's gathering this winter (VB-294)
     gatheringHeld: { group: 'custom' }, // who was at a host's gathering on its last day, and the ale poured (VB-295)
   });
-  const { settlement } = VB['sim/records'];
-  const { GATHERING, TRAVEL, YEAR, SEASON_DAYS, DAY, WORK, MARRIAGE, HEALTH, BREW, cal } = VB['sim/rules'];
-  const { age, spouseOf, unplanned, fullName, living } = VB['sim/records'];
-  const { next: rnd } = VB['sim/rng'];
-  const Traits = VB['sim/traits'],
-    Stores = VB['sim/stores'];
-  const { call, onEnd, VILLAGE_STEPS } = VB['sim/occasions'];
-  const { pourAle } = VB['sim/feast'];
-  const { book } = VB['sim/relations'];
-  const { stayOf } = VB['sim/pose'];
-  const { on, emit } = VB['sim/events'];
-  const { hoursBetween, withinDay } = VB['sim/villagehours'];
-  const { log, practice } = VB['sim/records'];
-  const { opinionOf } = VB['sim/relations'];
-  const { kinHouseholds } = VB['sim/exchange'];
-  const Green = VB['sim/green'];
-  const { issue, register } = VB['sim/commands'];
-  const Customs = VB['sim/customs'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const G = GATHERING;
-  const Decisions = VB['sim/decisions'],
-    Disputes = VB['sim/disputes'],
-    Territory = VB['sim/territory'];
+  
   const choiceOf = (st, vid) => st.villages[vid].gathering || null;
   const farmsOf = (st, v) => Green.houses(st, v).length; // occupied farms: a household each
   // A village that can host: one with a green and people on its farms.
@@ -816,19 +833,5 @@ VB['sim/gathering'] = (() => {
     check: (st, c) => settlement(st, c) || choiceWhy(st, c.actor.settlement, c.args),
     run: (st, c) => setGathering(st, c.actor.settlement, c.args),
   });
-  return {
-    chooseGathering,
-    choiceWhy,
-    setGathering,
-    settleGatherings,
-    district,
-    gatherings,
-    whenHeld,
-    rank,
-    canHost,
-    ahead,
-    packStep,
-    goWhy,
-    hearBorders,
-  };
-})();
+  export { chooseGathering, choiceWhy, setGathering, settleGatherings, district, gatherings, whenHeld, rank, canHost, ahead, packStep, goWhy, hearBorders };
+

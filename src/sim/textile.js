@@ -1,20 +1,27 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import { SEASON_DAYS } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import { log, atFarm } from './records.js';
+import * as Skills from './skills.js';
+import { draw } from './workmanship.js';
+import * as Projects from './projects.js';
+import { declare } from './makings.js';
+import * as Stores from './stores.js';
 // length of cloth at the household's loom, the loom a small making; the practice "Spinning and weaving are" and the ranks it gives
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry: Wool to cloth, Who spins; Decided
 // 11 Nov, the numbers Proposed); backlog/VB-185.md. The fleeces are shorn at the fold (sim/byre); the cloth waits for dress (VB-363).
-VB['sim/textile'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/textile', {
+  M_sim_eventkinds.eventKinds('sim/textile', {
     loomBuilt: {}, // a household's loom built (VB-362)
   });
-  const { SEASON_DAYS } = VB['sim/rules'];
-  const Stores = VB['sim/stores'],
-    Projects = VB['sim/projects'],
-    Customs = VB['sim/customs'],
-    Skills = VB['sim/skills'];
-  const { declare } = VB['sim/makings'];
-  const { draw } = VB['sim/workmanship'];
-  const { log, atFarm } = VB['sim/records'];
+  
+  
+  
+  
+  
   // @tunable TEXTILE: wool to cloth (VB-362; Proposed by slice 6's plan, in the game's work hours, 576 an adult a year; dress for six,
   // about two lengths a year, then takes some 180 hours, a third of one adult's year, nearly all of it spinning: acoup, "Clothing, How
   // Did They Make It?", III). spinHours: a skein from one fleece; yarnStock: the skeins a household spins up to; reach: the steps from the
@@ -190,8 +197,8 @@ VB['sim/textile'] = (() => {
     },
   };
   // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)
-  VB['sim/methods'].labour(KINDS.weave, { inside: true });
-  VB['sim/methods'].labour(KINDS.loom, { inside: true });
-  VB['sim/methods'].mind(KINDS.spin); // spinning minded beside other work, a charge held (VB-1750)
-  return { TEXTILE, SPINNERS, KINDS, practice, rank, hasLoom, yarnOf, clothOf, spun, woven, seedLooms, seedFleeces };
-})();
+  M_sim_methods.labour(KINDS.weave, { inside: true });
+  M_sim_methods.labour(KINDS.loom, { inside: true });
+  M_sim_methods.mind(KINDS.spin); // spinning minded beside other work, a charge held (VB-1750)
+  export { TEXTILE, SPINNERS, KINDS, practice, rank, hasLoom, yarnOf, clothOf, spun, woven, seedLooms, seedFleeces };
+

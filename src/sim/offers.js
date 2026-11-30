@@ -1,4 +1,17 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as M_sim_norms from './norms.js';
+import { DAY, YEAR, TRAVEL } from './rules.js';
+import * as M_sim_events from './events.js';
+import { register } from './commands.js';
+import { agentWhy } from './decisions.js';
+import * as Due from './due.js';
+import { living, unplanned, log, fullName, holdingOf, atHousehold, settlementIdOf } from './records.js';
+import * as Ties from './ties.js';
+import * as M_sim_traits from './traits.js';
+import * as Relations from './relations.js';
+import { grainOf } from './stores.js';
 //   makes and another answers, yes or no, once, when it falls due, by its basis's rule (the played pawn as it likes, its pawn's judgement
 //   shown as advice); a yes settles by the basis's verbs (the right at once, goods carried by the one who gives), a no is a memory
 // @state st.offers[]: the open offers, sorted by due (after those due at the same time), each {id, from, to (pawn ids; for a gift given
@@ -14,25 +27,21 @@
 // @state pawn.ask (VB-692): absent or null, else the id of the one open offer about the pawn's own future it holds (the basis's subject: the
 //   one a match would marry for the man's side, the claimant, the leader of a party, the servant, the heir); written when such an offer
 //   is kept and cleared when it closes, so a pawn holds at most one (plan VB-682, section 2, Caps). Plain data, saved with the pawn.
-VB['sim/offers'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/offers', {
+  M_sim_eventkinds.eventKinds('sim/offers', {
     offerLapsed: { group: 'marriage' },
     offerRefused: {}, // goods offered or asked for, refused (VB-690)
     faithBroken: {}, // a debt it could meet refused (VB-707); kept for good
   });
-  const Due = VB['sim/due'],
-    dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
-  const { living, unplanned } = VB['sim/records'];
-  const { register } = VB['sim/commands'];
-  const { DAY, YEAR, TRAVEL } = VB['sim/rules'];
-  const Relations = VB['sim/relations'],
-    Ties = VB['sim/ties'],
-    { remember } = Relations,
-    { SOCIAL } = Ties;
-  const { log, fullName, holdingOf, atHousehold, settlementIdOf } = VB['sim/records'];
-  const { grainOf } = VB['sim/stores'];
-  const { agentWhy } = VB['sim/decisions'];
+  const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
+  
+  
+  
+  const { remember } = Relations, { SOCIAL } = Ties;
+  
+  
+  
   const home = (st, id) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
   const alive = (st, id) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
   const onRoad = (a) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
@@ -258,12 +267,12 @@ VB['sim/offers'] = (() => {
     const hh = st.pawns[by].household;
     if (hh === null || st.households[hh].dissolved) return false;
     if (Relations.balance(st, o.from, by) < worth) return false; // what `by` owes the asker, now
-    const w = VB['sim/norms'].norm('proper', 'food', 'food', 0); // grain for nothing, within a class: ordinary unless custom says none
+    const w = M_sim_norms.norm('proper', 'food', 'food', 0); // grain for nothing, within a class: ordinary unless custom says none
     return w !== 'none' && w !== 'hard';
   }
   // Does pawn `by` meet a debt it could meet: its honour's weight of the breach (TRAITS.acts.honour.breach, 0.5 to 1.5) at least 1,
   // that is, an honour from half up
-  const keepsFaith = (st, by) => VB['sim/traits'].act(st, by, 'honour', 'breach') >= 1;
+  const keepsFaith = (st, by) => M_sim_traits.act(st, by, 'honour', 'breach') >= 1;
   VB.counter(
     'faithBroken',
     'Refusals of an ask by one who owed the asker its worth and could have met it (sim/offers, VB-707)',
@@ -272,7 +281,7 @@ VB['sim/offers'] = (() => {
   function breakFaith(st, o, by, worth) {
     VB.count.faithBroken++;
     remember(st, o.from, by, 'brokeFaith');
-    VB['sim/events'].emit(st, 'faithBroken', { by, creditor: o.from, worth });
+    M_sim_events.emit(st, 'faithBroken', { by, creditor: o.from, worth });
     log(
       st,
       `${fullName(st.pawns[by])} broke faith with ${fullName(st.pawns[o.from])}, refusing ${what(st, o)} it owed.`,
@@ -439,26 +448,5 @@ VB['sim/offers'] = (() => {
         : cannotAnswer(st, c.actor, c.target)),
     run: (st, c) => answer(st, c.actor, c.target, c.args.yes),
   });
-  return {
-    BASES,
-    basis,
-    make,
-    cannotOffer,
-    cannotAnswer,
-    answer,
-    advice,
-    breaks,
-    keepsFaith,
-    breakFaith,
-    warning,
-    dueOffers,
-    conclude,
-    heldBy,
-    answerOpinion,
-    giftOf,
-    delivery,
-    partyOf,
-    refOf,
-    what,
-  };
-})();
+  export { BASES, basis, make, cannotOffer, cannotAnswer, answer, advice, breaks, keepsFaith, breakFaith, warning, dueOffers, conclude, heldBy, answerOpinion, giftOf, delivery, partyOf, refOf, what };
+

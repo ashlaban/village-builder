@@ -1,29 +1,47 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Norms from './norms.js';
+import { HELP, GOODWILL, HERD, TRAVEL, stalled } from './rules.js';
+import * as M_sim_methods from './methods.js';
+import * as Rules from './registry.js';
+import { emit } from './events.js';
+import { issue } from './commands.js';
+import { agentWhy } from './decisions.js';
+import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.js';
+import { withinDay, byLand } from './villagehours.js';
+import { addTie } from './ties.js';
+import * as M_sim_traits from './traits.js';
+import { book, balance, remember } from './relations.js';
+import { MOOD, level as moodOf, word as moodWord } from './mood.js';
+import { herdsOf, winterNeed } from './herds.js';
+import { payInAnimals } from './droving.js';
+import * as Goods from './goods.js';
+import * as Stores from './stores.js';
+import { floorOf, dailyNeed, servedLast } from './hunger.js';
+import { daysOfFood } from './foodneed.js';
+import * as Offers from './offers.js';
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
 // the start in life that meets it and the job that leads the animal home (VB-390); whom a household deals with first, its kin
-VB['sim/exchange'] = (() => {
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/exchange', {
+  M_sim_eventkinds.eventKinds('sim/exchange', {
     gift: { keep: 'generation', personal: true, skip: 'help' },
   });
-  const Goods = VB['sim/goods'],
-    Stores = VB['sim/stores'];
-  const Rules = VB['sim/registry'];
-  const { book, balance, remember } = VB['sim/relations'],
-    { addTie } = VB['sim/ties'];
-  const { HELP, GOODWILL, HERD, TRAVEL, stalled } = VB['sim/rules'];
-  const { withinDay, byLand } = VB['sim/villagehours'];
-  const { agentWhy } = VB['sim/decisions'];
-  const { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } = VB['sim/records'];
-  const { herdsOf, winterNeed } = VB['sim/herds'];
-  const { payInAnimals } = VB['sim/droving'];
-  const { floorOf, dailyNeed, servedLast } = VB['sim/hunger'],
-    { daysOfFood } = VB['sim/foodneed'];
-  const Norms = VB['sim/norms'];
-  const Offers = VB['sim/offers'];
-  const { issue } = VB['sim/commands'],
-    { emit } = VB['sim/events'];
-  const { MOOD, level: moodOf, word: moodWord } = VB['sim/mood'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // allowance's goodwill term (design.md, The gift: Allowance), relations' quantity, contributed here because its limit needs the receiving
   // household's need: plus what the giver owes the receiver, minus what the receiver owes beyond GOODWILL.limitDays of its household's
   // need. Switched on by GOODWILL.acts (VB-220).
@@ -361,7 +379,7 @@ VB['sim/exchange'] = (() => {
       to = h !== null ? st.households[h] : null;
     if (!from || !to || to === from || to.dissolved) return null;
     const out = Rules.explain(st, 'allowance', { giver, receiver, from, to }),
-      word = VB['sim/traits'].wordOf(st, giver, 'generosity'); // "own reserve: open-handed" (VB-520; design.md, The twelve traits)
+      word = M_sim_traits.wordOf(st, giver, 'generosity'); // "own reserve: open-handed" (VB-520; design.md, The twelve traits)
     if (word) for (const q of out.parts) if (q.key === 'reserve') q.label += ': ' + word;
     for (const q of out.parts) if (q.key === 'mood') q.label += ': ' + moodWord(moodOf(st, giver)); // "Mood: low" (VB-875)
     return out;
@@ -589,7 +607,7 @@ VB['sim/exchange'] = (() => {
       post(`lead:h${hh.id}:${w.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: w.from });
     },
   }; // the animals haltered at the site and led home, as a load in hand: set down at the door by the kind's delivery (VB-1750)
-  VB['sim/methods'].carry(KIND, 'lead', {
+  M_sim_methods.carry(KIND, 'lead', {
     look: 'cow',
     words: 'Leading the cow home',
     deliver: (st, j, hh) => ledHome(st, j, hh), // left at the door (VB-1748): the animal led is paid at the door, not a load made
@@ -602,25 +620,6 @@ VB['sim/exchange'] = (() => {
     met: (st, g) => (g.job.made || 0) > 0,
   });
 
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: ['explainAllowance', 'giftWarning'],
-    carrierOf,
-    assessGift,
-    settleGift,
-    receive,
-    booked,
-    explainAllowance,
-    giftWarning,
-    needValue,
-    propriety,
-    spares,
-    KEEPING,
-    ALE,
-    kinHouseholds,
-    cowWanted,
-    reviewWant,
-    startInLife,
-    KIND,
-  };
-})();
+  const X_PAGE = ['explainAllowance', 'giftWarning'];
+export { X_PAGE as PAGE, carrierOf, assessGift, settleGift, receive, booked, explainAllowance, giftWarning, needValue, propriety, spares, KEEPING, ALE, kinHouseholds, cowWanted, reviewWant, startInLife, KIND };
+

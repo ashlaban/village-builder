@@ -1,11 +1,18 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
+import * as VB from '../vb.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import * as Customs from './customs.js';
+import { inForce } from './customs.js';
+import { DAY, YEAR_DAYS, YEAR, ECON, HEALTH, MALE, FEMALE, patronym } from './rules.js';
+import * as M_sim_roles from './roles.js';
+import * as M_sim_events from './events.js';
+import * as Crowding from './crowding.js';
+import * as Graph from './graph.js';
 // record of events, a pawn's events as positions in it, and the yearly fold of its routine events (VB-199)
-VB['sim/records'] = (() => {
-  const Customs = VB['sim/customs'],
-    { inForce } = VB['sim/customs'];
-  const Crowding = VB['sim/crowding'],
-    Graph = VB['sim/graph'];
-  const { DAY, YEAR_DAYS, YEAR, ECON, HEALTH, MALE, FEMALE, patronym } = VB['sim/rules'];
+
+  
+  
+  
   // ---- the record of events (VB-075) ----
   // st.record: every event, appended in play: {t, kind, pawn, other, household, farm, village, n, text, self, cold, tile, reason,
   // fromFarm, by}, the fields that do not apply absent (cold: a death in a cold house, VB-327; tile: where a pawn died on the road,
@@ -41,7 +48,7 @@ VB['sim/records'] = (() => {
     KEEP: { short: SHORT, generation: GENERATION },
     keepOf,
     EVENTS,
-  } = VB['sim/eventkinds'];
+  } = M_sim_eventkinds;
 
   // @state pawn.role @cache, pawn.events: described with st.pawns[] (sim/scenarios); written here
   // @state st.recordYears[]: {year (Math.floor(t / YEAR) of its events), kind, village (absent for events of none), tally}: the routine
@@ -576,8 +583,8 @@ VB['sim/records'] = (() => {
   // (pawn.ill, sim/deaths). A keeper: living, of 7 or over, not ill. Every dependant has a named minder, a keeper: by custom its mother,
   // else its father, if they keep and live in its household; else its household's eldest keeper; with none, its nearest kin that keeps
   // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.
-  const dependant = (st, p) => p.died === null && (age(st, p) < VB['sim/roles'].CHILD.from || p.ill !== undefined);
-  const keeps = (st, q) => q.died === null && q.ill === undefined && age(st, q) >= VB['sim/roles'].CHILD.from;
+  const dependant = (st, p) => p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
+  const keeps = (st, q) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
   function minderFor(st, id) {
     const p = st.pawns[id],
       hh = p.household === null ? null : st.households[p.household],
@@ -630,7 +637,7 @@ VB['sim/records'] = (() => {
     for (const p of st.pawns)
       if (dependant(st, p) && !(p.minder >= 0 && keeps(st, st.pawns[p.minder]))) nameMinder(st, p.id);
   }
-  VB['sim/events'].on('fellIll', (st, d) => {
+  M_sim_events.on('fellIll', (st, d) => {
     if (st.pawns[d.pawn] === undefined) return;
     nameMinder(st, d.pawn);
     passCharges(st, d.pawn);
@@ -793,9 +800,7 @@ VB['sim/records'] = (() => {
       ? null
       : `there is no settlement ${c.actor && c.actor.settlement}`;
   VB.migration(50, nameAll); // a save from before the charge names every dependant's minder (VB-1693)
-  return {
-    // what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-    PAGE: [
+  const X_PAGE = [
       'age',
       'birthYear',
       'fullName',
@@ -813,69 +818,6 @@ VB['sim/records'] = (() => {
       'settlementIdOf',
       'membersOf',
       'voiceOf',
-    ],
-    settlement,
-    commanded,
-    unplanned,
-    living,
-    home,
-    rebuildLiving,
-    notePeopleCheck,
-    takePeopleCheck,
-    noteDeath,
-    noteDissolved,
-    person,
-    marry,
-    nameKit,
-    makeHousehold,
-    joinHousehold,
-    leaveHousehold,
-    clearMembers,
-    setServant,
-    personEvent,
-    log,
-    record,
-    startFold,
-    foldHistory,
-    lifeEvent,
-    atHousehold,
-    atFarm,
-    age,
-    leaveCost,
-    leaves,
-    nameAll,
-    dependant,
-    frailOf,
-    hungerLoss,
-    thirstLoss,
-    birthYear,
-    fullName,
-    spouseOf,
-    childrenOf,
-    siblingsOf,
-    kinship,
-    kinDegree,
-    kinNear,
-    villageOf,
-    settlementIdOf,
-    isHolder,
-    membersOf,
-    voiceOf,
-    holdingOf,
-    noteHolder,
-    trackRoles,
-    noteRoles,
-    noteUnionEnd,
-    unionOf,
-    wasWidowed,
-    spousesOf,
-    index,
-    practice,
-    farmPractice,
-    noteLine,
-    householdsOfLine,
-    ancestorsOf,
-    spokesmanOf,
-    matchByOf,
-  };
-})();
+    ];
+export { X_PAGE as PAGE, settlement, commanded, unplanned, living, home, rebuildLiving, notePeopleCheck, takePeopleCheck, noteDeath, noteDissolved, person, marry, nameKit, makeHousehold, joinHousehold, leaveHousehold, clearMembers, setServant, personEvent, log, record, startFold, foldHistory, lifeEvent, atHousehold, atFarm, age, leaveCost, leaves, nameAll, dependant, frailOf, hungerLoss, thirstLoss, birthYear, fullName, spouseOf, childrenOf, siblingsOf, kinship, kinDegree, kinNear, villageOf, settlementIdOf, isHolder, membersOf, voiceOf, holdingOf, noteHolder, trackRoles, noteRoles, noteUnionEnd, unionOf, wasWidowed, spousesOf, index, practice, farmPractice, noteLine, householdsOfLine, ancestorsOf, spokesmanOf, matchByOf };
+

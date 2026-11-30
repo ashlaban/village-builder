@@ -2,7 +2,7 @@
 // water (w.waterDepth) with the hours a well of each takes, and the nearest source down the walk to water (w.freshWalk)
 // design.md, Goods and the farming year, Water by the site (VB-1543; laid by VB-1581). gen/water lays the class and the depth, sim/water
 // the walk. Nothing here is a rule of the fetch: these are the map's names and its one reading of a depth.
-VB['world/water'] = (() => {
+
   // A tile's source of fresh water, w.fresh's codes: none (the sea and the shallows are salt), a lake, running water by its flow
   // (world/rivers), marsh, of poor water, and a dug well (the wells a run starts with, sim/water; a village's, sim/green, and a household's, sim/wells).
   const FRESH = { NONE: 0, LAKE: 1, BROOK: 2, STREAM: 3, RIVER: 4, MARSH: 5, WELL: 6 };
@@ -68,19 +68,5 @@ VB['world/water'] = (() => {
     }
     return -1;
   }
-  return {
-    FRESH,
-    FRESHES,
-    WELL,
-    NO_WELL,
-    BANDS,
-    band,
-    bandHours,
-    bandMid,
-    bandStone,
-    wellHours,
-    wellStone,
-    good,
-    sourceNear,
-  };
-})();
+  export { FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, bandStone, wellHours, wellStone, good, sourceNear };
+

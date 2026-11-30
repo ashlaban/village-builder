@@ -1,66 +1,110 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
-VB['sim/scenarios'] = (() => {
+import { B } from '../world/biomes.js';
+import * as M_sim_eventkinds from './eventkinds.js';
+import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, cal } from './rules.js';
+import { CROPS, ROTATIONS, openGround as farmable } from './crops.js';
+import { seal } from './registry.js';
+import { issue } from './commands.js';
+import { fromState, drawer, seeding, splitStreams } from './rng.js';
+import { bfs, hexSteps, landComponents } from './hex.js';
+import { walkable } from './walking.js';
+import * as M_sim_water from './water.js';
+import { layWay } from './paths.js';
+import { settlementGenerator, findSite } from './layout.js';
+import * as ByHand from './byhand.js';
+import { seedOwners } from './ownership.js';
+import * as M_sim_records from './records.js';
+import { rebuildLiving, person, marry, nameKit, makeHousehold, joinHousehold, log, age, record, atHousehold } from './records.js';
+import * as M_sim_climate from './climate.js';
+import { buildHours } from './villagehours.js';
+import * as M_sim_weather from './weather.js';
+import { seedTraits } from './traits.js';
+import * as M_sim_skills from './skills.js';
+import { seedAsking } from './wishes.js';
+import { seedOutland } from './territory.js';
+import { stake } from './stakes.js';
+import { initFront } from './spread.js';
+import { foundersHerds, populousHerds, heirsHerds } from './herds.js';
+import { seedStorehouses, noStorehouse } from './storehouse.js';
+import { dailyNeed, seedNeed } from './hunger.js';
+import { startQuern } from './quern.js';
+import { yearlyRations, fieldsWanted, fieldProject, pickField } from './fieldplans.js';
+import { restagger } from './courses.js';
+import { placeMeadows, meadowAt } from './meadows.js';
+import * as M_sim_passage from './passage.js';
+import { initDeer } from './deer.js';
+import * as M_sim_textile from './textile.js';
+import { birthright } from './farmclaims.js';
+import * as M_sim_building from './building.js';
+import { seedBarns, noBarn } from './building.js';
+import { seedByres, noByre } from './byrehouse.js';
+import { makeCamp } from './camp.js';
+import * as M_sim_carts from './carts.js';
+import { makeProject } from './projectplans.js';
+import * as M_sim_sites from './sites.js';
+import { placeAtHome } from './agents.js';
+import { startHeads } from './seasonal.js';
+import { seedPlans } from './plans.js';
+import { refreshRoles, countDemand } from './heirs.js';
+import * as M_sim_courting from './courting.js';
+import { initCulture } from './society.js';
+import * as M_sim_settle from './settle.js';
+import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.js';
+
   // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  VB['sim/eventkinds'].eventKinds('sim/scenarios', {
+  M_sim_eventkinds.eventKinds('sim/scenarios', {
     holds: { group: 'land' },
     settled: { group: 'land' },
   });
-  const { B } = VB['world/biomes'];
-  const { fromState, drawer, seeding, splitStreams } = VB['sim/rng'];
-  const { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, cal } = VB['sim/rules'],
-    { CROPS, ROTATIONS, openGround: farmable } = VB['sim/crops'];
-  const { seal } = VB['sim/registry'];
-  const { makeCamp } = VB['sim/camp'];
-  const { seedByres, noByre } = VB['sim/byrehouse'];
-  const { seedStorehouses, noStorehouse } = VB['sim/storehouse'];
-  const { seedBarns, noBarn } = VB['sim/building'];
-  const { bfs, hexSteps, landComponents } = VB['sim/hex'];
-  const { walkable } = VB['sim/walking'],
-    { buildHours } = VB['sim/villagehours'];
-  const { settlementGenerator, findSite } = VB['sim/layout'];
-  const ByHand = VB['sim/byhand'];
-  const { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } =
-    VB['sim/people'];
-  const { rebuildLiving, person, marry, nameKit, makeHousehold, joinHousehold, log, age, record, atHousehold } =
-    VB['sim/records'];
-  const { placeAtHome } = VB['sim/agents'];
-  const { seedPlans } = VB['sim/plans'],
-    { startHeads } = VB['sim/seasonal'];
-  const { seedTraits } = VB['sim/traits'];
-  const { seedAsking } = VB['sim/wishes'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // The end of seeding: a stream for each system, then the living's traits and each household's head (VB-254), and their skills
   // (VB-475), from the stream `traits`.
   // Also for a state made outside the scenarios (tests/lib/tiny.js).
   function startStreams(st, seedNum) {
     splitStreams(st, seedNum);
-    VB['sim/passage'].unshut(st); // a world seeded again holds no closed field of the run before
-    VB['sim/weather'].seedWeather(st, cal(st.t)); // last year's seasons and this spring's (VB-354), from the weather's own stream
+    M_sim_passage.unshut(st); // a world seeded again holds no closed field of the run before
+    M_sim_weather.seedWeather(st, cal(st.t)); // last year's seasons and this spring's (VB-354), from the weather's own stream
     const c = cal(st.t),
-      W = VB['sim/weather'];
-    VB['sim/climate'].seedClimate(st, c, c.season >= 2 ? W.winterAhead(st) : W.season(st, 3, 1)[0]); // the winter in course (VB-807)
+      W = M_sim_weather;
+    M_sim_climate.seedClimate(st, c, c.season >= 2 ? W.winterAhead(st) : W.season(st, 3, 1)[0]); // the winter in course (VB-807)
     seedTraits(st);
     startHeads(st);
     seedAsking(st); // each who seeks, or will, on its asking day (VB-823)
-    VB['sim/courting'].seedCourtships(st); // nobody courts at the start (VB-036)
-    VB['sim/skills'].seedSkills(st); // each pawn's skill at each type of work (VB-475), after the heads' draws
+    M_sim_courting.seedCourtships(st); // nobody courts at the start (VB-036)
+    M_sim_skills.seedSkills(st); // each pawn's skill at each type of work (VB-475), after the heads' draws
   }
-  const { dailyNeed, seedNeed } = VB['sim/hunger'];
-  const { startQuern } = VB['sim/quern'];
-  const { refreshRoles, countDemand } = VB['sim/heirs'];
-  const { initCulture } = VB['sim/society'];
-  const { seedOwners } = VB['sim/ownership'];
-  const { restagger } = VB['sim/courses'];
-  const { yearlyRations, fieldsWanted, fieldProject, pickField } = VB['sim/fieldplans'];
-  const { issue } = VB['sim/commands'],
-    { stake } = VB['sim/stakes'],
-    { makeProject } = VB['sim/projectplans'];
-  const { foundersHerds, populousHerds, heirsHerds } = VB['sim/herds'];
-  const { placeMeadows, meadowAt } = VB['sim/meadows'];
-  const { initDeer } = VB['sim/deer'];
-  const { initFront } = VB['sim/spread'];
-  const { layWay } = VB['sim/paths'];
-  const { seedOutland } = VB['sim/territory'];
-  const { birthright } = VB['sim/farmclaims'];
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   // Founders, or with `solo` one settler alone on a village of one farm, landed with what a founders household of the village brings.
   // hand (solo; VB-1651): the settler is planned by hand, and lands with no field or meadow under way.
   function seedFounders(w, seedNum, solo = false, site = -1, hand = false) {
@@ -116,7 +160,7 @@ VB['sim/scenarios'] = (() => {
       n,
       village: village.id,
     });
-    VB['sim/carts'].seedCarts(st, false);
+    M_sim_carts.seedCarts(st, false);
     startStreams(st, seedNum);
     if (solo) landAlone(st, hand); // no cottage stands: a shelter first, then the cottage (VB-1544, VB-1666)
     return st;
@@ -181,8 +225,8 @@ VB['sim/scenarios'] = (() => {
       stake(st, hh, field, 'field');
       makeProject(st, 'household', hh.id, fieldProject(st, hh, field));
     }
-    VB['sim/sites'].farmSite(st, f); // its cottage, its farm's own site (VB-1937)
-    VB['sim/building'].stakeShelter(st, f);
+    M_sim_sites.farmSite(st, f); // its cottage, its farm's own site (VB-1937)
+    M_sim_building.stakeShelter(st, f);
   }
   // Populous Villages: only villages, of three size bands, until the map holds the target population (POPULATION's first number a
   // map size: 800 on a Medium or Large map) or has no site left, in which case it starts with fewer; on a Medium or Large map
@@ -352,9 +396,9 @@ VB['sim/scenarios'] = (() => {
       kind: 'settled',
       n: R.pawns.length,
     });
-    VB['sim/carts'].seedCarts(st, true);
-    VB['sim/textile'].seedLooms(st); // a farm that has stood for years has its loom (VB-362)
-    VB['sim/textile'].seedFleeces(st); // and the fleeces of its sheep (VB-363)
+    M_sim_carts.seedCarts(st, true);
+    M_sim_textile.seedLooms(st); // a farm that has stood for years has its loom (VB-362)
+    M_sim_textile.seedFleeces(st); // and the fleeces of its sheep (VB-363)
     startStreams(st, seedNum);
     return st;
   }
@@ -503,9 +547,9 @@ VB['sim/scenarios'] = (() => {
       kind: 'settled',
       n: R.pawns.length,
     });
-    VB['sim/carts'].seedCarts(st, true);
-    VB['sim/textile'].seedLooms(st); // VB-362
-    VB['sim/textile'].seedFleeces(st); // VB-363
+    M_sim_carts.seedCarts(st, true);
+    M_sim_textile.seedLooms(st); // VB-362
+    M_sim_textile.seedFleeces(st); // VB-363
     startStreams(st, seedNum);
     return st;
   }
@@ -537,9 +581,9 @@ VB['sim/scenarios'] = (() => {
   function makeState(w, S, R, households, farmsteads, villages, used, scenario, t0 = springStart ? SPRING : START) {
     seal();
     moveBefore(R, farmsteads, t0 - SPRING);
-    VB['sim/water'].layWalk(w); // VB-1581: the walk to fresh water, from the land as generated
+    M_sim_water.layWalk(w); // VB-1581: the walk to fresh water, from the land as generated
     // VB-1582: the wells the run starts with, as sources on the map (design.md, Water by the site, At the start)
-    VB['sim/water'].startWells(w, villages, farmsteads, scenario !== 'founders' && scenario !== 'solo');
+    M_sim_water.startWells(w, villages, farmsteads, scenario !== 'founders' && scenario !== 'solo');
     const rand = drawer(S); // the scenario's one seeding stream
     for (const p of R.pawns) p.events = p.events || [];
     // @state st.t: number; game time in hours since the start of year 1 (negative before it): st.tick / TICKS (sim/clock)
@@ -781,7 +825,7 @@ VB['sim/scenarios'] = (() => {
     st.record.forEach((e, i) => {
       if (e.kind === 'born' && st.pawns[e.pawn].died === null) st.pawns[e.pawn].events.unshift(i);
     });
-    VB['sim/records'].nameAll(st); // VB-1693: every dependant in the charge of a named minder
+    M_sim_records.nameAll(st); // VB-1693: every dependant in the charge of a named minder
     seedByres(st); // VB-1665: every farm that stands at seeding has its byre
     seedStorehouses(st); // VB-1898: and its storehouse and its barn
     seedBarns(st);
@@ -893,25 +937,15 @@ VB['sim/scenarios'] = (() => {
   // placing sets its house within a few steps of the tile chosen.
   function soloSites(w, seedNum) {
     const st = seedFounders(w, seedNum, true, -1, true),
-      S = VB['sim/settle'],
+      S = M_sim_settle,
       v = st.villages[0],
       use = S.landInUse(st),
       first = st.farmsteads[0].house;
     const rest = S.sites(st, v, use, S.candidates(st, v, use, S.reachOf(st, v), 1), 1);
-    const own = { house: first, field: -1, hours: 0, score: 0, water: VB['sim/water'].siteWater(st, first, 1, null) };
+    const own = { house: first, field: -1, hours: 0, score: 0, water: M_sim_water.siteWater(st, first, 1, null) };
     return [own, ...rest.filter((s) => s.house !== first)];
   }
   // PAGE: what it gives the page through the Sim facade (src/sim.js joins the lists, VB-1944)
-  return {
-    seedFounders,
-    seedHeirs,
-    seedPopulous,
-    makeState,
-    startStreams,
-    START,
-    SPRING,
-    seed,
-    soloSites,
-    PAGE: ['seed', 'soloSites', 'START'],
-  };
-})();
+  const X_PAGE = ['seed', 'soloSites', 'START'];
+export { seedFounders, seedHeirs, seedPopulous, makeState, startStreams, START, SPRING, seed, soloSites, X_PAGE as PAGE };
+

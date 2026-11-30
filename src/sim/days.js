@@ -1,9 +1,11 @@
 // @sys sim/days [agency]: the day's duty of the outer levies (VB-462, VB-1767; design.md, Outer levies, Worked): the compiled index of the pawns
+import { DAY } from './rules.js';
+import * as Obligations from './obligations.js';
 // on a day named today, read by the check of every task (the basis `owed`) and by the modules below sim/levies, which seats it at the
 // day's first step; each hour a pawn on duty works is booked here against its household's levy (kind `days` of sim/obligations).
-VB['sim/days'] = (() => {
-  const { DAY } = VB['sim/rules'];
-  const Obligations = VB['sim/obligations'];
+
+  
+  
   // @tunable OUTER: an outer levy's day (VB-1767; design.md, Outer levies, The terms, the ladder and the breach): a day is `hours` work
   // hours of one adult, named at least `notice` days ahead; `worth` rations its worth (the worth table's day's work, every commuting
   // source's rate); `hunger`, `breach` and `lotMax` are the head's breach judgement's and the routine's lots' (VB-1768, VB-1769).
@@ -100,5 +102,5 @@ VB['sim/days'] = (() => {
   function markGiven(st, id) {
     st.daysToday.by[id][2] = 1;
   }
-  return { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, markGiven };
-})();
+  export { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, markGiven };
+
