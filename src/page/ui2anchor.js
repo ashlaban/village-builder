@@ -27,6 +27,38 @@ function anchorTap(pin, i, f) {
   return true;
 }
 // The panel as a mark for u2Marks (page/ui2land hudMarks), or null.
+// ---- the one frame of a panel (an anchored one, a tile's, the portrait's) ----
+/**
+ * A panel's inside: its header (the title, and `aside` beside it), and its chips with the words a tapped chip unfolds, by its origin
+ * (Kim, 29 Nov: chips at the bottom): a panel above its anchor grows upward, so its `body`, the words and a refusal (`msg`) go above the
+ * chips and the chip stays under the finger; one below it (`down`) keeps the chips at the top. `words` replaces the chips' words (a
+ * list a chip opens). The panel closes by a tap on what it unfolded from: no close button.
+ * @param {{title: string, aside?: string, body?: string, facts?: object[], slot?: string, words?: string, msg?: string,
+ *   down?: boolean}} P
+ * @returns {string} HTML
+ */
+function panelInner({ title, aside = '', body = '', facts = [], slot = 'cinfo', words, msg = '', down = false }) {
+  const chips = facts.some((x) => x.chip !== false) ? `<div class="u2-facts">${factChips(facts, slot)}</div>` : '',
+    said = words === undefined ? factWords(facts, slot) : words;
+  return (
+    `<header><h2>${esc(title)}</h2>${aside}</header>` + (down ? chips + said + body + msg : body + said + msg + chips)
+  );
+}
+// The same inside in its frame (`cls`: the frame's own classes beside u2-abody).
+const panelHTML = (P, cls = '') =>
+  `<div class="u2-abody${P.down ? ' down' : ''}${cls ? ` ${cls}` : ''}">${panelInner(P)}</div>`;
+/**
+ * A reckoning, a panel of its own unfolded down from the number it explains: lines of an icon, a label and a value, the sum lines
+ * marked by their class ('sum', 'sum short').
+ * @param {[string, string, string, string?][]} lines [icon, label, value, class]
+ * @returns {string} HTML
+ */
+const reckonHTML = (lines) =>
+  '<div class="u2-abody down u2-arecp"><div class="u2-arecs">' +
+  lines
+    .map(([icon, label, v, cls = '']) => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`)
+    .join('') +
+  '</div></div>';
 function anchorMark(hh, f) {
   const P = hud.panel;
   if (!P) return null;
@@ -37,14 +69,15 @@ function anchorMark(hh, f) {
     return null;
   }
   const listed = (body.facts || []).find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
-  // The chips sit on the panel's edge by its origin (Kim, 29 Nov: chips at the bottom): a panel above its anchor grows upward, so what a
-  // chip unfolds goes above the chips and the chip stays under the finger; a panel below its anchor keeps them at the top.
-  const chips = `<div class="u2-facts">${factChips(body.facts || [], 'ainfo')}</div>`,
-    opened = listed ? listed.list : factWords(body.facts || [], 'ainfo');
-  const html =
-    `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    (body.html || (P.down ? chips + opened : opened + chips)) +
-    '</div>';
+  const html = body.html
+    ? panelHTML({ title: body.title, body: body.html, down: P.down, words: '' })
+    : panelHTML({
+        title: body.title,
+        facts: body.facts || [],
+        slot: 'ainfo',
+        words: listed ? listed.list : undefined,
+        down: P.down,
+      });
   return {
     id: `panel-${P.kind}-${P.tile}`,
     tile: P.tile,
@@ -118,36 +151,31 @@ function anchorStores(hh) {
 function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
   const P = s.parts,
     u = `<i class="u2-unit">${unitIcon()}</i>`,
-    line = (icon, label, v, cls = '') => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`,
     sea = (k) => (O.season + k) % 4,
     need = P.need
-      .map((x, k) => (x > 0 ? line(seasonIcon(sea(k)), Sim.SEASONS[sea(k)], `−${Math.round(x)}${u}`) : ''))
-      .join(''),
+      .map((x, k) => [seasonIcon(sea(k)), Sim.SEASONS[sea(k)], `−${Math.round(x)}${u}`])
+      .filter((_, k) => P.need[k] > 0),
     plan = (P.intakes || [])
       .filter((x) => x.n > 0)
-      .map((x) =>
-        line(
-          `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
-          Sim.SEASONS[sea(x.season)],
-          `+${Math.round(x.n)}${u}`,
-          'plan',
-        ),
-      )
-      .join('');
+      .map((x) => [
+        `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
+        Sim.SEASONS[sea(x.season)],
+        `+${Math.round(x.n)}${u}`,
+        'plan',
+      ]);
   // the sums (Kim, 29 Nov: a Σ, and what is left in store): the store less the need and what spoils, then with the plan's intakes
   const sum = Math.round(P.store - P.need.reduce((t, x) => t + x, 0) - (P.spoilt || 0)),
     sumPlan = sum + Math.round((P.intakes || []).reduce((t, x) => t + x.n, 0)),
-    anchorNet = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`;
-  return (
-    `<div class="u2-abody down u2-arecp"><div class="u2-arecs">` +
-    line(actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`) +
-    need +
-    (P.spoilt > 0 ? line(actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}${u}`) : '') +
-    line('<i class="u2-sigma">Σ</i>', '', anchorNet(sum), sum < 0 ? 'sum short' : 'sum') +
-    plan +
-    (plan ? line('<i class="u2-sigma">Σ</i>', '', anchorNet(sumPlan), sumPlan < 0 ? 'sum short' : 'sum') : '') +
-    '</div></div>'
-  );
+    net = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`,
+    sigma = (n) => ['<i class="u2-sigma">Σ</i>', '', net(n), n < 0 ? 'sum short' : 'sum'];
+  return reckonHTML([
+    [actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`],
+    ...need,
+    ...(P.spoilt > 0 ? [[actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}${u}`]] : []),
+    sigma(sum),
+    ...plan,
+    ...(plan.length ? [sigma(sumPlan)] : []),
+  ]);
 }
 function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
@@ -318,7 +346,11 @@ function faceRender(me) {
     key = `${id}|${Math.floor(st.t)}|${hud.finfo}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
   if (u2.facep.dataset.key === key) return;
   u2.facep.dataset.key = key;
-  u2.facep.innerHTML =
-    `<header><h2>${esc(Sim.fullName(p))}</h2><span class="u2-anum">${Math.floor(p.age)}</span></header>` +
-    `<div class="u2-facts">${factChips(facts, 'finfo')}</div>${factWords(facts, 'finfo')}`;
+  u2.facep.innerHTML = panelInner({
+    title: Sim.fullName(p),
+    aside: `<span class="u2-anum">${Math.floor(p.age)}</span>`,
+    facts,
+    slot: 'finfo',
+    down: true,
+  });
 }

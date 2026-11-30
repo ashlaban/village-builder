@@ -262,17 +262,13 @@ function ringHTML(acts) {
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
-  const chips = P.facts.some((x) => x.chip !== false)
-    ? `<div class="u2-facts">${factChips(P.facts, 'cinfo')}</div>`
-    : '';
-  const html =
-    `<div class="u2-abody"><header><h2>${esc(P.name)}</h2></header>` +
-    P.body +
-    factWords(P.facts, 'cinfo') +
-    // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
-    (hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '') +
-    chips +
-    '</div>';
+  // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
+  const html = panelHTML({
+    title: P.name,
+    body: P.body,
+    facts: P.facts,
+    msg: hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '',
+  });
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts) },
@@ -334,16 +330,14 @@ function fieldReckoning(fd) {
       [goodIcon('beast'), 'Browsed', (1 - VB['sim/rules'].DEER.crop.loss) ** (fd.browsed || 0)],
     ].filter(([, , x]) => Number.isFinite(x) && Math.abs(x - 1) > 0.005),
     total = Math.round(parts.reduce((t, [, , x]) => t * x, C.yield)),
-    line = (icon, label, v, cls = '') => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`,
     u = goodIcon('meals');
   return {
     total,
-    html:
-      '<div class="u2-abody down u2-arecp"><div class="u2-arecs">' +
-      line(u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`) +
-      parts.map(([icon, label, x]) => line(icon, label, pct(x))).join('') +
-      line('<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum') +
-      '</div></div>',
+    html: reckonHTML([
+      [u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`],
+      ...parts.map(([icon, label, x]) => [icon, label, pct(x)]),
+      ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
+    ]),
   };
 }
 // The tile's ground as a thin list, as the stores are listed (Kim, 30 Nov): an icon, a name, a number. Only the rows the tile has:

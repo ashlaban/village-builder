@@ -119,7 +119,7 @@ function siteLens(id) {
 // The map's tap, while choosing (page/tileinfo's pick): the tile is read where it lies; the map is not moved under the finger.
 function siteAt(sx, sy) {
   const i = loc(...toWorld(sx, sy), [0, 0]);
-  if (i >= 0) siteChoose(i, false);
+  if (i >= 0) siteChoose(i === site.at ? -1 : i, false); // the tile read again: its panel closes
 }
 function siteChoose(i, fly) {
   if (!site || site.busy) return;
@@ -128,7 +128,7 @@ function siteChoose(i, fly) {
   site.msg = '';
   renderSite();
   if (fly && i >= 0) {
-    // the tile comes to rest in the land left free between the bars, under its middle: the room above it is its callout's
+    // the tile comes to rest in the land left free between the bars, under its middle: the room above it is its panel's
     const z = Math.max(cam.z, clamp(30 / w.HW, zMin(), zMax)),
       r = stage.getBoundingClientRect(),
       top = (u2.key.hidden ? (u2.lens.hidden ? u2.top : u2.lens) : u2.key).getBoundingClientRect().bottom,
@@ -137,8 +137,8 @@ function siteChoose(i, fly) {
     flyTo(w.hx[i], w.hy[i] - dy / z, z);
   }
 }
-// What is on the land while choosing: a flag on each place scouted, and on the tile read a callout with its reading and the one act,
-// Settle here. Below the map only a line of help and the three places' buttons, for when their flags are off the screen.
+// What is on the land while choosing: a flag on each place scouted, and on the tile read a panel with its reading and the one act,
+// Land here, on its ring. Below the map only a line of help and the three places' buttons, for when their flags are off the screen.
 function renderSite() {
   if (!site) return;
   const r = site.read,
@@ -156,31 +156,50 @@ function renderSite() {
     });
   });
   if (r) {
+    // the tile read: a panel above it, in the frame of every panel, and Land here on its ring; a tap on the tile again closes it
     const wd = siteWords(r),
-      k = site.best.findIndex((b) => b.tile === r.tile);
-    let h =
-      `<div class="u2-verdict"><span class="u2-stamp s${r.ok ? siteGrade(r) : 'x'}" aria-hidden="true">` +
-      `${r.ok ? (k < 0 ? '★' : k + 1) : '×'}</span>`;
-    h += `<div><h2>${siteVerdict(r)}</h2><p class="sub">${r.ok ? `${r.stars} of 9 for water, soil and wood` : esc(r.why)}</p></div>`;
-    h += '<button type="button" class="u2-x" data-site="back" aria-label="Close">×</button></div>';
+      k = site.best.findIndex((b) => b.tile === r.tile),
+      stamp =
+        `<span class="u2-stamp s${r.ok ? siteGrade(r) : 'x'}" aria-hidden="true">` +
+        `${r.ok ? (k < 0 ? '★' : k + 1) : '×'}</span>`;
+    let body = `<p class="sub">${r.ok ? `${r.stars} of 9 for water, soil and wood` : esc(r.why)}</p>`;
     if (r.ok) {
       // each of the three in a line, and in words the one that weighs most: the weakest (water first among equals)
       const weak = ['water', 'soil', 'wood'].reduce((a, key) => (r[key].band < r[a].band ? key : a), 'water');
-      h += '<div class="u2-rows">';
+      body += '<div class="u2-rows">';
       for (const key of ['water', 'soil', 'wood'])
-        h += `<div class="u2-row">${SITE_ICON[key]}<b>${esc(wd[key][0])}</b>${sitePips(r[key].band)}</div>`;
-      h += `</div><p class="sub">${esc(wd[weak][1])}</p>`;
+        body += `<div class="u2-row">${SITE_ICON[key]}<b>${esc(wd[key][0])}</b>${sitePips(r[key].band)}</div>`;
+      body += `</div><p class="sub">${esc(wd[weak][1])}</p>`;
       const fe = (site.best.find((b) => b.tile === r.tile) || {}).fetch; // the walk, the daily fetch and the well, as siteWater has them
       if (fe) {
         const well = fe.well ? `, a ${fe.well.name} well to dig (${fe.well.hours.toFixed(1)} hours)` : '';
-        h += `<p class="sub">${esc(`Water: ${fe.hours.toFixed(1)} hours a day for ${fe.people === 1 ? 'one' : fe.people}${well}.`)}</p>`;
+        body += `<p class="sub">${esc(`Water: ${fe.hours.toFixed(1)} hours a day for ${fe.people === 1 ? 'one' : fe.people}${well}.`)}</p>`;
       }
-      if (site.msg) h += `<p class="u2-msg">${esc(site.msg)}</p>`;
-      h +=
-        `<button type="button" class="u2-btn go" data-site="settle"${site.busy ? ' disabled' : ''}>` +
-        `${site.busy ? 'Landing…' : 'Land here'}</button>`;
     }
-    marks.push({ id: 'read', tile: r.tile, cls: 'u2-call', call: true, html: h });
+    marks.push({
+      id: 'read',
+      tile: r.tile,
+      cls: 'u2-anch place site',
+      anchor: { over: null, down: false },
+      html: panelHTML({
+        title: siteVerdict(r),
+        aside: stamp,
+        body,
+        msg: site.msg ? `<p class="u2-msg">${esc(site.msg)}</p>` : '',
+      }),
+    });
+    if (r.ok)
+      marks.push({
+        id: 'read-ring',
+        tile: r.tile,
+        cls: 'u2-ring',
+        html: ringHTML([
+          act({ site: 'settle' }, actIcon('home'), site.busy ? 'Landing…' : 'Land here', {
+            say: 'Land here',
+            go: true,
+          }),
+        ]),
+      });
   }
   u2Marks(marks);
   u2.sitecard.innerHTML =
@@ -274,7 +293,6 @@ if (UI2)
       l = e.target.closest('[data-lens]');
     if (l && site) siteLens(l.dataset.lens);
     else if (sc && site) siteChoose(site.best[+sc.dataset.scout].tile, true);
-    else if (b && b.dataset.site === 'back') siteChoose(-1, false);
     else if (b && b.dataset.site === 'settle') siteSettle();
     else if (b && b.dataset.site === 'begin') {
       u2.welcome.hidden = true;

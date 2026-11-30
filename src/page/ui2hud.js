@@ -419,8 +419,7 @@ function hudClick(b) {
     hud.face = +d.pawn === played() ? null : +d.pawn;
     hud.finfo = null;
     u2Fold('face');
-  } else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
-  else if (d.hud === 'pinfo') {
+  } else if (d.hud === 'pinfo') {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2land factChips)
     hud[k] = hud[k] === d.k ? null : d.k;
   } else if (d.hud === 'buildpick') buildPick(d.what);
@@ -517,8 +516,7 @@ if (UI2) {
   u2.u2.addEventListener('click', (e) => {
     // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
     // nor a tap while the camera still flies to it (the window's act, Show): the card moves until the flight ends
-    if (e.target.closest('.u2-call, .u2-anch, .u2-ring') && (performance.now() - (hud.tapAt || 0) < 450 || intro))
-      return;
+    if (e.target.closest('.u2-anch, .u2-ring') && (performance.now() - (hud.tapAt || 0) < 450 || intro)) return;
     const t = e.target.closest('[data-tab]'),
       b = e.target.closest('[data-hud]'),
       pc = e.target.closest('[data-pc]');
@@ -540,8 +538,7 @@ if (UI2) {
       hud.markKey = '';
     }
     if (t && st && played() >= 0) {
-      if (t.closest('.u2-call')) hud.at = -1;
-      if (hud.tab !== t.dataset.tab || !t.closest('.u2-call')) hudTab(t.dataset.tab);
+      hudTab(t.dataset.tab);
       hud.markKey = '';
     } else if (b && st && played() >= 0) hudClick(b);
     else return;
