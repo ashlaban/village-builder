@@ -5,6 +5,7 @@
   "page/kindicons.js",
   "page/goodicons.js",
   "page/cardicons.js",
+  "page/ui2kit.js",
   "page/meter.js",
   "page/chunks.js",
   "page/overlays.js",

@@ -1,0 +1,76 @@
+// @sys page/ui2kit: the new interface's shared formatters: counts with their unit, game days and spans of work (as words or as the theme's icon), capitals
+// ======== the new interface's kit: formatters every surface shares ========
+// One place for how the interface says a number and its unit, so that every surface says it the same way. Pure functions of their
+// arguments (and Sim's constants): no page state, no DOM. Typed with JSDoc so that the file can become a TypeScript module as it is.
+// Units (Kim, 30 Nov): every day the interface speaks of is a game day, so it says "days"; real days matter only in tuning and grounding.
+// A unit is said long ("3 days"), short ("3d") or as the theme's small grey icon after the number (Kim, 29 Nov: units are icons).
+
+/** @typedef {'long' | 'short' | 'icon'} UnitStyle How a unit is said: long "3 days", "5 hours"; short "3d", "5h"; icon: the number and the theme's icon. */
+
+/**
+ * A count and its noun: plural(1, 'load') is "1 load", plural(3, 'load') "3 loads", plural(2, 'person', 'people') "2 people".
+ * @param {number | string} n
+ * @param {string} one
+ * @param {string} [many]
+ * @returns {string}
+ */
+function plural(n, one, many = `${one}s`) {
+  return `${n} ${Number(n) === 1 ? one : many}`;
+}
+
+/**
+ * The first letter a capital: cap('barley') is "Barley".
+ * @param {string} t
+ * @returns {string}
+ */
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+
+/**
+ * A unit as the theme's small grey icon after a number, its word for a screen reader.
+ * @param {string} icon an actIcon key ('day', 'clock')
+ * @param {string} name the unit's word, the icon's title
+ * @returns {string} HTML
+ */
+const unitIcon = (icon, name) => `<i class="u2-unit" title="${name}">${actIcon(icon)}</i>`;
+
+/**
+ * A number of days: fmtDays(3) is "3 days", fmtDays(3, 'short') "3d", fmtDays(3, 'icon') "3" and the day icon.
+ * @param {number} n
+ * @param {UnitStyle} [as]
+ * @returns {string} text, or HTML for 'icon'
+ */
+function fmtDays(n, as = 'long') {
+  if (as === 'short') return `${n}d`;
+  return as === 'icon' ? `${n}${unitIcon('day', n === 1 ? 'day' : 'days')}` : plural(n, 'day');
+}
+
+/**
+ * A half as the chips write it: 1.5 is "1½", 0.5 "½", 2 "2".
+ * @param {number} d a multiple of a half
+ * @returns {string}
+ */
+const halves = (d) => (Number.isInteger(d) ? String(d) : d > 1 ? `${Math.floor(d)}½` : '½');
+
+/**
+ * A span of working hours: hours while it is less than most of a day's work, else days of work to the half.
+ * fmtWork(5) is "5 hours", fmtWork(15) "1½ days"; 'short' gives "5h" and "1½d"; 'icon' the number and the clock or day icon.
+ * A span that is not finite is "?".
+ * @param {number} h working hours
+ * @param {UnitStyle} [as]
+ * @returns {string}
+ */
+function fmtWork(h, as = 'long') {
+  if (!Number.isFinite(h)) return '?';
+  const L = Sim.WORK[1] - Sim.WORK[0]; // the hours of a day's work
+  if (h < L * 0.75) {
+    const n = Math.max(1, Math.round(h));
+    return as === 'short' ? `${n}h` : as === 'icon' ? `${n}${unitIcon('clock', 'hours of work')}` : plural(n, 'hour');
+  }
+  const d = Math.round((h / L) * 2) / 2,
+    n = halves(d);
+  return as === 'short'
+    ? `${n}d`
+    : as === 'icon'
+      ? `${n}${unitIcon('day', 'days of work')}`
+      : `${n} ${d === 1 ? 'day' : 'days'}`;
+}
