@@ -4,7 +4,7 @@
 // (population, culture); the submodes of the mode on
 // unfold beside it in the list when it is tapped. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
 // fold at a time (page/ui2 u2Fold). The mode is read off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
-// Info, animal planning, the village, population and culture are placeholders for now (Kim, 29 Nov).
+// Info, animal planning, the village, population and culture are placeholders for now (Kim).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
   { k: 'build', name: 'Build', icon: () => actIcon('build') },
@@ -68,8 +68,8 @@ function renderModes() {
   u2.mode.innerHTML = M.icon() + (mark ? '<span class="u2-badge">!</span>' : '');
   u2.mode.setAttribute('aria-label', `Mode: ${M.name}`);
   u2.mode.title = M.name;
-  // a mode with submodes unfolds them beside it when tapped (Kim, 29 Nov); the others open at once. While one is unfolded the modes lose
-  // their labels and each submode wears its own, tilted, over it (Kim, 29 Nov)
+  // a mode with submodes unfolds them beside it when tapped (Kim); the others open at once. While one is unfolded the modes lose
+  // their labels and each submode wears its own, tilted, over it (Kim)
   u2.modes.classList.toggle('subs', !!u2SubsOpen);
   u2.modes.innerHTML = U2_MODES.map(
     (m) =>
@@ -133,7 +133,7 @@ if (UI2) {
         .flat()
         .find((x) => x.k === s.dataset.sub);
       if (sub.tab === 'me') {
-        // the pawn's panel under the portrait, the played pawn's (Kim, 29 Nov: no sheet for a pawn)
+        // the pawn's panel under the portrait, the played pawn's (Kim: no sheet for a pawn)
         ui.face = ui.finfo = null;
         u2Fold('face');
       } else {

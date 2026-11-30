@@ -2,9 +2,9 @@
 
 **The brief's first rule (Kim, 27 November): design.md section 1, The core loop.** The days ahead are the main planning surface; today shows what is happening and why; no paths on the land; a cut is ordinary; leaving undone is an act.
 
-**On main since 24 November (PR #289), as partial work: the new interface shows in the solo scenario only** (`u2Live()` in
-`src/page/ui2.js`; every other scenario, the start's menus and the editor are the old interface's; `?classic` shows the old one in
-solo too). The task numbers below are as renumbered at that merge (this work's VB-1615..1642 became VB-1643..1670: main had taken
+**The new interface is the game's interface in every scenario** (`u2Live()` in `src/page/ui2.js`; choosing whom to play, the start's
+menus and the editor are still the old interface's; `?classic` shows the old one). It came to main on 24 November (PR #289), first in
+solo only. The task numbers below are as renumbered at that merge (this work's VB-1615..1642 became VB-1643..1670: main had taken
 the first seven; commit messages before the merge keep the old numbers). Kim's brief (24 November): hide the current interface, build a new one with an aggressive
 focus on usability and expressiveness, phone and desktop, playtested by Opus agents; drafts shown from time to time; earlier UI
 design instructions may be ignored. Scope: the solo scenario at the first player scale, choosing the site of the first farm and

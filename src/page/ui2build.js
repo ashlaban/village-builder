@@ -110,7 +110,7 @@ function buildNeedFacts(n, pre, workWhy) {
   ].filter(Boolean);
 }
 // ---- the yard (VB-1908; design, Settlements and look, The yard and beyond): the build menu once the farmstead stands, and the card of
-// the upgrade icon. Pictures first (Kim, 27 Nov): the house as its size (the rungs as steps) and its parts, then a tile for each
+// the upgrade icon. Pictures first (Kim): the house as its size (the rungs as steps) and its parts, then a tile for each
 // outbuilding: its icon, a ring (full: it stands; dashed: being built), one number (what it keeps or houses, or the days of work left)
 // and a mark (plus: it can be built; the icon of what is missing: not yet). A tap on a tile or a part opens its card: what it takes,
 // what it gives, its stages and Build, every sentence behind the card's "i". All of it from Sim.farmView and the ladder's own tables

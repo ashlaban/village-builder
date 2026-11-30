@@ -1,5 +1,5 @@
-// @sys page/ui2place: a tile's place panel and its ring of acts (Kim, 29 Nov 2026)
-// ======== a tile's place panel and its ring of acts (Kim, 29 Nov 2026) ========
+// @sys page/ui2place: a tile's place panel and its ring of acts (Kim)
+// ======== a tile's place panel and its ring of acts (Kim) ========
 // A tap on a tile: an info panel attached to the top of the hex, growing upward, in the household panel's style (its name, then its
 // state as chips at the bottom; a chip's words unfold above them), and the acts that can be done there as small icons with a label on
 // the outline of an invisible larger hexagon around the tile. The panel covers the hexagon's two upper corners, so the acts take the
@@ -39,7 +39,7 @@ function ringItem(a, at, cls = '') {
   );
 }
 // Where what is carried goes: a target on the outline of a hexagon round the unfolded act, at its lower left, as the acts lie round a
-// tile (Kim, 30 Nov): a target over a cart, and the target's name. Its tap unfolds the shortcuts on the outline of a hexagon round it:
+// tile (Kim): a target over a cart, and the target's name. Its tap unfolds the shortcuts on the outline of a hexagon round it:
 // the village, home and a tile. Home only for now: the sim carries every load home; the others show, but cannot be chosen.
 const CARRY_TO = [
   ['village', () => actIcon('village'), 'Village'],
@@ -282,7 +282,7 @@ function ringHTML(acts, tile) {
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
-  // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
+  // no line after an act (Kim: remove the green text); a refusal still says why
   const html = panelHTML({
     title: P.name,
     body: P.body,
@@ -294,7 +294,7 @@ function placeMarks(P, i) {
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts, i) },
   ];
 }
-// ---- a field's own group (Kim, 30 Nov): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
+// ---- a field's own group (Kim): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
 // Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
 const FIELD_STAGE = {
   stubble: ['hoe', 'To hoe'],
@@ -358,7 +358,7 @@ function fieldReckoning(fd) {
     ]),
   };
 }
-// The tile's ground as a thin list, as the stores are listed (Kim, 30 Nov): an icon, a name, a number. Only the rows the tile has:
+// The tile's ground as a thin list, as the stores are listed (Kim): an icon, a name, a number. Only the rows the tile has:
 // fertility where it can be farmed (open meadow 100), the walk to fresh water one way, the trees standing as a share of full cover,
 // and how hard it is grazed now (the Grazing overlay's bands, in short).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
@@ -371,7 +371,7 @@ function placeList(i) {
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
     rows += row('water', 'Water', walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`);
-  if (w.treesMax && w.treesMax[i] > 0) rows += row('fell', 'Trees', String(Math.floor(w.trees[i]))); // how many are left (Kim, 30 Nov)
+  if (w.treesMax && w.treesMax[i] > 0) rows += row('fell', 'Trees', String(Math.floor(w.trees[i]))); // how many are left (Kim)
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
@@ -382,7 +382,7 @@ function placeList(i) {
   return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
 }
 
-// ======== the felling amount: a slider beside Fell, in its unfold (Kim, 30 Nov) ========
+// ======== the felling amount: a slider beside Fell, in its unfold (Kim) ========
 // A straight track beside Fell, FELL_SPAN tile widths long, turned FELL_TURN from square to Fell's direction, its middle where Fell's
 // centre falls on it square, the amounts growing downwards, away from the panel; a little logarithmic: even steps through 1, 2, 3, 5,
 // 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Dragging along it sets the amount (ui.fellAt), which

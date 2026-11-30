@@ -93,7 +93,7 @@ function movingFact(hh, f) {
 }
 // The windows that press with no task of the plan for them (Sim.planGaps, VB-1650).
 // Their `days` are counted as the rest of the page counts days left (daysTo: today included), so that a field's pin, the season's
-// line and the lane agree (Kim, 30 Nov); the sim's own count leaves today out.
+// line and the lane agree (Kim); the sim's own count leaves today out.
 const planGapsShown = () =>
   Sim.planGaps && TILE_CHAINS
     ? (Sim.planGaps(st, st.player.pawn) || [])
@@ -135,8 +135,8 @@ function fieldPin(fd) {
         : ': the sowing is not open now.'),
   ];
 }
-// A mark's own explanation, in the callout of its tile when the mark was what was tapped (Kim, 24 Nov: a tap on anything standing on a
-// tile opens that tile's callout, the mark's icon repeated in a band on top). Its words are behind a tap on the band (Kim, 27 Nov).
+// A mark's own explanation, in the callout of its tile when the mark was what was tapped (Kim: a tap on anything standing on a
+// tile opens that tile's callout, the mark's icon repeated in a band on top). Its words are behind a tap on the band (Kim).
 const bandHTML = (b) =>
   b && b.why
     ? `<button type="button" class="u2-band" data-hud="pinfo" data-slot="cinfo" data-k="band" aria-pressed="${ui.cinfo === 'band'}" ` +
@@ -148,7 +148,7 @@ const daysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Si
 const VERDICT_TONE = { 'in time': 0, tight: 1, late: 2 };
 // An agenda entry's verdict: its own, or the whole chain's it leads to (a field broken now, sown in time?).
 const entryVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
-// ---- a job's recipe (Kim, 27 Nov: every job shows what it needs and what it gives, as icons) ----
+// ---- a job's recipe (Kim: every job shows what it needs and what it gives, as icons) ----
 // Where it is done and what it takes, an arrow, and what it gives: read from the kind's own record (sim/kinds `at`, `needs`, `gives`),
 // a chain of the plan by its own row. Places and goods with no glyph are left out of the icons, never out of the sentence.
 const RECIPE_PLACE = {
@@ -495,7 +495,7 @@ function landMarks(id, hh, f) {
     if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === ui.at) return;
     const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
       v = (t.e && entryVerdict(t.e)) || '';
-    // a field's sowing planned (Kim, 30 Nov): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
+    // a field's sowing planned (Kim): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
     const sowing =
         t.kind === 'plant' &&
         f.fields.some((x) => x.tile === t.site && (x.stage === 'stubble' || x.stage === 'plowed')),
@@ -565,7 +565,7 @@ function landMarks(id, hh, f) {
       tile: f.house,
       cls: 'u2-gauges',
       off: [0, 18], // under the farmstead, on its tile
-      world: true, // a set size on the landscape, as the panel it opens (Kim, 30 Nov)
+      world: true, // a set size on the landscape, as the panel it opens (Kim)
       html:
         STORE_GOODS.map(
           ({ k, icon }) =>

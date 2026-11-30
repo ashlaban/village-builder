@@ -1,6 +1,6 @@
 // @sys page/ui2day: the new interface's Today row: what the plan makes of today as a thin row of icons in order, and the two days after
 // Read from the agenda's layout (Sim.agenda(st, st.player.pawn).days, VB-1647: the plan laid as the settler will follow it, at its own estimate)
-// and the plan's view (Sim.planView). Icons first (Kim, 27 Nov: "informational text should be used sparingly, and only after at least one
+// and the plan's view (Sim.planView). Icons first (Kim: "informational text should be used sparingly, and only after at least one
 // click"): the routine's kinds (faded once done today), the work of the day in its order (the piece under way with a "now" mark), the night
 // as the moon. Laid in order, not by the hour: no piece overlaps another, and the night is not cut at midnight (round 4). A task broken off
 // at nightfall and taken up again carries a small meter of its work done against its work left: a cut is ordinary, not a warning (design.md
