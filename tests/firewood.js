@@ -436,14 +436,14 @@ assert.deepStrictEqual(
     st,
     w: st.w,
     VB,
-    hud: {},
+    ui: {},
     esc: (x) => x,
     actIcon: (k) => `[${k}]`,
     goodIcon: (k) => `[${k}]`,
     recipeFact: (k) => ({ k }),
     actRecipe: () => null,
     tripLegs: () => ({}),
-    hudPlanned: () => VB['sim/steps'].pawnPlan(st, me),
+    planNow: () => VB['sim/steps'].pawnPlan(st, me),
   };
   vm.createContext(page);
   vm.runInContext(

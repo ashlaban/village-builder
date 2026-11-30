@@ -249,7 +249,7 @@ function u2Frame() {
     u2CalButton(c);
     if (!u2.calp.hidden) renderCal();
     const id = played(),
-      idle = id >= 0 && typeof hudWaits === 'function' ? hudIdle() : '',
+      idle = id >= 0 && typeof waitsWords === 'function' ? idleWords() : '',
       does = id >= 0 ? `${st.pawns[id].given}: ${Sim.describe(st, id)}${idle ? `. ${idle}` : ''}` : '';
     if (does !== u2Doing) {
       u2Doing = does;

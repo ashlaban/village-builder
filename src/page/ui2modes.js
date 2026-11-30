@@ -3,7 +3,7 @@
 // Bottom left, the mode: Plan (crop and animal planning), Build, Info (a placeholder), Social (pawn, household, village) and Archipelago
 // (population, culture); the submodes of the mode on
 // unfold beside it in the list when it is tapped. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
-// fold at a time (page/ui2 u2Fold). The mode is read off what is open (hud.tab, hud.place), so a tab opened from a callout moves it too.
+// fold at a time (page/ui2 u2Fold). The mode is read off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
 // Info, animal planning, the village, population and culture are placeholders for now (Kim, 29 Nov).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
@@ -45,22 +45,22 @@ const U2_LENSES = [
 ];
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
-  if (hud.place || hud.tab === 'build') return 'build';
-  if (hud.tab === 'culture' || hud.tab === 'population') return 'isles';
-  if (hud.tab === 'info') return 'info';
-  if (['me', 'stores', 'village'].includes(hud.tab)) return 'social';
+  if (ui.place || ui.tab === 'build') return 'build';
+  if (ui.tab === 'culture' || ui.tab === 'population') return 'isles';
+  if (ui.tab === 'info') return 'info';
+  if (['me', 'stores', 'village'].includes(ui.tab)) return 'social';
   return 'plan';
 }
 function u2SubNow(mode) {
   const subs = U2_SUBS[mode];
-  return subs ? (subs.find((s) => s.tab === (hud.tab || null)) || subs[0]).k : '';
+  return subs ? (subs.find((s) => s.tab === (ui.tab || null)) || subs[0]).k : '';
 }
 function renderModes() {
   const mode = u2ModeNow(),
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
-    mark = played() >= 0 && (!!hud.buildCall || hudGaps().length > 0),
-    key = `${mode}|${sub}|${lens}|${mark}|${!!hud.buildCall}|${u2SubsOpen}`;
+    mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
+    key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
@@ -74,7 +74,7 @@ function renderModes() {
   u2.modes.innerHTML = U2_MODES.map(
     (m) =>
       `<div class="u2-moderow"><button type="button" data-mode="${m.k}" aria-pressed="${m.k === mode}"` +
-      `${U2_SUBS[m.k] ? ` aria-expanded="${u2SubsOpen === m.k}"` : ''}${m.k === 'build' && hud.buildCall ? ' class="call"' : ''}>` +
+      `${U2_SUBS[m.k] ? ` aria-expanded="${u2SubsOpen === m.k}"` : ''}${m.k === 'build' && ui.buildCall ? ' class="call"' : ''}>` +
       `<b>${m.icon()}</b><span>${m.name}</span></button>` +
       (u2SubsOpen === m.k
         ? U2_SUBS[m.k]
@@ -97,13 +97,13 @@ function renderModes() {
 }
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
-  if (hud.place) buildPick(null);
-  if (hudPanelTab(tab)) return;
+  if (ui.place) buildPick(null);
+  if (panelTab(tab)) return;
   if (tab === 'build') {
-    if (hud.tab !== 'build') hudTab('build');
+    if (ui.tab !== 'build') openTab('build');
   } else {
-    hud.tab = tab;
-    hud.msg = hud.binfo = hud.yard = null;
+    ui.tab = tab;
+    ui.msg = ui.binfo = ui.yard = null;
     redraw('sheet');
     u2.sheet.scrollTop = 0;
   }
@@ -134,7 +134,7 @@ if (UI2) {
         .find((x) => x.k === s.dataset.sub);
       if (sub.tab === 'me') {
         // the pawn's panel under the portrait, the played pawn's (Kim, 29 Nov: no sheet for a pawn)
-        hud.face = hud.finfo = null;
+        ui.face = ui.finfo = null;
         u2Fold('face');
       } else {
         u2Open(sub.tab);

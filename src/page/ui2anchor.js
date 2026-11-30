@@ -1,9 +1,9 @@
 // @sys page/ui2anchor: info panels anchored in the world (a prototype; Kim, 29 Nov 2026), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim, 29 Nov: sheets are not the main way to convey info).
-// hud.panel = {kind: 'stores' | 'farm' | 'green', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
+// ui.panel = {kind: 'stores' | 'farm' | 'green', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
-// tap on it away (slot hud.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
+// tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
 // What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
 function anchorTarget(pin, i, f) {
@@ -13,20 +13,20 @@ function anchorTarget(pin, i, f) {
   const v = st.villages.find((x) => x.green && x.center === i);
   return v ? { kind: 'green', tile: i, over: null, id: v.id } : null;
 }
-// A tap on the map, before the callout's (page/ui2land hudTap): true when it was the panels' (one opened, switched or shut).
+// A tap on the map, before the callout's (page/ui2land mapTap): true when it was the panels' (one opened, switched or shut).
 function anchorTap(pin, i, f) {
   const t = anchorTarget(pin, i, f),
-    cur = hud.panel;
+    cur = ui.panel;
   if (!t && !cur) return false;
-  hud.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
-  hud.ainfo = null;
-  hud.at = -1; // one thing open on the map at a time
-  hud.band = null;
-  hud.tapAt = performance.now();
+  ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
+  ui.ainfo = null;
+  ui.at = -1; // one thing open on the map at a time
+  ui.band = null;
+  ui.tapAt = performance.now();
   redraw('marks');
   return true;
 }
-// The panel as a mark for u2Marks (page/ui2land hudMarks), or null.
+// The panel as a mark for u2Marks (page/ui2land landMarks), or null.
 // ---- the one frame of a panel (an anchored one, a tile's, the portrait's) ----
 /**
  * A panel's inside: its header (the title, and `aside` beside it), and its chips with the words a tapped chip unfolds, by its origin
@@ -60,15 +60,15 @@ const reckonHTML = (lines) =>
     .join('') +
   '</div></div>';
 function anchorMark(hh, f) {
-  const P = hud.panel;
+  const P = ui.panel;
   if (!P) return null;
   const body =
     P.kind === 'stores' ? anchorStores(hh) : P.kind === 'farm' ? anchorFarm(hh, f) : anchorGreen(st.villages[P.id]);
   if (!body) {
-    hud.panel = null;
+    ui.panel = null;
     return null;
   }
-  const listed = (body.facts || []).find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
+  const listed = (body.facts || []).find((x) => x.list && x.k === ui.ainfo); // a chip whose tap opens a list, not a sentence
   const html = body.html
     ? panelHTML({ title: body.title, body: body.html, down: P.down, words: '' })
     : panelHTML({
@@ -120,7 +120,7 @@ function anchorStores(hh) {
           ? 'Lasts a year or more on the store alone'
           : `Lasts ${anchorSeasons(ahead)} ${ahead === 1 ? 'season' : 'seasons'} on the store alone` +
             (plan >= 4 ? '; a year or more with the plan' : `; ${anchorSeasons(aheadPlan)} with the plan`),
-      open = hud.ainfo === key;
+      open = ui.ainfo === key;
     rows +=
       `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span>` +
       anchorAmount(hh, s, O, key, unit, unitIcon) +
@@ -168,7 +168,7 @@ function anchorAmount(hh, s, O, key, unit, unitIcon) {
   const P = s.parts,
     n = Math.round(P.store),
     k = `${key}-amount`,
-    open = hud.ainfo === k,
+    open = ui.ainfo === k,
     btn =
       `<button type="button" class="u2-anum u2-aname" data-hud="pinfo" data-slot="ainfo" data-k="${k}" aria-pressed="${open}" ` +
       `title="${n} ${unit}" aria-label="${n} ${unit}: now and to come">${n}<i class="u2-unit">${unitIcon()}</i></button>`;
@@ -244,7 +244,7 @@ function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
 function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     meadows = (f.meadows || []).length,
-    camp = hudCamp(f),
+    camp = campOf(f),
     FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
     rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '';
   const facts = [
@@ -337,7 +337,7 @@ function anchorGreen(v) {
 // ======== the portrait under the calendar (Kim, 29 Nov) ========
 // A pawn moves, so its panel cannot stand on it: the portrait sits fixed under the calendar button, the played pawn's by default, and
 // its panel unfolds under it. A tap on a person's row in a list (anchorPeople) makes the portrait theirs; folded, it is the played
-// pawn's again. hud.face: the pawn shown (null: the played one); hud.finfo: the chip whose words are open.
+// pawn's again. ui.face: the pawn shown (null: the played one); ui.finfo: the chip whose words are open.
 const FACE_VERDICT = (v, good, risk) => (v >= good ? 'v0' : v >= risk ? 'v1' : 'v2');
 function faceFacts(id) {
   const p = st.pawns[id],
@@ -385,15 +385,15 @@ function faceFacts(id) {
         label: 'Sleep owed',
         why: `Owes ${plural(Math.round(S.owed), 'hour')} of sleep.`,
       });
-    for (const [icon, words] of hudAils())
+    for (const [icon, words] of ailsNow())
       facts.push({ k: `ail-${icon}`, icon: goodIcon(icon), n: '', cls: 'v2', label: words, why: words });
   }
   return facts;
 }
 function faceRender(me) {
-  let id = hud.face === null || hud.face === undefined ? me : hud.face;
+  let id = ui.face === null || ui.face === undefined ? me : ui.face;
   if (!st.pawns[id] || st.pawns[id].died !== null) {
-    hud.face = null; // a pawn gone: back to the played one
+    ui.face = null; // a pawn gone: back to the played one
     id = me;
   }
   const p = st.pawns[id],
@@ -406,7 +406,7 @@ function faceRender(me) {
   }
   if (u2.facep.hidden) return;
   const facts = faceFacts(id),
-    key = `${id}|${Math.floor(st.t)}|${hud.finfo}|${followPlayed}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
+    key = `${id}|${Math.floor(st.t)}|${ui.finfo}|${followPlayed}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
   if (!needsDraw('facep', key)) return;
   u2.facep.innerHTML = panelInner({
     title: Sim.fullName(p),

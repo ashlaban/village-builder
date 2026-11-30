@@ -8,10 +8,10 @@
 const DAY_WORD = ['Today', 'Tomorrow'];
 // The plan's task a segment of the layout is part of (a task at a tile by its tile, else by its job's key), or -1.
 const dayTaskOf = (P, g) =>
-  P.tasks.findIndex((t) => (g.key && t.key === g.key) || (HUD_CHAIN[t.kind] && t.site === g.site && g.site >= 0));
+  P.tasks.findIndex((t) => (g.key && t.key === g.key) || (TILE_CHAINS[t.kind] && t.site === g.site && g.site >= 0));
 // A task's work carried over from an earlier day: {done, left} in working hours (its job posted before today and part done), or null.
 function dayResumed(A, t) {
-  const e = hudTaskEntry(A, t),
+  const e = taskEntry(A, t),
     j = e && e.key ? st.jobs.get(e.key) : null;
   if (!j || !(j.posted < Math.floor(st.t / Sim.DAY) * Sim.DAY) || !e.hours) return null;
   const hours = j.hours ?? (Sim.KINDS[j.kind] && Sim.KINDS[j.kind].hours) ?? 0,
@@ -55,7 +55,7 @@ function dayNow(P, segs) {
   const n = P.now;
   if (n && n.what === 'routine') return `r:${n.kind}`;
   if (n && n.what === 'task') {
-    const i = P.tasks.findIndex((t) => (n.key && t.key === n.key) || (HUD_CHAIN[t.kind] && t.kind === n.kind));
+    const i = P.tasks.findIndex((t) => (n.key && t.key === n.key) || (TILE_CHAINS[t.kind] && t.kind === n.kind));
     if (i >= 0) return `t:${i}`;
   }
   if (n && n.what === 'sleep') return 'sleep';
@@ -87,7 +87,7 @@ function dayPieces(P, segs, today) {
 }
 function dayStripHTML(A, P) {
   if (!A || !A.days || !A.days.length) return '';
-  const rows = hud.days3 ? A.days : A.days.slice(0, 1);
+  const rows = ui.days3 ? A.days : A.days.slice(0, 1);
   let h = '';
   rows.forEach((segs, n) => {
     const owed = A.owed && Number.isFinite(A.owed[n]) ? Math.round(A.owed[n]) : 0,
@@ -98,14 +98,14 @@ function dayStripHTML(A, P) {
       const ti = x.pc.startsWith('t:') ? +x.pc.slice(2) : -1,
         t = ti >= 0 ? P.tasks[ti] : null,
         q = x.pc.startsWith('q:') ? Sim.controlOf(st, st.player.pawn).queue[+x.pc.slice(2)] : null,
-        name = t ? laneShort(t) : q ? `Now: ${commandWords(q)}` : hudKind(x.what === 'sleep' ? 'sleep' : x.kind),
-        icon = t ? hudTaskIcon(t) : actIcon(x.what === 'sleep' ? 'idle' : KIND_ICON[x.kind] || 'hoe'),
+        name = t ? laneShort(t) : q ? `Now: ${commandWords(q)}` : kindName(x.what === 'sleep' ? 'sleep' : x.kind),
+        icon = t ? taskIcon(t) : actIcon(x.what === 'sleep' ? 'idle' : KIND_ICON[x.kind] || 'hoe'),
         res = n === 0 && t ? dayResumed(A, t) : null,
         on = x.pc === now,
         aria = `${name}${x.done ? ', done' : ''}${on ? ', now' : ''}${res ? ', taken up again' : ''}`;
       h +=
         `<button type="button" class="u2-dpc ${x.what}${x.done ? ' done' : ''}${x.wait ? ' wait' : ''}${on ? ' now' : ''}" data-pc="${esc(x.pc)}" ` +
-        `aria-pressed="${hud.pc === x.pc}" aria-label="${esc(aria)}" title="${esc(name)}">` +
+        `aria-pressed="${ui.pc === x.pc}" aria-label="${esc(aria)}" title="${esc(name)}">` +
         `${icon}${res ? `<i class="u2-dres">${dayMeter(res)}</i>` : ''}</button>`;
     }
     h += `</div><span class="u2-dayowed${owed >= 16 ? ' v2' : owed >= 8 ? ' v1' : ''}">${owed >= 8 ? `${actIcon('idle')}${owed}` : ''}</span></div>`;
@@ -117,7 +117,7 @@ function dayStripHTML(A, P) {
 function dayFacts(A, P, pc, t) {
   const out = [],
     sp = daySpanToday(A, P, pc),
-    hr = (h, up) => hudHour(up ? Math.ceil(h) % 24 : Math.floor(h));
+    hr = (h, up) => clockHour(up ? Math.ceil(h) % 24 : Math.floor(h));
   if (sp.length) {
     const a = hr(sp[0][0]),
       b = hr(sp[sp.length - 1][1], true),
@@ -144,12 +144,12 @@ function dayFacts(A, P, pc, t) {
 function renderDay(A, P) {
   const html = P && A ? dayStripHTML(A, P) : '';
   u2.days.hidden = !html;
-  if (html && html !== hud.dayHTML) u2.days.innerHTML = hud.dayHTML = html;
+  if (html && html !== ui.dayHTML) u2.days.innerHTML = ui.dayHTML = html;
 }
 if (UI2)
   u2.days.addEventListener('click', (e) => {
     if (e.target.closest('[data-pc]')) return; // a piece: the plan bar's click opens its card
-    hud.days3 = !hud.days3;
+    ui.days3 = !ui.days3;
     redraw('plan');
     if (st) renderHud();
   });
