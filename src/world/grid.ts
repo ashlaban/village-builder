@@ -137,4 +137,5 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 
+export type { Spot };
 export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, SPOTS, standAt, hexLocator, csample };

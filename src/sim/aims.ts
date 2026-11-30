@@ -18,6 +18,7 @@ import { larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Facilities from './facilityrecords.ts';
+import { outbuildingWhy } from './outbuildings.ts';
 import { storehouseWhy, grainLoss } from './storehouse.ts';
 import { dailyNeed } from './hunger.ts';
 import { tierOf, turnWhy } from './rotations.ts';
@@ -441,14 +442,7 @@ on('projectHanded', (st, d) => {
 });
 // Why household hh may not begin a barn now, or null (the verb barn): a farm of its own with none, no booth, none under way, a village
 // wood to fell its timber in; beside any other project (VB-1668).
-function barnWhy(st: State, hh: Household) {
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hh.id) return `the household has no farm of its own`;
-  if (Facilities.standing(st, f, 'barn')) return `${f.name} has a barn`;
-  if (f.rung === 'shelter') return `${f.name} has no cottage yet`;
-  if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
-  return Projects.underWay(st, hh.id, 'barn') ? `the household has a barn under way` : null;
-}
+const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
 // plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
 function heirWhy(st: State, hh: Household, heir) {
