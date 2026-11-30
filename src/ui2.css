@@ -526,3 +526,8 @@ p.u2-pinfo { display: block; }
 .u2-ract i s { position: absolute; right: -5px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 1px solid var(--ink2); color: var(--ink2); font: 800 10px/10px var(--body); text-decoration: none; text-align: center; }
 .u2-ract span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 8.5px/1 var(--body); color: var(--ink2); background: var(--glass); border-radius: 4px; padding: 1px 3px; }
 .u2-anch.place .u2-abody { min-width: 170px; }
+/* a field's expected yield, a number whose reckoning unfolds from it, as a store's seasons (Kim, 30 Nov) */
+.u2 .u2-afield .u2-aday { flex-direction: row; justify-content: flex-end; gap: 2px; width: auto; height: 26px; min-height: 0; padding: 0 4px; border: 0; border-radius: 6px; background: none; font: 800 13px/1 var(--body); font-variant-numeric: tabular-nums; }
+.u2 .u2-afield .u2-aday svg { flex: none; width: 15px; height: 15px; color: var(--soft); }
+.u2 .u2-afield .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); color: var(--ink2); outline: 0; }
+.u2-afield .u2-anum svg { width: 15px; height: 15px; vertical-align: -3px; }

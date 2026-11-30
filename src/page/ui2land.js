@@ -367,7 +367,7 @@ function hudCall(i, id, hh, f, parts = false) {
     const [t, sub] = fieldLine(f.fields[fi]),
       [icon, n, press, why] = fieldPin(f.fields[fi]);
     title = t;
-    say('field', icon, `${sub}. ${why}`, { n, cls: press ? `v${press}` : '', label: sub });
+    if (!parts) say('field', icon, `${sub}. ${why}`, { n, cls: press ? `v${press}` : '', label: sub }); // the panel's own group says it
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });

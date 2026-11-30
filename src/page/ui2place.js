@@ -76,13 +76,16 @@ function ringHTML(acts) {
 }
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
 function placeMarks(P, i) {
+  const { f } = hudHouse(),
+    field = f ? f.fields.find((x) => x.tile === i) : null;
   const chips = P.facts.some((x) => x.chip !== false)
     ? `<div class="u2-facts">${factChips(P.facts, 'cinfo')}</div>`
     : '';
   const html =
     `<div class="u2-abody"><header><h2>${esc(String(P.title).split(':')[0])}</h2></header>` + // the place's name only; its state is in the chips +
-    hudBand(P.band) +
+    (field ? '' : hudBand(P.band)) + // a field's pin is said by its own group (Kim, 30 Nov: no i on the field panel)
     P.fire +
+    (field ? placeField(field) : '') +
     placeList(i) +
     factWords(P.facts, 'cinfo') +
     // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
@@ -93,6 +96,74 @@ function placeMarks(P, i) {
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(ringActs(P.acts)) },
   ];
+}
+// ---- a field's own group (Kim, 30 Nov): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
+// Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
+const FIELD_STAGE = {
+  stubble: ['hoe', 'To hoe'],
+  plowed: ['sow', 'Hoed'],
+  sown: ['sow', 'Sown'],
+  growing: ['sow', 'Growing'],
+  ripe: ['mow', 'Ripe'],
+  stooks: ['mow', 'In stooks'],
+  fallow: ['weed', 'Overgrown'],
+  scrub: ['weed', 'Overgrown'],
+};
+const placeRow = (icon, name, val) =>
+  `<li><span class="u2-aico">${icon}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+function placeField(fd) {
+  const C = VB['sim/crops'].CROPS[fd.crop],
+    crop = C && !C.fallow,
+    [icon, word] = FIELD_STAGE[fd.stage] || ['hoe', cap(fd.stage)];
+  let rows =
+    placeRow(crop ? u2CropIcon(fd.crop) : goodIcon('fallow'), crop ? cap(fd.crop) : 'Fallow', '') +
+    placeRow(actIcon(icon), 'Work', word);
+  if (crop && (fd.stage === 'sown' || fd.stage === 'growing')) {
+    const day = Math.floor(st.t / Sim.DAY),
+      n = C.ripe - Math.min(C.ripe, Math.max(0, day - fd.sown));
+    rows += placeRow(actIcon('wait'), 'Ripe in', fmtDays(n, 'icon'));
+  }
+  if (crop && !['fallow', 'scrub', 'stooks'].includes(fd.stage)) {
+    const R = fieldReckoning(fd),
+      open = hud.cinfo === 'yield';
+    rows +=
+      `<li><span class="u2-aico">${u2CropIcon(fd.crop)}</span>` +
+      `<span>${fd.stage === 'ripe' ? 'Standing' : 'Expected'}</span><span class="u2-adaywrap">` +
+      `<button type="button" class="u2-aday" data-hud="pinfo" data-slot="cinfo" data-k="yield" aria-pressed="${open}" ` +
+      `aria-label="Expected yield: about ${R.total} rations" title="How it is reckoned"><b>${R.total}</b>${goodIcon('meals')}</button>` +
+      (open ? R.html : '') +
+      '</span></li>';
+  }
+  return `<ul class="u2-alist u2-aplace u2-afield">${rows}</ul>`;
+}
+// What field fd is expected to give, in rations, as the sim reckons the crop standing (sim/fields standing) but for this year's
+// weather, which the page may not read (tests/dependencies): its crop's yield, each factor that is not one, and the product. {total, html}.
+function fieldReckoning(fd) {
+  const E = st.ECON,
+    C = VB['sim/crops'].CROPS[fd.crop],
+    SO = VB['sim/soil'],
+    pct = (x) => `×${x.toFixed(2)}`,
+    parts = [
+      [actIcon('sow'), 'Fertility', fd.fert],
+      [goodIcon('stone'), 'Soil', fd.soil],
+      [goodIcon('water'), 'Wetness', SO.wetFactor(st, fd)],
+      [actIcon('hoe'), 'Tilth', 1 + SO.tilthOf(st, fd)],
+      [actIcon('weed'), 'Weeds', 1 - Math.min(E.weedCutMax, E.weedCut * (fd.weedMiss || 0))],
+      [goodIcon('beast'), 'Trampled', (1 - VB['sim/rules'].HERD.stray.loss) ** (fd.trampled || 0)],
+      [goodIcon('beast'), 'Browsed', (1 - VB['sim/rules'].DEER.crop.loss) ** (fd.browsed || 0)],
+    ].filter(([, , x]) => Number.isFinite(x) && Math.abs(x - 1) > 0.005),
+    total = Math.round(parts.reduce((t, [, , x]) => t * x, C.yield)),
+    line = (icon, label, v, cls = '') => `<div class="${cls}"><span>${icon}${label}</span><b>${v}</b></div>`,
+    u = goodIcon('meals');
+  return {
+    total,
+    html:
+      '<div class="u2-abody down u2-arecp"><div class="u2-arecs">' +
+      line(u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`) +
+      parts.map(([icon, label, x]) => line(icon, label, pct(x))).join('') +
+      line('<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum') +
+      '</div></div>',
+  };
 }
 // The tile's ground as a thin list, as the stores are listed (Kim, 30 Nov): an icon, a name, a number. Only the rows the tile has:
 // fertility where it can be farmed (open meadow 100), the walk to fresh water one way, the trees standing as a share of full cover,
