@@ -8,7 +8,7 @@ import { CROPS } from './crops.ts';
 import { on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
-import { agentOf, agentWhy } from './decisions.ts';
+import { agentOf } from './decisions.ts';
 import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, kinNear } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
 import { opinionOf, remember } from './relations.ts';
@@ -19,6 +19,7 @@ import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { askDaysAt, seasonOf } from './help.ts';
 import { setAside } from './gifts.ts';
+import { askedOf } from './exchange.ts';
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
 // 16 Nov: the borrower wants grain now and gives a promise) to a lender of its village, its store, then a trade partner; a yes sets the
 // grain aside as the borrower's and has it fetched, and books an obligation of kind `loan`, repaid at the end of autumn (the verb
@@ -198,15 +199,9 @@ Offers.basis('loan', {
     if (o.gives) return 'a loan is asked for with a promise only';
     if (!(want && want.good === 'grain')) return 'only grain is lent';
     if (!(Number.isFinite(want.n) && want.n >= LOAN.sack)) return `cannot borrow ${want.n}: a sack at least`;
-    let from;
-    if (want.store !== undefined) {
-      if (!st.villages[want.store]) return `there is no village ${want.store}`;
-      const why = agentWhy(st, want.store, o.to); // the store lends through its alderman, at home (VB-673)
-      if (why) return why;
-      from = st.villages[want.store];
-    } else {
-      from = Number.isInteger(o.to) && st.pawns[o.to] && st.pawns[o.to].died === null ? holdingOf(st, o.to) : null;
-      if (!from || from.dissolved) return `pawn ${o.to} holds no household`;
+    const from = askedOf(st, o, want.store);
+    if (typeof from === 'string') return from;
+    if (want.store === undefined) {
       if (from.id === hh.id) return "one cannot borrow from one's own household";
       const a = villageOf(st, from),
         b = villageOf(st, hh);
@@ -319,6 +314,22 @@ function partners(st, by, hh) {
   }
   return out.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
 }
+// The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan): the households of its village by what they spare,
+// then its village's store through the alderman, then its trade partners', each while `more()` holds; ask(party, target, store) asks
+// one (store: the village's id when asked of its store) and counts what it gave.
+function askRound(st: State, hh: Household, by, more: () => boolean, ask: (party, target, store?) => void) {
+  const v = villageOf(st, hh);
+  for (const k of lenders(st, v, hh)) {
+    if (!more()) return;
+    ask(k, k.holder);
+  }
+  const alderman = agentOf(st, v);
+  if (more() && alderman !== null && spareOf(st, st.villages[v]) >= LOAN.sack) ask(st.villages[v], alderman, v);
+  for (const k of partners(st, by, hh)) {
+    if (!more()) return;
+    ask(k, k.holder);
+  }
+}
 // Household hh's holder asks to borrow, after help has gone round at its plan's review (help's subscriber runs first): while it lacks
 // a sack or more of reaching the next harvest with its floor, and has not asked this season, it asks the households of its village by
 // what they spare, then its village's store through the alderman, then its trade partners', each for what it still lacks. True when
@@ -337,23 +348,19 @@ function borrow(st: State, hh: Household) {
   if (want < LOAN.sack) return false;
   if (st.offers.some((o) => o.basis === 'loan' && o.from === by)) return false; // asked already, not yet answered
   hh.borrowedIn = season;
-  const ask = (party, target, wants) => {
-    const before = Stores.grainOf(party);
-    issue(st, { actor: by, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'planner' });
-    want -= Math.max(0, before - Stores.grainOf(party));
-  };
-  const v = villageOf(st, hh);
-  for (const k of lenders(st, v, hh)) {
-    if (want < LOAN.sack) return true;
-    ask(k, k.holder, { good: 'grain', n: want });
-  }
-  const alderman = agentOf(st, v);
-  if (want >= LOAN.sack && alderman !== null && spareOf(st, st.villages[v]) >= LOAN.sack)
-    ask(st.villages[v], alderman, { good: 'grain', n: want, store: v });
-  for (const k of partners(st, by, hh)) {
-    if (want < LOAN.sack) return true;
-    ask(k, k.holder, { good: 'grain', n: want });
-  }
+  askRound(
+    st,
+    hh,
+    by,
+    () => want >= LOAN.sack,
+    (party, target, store) => {
+      const before = Stores.grainOf(party),
+        wants = { good: 'grain', n: want };
+      if (store !== undefined) wants.store = store;
+      issue(st, { actor: by, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'planner' });
+      want -= Math.max(0, before - Stores.grainOf(party));
+    },
+  );
   return true;
 }
 // @state household.seedAskedIn: the season in which the household's holder last asked a seed loan (VB-1973), or absent; written only
@@ -372,24 +379,19 @@ function borrowSeed(st: State, hh: Household) {
   if (want <= 1e-9) return false;
   hh.seedAskedIn = season;
   VB.count.seedAsks++;
-  const ask = (party, target, store) => {
-    const before = Stores.grainOf(party),
-      wants = { good: 'grain', n: Math.max(LOAN.sack, want), seed: true };
-    if (store !== undefined) wants.store = store;
-    issue(st, { actor: by, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'planner' });
-    want -= Math.max(0, before - Stores.grainOf(party));
-  };
-  const v = villageOf(st, hh);
-  for (const k of lenders(st, v, hh)) {
-    if (want <= 1e-9) return true;
-    ask(k, k.holder);
-  }
-  const alderman = agentOf(st, v);
-  if (want > 1e-9 && alderman !== null && spareOf(st, st.villages[v]) >= LOAN.sack) ask(st.villages[v], alderman, v);
-  for (const k of partners(st, by, hh)) {
-    if (want <= 1e-9) return true;
-    ask(k, k.holder);
-  }
+  askRound(
+    st,
+    hh,
+    by,
+    () => want > 1e-9,
+    (party, target, store) => {
+      const before = Stores.grainOf(party),
+        wants = { good: 'grain', n: Math.max(LOAN.sack, want), seed: true };
+      if (store !== undefined) wants.store = store;
+      issue(st, { actor: by, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'planner' });
+      want -= Math.max(0, before - Stores.grainOf(party));
+    },
+  );
   return true;
 }
 on('planReviewed', (st, d) => {
