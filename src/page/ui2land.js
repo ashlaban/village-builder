@@ -367,12 +367,12 @@ function hudCall(i, id, hh, f, parts = false) {
     title = 'The farmstead’s place';
     say('placed', actIcon('home'), 'The farmstead is to stand here: it is in the plan.', { label: 'In the plan' });
   } else if (fi >= 0) {
-    const [t, sub] = fieldLine(f.fields[fi], fi),
+    const [t, sub] = fieldLine(f.fields[fi]),
       [icon, n, press, why] = fieldPin(f.fields[fi]);
     title = t;
     say('field', icon, `${sub}. ${why}`, { n, cls: press ? `v${press}` : '', label: sub });
   } else if (mi >= 0) {
-    title = `Hay meadow ${mi + 1}`;
+    title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name;
@@ -589,6 +589,7 @@ function hudMarks(id, hh, f) {
       id: 'up',
       tile: f.house,
       cls: 'u2-pin up',
+      off: [24, -4], // beside the gauges, on the farmstead's tile
       html: hudPin(actIcon('build')),
       why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
     });
@@ -611,6 +612,8 @@ function hudMarks(id, hh, f) {
       id: 'house',
       tile: f.house,
       cls: 'u2-gauges',
+      off: [0, 18], // under the farmstead, on its tile
+      world: true, // a set size on the landscape, as the panel it opens (Kim, 30 Nov)
       html:
         [
           ['food', 'grain'],

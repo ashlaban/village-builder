@@ -269,7 +269,7 @@ function stepsHTML(hh) {
     day = Math.floor(st.t / Sim.DAY);
   const rows = f.fields.map((fd, i) => {
     const C = CROPS[fd.crop],
-      label = `Field ${i + 1}`,
+      label = fieldName(fd),
       crop = fd.crop;
     if (fd.stage === 'sown' || fd.stage === 'growing') {
       const g = Math.max(0, day - fd.sown);
