@@ -324,7 +324,7 @@ function laneTaskFacts(t, e, i) {
         '.',
     });
   } else if (e) out.push({ k: 'lane', chip: false, icon: hudTaskIcon(t), why: 'Not laid in the days ahead.' });
-  if (e && e.why) out.push({ k: 'site', chip: false, icon: goodIcon('tile'), why: `${cap(e.why)}.` });
+  if (e && e.why) out.push({ k: 'site', chip: false, icon: goodIcon('tile'), why: `${cap(plainWords(e.why))}.` });
   out.push({
     k: 'place',
     chip: false,

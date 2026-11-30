@@ -7,9 +7,9 @@
 const HUD_AILS = [
   ['cold', 'cold', ''],
   ['dry', 'water', 'A day without water: none was fetched for the house. Fetching water is in the daily routine.'],
-  ['damp', 'water', 'Marsh water is taking of its health.'],
-  ['hunger', 'hunger', 'Hunger is taking of its health.'],
-  ['tired', 'mood', 'Lack of sleep is taking of its health.'],
+  ['damp', 'water', 'Marsh water is wearing down its health.'],
+  ['hunger', 'hunger', 'Hunger is wearing down its health.'],
+  ['tired', 'mood', 'Lack of sleep is wearing down its health.'],
   ['ill', 'health', 'It is ill.'],
 ];
 // The cold of day d in words, by the roof that stood when it was reckoned and what stands now.
@@ -620,16 +620,32 @@ function hudMarks(id, hh, f) {
   if (hud.at >= 0) marks.push(...placeMarks(placeView(hud.at, id, hh, f), hud.at));
   u2Marks(marks);
 }
+// Whether screen point (sx, sy) lies among the open ring's acts: within 10 px of the box round its buttons.
+function ringNear(sx, sy) {
+  const a = u2Anchor.get(`ring-${hud.at}`),
+    bs = a ? [...a.el.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0) : [];
+  if (!bs.length) return false;
+  const m = 10;
+  return (
+    sx >= Math.min(...bs.map((r) => r.left)) - m &&
+    sx <= Math.max(...bs.map((r) => r.right)) + m &&
+    sy >= Math.min(...bs.map((r) => r.top)) - m &&
+    sy <= Math.max(...bs.map((r) => r.bottom)) + m
+  );
+}
 // A tap on the map, in play: the tile's callout opens at it; the same tile again, or water far from land, shuts it.
 function hudTap(sx, sy) {
   const { id, f } = hudHouse();
   if (id < 0 || !f) return false;
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
-  const pin = (hud.pins || []).find((p) => {
+  let pin = (hud.pins || []).find((p) => {
     const a = u2Anchor.get(p.mark),
       r = a && a.el.getBoundingClientRect();
     return r && sx >= r.left - 6 && sx <= r.right + 6 && sy >= r.top - 6 && sy <= r.bottom + 6;
   });
+  // among the open ring's acts, a mark under the ring is not tapped (the playtest of 30 Nov: a near miss on the ring opened the stores
+  // gauge under it); the tile under the finger is
+  if (pin && hud.at >= 0 && pin.tile !== hud.at && ringNear(sx, sy)) pin = null;
   const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   hud.at = (i === hud.at && !pin) || i < 0 ? -1 : i;

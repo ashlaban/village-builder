@@ -2,7 +2,7 @@
 import type { Household, State } from '../types.ts';
 import { standAt } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, cal } from './rules.ts';
+import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -491,11 +491,14 @@ function sowWindow(st, k) {
     y = close(y0) >= st.t ? y0 : y0 + YEAR;
   return { opens: y + (W[0] * SEASON_DAYS + W[1]) * DAY + WORK[0], close: close(y), next: y > y0 };
 }
-// Whether this year's sowing window of crop k has shut: its last day is past (sim/reasons windowLeft's count).
+// Whether this year's sowing window of crop k has shut: its last day is past (sim/reasons windowLeft's count). The year is the one the
+// page shows (from winter II, SHOWN_DOY): in the winter before the spring, the spring's sowing is still to come, not over (a field
+// cleared in winter waits for it, its plant task kept).
 const shut = (st, k) => {
   const W = CROPS[k].sow,
-    c = cal(st.t);
-  return c.season * SEASON_DAYS + c.sday > W[0] * SEASON_DAYS + W[2];
+    c = cal(st.t),
+    shown = (doy) => (doy - SHOWN_DOY + YEAR_DAYS) % YEAR_DAYS;
+  return shown(c.doy) > shown(W[0] * SEASON_DAYS + W[2]);
 };
 // The loads of a carrying: `amount` (rations of sheaves) at a back's load (TRAVEL.load rations).
 const loads = (amount, per) => Math.max(1, Math.ceil(amount / per - 1e-9));

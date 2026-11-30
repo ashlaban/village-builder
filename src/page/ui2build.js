@@ -253,7 +253,7 @@ function yardCard(x, slot, withAct = true) {
       no: {
         icon: yardWhyIcon(x.e.why),
         cls: 'v2',
-        why: `Not yet: ${String(x.e.why).replace(/\bhousehold \d+/g, 'the household')}.`,
+        why: `Not yet: ${plainWords(x.e.why)}.`,
       },
     }[s],
     now = { k: `${pre}ok`, n: '', label: YARD_SAY[s], ...state },
@@ -392,7 +392,14 @@ function buildHTML() {
               label: 'Can be built',
               why: 'Can be built now: choose it, then tap the land where it is to stand.',
             }
-          : { k: `${pre}ok`, icon: actIcon('no'), n: '', cls: 'v2', label: 'Not now', why: `Not now: ${e.why}.` },
+          : {
+              k: `${pre}ok`,
+              icon: actIcon('no'),
+              n: '',
+              cls: 'v2',
+              label: 'Not now',
+              why: `Not now: ${plainWords(e.why)}.`,
+            },
       ];
     return (
       `<div class="u2-build u2-rung">${B.icon()}<span><span class="u2-rhead">` +
@@ -479,7 +486,7 @@ function placingView(i) {
             n: '',
             cls: 'v2',
             label: 'Cannot stand here',
-            why: `The ${B.name.toLowerCase()} cannot stand here: ${cap(why.replace(/\btile \d+/g, 'this tile'))}.`,
+            why: `The ${B.name.toLowerCase()} cannot stand here: ${cap(plainWords(why))}.`,
           }
         : {
             k: 'can',

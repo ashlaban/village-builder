@@ -108,3 +108,28 @@ const roundIcon = (icon, badge = '', square = '') =>
  */
 /** @type {(data: Record<string, string | number>, icon: string, label: string, more?: Partial<Act>) => Act} */
 const act = (data, icon, label, more = {}) => ({ data, icon, label, ...more });
+// The sim's words for a player (the playtest of 30 Nov: "the meadow at 7865"): a tile's number said as "here" or "this tile" (the
+// refusal is of the tile pressed), a household's number as "the household". A time such as "at 14:00" is left as it is.
+const plainWords = (s) =>
+  String(s)
+    .replace(/ at \d+(?![\d:.])/g, ' here')
+    .replace(/\btile \d+\b/g, 'this tile')
+    .replace(/\bhousehold \d+/g, 'the household');
+// ---- a store's seasons (the stores panel, page/ui2anchor, and the house's firewood chip, page/ui2wood) ----
+// Seasons as the chip says them: to the half, ½ for the half; 4+ for a year or more.
+const anchorSeasons = (x) => {
+  if (x >= 4) return '4+';
+  const h = Math.floor(x * 2) / 2,
+    w = Math.floor(h);
+  return h - w ? (w ? `${w}½` : '½') : String(w);
+};
+// A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim, 29 Nov: colour is a verdict, and the
+// two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
+function anchorTone(s) {
+  return s.own >= 4 ? 'v0' : s.with >= 4 ? 'v1' : 'v2';
+}
+// The share of this season already past at outlook O's day: the stores count their seasons from today.
+const anchorGone = (O) => Sim.cal(O.day * Sim.DAY).sday / Sim.SEASON_DAYS;
+// Seasons a store s of outlook O lasts from today, on the store alone: 4 for a year or more (the stores' round chip, and the house's
+// firewood chip, one number: the playtest of 30 Nov saw "26 nights" beside "1½ seasons").
+const anchorAhead = (O, s) => (s.own >= 4 ? 4 : Math.max(0, s.own - anchorGone(O)));
