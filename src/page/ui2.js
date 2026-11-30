@@ -56,7 +56,7 @@ let u2 = null, // the shell's elements, by name
 // the screen and flips under its tile when there is no room above.
 const u2Anchor = new Map();
 const U2_PANEL_Z = 1, // the zoom at which an anchored panel shows at its own size (page/ui2anchor)
-  U2_PANEL_MAX = 1.4; // and the most it grows, zoomed in // id -> {el, tile, html, call}
+  U2_PANEL_MAX = Infinity; // no cap: a fixed size on the landscape, zoomed in as the map is (Kim, 30 Nov) // id -> {el, tile, html, call}
 let u2PlaceKey = '';
 function u2Marks(list) {
   const seen = new Set();
@@ -107,7 +107,7 @@ function u2Place() {
   u2.pins.classList.toggle('far', hex < 15);
   // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on about as large as the tile's neighbours' centres
   for (const a of u2Anchor.values())
-    if (a.el.classList.contains('u2-ring')) a.el.style.setProperty('--R', `${Math.max(56, hex * 1.75).toFixed(1)}px`);
+    if (a.el.classList.contains('u2-ring')) a.el.style.setProperty('--R', `${(w.R * U2_PANEL_Z * 1.8).toFixed(1)}px`); // scaled with the map
   for (const a of u2Anchor.values()) {
     if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
@@ -148,7 +148,9 @@ function u2Place() {
     }
     a.el.classList.toggle('below', below);
     const up = a.call && !below ? '-100%' : a.call ? '0' : '-50%';
-    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})`;
+    // a tile's ring of acts has a fixed size on the landscape (Kim, 30 Nov): scaled with the map about the tile's centre
+    const ring = a.el.classList.contains('u2-ring') ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})` : '';
+    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})${ring}`;
   }
   // a panel anchored in the world (page/ui2anchor): above the mark it unfolds from, or above its hex, and never kept inside the screen,
   // so that it moves with the map and leaves the screen with its anchor (Kim, 29 Nov)
@@ -163,8 +165,8 @@ function u2Place() {
           ? fr.bottom + 2
           : fr.top - 2
         : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
-    // a set size in the world (Kim, 29 Nov: a trial): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out, and no
-    // larger than U2_PANEL_MAX times that as it is zoomed in, so that it never covers the screen; scaled about the point at its anchor
+    // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
+    // zoomed in, without a cap; scaled about the point at its anchor
     const s = Math.min(U2_PANEL_MAX, cam.z / U2_PANEL_Z);
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;

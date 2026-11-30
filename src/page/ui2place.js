@@ -84,7 +84,8 @@ function placeMarks(P, i) {
     hudBand(P.band) +
     P.fire +
     factWords(P.facts, 'cinfo') +
-    (hud.msg && !hud.tab ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +
+    // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
+    (hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '') +
     chips +
     '</div>';
   return [
