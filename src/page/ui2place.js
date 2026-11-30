@@ -212,10 +212,10 @@ const fellSteps = (max) => {
 };
 let fellHold = null; // {btn, ring, timer, open, svg, pts, steps, pick, start}
 // The track's point at u (0 at its first step, 1 at its last), in ring radii (the ring through the acts is radius 1): a straight line
-// just outside the ring, square to Fell's direction and centred on it, FELL_SPAN tile widths long (Kim, 30 Nov: straight, on the
-// outside hexagon, a little wider and shorter than before), running down so that the amounts grow away from the panel.
+// just outside the ring, on the side of the outside hexagon a sixth round from Fell (down, away from the panel), FELL_SPAN tile
+// widths long (Kim, 30 Nov: straight, on the outside hexagon, about 2.5 hexes, turned 60 degrees), its amounts growing downwards.
 const FELL_SPAN = 2.5,
-  FELL_RAD = 1.32, // the line's distance from the tile's centre, in ring radii: clear of Fell's button and its label
+  FELL_RAD = 1.45, // the line's distance from the tile's centre, in ring radii: clear of Fell's button and its label
   FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / 1.8; // a tile is sqrt(3)/1.8 ring radii wide
 function fellAt(H, u) {
   const [cx, cy] = [H.nx * FELL_RAD, H.ny * FELL_RAD],
@@ -259,7 +259,8 @@ function fellOpen(H) {
     left = parseFloat(H.btn.style.left.replace(/.*\*\s*/, '')) || 0, // the act's place on the ring: calc(var(--R) * dx)
     top = parseFloat(H.btn.style.top.replace(/.*\*\s*/, '')) || 0;
   H.open = true;
-  const a = Math.atan2(top, left); // Fell's direction from the tile's centre
+  // the line's direction from the tile's centre: Fell's, turned a sixth round, down and away from the panel (Kim, 30 Nov)
+  const a = Math.atan2(top, left) + ((left >= 0 ? 1 : -1) * Math.PI) / 3;
   [H.nx, H.ny] = [Math.cos(a), Math.sin(a)];
   [H.tx, H.ty] = [-H.ny, H.nx]; // along the line; turned so that it runs down (the amounts grow away from the panel)
   if (H.ty < 0 || (H.ty === 0 && H.tx * left < 0)) [H.tx, H.ty] = [-H.tx, -H.ty];
