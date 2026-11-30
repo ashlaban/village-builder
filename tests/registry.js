@@ -5,9 +5,17 @@ const assert = require('assert'), fs = require('fs'), path = require('path'), vm
 const cp = require('child_process'), os = require('os'), zlib = require('zlib');
 const root = path.join(__dirname, '..');
 // An isolated load permits small rules without changing the simulation registry.
-const sandbox = { VB: { count: {}, counter: (name) => (sandbox.VB.count[name] = 0) } }; // VB.counter as src/vb.js gives it (VB-1934)
-vm.runInNewContext(readSource('src/sim/registry.js'), sandbox);
-const R = sandbox.VB['sim/registry'];
+// A fresh copy of sim/registry in a sandbox of its own: an ES module is one instance per process, so its text is run as a script, its
+// import of src/vb.js read from the sandbox's VB (VB.counter as src/vb.js gives it, VB-1934) and its export list returned (VB-378).
+function isolatedRegistry() {
+  const box = { VB: { count: {}, counter: (name) => (box.VB.count[name] = 0) } };
+  const text = readSource('src/sim/registry.js')
+    .replace(/^import \* as VB from '\.\.\/vb\.js';$/m, '')
+    .replace(/^export \{([^}]*)\};$/m, (_, names) => `this.EXPORTS = { ${names.split(',').map((n) => n.trim().split(/\s+as\s+/).reverse().join(': ')).join(', ')} };`);
+  vm.runInNewContext(text, box);
+  return box.EXPORTS;
+}
+const R = isolatedRegistry();
 const product = { id: 'product', owner: 'test', combine: 'product', base: () => 2 };
 R.declare(product); product.base = () => 100; // declarations copy their inputs
 const factor = { rule: 'product', key: 'a', source: 'test', label: 'A', range: [1, 4], tunables: ['a'], value: () => 3 };
@@ -77,17 +85,13 @@ R.declare({ id: 'missing', owner: 'test', combine: 'product', base: () => 1 });
 R.seal(); R.seal();
 assert.deepStrictEqual(Array.from(R.list().find((r) => r.rule === 'early').contributions.map((c) => c.key)), ['first', 'second', 'bad'], 'the declared order applies at seal');
 { // a declared order must name every contribution
-  const box = { VB: { count: {}, counter: (name) => (box.VB.count[name] = 0) } };
-  vm.runInNewContext(readSource('src/sim/registry.js'), box);
-  const Q = box.VB['sim/registry'];
+  const Q = isolatedRegistry();
   Q.declare({ id: 'r', owner: 'test', combine: 'sum', base: () => 1, order: ['nope'] });
   Q.contribute({ ...factor, rule: 'r', key: 'k', range: undefined });
   assert.throws(() => Q.seal(), /order \[nope\]/);
 }
 { // a rule that names causes refuses a factor that may fall below 1 (VB-207)
-  const box = { VB: { count: {}, counter: (name) => (box.VB.count[name] = 0) } };
-  vm.runInNewContext(readSource('src/sim/registry.js'), box);
-  const Q = box.VB['sim/registry'];
+  const Q = isolatedRegistry();
   Q.declare({ id: 'r', owner: 'test', combine: 'product', base: () => 0.5, baseCause: () => 'base' });
   Q.contribute({ ...factor, rule: 'r', key: 'k', cause: 'c', range: [0.5, 2], value: () => 1 });
   assert.throws(() => Q.seal(), /may fall below 1/);

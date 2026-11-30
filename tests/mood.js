@@ -207,11 +207,13 @@ check(Mood.word(24) === 'miserable' && Mood.word(25) === 'low' && Mood.word(45) 
     if (f === 'mood.js') continue;
     const code = readSource(path.join(src, 'sim', f)).replace(/\/\/.*$/gm, ''); // its code, not its comments
     if (f === READER) {
-      const names = code.match(/\{[^{}]*\}\s*=\s*VB\['sim\/mood'\]/g) || [];
-      check(names.length === 1 && /^\{\s*MOOD,\s*level: moodOf,\s*word: moodWord\s*\}/.test(names[0]) && code.split("VB['sim/mood']").length === 2, `sim/exchange takes MOOD and level only: ${names}`);
+      // as a destructured VB['sim/mood'] or, once modules are ES modules (VB-379), as an import of './mood.js'
+      const names = code.match(/\{[^{}]*\}\s*=\s*VB\['sim\/mood'\]|import \{[^{}]*\} from '\.\/mood\.js'/g) || [];
+      const plain = (names[0] || '').replace(/^import /, '').replace(/ as /g, ': ');
+      check(names.length === 1 && /^\{\s*MOOD,\s*level: moodOf,\s*word: moodWord\s*\}/.test(plain) && code.split(/VB\['sim\/mood'\]|'\.\/mood\.js'/).length === 2, `sim/exchange takes MOOD and level only: ${names}`);
       check(!/\.mods\b|Mood\.of|\bof\(/.test(code), 'sim/exchange reads no modifier list');
       check((code.match(/moodOf\(/g) || []).length === 2, 'sim/exchange reads mood in its one term, and words it for the panel');
-    } else check(!/sim\/mood|\.mods\b|moodOf/.test(code), `src/sim/${f} reads mood`);
+    } else check(!/sim\/mood|\/mood\.js'|\.mods\b|moodOf/.test(code), `src/sim/${f} reads mood`);
   }
 }
 if (failed) process.exit(1);

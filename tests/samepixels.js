@@ -2,7 +2,7 @@
 // tools/samepixels.js (VB-1500): its painter on a small generated island bakes the same hashes twice, and catches a pigment changed by a
 // little and one mark moved by a few units; the cover set by hand shows and its restore leaves nothing stale; a stray option is refused.
 const assert = require('assert'), path = require('path'), cp = require('child_process');
-const VB = require('../src/load.js'), probe = require('./lib/probe.js');
+const VB = require('./lib/load.js').loadModules({ patchable: true }), probe = require('./lib/probe.js');
 const { painter, coverCase, compare, modules, drawing } = require('../tools/samepixels.js');
 const D = drawing(VB);
 

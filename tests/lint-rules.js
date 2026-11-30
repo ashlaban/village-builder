@@ -52,16 +52,32 @@ function exportReaders(sources, facades = new Set(['sim'])) {
     if (facades.has(by)) continue;
     let text = raw.split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '$1')).join('\n');
     const take = (re, fn) => { text = text.replace(re, (...a) => { fn(...a); return ' '; }); };
+    // ES modules (VB-379): `import { a, b as c } from './m.js'` reads a and b of m; `import * as M from './m.js'` is an alias of m
+    const path = require('path'), keyOf = (from) => path.posix.join(path.posix.dirname(by), from).replace(/\.[jt]s$/, '');
+    const esmAliases = [];
+    take(/^import \{([^{}]*)\} from '([^']+)';/gm, (_, names, from) => {
+      const m = keyOf(from);
+      if (m !== by) for (const n of names.split(',')) { const k = n.trim().split(/\s+as\s+/)[0]; if (k) add(m, k, by); }
+    });
+    take(/^import \* as (\w+) from '([^']+)';/gm, (_, a, from) => { const m = keyOf(from); if (m !== by && m !== 'vb') esmAliases.push([a, m]); });
+    for (const [a, m] of [...esmAliases]) // and a name given it again: `W = M_sim_weather`, as `W = VB['sim/weather']` was
+      take(new RegExp(String.raw`\b(\w+)\s*=\s*${a}(?![\w$.\[])(?!\s*=[^=])`, 'g'), (_, b) => esmAliases.push([b, m]));
     take(/\{([^{}]*)\}\s*=\s*VB\[['"]([\w/]+)['"]\]/g, (_, names, m) => {
       if (m !== by) for (const n of names.split(',')) { const k = n.split(':')[0].replace(/=.*$/, '').trim(); if (k) add(m, k, by); }
     });
     take(/\bVB\[['"]([\w/]+)['"]\]\s*(?:\.\s*(\w+)|\[\s*['"](\w+)['"]\s*\])/g, (_, m, a, b) => { if (m !== by) add(m, a || b, by); });
-    const aliases = [];
+    const aliases = esmAliases;
     take(/\b(\w+)\s*=\s*VB\[['"]([\w/]+)['"]\](?!\s*=[^=])/g, (_, a, m) => { if (m !== by) aliases.push([a, m]); });
     for (const [a, m] of aliases) {
+      // `const { a } = M_x` (a lookup inside a function, as `const { a } = VB['x']` was) reads a; a top-level alias destructured
+      // (`const { a } = X`) stays a read of everything ('*'), as it was before ES modules (VB-379: the same counts)
+      if (a.startsWith('M_'))
+        take(new RegExp(String.raw`\{([^{}]*)\}\s*=\s*${a}(?![\w$.\[])`, 'g'), (_, names) => {
+          for (const n of names.split(',')) { const k = n.split(':')[0].replace(/=.*$/, '').trim(); if (k) add(m, k, by); }
+        });
       let followed = 0, any = 0;
-      text.replace(new RegExp(String.raw`(?<![\w.$])${a}\s*(?:\.\s*(\w+)|\[\s*['"](\w+)['"]\s*\])`, 'g'), (_, x, y) => { followed++; add(m, x || y, by); return ''; });
-      text.replace(new RegExp(String.raw`(?<![\w.$])${a}(?![\w$])`, 'g'), () => { any++; return ''; });
+      text.replace(new RegExp(String.raw`(?<![\w$])(?<![^.]\.)${a}\s*(?:\.\s*(\w+)|\[\s*['"](\w+)['"]\s*\])`, 'g'), (_, x, y) => { followed++; add(m, x || y, by); return ''; });
+      text.replace(new RegExp(String.raw`(?<![\w$])(?<![^.]\.)${a}(?![\w$])`, 'g'), () => { any++; return ''; });
       if (any > followed) add(m, '*', by);
     }
     text.replace(/\bVB\[['"]([\w/]+)['"]\](?!\s*=[^=])/g, (_, m) => { if (m !== by) add(m, '*', by); return ''; });

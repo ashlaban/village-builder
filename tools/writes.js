@@ -18,7 +18,7 @@ require('./help.js')(__filename);
 const fs = require('fs'), path = require('path');
 const { tokenize } = require('./wrap.js');
 const { scopesOf } = require('./write-scopes.js');
-const { dependencies } = require('./dependencies.js');
+const { dependencies, keyOfImport } = require('./dependencies.js');
 const { validateOwners } = require('./owner-policy.js');
 const { stateOwners } = require('./lib/stateowners.js');
 const ROOT = path.join(__dirname, '..');
@@ -161,6 +161,9 @@ function scanned(file, mod, returns, src) {
   let position = 0;
   const scopes = scopesOf(src, { fragment: mod === 'page' }), bind = scopes.bindings(() => position);
   const imported = new Map(); // name -> module key, from `const { a, b: c } = VB['m']`
+  for (const s of scopes.tree.body) // and from `import { a, b as c } from './m.js'` (VB-379)
+    if (s.type === 'ImportDeclaration')
+      for (const sp of s.specifiers) if (sp.type === 'ImportSpecifier') imported.set(sp.local.name, keyOfImport(s.source.value, mod));
   const writes = [], reads = [], rets = {};
   let locals = 0;
   const v = (i) => (toks[i] && (toks[i].t === 'punct' || toks[i].t === 'word') ? toks[i].v : null);

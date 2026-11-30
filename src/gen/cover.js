@@ -1,56 +1,55 @@
 // @sys gen/cover [kernel]: what a tile's cover holds, as the generator lays it and as the editor sets it by hand; a world's arrays kept and put back
-VB['gen/cover'] = (() => {
-  const { mulberry32 } = VB['gen/noise'],
-    { B, BIOMES, setBiome } = VB['world/biomes'],
-    { csample } = VB['world/grid'];
-  // A wood's trees at full cover: +-20% around 60 (broadleaf) or 80 (pine), by the seed and the tile; none on other ground.
-  const fullTrees = (seed, i, b) =>
-    b !== B.FOREST && b !== B.PINE
-      ? 0
-      : Math.round((b === B.PINE ? 80 : 60) * (0.8 + 0.4 * mulberry32((seed * 31 + i * 2654435761 + 0x7ee5) >>> 0)()));
-  // A meadow tile's stones: at least 30; up to +100 more next to hills (hillDist: steps to the nearest, 9 if far), nothing beyond 2 tiles.
-  function meadowStones(seed, i, macroAt, hillDist) {
-    const mc = Math.max(0, Math.min(1, macroAt)),
-      rn = mulberry32((seed * 31 + i * 2654435761 + 0x5707e) >>> 0)();
-    const near = hillDist <= 2 ? Math.round((100 * (3 - hillDist)) / 2) : 0;
-    return Math.min(255, 30 + Math.round((0.5 * mc + 0.5 * rn) * 60) + near);
-  }
-  // A land tile given another cover by hand (the editor; before a run is seeded on the world): its biome (the page recolours it), a wood's trees at
-  // full cover and a meadow's stones, as generate lays them. Its height, rain and rivers stay; water, and a cover of water, are refused.
-  function set(w, i, b) {
-    if (w.water[i] || BIOMES[b].water) return false;
-    setBiome(w, i, b);
-    w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);
-    let hd = 9;
-    if (b === B.MEADOW) {
-      for (let d = 0; d < 6 && hd > 1; d++) {
-        const j = w.nb[i * 6 + d];
-        if (j < 0) continue;
-        if (w.biome[j] === B.HILLS) hd = 1;
-        else
-          for (let e = 0; e < 6; e++) {
-            const k = w.nb[j * 6 + e];
-            if (k >= 0 && w.biome[k] === B.HILLS) hd = 2;
-          }
-      }
+import { csample } from '../world/grid.js';
+import { B, BIOMES, setBiome } from '../world/biomes.js';
+import { mulberry32 } from './noise.js';
+
+// A wood's trees at full cover: +-20% around 60 (broadleaf) or 80 (pine), by the seed and the tile; none on other ground.
+const fullTrees = (seed, i, b) =>
+  b !== B.FOREST && b !== B.PINE
+    ? 0
+    : Math.round((b === B.PINE ? 80 : 60) * (0.8 + 0.4 * mulberry32((seed * 31 + i * 2654435761 + 0x7ee5) >>> 0)()));
+// A meadow tile's stones: at least 30; up to +100 more next to hills (hillDist: steps to the nearest, 9 if far), nothing beyond 2 tiles.
+function meadowStones(seed, i, macroAt, hillDist) {
+  const mc = Math.max(0, Math.min(1, macroAt)),
+    rn = mulberry32((seed * 31 + i * 2654435761 + 0x5707e) >>> 0)();
+  const near = hillDist <= 2 ? Math.round((100 * (3 - hillDist)) / 2) : 0;
+  return Math.min(255, 30 + Math.round((0.5 * mc + 0.5 * rn) * 60) + near);
+}
+// A land tile given another cover by hand (the editor; before a run is seeded on the world): its biome (the page recolours it), a wood's trees at
+// full cover and a meadow's stones, as generate lays them. Its height, rain and rivers stay; water, and a cover of water, are refused.
+function set(w, i, b) {
+  if (w.water[i] || BIOMES[b].water) return false;
+  setBiome(w, i, b);
+  w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);
+  let hd = 9;
+  if (b === B.MEADOW) {
+    for (let d = 0; d < 6 && hd > 1; d++) {
+      const j = w.nb[i * 6 + d];
+      if (j < 0) continue;
+      if (w.biome[j] === B.HILLS) hd = 1;
+      else
+        for (let e = 0; e < 6; e++) {
+          const k = w.nb[j * 6 + e];
+          if (k >= 0 && w.biome[k] === B.HILLS) hd = 2;
+        }
     }
-    w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, csample(w, w.macro, w.hx[i], w.hy[i]), hd) : 0;
-    return true;
   }
-  // A world's tile and cell arrays as they are now, and the same world put back to them (its colours are the page's paint, which the
-  // page drops when it puts a world back, page/editplace): the editor seeds a run on its world to show what is
-  // placed, and takes the run away again before anything on the land changes. What a run adds to the world of its own (w.dev, the wear of
-  // paths, fish, forage) is made anew by each seeding and is not kept.
-  function keep(w) {
-    const kept = {};
-    for (const k of Object.keys(w)) if (ArrayBuffer.isView(w[k])) kept[k] = w[k].slice();
-    return { arrays: kept, veinKind: w.veinKind.slice(), keys: new Set(Object.keys(w)) };
-  }
-  function restore(w, kept) {
-    for (const k of Object.keys(w)) if (!kept.keys.has(k)) delete w[k]; // what a run added: its wear, its caches
-    for (const k of Object.keys(kept.arrays)) w[k].set(kept.arrays[k]);
-    w.veinKind.length = 0;
-    w.veinKind.push(...kept.veinKind);
-  }
-  return { fullTrees, meadowStones, set, keep, restore };
-})();
+  w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, csample(w, w.macro, w.hx[i], w.hy[i]), hd) : 0;
+  return true;
+}
+// A world's tile and cell arrays as they are now, and the same world put back to them (its colours are the page's paint, which the
+// page drops when it puts a world back, page/editplace): the editor seeds a run on its world to show what is
+// placed, and takes the run away again before anything on the land changes. What a run adds to the world of its own (w.dev, the wear of
+// paths, fish, forage) is made anew by each seeding and is not kept.
+function keep(w) {
+  const kept = {};
+  for (const k of Object.keys(w)) if (ArrayBuffer.isView(w[k])) kept[k] = w[k].slice();
+  return { arrays: kept, veinKind: w.veinKind.slice(), keys: new Set(Object.keys(w)) };
+}
+function restore(w, kept) {
+  for (const k of Object.keys(w)) if (!kept.keys.has(k)) delete w[k]; // what a run added: its wear, its caches
+  for (const k of Object.keys(kept.arrays)) w[k].set(kept.arrays[k]);
+  w.veinKind.length = 0;
+  w.veinKind.push(...kept.veinKind);
+}
+export { fullTrees, meadowStones, set, keep, restore };

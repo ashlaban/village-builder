@@ -5,7 +5,7 @@
 // estimate, so a poor head mans a heavy harvest as a normal one. On a small constructed state: one farm on open ground, its fields ripe,
 // barley, each three times as fertile as the middle (a crop one and a half times the normal one's hours to reap).
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim, Jobs = VB['sim/jobs'], E = VB['sim/estimate'], { CROPS } = VB['sim/crops'];
+const VB = require('./lib/load.js').loadModules({ patchable: true }), Sim = VB.sim, Jobs = VB['sim/jobs'], E = VB['sim/estimate'], { CROPS } = VB['sim/crops'];
 const { IDX } = VB['sim/traits'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'), { checkState } = require('./lib/invariants.js');
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;

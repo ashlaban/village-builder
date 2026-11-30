@@ -7,7 +7,7 @@ let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('B
 const page = builtPage(), id = (page.match(/const BUILD = '([0-9a-f]{10})'/) || [])[1];
 check(page.startsWith('<!'), 'the page starts with its doctype');
 for (const left of ['__BUILD_ID__', '<!--__MODULES__-->', '<!--__PAGE__-->']) check(!page.includes(left), `the placeholder ${left} is filled`);
-for (const key of ['VB["sim"] =', 'VB["gen"] =']) check(page.includes(key), `the page holds the module ${key}`);
+for (const key of ['sim', 'gen']) check(new RegExp(`VB\\d*\\["${key}"\\] =`).test(page), `the page holds the module ${key}`);
 check(page.includes('app.ticker.add('), 'the page holds the page script');
 check(!!id, 'the page names its build, a hash of its sources');
 check(builtPage() === page, 'the same sources build the same page, in any directory');

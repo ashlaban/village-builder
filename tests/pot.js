@@ -5,7 +5,7 @@
 // grain uncooked, a ration of grain feeding 0.75 of a ration of need (VB-327); a cook at work at the end of work finishes the pot; the cook
 // cooks the seed a short household would eat (VB-388). Grain is cooked unground here, at ECON.unground grain a ration (VB-009; flour from
 // the quern, 1 to 1, is tests/quern.js's).
-const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, Pot = VB['sim/pot'];
+const VB = require('./lib/load.js').loadModules({ patchable: true }), G = VB.gen, Sim = VB.sim, Pot = VB['sim/pot'];
 const { FOODS, ECON, DAY, WORK } = VB['sim/rules'], { dailyNeed, feedHousehold } = VB['sim/hunger'], { KINDS } = VB['sim/kinds'];
 const { moveClock } = require('./lib/clock.js'), { checkState } = require('./lib/invariants.js');
 let failed = 0; const check = (ok, m) => { if (!ok) { failed++; console.error('POT FAIL:', m); } };

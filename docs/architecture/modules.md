@@ -15,6 +15,9 @@ Each module's layer is the tag of its first line, `// @sys key [layer]: what it 
 `sim/clock`, `sim/saves`, `sim/scenarios`, `sim`. The modules of a layer: `node tools/modules.js [--layer NAME]`, built from those lines,
 or `grep -rln "^// @sys [^ ]* \[agency\]" src`; no list of them is kept here. target-v2 3.1 gives the rule: calls go downward, reads are
 free, influence goes upward by a command, an event or a hook.
+The check (`tools/dependencies.js`) reads a module's edges from its `VB['key']` lookups or, as ES modules, from its imports: a named
+import is read at load, a namespace's name where it is used; `src/manifest.json` keeps the order, and a module imports only modules listed
+before it, so the modules run in the manifest's order (VB-379; Kim, VB-1943).
 - Presentation (VB-1503): `draw/*`, the map's drawing, listed after `sim.js`. They read the world, and the bake a world's paint (VB-1504);
   no generator or simulation module names them (`tests/dependencies.js` refuses it, as an upward call and as a lookup of a later module).
   The page reads them by key.
@@ -25,8 +28,9 @@ Each kind of thing has one declaration, by the module that owns it, beside its c
 a declared order, never by load order (target-v2, principle 20; VB-1406). Where that one declaration goes, today and once its step
 of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, the list named "today" is still edited:
 - **A module**: its `// @sys key [layer]: what it owns` line, which gives its layer (VB-1941) and its line in the module map
-  (`node tools/modules.js`). Today also its line in `src/manifest.json` (after every module it reads); after VB-1943 the order is derived
-  from the module's load-time reads. Find them: `grep -rn "^// @sys" src`.
+  (`node tools/modules.js`). It is an ES module (VB-378): it imports what it reads, only from modules listed before it, and its line in
+  `src/manifest.json` and its `import` in `src/load.js`, at the same place, set its turn in the load order (`tests/dependencies.js` checks
+  both); VB-2123 may let the imports decide the order. Find them: `grep -rn "^// @sys" src`.
 - **A state field**: its `@state` line in the owning module (`grep -rn "@state" src`): the module that carries the line is the
   field's owner (VB-1942; `tools/lib/stateowners.js` reads the lines, `tests/ownership.js` checks the writes). Mark a cache
   `@state st.x @cache:`; a line kept outside its owner (sim/scenarios' list of a fresh state is not read for owners) `@of MODULE`.
