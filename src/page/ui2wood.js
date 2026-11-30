@@ -44,7 +44,7 @@ const fellAct = (i, n, max, say) =>
     say,
     go: true,
     plan: true,
-    recipe: actRecipe('fell', { timber: n }, n * Sim.KINDS.wood.hours),
+    recipe: actRecipe('fell', { timber: n }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a load a tree, carried home
     slider: { tile: i, max },
   });
 // Cutting the timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time).

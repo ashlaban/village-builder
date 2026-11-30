@@ -98,9 +98,11 @@ const roundIcon = (icon, badge = '', square = '') =>
  *   walk?: boolean, aria?: Record<string, string>, recipe?: Recipe | null, slider?: {tile: number, max: number}}} Act
  */
 /**
- * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), and its work in hours.
+ * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and
+ * as it has them: the walk to its site from the farmstead (`walk`, hours) and the carrying of what it gives to `to` (`carry`, hours;
+ * `to`: the target's icon). Every part is optional, and the unfold shows the ones it has in one order: walk, takes, gives, carry.
  * @typedef {{icon: string, n?: string | number}} RecipePart
- * @typedef {{needs: RecipePart[], gives: RecipePart[], hours?: number}} Recipe
+ * @typedef {{needs: RecipePart[], gives: RecipePart[], hours?: number, walk?: number, carry?: number, to?: string}} Recipe
  */
 /** @type {(data: Record<string, string | number>, icon: string, label: string, more?: Partial<Act>) => Act} */
 const act = (data, icon, label, more = {}) => ({ data, icon, label, ...more });

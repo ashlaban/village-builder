@@ -532,7 +532,12 @@ function placingView(i) {
             say: B.here,
             go: true,
             plan: true,
-            recipe: E ? buildRecipe({ hours: Math.max(E.work || 0, E.hours || 0), timber: E.timber }, B.icon()) : null,
+            recipe: E
+              ? {
+                  ...buildRecipe({ hours: Math.max(E.work || 0, E.hours || 0), timber: E.timber }, B.icon()),
+                  ...tripLegs(i),
+                }
+              : null,
           }),
         ],
   };

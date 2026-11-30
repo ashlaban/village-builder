@@ -38,18 +38,89 @@ function ringItem(a, at, cls = '') {
     (open ? ringUnfold(a, at) : '')
   );
 }
-// What an unfolded act takes and gives, above it: (what it takes) → (what it gives), its hours of work above the arrow; and its
-// slider beside it, if it has one.
+// What an unfolded act takes and gives, in a thin panel above it whose pointer points at it: the walk to its site, what it takes,
+// what it gives and the carrying of it to its target, the parts it has in that order, each step's hours above the arrow into the
+// next, and the sum of them at the end (Kim, 30 Nov); its slider beside it, if it has one.
 function ringUnfold(a, at) {
   const R = a.recipe,
     part = (p) =>
-      `<span class="u2-rpart">${p.icon}${p.n === undefined || p.n === '' ? '' : `<b>${esc(String(p.n))}</b>`}</span>`;
-  return (
-    `<div class="u2-runf" style="${ringAtCSS(at)}"><span class="u2-rside">${R.needs.map(part).join('')}</span>` +
-    `<span class="u2-rarrow">${R.hours ? `<b>${fmtWork(R.hours, 'short')}</b>` : ''}${actIcon('next')}</span>` +
-    `<span class="u2-rside">${R.gives.map(part).join('')}</span></div>` +
-    (a.slider ? fellSVG(a, at) : '')
-  );
+      `<span class="u2-rpart">${p.icon}${p.n === undefined || p.n === '' ? '' : `<b>${esc(String(p.n))}</b>`}</span>`,
+    arrow = (h) => `<span class="u2-rarrow">${h ? `<b>${fmtWork(h, 'short')}</b>` : ''}${actIcon('next')}</span>`,
+    side = (ps) => `<span class="u2-rside">${ps.map(part).join('')}</span>`,
+    nodes = []; // [its icons, the hours of the leg that leaves it]
+  if (R.walk !== undefined) nodes.push([side([{ icon: actIcon('walk') }]), R.walk]);
+  if (R.needs.length) nodes.push([side(R.needs), R.hours]);
+  else if (nodes.length) nodes[0][1] += R.hours || 0; // nothing taken: the walk's arrow leads on into the work
+  let h = nodes.length ? '' : arrow(R.hours); // nothing before it: the work's arrow leads into what it gives
+  nodes.push([side(R.gives), R.carry]);
+  if (R.carry !== undefined)
+    nodes.push([
+      `<span class="u2-rside"><span class="u2-rpart u2-rto">${goodIcon('cart')}${R.to || ''}</span></span>`,
+      0,
+    ]);
+  nodes.forEach(([icons, hours], k) => (h += icons + (k < nodes.length - 1 ? arrow(hours) : '')));
+  const total = (R.walk || 0) + (R.hours || 0) + (R.carry || 0);
+  if (total && (R.walk !== undefined || R.carry !== undefined))
+    h += `<span class="u2-rsum"><i>Σ</i><b>${fmtWork(total, 'short')}</b></span>`;
+  return `<div class="u2-runf" style="${ringAtCSS(at)}">${h}</div>` + (a.slider ? fellSVG(a, at) : '');
+}
+// ---- what an act takes and gives, and the walking and carrying around it (RECIPE_* in page/ui2land) ----
+// The recipe of a job kind or a plan's chain as a ring act's unfold shows it (page/ui2kit Recipe): where it is done and what it takes,
+// what it gives, with the amounts known (`n`: {good: amount}) and its hours of work; null for a kind without a recipe.
+function actRecipe(kind, n = {}, hours = undefined, legs = {}) {
+  const r = RECIPE_CHAIN[kind] || (Sim.KINDS[kind] ? Sim.KINDS[kind] : null);
+  if (!r) return null;
+  const part = (x) => ({ icon: recipeIcon(RECIPE_GOOD[x]), n: n[x] === undefined ? '' : n[x] });
+  return {
+    needs: [
+      ...(r.at || [])
+        .map((x) => RECIPE_PLACE[x])
+        .filter(Boolean)
+        .map(([g]) => ({ icon: recipeIcon(g) })),
+      ...(r.needs || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    ],
+    gives: (r.gives || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    hours,
+    ...legs,
+  };
+}
+// The walking hours from tile `from` to tile `to` by the route a pawn would take (sim/routes), read once an hour.
+const walkMemo = { hour: -1, at: new Map() };
+function walkHours(from, to) {
+  if (from === to || from < 0 || to < 0) return 0;
+  const hour = Math.floor(st.t),
+    k = from * w.N + to;
+  if (walkMemo.hour !== hour) walkMemo.at.clear();
+  walkMemo.hour = hour;
+  if (!walkMemo.at.has(k)) {
+    const R = VB['sim/routes'],
+      p = R.findRoute(w, from, to);
+    walkMemo.at.set(k, p ? R.routeCost(w, p) / VB['sim/rules'].SPEED : undefined);
+  }
+  return walkMemo.at.get(k);
+}
+// The legs of work at tile i done from the farmstead (page/ui2kit Recipe): the walk there, and carrying `trips` loads home, walking
+// back for the next between them; none at the farmstead itself.
+function tripLegs(i, trips = 0) {
+  const { f } = hudHouse();
+  if (!f || i === f.house) return {};
+  const out = walkHours(f.house, i),
+    back = walkHours(i, f.house);
+  if (out === undefined) return {};
+  return trips && back !== undefined
+    ? { walk: out, carry: trips * back + (trips - 1) * out, to: actIcon('home') }
+    : { walk: out };
+}
+// Whether a kind gives something that is carried home from where it is done (not a field, a meadow or a building).
+const givesLoad = (kind) => {
+  const r = RECIPE_CHAIN[kind] || Sim.KINDS[kind];
+  return !!r && (r.gives || []).some((x) => RECIPE_GOOD[x] && !['field', 'meadow', 'house'].includes(x));
+};
+// The hours of work of goal `name` (a chain of the plan) at tile i as the sim reckons its steps, or undefined where it cannot say.
+function chainHours(name, i) {
+  const { hh } = hudHouse(),
+    G = hh ? VB['sim/kinds'].goalSteps(st, hh.id, name, i) : null;
+  return G && G.steps.length ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : undefined;
 }
 /** @param {Act[]} acts */
 function ringHTML(acts) {

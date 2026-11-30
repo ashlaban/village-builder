@@ -541,7 +541,11 @@ p.u2-pinfo { display: block; }
 .u2-fslider.off { opacity: 0.55; }
 .u2-ring:has(.u2-runf) .u2-ract:not(.open) { opacity: 0.35; } /* the ring's other acts fade while one is unfolded */
 /* an unfolded act's recipe, above it: (what it takes) -> (what it gives), the hours of work above the arrow */
-.u2-runf { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 22px)); display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; border: var(--line); background: var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); white-space: nowrap; pointer-events: none; }
+.u2-runf { position: absolute; z-index: 2; translate: -50% calc(-100% - 22px); display: flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 10px; border: var(--line); background: var(--paper); box-shadow: var(--lift); white-space: nowrap; pointer-events: none; }
+.u2-runf::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; margin-left: -6px; background: var(--paper); border-right: var(--line); border-bottom: var(--line); transform: rotate(45deg); } /* the pointer at its act, as the panels' */
+.u2-rpart:has(b) { margin-right: 7px; }
+.u2 .u2-rto { width: auto; display: inline-flex; gap: 0; } .u2 .u2-rto svg + svg { width: 13px; height: 13px; margin-left: -2px; align-self: end; }
+.u2-rsum { display: inline-flex; align-items: center; gap: 2px; margin-left: 3px; padding-left: 5px; border-left: 1px solid rgba(31, 42, 38, 0.25); font: 800 10px/1 var(--body); color: var(--ink2); } .u2-rsum i { font: 800 12px/1 var(--head); }
 .u2-rside { display: inline-flex; gap: 3px; }
 .u2-rpart { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }
 .u2-rpart svg { width: 18px; height: 18px; }
