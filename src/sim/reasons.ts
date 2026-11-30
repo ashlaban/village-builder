@@ -1,12 +1,10 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
 import type { State } from '../types.ts';
 import { SEASON_DAYS, WORK, cal } from './rules.ts';
-import { CROPS } from './crops.ts';
 import { ROLES, CHILD } from './roles.ts';
 import { targetOf, chain, stepOfKey } from './steps.ts';
 import { age, fullName, commanded, unplanned } from './records.ts';
 import { shiftOf } from './climate.ts';
-import { frostExpected } from './weather.ts';
 import { MADE, target } from './targets.ts';
 import { fuelFree } from './wood.ts';
 import { KINDS } from './kinds.ts';
@@ -30,15 +28,11 @@ const ord = (i) => ORD[i] || `${i + 1}th`,
   num = (n) => NUM[n] || String(n),
   days = (n) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
 const planOf = (st, hid) => (hid === null || hid === undefined ? null : st.plans.households.get(hid) || null);
-// The days left in field task j's window as its head sees it, or null for a task with none: the sowing window of its field's crop for
-// ploughing and sowing (the calendar, known to all), the expected frost for reaping and carrying the sheaves.
+// The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/hands
+// windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
 function windowLeft(st: State, j, c) {
-  const now = c.season * SEASON_DAYS + c.sday,
-    crop = j.field && CROPS[j.field.crop];
-  let end = null;
-  if ((j.kind === 'plow' || j.kind === 'sow') && crop && crop.sow) end = crop.sow[0] * SEASON_DAYS + crop.sow[2];
-  else if ((j.kind === 'reap' || j.kind === 'haul') && crop) end = 2 * SEASON_DAYS + frostExpected(st);
-  return end === null || end < now ? null : end - now;
+  const end = Hands.windowEnd(st, j, c);
+  return end === null ? null : end - (c.season * SEASON_DAYS + c.sday);
 }
 const WINDOW = { plow: 'to be ploughed', sow: 'to be sown', reap: 'to be reaped', haul: 'to be carried in' };
 // What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
@@ -48,7 +42,8 @@ function cause(st: State, j, c) {
   if (K.late) return 'to be done before the day is out';
   const left = windowLeft(st, j, c);
   if (left !== null && left <= REASONS.closing) {
-    const what = j.kind === 'reap' || j.kind === 'haul' ? `the ${j.field.crop}` : `the field for ${j.field.crop}`;
+    const crop = j.field && j.field.crop,
+      what = j.kind === 'reap' || j.kind === 'haul' ? (crop ? `the ${crop}` : 'the sheaves') : `the field for ${crop}`;
     return `${what} is ${WINDOW[j.kind]} ${days(left)}${j.kind === 'reap' || j.kind === 'haul' ? ', before the frost' : ''}`;
   }
   const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
