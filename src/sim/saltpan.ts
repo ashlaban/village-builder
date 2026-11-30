@@ -1,6 +1,6 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
 import type { Household, State, World } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT } from '../world/geology.ts';
 import { YEAR_DAYS, DAY } from './rules.ts';
@@ -134,7 +134,7 @@ const KINDS = {
     hours: SALT.hours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt('pit'),
+    spot: onTile('pit'),
     urgency: () => SALT.urgency,
     // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
     // was fed with brush), and its measures are the basket's

@@ -1,6 +1,6 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import { rockKey } from '../world/geology.ts';
@@ -578,7 +578,7 @@ const barnStage_ = (verb, go, name, label, anim, i) => ({
   hands: Infinity,
   type: 'wood',
   project: true,
-  spot: standAt('barn'),
+  spot: onTile('barn'),
   done: barnStage,
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
@@ -647,7 +647,7 @@ const KINDS = {
     hours: 3,
     hands: 1,
     type: 'wood',
-    spot: standAt('felling'),
+    spot: onTile('felling'),
     draw: (st, j) => (j.onSite ? j.site : drawWood(st, st.villages[j.village])),
     urgency: (st, j, c, U) => (j.shelter ? U.shelter : U.other),
     available: timberWork,
@@ -789,7 +789,7 @@ const KINDS = {
     type: 'upkeep',
     craft: 'building', // VB-360
     urgency: (st, j, c, U) => U.repair,
-    spot: standAt('foundation'),
+    spot: onTile('foundation'),
     done: (st, j) => raised(st, j, st.households[j.farm.household]),
     available: stoneWork,
   },

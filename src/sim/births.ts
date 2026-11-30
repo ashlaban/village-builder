@@ -6,6 +6,7 @@ import * as Culture from '../culture.ts';
 import { DAY, YEAR_DAYS, MALE, FEMALE } from './rules.ts';
 import { emit, on } from './events.ts';
 import { next as rnd, drawer } from './rng.ts';
+import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_graph from './graph.ts';
 import {
   joinHousehold,
@@ -134,8 +135,8 @@ function giveBirth(st, m) {
     carry: null,
     face: 1,
     stride: rnd(st.rng.people) * 6,
-    ox: (rnd(st.rng.people) - 0.5) * 12,
-    oy: (rnd(st.rng.people) - 0.5) * 8,
+    ox: (rnd(st.rng.people) - 0.5) * 2 * PAWN_OFFSET.x,
+    oy: (rnd(st.rng.people) - 0.5) * 2 * PAWN_OFFSET.y,
     idleUntil: 0,
     talk: null,
     occasion: null,

@@ -4,7 +4,7 @@ import { cal } from './rules.ts';
 import { on, emit } from './events.ts';
 import { workTick } from './progress.ts';
 import { KINDS } from './kinds.ts';
-import { unbound, here, tileAt, endTile } from './pose.ts';
+import { unbound, tileHere, tileAt, endTile } from './pose.ts';
 import { halt, begin } from './legs.ts';
 import { attentionOf, inReach, manning, settle, rerate } from './work.ts';
 // and looked at as the holder's leg begins and ends; split from sim/agents (VB-422)
@@ -66,9 +66,9 @@ function mindWhy(st: State, a, j) {
   const yields = !!KINDS[j.kind].yields;
   for (const c of charges(a)) {
     if (!!KINDS[c.kind].yields === yields) return `the pawn already minds ${c.key}`;
-    if (!inReach(st, j, here(st, a))) return `${j.key} is out of its reach beside ${c.key}`;
+    if (!inReach(st, j, tileHere(st, a))) return `${j.key} is out of its reach beside ${c.key}`;
   }
-  if (a.job && !(inReach(st, j, here(st, a)) && inReach(st, j, a.job.site))) return `${j.key} is out of its reach`;
+  if (a.job && !(inReach(st, j, tileHere(st, a)) && inReach(st, j, a.job.site))) return `${j.key} is out of its reach`;
   return null;
 }
 // The pawn takes up charge j; one out of its reach, with no task in hand, it sets out for. The kind's `held` says what taking it up
@@ -78,7 +78,7 @@ function hold(st: State, a, j) {
   a.mind = a.mind ? [...a.mind, j] : [j];
   assign(a, 'mind', j.key);
   j.claims.push(a.id);
-  if (!a.job && !inReach(st, j, here(st, a))) emit(st, 'mindAway', a); // sim/agents walks it there (the last charge taken)
+  if (!a.job && !inReach(st, j, tileHere(st, a))) emit(st, 'mindAway', a); // sim/agents walks it there (the last charge taken)
   if (KINDS[j.kind].held) KINDS[j.kind].held(st, j, a, cal(st.t));
   rerate(st, j);
 }

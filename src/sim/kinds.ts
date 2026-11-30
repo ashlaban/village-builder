@@ -1,6 +1,6 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
 import type { State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
 import { pawnPlan } from './steps.ts';
@@ -178,10 +178,10 @@ Object.assign(KINDS, M_sim_mill.KINDS); // the village mill's millstones and gri
 Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
 Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its finish, as a plot's (sim/sites, VB-787)
 // every kind that declares no methods of its own is work done at its site (sim/methods labour, VB-1750: no kind runs on the phases); an
-// indoor kind's work stands by the door of its house (as sim/agents' spotAt)
+// indoor kind's work stands by the door of its house (as sim/agents' doorSpot)
 for (const k in KINDS) {
   const K = KINDS[k].methods ? KINDS[k] : M_sim_methods.labour(KINDS[k]);
-  if (!K.spot && K.methods.some((m) => m.steps.some((s) => s.inside))) K.spot = standAt('door');
+  if (!K.spot && K.methods.some((m) => m.steps.some((s) => s.inside))) K.spot = onTile('door');
 }
 // ---- where a kind is worked, what it takes and what it gives (VB-1124): each kind's record declares `at` (the places of PLACES where its
 // work is done), `needs` (the things of THINGS it takes or must find there: a good used up, a tool or a facility) and `gives` (the

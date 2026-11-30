@@ -1,6 +1,6 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
 import type { Household, State, World } from '../types.ts';
-import { anyNeighbour, standAt } from '../world/grid.ts';
+import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -218,7 +218,7 @@ const KIND = {
   hands: 1,
   type: 'foraging',
   minAge: DEER.hunt.minAge,
-  spot: standAt('roaming'),
+  spot: onTile('roaming'),
   urgency: (st, j, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
   make: (st, a, j, frac) => {

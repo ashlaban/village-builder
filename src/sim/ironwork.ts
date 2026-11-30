@@ -1,6 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
@@ -253,7 +253,7 @@ const KINDS = {
     hands: IRON.hands,
     type: 'upkeep',
     craft: 'smelting',
-    spot: standAt('smelter'),
+    spot: onTile('smelter'),
     urgency: () => IRON.urgency,
     done: (st, j, hh) => {
       smelted(st, hh);
@@ -278,7 +278,7 @@ const KINDS = {
     hands: 1,
     type: 'crafts',
     craft: 'smithing',
-    spot: standAt('house'),
+    spot: onTile('house'),
     urgency: () => IRON.urgency,
     done: (st, j, hh) => {
       mended(st, hh);
@@ -303,7 +303,7 @@ const KINDS = {
     hours: POLES.hours,
     hands: 1,
     type: 'wood',
-    spot: standAt('felling'),
+    spot: onTile('felling'),
     urgency: () => IRON.urgency,
     // a tile drawn from the village's wood, as a firewood trip's
     draw: (st, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),

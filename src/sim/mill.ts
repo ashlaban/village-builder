@@ -1,6 +1,6 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import { DAY, YEAR } from './rules.ts';
@@ -334,7 +334,7 @@ const KINDS = {
     hands: 2,
     type: 'upkeep',
     craft: 'stonework',
-    spot: standAt('millstones'),
+    spot: onTile('millstones'),
     urgency: () => MILL.urgency.hew,
     done: (st, j, hh, c, by) => {
       hewn(st, st.villages[j.village], by);
@@ -399,7 +399,7 @@ const KINDS = {
     hands: 1,
     type: 'household',
     craft: 'milling',
-    spot: standAt('mill'),
+    spot: onTile('mill'),
     urgency: () => MILL.urgency.grind,
     // the grain carried there ground: the flour in the hand, carried home
     make: (st, a, j, n, hh) => {
