@@ -238,3 +238,36 @@ function notedBefore(src) {
   return out;
 }
 module.exports.notedBefore = notedBefore;
+// The functions of a module's JavaScript text and their lengths in lines (VB-381): every function with a block body (a declaration,
+// an expression, an arrow, a method), named by its path of enclosing names (`outer.inner`; a function with no name of its own takes
+// its enclosing one's, a second of the same name in a module gets `#2`). A one-line arrow (no block body) is not counted.
+// text -> [{ name, line, lines }]
+function functionLengths(text) {
+  const { parse } = require('acorn');
+  const ast = parse(text, { ecmaVersion: 'latest', sourceType: 'module', locations: true });
+  const out = [],
+    seen = new Map();
+  const walk = (n, names) => {
+    if (!n || typeof n.type !== 'string') return;
+    if (/Function/.test(n.type) && n.body && n.body.type === 'BlockStatement') {
+      let name = (n.type === 'FunctionDeclaration' && n.id ? [...names, n.id.name] : names).join('.') || '(top)';
+      const k = (seen.get(name) || 0) + 1;
+      seen.set(name, k);
+      if (k > 1) name += `#${k}`;
+      out.push({ name, line: n.loc.start.line, lines: n.loc.end.line - n.loc.start.line + 1 });
+    }
+    for (const [key, v] of Object.entries(n)) {
+      if (key === 'loc') continue;
+      let next = names;
+      if (n.type === 'FunctionDeclaration' && key === 'body' && n.id) next = [...names, n.id.name];
+      if (n.type === 'VariableDeclarator' && key === 'init' && n.id.type === 'Identifier') next = [...names, n.id.name];
+      if ((n.type === 'Property' || n.type === 'MethodDefinition') && key === 'value' && n.key)
+        next = [...names, n.key.name || String(n.key.value)];
+      if (Array.isArray(v)) v.forEach((c) => walk(c, next));
+      else if (v && typeof v === 'object') walk(v, next);
+    }
+  };
+  walk(ast, []);
+  return out;
+}
+module.exports.functionLengths = functionLengths;
