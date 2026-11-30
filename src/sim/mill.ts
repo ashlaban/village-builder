@@ -399,7 +399,7 @@ const KINDS = {
     hands: 1,
     type: 'household',
     craft: 'milling',
-    spot: standAt('front'),
+    spot: standAt('mill'),
     urgency: () => MILL.urgency.grind,
     // the grain carried there ground: the flour in the hand, carried home
     make: (st, a, j, n, hh) => {

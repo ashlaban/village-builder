@@ -224,7 +224,7 @@ const fenceSpot = (st, a, j) => {
     s = j.stretch;
   return [s.mx + (w.hx[j.site] - s.mx) * 0.25 + a.ox * 0.4, s.my + (w.hy[j.site] - s.my) * 0.25 + 3 + a.oy * 0.2];
 };
-const clearSpot = standAt('field');
+const clearSpot = standAt('clearing');
 // The job kinds (sim/kinds takes them in): the work day's own type of work, `workday` (ROLES: 8 for every adult), unlimited hands, all
 // together (no hand's bid falls for those already at it, sim/fit).
 const KINDS = {
