@@ -1,9 +1,9 @@
 // @sys vb [kernel]: module namespace and the convention for registering modules
-// ===== Module namespace =====
-// src/<path>.js registers as VB['<path>'] (e.g. src/sim/hex.js is VB['sim/hex']):
-//   VB['sim/hex'] = (() => { ...; return { ... }; })();
-// and reads what it needs at the top of its IIFE: const { bfs } = VB['sim/hex'];
-// A module reads only modules listed before it in src/manifest.json. Grep a key to find the module and its users.
+// ===== Modules =====
+// src/<path>.js is an ES module, read as VB['<path>'] by the tests, the tools and the page (src/load.js builds VB). A module imports what
+// it needs: import { bfs } from './hex.js'; and only modules listed before it in src/manifest.json, which src/load.js imports in that
+// order, so the modules run in the manifest's order (VB-378; Kim, VB-1943). Grep `from './hex.js'` or `'sim/hex'` to find its users.
+// This module: the work counters and the migrations, which the others read as `import * as VB from './vb.js'`.
 // Work measurements only: never part of st or an input to a simulation decision. A module declares each counter at load, beside
 // the loop it counts: VB.counter(name, meaning) (VB-1934; `grep -rn "VB.counter('" src`). VB.COUNTERS is the joined list, name to
 // meaning, in the order declared: the modules' load order (src/manifest.json), then each module's own order. Loading the modules

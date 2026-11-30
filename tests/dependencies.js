@@ -52,6 +52,13 @@ assert.deepStrictEqual(errors(wrap("const issue = (st, cmd) => VB['sim/commands'
 assert.deepStrictEqual(errors(wrap("// VB.late\nconst text = 'VB.late';")), []);
 assert(errors(wrap("const later = (key) => VB[key]; const run = () => later('late').act();"), 'sim/commands').length === 1, 'the dispatcher has no exemption (VB-228)');
 
+// VB-378: src/load.js, the one entry, imports every module of src/manifest.json in its order and nothing else, so the modules run in
+// the manifest's order (with the rule above that a module imports only modules listed before it)
+{
+  const SRC = path.join(__dirname, '..', 'src'), manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
+  const imported = [...fs.readFileSync(path.join(SRC, 'load.js'), 'utf8').matchAll(/^import \* as \w+ from '\.\/([^']+)';$/gm)].map((m) => m[1]);
+  assert.deepStrictEqual(imported, manifest, 'src/load.js imports the modules of src/manifest.json, in its order');
+}
 // VB-230: every module has a layer; upward calls (by pair of modules) are held to a baseline that only falls.
 const L = loadLayers(), BASE = path.join(__dirname, 'layers-baseline.json');
 assert.deepStrictEqual(missingLayers(r.deps.map((d) => d.mod), L), []);

@@ -28,8 +28,9 @@ Each kind of thing has one declaration, by the module that owns it, beside its c
 a declared order, never by load order (target-v2, principle 20; VB-1406). Where that one declaration goes, today and once its step
 of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, the list named "today" is still edited:
 - **A module**: its `// @sys key [layer]: what it owns` line, which gives its layer (VB-1941) and its line in the module map
-  (`node tools/modules.js`). Today also its line in `src/manifest.json` (after every module it reads); after VB-1943 the order is derived
-  from the module's load-time reads. Find them: `grep -rn "^// @sys" src`.
+  (`node tools/modules.js`). It is an ES module (VB-378): it imports what it reads, only from modules listed before it, and its line in
+  `src/manifest.json` and its `import` in `src/load.js`, at the same place, set its turn in the load order (`tests/dependencies.js` checks
+  both); VB-2123 may let the imports decide the order. Find them: `grep -rn "^// @sys" src`.
 - **A state field**: its `@state` line in the owning module (`grep -rn "@state" src`): the module that carries the line is the
   field's owner (VB-1942; `tools/lib/stateowners.js` reads the lines, `tests/ownership.js` checks the writes). Mark a cache
   `@state st.x @cache:`; a line kept outside its owner (sim/scenarios' list of a fresh state is not read for owners) `@of MODULE`.

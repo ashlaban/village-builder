@@ -97,12 +97,12 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - Find a thing by the grep of its declaration, not by a list file (VB-1406): module map `grep -rn "^// @sys" src`; state schema and
   owners `grep -rn "@state" src`; tunables `grep -rn "@tunable" src`, beside the tables of `src/sim/rules.js` that several domains read
   (VB-419); verbs `grep -rn "register('" src`; work counters `grep -rn "VB.counter('" src`; job kinds `grep -rn "const KINDS = " src`. The lists not yet turned into declarations (modules
-  in load order `src/manifest.json`; a layer is the `[layer]` tag of the `@sys` line, VB-1941)
+  in load order `src/manifest.json` and, at the same place, its import in `src/load.js`; a layer is the `[layer]` tag of the `@sys` line, VB-1941)
   are still read and edited until their step lands (`docs/architecture/modules.md`, Adding things).
 - Source is read through `readSource(file)` (`tools/lib/source.js`), never `readFileSync`, so that `.ts` is read as JavaScript.
 - The terrain's codes, names and grid (`B`, the biomes' names, `treeStage`, `ROCK`, `DEPOSIT`, `hexLocator`, `csample`, a river's kind)
   are `src/world/*` (VB-1501): read them there, not through the `gen` facade, which is the generator and the bake.
-- A module and its users: grep `VB['<key>']`, e.g. `VB['sim']`. Definitions are `function name(` or `const name = (`; sections are `// ----` headers.
+- A module and its users: grep its file in imports, `from './hex.js'` or `/hex.js'`, and `VB['<key>']` in the tests, tools and page (VB-378). Definitions are `function name(` or `const name = (`; sections are `// ----` headers.
 - The page script is `src/page/*.js`, in the order of `src/page.json`; `build.js` splices them, without their `@sys` line, into the one closure
   in `src/body.html`. They are not `VB` modules: they share the closure's variables (grep `src/page` for a name), and run in order.
 - The map's drawing is `src/draw/*` (`draw/bake`, `draw/marks`, `draw/paths`, `draw/rivers`), the presentation layer, listed after `sim.js`:
