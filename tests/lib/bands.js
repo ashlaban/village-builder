@@ -14,9 +14,11 @@ const { DAY, YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'], { CROPS, ROTATIONS } = 
 const { tilthByHerd } = require('../../tools/soil.js');
 const W = require('../../tools/waiting.js'); // who waits to marry, and why (VB-633)
 const { held } = require('../../tools/crops.js'); // the crops held on the island (VB-356)
+const { sowingWatch } = require('../../tools/year.js'); // the fields' sowings and their outcomes (VB-108)
 const MAPS = { tiny: [120, 85], small: [180, 130], medium: [280, 200], large: [380, 270] }; // as tools/sim.js and the generation screen
 // Reduced scenarios: a scenario on a map, nothing else changed yet; toy setups (a tinyState of tests/lib/tiny.js) may join them.
-const SETUPS = { 'populous tiny': { scenario: 'populous', map: 'tiny' }, 'market tiny': { scenario: 'market', map: 'tiny' }, // the market town: a test bed (VB-778)
+const SETUPS = { 'populous tiny': { scenario: 'populous', map: 'tiny' }, 'market tiny': {
+  scenario: 'market', map: 'tiny' }, // the market town: a test bed (VB-778)
   'stories tiny': { story: true }, // VB-523: one story told among three villages (storyRun, below)
   'lies tiny': { story: 'lies' } }; // VB-554: a true story, and a lie with three witnesses, among the same three villages (liesRun, below)
 // The full runs: populous small at four seeds (the late game's reference), founders small at sixteen (the early game's), heirs at two.
@@ -159,11 +161,21 @@ const PROBES = {
   },
   // the widest difference in yearly growth between two whole decades of the run (design.md, The growth budget, The overshoot); NaN for
   // fewer than two
+  // VB-108 (the household year's wrap-up): fields sown on time, the sowings in their crop's window over those and the sowings missed (a
+  // hoed field unsown at its window's end; tools/year.js sowingWatch), after year y; and the sowings reaped over those with an outcome
+  sownOnTime: (s, y) => {
+    const a = after(s, y).filter((x) => x.sowing), n = sumOf(a, (x) => x.sowing.sown + x.sowing.missed); return n ? sumOf(a, (x) => x.sowing.inWin) / n : NaN;
+    },
+  reapedShare: (s, y) => {
+    const a = after(s, y).filter((x) => x.sowing), n = sumOf(a, (x) => x.sowing.reaped + x.sowing.lost); return n ? sumOf(a, (x) => x.sowing.reaped) / n : NaN;
+    },
   // VB-356: the crops held on the island at the start (a field's seed or more) of which none at all is held at the end (design.md, The
   // scenarios' crops: the founders' backup farm keeps the peas against one bad year)
   cropsLost: (s) => s[0].crops.island.filter((k) => !s[s.length - 1].crops.any.includes(k)).length,
   // VB-356: the share of farms with fields whose rotation sows two crops or more, at the end (NaN for no farm with fields)
-  mixedFarmShare: (s) => { const r = s[s.length - 1].rotations, n = sumOf(Object.values(r), (x) => x.n); return n ? sumOf(Object.values(r), (x) => (x.crops >= 2 ? x.n : 0)) / n : NaN; },
+  mixedFarmShare: (s) => {
+    const r = s[s.length - 1].rotations, n = sumOf(Object.values(r), (x) => x.n); return n ? sumOf(Object.values(r), (x) => (x.crops >= 2 ? x.n : 0)) / n : NaN;
+    },
   // VB-048: rations a household made of its own (grain net of seed, milk, butter, meat; tools/balance.js) over what its members needed, after
   // year y, as a ratio of sums (households present MIN_DAYS or more; fish, gathering and gifts left out); NaN with no need counted
   ownFoodShare: (s, y) => {
@@ -199,6 +211,12 @@ const FLOORS = [
   { id: 'mixed-farms', probe: 'mixedFarmShare', kind: 'described', afterYear: 0 },
   // VB-048: a farm's own food over its need, island-wide (the balance review: 1.29 in an ordinary year at populous 2-15; the rerun 1.27)
   { id: 'own-food', probe: 'ownFoodShare', kind: 'described', afterYear: 1 },
+  // VB-108 (the household year's wrap-up): fields sown on time, a target asserted on the reduced run (the plan puts sowing first, VB-023;
+  // populous small, 30 years, years 3 to 30, tools/year.js: 98.7 to 99.0% at the four seeds before slice 3, 91.9 to 95.3% at its end; the
+  // floor 0.9 is a first value only Kim changes); the share of sowings reaped, described (98.2 to 98.7% before, 75.0 to 84.2% at its end:
+  // the frost of VB-354, docs/tuning.md)
+  { id: 'sown-on-time', probe: 'sownOnTime', kind: 'balancing', lo: 0.9, hi: 1, afterYear: 2 },
+  { id: 'reaped-share', probe: 'reapedShare', kind: 'described', afterYear: 2 },
   { id: 'invariants', probe: 'invariantFailures', kind: 'watched', lo: 0, hi: 0, afterYear: 0 },
   // VB-633: the marriage valve and the pace of growth, described in the full runs only, never asserted (design.md, The growth budget,
   // The band); the group `growth` is also what the medium runs report (FULL, groups)
@@ -209,8 +227,10 @@ const FLOORS = [
     ['marriages-per-1000', 'marriageRate']].map(([id, probe]) => ({ id, probe, kind: 'described', afterYear: 0, reportOnly: true, group: 'growth' })),
   // VB-765: the work line (hours per 1,000 of the three figures' hours: farming, not farming, elite) and the heads line (households per
   // 1,000: craft, elite), reported on populous medium, never failing; the target 600 / 325 / 75 is printed by tools/strata.js, not asserted
-  ...[['farm', 'workLine'], ['craft', 'workLine'], ['elite', 'workLine']].map(([c, probe]) => ({ id: `work-line-${c}`, probe, which: c, kind: 'described', afterYear: 0, reportOnly: true, group: 'strata' })),
-  ...[['craft', 'headsLine'], ['elite', 'headsLine']].map(([c, probe]) => ({ id: `heads-line-${c}`, probe, which: c, kind: 'described', afterYear: 0, reportOnly: true, group: 'strata' })),
+  ...[['farm', 'workLine'], ['craft', 'workLine'], ['elite', 'workLine']].map(([c, probe]) =>
+    ({ id: `work-line-${c}`, probe, which: c, kind: 'described', afterYear: 0, reportOnly: true, group: 'strata' })),
+  ...[['craft', 'headsLine'], ['elite', 'headsLine']].map(([c, probe]) =>
+    ({ id: `heads-line-${c}`, probe, which: c, kind: 'described', afterYear: 0, reportOnly: true, group: 'strata' })),
   ...W.CAUSES.map((cause) => ({ id: `waiting-${cause}`, probe: 'waitingShare', kind: 'described', afterYear: 0, cause, reportOnly: true, group: 'growth' })),
 ];
 // Growth, judged over a scenario's seeds (Kim, 12 November; design.md, Principles for decisions): the median seed grows at least `median`
@@ -273,7 +293,8 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
   if (story === 'lies') return liesRun(seed);
   if (story) return storyRun(seed);
   const cpu0 = process.cpuUsage(), t0 = Date.now(), it = G.generate(seed, { cols: MAPS[map][0], rows: MAPS[map][1] }); let r; while (!(r = it.next()).done);
-  const st = Sim.seed(r.value, seed, scenario), samples = [sample(st, 0, null)], cohort = scenario === 'market' ? cohorts(st) : null, col = strata ? require('../../tools/strata.js').collector(VB, st) : null;
+  const st = Sim.seed(r.value, seed, scenario), sowing = sowingWatch(VB, st), samples = [sample(st, 0, null)],
+    cohort = scenario === 'market' ? cohorts(st) : null, col = strata ? require('../../tools/strata.js').collector(VB, st) : null;
   for (let y = 1; y <= years; y++) {
     const from = st.record.length, hungry0 = new Map(), days = new Map();
     let coldDays = 0;
@@ -285,6 +306,7 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
       if (col) { // VB-765: the work line is sampled twice a day, at 10:00 and 15:00 of the working hours (the same run as one advance of a day)
         Sim.advance(st, 10); col.sample(1); Sim.advance(st, 5); col.sample(1); Sim.advance(st, DAY - 15);
       } else Sim.advance(st, DAY);
+      sowing.day(y);
       for (const id of st.liveHouseholds) {
         days.set(id, (days.get(id) || 0) + 1); if (!hungry0.has(id)) hungry0.set(id, 0);
         const hh = st.households[id], log = hh.coldLog;
@@ -292,7 +314,7 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
       }
     }
     if (col) col.end();
-    samples.push(sample(st, y, { from, hungry0, days, coldDays, waiting, t0, col }));
+    samples.push(sample(st, y, { from, hungry0, days, coldDays, waiting, t0, col, sowing: sowing.tally(y) }));
   }
   if (cohort) samples[samples.length - 1].cohort = cohort.map((c) => ({ n: c.n, dead: [...c.ids].filter((id) => !st.pawns[id].alive).length }));
   const cpu = process.cpuUsage(cpu0);
@@ -420,6 +442,7 @@ function sample(st, year, y) {
     for (const v of Object.values(y.col.years.get(year).hours)) for (const c in h) h[c] += v[c] || 0;
     out.strata = { hours: h, heads: y.col.heads(year) };
   }
+  out.sowing = y.sowing; // VB-108: the year's sowings, in their window or not, those missed, and the outcomes settled in it
   out.food = ownFood(st, year, y); // VB-048: the households' own food against their need
   out.tilth = tilthByHerd(VB, st); // VB-720: the fields' tilth by whether the farm keeps cattle
   out.invariants = checkState(st).slice(0, 5);
@@ -461,4 +484,5 @@ function summary(samples, at = [1, 10, 20, 30, 50]) {
     hungryShare: hd ? sum('hungryDays') / hd : 0 };
 }
 const fmt = (x) => (Number.isNaN(x) ? 'none' : x === Infinity ? 'inf' : Number.isInteger(x) ? String(x) : x.toFixed(3));
-module.exports = { BANDS, PROBES, SETUPS, STORY_RUN, storyRun, liesRun, FULL, WEEKLY, REDUCED, GROWTH, growthTargets, MAPS, MIN_DAYS, runScenario, sample, judge, summary, fmt };
+module.exports = { BANDS, PROBES, SETUPS, STORY_RUN, storyRun, liesRun, FULL, WEEKLY, REDUCED, GROWTH, growthTargets, MAPS, MIN_DAYS, runScenario, sample,
+  judge, summary, fmt };

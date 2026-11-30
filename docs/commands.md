@@ -112,6 +112,10 @@ Every tool run from `tools/` answers `--help` with its options, without running:
   wrap-up): the bands' full runs, one per core (about 20 minutes on 4 cores): rations by crop and source against need, fields, fallow and soil
   by rotation, the share of farms by rotation over time, the crops each village holds and when one crosses, crops lost, the correlation of the
   crops' yields and the hunger of one-crop against two-crop farms. Its bands are `crops-lost` and `mixed-farms` (`tests/lib/bands.js`).
+- The household year: `node tools/year.js [--roots DIR,DIR] [--seeds LIST] [--years N] [--out FILE|--load FILE] [--json]` (VB-108, slice 3's
+  wrap-up): populous small on one or more copies of the game (an older commit's worktree beside this one, for before and after), one process a
+  run: idle share by season, sowings on time and their outcomes, frost, hungry household-days (mean, worst), wood and hay run out, projects by
+  kind, each by the head's skill in thirds (8 runs of 30 years on 4 cores: about 13 minutes). Its bands are `sown-on-time` and `reaped-share`.
   `node tools/sim.js --report accounts [--json]` (VB-403, `tools/accounts.js`; or `--load FILE`): a game year's accounts, village by village
   and in all: food produced by source, received, its outlets and the change in stores, closed to an `unexplained` line; people (births,
   deaths by cause, marriages and who waits, moves, households; growth, births a woman, deaths before 1 and 15, age at first marriage,
