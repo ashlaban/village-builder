@@ -119,14 +119,12 @@ const KINDS = {
   water: Chores.KINDS.water,
   cook: Chores.KINDS.cook,
   brew: Chores.KINDS.brew,
-  weed: F.weed,
   thresh: F.thresh,
   clear: F.clear,
   break: F.break,
   meadow: Meadows.KINDS.meadow,
   reclaim: F.reclaim,
   restore: Farmclaims.KINDS.restore,
-  rake: Meadows.KINDS.rake,
   mow: Meadows.KINDS.mow,
   hay: Meadows.KINDS.hay, // by the load, as a goal (sim/meadows, VB-1812)
   fodder: Byre.KINDS.fodder,
@@ -323,7 +321,7 @@ for (const r of Object.values(ROLES)) {
 // fieldAt: the field's rules by the field's stage (each kind's `stages`), in the order of `field`; refreshJobs asks only those.
 const rule = (k) => (typeof k === 'string' ? [k, KINDS[k].available] : [null, k]);
 const ASK = {
-  field: ['plow', 'sow', 'weed', 'reap', 'haul', 'reclaim'].map(rule),
+  field: ['plow', 'sow', 'reap', 'haul', 'reclaim'].map(rule),
   farm: [meadowWork, 'manure', byreWork, 'herd'].map(rule),
   farmAfterPlans: [
     landProject,

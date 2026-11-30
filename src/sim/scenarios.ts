@@ -625,10 +625,9 @@ function makeState(
   //   tarredUntil, emptySince}
   //   house is a tile index (the field or meadow in the making is its household's project plan, st.plans.projects, and an empty farm's
   //   restoration its claimant's; VB-123); meadows[] {id, tile, stage 'grass'|'mown'|'aftermath',
-  //   fert, raked, mown (day), held} (hay meadows; sim/meadows);
+  //   fert, mown (day), held} (hay meadows; sim/meadows);
   //   fields[] {id, tile, crop (key of CROPS), stage, sown, reaped, held, fert, soil (0.75..1.4: worn by harvests, raised by manure to 1.15; a field
-  //   broken on ground never farmed starts at 1.4; VB-137, VB-149), weedOpen,
-  //   weedPosted (day), weedMiss (jobs missed)};
+  //   broken on ground never farmed starts at 1.4; VB-137, VB-149)};
   //   state 'occupied', 'derelict' or 'ruin'; condition 0..1 at condAt (hours; an occupied house wears from it, houseCondition of
   //   sim/house); tarredUntil (hours, VB-301); grade 'ground' or 'stone' (the house raised onto a stone foundation; sim/building, VB-332);
   //   (its rung, sim/timberhouse: 'shelter' while settlers live in a booth until their cottage, the farm's own site of sim/sites, has its roof; VB-1937)
@@ -825,7 +824,7 @@ function makeState(
 
 // The scenarios' crops (VB-353; design.md, Crops and rotations, The scenarios' crops): each village is given the rotation its preset names,
 // its farms' fields staggered (sim/fields, restagger) and its households' seed for them, placed at the start, not carried. A field at the
-// rye course was sown last autumn (day 3) and stands, weeded; each other crop's seed is what its household's fields sow with it next
+// rye course was sown last autumn (day 3) and stands; each other crop's seed is what its household's fields sow with it next
 // (sim/hunger, seedNeed), and a crop of the rotation no field sows keeps a field's seed. `keyFor(farm)`: its rotation, or null to leave
 // the farm as it is. `trim`: barley is a year's food and the seed its own fields sow, no more (a populous farm's fields are all barley's before).
 function giveCrops(st, keyFor, trim = false) {
@@ -838,8 +837,7 @@ function giveCrops(st, keyFor, trim = false) {
     const hh = st.households[f.household];
     if (f.fields.length) {
       restagger(f, key);
-      for (const fd of f.fields)
-        if (fd.crop === 'rye') Object.assign(fd, { stage: 'growing', sown, weeds: CROPS.rye.weeds });
+      for (const fd of f.fields) if (fd.crop === 'rye') Object.assign(fd, { stage: 'growing', sown });
     } else f.firstRotation = key; // a farm yet to break its fields takes it for the first (sim/fields, rotationOf)
     const grain = { ...hh.grain };
     for (const k of ROTATIONS[key].courses) {

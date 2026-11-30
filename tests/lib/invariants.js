@@ -4342,7 +4342,7 @@ function checkHerds(st, bad) {
       )
         bad.push(`farmsteads[${f.id}].fields[${fd.id}]: surplus ${fd.surplus} in year ${fd.surplusYear}`); // VB-718
       // VB-348: a fallow field is never sown; a sown field's crop has seed; a winter crop stands across the year's turn, any other is not
-      // standing in winter; weeding rounds within the crop's; a rest mark is 0.5 or 1
+      // standing in winter; a rest mark is 0.5 or 1
       const C = CROPS[fd.crop] || {},
         at = `farmsteads[${f.id}].fields[${fd.id}]`,
         standing = ['sown', 'growing', 'ripe'].includes(fd.stage);
@@ -4356,8 +4356,6 @@ function checkHerds(st, bad) {
         f.household !== null
       )
         bad.push(`${at}: ${fd.crop} ${fd.stage} in winter`);
-      if (fd.weeds !== undefined && !(Number.isInteger(fd.weeds) && fd.weeds >= 1 && fd.weeds <= (C.weeds || 0)))
-        bad.push(`${at}: weeds ${fd.weeds}`);
       if (fd.rest !== undefined && fd.rest !== 0.5 && fd.rest !== 1) bad.push(`${at}: rest ${fd.rest}`);
     }
   // VB-350: a field's rotation is a known key, the same on every field of its farm (and barley every year on a village's common field);

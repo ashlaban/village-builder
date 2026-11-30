@@ -336,8 +336,7 @@ function placeField(fd) {
 // What field fd is expected to give, in rations, as the sim reckons the crop standing (sim/fields standing) but for this year's
 // weather, which the page may not read (tests/dependencies): its crop's yield, each factor that is not one, and the product. {total, html}.
 function fieldReckoning(fd) {
-  const E = st.ECON,
-    C = VB['sim/crops'].CROPS[fd.crop],
+  const C = VB['sim/crops'].CROPS[fd.crop],
     SO = VB['sim/soil'],
     pct = (x) => `×${x.toFixed(2)}`,
     parts = [
@@ -345,7 +344,6 @@ function fieldReckoning(fd) {
       [goodIcon('stone'), 'Soil', fd.soil],
       [goodIcon('water'), 'Wetness', SO.wetFactor(st, fd)],
       [actIcon('hoe'), 'Tilth', 1 + SO.tilthOf(st, fd)],
-      [actIcon('weed'), 'Weeds', 1 - Math.min(E.weedCutMax, E.weedCut * (fd.weedMiss || 0))],
       [goodIcon('beast'), 'Trampled', (1 - VB['sim/rules'].HERD.stray.loss) ** (fd.trampled || 0)],
       [goodIcon('beast'), 'Browsed', (1 - VB['sim/rules'].DEER.crop.loss) ** (fd.browsed || 0)],
     ].filter(([, , x]) => Number.isFinite(x) && Math.abs(x - 1) > 0.005),

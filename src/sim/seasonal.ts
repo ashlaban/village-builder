@@ -48,7 +48,6 @@ const ROUTINES = [
     'manure',
     'plow',
     'sow',
-    'rake',
     'reclaim',
     'clear',
     'break',
@@ -63,7 +62,6 @@ const ROUTINES = [
     'fish',
   ],
   [
-    'weed',
     'mow',
     'hay',
     'reclaim',

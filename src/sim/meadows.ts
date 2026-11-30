@@ -65,7 +65,7 @@ function wetBank(w, i) {
   return false;
 }
 const meadowFert = (w: World, i) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? 1.3 : 1);
-// Hay a farm's meadows give in an ordinary year, before raking and weather.
+// Hay a farm's meadows give in an ordinary year, before the weather.
 const expectedHay = (f) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
@@ -152,7 +152,6 @@ function addMeadow(st: State, f, hh: Household, tile) {
     tile,
     stage: 'grass',
     fert: meadowFert(st.w, tile),
-    raked: false,
     mown: null,
     held: 0,
   });
@@ -244,11 +243,8 @@ function placeMeadows(st: State) {
     }
   }
 }
-// ---- haymaking (VB-133): rake in spring, mow from summer day 1 to autumn day 3, dry a day, carry to the barn ----
-// Raking (fagning) on spring days 1-10; a meadow not raked gives UNRAKED of its hay.
-const RAKE_DAYS = 10,
-  UNRAKED = 0.8,
-  MOW_LAST = 2,
+// ---- haymaking (VB-133): mow from summer day 1 to autumn day 3, dry a day, carry to the barn (no spring raking: Kim, 30 Nov) ----
+const MOW_LAST = 2,
   DRY_DAYS = 1;
 // Days into the haymaking window, or -1 outside it.
 const hayDay = (c) => (c.season === 1 ? c.sday : c.season === 2 && c.sday <= MOW_LAST ? SEASON_DAYS + c.sday : -1);
@@ -278,16 +274,14 @@ function hayLostToWinter(st: State, f, target, need) {
   return (stall * need) / HERD.stallDays + (winter - doy) * spoil;
 }
 // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
-// wanted (`want`: a boolean, or a function asked only when a raking or mowing could be posted, VB-227); hay already mown is always carried in.
+// wanted (`want`: a boolean, or a function asked only when a mowing could be posted, VB-227); hay already mown is always carried in.
 function meadowJobs(f, m, c, want = true) {
   const out = [],
-    rake = m.stage === 'grass' && !m.raked && c.season === 0 && c.sday < RAKE_DAYS,
     mow = m.stage === 'grass' && hayDay(c) >= 0;
   const hay = m.stage === 'mown' && c.day >= m.mown + DRY_DAYS;
-  if (!rake && !mow && !hay) return out;
+  if (!mow && !hay) return out;
   const k = `f${f.id}.m${m.id}`,
-    wanted = (rake || mow) && (typeof want === 'function' ? want() : want);
-  if (wanted && rake) out.push(['rake:' + k, 'rake']);
+    wanted = mow && (typeof want === 'function' ? want() : want);
   if (wanted && mow) out.push(['mow:' + k, 'mow']);
   if (hay) out.push(['hay:' + k, 'hay']);
   return out;
@@ -298,13 +292,11 @@ const HAY_WEATHER = [
   [0, 'r', 0.15],
   [1, 'wet', 0.15],
 ];
-// Mown: the meadow holds its year's hay, by site, its reading of the seasons and raking.
+// Mown: the meadow holds its year's hay, by site and its reading of the seasons.
 function mowDone(st, m, c) {
   m.stage = 'mown';
   m.mown = c.day;
-  m.held = Math.round(
-    HAY * m.fert * factor(st, HAY_WEATHER) * (m.raked ? 1 : UNRAKED) * (0.9 + rnd(st.rng.fields) * 0.2),
-  );
+  m.held = Math.round(HAY * m.fert * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
 }
 // Carried home: the hay goes into the household's barn; once the farm's last meadow is in, the log says how it stands for the winter.
 // Hay is carried by the load (sim/carts): what a pawn takes of the meadow's lying hay, as a load in rations (TRAVEL.hay units of hay a
@@ -350,7 +342,6 @@ function meadowsSpring(st: State) {
   for (const f of st.farmsteads)
     for (const m of f.meadows) {
       m.stage = 'grass';
-      m.raked = false;
       m.mown = null;
       m.held = 0;
     }
@@ -377,10 +368,10 @@ function hayDecay(st: State, days = 1) {
       if (f.household !== null) log(st, `Hay left lying at ${f.name} has rotted.`, { kind: 'hayRotted', ...atFarm(f) });
     }
 }
-// A meadow is raked in early spring and mown in the haymaking window while the household wants hay; its hay is carried in once dry
+// A meadow is mown in the haymaking window while the household wants hay; its hay is carried in once dry
 // (sim/meadows). Asked at the farm: whether hay is wanted is the household's, once for all its meadows.
 function meadowWork(st: State, hh: Household, f, c, post) {
-  // whether hay is wanted, asked once, and only when a meadow could be raked or mown now (VB-227)
+  // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227)
   let hayW = null;
   const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
   for (const m of f.meadows)
@@ -409,26 +400,6 @@ const KINDS = {
       if (plan) finishMeadow(st, j.farm, hh, plan);
     },
     available: landProject,
-  },
-  rake: {
-    verb: 'Raking the meadow clean',
-    go: 'Going to rake a meadow',
-    name: 'Rake a meadow',
-    at: ['meadow'],
-    needs: [],
-    gives: [],
-    label: 'Raking',
-    anim: 'gather',
-    hours: 2,
-    hands: Infinity,
-    type: 'harvest',
-    field: true,
-    spot: onField,
-    urgency: (st, j, c, U) => U.rake,
-    done: (st, j) => {
-      j.meadow.raked = true;
-    },
-    available: meadowWork,
   },
   mow: {
     verb: 'Mowing hay',
@@ -530,7 +501,7 @@ const hay = {
   noun: 'meadow',
   mark: 'meadow',
   project: meadowProject,
-  kinds: ['meadow', 'rake', 'mow', 'hay'],
+  kinds: ['meadow', 'mow', 'hay'],
   which: ['home', 'closed', 'rotted', 'gone'],
   at: (st, hid, tile) => {
     for (const f of farmsOf(st, hid)) for (const m of f.meadows) if (m.tile === tile) return { f, m };
@@ -543,7 +514,7 @@ const hay = {
       : m.stage === 'grass' && hayOver(cal(st.t))
         ? 'the haymaking is over for this year'
         : null,
-  // a raking posted (spring), the mowing from the window's opening, the carrying once the hay has dried (DRY_DAYS), by its loads
+  // the mowing from the window's opening, the carrying once the hay has dried (DRY_DAYS), by its loads
   steps: (st, hid, where) => {
     const m = where.m,
       win = hayWindow(st),
@@ -560,7 +531,6 @@ const hay = {
           what: 'the hay dry',
         },
       ];
-    if (m && !m.raked) out.push({ kind: 'rake', hours: KINDS.rake.hours, n: 1, from: Infinity, posted: true });
     const fert = m ? m.fert : meadowFert(st.w, where.plan ? where.plan.steps[where.plan.open].place : where.tile);
     out.push({ kind: 'mow', hours: KINDS.mow.hours, n: 1, from: win.opens, what: 'the haymaking' });
     out.push({
@@ -580,9 +550,9 @@ const hay = {
     const win = hayWindow(st);
     return { t: win.close, what: `the end of haymaking${win.next ? ' next year' : ''}` };
   },
-  // the household's rule that holds the mowing or the raking back: no hay wanted
+  // the household's rule that holds the mowing back: no hay wanted
   hold: (st, hid, where, y) =>
-    where.m && (y.kind === 'mow' || y.kind === 'rake') && !hayWanted(st, where.f, st.households[hid]) ? ['hay'] : null,
+    where.m && y.kind === 'mow' && !hayWanted(st, where.f, st.households[hid]) ? ['hay'] : null,
 };
 const GOALS = { hay };
 export {
@@ -592,7 +562,6 @@ export {
   DRY_DAYS,
   meadowWork,
   HAY,
-  UNRAKED,
   hayWanted,
   hayLostToWinter,
   hayLoad,

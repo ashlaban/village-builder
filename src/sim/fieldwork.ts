@@ -1,4 +1,4 @@
-// @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, weeding, reaping,
+// @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
 import type { Household, State } from '../types.ts';
 import { standAt } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -22,7 +22,7 @@ import { courseFor } from './rotations.ts';
 import { fieldsWorkable, fieldProject } from './fieldplans.ts';
 import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
-import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed, weeded } from './fields.ts';
+import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -54,7 +54,7 @@ const reclaimHours = (st, fd) => {
 // before the year's thaw (sim/weather, VB-354).
 const sowing = (st, fd, c) => sowOpen(st, fd.crop, c);
 // The hours of a stage are the crop's row (CROPS, sim/crops): the kinds hold barley's, and a field's job carries its crop's where they
-// differ (rye's weeding, fallow's tilling; VB-348), so a barley field's job is as it was.
+// differ (fallow's tilling; VB-348), so a barley field's job is as it was.
 const HOURS = CROPS.barley.hours;
 const fieldKey = (f, fd) => `f${f.id}.${fd.id}`;
 const fieldJob = (f, fd, k) => {
@@ -72,11 +72,11 @@ const sized = (crop, k, n) =>
       Math.min(SIZE.range[1], Math.max(SIZE.range[0], n / (CROPS[crop].yield * SIZE.normal))) *
       1,
   ) / 1;
-// the reaping of field fd, its hours by the crop standing (the weeding round open at reaping is missed)
+// the reaping of field fd, its hours by the crop standing
 const reapJob = (st, f, fd) => ({
   field: fd,
   farm: f,
-  hours: sized(fd.crop, 'reap', standing(st, fd, fd.weedOpen ? 1 : 0)),
+  hours: sized(fd.crop, 'reap', standing(st, fd)),
 });
 // the threshing of the sheaves first in household hh's barn (one field's crop), its hours by what they hold
 const threshJob = (hh, f) => ({
@@ -256,26 +256,6 @@ const KINDS = {
         post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
     },
   },
-  weed: {
-    verb: 'Weeding a field',
-    go: 'Going to weed a field',
-    name: 'Weed a field',
-    at: ['field'],
-    needs: [],
-    gives: [],
-    label: 'Weed',
-    anim: 'gather',
-    hours: HOURS.weed,
-    hands: Infinity,
-    type: 'tending',
-    field: true,
-    spot: onField,
-    done: (st, j) => weeded(j.field),
-    // a growing field whose weeding is open (sim/fields)
-    available: (st, hh, fd, c, post, f) => {
-      if (fd.stage === 'growing' && fd.weedOpen) post('weed:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'weed'));
-    },
-  },
   thresh: {
     verb: 'Threshing in the barn',
     go: 'Going to the barn to thresh',
@@ -406,7 +386,6 @@ const STAGES = {
   sow: ['plowed'],
   reap: ['ripe'],
   haul: ['stooks', 'stubble'], // the stubble: a load of its sheaves left lying (VB-1815)
-  weed: ['growing'],
   reclaim: ['fallow', 'scrub'],
 };
 // ---- the sheaves and the manure as goals (VB-1812; design.md section 7, The task as a plan): read from the world at each leg's end ----

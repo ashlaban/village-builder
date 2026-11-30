@@ -147,7 +147,7 @@ const ROLES = {
     title: 'Child',
     sv: 'barn',
     work: { harvest: 3, foraging: 5, herding: 8 },
-    except: { water: 6, weed: 5, haul: 4, rake: 4, hay: 4, mow: 0, hunt: 0 },
+    except: { water: 6, haul: 4, hay: 4, mow: 0, hunt: 0 },
   },
 };
 // @tunable STAND: the roles a holder stands in for (VB-1545; Kim, 23 Nov: a lone holder gains the absent roles' ranks; design.md, A
@@ -201,7 +201,7 @@ const MATCH = {
   // opinion of the asker, is above nothing. The tie of a helper with each adult helped rises by `tie` for each `tieHours` it gave.
   help: {
     minAge: 14,
-    kinds: ['plow', 'sow', 'weed', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
+    kinds: ['plow', 'sow', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
     factor: 0.5,
     kin: 1,
     tie: 0.2,
@@ -228,7 +228,6 @@ const MATCH = {
     brew: 0.5,
     mendPerCond: 2,
     other: 1,
-    rake: 0.8,
     mow: 1,
     mowPerDay: 12, // mow: 1 + days into the haymaking window / 12 (sim/meadows)
     fodder: 1.5,

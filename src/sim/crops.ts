@@ -9,7 +9,7 @@ import { SEASON_DAYS } from './rules.ts';
 // not the registry's: nothing yet changes a row at run time, so it is no rule with contributions; it never enters saved state. Days are game days.
 // yield: rations a field gives at fertility and soil 1; seed: rations sown on a field; sow: the window
 // [season, first day, last day]; ripe: days from sowing to ripe; wear: the soil a harvest takes (the frost's day is the
-// year's, sim/weather frostDay; it takes every crop but a winter one). hours: the work of each stage; KINDS plow, sow, weed, reap and thresh (sim/kinds)
+// year's, sim/weather frostDay; it takes every crop but a winter one). hours: the work of each stage; KINDS plow, sow, reap and thresh (sim/kinds)
 // read them from here.
 // weather (VB-354; design.md, Crops and the weather): the crop's reading of its seasons, terms [season, kind, k] summed by sim/weather
 // (reading): the season 0 to 3 of the year it is reaped in, -1 the winter before it; kind 'w' adds k x warmth, 'r' k x wetness, 'dry'
@@ -28,17 +28,16 @@ const CROPS = {
     sow: [0, 0, 9],
     ripe: 26,
     wear: 0.08,
-    weeds: 2,
     weather: [
       [1, 'w', 0.1],
       [1, 'dry', 0.15],
       [2, 'wet', 0.15],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, weed: 5, reap: 15, thresh: 20 },
+    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
   },
   // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 7 to 12; a
-  // ripe field still standing on `lost` [season, day] is lost; weeds: the rounds of weeding it gets (barley 2, at ECON.weedDays)
+  // ripe field still standing on `lost` [season, day] is lost
   // Autumn sowing spreads fieldwork across seasons and brings grain in before the spring cereals. Bare winter frost risks that harvest.
   rye: {
     yield: 100,
@@ -48,12 +47,11 @@ const CROPS = {
     wear: 0.08,
     winter: true,
     lost: [2, 0],
-    weeds: 1,
     weather: [
       [-1, 'bare', 0.3],
       [1, 'wet', 0.15],
     ],
-    hours: { plow: 20, sow: 2, weed: 5, reap: 15, thresh: 20 },
+    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
   },
   // peas (VB-349): a spring crop, the soil mended `gain` a crop (to SOIL.start; a field manured above it keeps its soil) and no wear; hoed
   // (plow), pulled (reap) and threshed in fewer hours; lost to the frost as barley is; cooked in the pot as the food `pulses`, a source of its own
@@ -65,13 +63,12 @@ const CROPS = {
     ripe: 18,
     wear: 0,
     gain: 0.04,
-    weeds: 2,
     weather: [
       [0, 'r', 0.05],
       [1, 'dry', 0.25],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, weed: 5, reap: 10, thresh: 10 },
+    hours: { plow: 20, sow: 2, reap: 10, thresh: 10 },
   },
   // Land is scarce but seed and food until autumn are plentiful: the largest harvest per field, at high upfront cost and soil wear.
   wheat: {
@@ -80,14 +77,13 @@ const CROPS = {
     sow: [0, 0, 9],
     ripe: 29,
     wear: 0.1,
-    weeds: 2,
     weather: [
       [1, 'w', 0.15],
       [1, 'dry', 0.18],
       [2, 'wet', 0.2],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, weed: 5, reap: 15, thresh: 20 },
+    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
   },
   // A thin granary: little seed tied up, an early harvest, and light wear. The smaller crop buys fewer meals on productive land.
   oats: {
@@ -96,13 +92,12 @@ const CROPS = {
     sow: [0, 0, 9],
     ripe: 21,
     wear: 0.04,
-    weeds: 2,
     weather: [
       [0, 'r', 0.12],
       [1, 'dry', 0.22],
     ],
     ripens: true,
-    hours: { plow: 20, sow: 2, weed: 5, reap: 15, thresh: 20 },
+    hours: { plow: 20, sow: 2, reap: 15, thresh: 20 },
   },
   // A farm with food in reserve can give up this harvest to restore soil without spending seed.
   // fallow (VB-348), a course and not a crop: never sown, no seed and no grain (sim/stores holds only the rows with seed); tilled once in
