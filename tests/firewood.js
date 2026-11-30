@@ -441,6 +441,7 @@ assert.deepStrictEqual(
     actIcon: (k) => `[${k}]`,
     goodIcon: (k) => `[${k}]`,
     recipeFact: (k) => ({ k }),
+    actRecipe: () => null,
     hudPlanned: () => VB['sim/steps'].pawnPlan(st, me),
   };
   vm.createContext(page);

@@ -342,6 +342,16 @@ function ladderHTML(f, slot = 'cinfo', withAct = true) {
   if (open) h += yardCard(open, slot, withAct);
   return h + factWords(key, slot, 'y-key');
 }
+// A building's recipe for a ring act's unfold (page/ui2kit Recipe): the timber and stone it takes (needs: {hours, timber, stone}),
+// the building it gives, and its hours of work.
+const buildRecipe = (n, icon) => ({
+  needs: [
+    n && n.timber ? { icon: goodIcon('timber'), n: Math.round(n.timber) } : null,
+    n && n.stone ? { icon: goodIcon('stone'), n: Math.round(n.stone) } : null,
+  ].filter(Boolean),
+  gives: [{ icon }],
+  hours: n && n.hours ? n.hours : undefined,
+});
 // The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
 function yardAct(V) {
   const x = yardEntries(V).find((e) => e.what === hud.yard);
@@ -351,6 +361,7 @@ function yardAct(V) {
     say: `Build the ${L.name.toLowerCase()}`,
     go: true,
     plan: true,
+    recipe: buildRecipe(x.e.needs, L.icon()),
   });
 }
 // Build: the next rung (upgrade), the foundation, or an outbuilding, as one task of the plan at the house.
@@ -514,7 +525,16 @@ function placingView(i) {
     name: VB['world/biomes'].BIOMES[w.biome[i]].name,
     body,
     facts: [...facts, ...cost],
-    acts: why ? [] : [act({ hud: 'buildhere' }, B.icon(), 'Build here', { say: B.here, go: true, plan: true })],
+    acts: why
+      ? []
+      : [
+          act({ hud: 'buildhere' }, B.icon(), 'Build here', {
+            say: B.here,
+            go: true,
+            plan: true,
+            recipe: E ? buildRecipe({ hours: Math.max(E.work || 0, E.hours || 0), timber: E.timber }, B.icon()) : null,
+          }),
+        ],
   };
 }
 function buildHere() {

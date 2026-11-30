@@ -521,6 +521,17 @@ if (UI2) {
       hud.planKey = '';
       return renderHud(); // the map stays where it is: a task's card has "Show" for its place
     }
+    // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
+    const u = e.target.closest('[data-unfold]');
+    if (u && hud.ract !== u.dataset.unfold && st && played() >= 0) {
+      hud.ract = u.dataset.unfold;
+      hud.markKey = '';
+      return renderHud();
+    }
+    if (hud.ract && (t || b)) {
+      hud.ract = null;
+      hud.markKey = '';
+    }
     if (t && st && played() >= 0) {
       if (t.closest('.u2-call')) hud.at = -1;
       if (hud.tab !== t.dataset.tab || !t.closest('.u2-call')) hudTab(t.dataset.tab);

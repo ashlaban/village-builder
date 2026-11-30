@@ -234,6 +234,30 @@ const RECIPE_CHAIN = {
   outbuilding: { at: ['farm'], needs: ['timber'], gives: [] },
 };
 const recipeIcon = (k) => (k[0] === '!' ? actIcon(k.slice(1)) : goodIcon(k));
+// The recipe of a job kind or a plan's chain as a ring act's unfold shows it (page/ui2kit Recipe): where it is done and what it takes,
+// what it gives, with the amounts known (`n`: {good: amount}) and its hours of work; null for a kind without a recipe.
+function actRecipe(kind, n = {}, hours = undefined) {
+  const r = RECIPE_CHAIN[kind] || (Sim.KINDS[kind] ? Sim.KINDS[kind] : null);
+  if (!r) return null;
+  const part = (x) => ({ icon: recipeIcon(RECIPE_GOOD[x]), n: n[x] === undefined ? '' : n[x] });
+  return {
+    needs: [
+      ...(r.at || [])
+        .map((x) => RECIPE_PLACE[x])
+        .filter(Boolean)
+        .map(([g]) => ({ icon: recipeIcon(g) })),
+      ...(r.needs || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    ],
+    gives: (r.gives || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    hours,
+  };
+}
+// The hours of work of goal `name` (a chain of the plan) at tile i as the sim reckons its steps, or undefined where it cannot say.
+function chainHours(name, i) {
+  const { hh } = hudHouse(),
+    G = hh ? VB['sim/kinds'].goalSteps(st, hh.id, name, i) : null;
+  return G && G.steps.length ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : undefined;
+}
 // The recipe of a job kind or a plan's chain: a fact for factChips (its icons the chip, its sentence behind the tap), or null.
 function recipeFact(kind, k = 'recipe') {
   const r = RECIPE_CHAIN[kind] || (Sim.KINDS[kind] ? Sim.KINDS[kind] : null);
@@ -377,6 +401,7 @@ function placeView(i, id, hh, f) {
           say: `${name}: add to the plan`,
           go: !n,
           plan: true,
+          recipe: actRecipe(o.kind, {}, Sim.KINDS[o.kind].hours),
         }),
       );
     if (o.when === 'now' || !P)
@@ -434,6 +459,7 @@ function placeView(i, id, hh, f) {
       say: `${offer(c)}: one task of the plan, ${HUD_CHAIN[c].done}`,
       go: !k,
       plan: true,
+      recipe: actRecipe(c, {}, chainHours(c, i)),
     }),
   );
   if (chains.length) for (const a of jobActs) a.go = false;
@@ -632,7 +658,7 @@ function hudTap(sx, sy) {
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   hud.at = (i === hud.at && !pin) || i < 0 ? -1 : i;
   hud.band = pin && hud.at >= 0 ? pin : null;
-  hud.cinfo = hud.ring = null;
+  hud.cinfo = hud.ring = hud.ract = null;
   hud.up = !!hud.band && hud.band.mark === 'up';
   hud.tapAt = performance.now();
   hud.msg = null;

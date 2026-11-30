@@ -528,9 +528,9 @@ p.u2-pinfo { display: block; }
 .u2 .u2-afield .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); color: var(--ink2); outline: 0; }
 .u2-afield .u2-anum svg { width: 15px; height: 15px; vertical-align: -3px; }
 /* the felling slider along the hex outline (Kim, 30 Nov) */
-.u2 .u2-ract[data-hud="fell"] { touch-action: none; -webkit-touch-callout: none; user-select: none; }
-.u2 .u2-ract.sliding i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); }
-.u2-fslider { position: absolute; left: 0; top: 0; z-index: -1; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; } /* under Fell, which it unfolds from */
+.u2 .u2-ract.open i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); }
+.u2-ring > svg.u2-fslider, .u2-fslider { position: absolute; left: 0; top: 0; width: calc(var(--R) * 5.2); height: calc(var(--R) * 5.2); z-index: -1; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; touch-action: none; } /* under Fell, which it unfolds from */
+.u2-fslider .hit { fill: none; stroke: transparent; stroke-width: 0.6; stroke-linecap: round; pointer-events: stroke; }
 .u2-fslider .track { fill: none; stroke: var(--paper); stroke-width: 0.15; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0.02px 0.06px rgba(15, 22, 19, 0.5)); }
 .u2-fslider .fill { fill: none; stroke: var(--ink2); stroke-width: 0.08; stroke-linecap: round; stroke-linejoin: round; }
 .u2-fslider .tick { fill: var(--soft); } .u2-fslider .tick.on { fill: var(--paper); }
@@ -539,4 +539,13 @@ p.u2-pinfo { display: block; }
 .u2-fslider .thumb { fill: var(--ink2); stroke: var(--paper); stroke-width: 0.04; }
 .u2-fslider .thumbn { font-size: 0.18px; fill: var(--paper); stroke: none; }
 .u2-fslider.off { opacity: 0.55; }
-.u2-ring:has(.u2-fslider) .u2-ract:not(.sliding) { opacity: 0.35; } /* the ring's other acts fade while Fell's slider is out */
+.u2-ring:has(.u2-runf) .u2-ract:not(.open) { opacity: 0.35; } /* the ring's other acts fade while one is unfolded */
+/* an unfolded act's recipe, above it: (what it takes) -> (what it gives), the hours of work above the arrow */
+.u2-runf { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 22px)); display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; border: var(--line); background: var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); white-space: nowrap; pointer-events: none; }
+.u2-rside { display: inline-flex; gap: 3px; }
+.u2-rpart { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; }
+.u2-rpart svg { width: 18px; height: 18px; }
+.u2-rpart b { position: absolute; right: -6px; top: -6px; min-width: 13px; padding: 0 2px; border-radius: 7px; background: var(--ink2); color: var(--paper); font: 800 9px/13px var(--body); text-align: center; }
+.u2-rarrow { display: grid; justify-items: center; line-height: 1; color: var(--soft); }
+.u2-rarrow svg { width: 14px; height: 14px; }
+.u2-rarrow b { font: 800 9px/1 var(--body); color: var(--ink2); }
