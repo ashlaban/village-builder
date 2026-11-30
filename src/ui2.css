@@ -534,7 +534,7 @@ p.u2-pinfo { display: block; }
 /* the felling slider along the hex outline (Kim, 30 Nov) */
 .u2 .u2-ract[data-hud="fell"] { touch-action: none; -webkit-touch-callout: none; user-select: none; }
 .u2 .u2-ract.sliding i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); }
-.u2-fslider { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+.u2-fslider { position: absolute; left: 0; top: 0; z-index: -1; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; } /* under Fell, which it unfolds from */
 .u2-fslider .track { fill: none; stroke: var(--paper); stroke-width: 0.22; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0.02px 0.06px rgba(15, 22, 19, 0.5)); }
 .u2-fslider .fill { fill: none; stroke: var(--ink2); stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round; }
 .u2-fslider .tick { fill: var(--soft); } .u2-fslider .tick.on { fill: var(--paper); }

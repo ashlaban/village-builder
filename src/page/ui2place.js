@@ -189,7 +189,7 @@ function placeList(i) {
 
 // ======== the felling amount: a long tap on Fell unfolds a slider along the hex outline (Kim, 30 Nov) ========
 // A plain tap fells the amount last chosen (hud.fellN, 1 at first). Held FELL_HOLD ms, Fell unfolds a slider: a track on the outline of
-// the hexagon twice the ring's (as a group of acts unfolds), from Fell's corner round the lower half, away from the panel above, and a
+// the hexagon twice the ring's (as a group of acts unfolds), unfolding from Fell round the lower half, away from the panel above, and a
 // thumb with the amount that follows the finger along it. The track is a little logarithmic: it moves in even steps through 1, 2, 3, 5,
 // 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Letting go on the track plans that many (Kim: plan on
 // release); letting go away from it cancels.
@@ -212,8 +212,17 @@ const fellSteps = (max) => {
   return [...st, Math.min(max, 100)];
 };
 let fellHold = null; // {btn, ring, timer, open, svg, pts, steps, pick, start}
-// The track's point at u (0 at Fell's corner, 1 at its end), in ring radii.
-const fellAt = (H, u) => hexOutline((((H.s0 + H.dir * u * FELL_SIDES) % 6) + 6) % 6, 2);
+// The track's point at u (0 at Fell itself, 1 at its end), in ring radii: it unfolds from Fell (Kim, 30 Nov), straight out from Fell's
+// corner of the ring to the same corner of the hexagon twice as large, then along that hexagon's outline. u is spread by length: the
+// way out is one ring radius, each side of the outline two.
+const FELL_OUT = 1 / (1 + 2 * FELL_SIDES);
+function fellAt(H, u) {
+  if (u <= FELL_OUT) {
+    const [x, y] = hexOutline(H.s0, 1);
+    return [x * (1 + u / FELL_OUT), y * (1 + u / FELL_OUT)];
+  }
+  return hexOutline((((H.s0 + H.dir * ((u - FELL_OUT) / (1 - FELL_OUT)) * FELL_SIDES) % 6) + 6) % 6, 2);
+}
 function fellDraw(H) {
   const n = H.steps.length,
     k = H.pick === null ? H.start : H.pick,
