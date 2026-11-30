@@ -1,6 +1,6 @@
 // @sys page/ui2plan: the new interface's plan bar: every day's routine, the sleeping hours and the tasks in order as a row of icons, each with its card
 // ---- the plan: every day's routine, the sleeping hours and the tasks in order, a row of icons; the words are a tap away ----
-// Planned by hand (Kim, 24 Nov): the settler follows the plan the player lays (Sim.plan, Sim.planView; VB-1646), automatic planning off.
+// Planned by hand (Kim): the settler follows the plan the player lays (Sim.plan, Sim.planView; VB-1646), automatic planning off.
 const SLEEP_HOURS = { from: 22, until: 6 };
 const planNow = () => (Sim.planView ? Sim.planView(st, st.player.pawn) : null);
 // The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
@@ -106,11 +106,6 @@ function waitsWords(x) {
   if (x.why === 'unposted' && x.text) return `Cannot go on now: ${x.text}.`;
   if (x.why === 'unposted') return `Cannot go on now: there is no work open for “${kindName(x.kind)}” at present.`;
   return `Cannot go on: ${x.text}.`;
-}
-// Why the plan as a whole has the settler do nothing now though it holds tasks ('' when it works, or holds none).
-function idleWords() {
-  const P = planNow();
-  return P && P.followed && P.idle && (P.tasks.length || P.idle.why === 'hand') ? waitsWords(P.idle) : '';
 }
 const taskEntry = (A, t) =>
   TILE_CHAINS[t.kind]

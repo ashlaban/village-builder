@@ -3,11 +3,11 @@
 // A second interface over the same map and the same Sim, built for a phone's thumb first and a desk's pointer second. It is the page's
 // own: it reads st and acts through Sim, as the old one does. With it on (body.ui2) the old panels are hidden, not removed: the old
 // interface's tests and tools ask for it (window.VB_CLASSIC, tests/lib/page.js), and `?classic` in the address shows it by hand.
-// It is the main interface (Kim, 29 Nov 2026): it shows in every scenario once whom to play is chosen (that panel is still the old
+// It is the main interface (Kim): it shows in every scenario once whom to play is chosen (that panel is still the old
 // interface's), and in solo from the choice of a landing on; the start's menus and the editor are the old interface's.
 // UI2 says it may show at all; u2Live() that it shows now.
 const UI2 = !window.VB_CLASSIC && !/[?&]classic\b/.test(location.search);
-const u2Live = () => UI2 && !demo && (!!site || (!!st && !choose)); // every scenario (Kim, 29 Nov); whom to play is still the old panel
+const u2Live = () => UI2 && !demo && (!!site || (!!st && !choose)); // every scenario (Kim); whom to play is still the old panel
 let u2Shown = false;
 // The speeds offered: pause and three paces, named by what they are for (a day at 1× is a slow walk; a week wants 10×).
 const U2_SPEEDS = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×
@@ -47,15 +47,13 @@ function u2Fold(which) {
 }
 let u2 = null, // the shell's elements, by name
   u2Clock = -1,
-  u2Pace = '',
-  u2Doing = '';
+  u2Pace = '';
 // ---- marks on the land ----
 // What the interface puts on the map itself: elements anchored to tiles (a field's badge, the house's gauges, a callout with what can
 // be done there). u2Marks(list) sets them, [{id, tile, html, cls, anchor, off, world}]: an element is kept while its id stays and rewritten only
 // when its html changes; u2Place puts each at its tile every frame the camera or the list has changed.
 const u2Anchor = new Map();
-const U2_PANEL_Z = 1, // the zoom at which an anchored panel shows at its own size (page/ui2anchor)
-  U2_PANEL_MAX = Infinity; // no cap: a fixed size on the landscape, zoomed in as the map is (Kim, 30 Nov) // id -> {el, tile, html, anchor, off, world}
+const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own size (page/ui2anchor); it scales with the map, uncapped
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
@@ -71,7 +69,7 @@ function u2Marks(list) {
     if (String(a.off) !== String(m.off) || !!a.world !== !!m.world) redraw('place');
     a.tile = m.tile;
     a.off = m.off || null; // [dx, dy]: where it stands from its tile's centre, in pixels at the zoom U2_PANEL_Z (scaled with the map)
-    a.world = !!m.world; // a set size on the landscape, as the anchored panels (the house's gauges; Kim, 30 Nov)
+    a.world = !!m.world; // a set size on the landscape, as the anchored panels (the house's gauges; Kim)
     a.anchor = m.anchor || null;
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
       a.html = m.html;
@@ -100,10 +98,10 @@ function u2Place() {
     if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
       y = r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z;
-    // a tile's ring of acts has a fixed size on the landscape (Kim, 30 Nov): scaled with the map about the tile's centre
+    // a tile's ring of acts has a fixed size on the landscape (Kim): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring') ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})` : '';
     // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
-    // landscape, so that it stays at its tile as the map is zoomed out (Kim, 30 Nov: marks drawn on the wrong tile)
+    // landscape, so that it stays at its tile as the map is zoomed out (Kim: marks drawn on the wrong tile)
     if (a.off) {
       x += a.off[0] * (cam.z / U2_PANEL_Z);
       y += a.off[1] * (cam.z / U2_PANEL_Z);
@@ -117,7 +115,7 @@ function u2Place() {
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)${ring}`;
   }
   // a panel anchored in the world (page/ui2anchor): above the mark it unfolds from, or above its hex, and never kept inside the screen,
-  // so that it moves with the map and leaves the screen with its anchor (Kim, 29 Nov)
+  // so that it moves with the map and leaves the screen with its anchor (Kim)
   for (const a of u2Anchor.values()) {
     if (!a.anchor) continue;
     const from = a.anchor.over && u2Anchor.get(a.anchor.over),
@@ -131,7 +129,7 @@ function u2Place() {
         : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
     // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
     // zoomed in, without a cap; scaled about the point at its anchor
-    const s = Math.min(U2_PANEL_MAX, cam.z / U2_PANEL_Z);
+    const s = cam.z / U2_PANEL_Z;
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
   }
@@ -164,7 +162,6 @@ function u2Init() {
     <div class="u2-mid" id="u2Mid"><div class="u2-welcome u2-card" id="u2Welcome" hidden></div></div>
     <div class="u2-sitebar" id="u2SiteCard" aria-live="polite" hidden></div>
     <section class="u2-sheet u2-card" id="u2Sheet" aria-live="polite" hidden></section>
-    <p class="u2-does" id="u2Does" hidden></p>
     <div class="u2-dock" id="u2Dock" hidden>
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
       <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
@@ -199,7 +196,7 @@ function u2Init() {
   });
   u2.menu.addEventListener('click', () => showLanding());
 }
-// Each frame (page/frame): the date, the speed pressed and what the settler does, written only when they change.
+// Each frame (page/frame): the date and the speed pressed, written only when they change.
 function u2Frame() {
   if (!UI2 || !u2) return;
   const live = u2Live();
@@ -213,9 +210,8 @@ function u2Frame() {
   const playing = !!st && !site && !demo;
   u2.cal.hidden = u2.speed.hidden = !playing;
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
-  u2.does.hidden = true; // what the settler does, as words: put away (Kim, 29 Nov)
   u2.dock.hidden = !playing || played() < 0 || !u2.welcome.hidden;
-  // the portrait under the calendar (Kim, 29 Nov): a played pawn's, put away while the year is unfolded over it
+  // the portrait under the calendar (Kim): a played pawn's, put away while the year is unfolded over it
   u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
@@ -248,13 +244,6 @@ function u2Frame() {
     const c = Sim.cal(st.t);
     u2CalButton(c);
     if (!u2.calp.hidden) renderCal();
-    const id = played(),
-      idle = id >= 0 && typeof waitsWords === 'function' ? idleWords() : '',
-      does = id >= 0 ? `${st.pawns[id].given}: ${Sim.describe(st, id)}${idle ? `. ${idle}` : ''}` : '';
-    if (does !== u2Doing) {
-      u2Doing = does;
-      u2.does.textContent = does;
-    }
   }
 }
 u2Init();

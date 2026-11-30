@@ -1,13 +1,13 @@
-// @sys page/ui2anchor: info panels anchored in the world (a prototype; Kim, 29 Nov 2026), unfolded from the stores, the farmstead or a green
+// @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
-// The first step towards panels that live on the map rather than in sheets (Kim, 29 Nov: sheets are not the main way to convey info).
+// The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
 // ui.panel = {kind: 'stores' | 'farm' | 'green', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
 // What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
 function anchorTarget(pin, i, f) {
-  if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim, 29 Nov)
+  if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
   if (pin) return null; // another mark: its tile's callout, as before
   if (i === f.house) return { kind: 'farm', tile: i, over: null };
   const v = st.villages.find((x) => x.green && x.center === i);
@@ -30,7 +30,7 @@ function anchorTap(pin, i, f) {
 // ---- the one frame of a panel (an anchored one, a tile's, the portrait's) ----
 /**
  * A panel's inside: its header (the title, and `aside` beside it), and its chips with the words a tapped chip unfolds, by its origin
- * (Kim, 29 Nov: chips at the bottom): a panel above its anchor grows upward, so its `body`, the words and a refusal (`msg`) go above the
+ * (Kim: chips at the bottom): a panel above its anchor grows upward, so its `body`, the words and a refusal (`msg`) go above the
  * chips and the chip stays under the finger; one below it (`down`) keeps the chips at the top. `words` replaces the chips' words (a
  * list a chip opens). The panel closes by a tap on what it unfolded from: no close button.
  * @param {{title: string, aside?: string, body?: string, facts?: object[], slot?: string, words?: string, msg?: string,
@@ -87,7 +87,7 @@ function anchorMark(hh, f) {
   };
 }
 // The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,
-// its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader and the words.
+// its icon, its name, its unit's icon (Kim: units as small icons) and the unit's name for the screen reader and the words.
 const STORE_GOODS = [
   { k: 'food', icon: 'grain', name: 'Food', unitIcon: () => goodIcon('meals'), unit: 'rations' },
   { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'measures' }, // a load home is Sim.ECON.woodPerTrip
@@ -97,7 +97,7 @@ const STORE_GOODS = [
 const SEASONS_ICON =
   '<svg class="u2-seasons" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
   '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" stroke="none"/></svg>';
-// The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
+// The stores as a thin list (Kim): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
 // the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
 // this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
 // red. A tap on the chip unfolds the reckoning from it.
@@ -126,13 +126,13 @@ function anchorStores(hh) {
       anchorAmount(hh, s, O, key, unit, unitIcon) +
       `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
       `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
-      // the reckoning a panel of its own, unfolded from the seasons (Kim, 29 Nov: explicitly another unfolding panel)
+      // the reckoning a panel of its own, unfolded from the seasons (Kim: explicitly another unfolding panel)
       (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
       '</span></li>';
   }
   return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
 }
-// A good's amount a button (Kim, 30 Nov): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
+// A good's amount a button (Kim): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
 // as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
 // food in the pot). To come: what the tasks of the plan bring in, season by season, then what is not counted for want of a task of the
 // plan (parts.left, VB-1661: a household planning by hand), dashed, not in the sum.
@@ -227,7 +227,7 @@ function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
         `+${Math.round(x.n)}${u}`,
         'plan',
       ]);
-  // the sums (Kim, 29 Nov: a Σ, and what is left in store): the store less the need and what spoils, then with the plan's intakes
+  // the sums (Kim: a Σ, and what is left in store): the store less the need and what spoils, then with the plan's intakes
   const sum = Math.round(P.store - P.need.reduce((t, x) => t + x, 0) - (P.spoilt || 0)),
     sumPlan = sum + Math.round((P.intakes || []).reduce((t, x) => t + x.n, 0)),
     net = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`,
@@ -248,7 +248,7 @@ function anchorFarm(hh, f) {
     FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
     rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '';
   const facts = [
-    // the household's people as one chip, its icon only; a tap lists them with their opinion of the settler (Kim, 29 Nov)
+    // the household's people as one chip, its icon only; a tap lists them with their opinion of the settler (Kim)
     { k: 'people', icon: goodIcon('people'), n: '', label: 'The household', list: anchorPeople(alive) },
     rung
       ? {
@@ -276,7 +276,7 @@ function anchorFarm(hh, f) {
   ].filter(Boolean);
   return { title: f.name, facts };
 }
-// A thin list of people (Kim, 29 Nov): each one's portrait, name, age, bond to the settler played (its icon and word) and opinion of it,
+// A thin list of people (Kim): each one's portrait, name, age, bond to the settler played (its icon and word) and opinion of it,
 // -100 to +100, coloured by it (o-2 to o2); the settler itself marked as you.
 function anchorPeople(list) {
   const me = played();
@@ -334,7 +334,7 @@ function anchorGreen(v) {
   ].filter(Boolean);
   return { title: v.name, facts };
 }
-// ======== the portrait under the calendar (Kim, 29 Nov) ========
+// ======== the portrait under the calendar (Kim) ========
 // A pawn moves, so its panel cannot stand on it: the portrait sits fixed under the calendar button, the played pawn's by default, and
 // its panel unfolds under it. A tap on a person's row in a list (anchorPeople) makes the portrait theirs; folded, it is the played
 // pawn's again. ui.face: the pawn shown (null: the played one); ui.finfo: the chip whose words are open.
@@ -414,7 +414,7 @@ function faceRender(me) {
     facts,
     slot: 'finfo',
     down: true,
-    // the camera keeps the played pawn in view (Kim, 30 Nov: Follow on the pawn's panel)
+    // the camera keeps the played pawn in view (Kim: Follow on the pawn's panel)
     body:
       id === me
         ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +

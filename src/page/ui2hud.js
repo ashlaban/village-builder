@@ -6,7 +6,7 @@
 // does not fold another's.
 const ui = {
   // ---- what is open ----
-  /** @type {string | null} the open sheet: only 'build' draws one (Kim, 29 Nov: sheets are not the main way to tell) */
+  /** @type {string | null} the open sheet: only 'build' draws one (Kim: sheets are not the main way to tell) */
   tab: null,
   /** @type {{text: string, bad?: boolean} | null} the answer to the last act, or why it was refused */
   msg: null,
@@ -113,7 +113,7 @@ function seasonView(hh, f) {
     press = 1;
     chips = [{ icon: actIcon('build'), n: '!', label: 'Build the farmstead' }];
   } else if (sow && c.doy <= sow[1] && sown < Math.max(1, fields.length)) {
-    // the days left as a field's pin counts them (Kim, 30 Nov: the two disagreed): the nearest sowing a field waits for unplanned,
+    // the days left as a field's pin counts them (Kim: the two disagreed): the nearest sowing a field waits for unplanned,
     // else the last spring sowing's end, today included
     const gap = planGapsShown().find((g) => g.goal === 'plant'),
       n = gap ? gap.days : sow[1] - c.doy + 1,
@@ -207,17 +207,17 @@ function renderYear() {
   if (!needsDraw('year', key)) return;
   // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
   u2.alert.className = `u2-alert ${toneCls(Y.press)}`;
-  // the window's glyph and the game days left; a tap says it in words (Kim, 27 Nov)
+  // the window's glyph and the game days left; a tap says it in words (Kim)
   u2.alert.innerHTML =
     `<button type="button" class="u2-yline" data-hud="pinfo" data-slot="yinfo" data-k="year" aria-pressed="${ui.yinfo === 'year'}" ` +
     `aria-label="${esc(Y.line)}" title="${esc(Y.line)}">${Y.chips
       .map(
         (x) =>
           `<span class="u2-ychip" aria-hidden="true">${x.icon}${x.n ? `<b>${esc(x.n)}</b>` : ''}` +
-          `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim, 29 Nov)
+          `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim)
       )
       .join('')}</button>` +
-    // a tap on the line unfolds its panel under it: the words, and the window's act (Kim, 29 Nov: the act's button no longer in the bar)
+    // a tap on the line unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
     (ui.yinfo === 'year'
       ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
         (Y.go
@@ -247,7 +247,7 @@ function renderHud() {
     ctl = Sim.controlOf(st, st.player.pawn),
     key = `${ui.tab}|${ui.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${ui.msg ? ui.msg.text : ''}`;
   renderModes();
-  u2.sheet.hidden = ui.tab !== 'build'; // the one sheet left: Build's menu (Kim, 29 Nov: sheets are not the main way to tell)
+  u2.sheet.hidden = ui.tab !== 'build'; // the one sheet left: Build's menu (Kim: sheets are not the main way to tell)
   if (u2.sheet.hidden || !needsDraw('sheet', key)) return;
   const top = u2.sheet.scrollTop,
     body = buildHTML();
@@ -262,7 +262,7 @@ function renderHud() {
   if (card) card.scrollIntoView({ block: 'nearest' });
   ui.yardShow = false;
 }
-// The pawn and the household are panels, not sheets (Kim, 30 Nov): their tab opens the portrait's panel or the stores' under the
+// The pawn and the household are panels, not sheets (Kim): their tab opens the portrait's panel or the stores' under the
 // gauges, and a second tap on the stores' shuts it. True when `tab` was one of them.
 function panelTab(tab) {
   if (tab === 'me') {
@@ -288,121 +288,124 @@ function openTab(tab) {
   redraw('sheet');
   u2.sheet.scrollTop = 0;
 }
-function uiClick(b) {
-  const d = b.dataset,
-    { id, hh } = playedHouse();
-  if (d.hud === 'close') ui.tab = null;
-  else if (d.hud === 'ashut') ui.panel = ui.ainfo = null;
-  else if (d.hud === 'rcalc')
-    ui.rcalc = !ui.rcalc; // an unfolded act's reckoning (page/ui2place haulCalc)
-  else if (d.hud === 'carryto')
-    ui.carryOpen = !ui.carryOpen; // the shortcuts of where a load goes (page/ui2place carryTo)
-  else if (d.hud === 'carrypick') {
+// What a tap on a button marked data-hud does, by its data-hud: each takes the button's data-* (d), the button (b) and the played pawn
+// (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
+const playerPlan = (verb, args) => Sim.plan(st, st.player.pawn, verb, args);
+const UI_CLICKS = {
+  close: () => (ui.tab = null),
+  rcalc: () => (ui.rcalc = !ui.rcalc), // an unfolded act's reckoning (page/ui2place haulCalc)
+  carryto: () => (ui.carryOpen = !ui.carryOpen), // the shortcuts of where a load goes (page/ui2place carryTo)
+  carrypick: (d) => {
     if (d.to === 'home') ui.carryTo = 'home'; // home only, for now
     ui.carryOpen = null;
-  } else if (d.hud === 'ringgrp')
-    ui.ring = ui.ring === +d.slot ? null : +d.slot; // a group of acts on the ring unfolds or folds
-  else if (d.hud === 'face') {
+  },
+  ringgrp: (d) => (ui.ring = ui.ring === +d.slot ? null : +d.slot), // a group of acts on the ring unfolds or folds
+  face: () => {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
     const open = u2.facep.hidden;
     u2Fold(open ? 'face' : null);
     if (!open) ui.face = null;
     ui.finfo = null;
-  } else if (d.hud === 'faceof') {
-    // a person's row in a list: the portrait becomes theirs, its panel open (Kim, 29 Nov: one panel, reused for every pawn)
+  },
+  faceof: (d) => {
+    // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
     ui.face = +d.pawn === played() ? null : +d.pawn;
     ui.finfo = null;
     u2Fold('face');
-  } else if (d.hud === 'pinfo') {
-    const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2land factChips)
+  },
+  pinfo: (d) => {
+    const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)
     ui[k] = ui[k] === d.k ? null : d.k;
-  } else if (d.hud === 'buildpick') buildPick(d.what);
-  else if (d.hud === 'placeoff') buildPick(null);
-  else if (d.hud === 'buildhere') buildHere();
-  else if (d.hud === 'upgrade') ladderAdd(d.kind, d.what);
-  else if (d.hud === 'yard') {
+  },
+  buildpick: (d) => buildPick(d.what),
+  placeoff: () => buildPick(null),
+  buildhere: () => buildHere(),
+  upgrade: (d) => ladderAdd(d.kind, d.what),
+  yard: (d) => {
     ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
     ui.yardShow = !!ui.yard;
     ui.binfo = ui.cinfo = null;
-  } else if (d.hud === 'fell') {
-    const n = +d.n;
-    sayResult(
-      Sim.plan(st, st.player.pawn, 'add', { fell: +d.tile, n }),
-      `Added to the plan: felling, ${plural(n, 'load')}.`,
-    );
-  } else if (d.hud === 'cutwood')
-    sayResult(
-      Sim.plan(st, st.player.pawn, 'add', { firewood: playedHouse().f.house }),
-      'Added to the plan: cutting firewood.',
-    );
-  else if (d.hud === 'planadd') sayResult(Sim.plan(st, st.player.pawn, 'add', { key: d.target }), 'Added to the plan.');
-  else if (d.hud === 'premove') {
-    sayResult(Sim.plan(st, st.player.pawn, 'remove', { i: +d.i }), 'Taken out of the plan.');
+  },
+  fell: (d) =>
+    sayResult(playerPlan('add', { fell: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'load')}.`),
+  cutwood: () =>
+    sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
+  planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
+  premove: (d) => {
+    sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
     ui.pc = null;
-  } else if (d.hud === 'pmove') {
+  },
+  pmove: (d) => {
     // the knock-on first (page/ui2ahead): a move that makes another task tight or late waits for the player's word
     const worse = d.sure ? [] : laneKnock(+d.from, +d.to);
     ui.pmove = worse.length ? { from: +d.from, to: +d.to, worse } : null;
     ui.msg = ui.pinfo = null;
     if (!worse.length) {
-      const r = Sim.plan(st, st.player.pawn, 'move', { from: +d.from, to: +d.to });
+      const r = playerPlan('move', { from: +d.from, to: +d.to });
       sayResult(r, 'The order is changed.');
       if (r === true) ui.pc = `t:${d.to}`;
     }
-  } else if (d.hud === 'pkeep') {
-    const r = Sim.plan(st, st.player.pawn, 'keep', { i: +d.i, on: !!d.on }); // the pressed pin says it: words only on a refusal
+  },
+  pkeep: (d) => {
+    const r = playerPlan('keep', { i: +d.i, on: !!d.on }); // the pressed pin says it: words only on a refusal
     ui.msg = null;
     if (r !== true) sayResult(r, '');
-  } else if (d.hud === 'pmovecancel') {
+  },
+  pmovecancel: () => {
     ui.pmove = ui.pinfo = null;
     sayResult(true, 'The order is kept.');
-  } else if (d.hud === 'psleep')
+  },
+  psleep: (d) =>
     sayResult(
-      Sim.plan(
-        st,
-        st.player.pawn,
-        'sleep',
-        d.off ? null : { from: ((+d.from % 24) + 24) % 24, until: ((+d.until % 24) + 24) % 24 },
-      ),
+      playerPlan('sleep', d.off ? null : { from: ((+d.from % 24) + 24) % 24, until: ((+d.until % 24) + 24) % 24 }),
       d.off ? 'No hours for sleep now.' : 'The sleeping hours are changed.',
-    );
-  else if (d.hud === 'pdrop' || d.hud === 'padd') {
+    ),
+  pdrop: (d) => {
+    const kinds = planNow()
+      .routine.map((r) => r.kind)
+      .filter((k) => k !== d.kind);
+    sayResult(playerPlan('routine', { kinds }), 'Dropped from the routine.');
+    ui.pc = 'sleep';
+  },
+  padd: (d) => {
     const now = planNow().routine.map((r) => r.kind),
-      kinds =
-        d.hud === 'padd' ? DAILY_KINDS.filter((k) => now.includes(k) || k === d.kind) : now.filter((k) => k !== d.kind);
+      kinds = DAILY_KINDS.filter((k) => now.includes(k) || k === d.kind);
+    sayResult(playerPlan('routine', { kinds }), 'Back in the routine.');
+  },
+  walk: (d, b, id) =>
+    sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.'),
+  chain: (d) =>
     sayResult(
-      Sim.plan(st, st.player.pawn, 'routine', { kinds }),
-      d.hud === 'padd' ? 'Back in the routine.' : 'Dropped from the routine.',
-    );
-    if (d.hud === 'pdrop') ui.pc = 'sleep';
-  } else if (d.hud === 'walk')
-    sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.');
-  else if (d.hud === 'chain')
-    sayResult(
-      Sim.plan(st, st.player.pawn, 'add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }),
+      playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }),
       `Added to the plan: ${TILE_CHAINS[d.chain].done}.`,
-    );
-  else if (d.hud === 'ygo') {
+    ),
+  ygo: (d) => {
     // the window's act: fly to its tile and open the tile's card, whose button adds the chain (its first button, "go")
     flyTo(w.hx[+d.tile], w.hy[+d.tile]);
     ui.tab = ui.msg = ui.yinfo = null;
     ui.at = +d.tile;
     ui.goAt = { tile: +d.tile, chain: d.chain };
     ui.tapAt = performance.now();
-  } else if (d.hud === 'fly') {
-    flyTo(w.hx[+d.tile], w.hy[+d.tile]);
-  } else if (d.hud === 'follow') {
+  },
+  fly: (d) => flyTo(w.hx[+d.tile], w.hy[+d.tile]),
+  follow: (d, b, id) => {
     followPlayed = !followPlayed;
     if (followPlayed) flyToFarmOf(id);
-  } else if (d.hud === 'unqueue') {
+  },
+  unqueue: (d) => {
     sayResult(Sim.unqueue(st, st.player.pawn, +d.i), 'Taken off.');
     ui.pc = null;
-  } else if (d.hud === 'job') {
+  },
+  job: (d, b, id) =>
     sayResult(
       Sim.queue(st, st.player.pawn, { actor: id, verb: 'work', target: d.target }),
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
-    );
-  } else if (d.hud === 'drop') sayResult(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.');
+    ),
+  drop: (d) => sayResult(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.'),
+};
+function uiClick(b) {
+  const act = UI_CLICKS[b.dataset.hud];
+  if (act) act(b.dataset, b, played());
   redraw('sheet', 'marks', 'plan');
 }
 if (UI2) {

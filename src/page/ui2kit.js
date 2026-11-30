@@ -2,8 +2,8 @@
 // ======== the new interface's kit: formatters every surface shares ========
 // One place for how the interface says a number and its unit, so that every surface says it the same way. Pure functions of their
 // arguments (and Sim's constants): no page state, no DOM. Typed with JSDoc so that the file can become a TypeScript module as it is.
-// Units (Kim, 30 Nov): every day the interface speaks of is a game day, so it says "days"; real days matter only in tuning and grounding.
-// A unit is said long ("3 days"), short ("3d") or as the theme's small grey icon after the number (Kim, 29 Nov: units are icons).
+// Units (Kim): every day the interface speaks of is a game day, so it says "days"; real days matter only in tuning and grounding.
+// A unit is said long ("3 days"), short ("3d") or as the theme's small grey icon after the number (Kim: units are icons).
 
 /** @typedef {'long' | 'short' | 'icon'} UnitStyle How a unit is said: long "3 days", "5 hours"; short "3d", "5h"; icon: the number and the theme's icon. */
 
@@ -77,7 +77,7 @@ function fmtWork(h, as = 'long') {
 
 /**
  * The round icon with a small badge: the interface's one display element for a status on the land (a pin) and wherever a round icon
- * carries a count (Kim, 30 Nov). The inner HTML of an element of class `u2-round` (its tone a class beside it, toneCls: v1 gold, v2 red,
+ * carries a count (Kim). The inner HTML of an element of class `u2-round` (its tone a class beside it, toneCls: v1 gold, v2 red,
  * work, plan, next): the icon, the badge at its upper right (a number, or a number and its unit's icon: fmtDays(n, 'icon')), and a
  * square at its upper left (a place in the plan). An empty badge or square is left out.
  * @param {string} icon HTML
@@ -123,11 +123,11 @@ const anchorSeasons = (x) => {
     w = Math.floor(h);
   return h - w ? (w ? `${w}½` : '½') : String(w);
 };
-// A verdict's colour, one scale for every surface (Kim, 30 Nov: colour is a verdict): the class v0 green (good), v1 gold (tight, it
+// A verdict's colour, one scale for every surface (Kim: colour is a verdict): the class v0 green (good), v1 gold (tight, it
 // runs short), v2 red (late, badly short); an opinion keeps its own finer scale (o-2 to o2). toneCls(n): the class of verdict n, none
 // for 0 where 0 means nothing pressing rather than good (a pin, the season's line).
 const toneCls = (n) => (n ? `v${n}` : '');
-// A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim, 29 Nov: colour is a verdict, and the
+// A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim: colour is a verdict, and the
 // two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
 function anchorTone(s) {
   return s.own >= 4 ? 'v0' : s.with >= 4 ? 'v1' : 'v2';
@@ -149,7 +149,7 @@ function needsDraw(part, key) {
 function redraw(...parts) {
   for (const p of parts) U2_DRAWN.delete(p);
 }
-// ---- the fact: icons first, the words a tap away (Kim, 27 Nov: "informational text should be used sparingly, and only after at least one click"),
+// ---- the fact: icons first, the words a tap away (Kim: "informational text should be used sparingly, and only after at least one click"),
 // the plan card's pattern (page/ui2plan planCard) for every surface ----
 // A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a
 // sentence behind "i" with no chip of its own)}. slot: the key of ui that holds which fact's words are open, its k, or 'all' under "i"
@@ -180,7 +180,7 @@ function factWords(facts, slot, group, all = true) {
         .join('')}</ul>`
     : '';
 }
-// A field's name: what is planted on it (Kim, 30 Nov: "Barley field", not a number); fallow and overgrown say so.
+// A field's name: what is planted on it (Kim: "Barley field", not a number); fallow and overgrown say so.
 function fieldName(fd) {
   const C = VB['sim/crops'].CROPS[fd.crop];
   if (fd.stage === 'fallow' || fd.stage === 'scrub') return 'Overgrown field';

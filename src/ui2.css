@@ -58,7 +58,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 .u2-fold .u2-sub { position: relative; }
 .u2-tilt { position: absolute; left: 50%; bottom: calc(100% + 2px); transform-origin: left bottom; transform: rotate(-35deg); white-space: nowrap;
   background: var(--glass); border-radius: 8px; padding: 3px 7px; font: 700 13px/1 var(--body); font-style: normal; box-shadow: var(--lift); pointer-events: none; }
-/* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim, 29 Nov); the plan's tasks stay pinned on the land */
+/* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim); the plan's tasks stay pinned on the land */
 .u2 :is(.u2-days, .u2-dockrow) { display: none !important; }
 .u2-badge { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 13px/18px var(--body); text-align: center; border: 1.5px solid var(--paper); }
 .u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-dockrow) { display: none !important; }
@@ -104,7 +104,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-mid { flex: 1; min-height: 0; position: relative; pointer-events: none; }
 /* marks on the land */
 .u2-mark { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
-.u2-mark.u2-round { position: absolute; } /* not .u2-round's relative: in the flow, each pin stood a pin lower than its tile (Kim, 30 Nov) */
+.u2-mark.u2-round { position: absolute; } /* not .u2-round's relative: in the flow, each pin stood a pin lower than its tile (Kim) */
 /* a pin: an icon in a disc, a number at its shoulder; the words are the tile's callout */
 .u2-round { pointer-events: none; position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: var(--line); background: var(--glass); color: var(--ink2); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
 .u2-round svg { width: 20px; height: 20px; }
@@ -117,7 +117,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 @media (prefers-reduced-motion: reduce) { .u2-round.gap { animation: none; } }
 .u2-round.next { border-style: dashed; opacity: 0.85; }
 .u2 .far .u2-round { width: 22px; height: 22px; } .u2 .far .u2-round svg { width: 15px; height: 15px; } .u2 .far .u2-round b { display: none; }
-.u2-round b .u2-unit { margin-left: 1px; vertical-align: -2px; color: inherit; opacity: 0.75; } .u2-round b .u2-unit svg { width: 11px; height: 11px; } /* a day count's icon in the badge (Kim, 30 Nov) */
+.u2-round b .u2-unit { margin-left: 1px; vertical-align: -2px; color: inherit; opacity: 0.75; } .u2-round b .u2-unit svg { width: 11px; height: 11px; } /* a day count's icon in the badge (Kim) */
 .u2-gauges { pointer-events: none; display: flex; gap: 3px; padding: 3px 5px; border-radius: 8px; border: var(--line); background: var(--glass); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
 .u2-gauges i { display: grid; justify-items: center; gap: 1px; font-style: normal; color: var(--ink2); }
 .u2-gauges svg { width: 16px; height: 16px; }
@@ -186,7 +186,6 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
    drops the map's canvas in a box beside it. An opacity just under 1 gives it that layer, and is not seen. */
 .u2-sheet { opacity: 0.999; }
 /* in play: what she does, and three round doors to the fuller views */
-.u2-does { flex: none; align-self: center; margin: 0; max-width: 100%; padding: 3px 12px; border-radius: 999px; background: var(--glass); border: var(--line); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u2-dock { flex: none; align-self: center; }
 .u2-dock { display: grid; gap: 6px; max-width: 100%; }
 .u2-dockrow { display: flex; gap: 8px; align-items: center; max-width: 100%; }
@@ -288,7 +287,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-planbar { min-width: 0; flex: 0 1 auto; }
 @media (max-width: 720px) { .u2-dockrow { flex-wrap: wrap; justify-content: center; } .u2-planbar { max-width: 100%; } }
 .u2-sheet { background: var(--paper); }
-@media (min-width: 721px) { .u2-does, .u2-dock { align-self: flex-start; } }
+@media (min-width: 721px) { .u2-dock { align-self: flex-start; } }
 @media (max-width: 720px) {
   .u2 { gap: 5px; padding: max(6px, env(safe-area-inset-top, 0px)) 6px max(6px, env(safe-area-inset-bottom, 0px)); }
   .u2-sheet { align-self: stretch; width: auto; max-height: 46vh; }
@@ -321,7 +320,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-left li { display: grid; gap: 4px; } .u2-left li.h { font-weight: 700; color: var(--soft); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
 .u2-left .u2-row2 { display: flex; gap: 6px; flex-wrap: wrap; }
 /* the move of a farm placed off its landing, and a crowded house: a plain line, red when it costs */
-/* the icons-first sweep (Kim, 27 Nov): the callout, the year's line, the stores and the build menu as chips; the words behind a tap or "i" */
+/* the icons-first sweep (Kim): the callout, the year's line, the stores and the build menu as chips; the words behind a tap or "i" */
 .u2 .u2-band { width: 100%; border: 0; text-align: left; justify-content: space-between; cursor: pointer; color: var(--ink2); font: inherit; }
 .u2 .u2-band[aria-pressed="true"] { background: var(--paper); color: var(--ink2); box-shadow: inset 0 0 0 2px var(--ink2); }
 .u2-band > .u2-i { display: grid; place-items: center; }
@@ -346,7 +345,7 @@ p.u2-pinfo { display: block; }
 .u2-build .u2-facts { align-items: center; }
 .u2-build > span { min-width: 0; }
 
-/* a job's recipe (Kim, 27 Nov): the place framed as a tile, the arrow between what it takes and what it gives */
+/* a job's recipe (Kim): the place framed as a tile, the arrow between what it takes and what it gives */
 .u2-fact.recipe { gap: 1px; } .u2 .recipe .u2-rat { display: inline-grid; place-items: center; border: 1.5px solid currentColor; border-radius: 5px; padding: 0 1px; margin-right: 3px; }
 .u2 .recipe .u2-rat svg { width: 16px; height: 16px; } .u2 .recipe .u2-rto svg { width: 14px; height: 14px; opacity: 0.7; }
 /* the yard (VB-1908): the house as its size and its parts, a tile for each outbuilding, the card of the one tapped */
@@ -395,7 +394,7 @@ p.u2-pinfo { display: block; }
 .u2-abody .u2-pinfo { margin: 0; }
 @keyframes u2unfold { from { transform: scale(0.1); opacity: 0; } 60% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .u2-abody { animation: none; } }
-/* the season's status in the top bar, between the calendar and the speed (Kim, 29 Nov); its panel unfolds under it */
+/* the season's status in the top bar, between the calendar and the speed (Kim); its panel unfolds under it */
 .u2-top .u2-alert { position: relative; align-self: center; min-width: 0; margin: 0 auto; padding: 0 2px; }
 .u2-top:has(.u2-alert:not([hidden])) .u2-cal { margin-right: 0; }
 .u2-top .u2-yline { gap: 6px; padding: 0 6px; min-height: 40px; }
@@ -451,7 +450,7 @@ p.u2-pinfo { display: block; }
 /* the reckoning's sums: a small Σ; short (below nothing) in red */
 .u2-sigma { font: 800 15px/1 var(--head); font-style: normal; width: 15px; text-align: center; }
 .u2-arecs div.sum.v2 b { color: var(--red); }
-/* the chip as near a circle as it goes: the seasons over a small wheel (Kim, 29 Nov) */
+/* the chip as near a circle as it goes: the seasons over a small wheel (Kim) */
 .u2 .u2-aday { flex-direction: column; gap: 0; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; font-size: 12px; }
 .u2-aday .u2-seasons { width: 11px; height: 11px; }
 .u2-abody.u2-arecp::after { right: 15px; }
@@ -461,13 +460,13 @@ p.u2-pinfo { display: block; }
 .u2-alert .u2-unit { color: inherit; opacity: 0.8; }
 /* a pressed chip is ink, as the i is (the page's own pressed buttons take the green accent, which here would read as a verdict) */
 .u2 .u2-fact[aria-pressed="true"]:not(.v0, .v1, .v2) { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
-/* a store's seasons as text after its amount, not a chip (Kim, 29 Nov): "4+" and the wheel, coloured by its verdict, in a column of one
+/* a store's seasons as text after its amount, not a chip (Kim): "4+" and the wheel, coloured by its verdict, in a column of one
    width so that 3 and 4+ line up; a tap still unfolds the reckoning */
 .u2 .u2-astore .u2-aday { flex-direction: row; justify-content: flex-end; gap: 2px; width: 48px; height: 28px; min-height: 0; padding: 0 2px; border: 0; border-radius: 6px; background: none; font: 800 15px/1 var(--body); font-variant-numeric: tabular-nums; outline: 0; }
 .u2 .u2-astore .u2-aday .u2-seasons { flex: none; width: 14px; height: 14px; }
 .u2 .u2-astore .u2-aday.v0 { color: var(--pine); } .u2 .u2-astore .u2-aday.v1 { color: #8a6a17; } .u2 .u2-astore .u2-aday.v2 { color: var(--red); }
 .u2 .u2-astore .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); outline: 0; }
-/* the portrait under the calendar (Kim, 29 Nov): fixed in the screen, as the corners are; the pawn's panel unfolds under it, its ^ at it */
+/* the portrait under the calendar (Kim): fixed in the screen, as the corners are; the pawn's panel unfolds under it, its ^ at it */
 .u2 > .u2-facewrap { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px); z-index: 2; display: grid; justify-items: start; gap: 10px; }
 .u2 .u2-face { overflow: hidden; padding: 0; background: var(--paper); }
 .u2 .u2-face.other { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); } /* another pawn's: a ring, so it is not taken for your own */
@@ -476,7 +475,7 @@ p.u2-pinfo { display: block; }
 .u2-facep::after { left: 26px; }
 .u2-facep header { gap: 8px; } .u2-facep header .u2-anum { color: var(--soft); }
 .u2-apeople li[data-hud] { cursor: pointer; }
-/* a tile's ring of acts (Kim, 29 Nov): small icons with a label on the outline of an invisible hexagon around the tile */
+/* a tile's ring of acts (Kim): small icons with a label on the outline of an invisible hexagon around the tile */
 .u2-ring { width: 0; height: 0; z-index: 3; pointer-events: none; }
 .u2 .u2-ract { gap: 2px !important; position: absolute; transform: translate(-50%, -13px); display: grid; justify-items: center; gap: 3px; padding: 0; border: 0; background: none; pointer-events: auto; }
 .u2-ract i { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: var(--line); background: var(--paper); box-shadow: var(--lift); --ico-bg: var(--paper); }
@@ -487,12 +486,12 @@ p.u2-pinfo { display: block; }
 .u2-ract span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 8.5px/1 var(--body); color: var(--ink2); background: var(--glass); border-radius: 4px; padding: 1px 3px; }
 .u2-anch.place .u2-abody { min-width: 170px; }
 .u2-anch.site .u2-abody p { margin: 0; } .u2-anch.site .sub { color: var(--soft); font-size: 14px; } .u2-anch.site .u2-abody { max-width: min(300px, calc(100vw - 24px)); }
-/* a field's expected yield, a number whose reckoning unfolds from it, as a store's seasons (Kim, 30 Nov) */
+/* a field's expected yield, a number whose reckoning unfolds from it, as a store's seasons (Kim) */
 .u2 .u2-afield .u2-aday { flex-direction: row; justify-content: flex-end; gap: 2px; width: auto; height: 26px; min-height: 0; padding: 0 4px; border: 0; border-radius: 6px; background: none; font: 800 13px/1 var(--body); font-variant-numeric: tabular-nums; }
 .u2 .u2-afield .u2-aday svg { flex: none; width: 15px; height: 15px; color: var(--soft); }
 .u2 .u2-afield .u2-aday[aria-pressed="true"] { background: rgba(31, 42, 38, 0.1); color: var(--ink2); outline: 0; }
 .u2-afield .u2-anum svg { width: 15px; height: 15px; vertical-align: -3px; }
-/* the felling slider along the hex outline (Kim, 30 Nov) */
+/* the felling slider along the hex outline (Kim) */
 .u2 .u2-ract.open i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); }
 .u2-ring > svg.u2-fslider, .u2-fslider { position: absolute; left: 0; top: 0; width: calc(var(--R) * 5.2); height: calc(var(--R) * 5.2); z-index: -1; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; touch-action: none; } /* under Fell, which it unfolds from */
 .u2-fslider .hit { fill: none; stroke: transparent; stroke-width: 0.6; stroke-linecap: round; pointer-events: stroke; }
