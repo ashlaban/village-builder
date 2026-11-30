@@ -488,7 +488,7 @@ function hudMarks(id, hh, f) {
       marks.push({
         id: `f${k}`,
         tile: fd.tile,
-        cls: `u2-round press${press}`,
+        cls: `u2-round ${toneCls(press)}`,
         html: roundIcon(icon, Number.isFinite(n) ? fmtDays(n, 'icon') : n),
         why,
       });
@@ -537,7 +537,7 @@ function hudMarks(id, hh, f) {
         why: `${hudKind(t.kind)} is number ${k + 1} in the plan (the square); ${fmtDays(left)} left to sow (the round number).`,
         id: `q${t.site}`,
         tile: t.site,
-        cls: `u2-round plan ${v === 'late' ? 'press2' : 'press1'}`,
+        cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}`,
         html: roundIcon(hudTaskIcon(t), fmtDays(left, 'icon'), k + 1),
       });
       return;
@@ -549,7 +549,7 @@ function hudMarks(id, hh, f) {
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
-      cls: `u2-round plan press${(t.e && HUD_VERDICT[hudVerdict(t.e)]) || 0}`,
+      cls: `u2-round plan ${toneCls(t.e && HUD_VERDICT[hudVerdict(t.e)])}`,
       html: roundIcon(hudTaskIcon(t), days === '' ? '' : fmtDays(days, 'icon'), k + 1),
     });
   });
@@ -559,7 +559,7 @@ function hudMarks(id, hh, f) {
       planned.set(g.tile, {
         id: `gap${g.tile}`,
         tile: g.tile,
-        cls: 'u2-round press2 gap',
+        cls: 'u2-round v2 gap',
         html: roundIcon(HUD_CHAIN[g.goal].icon(), fmtDays(g.days, 'icon')),
         why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
       });
@@ -581,7 +581,7 @@ function hudMarks(id, hh, f) {
     marks.push({
       id: 'landing',
       tile: mv.tile,
-      cls: `u2-round landing${mv.frost && mv.lying ? ' press1' : ''}`,
+      cls: `u2-round landing${mv.frost && mv.lying ? ' v1' : ''}`,
       html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(hudDaysTo(mv.frost.t), 'icon') : ''),
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
@@ -600,7 +600,7 @@ function hudMarks(id, hh, f) {
       html:
         STORE_GOODS.map(
           ({ k, icon }) =>
-            `<i class="${O[k].state === 'none' ? 'none' : { v0: 'safe', v1: 'short', v2: 'bad' }[anchorTone(O[k])]}">` + // the chips' verdict
+            `<i class="${O[k].state === 'none' ? 'none' : anchorTone(O[k])}">` + // the chips' verdict
             `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
         ).join('') +
         hudAils()
