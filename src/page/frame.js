@@ -34,7 +34,7 @@ const onFrame = (tk) => {
     if (keys.has('arrowdown') || keys.has('s')) cam.y += sp * dt;
   }
   // a tile's callout open in the new interface holds the camera: following would move its buttons under the finger
-  if (followPlayed && st && !intro && !drag && !pinch && !(UI2 && hud.at >= 0)) followCamera();
+  if (followPlayed && st && !intro && !drag && !pinch && !(UI2 && ui.at >= 0)) followCamera();
   // the showcase island behind the menu: the camera drifts slowly about its village
   if (demo && demoAt) {
     const k = reduceMotion ? 0 : 1;

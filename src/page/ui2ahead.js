@@ -34,7 +34,7 @@ const LANE_NOUN = {
 const laneNoun = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? `The ${LADDER[t.what].name.toLowerCase()}`
-    : LANE_NOUN[t.kind] || `“${hudKind(t.kind)}”`;
+    : LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
 // The deadline an entry is judged against: the whole chain's (a field broken now, sown in time?), else its own.
 const laneDeadline = (e) => (e && e.then && e.then.deadline) || (e && e.deadline) || null;
 // The plan's task steps, by the tasks' index (at risk: state 'at-risk', risk.short in hours).
@@ -73,7 +73,7 @@ const lanePct = (v) => `${v.toFixed(2)}%`;
 function laneHTML(A, P) {
   const S = laneScale(),
     steps = laneSteps(),
-    gaps = hudGaps(),
+    gaps = planGapsShown(),
     lying = laneLying();
   if (!P.tasks.length && !gaps.length && !lying.length) return '';
   const D = Sim.DAY,
@@ -103,18 +103,18 @@ function laneHTML(A, P) {
   };
   let rows = '';
   P.tasks.forEach((t, i) => {
-    const e = hudTaskEntry(A, t),
+    const e = taskEntry(A, t),
       s = steps[i],
-      v = e ? hudVerdict(e) : null,
+      v = e ? entryVerdict(e) : null,
       d = laneDeadline(e),
       // the lane's own word: a task whose end falls past its window, or tight with its deadline in the days at full width, is marked
       // though the plan's step is not at risk (a harvest is laid on the ripening, which may fall a day before the frost)
       late = v === 'late',
       near = v === 'tight' && d && d.t < (S.day0 + LANE.full) * D,
       risk = (s && s.state === 'at-risk') || late || near,
-      name = `${i + 1}. ${hudKind(t.kind)}`,
+      name = `${i + 1}. ${kindName(t.kind)}`,
       pc = `t:${i}`,
-      sel = hud.pc === pc ? ' sel' : '',
+      sel = ui.pc === pc ? ' sel' : '',
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
@@ -127,29 +127,29 @@ function laneHTML(A, P) {
         c = hi === null ? b : Math.max(b, S.x(hi)),
         more = (hi === null ? e.ends : hi) >= S.end;
       r +=
-        `<button type="button" class="u2-lbar v${HUD_VERDICT[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}${sel}" data-pc="${pc}" ` +
+        `<button type="button" class="u2-lbar v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}${sel}" data-pc="${pc}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / Math.max(0.01, c - a)) * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(e.starts)} to ${laneDate(e.ends)}${v ? `, ${v}` : ''}`)}" title="${esc(name)}">` +
-        `${hudTaskIcon(t)}${keep}</button>`;
+        `${taskIcon(t)}${keep}</button>`;
       if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
     } else
       r +=
         `<button type="button" class="u2-lbar unlaid${sel}" data-pc="${pc}" style="left:0;width:22px" ` +
-        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${hudTaskIcon(t)}${keep}</button>` +
+        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
         (risk ? riskMark('24px') : '');
     if (d) r = dead(d, pc, v === 'late', name) + r;
     rows += `<div class="u2-lrow">${r}</div>`;
   });
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
-      name = HUD_CHAIN[g.goal].name,
+      name = TILE_CHAINS[g.goal].name,
       b = g.deadline.t >= S.end ? 100 : S.x(g.deadline.t),
       span = `left:${lanePct(now)};width:${lanePct(Math.max(3, b - now))}`;
     rows +=
       `<div class="u2-lrow">${dead(g.deadline, pc, false, name)}` +
-      `<button type="button" class="u2-lgap${hud.pc === pc ? ' sel' : ''}" data-pc="${pc}" style="${span}" ` +
+      `<button type="button" class="u2-lgap${ui.pc === pc ? ' sel' : ''}" data-pc="${pc}" style="${span}" ` +
       `aria-label="${esc(`${name}: nothing planned, ${fmtDays(g.days)} left before ${g.deadline.what}`)}" title="${esc(`${name}: nothing planned`)}">` +
-      `${HUD_CHAIN[g.goal].icon()}</button></div>`;
+      `${TILE_CHAINS[g.goal].icon()}</button></div>`;
   }
   for (const x of lying) {
     const pc = `l:${x.tile}/${x.kind}`,
@@ -157,7 +157,7 @@ function laneHTML(A, P) {
       b = x.deadline.t >= S.end ? 100 : S.x(x.deadline.t);
     rows +=
       `<div class="u2-lrow">${dead(x.deadline, pc, true, name)}` +
-      `<button type="button" class="u2-lgap lie${hud.pc === pc ? ' sel' : ''}" data-pc="${pc}" ` +
+      `<button type="button" class="u2-lgap lie${ui.pc === pc ? ' sel' : ''}" data-pc="${pc}" ` +
       `style="left:${lanePct(now)};width:${lanePct(Math.max(3, b - now))}" ` +
       `aria-label="${esc(`${name} left out: lost at the frost, ${laneDate(x.deadline.t)}, unless fetched`)}" title="${esc(`${name} left out`)}">` +
       `${goodIcon(LYING_ICON[x.kind] || 'tile')}</button>` +
@@ -172,9 +172,9 @@ function laneHTML(A, P) {
 function renderAhead(A, P) {
   const html = P && A && P.followed ? laneHTML(A, P) : '';
   u2.ahead.hidden = !html;
-  if (html && html !== hud.aheadHTML) {
+  if (html && html !== ui.aheadHTML) {
     const top = u2.ahead.scrollTop;
-    u2.ahead.innerHTML = hud.aheadHTML = html;
+    u2.ahead.innerHTML = ui.aheadHTML = html;
     u2.ahead.scrollTop = top;
   }
 }
@@ -198,7 +198,7 @@ const LANE_SHORT = {
 const laneShort = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? LADDER[t.what].name
-    : LANE_SHORT[t.kind] || hudKind(t.kind);
+    : LANE_SHORT[t.kind] || kindName(t.kind);
 // The day of the season a game hour falls on: the chip's number for a date.
 const laneDayN = (t) => String(Sim.cal(t).sday + 1);
 // A second date after a first: its day alone in the same season ("10"), else in full.
@@ -222,20 +222,20 @@ const laneDeadFact = (d, cls = '') => ({
 });
 // What a task waits for, as a fact: the hourglass, and beside it what it waits for and when.
 function laneWaitFact(x) {
-  const why = hudWaits(x),
+  const why = waitsWords(x),
     f = { k: 'wait', icon: actIcon('wait'), n: '', label: why, why };
   if (x.why === 'opens') {
     const n = laneIn(x.t);
-    f.n = n <= 0 ? hudHour(Math.floor(x.t % Sim.DAY)) : String(n);
+    f.n = n <= 0 ? clockHour(Math.floor(x.t % Sim.DAY)) : String(n);
   } else if (x.why === 'before') ((f.icon += actIcon('queue')), (f.n = String(x.i + 1)));
   else if (x.why === 'routine' || x.why === 'vital') f.icon += actIcon(KIND_ICON[x.kind] || 'hoe');
-  else if (x.why === 'sleep') ((f.icon += actIcon('idle')), (f.n = hudHour(x.until)));
+  else if (x.why === 'sleep') ((f.icon += actIcon('idle')), (f.n = clockHour(x.until)));
   else if (x.why === 'hand') f.icon += actIcon('walk');
   return f;
 }
 // An agenda entry's verdict as a fact: the coloured ring (green in time, gold tight, red late), or null.
 function laneVerdictFact(e) {
-  const v = hudVerdict(e),
+  const v = entryVerdict(e),
     d = laneDeadline(e);
   if (!v) return null;
   const word = v === 'late' ? 'Too late' : v === 'tight' ? 'Tight' : 'In time';
@@ -243,7 +243,7 @@ function laneVerdictFact(e) {
     k: 'verdict',
     icon: laneVerdictIcon(v),
     n: '',
-    cls: `v${HUD_VERDICT[v]}`,
+    cls: `v${VERDICT_TONE[v]}`,
     label: v,
     why:
       `${word} for ${d ? d.what : 'its deadline'}` +
@@ -254,7 +254,7 @@ function laneVerdictFact(e) {
 // An agenda entry's work as a fact: the stopwatch and its span, the chain's steps to sowing counted in.
 function laneWorkFact(e) {
   const more = e.then ? e.then.steps.reduce((n, x) => n + x.hours.mid, 0) : 0,
-    steps = e.steps && e.steps.length ? e.steps.map((x) => hudKind(x.kind).toLowerCase()).join(', ') : '';
+    steps = e.steps && e.steps.length ? e.steps.map((x) => kindName(x.kind).toLowerCase()).join(', ') : '';
   return {
     k: 'work',
     icon: actIcon('clock'),
@@ -272,10 +272,10 @@ function laneWorkFact(e) {
 // The facts of the plan's task i: what it waits for, its verdict, its work, its deadline, at risk; then the lane's and the pin's words.
 function laneTaskFacts(t, e, i) {
   const out = [],
-    v = e ? hudVerdict(e) : null,
+    v = e ? entryVerdict(e) : null,
     d = laneDeadline(e);
-  if (HUD_CHAIN[t.kind] && t.step) {
-    const nx = hudKind(t.step).toLowerCase();
+  if (TILE_CHAINS[t.kind] && t.step) {
+    const nx = kindName(t.step).toLowerCase();
     out.push({
       k: 'step',
       icon: actIcon('next') + actIcon(KIND_ICON[t.step] || 'hoe'),
@@ -312,18 +312,18 @@ function laneTaskFacts(t, e, i) {
     out.push({ k: 'shut', icon: actIcon('wait'), n: '', label: 'Not open now', why: 'Its work is not open now.' });
   // behind "i" only: when it is laid on the lane, and how its pin reads on the land
   if (e && Number.isFinite(e.starts) && Number.isFinite(e.ends)) {
-    const hi = laneHi(e, hudPlanned()),
+    const hi = laneHi(e, planNow()),
       same = hi === null || Math.floor(hi / Sim.DAY) === Math.floor(e.ends / Sim.DAY);
     out.push({
       k: 'lane',
       chip: false,
-      icon: hudTaskIcon(t),
+      icon: taskIcon(t),
       why:
         `On the lane: ${laneDate(Math.max(st.t, e.starts))} to ${laneDayOf(e.starts, e.ends)}` +
         (same ? '' : `, ${laneDayOf(e.ends, hi)} if slow (the striped end)`) +
         '.',
     });
-  } else if (e) out.push({ k: 'lane', chip: false, icon: hudTaskIcon(t), why: 'Not laid in the days ahead.' });
+  } else if (e) out.push({ k: 'lane', chip: false, icon: taskIcon(t), why: 'Not laid in the days ahead.' });
   if (e && e.why) out.push({ k: 'site', chip: false, icon: goodIcon('tile'), why: `${cap(plainWords(e.why))}.` });
   out.push({
     k: 'place',
@@ -331,7 +331,7 @@ function laneTaskFacts(t, e, i) {
     icon: `<s class="sq">${i + 1}</s>`,
     why:
       `Number ${i + 1} in the plan: its pin's square on the land` +
-      (e && Number.isFinite(e.ends) ? `; the round number, the days until it is done (${hudDaysTo(e.ends)})` : '') +
+      (e && Number.isFinite(e.ends) ? `; the round number, the days until it is done (${daysTo(e.ends)})` : '') +
       '.',
   });
   return out;
@@ -344,13 +344,13 @@ function laneTaskFacts(t, e, i) {
 const LYING_ICON = { leftCart: 'cart', leftTimber: 'timber', leftGrain: 'grain', hay: 'hay' };
 const LYING_NAME = { leftCart: 'The cart', leftTimber: 'Timber', leftGrain: 'Grain', hay: 'Hay' };
 function laneLying() {
-  const { hh } = hudHouse();
+  const { hh } = playedHouse();
   if (!hh || !st.lying) return [];
   const c = Sim.cal(st.t),
     d = VB['sim/weather'].frostExpected(st),
     t = Math.floor(st.t / Sim.YEAR) * Sim.YEAR + (2 * Sim.SEASON_DAYS + d) * Sim.DAY;
   if (c.season > 2 || t <= st.t) return [];
-  const P = hudPlanned(),
+  const P = planNow(),
     BRING = VB['sim/lying'].BRING,
     out = [];
   for (const l of st.lying) {
@@ -406,16 +406,16 @@ function laneLyingCard(arg) {
     acts:
       (x.key
         ? `<button type="button" class="u2-chip go" data-hud="planadd" data-target="${esc(x.key)}">` +
-          `${actIcon('plus')}${goodIcon(LYING_ICON[x.kind] || 'tile')}${esc(HUD_MOVE[VB['sim/lying'].BRING[x.kind]] || 'Fetch')}</button>`
+          `${actIcon('plus')}${goodIcon(LYING_ICON[x.kind] || 'tile')}${esc(MOVE_STEPS[VB['sim/lying'].BRING[x.kind]] || 'Fetch')}</button>`
         : '') +
       `<button type="button" class="u2-chip" data-hud="fly" data-tile="${x.tile}">${actIcon('target')}Show</button>`,
   };
 }
 // The card of a window with nothing planned: its icon, its deadline and the days left, and the act that plans it, the callout's own.
 function laneGapCard(tile) {
-  const g = hudGaps().find((x) => x.tile === tile);
+  const g = planGapsShown().find((x) => x.tile === tile);
   if (!g) return null;
-  const C = HUD_CHAIN[g.goal],
+  const C = TILE_CHAINS[g.goal],
     icon = `<span class="gap">${C.icon()}</span>`;
   return {
     title: LANE_SHORT[g.goal] || C.name,
@@ -442,7 +442,7 @@ function laneGapCard(tile) {
 // nothing; the copy is let go), the agenda read again. [{noun, from, to, deadline}].
 function laneKnock(from, to) {
   const id = st.player.pawn,
-    P = hudPlanned(),
+    P = planNow(),
     A = Sim.agenda(st, id);
   let c;
   try {
@@ -453,17 +453,17 @@ function laneKnock(from, to) {
   if (Sim.plan(c, id, 'move', { from, to }) !== true) return [];
   const P2 = Sim.planView(c, id),
     A2 = Sim.agenda(c, id),
-    same = (a, b) => a.kind === b.kind && a.site === b.site && (a.key === b.key || !!HUD_CHAIN[a.kind]),
+    same = (a, b) => a.kind === b.kind && a.site === b.site && (a.key === b.key || !!TILE_CHAINS[a.kind]),
     out = [];
   P.tasks.forEach((t) => {
     const j = P2.tasks.findIndex((u) => same(t, u)),
-      e = hudTaskEntry(A, t),
-      e2 = j >= 0 ? hudTaskEntry(A2, P2.tasks[j]) : null,
-      v = e ? hudVerdict(e) : null,
-      v2 = e2 ? hudVerdict(e2) : null,
+      e = taskEntry(A, t),
+      e2 = j >= 0 ? taskEntry(A2, P2.tasks[j]) : null,
+      v = e ? entryVerdict(e) : null,
+      v2 = e2 ? entryVerdict(e2) : null,
       d = laneDeadline(e2) || laneDeadline(e);
-    if (v2 && d && (HUD_VERDICT[v2] || 0) > (HUD_VERDICT[v] || 0))
-      out.push({ noun: laneNoun(t), icon: hudTaskIcon(t), from: v, to: v2, deadline: d });
+    if (v2 && d && (VERDICT_TONE[v2] || 0) > (VERDICT_TONE[v] || 0))
+      out.push({ noun: laneNoun(t), icon: taskIcon(t), from: v, to: v2, deadline: d });
   });
   return out;
 }

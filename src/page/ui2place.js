@@ -23,14 +23,14 @@ const actsOnce = (acts) => {
   });
 };
 const ringAt = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
-// An act's key while it is unfolded (hud.ract): what it does, without its amount.
+// An act's key while it is unfolded (ui.ract): what it does, without its amount.
 const actKey = (a) =>
   `${a.data.hud || a.data.tab}:${a.data.chain ?? a.data.target ?? a.data.what ?? a.data.tile ?? ''}`;
 const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
 // An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
 function ringItem(a, at, cls = '') {
   const key = a.recipe ? actKey(a) : '',
-    open = !!key && hud.ract === key;
+    open = !!key && ui.ract === key;
   return (
     `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
@@ -49,8 +49,8 @@ const CARRY_TO = [
 const CARRY_AT = 120, // degrees from the act, y downwards: lower left
   CARRY_R = 0.8; // the hexagon's radius, in ring radii
 function carryTo([x, y]) {
-  const open = !!hud.carryOpen,
-    to = CARRY_TO.find(([k]) => k === (hud.carryTo || 'home')),
+  const open = !!ui.carryOpen,
+    to = CARRY_TO.find(([k]) => k === (ui.carryTo || 'home')),
     [dx, dy] = ringAt(CARRY_AT, CARRY_R),
     at = [x + dx, y + dy];
   let h =
@@ -96,7 +96,7 @@ function ringUnfold(a, at) {
   if (total && (R.walk !== undefined || R.carry !== undefined))
     h += `<span class="u2-rsum"><i>Σ</i><b>${fmtWork(total, 'short')}</b></span>`;
   // a tap on the strip unfolds its reckoning above it, by each way of carrying
-  const calc = R.haul && hud.rcalc ? haulCalc(R) : '';
+  const calc = R.haul && ui.rcalc ? haulCalc(R) : '';
   return (
     `<div class="u2-runf${R.haul ? ' calc' : ''}" style="${ringAtCSS(at)}"${R.haul ? ' data-hud="rcalc"' : ''}>${calc}${h}</div>` +
     (R.carry !== undefined ? carryTo(at) : '') +
@@ -141,7 +141,7 @@ function walkHours(from, to) {
 // The legs of work at tile i done from the farmstead (page/ui2kit Recipe): the walk there, and carrying `trips` loads home, walking
 // back for the next between them; none at the farmstead itself.
 function tripLegs(i, trips = 0) {
-  const { f, hh } = hudHouse();
+  const { f, hh } = playedHouse();
   if (!f || i === f.house) return {};
   const out = walkHours(f.house, i),
     back = walkHours(i, f.house);
@@ -175,7 +175,7 @@ function haulLegs(H, by) {
 // household's loads go marked, the ways it has no cart for dimmed), the trips, and the sum.
 function haulCalc(R) {
   const H = R.haul,
-    { hh } = hudHouse(),
+    { hh } = playedHouse(),
     cols = HAUL.map(([by]) => ({ by, ...haulLegs(H, by) })),
     t = (h) => fmtWork(h, 'short'),
     cls = (k) => `${cols[k].by === H.by ? 'on' : ''}${haulHas(hh, cols[k].by) ? '' : ' none'}`,
@@ -213,16 +213,16 @@ const givesLoad = (kind) => {
 };
 // The hours of work of goal `name` (a chain of the plan) at tile i as the sim reckons its steps, or undefined where it cannot say.
 function chainHours(name, i) {
-  const { hh } = hudHouse(),
+  const { hh } = playedHouse(),
     G = hh ? VB['sim/kinds'].goalSteps(st, hh.id, name, i) : null;
   return G && G.steps.length ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : undefined;
 }
 // The ring keeps its order while its tile stays open (the playtest of 30 Nov: a press moved the next act under the finger, and the
 // next tap hit the wrong one): the acts seen before keep their places, a new one comes after them, a gone one leaves its place to the
-// next. Page state (hud.ringOrder), dropped when another tile opens.
+// next. Page state (ui.ringOrder), dropped when another tile opens.
 /** @param {Act[]} rest @param {number} tile */
 function ringSteady(rest, tile) {
-  const o = hud.ringOrder && hud.ringOrder.tile === tile ? hud.ringOrder.keys : [],
+  const o = ui.ringOrder && ui.ringOrder.tile === tile ? ui.ringOrder.keys : [],
     rank = (a) => {
       const k = o.indexOf(actKey(a));
       return k < 0 ? Infinity : k;
@@ -231,7 +231,7 @@ function ringSteady(rest, tile) {
       .map((a, i) => [a, i])
       .sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j)
       .map(([a]) => a);
-  hud.ringOrder = { tile, keys: [...o, ...out.map(actKey).filter((k) => !o.includes(k))] };
+  ui.ringOrder = { tile, keys: [...o, ...out.map(actKey).filter((k) => !o.includes(k))] };
   return out;
 }
 /** @param {Act[]} acts @param {number} tile */
@@ -255,7 +255,7 @@ function ringHTML(acts, tile) {
       h += ringItem(a, ringAt(deg, 1));
       continue;
     }
-    const open = hud.ring === s;
+    const open = ui.ring === s;
     h += ringItem(
       act({ hud: 'ringgrp', slot: s }, actIcon('queue'), `${a.group.length} more`, {
         say: `${a.group.length} more acts`,
@@ -287,7 +287,7 @@ function placeMarks(P, i) {
     title: P.name,
     body: P.body,
     facts: P.facts,
-    msg: hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '',
+    msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
   });
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
@@ -322,7 +322,7 @@ function placeField(fd) {
   }
   if (crop && !['fallow', 'scrub', 'stooks'].includes(fd.stage)) {
     const R = fieldReckoning(fd),
-      open = hud.cinfo === 'yield';
+      open = ui.cinfo === 'yield';
     rows +=
       `<li><span class="u2-aico">${u2CropIcon(fd.crop)}</span>` +
       `<span>${fd.stage === 'ripe' ? 'Standing' : 'Expected'}</span><span class="u2-adaywrap">` +
@@ -385,7 +385,7 @@ function placeList(i) {
 // ======== the felling amount: a slider beside Fell, in its unfold (Kim, 30 Nov) ========
 // A straight track beside Fell, FELL_SPAN tile widths long, turned FELL_TURN from square to Fell's direction, its middle where Fell's
 // centre falls on it square, the amounts growing downwards, away from the panel; a little logarithmic: even steps through 1, 2, 3, 5,
-// 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Dragging along it sets the amount (hud.fellAt), which
+// 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Dragging along it sets the amount (ui.fellAt), which
 // the unfold's recipe follows; Fell, tapped again, plans it.
 const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
   FELL_OFF = 0.5, // how far from the track (in ring radii) the finger still moves the thumb
@@ -461,9 +461,9 @@ function fellMove(e) {
   const svg = u2.pins.querySelector('.u2-fslider');
   if (!svg) return;
   const n = fellPick(svg, e.clientX, e.clientY);
-  if (n === null || (hud.fellAt && hud.fellAt.tile === +svg.dataset.tile && hud.fellAt.n === n)) return;
-  hud.fellAt = { tile: +svg.dataset.tile, n };
-  hud.fellN = n; // the amount a forest tile's Fell offers next
+  if (n === null || (ui.fellAt && ui.fellAt.tile === +svg.dataset.tile && ui.fellAt.n === n)) return;
+  ui.fellAt = { tile: +svg.dataset.tile, n };
+  ui.fellN = n; // the amount a forest tile's Fell offers next
   redraw('marks');
   renderHud();
 }

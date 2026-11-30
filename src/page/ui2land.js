@@ -4,7 +4,7 @@
 // callout: the warning stands on the land, its words a tap away.
 // The day kept is the last one reckoned (its `t`, at the day's end): its cold is of the roof that stood then, so a shelter raised since is
 // said to have come after it. `dry` is a day without water (sim/hunger's dry day, VB-331), not the roof's.
-const HUD_AILS = [
+const AILS = [
   ['cold', 'cold', ''],
   ['dry', 'water', 'A day without water: none was fetched for the house. Fetching water is in the daily routine.'],
   ['damp', 'water', 'Marsh water is wearing down its health.'],
@@ -13,8 +13,8 @@ const HUD_AILS = [
   ['ill', 'health', 'It is ill.'],
 ];
 // The cold of day d in words, by the roof that stood when it was reckoned and what stands now.
-function hudColdWords(d) {
-  const { hh, f } = hudHouse(),
+function coldWords(d) {
+  const { hh, f } = playedHouse(),
     { hexSteps } = VB['sim/hex'],
     sh = f && f.shelter && f.shelter.built !== null ? f.shelter : null, // the shelter on the house tile (VB-1666)
     booth = sh || (f && hh ? st.booths.find((b) => b.by === hh.id && hexSteps(w, b.tile, f.house) <= 1) : null), // or an older save's
@@ -24,34 +24,34 @@ function hudColdWords(d) {
   if (booth || (f && f.rung !== 'shelter')) return `${then} The shelter stands now: the next night is under its roof.`;
   return `${then} ${buildCalls(f) ? 'Build a farmstead: the build button.' : 'The shelter in the plan mends that.'}`;
 }
-function hudAils() {
+function ailsNow() {
   const d = (st.player.days || []).slice(-1)[0],
     seen = new Set();
   return d
-    ? HUD_AILS.filter(([k, icon]) => d.why[k] >= 0.2 && !seen.has(icon) && seen.add(icon)).map(([k, icon, words]) => [
+    ? AILS.filter(([k, icon]) => d.why[k] >= 0.2 && !seen.has(icon) && seen.add(icon)).map(([k, icon, words]) => [
         icon,
-        k === 'cold' ? hudColdWords(d) : words,
+        k === 'cold' ? coldWords(d) : words,
       ])
     : [];
 }
 // The house's three bars in words: what each measures and how it stands by the head's reckoning (Sim.supplyOutlook).
-const hudLasts = (O, k) =>
+const lastsWords = (O, k) =>
   O[k].state === 'safe'
     ? 'lasts the year'
     : `runs ${O[k].state === 'bad' ? 'badly ' : ''}short in ${Sim.SEASONS[(O.season + O[k].season) % 4]}`;
-function hudGauges(hh) {
+function gaugeWords(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return 'The bars under the house are food, firewood and hay: they are reckoned on the first morning.';
   const goods = STORE_GOODS.filter(({ k }) => O[k].state !== 'none'),
     left = goods.some(({ k }) => (O[k].parts.left || []).length);
   return (
-    goods.map(({ k, name }) => `${name}: ${hudLasts(O, k)}.`).join(' ') +
+    goods.map(({ k, name }) => `${name}: ${lastsWords(O, k)}.`).join(' ') +
     (left ? ' Some is not counted, for want of a task of the plan.' : '')
   );
 }
 // How many live in the house against its room (sim/house roomOf, VB-1664): crowded, every member's mood suffers until a larger house. A
 // fact of the house's callout (people, and the count against the room), or null.
-function hudRoom(hh, f, FV) {
+function roomFact(hh, f, FV) {
   const room = VB['sim/house'].roomOf(f),
     n = hh.members.length;
   if (!Number.isFinite(room)) return null;
@@ -71,7 +71,7 @@ function hudRoom(hh, f, FV) {
 }
 // What of a farm's move lies at its landing (VB-1667): the loads marked `moving`, the cart left there, the herds standing there; and the
 // landing's tile, or null when nothing is left.
-function hudMoving(hh, f) {
+function movingFact(hh, f) {
   const lying = (st.lying || []).filter(
       (x) => x.of && x.of.moving && x.owner && x.owner.id === hh.id && x.kind !== 'leftCart',
     ),
@@ -85,20 +85,20 @@ function hudMoving(hh, f) {
     parts = lying.map((x) => `${Math.round(x.n)} ${NAMES[x.kind] || x.kind}`);
   if (cart) parts.push('the cart');
   if (herds.length) parts.push(herds.length === 1 ? 'a herd' : `${herds.length} herds`);
-  const P = hudPlanned(),
+  const P = planNow(),
     t = P && P.tasks.find((q) => q.kind === 'farmstead'),
-    e = t ? hudTaskEntry(Sim.agenda(st, st.player.pawn), t) : null,
+    e = t ? taskEntry(Sim.agenda(st, st.player.pawn), t) : null,
     frost = e && e.deadline ? e.deadline : null;
   return { tile, parts, frost, lying: lying.length };
 }
 // The windows that press with no task of the plan for them (Sim.planGaps, VB-1650).
-// Their `days` are counted as the rest of the page counts days left (hudDaysTo: today included), so that a field's pin, the season's
+// Their `days` are counted as the rest of the page counts days left (daysTo: today included), so that a field's pin, the season's
 // line and the lane agree (Kim, 30 Nov); the sim's own count leaves today out.
-const hudGaps = () =>
-  Sim.planGaps && HUD_CHAIN
+const planGapsShown = () =>
+  Sim.planGaps && TILE_CHAINS
     ? (Sim.planGaps(st, st.player.pawn) || [])
-        .filter((g) => HUD_CHAIN[g.goal])
-        .map((g) => ({ ...g, days: hudDaysTo(g.deadline.t) }))
+        .filter((g) => TILE_CHAINS[g.goal])
+        .map((g) => ({ ...g, days: daysTo(g.deadline.t) }))
     : [];
 // A field's pin: the icon of what it waits for, a number of days where one counts (to ripe, or left to sow), and how pressing it is.
 // The words are its panel's, a tap away.
@@ -137,17 +137,17 @@ function fieldPin(fd) {
 }
 // A mark's own explanation, in the callout of its tile when the mark was what was tapped (Kim, 24 Nov: a tap on anything standing on a
 // tile opens that tile's callout, the mark's icon repeated in a band on top). Its words are behind a tap on the band (Kim, 27 Nov).
-const hudBand = (b) =>
+const bandHTML = (b) =>
   b && b.why
-    ? `<button type="button" class="u2-band" data-hud="pinfo" data-slot="cinfo" data-k="band" aria-pressed="${hud.cinfo === 'band'}" ` +
+    ? `<button type="button" class="u2-band" data-hud="pinfo" data-slot="cinfo" data-k="band" aria-pressed="${ui.cinfo === 'band'}" ` +
       `aria-label="${esc(b.why)}" title="${esc(b.why)}"><span class="${esc(b.cls)}">${b.html}</span><span class="u2-i" aria-hidden="true">i</span></button>` +
-      (hud.cinfo === 'band' || hud.cinfo === 'all' ? `<p class="u2-pinfo u2-bandwhy">${esc(b.why)}</p>` : '')
+      (ui.cinfo === 'band' || ui.cinfo === 'all' ? `<p class="u2-pinfo u2-bandwhy">${esc(b.why)}</p>` : '')
     : '';
 // The whole days from now until game hour t (1: done today).
-const hudDaysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY) + 1);
-const HUD_VERDICT = { 'in time': 0, tight: 1, late: 2 };
+const daysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY) + 1);
+const VERDICT_TONE = { 'in time': 0, tight: 1, late: 2 };
 // An agenda entry's verdict: its own, or the whole chain's it leads to (a field broken now, sown in time?).
-const hudVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
+const entryVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
 // ---- a job's recipe (Kim, 27 Nov: every job shows what it needs and what it gives, as icons) ----
 // Where it is done and what it takes, an arrow, and what it gives: read from the kind's own record (sim/kinds `at`, `needs`, `gives`),
 // a chain of the plan by its own row. Places and goods with no glyph are left out of the icons, never out of the sentence.
@@ -226,24 +226,24 @@ function recipeFact(kind, k = 'recipe') {
   return { k, icon, n: '', cls: 'recipe', label: why.slice(0, -1), why };
 }
 // The tiles the next field or meadow may be laid on (page/plan's planSites, the head's own checks), read once an hour.
-function hudSites(hh) {
+function farmSites(hh) {
   const hour = Math.floor(st.t);
-  if (!hud.sites || hud.sites.hour !== hour || hud.sites.hh !== hh.id)
-    hud.sites = {
+  if (!ui.sites || ui.sites.hour !== hour || ui.sites.hh !== hh.id)
+    ui.sites = {
       hour,
       hh: hh.id,
       field: new Set(planSites('field', hh).sites),
       meadow: new Set(planSites('meadow', hh).sites),
     };
-  return hud.sites;
+  return ui.sites;
 }
 // Tile i as the place panel and its ring show it (page/ui2place): what it is, how it stands (facts: chips, their words behind a tap),
 // and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
-const HUD_CALL_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+const CHAIN_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
-  if (hud.place) return placingView(i);
-  const P0move = (hudPlanned() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
+  if (ui.place) return placingView(i);
+  const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
     fi = f.fields.findIndex((q) => q.tile === i),
     mi = (f.meadows || []).findIndex((q) => q.tile === i),
@@ -255,7 +255,7 @@ function placeView(i, id, hh, f) {
         o.site === i &&
         o.kind &&
         o.kind !== 'firewood' && // the house offers its cutting as a task of its own (page/ui2wood)
-        !(HUD_MOVE[o.kind] && P0move) && // the move's loads are the farmstead task's to fetch
+        !(MOVE_STEPS[o.kind] && P0move) && // the move's loads are the farmstead task's to fetch
         !seen.has(o.kind) &&
         seen.add(o.kind),
     );
@@ -266,8 +266,8 @@ function placeView(i, id, hh, f) {
   const acts = [];
   const facts = [], // the tile's own chips and sentences, all of them under the header's "i"
     say = (k, icon, why, more = {}) => facts.push({ k, icon, n: '', why, ...more });
-  const camp = hudCamp(f),
-    P0 = hudPlanned(),
+  const camp = campOf(f),
+    P0 = planNow(),
     placed = i !== f.house && P0 && P0.tasks.some((t) => t.kind === 'farmstead' && t.site === i);
   if (i === f.house) {
     title = f.name; // the place's name only; its state is in the chips
@@ -287,7 +287,7 @@ function placeView(i, id, hh, f) {
         'The farmstead is placed: its shelter is staked here, and stands once its timber is carried and it is raised.',
         { label: 'The shelter staked', cls: 'v1' },
       );
-    for (const [icon, words] of hudAils()) say(`ail-${icon}`, goodIcon(icon), words, { cls: 'v2', label: words });
+    for (const [icon, words] of ailsNow()) say(`ail-${icon}`, goodIcon(icon), words, { cls: 'v2', label: words });
     say('who', actIcon('me'), `${st.pawns[id].given}: ${Sim.describe(st, id)}.`, { chip: false });
     if (camp === 'camp' && !buildTasked())
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
@@ -296,18 +296,18 @@ function placeView(i, id, hh, f) {
       const now = ladderBuilding(FV);
       if (now) say('building', actIcon('build'), now, { n: fmtWork(FV.building.hoursLeft, 'short'), label: now });
       // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
-      if (hud.up) {
+      if (ui.up) {
         body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
         const up = yardAct(FV);
         if (up) build = up; // the main act, before the jobs (below)
       }
     }
-    const room = hudRoom(hh, f, FV);
+    const room = roomFact(hh, f, FV);
     if (room) facts.push(room);
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
-    say('gauges', goodIcon('grain'), hudGauges(hh), { chip: false });
+    say('gauges', goodIcon('grain'), gaugeWords(hh), { chip: false });
     acts.push(
       act({ tab: 'stores' }, goodIcon('grain'), 'Stores'),
       act({ tab: 'me' }, actIcon('me'), st.pawns[id].given),
@@ -332,7 +332,7 @@ function placeView(i, id, hh, f) {
     const water = waterLines(i)[0];
     if (water) say('water', goodIcon('water'), `${water}.`, { label: water });
   }
-  const P = hudPlanned();
+  const P = planNow();
   /** @type {Act[]} */
   const jobActs = [];
   jobs.slice(0, 3).forEach((o, n) => {
@@ -369,9 +369,9 @@ function placeView(i, id, hh, f) {
   // the chains this tile may take, by what stands on it; the sim says why not when one is pressed and refused
   // a free tile the head's own check takes for a field or a meadow: a task there begins it in its turn, beside any other (VB-1651)
   const none = { field: new Set(), meadow: new Set() },
-    free = i !== f.house && fi < 0 && mi < 0 && !here && !placed ? hudSites(hh) : none;
-  const offer = (c) => ((free.field.has(i) || free.meadow.has(i)) && HUD_CHAIN[c].fresh) || HUD_CHAIN[c].offer;
-  const gap = hudGaps().find((g) => g.tile === i),
+    free = i !== f.house && fi < 0 && mi < 0 && !here && !placed ? farmSites(hh) : none;
+  const offer = (c) => ((free.field.has(i) || free.meadow.has(i)) && TILE_CHAINS[c].fresh) || TILE_CHAINS[c].offer;
+  const gap = planGapsShown().find((g) => g.tile === i),
     marked = V.tiles.field === i ? 'plant' : V.tiles.meadow === i ? 'hay' : null,
     making2 = !!here && here.what === 'meadow',
     chains = [
@@ -381,27 +381,27 @@ function placeView(i, id, hh, f) {
     ]
       .filter((c) => c && P && !P.tasks.some((t) => t.kind === c && t.site === i))
       // the window's act opened this card (page/ui2hud yearGo): its chain first, the one pressed for
-      .sort((a, b) => (hud.goAt && hud.goAt.tile === i ? (b === hud.goAt.chain) - (a === hud.goAt.chain) : 0));
+      .sort((a, b) => (ui.goAt && ui.goAt.tile === i ? (b === ui.goAt.chain) - (a === ui.goAt.chain) : 0));
   if (gap)
     say(
       'gap',
-      `<span class="gap">${HUD_CHAIN[gap.goal].icon()}</span>`,
+      `<span class="gap">${TILE_CHAINS[gap.goal].icon()}</span>`,
       `Nothing in the plan sees to it, and ${fmtDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
       { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${fmtDays(gap.days)} left` },
     );
   for (const c of chains)
     say(
       `chain-${c}`,
-      actIcon('plus') + HUD_CHAIN[c].icon(),
-      `${offer(c)}: one task of the plan, ${HUD_CHAIN[c].done}.`,
+      actIcon('plus') + TILE_CHAINS[c].icon(),
+      `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}.`,
       {
         chip: false,
       },
     );
   // a chain of the plan first, the tile's main act; then its jobs, then what else it offers
   const chainActs = chains.map((c, k) =>
-    act({ hud: 'chain', chain: c }, HUD_CHAIN[c].icon(), HUD_CALL_SHORT[c] || HUD_CHAIN[c].name, {
-      say: `${offer(c)}: one task of the plan, ${HUD_CHAIN[c].done}`,
+    act({ hud: 'chain', chain: c }, TILE_CHAINS[c].icon(), CHAIN_SHORT[c] || TILE_CHAINS[c].name, {
+      say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
       go: !k,
       plan: true,
       recipe: actRecipe(c, {}, chainHours(c, i), tripLegs(i, givesLoad(c) ? 1 : 0)),
@@ -413,47 +413,47 @@ function placeView(i, id, hh, f) {
   if (!w.water[i] && !w.river[i] && i !== f.house)
     acts.push(act({ hud: 'walk' }, actIcon('walk'), 'Walk', { say: 'Walk here', walk: true }));
   // the house's mark tapped while its fire wants seeing to: what mends it, the main act
-  const band = hud.band && hud.band.tile === i ? hud.band : null,
+  const band = ui.band && ui.band.tile === i ? ui.band : null,
     fire = band && band.mark === 'house' && fireWarn() ? fireAct(fireWarn(), f, facts) : null;
   // Build, or what mends the fire, before all else
   for (const first of [build, fire].filter(Boolean)) {
     for (const a of acts) a.go = false;
     acts.unshift(first);
   }
-  if (fi < 0) body = hudBand(band) + body; // a field's pin is said by its own group
+  if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   return { name: title, body: body + placeList(i), facts, acts };
 }
-function hudMarks(id, hh, f) {
+function landMarks(id, hh, f) {
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
     open = VB['sim/projects'].openOf(st, hh.id),
     site = open && Number.isInteger(open.place) ? open.place : -1,
     plan =
-      hudAils().length +
-      JSON.stringify(hudGaps()) +
+      ailsNow().length +
+      JSON.stringify(planGapsShown()) +
       Sim.controlOf(st, st.player.pawn)
         .queue.map((q) => q.target)
         .join() +
-      JSON.stringify((hudPlanned() || {}).tasks || 0),
+      JSON.stringify((planNow() || {}).tasks || 0),
     key = [
       Math.floor(st.t),
-      hud.at,
-      hud.place,
-      hud.msg ? hud.msg.text : '',
-      hud.tab,
+      ui.at,
+      ui.place,
+      ui.msg ? ui.msg.text : '',
+      ui.tab,
       plan,
       site,
       JSON.stringify(V.projects || 0),
       V.tiles.field,
       V.tiles.meadow,
-      JSON.stringify(hud.panel || 0),
-      hud.ainfo,
+      JSON.stringify(ui.panel || 0),
+      ui.ainfo,
     ].join('|');
   if (!needsDraw('marks', key)) return;
   const marks = [];
   f.fields.forEach((fd, k) => {
     const [icon, n, press, why] = fieldPin(fd);
-    if (fd.tile !== hud.at)
+    if (fd.tile !== ui.at)
       marks.push({
         id: `f${k}`,
         tile: fd.tile,
@@ -463,16 +463,16 @@ function hudMarks(id, hh, f) {
       });
   });
   for (const p of V.projects || [])
-    if (p.tile >= 0 && p.tile !== hud.at)
+    if (p.tile >= 0 && p.tile !== ui.at)
       marks.push({
         id: `site${p.id}`,
         tile: p.tile,
         cls: 'u2-round work',
         html: roundIcon(actIcon(KIND_ICON[p.step] || 'build')),
-        why: `Work under way here: ${hudKind(p.step).toLowerCase()}. The mark is its tool.`,
+        why: `Work under way here: ${kindName(p.step).toLowerCase()}. The mark is its tool.`,
       });
   for (const what of ['field', 'meadow'])
-    if (V.tiles[what] >= 0 && V.tiles[what] !== site && V.tiles[what] !== hud.at)
+    if (V.tiles[what] >= 0 && V.tiles[what] !== site && V.tiles[what] !== ui.at)
       marks.push({
         id: `next${what}`,
         tile: V.tiles[what],
@@ -484,59 +484,59 @@ function hudMarks(id, hh, f) {
   // a tile shows one pin, the plan's before the field's
   const A = Sim.agenda(st, st.player.pawn),
     planned = new Map();
-  const P = hudPlanned(),
+  const P = planNow(),
     list =
       P && P.tasks.length
-        ? P.tasks.map((t) => ({ ...t, e: hudTaskEntry(A, t) }))
+        ? P.tasks.map((t) => ({ ...t, e: taskEntry(A, t) }))
         : A
           ? A.queue.map((e) => ({ ...e, e }))
           : [];
   list.forEach((t, k) => {
-    if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === hud.at) return;
-    const days = t.e && Number.isFinite(t.e.ends) ? hudDaysTo(t.e.ends) : '',
-      v = (t.e && hudVerdict(t.e)) || '';
+    if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === ui.at) return;
+    const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
+      v = (t.e && entryVerdict(t.e)) || '';
     // a field's sowing planned (Kim, 30 Nov): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
     const sowing =
         t.kind === 'plant' &&
         f.fields.some((x) => x.tile === t.site && (x.stage === 'stubble' || x.stage === 'plowed')),
       d = sowing && laneDeadline(t.e);
     if (d) {
-      const left = hudDaysTo(d.t);
+      const left = daysTo(d.t);
       planned.set(t.site, {
-        why: `${hudKind(t.kind)} is number ${k + 1} in the plan (the square); ${fmtDays(left)} left to sow (the round number).`,
+        why: `${kindName(t.kind)} is number ${k + 1} in the plan (the square); ${fmtDays(left)} left to sow (the round number).`,
         id: `q${t.site}`,
         tile: t.site,
         cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}`,
-        html: roundIcon(hudTaskIcon(t), fmtDays(left, 'icon'), k + 1),
+        html: roundIcon(taskIcon(t), fmtDays(left, 'icon'), k + 1),
       });
       return;
     }
     planned.set(t.site, {
       why:
-        `${hudKind(t.kind)} is number ${k + 1} in the plan (the square).` +
+        `${kindName(t.kind)} is number ${k + 1} in the plan (the square).` +
         (days === '' ? '' : ` It is done in about ${fmtDays(days)} (the round number).`) +
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
-      cls: `u2-round plan ${toneCls(t.e && HUD_VERDICT[hudVerdict(t.e)])}`,
-      html: roundIcon(hudTaskIcon(t), days === '' ? '' : fmtDays(days, 'icon'), k + 1),
+      cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}`,
+      html: roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon'), k + 1),
     });
   });
   // a window that presses with nothing in the plan for it: a red pin with the days left, before the field's own
-  for (const g of hudGaps())
-    if (!planned.has(g.tile) && g.tile !== hud.at)
+  for (const g of planGapsShown())
+    if (!planned.has(g.tile) && g.tile !== ui.at)
       planned.set(g.tile, {
         id: `gap${g.tile}`,
         tile: g.tile,
         cls: 'u2-round v2 gap',
-        html: roundIcon(HUD_CHAIN[g.goal].icon(), fmtDays(g.days, 'icon')),
+        html: roundIcon(TILE_CHAINS[g.goal].icon(), fmtDays(g.days, 'icon')),
         why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
       });
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
   marks.push(...planned.values());
   const F = fireWarn(),
-    FV = hudCamp(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
-  if (FV && FV.rung !== 'camp' && f.house !== hud.at)
+    FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
+  if (FV && FV.rung !== 'camp' && f.house !== ui.at)
     marks.push({
       id: 'up',
       tile: f.house,
@@ -545,20 +545,20 @@ function hudMarks(id, hh, f) {
       html: roundIcon(actIcon('build')),
       why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
     });
-  const mv = hudMoving(hh, f);
-  if (mv && mv.tile !== hud.at)
+  const mv = movingFact(hh, f);
+  if (mv && mv.tile !== ui.at)
     marks.push({
       id: 'landing',
       tile: mv.tile,
       cls: `u2-round landing${mv.frost && mv.lying ? ' v1' : ''}`,
-      html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(hudDaysTo(mv.frost.t), 'icon') : ''),
+      html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
         (mv.frost && mv.lying
-          ? ` What still lies here at the frost is lost: ${fmtDays(hudDaysTo(mv.frost.t))} left (the number).`
+          ? ` What still lies here at the frost is lost: ${fmtDays(daysTo(mv.frost.t))} left (the number).`
           : ''),
     });
-  if (O && f.house !== hud.at)
+  if (O && f.house !== ui.at)
     marks.push({
       why: F ? fireWords(F) : '',
       id: 'house',
@@ -572,19 +572,19 @@ function hudMarks(id, hh, f) {
             `<i class="${O[k].state === 'none' ? 'none' : anchorTone(O[k])}">` + // the chips' verdict
             `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
         ).join('') +
-        hudAils()
+        ailsNow()
           .map(([icon]) => `<i class="warn">${goodIcon(icon)}</i>`)
           .join(''),
     });
-  hud.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
+  ui.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
-  if (hud.at >= 0) marks.push(...placeMarks(placeView(hud.at, id, hh, f), hud.at));
+  if (ui.at >= 0) marks.push(...placeMarks(placeView(ui.at, id, hh, f), ui.at));
   u2Marks(marks);
 }
 // Whether screen point (sx, sy) lies among the open ring's acts: within 10 px of the box round its buttons.
 function ringNear(sx, sy) {
-  const a = u2Anchor.get(`ring-${hud.at}`),
+  const a = u2Anchor.get(`ring-${ui.at}`),
     bs = a ? [...a.el.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0) : [];
   if (!bs.length) return false;
   const m = 10;
@@ -596,28 +596,28 @@ function ringNear(sx, sy) {
   );
 }
 // A tap on the map, in play: the tile's callout opens at it; the same tile again, or water far from land, shuts it.
-function hudTap(sx, sy) {
-  const { id, f } = hudHouse();
+function mapTap(sx, sy) {
+  const { id, f } = playedHouse();
   if (id < 0 || !f) return false;
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
-  let pin = (hud.pins || []).find((p) => {
+  let pin = (ui.pins || []).find((p) => {
     const a = u2Anchor.get(p.mark),
       r = a && a.el.getBoundingClientRect();
     return r && sx >= r.left - 6 && sx <= r.right + 6 && sy >= r.top - 6 && sy <= r.bottom + 6;
   });
   // among the open ring's acts, a mark under the ring is not tapped (the playtest of 30 Nov: a near miss on the ring opened the stores
   // gauge under it); the tile under the finger is
-  if (pin && hud.at >= 0 && pin.tile !== hud.at && ringNear(sx, sy)) pin = null;
+  if (pin && ui.at >= 0 && pin.tile !== ui.at && ringNear(sx, sy)) pin = null;
   const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
-  hud.at = (i === hud.at && !pin) || i < 0 ? -1 : i;
-  hud.band = pin && hud.at >= 0 ? pin : null;
-  hud.cinfo = hud.ring = hud.ract = hud.carryOpen = hud.rcalc = null;
-  hud.up = !!hud.band && hud.band.mark === 'up';
-  hud.tapAt = performance.now();
-  hud.msg = null;
+  ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
+  ui.band = pin && ui.at >= 0 ? pin : null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = null;
+  ui.up = !!ui.band && ui.band.mark === 'up';
+  ui.tapAt = performance.now();
+  ui.msg = null;
   redraw('marks');
-  sel = hud.at;
+  sel = ui.at;
   hoverDirty = true;
   return true;
 }

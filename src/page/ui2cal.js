@@ -66,7 +66,7 @@ function u2CalRows(hh) {
 }
 const U2_SEG_ICON = { sow: () => actIcon('sow'), cut: () => goodIcon('sheaves'), frost: () => goodIcon('cold') };
 function renderCal() {
-  const hh = hudHouse().hh || { grain: {} }; // watching: every crop
+  const hh = playedHouse().hh || { grain: {} }; // watching: every crop
   const c = Sim.cal(st.t),
     key = `${c.year}|${c.doy}|${Object.keys(hh.grain || {}).join()}|${u2CalTap ? `${u2CalTap.k}${u2CalTap.kind}${u2CalTap.info}` : ''}`;
   if (!needsDraw('cal', key)) return;

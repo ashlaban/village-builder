@@ -329,7 +329,7 @@ function pick(sx, sy, inspect = true) {
     return;
   } // where to settle takes the map's clicks (page/ui2site)
   if (u2Live() && st && !choose && played() >= 0) {
-    if (inspect) hudTap(sx, sy);
+    if (inspect) mapTap(sx, sy);
     return;
   }
 
