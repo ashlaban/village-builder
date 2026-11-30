@@ -1,4 +1,4 @@
-// @sys sim/windows [kernel]: the land year's season windows (VB-2130): for each task with one, its last day of the year and what closes it;
+// @sys sim/windows [kernel]: the land year's season windows (VB-2131): for each task with one, its last day of the year and what closes it;
 // the asker's window (sim/hands), the reasons (sim/reasons), the deadlines (sim/ahead) and the haymaking (sim/meadows) read it
 import type { State } from '../types.ts';
 import { SEASON_DAYS, DAY, WORK, YEAR } from './rules.ts';

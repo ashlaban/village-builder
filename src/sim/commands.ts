@@ -1,8 +1,10 @@
 // @sys sim/commands [kernel]: commands, the one way an actor acts: plain data {actor, verb, target, args, source}, checked, then carried out; each
-import type { State } from '../types.ts';
+import type { Command, State, Verb } from '../types.ts';
 import { atLoad } from './registry.ts';
 // module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 
+// Actors (VB-2130): an actor is a pawn id, but six sites act as a household with no holder ({household}) or as a settlement's meeting
+// ({settlement}). Kim's rule (30 Nov 2026) is that a village or household acts through its head: flagged for investigation, unchanged.
 // A command names its actor (a pawn id), a verb from VERBS, its target and arguments, and its source, one of SOURCES. Each verb checks
 // the command and returns why it is refused, or null; then carries it out. The systems below a verb are unchanged: a command decides
 // nothing, it only puts a name between choosing and doing. A verb's check holds for any pawn (VB-681): it asks the actor's right (the
@@ -37,7 +39,7 @@ const VERBS = {};
 // (plain data, never null), and `active` says, from the reference, whether that act still goes on. The verb is the one authority on
 // its own act: the player's queue asks it (sim/player), and keeps the reference with the command, in the save. `frees`: the pawn
 // leaves the job in hand before the act (a walk, going home, idling); the queue releases it first, only if the verb's check allows.
-function register(verb, V) {
+function register(verb: Verb, V) {
   atLoad();
   if (VERBS[verb]) throw new Error('Duplicate verb: ' + verb);
   if (!V || typeof V.check !== 'function' || typeof V.run !== 'function')
@@ -47,7 +49,7 @@ function register(verb, V) {
   VERBS[verb] = V;
 }
 // Why cmd is refused, or null: no such verb or source, not its source's to do, or its verb's check. Changes nothing.
-function refusal(st, cmd) {
+function refusal(st, cmd: Command) {
   const V = VERBS[cmd.verb];
   if (!V) return `there is no verb ${cmd.verb}`;
   if (!SOURCES.includes(cmd.source)) return `there is no source ${cmd.source}`;
@@ -56,7 +58,7 @@ function refusal(st, cmd) {
   return V.check(st, cmd) || null;
 }
 // The one execution path, after the check: the verb carries cmd out; a lasting verb's reference, else null.
-function carry(st, cmd) {
+function carry(st, cmd: Command) {
   const V = VERBS[cmd.verb],
     ref = V.run(st, cmd);
   if (!V.active) return null;
@@ -66,14 +68,14 @@ function carry(st, cmd) {
 // The three outcomes, for the queue: {status: 'refused', why} (nothing changed), {status: 'done'} (the act is carried out), or
 // {status: 'pending', ref} (begun; `active(st, cmd, ref)` says when it ends).
 const DONE = Object.freeze({ status: 'done' });
-function perform(st: State, cmd) {
+function perform(st: State, cmd: Command) {
   const why = refusal(st, cmd);
   if (why) return { status: 'refused', why };
   const ref = carry(st, cmd);
   return ref === null ? DONE : { status: 'pending', ref };
 }
 // Carries out cmd, or changes nothing: true, or the reason it was refused (every caller but the queue; no outcome is made).
-function issue(st: State, cmd) {
+function issue(st: State, cmd: Command) {
   const why = refusal(st, cmd);
   if (why) return why;
   carry(st, cmd);

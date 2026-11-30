@@ -159,7 +159,7 @@ function renderPlan() {
     .join('');
   h += chip(
     'sleep',
-    `sleep${P.sleep ? '' : ' off'}${owed >= 16 ? ' press2' : owed >= 8 ? ' press1' : ''}${now.what === 'sleep' ? ' on' : ''}`,
+    `sleep${P.sleep ? '' : ' off'}${owed >= 16 ? ' v2' : owed >= 8 ? ' v1' : ''}${now.what === 'sleep' ? ' on' : ''}`,
     roundIcon(actIcon('idle'), owed >= 8 ? Math.round(S.owed) : ''), // an ordinary evening owes 6: the number shows once a night is owed
     'Sleep',
   );

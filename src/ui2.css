@@ -94,13 +94,13 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-cpop { position: absolute; z-index: 5; max-width: 290px; padding: 8px 10px; background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: var(--lift); }
 .u2-cpline { display: flex; align-items: center; gap: 6px; }
 .u2-q { display: inline-flex; align-items: center; gap: 2px; font: 800 17px/1 var(--body); }
-.u2-q svg { width: 26px; height: 26px; } .u2-q.out { color: var(--pine); } .u2-q.bad { color: var(--red); }
+.u2-q svg { width: 26px; height: 26px; } .u2-q.out { color: var(--pine); } .u2-q.v2 { color: var(--red); }
 .u2-ar { font: 800 18px/1 var(--body); color: var(--soft); }
 .u2 .u2-ci { margin-left: 6px; width: 34px; height: 34px; border-radius: 50%; border: var(--line); background: var(--paper); font: italic 800 17px/1 Georgia, serif; }
 .u2 .u2-ci[aria-pressed="true"] { background: var(--ink2); color: var(--paper); }
 .u2-cpop p { margin: 8px 0 0; font-size: 14px; }
 .u2-alert { flex: none; align-self: center; margin: 0; max-width: 100%; padding: 4px 12px; border-radius: 999px; border: var(--line); font-weight: 700; font-size: 14px; background: #f3dfa6; color: #20170a; box-shadow: var(--lift); text-align: center; }
-.u2-alert.press2 { background: var(--red); color: #fff7ec; }
+.u2-alert.v2 { background: var(--red); color: #fff7ec; }
 .u2-mid { flex: 1; min-height: 0; position: relative; pointer-events: none; }
 /* marks on the land */
 .u2-mark { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
@@ -109,7 +109,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-round { pointer-events: none; position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: var(--line); background: var(--glass); color: var(--ink2); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
 .u2-round svg { width: 20px; height: 20px; }
 .u2-round b { position: absolute; right: -9px; top: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; border: 1.5px solid var(--ink2); background: var(--paper); color: var(--ink2); font: 800 11px/15px var(--body); text-align: center; }
-.u2-round.press1 { background: #f3dfa6; } .u2-round.press2 { background: var(--red); color: #fff7ec; } .u2-round.work { background: var(--ink2); color: var(--paper); }
+.u2-round.v1 { background: #f3dfa6; } .u2-round.v2 { background: var(--red); color: #fff7ec; } .u2-round.work { background: var(--ink2); color: var(--paper); }
 .u2-round.plan { border-width: 2.5px; }
 .u2-round s { position: absolute; left: -9px; top: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 4px; background: var(--ink2); color: var(--paper); font: 800 11px/18px var(--body); text-align: center; text-decoration: none; }
 .u2-round.gap { animation: u2pulse 1.6s ease-in-out infinite; }
@@ -123,7 +123,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-gauges svg { width: 16px; height: 16px; }
 .u2-gauges .warn { align-self: center; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff7ec; place-items: center; }
 .u2-gauges u { display: block; width: 22px; height: 7px; border-radius: 3px; border: 1.5px solid var(--ink2); background: var(--pine); }
-.u2-gauges .short u { background: var(--gold2); } .u2-gauges .bad u { background: var(--red); } .u2-gauges .none u { background: transparent; border-style: dashed; }
+.u2-gauges .v1 u { background: var(--gold2); } .u2-gauges .v2 u { background: var(--red); } .u2-gauges .none u { background: transparent; border-style: dashed; }
 .u2-flag button { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 6px; padding: 3px 8px 3px 3px; border-radius: 999px; border: var(--line); background: var(--glass); box-shadow: var(--lift); font-weight: 700; font-size: 14px; }
 .u2-flag b { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff7ec; display: grid; place-items: center; font: 800 16px var(--head); border: var(--line); }
 .u2-flag .mini { display: flex; gap: 3px; }
@@ -177,27 +177,11 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 .u2-job { min-height: 52px; padding: 6px 10px; text-align: left; border: var(--line); border-radius: 12px; background: var(--paper); font-weight: 700; box-shadow: 0 2px 0 rgba(20, 28, 25, 0.55); }
 .u2-job small { display: block; font-weight: 400; color: var(--soft); font-size: 13px; }
 .u2-log { margin: 0; padding-left: 18px; color: var(--soft); font-size: 14px; display: grid; gap: 2px; }
-.u2-deadline { padding: 8px 10px; border-radius: 10px; background: var(--paper2); font-weight: 700; }
-.u2-deadline.press1 { background: #f3dfa6; color: #20170a; } .u2-deadline.press2 { background: var(--red); color: #fff7ec; }
-.u2-fields { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.u2 .u2-fields button { width: 100%; min-height: 48px; text-align: left; padding: 6px 10px; border: 0; border-left: 6px solid var(--pine); border-radius: 10px; background: var(--paper2); }
-.u2 .u2-fields .press1 button { border-left-color: var(--gold2); } .u2 .u2-fields .press2 button { border-left-color: var(--red); }
-.u2-fields small { display: block; color: var(--soft); font-size: 14px; }
 .u2-targets { display: grid; gap: 4px; }
 .u2-targets > div { display: grid; grid-template-columns: 1fr 44px minmax(84px, auto) 44px; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border-radius: 10px; background: var(--paper2); }
 .u2-targets b { text-align: center; font-size: 18px; } .u2-targets small { font-weight: 400; font-size: 13px; color: var(--soft); }
 .u2 .u2-targets button { height: 40px; border: 1.5px solid var(--ink2); border-radius: 10px; background: var(--paper); font-size: 22px; font-weight: 800; line-height: 1; }
 .u2 .u2-targets button[disabled] { opacity: 0.3; }
-.u2-store { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--paper2); border-left: 6px solid var(--pine); }
-.u2-store.short { border-left-color: var(--gold2); } .u2-store.bad { border-left-color: var(--red); }
-.u2-store > div:first-child { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .u2-store b { font-size: 18px; }
-.u2-store.short span, .u2-store.bad span { font-weight: 700; }
-.u2-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.u2-cells i { position: relative; height: 24px; border: 1.5px solid var(--ink2); border-radius: 6px; overflow: hidden; background: var(--paper); font-style: normal; }
-.u2-cells i.idle { border-style: dashed; opacity: 0.6; }
-.u2-cells u { position: absolute; inset: 0 auto 0 0; background: var(--pine); } .u2-store.short u { background: var(--gold2); } .u2-store.bad u { background: var(--red); }
-.u2-cells span { position: relative; display: block; text-align: center; font: 700 11px/21px var(--body); text-transform: capitalize; color: var(--ink2); mix-blend-mode: luminosity; }
-.u2-store small { color: var(--soft); font-size: 13px; }
 /* A panel that scrolls over the map: with no layer of its own, Chromium's compositor (seen in the headless browser, at phone widths)
    drops the map's canvas in a box beside it. An opacity just under 1 gives it that layer, and is not seen. */
 .u2-sheet { opacity: 0.999; }
@@ -212,17 +196,12 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 .u2-pc svg { width: 22px; height: 22px; }
 .u2 .u2-pc.done { opacity: 0.45; } .u2 .u2-pc.off { border-style: dashed; opacity: 0.6; } .u2 .u2-pc.empty { border-style: dashed; }
 .u2 .u2-pc.on { box-shadow: 0 0 0 3px var(--ink2); } .u2 .u2-pc[aria-pressed="true"] { background: var(--ink2); color: var(--paper); }
-.u2 .u2-pc.press1 { background: #f3dfa6; } .u2 .u2-pc.press2 { background: var(--red); color: #fff7ec; }
+.u2 .u2-pc.v1 { background: #f3dfa6; } .u2 .u2-pc.v2 { background: var(--red); color: #fff7ec; }
 .u2 .u2-pc.task { margin: 0 6px 0 7px; } .u2 .u2-pc.held { border-style: dashed; }
 .u2-pc b { position: absolute; right: -8px; top: -6px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; border: 1.5px solid var(--ink2); background: var(--paper); color: var(--ink2); font: 800 11px/14px var(--body); text-align: center; }
 .u2-pc s { position: absolute; left: -8px; top: -6px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 4px; background: var(--ink2); color: var(--paper); font: 800 11px/17px var(--body); text-align: center; text-decoration: none; }
 .u2 .u2-pc.queue { background: #d98f6a; } .u2-pc.queue s { background: var(--red); }
 .u2-legend { font-size: 13px; color: var(--soft); }
-.u2-stat { display: grid; grid-template-columns: 96px 1fr 96px; gap: 8px; align-items: center; margin: 4px 0; }
-.u2-stat span { display: flex; gap: 5px; align-items: center; font-weight: 700; } .u2-stat svg { width: 18px; height: 18px; }
-.u2-stat i { height: 10px; border-radius: 5px; border: 1.5px solid var(--ink2); background: var(--paper2); overflow: hidden; }
-.u2-stat u { display: block; height: 100%; background: var(--pine); } .u2-stat u.short { background: var(--gold2); } .u2-stat u.bad { background: var(--red); }
-.u2-stat b small { font-weight: 400; }
 .u2-pdiv { flex: none; width: 1.5px; height: 26px; background: var(--ink2); opacity: 0.35; margin: 0 2px; }
 .u2-pcard { width: min(360px, calc(100vw - 16px)); padding: 8px 10px 10px; display: grid; gap: 6px; opacity: 0.999; }
 .u2-pcard h2 { margin: 0; font: 800 19px/1.1 var(--head); } .u2-pcard p { margin: 0; } .u2-pcard .sub { color: var(--soft); font-size: 14px; }
@@ -277,7 +256,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-dres svg { width: 12px; height: 12px; } .u2-dres circle { fill: var(--paper); stroke: var(--ink2); stroke-width: 1.3; } .u2-dres path { fill: var(--ink2); stroke: none; }
 .u2-fact .u2-dres { position: static; width: 16px; height: 16px; } .u2-fact .u2-dres svg { width: 15px; height: 15px; }
 .u2-dayowed { display: flex; align-items: center; gap: 1px; font: 800 12px var(--body); } .u2-dayowed svg { width: 14px; height: 14px; }
-.u2-dayowed.press1 { color: #8a6a17; } .u2-dayowed.press2 { color: var(--red); }
+.u2-dayowed.v1 { color: #8a6a17; } .u2-dayowed.v2 { color: var(--red); }
 /* the Ahead lane (page/ui2ahead): the game days to the season's end, the next six at full width; a task a row, its bar from its start to
    its end at the middle of its range, striped to the top of it; its deadline a line with an icon; a window with nothing planned dashed */
 .u2-ahead { width: min(560px, calc(100vw - 16px)); box-sizing: border-box; max-height: min(34vh, 232px); overflow-y: auto; overscroll-behavior: contain; padding: 3px 8px 5px; border-radius: 12px; border: var(--line); background: var(--glass); box-shadow: var(--lift); opacity: 0.999; }
@@ -338,13 +317,10 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 .u2-chip.go { background: var(--ink2); color: var(--paper); justify-self: start; }
 .u2 .u2-chip svg, .u2-legend svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
 /* the stores: a bar's key on its tap; what no task of the plan covers, under its bar */
-.u2-store[data-hud] { cursor: pointer; } .u2-store .u2-legend { margin-top: 4px; }
 .u2-left { list-style: none; margin: -2px 0 4px; padding: 0 0 0 10px; display: grid; gap: 6px; font-size: 14px; border-left: 3px dashed var(--soft); }
 .u2-left li { display: grid; gap: 4px; } .u2-left li.h { font-weight: 700; color: var(--soft); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
 .u2-left .u2-row2 { display: flex; gap: 6px; flex-wrap: wrap; }
 /* the move of a farm placed off its landing, and a crowded house: a plain line, red when it costs */
-.u2-move { margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--paper2); font-size: 14px; }
-.u2-move.bad { background: #f3dfa6; font-weight: 700; } .u2-move svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
 /* the icons-first sweep (Kim, 27 Nov): the callout, the year's line, the stores and the build menu as chips; the words behind a tap or "i" */
 .u2 .u2-band { width: 100%; border: 0; text-align: left; justify-content: space-between; cursor: pointer; color: var(--ink2); font: inherit; }
 .u2 .u2-band[aria-pressed="true"] { background: var(--paper); color: var(--ink2); box-shadow: inset 0 0 0 2px var(--ink2); }
@@ -361,9 +337,6 @@ p.u2-pinfo { display: block; }
 .u2-ychip small { font: 700 11px/1 var(--body); opacity: 0.8; align-self: flex-end; margin-bottom: 3px; }
 .u2 .u2-ygo { display: inline-flex; align-items: center; gap: 3px; min-height: 36px; padding: 0 10px; border: var(--line); border-radius: 999px; background: #fff7ec; color: #20170a; font: inherit; cursor: pointer; }
 .u2 .u2-ygo svg { width: 20px; height: 20px; } .u2 .u2-ygo span { margin-left: 2px; }
-.u2-shead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .u2-shead > svg { width: 26px; height: 26px; flex: none; }
-.u2-shead .u2-facts { margin-left: auto; }
-.u2-cells span { display: grid; place-items: center; height: 21px; } .u2-cells span svg { width: 16px; height: 16px; }
 .u2 .u2-fact.left { border-style: dashed; }
 .u2-fact .gap svg { width: 18px; height: 18px; }
 .u2 .u2-fact .gap { width: 24px; height: 24px; }
@@ -477,7 +450,7 @@ p.u2-pinfo { display: block; }
 .u2-arecs b { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
 /* the reckoning's sums: a small Σ; short (below nothing) in red */
 .u2-sigma { font: 800 15px/1 var(--head); font-style: normal; width: 15px; text-align: center; }
-.u2-arecs div.sum.short b { color: var(--red); }
+.u2-arecs div.sum.v2 b { color: var(--red); }
 /* the chip as near a circle as it goes: the seasons over a small wheel (Kim, 29 Nov) */
 .u2 .u2-aday { flex-direction: column; gap: 0; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; font-size: 12px; }
 .u2-aday .u2-seasons { width: 11px; height: 11px; }

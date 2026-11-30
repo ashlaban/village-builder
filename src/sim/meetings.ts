@@ -516,7 +516,7 @@ function holdersPropose(st, s) {
         const n = R.need(st, v);
         if (n > 0 && (best === null || n > best[0])) best = [n, k];
       }
-    const cmd = { actor: hh.holder, verb: 'propose', target: s.id, source: 'pawn' };
+    const cmd = { actor: hh.holder, verb: 'propose', target: s.id, source: 'pawn' } as const;
     if (best) {
       issue(st, { ...cmd, args: { what: 'routine', routine: best[1] } });
       continue;

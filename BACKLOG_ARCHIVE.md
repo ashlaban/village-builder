@@ -1009,4 +1009,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-381](backlog/VB-381.md) | Measures of width in place of the cap on length | yardstick | 3 | S | Replace the cap on module length with limits of 15 exports per module and 60 formatted lines per function. |
 | [VB-2129](backlog/VB-2129.md) | Land year step 1: field phases | - | 2 | S | One table sorts the field stages into phases (open, standing, stooks, resting); rules ask the phase |
 | [VB-2128](backlog/VB-2128.md) | Remove raking and weeding | - | 2 | M | Kim, 30 Nov: spring raking of meadows and weeding of fields go from the game (not well grounded) |
-| [VB-2130](backlog/VB-2130.md) | Land year step 2: season windows in one place | - | 2 | S | Every task's season window (sowing, frost, haymaking) read from sim/windows |
+| [VB-2131](backlog/VB-2131.md) | Land year step 2: season windows in one place | - | 2 | S | Every task's season window (sowing, frost, haymaking) read from sim/windows |
+| [VB-383](backlog/VB-383.md) | Commands and holders typed | yardstick | 3 | M | Type store holders, commands, and the parameters of heirRanking and post. |

@@ -144,6 +144,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2119](backlog/VB-2119.md)<a id="VB-2119"></a> | Slice 6a report (VB-365 criterion 2) | - | 3 | S | The first half's report, populous small x 4 seeds x 30 years |
 | [VB-2123](backlog/VB-2123.md)<a id="VB-2123"></a> | The load order from the import graph, the manifest's order dropped | yardstick | 3 | M | After the switch, the import graph decides the order of evaluation; results change once, saves need not be kept (Kim, 30 Nov). |
 | [VB-2127](backlog/VB-2127.md)<a id="VB-2127"></a> | Merge the remaining small duplicates from the clones report | yardstick | 3 | S | VB-2125's clusters left after Kim's first six decisions (30 Nov): journey stops haulStop/fetchStop (look closer first), records addHolder/addLine (a sorted multimap add), names farmName/villageName (pickName), draw bend in paths and rivers (one drawing helper). |
+| [VB-2130](backlog/VB-2130.md)<a id="VB-2130"></a> | Actors act through their head: investigate the household and settlement actors | yardstick | 3 | S | Commands are issued with a household ({household}, when it has no holder) or a settlement's meeting ({settlement}) as actor; Kim (30 Nov): a village or household acts through its head. Investigate each site and propose the change; no behaviour change until Kim decides. |
 
 </details>
 
@@ -169,7 +170,6 @@ By arch, in the order of the Archs table, then priority and ID. Each waits for t
 | ID | Name | Arch | Pri | Size | Waits for | Summary |
 |----|------|------|-----|------|-----------|---------|
 | [VB-166](backlog/VB-166.md)<a id="VB-166"></a> | A frame-time budget for the page, in headless Chromium | yardstick | 3 | S | Kim | Measure the page's frame times in headless Chromium, so a costly drawing change is caught when it lands. |
-| [VB-383](backlog/VB-383.md)<a id="VB-383"></a> | Commands and holders typed | yardstick | 3 | M | [VB-382](#VB-382) | Type store holders, commands, and the parameters of heirRanking and post. |
 | [VB-384](backlog/VB-384.md)<a id="VB-384"></a> | strict, measured, with a baseline that only falls | yardstick | 3 | S | [VB-382](#VB-382) | Add `tsconfig.strict.json` (`strict`, plus `noUncheckedIndexedAccess` to be decided) over all modules and a script that counts its errors by file and . |
 | [VB-385](backlog/VB-385.md)<a id="VB-385"></a> | strict for the kernel and material layers | yardstick | 3 | M | [VB-384](#VB-384) | Bring the modules of the kernel and material layers (`src/layers.json`: 23 and 13 modules) to zero errors under `tsconfig.strict.json`, without changi. |
 | [VB-386](backlog/VB-386.md)<a id="VB-386"></a> | strict for social, agency and derived; gen; the page; and the docs checked | yardstick | 3 | M | [VB-385](#VB-385) | Extend strict type checking to the remaining modules, clear the baseline, and review the documentation owed by earlier tasks. |

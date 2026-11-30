@@ -82,7 +82,7 @@ function successorOf(st: State, id, village = null) {
   return q === undefined ? null : q;
 }
 // The place this heir would leave: its own holding, or its home if the spouse holds it.
-function heirsPlace(st: State, id, deps = null) {
+function heirsPlace(st: State, id: number, deps: Set<number> | null = null) {
   const own = holdingOf(st, id);
   if (own) return own;
   const sp = spouseOf(st, id);
@@ -98,12 +98,12 @@ VB.counter('heirRank', 'All heirRanking calls, including nested rankings and ind
 function heirRanking(
   st: State,
   hh: Household,
-  cust = null,
+  cust = null, // the village's practice (sim/records practice), untyped yet
   nested = false,
-  ownFirstSet = null,
-  deps = null,
-  asked = null,
-) {
+  ownFirstSet: OwnFirst | null = null,
+  deps: Set<number> | null = null,
+  asked: { id: number; no: string | null }[] | null = null,
+): number[] {
   VB.count.heirRank++;
   const f = st.farmsteads[hh.farmstead],
     cu = cust || practice(st, f.village);
@@ -178,8 +178,13 @@ function heirRanking(
 // [heir, household id] for the first direct heir of each household other than hh (all households when hh is null). Callers that rank many
 // households while nothing changes compute this once and pass it to heirRanking as ownFirstSet. `among`: only these household ids;
 // `deps`: a Set that gets the pawns the rankings read.
-function ownFirstOf(st: State, hh: Household = null, among = null, deps = null) {
-  const out = [];
+function ownFirstOf(
+  st: State,
+  hh: Household = null,
+  among: Iterable<number> | null = null,
+  deps: Set<number> | null = null,
+): OwnFirst {
+  const out: OwnFirst = [];
   for (const id of among || st.liveHouseholds) {
     const o = st.households[id];
     if (o !== hh) {
@@ -191,4 +196,6 @@ function ownFirstOf(st: State, hh: Household = null, among = null, deps = null) 
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['heirRanking'];
+// each other household's first heir, as [pawn, household] (ownFirstOf)
+type OwnFirst = [number, number][];
 export { heirsPlace, successorOf, heirRanking, ownFirstOf, X_PAGE as PAGE };

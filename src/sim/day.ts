@@ -1,5 +1,5 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
-import type { Household, State } from '../types.ts';
+import type { CommandOf, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, cal } from './rules.ts';
 import { says } from './methods.ts';
@@ -550,7 +550,7 @@ function call(st, hh, p, dj, top, c, memo, stand) {
 }
 // The head's call of member id to task `key`: the work command, marked a call (urgent or not) for the load in hand (sim/agents work).
 // Not urgent, the member aims to be at it within MATCH.day.within hours (args.by).
-const calling = (st, id, key, urgent) => ({
+const calling = (st, id, key, urgent): CommandOf<'work'> => ({
   ...workCommand(id, key, 'planner'),
   args: { call: true, urgent: !!urgent, by: st.t + MATCH.day.within },
 });

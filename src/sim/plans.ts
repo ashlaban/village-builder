@@ -492,7 +492,7 @@ register(
     },
   }),
 );
-for (const op of ['target', 'tile', 'order', 'project']) register(op, planFacade(op));
+for (const op of ['target', 'tile', 'order', 'project'] as const) register(op, planFacade(op));
 // letField({field}) (VB-768): the head lets field `field` (its id) of its farm go, its tile back to the village (sim/fields' letGo): a
 // field with no crop, sheaves or task on it (sim/fieldplans' letGoWhy); the same for every head, played or not.
 register('letField', {

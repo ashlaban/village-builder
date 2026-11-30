@@ -1,5 +1,5 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
-import type { State } from '../types.ts';
+import type { OwnerRef, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -67,7 +67,8 @@ function handed(st, j, s) {
     if (id !== j.hand && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
   return j;
 }
-function post(st: State, key, kind, owner, site, extra) {
+// `extra`: fields the job carries beyond the common ones (a task's own data), optional
+function post(st: State, key: string, kind: string, owner: OwnerRef | null, site: number, extra?: Record<string, any>) {
   if (!Number.isInteger(site)) throw new Error(`a task ${key} posted on no tile (${site})`); // fails where it is made (VB-255)
   let j = st.jobs.get(key);
   if (!j) {
