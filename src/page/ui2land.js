@@ -46,7 +46,7 @@ function hudGauges(hh) {
     left = goods.some(({ k }) => (O[k].parts.left || []).length);
   return (
     goods.map(({ k, name }) => `${name}: ${hudLasts(O, k)}.`).join(' ') +
-    (left ? ' Some is not counted, for want of a task of the plan: Stores says what.' : '')
+    (left ? ' Some is not counted, for want of a task of the plan.' : '')
   );
 }
 // How many live in the house against its room (sim/house roomOf, VB-1664): crowded, every member's mood suffers until a larger house. A
@@ -599,17 +599,11 @@ function hudMarks(id, hh, f) {
       off: [0, 18], // under the farmstead, on its tile
       world: true, // a set size on the landscape, as the panel it opens (Kim, 30 Nov)
       html:
-        [
-          ['food', 'grain'],
-          ['fuel', 'wood'],
-          ['hay', 'hay'],
-        ]
-          .map(
-            ([k, icon]) =>
-              `<i class="${O[k].state === 'none' ? 'none' : { v0: 'safe', v1: 'short', v2: 'bad' }[anchorTone(O[k])]}">` + // the chips' verdict
-              `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
-          )
-          .join('') +
+        STORE_GOODS.map(
+          ({ k, icon }) =>
+            `<i class="${O[k].state === 'none' ? 'none' : { v0: 'safe', v1: 'short', v2: 'bad' }[anchorTone(O[k])]}">` + // the chips' verdict
+            `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
+        ).join('') +
         hudAils()
           .map(([icon]) => `<i class="warn">${goodIcon(icon)}</i>`)
           .join(''),
