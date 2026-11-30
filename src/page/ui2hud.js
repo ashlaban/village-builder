@@ -419,8 +419,7 @@ function hudClick(b) {
     hud.face = +d.pawn === played() ? null : +d.pawn;
     hud.finfo = null;
     u2Fold('face');
-  } else if (d.hud === 'pshut') hud.pc = hud.pmove = hud.pinfo = null;
-  else if (d.hud === 'pinfo') {
+  } else if (d.hud === 'pinfo') {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2land factChips)
     hud[k] = hud[k] === d.k ? null : d.k;
   } else if (d.hud === 'buildpick') buildPick(d.what);

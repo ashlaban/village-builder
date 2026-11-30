@@ -380,8 +380,8 @@ function planCard(P, A, S) {
         : `<span class="u2-pico">${icon}</span>`;
   return (
     `<div class="u2-verdict">${head}<h2>${esc(title)}</h2>` +
-    (facts.length ? factI('pinfo') : '') +
-    '<button type="button" class="u2-x" data-hud="pshut" aria-label="Close">×</button></div>' +
+    (facts.length ? factI('pinfo') : '') + // closed by a tap on its step again: no close button
+    '</div>' +
     (chips ? `<div class="u2-facts">${chips}</div>` : '') +
     factWords(facts, 'pinfo') +
     (hud.msg ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +
