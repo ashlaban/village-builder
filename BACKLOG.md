@@ -142,6 +142,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2113](backlog/VB-2113.md)<a id="VB-2113"></a> | An old save keeps its springs | - | 3 | S | Old saves lack deposit arrays |
 | [VB-2117](backlog/VB-2117.md)<a id="VB-2117"></a> | Debtors' politics on how the alderman is chosen | debt | 3 | S | Pawns get an interest in 'How the alderman is chosen' (a practice, not a custom: none today) |
 | [VB-2119](backlog/VB-2119.md)<a id="VB-2119"></a> | Slice 6a report (VB-365 criterion 2) | - | 3 | S | The first half's report, populous small x 4 seeds x 30 years |
+| [VB-2125](backlog/VB-2125.md)<a id="VB-2125"></a> | A report of duplicated functions and missed abstractions in the simulation | yardstick | 3 | S | A tool ranks exact clones, near clones and functions doing the same job under other names in the simulation; the top clusters get a proposal each for Kim. |
 
 </details>
 
