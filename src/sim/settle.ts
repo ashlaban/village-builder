@@ -1,6 +1,6 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
 import type { State } from '../types.ts';
-import { B } from '../world/biomes.ts';
+import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
 import { CROPS, SOIL, fertility, openGround as farmable, clearable, clearedFertility } from './crops.ts';
@@ -176,7 +176,6 @@ const meanFertility = (st, v) => {
 // The walking cost from village v's green to every tile within SETTLE.hours along a trail (VB-786): one bounded search (sim/routes
 // trailReach: a wooded tile with no path at a path's cost, the trail the party would blaze), a Map of tile to cost (hours × SPEED).
 const reachOf = (st: State, v) => trailReach(st.w, v.center, SETTLE.hours * SPEED);
-const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 // House sites within SETTLE.hours of village v's green along a trail (reach: reachOf(st, v)), on meadow or wood (read as the meadow it
 // becomes when grubbed: sim/crops clearable) nobody uses, at least SETTLE.centreApart hex steps from every village centre (VB-154), by
 // siteScore less SETTLE.perHour an hour and SETTLE.perFetch a daily hour of the site's fetch for the party's `people` (sim/water

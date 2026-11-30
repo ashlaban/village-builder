@@ -1,5 +1,6 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
 import type { State, World } from '../types.ts';
+import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
 import { RIVER, openGround as farmable, byRiver, fertility, clearable, clearedFertility } from './crops.ts';
@@ -28,13 +29,7 @@ const FIELD_RULE = { score: (w, t, d) => fertility(w, t) - FIELD_NEAR * d };
 const useFieldScore = (fn) => {
   FIELD_RULE.score = fn;
 };
-const nextTo = (w: World, t, set) => {
-  for (let k = 0; k < 6; k++) {
-    const j = w.nb[t * 6 + k];
-    if (j >= 0 && set.has(j)) return true;
-  }
-  return false;
-};
+const nextTo = (w: World, t, set) => anyNeighbour(w, t, (j) => set.has(j));
 // n free farmable tiles in one connected block (each touching another, by hex neighbour) within FIELD_REACH walking steps of the house
 // out by its gate (sim/entrances gateSteps; a site with no house yet, by the gate it would have, facing `toward`, VB-1951),
 // none in `avoid` (the ground kept open: a street's tiles and the tiles round a green). A field may touch a house, its own or

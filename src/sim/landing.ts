@@ -1,6 +1,6 @@
 // @sys sim/landing [kernel]: a site read before anyone has settled (the solo start): its soil, water, wood and room, and the best sites of a land
 import type { World } from '../types.ts';
-import { B, BIOMES } from '../world/biomes.ts';
+import { B, BIOMES, wooded } from '../world/biomes.ts';
 import { FRESHES, BANDS, band, bandMid, sourceNear } from '../world/water.ts';
 import { farmable, openGround, fertility } from './crops.ts';
 import { fromState, drawer } from './rng.ts';
@@ -37,7 +37,6 @@ const LANDING = {
   apart: 10,
   read: 120,
 };
-const wooded = (w, i) => w.biome[i] === B.FOREST || w.biome[i] === B.PINE;
 // The band of a reading by its rows: 3 for the first met, down to 0 for none.
 const bandOf = (rows, meets) => 3 - (rows.findIndex(meets) + 1 || rows.length + 1) + 1;
 // The land as it lies before anyone lands: the walk to water is laid (sim/water), nothing else is touched.

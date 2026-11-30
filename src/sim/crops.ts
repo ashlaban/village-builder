@@ -1,5 +1,6 @@
 // @sys sim/crops [kernel]: the crops, their rotations and the soil (VB-419, from sim/rules): each crop's row, the rotations a field keeps,
 import type { World } from '../types.ts';
+import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { SEASON_DAYS } from './rules.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
@@ -156,13 +157,7 @@ const RIVER = { irrigation: 0.2, site: [0, 10, 10, 5] };
 const farmable = (w: World, i) => i >= 0 && !w.water[i] && !w.river[i] && GROUND[w.biome[i]] !== undefined;
 // Farmable and not a wood: where a field is made without felling (the generator's farms, a plot's field, a farm's room). Allocates nothing.
 const openGround = (w: World, i) => farmable(w, i) && !GROUND[w.biome[i]].wood;
-const byRiver = (w: World, i) => {
-  for (let k = 0; k < 6; k++) {
-    const j = w.nb[i * 6 + k];
-    if (j >= 0 && w.river[j]) return true;
-  }
-  return false;
-};
+const byRiver = (w: World, i) => anyNeighbour(w, i, (j) => !!w.river[j]);
 // Fertility of a farmable tile as a field: by its biome (or the ground `b` it had, a wood felled and grubbed to meadow, VB-1525), and more
 // when a river waters it.
 const fertility = (w: World, i, b = w.biome[i]) => GROUND[b]?.fert * (byRiver(w, i) ? 1 + RIVER.irrigation : 1);

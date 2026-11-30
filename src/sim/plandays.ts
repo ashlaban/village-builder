@@ -1,6 +1,6 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
 import type { State } from '../types.ts';
-import { WORK, DAY, TICKS } from './rules.ts';
+import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
 import * as Due from './due.ts';
@@ -17,14 +17,6 @@ import { KINDS } from './kinds.ts';
 // The hours at which plans may be reviewed and the due-queue is asked: every hour from one before work starts to the end of work
 // (sim/clock calls refreshJobs then).
 const reviewHour = (h) => h >= WORK[0] - 1 && h <= WORK[1];
-// The first review hour after the hour of time t.
-function reviewAfter(t) {
-  const day = Math.floor(t / DAY),
-    h = Math.floor(t - day * DAY) + 1;
-  if (h < WORK[0] - 1) return day * DAY + WORK[0] - 1;
-  if (h > WORK[1]) return (day + 1) * DAY + WORK[0] - 1;
-  return day * DAY + h;
-}
 // ---- planning days (design.md section 7, Planning days; VB-249) ----
 const FIRST = WORK[0] - 1,
   HOURS = WORK[1] - FIRST + 1; // the review hours, 5:00 to 18:00

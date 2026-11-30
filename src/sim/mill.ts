@@ -14,6 +14,7 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Records from './facilityrecords.ts';
 import { dailyNeed } from './hunger.ts';
+import { householdsIn } from './records.ts';
 import * as Facilities from './facilities.ts';
 // tile, hills first; decided at the moving round by a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
@@ -59,16 +60,6 @@ const KIND_LIST = ['mill', 'windmill'];
 const isMill = (fac) => fac.kind === 'mill' || fac.kind === 'windmill';
 const LOADS = () => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
-// The live households of village v's farms, in its farms' order: the turn the loads are taken in.
-function householdsOf(st, v) {
-  const out = [];
-  for (const id of v.farmsteads) {
-    const f = st.farmsteads[id],
-      hh = f.household === null ? null : st.households[f.household];
-    if (hh && !hh.dissolved) out.push(hh);
-  }
-  return out;
-}
 const free = (st, hh, good) => Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
 // What the village's households hold free of good, together.
 const freeOf = (st, hhs, good) => hhs.reduce((n, hh) => n + free(st, hh, good), 0);
@@ -173,7 +164,7 @@ function siteFor(st: State, v) {
 function round(st: State, vi) {
   const v = st.villages[vi];
   if (!v || v.dissolved || ownMill(st, v)) return;
-  const hhs = householdsOf(st, v);
+  const hhs = householdsIn(st, v);
   if (hhs.length < MILL.farms) return;
   const m =
     v.mill || (v.mill = { wanted: Math.floor(st.t / YEAR), lacks: null, site: null, kind: null, held: {}, rock: {} });
@@ -437,7 +428,7 @@ M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
 function villageWork(st: State, v, at, c, post) {
   const m = v.mill;
   if (!m || v.dissolved || ownMill(st, v)) return;
-  const hhs = householdsOf(st, v),
+  const hhs = householdsIn(st, v),
     own = { type: 'village', id: v.id };
   let good, dest, use;
   if (!v.millstones) {

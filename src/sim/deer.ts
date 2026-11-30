@@ -1,7 +1,8 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
 import type { Household, State, World } from '../types.ts';
+import { anyNeighbour } from '../world/grid.ts';
 import * as VB from '../vb.ts';
-import { B } from '../world/biomes.ts';
+import { wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_customs from './customs.ts';
 import * as M_sim_rules from './rules.ts';
@@ -31,7 +32,6 @@ M_sim_eventkinds.eventKinds('sim/deer', {
 // @state st.deer: {head[], since[], cap[], edges[][]}, one entry a region of w.regions: head the region's deer as of the game day in
 //   since, read in closed form as logistic growth towards cap at DEER.growth a year (stock; Rules for cost, 3); cap DEER.perEdge a forest-edge tile;
 //   edges the region's forest-edge tiles in tile order, the year's (recounted at the year's first step, recount). Written here only.
-const wooded = (w, i) => w.biome[i] === B.FOREST || w.biome[i] === B.PINE;
 // A forest-edge tile: a wood tile with open land (not wood, not water) beside it.
 function edgeTile(w: World, i) {
   if (!wooded(w, i)) return false;
@@ -42,13 +42,7 @@ function edgeTile(w: World, i) {
   return false;
 }
 // A tile with a wood tile beside it.
-function byWood(w, i) {
-  for (let k = 0; k < 6; k++) {
-    const j = w.nb[i * 6 + k];
-    if (j >= 0 && wooded(w, j)) return true;
-  }
-  return false;
-}
+const byWood = (w, i) => anyNeighbour(w, i, (j) => wooded(w, j));
 const today = (st) => Math.floor(st.t / DAY);
 // Region r's deer now: logistic growth from head towards cap since the day they were set, in years.
 function stock(st: State, r) {

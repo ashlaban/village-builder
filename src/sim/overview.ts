@@ -1,14 +1,14 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
 import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
-import * as M_sim_rules from './rules.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { targetOf } from './steps.ts';
-import { age, spouseOf } from './records.ts';
+import { age, spouseOf, householdsIn } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import * as Targets from './targets.ts';
 import { toHarvest, foodHeld } from './foodneed.ts';
 import * as M_sim_eventline from './eventline.ts';
 import { fieldsWorkable } from './fieldplans.ts';
@@ -31,27 +31,18 @@ const OVERVIEW = Object.freeze({
   hungry: Math.ceil((HUNGER.days * 5) / 30),
   old: 60,
   bands: Object.freeze([15, 50]),
-  hands: M_sim_rules.AGES.hands,
   kin: 0.1, // a household lives partly on help at this share of its year's need received (VB-1114)
 });
 const AUTUMN = 2; // the season the harvest comes in (as sim/foodneed's toHarvest)
 const bandOf = (a) => (a < OVERVIEW.bands[0] ? 0 : a < OVERVIEW.bands[1] ? 1 : 2);
 // A living pawn of marrying age (the custom's: MARRIAGE.menFrom, womenFrom).
 const adultOf = (st, p) => p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
-const live = (st, v) => {
-  const out = [];
-  for (const id of v.farmsteads) {
-    const f = st.farmsteads[id];
-    if (f.household !== null && !st.households[f.household].dissolved) out.push(st.households[f.household]);
-  }
-  return out;
-};
 // Whose estimate the warnings that foretell are (principle "The future is someone's estimate"): the viewer, a living pawn (the page passes the
 // played pawn); else the village's eldest living holder, who speaks for it until it has an alderman; null in a village with no holder.
 function viewerOf(st: State, v, viewer) {
   if (viewer !== null && viewer !== undefined && st.pawns[viewer] && st.pawns[viewer].alive) return viewer;
   let best = null;
-  for (const hh of live(st, v)) {
+  for (const hh of householdsIn(st, v)) {
     const p = hh.holder === null ? null : st.pawns[hh.holder];
     if (p && p.alive && (best === null || p.born < st.pawns[best].born)) best = p.id;
   }
@@ -99,15 +90,6 @@ function hungryDaysOf(st, hh) {
   }
   let n = 0;
   for (let k = 0; k < W; k++) n += day[k];
-  return n;
-}
-// The household's working hands now.
-function handsOf(st, hh) {
-  let n = 0;
-  for (const id of hh.members) {
-    const p = st.pawns[id];
-    if (p.alive && !p.retired && p.age >= OVERVIEW.hands[0] && p.age < OVERVIEW.hands[1]) n++;
-  }
   return n;
 }
 // The hours its hands worked in the last SEASON_DAYS days, from sim/agents' count (this season's hours, and the season before's taken
@@ -163,7 +145,7 @@ function villageSummary(st: State, vid, viewer = null) {
   const v = st.villages[vid],
     c = cal(st.t),
     year = c.year - 1 - (c.season < AUTUMN ? 1 : 0), // the latest harvest's (VB-162: in spring this year's is not in)
-    hhs = live(st, v),
+    hhs = householdsIn(st, v),
     who = viewerOf(st, v, viewer),
     est = who === null ? null : estimateOf(st, who);
   const store = Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain'));
@@ -195,7 +177,7 @@ function villageSummary(st: State, vid, viewer = null) {
     const hungry = hungryDaysOf(st, hh);
     if (hungry > 0) out.hungry.households.push(hh.id);
     if (hungry >= OVERVIEW.hungry) out.warnings.hunger.push(hh.id);
-    const hands = handsOf(st, hh),
+    const hands = Targets.hands(st, hh),
       h = hoursOf(st, hh, c, hands);
     out.idle.worked += h.worked;
     out.idle.had += h.had;

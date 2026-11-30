@@ -1,7 +1,7 @@
 // @sys sim/controller [agency]: a controller per pawn (VB-1745): whether its own logic chooses its acts (`auto`), the commands queued for it,
 import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
-import { cal, WORK, DAY, TICKS } from './rules.ts';
+import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
@@ -457,16 +457,6 @@ function holdOf(st, hid, name, where, y, tile) {
     h = C.hold ? C.hold(st, hid, where, y, tile) : null;
   return h ? held(...h) : held('review');
 }
-// The hour of the ask of the household's review hour after game hour t, when a raising whose timber is all in is posted (a goal kind's
-// `due`, VB-1658: the staked booths asked at the first step of each review hour, sim/building stakedWork, sim/plandays reviewHour; a wait
-// with its hour, not work missing).
-function nextAsk(t) {
-  const day = Math.floor(t / DAY),
-    h = Math.floor(t - day * DAY) + 1;
-  if (h < WORK[0] - 1) return day * DAY + WORK[0] - 1;
-  if (h > WORK[1]) return (day + 1) * DAY + WORK[0] - 1;
-  return day * DAY + h;
-}
 // What the pawn may do now for goal task tk, as a command with its `plan` mark, or why not (a WAITS reason): on a marked or free tile,
 // the project begun through the head's verb, beside any other of the household's (VB-1651); else the first step posted at its tile, in
 // the order the work goes, if its `work` verb lets the pawn take it; else its first step's opening, or that its job is not posted.
@@ -498,7 +488,7 @@ function goalCmd(st, id, tk) {
   const y = s.steps[0];
   if (!y) return WAITS.refused(`nothing is left to do at ${tile}`);
   const due = C.due ? C.due(s.where, y) : null;
-  if (due) return WAITS.opens(nextAsk(st.t), `the raising of the ${due}`);
+  if (due) return WAITS.opens(reviewAfter(st.t), `the raising of the ${due}`);
   return y.from > st.t
     ? WAITS.opens(y.from, y.what || y.kind)
     : WAITS.unposted(y.kind, holdOf(st, hid, name, s.where, y, tile));

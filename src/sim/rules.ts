@@ -30,6 +30,15 @@ const SHOWN_DOY = 40,
   shownYear = (t) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
   shownYearOf = (year, doy) => year - (doy >= SHOWN_DOY ? 0 : 1);
 const WORK = [6, 18];
+// The first hour after the hour of time t at which plans are reviewed (sim/plandays reviewHour: one before work starts to the end of
+// work), as a game hour: the plans' next review, and the hour a raising whose timber is all in is asked (sim/controller).
+function reviewAfter(t: number) {
+  const day = Math.floor(t / DAY),
+    h = Math.floor(t - day * DAY) + 1;
+  if (h < WORK[0] - 1) return day * DAY + WORK[0] - 1;
+  if (h > WORK[1]) return (day + 1) * DAY + WORK[0] - 1;
+  return day * DAY + h;
+}
 // The dark part of the day for a calendar date, [start, end] in hours (start > end when it runs past midnight): 4 hours at
 // midsummer, 8 at midwinter and 6 at the equinoxes, centred on 1:00.
 const DARK_CENTRE = 1;
@@ -753,6 +762,7 @@ export {
   YEAR,
   TICKS,
   cal,
+  reviewAfter,
   shownYear,
   shownYearOf,
   SHOWN_DOY,

@@ -3,17 +3,16 @@ import type { State } from '../types.ts';
 import { BOOTH, BUILD, HERD } from './rules.ts';
 import { HOUSE, ROOM } from './house.ts';
 import { plansIn } from './steps.ts';
-import { hexSteps } from './hex.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
 import * as Facilities from './facilityrecords.ts';
 import { storehouseWhy } from './storehouse.ts';
 import { doneOf } from './progress.ts';
 import { COTTAGE, COTTAGE_HOURS } from './cottageplan.ts';
-import { roofless, stakedEach } from './building.ts';
+import { roofless } from './building.ts';
 import { byreWhy } from './byrehouse.ts';
 import { timberWhy } from './timberhouse.ts';
-import { BUILDS } from './camp.ts';
+import { BUILDS, stakedHome } from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { barnWhy } from './aims.ts';
 //   of the house, not a rung; VB-1663) and the outbuildings (a barn) as data, each what it is built from, needs and gives, read from the
@@ -129,14 +128,6 @@ function hoursLeft(st, p, key) {
     j = key ? st.jobs.get(key) : null;
   return Math.max(0, left - (j ? doneOf(st, j, s.hours) : s.done || 0));
 }
-// The booth plan staked by a member of household hh beside farm f's house, or null (a save before VB-1666).
-function homeStake(st, hh, f) {
-  let out = null;
-  stakedEach(st, (p) => {
-    if (out === null && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1) out = p;
-  });
-  return out;
-}
 // ---- the plan's tasks that cover a part of the farm ----
 // Whether a task of a plan of farm f's household's members (VB-1746: the played pawn's plan before) covers rung `what` of farm f: the
 // shelter by the farmstead task, a later rung by an upgrade task
@@ -191,7 +182,7 @@ function building(st, hh, f) {
       hoursLeft: Math.max(0, left),
     };
   }
-  const b = f.rung === 'shelter' && !s ? homeStake(st, hh, f) : null;
+  const b = f.rung === 'shelter' && !s ? stakedHome(st, hh, f) : null;
   if (b) return { what: 'shelter', step: b.steps[b.open || 0].kind, hoursLeft: hoursLeft(st, b, `booth:o${b.booth}`) };
   const c = homeSite(st, f);
   if (c) {
@@ -218,7 +209,7 @@ const WHY = {
   shelter: (st, hh, f) => {
     if (own(st, hh, f)) return own(st, hh, f);
     if (f.camp === true && !f.shelter) return BUILDS.farmstead.why(st, hh.holder); // the farmstead task's check: planned already
-    if (f.shelter || homeStake(st, hh, f)) return `the shelter at ${f.name} is being raised`;
+    if (f.shelter || stakedHome(st, hh, f)) return `the shelter at ${f.name} is being raised`;
     return null;
   },
   // a cottage is begun on a farm at its shelter whose household has none under way (sim/sites farmSite)

@@ -32,6 +32,14 @@ const hexDist = (q1, r1, q2, r2) => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
+// Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
+function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {
+  for (let k = 0; k < 6; k++) {
+    const j = w.nb[t * 6 + k];
+    if (j >= 0 && test(j)) return true;
+  }
+  return false;
+}
 function hexLocator(w: World) {
   const { R, COLS, ROWS, HW, AP } = w;
   return function (px, py, out) {
@@ -78,4 +86,4 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 
-export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, hexLocator, csample };
+export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, hexLocator, csample };
