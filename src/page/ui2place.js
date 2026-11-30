@@ -38,9 +38,33 @@ function ringItem(a, at, cls = '') {
     (open ? ringUnfold(a, at) : '')
   );
 }
+// Where what is carried goes: a target button (a target and a cart, the target's icon on it), whose tap unfolds the shortcuts above it:
+// the village, home and a tile. Home only for now: the sim carries every load home; the others show, but cannot be chosen.
+const CARRY_TO = [
+  ['village', () => actIcon('village'), 'To the village'],
+  ['home', () => actIcon('home'), 'Home'],
+  ['tile', () => goodIcon('tile'), 'To a tile'],
+];
+function carryTo() {
+  const open = !!hud.carryOpen,
+    to = CARRY_TO.find(([k]) => k === (hud.carryTo || 'home'));
+  return (
+    `<span class="u2-rcarry"><button type="button" class="u2-rto" data-hud="carryto" aria-expanded="${open}" ` +
+    `aria-label="Transport to: ${esc(to[2].toLowerCase())}" title="Transport to">${actIcon('target')}${goodIcon('cart')}` +
+    `<s>${to[1]()}</s></button>` +
+    (open
+      ? `<span class="u2-rpick">${CARRY_TO.map(
+          ([k, icon, say]) =>
+            `<button type="button" data-hud="carrypick" data-to="${k}" aria-label="${esc(say)}" title="${esc(say)}" ` +
+            `aria-pressed="${k === to[0]}"${k === 'home' ? '' : ' disabled'}>${icon()}</button>`,
+        ).join('')}</span>`
+      : '') +
+    '</span>'
+  );
+}
 // What an unfolded act takes and gives, in a thin panel above it whose pointer points at it: the walk to its site, what it takes,
 // what it gives and the carrying of it to its target, the parts it has in that order, each step's hours above the arrow into the
-// next, and the sum of them at the end (Kim, 30 Nov); its slider beside it, if it has one.
+// next, and the sum of them at the end; its slider beside it, if it has one.
 function ringUnfold(a, at) {
   const R = a.recipe,
     part = (p) =>
@@ -53,16 +77,17 @@ function ringUnfold(a, at) {
   else if (nodes.length) nodes[0][1] += R.hours || 0; // nothing taken: the walk's arrow leads on into the work
   let h = nodes.length ? '' : arrow(R.hours); // nothing before it: the work's arrow leads into what it gives
   nodes.push([side(R.gives), R.carry]);
-  if (R.carry !== undefined)
-    nodes.push([
-      `<span class="u2-rside"><span class="u2-rpart u2-rto">${goodIcon('cart')}${R.to || ''}</span></span>`,
-      0,
-    ]);
+  if (R.carry !== undefined) nodes.push([`<span class="u2-rside">${carryTo()}</span>`, 0]);
   nodes.forEach(([icons, hours], k) => (h += icons + (k < nodes.length - 1 ? arrow(hours) : '')));
   const total = (R.walk || 0) + (R.hours || 0) + (R.carry || 0);
   if (total && (R.walk !== undefined || R.carry !== undefined))
     h += `<span class="u2-rsum"><i>Σ</i><b>${fmtWork(total, 'short')}</b></span>`;
-  return `<div class="u2-runf" style="${ringAtCSS(at)}">${h}</div>` + (a.slider ? fellSVG(a, at) : '');
+  // a tap on the strip unfolds its reckoning above it, by each way of carrying
+  const calc = R.haul && hud.rcalc ? haulCalc(R) : '';
+  return (
+    `<div class="u2-runf${R.haul ? ' calc' : ''}" style="${ringAtCSS(at)}"${R.haul ? ' data-hud="rcalc"' : ''}>${calc}${h}</div>` +
+    (a.slider ? fellSVG(a, at) : '')
+  );
 }
 // ---- what an act takes and gives, and the walking and carrying around it (RECIPE_* in page/ui2land) ----
 // The recipe of a job kind or a plan's chain as a ring act's unfold shows it (page/ui2kit Recipe): where it is done and what it takes,
@@ -102,14 +127,70 @@ function walkHours(from, to) {
 // The legs of work at tile i done from the farmstead (page/ui2kit Recipe): the walk there, and carrying `trips` loads home, walking
 // back for the next between them; none at the farmstead itself.
 function tripLegs(i, trips = 0) {
-  const { f } = hudHouse();
+  const { f, hh } = hudHouse();
   if (!f || i === f.house) return {};
   const out = walkHours(f.house, i),
     back = walkHours(i, f.house);
   if (out === undefined) return {};
-  return trips && back !== undefined
-    ? { walk: out, carry: trips * back + (trips - 1) * out, to: actIcon('home') }
-    : { walk: out };
+  if (!trips || back === undefined) return { walk: out };
+  const haul = { loads: trips, out, back, by: haulBy(hh) };
+  const L = haulLegs(haul, haul.by);
+  return { walk: L.walk, carry: L.carry, haul };
+}
+// ---- carrying, three ways: by hand (on the back), by cart (a hand cart) and by ox cart ----
+// A way's loads a trip (a back load each: sim/rules TRAVEL.load, TRAVEL.hand and TRAVEL.cart) and its pace, of an unladen pawn's: laden,
+// and with the cart empty (a pawn with a cart walks at the cart's pace, laden or not: sim/carts pace).
+const HAUL = [
+  ['back', 'By hand', () => actIcon('walk') + actIcon('sack')],
+  ['hand', 'By cart', () => goodIcon('cart')],
+  ['ox', 'By ox cart', () => goodIcon('cart') + goodIcon('beast')],
+];
+const haulCap = (by) => (by === 'back' ? 1 : Sim.TRAVEL[by === 'hand' ? 'hand' : 'cart'] / Sim.TRAVEL.load);
+const haulHas = (hh, by) => by === 'back' || !!(hh && hh.carts && hh.carts.some((c) => c.kind === by));
+// The way the household's loads go: its ox cart, else its hand cart, else the back.
+const haulBy = (hh) => (haulHas(hh, 'ox') ? 'ox' : haulHas(hh, 'hand') ? 'hand' : 'back');
+// The walk out and the carrying of H ({loads, out, back: the walking hours each way, unladen}) by way `by`: the trips it takes, each
+// laden home at the way's pace, and back out between them empty.
+function haulLegs(H, by) {
+  const trips = Math.ceil(H.loads / haulCap(by) - 1e-9),
+    laden = Sim.TRAVEL.pace[by],
+    empty = by === 'back' ? 1 : laden;
+  return { walk: H.out / empty, carry: (trips * H.back) / laden + ((trips - 1) * H.out) / empty, trips };
+}
+// The reckoning of an unfolded act, behind a tap on its strip: each step's hours by each way of carrying (a column each; the way the
+// household's loads go marked, the ways it has no cart for dimmed), the trips, and the sum.
+function haulCalc(R) {
+  const H = R.haul,
+    { hh } = hudHouse(),
+    cols = HAUL.map(([by]) => ({ by, ...haulLegs(H, by) })),
+    t = (h) => fmtWork(h, 'short'),
+    cls = (k) => `${cols[k].by === H.by ? 'on' : ''}${haulHas(hh, cols[k].by) ? '' : ' none'}`,
+    row = (icon, cells) =>
+      `<tr><th>${icon}</th>${cells.map((c, k) => `<td class="${cls(k)}">${c}</td>`).join('')}</tr>`;
+  return (
+    '<div class="u2-rcalc"><table>' +
+    row(
+      '',
+      HAUL.map(([, , icon]) => icon()),
+    ) +
+    row(
+      actIcon('walk'),
+      cols.map((c) => t(c.walk)),
+    ) +
+    row(
+      actIcon('build'),
+      cols.map(() => t(R.hours || 0)),
+    ) +
+    row(
+      goodIcon('cart'),
+      cols.map((c) => `${t(c.carry)}<small>×${c.trips}</small>`),
+    ) +
+    row(
+      '<i class="u2-sigma">Σ</i>',
+      cols.map((c) => `<b>${t(c.walk + (R.hours || 0) + c.carry)}</b>`),
+    ) +
+    '</table></div>'
+  );
 }
 // Whether a kind gives something that is carried home from where it is done (not a field, a meadow or a building).
 const givesLoad = (kind) => {

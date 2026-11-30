@@ -634,7 +634,7 @@ function hudTap(sx, sy) {
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   hud.at = (i === hud.at && !pin) || i < 0 ? -1 : i;
   hud.band = pin && hud.at >= 0 ? pin : null;
-  hud.cinfo = hud.ring = hud.ract = null;
+  hud.cinfo = hud.ring = hud.ract = hud.carryOpen = hud.rcalc = null;
   hud.up = !!hud.band && hud.band.mark === 'up';
   hud.tapAt = performance.now();
   hud.msg = null;

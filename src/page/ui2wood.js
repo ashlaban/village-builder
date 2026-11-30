@@ -35,6 +35,8 @@ function woodNear(f) {
   return (hud.woodNear = best);
 }
 const fellTask = (i) => (hudPlanned() || { tasks: [] }).tasks.find((t) => t.kind === 'fell' && t.site === i) || null;
+// The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
+const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
 // The amount of trees to fell at tile i: the one chosen on its slider (hud.fellAt), else `n`; never past `max`.
 const fellAmount = (i, max, n) => Math.max(1, Math.min(max, hud.fellAt && hud.fellAt.tile === i ? hud.fellAt.n : n));
 // Fell n trees at tile i (of max standing): the act, its recipe (the forest tile; n timber, a load a tree; the felling's hours) and
@@ -83,7 +85,7 @@ function woodActs(i, f, facts) {
     return null;
   }
   const one = 'A tree felled and its timber carried home, a load a tree. One task of the plan.',
-    max = Math.max(1, Math.floor(w.trees[i])),
+    max = fellMax(i),
     n = fellAmount(i, max, hud.fellN || 1); // the amount on the slider, else the one last chosen
   facts.push(recipeFact('fell', 'fellr'));
   facts.push({
@@ -136,12 +138,9 @@ function fireAct(F, f, facts) {
     `Fell timber: ${plural(want, 'load')} at the nearest wood, ${plural(near.d, 'tile')} off, ` +
     'carried home as timber. Or tap any forest tile.';
   facts.push({ k: 'mend', chip: false, icon: actIcon('chop'), why });
-  const max = Math.max(n, Math.floor(w.trees[near.tile])); // a long tap's amounts go up to the trees there (page/ui2place)
-  return act({ hud: 'fell', tile: near.tile, n, max }, actIcon('chop'), `Fell ${n}`, {
-    say: why,
-    go: true,
-    plan: true,
-  });
+  const max = fellMax(near.tile),
+    n = fellAmount(near.tile, max, want); // what the fire wants, unless the slider says otherwise
+  return fellAct(near.tile, n, max, why);
 }
 // The house's wood: a chip of what lies at home ({fact}), and cutting it when it can be cut ({act}, or null).
 function houseWood(F) {

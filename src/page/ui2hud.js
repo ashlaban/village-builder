@@ -399,7 +399,14 @@ function hudClick(b) {
     { id, hh } = hudHouse();
   if (d.hud === 'close') hud.tab = null;
   else if (d.hud === 'ashut') hud.panel = hud.ainfo = null;
-  else if (d.hud === 'ringgrp')
+  else if (d.hud === 'rcalc')
+    hud.rcalc = !hud.rcalc; // an unfolded act's reckoning (page/ui2place haulCalc)
+  else if (d.hud === 'carryto')
+    hud.carryOpen = !hud.carryOpen; // the shortcuts of where a load goes (page/ui2place carryTo)
+  else if (d.hud === 'carrypick') {
+    if (d.to === 'home') hud.carryTo = 'home'; // home only, for now
+    hud.carryOpen = null;
+  } else if (d.hud === 'ringgrp')
     hud.ring = hud.ring === +d.slot ? null : +d.slot; // a group of acts on the ring unfolds or folds
   else if (d.hud === 'face') {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
@@ -528,8 +535,8 @@ if (UI2) {
       hud.markKey = '';
       return renderHud();
     }
-    if (hud.ract && (t || b)) {
-      hud.ract = null;
+    if (hud.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
+      hud.ract = hud.carryOpen = null;
       hud.markKey = '';
     }
     if (t && st && played() >= 0) {
