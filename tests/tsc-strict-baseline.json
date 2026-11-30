@@ -47,7 +47,7 @@
  "src/sim/crops.ts": 5,
  "src/sim/crowding.ts": 28,
  "src/sim/customs.ts": 23,
- "src/sim/day.ts": 247,
+ "src/sim/day.ts": 180,
  "src/sim/days.ts": 14,
  "src/sim/deaths.ts": 11,
  "src/sim/decisions.ts": 35,
