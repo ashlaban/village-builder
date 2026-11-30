@@ -209,7 +209,7 @@ function matchRules(st: State) {
   const tenant = (id) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
   const rank = (h) => {
     if (!ranks.has(h)) {
-      const deps = new Set();
+      const deps = new Set<number>();
       ranks.set(h, heirRanking(st, st.households[h], null, false, null, deps));
       for (const id of deps) {
         if (readers.has(id)) readers.get(id).add(h);

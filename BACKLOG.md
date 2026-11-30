@@ -170,7 +170,6 @@ By arch, in the order of the Archs table, then priority and ID. Each waits for t
 | ID | Name | Arch | Pri | Size | Waits for | Summary |
 |----|------|------|-----|------|-----------|---------|
 | [VB-166](backlog/VB-166.md)<a id="VB-166"></a> | A frame-time budget for the page, in headless Chromium | yardstick | 3 | S | Kim | Measure the page's frame times in headless Chromium, so a costly drawing change is caught when it lands. |
-| [VB-383](backlog/VB-383.md)<a id="VB-383"></a> | Commands and holders typed | yardstick | 3 | M | [VB-382](#VB-382) | Type store holders, commands, and the parameters of heirRanking and post. |
 | [VB-384](backlog/VB-384.md)<a id="VB-384"></a> | strict, measured, with a baseline that only falls | yardstick | 3 | S | [VB-382](#VB-382) | Add `tsconfig.strict.json` (`strict`, plus `noUncheckedIndexedAccess` to be decided) over all modules and a script that counts its errors by file and . |
 | [VB-385](backlog/VB-385.md)<a id="VB-385"></a> | strict for the kernel and material layers | yardstick | 3 | M | [VB-384](#VB-384) | Bring the modules of the kernel and material layers (`src/layers.json`: 23 and 13 modules) to zero errors under `tsconfig.strict.json`, without changi. |
 | [VB-386](backlog/VB-386.md)<a id="VB-386"></a> | strict for social, agency and derived; gen; the page; and the docs checked | yardstick | 3 | M | [VB-385](#VB-385) | Extend strict type checking to the remaining modules, clear the baseline, and review the documentation owed by earlier tasks. |
