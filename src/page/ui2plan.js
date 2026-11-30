@@ -85,12 +85,12 @@ const HUD_CHAIN = {
 // Why a task of the plan waits (Sim.planView's `waits`, VB-1651), in words; '' while it is worked or next.
 const hudClock = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
-  return d <= 0 ? `at ${hudHour(Math.floor(t % Sim.DAY))}` : d === 1 ? 'tomorrow' : `in ${gameDays(d)}`;
+  return d <= 0 ? `at ${hudHour(Math.floor(t % Sim.DAY))}` : d === 1 ? 'tomorrow' : `in ${fmtDays(d)}`;
 };
 function hudWaits(x) {
   if (!x) return '';
   if (x.why === 'hand') {
-    const ago = x.since === null ? '' : `, begun ${workSpan(Math.max(1, st.t - x.since))} ago`;
+    const ago = x.since === null ? '' : `, begun ${fmtWork(Math.max(1, st.t - x.since))} ago`;
     return `Waits for the order given by hand (${commandWords(x)})${ago}: it goes first.`;
   }
   if (x.why === 'before') return `Waits its turn: number ${x.i + 1} in the plan is worked first.`;

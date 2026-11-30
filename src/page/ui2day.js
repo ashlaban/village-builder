@@ -135,9 +135,9 @@ function dayFacts(A, P, pc, t) {
     out.push({
       k: 'resume',
       icon: `<span class="u2-dres">${dayMeter(r)}</span>`,
-      n: `${workSpan(r.done, 'number')}/${workSpan(r.left, 'number')}`,
+      n: `${fmtWork(r.done, 'short')}/${fmtWork(r.left, 'short')}`,
       label: 'Taken up again',
-      why: `Broken off at nightfall and taken up again: ${workSpan(r.done)} done, ${workSpan(r.left)} left. Nothing is lost by the night.`,
+      why: `Broken off at nightfall and taken up again: ${fmtWork(r.done)} done, ${fmtWork(r.left)} left. Nothing is lost by the night.`,
     });
   return out;
 }

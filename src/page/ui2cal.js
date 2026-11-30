@@ -1,13 +1,13 @@
 // @sys page/ui2cal: the calendar corner of the new interface: its button and the year it unfolds (sow, grow, harvest, hay, frost)
 // ======== the calendar (Kim's mobile layout, 28 Nov 2026) ========
 // The calendar is not the plan (Kim): it shows the year and its seasons, mainly when to sow and when to harvest. The button at top left
-// shows the season and the game week (I to III) over twelve pips, one a game week; a tap unfolds the year: a row per crop the household
+// shows the season and the week (I to III) over twelve pips, one a game week; a tap unfolds the year: a row per crop the household
 // holds seed for, then hay and frost, across the twelve game weeks, with a line at today. A tap on a bar unfolds a small panel right
 // there with what the bar does not already show (needs → gives, as icons); its words are behind its i.
 let u2CalKey = '',
   u2CalTap = null; // the tapped bar: {k: row key, kind, x, y} (x, y in the sheet's pixels)
 const U2_WEEK = ['I', 'II', 'III'];
-// The year as shown begins at winter's second game week (Kim, 29 Nov: winter I is December): the sim's own year still turns in spring,
+// The year as shown begins at winter's second week (Kim, 29 Nov: winter I is December): the sim's own year still turns in spring,
 // so what is drawn is moved by U2_Y0 game days, and the year's number turns there too. A run starts at winter II (VB-2120), in the
 // sim's year 1, whose spring is the sim's year 2: the year shown is 1 from the start to the next winter II.
 const U2_Y0 = Sim.SHOWN_DOY, // winter week II, in the sim's days of the year (sim/rules)
@@ -16,15 +16,15 @@ const U2_Y0 = Sim.SHOWN_DOY, // winter week II, in the sim's days of the year (s
   u2WeekName = (k) => U2_WEEK[((k + U2_Y0 / 4) % 12) % 3]; // a shown game week's numeral
 const u2CropIcon = (k) => goodIcon(k === 'barley' ? 'grain' : k);
 function u2CalButton(c) {
-  const wk = Math.floor(c.doy / 4), // the game week of the sim's year, 0 to 11 (a game week is 4 game days)
+  const wk = Math.floor(c.doy / 4), // the week of the sim's year, 0 to 11 (a week is 4 game days)
     shown = Math.floor(u2ShownDay(c.doy) / 4); // and of the year as shown
   let pips = '';
   for (let k = 0; k < 12; k++)
     pips += `<i class="${k < shown ? 'p' : k === shown ? 't' : ''}${(k + U2_Y0 / 4) % 3 === 0 && k ? ' g' : ''}"></i>`;
   const s = Sim.SEASONS[c.season];
   u2.cal.innerHTML = `<span class="u2-calrow">${seasonIcon(c.season)}<b>${U2_WEEK[wk % 3]}</b></span><span class="u2-pips">${pips}</span>`;
-  u2.cal.setAttribute('aria-label', `The calendar: ${s}, game week ${U2_WEEK[wk % 3]}, year ${u2Year(c)}`);
-  u2.cal.title = `${cap(s)}, game week ${U2_WEEK[wk % 3]}`;
+  u2.cal.setAttribute('aria-label', `The calendar: ${s}, week ${U2_WEEK[wk % 3]}, year ${u2Year(c)}`);
+  u2.cal.title = `${cap(s)}, week ${U2_WEEK[wk % 3]}`;
 }
 // The rows: [{k, icon, label, segs: [{a, b, kind}]}], a and b game days of the year (0 to 47), b inclusive, never across the year's end.
 function u2CalRows(hh) {
@@ -86,7 +86,7 @@ function renderCal() {
   }
   let h =
     `<header><b>Year ${u2Year(c)}</b><span>${cap(s)} · ` +
-    `game week ${U2_WEEK[Math.floor(c.sday / 4)]} · game day ${c.sday + 1}</span></header>` +
+    `week ${U2_WEEK[Math.floor(c.sday / 4)]} · day ${c.sday + 1}</span></header>` +
     `<div class="u2-cyear"><div class="u2-cseasons">${blocks
       .map(
         (x) =>
@@ -140,7 +140,7 @@ function u2CalPop(t) {
     words =
       t.kind === 'risk' && t.a < 12
         ? 'Night frost is still likely until the thaw, early in spring: no ground is tilled or sown before it.'
-        : `The first frost is expected about autumn game day ${d}. A spring crop still standing in its field is lost, and goods left outside spoil.`;
+        : `The first frost is expected about autumn day ${d}. A spring crop still standing in its field is lost, and goods left outside spoil.`;
   } else if (t.k === 'hay') {
     line = q(goodIcon('meadow')) + pl + q(actIcon('mow')) + ar + q(goodIcon('hay'), undefined, 'out');
     words = 'Meadows are mown from the start of summer to early autumn. Hay feeds the animals through the winter.';
@@ -148,8 +148,8 @@ function u2CalPop(t) {
     line = q(goodIcon('field')) + pl + q(u2CropIcon(t.k), C.seed) + ar + q(u2CropIcon(t.k), C.yield, 'out');
     words = `A ploughed field sown with ${C.seed} of seed gives about ${C.yield} of ${t.k} in a fair year.`;
   } else if (t.kind === 'grow') {
-    line = q(u2CropIcon(t.k)) + q(actIcon('wait'), `${C.ripe}${unitIcon('day', 'game days')}`);
-    words = `${cap(t.k)} takes ${C.ripe} game days from sowing to ripe.${C.winter ? ' It stands through the winter.' : ''}`;
+    line = q(u2CropIcon(t.k)) + q(actIcon('wait'), `${C.ripe}${unitIcon('day', 'days')}`);
+    words = `${cap(t.k)} takes ${plural(C.ripe, 'day')} from sowing to ripe.${C.winter ? ' It stands through the winter.' : ''}`;
   } else {
     line =
       q(actIcon('mow'), `${C.hours.reap + C.hours.thresh}${unitIcon('clock', 'hours of work')}`) +

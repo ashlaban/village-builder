@@ -52,34 +52,34 @@ function hudYear(hh, f) {
   } else if (sow && c.doy <= sow[1] && sown < Math.max(1, fields.length)) {
     const n = sow[1] - c.doy + 1;
     line = fields.length
-      ? `Sow by spring day ${sow[1] + 1}: ${gameDays(n)} left, ${sown} of ${plural(fields.length, 'field')} sown`
-      : `Sowing closes after spring day ${sow[1] + 1}: ${gameDays(n)} left, and no field is broken yet`;
+      ? `Sow by spring day ${sow[1] + 1}: ${fmtDays(n)} left, ${sown} of ${plural(fields.length, 'field')} sown`
+      : `Sowing closes after spring day ${sow[1] + 1}: ${fmtDays(n)} left, and no field is broken yet`;
     press = n <= 3 ? 2 : 1;
     win = 'plant';
     chips = [
-      left(actIcon('sow'), n, `Sowing: ${gameDays(n)} left`),
+      left(actIcon('sow'), n, `Sowing: ${fmtDays(n)} left`),
       fields.length
         ? { icon: goodIcon('field'), n: `${sown}/${fields.length}`, label: `${sown} of ${fields.length} sown` }
         : { icon: `<span class="gap">${goodIcon('field')}</span>`, n: '', label: 'No field yet' },
     ];
   } else if (c.doy < hay[0]) {
-    line = `Haymaking opens in ${gameDays(hay[0] - c.doy)}`;
+    line = `Haymaking opens in ${fmtDays(hay[0] - c.doy)}`;
     press = 0;
     chips = [left(actIcon('wait') + actIcon('hay'), hay[0] - c.doy, line)];
   } else if (c.doy <= hay[1]) {
     const n = hay[1] - c.doy + 1;
-    line = `Haymaking: ${gameDays(n)} left to mow`;
+    line = `Haymaking: ${fmtDays(n)} left to mow`;
     press = n <= 3 ? 2 : 1;
     win = 'hay';
     chips = [left(actIcon('hay'), n, line)];
   } else if (c.season < 3) {
     const out = fields.some((x) => ['sown', 'growing', 'ripe', 'stooks'].includes(x.stage)); // a crop still on its field
-    line = `Winter in ${gameDays(3 * S - c.doy)}${out ? ': bring in the harvest and the wood' : ''}`;
+    line = `Winter in ${fmtDays(3 * S - c.doy)}${out ? ': bring in the harvest and the wood' : ''}`;
     press = 3 * S - c.doy <= 4 ? 1 : 0;
     win = 'harvest';
-    chips = [left(goodIcon('cold'), 3 * S - c.doy, `Winter in ${gameDays(3 * S - c.doy)}`)];
+    chips = [left(goodIcon('cold'), 3 * S - c.doy, `Winter in ${fmtDays(3 * S - c.doy)}`)];
   } else {
-    line = `Winter: ${gameDays(4 * S - c.doy)} to spring`;
+    line = `Winter: ${fmtDays(4 * S - c.doy)} to spring`;
     press = 0;
     chips = [left(seasonIcon(0), 4 * S - c.doy, line)];
   }
@@ -121,7 +121,7 @@ function renderYear() {
       .map(
         (x) =>
           `<span class="u2-ychip" aria-hidden="true">${x.icon}${x.n ? `<b>${esc(x.n)}</b>` : ''}` +
-          `${x.unit ? unitIcon('day', `game ${x.unit}`) : ''}</span>`, // the unit an icon (Kim, 29 Nov)
+          `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim, 29 Nov)
       )
       .join('')}</button>` +
     // a tap on the line unfolds its panel under it: the words, and the window's act (Kim, 29 Nov: the act's button no longer in the bar)
@@ -177,7 +177,7 @@ function fieldLine(fd) {
     c = Sim.cal(st.t);
   if (fd.stage === 'sown' || fd.stage === 'growing') {
     const g = Math.min(C.ripe, Math.max(0, day - fd.sown));
-    return [fieldName(fd), `Ripe in ${gameDays(C.ripe - g)}`, 0];
+    return [fieldName(fd), `Ripe in ${fmtDays(C.ripe - g)}`, 0];
   }
   if (fd.stage === 'ripe') return [fieldName(fd), 'Ripe: reap it now', 2];
   if (fd.stage === 'stooks') return [fieldName(fd), 'In stooks: carry in and thresh', 1];
@@ -188,7 +188,7 @@ function fieldLine(fd) {
   return [
     fieldName(fd),
     (fd.stage === 'plowed' ? 'Ready to sow: ' : 'Hoe, then sow: ') + // the state the old title said ("Field 2: ready to sow barley")
-      (open ? `${gameDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
+      (open ? `${fmtDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
     open ? (left <= 3 ? 2 : 1) : 0,
   ];
 }

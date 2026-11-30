@@ -106,7 +106,7 @@ function fieldPin(fd) {
       goodIcon(GOOD_PATHS[fd.crop] ? fd.crop : 'seed'),
       n,
       0,
-      `The ${fd.crop} grows: about ${gameDays(n)} until it is ripe.`,
+      `The ${fd.crop} grows: about ${fmtDays(n)} until it is ripe.`,
     ];
   }
   if (fd.stage === 'ripe')
@@ -125,7 +125,7 @@ function fieldPin(fd) {
     open ? (left <= 3 ? 2 : 1) : 0,
     `Waits to be ${plowed ? 'sown' : 'hoed, then sown'} with ${fd.crop}` +
       (open
-        ? `: ${gameDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
+        ? `: ${fmtDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
         : ': the sowing is not open now.'),
   ];
 }
@@ -340,7 +340,7 @@ function hudCall(i, id, hh, f, parts = false) {
     if (FV) {
       if (FV.rung !== 'camp') title = `${f.name}: ${ladderOf(FV.rung).name.toLowerCase()}`;
       const now = ladderBuilding(FV);
-      if (now) say('building', actIcon('build'), now, { n: workSpan(FV.building.hoursLeft, 'number'), label: now });
+      if (now) say('building', actIcon('build'), now, { n: fmtWork(FV.building.hoursLeft, 'short'), label: now });
       // the upgrade icon's card, opened by the icon on the land or by this button
       acts +=
         `<button type="button" class="u2-chip up" data-hud="uptoggle" aria-pressed="${!!hud.up}">${actIcon('build')} Build up</button>` +
@@ -430,8 +430,8 @@ function hudCall(i, id, hh, f, parts = false) {
     say(
       'gap',
       `<span class="gap">${HUD_CHAIN[gap.goal].icon()}</span>`,
-      `Nothing in the plan sees to it, and ${gameDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
-      { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${gameDays(gap.days)} left` },
+      `Nothing in the plan sees to it, and ${fmtDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
+      { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${fmtDays(gap.days)} left` },
     );
   for (const c of chains)
     say(
@@ -554,7 +554,7 @@ function hudMarks(id, hh, f) {
     planned.set(t.site, {
       why:
         `${hudKind(t.kind)} is number ${k + 1} in the plan (the square).` +
-        (days === '' ? '' : ` It is done in about ${gameDays(days)} (the round number).`) +
+        (days === '' ? '' : ` It is done in about ${fmtDays(days)} (the round number).`) +
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
@@ -570,7 +570,7 @@ function hudMarks(id, hh, f) {
         tile: g.tile,
         cls: 'u2-pin press2 gap',
         html: hudPin(HUD_CHAIN[g.goal].icon(), g.days),
-        why: `Pressing, and nothing in the plan sees to it: ${gameDays(g.days)} left (the number) until ${g.deadline.what}.`,
+        why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
       });
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
   marks.push(...planned.values());
@@ -595,7 +595,7 @@ function hudMarks(id, hh, f) {
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
         (mv.frost && mv.lying
-          ? ` What still lies here at the frost is lost: ${gameDays(hudDaysTo(mv.frost.t))} left (the number).`
+          ? ` What still lies here at the frost is lost: ${fmtDays(hudDaysTo(mv.frost.t))} left (the number).`
           : ''),
     });
   if (O && f.house !== hud.at)

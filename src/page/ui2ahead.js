@@ -148,7 +148,7 @@ function laneHTML(A, P) {
     rows +=
       `<div class="u2-lrow">${dead(g.deadline, pc, false, name)}` +
       `<button type="button" class="u2-lgap${hud.pc === pc ? ' sel' : ''}" data-pc="${pc}" style="${span}" ` +
-      `aria-label="${esc(`${name}: nothing planned, ${gameDays(g.days)} left before ${g.deadline.what}`)}" title="${esc(`${name}: nothing planned`)}">` +
+      `aria-label="${esc(`${name}: nothing planned, ${fmtDays(g.days)} left before ${g.deadline.what}`)}" title="${esc(`${name}: nothing planned`)}">` +
       `${HUD_CHAIN[g.goal].icon()}</button></div>`;
   }
   for (const x of lying) {
@@ -207,7 +207,7 @@ const laneDayOf = (a, b) => (Sim.cal(a).season === Sim.cal(b).season ? laneDayN(
 const laneIn = (t) => Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
 const laneInWords = (t) => {
   const n = laneIn(t);
-  return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${gameDays(n)}`;
+  return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${fmtDays(n)}`;
 };
 const LANE_VERDICT_ICON = { 'in time': 'vok', tight: 'vtight', late: 'vlate' };
 const laneVerdictIcon = (v) => actIcon(LANE_VERDICT_ICON[v] || 'vok');
@@ -258,14 +258,14 @@ function laneWorkFact(e) {
   return {
     k: 'work',
     icon: actIcon('clock'),
-    n: workSpan(e.hours.mid + more, 'number'),
-    label: `${workSpan(e.hours.mid + more)} of work`,
+    n: fmtWork(e.hours.mid + more, 'short'),
+    label: `${fmtWork(e.hours.mid + more)} of work`,
     why:
-      `Work: about ${workSpan(e.hours.mid)}` +
-      (e.hours.hi > e.hours.mid ? `, ${workSpan(e.hours.hi)} if it goes slowly` : '') +
+      `Work: about ${fmtWork(e.hours.mid)}` +
+      (e.hours.hi > e.hours.mid ? `, ${fmtWork(e.hours.hi)} if it goes slowly` : '') +
       (steps ? ` (${steps})` : '') +
       (e.rough ? ', roughly' : '') +
-      (more ? `, then ${workSpan(more)} more until ${e.then.crop} is sown` : '') +
+      (more ? `, then ${fmtWork(more)} more until ${e.then.crop} is sown` : '') +
       '.',
   };
 }
@@ -391,8 +391,8 @@ function laneLyingCard(arg) {
         k: 'left',
         icon: actIcon('wait'),
         n: String(days),
-        label: `${gameDays(days)} left`,
-        why: `${gameDays(days)} left before the frost.`,
+        label: `${fmtDays(days)} left`,
+        why: `${fmtDays(days)} left before the frost.`,
       },
       x.key
         ? null
@@ -427,8 +427,8 @@ function laneGapCard(tile) {
         k: 'left',
         icon: actIcon('wait'),
         n: String(Math.max(0, g.days)),
-        label: `${gameDays(g.days)} left`,
-        why: `${gameDays(Math.max(0, g.days))} left before ${g.deadline.what}.`,
+        label: `${fmtDays(g.days)} left`,
+        why: `${fmtDays(Math.max(0, g.days))} left before ${g.deadline.what}.`,
       },
     ],
     acts:
