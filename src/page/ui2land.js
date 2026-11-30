@@ -42,10 +42,10 @@ const hudLasts = (O, k) =>
 function hudGauges(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return 'The bars under the house are food, firewood and hay: they are reckoned on the first morning.';
-  const goods = HUD_STORES.filter(([k]) => O[k].state !== 'none'),
-    left = goods.some(([k]) => (O[k].parts.left || []).length);
+  const goods = STORE_GOODS.filter(({ k }) => O[k].state !== 'none'),
+    left = goods.some(({ k }) => (O[k].parts.left || []).length);
   return (
-    goods.map(([k, label]) => `${label}: ${hudLasts(O, k)}.`).join(' ') +
+    goods.map(({ k, name }) => `${name}: ${hudLasts(O, k)}.`).join(' ') +
     (left ? ' Some is not counted, for want of a task of the plan: Stores says what.' : '')
   );
 }
@@ -101,7 +101,7 @@ const hudGaps = () =>
         .map((g) => ({ ...g, days: hudDaysTo(g.deadline.t) }))
     : [];
 // A field's pin: the icon of what it waits for, a number of days where one counts (to ripe, or left to sow), and how pressing it is.
-// The words are the tile's callout (fieldLine), a tap away.
+// The words are its panel's, a tap away.
 function fieldPin(fd) {
   const C = VB['sim/crops'].CROPS[fd.crop],
     c = Sim.cal(st.t),

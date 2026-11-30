@@ -208,28 +208,6 @@ function fieldName(fd) {
   if (!C || C.fallow) return 'Fallow field';
   return `${cap(fd.crop)} field`;
 }
-function fieldLine(fd) {
-  const CROPS = VB['sim/crops'].CROPS,
-    C = CROPS[fd.crop],
-    day = Math.floor(st.t / Sim.DAY),
-    c = Sim.cal(st.t);
-  if (fd.stage === 'sown' || fd.stage === 'growing') {
-    const g = Math.min(C.ripe, Math.max(0, day - fd.sown));
-    return [fieldName(fd), `Ripe in ${fmtDays(C.ripe - g)}`, 0];
-  }
-  if (fd.stage === 'ripe') return [fieldName(fd), 'Ripe: reap it now', 2];
-  if (fd.stage === 'stooks') return [fieldName(fd), 'In stooks: carry in and thresh', 1];
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') return [fieldName(fd), 'Clear it again', 1];
-  if (C.fallow) return [fieldName(fd), 'Till it in summer', 0];
-  const open = c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2],
-    left = C.sow[2] - c.sday + 1;
-  return [
-    fieldName(fd),
-    (fd.stage === 'plowed' ? 'Ready to sow: ' : 'Hoe, then sow: ') + // the state the old title said ("Field 2: ready to sow barley")
-      (open ? `${fmtDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
-    open ? (left <= 3 ? 2 : 1) : 0,
-  ];
-}
 const HUD_PROJECT = {
   field: 'a new field',
   meadow: 'a hay meadow',
@@ -237,11 +215,6 @@ const HUD_PROJECT = {
   storehouse: 'a storehouse',
   well: 'a well',
 };
-const HUD_STORES = [
-  ['food', 'Food', 'rations'],
-  ['fuel', 'Firewood', 'measures'], // a load home is Sim.ECON.woodPerTrip measures
-  ['hay', 'Hay', 'loads'],
-];
 // What the outlook of a household planned by hand left out for want of a task (parts.left, VB-1661): a dashed chip of the good and how
 // much, its sentence a tap away, and the way to it as buttons.
 function storeLeft(x, f, unit, good, k) {
@@ -297,7 +270,6 @@ const STORE_KEY =
   'filled as far as the store lasts into it. Green: it lasts the year; gold: it runs short; red: it runs badly short. A faded cell: ' +
   'none of it is needed that season. Counted: what is in store, and what the tasks of the plan bring in, nothing else. A dashed chip: ' +
   'what is not counted, for want of a task of the plan.';
-const STORE_ICON = { food: 'grain', fuel: 'wood', hay: 'hay' };
 // The stores: a row a good, its icon, its meter of the seasons ahead and the season it lasts to; the words behind a chip or "i" (hud.sinfo).
 function storesHTML(hh) {
   const O = Sim.supplyOutlook(st, hh.id),
@@ -315,11 +287,11 @@ function storesHTML(hh) {
     return `<div class="u2-facts">${factChips(none, 'sinfo')}</div>${factWords(none, 'sinfo')}`;
   }
   let h = '';
-  for (const [key, label, unit] of HUD_STORES) {
+  for (const { k: key, icon, name: label, unit } of STORE_GOODS) {
     const s = O[key];
     if (s.state === 'none') continue;
     const coming = s.parts.intakes.reduce((n, x) => n + x.n, 0),
-      left = (s.parts.left || []).map((x, k) => storeLeft(x, f, unit, STORE_ICON[key], `${key}-left${k}`)),
+      left = (s.parts.left || []).map((x, k) => storeLeft(x, f, unit, icon, `${key}-left${k}`)),
       runs = Sim.SEASONS[(O.season + s.season) % 4],
       facts = [
         s.state === 'safe'
@@ -368,7 +340,7 @@ function storesHTML(hh) {
         })
         .join('');
     h +=
-      `<div class="u2-store ${s.state}"><div class="u2-shead">${goodIcon(STORE_ICON[key])}<b>${label}</b>` +
+      `<div class="u2-store ${s.state}"><div class="u2-shead">${goodIcon(icon)}<b>${label}</b>` +
       `<div class="u2-facts">${factChips(facts, 'sinfo')}</div></div><div class="u2-cells">${cells}</div>` +
       factWords(facts, 'sinfo') +
       (left.some((x) => x.acts) ? `<div class="u2-row2">${left.map((x) => x.acts).join('')}</div>` : '') +

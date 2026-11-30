@@ -86,11 +86,12 @@ function anchorMark(hh, f) {
     html,
   };
 }
-const ANCHOR_STORES = [
-  // the good, its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader
-  ['food', 'grain', 'Grain', () => goodIcon('meals'), 'rations'],
-  ['fuel', 'wood', 'Firewood', () => goodIcon('wood'), 'measures'],
-  ['hay', 'hay', 'Hay', () => goodIcon('cart'), 'loads'],
+// The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,
+// its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader and the words.
+const STORE_GOODS = [
+  { k: 'food', icon: 'grain', name: 'Food', unitIcon: () => goodIcon('meals'), unit: 'rations' },
+  { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'measures' }, // a load home is Sim.ECON.woodPerTrip
+  { k: 'hay', icon: 'hay', name: 'Hay', unitIcon: () => goodIcon('cart'), unit: 'loads' },
 ];
 // The year's four seasons as one icon: a wheel in quarters, the unit a store's chip counts in.
 const SEASONS_ICON =
@@ -105,7 +106,7 @@ function anchorStores(hh) {
   if (!O) return null;
   const gone = anchorGone(O); // the share of this season already past
   let rows = '';
-  for (const [key, icon, name, unitIcon, unit] of ANCHOR_STORES) {
+  for (const { k: key, icon, name, unitIcon, unit } of STORE_GOODS) {
     const s = O[key];
     if (!s || s.state === 'none') continue;
     const n = Math.round(s.parts.store),
