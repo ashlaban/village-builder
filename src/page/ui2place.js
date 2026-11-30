@@ -195,8 +195,7 @@ function placeList(i) {
 // release); letting go away from it cancels.
 const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
   FELL_HOLD = 450,
-  FELL_SIDES = 3, // the track's length in sides of its hexagon: from one side corner round the bottom to the other
-  FELL_OFF = 0.7; // how far from the track (in ring radii) a release still counts
+  FELL_OFF = 0.5; // how far from the track (in ring radii) a release still counts
 // A point on the outline of a hexagon of radius r whose corners lie at 0, 60, ... degrees (y downwards): s counts sides from the corner
 // at 0 degrees, clockwise.
 function hexOutline(s, r) {
@@ -212,16 +211,14 @@ const fellSteps = (max) => {
   return [...st, Math.min(max, 100)];
 };
 let fellHold = null; // {btn, ring, timer, open, svg, pts, steps, pick, start}
-// The track's point at u (0 at Fell itself, 1 at its end), in ring radii: it unfolds from Fell (Kim, 30 Nov), straight out from Fell's
-// corner of the ring to the same corner of the hexagon twice as large, then along that hexagon's outline. u is spread by length: the
-// way out is one ring radius, each side of the outline two.
-const FELL_OUT = 1 / (1 + 2 * FELL_SIDES);
+// The track's point at u (0 at its first step, 1 at its last), in ring radii (the ring through Fell is radius 1): a stretch of the
+// ring's own hexagon centred on Fell, FELL_SPAN tile widths long (Kim, 30 Nov: much smaller, at most 3 hexes, centred on the action's
+// hex), running down from the side nearer the panel so that the amounts grow away from it.
+const FELL_SPAN = 3,
+  FELL_HALF = () => (FELL_SPAN * Math.sqrt(3)) / 1.8 / 2; // half the track in ring radii (a tile is sqrt(3)/1.8 ring radii)
 function fellAt(H, u) {
-  if (u <= FELL_OUT) {
-    const [x, y] = hexOutline(H.s0, 1);
-    return [x * (1 + u / FELL_OUT), y * (1 + u / FELL_OUT)];
-  }
-  return hexOutline((((H.s0 + H.dir * ((u - FELL_OUT) / (1 - FELL_OUT)) * FELL_SIDES) % 6) + 6) % 6, 2);
+  const h = FELL_HALF();
+  return hexOutline((((H.s0 + H.dir * (u * 2 * h - h)) % 6) + 6) % 6, 1);
 }
 function fellDraw(H) {
   const n = H.steps.length,
@@ -243,24 +240,25 @@ function fellDraw(H) {
         const [x, y] = fellAt(H, n > 1 ? j / (n - 1) : 0),
           [ox, oy] = [x * 1.13, y * 1.13]; // the step's number just outside the track
         return (
-          `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="0.05" class="tick${j <= k ? ' on' : ''}"/>` +
-          `<text x="${ox.toFixed(3)}" y="${(oy + 0.06).toFixed(3)}" class="${j === k ? 'on' : ''}">${v}</text>`
+          `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="0.03" class="tick${j <= k ? ' on' : ''}"/>` +
+          `<text x="${ox.toFixed(3)}" y="${(oy + 0.04).toFixed(3)}" class="${j === k ? 'on' : ''}">${v}</text>`
         );
       })
       .join('');
   H.svg.innerHTML =
     `<polyline class="track" points="${pts(0, 1)}"/><polyline class="fill" points="${pts(0, u)}"/>${ticks}` +
-    `<circle class="thumb" cx="${tx.toFixed(3)}" cy="${ty.toFixed(3)}" r="0.3"/>` +
-    `<text class="thumbn" x="${tx.toFixed(3)}" y="${(ty + 0.1).toFixed(3)}">${H.steps[k]}</text>`;
+    `<circle class="thumb" cx="${tx.toFixed(3)}" cy="${ty.toFixed(3)}" r="0.17"/>` +
+    `<text class="thumbn" x="${tx.toFixed(3)}" y="${(ty + 0.055).toFixed(3)}">${H.steps[k]}</text>`;
   const label = H.btn.querySelector('span');
   if (label) label.textContent = `Fell ${H.steps[k]}`;
 }
 function fellOpen(H) {
   const R = parseFloat(getComputedStyle(H.ring).getPropertyValue('--R')) || 30,
-    left = parseFloat(H.btn.style.left.replace(/.*\*\s*/, '')) || 0; // the act's place on the ring: calc(var(--R) * dx)
+    left = parseFloat(H.btn.style.left.replace(/.*\*\s*/, '')) || 0, // the act's place on the ring: calc(var(--R) * dx)
+    top = parseFloat(H.btn.style.top.replace(/.*\*\s*/, '')) || 0;
   H.open = true;
-  H.dir = left >= 0 ? 1 : -1; // from the right corner clockwise (down), from the left anticlockwise (down): away from the panel
-  H.s0 = left >= 0 ? 0 : 3;
+  H.dir = left >= 0 ? 1 : -1; // on the right clockwise (down), on the left anticlockwise (down): the amounts grow away from the panel
+  H.s0 = Math.round(((Math.atan2(top, left) * 3) / Math.PI + 6) % 6); // Fell's corner of the ring, in sides from 0 degrees
   H.steps = fellSteps(+H.btn.dataset.max || 1);
   const n = +H.btn.dataset.n || 1;
   H.start = Math.max(
@@ -270,8 +268,8 @@ function fellOpen(H) {
   H.pick = null;
   H.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   H.svg.setAttribute('class', 'u2-fslider');
-  H.svg.setAttribute('viewBox', '-2.6 -2.6 5.2 5.2');
-  H.svg.style.cssText = `width:${(5.2 * R).toFixed(1)}px;height:${(5.2 * R).toFixed(1)}px`;
+  H.svg.setAttribute('viewBox', '-1.6 -1.6 3.2 3.2');
+  H.svg.style.cssText = `width:${(3.2 * R).toFixed(1)}px;height:${(3.2 * R).toFixed(1)}px`;
   H.ring.appendChild(H.svg);
   H.btn.classList.add('sliding');
   fellDraw(H);
