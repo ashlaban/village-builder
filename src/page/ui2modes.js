@@ -100,11 +100,12 @@ function renderModes() {
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
   if (hud.place) buildPick(null);
+  if (hudPanelTab(tab)) return;
   if (tab === 'build') {
     if (hud.tab !== 'build') hudTab('build');
   } else {
     hud.tab = tab;
-    hud.msg = hud.sinfo = hud.binfo = hud.yard = null;
+    hud.msg = hud.binfo = hud.yard = null;
     hud.key = '';
     u2.sheet.scrollTop = 0;
   }

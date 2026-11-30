@@ -465,6 +465,11 @@ p.u2-pinfo { display: block; }
 /* the reckoning, a panel unfolded from its chip: its ^ under the chip, its right edge by the chip's */
 .u2-abody.u2-arecp { position: absolute; z-index: 3; top: calc(100% + 10px); right: -6px; min-width: 190px; font-size: 13px; gap: 2px; }
 .u2-abody.u2-arecp::after { left: auto; right: 20px; margin-left: 0; }
+.u2 .u2-astore .u2-aname[aria-pressed='true'] { background: rgba(31, 42, 38, 0.1); color: inherit; border-radius: 6px; outline: 0; }
+.u2-abody.u2-arecp:has(.left) { min-width: 230px; }
+.u2-arecs div.head { margin-top: 4px; } .u2-arecs div.head:first-child { margin-top: 0; }
+.u2-arecs div.left { color: var(--soft); border: 1px dashed var(--soft); border-radius: 6px; padding: 0 4px; margin-top: 2px; }
+.u2 .u2-aname { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .u2-arecs div { display: flex; justify-content: space-between; gap: 10px; }
 .u2-arecs div.sum { border-top: 1px solid rgba(31, 42, 38, 0.25); padding-top: 2px; margin-top: 2px; }
 .u2-arecs div.plan { color: var(--pine); }
