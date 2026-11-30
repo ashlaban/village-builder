@@ -70,7 +70,10 @@ function u2Marks(list) {
       u2PlaceKey = '';
     }
     if (a.tile !== m.tile || a.call !== !!m.call || !!a.anchor !== !!m.anchor) u2PlaceKey = '';
+    if (String(a.off) !== String(m.off) || !!a.world !== !!m.world) u2PlaceKey = '';
     a.tile = m.tile;
+    a.off = m.off || null; // [dx, dy]: where it stands from its tile's centre, in pixels at the zoom U2_PANEL_Z (scaled with the map)
+    a.world = !!m.world; // a set size on the landscape, as the anchored panels (the house's gauges; Kim, 30 Nov)
     a.call = !!m.call;
     a.anchor = m.anchor || null;
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
@@ -150,6 +153,18 @@ function u2Place() {
     const up = a.call && !below ? '-100%' : a.call ? '0' : '-50%';
     // a tile's ring of acts has a fixed size on the landscape (Kim, 30 Nov): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring') ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})` : '';
+    // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
+    // landscape, so that it stays at its tile as the map is zoomed out (Kim, 30 Nov: marks drawn on the wrong tile)
+    if (a.off) {
+      x += a.off[0] * (cam.z / U2_PANEL_Z);
+      y += a.off[1] * (cam.z / U2_PANEL_Z);
+    }
+    if (a.world) {
+      // a set size on the landscape, as the anchored panels: scaled about the point it stands at, its top there
+      a.el.style.transformOrigin = '0 0';
+      a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(cam.z / U2_PANEL_Z).toFixed(3)}) translate(-50%, 0)`;
+      continue;
+    }
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})${ring}`;
   }
   // a panel anchored in the world (page/ui2anchor): above the mark it unfolds from, or above its hex, and never kept inside the screen,
