@@ -29,13 +29,6 @@ function dayMeter(r) {
     `<path d="M6 6V1A5 5 0 ${f > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}z"/></svg>`
   );
 }
-// A span of working hours in words, in game days past most of a day's work ("about 1½ game days").
-const dayGame = (h) => {
-  const L = Sim.WORK[1] - Sim.WORK[0];
-  if (h < L * 0.75) return `${Math.max(1, Math.round(h))} ${Math.round(h) === 1 ? 'hour' : 'hours'}`;
-  const n = laneSpanN(h);
-  return `${n} ${n === '1' ? 'game day' : 'game days'}`;
-};
 // The spans of hours piece `pc` takes today by the layout: [[from, to], ...] in hours of the day, empty when it has none today.
 function daySpanToday(A, P, pc) {
   const from = Math.floor(st.t / Sim.DAY) * Sim.DAY,
@@ -142,9 +135,9 @@ function dayFacts(A, P, pc, t) {
     out.push({
       k: 'resume',
       icon: `<span class="u2-dres">${dayMeter(r)}</span>`,
-      n: `${laneSpanN(r.done)}/${laneSpanN(r.left)}`,
+      n: `${workSpan(r.done, 'number')}/${workSpan(r.left, 'number')}`,
       label: 'Taken up again',
-      why: `Broken off at nightfall and taken up again: ${dayGame(r.done)} done, ${dayGame(r.left)} left. Nothing is lost by the night.`,
+      why: `Broken off at nightfall and taken up again: ${workSpan(r.done)} done, ${workSpan(r.left)} left. Nothing is lost by the night.`,
     });
   return out;
 }

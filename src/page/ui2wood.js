@@ -6,15 +6,13 @@
 const WOOD_PATH = 'Fell timber, then cut to firewood at the farmstead.';
 const WOOD_LOADS = [3, 6]; // the trips offered beside one, a tap each
 const woodLoads = (u) => Math.max(1, Math.ceil(u / Sim.ECON.woodPerTrip - 1e-9));
-const woodTimber = (u) =>
-  u <= 0 ? 'no timber' : `${Math.round(u)} timber (${woodLoads(u)} ${woodLoads(u) === 1 ? 'load' : 'loads'})`;
+const woodTimber = (u) => (u <= 0 ? 'no timber' : `${Math.round(u)} timber (${plural(woodLoads(u), 'load')})`);
 // The fire, when it wants seeing to: short of the season's goal, or the house cold; else null.
 const fireWarn = () => {
   const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
   return F && (F.short || F.cold) ? F : null;
 };
-const fireTitle = (F) =>
-  F.wood < 1 ? 'No firewood' : `Firewood for ${F.nights} ${F.nights === 1 ? 'night' : 'nights'}`;
+const fireTitle = (F) => (F.wood < 1 ? 'No firewood' : `Firewood for ${plural(F.nights, 'night')}`);
 // The warning's words, the band of the house's callout when its mark is tapped.
 // the same verdict as the stores' (fireView reads the outlook's fuel: VB-1661)
 const fireVerdict = (F) =>
@@ -54,7 +52,7 @@ function woodActs(i, f, facts) {
       icon: actIcon('chop') + actIcon('queue'),
       n: `${t.got}/${t.n}`,
       label: 'Felling is in the plan',
-      why: `Felling is in the plan here: ${t.got} of ${t.n} ${t.n === 1 ? 'load' : 'loads'} home.`,
+      why: `Felling is in the plan here: ${t.got} of ${plural(t.n, 'load')} home.`,
     });
     return '';
   }
@@ -118,7 +116,7 @@ function fireAct(F, f, facts) {
     return '';
   }
   const why =
-    `Fell timber: ${n} ${n === 1 ? 'load' : 'loads'} at the nearest wood, ${near.d} ${near.d === 1 ? 'tile' : 'tiles'} off, ` +
+    `Fell timber: ${plural(n, 'load')} at the nearest wood, ${plural(near.d, 'tile')} off, ` +
     'carried home as timber. Or tap any forest tile.';
   facts.push({ k: 'mend', chip: false, icon: actIcon('chop'), why });
   return fellBtn(near.tile, n, 'u2-act go', `${actIcon('plus')}${actIcon('chop')} Fell <b>${n}</b>`, why);

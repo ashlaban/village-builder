@@ -5,12 +5,10 @@
 // at full width, the rest of the game season compressed; a task's bar from its start to its end at the middle of its range, striped on to
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
 const LANE = { full: 6, rest: 0.45 }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
-const LANE_SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const laneDays = (n) => `${n} game ${n === 1 ? 'day' : 'days'}`;
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
-  return `${LANE_SEASONS[c.season]} day ${c.sday + 1}`;
+  return `${Sim.SEASONS[c.season]} day ${c.sday + 1}`;
 };
 // The icon of a deadline, by what it is: the frost, a sowing's end, the end of haymaking.
 const laneDeadIcon = (d) =>
@@ -84,7 +82,7 @@ function laneHTML(A, P) {
   for (let i = 0; i < S.n; i++) {
     const c = Sim.cal((S.day0 + i) * D),
       first = i === 0 || c.sday === 0,
-      word = i === 0 ? 'Today' : first ? `${LANE_SEASONS[c.season]} ${c.sday + 1}` : String(c.sday + 1);
+      word = i === 0 ? 'Today' : first ? `${Sim.SEASONS[c.season]} ${c.sday + 1}` : String(c.sday + 1);
     head +=
       `<span class="${i >= LANE.full ? 'far' : ''}${c.sday === 0 && i ? ' turn' : ''}" style="left:${lanePct(S.at[i])};width:${lanePct(S.w[i])}"` +
       ` title="${esc(laneDate((S.day0 + i) * D))}">${S.w[i] >= 5 || first ? esc(word) : ''}</span>`;
@@ -150,7 +148,7 @@ function laneHTML(A, P) {
     rows +=
       `<div class="u2-lrow">${dead(g.deadline, pc, false, name)}` +
       `<button type="button" class="u2-lgap${hud.pc === pc ? ' sel' : ''}" data-pc="${pc}" style="${span}" ` +
-      `aria-label="${esc(`${name}: nothing planned, ${laneDays(g.days)} left before ${g.deadline.what}`)}" title="${esc(`${name}: nothing planned`)}">` +
+      `aria-label="${esc(`${name}: nothing planned, ${gameDays(g.days)} left before ${g.deadline.what}`)}" title="${esc(`${name}: nothing planned`)}">` +
       `${HUD_CHAIN[g.goal].icon()}</button></div>`;
   }
   for (const x of lying) {
@@ -201,11 +199,6 @@ const laneShort = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? LADDER[t.what].name
     : LANE_SHORT[t.kind] || hudKind(t.kind);
-// A span of working hours as a chip's number: hours under a day's work ("5h"), else game days to the half ("1½").
-const laneSpanN = (h) =>
-  hudSpan(h)
-    .replace(/ days?$/, '')
-    .replace(/ h$/, 'h');
 // The day of the season a game hour falls on: the chip's number for a date.
 const laneDayN = (t) => String(Sim.cal(t).sday + 1);
 // A second date after a first: its day alone in the same season ("10"), else in full.
@@ -214,7 +207,7 @@ const laneDayOf = (a, b) => (Sim.cal(a).season === Sim.cal(b).season ? laneDayN(
 const laneIn = (t) => Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
 const laneInWords = (t) => {
   const n = laneIn(t);
-  return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${laneDays(n)}`;
+  return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${gameDays(n)}`;
 };
 const LANE_VERDICT_ICON = { 'in time': 'vok', tight: 'vtight', late: 'vlate' };
 const laneVerdictIcon = (v) => actIcon(LANE_VERDICT_ICON[v] || 'vok');
@@ -265,14 +258,14 @@ function laneWorkFact(e) {
   return {
     k: 'work',
     icon: actIcon('clock'),
-    n: laneSpanN(e.hours.mid + more),
-    label: `${hudSpan(e.hours.mid + more)} of work`,
+    n: workSpan(e.hours.mid + more, 'number'),
+    label: `${workSpan(e.hours.mid + more)} of work`,
     why:
-      `Work: about ${hudSpan(e.hours.mid)}` +
-      (e.hours.hi > e.hours.mid ? `, ${hudSpan(e.hours.hi)} if it goes slowly` : '') +
+      `Work: about ${workSpan(e.hours.mid)}` +
+      (e.hours.hi > e.hours.mid ? `, ${workSpan(e.hours.hi)} if it goes slowly` : '') +
       (steps ? ` (${steps})` : '') +
       (e.rough ? ', roughly' : '') +
-      (more ? `, then ${hudSpan(more)} more until ${e.then.crop} is sown` : '') +
+      (more ? `, then ${workSpan(more)} more until ${e.then.crop} is sown` : '') +
       '.',
   };
 }
@@ -307,7 +300,7 @@ function laneTaskFacts(t, e, i) {
       cls: 'risk',
       label: 'At risk',
       why:
-        `At risk: ${h ? `${h} ${h === 1 ? 'hour' : 'hours'} short` : 'short'} of being done` +
+        `At risk: ${h ? `${plural(h, 'hour')} short` : 'short'} of being done` +
         (Number.isFinite(s.by) ? ` by ${laneDate(s.by * Sim.DAY)}` : '') +
         (s.kept
           ? '. Kept: the household will not take it back, so it stays yours to finish or to leave undone.'
@@ -331,7 +324,7 @@ function laneTaskFacts(t, e, i) {
         '.',
     });
   } else if (e) out.push({ k: 'lane', chip: false, icon: hudTaskIcon(t), why: 'Not laid in the days ahead.' });
-  if (e && e.why) out.push({ k: 'site', chip: false, icon: goodIcon('tile'), why: `${siteCap(e.why)}.` });
+  if (e && e.why) out.push({ k: 'site', chip: false, icon: goodIcon('tile'), why: `${cap(e.why)}.` });
   out.push({
     k: 'place',
     chip: false,
@@ -398,8 +391,8 @@ function laneLyingCard(arg) {
         k: 'left',
         icon: actIcon('wait'),
         n: String(days),
-        label: `${laneDays(days)} left`,
-        why: `${laneDays(days)} left before the frost.`,
+        label: `${gameDays(days)} left`,
+        why: `${gameDays(days)} left before the frost.`,
       },
       x.key
         ? null
@@ -434,8 +427,8 @@ function laneGapCard(tile) {
         k: 'left',
         icon: actIcon('wait'),
         n: String(Math.max(0, g.days)),
-        label: `${laneDays(g.days)} left`,
-        why: `${laneDays(Math.max(0, g.days))} left before ${g.deadline.what}.`,
+        label: `${gameDays(g.days)} left`,
+        why: `${gameDays(Math.max(0, g.days))} left before ${g.deadline.what}.`,
       },
     ],
     acts:

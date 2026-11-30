@@ -171,14 +171,14 @@ function anchorFarm(hh, f) {
       k: 'fields',
       icon: goodIcon('field'),
       n: String(f.fields.length),
-      label: `${f.fields.length} ${f.fields.length === 1 ? 'field' : 'fields'}`,
-      why: `${f.fields.length} ${f.fields.length === 1 ? 'field' : 'fields'} of the farm.`,
+      label: plural(f.fields.length, 'field'),
+      why: `${plural(f.fields.length, 'field')} of the farm.`,
     },
     {
       k: 'meadows',
       icon: goodIcon('meadow'),
       n: String(meadows),
-      label: `${meadows} ${meadows === 1 ? 'meadow' : 'meadows'}`,
+      label: plural(meadows, 'meadow'),
       why: `${meadows} hay ${meadows === 1 ? 'meadow' : 'meadows'} of the farm.`,
     },
   ].filter(Boolean);
@@ -226,15 +226,15 @@ function anchorGreen(v) {
       k: 'farms',
       icon: actIcon('home'),
       n: String(farms),
-      label: `${farms} ${farms === 1 ? 'farm' : 'farms'}`,
-      why: `${farms} ${farms === 1 ? 'farm' : 'farms'} lived in.`,
+      label: plural(farms, 'farm'),
+      why: `${plural(farms, 'farm')} lived in.`,
     },
     {
       k: 'people',
       icon: goodIcon('people'),
       n: String(people),
       label: `${people} people`,
-      why: `${people} ${people === 1 ? 'person lives' : 'people live'} in ${v.name}.`,
+      why: `${plural(people, 'person lives', 'people live')} in ${v.name}.`,
     },
     Number.isInteger(v.well) && v.well >= 0
       ? { k: 'well', icon: actIcon('water'), n: '', label: 'A well', why: 'The green has its well.' }
@@ -291,7 +291,7 @@ function faceFacts(id) {
         n: String(Math.round(S.owed)),
         cls: 'v1',
         label: 'Sleep owed',
-        why: `Owes ${Math.round(S.owed)} ${Math.round(S.owed) === 1 ? 'hour' : 'hours'} of sleep.`,
+        why: `Owes ${plural(Math.round(S.owed), 'hour')} of sleep.`,
       });
     for (const [icon, words] of hudAils())
       facts.push({ k: `ail-${icon}`, icon: goodIcon(icon), n: '', cls: 'v2', label: words, why: words });

@@ -23,7 +23,6 @@ const hudHouse = () => {
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return { id, hh, f };
 };
-const hudDays = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 // The year's windows for this farm, in days of the year: sowing (the spring crops it holds seed of), haymaking, and each sown field's
 // ripening; and the nearest deadline in words, with how pressing it is (0 calm, 1 soon, 2 now).
 function hudYear(hh, f) {
@@ -53,34 +52,34 @@ function hudYear(hh, f) {
   } else if (sow && c.doy <= sow[1] && sown < Math.max(1, fields.length)) {
     const n = sow[1] - c.doy + 1;
     line = fields.length
-      ? `Sow by spring day ${sow[1] + 1}: ${laneDays(n)} left, ${sown} of ${fields.length} ${fields.length === 1 ? 'field' : 'fields'} sown`
-      : `Sowing closes after spring day ${sow[1] + 1}: ${laneDays(n)} left, and no field is broken yet`;
+      ? `Sow by spring day ${sow[1] + 1}: ${gameDays(n)} left, ${sown} of ${plural(fields.length, 'field')} sown`
+      : `Sowing closes after spring day ${sow[1] + 1}: ${gameDays(n)} left, and no field is broken yet`;
     press = n <= 3 ? 2 : 1;
     win = 'plant';
     chips = [
-      left(actIcon('sow'), n, `Sowing: ${laneDays(n)} left`),
+      left(actIcon('sow'), n, `Sowing: ${gameDays(n)} left`),
       fields.length
         ? { icon: goodIcon('field'), n: `${sown}/${fields.length}`, label: `${sown} of ${fields.length} sown` }
         : { icon: `<span class="gap">${goodIcon('field')}</span>`, n: '', label: 'No field yet' },
     ];
   } else if (c.doy < hay[0]) {
-    line = `Haymaking opens in ${laneDays(hay[0] - c.doy)}`;
+    line = `Haymaking opens in ${gameDays(hay[0] - c.doy)}`;
     press = 0;
     chips = [left(actIcon('wait') + actIcon('hay'), hay[0] - c.doy, line)];
   } else if (c.doy <= hay[1]) {
     const n = hay[1] - c.doy + 1;
-    line = `Haymaking: ${laneDays(n)} left to mow`;
+    line = `Haymaking: ${gameDays(n)} left to mow`;
     press = n <= 3 ? 2 : 1;
     win = 'hay';
     chips = [left(actIcon('hay'), n, line)];
   } else if (c.season < 3) {
     const out = fields.some((x) => ['sown', 'growing', 'ripe', 'stooks'].includes(x.stage)); // a crop still on its field
-    line = `Winter in ${laneDays(3 * S - c.doy)}${out ? ': bring in the harvest and the wood' : ''}`;
+    line = `Winter in ${gameDays(3 * S - c.doy)}${out ? ': bring in the harvest and the wood' : ''}`;
     press = 3 * S - c.doy <= 4 ? 1 : 0;
     win = 'harvest';
-    chips = [left(goodIcon('cold'), 3 * S - c.doy, `Winter in ${laneDays(3 * S - c.doy)}`)];
+    chips = [left(goodIcon('cold'), 3 * S - c.doy, `Winter in ${gameDays(3 * S - c.doy)}`)];
   } else {
-    line = `Winter: ${laneDays(4 * S - c.doy)} to spring`;
+    line = `Winter: ${gameDays(4 * S - c.doy)} to spring`;
     press = 0;
     chips = [left(seasonIcon(0), 4 * S - c.doy, line)];
   }
@@ -122,7 +121,7 @@ function renderYear() {
       .map(
         (x) =>
           `<span class="u2-ychip" aria-hidden="true">${x.icon}${x.n ? `<b>${esc(x.n)}</b>` : ''}` +
-          `${x.unit ? `<i class="u2-unit" title="game ${x.unit}">${actIcon('day')}</i>` : ''}</span>`, // the unit an icon (Kim, 29 Nov)
+          `${x.unit ? unitIcon('day', `game ${x.unit}`) : ''}</span>`, // the unit an icon (Kim, 29 Nov)
       )
       .join('')}</button>` +
     // a tap on the line unfolds its panel under it: the words, and the window's act (Kim, 29 Nov: the act's button no longer in the bar)
@@ -139,7 +138,7 @@ function renderYear() {
 }
 // ---- the tabs ----
 function hudMsg(r, done) {
-  hud.msg = r === true ? { text: done } : { text: siteCap(String(r)), bad: true };
+  hud.msg = r === true ? { text: done } : { text: cap(String(r)), bad: true };
   hud.key = '';
 }
 // The settler's own card: what it does and why, its health and mood with what moves them, its sleep, and what happened lately.
@@ -155,8 +154,7 @@ function meHTML(id) {
   h += bar('health', 'Health', p.health, '') + (M ? bar('mood', 'Mood', M.mood, Sim.moodWord(M.mood)) : '');
   const lines = hudAils().map(([, words]) => words);
   if (M) for (const x of M.mods) lines.push(`${x.label}: mood ${x.value > 0 ? '+' : '−'}${Math.abs(x.value)}.`);
-  if (S && S.owed >= 1)
-    lines.push(`Owes ${Math.round(S.owed)} ${Math.round(S.owed) === 1 ? 'hour' : 'hours'} of sleep.`);
+  if (S && S.owed >= 1) lines.push(`Owes ${plural(Math.round(S.owed), 'hour')} of sleep.`);
   h += lines.length
     ? `<ul class="u2-log">${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
     : `<p class="sub">Nothing ails ${p.sex === 'm' ? 'him' : 'her'}.</p>`;
@@ -170,7 +168,7 @@ function fieldName(fd) {
   const C = VB['sim/crops'].CROPS[fd.crop];
   if (fd.stage === 'fallow' || fd.stage === 'scrub') return 'Overgrown field';
   if (!C || C.fallow) return 'Fallow field';
-  return `${fd.crop[0].toUpperCase()}${fd.crop.slice(1)} field`;
+  return `${cap(fd.crop)} field`;
 }
 function fieldLine(fd) {
   const CROPS = VB['sim/crops'].CROPS,
@@ -179,7 +177,7 @@ function fieldLine(fd) {
     c = Sim.cal(st.t);
   if (fd.stage === 'sown' || fd.stage === 'growing') {
     const g = Math.min(C.ripe, Math.max(0, day - fd.sown));
-    return [fieldName(fd), `Ripe in ${hudDays(C.ripe - g)}`, 0];
+    return [fieldName(fd), `Ripe in ${gameDays(C.ripe - g)}`, 0];
   }
   if (fd.stage === 'ripe') return [fieldName(fd), 'Ripe: reap it now', 2];
   if (fd.stage === 'stooks') return [fieldName(fd), 'In stooks: carry in and thresh', 1];
@@ -190,7 +188,7 @@ function fieldLine(fd) {
   return [
     fieldName(fd),
     (fd.stage === 'plowed' ? 'Ready to sow: ' : 'Hoe, then sow: ') + // the state the old title said ("Field 2: ready to sow barley")
-      (open ? `${hudDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
+      (open ? `${gameDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
     open ? (left <= 3 ? 2 : 1) : 0,
   ];
 }
@@ -223,30 +221,27 @@ function storeLeft(x, f, unit, good, k) {
   const [words, acts] =
     x.what === 'harvest'
       ? [
-          `${siteCap(n)} of ${x.crop} on ${at}: no task of the plan brings in its harvest.`,
+          `${cap(n)} of ${x.crop} on ${at}: no task of the plan brings in its harvest.`,
           show + chain('harvest', 'Bring in', 'Bring it in'),
         ]
       : x.what === 'mown'
         ? [
-            `${siteCap(n)} of hay lying mown on ${at}: no task of the plan brings it home.`,
+            `${cap(n)} of hay lying mown on ${at}: no task of the plan brings it home.`,
             show + chain('hay', 'Make hay', 'Make hay here'),
           ]
         : x.what === 'meadow'
           ? [
-              `${siteCap(n)} of hay on ${at}: no task of the plan mows it.`,
+              `${cap(n)} of hay on ${at}: no task of the plan mows it.`,
               show + chain('hay', 'Make hay', 'Make hay here'),
             ]
           : x.what === 'timber'
-            ? [`${siteCap(woodTimber(x.n))} at home: no task of the plan cuts it into firewood.`, cut]
+            ? [`${cap(woodTimber(x.n))} at home: no task of the plan cuts it into firewood.`, cut]
             : x.what === 'fell'
               ? [
-                  `${siteCap(woodTimber(x.n))} to be felled in ${at}: no task of the plan cuts it into firewood.`,
+                  `${cap(woodTimber(x.n))} to be felled in ${at}: no task of the plan cuts it into firewood.`,
                   show + cut,
                 ]
-              : [
-                  `${siteCap(n)} of firewood for the year ahead: no task of the plan fells and cuts it. ${WOOD_PATH}`,
-                  '',
-                ];
+              : [`${cap(n)} of firewood for the year ahead: no task of the plan fells and cuts it. ${WOOD_PATH}`, ''];
   return {
     fact: {
       k,
@@ -430,7 +425,7 @@ function hudClick(b) {
     const n = +d.n;
     hudMsg(
       Sim.plan(st, st.player.pawn, 'add', { fell: +d.tile, n }),
-      `Added to the plan: felling, ${n} ${n === 1 ? 'load' : 'loads'}.`,
+      `Added to the plan: felling, ${plural(n, 'load')}.`,
     );
   } else if (d.hud === 'cutwood')
     hudMsg(

@@ -30,9 +30,9 @@ const buildCalls = (f) => hudCamp(f) === 'camp' && !buildTasked();
 // the whole work, as the plan reckons it (`work`, VB-1658), and what it is made of: the raising, and the timber fetched before it
 const buildCost = (e) =>
   e.work > e.hours
-    ? `About ${hudSpan(e.work)} of work in all: ${hudSpan(e.hours)} raising it, the rest felling ${woodTimber(e.timber)} ` +
+    ? `About ${workSpan(e.work)} of work in all: ${workSpan(e.hours)} raising it, the rest felling ${woodTimber(e.timber)} ` +
       'and carrying it from the wood'
-    : `About ${hudSpan(e.hours)} of work to raise, and ${woodTimber(e.timber)} felled and carried from the wood`;
+    : `About ${workSpan(e.hours)} of work to raise, and ${woodTimber(e.timber)} felled and carried from the wood`;
 // ---- the ladder: what stands at the farmstead and what can follow (Sim.farmView, VB-1659), built up by an upgrade task (VB-1660) ----
 const LADDER = {
   camp: { name: 'Camp', icon: () => goodIcon('flour'), line: 'The goods landed, and nothing built.' },
@@ -70,12 +70,12 @@ const LADDER = {
   },
 };
 LADDER.stone = LADDER.foundation;
-const ladderOf = (k) => LADDER[k] || { name: siteCap(k), icon: () => actIcon('build'), line: '' };
+const ladderOf = (k) => LADDER[k] || { name: cap(k), icon: () => actIcon('build'), line: '' };
 // What is being built at farm f now, in words, or ''.
 function ladderBuilding(V) {
   const b = V && V.building;
   if (!b || !b.step) return '';
-  return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${hudKind(b.step).toLowerCase()} now, about ${hudSpan(b.hoursLeft)} of work left.`;
+  return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${hudKind(b.step).toLowerCase()} now, about ${workSpan(b.hoursLeft)} of work left.`;
 }
 // What a building takes, as chips: the work (stopwatch), the timber, the stone; pre: the row's key prefix. needs: {hours, timber, stone}.
 function buildNeedFacts(n, pre, workWhy) {
@@ -85,9 +85,9 @@ function buildNeedFacts(n, pre, workWhy) {
       ? {
           k: `${pre}w`,
           icon: actIcon('clock'),
-          n: laneSpanN(n.hours),
-          label: `${hudSpan(n.hours)} of work`,
-          why: workWhy || `About ${hudSpan(n.hours)} of work.`,
+          n: workSpan(n.hours, 'number'),
+          label: `${workSpan(n.hours)} of work`,
+          why: workWhy || `About ${workSpan(n.hours)} of work.`,
         }
       : null,
     n.timber
@@ -96,7 +96,7 @@ function buildNeedFacts(n, pre, workWhy) {
           icon: goodIcon('timber'),
           n: String(Math.round(n.timber)),
           label: woodTimber(n.timber),
-          why: `${siteCap(woodTimber(n.timber))}, felled and carried from the wood.`,
+          why: `${cap(woodTimber(n.timber))}, felled and carried from the wood.`,
         }
       : null,
     n.stone
@@ -130,7 +130,7 @@ function yardGives(what) {
     return {
       icon: goodIcon(good),
       n: yardShare(o.gives.loss),
-      label: `${siteCap(good)} spoils ${as}`,
+      label: `${cap(good)} spoils ${as}`,
       why: `The ${good === 'grain' ? 'threshed grain' : good} kept in it spoils ${as}.`,
     };
   }
@@ -216,7 +216,7 @@ function yardTile(x) {
     g = yardGives(x.what),
     num =
       s === 'build'
-        ? `<span class="u2-fact v1">${actIcon('clock')}<b>${laneSpanN(x.e.building.hoursLeft)}</b></span>`
+        ? `<span class="u2-fact v1">${actIcon('clock')}<b>${workSpan(x.e.building.hoursLeft, 'number')}</b></span>`
         : g
           ? `<span class="u2-fact">${g.icon}<b>${esc(g.n)}</b></span>`
           : '';
@@ -243,9 +243,9 @@ function yardCard(x, slot) {
       has: { icon: actIcon('vok'), cls: 'v0', why: 'It stands.' },
       build: b && {
         icon: actIcon('build'),
-        n: laneSpanN(b.hoursLeft),
+        n: workSpan(b.hoursLeft, 'number'),
         cls: 'v1',
-        why: `Being built: ${hudKind(b.step).toLowerCase()} now, about ${hudSpan(b.hoursLeft)} of work left.`,
+        why: `Being built: ${hudKind(b.step).toLowerCase()} now, about ${workSpan(b.hoursLeft)} of work left.`,
       },
       plan: { icon: actIcon('queue'), why: 'In the plan.' },
       can: { icon: actIcon('vok'), cls: 'v0', why: 'Can be built now: Build adds it to the plan.' },
@@ -263,7 +263,7 @@ function yardCard(x, slot) {
           icon: actIcon('wall'),
           why:
             `Built in ${stages.length} stages: ` +
-            `${stages.map((t) => `${hudKind(t.kind).toLowerCase()}, about ${hudSpan(t.hours)}`).join('; ')}.`,
+            `${stages.map((t) => `${hudKind(t.kind).toLowerCase()}, about ${workSpan(t.hours)}`).join('; ')}.`,
         }
       : null,
     facts = [{ k: `${pre}line`, chip: false, icon: L.icon(), why: L.line }, give, ...takes, stageWords, now].filter(
@@ -275,7 +275,7 @@ function yardCard(x, slot) {
           .map(
             (t, i) =>
               `<span class="${i < at ? 'done' : i === at ? 'now' : ''}" style="flex:${t.hours}">` +
-              `${yardStageIcon(t.kind)}<b>${esc(laneSpanN(t.hours))}</b></span>`,
+              `${yardStageIcon(t.kind)}<b>${esc(workSpan(t.hours, 'number'))}</b></span>`,
           )
           .join('')}</div>`
       : '';
@@ -356,7 +356,7 @@ function buildHTML() {
   if (f && !hudCamp(f)) return `<h3>The yard</h3>${ladderHTML(f, 'binfo')}`;
   // an entry: its icon and name (the button that places it), then chips of its cost (work, timber) and an ok or no mark; words behind "i"
   return M.map((e) => {
-    const B = BUILD_WHAT[e.what] || { name: siteCap(e.what), icon: () => actIcon('build'), line: '' },
+    const B = BUILD_WHAT[e.what] || { name: cap(e.what), icon: () => actIcon('build'), line: '' },
       pre = `m-${e.what}-`,
       facts = [
         { k: `${pre}line`, chip: false, icon: B.icon(), why: B.line },
@@ -411,10 +411,10 @@ function placeTiles(f) {
 function moveWords(i) {
   const M = Sim.moveCost ? Sim.moveCost(st, st.player.pawn, i) : null;
   if (!M || !M.steps) return '';
-  const trips = (n) => `${n} ${n === 1 ? 'trip' : 'trips'}`;
+  const trips = (n) => plural(n, 'trip');
   return (
-    `${M.steps} ${M.steps === 1 ? 'tile' : 'tiles'} from the landing. The goods stay at the landing and are fetched: ` +
-    `${trips(M.trips.cart)} by cart (${trips(M.trips.back)} on the back without it), about ${hudSpan(M.hours)} of work, ` +
+    `${plural(M.steps, 'tile')} from the landing. The goods stay at the landing and are fetched: ` +
+    `${trips(M.trips.cart)} by cart (${trips(M.trips.back)} on the back without it), about ${workSpan(M.hours)} of work, ` +
     'the animals driven over first. What still lies at the landing at the frost is lost.' +
     (M.frost ? ' The frost comes before it can all be fetched.' : '')
   );
@@ -456,7 +456,7 @@ function placeCall(i) {
             n: '',
             cls: 'v2',
             label: 'Cannot stand here',
-            why: `The ${B.name.toLowerCase()} cannot stand here: ${siteCap(why.replace(/\btile \d+/g, 'this tile'))}.`,
+            why: `The ${B.name.toLowerCase()} cannot stand here: ${cap(why.replace(/\btile \d+/g, 'this tile'))}.`,
           }
         : {
             k: 'can',
@@ -476,7 +476,7 @@ function placeCall(i) {
       icon: goodIcon('cart'),
       n: String(M.steps),
       cls: M.frost ? 'v2' : '',
-      label: `${M.steps} ${M.steps === 1 ? 'tile' : 'tiles'} from the landing`,
+      label: `${plural(M.steps, 'tile')} from the landing`,
       why: move,
     });
   }

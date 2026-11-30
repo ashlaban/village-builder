@@ -24,7 +24,7 @@ function u2CalButton(c) {
   const s = Sim.SEASONS[c.season];
   u2.cal.innerHTML = `<span class="u2-calrow">${seasonIcon(c.season)}<b>${U2_WEEK[wk % 3]}</b></span><span class="u2-pips">${pips}</span>`;
   u2.cal.setAttribute('aria-label', `The calendar: ${s}, game week ${U2_WEEK[wk % 3]}, year ${u2Year(c)}`);
-  u2.cal.title = `${s[0].toUpperCase() + s.slice(1)}, game week ${U2_WEEK[wk % 3]}`;
+  u2.cal.title = `${cap(s)}, game week ${U2_WEEK[wk % 3]}`;
 }
 // The rows: [{k, icon, label, segs: [{a, b, kind}]}], a and b game days of the year (0 to 47), b inclusive, never across the year's end.
 function u2CalRows(hh) {
@@ -85,7 +85,7 @@ function renderCal() {
     else blocks.push({ se, k, n: 1 });
   }
   let h =
-    `<header><b>Year ${u2Year(c)}</b><span>${s[0].toUpperCase() + s.slice(1)} · ` +
+    `<header><b>Year ${u2Year(c)}</b><span>${cap(s)} · ` +
     `game week ${U2_WEEK[Math.floor(c.sday / 4)]} · game day ${c.sday + 1}</span></header>` +
     `<div class="u2-cyear"><div class="u2-cseasons">${blocks
       .map(
@@ -97,7 +97,7 @@ function renderCal() {
       (_, k) => `<span class="${k === Math.floor(u2ShownDay(c.doy) / 4) ? 'now' : ''}">${u2WeekName(k)}</span>`,
     ).join('')}</div>`;
   for (const r of rows) {
-    const label = r.label[0].toUpperCase() + r.label.slice(1);
+    const label = cap(r.label);
     h += `<div class="u2-crow"><span class="u2-cicon" title="${label}">${r.icon}</span><div class="u2-ctrack">`;
     const shown = [];
     for (const g of r.segs) {
@@ -125,8 +125,6 @@ function u2SegName(k, kind) {
   if (k === 'hay') return 'haymaking';
   return { sow: 'sowing', grow: 'growing', cut: 'harvest' }[kind];
 }
-// A number's unit as a small grey icon after it (Kim, 29 Nov: units are icons, not words).
-const u2Unit = (icon, name) => `<i class="u2-unit" title="${name}">${actIcon(icon)}</i>`;
 // The panel a tapped bar unfolds: what the bar does not show already, as icons; words behind its i.
 function u2CalPop(t) {
   const CROPS = VB['sim/crops'].CROPS,
@@ -150,11 +148,11 @@ function u2CalPop(t) {
     line = q(goodIcon('field')) + pl + q(u2CropIcon(t.k), C.seed) + ar + q(u2CropIcon(t.k), C.yield, 'out');
     words = `A ploughed field sown with ${C.seed} of seed gives about ${C.yield} of ${t.k} in a fair year.`;
   } else if (t.kind === 'grow') {
-    line = q(u2CropIcon(t.k)) + q(actIcon('wait'), `${C.ripe}${u2Unit('day', 'game days')}`);
-    words = `${t.k[0].toUpperCase() + t.k.slice(1)} takes ${C.ripe} game days from sowing to ripe.${C.winter ? ' It stands through the winter.' : ''}`;
+    line = q(u2CropIcon(t.k)) + q(actIcon('wait'), `${C.ripe}${unitIcon('day', 'game days')}`);
+    words = `${cap(t.k)} takes ${C.ripe} game days from sowing to ripe.${C.winter ? ' It stands through the winter.' : ''}`;
   } else {
     line =
-      q(actIcon('mow'), `${C.hours.reap + C.hours.thresh}${u2Unit('clock', 'hours of work')}`) +
+      q(actIcon('mow'), `${C.hours.reap + C.hours.thresh}${unitIcon('clock', 'hours of work')}`) +
       ar +
       q(u2CropIcon(t.k), C.yield, 'out');
     words = `Reaping and threshing a field of ${t.k} takes about ${C.hours.reap + C.hours.thresh} hours. A ripe crop left standing is lost to the frost.`;

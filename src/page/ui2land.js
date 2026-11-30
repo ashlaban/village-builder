@@ -55,7 +55,7 @@ function hudRoom(hh, f, FV) {
   const room = VB['sim/house'].roomOf(f),
     n = hh.members.length;
   if (!Number.isFinite(room)) return null;
-  const lives = `${n} ${n === 1 ? 'lives' : 'live'} here`,
+  const lives = `${plural(n, 'lives', 'live')} here`,
     next = FV && FV.next.length ? ladderOf(FV.next[0].what).name.toLowerCase() : '';
   return {
     k: 'room',
@@ -65,7 +65,7 @@ function hudRoom(hh, f, FV) {
     label: n > room ? 'Crowded' : `${lives}, room for ${room}`,
     why:
       n <= room
-        ? `${siteCap(lives)}, room for ${room}.`
+        ? `${cap(lives)}, room for ${room}.`
         : `Crowded: ${lives}, room for ${room}; everyone’s mood suffers.${next ? ` A ${next} mends it: Build up.` : ''}`,
   };
 }
@@ -106,7 +106,7 @@ function fieldPin(fd) {
       goodIcon(GOOD_PATHS[fd.crop] ? fd.crop : 'seed'),
       n,
       0,
-      `The ${fd.crop} grows: about ${hudDays(n)} until it is ripe.`,
+      `The ${fd.crop} grows: about ${gameDays(n)} until it is ripe.`,
     ];
   }
   if (fd.stage === 'ripe')
@@ -125,7 +125,7 @@ function fieldPin(fd) {
     open ? (left <= 3 ? 2 : 1) : 0,
     `Waits to be ${plowed ? 'sown' : 'hoed, then sown'} with ${fd.crop}` +
       (open
-        ? `: ${hudDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
+        ? `: ${gameDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
         : ': the sowing is not open now.'),
   ];
 }
@@ -168,14 +168,6 @@ const hudBand = (b) =>
       `aria-label="${esc(b.why)}" title="${esc(b.why)}"><span class="${esc(b.cls)}">${b.html}</span><span class="u2-i" aria-hidden="true">i</span></button>` +
       (hud.cinfo === 'band' || hud.cinfo === 'all' ? `<p class="u2-pinfo u2-bandwhy">${esc(b.why)}</p>` : '')
     : '';
-// A span of working hours in the player's units: hours under a day's work, else days of work to the half.
-const hudSpan = (h) => {
-  const L = Sim.WORK[1] - Sim.WORK[0];
-  if (!Number.isFinite(h)) return '?';
-  if (h < L * 0.75) return `${Math.max(1, Math.round(h))} h`;
-  const d = Math.round((h / L) * 2) / 2;
-  return `${Number.isInteger(d) ? d : d > 1 ? `${Math.floor(d)}½` : '½'} ${d === 1 ? 'day' : 'days'}`;
-};
 // The whole days from now until game hour t (1: done today).
 const hudDaysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY) + 1);
 const HUD_VERDICT = { 'in time': 0, tight: 1, late: 2 };
@@ -201,7 +193,7 @@ function hudJobFacts(e, j) {
         }
       : null,
     v ? { ...laneVerdictFact(e), k: `${pre}v` } : null,
-    e.why ? { k: `${pre}s`, icon: goodIcon('tile'), n: '', label: 'The site', why: `${siteCap(e.why)}.` } : null,
+    e.why ? { k: `${pre}s`, icon: goodIcon('tile'), n: '', label: 'The site', why: `${cap(e.why)}.` } : null,
   ].filter(Boolean);
 }
 // ---- a job's recipe (Kim, 27 Nov: every job shows what it needs and what it gives, as icons) ----
@@ -348,7 +340,7 @@ function hudCall(i, id, hh, f, parts = false) {
     if (FV) {
       if (FV.rung !== 'camp') title = `${f.name}: ${ladderOf(FV.rung).name.toLowerCase()}`;
       const now = ladderBuilding(FV);
-      if (now) say('building', actIcon('build'), now, { n: laneSpanN(FV.building.hoursLeft), label: now });
+      if (now) say('building', actIcon('build'), now, { n: workSpan(FV.building.hoursLeft, 'number'), label: now });
       // the upgrade icon's card, opened by the icon on the land or by this button
       acts +=
         `<button type="button" class="u2-chip up" data-hud="uptoggle" aria-pressed="${!!hud.up}">${actIcon('build')} Build up</button>` +
@@ -438,8 +430,8 @@ function hudCall(i, id, hh, f, parts = false) {
     say(
       'gap',
       `<span class="gap">${HUD_CHAIN[gap.goal].icon()}</span>`,
-      `Nothing in the plan sees to it, and ${laneDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
-      { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${laneDays(gap.days)} left` },
+      `Nothing in the plan sees to it, and ${gameDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
+      { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${gameDays(gap.days)} left` },
     );
   for (const c of chains)
     say(
@@ -562,7 +554,7 @@ function hudMarks(id, hh, f) {
     planned.set(t.site, {
       why:
         `${hudKind(t.kind)} is number ${k + 1} in the plan (the square).` +
-        (days === '' ? '' : ` It is done in about ${hudDays(days)} (the round number).`) +
+        (days === '' ? '' : ` It is done in about ${gameDays(days)} (the round number).`) +
         (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
       id: `q${t.site}`,
       tile: t.site,
@@ -578,7 +570,7 @@ function hudMarks(id, hh, f) {
         tile: g.tile,
         cls: 'u2-pin press2 gap',
         html: hudPin(HUD_CHAIN[g.goal].icon(), g.days),
-        why: `Pressing, and nothing in the plan sees to it: ${hudDays(g.days)} left (the number) until ${g.deadline.what}.`,
+        why: `Pressing, and nothing in the plan sees to it: ${gameDays(g.days)} left (the number) until ${g.deadline.what}.`,
       });
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
   marks.push(...planned.values());
@@ -603,7 +595,7 @@ function hudMarks(id, hh, f) {
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
         (mv.frost && mv.lying
-          ? ` What still lies here at the frost is lost: ${hudDays(hudDaysTo(mv.frost.t))} left (the number).`
+          ? ` What still lies here at the frost is lost: ${gameDays(hudDaysTo(mv.frost.t))} left (the number).`
           : ''),
     });
   if (O && f.house !== hud.at)
