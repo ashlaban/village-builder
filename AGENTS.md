@@ -89,7 +89,7 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 - Numbers before and after: `node tools/balance.js` (food by source against need), `node tests/counters.js` (work counters; `--update`
   records an intended change), `node tools/targets.js` (each target's latest value and residual), `node tools/sim.js --report accounts
   [--json]` (VB-403: the year's food account closed to `unexplained`, people, spread, goodwill, labour and the balance properties).
-- Baselines that only fall: `node tests/lint.js --update`, `node tests/ownership.js --update`.
+- Baselines that only fall: `node tests/lint.js --update`, `node tests/ownership.js --update`, `node tests/types.js --update` (type errors per file of `src/`, `tsc` non-strict; a new file starts at zero).
 - In `docs/commands.md` only: fixtures, bands, cost growth, the review tools (`hours`, `stocks`, `store-flows`), `gossip`, `rules`,
   `writes`, `calibrate`, `shot`, `village-shot`, `cover`, `bench`, `agent-usage`.
 
