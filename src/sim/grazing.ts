@@ -299,7 +299,7 @@ const KIND = {
   reach: HERD.herding.reach,
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },
-  spot: standAt(0, 0, 0.5, 0.4),
+  spot: standAt('field'),
   urgency: (st, j, c, U) => U.herd,
   draw: (st, j) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
   held: (st, j, a, c) => driveOut(st, st.households[j.owner.id], a.id, c),

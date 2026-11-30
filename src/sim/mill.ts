@@ -334,7 +334,7 @@ const KINDS = {
     hands: 2,
     type: 'upkeep',
     craft: 'stonework',
-    spot: standAt(6, 4, 0.4, 0.3),
+    spot: standAt('millstones'),
     urgency: () => MILL.urgency.hew,
     done: (st, j, hh, c, by) => {
       hewn(st, st.villages[j.village], by);
@@ -399,7 +399,7 @@ const KINDS = {
     hands: 1,
     type: 'household',
     craft: 'milling',
-    spot: standAt(0, 4, 0.3),
+    spot: standAt('front'),
     urgency: () => MILL.urgency.grind,
     // the grain carried there ground: the flour in the hand, carried home
     make: (st, a, j, n, hh) => {

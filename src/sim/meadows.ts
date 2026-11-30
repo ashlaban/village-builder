@@ -460,7 +460,7 @@ const KINDS = {
     hours: 1.5,
     hands: Infinity,
     type: 'harvest',
-    spot: standAt(0, 0, 0.6),
+    spot: standAt('field'),
     urgency: (st, j, c, U) => U.haul,
     available: meadowWork,
   },

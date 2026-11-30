@@ -68,7 +68,7 @@ const kind = (verb, name, anim, i, gives) => ({
   hands: Infinity,
   type: 'wood',
   project: true,
-  spot: standAt(12, 2, 0.4, 0.3),
+  spot: standAt('farmhouse'),
   done,
 });
 const KINDS = {

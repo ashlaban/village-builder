@@ -243,7 +243,7 @@ const KINDS = {
     hours: WOOD_HOURS.fell,
     hands: 1,
     type: 'wood',
-    spot: standAt(-8, 6, 0.4, 0),
+    spot: standAt('felling'),
     // a goal (VB-1775): the tile's trees felled, their timber loaded on the cart or the back and carried home, and back for more while the
     // goal wants loads (woodNeed); a cut at any leg goes on from what lies at the tile or is in hand
     need: woodNeed,
@@ -307,7 +307,7 @@ const KINDS = {
     hours: WOOD_HOURS.cut,
     hands: 1,
     type: 'wood',
-    spot: standAt(10, 8, 0.3, 0),
+    spot: standAt('chopping'),
     // a goal (VB-1775), the firewood table of docs/plans/four-scales/README.md 3.2: the timber at home cut while the pile wants loads
     // (fireNeed); with none home, felled in the village's wood, carried home and cut
     need: fireNeed,

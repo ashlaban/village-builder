@@ -238,7 +238,6 @@ function mendTo(st: State, a, cond) {
   }
   return Math.max(cond, POLES.patch);
 }
-const atHouse = (dx, dy) => standAt(dx, dy, 0.3);
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS = {
   smelt: {
@@ -254,7 +253,7 @@ const KINDS = {
     hands: IRON.hands,
     type: 'upkeep',
     craft: 'smelting',
-    spot: atHouse(-12, 8),
+    spot: standAt('smelter'),
     urgency: () => IRON.urgency,
     done: (st, j, hh) => {
       smelted(st, hh);
@@ -279,7 +278,7 @@ const KINDS = {
     hands: 1,
     type: 'crafts',
     craft: 'smithing',
-    spot: atHouse(0, 0),
+    spot: standAt('house'),
     urgency: () => IRON.urgency,
     done: (st, j, hh) => {
       mended(st, hh);
@@ -304,7 +303,7 @@ const KINDS = {
     hours: POLES.hours,
     hands: 1,
     type: 'wood',
-    spot: standAt(-8, 6, 0.4, 0),
+    spot: standAt('felling'),
     urgency: () => IRON.urgency,
     // a tile drawn from the village's wood, as a firewood trip's
     draw: (st, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),

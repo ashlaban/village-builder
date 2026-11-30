@@ -66,7 +66,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'pottery',
-    spot: standAt(12, 8, 0.3),
+    spot: standAt('kiln'),
     urgency: () => POTS.urgency,
     done: (st, j, hh) => {
       fired(st, hh);

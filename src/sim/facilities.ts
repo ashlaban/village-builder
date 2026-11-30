@@ -234,7 +234,7 @@ function villageWork(st: State, v, at, c, post) {
       });
   }
 }
-const spot = standAt(0, 4, 0.4, 0.3);
+const spot = standAt('front');
 const kind = (verb, go, name, label, anim, gives, done, more = {}) => ({
   at: ['site'],
   needs: [],

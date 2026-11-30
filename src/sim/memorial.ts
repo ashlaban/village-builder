@@ -128,7 +128,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',
-    spot: standAt(8, 10, 0.2),
+    spot: standAt('memorial'),
     urgency: () => MEMORIAL.urgency,
     done: (st, j, hh, c, by) => {
       raise(st, hh, by);

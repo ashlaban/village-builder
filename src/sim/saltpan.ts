@@ -134,7 +134,7 @@ const KINDS = {
     hours: SALT.hours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt(0, 0, 0.4),
+    spot: standAt('site'),
     urgency: () => SALT.urgency,
     // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
     // was fed with brush), and its measures are the basket's

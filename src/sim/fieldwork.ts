@@ -246,7 +246,7 @@ const KINDS = {
     hands: Infinity,
     type: 'harvest',
     window: { from: WORK[0] - 1 }, // dry by the morning
-    spot: standAt(0, 0, 0.6),
+    spot: standAt('field'),
     urgency: (st, j, c, U) => Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
     available: (st, hh, fd, c, post, f) => {
       if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)

@@ -153,7 +153,7 @@ const KIND = {
   hours: DIG.hours,
   hands: 1,
   type: 'upkeep',
-  spot: standAt(0, 0, 0.4),
+  spot: standAt('site'),
   // peat weighs the pile's shortfall of its goal, as the firewood does, but never less than the upkeep's
   urgency: (st, j) => {
     if (j.good !== 'peat') return DIG.urgency;

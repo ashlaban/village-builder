@@ -181,7 +181,6 @@ function hewn(st: State, hh: Household, by = null) {
   };
   return true;
 }
-const atHome = (dx, dy) => standAt(dx, dy, 0.2);
 const KINDS = {
   cutWhet: {
     verb: 'Cutting whetstones',
@@ -196,7 +195,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',
-    spot: atHome(-6, 14),
+    spot: standAt('whetstones'),
     urgency: () => WHET.urgency,
     done: (st, j, hh, c, by) => {
       cut(st, hh, by);
@@ -220,7 +219,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',
-    spot: atHome(-8, 14),
+    spot: standAt('grindstone'),
     urgency: () => WHET.urgency,
     done: (st, j, hh, c, by) => {
       hewn(st, hh, by);

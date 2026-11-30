@@ -582,7 +582,7 @@ const KIND = {
   hours: 0.5,
   hands: 1,
   type: 'husbandry',
-  spot: standAt(-20, 5, 0.3, 0.2), // by the giver's byre door
+  spot: standAt('byreDoor'), // by the giver's byre door
   urgency: (st, j, c, U) => U.other,
   available: (st, hh, f, c, post) => {
     const w = wantOf(st, hh);

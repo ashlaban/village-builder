@@ -276,7 +276,7 @@ const KIND = {
   hours: 0.5,
   hands: 1,
   type: 'husbandry',
-  spot: standAt(-20, 5, 0.3, 0.2), // by the byre door
+  spot: standAt('byreDoor'), // by the byre door
   urgency: (st, j, c, U) => U.other,
   available: (st, hh, f, c, post) => {
     for (const id of away(st)) {

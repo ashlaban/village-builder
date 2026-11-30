@@ -295,7 +295,7 @@ const KINDS = {
     type: 'wood',
     craft: 'building', // VB-360
     project: true,
-    spot: standAt(0, 0, 0.4, 0.3),
+    spot: standAt('site'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, boatBuilt),
   },
   fish: {

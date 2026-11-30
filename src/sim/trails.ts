@@ -109,7 +109,7 @@ function blazed(st, j) {
   });
 }
 // The job kind (sim/kinds joins it; a kind's fields are described there). Two hands to a tile: one marks and cuts, one clears.
-const atSite = standAt(0, 0, 0.4, 0.3);
+const atSite = standAt('site');
 const KINDS = {
   blaze: {
     verb: 'Blazing a trail',

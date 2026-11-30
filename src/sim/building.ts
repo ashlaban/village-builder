@@ -578,7 +578,7 @@ const barnStage_ = (verb, go, name, label, anim, i) => ({
   hands: Infinity,
   type: 'wood',
   project: true,
-  spot: standAt(16, 2, 0.4, 0.3),
+  spot: standAt('barn'),
   done: barnStage,
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
@@ -647,7 +647,7 @@ const KINDS = {
     hours: 3,
     hands: 1,
     type: 'wood',
-    spot: standAt(-8, 6, 0.4, 0),
+    spot: standAt('felling'),
     draw: (st, j) => (j.onSite ? j.site : drawWood(st, st.villages[j.village])),
     urgency: (st, j, c, U) => (j.shelter ? U.shelter : U.other),
     available: timberWork,
@@ -789,7 +789,7 @@ const KINDS = {
     type: 'upkeep',
     craft: 'building', // VB-360
     urgency: (st, j, c, U) => U.repair,
-    spot: standAt(-4, 14, 0.4, 0),
+    spot: standAt('foundation'),
     done: (st, j) => raised(st, j, st.households[j.farm.household]),
     available: stoneWork,
   },

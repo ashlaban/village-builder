@@ -133,7 +133,6 @@ Rules.contribute({
     return Rules.value(st, 'worth', worthCtx) * (lack(due, held) - lack(due, Math.max(0, held + c.n)));
   },
 });
-const atHouse = (dx, dy) => standAt(dx, dy, 0.3);
 // The job kinds (sim/kinds registers them; their fields are described there). A pawn takes them as any job, by the verb `work`.
 const KINDS = {
   cobble: {
@@ -148,7 +147,7 @@ const KINDS = {
     hours: LEATHER.shoeHours,
     hands: 1,
     type: 'upkeep',
-    spot: atHouse(4, 2),
+    spot: standAt('cobbling'),
     urgency: () => LEATHER.urgency,
     done: (st, j, hh) => {
       cobbled(st, hh);
@@ -171,7 +170,7 @@ const KINDS = {
     hours: LEATHER.harnessHours,
     hands: 1,
     type: 'upkeep',
-    spot: atHouse(-4, 2),
+    spot: standAt('harness'),
     urgency: () => LEATHER.urgency,
     done: (st, j, hh) => {
       harnessed(st, hh);

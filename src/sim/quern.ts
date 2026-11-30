@@ -122,7 +122,6 @@ function hewn(st: State, hh: Household, by = null) {
   });
   return true;
 }
-const atHome = (dx, dy) => standAt(dx, dy, 0.2);
 // The job kinds (sim/kinds registers them; their fields are described there).
 const KINDS = {
   grind: {
@@ -138,7 +137,7 @@ const KINDS = {
     hands: 1,
     type: 'household',
     craft: 'milling', // VB-360
-    spot: atHome(-2, 4),
+    spot: standAt('quern'),
     urgency: () => QUERN.urgency.grind,
     done: (st, j, hh) => {
       ground(st, hh);
@@ -165,7 +164,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework', // VB-360
-    spot: atHome(-6, 12),
+    spot: standAt('quernHewing'),
     urgency: () => QUERN.urgency.hew,
     done: (st, j, hh, c, by) => {
       hewn(st, hh, by);

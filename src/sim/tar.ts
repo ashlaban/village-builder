@@ -238,7 +238,6 @@ Rules.contribute({
   },
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
-const atSite = (dx, dy) => standAt(dx, dy, 0.4, 0.3);
 const warm = (c) => c.season !== WINTER;
 const KINDS = {
   tarpit: {
@@ -254,7 +253,7 @@ const KINDS = {
     hands: TAR.hands,
     type: 'wood',
     project: true,
-    spot: atSite(0, 0),
+    spot: standAt('site'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, pitDug),
   },
   burntar: {
@@ -269,7 +268,7 @@ const KINDS = {
     hours: TAR.barrelHours,
     hands: TAR.hands,
     type: 'wood',
-    spot: atSite(4, 2),
+    spot: standAt('tarKiln'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       burnt(st, hh);
@@ -294,7 +293,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt(-6, 2, 0.2),
+    spot: standAt('tarring'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarHouse(st, hh);
@@ -315,7 +314,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: atSite(0, 0),
+    spot: standAt('site'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarBoat(st, hh);

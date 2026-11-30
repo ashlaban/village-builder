@@ -218,7 +218,7 @@ const KIND = {
   hands: 1,
   type: 'foraging',
   minAge: DEER.hunt.minAge,
-  spot: standAt(0, 0, 0.5, 0.4),
+  spot: standAt('field'),
   urgency: (st, j, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
   make: (st, a, j, frac) => {
