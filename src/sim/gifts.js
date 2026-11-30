@@ -15,298 +15,287 @@ import { setOut, addFetchStop, bear } from './journeys.js';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
 
-  
-  
-  
-  
-  
-  
-  
-  const HANDS = M_sim_rules.AGES.hands,
-    CHILD_FROM = M_sim_roles.CHILD.from;
-  
-  
-  
-  // A gift of n grain from household `from` to household `to`, further than a day's walk (VB-291; Kim, 10 Nov: carried, not sent): the
-  // grain leaves the giver's store as the carrier, one of its adults, sets out; the receiver books it when he arrives (delivered).
-  // Only the verb `deliver` calls it.
-  function carryGift(st, o) {
-    const a = st.agents[o.carrier],
-      parts = {};
-    Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
-    setDown(st, a);
-    const hours = hoursBetween(st, st.farmsteads[o.from.farmstead].village, st.farmsteads[o.to.farmstead].village);
-    setOut(st, a, o.from, o.to, false, hours, { to: o.to.id, n: o.n, parts });
-  }
-  // ---- a gift fetched (VB-461; AGENTS.md, the hard rule: a gift changes owner where it lies and waits there until someone fetches it) ----
-  // A gift to household hh from another farmstead, or from a village store, is set aside where it lies (the giver's house, the green where
-  // the store stands) as hh's, and a member of hh fetches it, TRAVEL.load a trip, walking home with each load; it is hh's to eat as each
-  // load comes in. One member fetches all of hh's gifts of the day, a stop after the other.
-  // j.gift of a fetch: {to (household), held (the grain on his back, 0 on the way out), parts, stops: [{at (tile), from (household id, or
-  // null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
-  // The member of household hh who fetches its gift: the one already fetching, else its youngest of 14 or more who is not away nor
-  // carrying a load home; -1 when none can go.
-  function fetcherOf(st, hh) {
-    for (const j of st.away)
-      if (j.why === 'fetch' && j.gift && j.gift.to === hh.id && st.pawns[j.pawn].household === hh.id) return j.pawn;
-    return haulerOf(st, hh, worth(st, hh));
-  }
-  // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
-  // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
-  function worth(st, hh) {
-    let w = 0;
-    for (const id of hh.members) if (st.pawns[id].alive) w += hungerLoss(st, st.pawns[id]);
-    return w;
-  }
-  // Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
-  const heldFor = (st, id) => st.occasions.some((o) => o.for.includes(id));
-  // The youngest member of household hh of 14 or more who is not away nor carrying a load home, or -1: who goes for a gift, or takes the
-  // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
-  // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
-  // leaves), and a keeper who leaves none behind goes before it; nor one
-  // an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding)
-  function haulerOf(st, hh, worth = 0) {
-    let best = -1,
-      bound = false;
-    for (const id of hh.members) {
-      const p = st.pawns[id],
-        a = st.agents[id];
-      if (!p.alive || age(st, p) < HANDS[0] || a.away !== undefined || a.load > 0) continue;
-      if (heldFor(st, id)) continue;
-      const free = leaveCost(st, id) === 0;
-      if (!free && !leaves(st, id, worth)) continue;
-      if (best < 0 || (free && bound) || (free === !bound && age(st, p) < age(st, st.pawns[best]))) {
-        best = id;
-        bound = !free;
-      }
+const HANDS = M_sim_rules.AGES.hands,
+  CHILD_FROM = M_sim_roles.CHILD.from;
+
+// A gift of n grain from household `from` to household `to`, further than a day's walk (VB-291; Kim, 10 Nov: carried, not sent): the
+// grain leaves the giver's store as the carrier, one of its adults, sets out; the receiver books it when he arrives (delivered).
+// Only the verb `deliver` calls it.
+function carryGift(st, o) {
+  const a = st.agents[o.carrier],
+    parts = {};
+  Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
+  setDown(st, a);
+  const hours = hoursBetween(st, st.farmsteads[o.from.farmstead].village, st.farmsteads[o.to.farmstead].village);
+  setOut(st, a, o.from, o.to, false, hours, { to: o.to.id, n: o.n, parts });
+}
+// ---- a gift fetched (VB-461; AGENTS.md, the hard rule: a gift changes owner where it lies and waits there until someone fetches it) ----
+// A gift to household hh from another farmstead, or from a village store, is set aside where it lies (the giver's house, the green where
+// the store stands) as hh's, and a member of hh fetches it, TRAVEL.load a trip, walking home with each load; it is hh's to eat as each
+// load comes in. One member fetches all of hh's gifts of the day, a stop after the other.
+// j.gift of a fetch: {to (household), held (the grain on his back, 0 on the way out), parts, stops: [{at (tile), from (household id, or
+// null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
+// The member of household hh who fetches its gift: the one already fetching, else its youngest of 14 or more who is not away nor
+// carrying a load home; -1 when none can go.
+function fetcherOf(st, hh) {
+  for (const j of st.away)
+    if (j.why === 'fetch' && j.gift && j.gift.to === hh.id && st.pawns[j.pawn].household === hh.id) return j.pawn;
+  return haulerOf(st, hh, worth(st, hh));
+}
+// What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
+// (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
+function worth(st, hh) {
+  let w = 0;
+  for (const id of hh.members) if (st.pawns[id].alive) w += hungerLoss(st, st.pawns[id]);
+  return w;
+}
+// Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
+const heldFor = (st, id) => st.occasions.some((o) => o.for.includes(id));
+// The youngest member of household hh of 14 or more who is not away nor carrying a load home, or -1: who goes for a gift, or takes the
+// household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
+// household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
+// leaves), and a keeper who leaves none behind goes before it; nor one
+// an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding)
+function haulerOf(st, hh, worth = 0) {
+  let best = -1,
+    bound = false;
+  for (const id of hh.members) {
+    const p = st.pawns[id],
+      a = st.agents[id];
+    if (!p.alive || age(st, p) < HANDS[0] || a.away !== undefined || a.load > 0) continue;
+    if (heldFor(st, id)) continue;
+    const free = leaveCost(st, id) === 0;
+    if (!free && !leaves(st, id, worth)) continue;
+    if (best < 0 || (free && bound) || (free === !bound && age(st, p) < age(st, st.pawns[best]))) {
+      best = id;
+      bound = !free;
     }
-    return best;
   }
-  // The verb `give`'s gift o {from, to, n} set aside and fetched by o.fetcher (fetcherOf): its records at once (sim/exchange booked), its
-  // grain taken from the giver to lie where it is, a stop of the fetcher's journey.
-  function fetchGift(st, o) {
-    const store = !('farmstead' in o.from),
-      name = store ? o.from.name + "'s store" : st.farmsteads[o.from.farmstead].name,
-      parts = {},
-      to = st.farmsteads[o.to.farmstead];
-    const why = { kind: o.keep ? 'keep' : o.loan ? 'loan' : 'gift', to: to.name };
-    let left = o.n;
-    if (o.crops)
-      // a seed loan: the crop short where the lender holds it (VB-2045), the rest in its proportion
-      for (const c in o.crops) left -= Stores.take(st, o.from, 'grain/' + c, Math.min(left, o.crops[c]), why, parts);
-    if (left > 1e-9) Stores.take(st, o.from, 'grain', left, why, parts);
-    if (!o.loan) booked(st, o.from, o.to, o.n, name); // a loan books an obligation, not goodwill (sim/loans, VB-312)
-    const stop = {
-      at: store ? o.from.center : st.farmsteads[o.from.farmstead].house,
-      from: store ? null : o.from.id,
-      village: store ? o.from.id : null,
-      name,
-      keep: o.keep === true,
-      left: o.n,
-      parts,
-    };
-    if (o.loan) stop.loan = true;
-    goFetch(st, o.fetcher, o.to, stop, store ? o.from.id : st.farmsteads[o.from.farmstead].village);
-  }
-  // Pawn `by` of household `to` fetches what lies at `stop` (in village v): a stop more of the fetch he is on, or a fetch of its own
-  function goFetch(st, by, to, stop, v) {
+  return best;
+}
+// The verb `give`'s gift o {from, to, n} set aside and fetched by o.fetcher (fetcherOf): its records at once (sim/exchange booked), its
+// grain taken from the giver to lie where it is, a stop of the fetcher's journey.
+function fetchGift(st, o) {
+  const store = !('farmstead' in o.from),
+    name = store ? o.from.name + "'s store" : st.farmsteads[o.from.farmstead].name,
+    parts = {},
+    to = st.farmsteads[o.to.farmstead];
+  const why = { kind: o.keep ? 'keep' : o.loan ? 'loan' : 'gift', to: to.name };
+  let left = o.n;
+  if (o.crops)
+    // a seed loan: the crop short where the lender holds it (VB-2045), the rest in its proportion
+    for (const c in o.crops) left -= Stores.take(st, o.from, 'grain/' + c, Math.min(left, o.crops[c]), why, parts);
+  if (left > 1e-9) Stores.take(st, o.from, 'grain', left, why, parts);
+  if (!o.loan) booked(st, o.from, o.to, o.n, name); // a loan books an obligation, not goodwill (sim/loans, VB-312)
+  const stop = {
+    at: store ? o.from.center : st.farmsteads[o.from.farmstead].house,
+    from: store ? null : o.from.id,
+    village: store ? o.from.id : null,
+    name,
+    keep: o.keep === true,
+    left: o.n,
+    parts,
+  };
+  if (o.loan) stop.loan = true;
+  goFetch(st, o.fetcher, o.to, stop, store ? o.from.id : st.farmsteads[o.from.farmstead].village);
+}
+// Pawn `by` of household `to` fetches what lies at `stop` (in village v): a stop more of the fetch he is on, or a fetch of its own
+function goFetch(st, by, to, stop, v) {
+  const a = st.agents[by];
+  if (addFetchStop(st, a.id, stop)) return;
+  setDown(st, a);
+  setOut(st, a, to, to, false, hoursBetween(st, st.farmsteads[to.farmstead].village, v), {
+    to: to.id,
+    held: 0,
+    parts: {},
+    stops: [stop],
+  });
+}
+// A loan's repayment (VB-312; Kim, 16 Nov: carried back when due), n grain of household `from` owed to household `to` or a village's
+// store: set aside at the debtor's house as the creditor's, the reason `loan`, and fetched by one of the creditor's (fetcherOf; with
+// none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
+// within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
+// to the green: nothing is set aside).
+function setAside(st, from, to, n) {
+  const f = st.farmsteads[from.farmstead],
+    parts = {};
+  if (!('farmstead' in to)) {
+    const by = haulerOf(st, from);
+    if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
+    Stores.take(st, from, 'grain', n, { kind: 'loan', to: to.name + "'s store" }, parts);
     const a = st.agents[by];
-    if (addFetchStop(st, a.id, stop)) return;
     setDown(st, a);
-    setOut(st, a, to, to, false, hoursBetween(st, st.farmsteads[to.farmstead].village, v), {
-      to: to.id,
+    setOut(st, a, from, from, false, 1, {
+      to: from.id,
+      village: to.id,
+      haul: true,
+      loan: true,
       held: 0,
       parts: {},
-      stops: [stop],
+      stops: [{ at: f.house, from: from.id, village: null, name: f.name, left: n, parts }],
     });
-  }
-  // A loan's repayment (VB-312; Kim, 16 Nov: carried back when due), n grain of household `from` owed to household `to` or a village's
-  // store: set aside at the debtor's house as the creditor's, the reason `loan`, and fetched by one of the creditor's (fetcherOf; with
-  // none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
-  // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
-  // to the green: nothing is set aside).
-  function setAside(st, from, to, n) {
-    const f = st.farmsteads[from.farmstead],
-      parts = {};
-    if (!('farmstead' in to)) {
-      const by = haulerOf(st, from);
-      if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
-      Stores.take(st, from, 'grain', n, { kind: 'loan', to: to.name + "'s store" }, parts);
-      const a = st.agents[by];
-      setDown(st, a);
-      setOut(st, a, from, from, false, 1, {
-        to: from.id,
-        village: to.id,
-        haul: true,
-        loan: true,
-        held: 0,
-        parts: {},
-        stops: [{ at: f.house, from: from.id, village: null, name: f.name, left: n, parts }],
-      });
-      return true;
-    }
-    const name = st.farmsteads[to.farmstead].name;
-    Stores.take(st, from, 'grain', n, { kind: 'loan', to: name }, parts);
-    if (from.farmstead === to.farmstead) {
-      Stores.put(st, to, 'grain', n, { kind: 'loan', from: f.name }, parts);
-      return true;
-    }
-    const stop = { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts },
-      by = fetcherOf(st, to);
-    if (by >= 0) goFetch(st, by, to, stop, f.village);
-    else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
     return true;
   }
-  // A household's quarter for its village's store (VB-849: the yearly filling, carried): grain of o.from, o.n of it, is set aside at its
-  // house, and o.hauler, one of its members (haulerOf), carries it to the green (`v.center`) TRAVEL.load a trip; it is in the store only as
-  // each load arrives. The journey's gift is a fetch's, reversed: {to (the giving household), village, held, parts, stops: [its house]}.
-  function haulGift(st, o) {
-    const parts = {},
-      house = st.farmsteads[o.from.farmstead];
-    Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: 'the village store' }, parts);
-    const a = st.agents[o.hauler];
-    setDown(st, a);
-    setOut(st, a, o.from, o.from, false, 1, {
-      to: o.from.id,
-      village: o.to.id,
-      haul: true,
-      held: 0,
-      parts: {},
-      stops: [{ at: house.house, from: o.from.id, village: null, name: house.name, left: o.n, parts }],
-    });
+  const name = st.farmsteads[to.farmstead].name;
+  Stores.take(st, from, 'grain', n, { kind: 'loan', to: name }, parts);
+  if (from.farmstead === to.farmstead) {
+    Stores.put(st, to, 'grain', n, { kind: 'loan', from: f.name }, parts);
+    return true;
   }
-  // ---- a start in life laid where it was taken (VB-675; AGENTS.md, the hard rule: nothing is in the new store before someone brought it) ----
-  // New household hh's grain came from `piles` [[household, n]], the homes it was taken from (a settler's stake, a parent's gift). What is
-  // still in its store (a settler's journey took its pack from it) is taken out and laid at those homes, by crop in proportion, as hh's:
-  // each pile is borne by the grown of hh on their way there from that farm, a share each (sim/journeys bear), else by any of them on the
-  // way, else fetched by one of hh at home (fetcherOf); with none, it lies there for the farm's hands (sim/lying, leftGrain). None bears
-  // it whose occasion is to come (heldFor: a bride walks to her wedding, and her dowry is fetched by another or lies).
-  function layStart(st, hh, piles) {
-    const total = piles.reduce((s, [, n]) => s + n, 0),
-      n = Math.min(total, Stores.grainOf(hh));
-    if (!(n > 1e-9)) return;
-    const parts = {};
-    Stores.take(st, hh, 'grain', n, { kind: 'provisions', laid: true }, parts);
-    const going = hh.members.filter((id) => {
-      const j = stayOf(st, id);
-      return age(st, st.pawns[id]) >= HANDS[0] && j && j.why === 'move' && !j.back && !heldFor(st, id);
-    });
-    // with a child under 7 in the household and more than one grown on the way, the eldest bears nothing (VB-1602): it walks straight
-    // to the new home and is there with the child, while the others bear the start, load by load
-    if (going.length > 1 && hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)) {
-      let eldest = 0;
-      for (let i = 1; i < going.length; i++) if (st.pawns[going[i]].born < st.pawns[going[eldest]].born) eldest = i;
-      going.splice(eldest, 1);
-    }
-    // a lone settler with a child under 7 bears nothing (VB-1606): the road is days of loads and the child would sit at the new farm with
-    // no one of 7 or over; the start lies for the farm's hands (sim/lying, leftGrain) and is fetched by day, when fetcherOf weighs it
-    else if (
-      going.length === 1 &&
-      hh.members.every((id) => id === going[0] || !st.pawns[id].alive || age(st, st.pawns[id]) < HANDS[0]) &&
-      hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)
-    )
-      going.splice(0);
-    const borne = new Map(); // bearer -> its stops
-    const lying = [];
-    for (const [h, m] of piles) {
-      const share = (m / total) * n,
-        old = st.households[h],
-        f = st.farmsteads[old.farmstead];
-      if (!(share > 1e-9)) continue;
-      const mine = going.filter((id) => stayOf(st, id).from === f.id),
-        by = mine.length ? mine : going,
-        k = (share / n) * (1 / (by.length || 1));
-      const stop = (frac) => {
-        const p = {};
-        for (const c in parts) p[c] = parts[c] * frac;
-        return { at: f.house, from: h, village: null, name: f.name, start: true, left: n * frac, parts: p };
-      };
-      if (!by.length) {
-        lying.push(stop(share / n));
-        continue;
-      }
-      for (const id of by) (borne.get(id) || borne.set(id, []).get(id)).push(stop(k));
-    }
-    for (const [id, stops] of borne) if (!bear(st, id, hh.id, stops)) lying.push(...stops);
-    if (!lying.length) return;
-    const by = fetcherOf(st, hh);
-    if (by >= 0) {
-      const a = st.agents[by];
-      if (!lying.every((s) => addFetchStop(st, by, s))) {
-        setDown(st, a);
-        const to = st.farmsteads[hh.farmstead];
-        setOut(st, a, hh, hh, false, hoursBetween(st, to.village, to.village), {
-          to: hh.id,
-          held: 0,
-          parts: {},
-          stops: lying,
-        });
-      }
-      return;
-    }
-    for (const s of lying)
-      Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: hh.id }, { of: { parts: s.parts } });
-  }
-  // Why gift g (sim/offers giftOf) cannot be fetched, or null: one to a household from another farmstead or a village store, with no
-  // carrier, is set aside where it lies and fetched by a member of the receiving household (VB-461), who must be free to go.
-  const fetched = (g) =>
-    !g.carrier && 'farmstead' in g.to && !('farmstead' in g.from && g.from.farmstead === g.to.farmstead);
-  // A household's gift to its village's store, with no carrier, is carried to the green by a member of the giving household (VB-849).
-  const hauled = (g) => !g.carrier && 'farmstead' in g.from && !('farmstead' in g.to);
-  // Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
-  // reason names that.
-  function noneWhy(st, hh, other) {
-    for (const id of hh.members)
-      if (leaveCost(st, id) > 0)
-        return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;
-    return other;
-  }
-  function fetchWhy(st, g) {
-    if (typeof g !== 'string' && hauled(g))
-      return haulerOf(st, g.from) < 0 ? noneWhy(st, g.from, 'no one of the household can carry it') : null;
-    // a store's grain goes to a household, never at once to another store (VB-1111: what is left for settleGift is within one farmstead)
-    if (typeof g !== 'string' && !('farmstead' in g.from) && !('farmstead' in g.to))
-      return 'a village store gives only to a household';
-    if (typeof g === 'string' || !fetched(g)) return null;
-    return fetcherOf(st, g.to) < 0 ? noneWhy(st, g.to, 'no one of the household can fetch it') : null;
-  }
-  // A `give` command as the offer of a gift (VB-690): to the receiving household's holder, or the household or village itself where no pawn
-  // holds it; the terms are the command's args
-  function giftOffer(st, c) {
-    const t = c.target,
-      hh = Number.isInteger(t) && home(st, t) ? st.households[t] : null,
-      to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? { household: t } : t;
-    return { actor: c.actor, verb: 'offer', target: to, args: { basis: 'gift', gives: c.args }, source: c.source };
-  }
-  // give(target, {good, n, carrier}) (source 'help', 'player'; VB-216): the offer of a gift, made by the actor's household, or its village
-  // store, to household `target` or the village store (target {village}); refused when it would take the giver below its floor or beyond
-  // its allowance (sim/exchange). The receiver's holder answers it; a yes delivers it.
-  register('give', {
-    check: (st, c) =>
-      cannotOffer(st, giftOffer(st, c)) || fetchWhy(st, giftOf(st, c.actor, c.target, c.args, c.source)),
-    // help (source 'help') answers a hungry household's ask (sim/help): its receiver said yes in asking
-    run: (st, c) => make(st, giftOffer(st, c), c.source === 'help' || (c.args && c.args.keep === true) ? ['to'] : []),
+  const stop = { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts },
+    by = fetcherOf(st, to);
+  if (by >= 0) goFetch(st, by, to, stop, f.village);
+  else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
+  return true;
+}
+// A household's quarter for its village's store (VB-849: the yearly filling, carried): grain of o.from, o.n of it, is set aside at its
+// house, and o.hauler, one of its members (haulerOf), carries it to the green (`v.center`) TRAVEL.load a trip; it is in the store only as
+// each load arrives. The journey's gift is a fetch's, reversed: {to (the giving household), village, held, parts, stops: [its house]}.
+function haulGift(st, o) {
+  const parts = {},
+    house = st.farmsteads[o.from.farmstead];
+  Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: 'the village store' }, parts);
+  const a = st.agents[o.hauler];
+  setDown(st, a);
+  setOut(st, a, o.from, o.from, false, 1, {
+    to: o.from.id,
+    village: o.to.id,
+    haul: true,
+    held: 0,
+    parts: {},
+    stops: [{ at: house.house, from: o.from.id, village: null, name: house.name, left: o.n, parts }],
   });
-  // deliver(target, {good, n, carrier}) (source 'offer' only: what a yes settles): the actor's household, or village store, hands over n
-  // of good to household `target` or the village store; with a carrier (a pawn of the giving household) it is carried to the receiver
-  // and booked there when he arrives (VB-291); from another farmstead or a village store with none, it is set aside where it lies and
-  // fetched by a member of the receiving household (VB-461: fetchWhy). Refused when the goods are no longer there.
-  register('deliver', {
-    check: (st, c) => {
-      if (c.source !== 'offer') return 'goods are delivered only as an offer settles';
-      const g = delivery(st, c);
-      return typeof g === 'string' ? g : fetchWhy(st, g);
-    },
-    run: (st, c) => {
-      const g = delivery(st, c);
-      if (g.carrier !== undefined) carryGift(st, g);
-      else if (hauled(g))
-        haulGift(st, Object.assign(g, { hauler: haulerOf(st, g.from) })); // set aside, carried to the green (VB-849)
-      else if (fetched(g))
-        fetchGift(st, Object.assign(g, { fetcher: fetcherOf(st, g.to) })); // set aside, fetched (VB-461)
-      else settleGift(st, g);
-    },
+}
+// ---- a start in life laid where it was taken (VB-675; AGENTS.md, the hard rule: nothing is in the new store before someone brought it) ----
+// New household hh's grain came from `piles` [[household, n]], the homes it was taken from (a settler's stake, a parent's gift). What is
+// still in its store (a settler's journey took its pack from it) is taken out and laid at those homes, by crop in proportion, as hh's:
+// each pile is borne by the grown of hh on their way there from that farm, a share each (sim/journeys bear), else by any of them on the
+// way, else fetched by one of hh at home (fetcherOf); with none, it lies there for the farm's hands (sim/lying, leftGrain). None bears
+// it whose occasion is to come (heldFor: a bride walks to her wedding, and her dowry is fetched by another or lies).
+function layStart(st, hh, piles) {
+  const total = piles.reduce((s, [, n]) => s + n, 0),
+    n = Math.min(total, Stores.grainOf(hh));
+  if (!(n > 1e-9)) return;
+  const parts = {};
+  Stores.take(st, hh, 'grain', n, { kind: 'provisions', laid: true }, parts);
+  const going = hh.members.filter((id) => {
+    const j = stayOf(st, id);
+    return age(st, st.pawns[id]) >= HANDS[0] && j && j.why === 'move' && !j.back && !heldFor(st, id);
   });
-  on('startLaid', (st, e) => layStart(st, e.hh, e.piles));
-  export { setAside };
-
+  // with a child under 7 in the household and more than one grown on the way, the eldest bears nothing (VB-1602): it walks straight
+  // to the new home and is there with the child, while the others bear the start, load by load
+  if (going.length > 1 && hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)) {
+    let eldest = 0;
+    for (let i = 1; i < going.length; i++) if (st.pawns[going[i]].born < st.pawns[going[eldest]].born) eldest = i;
+    going.splice(eldest, 1);
+  }
+  // a lone settler with a child under 7 bears nothing (VB-1606): the road is days of loads and the child would sit at the new farm with
+  // no one of 7 or over; the start lies for the farm's hands (sim/lying, leftGrain) and is fetched by day, when fetcherOf weighs it
+  else if (
+    going.length === 1 &&
+    hh.members.every((id) => id === going[0] || !st.pawns[id].alive || age(st, st.pawns[id]) < HANDS[0]) &&
+    hh.members.some((id) => st.pawns[id].alive && age(st, st.pawns[id]) < CHILD_FROM)
+  )
+    going.splice(0);
+  const borne = new Map(); // bearer -> its stops
+  const lying = [];
+  for (const [h, m] of piles) {
+    const share = (m / total) * n,
+      old = st.households[h],
+      f = st.farmsteads[old.farmstead];
+    if (!(share > 1e-9)) continue;
+    const mine = going.filter((id) => stayOf(st, id).from === f.id),
+      by = mine.length ? mine : going,
+      k = (share / n) * (1 / (by.length || 1));
+    const stop = (frac) => {
+      const p = {};
+      for (const c in parts) p[c] = parts[c] * frac;
+      return { at: f.house, from: h, village: null, name: f.name, start: true, left: n * frac, parts: p };
+    };
+    if (!by.length) {
+      lying.push(stop(share / n));
+      continue;
+    }
+    for (const id of by) (borne.get(id) || borne.set(id, []).get(id)).push(stop(k));
+  }
+  for (const [id, stops] of borne) if (!bear(st, id, hh.id, stops)) lying.push(...stops);
+  if (!lying.length) return;
+  const by = fetcherOf(st, hh);
+  if (by >= 0) {
+    const a = st.agents[by];
+    if (!lying.every((s) => addFetchStop(st, by, s))) {
+      setDown(st, a);
+      const to = st.farmsteads[hh.farmstead];
+      setOut(st, a, hh, hh, false, hoursBetween(st, to.village, to.village), {
+        to: hh.id,
+        held: 0,
+        parts: {},
+        stops: lying,
+      });
+    }
+    return;
+  }
+  for (const s of lying)
+    Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: hh.id }, { of: { parts: s.parts } });
+}
+// Why gift g (sim/offers giftOf) cannot be fetched, or null: one to a household from another farmstead or a village store, with no
+// carrier, is set aside where it lies and fetched by a member of the receiving household (VB-461), who must be free to go.
+const fetched = (g) =>
+  !g.carrier && 'farmstead' in g.to && !('farmstead' in g.from && g.from.farmstead === g.to.farmstead);
+// A household's gift to its village's store, with no carrier, is carried to the green by a member of the giving household (VB-849).
+const hauled = (g) => !g.carrier && 'farmstead' in g.from && !('farmstead' in g.to);
+// Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
+// reason names that.
+function noneWhy(st, hh, other) {
+  for (const id of hh.members)
+    if (leaveCost(st, id) > 0)
+      return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;
+  return other;
+}
+function fetchWhy(st, g) {
+  if (typeof g !== 'string' && hauled(g))
+    return haulerOf(st, g.from) < 0 ? noneWhy(st, g.from, 'no one of the household can carry it') : null;
+  // a store's grain goes to a household, never at once to another store (VB-1111: what is left for settleGift is within one farmstead)
+  if (typeof g !== 'string' && !('farmstead' in g.from) && !('farmstead' in g.to))
+    return 'a village store gives only to a household';
+  if (typeof g === 'string' || !fetched(g)) return null;
+  return fetcherOf(st, g.to) < 0 ? noneWhy(st, g.to, 'no one of the household can fetch it') : null;
+}
+// A `give` command as the offer of a gift (VB-690): to the receiving household's holder, or the household or village itself where no pawn
+// holds it; the terms are the command's args
+function giftOffer(st, c) {
+  const t = c.target,
+    hh = Number.isInteger(t) && home(st, t) ? st.households[t] : null,
+    to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? { household: t } : t;
+  return { actor: c.actor, verb: 'offer', target: to, args: { basis: 'gift', gives: c.args }, source: c.source };
+}
+// give(target, {good, n, carrier}) (source 'help', 'player'; VB-216): the offer of a gift, made by the actor's household, or its village
+// store, to household `target` or the village store (target {village}); refused when it would take the giver below its floor or beyond
+// its allowance (sim/exchange). The receiver's holder answers it; a yes delivers it.
+register('give', {
+  check: (st, c) => cannotOffer(st, giftOffer(st, c)) || fetchWhy(st, giftOf(st, c.actor, c.target, c.args, c.source)),
+  // help (source 'help') answers a hungry household's ask (sim/help): its receiver said yes in asking
+  run: (st, c) => make(st, giftOffer(st, c), c.source === 'help' || (c.args && c.args.keep === true) ? ['to'] : []),
+});
+// deliver(target, {good, n, carrier}) (source 'offer' only: what a yes settles): the actor's household, or village store, hands over n
+// of good to household `target` or the village store; with a carrier (a pawn of the giving household) it is carried to the receiver
+// and booked there when he arrives (VB-291); from another farmstead or a village store with none, it is set aside where it lies and
+// fetched by a member of the receiving household (VB-461: fetchWhy). Refused when the goods are no longer there.
+register('deliver', {
+  check: (st, c) => {
+    if (c.source !== 'offer') return 'goods are delivered only as an offer settles';
+    const g = delivery(st, c);
+    return typeof g === 'string' ? g : fetchWhy(st, g);
+  },
+  run: (st, c) => {
+    const g = delivery(st, c);
+    if (g.carrier !== undefined) carryGift(st, g);
+    else if (hauled(g))
+      haulGift(st, Object.assign(g, { hauler: haulerOf(st, g.from) })); // set aside, carried to the green (VB-849)
+    else if (fetched(g))
+      fetchGift(st, Object.assign(g, { fetcher: fetcherOf(st, g.to) })); // set aside, fetched (VB-461)
+    else settleGift(st, g);
+  },
+});
+on('startLaid', (st, e) => layStart(st, e.hh, e.piles));
+export { setAside };

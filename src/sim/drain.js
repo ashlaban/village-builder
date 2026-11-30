@@ -18,140 +18,131 @@ import { onField } from './fieldwork.js';
 // silted ditch is
 // dug again for the share silted, so drainage is kept by work, as tilth is by dung.
 
-  // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-  M_sim_eventkinds.eventKinds('sim/drain', {
-    drained: {}, // a household's wet field ditched (VB-721)
-  });
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  // @tunable DRAIN: the head's reckoning of a ditch (VB-721). `again`: a ditch is dug again only once it has silted below this share of
-  // its work (at DITCH.years 10, after some five years: "cleared every few years"); `day`: a day's work at the ditch, in hours, for the
-  // walks out and back the head counts; `from`: the day of the year from which a head weighs it, after the harvest is in (autumn's middle).
-  const DRAIN = { again: 0.6, day: 8, from: 2 * SEASON_DAYS + SEASON_DAYS / 2 };
-  // Hours of ditching field fd now: the share of a new ditch's work its ditch has silted.
-  const ditchHours = (st, fd) => DITCH.hours * (1 - ditchOf(st, fd));
-  // The head's estimate for field fd of farm f (principle "The future is someone's estimate"): rations a year the ditch would win back, over the
-  // DITCH.years the head
-  // reckons it lasts, for each hour it costs (its digging, and the walks out and back a day's work), in the unit of siteScore (rations for
-  // an hour). The crop is the reference crop (barley) on the field's fertility and soil; the head knows its ground's wetness. Allocates
-  // nothing.
-  function drainScore(st, f, fd, k) {
-    const loss = wetLoss(st.w, fd.tile),
-      d = ditchOf(st, fd);
-    if (loss <= 0) return 0;
-    const gain = k.grain * fd.fert * fd.soil * loss * DITCH.share * (1 - d) * DITCH.years,
-      hours = ditchHours(st, fd);
-    return gain / (hours + (hours / DRAIN.day) * ((2 * hexSteps(st.w, f.house, fd.tile)) / SPEED));
-  }
-  // The bar a ditch must clear: what an hour of the reference crop's own work gives on a dry field (rations for an hour), so a head
-  // ditches when the hours win back more than tilling them would.
-  const bar = (k) => (k.grain * k.start) / k.work;
-  // Why field `id` of farm f may not be ditched now, or null: the farm's, on wet ground, its ditch silted below DRAIN.again.
-  function fieldWhy(st, f, id) {
-    const fd = f.fields.find((x) => x.id === id);
-    if (!fd) return `${f.name} has no field ${id}`;
-    if (wetLoss(st.w, fd.tile) <= 0) return 'the field is not wet';
-    return ditchOf(st, fd) >= DRAIN.again ? 'its ditches are still sound' : null;
-  }
-  VB.counter(
-    'drainAsk',
-    "Fields read by a head's yearly look at ditching a wet field, once a year a farm after the harvest (sim/drain bestField, VB-721)",
-  );
-  // The field of farm f the head would ditch: the best score above the bar, or null.
-  function bestField(st, f) {
-    const k = siteTerms(),
-      floor = bar(k);
-    let best = null,
-      bs = floor;
-    for (const fd of f.fields) {
-      VB.count.drainAsk++;
-      if (wetLoss(st.w, fd.tile) <= 0 || ditchOf(st, fd) >= DRAIN.again) continue;
-      const s = drainScore(st, f, fd, k);
-      if (s > bs) {
-        bs = s;
-        best = fd;
-      }
-    }
-    return best;
-  }
-  // The field named (args.field, its id), or with none named the head's pick: the best worth its hours (bestField), else the wettest whose
-  // ditch is silted below DRAIN.again (the player's order to ditch, against the head's own sum), else -1.
-  function fieldFor(st, f, args) {
-    if (args && Number.isInteger(args.field)) return args.field;
-    const best = bestField(st, f);
-    if (best) return best.id;
-    let id = -1,
-      most = 0;
-    for (const fd of f.fields) {
-      const loss = wetLoss(st.w, fd.tile);
-      if (loss > most && ditchOf(st, fd) < DRAIN.again) {
-        most = loss;
-        id = fd.id;
-      }
-    }
-    return id;
-  }
-  // Ditching a field, a making the head begins through the verb project (sim/plans; args {field}: the field's id, or none for the head's
-  // pick, fieldFor): a large project, on its own farm's wet field, beside any other (VB-1668); the head's own look begins one only with
-  // no large project under way, its prudence.
-  declare('drain', {
-    why: (st, hh, f, args) => {
-      const id = fieldFor(st, f, args);
-      if (id < 0 && !(args && Number.isInteger(args.field))) return `${f.name} has no wet field to ditch`;
-      // one ditching a field: a second on another goes beside it (VB-1668)
-      if (Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'drain' && p.field === id))
-        return `the field ${id} is being ditched`;
-      return fieldWhy(st, f, id);
-    },
-    begin: (st, hh, f, args) => {
-      const id = fieldFor(st, f, args),
-        fd = f.fields.find((x) => x.id === id);
-      return { field: fd.id, steps: [{ kind: 'ditch', place: fd.tile, hours: ditchHours(st, fd) }] };
-    },
-    look: {
-      from: DRAIN.from,
-      want: (st, hh, f) => {
-        if (Projects.ownOf(st, hh.id)) return null; // the head's prudence: its own look waits for no large project under way
-        const fd = bestField(st, f);
-        return fd ? { field: fd.id } : null;
-      },
-    },
-  });
-  // The ditches dug: the field's ditch is new; the plan is finished (sim/plans).
-  function dug(st, j, hh, plan) {
-    const f = st.farmsteads[hh.farmstead],
-      fd = f && f.fields.find((x) => x.id === plan.field);
-    if (!fd) return;
-    ditchDug(st, fd);
-    st.farmDirty.add(f.id);
-    log(st, `${f.name} has ditched a wet field.`, { kind: 'drained', ...atFarm(f) });
-  }
-  // ---- the job kind (sim/kinds registers it; its fields are described there) ----
-  const KINDS = {
-    ditch: {
-      verb: 'Ditching a wet field',
-      go: 'Going to ditch a field',
-      name: 'Ditch a wet field',
-      at: ['field'],
-      needs: [],
-      gives: ['field'],
-      label: 'Ditch',
-      anim: 'hoe',
-      hours: DITCH.hours,
-      hands: Infinity,
-      type: 'tilling',
-      field: true,
-      project: true,
-      spot: onField,
-      done: (st, j, hh) => Projects.stepEnds(st, j, hh, dug),
-    },
-  };
-  export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };
+// The kinds of event it writes on the record (sim/eventkinds, VB-1946).
+M_sim_eventkinds.eventKinds('sim/drain', {
+  drained: {}, // a household's wet field ditched (VB-721)
+});
 
+// @tunable DRAIN: the head's reckoning of a ditch (VB-721). `again`: a ditch is dug again only once it has silted below this share of
+// its work (at DITCH.years 10, after some five years: "cleared every few years"); `day`: a day's work at the ditch, in hours, for the
+// walks out and back the head counts; `from`: the day of the year from which a head weighs it, after the harvest is in (autumn's middle).
+const DRAIN = { again: 0.6, day: 8, from: 2 * SEASON_DAYS + SEASON_DAYS / 2 };
+// Hours of ditching field fd now: the share of a new ditch's work its ditch has silted.
+const ditchHours = (st, fd) => DITCH.hours * (1 - ditchOf(st, fd));
+// The head's estimate for field fd of farm f (principle "The future is someone's estimate"): rations a year the ditch would win back, over the
+// DITCH.years the head
+// reckons it lasts, for each hour it costs (its digging, and the walks out and back a day's work), in the unit of siteScore (rations for
+// an hour). The crop is the reference crop (barley) on the field's fertility and soil; the head knows its ground's wetness. Allocates
+// nothing.
+function drainScore(st, f, fd, k) {
+  const loss = wetLoss(st.w, fd.tile),
+    d = ditchOf(st, fd);
+  if (loss <= 0) return 0;
+  const gain = k.grain * fd.fert * fd.soil * loss * DITCH.share * (1 - d) * DITCH.years,
+    hours = ditchHours(st, fd);
+  return gain / (hours + (hours / DRAIN.day) * ((2 * hexSteps(st.w, f.house, fd.tile)) / SPEED));
+}
+// The bar a ditch must clear: what an hour of the reference crop's own work gives on a dry field (rations for an hour), so a head
+// ditches when the hours win back more than tilling them would.
+const bar = (k) => (k.grain * k.start) / k.work;
+// Why field `id` of farm f may not be ditched now, or null: the farm's, on wet ground, its ditch silted below DRAIN.again.
+function fieldWhy(st, f, id) {
+  const fd = f.fields.find((x) => x.id === id);
+  if (!fd) return `${f.name} has no field ${id}`;
+  if (wetLoss(st.w, fd.tile) <= 0) return 'the field is not wet';
+  return ditchOf(st, fd) >= DRAIN.again ? 'its ditches are still sound' : null;
+}
+VB.counter(
+  'drainAsk',
+  "Fields read by a head's yearly look at ditching a wet field, once a year a farm after the harvest (sim/drain bestField, VB-721)",
+);
+// The field of farm f the head would ditch: the best score above the bar, or null.
+function bestField(st, f) {
+  const k = siteTerms(),
+    floor = bar(k);
+  let best = null,
+    bs = floor;
+  for (const fd of f.fields) {
+    VB.count.drainAsk++;
+    if (wetLoss(st.w, fd.tile) <= 0 || ditchOf(st, fd) >= DRAIN.again) continue;
+    const s = drainScore(st, f, fd, k);
+    if (s > bs) {
+      bs = s;
+      best = fd;
+    }
+  }
+  return best;
+}
+// The field named (args.field, its id), or with none named the head's pick: the best worth its hours (bestField), else the wettest whose
+// ditch is silted below DRAIN.again (the player's order to ditch, against the head's own sum), else -1.
+function fieldFor(st, f, args) {
+  if (args && Number.isInteger(args.field)) return args.field;
+  const best = bestField(st, f);
+  if (best) return best.id;
+  let id = -1,
+    most = 0;
+  for (const fd of f.fields) {
+    const loss = wetLoss(st.w, fd.tile);
+    if (loss > most && ditchOf(st, fd) < DRAIN.again) {
+      most = loss;
+      id = fd.id;
+    }
+  }
+  return id;
+}
+// Ditching a field, a making the head begins through the verb project (sim/plans; args {field}: the field's id, or none for the head's
+// pick, fieldFor): a large project, on its own farm's wet field, beside any other (VB-1668); the head's own look begins one only with
+// no large project under way, its prudence.
+declare('drain', {
+  why: (st, hh, f, args) => {
+    const id = fieldFor(st, f, args);
+    if (id < 0 && !(args && Number.isInteger(args.field))) return `${f.name} has no wet field to ditch`;
+    // one ditching a field: a second on another goes beside it (VB-1668)
+    if (Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'drain' && p.field === id))
+      return `the field ${id} is being ditched`;
+    return fieldWhy(st, f, id);
+  },
+  begin: (st, hh, f, args) => {
+    const id = fieldFor(st, f, args),
+      fd = f.fields.find((x) => x.id === id);
+    return { field: fd.id, steps: [{ kind: 'ditch', place: fd.tile, hours: ditchHours(st, fd) }] };
+  },
+  look: {
+    from: DRAIN.from,
+    want: (st, hh, f) => {
+      if (Projects.ownOf(st, hh.id)) return null; // the head's prudence: its own look waits for no large project under way
+      const fd = bestField(st, f);
+      return fd ? { field: fd.id } : null;
+    },
+  },
+});
+// The ditches dug: the field's ditch is new; the plan is finished (sim/plans).
+function dug(st, j, hh, plan) {
+  const f = st.farmsteads[hh.farmstead],
+    fd = f && f.fields.find((x) => x.id === plan.field);
+  if (!fd) return;
+  ditchDug(st, fd);
+  st.farmDirty.add(f.id);
+  log(st, `${f.name} has ditched a wet field.`, { kind: 'drained', ...atFarm(f) });
+}
+// ---- the job kind (sim/kinds registers it; its fields are described there) ----
+const KINDS = {
+  ditch: {
+    verb: 'Ditching a wet field',
+    go: 'Going to ditch a field',
+    name: 'Ditch a wet field',
+    at: ['field'],
+    needs: [],
+    gives: ['field'],
+    label: 'Ditch',
+    anim: 'hoe',
+    hours: DITCH.hours,
+    hands: Infinity,
+    type: 'tilling',
+    field: true,
+    project: true,
+    spot: onField,
+    done: (st, j, hh) => Projects.stepEnds(st, j, hh, dug),
+  },
+};
+export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };
