@@ -399,7 +399,14 @@ function hudClick(b) {
     { id, hh } = hudHouse();
   if (d.hud === 'close') hud.tab = null;
   else if (d.hud === 'ashut') hud.panel = hud.ainfo = null;
-  else if (d.hud === 'ringgrp')
+  else if (d.hud === 'rcalc')
+    hud.rcalc = !hud.rcalc; // an unfolded act's reckoning (page/ui2place haulCalc)
+  else if (d.hud === 'carryto')
+    hud.carryOpen = !hud.carryOpen; // the shortcuts of where a load goes (page/ui2place carryTo)
+  else if (d.hud === 'carrypick') {
+    if (d.to === 'home') hud.carryTo = 'home'; // home only, for now
+    hud.carryOpen = null;
+  } else if (d.hud === 'ringgrp')
     hud.ring = hud.ring === +d.slot ? null : +d.slot; // a group of acts on the ring unfolds or folds
   else if (d.hud === 'face') {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
@@ -419,7 +426,6 @@ function hudClick(b) {
   } else if (d.hud === 'buildpick') buildPick(d.what);
   else if (d.hud === 'placeoff') buildPick(null);
   else if (d.hud === 'buildhere') buildHere();
-  else if (d.hud === 'uptoggle') hud.up = !hud.up;
   else if (d.hud === 'upgrade') ladderAdd(d.kind, d.what);
   else if (d.hud === 'yard') {
     hud.yard = hud.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
@@ -476,8 +482,7 @@ function hudClick(b) {
       d.hud === 'padd' ? 'Back in the routine.' : 'Dropped from the routine.',
     );
     if (d.hud === 'pdrop') hud.pc = 'sleep';
-  } else if (d.hud === 'shut') hud.at = -1;
-  else if (d.hud === 'walk')
+  } else if (d.hud === 'walk')
     hudMsg(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: hud.at }), 'Queued: walk here.');
   else if (d.hud === 'chain')
     hudMsg(
@@ -522,6 +527,17 @@ if (UI2) {
       hud.msg = hud.pmove = hud.pinfo = null;
       hud.planKey = '';
       return renderHud(); // the map stays where it is: a task's card has "Show" for its place
+    }
+    // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
+    const u = e.target.closest('[data-unfold]');
+    if (u && hud.ract !== u.dataset.unfold && st && played() >= 0) {
+      hud.ract = u.dataset.unfold;
+      hud.markKey = '';
+      return renderHud();
+    }
+    if (hud.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
+      hud.ract = hud.carryOpen = null;
+      hud.markKey = '';
     }
     if (t && st && played() >= 0) {
       if (t.closest('.u2-call')) hud.at = -1;

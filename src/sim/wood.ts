@@ -526,4 +526,4 @@ const firewood = {
   },
 };
 const GOALS = { fell, firewood };
-export { KINDS, GOALS, WOOD_HOURS, fireAmount, fuelFree, timberOf, timberFree, pileOf };
+export { KINDS, GOALS, WOOD_HOURS, FELL_MAX, fireAmount, fuelFree, timberOf, timberFree, pileOf };

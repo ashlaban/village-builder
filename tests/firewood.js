@@ -441,6 +441,8 @@ assert.deepStrictEqual(
     actIcon: (k) => `[${k}]`,
     goodIcon: (k) => `[${k}]`,
     recipeFact: (k) => ({ k }),
+    actRecipe: () => null,
+    tripLegs: () => ({}),
     hudPlanned: () => VB['sim/steps'].pawnPlan(st, me),
   };
   vm.createContext(page);
@@ -452,12 +454,12 @@ assert.deepStrictEqual(
     page,
   );
   assert(
-    !pileOf(st, hh).short && /data-hud="cutwood"/.test(page.houseWood(Sim.fireView(st, me)).act),
+    !pileOf(st, hh).short && page.houseWood(Sim.fireView(st, me)).act.data.hud === 'cutwood',
     'the house offers Cut above the goal',
   );
-  assert(/data-hud="fell"/.test(page.woodActs(tile, f, [])), 'a fellable tile offers Fell, the pile full');
+  assert.strictEqual(page.woodActs(tile, f, []).data.hud, 'fell', 'a fellable tile offers Fell, the pile full');
   assert.strictEqual(Sim.plan(st, me, 'add', { firewood: f.house }), true);
-  assert.strictEqual(page.houseWood(Sim.fireView(st, me)).act, '', 'no Cut while a cut task is planned');
+  assert.strictEqual(page.houseWood(Sim.fireView(st, me)).act, null, 'no Cut while a cut task is planned');
 }
 console.log(
   'firewood ok: two steps for every household, no cold day in a year; fell and firewood planned by hand, their refusals; the fire read; save and load; the outlook; a fell task of n loads brings n loads, and the timber held closes against its ledger; cut where timber of the household or of nobody lies, not of another; cut and fell on offer whatever the pile, the held-back timber not cut',

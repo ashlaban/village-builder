@@ -87,3 +87,24 @@ function fmtWork(h, as = 'long') {
  */
 const roundIcon = (icon, badge = '', square = '') =>
   `${square === '' ? '' : `<s>${square}</s>`}${icon}${badge === '' ? '' : `<b>${badge}</b>`}`;
+// ---- acts as plain data (page/ui2place draws them on a tile's ring, the one place they show) ----
+/**
+ * An act on a tile's ring: what a tap does (`data`, the button's data-* attributes as page/ui2hud hudClick reads them), its icon and
+ * short label, its sentence for a screen reader and a long press (`say`), whether it is the tile's main act (`go`), whether it adds a
+ * task to the plan (`plan`: a small + on it), whether it is Walk (`walk`: always on the left), and any other aria-* (`aria`).
+ * An act with a `recipe` unfolds on its first tap (what it takes, an arrow with its work above, what it gives) and is done on the
+ * second; `slider` adds the amount's slider to the unfold (Fell: up to `max`).
+ * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
+ *   walk?: boolean, aria?: Record<string, string>, recipe?: Recipe | null, slider?: {tile: number, max: number}}} Act
+ */
+/**
+ * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and
+ * as it has them: the walk to its site from the farmstead (`walk`, hours) and the carrying of what it gives to its target (`carry`,
+ * hours; home for now; `haul`: its loads, the walk each way and the way they go, for the reckoning). Every part is optional, and
+ * the unfold shows the ones it has in one order: walk, takes, gives, carry.
+ * @typedef {{icon: string, n?: string | number}} RecipePart
+ * @typedef {{needs: RecipePart[], gives: RecipePart[], hours?: number, walk?: number, carry?: number,
+ *   haul?: {loads: number, out: number, back: number, by: string}}} Recipe
+ */
+/** @type {(data: Record<string, string | number>, icon: string, label: string, more?: Partial<Act>) => Act} */
+const act = (data, icon, label, more = {}) => ({ data, icon, label, ...more });

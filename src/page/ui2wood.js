@@ -35,15 +35,33 @@ function woodNear(f) {
   return (hud.woodNear = best);
 }
 const fellTask = (i) => (hudPlanned() || { tasks: [] }).tasks.find((t) => t.kind === 'fell' && t.site === i) || null;
-// A fell button: the axe and the loads, its sentence its label to a screen reader and behind the callout's "i".
-const fellBtn = (tile, n, cls, label, why) =>
-  `<button type="button" class="${cls}" data-hud="fell" data-tile="${tile}" data-n="${n}"${
-    why ? ` aria-label="${esc(why)}" title="${esc(why)}"` : ''
-  }>${label}</button>`;
-// The acts of a forest tile's callout: fell here, one load or more, or why not; or the task already planned here. Its words go to the
-// callout's facts (page/ui2land hudCall).
+// The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
+const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
+// The amount of trees to fell at tile i: the one chosen on its slider (hud.fellAt), else `n`; never past `max`.
+const fellAmount = (i, max, n) => Math.max(1, Math.min(max, hud.fellAt && hud.fellAt.tile === i ? hud.fellAt.n : n));
+// Fell n trees at tile i (of max standing): the act, its recipe (the forest tile; n timber, a load a tree; the felling's hours) and
+// its slider.
+const fellAct = (i, n, max, say) =>
+  act({ hud: 'fell', tile: i, n }, actIcon('chop'), `Fell ${n}`, {
+    say,
+    go: true,
+    plan: true,
+    recipe: actRecipe('fell', { timber: n }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a load a tree, carried home
+    slider: { tile: i, max },
+  });
+// Cutting the timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time).
+const cutRecipe = (F) => {
+  const u = Math.round(F.cuttable || 0);
+  return actRecipe(
+    'firewood',
+    u > 0 ? { timber: u, firewood: u } : {},
+    woodLoads(Math.max(1, u)) * Sim.KINDS.firewood.hours,
+  );
+};
+// The act of a forest tile (page/ui2place Act): fell here, one load or more; or null, and why not or the task already planned here
+// among the tile's facts (page/ui2land placeView).
 function woodActs(i, f, facts) {
-  if (!(w.trees[i] > 0) || !hudPlanned()) return '';
+  if (!(w.trees[i] > 0) || !hudPlanned()) return null;
   const t = fellTask(i);
   if (t) {
     facts.push({
@@ -53,7 +71,7 @@ function woodActs(i, f, facts) {
       label: 'Felling is in the plan',
       why: `Felling is in the plan here: ${t.got} of ${plural(t.n, 'load')} home.`,
     });
-    return '';
+    return null;
   }
   const why = woodWhy(i, f);
   if (why) {
@@ -64,11 +82,11 @@ function woodActs(i, f, facts) {
       label: 'Not for felling',
       why: `Not for felling: ${String(why).replace(/\b(at|tile) \d+\b/g, 'here')}.`,
     });
-    return '';
+    return null;
   }
   const one = 'A tree felled and its timber carried home, a load a tree. One task of the plan.',
-    max = Math.max(1, Math.floor(w.trees[i])),
-    n = Math.min(max, hud.fellN || 1); // the amount last chosen (Kim, 30 Nov: one Fell act; a long tap unfolds the amounts)
+    max = fellMax(i),
+    n = fellAmount(i, max, hud.fellN || 1); // the amount on the slider, else the one last chosen
   facts.push(recipeFact('fell', 'fellr'));
   facts.push({
     k: 'fellhow',
@@ -76,17 +94,12 @@ function woodActs(i, f, facts) {
     icon: actIcon('chop'),
     why: `Fell timber here. ${one} Hold Fell to choose how many.`,
   });
-  return (
-    '<div class="u2-row2">' +
-    `<button type="button" class="u2-act go" data-hud="fell" data-tile="${i}" data-n="${n}" data-max="${max}" ` +
-    `aria-label="${esc(`Fell ${plural(n, 'tree')} here; hold to choose how many`)}" title="Fell (hold: how many)">` +
-    `${actIcon('plus')}${actIcon('chop')} Fell ${n}</button></div>`
-  );
+  return fellAct(i, n, max, `Fell ${plural(n, 'tree')} here`);
 }
-// The first act that mends the fire (fireView's mend), as a button, or a chip that it is planned; its words to the callout's facts.
+// The first act that mends the fire (fireView's mend), or null and a chip that it is planned; its words to the tile's facts.
 function fireAct(F, f, facts) {
   const k = F.mend[0];
-  if (!k) return '';
+  if (!k) return null;
   if (F.planned[k]) {
     const what = k === 'fell' ? 'Felling' : 'Cutting firewood';
     facts.push({
@@ -96,19 +109,21 @@ function fireAct(F, f, facts) {
       label: `${what} is in the plan`,
       why: `${what} is in the plan.`,
     });
-    return '';
+    return null;
   }
   if (k === 'firewood') {
     const why = `Cut firewood: ${woodTimber(F.cuttable)} at home, cut at the house.`;
     facts.push(recipeFact('firewood', 'mendr'));
     facts.push({ k: 'mend', chip: false, icon: goodIcon('wood'), why });
-    return (
-      `<button type="button" class="u2-act go" data-hud="cutwood" aria-label="${esc(why)}" title="${esc(why)}">` +
-      `${actIcon('plus')}${goodIcon('wood')} Cut firewood</button>`
-    );
+    return act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
+      say: why,
+      go: true,
+      plan: true,
+      recipe: cutRecipe(F),
+    });
   }
   const near = woodNear(f),
-    n = Math.min(20, woodLoads(Math.max(1, F.goal - F.free - F.timber)));
+    want = Math.min(20, woodLoads(Math.max(1, F.goal - F.free - F.timber)));
   if (near.tile < 0) {
     facts.push({
       k: 'mend',
@@ -117,17 +132,19 @@ function fireAct(F, f, facts) {
       cls: 'v2',
       why: 'No wood to fell within a day’s reach.',
     });
-    return '';
+    return null;
   }
   const why =
-    `Fell timber: ${plural(n, 'load')} at the nearest wood, ${plural(near.d, 'tile')} off, ` +
+    `Fell timber: ${plural(want, 'load')} at the nearest wood, ${plural(near.d, 'tile')} off, ` +
     'carried home as timber. Or tap any forest tile.';
   facts.push({ k: 'mend', chip: false, icon: actIcon('chop'), why });
-  return fellBtn(near.tile, n, 'u2-act go', `${actIcon('plus')}${actIcon('chop')} Fell <b>${n}</b>`, why);
+  const max = fellMax(near.tile),
+    n = fellAmount(near.tile, max, want); // what the fire wants, unless the slider says otherwise
+  return fellAct(near.tile, n, max, why);
 }
-// The house's wood: a chip of what lies at home ({fact}), and cutting it when it can be cut ({act}).
+// The house's wood: a chip of what lies at home ({fact}), and cutting it when it can be cut ({act}, or null).
 function houseWood(F) {
-  if (!F) return { fact: null, act: '' };
+  if (!F) return { fact: null, act: null };
   const fact = {
     k: 'wood',
     icon: goodIcon('wood'),
@@ -137,9 +154,13 @@ function houseWood(F) {
     why: `${fireTitle(F)}; ${woodTimber(F.timber)} at home to cut.`,
   };
   // Cut on offer whenever timber no building holds back is home (or a felling planned brings it), whatever the pile (VB-1932)
-  if (F.planned.firewood || !(F.cuttable > 0 || F.planned.fell)) return { fact, act: '' };
+  if (F.planned.firewood || !(F.cuttable > 0 || F.planned.fell)) return { fact, act: null };
   return {
     fact,
-    act: `<button type="button" class="u2-chip" data-hud="cutwood" aria-label="Cut firewood">${actIcon('plus')}${goodIcon('wood')} Cut firewood</button>`,
+    act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
+      say: 'Cut firewood',
+      plan: true,
+      recipe: cutRecipe(F),
+    }),
   };
 }

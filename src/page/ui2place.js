@@ -5,37 +5,221 @@
 // the outline of an invisible larger hexagon around the tile. The panel covers the hexagon's two upper corners, so the acts take the
 // other four: the tile's main act on the right, Walk always on the left, the rest on the lower corners; when there are more, the lower
 // left corner is a group whose acts unfold on the outline of a hexagon twice as large, near it, as the submodes unfold beside a mode.
-// The acts are the callout's own buttons (hudCall), relaid: what they do is unchanged.
+// The acts are plain data (Act, page/ui2kit), drawn only here: the ring is the one place a tile's acts show.
 const RING_SLOT = [0, 60, 120, 180]; // degrees, y downwards: right, lower right, lower left, left
-// The callout's act buttons as ring entries: the button's data-* (what a tap does), its last icon and its label.
-function ringActs(html) {
-  const t = document.createElement('template');
-  t.innerHTML = html;
-  const acts = [...t.content.querySelectorAll('button')]
-    .filter((b) => (b.dataset.hud || b.dataset.tab) && b.dataset.hud !== 'pinfo' && b.dataset.hud !== 'uptoggle')
-    .map((b) => {
-      const svgs = b.querySelectorAll('svg'),
-        said = `${b.getAttribute('aria-label') || ''} ${b.title || ''}`;
-      return {
-        icon: svgs.length ? svgs[svgs.length - 1].outerHTML : '',
-        label: (b.textContent || '').trim().replace(/\s+/g, ' ') || b.getAttribute('aria-label') || '',
-        attrs: [...b.attributes]
-          .filter((a) => a.name.startsWith('data-') || a.name === 'aria-label' || a.name === 'title')
-          .map((a) => `${a.name}="${esc(a.value)}"`)
-          .join(' '),
-        go: b.classList.contains('go'),
-        walk: b.dataset.hud === 'walk',
-        plan: /plan/i.test(said), // adds a task to the plan: a small + on it
-      };
-    });
-  return acts;
-}
+/** @type {(a: Act) => string} the act's attributes on its button */
+const actAttrs = (a) =>
+  Object.entries(a.data)
+    .map(([k, v]) => `data-${k}="${esc(String(v))}"`)
+    .concat(a.say ? [`aria-label="${esc(a.say)}"`, `title="${esc(a.say)}"`] : [])
+    .concat(Object.entries(a.aria || {}).map(([k, v]) => `aria-${k}="${esc(v)}"`))
+    .join(' ');
+// The same act twice (the fire's mend and the house's own cutting): the first kept.
+const actsOnce = (acts) => {
+  const seen = new Set();
+  return acts.filter((a) => {
+    const k = JSON.stringify(a.data);
+    return !seen.has(k) && seen.add(k);
+  });
+};
 const ringAt = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
-const ringItem = (a, [dx, dy], cls = '') =>
-  `<button type="button" class="u2-ract${a.go ? ' go' : ''}${cls}" ${a.attrs || ''} ` +
-  `style="left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})">` +
-  `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}</i><span>${esc(a.label)}</span></button>`;
+// An act's key while it is unfolded (hud.ract): what it does, without its amount.
+const actKey = (a) =>
+  `${a.data.hud || a.data.tab}:${a.data.chain ?? a.data.target ?? a.data.what ?? a.data.tile ?? ''}`;
+const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
+// An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
+function ringItem(a, at, cls = '') {
+  const key = a.recipe ? actKey(a) : '',
+    open = !!key && hud.ract === key;
+  return (
+    `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
+    `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
+    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}</i><span>${esc(a.label)}</span></button>` +
+    (open ? ringUnfold(a, at) : '')
+  );
+}
+// Where what is carried goes: a target on the outline of a hexagon round the unfolded act, at its lower left, as the acts lie round a
+// tile (Kim, 30 Nov): a target over a cart, and the target's name. Its tap unfolds the shortcuts on the outline of a hexagon round it:
+// the village, home and a tile. Home only for now: the sim carries every load home; the others show, but cannot be chosen.
+const CARRY_TO = [
+  ['village', () => actIcon('village'), 'Village'],
+  ['home', () => actIcon('home'), 'Home'],
+  ['tile', () => goodIcon('tile'), 'A tile'],
+];
+const CARRY_AT = 120, // degrees from the act, y downwards: lower left
+  CARRY_R = 0.8; // the hexagon's radius, in ring radii
+function carryTo([x, y]) {
+  const open = !!hud.carryOpen,
+    to = CARRY_TO.find(([k]) => k === (hud.carryTo || 'home')),
+    [dx, dy] = ringAt(CARRY_AT, CARRY_R),
+    at = [x + dx, y + dy];
+  let h =
+    `<button type="button" class="u2-ract u2-rtarget${open ? ' open' : ''}" data-hud="carryto" aria-expanded="${open}" ` +
+    `aria-label="Transport to: ${esc(to[2].toLowerCase())}" title="Transport to" style="${ringAtCSS(at)}">` +
+    `<i>${goodIcon('cart')}${actIcon('target')}</i><span>${esc(to[2])}</span></button>`;
+  // the shortcuts on the outline of a hexagon round the target: its upper left, left and lower left corners, clear of the act and of
+  // Fell's slider on its right
+  if (open)
+    CARRY_TO.forEach(([k, icon, say], n) => {
+      const [ex, ey] = ringAt([240, 180, 120][n], CARRY_R);
+      h +=
+        `<button type="button" class="u2-ract u2-rpick${k === to[0] ? ' go' : ''}" data-hud="carrypick" data-to="${k}" ` +
+        `aria-label="${esc(say)}" title="${esc(say)}" aria-pressed="${k === to[0]}"${k === 'home' ? '' : ' disabled'} ` +
+        `style="${ringAtCSS([at[0] + ex, at[1] + ey])}"><i>${icon()}</i><span>${esc(say)}</span></button>`;
+    });
+  return h;
+}
+// What an unfolded act takes and gives, in a thin panel above it whose pointer points at it: the walk to its site, what it takes,
+// what it gives and the carrying of it to its target, the parts it has in that order, each step's hours above the arrow into the
+// next, and the sum of them at the end; its slider beside it, if it has one.
+function ringUnfold(a, at) {
+  const R = a.recipe,
+    part = (p) =>
+      `<span class="u2-rpart">${p.icon}${p.n === undefined || p.n === '' ? '' : `<b>${esc(String(p.n))}</b>`}</span>`,
+    arrow = (h) => `<span class="u2-rarrow">${h ? `<b>${fmtWork(h, 'short')}</b>` : ''}${actIcon('next')}</span>`,
+    side = (ps) => `<span class="u2-rside">${ps.map(part).join('')}</span>`,
+    nodes = []; // [its icons, the hours of the leg that leaves it]
+  if (R.walk !== undefined) nodes.push([side([{ icon: actIcon('walk') }]), R.walk]);
+  if (R.needs.length) nodes.push([side(R.needs), R.hours]);
+  else if (nodes.length) nodes[0][1] += R.hours || 0; // nothing taken: the walk's arrow leads on into the work
+  let h = nodes.length ? '' : arrow(R.hours); // nothing before it: the work's arrow leads into what it gives
+  nodes.push([side(R.gives), R.carry]);
+  if (R.carry !== undefined) {
+    const way = HAUL.find(([by]) => by === (R.haul ? R.haul.by : 'back'));
+    nodes.push([
+      `<span class="u2-rside"><span class="u2-rpart u2-rway" title="${esc(way[1])}">${way[2]()}</span></span>`,
+      0,
+    ]);
+  }
+  nodes.forEach(([icons, hours], k) => (h += icons + (k < nodes.length - 1 ? arrow(hours) : '')));
+  const total = (R.walk || 0) + (R.hours || 0) + (R.carry || 0);
+  if (total && (R.walk !== undefined || R.carry !== undefined))
+    h += `<span class="u2-rsum"><i>Σ</i><b>${fmtWork(total, 'short')}</b></span>`;
+  // a tap on the strip unfolds its reckoning above it, by each way of carrying
+  const calc = R.haul && hud.rcalc ? haulCalc(R) : '';
+  return (
+    `<div class="u2-runf${R.haul ? ' calc' : ''}" style="${ringAtCSS(at)}"${R.haul ? ' data-hud="rcalc"' : ''}>${calc}${h}</div>` +
+    (R.carry !== undefined ? carryTo(at) : '') +
+    (a.slider ? fellSVG(a, at) : '')
+  );
+}
+// ---- what an act takes and gives, and the walking and carrying around it (RECIPE_* in page/ui2land) ----
+// The recipe of a job kind or a plan's chain as a ring act's unfold shows it (page/ui2kit Recipe): where it is done and what it takes,
+// what it gives, with the amounts known (`n`: {good: amount}) and its hours of work; null for a kind without a recipe.
+function actRecipe(kind, n = {}, hours = undefined, legs = {}) {
+  const r = RECIPE_CHAIN[kind] || (Sim.KINDS[kind] ? Sim.KINDS[kind] : null);
+  if (!r) return null;
+  const part = (x) => ({ icon: recipeIcon(RECIPE_GOOD[x]), n: n[x] === undefined ? '' : n[x] });
+  return {
+    needs: [
+      ...(r.at || [])
+        .map((x) => RECIPE_PLACE[x])
+        .filter(Boolean)
+        .map(([g]) => ({ icon: recipeIcon(g) })),
+      ...(r.needs || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    ],
+    gives: (r.gives || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    hours,
+    ...legs,
+  };
+}
+// The walking hours from tile `from` to tile `to` by the route a pawn would take (sim/routes), read once an hour.
+const walkMemo = { hour: -1, at: new Map() };
+function walkHours(from, to) {
+  if (from === to || from < 0 || to < 0) return 0;
+  const hour = Math.floor(st.t),
+    k = from * w.N + to;
+  if (walkMemo.hour !== hour) walkMemo.at.clear();
+  walkMemo.hour = hour;
+  if (!walkMemo.at.has(k)) {
+    const R = VB['sim/routes'],
+      p = R.findRoute(w, from, to);
+    walkMemo.at.set(k, p ? R.routeCost(w, p) / VB['sim/rules'].SPEED : undefined);
+  }
+  return walkMemo.at.get(k);
+}
+// The legs of work at tile i done from the farmstead (page/ui2kit Recipe): the walk there, and carrying `trips` loads home, walking
+// back for the next between them; none at the farmstead itself.
+function tripLegs(i, trips = 0) {
+  const { f, hh } = hudHouse();
+  if (!f || i === f.house) return {};
+  const out = walkHours(f.house, i),
+    back = walkHours(i, f.house);
+  if (out === undefined) return {};
+  if (!trips || back === undefined) return { walk: out };
+  const haul = { loads: trips, out, back, by: haulBy(hh) };
+  const L = haulLegs(haul, haul.by);
+  return { walk: L.walk, carry: L.carry, haul };
+}
+// ---- carrying, three ways: by hand (on the back), by cart (a hand cart) and by ox cart ----
+// A way's loads a trip (a back load each: sim/rules TRAVEL.load, TRAVEL.hand and TRAVEL.cart) and its pace, of an unladen pawn's: laden,
+// and with the cart empty (a pawn with a cart walks at the cart's pace, laden or not: sim/carts pace).
+const HAUL = [
+  ['back', 'By hand', () => actIcon('walk') + actIcon('sack')],
+  ['hand', 'By cart', () => goodIcon('cart')],
+  ['ox', 'By ox cart', () => goodIcon('cart') + goodIcon('beast')],
+];
+const haulCap = (by) => (by === 'back' ? 1 : Sim.TRAVEL[by === 'hand' ? 'hand' : 'cart'] / Sim.TRAVEL.load);
+const haulHas = (hh, by) => by === 'back' || !!(hh && hh.carts && hh.carts.some((c) => c.kind === by));
+// The way the household's loads go: its ox cart, else its hand cart, else the back.
+const haulBy = (hh) => (haulHas(hh, 'ox') ? 'ox' : haulHas(hh, 'hand') ? 'hand' : 'back');
+// The walk out and the carrying of H ({loads, out, back: the walking hours each way, unladen}) by way `by`: the trips it takes, each
+// laden home at the way's pace, and back out between them empty.
+function haulLegs(H, by) {
+  const trips = Math.ceil(H.loads / haulCap(by) - 1e-9),
+    laden = Sim.TRAVEL.pace[by],
+    empty = by === 'back' ? 1 : laden;
+  return { walk: H.out / empty, carry: (trips * H.back) / laden + ((trips - 1) * H.out) / empty, trips };
+}
+// The reckoning of an unfolded act, behind a tap on its strip: each step's hours by each way of carrying (a column each; the way the
+// household's loads go marked, the ways it has no cart for dimmed), the trips, and the sum.
+function haulCalc(R) {
+  const H = R.haul,
+    { hh } = hudHouse(),
+    cols = HAUL.map(([by]) => ({ by, ...haulLegs(H, by) })),
+    t = (h) => fmtWork(h, 'short'),
+    cls = (k) => `${cols[k].by === H.by ? 'on' : ''}${haulHas(hh, cols[k].by) ? '' : ' none'}`,
+    row = (icon, cells) =>
+      `<tr><th>${icon}</th>${cells.map((c, k) => `<td class="${cls(k)}">${c}</td>`).join('')}</tr>`;
+  return (
+    '<div class="u2-rcalc"><table>' +
+    row(
+      '',
+      HAUL.map(([, , icon]) => icon()),
+    ) +
+    row(
+      actIcon('walk'),
+      cols.map((c) => t(c.walk)),
+    ) +
+    row(
+      actIcon('build'),
+      cols.map(() => t(R.hours || 0)),
+    ) +
+    row(
+      goodIcon('cart'),
+      cols.map((c) => `${t(c.carry)}<small>×${c.trips}</small>`),
+    ) +
+    row(
+      '<i class="u2-sigma">Σ</i>',
+      cols.map((c) => `<b>${t(c.walk + (R.hours || 0) + c.carry)}</b>`),
+    ) +
+    '</table></div>'
+  );
+}
+// Whether a kind gives something that is carried home from where it is done (not a field, a meadow or a building).
+const givesLoad = (kind) => {
+  const r = RECIPE_CHAIN[kind] || Sim.KINDS[kind];
+  return !!r && (r.gives || []).some((x) => RECIPE_GOOD[x] && !['field', 'meadow', 'house'].includes(x));
+};
+// The hours of work of goal `name` (a chain of the plan) at tile i as the sim reckons its steps, or undefined where it cannot say.
+function chainHours(name, i) {
+  const { hh } = hudHouse(),
+    G = hh ? VB['sim/kinds'].goalSteps(st, hh.id, name, i) : null;
+  return G && G.steps.length ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : undefined;
+}
+/** @param {Act[]} acts */
 function ringHTML(acts) {
+  acts = actsOnce(acts);
   const walk = acts.filter((a) => a.walk),
     rest = acts.filter((a) => !a.walk).sort((a, b) => b.go - a.go),
     slots = [];
@@ -53,11 +237,10 @@ function ringHTML(acts) {
     }
     const open = hud.ring === s;
     h += ringItem(
-      {
-        icon: actIcon('queue'),
-        label: `${a.group.length} more`,
-        attrs: `data-hud="ringgrp" data-slot="${s}" aria-expanded="${open}"`,
-      },
+      act({ hud: 'ringgrp', slot: s }, actIcon('queue'), `${a.group.length} more`, {
+        say: `${a.group.length} more acts`,
+        aria: { expanded: String(open) },
+      }),
       ringAt(deg, 1),
       ` grp${open ? ' on' : ''}`,
     );
@@ -72,19 +255,19 @@ function ringHTML(acts) {
   }
   return h;
 }
+/**
+ * What a tapped tile shows: its name, the panel's own body above its words, its facts (chips and sentences), and its acts.
+ * @typedef {{name: string, body: string, facts: object[], acts: Act[]}} PlaceView
+ */
 // The panel and the ring as two marks: the panel anchored above the hex (page/ui2 u2Place), the ring at the tile's centre.
+/** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
-  const { f } = hudHouse(),
-    field = f ? f.fields.find((x) => x.tile === i) : null;
   const chips = P.facts.some((x) => x.chip !== false)
     ? `<div class="u2-facts">${factChips(P.facts, 'cinfo')}</div>`
     : '';
   const html =
-    `<div class="u2-abody"><header><h2>${esc(String(P.title).split(':')[0])}</h2></header>` + // the place's name only; its state is in the chips +
-    (field ? '' : hudBand(P.band)) + // a field's pin is said by its own group (Kim, 30 Nov: no i on the field panel)
-    P.fire +
-    (field ? placeField(field) : '') +
-    placeList(i) +
+    `<div class="u2-abody"><header><h2>${esc(P.name)}</h2></header>` +
+    P.body +
     factWords(P.facts, 'cinfo') +
     // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
     (hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '') +
@@ -92,7 +275,7 @@ function placeMarks(P, i) {
     '</div>';
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
-    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(ringActs(P.acts)) },
+    { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts) },
   ];
 }
 // ---- a field's own group (Kim, 30 Nov): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
@@ -187,161 +370,99 @@ function placeList(i) {
   return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
 }
 
-// ======== the felling amount: a long tap on Fell unfolds a slider along the hex outline (Kim, 30 Nov) ========
-// A plain tap fells the amount last chosen (hud.fellN, 1 at first). Held FELL_HOLD ms, Fell unfolds a slider: a track on the outline of
-// the hexagon twice the ring's (as a group of acts unfolds), unfolding from Fell round the lower half, away from the panel above, and a
-// thumb with the amount that follows the finger along it. The track is a little logarithmic: it moves in even steps through 1, 2, 3, 5,
-// 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Letting go on the track plans that many (Kim: plan on
-// release); letting go away from it cancels.
+// ======== the felling amount: a slider beside Fell, in its unfold (Kim, 30 Nov) ========
+// A straight track beside Fell, FELL_SPAN tile widths long, turned FELL_TURN from square to Fell's direction, its middle where Fell's
+// centre falls on it square, the amounts growing downwards, away from the panel; a little logarithmic: even steps through 1, 2, 3, 5,
+// 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Dragging along it sets the amount (hud.fellAt), which
+// the unfold's recipe follows; Fell, tapped again, plans it.
 const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
-  FELL_HOLD = 450,
-  FELL_OFF = 0.5; // how far from the track (in ring radii) a release still counts
-// A point on the outline of a hexagon of radius r whose corners lie at 0, 60, ... degrees (y downwards): s counts sides from the corner
-// at 0 degrees, clockwise.
-function hexOutline(s, r) {
-  const k = Math.floor(s),
-    f = s - k,
-    a = (k * Math.PI) / 3,
-    b = ((k + 1) * Math.PI) / 3;
-  return [r * (Math.cos(a) + (Math.cos(b) - Math.cos(a)) * f), r * (Math.sin(a) + (Math.sin(b) - Math.sin(a)) * f)];
-}
-// The steps of the slider for a tile with `max` trees: the stops under it, and the trees left as the last.
-const fellSteps = (max) => {
-  const st = FELL_STOPS.filter((n) => n < max);
-  return [...st, Math.min(max, 100)];
-};
-let fellHold = null; // {btn, ring, timer, open, svg, pts, steps, pick, start}
-// The track's point at u (0 at its first step, 1 at its last), in ring radii (the ring through the acts is radius 1): a straight line
-// beyond Fell, turned FELL_TURN from square to Fell's direction, FELL_SPAN tile widths long, its middle where Fell's centre falls on it
-// square (Kim, 30 Nov: about 2.5 hexes, turned 30 degrees, Fell's centre projected on the middle of the scale), the amounts growing downwards.
-const FELL_SPAN = 2.5,
+  FELL_OFF = 0.5, // how far from the track (in ring radii) the finger still moves the thumb
+  FELL_SPAN = 2.5,
   FELL_TURN = Math.PI / 6,
   FELL_GAP = 0.62, // the line's distance from Fell's centre, in ring radii: clear of Fell's button and its label
   FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / 1.8; // a tile is sqrt(3)/1.8 ring radii wide
-function fellAt(H, u) {
-  const t = (u - 0.5) * FELL_LEN;
-  return [H.mx + H.tx * t, H.my + H.ty * t];
+// The steps of the slider for a tile with `max` trees: the stops under it, and the trees left as the last.
+const fellSteps = (max) => [...FELL_STOPS.filter((n) => n < max), Math.min(max, 100)];
+// The track of Fell at (left, top) on the ring (in ring radii): its middle, its direction along and across, and its steps.
+function fellTrack([left, top], max) {
+  const a = Math.atan2(top, left), // Fell's direction from the tile's centre
+    b = a + (left >= 0 ? 1 : -1) * FELL_TURN, // the line's normal: Fell's direction turned, down and away from the panel
+    G = { nx: Math.cos(b), ny: Math.sin(b), steps: fellSteps(max) };
+  [G.tx, G.ty] = [-G.ny, G.nx];
+  if (G.ty < 0 || (G.ty === 0 && G.tx * left < 0)) [G.tx, G.ty] = [-G.tx, -G.ty];
+  [G.mx, G.my] = [left + G.nx * FELL_GAP, top + G.ny * FELL_GAP];
+  return G;
 }
-function fellDraw(H) {
-  const n = H.steps.length,
-    k = H.pick === null ? H.start : H.pick,
+const fellAt = (G, u) => [G.mx + G.tx * (u - 0.5) * FELL_LEN, G.my + G.ty * (u - 0.5) * FELL_LEN];
+// The slider's SVG for Fell act `a` at `at` on the ring, its thumb at the act's amount.
+function fellSVG(a, at) {
+  const G = fellTrack(at, a.slider.max),
+    n = G.steps.length,
+    k = Math.max(
+      0,
+      G.steps.findIndex((v) => v >= +a.data.n),
+    ),
     u = n > 1 ? k / (n - 1) : 0,
-    pts = (a, b) => {
-      const out = [];
-      for (let q = 0; q <= 60; q++)
-        out.push(
-          fellAt(H, a + ((b - a) * q) / 60)
-            .map((v) => v.toFixed(3))
-            .join(','),
-        );
-      return out.join(' ');
-    },
-    [tx, ty] = fellAt(H, u),
-    ticks = H.steps
+    f = (v) => v.toFixed(3),
+    pts = (from, to) =>
+      Array.from({ length: 2 }, (_, q) =>
+        fellAt(G, from + (to - from) * q)
+          .map(f)
+          .join(','),
+      ).join(' '),
+    [tx, ty] = fellAt(G, u),
+    ticks = G.steps
       .map((v, j) => {
-        const [x, y] = fellAt(H, n > 1 ? j / (n - 1) : 0),
-          [ox, oy] = [x + H.nx * 0.2, y + H.ny * 0.2]; // the step's number just outside the track
+        const [x, y] = fellAt(G, n > 1 ? j / (n - 1) : 0);
         return (
-          `<circle cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="0.03" class="tick${j <= k ? ' on' : ''}"/>` +
-          `<text x="${ox.toFixed(3)}" y="${(oy + 0.04).toFixed(3)}" class="${j === k ? 'on' : ''}">${v}</text>`
+          `<circle cx="${f(x)}" cy="${f(y)}" r="0.03" class="tick${j <= k ? ' on' : ''}"/>` +
+          `<text x="${f(x + G.nx * 0.2)}" y="${f(y + G.ny * 0.2 + 0.04)}" class="${j === k ? 'on' : ''}">${v}</text>`
         );
       })
       .join('');
-  H.svg.innerHTML =
-    `<polyline class="track" points="${pts(0, 1)}"/><polyline class="fill" points="${pts(0, u)}"/>${ticks}` +
-    `<circle class="thumb" cx="${tx.toFixed(3)}" cy="${ty.toFixed(3)}" r="0.17"/>` +
-    `<text class="thumbn" x="${tx.toFixed(3)}" y="${(ty + 0.055).toFixed(3)}">${H.steps[k]}</text>`;
-  const label = H.btn.querySelector('span');
-  if (label) label.textContent = `Fell ${H.steps[k]}`;
-}
-function fellOpen(H) {
-  const R = parseFloat(getComputedStyle(H.ring).getPropertyValue('--R')) || 30,
-    left = parseFloat(H.btn.style.left.replace(/.*\*\s*/, '')) || 0, // the act's place on the ring: calc(var(--R) * dx)
-    top = parseFloat(H.btn.style.top.replace(/.*\*\s*/, '')) || 0;
-  H.open = true;
-  const a = Math.atan2(top, left), // Fell's direction from the tile's centre
-    b = a + (left >= 0 ? 1 : -1) * FELL_TURN; // the line's normal: Fell's direction turned, down and away from the panel
-  [H.nx, H.ny] = [Math.cos(b), Math.sin(b)];
-  [H.tx, H.ty] = [-H.ny, H.nx]; // along the line; turned so that it runs down (the amounts grow away from the panel)
-  if (H.ty < 0 || (H.ty === 0 && H.tx * left < 0)) [H.tx, H.ty] = [-H.tx, -H.ty];
-  [H.mx, H.my] = [left + H.nx * FELL_GAP, top + H.ny * FELL_GAP]; // the middle: Fell's centre, moved square off the line
-  H.steps = fellSteps(+H.btn.dataset.max || 1);
-  const n = +H.btn.dataset.n || 1;
-  H.start = Math.max(
-    0,
-    H.steps.findIndex((v) => v >= n),
+  return (
+    `<svg class="u2-fslider" viewBox="-2.6 -2.6 5.2 5.2" data-tile="${a.slider.tile}" data-max="${a.slider.max}" ` +
+    `data-at="${at.map(f).join(',')}">` +
+    `<polyline class="hit" points="${pts(0, 1)}"/><polyline class="track" points="${pts(0, 1)}"/>` +
+    `<polyline class="fill" points="${pts(0, u)}"/>${ticks}` +
+    `<circle class="thumb" cx="${f(tx)}" cy="${f(ty)}" r="0.17"/>` +
+    `<text class="thumbn" x="${f(tx)}" y="${f(ty + 0.055)}">${G.steps[k]}</text></svg>`
   );
-  H.pick = null;
-  H.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  H.svg.setAttribute('class', 'u2-fslider');
-  H.svg.setAttribute('viewBox', '-2.6 -2.6 5.2 5.2');
-  H.svg.style.cssText = `width:${(5.2 * R).toFixed(1)}px;height:${(5.2 * R).toFixed(1)}px`;
-  H.ring.appendChild(H.svg);
-  H.btn.classList.add('sliding');
-  fellDraw(H);
 }
-// The finger at (cx, cy) on the screen: the nearest step on the track, or null when it is off the track.
-function fellPick(H, cx, cy) {
-  const m = H.svg.getScreenCTM();
+// The finger at (cx, cy) on the screen over slider svg: the step under it, or null when it is off the track.
+function fellPick(svg, cx, cy) {
+  const m = svg.getScreenCTM();
   if (!m) return null;
-  const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()),
-    n = H.steps.length;
-  let best = null,
+  const G = fellTrack(svg.dataset.at.split(',').map(Number), +svg.dataset.max),
+    p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+  let best = 0,
     d = Infinity;
   for (let q = 0; q <= 120; q++) {
-    const u = q / 120,
-      [x, y] = fellAt(H, u),
+    const [x, y] = fellAt(G, q / 120),
       e = Math.hypot(p.x - x, p.y - y);
-    if (e < d) ((d = e), (best = u));
+    if (e < d) ((d = e), (best = q / 120));
   }
-  return d > FELL_OFF ? null : Math.round(best * (n - 1));
+  return d > FELL_OFF ? null : G.steps[Math.round(best * (G.steps.length - 1))];
 }
-function fellEnd(plan) {
-  const H = fellHold;
-  fellHold = null;
-  if (!H) return;
-  clearTimeout(H.timer);
-  if (!H.open) return;
-  H.svg.remove();
-  H.btn.classList.remove('sliding');
-  if (plan && H.pick !== null) {
-    hud.fellN = H.steps[H.pick];
-    hudClick({ dataset: { hud: 'fell', tile: H.btn.dataset.tile, n: String(hud.fellN) }, closest: () => null });
-  } else hud.markKey = ''; // the act's label back to the amount last chosen
+let fellDrag = false;
+function fellMove(e) {
+  const svg = u2.pins.querySelector('.u2-fslider');
+  if (!svg) return;
+  const n = fellPick(svg, e.clientX, e.clientY);
+  if (n === null || (hud.fellAt && hud.fellAt.tile === +svg.dataset.tile && hud.fellAt.n === n)) return;
+  hud.fellAt = { tile: +svg.dataset.tile, n };
+  hud.fellN = n; // the amount a forest tile's Fell offers next
+  hud.markKey = '';
   renderHud();
-  // the click that follows the release presses nothing
-  const eat = (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
-  window.addEventListener('click', eat, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 400);
 }
 if (UI2) {
   u2.pins.addEventListener('pointerdown', (e) => {
-    const btn = e.target.closest('.u2-ract[data-hud="fell"]');
-    if (!btn) return;
-    const H = (fellHold = { btn, ring: btn.closest('.u2-ring'), open: false });
-    H.timer = setTimeout(() => {
-      if (fellHold !== H) return;
-      fellOpen(H);
-      if (navigator.vibrate) navigator.vibrate(10);
-    }, FELL_HOLD);
+    if (!e.target.closest('.u2-fslider')) return;
+    fellDrag = true;
+    e.preventDefault();
+    fellMove(e);
   });
-  window.addEventListener('pointermove', (e) => {
-    const H = fellHold;
-    if (!H || !H.open) return;
-    const k = fellPick(H, e.clientX, e.clientY);
-    H.off = k === null;
-    if (k !== null && k !== H.pick) {
-      H.pick = k;
-      fellDraw(H);
-    }
-    H.svg.classList.toggle('off', H.off);
-  });
-  window.addEventListener('pointerup', () => fellEnd(fellHold && !fellHold.off));
-  window.addEventListener('pointercancel', () => fellEnd(false));
-  u2.pins.addEventListener('contextmenu', (e) => {
-    if (e.target.closest('.u2-ract[data-hud="fell"]')) e.preventDefault(); // a long tap is the slider, not the browser's menu
-  });
+  window.addEventListener('pointermove', (e) => fellDrag && fellMove(e));
+  window.addEventListener('pointerup', () => (fellDrag = false));
+  window.addEventListener('pointercancel', () => (fellDrag = false));
 }
