@@ -924,6 +924,8 @@ export interface Job {
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
   moving?: boolean;
   parts?: Record<string, number>;
+  /** the barn entry of the harvest a lying load came from (sim/lying lay, VB-1814) */
+  bin?: number;
   /** @state src/sim/methods.ts:354 */
   made?: number;
   from?: number;
