@@ -51,12 +51,11 @@ let u2 = null, // the shell's elements, by name
   u2Doing = '';
 // ---- marks on the land ----
 // What the interface puts on the map itself: elements anchored to tiles (a field's badge, the house's gauges, a callout with what can
-// be done there). u2Marks(list) sets them, [{id, tile, html, cls, call}]: an element is kept while its id stays and rewritten only
-// when its html changes; u2Place puts each at its tile every frame the camera or the list has changed. A callout (call) is kept inside
-// the screen and flips under its tile when there is no room above.
+// be done there). u2Marks(list) sets them, [{id, tile, html, cls, anchor, off, world}]: an element is kept while its id stays and rewritten only
+// when its html changes; u2Place puts each at its tile every frame the camera or the list has changed.
 const u2Anchor = new Map();
 const U2_PANEL_Z = 1, // the zoom at which an anchored panel shows at its own size (page/ui2anchor)
-  U2_PANEL_MAX = Infinity; // no cap: a fixed size on the landscape, zoomed in as the map is (Kim, 30 Nov) // id -> {el, tile, html, call}
+  U2_PANEL_MAX = Infinity; // no cap: a fixed size on the landscape, zoomed in as the map is (Kim, 30 Nov) // id -> {el, tile, html, anchor, off, world}
 let u2PlaceKey = '';
 function u2Marks(list) {
   const seen = new Set();
@@ -69,12 +68,11 @@ function u2Marks(list) {
       u2Anchor.set(m.id, a);
       u2PlaceKey = '';
     }
-    if (a.tile !== m.tile || a.call !== !!m.call || !!a.anchor !== !!m.anchor) u2PlaceKey = '';
+    if (a.tile !== m.tile || !!a.anchor !== !!m.anchor) u2PlaceKey = '';
     if (String(a.off) !== String(m.off) || !!a.world !== !!m.world) u2PlaceKey = '';
     a.tile = m.tile;
     a.off = m.off || null; // [dx, dy]: where it stands from its tile's centre, in pixels at the zoom U2_PANEL_Z (scaled with the map)
     a.world = !!m.world; // a set size on the landscape, as the anchored panels (the house's gauges; Kim, 30 Nov)
-    a.call = !!m.call;
     a.anchor = m.anchor || null;
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
       a.html = m.html;
@@ -95,18 +93,7 @@ function u2Place() {
     key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(4)},${r.width},${r.height}`;
   if (key === u2PlaceKey) return;
   u2PlaceKey = key;
-  const hex = w.R * cam.z, // a tile's radius on the screen
-    top =
-      Math.max(
-        ...[u2.top, u2.lens, u2.key, u2.alert, u2.help]
-          .filter((e) => !e.hidden)
-          .map((e) => e.getBoundingClientRect().bottom),
-      ) + 6,
-    bot =
-      Math.min(
-        r.height,
-        ...[u2.sitecard, u2.does, u2.dock, u2.sheet].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top),
-      ) - 6;
+  const hex = w.R * cam.z; // a tile's radius on the screen
   u2.pins.classList.toggle('far', hex < 15);
   // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on about as large as the tile's neighbours' centres
   for (const a of u2Anchor.values())
@@ -114,43 +101,7 @@ function u2Place() {
   for (const a of u2Anchor.values()) {
     if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
-      y = r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z,
-      below = false;
-    if (a.call && a.held && a.held.key === `${key}|${a.tile}`) {
-      // the camera has not moved and only the callout's content changed (a chip's words opened, a message): its top stays where the
-      // finger left it and it grows downwards, scrolling within the land left below (the playtests of 27 Nov: a card that grew
-      // upwards moved its buttons under the finger)
-      a.el.style.maxHeight = '';
-      const room = Math.max(120, bot - a.held.top),
-        tall = a.el.offsetHeight > room;
-      a.el.classList.toggle('scroll', tall);
-      if (tall) a.el.style.maxHeight = `${room}px`;
-      a.el.classList.toggle('held', a.held.top + a.el.offsetHeight > a.held.y0); // grown over its own tile: no arrow
-      a.el.style.transform = `translate(${a.held.x.toFixed(1)}px, ${a.held.top.toFixed(1)}px) translate(-50%, 0)`;
-      continue;
-    }
-    if (a.call) {
-      // above its tile where there is room, else under it, else where there is most, and never under the bars
-      // a callout taller than the land between the bars scrolls within it, its top and its close never under a bar
-      a.el.style.maxHeight = '';
-      a.el.classList.remove('held');
-      const room = Math.max(120, bot - top),
-        tall = a.el.offsetHeight > room;
-      a.el.classList.toggle('scroll', tall);
-      if (tall) a.el.style.maxHeight = `${room}px`;
-      const cw = a.el.offsetWidth,
-        ch = a.el.offsetHeight,
-        over = y - hex * 0.9 - ch >= top,
-        under = y + hex * 0.9 + ch <= bot;
-      x = Math.max(cw / 2 + 6, Math.min(r.width - cw / 2 - 6, x));
-      below = !over && (under || bot - y > y - top);
-      const y0 = y;
-      y += below ? hex * 0.9 : -hex * 0.9;
-      y = below ? Math.max(top, Math.min(bot - ch, y)) : Math.min(bot, Math.max(top + ch, y));
-      a.held = { key: `${key}|${a.tile}`, x, top: below ? y : y - ch, y0: below ? Infinity : y0 - hex * 0.5 };
-    }
-    a.el.classList.toggle('below', below);
-    const up = a.call && !below ? '-100%' : a.call ? '0' : '-50%';
+      y = r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z;
     // a tile's ring of acts has a fixed size on the landscape (Kim, 30 Nov): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring') ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})` : '';
     // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
@@ -165,7 +116,7 @@ function u2Place() {
       a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(cam.z / U2_PANEL_Z).toFixed(3)}) translate(-50%, 0)`;
       continue;
     }
-    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})${ring}`;
+    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)${ring}`;
   }
   // a panel anchored in the world (page/ui2anchor): above the mark it unfolds from, or above its hex, and never kept inside the screen,
   // so that it moves with the map and leaves the screen with its anchor (Kim, 29 Nov)

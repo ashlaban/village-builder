@@ -128,14 +128,6 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-flag b { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff7ec; display: grid; place-items: center; font: 800 16px var(--head); border: var(--line); }
 .u2-flag .mini { display: flex; gap: 3px; }
 .u2-flag .mini .u2-pips i { width: 6px; height: 6px; }
-.u2-call { width: min(310px, calc(100vw - 16px)); padding: 8px 10px 10px; display: grid; gap: 6px; border-radius: 14px; border: var(--line); background: var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.u2-call::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -8px; border: 8px solid transparent; border-top: 9px solid var(--ink2); }
-.u2-call.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom: 9px solid var(--ink2); }
-.u2-call h2 { margin: 0; font: 800 19px/1.1 var(--head); }
-.u2-call p { margin: 0; } .u2-call .sub { color: var(--soft); font-size: 14px; }
-.u2-call .u2-acts { display: grid; gap: 6px; }
-.u2 .u2-call .u2-act { min-height: 44px; padding: 4px 12px; text-align: left; border: var(--line); border-radius: 11px; background: var(--paper); font-weight: 700; box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5); }
-.u2 .u2-call .u2-act.go { background: var(--ink2); color: var(--paper); --ico-bg: var(--ink2); }
 .u2-act small { display: block; font-weight: 400; font-size: 13px; opacity: 0.8; }
 .u2 .u2-x { margin-left: auto; align-self: flex-start; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--paper2); font-size: 20px; line-height: 1; flex: none; }
 /* choosing where to settle */
@@ -335,7 +327,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-build em { font-style: normal; font-weight: 700; color: var(--red); font-size: 14px; }
 .u2-help { flex: none; align-self: center; display: flex; gap: 8px; align-items: center; max-width: 100%; padding: 4px 6px 4px 12px; font-size: 14px; font-weight: 700; border-radius: 999px; }
 .u2-help > svg { width: 20px; height: 20px; flex: none; }
-.u2-welcome svg, .u2-call .u2-act svg { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+.u2-welcome svg { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
 /* wood and the ladder (page/ui2wood, page/ui2build): the fire's warning on the house's wood gauge; the upgrade icon beside the house */
 .u2-gauges i { position: relative; }
 .u2-gauges i > b { position: absolute; right: -6px; top: -6px; width: 15px; height: 15px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 11px/15px var(--body); text-align: center; }
@@ -345,8 +337,6 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-build em.ok { color: var(--pine); }
 .u2 .u2-chip.go { background: var(--ink2); color: var(--paper); justify-self: start; }
 .u2 .u2-chip svg, .u2-legend svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
-.u2-call.scroll { overflow-y: auto; overscroll-behavior: contain; opacity: 0.999; } .u2-call.scroll::after { display: none; }
-.u2-call.held::after { display: none; }
 /* the stores: a bar's key on its tap; what no task of the plan covers, under its bar */
 .u2-store[data-hud] { cursor: pointer; } .u2-store .u2-legend { margin-top: 4px; }
 .u2-left { list-style: none; margin: -2px 0 4px; padding: 0 0 0 10px; display: grid; gap: 6px; font-size: 14px; border-left: 3px dashed var(--soft); }
@@ -360,12 +350,8 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2 .u2-band[aria-pressed="true"] { background: var(--paper); color: var(--ink2); box-shadow: inset 0 0 0 2px var(--ink2); }
 .u2-band > .u2-i { display: grid; place-items: center; }
 p.u2-pinfo { display: block; }
-.u2-call .u2-verdict h2 { flex: 1; min-width: 0; }
-.u2-call .u2-verdict .u2-x { margin-left: 0; }
-.u2 .u2-call .u2-act { display: inline-flex; align-items: center; gap: 4px; }
-.u2-call .u2-act svg, .u2-call .u2-chip svg, .u2-sheet .u2-chip svg { width: 20px; height: 20px; flex: none; vertical-align: -4px; }
-.u2 .u2-call .u2-chip, .u2 .u2-sheet .u2-chip { display: inline-flex; align-items: center; gap: 4px; }
-.u2-call .u2-act b, .u2-call .u2-chip b { font-weight: 800; }
+.u2-sheet .u2-chip svg { width: 20px; height: 20px; flex: none; vertical-align: -4px; }
+.u2 .u2-sheet .u2-chip { display: inline-flex; align-items: center; gap: 4px; }
 .u2-alert:has(.u2-yline) { padding: 2px 4px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
 .u2 .u2-yline { display: inline-flex; gap: 8px; align-items: center; min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .u2 .u2-yline[aria-pressed="true"] { background: rgba(31, 42, 38, 0.12); color: inherit; border-radius: 999px; }
@@ -522,6 +508,7 @@ p.u2-pinfo { display: block; }
 .u2-ract i s { position: absolute; right: -5px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 1px solid var(--ink2); color: var(--ink2); font: 800 10px/10px var(--body); text-decoration: none; text-align: center; }
 .u2-ract span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 8.5px/1 var(--body); color: var(--ink2); background: var(--glass); border-radius: 4px; padding: 1px 3px; }
 .u2-anch.place .u2-abody { min-width: 170px; }
+.u2-anch.site .u2-abody p { margin: 0; } .u2-anch.site .sub { color: var(--soft); font-size: 14px; } .u2-anch.site .u2-abody { max-width: min(300px, calc(100vw - 24px)); }
 /* a field's expected yield, a number whose reckoning unfolds from it, as a store's seasons (Kim, 30 Nov) */
 .u2 .u2-afield .u2-aday { flex-direction: row; justify-content: flex-end; gap: 2px; width: auto; height: 26px; min-height: 0; padding: 0 4px; border: 0; border-radius: 6px; background: none; font: 800 13px/1 var(--body); font-variant-numeric: tabular-nums; }
 .u2 .u2-afield .u2-aday svg { flex: none; width: 15px; height: 15px; color: var(--soft); }
