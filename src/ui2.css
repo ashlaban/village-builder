@@ -461,6 +461,8 @@ p.u2-pinfo { display: block; }
 .u2-apeople li, .u2-astore li { display: grid; align-items: center; gap: 8px; justify-content: stretch; }
 .u2-apeople li { grid-template-columns: 26px 1fr 22px 76px 42px; }
 .u2-astore li { grid-template-columns: 22px 1fr auto auto; }
+.u2-aplace li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; justify-content: stretch; }
+.u2-aplace .u2-anum { font-size: 13px; }
 .u2-aface { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--paper2); }
 .u2-anum { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .u2-anum small { font-weight: 400; }

@@ -83,6 +83,7 @@ function placeMarks(P, i) {
     `<div class="u2-abody"><header><h2>${esc(String(P.title).split(':')[0])}</h2></header>` + // the place's name only; its state is in the chips +
     hudBand(P.band) +
     P.fire +
+    placeList(i) +
     factWords(P.facts, 'cinfo') +
     // no line after an act (Kim, 30 Nov: remove the green text); a refusal still says why
     (hud.msg && hud.msg.bad && !hud.tab ? `<p class="u2-msg">${esc(hud.msg.text)}</p>` : '') +
@@ -92,4 +93,28 @@ function placeMarks(P, i) {
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(ringActs(P.acts)) },
   ];
+}
+// The tile's ground as a thin list, as the stores are listed (Kim, 30 Nov): an icon, a name, a number. Only the rows the tile has:
+// fertility where it can be farmed (open meadow 100), the walk to fresh water one way, the trees standing as a share of full cover,
+// and how hard it is grazed now (the Grazing overlay's bands, in short).
+const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
+function placeList(i) {
+  const C = VB['sim/crops'],
+    row = (icon, name, val) =>
+      `<li><span class="u2-aico">${actIcon(icon)}</span><span>${name}</span><span class="u2-anum">${val}</span></li>`;
+  let rows = '';
+  if (C.farmable(w, i)) rows += row('sow', 'Fertility', fertilityNumber(C.fertility(w, i)));
+  const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
+  if (walk < VB['sim/water'].WATER.search)
+    rows += row('water', 'Water', walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`);
+  if (w.treesMax && w.treesMax[i] > 0)
+    rows += row('fell', 'Trees', `${Math.round((100 * w.trees[i]) / w.treesMax[i])}%`);
+  if (w.graze && w.graze[i] > 0 && st) {
+    const g = VB['sim/grazing'].grazeOf(st, i),
+      bands = grazingBands();
+    let k = -1;
+    while (k + 1 < bands.length && g >= bands[k + 1].at) k++;
+    if (k >= 0) rows += row('meadow', 'Grazed', PLACE_GRAZE[k]);
+  }
+  return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
 }
