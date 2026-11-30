@@ -46,25 +46,6 @@ The measure (VB-1554, populous small, seed 7, 2 years): the allotment is 31% of 
 tools/contact.js (populous small, seeds 7, 11, 13, 40 years): villages in the top fifth by distinct people met at venues drift 0.0079 a key a year against 0.0096 for the rest (correlation -0.28); gathering hosts 0.0082 against 0.0095. Contact alone gives no faster drift.
 Proposed answers: (a) leave it to contact: no term; (b) add a term to attitude.malleability reading those met at venues, with a range (e.g. 1 to 1.5 times), so a busy place drifts faster by mechanism.
 
-### VB-108: the household's year, after the wrap-up (raised 30 November 2026)
-The long runs (`node tools/year.js --roots .,BEFORE`: populous small, seeds 3, 7, 11, 42, 30 years, years 3 to 30; BEFORE the commit before
-VB-258, 10 Nov; numbers in `backlog/VB-108.md` and `docs/tuning.md`, Hoed fields left unsown).
-1. The required check is missed: sowing on time is worse at every seed (98.7 to 99.0% before, 91.9 to 95.3% now: hoed fields left unsown
-   at their window's end), and seed 11 is hungrier (0.22 to 0.92 hungry days a household-year, the worst household-year 28 to 44 days);
-   the other three seeds are less hungry (mean 1.15 to 0.39, 0.42 to 0.15, 0.69 to 0.07). Sowings lost rose from under 2% to 16 to 25%,
-   the frost of VB-354 (its tuning row). **P:** close VB-108 with the criterion unticked, which frees the 12 tasks waiting for it, and
-   open one task for the hoed fields left unsown, measured by the band `sown-on-time`; the frost stays with VB-354's tuning row.
-2. design.md section 7's Open numbers. Foresight: a head under skill 0.33 reacts, from 0.33 it looks to the season's end, from 0.67 a
-   season further (`HORIZON`), under 0.1 it may leave the template's order (`ORDER_LEAST`), a bias drawn once (sim/seasonal). The
-   projects' weights: 1 an option, 2 for the heir's farm when two or more would inherit, at most 2 for an outbuilding (`AIMS`, sim/aims).
-   The head's skill in thirds barely moves the outcomes (on time 92.7 / 94.3 / 94.2%, hungry 0.41 / 0.34 / 0.43 days, projects
-   finished 0.71 / 0.64 / 0.66 a household-year). **P:** record these values as the first values, Proposed, and leave the question of
-   whether skill should show more to the tuning run.
-3. Planning's cost: timed apart from the jobs line (tools/perf.js, "plans: reviews"), it is 30.7 ms a game day at populous small, game
-   years 1 to 3 (about 330 living), against the target of 10 ms a game day at medium-y5 (about 880). The jobs line with it was 25.6 ms
-   a game day at medium-y5 on 10 Nov before VB-258 and 201.9 on 28 Nov. **P:** a cost task for the review (how often it runs and what it
-   walks), measured at medium-y5 by the nightly bench.
-
 ## Priority 3
 
 ### VB-1406: Two lists only Kim reads or records: docs/tuning.md and tests/counters.json (VB-1406) (raised 27 November 2026)
