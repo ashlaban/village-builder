@@ -24,6 +24,7 @@ import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
 import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
 import { isOpen, isResting } from './landyear.ts';
+import { sowSpan, hoursOf } from './windows.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -465,20 +466,15 @@ const sowable = (k) => !CROPS[k].fallow && !!CROPS[k].sow && CROPS[k].seed > 0;
 // the thaw not reckoned, and its last day's end of work), next (whether next year's)}; null for a crop not sown.
 function sowWindow(st, k) {
   if (!CROPS[k] || !sowable(k)) return null;
-  const W = CROPS[k].sow,
-    y0 = yearOf(st),
-    close = (y) => y + (W[0] * SEASON_DAYS + W[2]) * DAY + WORK[1],
-    y = close(y0) >= st.t ? y0 : y0 + YEAR;
-  return { opens: y + (W[0] * SEASON_DAYS + W[1]) * DAY + WORK[0], close: close(y), next: y > y0 };
+  return hoursOf(st, sowSpan(k));
 }
-// Whether this year's sowing window of crop k has shut: its last day is past (sim/reasons windowLeft's count). The year is the one the
+// Whether this year's sowing window of crop k has shut: its last day is past (sim/windows sowSpan). The year is the one the
 // page shows (from winter II, SHOWN_DOY): in the winter before the spring, the spring's sowing is still to come, not over (a field
 // cleared in winter waits for it, its plant task kept).
 const shut = (st, k) => {
-  const W = CROPS[k].sow,
-    c = cal(st.t),
+  const c = cal(st.t),
     shown = (doy) => (doy - SHOWN_DOY + YEAR_DAYS) % YEAR_DAYS;
-  return shown(c.doy) > shown(W[0] * SEASON_DAYS + W[2]);
+  return shown(c.doy) > shown(sowSpan(k)[1]);
 };
 // The loads of a carrying: `amount` (rations of sheaves) at a back's load (TRAVEL.load rations).
 const loads = (amount, per) => Math.max(1, Math.ceil(amount / per - 1e-9));

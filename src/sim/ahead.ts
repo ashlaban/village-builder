@@ -1,16 +1,16 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
 import type { State } from '../types.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
-import { DAY, SEASON_DAYS, YEAR, WORK, SPEED, cal } from './rules.ts';
+import { DAY, WORK, SPEED, cal } from './rules.ts';
 import { says } from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { pawnPlan as planOf } from './steps.ts';
 import * as Water from './water.ts';
 import { frostExpected } from './weather.ts';
+import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan } from './windows.ts';
 import { projectsOf } from './projects.ts';
 import { AWAKE, SLEEP, owedBy } from './sleep.ts';
 import { courseFor } from './rotations.ts';
-import { MOW_LAST } from './meadows.ts';
 import * as Camp from './camp.ts';
 import { KINDS, GOALS, goalOf, goalSteps } from './kinds.ts';
 import { tileHere, walkHours } from './pose.ts';
@@ -18,7 +18,7 @@ import { carriesTo } from './doing.ts';
 import { controlOf, waitsOf, asleepAt } from './controller.ts';
 import { estimate, handsFor } from './estimate.ts';
 import { workFor } from './opportunities.ts';
-import { windowLeft, cause } from './reasons.ts';
+import { cause } from './reasons.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
 //   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
@@ -44,7 +44,7 @@ function after(t, h) {
     days = Math.ceil(rest / LEN);
   return (day + days) * DAY + WORK[0] + (rest - (days - 1) * LEN);
 }
-// The end of work on the day `left` days from today (a window's last day, as sim/reasons windowLeft counts them).
+// The end of work on the day `left` days from today (a window's last day).
 const closeOf = (t, left) => (Math.floor(t / DAY) + left) * DAY + WORK[1];
 // The walk from tile a to tile b, as the crow flies at a meadow's pace (SPEED): cheap to reckon, never above the road's; null for no tile.
 function walk(st, a, b) {
@@ -55,21 +55,21 @@ function walk(st, a, b) {
   return hexDist(q1, r1, q2, r2) / SPEED;
 }
 // ---- deadlines ----
-// What presses at job j, {t (game hour), what}, or null: the sowing window of its field's crop for hoeing and sowing, the frost the head
-// expects for reaping and carrying in (sim/reasons windowLeft: the head's estimate, never this year's draw), the haymaking window for
-// mowing.
+// What presses at job j, {t (game hour), what}, or null: the end of its season window (sim/windows): the sowing window of its field's
+// crop for hoeing and sowing, the frost the head expects for reaping and carrying in (never this year's draw), the haymaking for mowing.
+// A field task's deadline is read only for a job on a field.
 function deadlineOf(st: State, j, c) {
-  if (j.field && ['plow', 'sow', 'reap', 'haul'].includes(j.kind)) {
-    const left = windowLeft(st, j, c);
-    if (left === null) return null;
-    const what = j.kind === 'reap' || j.kind === 'haul' ? 'the frost' : `the end of the ${j.field.crop} sowing`;
-    return { t: closeOf(st.t, left), what };
-  }
-  if (j.kind === 'mow') {
-    const t = Math.floor(st.t / YEAR) * YEAR + (2 * SEASON_DAYS + MOW_LAST) * DAY + WORK[1];
-    return t >= st.t ? { t, what: 'the end of haymaking' } : null;
-  }
-  return null;
+  const W = WINDOWS[j.kind];
+  if (!W || (W.by !== 'haymaking' && !j.field)) return null;
+  const last = lastDay(st, j);
+  if (last === null || last < doyOf(c)) return null;
+  const what =
+    W.by === 'frost'
+      ? 'the frost'
+      : W.by === 'sowing'
+        ? `the end of the ${j.field.crop} sowing`
+        : 'the end of haymaking';
+  return { t: closeOf(st.t, last - doyOf(c)), what };
 }
 // `late` when the middle of the range ends past the deadline, `tight` when its top does, else `in time`; null with no deadline.
 const verdict = (d, mid, hi) => (!d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time');
@@ -108,17 +108,14 @@ function thenOf(st, id, j, hid, from, fromHi, who = id) {
   }
   if (C.fallow || !C.sow) return { steps, crop, deadline: null, verdict: null };
   // the window this year, else the next: it opens on its first day (the thaw, a draw, is not reckoned) and closes with its last
-  const y0 = Math.floor(st.t / YEAR) * YEAR,
-    close = (y) => y + (C.sow[0] * SEASON_DAYS + C.sow[2]) * DAY + WORK[1],
-    y = close(y0) >= st.t ? y0 : y0 + YEAR,
-    opens = y + (C.sow[0] * SEASON_DAYS + C.sow[1]) * DAY + WORK[0];
-  [mid, hi] = [Math.max(mid, opens), Math.max(hi, opens)];
+  const win = hoursOf(st, sowSpan(crop));
+  [mid, hi] = [Math.max(mid, win.opens), Math.max(hi, win.opens)];
   for (const k of ['plow', 'sow']) {
     const e = estimate(st, who, step(k, C.hours[k], hid), [id]);
     steps.push({ kind: k, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: true });
     [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   }
-  const deadline = { t: close(y), what: `the end of the ${crop} sowing${y > y0 ? ' next year' : ''}` };
+  const deadline = { t: win.close, what: `the end of the ${crop} sowing${win.next ? ' next year' : ''}` };
   return { steps, crop, deadline, ends: mid, verdict: verdict(deadline, mid, hi) };
 }
 // ---- the entries ----

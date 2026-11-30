@@ -1,6 +1,6 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
 import type { State } from '../types.ts';
-import { SEASON_DAYS, WORK, cal } from './rules.ts';
+import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD } from './roles.ts';
 import { targetOf, chain, stepOfKey } from './steps.ts';
 import { age, fullName, commanded, unplanned } from './records.ts';
@@ -10,6 +10,7 @@ import { fuelFree } from './wood.ts';
 import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
+import { WINDOWS, windowEnd, doyOf } from './windows.ts';
 import { travelling, stayOf } from './pose.ts';
 import * as M_sim_pastimes from './pastimes.ts';
 import { carriesTo } from './doing.ts';
@@ -28,13 +29,12 @@ const ord = (i) => ORD[i] || `${i + 1}th`,
   num = (n) => NUM[n] || String(n),
   days = (n) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
 const planOf = (st, hid) => (hid === null || hid === undefined ? null : st.plans.households.get(hid) || null);
-// The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/hands
+// The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
 // windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
 function windowLeft(st: State, j, c) {
-  const end = Hands.windowEnd(st, j, c);
-  return end === null ? null : end - (c.season * SEASON_DAYS + c.sday);
+  const end = windowEnd(st, j, c);
+  return end === null ? null : end - doyOf(c);
 }
-const WINDOW = { plow: 'to be ploughed', sow: 'to be sown', reap: 'to be reaped', haul: 'to be carried in' };
 // What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
 // a kind that falls due each day (`window`). Read from the kind's record and the head's own figures.
 function cause(st: State, j, c) {
@@ -42,9 +42,11 @@ function cause(st: State, j, c) {
   if (K.late) return 'to be done before the day is out';
   const left = windowLeft(st, j, c);
   if (left !== null && left <= REASONS.closing) {
-    const crop = j.field && j.field.crop,
-      what = j.kind === 'reap' || j.kind === 'haul' ? (crop ? `the ${crop}` : 'the sheaves') : `the field for ${crop}`;
-    return `${what} is ${WINDOW[j.kind]} ${days(left)}${j.kind === 'reap' || j.kind === 'haul' ? ', before the frost' : ''}`;
+    const W = WINDOWS[j.kind],
+      crop = j.field && j.field.crop,
+      frost = W.by === 'frost',
+      what = frost ? (crop ? `the ${crop}` : 'the sheaves') : `the field for ${crop}`;
+    return `${what} is ${W.due} ${days(left)}${frost ? ', before the frost' : ''}`;
   }
   const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
   if (hh && !hh.dissolved) {

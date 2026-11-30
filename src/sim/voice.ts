@@ -14,6 +14,7 @@ import * as Offers from './offers.ts';
 import { KINDS, dutyTypes } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
+import { windowEnd } from './windows.ts';
 import { unbound } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
 import { release } from './agents.ts';
@@ -47,7 +48,7 @@ function homeOf(st, id) {
 VB.counter('leaveWeighed', "Entries of a member's day read by its head weighing an ask of leave (sim/voice, VB-1555)");
 // ---- the head's answer ----
 // Does the head's day want pawn id's hours: it gave the member hours (the first pass, or the head of its list) at a task with a deadline
-// today (`late`, the meal) or whose window closes within VOICE.closing days (sim/hands windowEnd: the sowing, the frost), as its estimate saw them when it
+// today (`late`, the meal) or whose window closes within VOICE.closing days (sim/windows windowEnd: the sowing, the frost), as its estimate saw them when it
 // allotted the day. A member its day does not know is wanted for nothing.
 function wanted(st: State, hh: Household, id, c) {
   const plan = planOf(st, 'household', hh.id),
@@ -63,7 +64,7 @@ function wanted(st: State, hh: Household, id, c) {
     const j = st.jobs.get(list[i]);
     if (!j) continue;
     if (KINDS[j.kind].late) return j;
-    const end = Hands.windowEnd(st, j, c);
+    const end = windowEnd(st, j, c);
     if (end !== null && end - now < VOICE.closing) return j;
   }
   return null;
@@ -75,7 +76,7 @@ function wantedAhead(st, hh, day, c) {
     then = at.season * SEASON_DAYS + at.sday;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
     VB.count.leaveWeighed++;
-    const end = Hands.windowEnd(st, j, c);
+    const end = windowEnd(st, j, c);
     if (end !== null && end - then < VOICE.closing && end >= then) return j;
   }
   return null;

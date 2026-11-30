@@ -6,7 +6,7 @@
 // until Kim's answer: no rule gives a duty). Read, without changing the run:
 //   continuity: at each day's first working hour, each living member whose list of the morning's allotment holds a task: whether the
 //     type of work (KINDS' type) of its first task is the one of its first task the day before (the plan's figure: at least 72%);
-//   windowed work: the first day a hand worked each task of a field kind with a window (plowing, sowing, reaping, hauling: sim/hands
+//   windowed work: the first day a hand worked each task of a field kind with a window (plowing, sowing, reaping, hauling: sim/windows
 //     windowEnd; and the hay: mowing, the hay home), by its key and year; of the tasks begun in both runs, the share begun no
 //     later with duties than without (the plan's figure: at least 95%);
 //   vital hours unmet: at the evening's end (MATCH.day.evening), the work left of the open tasks of the kinds a household does each day
@@ -35,7 +35,7 @@ function run(VB, duties) {
     { KINDS } = VB['sim/kinds'],
     { WORK } = VB['sim/rules'],
     { MATCH } = VB['sim/roles'],
-    { windowEnd } = VB['sim/hands'];
+    { windowEnd } = VB['sim/windows'];
   const was = D.SWITCH.duties;
   D.SWITCH.duties = duties;
   try {

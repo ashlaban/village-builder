@@ -1,12 +1,13 @@
 // @sys sim/planview [derived]: the page's reads of a pawn's plan (Sim.planView(st, pawn), VB-1746: the routine, the sleeping hours, the tasks with why each
 import type { State } from '../types.ts';
-import { cal, DAY, SEASON_DAYS } from './rules.ts';
+import { cal, DAY } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
 import { pawnPlan as planOf } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { frostExpected } from './weather.ts';
-import { MOW_LAST, hayWanted } from './meadows.ts';
+import { hayWanted } from './meadows.ts';
+import { haying, sowSpan, doyOf } from './windows.ts';
 import { timberOf, timberFree, pileOf } from './wood.ts';
 import { GOALS, goalOf, goalSteps } from './kinds.ts';
 import { controlOf, nextOf, waitsOf } from './controller.ts';
@@ -156,13 +157,13 @@ function planGaps(st: State, id) {
     const deadline = GOALS[name].deadline(st, hid, where, frost);
     if (deadline) out.push({ tile, goal: name, deadline, days: Math.floor(deadline.t / DAY) - d0 });
   };
-  const doy = c.season * SEASON_DAYS + c.sday;
+  const doy = doyOf(c);
   for (const f of farms) {
     for (const fd of f.fields) {
       const C = CROPS[fd.crop];
       if (isOpen(fd) && !C.fallow && C.sow && C.seed > 0) {
-        const W = C.sow;
-        if (doy >= W[0] * SEASON_DAYS + W[1] && doy <= W[0] * SEASON_DAYS + W[2]) gap('plant', fd.tile, { f, fd });
+        const [first, last] = sowSpan(fd.crop);
+        if (doy >= first && doy <= last) gap('plant', fd.tile, { f, fd });
       } else if (
         fd.stage === 'ripe' ||
         fd.stage === 'stooks' ||
@@ -170,10 +171,10 @@ function planGaps(st: State, id) {
       )
         gap('harvest', fd.tile, { f, fd });
     }
-    const haying = c.season === 1 || (c.season === 2 && c.sday <= MOW_LAST);
+    const mowing = haying(c);
     let want = null;
     for (const m of f.meadows)
-      if (m.stage === 'grass' && haying && (want ?? (want = hayWanted(st, f, hh)))) gap('hay', m.tile, { f, m });
+      if (m.stage === 'grass' && mowing && (want ?? (want = hayWanted(st, f, hh)))) gap('hay', m.tile, { f, m });
   }
   return out.sort((a, b) => a.deadline.t - b.deadline.t || a.tile - b.tile);
 }

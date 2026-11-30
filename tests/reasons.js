@@ -134,11 +134,10 @@ expect(
   (r) => assert.strictEqual(r.why, `the ${crop} is to be reaped within two days, before the frost`, r.line),
 );
 st.t = keep.t;
-// the window the reason counts is the one the pawns work to (sim/hands windowEnd, VB-2125): the same last day for every field task,
+// the window the reason counts is the one the pawns work to (sim/windows windowEnd, VB-2125): the same last day for every field task,
 // a load of sheaves with no field of its own included
 {
-  const Hands = VB['sim/hands'],
-    { windowLeft } = VB['sim/reasons'];
+  const { windowLeft } = VB['sim/reasons'];
   for (const s of [0, 1, 2])
     for (const j of [
       reap,
@@ -147,7 +146,7 @@ st.t = keep.t;
       job('haul', undefined, { field: {} }),
     ]) {
       const c = { season: s, sday: 1 },
-        end = Hands.windowEnd(st, j, c),
+        end = VB['sim/windows'].windowEnd(st, j, c),
         left = windowLeft(st, j, c);
       assert.strictEqual(
         left,
