@@ -1,9 +1,10 @@
 // @suite fast
+// @suite fast --project tsconfig.strict.json --baseline tests/tsc-strict-baseline.json
 // The type check (VB-382): `tsc --noEmit` over src/ (tsconfig.json, not strict), as a ratchet. Today's code has type errors
 // even without strict (mostly objects built empty and filled later, and optional parameters a .ts file must mark), so each file's
 // count is held in tests/tsc-baseline.json and may only fall; a file not in it starts at zero. `--update` lowers the baseline to
 // today's counts. `--reset` rewrites it from scratch, for a change of the rule itself (a TypeScript upgrade, a tsconfig option):
-// the PR says why. VB-384 reuses this with `--project tsconfig.strict.json --baseline tests/tsc-strict-baseline.json`.
+// the PR says why. The second line above runs it with `strict` (VB-384; Kim, 30 Nov: strict goes by this ratchet).
 const fs = require('fs'),
   path = require('path'),
   { spawnSync } = require('child_process');
@@ -13,6 +14,10 @@ const arg = (name, fallback) => {
   return i < 0 ? fallback : process.argv[i + 1];
 };
 const project = arg('--project', 'tsconfig.json'),
+  again = process.argv
+    .slice(2)
+    .filter((a) => !['--update', '--reset'].includes(a))
+    .join(' '),
   BASE = path.join(root, arg('--baseline', 'tests/tsc-baseline.json'));
 const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 const t0 = Date.now();
@@ -68,7 +73,10 @@ for (const f of Object.keys({ ...base, ...counts }).sort()) {
     errors.push(`${f}: ${n} type errors, over its baseline of ${was}`);
     // name the lines; with a baseline above zero, which are new is the reader's call (they are all listed)
     for (const l of lines[f]) errors.push('  ' + l);
-  } else if (n < was) notes.push(`${f}: improved (type errors ${was} -> ${n}); run node tests/types.js --update`);
+  } else if (n < was)
+    notes.push(
+      `${f}: improved (type errors ${was} -> ${n}); run node tests/types.js${again ? ' ' + again : ''} --update`,
+    );
 }
 notes.forEach((n) => console.log(n));
 const byCode = Object.entries(codes)
