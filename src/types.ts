@@ -761,6 +761,8 @@ export interface Village {
   workday?: any;
   /** @state src/sim/commons.ts:40 */
   commonSow?: any;
+  // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
+  dissolved?: boolean;
 }
 
 export interface Agent {
@@ -953,6 +955,8 @@ export interface Offer {
   asker?: string;
   // a match offer's (sim/marriage), not seen in the probe runs (VB-382 part 3)
   courted?: any;
+  // a help offer's household (sim/help), read by sim/levies
+  household?: number;
 }
 
 // A holder of stores (sim/stores; VB-237, VB-383): a pawn, a household or a village. sim/stores tells them apart by a field only
