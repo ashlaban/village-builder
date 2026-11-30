@@ -1577,6 +1577,18 @@ function checkState(st) {
   for (const a of st.agents)
     if (a.pace !== undefined && !(Number.isFinite(a.pace) && a.pace >= paceLo && a.pace <= paceHi))
       bad.push(`agent ${a.id}: pace ${a.pace}`);
+  // a pawn at its task's spot stands on its task's tile (the rule in world/grid: a spot never leaves its tile; another tile is a walk)
+  {
+    const { KINDS } = globalThis.VB['sim/kinds'],
+      { tileAt } = globalThis.VB['sim/pose'];
+    for (const a of st.agents) {
+      const j = a.job;
+      if (!j || !a.leg || a.leg.kind !== 'work' || a.path || !KINDS[j.kind] || !KINDS[j.kind].spot) continue;
+      const [x, y] = KINDS[j.kind].spot(st, a, j);
+      if (Math.abs(a.x - x) + Math.abs(a.y - y) < 1e-6 && tileAt(st, x, y) !== j.site)
+        bad.push(`agent ${a.id}: at the spot of ${j.key} on tile ${tileAt(st, x, y)}, not its tile ${j.site}`);
+    }
+  }
   // a fence pole carried to a stretch (VB-121, sim/ironwork): absent, or one in hand
   for (const a of st.agents) if (a.pole !== undefined && a.pole !== 1) bad.push(`agent ${a.id}: pole ${a.pole}`);
   // a pawn's wish at the moving round (VB-680): absent or null (the default), else a ranking that holds each rung once, a farm that exists

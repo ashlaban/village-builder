@@ -13,7 +13,7 @@ import { log, age, commanded, villageOf, fullName } from './records.ts';
 import * as Thirst from './thirst.ts';
 import * as Building from './building.ts';
 import { KINDS, isOpen } from './kinds.ts';
-import { unbound, here, travelling, stayOf } from './pose.ts';
+import { unbound, tileHere, travelling, stayOf } from './pose.ts';
 import { holds, reachAfter } from './attention.ts';
 import { free, start, release, freeHands, dropJob } from './agents.ts';
 import { workCommand } from './fit.ts';
@@ -52,7 +52,7 @@ function sourceFor(st: State, p) {
   if (f) return f.water || Water.source(st.w, f.house, st.villages[f.village]); // before its first morning: searched, not kept
   const b = boothOf(st, p);
   if (b) return Building.boothSource(st, b);
-  const at = here(st, st.agents[p.id]),
+  const at = tileHere(st, st.agents[p.id]),
     hh = p.household === null ? null : st.households[p.household],
     v = hh && hh.farmstead !== null ? st.villages[villageOf(st, p)] : null;
   return at >= 0 && !st.w.water[at] ? Water.source(st.w, at, v) : NONE;

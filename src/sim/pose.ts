@@ -28,7 +28,7 @@ function tileAt(st: State, x, y) {
   return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? r * w.COLS + col : -1;
 }
 // The tile the pawn is on now (placeOf: a walker along its leg).
-const here = (st: State, a) => {
+const tileHere = (st: State, a) => {
   const [x, y] = placeOf(st, a);
   return tileAt(st, x, y);
 };
@@ -115,7 +115,7 @@ function stayOf(st: State, id) {
 // stay's bed; on the road, where it stands; walking home from a stay, the house again.
 function bed(st: State, a) {
   const s = a.away === undefined ? null : stayOf(st, a.id);
-  if (s !== null && s.bed === null) return here(st, a);
+  if (s !== null && s.bed === null) return tileHere(st, a);
   if (s !== null && !s.back) return s.bed;
   return st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house;
 }
@@ -123,7 +123,7 @@ function bed(st: State, a) {
 const X_PAGE = ['placeOf', 'poseOf'];
 export {
   tileAt,
-  here,
+  tileHere,
   endTile,
   along,
   poseAt,

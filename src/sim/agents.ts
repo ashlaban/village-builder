@@ -3,6 +3,7 @@ import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, TICKS, WORK } from './rules.ts';
 import * as Methods from './methods.ts';
+import { spotOn } from '../world/grid.ts';
 import { on, emit } from './events.ts';
 import { register, issue } from './commands.ts';
 import * as M_sim_routes from './routes.ts';
@@ -18,7 +19,7 @@ import * as Carts from './carts.ts';
 import { isOpen, KINDS, carriedOn } from './kinds.ts';
 import * as Days from './days.ts';
 import { eligible } from './eligibility.ts';
-import { unbound, atWork, tileAt, here, endTile, placeOf, travelling, stayOf, bed } from './pose.ts';
+import { unbound, atWork, tileAt, tileHere, endTile, placeOf, travelling, stayOf, bed } from './pose.ts';
 import {
   legsOf,
   waitLeg,
@@ -55,12 +56,12 @@ import { minds, mindWhy, hold, unhold, dropMind, reachAfter, mindCheck, assign, 
 const { DONE } = Methods;
 
 // the spot by the door of the house on tile `house`, where pawn a would stand
-const spotAt = (st, a, house) => [st.w.hx[house] - 12 + a.ox * 0.3, st.w.hy[house] + 14 + a.oy * 0.15];
+const doorSpot = (st, a, house) => spotOn('door', st.w, a, house);
 // By the door of pawn a's household's house, wherever it sleeps: where an indoor task is done, and a load for the door is brought.
 const homeSpot = (st: State, a) =>
-  spotAt(st, a, st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house);
+  doorSpot(st, a, st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house);
 // Where pawn a lies down: by the door of its bed (VB-783: its household's house, unless it is away).
-const bedSpot = (st, a) => spotAt(st, a, bed(st, a));
+const bedSpot = (st, a) => doorSpot(st, a, bed(st, a));
 // @state agent.journey, anim, inside, idleUntil: described with st.agents[] (sim/scenarios); written here
 // @state agent.homeward: true while the pawn walks home to its bed (goHome) until it is in or bound elsewhere, else absent; written here
 //   only; plain data, saved. agent.journey: 'walk' while a journey's pawn walks a leg, 'rest' before its first leg and between legs, when
@@ -282,7 +283,7 @@ function sideEnded(st, j, a) {
   const K = KINDS[j.kind];
   unhold(st, a, j);
   if (K.done) K.done(st, j, st.households[st.pawns[a.id].household], cal(st.t), a.id);
-  prospected(st, a.id, here(st, a), j.hours ?? K.hours);
+  prospected(st, a.id, tileHere(st, a), j.hours ?? K.hours);
   dropJob(st, j);
   if (!a.job && !a.path && !a.inside && unbound(a)) goHome(st, a);
 }
@@ -341,7 +342,7 @@ function complete(st: State, a) {
     K = KINDS[j.kind];
   if (j.claims.length > 1) workedTogether(st, j.claims);
   freeHands(st, j, a.id);
-  prospected(st, a.id, here(st, a), j.hours ?? K.hours ?? 0); // a hidden vein near the work may be come on (sim/prospect)
+  prospected(st, a.id, tileHere(st, a), j.hours ?? K.hours ?? 0); // a hidden vein near the work may be come on (sim/prospect)
   if (K.done) K.done(st, j, hh, cal(st.t), a.id); // a.id: who finished it (a made piece's grade is its maker's, VB-761)
   if (st.player && st.player.pawn === a.id)
     emit(st, 'yielded', { pawn: a.id, kind: j.kind, farm: j.farm ?? null, good: null, n: 0 });
@@ -372,7 +373,7 @@ function arrived(st: State, a) {
 // Home, letting go of its side tasks (VB-136).
 function goHome(st: State, a) {
   const to = bed(st, a),
-    [x, y] = spotAt(st, a, to);
+    [x, y] = doorSpot(st, a, to);
   dropMind(st, a);
   walkTo(st, a, to, x, y);
   if (a.path) a.homeward = true; // with no way home it stays where it is, idle (VB-329)
@@ -390,7 +391,7 @@ function ended(st, a) {
       complete(st, a); // the work's end is the kind's (its `done`, a plot's step finished; VB-1750)
       // a completion that moved its pawn (a farm restored: it founds a household there) released it and set it out
       if (a.job !== j) return;
-    } else prospected(st, a.id, here(st, a), Doing.hoursOf(j, s));
+    } else prospected(st, a.id, tileHere(st, a), Doing.hoursOf(j, s));
   }
   settle(st, j);
   if (!ends) j.done = 0; // a task ended keeps its hours done as it is taken down
@@ -477,7 +478,7 @@ function onward(st, a, depth = 0) {
     if (given && !a.path && !a.inside && unbound(a) && a.away === undefined) goHome(st, a); // its day given, home
     return;
   }
-  const at = here(st, a),
+  const at = tileHere(st, a),
     to = Doing.placeOf(st, a, s, g);
   if (
     s.prim === 'load' ||
@@ -652,7 +653,7 @@ function restOnRoad(st: State, a) {
 function walkLeg(st: State, a, to) {
   a.journey = 'walk';
   if (!a.path) {
-    const [x, y] = spotAt(st, a, to);
+    const [x, y] = doorSpot(st, a, to);
     walkTo(st, a, to, x, y);
     // no route from where it stands (VB-329: the ice gone, a ferry not running): it rests on the road and tries again at its next leg,
     // never stands on a walk with no leg (VB-2088: founders seed 42, year 27)
@@ -667,7 +668,7 @@ function walkLeg(st: State, a, to) {
 // where it stopped.
 function turnTo(st: State, a, to) {
   if (a.journey === 'walk') {
-    const [x, y] = spotAt(st, a, to);
+    const [x, y] = doorSpot(st, a, to);
     walkTo(st, a, to, x, y);
     if (!a.path) restOnRoad(st, a); // no route from where it has come to: it rests, as walkLeg's
   } else halt(st, a); // resting on the road: its route is dropped

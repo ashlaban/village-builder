@@ -1,6 +1,6 @@
 // @sys sim/leather [material]: leather, a first version (VB-911): a household's shoes, worn by its walkers day by day, and its team's harness, worn by
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -147,7 +147,7 @@ const KINDS = {
     hours: LEATHER.shoeHours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt('cobbling'),
+    spot: onTile('cobbling'),
     urgency: () => LEATHER.urgency,
     done: (st, j, hh) => {
       cobbled(st, hh);
@@ -170,7 +170,7 @@ const KINDS = {
     hours: LEATHER.harnessHours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt('harness'),
+    spot: onTile('harness'),
     urgency: () => LEATHER.urgency,
     done: (st, j, hh) => {
       harnessed(st, hh);

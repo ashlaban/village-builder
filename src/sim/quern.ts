@@ -1,6 +1,6 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { rockKey } from '../world/geology.ts';
 import { YEAR } from './rules.ts';
@@ -137,7 +137,7 @@ const KINDS = {
     hands: 1,
     type: 'household',
     craft: 'milling', // VB-360
-    spot: standAt('quern'),
+    spot: onTile('quern'),
     urgency: () => QUERN.urgency.grind,
     done: (st, j, hh) => {
       ground(st, hh);
@@ -164,7 +164,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework', // VB-360
-    spot: standAt('quernHewing'),
+    spot: onTile('quernHewing'),
     urgency: () => QUERN.urgency.hew,
     done: (st, j, hh, c, by) => {
       hewn(st, hh, by);

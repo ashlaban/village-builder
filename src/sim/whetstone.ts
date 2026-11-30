@@ -1,6 +1,6 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -195,7 +195,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',
-    spot: standAt('whetstones'),
+    spot: onTile('whetstones'),
     urgency: () => WHET.urgency,
     done: (st, j, hh, c, by) => {
       cut(st, hh, by);
@@ -219,7 +219,7 @@ const KINDS = {
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',
-    spot: standAt('grindstone'),
+    spot: onTile('grindstone'),
     urgency: () => WHET.urgency,
     done: (st, j, hh, c, by) => {
       hewn(st, hh, by);

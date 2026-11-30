@@ -1,6 +1,7 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
 import type { State, World } from '../types.ts';
 import { B } from '../world/biomes.ts';
+import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, cal } from './rules.ts';
 import { CROPS, ROTATIONS, openGround as farmable } from './crops.ts';
@@ -747,8 +748,8 @@ function makeState(
       carry: null,
       face: 1,
       stride: rand() * 6,
-      ox: (rand() - 0.5) * 12,
-      oy: (rand() - 0.5) * 8,
+      ox: (rand() - 0.5) * 2 * PAWN_OFFSET.x,
+      oy: (rand() - 0.5) * 2 * PAWN_OFFSET.y,
       idleUntil: 0,
       talk: null,
       occasion: null,
