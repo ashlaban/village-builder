@@ -39,6 +39,8 @@ const cur = {},
   errors = [],
   notes = [];
 const listed = new Set();
+// types only (VB-382): nothing to load, so in neither list
+const TYPES_ONLY = new Set(['src/types.ts']);
 for (const f of files.concat(pageFiles)) {
   if (listed.has(f)) errors.push(`${f}: listed more than once in the source module lists`);
   listed.add(f);
@@ -46,7 +48,8 @@ for (const f of files.concat(pageFiles)) {
 for (const entry of fs.readdirSync(path.join(root, 'src'), { recursive: true, withFileTypes: true })) {
   if (!entry.isFile() || !/\.[cm]?[jt]s$/.test(entry.name)) continue;
   const f = path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/');
-  if (!listed.has(f)) errors.push(`${f}: source module missing from src/manifest.json or src/page.json`);
+  if (!listed.has(f) && !TYPES_ONLY.has(f))
+    errors.push(`${f}: source module missing from src/manifest.json or src/page.json`);
 }
 let tasks = null; // the backlog's tasks, read only when a module is over the line
 const openTasks = () =>
@@ -133,7 +136,6 @@ for (const f of ['src/body.html', ...pageFiles])
     .forEach((l, i) => {
       for (const wr of pageWrites(l)) errors.push(`${f}:${i + 1} the page writes to the simulation state: ${wr}`);
     });
-// every top-level key of w and st must have an @state tag: `// @state st.a,b: ...` or `// @state st.a: ...`
 // Tunables (VB-419): a table that left sim/rules keeps a `// @tunable NAME: meaning` line in the comment just above it, so that
 // `grep -rn "@tunable" src` finds it wherever it lives (the tables still in sim/rules are found there); each such line names the table
 // defined just below it. A table that leaves sim/rules joins LEFT_RULES.
@@ -191,12 +193,6 @@ for (const f of files) {
 for (const n of LEFT_RULES)
   if (!tunables.has(n))
     errors.push(`${n} left sim/rules: its table needs a "// @tunable ${n}: <meaning>" line above it (VB-419)`);
-const tagged = { w: new Set(), st: new Set() };
-for (const f of files)
-  for (const line of readSource(f)
-    .split('\n')
-    .filter((l) => l.includes('@state ')))
-    for (const m of line.matchAll(/\b(w|st)\.([\w,]+)/g)) m[2].split(',').forEach((k) => tagged[m[1]].add(k));
 const VB = require('../src/load.js');
 for (const f of files.filter((f) => f !== 'src/vb.ts')) {
   readSource(f)
@@ -208,14 +204,6 @@ for (const f of files.filter((f) => f !== 'src/vb.ts')) {
         );
     });
 }
-// the keys of a world and of the states seeded on it, on the small islands of tests/lib/probe.js (VB-856: three default islands took 5 of the
-// lint's 6 to 7 seconds; the generator gives every size the same keys)
-const { generate, scenario } = require('./lib/probe.js');
-const w = generate(7),
-  states = [scenario('founders', 7), scenario('heirs', 7)];
-for (const k of Object.keys(w)) if (!tagged.w.has(k)) errors.push(`src/gen.ts: top-level key w.${k} has no @state tag`);
-for (const k of new Set(states.flatMap((s) => Object.keys(s))))
-  if (k !== 'w' && !tagged.st.has(k)) errors.push(`src/sim.ts: top-level key st.${k} has no @state tag`);
 const readers = exportReaders(
   Object.fromEntries(files.filter((f) => f !== 'src/load.js').map((f) => [key(f), readSource(f)])),
   FACADES,

@@ -34,6 +34,7 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
 - **A state field**: its `@state` line in the owning module (`grep -rn "@state" src`): the module that carries the line is the
   field's owner (VB-1942; `tools/lib/stateowners.js` reads the lines, `tests/ownership.js` checks the writes). Mark a cache
   `@state st.x @cache:`; a line kept outside its owner (sim/scenarios' list of a fresh state is not read for owners) `@of MODULE`.
+  Its type goes in `src/types.ts` (VB-382; `tests/state-types.js` fails for a key of a seeded state not declared there).
   `src/owners.json` is edited only for a page flag (a signal), an id-typed field (`ids`) or a creator or exemption.
   A field that is no stored quantity is tagged `// @notstock FIELD: why` beside it (VB-1941; `grep -rn "@notstock" src`); a stored
   quantity still has its line in `QUANTITIES` of `tools/stocks.js`, with what happens at none.

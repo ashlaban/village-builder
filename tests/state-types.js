@@ -1,0 +1,49 @@
+// @suite fast
+// The state's types (VB-382): every key a seeded state holds is declared in src/types.ts, for the state, its world and the records in
+// its lists, on the small islands of tests/lib/probe.js after a few game days. A new field needs its line in src/types.ts (this replaces
+// the lint's rule that every top-level key of `w` and `st` had an `@state` tag). The check reads the interfaces' field lines as text,
+// as src/types.ts is written (one field to a line; TypeScript 7's compiler has no JavaScript API to ask).
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const Sim = require('../src/load.js').sim;
+const { scenario } = require('./lib/probe.js');
+const text = fs.readFileSync(path.join(__dirname, '..', 'src', 'types.ts'), 'utf8');
+const declared = {};
+for (const m of text.matchAll(/^export interface (\w+) \{\n([\s\S]*?)^\}/gm))
+  declared[m[1]] = new Set([...m[2].matchAll(/^ {2}("[^"]+"|[\w$]+)\??:/gm)].map((f) => f[1].replace(/"/g, '')));
+const LISTS = {
+  pawns: 'Pawn',
+  households: 'Household',
+  farmsteads: 'Farmstead',
+  villages: 'Village',
+  agents: 'Agent',
+  herds: 'Herd',
+  unions: 'Union',
+  facilities: 'Facility',
+  offers: 'Offer',
+};
+const missing = new Map();
+const look = (name, o) => {
+  assert(declared[name], `src/types.ts has no interface ${name}`);
+  for (const k of Object.keys(o))
+    if (!declared[name].has(k)) missing.set(`${name}.${k}`, (missing.get(`${name}.${k}`) || 0) + 1);
+};
+let records = 0;
+for (const sc of ['founders', 'heirs']) {
+  const st = scenario(sc, 7);
+  for (let day = 0; day < 3; day++) {
+    look('State', st);
+    look('World', st.w);
+    for (const [k, name] of Object.entries(LISTS))
+      for (const o of st[k] || [])
+        if (o) {
+          look(name, o);
+          records++;
+        }
+    for (const j of st.jobs.values()) look('Job', j);
+    Sim.advance(st, 24);
+  }
+}
+assert.deepStrictEqual([...missing.keys()].sort(), [], 'keys of a seeded state not declared in src/types.ts');
+console.log(`state-types: ok (${Object.keys(declared).length} interfaces; every key of ${records} records declared)`);

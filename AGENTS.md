@@ -95,7 +95,7 @@ Every tool under `tools/` answers `--help` with its options, without running: re
 
 ## Finding things
 - Find a thing by the grep of its declaration, not by a list file (VB-1406): module map `grep -rn "^// @sys" src`; state schema and
-  owners `grep -rn "@state" src`; tunables `grep -rn "@tunable" src`, beside the tables of `src/sim/rules.ts` that several domains read
+  owners `grep -rn "@state" src`, the fields' types `src/types.ts` (a new field gets a line there, `tests/state-types.js`); tunables `grep -rn "@tunable" src`, beside the tables of `src/sim/rules.ts` that several domains read
   (VB-419); verbs `grep -rn "register('" src`; work counters `grep -rn "VB.counter('" src`; job kinds `grep -rn "const KINDS = " src`. The lists not yet turned into declarations (modules
   in load order `src/manifest.json` and, at the same place, its import in `src/load.js`; a layer is the `[layer]` tag of the `@sys` line, VB-1941)
   are still read and edited until their step lands (`docs/architecture/modules.md`, Adding things).
