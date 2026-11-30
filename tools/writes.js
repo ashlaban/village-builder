@@ -16,7 +16,7 @@
 // a nested object with no record type of its own is reported as its parent field (`farmstead.shelter`).
 require('./help.js')(__filename);
 const fs = require('fs'), path = require('path');
-const { tokenize } = require('./wrap.js');
+const { tokenize } = require('./lib/tokenize.js');
 const { scopesOf } = require('./write-scopes.js');
 const { dependencies, keyOfImport } = require('./dependencies.js');
 const { validateOwners } = require('./owner-policy.js');
@@ -122,7 +122,7 @@ function matches(toks) {
 // over the sources in each of five scripts of verify (VB-862). The disk key also holds the text of the scanner's own tools and of acorn's
 // version, so a change to any of them scans anew; VB_NO_CACHE=1 skips the disk. Callers copy what they keep, never change a scan.
 const scans = new Map(), crypto = require('crypto'), CACHE = path.join(ROOT, 'node_modules', '.cache', 'vb-writes');
-const TOOLS = ['tools/writes.js', 'tools/wrap.js', 'tools/write-scopes.js', 'tools/dependencies.js', 'tools/owner-policy.js',
+const TOOLS = ['tools/writes.js', 'tools/lib/tokenize.js', 'tools/write-scopes.js', 'tools/dependencies.js', 'tools/owner-policy.js',
   'tools/lib/source.js', 'node_modules/acorn/package.json'];
 let toolsHash = null;
 const diskKey = (key, src) => {

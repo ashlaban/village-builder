@@ -4,7 +4,7 @@
 // island before): founders on 36 by 26, heirs on 48 by 34.
 const assert = require('assert');
 const { readSource } = require('../tools/lib/source.js');
-const fs = require('fs'), path = require('path'), { tokenize } = require('../tools/wrap.js');
+const fs = require('fs'), path = require('path'), { tokenize } = require('../tools/lib/tokenize.js');
 const VB = require('../src/load.js'), { island, ROOMY } = require('./lib/probe.js'), Sim = VB.sim, { issue } = VB['sim/commands'], { isOpen } = VB['sim/kinds'];
 const { canon } = require('./lib/canon.js');
 

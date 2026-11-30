@@ -32,7 +32,7 @@ fs.rmSync(dir, { recursive: true });
 // the files that scan src/ read it only through readSource
 const root = path.join(__dirname, '..');
 for (const f of ['tools/writes.js', 'tests/dependencies.js', 'tools/stocks.js', 'tools/write-scopes.js', 'tests/lint.js', 'tests/lintrules.js',
-  'tests/ownershiprules.js', 'tests/record.js', 'tests/commands.js', 'tests/registry.js', 'tools/wrap.js']) {
+  'tests/ownershiprules.js', 'tests/record.js', 'tests/commands.js', 'tests/registry.js']) {
   fs.readFileSync(path.join(root, f), 'utf8').split('\n').forEach((l, i) => {
     if (/readFileSync/.test(l) && /src\/|'src'|\bfile\b|\bf\b/.test(l) && !/\.json|\.html|backlog|script>/.test(l)) assert.fail(`${f}:${i + 1} reads a file directly: ${l.trim()}`);
   });

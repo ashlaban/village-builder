@@ -6,7 +6,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'), Sim = VB.sim;
 const { readSource } = require('../tools/lib/source.js');
-const fs = require('fs'), path = require('path'), { tokenize } = require('../tools/wrap.js');
+const fs = require('fs'), path = require('path'), { tokenize } = require('../tools/lib/tokenize.js');
 
 // every log(st, text, event) call in the simulation passes its event: two commas at the call's own depth
 const missing = [];

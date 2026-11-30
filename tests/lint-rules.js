@@ -106,7 +106,7 @@ module.exports.leftOut = leftOut;
 // (the source text), a `...Changed(st, key, ...)` notification followed, in the same function and outside its inner functions, by a write
 // to `[key]` (an assignment or a step): `line: name(key)` for each.
 function notedBefore(src) {
-  const { tokenize } = require('../tools/wrap.js');
+  const { tokenize } = require('../tools/lib/tokenize.js');
   const toks = tokenize(src).filter((t) => t.t !== 'com'), v = (i) => toks[i] && toks[i].v, close = new Map(), stack = [];
   toks.forEach((t, i) => {
     if (['(', '[', '{'].includes(t.v)) stack.push(i);
