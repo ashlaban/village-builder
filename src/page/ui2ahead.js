@@ -178,7 +178,7 @@ function renderAhead(A, P) {
     u2.ahead.scrollTop = top;
   }
 }
-// ---- the task's card: icons and numbers first, the words behind its "i" (Kim, 27 Nov: "informational text should be used sparingly, and
+// ---- the task's card: icons and numbers first, the words behind its "i" (Kim: "informational text should be used sparingly, and
 // only after at least one click") ----
 // A fact of the card: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence, shown on
 // a tap of the chip or of "i"), chip (false: a sentence behind "i" with no chip of its own)}. Every chip has its why: missing information

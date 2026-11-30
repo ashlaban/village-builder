@@ -6,7 +6,7 @@
 // there with what the bar does not already show (needs → gives, as icons); its words are behind its i.
 let u2CalTap = null; // the tapped bar: {k: row key, kind, x, y} (x, y in the sheet's pixels)
 const U2_WEEK = ['I', 'II', 'III'];
-// The year as shown begins at winter's second week (Kim, 29 Nov: winter I is December): the sim's own year still turns in spring,
+// The year as shown begins at winter's second week (Kim: winter I is December): the sim's own year still turns in spring,
 // so what is drawn is moved by U2_Y0 game days, and the year's number turns there too. A run starts at winter II (VB-2120), in the
 // sim's year 1, whose spring is the sim's year 2: the year shown is 1 from the start to the next winter II.
 const U2_Y0 = Sim.SHOWN_DOY, // winter week II, in the sim's days of the year (sim/rules)
