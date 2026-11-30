@@ -3,7 +3,7 @@ require('./help.js')(__filename);
 const { parse } = require('acorn');
 function scopesOf(src, { fragment = false } = {}) {
   // Page files are fragments of the built async closure, so return and await can occur at their apparent top level.
-  const tree = parse(src, { ecmaVersion: 'latest', sourceType: 'script',
+  const tree = parse(src, { ecmaVersion: 'latest', sourceType: /^\s*(import|export)\b/m.test(src) ? 'module' : 'script',
     allowReturnOutsideFunction: fragment, allowAwaitOutsideFunction: fragment });
   const root = { start: 0, end: src.length + 1, parent: null, function: true, names: new Map(), children: [] };
   const patterns = [], mutations = [], assignments = [];

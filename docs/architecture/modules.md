@@ -15,6 +15,9 @@ Each module's layer is the tag of its first line, `// @sys key [layer]: what it 
 `sim/clock`, `sim/saves`, `sim/scenarios`, `sim`. The modules of a layer: `node tools/modules.js [--layer NAME]`, built from those lines,
 or `grep -rln "^// @sys [^ ]* \[agency\]" src`; no list of them is kept here. target-v2 3.1 gives the rule: calls go downward, reads are
 free, influence goes upward by a command, an event or a hook.
+The check (`tools/dependencies.js`) reads a module's edges from its `VB['key']` lookups or, as ES modules, from its imports: a named
+import is read at load, a namespace's name where it is used; `src/manifest.json` keeps the order, and a module imports only modules listed
+before it, so the modules run in the manifest's order (VB-379; Kim, VB-1943).
 - Presentation (VB-1503): `draw/*`, the map's drawing, listed after `sim.js`. They read the world, and the bake a world's paint (VB-1504);
   no generator or simulation module names them (`tests/dependencies.js` refuses it, as an upward call and as a lookup of a later module).
   The page reads them by key.

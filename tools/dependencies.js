@@ -1,7 +1,26 @@
 // Module edges for the writes map and dependency gate. Policy is separate from extraction so layers can replace load order. `node tools/dependencies.js` lists the upward calls by layer (VB-230; each module's `@sys` line, VB-1941).
 require('./help.js')(__filename);
+// A module's file: src/<key>.js; an import names it by a path relative to the importing module (VB-379).
+function keyOfImport(from, mod) {
+  const path = require('path');
+  return path.posix.join(path.posix.dirname(mod), from).replace(/\.[jt]s$/, '');
+}
 function dependencies(tree, src, mod) {
   const out = [];
+  // ES modules (VB-379): an import is an edge read at load when one of its names is used outside a function or it is a named import
+  // (as `const { a } = VB['x']` was); a namespace import's name used inside a function is a lookup there, as `VB['x'].f` was.
+  // `import * as VB from './vb.js'` (the counters) is not an edge.
+  const ns = new Map(); // local name of a namespace import -> module key
+  let esm = false;
+  for (const s of tree.body)
+    if (s.type === 'ImportDeclaration') {
+      esm = true;
+      const key = keyOfImport(s.source.value, mod);
+      if (key === 'vb') continue;
+      for (const sp of s.specifiers)
+        if (sp.type === 'ImportNamespaceSpecifier') ns.set(sp.local.name, key);
+        else out.push({ key, line: src.slice(0, s.start).split('\n').length, atLoad: true, allowed: false, dynamic: false });
+    }
   const prop = (n) => n.computed ? n.property.value : n.property.name;
   const line = (n) => src.slice(0, n.start).split('\n').length;
   function walk(n, parent, depth = 0, fn = null) {
@@ -10,7 +29,12 @@ function dependencies(tree, src, mod) {
       depth++;
       fn = n.id?.name || (parent?.type === 'VariableDeclarator' ? parent.id.name : null);
     }
-    if (n.type === 'MemberExpression' && n.object.type === 'Identifier' && n.object.name === 'VB' &&
+    if (n.type === 'Identifier' && ns.has(n.name) && parent?.type !== 'ImportNamespaceSpecifier') {
+      const key = ns.get(n.name);
+      const command = key === 'sim/commands' && parent?.type === 'MemberExpression' && parent.object === n && prop(parent) === 'issue';
+      out.push({ key, line: line(n), atLoad: depth === 0, allowed: command, dynamic: false });
+    }
+    if (!esm && n.type === 'MemberExpression' && n.object.type === 'Identifier' && n.object.name === 'VB' &&
       !(parent?.type === 'AssignmentExpression' && parent.left === n)) {
       const key = prop(n), dynamic = typeof key !== 'string';
       const command = key === 'sim/commands' && parent?.type === 'MemberExpression' &&
@@ -109,8 +133,17 @@ function drawnReads(tree, src, mod, tags) {
       if (t.owner !== mod && (name.startsWith('.') ? t.names.includes(name) : t.owner === owner && t.names.includes(name)))
         out.push({ owner: t.owner, name, line: line(n), text: `src/${mod}.js:${line(n)} reads ${t.field}'s draw (${name}, ${t.owner})` });
   };
+  // ES modules (VB-379): `import { frostDay } from './weather.js'` names it; `import * as W` makes W an alias of the module
+  for (const s of tree.body || [])
+    if (s.type === 'ImportDeclaration') {
+      const owner = keyOfImport(s.source.value, mod);
+      for (const sp of s.specifiers)
+        if (sp.type === 'ImportNamespaceSpecifier') alias.set(sp.local.name, owner);
+        else if (sp.type === 'ImportSpecifier') found(owner, sp.imported.name ?? sp.imported.value, sp);
+    }
   function walk(n) {
     if (!n || typeof n.type !== 'string') return;
+    if (n.type === 'ImportDeclaration') return;
     if (n.type === 'VariableDeclarator' && n.init) {
       const o = ownerOf(n.init, alias);
       if (o && n.id.type === 'Identifier') alias.set(n.id.name, o);
@@ -133,7 +166,7 @@ function drawnReads(tree, src, mod, tags) {
   walk(tree);
   return out;
 }
-module.exports = { dependencies, violations, SYS, sysLines, loadLayers, missingLayers, upward, drawnTags, drawnReads };
+module.exports = { dependencies, keyOfImport, violations, SYS, sysLines, loadLayers, missingLayers, upward, drawnTags, drawnReads };
 if (require.main === module) {
   const { build } = require('./writes.js'), r = build(), up = upward(r.deps);
   const n = r.deps.reduce((t, d) => t + d.lookups.length + (d.importSites || []).length, 0);

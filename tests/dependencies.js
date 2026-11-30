@@ -23,7 +23,7 @@ for (const [from, target] of [['sim/farmclaims', 'sim/heirs'], ['sim/cottageplan
 }
 
 function errors(src, mod = 'early') {
-  const edges = dependencies(parse(src, { ecmaVersion: 'latest' }), src, mod);
+  const edges = dependencies(/^\s*import\b/m.test(src) ? parse(src, { ecmaVersion: 'latest', sourceType: 'module' }) : parse(src, { ecmaVersion: 'latest' }), src, mod);
   return violations([{ mod, imports: edges.filter((d) => d.atLoad).map((d) => d.key),
     importSites: edges.filter((d) => d.atLoad),
     lookups: edges.filter((d) => !d.atLoad).map((d) => ({ ...d, later: d.key !== 'earlier' })) },
@@ -38,6 +38,13 @@ for (const code of ["function bad() { return VB['late']; }", 'const bad = () => 
   assert(e.length === 1 && e[0].includes('src/early.js:2'), `missing file/line diagnostic for ${code}`);
 }
 assert(errors(wrap("const bad = VB['late'];")).length === 1, 'reject later imports too');
+// the same as ES modules (VB-379): a module imports only modules before it; a namespace's name inside a function is a lookup there
+const esm = (s) => errors(s, 'early');
+assert(esm("import { x } from './late.js';\nconst y = x;").length === 1, 'reject an import of a later module');
+assert(esm("import * as L from './late.js';\nconst f = () => L.act();").length === 1, 'reject a lookup of a later module');
+assert.deepStrictEqual(esm("import * as C from './sim/commands.js';\nconst f = (st, cmd) => C.issue(st, cmd);"), [], 'issue through a namespace is the door');
+assert.deepStrictEqual(esm("import { x } from './earlier.js';\nconst y = x;"), []);
+assert.deepStrictEqual(esm("import * as VB from './vb.js';\nVB.counter('n', 'a count');"), [], 'the counters are no edge');
 assert(errors(wrap('const bad = VB[key];')).length === 1, 'reject dynamic imports too');
 assert.deepStrictEqual(errors(wrap("const ok = () => VB['earlier'];")), []);
 assert.deepStrictEqual(errors(wrap("const issue = (st, cmd) => VB['sim/commands'].issue(st, cmd);")), []);
@@ -90,7 +97,7 @@ for (const [mod, code] of [['gen/cover', "const bad = VB['draw/bake'];"], ['sim/
 {
   const { drawnTags, drawnReads } = require('../tools/dependencies.js'), { readSource } = require('../tools/lib/source.js');
   const DRAWN = new Set(['sim/clock', 'sim/scenarios', 'sim/fields', 'sim/meadows']);
-  const SRC = path.join(__dirname, '..', 'src'), parseOf = (src) => parse(src, { ecmaVersion: 'latest', allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
+  const SRC = path.join(__dirname, '..', 'src'), parseOf = (src) => /^\s*(import|export)\b/m.test(src) ? parse(src, { ecmaVersion: 'latest', sourceType: 'module' }) : parse(src, { ecmaVersion: 'latest', allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
   const files = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'))
     .map((f) => ({ mod: f.replace(/\.js$/, ''), src: readSource(path.join(SRC, f)) }))
     .concat(JSON.parse(fs.readFileSync(path.join(SRC, 'page.json'), 'utf8')).map((f) => ({ mod: f.replace(/\.js$/, ''), src: readSource(path.join(SRC, f)) })));
@@ -107,6 +114,10 @@ for (const [mod, code] of [['gen/cover', "const bad = VB['draw/bake'];"], ['sim/
     'const f = (st) => st.weather.at(-1).seasons[3][0];', "const { cropFactor } = VB['sim/weather'];",
     "const f = (st) => VB['sim/weather'].reading(st, [[3, 'w', 1]]);"])
     assert(reads('sim/agenda', `VB['sim/agenda'] = (() => {\n${code}\n})();`).length >= 1, `planted read caught: ${code}`);
+  // the same as ES modules (VB-379)
+  for (const code of ["import { frostDay } from './weather.js'; const f = (st) => frostDay(st);", "import * as W from './weather.js'; const f = (st) => W.thawDay(st);"])
+    assert(reads('sim/agenda', code).length >= 1, `planted read caught: ${code}`);
+  assert.deepStrictEqual(reads('sim/agenda', "import { frostExpected } from './weather.js'; const f = (st) => frostExpected(st);"), [], 'the expectation is free to read');
   const ok = "const { frostExpected, frostSeen } = VB['sim/weather']; const f = (st) => frostExpected(st) + frostSeen(st);";
   assert.deepStrictEqual(reads('sim/agenda', `VB['sim/agenda'] = (() => {\n${ok}\n})();`), [], 'the expectation is free to read');
   assert.deepStrictEqual(reads('sim/agenda', 'const f = (st) => st.climate.bands[0].state; // drawn-allow: the state now'), [], 'a line allowed');

@@ -147,6 +147,9 @@ higher one goes only through:
 Each is declared in a registry, so a lint (`tools/rules.js`, beside `tools/writes.js`) can list every upward influence; a
 contribution that reads something it has not declared is the hidden coupling this rule exists to catch.
 
+The layer check reads calls from `VB['key']` lookups or from ES imports alike (VB-379): a named import is a call at load, a
+namespace's name a call where it is used; only `issue` through `sim/commands` passes upward.
+
 A lower layer's act reaches a higher layer in two ways, both in the kernel (4.1):
 
 - **Events** (Decided, Kim, 9 Nov): the lower module emits; higher modules subscribe at load, and run at once, in load order. A

@@ -12,9 +12,12 @@ const tree = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-esm-'));
 let failed = 0;
 try {
   git('worktree', 'add', '--detach', tree, 'HEAD');
-  // the work as it is (uncommitted too) is what is checked: the script, the build and the tools that read the source
-  for (const f of ['tools/esm-codemod.js', 'build.js', 'tests/build.js'])
-    fs.copyFileSync(path.join(root, f), path.join(tree, f));
+  // the work as it is, uncommitted too, is what is checked
+  const changed = git('diff', '--name-only', 'HEAD')
+    .split('\n')
+    .concat(git('ls-files', '--others', '--exclude-standard').split('\n'));
+  for (const f of changed)
+    if (f && fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(tree, f));
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(tree, 'node_modules'));
   const run = (args) => execFileSync('node', args, { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   console.log(run(['tools/esm-codemod.js', '--in-place']).trim().split('\n')[0]);
@@ -24,6 +27,24 @@ try {
   ]).trim();
   if (loaded !== 'function') (failed++, console.error('ESM FAIL: the converted modules load as', loaded));
   run(['tests/build.js']);
+  // the fast tier on the converted tree, formatted as the switch formats it (VB-378): the tools and tests that read the source or replace
+  // a module's function work on both forms (VB-377, VB-379)
+  execFileSync('npx', ['prettier', '--write', '--log-level', 'warn', 'src/**/*.js'], { cwd: tree, stdio: 'ignore' });
+  const fast = execFileSync('node', ['tests/run.js', 'test'], {
+    cwd: tree,
+    encoding: 'utf8',
+    env: { ...process.env, VB_TEST_JOBS: '2' },
+  });
+  console.log(fast.trim().split('\n').pop());
+  if (!/ 0 failed/.test(fast))
+    (failed++,
+      console.error(
+        'ESM FAIL: the fast tier on the converted tree\n' +
+          fast
+            .split('\n')
+            .filter((l) => l.startsWith('FAIL'))
+            .join('\n'),
+      ));
   const same = run(['tools/same.js', '--base', 'HEAD']).trim();
   console.log(same);
   if (!same.startsWith('same')) (failed++, console.error('ESM FAIL: the converted game differs'));
