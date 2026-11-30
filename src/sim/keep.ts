@@ -5,7 +5,7 @@ import { inForce } from './customs.ts';
 import { OFFICE, YEAR, DAY, cal } from './rules.ts';
 import { emit } from './events.ts';
 import * as M_sim_commands from './commands.ts';
-import { log } from './records.ts';
+import { log, householdsIn } from './records.ts';
 import * as Obligations from './obligations.ts';
 import * as M_sim_help from './help.ts';
 // practice `keep`, at each autumn meeting every other farm's household owes the alderman's days of work to the next meeting (sim/levies,
@@ -24,16 +24,7 @@ const bookOf = (st, v) => {
   return v.keep;
 };
 // The live households of the village's farms other than the alderman's own.
-function payers(st, v, hhA) {
-  const out = [];
-  for (const fid of v.farmsteads) {
-    const id = st.farmsteads[fid].household;
-    if (id === null || id === hhA) continue;
-    const hh = st.households[id];
-    if (!hh.dissolved) out.push(hh);
-  }
-  return out;
-}
+const payers = (st: State, v, hhA) => householdsIn(st, v).filter((hh) => hh.id !== hhA);
 const aldermanHousehold = (st, v) =>
   v.alderman === undefined || v.alderman === null ? null : st.pawns[v.alderman].household;
 VB.counter(

@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State } from '../types.ts';
+import type { Household, State, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -751,6 +751,16 @@ function kinDegree(st: State, a, b) {
   return best;
 }
 const villageOf = (st: State, p) => st.farmsteads[st.households[p.household].farmstead].village;
+// The live households of village v's farms, in its farms' order.
+function householdsIn(st: State, v: Village) {
+  const out = [];
+  for (const id of v.farmsteads) {
+    const f = st.farmsteads[id],
+      hh = f.household === null ? null : st.households[f.household];
+    if (hh && !hh.dissolved) out.push(hh);
+  }
+  return out;
+}
 // The living pawns of settlement sid (a village and its households), in id order.
 function membersOf(st: State, sid) {
   const out = [];
@@ -861,6 +871,7 @@ export {
   kinDegree,
   kinNear,
   villageOf,
+  householdsIn,
   settlementIdOf,
   isHolder,
   membersOf,

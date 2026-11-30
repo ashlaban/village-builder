@@ -2,7 +2,6 @@
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import * as M_sim_rules from './rules.ts';
 import { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, MARRIAGE, BUILD, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { emit, on } from './events.ts';
@@ -61,7 +60,6 @@ const AIMS = Object.freeze({
   idle: 1 / 3,
   base: 1,
   heirs: 2,
-  hands: M_sim_rules.AGES.hands,
 });
 const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'trial']);
 
@@ -73,19 +71,10 @@ const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'tri
 //   a field is sown with the crop out of turn, or the seed is gone), fair (absent, or the rations of dried fish beyond its household's year
 //   that the head took for the fair at its last yearly look: VB-644, no project plan; sim/seasonal's goodTargets adds it to the target)}.
 //   Written only here.
-// The household's working hands: members alive, of AIMS.hands' ages, not retired (as sim/agents counts their work: household.workHours).
-function handsOf(st, hh) {
-  let n = 0;
-  for (const id of hh.members) {
-    const p = st.pawns[id];
-    if (p.alive && !p.retired && p.age >= AIMS.hands[0] && p.age < AIMS.hands[1]) n++;
-  }
-  return n;
-}
 // The share of the last season's work hours the household's hands stood idle (1 with none counted; 0 with no hands): read from the
 // count sim/agents keeps as their work is reckoned (household.workHours), not from the record.
 function idleShare(st: State, hh: Household, c) {
-  const hands = handsOf(st, hh);
+  const hands = Targets.hands(st, hh);
   if (!hands) return 0;
   const key = c.year * 4 + c.season,
     W = hh.workHours,

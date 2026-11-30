@@ -1,7 +1,7 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
 import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
-import { B } from '../world/biomes.ts';
+import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FIELDS, ECON, SETTLE } from './rules.ts';
 import { fertility, openGround as farmable, clearable } from './crops.ts';
@@ -50,7 +50,6 @@ const homeSite = (st, hh) => (hh.farmstead === null ? null : homeSiteOf(st, hh.f
 const MAX_PLOTS = 2,
   REACH = 6,
   PLOT_PEOPLE = 2; // whom a plot's water is weighed for: the couple a plot is cleared for (one trip a day at any size until VB-1586)
-const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 VB.counter(
   'plotWalk',
   "Holders with a project plan under way walked for the households' plots for their heirs, as a village's plots are asked for " +

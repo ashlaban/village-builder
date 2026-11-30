@@ -418,8 +418,8 @@ const farmstead = {
     }
     return null;
   },
-  // VB-1658: the timber all in, the raising not yet posted: posted at the next ask of the household's review hour (sim/controller
-  // nextAsk; VB-1666: the shelter's), a wait with its hour, not work missing. What is raised then, or null.
+  // VB-1658: the timber all in, the raising not yet posted: posted at the next ask of the household's review hour (sim/rules
+  // reviewAfter; VB-1666: the shelter's), a wait with its hour, not work missing. What is raised then, or null.
   due: (where, y) => {
     if (where.shelter) return y.kind === 'shelter' && lacks(where.shelter, BOOTH.wood) === 0 ? 'shelter' : null;
     const s = where.staked && where.staked.steps[where.staked.open];
@@ -442,6 +442,7 @@ export {
   X_PAGE as PAGE,
   BUILDS,
   GOALS,
+  stakedHome,
   makeCamp,
   campAt,
   campWhy,

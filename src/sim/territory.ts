@@ -1,6 +1,6 @@
 // @sys sim/territory [material]: the village's outland (utmark), claimed by need at the meetings and its own a year and a day later; borders settled by
 import type { State } from '../types.ts';
-import { B } from '../world/biomes.ts';
+import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { customOf } from './customs.ts';
 import { CLAIMS, YEAR, WOOD } from './rules.ts';
@@ -22,7 +22,6 @@ M_sim_eventkinds.eventKinds('sim/territory', {
 // Land lies in three rings (claims review, docs/review-claims.md): the infield of houses, fields, meadows, greens and plots (owned and in use,
 // st.used, or a green); the outland, village land not in use, held in common (its pasture, wood and land to take in); and wilderness, held by
 // nobody. A village claims outland by need at its autumn meeting (landMeeting); a claim unopposed until the next meeting becomes its own.
-const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 // A tile a village may cut firewood on: forest, or open land the forest has grown into at half cover or more (VB-091, sim/spread's thick).
 const woodland = (w, t) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
 // Land a village may hold as outland: not water, snow or a river's course.

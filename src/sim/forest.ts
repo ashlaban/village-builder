@@ -1,6 +1,6 @@
 // @sys sim/forest [kernel]: felling, regrowth and clearing of forest tiles
 import type { State, World } from '../types.ts';
-import { B, treeStage, setBiome } from '../world/biomes.ts';
+import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
 import { next } from './rng.ts';
@@ -11,7 +11,6 @@ const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in
 // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
-const wooded = (w: World, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 
 function stageChanged(st, tile, was) {
   if (treeStage(st.w, tile) !== was) st.treeDirty.add(tile);

@@ -1,7 +1,7 @@
 // @sys sim/spread [material]: forest spread into open land (VB-091): the front of open tiles beside woodland, where scrub grows to forest unless
 import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
-import { B, treeStage, setBiome } from '../world/biomes.ts';
+import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
 import { fullTrees } from '../gen/cover.ts';
 import { DAY, YEAR_DAYS } from './rules.ts';
 import { on } from './events.ts';
@@ -24,7 +24,6 @@ const GRAZE = { keepsOpen: 20, thins: 200 };
 // cover adds `scrubHours` to the clearing; at half or more it is felled and grubbed as forest.
 const SPREAD = { years: 30, thin: 0.2, scrub: 0.25, half: 0.5, tendedDays: YEAR_DAYS, scrubHours: 10 };
 const RATE = 1 / (SPREAD.years * YEAR_DAYS); // of full cover, a game day
-const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 // Open land the forest may take: meadow or heath (an empty farm's field lies on it), not water, a green or a house.
 const open = (w, t) => (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
 // Scrub at half cover or more: it seeds its neighbours, is cut for firewood (sim/territory), and is felled and grubbed when cleared.

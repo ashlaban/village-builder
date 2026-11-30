@@ -42,9 +42,12 @@ function treeStage(w: World, i) {
   return t <= 0 || m === 0 ? 0 : t > 0.75 * m ? 4 : t > 0.5 * m ? 3 : t > 0.25 * m ? 2 : 1;
 }
 
+// Whether tile t is wooded: broadleaf or pine forest, whatever its trees' stage.
+const wooded = (w: World, t: number) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
+
 // A tile's biome changed (the editor's brush, a wood cleared or grown, a save loaded): the page recolours it (page/chunks).
 function setBiome(w: World, i, b) {
   w.biome[i] = b;
 }
 
-export { B, BIOMES, treeStage, setBiome };
+export { B, BIOMES, treeStage, wooded, setBiome };
