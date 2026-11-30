@@ -77,7 +77,7 @@ function fmtWork(h, as = 'long') {
 
 /**
  * The round icon with a small badge: the interface's one display element for a status on the land (a pin) and wherever a round icon
- * carries a count (Kim, 30 Nov). The inner HTML of an element of class `u2-round` (its tone a class beside it: press1 gold, press2 red,
+ * carries a count (Kim, 30 Nov). The inner HTML of an element of class `u2-round` (its tone a class beside it, toneCls: v1 gold, v2 red,
  * work, plan, next): the icon, the badge at its upper right (a number, or a number and its unit's icon: fmtDays(n, 'icon')), and a
  * square at its upper left (a place in the plan). An empty badge or square is left out.
  * @param {string} icon HTML
@@ -123,6 +123,10 @@ const anchorSeasons = (x) => {
     w = Math.floor(h);
   return h - w ? (w ? `${w}½` : '½') : String(w);
 };
+// A verdict's colour, one scale for every surface (Kim, 30 Nov: colour is a verdict): the class v0 green (good), v1 gold (tight, it
+// runs short), v2 red (late, badly short); an opinion keeps its own finer scale (o-2 to o2). toneCls(n): the class of verdict n, none
+// for 0 where 0 means nothing pressing rather than good (a pin, the season's line).
+const toneCls = (n) => (n ? `v${n}` : '');
 // A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim, 29 Nov: colour is a verdict, and the
 // two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
 function anchorTone(s) {

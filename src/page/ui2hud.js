@@ -146,7 +146,7 @@ function renderYear() {
     key = `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${hud.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}`;
   if (!needsDraw('year', key)) return;
   // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
-  u2.alert.className = `u2-alert press${Y.press}`;
+  u2.alert.className = `u2-alert ${toneCls(Y.press)}`;
   // the window's glyph and the game days left; a tap says it in words (Kim, 27 Nov)
   u2.alert.innerHTML =
     `<button type="button" class="u2-yline" data-hud="pinfo" data-slot="yinfo" data-k="year" aria-pressed="${hud.yinfo === 'year'}" ` +
