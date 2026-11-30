@@ -1,5 +1,6 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
-import type { Household, State } from '../types.ts';
+import type { Farmstead, Household, Job, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
@@ -36,11 +37,11 @@ M_sim_eventkinds.eventKinds('sim/fieldwork', {
   harvest: { keep: 'generation' },
 });
 
-const rowAngle = (j) => (j.farm ? j.farm.rowAngle : 0);
+const rowAngle = (j: Job) => (j.farm ? j.farm.rowAngle : 0);
 // Several hands on one field start on different rows: the nth worker on row -12 + 6n, five rows across the tile.
-const firstRow = (j, a) => -12 + 6 * (Math.max(0, j.claims.indexOf(a.id)) % 5);
+const firstRow = (j: Job, a) => -12 + 6 * (Math.max(0, j.claims.indexOf(a.id)) % 5);
 // The start of the pawn's first row on a field tile.
-function onField(st: State, a, j) {
+function onField(st: State, a, j: Job) {
   const w = st.w,
     th = rowAngle(j),
     row = firstRow(j, a);
@@ -48,18 +49,18 @@ function onField(st: State, a, j) {
 }
 const RECLAIM = { fallow: 10, scrub: 20 }; // hours to clear a field gone to grass or to scrub (Kim, 30 Oct)
 // A field the forest has grown into at half cover or more is felled and grubbed besides (sim/spread, VB-091).
-const reclaimHours = (st, fd) => {
+const reclaimHours = (st: State, fd) => {
   const h = scrubHours(st, fd.tile);
   return RECLAIM[fd.stage] + (h > SPREAD.scrubHours ? h : 0);
 };
 // The sowing window of a field's crop, when it is hoed and sown (the row's `sow`: [season, first day, last day]), and in spring not
 // before the year's thaw (sim/weather, VB-354).
-const sowing = (st, fd, c) => sowOpen(st, fd.crop, c);
+const sowing = (st: State, fd, c: Cal) => sowOpen(st, fd.crop, c);
 // The hours of a stage are the crop's row (CROPS, sim/crops): the kinds hold barley's, and a field's job carries its crop's where they
 // differ (fallow's tilling; VB-348), so a barley field's job is as it was.
 const HOURS = CROPS.barley.hours;
-const fieldKey = (f, fd) => `f${f.id}.${fd.id}`;
-const fieldJob = (f, fd, k) => {
+const fieldKey = (f: Farmstead, fd) => `f${f.id}.${fd.id}`;
+const fieldJob = (f: Farmstead, fd, k) => {
   const h = CROPS[fd.crop].hours[k];
   return h === undefined || h === HOURS[k] ? { field: fd, farm: f } : { field: fd, farm: f, hours: h };
 };
@@ -75,19 +76,19 @@ const sized = (crop, k, n) =>
       1,
   ) / 1;
 // the reaping of field fd, its hours by the crop standing
-const reapJob = (st, f, fd) => ({
+const reapJob = (st: State, f: Farmstead, fd) => ({
   field: fd,
   farm: f,
   hours: sized(fd.crop, 'reap', standing(st, fd)),
 });
 // the threshing of the sheaves first in household hh's barn (one field's crop), its hours by what they hold
-const threshJob = (hh, f) => ({
+const threshJob = (hh: Household, f: Farmstead) => ({
   farm: f,
   hours: sized(hh.sheafCrops?.[0] || 'barley', 'thresh', hh.unthreshed[0] || 0),
 });
 // Why household hh cannot sow field fd today, or null (VB-348): the course is not sown, the window is shut (or the thaw not come, VB-354),
 // the field is not hoed, or the household holds less than a field's seed of the crop, which is taken from its own grain (seed rye is rye).
-function sowWhy(st: State, hh: Household, fd, c) {
+function sowWhy(st: State, hh: Household, fd, c: Cal) {
   const C = CROPS[fd.crop];
   if (!(C.seed > 0)) return `a field in ${fd.crop} is not sown`;
   if (!sowing(st, fd, c)) return `${fd.crop} is not sown in this season, or the ground is not thawed`;
@@ -98,18 +99,19 @@ function sowWhy(st: State, hh: Household, fd, c) {
     : null;
 }
 // The farm household hh works from: its own, or field fd's farm f where it has none of its own here.
-const homeOf = (st, hh, f) => (hh.farmstead === null || hh.farmstead === undefined ? f : st.farmsteads[hh.farmstead]);
+const homeOf = (st: State, hh: Household, f: Farmstead) =>
+  hh.farmstead === null || hh.farmstead === undefined ? f : st.farmsteads[hh.farmstead];
 // Whether household hh's hands can take on field fd (VB-1186): a household hoes and sows no more fields than its hands can till, its plan's
 // targets.workable (FIELDS.perHand a working adult and more for a team, sim/fields; at least one field, as fieldsWanted), so that what it
 // sows it can reap before the frost; the rest lie in stubble this year. Counted are its fields of the same harvest under a crop and, for
 // hoeing, those hoed, with those ahead of fd in its farms' order at fd's own stage (in stubble in the window, or hoed): the first are
 // worked. A winter crop sown in autumn is next year's harvest, so it counts only the winter crop's fields; a spring crop counts the
 // winter crop growing since the autumn. A household's fields are few (its hands' share and the fallow), so the walk is short.
-const handsCap = (st, hh) => {
+const handsCap = (st: State, hh: Household) => {
   const plan = st.plans.households.get(hh.id);
   return Math.max(1, targetOf(plan, 'fields') ? targetOf(plan, 'fields').workable : fieldsWorkable(st, hh));
 };
-function underHands(st, hh, fd, c, home) {
+function underHands(st: State, hh: Household, fd, c: Cal, home) {
   if (home === hh) return true; // a common field, the village's own (sim/commons passes the village as both): it sows by its own rule
   const cap = handsCap(st, hh),
     winter = !!CROPS[fd.crop].winter,
@@ -132,24 +134,24 @@ function underHands(st, hh, fd, c, home) {
 }
 // The fields household hh's hands till when field fd of its farm f is beyond them now (underHands), else null (VB-1652: the reason the
 // player's plan gives for a hoeing or a sowing not posted).
-const beyondHands = (st: State, hh: Household, fd, f) =>
+const beyondHands = (st: State, hh: Household, fd, f: Farmstead) =>
   underHands(st, hh, fd, cal(st.t), homeOf(st, hh, f)) ? null : handsCap(st, hh);
 // Hoeing and sowing grow more urgent as the sowing window runs out.
-const inWindow = (st, j, c, U) => U.field + c.sday / U.fieldPerDay;
+const inWindow = (st: State, j: Job, c: Cal, U: Record<string, number>) => U.field + c.sday / U.fieldPerDay;
 // Reaping and hauling the sheaves grow more urgent as the frost the head expects nears (sim/weather frostExpected, VB-354, VB-1175):
 // in autumn, by the days gone of a season that ended at the frost (as by the autumn's day when the frost fell on its last).
-const frostNear = (st, c, U) =>
+const frostNear = (st: State, c: Cal, U: Record<string, number>) =>
   c.season === 2 ? Math.max(0, SEASON_DAYS - 1 - (frostExpected(st) - c.sday)) / U.reapFrostPerDay : 0;
 // Reaping and hauling a household's own crop outrank the foraging its want of food raises (sim/hunger spareUrgency, VB-1549) once
 // the frost is within reapFrostWindow days: the crop is the food it forages for (VB-2029).
-const reapOverNeed = (st, j, c, U) => {
+const reapOverNeed = (st: State, j: Job, c: Cal, U: Record<string, number>) => {
   const base = frostNear(st, c, U),
     hh = j.farm && st.households[j.farm.household];
   if (!hh || c.season !== 2 || frostExpected(st) - c.sday > U.reapFrostWindow) return base;
   return M_sim_hunger.spareDays(st, hh) < 1 ? base : Math.max(base, M_sim_hunger.spareUrgency(st, j, U));
 };
 // Whether a load of the household's sheaves cut from field fd lies on the road (sim/lying).
-const lyingFor = (st, hh, fd) => {
+const lyingFor = (st: State, hh: Household, fd) => {
   if (!st.lying || !hh) return false;
   const o = M_sim_lying.ownedPiles(st, { type: 'household', id: hh.id });
   return !!o && o.some((l) => l.kind === 'haul' && l.of.field === fd);
@@ -170,9 +172,9 @@ const KINDS = {
     field: true,
     spot: onField,
     urgency: inWindow,
-    done: (st, j) => hoed(j.field),
+    done: (st: State, j: Job) => hoed(j.field),
     // a field in stubble, in the sowing window (a fallow field: in its tilling window, once a year; VB-348)
-    available: (st, hh, fd, c, post, f) => {
+    available: (st: State, hh: Household, fd, c: Cal, post, f: Farmstead) => {
       if (
         sowing(st, fd, c) &&
         fd.stage === 'stubble' &&
@@ -198,17 +200,17 @@ const KINDS = {
     pace: 9,
     spot: onField,
     urgency: inWindow,
-    done: (st, j, hh, c) => {
+    done: (st: State, j: Job, hh: Household, c: Cal) => {
       const from = j.common ? st.villages[j.village] : hh; // a common field's seed is the village store's (VB-100)
       // the window shut while it was sown: the field went on to its next course (a fallow one has no seed), and is not sown now
       if (j.field.stage !== 'plowed' || !(CROPS[j.field.crop].seed > 0)) return;
       if (Stores.grainOf(from, j.field.crop) < CROPS[j.field.crop].seed) return; // the seed eaten since it was posted
       Stores.take(st, from, Stores.grainGood(j.field.crop), CROPS[j.field.crop].seed, 'seed');
-      if (!j.common && from.seedLent) emit(st, 'seedSown', { hh: from, n: CROPS[j.field.crop].seed }); // a seed loan's (sim/loans, VB-1973)
+      if (!j.common && hh.seedLent) emit(st, 'seedSown', { hh: from, n: CROPS[j.field.crop].seed }); // a seed loan's (sim/loans, VB-1973)
       sown(j.field, c);
     },
     // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
-    available: (st, hh, fd, c, post, f) => {
+    available: (st: State, hh: Household, fd, c: Cal, post, f: Farmstead) => {
       if (fd.stage === 'plowed' && sowWhy(st, hh, fd, c) === null && underHands(st, hh, fd, c, homeOf(st, hh, f)))
         post('sow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'sow'));
     },
@@ -227,11 +229,12 @@ const KINDS = {
     type: 'harvest',
     field: true,
     spot: onField,
-    norm: (st, j) => CROPS[j.field.crop].hours.reap ?? HOURS.reap, // a normal crop's hours (the head's estimate, VB-476)
-    urgency: (st, j, c, U) => Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
-    done: (st, j, hh, c) => reaped(st, j.field, c),
+    norm: (st: State, j: Job) => CROPS[j.field.crop].hours.reap ?? HOURS.reap, // a normal crop's hours (the head's estimate, VB-476)
+    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+      Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
+    done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
     // a ripe field
-    available: (st, hh, fd, c, post, f) => {
+    available: (st: State, hh: Household, fd, c: Cal, post, f: Farmstead) => {
       if (fd.stage === 'ripe') post('reap:' + fieldKey(f, fd), fd.tile, reapJob(st, f, fd));
     },
   },
@@ -249,8 +252,9 @@ const KINDS = {
     type: 'harvest',
     window: { from: WORK[0] - 1 }, // dry by the morning
     spot: onTile('field'),
-    urgency: (st, j, c, U) => Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
-    available: (st, hh, fd, c, post, f) => {
+    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+      Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
+    available: (st: State, hh: Household, fd, c: Cal, post, f: Farmstead) => {
       if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)
         post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
       // the last load cut on the road lies beside the stubble: the goal is posted again to carry it home before the frost (VB-1815)
@@ -266,7 +270,7 @@ const KINDS = {
     needs: ['sheaves'],
     gives: ['grain'],
     // the grain threshed in the barn is carried to the storehouse that keeps it (VB-2027), or the house of a farm without one
-    words: (st, j) => ({
+    words: (st: State, j: Job) => ({
       verb: M_sim_facilityrecords.standing(st, j.farm, 'storehouse')
         ? 'Threshing in the barn, the grain for the storehouse'
         : 'Threshing in the barn, the grain for the house',
@@ -276,13 +280,14 @@ const KINDS = {
     hours: HOURS.thresh,
     hands: Infinity,
     type: 'threshing',
-    norm: (st, j) => CROPS[st.households[j.owner.id].sheafCrops?.[0] || 'barley'].hours.thresh ?? HOURS.thresh,
+    norm: (st: State, j: Job) =>
+      CROPS[st.households[j.owner.id].sheafCrops?.[0] || 'barley'].hours.thresh ?? HOURS.thresh,
     window: { from: WORK[0] - 1 },
-    done: (st, j, hh) => {
+    done: (st: State, j: Job, hh: Household) => {
       Stores.thresh(st, hh);
     },
     // while the barn holds unthreshed sheaves, one field's crop at a time
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (hh.unthreshed.length) post(`thresh:h${hh.id}`, f.house, threshJob(hh, f));
     },
   },
@@ -302,7 +307,7 @@ const KINDS = {
     spot: onField,
     project: true,
     worked: workStake,
-    done: (st, j, hh) => {
+    done: (st: State, j: Job, hh: Household) => {
       const plan = onProject(st, j); // a common field's: sim/commons' (common)
       if (plan) finishClear(st, j.farm, hh, plan);
     },
@@ -324,7 +329,7 @@ const KINDS = {
     spot: onField,
     project: true,
     worked: workStake,
-    done: (st, j) => {
+    done: (st: State, j: Job) => {
       const plan = onProject(st, j); // a common field's: sim/commons' (common)
       if (plan) finishBreak(st, j.farm, plan);
     },
@@ -344,9 +349,9 @@ const KINDS = {
     type: 'tilling',
     field: true,
     spot: onField,
-    done: (st, j) => reclaimed(st, j.field),
+    done: (st: State, j: Job) => reclaimed(st, j.field),
     // a field gone to grass or scrub while the farm stood empty is cleared again (VB-033)
-    available: (st, hh, fd, c, post, f) => {
+    available: (st: State, hh: Household, fd, c: Cal, post, f: Farmstead) => {
       if (isResting(fd))
         post('reclaim:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, hours: reclaimHours(st, fd) });
     },
@@ -365,9 +370,9 @@ const KINDS = {
     type: 'tilling',
     field: true,
     spot: onField,
-    urgency: (st, j, c, U) => (j.spare ? U.manureSurplus : U.manure),
+    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.spare ? U.manureSurplus : U.manure),
     // in spring, while the heap holds a load: the farm's poorest field not yet sown, for the loads it takes (manureWanted, VB-137)
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       const dung = manureWanted(st, f, hh, c);
       if (dung && dung[1] > 0)
         post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {
@@ -399,7 +404,7 @@ const stooks = (g) => (g.job.field.stage === 'stooks' ? g.job.field.held : 0);
 Methods.carry(KINDS.haul, 'haul', {
   look: 'sheaf',
   words: 'Carrying sheaves to the barn',
-  deliver: (st, j, hh, f, a) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a) => {
     // the crop the task was posted for: the field goes on to its next course once its last load is taken up (VB-350); a load
     // left lying goes to the barn entry of its harvest, as the pile recorded it (`j.bin`, sim/lying lay), the field's own entry
     // untouched once it is sown anew (VB-1814: as the fetch kinds had it)
@@ -418,15 +423,15 @@ Methods.carry(KINDS.haul, 'haul', {
   why: 'no stooks on the field',
   cart: true,
   to: 'barn',
-  setDown: (st, j, a) => laidDown(j.field, a.load), // a load cut at the field goes back with the stooks
-  run: (st, j, g, at, a, cap) => {
+  setDown: (st: State, j: Job, a) => laidDown(j.field, a.load), // a load cut at the field goes back with the stooks
+  run: (st: State, j: Job, g, at, a, cap) => {
     a.load = carried(j.field, cap);
   },
-  met: (st, g) => g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
+  met: (st: State, g) => g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
 });
 Object.assign(KINDS.haul, {
-  places: { barn: (st, g, v) => (g.job.common ? g.job.dest : v.storeOf(st, g.owner)) },
-  can: { source: (st, g) => stooks(g) > 0, cartPays: (st, g) => stooks(g) > TRAVEL.load },
+  places: { barn: (st: State, g, v) => (g.job.common ? g.job.dest : v.storeOf(st, g.owner)) },
+  can: { source: (st: State, g) => stooks(g) > 0, cartPays: (st: State, g) => stooks(g) > TRAVEL.load },
 });
 // The manure: carted from the heap to the field (the cart fetched first where one is free) and spread there; no load in hand.
 Methods.tend(KINDS.manure, {
@@ -434,7 +439,7 @@ Methods.tend(KINDS.manure, {
   op: 'spread',
   cart: true,
   carted: true, // faster with a cart (sim/carts)
-  run: (st, j, g) => manureDone(st, j.field, st.households[g.owner], j.hours),
+  run: (st: State, j: Job, g) => manureDone(st, j.field, st.households[g.owner], j.hours),
 });
 KINDS.manure.can = { cartPays: () => true };
 // ---- goals (VB-1777): a task at a tile carried through several steps by these kinds' methods (sim/kinds GOALS joins them) ----
@@ -442,21 +447,21 @@ KINDS.manure.can = { cartPays: () => true };
 // at a field of the household's farms, its own first and those it holds; a field project's tile, a marked one or a free one is the
 // registry's reading (sim/kinds goalWhere: `mark`, `project`).
 const SOWN = ['sown', 'growing', 'ripe', 'stooks'];
-const yearOf = (st) => Math.floor(st.t / YEAR) * YEAR;
+const yearOf = (st: State) => Math.floor(st.t / YEAR) * YEAR;
 // The farms of household hid, its own first and those it holds (a household's farms are few), or [] for none.
-function farmsOf(st: State, hid) {
+function farmsOf(st: State, hid: number | null) {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   if (!hh || hh.dissolved) return [];
   const home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid);
 }
 // The field at `tile` of household hid's farms, as {f, fd}, or null.
-function fieldAt(st, hid, tile) {
+function fieldAt(st: State, hid: number | null, tile) {
   for (const f of farmsOf(st, hid)) for (const fd of f.fields) if (fd.tile === tile) return { f, fd };
   return null;
 }
 // The crop the field at `where` is sown with: its own, or for a project's the course a new field beside the farm's would take.
-function plantCrop(st, hid, where) {
+function plantCrop(st: State, hid: number | null, where) {
   if (where.fd) return where.fd.crop;
   const { key, i } = courseFor(st, where.f ? where.f.fields : [], st.households[hid]);
   return ROTATIONS[key].courses[i];
@@ -464,14 +469,14 @@ function plantCrop(st, hid, where) {
 const sowable = (k) => !CROPS[k].fallow && !!CROPS[k].sow && CROPS[k].seed > 0;
 // Crop k's sowing window this year, or next year's once this year's has shut: {opens, close (game hours; its first day's start of work,
 // the thaw not reckoned, and its last day's end of work), next (whether next year's)}; null for a crop not sown.
-function sowWindow(st, k) {
+function sowWindow(st: State, k) {
   if (!CROPS[k] || !sowable(k)) return null;
   return hoursOf(st, sowSpan(k));
 }
 // Whether this year's sowing window of crop k has shut: its last day is past (sim/windows sowSpan). The year is the one the
 // page shows (from winter II, SHOWN_DOY): in the winter before the spring, the spring's sowing is still to come, not over (a field
 // cleared in winter waits for it, its plant task kept).
-const shut = (st, k) => {
+const shut = (st: State, k) => {
   const c = cal(st.t),
     shown = (doy) => (doy - SHOWN_DOY + YEAR_DAYS) % YEAR_DAYS;
   return shown(c.doy) > shown(sowSpan(k)[1]);
@@ -479,7 +484,7 @@ const shut = (st, k) => {
 // The loads of a carrying: `amount` (rations of sheaves) at a back's load (TRAVEL.load rations).
 const loads = (amount, per) => Math.max(1, Math.ceil(amount / per - 1e-9));
 // Whether the year's frost has come (sim/weather frostSeen: seen fallen, not foreseen, VB-1686; what a stage reached at it means).
-const frosted = (st) => frostSeen(st) !== null;
+const frosted = (st: State) => frostSeen(st) !== null;
 const plant = {
   noun: 'field',
   mark: 'field',
@@ -489,7 +494,7 @@ const plant = {
   at: fieldAt,
   none: (tile) => `there is no field of the household's nor a field project at ${tile}`,
   // a field not yet sown this year with its sowing window not shut
-  why: (st, { fd }, tile) => {
+  why: (st: State, { fd }, tile) => {
     if (!sowable(fd.crop)) return `the field at ${tile} lies ${fd.crop} this year`;
     if (!isOpen(fd))
       return SOWN.includes(fd.stage) ? `the field at ${tile} is sown` : `the field at ${tile} is ${fd.stage}`;
@@ -498,7 +503,7 @@ const plant = {
   },
   // after a project, the hoeing and the sowing of the crop the new field would take; a field's hoeing (in stubble) and sowing; the
   // hoeing and the sowing laid no earlier than the window's opening
-  steps: (st, hid, where) => {
+  steps: (st: State, hid: number | null, where) => {
     const crop = plantCrop(st, hid, where),
       C = CROPS[crop],
       win = sowWindow(st, crop),
@@ -514,20 +519,20 @@ const plant = {
     }));
   },
   // sown; this year's window shut with it unsown; the field made lies fallow
-  gone: (st, { fd }) => {
+  gone: (st: State, { fd }) => {
     if (SOWN.includes(fd.stage)) return 'sown';
     if (!sowable(fd.crop)) return 'fallow';
     if (!isOpen(fd)) return 'gone';
     return shut(st, fd.crop) ? 'closed' : null;
   },
-  deadline: (st, hid, where) => {
+  deadline: (st: State, hid: number | null, where) => {
     const crop = plantCrop(st, hid, where),
       win = sowWindow(st, crop);
     return win ? { t: win.close, what: `the end of the ${crop} sowing${win.next ? ' next year' : ''}` } : null;
   },
   // the household's rule that holds a field's hoeing or sowing back: the field beyond what its hands till (the plan's
   // targets.workable), or its sowing refused (the seed, the thaw)
-  hold: (st, hid, where, y, tile) => {
+  hold: (st: State, hid: number | null, where, y, tile) => {
     if (!where.fd || (y.kind !== 'plow' && y.kind !== 'sow')) return null;
     const hh = st.households[hid],
       cap = beyondHands(st, hh, where.fd, where.f);
@@ -545,9 +550,9 @@ const harvest = {
   which: ['in', 'lost', 'gone'],
   at: fieldAt,
   none: (tile) => `there is no field of the household's at ${tile}`,
-  why: (st, { fd }, tile) => (SOWN.includes(fd.stage) ? null : `the field at ${tile} is not sown`),
+  why: (st: State, { fd }, tile) => (SOWN.includes(fd.stage) ? null : `the field at ${tile} is not sown`),
   // the reaping once ripe (expected), then the carrying once the sheaves are dry, by its loads; in stooks, the carrying left
-  steps: (st, hid, { fd }) => {
+  steps: (st: State, hid: number | null, { fd }) => {
     const dry = st.ECON.dryDays,
       haul = KINDS.haul.hours;
     if (fd.stage === 'stooks')
@@ -580,14 +585,14 @@ const harvest = {
     ];
   },
   // the sheaves in (the field reaped this year and back in stubble before the frost), or the crop lost to the frost or left standing
-  gone: (st, { fd }) => {
+  gone: (st: State, { fd }) => {
     if (SOWN.includes(fd.stage)) return null;
     const y = Math.floor(st.t / YEAR) * (YEAR / DAY);
     return fd.reaped !== null && fd.reaped !== undefined && fd.reaped >= y && !frosted(st) ? 'in' : 'lost';
   },
   // the frost the head expects (`frost`, an autumn day), or the crop's day of loss left standing when that comes first; next year's for
   // a crop not ripe before this year's
-  deadline: (st, hid, { fd }, frost) => {
+  deadline: (st: State, hid: number | null, { fd }, frost) => {
     if (!SOWN.includes(fd.stage)) return null;
     const L = CROPS[fd.crop].lost,
       at = (y) => {
