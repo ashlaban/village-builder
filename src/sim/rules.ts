@@ -60,9 +60,6 @@ const ECON = {
   startWood: 16,
   fenceDecay: [0.012, 0.01, 0.014, 0.03],
   fenceMendBelow: 0.65,
-  weedDays: [6, 15],
-  weedCut: 0.2,
-  weedCutMax: 0.4, // a growing field is weeded in rounds, each falling due this many days after sowing; each missed round cuts the yield
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
   // the rest; the FAO puts losses in traditional stores at about 5% a year, and up to 20% where rats are many
   storeLoss: [0.05, 0.2, 0.4],

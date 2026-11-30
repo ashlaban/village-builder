@@ -3,17 +3,15 @@ import type { Household, State } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
-import { underCrop, fieldAt, courseFor } from './rotations.ts';
+import { fieldAt, courseFor } from './rotations.ts';
+import { underCrop } from './landyear.ts';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
 const isVillage = (x) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
-// The crop year's part in a change of course (sim/fields owns the stage and the weeding): a hoed field whose course is now fallow lies
-// in stubble, and a field with no crop standing has no weeding left.
+// The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
+// in stubble.
 function lies(fd) {
   if (CROPS[fd.crop].fallow && fd.stage === 'plowed') fd.stage = 'stubble'; // lint-allow: owner the stage a change of course leaves (sim/fields' record)
-}
-function unweeded(fd) {
-  delete fd.weeds; // lint-allow: owner a field with no crop standing has no weeding (sim/fields' record)
 }
 // The field goes on to its next step: its crop is in, or lost, or its window passed with it unsown, or its fallow year is over. A field
 // hoed for a crop it will not bear now lies in stubble (a fallow field is never hoed).
@@ -24,7 +22,6 @@ function nextStep(fd) {
   else if (R.length === 1) return; // barley every year: as it was
   fd.step = (fd.step + 1) % R.length;
   fd.crop = R[fd.step];
-  if (!underCrop(fd)) unweeded(fd);
   lies(fd);
 }
 // How well a step's course suits a field when the farm changes rotation: its own crop first, then fallow.
@@ -48,7 +45,6 @@ function restagger(f, key) {
       if (n[j] === least && (i < 0 || suits(R[j], fd.crop) > suits(R[i], fd.crop))) i = j;
     fd.step = i;
     fd.crop = R[i];
-    unweeded(fd); // no crop stands: a lost crop's weeding goes with it (VB-999's reviews at rye's close met it)
     lies(fd);
   }
 }
@@ -146,7 +142,6 @@ function joinField(f, fd) {
     if (n[j] === least && (i < 0 || suits(R[j], fd.crop) > suits(R[i], fd.crop))) i = j;
   fd.step = i;
   fd.crop = R[i];
-  unweeded(fd);
   lies(fd);
 }
 // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)

@@ -1,6 +1,6 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
@@ -220,6 +220,14 @@ const nearHouse = (dx, dy) => (st, a, j) => [
 ];
 // Fishing: from spring day FISH.from + 1 to the end of autumn; the water is ice in winter.
 const fishing = (c) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
+// A fisher stands on the bank (j.site) at its edge toward the water j.water, never on the water's tile: 0.4 of the way from the bank's
+// centre to the water's, the edge lying at 0.5 (the rule in world/grid: a spot stays on its tile).
+const byWater = (st, a, j) => {
+  const w = st.w,
+    x = w.hx[j.site],
+    y = w.hy[j.site];
+  return [x + (w.hx[j.water] - x) * 0.4 + a.ox * 0.15, y + (w.hy[j.water] - y) * 0.4 + a.oy * 0.1];
+};
 const KINDS = {
   rackfish: {
     verb: 'Fishing for the drying rack',
@@ -233,13 +241,7 @@ const KINDS = {
     hours: 3,
     hands: 1,
     type: 'foraging',
-    spot: (st, a, j) => {
-      const w = st.w,
-        x = w.hx[j.site],
-        y = w.hy[j.site],
-        k = w.water[j.water] ? 0.45 : 0.7;
-      return [x + (w.hx[j.water] - x) * k + a.ox * 0.15, y + (w.hy[j.water] - y) * k + a.oy * 0.1];
-    },
+    spot: byWater,
     urgency: () => DRY.urgency,
     // the catch, made as the fishing ends (VB-1748), is laid by the rack, to be split and hung
     accrues: true,
@@ -295,7 +297,7 @@ const KINDS = {
     type: 'wood',
     craft: 'building', // VB-360
     project: true,
-    spot: standAt('site'),
+    spot: onTile('site'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, boatBuilt),
   },
   fish: {
@@ -310,14 +312,7 @@ const KINDS = {
     hours: 3,
     hands: 1,
     type: 'foraging',
-    // at the water's edge: the edge of the lake or sea tile, or by the brook that runs through the middle of a river tile
-    spot: (st, a, j) => {
-      const w = st.w,
-        x = w.hx[j.site],
-        y = w.hy[j.site],
-        k = w.water[j.water] ? 0.45 : 0.7;
-      return [x + (w.hx[j.water] - x) * k + a.ox * 0.15, y + (w.hy[j.water] - y) * k + a.oy * 0.1];
-    },
+    spot: byWater,
     // fishCalm while spare food covers fishCalmDays of need or more, rising in a line to fishLean at none
     urgency: (st, j, c, U) => spareUrgency(st, j, U),
     // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)

@@ -647,7 +647,7 @@ console.log(
     Jobs = VB['sim/jobs'],
     { KINDS } = VB['sim/kinds'],
     { TRAVEL, WORK, DAY, cal } = VB['sim/rules'],
-    { here } = VB['sim/pose'];
+    { tileHere } = VB['sim/pose'];
   const { tinyWorld, tinyState } = require('./lib/tiny.js'),
     { checkState } = require('./lib/invariants.js');
   const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
@@ -694,7 +694,7 @@ console.log(
       if (s.blocked) return { legs: legs.concat('blocked'), seen, done: false };
       const name = s.prim === 'work' ? s.op : s.prim;
       if (legs[legs.length - 1] !== name) legs.push(name);
-      const at = here(st, a),
+      const at = tileHere(st, a),
         to = Doing.placeOf(st, a, s);
       if (s.prim === 'load') Doing.load(st, a, s);
       else if (s.prim === 'unload') Doing.unload(st, a, s, a.x, a.y);
@@ -890,7 +890,7 @@ console.log(
     assert(a.load > 0 && a.path && a.job === j, `past the working day, it hauls home (${a.leg && a.leg.kind})`);
     if (dies) {
       Sim.advance(st, 0.2);
-      const at = here(st, a);
+      const at = tileHere(st, a);
       VB['sim/lifecycle'].killPawn(st, a.id);
       assert(
         Lying.amountAt(st, at, 'wood', title(hh)) === TRAVEL.load,
@@ -927,7 +927,7 @@ console.log(
     Agents.start(st, a, j);
     assert(a.load > 0 && a.path && a.job === j, 'hauls home');
     Sim.advance(st, 0.1);
-    const at = here(st, a);
+    const at = tileHere(st, a);
     VB['sim/commands'].issue(st, {
       actor: a.id,
       verb: 'goHome',
@@ -975,7 +975,7 @@ console.log(
     const t0 = hh.timber || 0;
     Agents.start(st, a, j);
     Sim.advance(st, 0.1);
-    const at = here(st, a),
+    const at = tileHere(st, a),
       t1 = st.t;
     const r = Sim.head(st, hh.holder, 'call', {
       member: a.id,

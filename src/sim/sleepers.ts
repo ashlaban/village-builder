@@ -5,7 +5,7 @@ import { WORK, DAY, TICKS } from './rules.ts';
 import { register, issue } from './commands.ts';
 import { living } from './records.ts';
 import { SLEEP, AWAKE } from './sleep.ts';
-import { unbound, here, bed } from './pose.ts';
+import { unbound, tileHere, bed } from './pose.ts';
 import { release, free, goHome, idle } from './agents.ts';
 import { controlOf } from './controller.ts';
 //   the living, the played pawn as any (VB-1776); the verb `sleep`, for the player and a pawn's own rule; and that rule, which sleeps a
@@ -25,7 +25,7 @@ function sleeping(st: State, id) {
   if (a.journey === 'rest') return !a.leg || a.leg.kind === 'wait';
   if (!a.inside || a.job || a.path || !unbound(a) || a.occasion !== null) return false;
   if (st.pawns[id].household === null && a.away === undefined) return false;
-  return here(st, a) === bed(st, a);
+  return tileHere(st, a) === bed(st, a);
 }
 const fresh = (st) => ({ owed: 0, asleep: false, at: st.tick, until: null });
 VB.counter(
@@ -109,7 +109,7 @@ register('sleep', {
     reckon(st, c.actor); // the hours before it lies down are reckoned as they were
     st.pawns[c.actor].sleep.until = until;
     if (a.job) release(st, a);
-    if (!(a.inside && !a.path && here(st, a) === bed(st, a))) goHome(st, a);
+    if (!(a.inside && !a.path && tileHere(st, a) === bed(st, a))) goHome(st, a);
     idle(st, a, until);
     return { until };
   },

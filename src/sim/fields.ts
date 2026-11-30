@@ -1,4 +1,4 @@
-// @sys sim/fields [material]: a field's crop year: hoed, sown, growing, weeded, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
+// @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
 import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -16,6 +16,7 @@ import { lossOver } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetFactor } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
+import { isOpen, isResting } from './landyear.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/fields', {
@@ -43,18 +44,17 @@ function unsown(st, c) {
     for (const f of st.farmsteads)
       if (f.household !== null)
         for (const fd of f.fields)
-          if (fd.crop === k && (fd.stage === 'stubble' || fd.stage === 'plowed')) {
+          if (fd.crop === k && isOpen(fd)) {
             missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
             nextStep(fd);
           }
   }
 }
-// @state farmstead.fields[]: crop (a key of CROPS, sim/crops: a crop, or the course fallow, VB-348), stage, sown/reaped days, held sheaves and
-// weeding progress; changed only here after seeding, but for its course (rotation, step, crop, turn: sim/courses) and its soil (soil,
-// tilth, tilthAt, surplus, surplusYear: sim/soil), each part's owner in src/owners.json (VB-1479); made by sim/newground's broken.
+// @state farmstead.fields[]: crop (a key of CROPS, sim/crops: a crop, or the course fallow, VB-348), stage, sown/reaped days, held sheaves;
+// changed only here after seeding, but for its course (rotation, step, crop, turn: sim/courses) and its soil (soil, tilth, tilthAt,
+// surplus, surplusYear: sim/soil), each part's owner in src/owners.json (VB-1479); made by sim/newground's broken.
 //   trampled: absent, or the times cattle got into the standing crop since it was sown (VB-136; each takes HERD.stray.loss of its yield)
 //   hoursOwn, hoursOther (VB-462): absent, or the year's work hours given by the user household's own members and by others
-//   weeds: absent, or the rounds of weeding posted since sowing (CROPS weeds; VB-334, VB-348)
 //   used: absent, or the game day of the field's last use (sown, reaped, a fallow course, reclaimed, broken; VB-1527): LAPSE.years
 //   after it the field goes back to the land (lapseFields)
 //   rest: absent, or a fallow field's rest this year (VB-348): 0.5 once it stood fallow at the summer's start, 1 once tilled; credited
@@ -69,11 +69,7 @@ function sown(fd, c) {
   fd.stage = 'sown';
   fd.sown = c.day;
   fd.used = c.day;
-  fd.weedOpen = false;
-  fd.weedPosted = null;
-  fd.weedMiss = 0;
   delete fd.trampled;
-  delete fd.weeds;
   delete fd.browsed;
 }
 // farmstead.fields[] also has hoursOwn (VB-462): the year's work hours given by its user household's own members, and
@@ -95,11 +91,9 @@ const trample = (fd, deer = false) => {
   else fd.trampled = (fd.trampled || 0) + 1;
 };
 // The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
-// crop's yield by the field's fertility, wetness (VB-721), soil and tilth, its crop's reading of the seasons (sim/weather, VB-354), the weeding missed
-// (`missed` more rounds: the one open at reaping), the strays' trampling and the deer's browsing. Read by the reaping's hours
-// (sim/fieldwork) and by the reaping.
-function standing(st: State, fd, missed = 0) {
-  const E = st.ECON;
+// crop's yield by the field's fertility, wetness (VB-721), soil and tilth, its crop's reading of the seasons (sim/weather, VB-354), the
+// strays' trampling and the deer's browsing. Read by the reaping's hours (sim/fieldwork) and by the reaping.
+function standing(st: State, fd) {
   return (
     CROPS[fd.crop].yield *
     fd.fert *
@@ -107,7 +101,6 @@ function standing(st: State, fd, missed = 0) {
     wetFactor(st, fd) *
     (1 + tilthOf(st, fd)) *
     cropFactor(st, fd.crop) *
-    (1 - Math.min(E.weedCutMax, E.weedCut * (fd.weedMiss + missed))) *
     (1 - HERD.stray.loss) ** (fd.trampled || 0) *
     (1 - DEER.crop.loss) ** (fd.browsed || 0)
   );
@@ -117,7 +110,6 @@ function standing(st: State, fd, missed = 0) {
 // gave a NaN load).
 function reaped(st: State, fd, c) {
   if (fd.stage !== 'ripe') return;
-  if (fd.weedOpen) fd.weedMiss++;
   fd.stage = 'stooks';
   fd.reaped = c.day;
   fd.used = c.day;
@@ -125,11 +117,7 @@ function reaped(st: State, fd, c) {
   delete fd.trampled;
   delete fd.browsed;
   delete fd.bin;
-  delete fd.weeds;
   wearSoil(fd); // the crop takes from the soil (VB-137)
-  fd.weedOpen = false;
-  fd.weedPosted = null;
-  fd.weedMiss = 0;
 }
 const hauled = (fd) => {
   fd.held = 0;
@@ -156,11 +144,8 @@ const binned = (fd, seq) => {
 function reclaimed(st: State, fd) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') fd.stage = 'stubble'; // its picture follows the stage (page/animate)
+  if (isResting(fd)) fd.stage = 'stubble'; // its picture follows the stage (page/animate)
 }
-const weeded = (fd) => {
-  fd.weedOpen = false;
-};
 function abandoned(f) {
   for (const fd of f.fields) {
     if (fd.stage !== 'stubble') fd.held = 0;
@@ -262,8 +247,6 @@ function lostRipe(st, f, fd, c) {
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
   fd.stage = 'stubble';
   fd.sown = null;
-  fd.weedOpen = false;
-  delete fd.weeds;
   delete fd.trampled;
   failed(st, f, fd);
   nextStep(fd); // the crop is lost: the field goes on to its next course (VB-350)
@@ -311,17 +294,6 @@ function fieldsDay(st: State, c) {
     else if (g >= 3 && fd.stage === 'sown') fd.stage = 'growing';
     lostRipe(st, f, fd, c);
   });
-  // upkeep: a growing field wants its crop's rounds of weeding (CROPS weeds), the next falling due E.weedDays[round] days after sowing; a
-  // round still open when the next falls due, or at ripening (reaped), counts as missed
-  eachWorked(st, (f, fd) => {
-    if (fd.stage !== 'growing') return;
-    const n = fd.weeds || 0;
-    if (n >= CROPS[fd.crop].weeds || day - fd.sown < E.weedDays[n]) return;
-    if (fd.weedOpen) fd.weedMiss++;
-    fd.weedOpen = true;
-    fd.weedPosted = day;
-    fd.weeds = n + 1;
-  });
   rest(st, c);
   unsown(st, c);
   if (c.season === 3 && c.sday === SEASON_DAYS - 1) lapseFields(st, c);
@@ -352,8 +324,6 @@ function fieldsFrost(st: State) {
       fd.stage = 'stubble';
       fd.sown = null;
       fd.held = 0;
-      fd.weedOpen = false;
-      delete fd.weeds; // the crop is gone, and its weeding with it (a lost barley field going fallow kept its rounds)
       delete fd.trampled;
       delete fd.browsed;
       failed(st, f, fd);
@@ -419,7 +389,6 @@ export {
   laidDown,
   binned,
   reclaimed,
-  weeded,
   abandoned,
   letGo,
   lapseFields,

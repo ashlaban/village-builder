@@ -1,6 +1,6 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
 import type { Household, State, World } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
 import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
@@ -153,7 +153,7 @@ const KIND = {
   hours: DIG.hours,
   hands: 1,
   type: 'upkeep',
-  spot: standAt('pit'),
+  spot: onTile('pit'),
   // peat weighs the pile's shortfall of its goal, as the firewood does, but never less than the upkeep's
   urgency: (st, j) => {
     if (j.good !== 'peat') return DIG.urgency;

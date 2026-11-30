@@ -1,6 +1,6 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -253,7 +253,7 @@ const KINDS = {
     hands: TAR.hands,
     type: 'wood',
     project: true,
-    spot: standAt('site'),
+    spot: onTile('site'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, pitDug),
   },
   burntar: {
@@ -268,7 +268,7 @@ const KINDS = {
     hours: TAR.barrelHours,
     hands: TAR.hands,
     type: 'wood',
-    spot: standAt('tarKiln'),
+    spot: onTile('tarKiln'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       burnt(st, hh);
@@ -293,7 +293,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt('tarring'),
+    spot: onTile('tarring'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarHouse(st, hh);
@@ -314,7 +314,7 @@ const KINDS = {
     hours: TAR.tarHours,
     hands: 1,
     type: 'upkeep',
-    spot: standAt('site'),
+    spot: onTile('site'),
     urgency: () => TAR.urgency,
     done: (st, j, hh) => {
       tarBoat(st, hh);

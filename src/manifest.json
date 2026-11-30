@@ -21,6 +21,7 @@
   "sim/rules.ts",
   "sim/methods.ts",
   "sim/crops.ts",
+  "sim/landyear.ts",
   "sim/roles.ts",
   "sim/house.ts",
   "sim/registry.ts",

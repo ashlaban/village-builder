@@ -23,7 +23,7 @@ function anchorTap(pin, i, f) {
   hud.at = -1; // one thing open on the map at a time
   hud.band = null;
   hud.tapAt = performance.now();
-  hud.markKey = '';
+  redraw('marks');
   return true;
 }
 // The panel as a mark for u2Marks (page/ui2land hudMarks), or null.
@@ -86,11 +86,12 @@ function anchorMark(hh, f) {
     html,
   };
 }
-const ANCHOR_STORES = [
-  // the good, its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader
-  ['food', 'grain', 'Grain', () => goodIcon('meals'), 'rations'],
-  ['fuel', 'wood', 'Firewood', () => goodIcon('wood'), 'measures'],
-  ['hay', 'hay', 'Hay', () => goodIcon('cart'), 'loads'],
+// The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,
+// its icon, its name, its unit's icon (Kim, 29 Nov: units as small icons) and the unit's name for the screen reader and the words.
+const STORE_GOODS = [
+  { k: 'food', icon: 'grain', name: 'Food', unitIcon: () => goodIcon('meals'), unit: 'rations' },
+  { k: 'fuel', icon: 'wood', name: 'Firewood', unitIcon: () => goodIcon('wood'), unit: 'measures' }, // a load home is Sim.ECON.woodPerTrip
+  { k: 'hay', icon: 'hay', name: 'Hay', unitIcon: () => goodIcon('cart'), unit: 'loads' },
 ];
 // The year's four seasons as one icon: a wheel in quarters, the unit a store's chip counts in.
 const SEASONS_ICON =
@@ -105,12 +106,11 @@ function anchorStores(hh) {
   if (!O) return null;
   const gone = anchorGone(O); // the share of this season already past
   let rows = '';
-  for (const [key, icon, name, unitIcon, unit] of ANCHOR_STORES) {
+  for (const { k: key, icon, name, unitIcon, unit } of STORE_GOODS) {
     const s = O[key];
     if (!s || s.state === 'none') continue;
-    const n = Math.round(s.parts.store),
-      // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
-      own = s.own,
+    // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
+    const own = s.own,
       plan = s.with,
       ahead = anchorAhead(O, s), // seasons from today
       aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
@@ -123,7 +123,7 @@ function anchorStores(hh) {
       open = hud.ainfo === key;
     rows +=
       `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span>` +
-      `<span class="u2-anum" title="${n} ${unit}">${n}<i class="u2-unit">${unitIcon()}</i></span>` +
+      anchorAmount(hh, s, O, key, unit, unitIcon) +
       `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
       `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
       // the reckoning a panel of its own, unfolded from the seasons (Kim, 29 Nov: explicitly another unfolding panel)
@@ -131,6 +131,84 @@ function anchorStores(hh) {
       '</span></li>';
   }
   return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
+}
+// A good's amount a button (Kim, 30 Nov): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
+// as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
+// food in the pot). To come: what the tasks of the plan bring in, season by season, then what is not counted for want of a task of the
+// plan (parts.left, VB-1661: a household planning by hand), dashed, not in the sum.
+const FOOD_LARDER = [
+  ['salt meat', 'Salt meat', 'meat'],
+  ['smoked meat', 'Smoked meat', 'meat'],
+  ['meat', 'Fresh meat', 'meat'],
+  ['butter', 'Butter', 'butter'],
+  ['milk', 'Milk', 'milk'],
+  ['dried fish', 'Dried fish', 'fish'],
+];
+const STORE_LEFT = {
+  harvest: ['field', 'On the field'],
+  mown: ['hay', 'Lying mown'],
+  meadow: ['meadow', 'Not mown'],
+  timber: ['timber', 'Timber at home'],
+  fell: ['tree', 'To fell'],
+  cutting: ['wood', 'The year ahead'], // the firewood of the year ahead, felled and cut by no task of the plan
+};
+function foodKinds(hh, store) {
+  const rows = [
+    ['grain', 'Grain', Math.max(0, Sim.grainOf(hh) - Sim.seedReserve(st, hh))],
+    ['flour', 'Flour', hh.flour],
+    ['meals', 'Meals', hh.meals],
+    ['sheaves', 'Sheaves', (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0)],
+    ...FOOD_LARDER.map(([kind, label, icon]) => [icon, label, Sim.larderOf(hh, kind)]),
+  ].filter((r) => Math.round(r[2] || 0) >= 1);
+  const fresh = store - rows.reduce((t, r) => t + (r[2] || 0), 0);
+  if (Math.round(fresh) >= 1) rows.push(['meals', 'Fresh food', fresh]);
+  return rows;
+}
+function anchorAmount(hh, s, O, key, unit, unitIcon) {
+  const P = s.parts,
+    n = Math.round(P.store),
+    k = `${key}-amount`,
+    open = hud.ainfo === k,
+    btn =
+      `<button type="button" class="u2-anum u2-aname" data-hud="pinfo" data-slot="ainfo" data-k="${k}" aria-pressed="${open}" ` +
+      `title="${n} ${unit}" aria-label="${n} ${unit}: now and to come">${n}<i class="u2-unit">${unitIcon()}</i></button>`;
+  if (!open) return `<span class="u2-adaywrap">${btn}</span>`;
+  const u = `<i class="u2-unit">${unitIcon()}</i>`,
+    r = (x) => Math.round(x || 0),
+    sea = (q) => (O.season + q) % 4,
+    now = key === 'food' ? foodKinds(hh, P.store) : [],
+    plan = (P.intakes || []).filter((x) => x.n > 0),
+    planned = plan.reduce((t, x) => t + x.n, 0),
+    left = (P.left || []).map((x) => {
+      const [icon, label] = STORE_LEFT[x.what] || ['plan', 'Not counted'],
+        wood = x.what === 'timber' || x.what === 'fell';
+      return [
+        goodIcon(icon),
+        x.crop ? cap(x.crop) : label,
+        `(${r(x.n)}${wood ? `<i class="u2-unit">${goodIcon('timber')}</i>` : u})`,
+        'left',
+      ];
+    });
+  const lines = [
+    [actIcon('sack'), '<b>Now</b>', '', 'head'],
+    ...(now.length > 1
+      ? now.map(([icon, label, x]) => [goodIcon(icon), label, `${r(x)}${u}`])
+      : [[actIcon('sack'), 'In store', `${n}${u}`]]),
+    ...(now.length > 1 ? [['<i class="u2-sigma">Σ</i>', '', `${n}${u}`, 'sum']] : []),
+  ];
+  if (plan.length || left.length) {
+    lines.push([goodIcon('plan'), '<b>To come</b>', '', 'head']);
+    for (const x of plan)
+      lines.push([
+        `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
+        Sim.SEASONS[sea(x.season)],
+        `+${r(x.n)}${u}`,
+        'plan',
+      ]);
+    if (plan.length) lines.push(['<i class="u2-sigma">Σ</i>', '', `${r(P.store + planned)}${u}`, 'sum']);
+    lines.push(...left);
+  }
+  return `<span class="u2-adaywrap">${btn}${reckonHTML(lines)}</span>`;
 }
 // The reckoning, unfolded from the chip (a panel of its own, its ^ at the chip): what is held, the need season by season, what spoils,
 // what the plan brings in, and the seasons it comes to, alone and with the plan.
@@ -321,22 +399,26 @@ function faceRender(me) {
   const p = st.pawns[id],
     url = faceOf(id),
     bkey = `${id}|${url ? 1 : 0}`;
-  if (u2.face.dataset.key !== bkey) {
-    u2.face.dataset.key = bkey;
+  if (needsDraw('face', bkey)) {
     u2.face.innerHTML = url ? `<img class="u2-faceimg" src="${url}" alt="">` : actIcon('me');
     u2.face.setAttribute('aria-label', `${p.given}: what they are doing and how they are`);
     u2.face.classList.toggle('other', id !== me);
   }
   if (u2.facep.hidden) return;
   const facts = faceFacts(id),
-    key = `${id}|${Math.floor(st.t)}|${hud.finfo}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
-  if (u2.facep.dataset.key === key) return;
-  u2.facep.dataset.key = key;
+    key = `${id}|${Math.floor(st.t)}|${hud.finfo}|${followPlayed}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
+  if (!needsDraw('facep', key)) return;
   u2.facep.innerHTML = panelInner({
     title: Sim.fullName(p),
     aside: `<span class="u2-anum">${Math.floor(p.age)}</span>`,
     facts,
     slot: 'finfo',
     down: true,
+    // the camera keeps the played pawn in view (Kim, 30 Nov: Follow on the pawn's panel)
+    body:
+      id === me
+        ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
+          `${actIcon('target')} Follow</button></div>`
+        : '',
   });
 }

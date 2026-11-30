@@ -25,26 +25,10 @@ hh.grain = { barley: CROPS.barley.seed };
 KINDS.sow.done(st, j, hh, cal(0));
 assert.equal(Sim.grainOf(hh), 0, 'sowing consumes the seed');
 
-// Growth (day 3) opens no weeding; the first round falls due on day 6 and the second on day 15 (ECON.weedDays), a missed round counts once,
-// and no third round follows.
+// Growth: a sown field is growing from day 3.
 setClock(st, 3 * DAY);
 fieldsDay(st, cal(st.t));
 assert.equal(fd.stage, 'growing');
-assert.equal(fd.weedOpen, false, 'no round before day 6');
-setClock(st, 6 * DAY);
-fieldsDay(st, cal(st.t));
-assert.equal(fd.weedOpen, true);
-KINDS.weed.done(st, j);
-fieldsDay(st, cal(st.t));
-assert.equal(fd.weedOpen, false, 'finishing weeding must not reopen it the same day');
-setClock(st, 15 * DAY);
-fieldsDay(st, cal(st.t));
-assert.equal(fd.weedMiss, 0, 'completed weeding does not count as missed');
-assert.equal(fd.weedOpen, true, 'the second round falls due on day 15');
-setClock(st, 20 * DAY);
-fieldsDay(st, cal(st.t));
-assert.equal(fd.weeds, 2, 'two rounds a crop');
-assert.equal(fd.weedOpen, true);
 
 // Sheaves already delivered survive frost; those still in the field are lost, even after reaping.
 const c = cal((3 * SEASON_DAYS - 1) * DAY);
@@ -101,7 +85,7 @@ assert.equal(fd.stage, 'scrub', 'the forest has grown into the abandoned field')
 w.trees[fd.tile] = 0;
 fieldsDay(st, cal(st.t));
 assert.equal(fd.stage, 'fallow', 'a field whose scrub is gone is grass again');
-console.log('crops ok: seed shortage, weeding cadence, frost delivery boundary and claimed-farm overgrowth');
+console.log('crops ok: seed shortage, growth, frost delivery boundary and claimed-farm overgrowth');
 
 // VB-1115: a farm with two ripe fields and one hand on autumn's last day loses both; one line, naming them ripe and unreaped, and the skip stops.
 {

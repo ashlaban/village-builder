@@ -42,11 +42,11 @@ const hudLasts = (O, k) =>
 function hudGauges(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return 'The bars under the house are food, firewood and hay: they are reckoned on the first morning.';
-  const goods = HUD_STORES.filter(([k]) => O[k].state !== 'none'),
-    left = goods.some(([k]) => (O[k].parts.left || []).length);
+  const goods = STORE_GOODS.filter(({ k }) => O[k].state !== 'none'),
+    left = goods.some(({ k }) => (O[k].parts.left || []).length);
   return (
-    goods.map(([k, label]) => `${label}: ${hudLasts(O, k)}.`).join(' ') +
-    (left ? ' Some is not counted, for want of a task of the plan: Stores says what.' : '')
+    goods.map(({ k, name }) => `${name}: ${hudLasts(O, k)}.`).join(' ') +
+    (left ? ' Some is not counted, for want of a task of the plan.' : '')
   );
 }
 // How many live in the house against its room (sim/house roomOf, VB-1664): crowded, every member's mood suffers until a larger house. A
@@ -101,7 +101,7 @@ const hudGaps = () =>
         .map((g) => ({ ...g, days: hudDaysTo(g.deadline.t) }))
     : [];
 // A field's pin: the icon of what it waits for, a number of days where one counts (to ripe, or left to sow), and how pressing it is.
-// The words are the tile's callout (fieldLine), a tap away.
+// The words are its panel's, a tap away.
 function fieldPin(fd) {
   const C = VB['sim/crops'].CROPS[fd.crop],
     c = Sim.cal(st.t),
@@ -480,8 +480,7 @@ function hudMarks(id, hh, f) {
       JSON.stringify(hud.panel || 0),
       hud.ainfo,
     ].join('|');
-  if (key === hud.markKey) return;
-  hud.markKey = key;
+  if (!needsDraw('marks', key)) return;
   const marks = [];
   f.fields.forEach((fd, k) => {
     const [icon, n, press, why] = fieldPin(fd);
@@ -599,17 +598,11 @@ function hudMarks(id, hh, f) {
       off: [0, 18], // under the farmstead, on its tile
       world: true, // a set size on the landscape, as the panel it opens (Kim, 30 Nov)
       html:
-        [
-          ['food', 'grain'],
-          ['fuel', 'wood'],
-          ['hay', 'hay'],
-        ]
-          .map(
-            ([k, icon]) =>
-              `<i class="${O[k].state === 'none' ? 'none' : { v0: 'safe', v1: 'short', v2: 'bad' }[anchorTone(O[k])]}">` + // the chips' verdict
-              `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
-          )
-          .join('') +
+        STORE_GOODS.map(
+          ({ k, icon }) =>
+            `<i class="${O[k].state === 'none' ? 'none' : { v0: 'safe', v1: 'short', v2: 'bad' }[anchorTone(O[k])]}">` + // the chips' verdict
+            `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
+        ).join('') +
         hudAils()
           .map(([icon]) => `<i class="warn">${goodIcon(icon)}</i>`)
           .join(''),
@@ -654,7 +647,7 @@ function hudTap(sx, sy) {
   hud.up = !!hud.band && hud.band.mark === 'up';
   hud.tapAt = performance.now();
   hud.msg = null;
-  hud.markKey = '';
+  redraw('marks');
   sel = hud.at;
   hoverDirty = true;
   return true;

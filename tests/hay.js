@@ -64,9 +64,6 @@ for (const invalid of [NaN, Infinity, -1]) {
 }
 st.households[0].haySpoilt = savedLoss;
 const start = new Map(st.households.map((h) => [h.id, h.hay]));
-at(st, 11);
-const raked = meadows(st).filter((m) => m.raked).length / meadows(st).length;
-check(raked >= 0.8, `populous: ${Math.round(raked * 100)}% of meadows raked by spring day 11`);
 at(st, 27); // autumn day 4
 const done = meadows(st).filter((m) => m.stage === 'aftermath').length / meadows(st).length;
 check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown and carried by autumn day 4`);
@@ -124,6 +121,6 @@ check(
 
 if (failed) process.exit(1);
 console.log(
-  `hay ok: populous 4, small island: ${Math.round(raked * 100)}% raked, ${Math.round(done * 100)}% in by autumn day 4; hay / winter need ` +
+  `hay ok: populous 4, small island: ${Math.round(done * 100)}% in by autumn day 4; hay / winter need ` +
     `min ${ratio[0].toFixed(2)}, median ${ratio[ratio.length >> 1].toFixed(2)}, max ${ratio[ratio.length - 1].toFixed(2)} (${fed.length} households)`,
 );

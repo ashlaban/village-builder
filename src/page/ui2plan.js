@@ -142,8 +142,7 @@ function renderPlan() {
       hud.pmove ? `${hud.pmove.from}>${hud.pmove.to}` : '',
       hud.pinfo || '',
     ].join('|');
-  if (key === hud.planKey) return;
-  hud.planKey = key;
+  if (!needsDraw('plan', key)) return;
   const now = P.now || {},
     chip = (pc, cls, inner, label) =>
       `<button type="button" class="u2-pc ${cls}" data-pc="${esc(pc)}" aria-pressed="${hud.pc === pc}" ` +

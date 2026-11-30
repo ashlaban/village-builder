@@ -8,6 +8,7 @@ import { next as rnd } from './rng.ts';
 import { log } from './records.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { isOpen, underCrop } from './landyear.ts';
 
 // ---- rotations (VB-350; design.md, Crops and rotations, The rotation) ----
 // @state farmstead.fields[].rotation @of sim/courses: a key of ROTATIONS (sim/crops), the same on every field of a farm; step: the field's place in it,
@@ -26,7 +27,6 @@ import { dailyNeed } from './hunger.ts';
 // @state farmstead.keeps: absent, or crops[] the farm holds a field's seed of and does not sow (the founders' backup farm; sim/hunger
 //   seedNeed, sim/plans reserveSeed)
 // @notstock farmstead.keeps: identity, links and membership
-const underCrop = (fd) => fd.stage === 'sown' || fd.stage === 'growing' || fd.stage === 'ripe' || fd.stage === 'stooks';
 // The rotation a farm's household holds: its fields' (the same on each); with no field yet, its village's usual one where it has the
 // seed, else barley every year.
 function rotationOf(st: State, hh: Household) {
@@ -46,7 +46,7 @@ const hasSeed = (st, f, hh, key) => ROTATIONS[key].courses.every((k) => CROPS[k]
 function shortOf(f, hh, c) {
   for (const fd of f.fields) {
     const C = CROPS[fd.crop];
-    if (!(C.seed > 0) || fd.turn || (fd.stage !== 'stubble' && fd.stage !== 'plowed')) continue; // a field out of turn waits (VB-355)
+    if (!(C.seed > 0) || fd.turn || !isOpen(fd)) continue; // a field out of turn waits (VB-355)
     if (c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2] && Stores.grainOf(hh, fd.crop) < C.seed)
       return fd.crop;
   }
@@ -186,7 +186,7 @@ function bestRotation(st, f, hh, head, from) {
   }
   return best;
 }
-const free = (fd) => (fd.stage === 'stubble' || fd.stage === 'plowed') && !fd.turn;
+const free = (fd) => isOpen(fd) && !fd.turn;
 const inWindow = (k, c) => {
   const W = CROPS[k].sow;
   return !!CROPS[k].seed && c.season === W[0] && c.sday >= W[1] && c.sday <= W[2];
@@ -277,7 +277,7 @@ function turnWhy(st: State, f, hh: Household, tile, crop, c) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;
-  if (fd.stage !== 'stubble' && fd.stage !== 'plowed')
+  if (!isOpen(fd))
     return underCrop(fd)
       ? `the field is under ${fd.crop}: it is free when its crop is in`
       : 'the field is untended: it is reclaimed first';
@@ -297,7 +297,7 @@ function fieldView(st: State, tile) {
     hh = f.household === null ? null : st.households[f.household],
     R = ROTATIONS[fd.rotation].courses,
     c = cal(st.t),
-    free = fd.stage === 'stubble' || fd.stage === 'plowed';
+    free = isOpen(fd);
   let next = free && CROPS[fd.crop].seed > 0 ? fd.crop : null;
   for (let i = 1; next === null && i <= R.length; i++) {
     const k = R[(fd.step + i) % R.length];
@@ -365,7 +365,6 @@ export {
   X_PAGE as PAGE,
   SOWING,
   tierOf,
-  underCrop,
   fieldAt,
   rotationOf,
   courseFor,

@@ -1,6 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
@@ -25,8 +25,8 @@ import * as Whet from './whetstone.ts';
 
 // @tunable TOOLS: a household's tools (VB-701; Proposed, the numbers of VB-121's plan, no source but the reckoning here, for the tuning
 // run). kinds: the job kinds the tools wear at and speed (ploughing and breaking ground, reaping, felling for a plot, firewood and timber:
-// the plough's share, the spade, the sickle and the axe; VB-121 adds the hoe's weeding and the scythe's mowing, the tending and harvest
-// work done with an iron edge: sowing, hauling and raking are done by hand, basket and rake, and wear nothing); wear: the condition an
+// the plough's share, the spade, the sickle and the axe; VB-121 adds the scythe's mowing, the harvest work done with an iron
+// edge: sowing and hauling are done by hand and basket, and wear nothing); wear: the condition an
 // hour of that work takes (a tenth in 100 hours, about a farm's year of it: docs/tuning.md); share: the part of a hand's rate at that
 // work its tools give, by their condition (at 0 the work
 // goes at 1 - share: a wooden spade still digs); mend: the condition a mending restores; mendHours: its hours, by one hand in the house;
@@ -34,7 +34,7 @@ import * as Whet from './whetstone.ts';
 // seasons: when tools are mended (winter: the slack); wooden: the ceiling without iron (VB-121; Kim, 11 Nov: wooden spades and ards,
 // mended from the household's own wood); autumn: the season in which tools below `autumnBelow` are mended too (after the harvest's wear).
 const TOOLS = {
-  kinds: ['plow', 'break', 'reap', 'fell', 'wood', 'timber', 'weed', 'mow'],
+  kinds: ['plow', 'break', 'reap', 'fell', 'wood', 'timber', 'mow'],
   wear: 0.001,
   share: 0.15,
   mend: 0.1,
@@ -245,7 +245,7 @@ const KINDS = {
     hands: IRON.hands,
     type: 'upkeep',
     craft: 'smelting',
-    spot: standAt('smelter'),
+    spot: onTile('smelter'),
     urgency: () => IRON.urgency,
     done: (st, j, hh) => {
       smelted(st, hh);
@@ -270,7 +270,7 @@ const KINDS = {
     hands: 1,
     type: 'crafts',
     craft: 'smithing',
-    spot: standAt('house'),
+    spot: onTile('house'),
     urgency: () => IRON.urgency,
     done: (st, j, hh) => {
       mended(st, hh);
@@ -295,7 +295,7 @@ const KINDS = {
     hours: POLES.hours,
     hands: 1,
     type: 'wood',
-    spot: standAt('felling'),
+    spot: onTile('felling'),
     urgency: () => IRON.urgency,
     // a tile drawn from the village's wood, as a firewood trip's
     draw: (st, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),

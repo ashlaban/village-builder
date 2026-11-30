@@ -13,7 +13,7 @@ import { courseFor } from './rotations.ts';
 import { MOW_LAST } from './meadows.ts';
 import * as Camp from './camp.ts';
 import { KINDS, GOALS, goalOf, goalSteps } from './kinds.ts';
-import { here, walkHours } from './pose.ts';
+import { tileHere, walkHours } from './pose.ts';
 import { carriesTo } from './doing.ts';
 import { controlOf, waitsOf, asleepAt } from './controller.ts';
 import { estimate, handsFor } from './estimate.ts';
@@ -276,7 +276,7 @@ function layout(st, id, entries, who = id) {
     }
   };
   let t = st.t,
-    at = here(st, a);
+    at = tileHere(st, a);
   // the commands queued: by hand (the plan's give way to one), or the plan's routine work under way
   const hand = ctl.queue.some((q) => !q.plan),
     begun = new Set();
@@ -492,7 +492,7 @@ function agenda(st: State, id, who = id) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return null;
   const a = st.agents[id],
     c = cal(st.t),
-    now = here(st, a);
+    now = tileHere(st, a);
   const queue = [],
     queued = new Set();
   let t = st.t,

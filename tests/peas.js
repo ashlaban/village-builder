@@ -20,12 +20,9 @@ const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 
 // ---- the table ----
 const P = CROPS.peas;
-assert(
-  P.yield === 60 && P.seed === 20 && P.ripe === 18 && P.gain === 0.04 && P.wear === 0 && P.weeds === 2,
-  'the row of peas',
-);
+assert(P.yield === 60 && P.seed === 20 && P.ripe === 18 && P.gain === 0.04 && P.wear === 0, 'the row of peas');
 assert.deepStrictEqual(P.sow, [0, 0, 9]);
-assert.deepStrictEqual(P.hours, { plow: 20, sow: 2, weed: 5, reap: 10, thresh: 10 });
+assert.deepStrictEqual(P.hours, { plow: 20, sow: 2, reap: 10, thresh: 10 });
 assert(
   FOODS.pulses.worth === 1 && FOODS.pulses.keeps === null && FOODS.pulses.source === 'pulses' && !FOODS.pulses.raw,
   'pulses',
@@ -69,7 +66,6 @@ assert(seen.held > 0.7 * P.yield && seen.held < 1.3 * P.yield, `a harvest of abo
 assert(max >= seen.held - 1, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
 assert.equal(hours.plow, 20, 'hoeing 20');
 assert.equal(hours.sow, 2, 'sowing 2');
-assert.equal(hours.weed, 5, 'weeding 5 (two rounds)');
 // pulling: 10 hours for a normal crop of 60, by the crop that stood (VB-475): within the reaping's own draw (0.9 to 1.1) of what it gave
 assert(
   Math.abs(hours.reap - (10 * seen.held) / 60) <= 0.12 * ((10 * seen.held) / 60) + 0.5,

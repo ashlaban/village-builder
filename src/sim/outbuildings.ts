@@ -1,7 +1,7 @@
 // @sys sim/outbuildings [material]: what a farm's buildings raised by their household share (VB-2125): the check whether it may begin one
 // (the storehouse, the byre, the barn) and the job kinds of a building's stages (those and the farmhouse)
 import type { Household, State } from '../types.ts';
-import { standAt, type Spot } from '../world/grid.ts';
+import { onTile, type Spot } from '../world/grid.ts';
 import * as Projects from './projects.ts';
 import * as Fac from './facilityrecords.ts';
 
@@ -45,7 +45,7 @@ function stageKinds(
       hands: Infinity,
       type: 'wood',
       project: true,
-      spot: standAt(o.spot),
+      spot: onTile(o.spot),
       done: o.done || raised,
     };
   });

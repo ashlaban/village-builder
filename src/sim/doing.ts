@@ -8,7 +8,7 @@ import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as Carts from './carts.ts';
 import { KINDS } from './kinds.ts';
-import { here, placeOf as poseOf } from './pose.ts';
+import { tileHere } from './pose.ts';
 import { teamFree } from './work.ts';
 // the cart it holds, the piles with title of sim/lying, a household's store), a task's goal read from its job, and the effects of the
 // steps that move goods (a cart taken, a load taken up from a pile, set down in its owner's store or where the pawn stands, a work leg's
@@ -99,16 +99,8 @@ const canTake = (st, hh) => {
 const stands = (st, hh, tile) => Lying.amountAt(st, tile, 'leftCart', titled(hh.id)) > 0;
 const VIEW = {
   plans,
-  // where the pawn stands: its tile, or its task's site when it stands at the task's spot there (a fishing spot by the water may lie on
-  // the tile beside the site's; VB-1749)
-  at: (st, a) => {
-    const t = here(st, a),
-      j = a.job;
-    if (!j || t === j.site || !KINDS[j.kind].spot || a.path) return t;
-    const [x, y] = KINDS[j.kind].spot(st, a, j),
-      [px, py] = poseOf(st, a);
-    return Math.abs(px - x) + Math.abs(py - y) < 1e-6 ? j.site : t;
-  },
+  // where the pawn stands: its tile (a spot never leaves its tile: the rule in world/grid)
+  at: (st, a) => tileHere(st, a),
   hands: (st, a) =>
     a.load > 0 && a.job && loaded(a.job.kind)
       ? { good: loaded(a.job.kind), n: a.load, owner: ownerOf(st, a.job, a) }
@@ -170,7 +162,7 @@ const placeOf = (st: State, a, s, g = goalOf(st, a)) =>
 function takeCart(st: State, a) {
   const hh = hhOf(st, st.pawns[a.id].household);
   if (!hh) return TRAVEL.load;
-  return Carts.takeUp(st, hh, a.id, here(st, a)) || Carts.take(st, hh, a.id, teamFree(st, hh));
+  return Carts.takeUp(st, hh, a.id, tileHere(st, a)) || Carts.take(st, hh, a.id, teamFree(st, hh));
 }
 // @state agent.loadOf @open: absent or null, or the record of the pile a load in hand was taken up from (sim/lying's `of`: the task's tile,
 //   field, farm, what was dug), which its delivery reads in place of the task's (VB-1749); written by sim/doing's load and unload and a

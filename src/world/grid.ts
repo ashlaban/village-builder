@@ -33,10 +33,16 @@ const hexDist = (q1, r1, q2, r2) => {
 };
 
 // ---- where a worker stands at a job ----
-// A kind's spot by name (sim/kinds `spot`; drawn on screen, and the tile a worker stands on is read from it): [dx, dy, kx, ky], dx, dy
-// from its site's centre (the hex's screen place, w.hx/w.hy) and kx, ky the share of the pawn's own offset (a.ox, a.oy, drawn at birth)
-// it stands off by, so a crowd at one site does not stack: small by a building, wide over a field.
-const SPOTS = Object.freeze({
+// THE RULE (Kim, 30 November): a spot only shifts a pawn within one tile, the tile of the work it does there; going to another tile is a
+// walk. The tile a pawn stands on is read from its x, y (sim/pose tileAt, tileHere) and rules read that tile (where its next walk starts,
+// what is in reach, a cart standing there, prospecting), so a spot that crossed a tile edge would change the game, not only the picture.
+// tests/spots.js holds every spot of WORK_SPOTS and every kind's spot to it at the widest pawn offsets; tests/lib/invariants.js checks it
+// of every pawn at work in a running game.
+// A pawn's own offset (a.ox, a.oy, drawn at birth, sim/births and sim/scenarios): uniform within +-PAWN_OFFSET.x, +-PAWN_OFFSET.y.
+const PAWN_OFFSET = Object.freeze({ x: 6, y: 4 });
+// A spot by name: [dx, dy, spreadX, spreadY], dx, dy from its tile's centre (the hex's screen place, w.hx/w.hy) and spreadX, spreadY the
+// share of the pawn's own offset it stands off by, so a crowd at one site does not stack: small by a building, wide over a field.
+const WORK_SPOTS = Object.freeze({
   // on the site's tile at large
   site: [0, 0, 0.4, 0.3],
   pit: [0, 0, 0.4, 0.4], // a pit dug, a salt spring
@@ -47,7 +53,7 @@ const SPOTS = Object.freeze({
   felling: [-8, 6, 0.4, 0],
   // at a farmstead's house
   house: [0, 0, 0.3, 0.3],
-  door: [-12, 14, 0.3, 0.15], // indoor work, by the door of its house (as sim/agents' spotAt)
+  door: [-12, 14, 0.3, 0.15], // indoor work, by the door of its house (as sim/agents' doorSpot)
   byreDoor: [-20, 5, 0.3, 0.2],
   foundation: [-4, 14, 0.4, 0],
   tarring: [-6, 2, 0.2, 0.2],
@@ -74,14 +80,17 @@ const SPOTS = Object.freeze({
   mill: [0, 4, 0.3, 0.3],
   millstones: [6, 4, 0.4, 0.3],
 } as const);
-type Spot = keyof typeof SPOTS;
-// The spot function of a kind (st, a, j) => [x, y]: where pawn a stands at job j's site; the name is read once, when the kind is made.
-function standAt(name: Spot) {
-  const [dx, dy, kx, ky] = SPOTS[name];
-  return (st: { w: Pick<World, 'hx' | 'hy'> }, a, j) => [
-    st.w.hx[j.site] + dx + a.ox * kx,
-    st.w.hy[j.site] + dy + a.oy * ky,
-  ];
+type Spot = keyof typeof WORK_SPOTS;
+// Where pawn a stands at spot `name` on tile t: [x, y], on tile t (the rule above).
+function spotOn(name: Spot, w: Pick<World, 'hx' | 'hy'>, a, t: number) {
+  const [dx, dy, spreadX, spreadY] = WORK_SPOTS[name];
+  return [w.hx[t] + dx + a.ox * spreadX, w.hy[t] + dy + a.oy * spreadY];
+}
+// The spot function of a kind (st, a, j) => [x, y]: where pawn a stands at job j, on the job's tile j.site; the name is read once, when
+// the kind is made.
+function onTile(name: Spot) {
+  if (!Object.hasOwn(WORK_SPOTS, name)) throw new Error(`no work spot ${name}`);
+  return (st: { w: Pick<World, 'hx' | 'hy'> }, a, j) => spotOn(name, st.w, a, j.site);
 }
 // Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
 function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {
@@ -138,4 +147,18 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
 }
 
 export type { Spot };
-export { NX, NY, DIR_EVEN, DIR_ODD, toAxial, hexDist, anyNeighbour, SPOTS, standAt, hexLocator, csample };
+export {
+  NX,
+  NY,
+  DIR_EVEN,
+  DIR_ODD,
+  toAxial,
+  hexDist,
+  anyNeighbour,
+  PAWN_OFFSET,
+  WORK_SPOTS,
+  spotOn,
+  onTile,
+  hexLocator,
+  csample,
+};

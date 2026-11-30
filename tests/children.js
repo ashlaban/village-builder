@@ -1,5 +1,5 @@
 // @suite integration
-// Children of 7 to 13 take water, weeding, hauling and reaping at a reduced rate; under 7 they take nothing.
+// Children of 7 to 13 take water, hauling and reaping at a reduced rate; under 7 they take nothing.
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -20,7 +20,7 @@ const world = (seed) => {
   return r.value;
 };
 const P = Sim.ROLES.child.prio;
-// VB-133: children also rake meadows and carry hay (4), and never mow
+// VB-133: children also carry hay (4), and never mow (no raking or weeding: Kim, 30 Nov)
 // VB-117: and fish (5, foraging); VB-136: and herd (8, from 8 years); VB-300: and fish for the drying rack (5, foraging)
 // VB-611: a load left lying is fetched at the rank of the kind that carried it (fetchHaul, fetchHay), not counted among the ten; VB-1821:
 // a kind of strays alone (leftHay), ranked as the good it brings
@@ -32,18 +32,16 @@ check(
 );
 check(
   P.water === 6 &&
-    P.weed === 5 &&
     P.haul === 4 &&
     P.reap === 3 &&
-    P.rake === 4 &&
     P.hay === 4 &&
     P.fish === 5 &&
     P.gather === 5 &&
     !P.mow &&
     P.herd === 8 &&
     P.rackfish === 5 &&
-    Object.keys(P).filter((k) => P[k] && !fetching(k)).length === 10,
-  'child priorities are not water 6, weed 5, haul 4, rake 4, hay 4, reap 3, fish 5, herd 8, rackfish 5',
+    Object.keys(P).filter((k) => P[k] && !fetching(k)).length === 8,
+  'child priorities are not water 6, haul 4, hay 4, reap 3, fish 5, herd 8, rackfish 5',
 );
 for (const [a, r] of [
   [7, 0.3],
@@ -74,8 +72,8 @@ const at = (years, kind) => {
   return bid(st, a, job(kind), c);
 };
 check(at(9, 'water') > 0, 'a child of 9 does not bid for water');
-check(at(9, 'weed') > 0, 'a child of 9 does not bid for weeding');
+check(at(9, 'haul') > 0, 'a child of 9 does not bid for hauling sheaves');
 check(at(9, 'plow') < 0, 'a child of 9 bids for hoeing');
-check(at(6, 'water') < 0 && at(6, 'weed') < 0, 'a child of 6 bids for a job');
+check(at(6, 'water') < 0 && at(6, 'haul') < 0, 'a child of 6 bids for a job');
 console.log('children ok');
 if (failed) process.exit(1);

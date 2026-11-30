@@ -12,7 +12,6 @@ const BUILD_WHAT = {
 };
 const placeG = new PIXI.Graphics(); // the tiles that would take what is being placed
 L.hover.addChild(placeG);
-let placeKey = '';
 // The camp of farm f (farmstead.camp): 'camp' while nothing is placed, 'staked' once its shelter is staked on the house tile (VB-1666;
 // an older save's booth beside it); null for a farm with no camp (its shelter raised, or a farm not landed by hand).
 function hudCamp(f) {
@@ -463,8 +462,7 @@ function renderBuild(f) {
       '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
   } else if (!B) delete u2.help.dataset.what;
   hud.buildCall = buildCalls(f) && !hud.place && hud.tab !== 'build'; // the mode button's mark (page/ui2modes)
-  if (key === placeKey) return;
-  placeKey = key;
+  if (!needsDraw('placing', key)) return;
   placeG.clear();
   if (!B) return;
   for (const j of placeTiles(f)) if (j !== hud.at) placeG.poly(hexPoly(j, 0.86));

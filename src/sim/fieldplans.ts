@@ -177,7 +177,7 @@ function siteTerms() {
       return n / SITE.years;
     };
   let work = 0;
-  for (const [stage, h] of Object.entries(c.hours)) work += stage === 'weed' ? h * c.weeds : h;
+  for (const [stage, h] of Object.entries(c.hours)) work += h;
   return { grain: c.yield, work, start: mean(SOIL.start), fresh: mean(SOIL.fresh) };
 }
 // A site's score, d walking steps from the house: its grain a year (fertility less its wetness, undrained: VB-721; the soil it would

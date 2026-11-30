@@ -7,7 +7,7 @@
 //   continuity: at each day's first working hour, each living member whose list of the morning's allotment holds a task: whether the
 //     type of work (KINDS' type) of its first task is the one of its first task the day before (the plan's figure: at least 72%);
 //   windowed work: the first day a hand worked each task of a field kind with a window (plowing, sowing, reaping, hauling: sim/hands
-//     windowEnd; and the hay: mowing, raking, the hay home), by its key and year; of the tasks begun in both runs, the share begun no
+//     windowEnd; and the hay: mowing, the hay home), by its key and year; of the tasks begun in both runs, the share begun no
 //     later with duties than without (the plan's figure: at least 95%);
 //   vital hours unmet: at the evening's end (MATCH.day.evening), the work left of the open tasks of the kinds a household does each day
 //     and lives by (`daily` and `vital`: the water, the meal), summed (the plan's figure: within 10% of NONE's).
@@ -27,7 +27,7 @@ if (!SIZES[map]) {
   console.error('q5: unknown map ' + map);
   process.exit(2);
 }
-const HAY = new Set(['mow', 'rake', 'hay']);
+const HAY = new Set(['mow', 'hay']);
 
 function run(VB, duties) {
   const Sim = VB.sim,

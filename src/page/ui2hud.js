@@ -1,18 +1,14 @@
 // @sys page/ui2hud: the new interface in play: the year's ribbon with its windows and the nearest deadline, the settler's card and the stores, and the clicks
 // ======== the played settler's year, day and stores ========
 // All of it reads st and acts through Sim: the head's verbs (Sim.head: project, target, order), the queue (Sim.queue, unqueue,
-// setAuto). The page's own state, never saved: hud = {tab: 'today' | 'plan' | 'stores' | null, msg: {text, bad}, key: what was drawn}.
+// setAuto). The page's own state, never saved: hud = {tab: 'today' | 'plan' | 'stores' | null, msg: {text, bad}}.
 const hud = {
   tab: null,
   msg: null,
-  key: '',
-  yearKey: '',
   at: -1,
-  markKey: '',
   sites: null,
   pc: null,
   pinfo: null,
-  planKey: '',
   yard: null, // the building whose card is open in the yard (page/ui2build)
   goAt: null, // {tile, chain}: the window's act opened this tile's card (yearGo), its chain shown first
   ringOrder: null, // {tile, keys}: the open ring's order, kept while its tile stays open (page/ui2place ringSteady)
@@ -148,8 +144,7 @@ function renderYear() {
   if (!hh) return;
   const Y = hudYear(hh, f),
     key = `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${hud.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}`;
-  if (key === hud.yearKey) return;
-  hud.yearKey = key;
+  if (!needsDraw('year', key)) return;
   // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
   u2.alert.className = `u2-alert press${Y.press}`;
   // the window's glyph and the game days left; a tap says it in words (Kim, 27 Nov)
@@ -177,29 +172,7 @@ function renderYear() {
 // ---- the tabs ----
 function hudMsg(r, done) {
   hud.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
-  hud.key = '';
-}
-// The settler's own card: what it does and why, its health and mood with what moves them, its sleep, and what happened lately.
-function meHTML(id) {
-  const p = st.pawns[id],
-    why = Sim.reasonLine(st, id),
-    M = Sim.moodOf(st, id),
-    S = Sim.sleepOf(st),
-    bar = (icon, label, v, word) =>
-      `<div class="u2-stat"><span>${goodIcon(icon)}${label}</span><i><u style="width:${Math.max(0, Math.min(100, v)).toFixed(0)}%"` +
-      `${v < 40 ? ' class="bad"' : v < 70 ? ' class="short"' : ''}></u></i><b>${Math.round(v)}${word ? ` <small>${esc(word)}</small>` : ''}</b></div>`;
-  let h = `<p class="u2-doing"><b>${esc(Sim.describe(st, id))}</b>${why ? `<small>${esc(why)}</small>` : ''}</p>`;
-  h += bar('health', 'Health', p.health, '') + (M ? bar('mood', 'Mood', M.mood, Sim.moodWord(M.mood)) : '');
-  const lines = hudAils().map(([, words]) => words);
-  if (M) for (const x of M.mods) lines.push(`${x.label}: mood ${x.value > 0 ? '+' : '−'}${Math.abs(x.value)}.`);
-  if (S && S.owed >= 1) lines.push(`Owes ${plural(Math.round(S.owed), 'hour')} of sleep.`);
-  h += lines.length
-    ? `<ul class="u2-log">${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
-    : `<p class="sub">Nothing ails ${p.sex === 'm' ? 'him' : 'her'}.</p>`;
-  h += `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">Follow on the map</button></div>`;
-  const log = Sim.villageLog(st, 5);
-  if (log.length) h += `<h3>Lately</h3><ul class="u2-log">${log.map((e) => `<li>${esc(e.text)}</li>`).join('')}</ul>`;
-  return h;
+  redraw('sheet');
 }
 // A field's name: what is planted on it (Kim, 30 Nov: "Barley field", not a number); fallow and overgrown say so.
 function fieldName(fd) {
@@ -208,28 +181,6 @@ function fieldName(fd) {
   if (!C || C.fallow) return 'Fallow field';
   return `${cap(fd.crop)} field`;
 }
-function fieldLine(fd) {
-  const CROPS = VB['sim/crops'].CROPS,
-    C = CROPS[fd.crop],
-    day = Math.floor(st.t / Sim.DAY),
-    c = Sim.cal(st.t);
-  if (fd.stage === 'sown' || fd.stage === 'growing') {
-    const g = Math.min(C.ripe, Math.max(0, day - fd.sown));
-    return [fieldName(fd), `Ripe in ${fmtDays(C.ripe - g)}`, 0];
-  }
-  if (fd.stage === 'ripe') return [fieldName(fd), 'Ripe: reap it now', 2];
-  if (fd.stage === 'stooks') return [fieldName(fd), 'In stooks: carry in and thresh', 1];
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') return [fieldName(fd), 'Clear it again', 1];
-  if (C.fallow) return [fieldName(fd), 'Till it in summer', 0];
-  const open = c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2],
-    left = C.sow[2] - c.sday + 1;
-  return [
-    fieldName(fd),
-    (fd.stage === 'plowed' ? 'Ready to sow: ' : 'Hoe, then sow: ') + // the state the old title said ("Field 2: ready to sow barley")
-      (open ? `${fmtDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
-    open ? (left <= 3 ? 2 : 1) : 0,
-  ];
-}
 const HUD_PROJECT = {
   field: 'a new field',
   meadow: 'a hay meadow',
@@ -237,160 +188,6 @@ const HUD_PROJECT = {
   storehouse: 'a storehouse',
   well: 'a well',
 };
-const HUD_STORES = [
-  ['food', 'Food', 'rations'],
-  ['fuel', 'Firewood', 'measures'], // a load home is Sim.ECON.woodPerTrip measures
-  ['hay', 'Hay', 'loads'],
-];
-// What the outlook of a household planned by hand left out for want of a task (parts.left, VB-1661): a dashed chip of the good and how
-// much, its sentence a tap away, and the way to it as buttons.
-function storeLeft(x, f, unit, good, k) {
-  const fi = f.fields.findIndex((q) => q.tile === x.tile),
-    mi = f.meadows.findIndex((q) => q.tile === x.tile),
-    at = fi >= 0 ? `the ${fieldName(f.fields[fi]).toLowerCase()}` : mi >= 0 ? 'the hay meadow' : 'the wood',
-    n = `about ${Math.round(x.n)} ${unit}`,
-    show = Number.isInteger(x.tile)
-      ? `<button type="button" class="u2-chip" data-hud="fly" data-tile="${x.tile}">${actIcon('target')} Show</button>`
-      : '',
-    chain = (c, label, why) =>
-      `<button type="button" class="u2-chip go" data-hud="chain" data-chain="${c}" data-tile="${x.tile}" aria-label="${esc(why)}" ` +
-      `title="${esc(why)}">${actIcon('plus')}${HUD_CHAIN[c].icon()} ${label}</button>`,
-    cut = `<button type="button" class="u2-chip go" data-hud="cutwood" aria-label="Cut firewood">${actIcon('plus')}${goodIcon('wood')} Cut</button>`;
-  const [words, acts] =
-    x.what === 'harvest'
-      ? [
-          `${cap(n)} of ${x.crop} on ${at}: no task of the plan brings in its harvest.`,
-          show + chain('harvest', 'Bring in', 'Bring it in'),
-        ]
-      : x.what === 'mown'
-        ? [
-            `${cap(n)} of hay lying mown on ${at}: no task of the plan brings it home.`,
-            show + chain('hay', 'Make hay', 'Make hay here'),
-          ]
-        : x.what === 'meadow'
-          ? [
-              `${cap(n)} of hay on ${at}: no task of the plan mows it.`,
-              show + chain('hay', 'Make hay', 'Make hay here'),
-            ]
-          : x.what === 'timber'
-            ? [`${cap(woodTimber(x.n))} at home: no task of the plan cuts it into firewood.`, cut]
-            : x.what === 'fell'
-              ? [
-                  `${cap(woodTimber(x.n))} to be felled in ${at}: no task of the plan cuts it into firewood.`,
-                  show + cut,
-                ]
-              : [`${cap(n)} of firewood for the year ahead: no task of the plan fells and cuts it. ${WOOD_PATH}`, ''];
-  return {
-    fact: {
-      k,
-      icon: `<span class="gap">${goodIcon(good)}</span>`,
-      n: String(Math.round(x.n)),
-      cls: 'left',
-      label: `Not counted: ${n}`,
-      why: `Not counted: ${words}`,
-    },
-    acts,
-  };
-}
-const STORE_KEY =
-  'Each bar is a good; its four cells are the seasons ahead, from now (sprout spring, sun summer, leaf autumn, snowflake winter), each ' +
-  'filled as far as the store lasts into it. Green: it lasts the year; gold: it runs short; red: it runs badly short. A faded cell: ' +
-  'none of it is needed that season. Counted: what is in store, and what the tasks of the plan bring in, nothing else. A dashed chip: ' +
-  'what is not counted, for want of a task of the plan.';
-const STORE_ICON = { food: 'grain', fuel: 'wood', hay: 'hay' };
-// The stores: a row a good, its icon, its meter of the seasons ahead and the season it lasts to; the words behind a chip or "i" (hud.sinfo).
-function storesHTML(hh) {
-  const O = Sim.supplyOutlook(st, hh.id),
-    f = st.farmsteads[hh.farmstead];
-  if (!O) {
-    const none = [
-      {
-        k: 'none',
-        icon: actIcon('wait'),
-        n: '',
-        label: 'Not reckoned yet',
-        why: 'Not reckoned yet: the stores are counted on the first morning.',
-      },
-    ];
-    return `<div class="u2-facts">${factChips(none, 'sinfo')}</div>${factWords(none, 'sinfo')}`;
-  }
-  let h = '';
-  for (const [key, label, unit] of HUD_STORES) {
-    const s = O[key];
-    if (s.state === 'none') continue;
-    const coming = s.parts.intakes.reduce((n, x) => n + x.n, 0),
-      left = (s.parts.left || []).map((x, k) => storeLeft(x, f, unit, STORE_ICON[key], `${key}-left${k}`)),
-      runs = Sim.SEASONS[(O.season + s.season) % 4],
-      facts = [
-        s.state === 'safe'
-          ? {
-              k: `${key}-lasts`,
-              icon: actIcon('vok'),
-              n: '',
-              cls: 'v0',
-              label: 'Lasts the year',
-              why: coming > 0 ? 'Lasts the year ahead, if the tasks planned are done.' : 'Lasts the year ahead.',
-            }
-          : {
-              k: `${key}-lasts`,
-              icon: seasonIcon((O.season + s.season) % 4),
-              n: '',
-              cls: s.state === 'bad' ? 'v2' : 'v1',
-              label: `Runs short in ${runs}`,
-              why: `Runs ${s.state === 'bad' ? 'badly ' : ''}short in ${runs}.`,
-            },
-        {
-          k: `${key}-store`,
-          icon: actIcon('sack'),
-          n: String(Math.round(s.parts.store)),
-          label: `${Math.round(s.parts.store)} ${unit} in store`,
-          why: `${Math.round(s.parts.store)} ${unit} in store now.`,
-        },
-        coming > 0
-          ? {
-              k: `${key}-coming`,
-              icon: actIcon('plus'),
-              n: String(Math.round(coming)),
-              label: `${Math.round(coming)} more from the plan`,
-              why: `About ${Math.round(coming)} ${unit} more from the tasks of the plan.`,
-            }
-          : null,
-        ...left.map((x) => x.fact),
-      ].filter(Boolean),
-      cells = [0, 1, 2, 3]
-        .map((k) => {
-          const fill = Math.max(0, Math.min(1, s.own - k)),
-            need = s.parts.need[k] > 0;
-          return (
-            `<i class="${need ? '' : 'idle'}" title="${Sim.SEASONS[(O.season + k) % 4]}">` +
-            `<u style="width:${(fill * 100).toFixed(0)}%"></u><span>${seasonIcon((O.season + k) % 4)}</span></i>`
-          );
-        })
-        .join('');
-    h +=
-      `<div class="u2-store ${s.state}"><div class="u2-shead">${goodIcon(STORE_ICON[key])}<b>${label}</b>` +
-      `<div class="u2-facts">${factChips(facts, 'sinfo')}</div></div><div class="u2-cells">${cells}</div>` +
-      factWords(facts, 'sinfo') +
-      (left.some((x) => x.acts) ? `<div class="u2-row2">${left.map((x) => x.acts).join('')}</div>` : '') +
-      '</div>';
-  }
-  const herds = Sim.describeHerds ? String(Sim.describeHerds(st, hh) || '') : '',
-    more = [
-      herds ? { k: 'herds', icon: goodIcon('beast'), n: '', label: 'Animals', why: herds } : null,
-      { k: 'key', chip: false, icon: seasonIcon(O.season), why: STORE_KEY },
-      O.stale
-        ? {
-            k: 'stale',
-            icon: actIcon('wait'),
-            n: '',
-            cls: 'v1',
-            label: 'Counted last season',
-            why: 'Counted last season; it is counted again at the next review.',
-          }
-        : null,
-    ].filter(Boolean);
-  return h + `<div class="u2-facts">${factChips(more, 'sinfo')}</div>` + factWords(more, 'sinfo');
-}
 function renderHud() {
   const { id, hh, f } = hudHouse();
   if (id < 0 || !hh || !f) return;
@@ -402,16 +199,15 @@ function renderHud() {
   renderPlan();
   const hour = Math.floor(st.t),
     ctl = Sim.controlOf(st, st.player.pawn),
-    key = `${hud.tab}|${hud.sinfo}|${hud.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${hud.msg ? hud.msg.text : ''}`;
+    key = `${hud.tab}|${hud.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${hud.msg ? hud.msg.text : ''}`;
   renderModes();
-  u2.sheet.hidden = !hud.tab || !!U2_SOON[hud.tab]; // a mode not built yet opens no sheet (Kim, 29 Nov: sheets are not the main way)
-  if (u2.sheet.hidden || key === hud.key) return;
-  hud.key = key;
+  u2.sheet.hidden = hud.tab !== 'build'; // the one sheet left: Build's menu (Kim, 29 Nov: sheets are not the main way to tell)
+  if (u2.sheet.hidden || !needsDraw('sheet', key)) return;
   const top = u2.sheet.scrollTop,
-    body = hud.tab === 'me' ? meHTML(id) : hud.tab === 'build' ? buildHTML() : storesHTML(hh);
+    body = buildHTML();
   u2.sheet.innerHTML =
-    `<header><h2>${hud.tab === 'me' ? esc(Sim.fullName(st.pawns[id])) : hud.tab === 'build' ? 'Build' : esc(f.name) + ': stores'}</h2>` +
-    (hud.tab === 'stores' ? factI('sinfo') : hud.tab === 'build' ? factI('binfo') : '') +
+    '<header><h2>Build</h2>' +
+    factI('binfo') +
     `<button type="button" class="u2-chip" data-hud="close" aria-label="Close">Close</button></header>` +
     (hud.msg ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +
     body;
@@ -420,12 +216,30 @@ function renderHud() {
   if (card) card.scrollIntoView({ block: 'nearest' });
   hud.yardShow = false;
 }
+// The pawn and the household are panels, not sheets (Kim, 30 Nov): their tab opens the portrait's panel or the stores' under the
+// gauges, and a second tap on the stores' shuts it. True when `tab` was one of them.
+function hudPanelTab(tab) {
+  if (tab === 'me') {
+    hud.face = hud.finfo = null;
+    u2Fold('face');
+  } else if (tab === 'stores') {
+    const { f } = hudHouse(),
+      open = hud.panel && hud.panel.kind === 'stores';
+    hud.panel = open || !f ? null : { kind: 'stores', tile: f.house, over: 'house', down: true };
+    hud.ainfo = null;
+    hud.at = -1;
+  } else return false;
+  hud.tab = null;
+  redraw('marks');
+  return true;
+}
 function hudTab(tab) {
+  if (hudPanelTab(tab)) return;
   const open = hud.tab === tab ? null : tab;
   if (tab === 'build') buildPick(null); // the menu again: what was being placed is let go
   hud.tab = open;
-  hud.msg = hud.sinfo = hud.binfo = hud.yard = null;
-  hud.key = '';
+  hud.msg = hud.binfo = hud.yard = null;
+  redraw('sheet');
   u2.sheet.scrollTop = 0;
 }
 function hudClick(b) {
@@ -531,7 +345,6 @@ function hudClick(b) {
     hud.tapAt = performance.now();
   } else if (d.hud === 'fly') {
     flyTo(w.hx[+d.tile], w.hy[+d.tile]);
-    if (b.closest('#u2Sheet')) ((hud.tab = null), (hud.at = +d.tile), (hud.tapAt = performance.now())); // from the stores: its tile's callout
   } else if (d.hud === 'follow') {
     followPlayed = !followPlayed;
     if (followPlayed) flyToFarmOf(id);
@@ -544,7 +357,7 @@ function hudClick(b) {
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
     );
   } else if (d.hud === 'drop') hudMsg(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.');
-  hud.key = hud.markKey = hud.planKey = '';
+  redraw('sheet', 'marks', 'plan');
 }
 if (UI2) {
   u2.u2.addEventListener('click', (e) => {
@@ -557,23 +370,23 @@ if (UI2) {
     if (pc && st && played() >= 0) {
       hud.pc = hud.pc === pc.dataset.pc ? null : pc.dataset.pc;
       hud.msg = hud.pmove = hud.pinfo = null;
-      hud.planKey = '';
+      redraw('plan');
       return renderHud(); // the map stays where it is: a task's card has "Show" for its place
     }
     // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
     const u = e.target.closest('[data-unfold]');
     if (u && hud.ract !== u.dataset.unfold && st && played() >= 0) {
       hud.ract = u.dataset.unfold;
-      hud.markKey = '';
+      redraw('marks');
       return renderHud();
     }
     if (hud.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
       hud.ract = hud.carryOpen = null;
-      hud.markKey = '';
+      redraw('marks');
     }
     if (t && st && played() >= 0) {
       hudTab(t.dataset.tab);
-      hud.markKey = '';
+      redraw('marks');
     } else if (b && st && played() >= 0) hudClick(b);
     else return;
     renderHud();

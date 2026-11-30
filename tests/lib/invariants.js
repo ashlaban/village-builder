@@ -1577,6 +1577,18 @@ function checkState(st) {
   for (const a of st.agents)
     if (a.pace !== undefined && !(Number.isFinite(a.pace) && a.pace >= paceLo && a.pace <= paceHi))
       bad.push(`agent ${a.id}: pace ${a.pace}`);
+  // a pawn at its task's spot stands on its task's tile (the rule in world/grid: a spot never leaves its tile; another tile is a walk)
+  {
+    const { KINDS } = globalThis.VB['sim/kinds'],
+      { tileAt } = globalThis.VB['sim/pose'];
+    for (const a of st.agents) {
+      const j = a.job;
+      if (!j || !a.leg || a.leg.kind !== 'work' || a.path || !KINDS[j.kind] || !KINDS[j.kind].spot) continue;
+      const [x, y] = KINDS[j.kind].spot(st, a, j);
+      if (Math.abs(a.x - x) + Math.abs(a.y - y) < 1e-6 && tileAt(st, x, y) !== j.site)
+        bad.push(`agent ${a.id}: at the spot of ${j.key} on tile ${tileAt(st, x, y)}, not its tile ${j.site}`);
+    }
+  }
   // a fence pole carried to a stretch (VB-121, sim/ironwork): absent, or one in hand
   for (const a of st.agents) if (a.pole !== undefined && a.pole !== 1) bad.push(`agent ${a.id}: pole ${a.pole}`);
   // a pawn's wish at the moving round (VB-680): absent or null (the default), else a ranking that holds each rung once, a farm that exists
@@ -4342,7 +4354,7 @@ function checkHerds(st, bad) {
       )
         bad.push(`farmsteads[${f.id}].fields[${fd.id}]: surplus ${fd.surplus} in year ${fd.surplusYear}`); // VB-718
       // VB-348: a fallow field is never sown; a sown field's crop has seed; a winter crop stands across the year's turn, any other is not
-      // standing in winter; weeding rounds within the crop's; a rest mark is 0.5 or 1
+      // standing in winter; a rest mark is 0.5 or 1
       const C = CROPS[fd.crop] || {},
         at = `farmsteads[${f.id}].fields[${fd.id}]`,
         standing = ['sown', 'growing', 'ripe'].includes(fd.stage);
@@ -4356,8 +4368,6 @@ function checkHerds(st, bad) {
         f.household !== null
       )
         bad.push(`${at}: ${fd.crop} ${fd.stage} in winter`);
-      if (fd.weeds !== undefined && !(Number.isInteger(fd.weeds) && fd.weeds >= 1 && fd.weeds <= (C.weeds || 0)))
-        bad.push(`${at}: weeds ${fd.weeds}`);
       if (fd.rest !== undefined && fd.rest !== 0.5 && fd.rest !== 1) bad.push(`${at}: rest ${fd.rest}`);
     }
   // VB-350: a field's rotation is a known key, the same on every field of its farm (and barley every year on a village's common field);

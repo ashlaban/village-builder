@@ -1,6 +1,6 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
 import type { Household, State } from '../types.ts';
-import { standAt } from '../world/grid.ts';
+import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { SEASON_DAYS } from './rules.ts';
@@ -137,7 +137,7 @@ const KINDS = {
     reach: TEXTILE.reach,
     rate: TEXTILE.rate,
     rank,
-    spot: standAt('spinning'),
+    spot: onTile('spinning'),
     urgency: () => TEXTILE.urgency,
     // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
     worked: (st, j, dt) => {
@@ -165,7 +165,7 @@ const KINDS = {
     type: 'household',
     craft: 'weaving',
     rank,
-    spot: standAt('loom'),
+    spot: onTile('loom'),
     urgency: () => TEXTILE.urgency,
     done: (st, j, hh, c, maker) => {
       woven(st, hh, maker);
@@ -189,7 +189,7 @@ const KINDS = {
     type: 'upkeep',
     craft: 'building',
     project: true,
-    spot: standAt('loom'),
+    spot: onTile('loom'),
     done: (st, j, hh) => Projects.stepEnds(st, j, hh, loomBuilt),
   },
 };
