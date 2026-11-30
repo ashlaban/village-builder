@@ -1,4 +1,5 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
+import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
 import { FOODS, HERD, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -53,13 +54,13 @@ function keepingOf(id) {
 }
 // The daily shares of a good kept by tiers (its tiers' yearly shares as a day's), reckoned once for a walk over many days (sim/outlook).
 const daily = (share) => 1 - Math.pow(1 - share, 1 / YEAR_DAYS);
-const shares = (st, id) => keepingOf(id).tiers(st).map(daily);
+const shares = (st: State, id) => keepingOf(id).tiers(st).map(daily);
 // The day's loss of `held` by tiers of `unit`, at the daily shares q (shares).
 const tierLoss = (held, unit, q) =>
   Math.min(held, unit) * q[0] + Math.min(Math.max(0, held - unit), unit) * q[1] + Math.max(0, held - 2 * unit) * q[2];
 // The day's loss of `held` units of a good kept by tiers, `unit` held a tier (Infinity: all at the first). `flat`: a tier's index, when
 // the whole store keeps at that tier's rate (the village's store, ECON.villageStoreTier).
-function dayLoss(st, id, held, unit = Infinity, flat = -1) {
+function dayLoss(st: State, id, held, unit = Infinity, flat = -1) {
   if (!(held > 0)) return 0;
   if (flat >= 0) return held * daily(keepingOf(id).tiers(st)[flat]);
   return tierLoss(held, unit, shares(st, id));

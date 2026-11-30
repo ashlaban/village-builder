@@ -1,4 +1,5 @@
 // @sys draw/paint [presentation]: a world's paint, built from the world alone: each tile's colour, the light of the relief and the distance to the land per
+import type { World } from '../types.ts';
 import { hexLocator, csample } from '../world/grid.ts';
 import { BIOMES } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
@@ -50,7 +51,7 @@ function makeTile(rand, size, cells0, oct) {
 }
 
 // One tile's colour from its biome: the pigment from c to c2 by the macro tint, and the tile's own small tint (mc in double precision).
-function colour(P, w, i) {
+function colour(P, w: World, i) {
   const bi = PIGMENTS[w.biome[i]];
   if (BIOMES[w.biome[i]].water) {
     P.tr[i] = P.tg[i] = P.tb[i] = 0;
@@ -64,7 +65,7 @@ function colour(P, w, i) {
 }
 
 // A world's paint, all of it anew.
-function paint(w) {
+function paint(w: World) {
   const { N, CW, CH, STEP, KS, elev, water } = w,
     CN = CW * CH;
   const P = {

@@ -1,4 +1,5 @@
 // @sys sim/notable [derived]: which events of the record are notable and why, and an event told in one sentence, histories and the village log;
+import type { State } from '../types.ts';
 import { EVENTS, eventOf } from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { index, fullName } from './records.ts';
@@ -9,7 +10,7 @@ import { told, concerns, eventLine, helpIn } from './eventline.ts';
 const personal = (kind) => !!eventOf(kind, 'personal');
 // The events about a pawn (as pawn or other), household, farm or village, of the given kinds, with from <= t < to, in time order.
 // With {pawn, life: true}: the pawn's own events, read through its positions on the record (lifeOf).
-function recordOf(st, q = {}) {
+function recordOf(st: State, q = {}) {
   if (q.life) return lifeOf(st, q.pawn);
   const kinds = q.kinds ? new Set(q.kinds) : null;
   const out = st.record.filter(
@@ -31,7 +32,7 @@ function recordOf(st, q = {}) {
 // A pawn's life in its own words, in the order it was written: {t, kind, text, at (the position on the record)}, a death with its
 // `cause` and told as "Died of ...", a birth with no text; an event since folded is {t (its year's start), kind, at, folded (the count
 // of its kind, village and year)}, with no text.
-function lifeOf(st, id) {
+function lifeOf(st: State, id) {
   return st.pawns[id].events.map((at) => {
     const e = st.record[at];
     if (typeof e !== 'object') {
@@ -65,7 +66,7 @@ function heldAtDeath(st, ev) {
 }
 // The reasons a record event is notable, as keys of NOTABLE, or null when it is routine. `about` is the pawn the player follows (the
 // selected pawn; the played one once the player plays a pawn, VB-210), or null. Most events are routine: they cost one switch.
-function notable(st, ev, about = null) {
+function notable(st: State, ev, about = null) {
   if (!told(ev)) return null;
   const k = ev.kind,
     n = eventOf(k, 'notice'); // its kind's reason, from its record (sim/eventkinds)
@@ -184,7 +185,7 @@ function foldRows(st, rows, limit) {
 // A birth or a death of a child of pawn `id`, read from the child's father: the birth names the mother (`other`), not the father.
 const childOf = (st, e, id) =>
   (e.kind === 'born' || e.kind === 'died') && e.pawn !== id && st.pawns[e.pawn].father === id;
-function chronicle(st, q, group = null, limit = 0) {
+function chronicle(st: State, q, group = null, limit = 0) {
   const kinds = group ? new Set(Object.keys(EVENTS).filter((k) => EVENTS[k].group === group)) : null,
     rows = [],
     mine = q.pawn !== undefined;
@@ -221,7 +222,7 @@ function chronicle(st, q, group = null, limit = 0) {
 }
 // The village log: the last n events of the record that were lines of the log, newest first, as {t, text, ev}. Not the personal events,
 // nor the history seeded from before the start, which was never told. It walks back from the record's end only as far as it needs.
-function villageLog(st, n = 40) {
+function villageLog(st: State, n = 40) {
   const out = [];
   for (let i = st.record.length - 1; i >= 0 && out.length < n; i--) {
     const e = st.record[i];

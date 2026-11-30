@@ -1,4 +1,5 @@
 // @sys sim/heirranking [social]: blood lines, succession customs and competing claims to a farm
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } from './records.ts';
 
@@ -72,7 +73,7 @@ function bloodLine(st, line, cu, homeId, nested) {
 // line. The line reaches as far as a farm of its would: its descendants to four generations, its siblings and theirs, its parents'
 // siblings and theirs; past them it ends, and null is returned.
 // `village` names the customs where the pawn has no household (the played pawn after its death: st.player.left.village).
-function successorOf(st, id, village = null) {
+function successorOf(st: State, id, village = null) {
   const p = st.pawns[id];
   if (!p) return null;
   const cu = practice(st, p.household !== null ? villageOf(st, p) : village !== null ? village : 0);
@@ -81,7 +82,7 @@ function successorOf(st, id, village = null) {
   return q === undefined ? null : q;
 }
 // The place this heir would leave: its own holding, or its home if the spouse holds it.
-function heirsPlace(st, id, deps = null) {
+function heirsPlace(st: State, id, deps = null) {
   const own = holdingOf(st, id);
   if (own) return own;
   const sp = spouseOf(st, id);
@@ -94,7 +95,15 @@ VB.counter('heirRank', 'All heirRanking calls, including nested rankings and ind
 // Who would inherit this farm now, in order, under the practice of its village. The order is whom the holding is offered to, and the
 // passing over is what each would answer (VB-824; design.md, Succession: Handed on, and taken up): `asked`, an array, gets the whole
 // line in the order asked, {id, no (why this one would not take it, or null)}; those with no null, in that order, are the ranking.
-function heirRanking(st, hh, cust = null, nested = false, ownFirstSet = null, deps = null, asked = null) {
+function heirRanking(
+  st: State,
+  hh: Household,
+  cust = null,
+  nested = false,
+  ownFirstSet = null,
+  deps = null,
+  asked = null,
+) {
   VB.count.heirRank++;
   const f = st.farmsteads[hh.farmstead],
     cu = cust || practice(st, f.village);
@@ -169,7 +178,7 @@ function heirRanking(st, hh, cust = null, nested = false, ownFirstSet = null, de
 // [heir, household id] for the first direct heir of each household other than hh (all households when hh is null). Callers that rank many
 // households while nothing changes compute this once and pass it to heirRanking as ownFirstSet. `among`: only these household ids;
 // `deps`: a Set that gets the pawns the rankings read.
-function ownFirstOf(st, hh = null, among = null, deps = null) {
+function ownFirstOf(st: State, hh: Household = null, among = null, deps = null) {
   const out = [];
   for (const id of among || st.liveHouseholds) {
     const o = st.households[id];

@@ -1,4 +1,5 @@
 // @sys sim/skip [derived]: what stops a skip to the next event that concerns the played pawn (VB-234), and the gatherings that concern a pawn as
+import type { State } from '../types.ts';
 import { eventOf } from './eventkinds.ts';
 import { YEAR, DAY, SEASON_DAYS, WORK, cal } from './rules.ts';
 import { fullName, settlementIdOf } from './records.ts';
@@ -54,7 +55,7 @@ function roundEve(t) {
 // first, and its hunger, offers and occasions stand as judged. What the record gained while the game stood (pass: the player's own
 // acts, which it saw) is passed. Once a step has run between the two (the game ran at a speed), the new skip begins at the record's
 // end, as with no `last`.
-function skipFrom(st, last) {
+function skipFrom(st: State, last) {
   const pl = st.player;
   if (!pl) return null;
   if (last && last.pawn === pl.pawn && last.at === st.t && last.end <= st.record.length)
@@ -140,7 +141,7 @@ function gatheringConcerns(st, o, id) {
 // The occasions that have begun, are not over and concern living pawn id, each once: `seen` is the caller's own list of occasion ids
 // already judged (plain data, never st's), which this adds to and trims to the occasions that still stand, so an occasion costs one
 // judgement however often it is asked. [{id, kind, rare (a wedding or a funeral ale), text, x, y, farm (or null), village, end}]
-function gatherings(st, id, seen) {
+function gatherings(st: State, id, seen) {
   const out = [];
   if (id === null || id === undefined || id < 0 || st.pawns[id].died !== null) return out;
   for (const o of st.occasions) {
@@ -215,7 +216,7 @@ function stopsFor(st, ev, about, hid, vid) {
 // Asked after each step; it reads the events the record has gained since the last ask (from.n moves on; a stop leaves the rest of its
 // step's events for the next ask, or the next skip: skipFrom), st.player and the clock, and
 // writes nothing to st, so a skipped run is the run played (rule 7). The eve of the moving round always stops it, within a year.
-function skipStop(st, from, aids = {}) {
+function skipStop(st: State, from, aids = {}) {
   const pl = st.player;
   if (!pl) return { why: 'none', text: 'No pawn is played.' };
   const p = st.pawns[pl.pawn],

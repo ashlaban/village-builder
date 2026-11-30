@@ -1,4 +1,5 @@
 // @sys sim/trust [agency]: a farm held in trust by kin (VB-309): a household nobody can come to goes to its nearest kin household, which works its
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { houseCondition } from './house.ts';
@@ -75,7 +76,7 @@ function trusteesFor(st, hh, ward = null) {
   return [...best].sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || a[0] - b[0]).map((x) => x[0]);
 }
 // The first of them, or null
-const trusteeFor = (st, hh, ward = null) => {
+const trusteeFor = (st: State, hh: Household, ward = null) => {
   const list = trusteesFor(st, hh, ward);
   return list.length ? list[0] : null;
 };
@@ -83,7 +84,7 @@ const trusteeFor = (st, hh, ward = null) => {
 // holds its farm in trust: its people move there with its grain and animals; its own tasks are taken down; the house stands empty, its
 // condition kept from now as an empty farm's (sim/house's houseCondition, the clock's decay); the trustee posts the farm's field work as its
 // own (sim/jobs), and its harvest comes to the trustee's barn as any of its work's does. `why`: the end of the log line.
-function holdInTrust(st, hh, why, ward = null, trustee = trusteeFor(st, hh, ward)) {
+function holdInTrust(st: State, hh: Household, why, ward = null, trustee = trusteeFor(st, hh, ward)) {
   // a farm hh itself holds in trust goes back to its holder first, as when a trustee dies out (sim/heirs' extinct: the goBack verb,
   // 'trustee gone'); its people leave hh before hh's own go to kin
   for (const id of st.liveTrusts ? st.liveTrusts.slice() : [])
@@ -125,7 +126,7 @@ function holdInTrust(st, hh, why, ward = null, trustee = trusteeFor(st, hh, ward
 }
 // The trust ends, its people where they are: the record closed, the house wearing again from the condition it kept, the trustee's tasks
 // on the farm taken down. Its own act at the holder's death (succession then as today); the return's first step.
-function closeTrust(st, t, why) {
+function closeTrust(st: State, t, why) {
   const hh = st.households[t.household],
     f = farmOf(st, hh);
   t.end = st.t;
@@ -141,7 +142,7 @@ function closeTrust(st, t, why) {
 }
 // The holder goes back to the farm held in trust (the goBack command): with a spouse and minor children living with the trustee, and those
 // of its people who went with it and still live there unmarried; with them, their part of the trustee's grain (its store by mouths).
-function endTrust(st, t, why) {
+function endTrust(st: State, t, why) {
   const hh = st.households[t.household],
     k = st.households[t.trustee],
     holder = hh.holder,
@@ -168,7 +169,7 @@ function endTrust(st, t, why) {
   refreshRoles(st);
   st.visualDirty = true;
 }
-const goBack = (st, t, why, src) =>
+const goBack = (st: State, t, why, src) =>
   issue(st, {
     actor: st.households[t.household].holder,
     verb: 'goBack',
@@ -177,7 +178,7 @@ const goBack = (st, t, why, src) =>
     source: src,
   });
 // Daily, with sim/heirs' comeOfAge: a ward of 18 goes back to the farm held for it.
-function wardsOfAge(st) {
+function wardsOfAge(st: State) {
   if (!st.liveTrusts || !st.liveTrusts.length) return;
   for (const id of st.liveTrusts.slice()) {
     const t = st.trusts[id];
@@ -186,7 +187,7 @@ function wardsOfAge(st) {
 }
 // After a death or a retirement hands a farm on (sim/lifecycle): when the trustee's new holder is the holder of the farm it holds, that
 // holder now keeps a farm where it lives, and hands the held one on as a holder who marries onto another farm does (handOn).
-function inheritedHeld(st) {
+function inheritedHeld(st: State) {
   if (!st.liveTrusts || !st.liveTrusts.length) return;
   for (const id of st.liveTrusts.slice()) {
     const t = st.trusts[id],

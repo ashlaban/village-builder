@@ -1,4 +1,5 @@
 // @sys sim/help [agency]: food help between households: whom a hungry household's head asks (kin, then its lord, the village store's alderman, then kin
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -35,7 +36,7 @@ Rules.contribute({
   value: (st, c) => -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from),
 });
 // grain a household would give: what is above its holder's buffer and its seed reserve
-const surplus = (st, hh) => {
+const surplus = (st: State, hh: Household) => {
   const buffer = bufferOf(st, hh.holder) * dailyNeed(st, hh);
   return Math.max(0, grainOf(hh) - reserved(st, hh, 'grain') - buffer);
 };
@@ -73,7 +74,7 @@ const noteAsked = (hh, season) => {
 // Days of food a household asks for: enough to reach the next harvest, the start of autumn, and at least HELP.askDays (a season's);
 // in autumn, while the harvest comes in, a season's. From 12 days (late summer, autumn) to 36 (the start of winter).
 const AUTUMN = 2;
-function askDaysAt(st) {
+function askDaysAt(st: State) {
   const c = cal(st.t);
   if (c.season === AUTUMN) return HELP.askDays;
   const toHarvest = c.season < AUTUMN ? AUTUMN * SEASON_DAYS - c.doy : YEAR_DAYS - c.doy + AUTUMN * SEASON_DAYS;
@@ -81,7 +82,7 @@ function askDaysAt(st) {
 }
 // Short of people (design.md, Households short of people: Taken in before it starves; VB-308): at most one member of 18 or more, and fields.
 // Over its members only; read at the ask, never polled.
-const shortOfPeople = (st, hh) =>
+const shortOfPeople = (st: State, hh: Household) =>
   st.farmsteads[hh.farmstead].fields.length > 0 &&
   hh.members.filter((id) => {
     const p = st.pawns[id];
@@ -91,7 +92,7 @@ const shortOfPeople = (st, hh) =>
 //   less than it asked, or absent; written only here, read by sim/service's takeIn at the next midnight (VB-308, VB-691)
 // @notstock household.fellShort: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // The pawn who asks for household hh: its holder, else its eldest living member; null with none
-function askerOf(st, hh) {
+function askerOf(st: State, hh: Household) {
   if (hh.holder !== null && hh.holder !== undefined && st.pawns[hh.holder].alive) return hh.holder;
   let best = null;
   for (const id of hh.members)
@@ -111,7 +112,7 @@ VB.counter(
 // moves nothing now. An ask that moved nothing marks nothing worth
 // remembering (VB-391): it asks again at its next review. The played head asks for itself, by the same verb, unless its pawn plans for
 // it. True when the ask was made.
-function askFood(st, hh) {
+function askFood(st: State, hh: Household) {
   const season = seasonOf(st.t);
   if (hh.dissolved || hh.askedIn === season) return false;
   const need = dailyNeed(st, hh);
@@ -210,7 +211,7 @@ on('planReviewed', (st, d) => {
   askFood(st, st.households[d.plan.holder.id]);
 });
 // The households short of people whose ask fell short yesterday, in ascending id: sim/service takes them in at midnight (VB-308)
-const fellShort = (st) => {
+const fellShort = (st: State) => {
   const day = Math.floor(st.t / DAY) - 1;
   return st.liveHouseholds.filter((id) => st.households[id].fellShort === day);
 };
@@ -218,7 +219,7 @@ const fellShort = (st) => {
 // every village's when v is null.
 // A household's quarter is taken only up to what the store lacks of its target, shared among the givers in proportion to what each would
 // have given; the rest stays at home (VB-457).
-function fillStores(st, v = null) {
+function fillStores(st: State, v = null) {
   const gifts = new Map(); // village id -> [[household, n]]
   for (const liveId of st.liveHouseholds) {
     const hh = st.households[liveId],
@@ -245,7 +246,7 @@ M_sim_commands.register('fillStore', {
   run: (st, c) => fillStores(st, c.target),
 });
 // At village v's round: its alderman, at home and planned, calls the filling (the verb fillStore); true when it was called.
-function callFilling(st, v) {
+function callFilling(st: State, v) {
   const a = agentOf(st, v);
   return (
     a !== null && !unplanned(st, a) && issue(st, { actor: a, verb: 'fillStore', target: v, source: 'round' }) === true
@@ -265,7 +266,7 @@ VB.counter(
   'Ties of a holder weighed for the good-year gift, at most 32, on its one planning day a year (sim/help, VB-460)',
 );
 // Why household hh gives no unasked gift now, or the gift {to, n, carrier}
-function goodYearGift(st, hh) {
+function goodYearGift(st: State, hh: Household) {
   const id = hh.holder;
   if (Rules.value(st, 'feast', { hh }) <= 0) return "its grain is not above the feast's threshold";
   const p = st.pawns[id],
@@ -308,7 +309,7 @@ function goodYearGift(st, hh) {
   return why;
 }
 // The verb `giveUnasked`'s act: the offer `give` makes, with the receiver's yes still to come
-function giveUnasked(st, hh) {
+function giveUnasked(st: State, hh: Household) {
   const g = goodYearGift(st, hh);
   if (typeof g === 'string') return g;
   const r = issue(st, {

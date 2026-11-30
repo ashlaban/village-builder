@@ -1,4 +1,5 @@
 // @sys sim/courting [social]: courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns who have come to like each
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
@@ -50,7 +51,7 @@ const village = (st, p) => settlementIdOf(st, p);
 // Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two living, unmarried pawns of
 // opposite sex and COURT.minAge or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
 // holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
-function barred(st, a, b, oa = opinionOf(st, a, b), ob = opinionOf(st, b, a)) {
+function barred(st: State, a, b, oa = opinionOf(st, a, b), ob = opinionOf(st, b, a)) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (!(oa >= COURT.opinion && ob >= COURT.opinion)) return 'they do not like each other enough';
@@ -146,7 +147,7 @@ VB.counter(
   'Courting couples walked at the moving round: its review, and those a head refused (sim/courting, VB-036)',
 );
 // The moving round reads the couples, at its start: a courtship that has run out ends. One walk of the courting couples (courtWalk).
-function review(st) {
+function review(st: State) {
   VB.count.courtWalk += st.courtships.length;
   for (const m of [...st.courtships]) {
     const why = ran(st, st.pawns[m]);
@@ -155,7 +156,7 @@ function review(st) {
 }
 // A head (`by`: a spokesman of one of the two, or the head of the home) refused the match of the courting man and woman: each of the
 // two remembers that head for it (SOCIAL.memories.refusedCourting), and they keep courting.
-function refused(st, man, woman, by) {
+function refused(st: State, man, woman, by) {
   for (const id of [man, woman]) {
     if (id === by || !st.pawns[id].alive) continue;
     if (st.pawns[by].alive) remember(st, id, by, 'refusedCourting');
@@ -165,7 +166,7 @@ function refused(st, man, woman, by) {
 // Those who would leave home for service at this moving round, whatever the hands at home: each of a courting couple whose match a
 // head refused at an earlier round, when it holds that head at an opinion under COURT.leaveBelow. Read once a round, by the round's
 // act for service (sim/service): the refusal is then behind them. One walk of the courting couples (courtWalk).
-function leavers(st) {
+function leavers(st: State) {
   const out = [];
   VB.count.courtWalk += st.courtships.length;
   for (const m of st.courtships)
@@ -179,9 +180,9 @@ function leavers(st) {
   return out;
 }
 // The index at the start of a run (a scenario's people court nobody; a save from before courting)
-function seedCourtships(st) {
+function seedCourtships(st: State) {
   st.courtships = [];
   for (const id of st.living) if (st.pawns[id].sex === 'm' && courts(st.pawns[id]) !== null) st.courtships.push(id);
 }
-const X_courtedBy = (st, id) => courts(st.pawns[id]);
+const X_courtedBy = (st: State, id) => courts(st.pawns[id]);
 export { COURT, barred, review, refused, leavers, seedCourtships, X_courtedBy as courtedBy };

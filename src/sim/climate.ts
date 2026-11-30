@@ -1,4 +1,5 @@
 // @sys sim/climate [kernel]: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): a world's latitude, the map read in
+import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
@@ -59,10 +60,10 @@ const AUTUMN = 2 * SEASON_DAYS, // the day of the year (0-based) the dates are r
   COLDEST = 3 * SEASON_DAYS + C.coldest - 1, // the coldest day of the year, 0-based
   TURN = COLDEST - AUTUMN; // the coldest day, counted from autumn day 1
 // A world's latitude, the middle world's for one made before it had one.
-const latOf = (w) => (w && typeof w.lat === 'number' ? w.lat : C.worlds.middle);
+const latOf = (w: World) => (w && typeof w.lat === 'number' ? w.lat : C.worlds.middle);
 // The band of a row (0 the northmost), and a band's latitude, read at its middle row: row 0 is the map's north.
-const bandOfRow = (w, row) => Math.min(C.bands - 1, Math.floor((row * C.bands) / w.ROWS));
-const bandLat = (w, b) => latOf(w) + (w.ROWS / 2 - ((b + 0.5) * w.ROWS) / C.bands) * C.degPerRow;
+const bandOfRow = (w: World, row) => Math.min(C.bands - 1, Math.floor((row * C.bands) / w.ROWS));
+const bandLat = (w: World, b) => latOf(w) + (w.ROWS / 2 - ((b + 0.5) * w.ROWS) / C.bands) * C.degPerRow;
 const BAND_NAMES = ['the north', 'the middle', 'the south'];
 const bandName = (b) => (C.bands === 3 ? BAND_NAMES[b] : `band ${b + 1}`);
 // The curve at a latitude: its yearly mean and half its range (the January and July means), in degrees.
@@ -115,7 +116,7 @@ function growDays(lat) {
 // draw stands on the middle world, and a colder world's falls later in spring and earlier in autumn. The world's latitude, not its
 // band's: a field's band, and its height (C.lapse), are for a later task (VB-807's close call).
 const shifts = new Map(); // a pure function of the latitude, kept once a latitude; not state
-function shiftOf(w) {
+function shiftOf(w: World) {
   const lat = latOf(w);
   if (!shifts.has(lat)) {
     const at = growDays(lat),
@@ -137,7 +138,7 @@ const atOf = (e) => e.at;
 const DATE_HOUR = 4;
 const dayStart = (year, k) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
 // The winter that begins this autumn (`year`, in a winter of warmth `warmth`), reckoned for every band: its dates go into the queue.
-function reckon(st, year, warmth) {
+function reckon(st: State, year, warmth) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
   const w = st.w,
     bands = [],
@@ -157,7 +158,7 @@ function reckon(st, year, warmth) {
   st.climate = { year, bands, due };
 }
 // The dates due by hour t fall: each sets its band's state, and a line says so (none when `quiet`: a run's start).
-function fallDue(st, t, quiet = false) {
+function fallDue(st: State, t, quiet = false) {
   const cl = st.climate;
   if (!cl || !cl.due.length || cl.due[0].at > t) return;
   for (const e of Due.take(cl.due, t, atOf)) {
@@ -176,7 +177,7 @@ const LINES = Object.freeze({
 });
 // A run's start at hour st.t (sim/scenarios): the winter reckoned on the last autumn day 1 at or before now, in its winter's warmth;
 // what has fallen by now is set quietly.
-function seedClimate(st, c, warmth) {
+function seedClimate(st: State, c, warmth) {
   Walk.dropGround(st.w); // compiled again at the run's first step, on the bands' states (VB-808)
   st.climate = null;
   reckon(st, c.season >= 2 ? c.year : c.year - 1, warmth);
@@ -198,7 +199,7 @@ const GROUND_OF = Object.freeze({
 // The rows of band b, first and last.
 const bandRows = (w, b) => [Math.ceil((b * w.ROWS) / C.bands), Math.ceil(((b + 1) * w.ROWS) / C.bands) - 1];
 // The world's ground compiled on the bands' states (sim/walking compileGround): at a run's first step (sim/clock) and at a load.
-function layGround(st) {
+function layGround(st: State) {
   const w = st.w,
     rows = new Uint8Array(w.ROWS);
   for (let r = 0; r < w.ROWS; r++) rows[r] = GROUND_OF[bandState(st, bandOfRow(w, r))];
@@ -208,7 +209,7 @@ function layGround(st) {
 // reaches (sound ice, lake ice, snow, or none). What people know of the winter ways (principle "The future is someone's estimate"), for the winter table
 // of hours
 // (sim/villagehours); null where no band has lake ice in a normal winter.
-function normalGround(w) {
+function normalGround(w: World) {
   const deep = [];
   let ice = false;
   for (let b = 0; b < C.bands; b++) {
@@ -230,7 +231,7 @@ function groundOfBand(st, b) {
   if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st);
 }
 // A band's state now (what VB-808 and on will read), by band or by a tile's row.
-const bandState = (st, b) => (st.climate ? st.climate.bands[b].state : 'open');
+const bandState = (st: State, b) => (st.climate ? st.climate.bands[b].state : 'open');
 VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
 export {
   CLIMATE,

@@ -1,4 +1,5 @@
 // @sys sim/timberhouse [material]: the timber house (VB-1664), the rung of the main building above the cottage: farmstead.rung, the rung stored
+import type { Household, State } from '../types.ts';
 import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
@@ -24,7 +25,7 @@ const timberSteps = (house) =>
 // Why household hh may not begin its timber house now, or null: a farm of its own standing at a cottage (finished, not a shelter; no
 // timber house yet) and a village wood to fell its timber in. No refusal for another project under way (the limit of one large project
 // at a time is being taken out of every check).
-function timberWhy(st, hh) {
+function timberWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   if (f.rung === 'shelter') return `${f.name} has no cottage yet`;

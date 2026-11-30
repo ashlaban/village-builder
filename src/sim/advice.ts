@@ -1,4 +1,5 @@
 // @sys sim/advice [agency]: the retired's voice (VB-1316; design.md, Inheritance, The retired; docs/plans/VB-1122.md, section 3): the basis `advice`
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, MARRIAGE, ASK, cal } from './rules.ts';
@@ -76,7 +77,7 @@ const commandOf = (st, o) => ({
 });
 // Why advice o may not be offered, or null: the adviser is retired and lives in the household its target holds; the verb is one of
 // ADVISED and its check holds for the head (VB-1316).
-function adviceWhy(st, o) {
+function adviceWhy(st: State, o) {
   const p = st.pawns[o.from],
     hh = p.household === null ? null : st.households[p.household];
   if (!p.retired) return `${fullName(p)} is not retired`;
@@ -93,7 +94,7 @@ VB.counter(
 );
 // The weight the head gives the adviser's word: its opinion of it times its standing over the mean standing of its village (one walk
 // of the village's members, `adviceStanding`)
-function weightOf(st, head, adviser) {
+function weightOf(st: State, head, adviser) {
   const p = st.pawns[adviser],
     v = settlementIdOf(st, p),
     people = v === null ? [] : membersOf(st, v);
@@ -148,7 +149,7 @@ Offers.basis('advice', {
 // The target it advises, {store, n}, or null: where the head's hay target departs from the custom's by more than ADVICE.gap of it, the
 // custom's. Hay alone: a chosen target lasts until cleared, and the custom's fields follow the household's food, so a number fixed
 // now would stand stale; the winters of hay do not move.
-function targetAdvice(st, hh) {
+function targetAdvice(st: State, hh: Household) {
   const V = headView(st, hh.id),
     T = V && V.targets.hay;
   if (!T || !(T.custom > 0)) return null;
@@ -161,7 +162,7 @@ VB.counter(
 );
 // The match a retired grandparent wishes for grandchild g, args {pawn, partner}, or null: of those who seek in its village (the asking
 // queue's part, at most ASK.pool read, `adviceMatchWalk`), of the other sex and of age, the one it thinks best of, at ADVICE.fancy or more.
-function matchAdvice(st, r, g, hh) {
+function matchAdvice(st: State, r, g, hh: Household) {
   const v = settlementIdOf(st, r);
   if (v === null) return null;
   const cu = practice(st, v);
@@ -201,7 +202,7 @@ VB.counter(
 );
 // Pawn p, retired in household hh, advises its head this spring: a store's target where the head's departs from the custom's, and a
 // match for the first grandchild of age it finds one for. Each an offer of basis `advice`, due at once.
-function advise(st, p, hh) {
+function advise(st: State, p, hh: Household) {
   p.advisedIn = yearOf(st.t);
   const offer = (gives) => {
     const ok = issue(st, {

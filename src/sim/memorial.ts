@@ -1,4 +1,5 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
 import { YEAR } from './rules.ts';
@@ -38,20 +39,20 @@ const MEMORIAL = {
 const NONE = Object.freeze([]);
 const memorialsOf = (f) => f.memorials || NONE;
 // An heir's claim: set when pawn heir takes over farm f at the death of pawn dead (sim/heirs, transfer).
-function inherit(st, heir, f, dead) {
+function inherit(st: State, heir, f, dead) {
   if (dead !== heir) st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
 }
-const claimOf = (st, p) => {
+const claimOf = (st: State, p) => {
   const c = p.inherited;
   return c && p.alive && st.t - c.t <= MEMORIAL.within * YEAR ? c : null;
 };
 // The standing term of one stone, at its grade (custom's multiplier), fading straight to none over MEMORIAL.fade years.
-const stoneTerm = (st, m) =>
+const stoneTerm = (st: State, m) =>
   Math.max(0, 1 - (st.t - m.made) / (MEMORIAL.fade * YEAR)) *
   MEMORIAL.term[m.kind] *
   Norms.norm('workmanship', m.grade);
 // The raw term pawn p has from the stones it raised on its household's farm (before the cap, read by sim/society), closed form.
-function termOf(st, p) {
+function termOf(st: State, p) {
   if (p.household === null) return 0;
   const hh = st.households[p.household];
   if (hh.dissolved || hh.farmstead === null) return 0;
@@ -63,7 +64,7 @@ function termOf(st, p) {
 // The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's.
 const capped = (term, house) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
 // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
-function loadOf(st, hh) {
+function loadOf(st: State, hh: Household) {
   let best = null;
   for (const k of Goods.kindsOf('memorial'))
     if (
@@ -74,7 +75,7 @@ function loadOf(st, hh) {
   return best;
 }
 // The heir of household hh who may raise a stone now, or null: a living member with a claim for this farm, the farm holding fewer than most.
-function heirOf(st, hh, f) {
+function heirOf(st: State, hh: Household, f) {
   if (memorialsOf(f).length >= MEMORIAL.most) return null;
   for (const id of hh.members) {
     const c = claimOf(st, st.pawns[id]);
@@ -84,7 +85,7 @@ function heirOf(st, hh, f) {
 }
 // The stone raised (by pawn `by`, whose skill at stonework draws its grade): the load off the heap, the record on the farm, the log and
 // the dead pawn's history; the heir's standing at once (sim/society). False with no heir, no load or no room.
-function raise(st, hh, by = null) {
+function raise(st: State, hh: Household, by = null) {
   if (hh.dissolved || hh.farmstead === null) return false;
   const f = st.farmsteads[hh.farmstead],
     heir = heirOf(st, hh, f),

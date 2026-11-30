@@ -1,4 +1,5 @@
 // @sys gen/geology [kernel]: what lies in the ground: each land tile's bedrock, and the deposits of clay and ores laid as patches and veins, by island
+import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND } from '../world/geology.ts';
 import { mulberry32 as rng } from './noise.ts';
@@ -372,7 +373,7 @@ function nearVeins(w) {
 }
 // By hand (the editor; before a run is seeded on the world): a land tile's deposit, with a middling amount of its kind, or one that does
 // not run out where the kind's veins hold nothing else (a salt spring); DEPOSIT.NONE takes the deposit away. Then reveins(w), once.
-function setDeposit(w, i, d) {
+function setDeposit(w: World, i, d) {
   if (w.water[i]) return false;
   const v = VEINS.find((x) => x.deposit === d);
   w.deposit[i] = d;
@@ -380,7 +381,7 @@ function setDeposit(w, i, d) {
   return true;
 }
 // The veins anew from the deposits as they lie: each run of one kind joined through neighbours is a vein, numbered in tile order.
-function reveins(w) {
+function reveins(w: World) {
   const { N, nb, deposit, vein, veinNear } = w;
   vein.fill(0);
   veinNear.fill(0);

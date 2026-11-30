@@ -1,4 +1,5 @@
 // @sys sim/doing [agency]: the game's view for sim/methods (VB-1775): the readers `next` asks of the world (where a pawn stands, what it carries,
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL } from './rules.ts';
 import * as Methods from './methods.ts';
@@ -69,7 +70,7 @@ const titleOf = (j, owner) => (j && j.owner && j.owner.type !== 'household' ? j.
 // The goal of task j taken by pawn a: its kind, tile and owner (the household it is for: its own, or the pawn's for a village's).
 const ownerOf = (st, j, a) =>
   j.owner && j.owner.type === 'household' ? j.owner.id : a ? st.pawns[a.id].household : null;
-const goalOf = (st, a, j = a.job) => ({ kind: j.kind, at: j.site, owner: ownerOf(st, j, a), amount: 0, job: j });
+const goalOf = (st: State, a, j = a.job) => ({ kind: j.kind, at: j.site, owner: ownerOf(st, j, a), amount: 0, job: j });
 const storeOf = (st, owner) => {
   const hh = hhOf(st, owner);
   return hh && !hh.dissolved && hh.farmstead !== null && st.farmsteads[hh.farmstead]
@@ -156,17 +157,17 @@ VB.counter(
   "A task's next leg read from the world, at each leg's end or cut (sim/methods next, through sim/doing; VB-1775)",
 );
 // The pawn's next leg toward its task (sim/methods next): a step, Methods.DONE, or {blocked}.
-function ask(st, a, g = goalOf(st, a)) {
+function ask(st: State, a, g = goalOf(st, a)) {
   VB.count.methodAsk++;
   if (!plans[g.kind]) planOf(g.kind);
   return Methods.next(st, g, a, VIEW);
 }
 // Where step s goes, or is done: a tile, or null (the cart's keeping place is its house).
-const placeOf = (st, a, s, g = goalOf(st, a)) =>
+const placeOf = (st: State, a, s, g = goalOf(st, a)) =>
   s.at === 'kept' ? storeOf(st, ownerOf(st, a.job, a)) : Methods.placeOf(st, s, g, a, VIEW);
 // The cart fetched: the one standing where the pawn is (sim/carts takeUp, VB-1814), else one at the house (sim/carts take); its capacity,
 // TRAVEL.load when none was free after all.
-function takeCart(st, a) {
+function takeCart(st: State, a) {
   const hh = hhOf(st, st.pawns[a.id].household);
   if (!hh) return TRAVEL.load;
   return Carts.takeUp(st, hh, a.id, here(st, a)) || Carts.take(st, hh, a.id, teamFree(st, hh));
@@ -175,7 +176,7 @@ function takeCart(st, a) {
 //   field, farm, what was dug), which its delivery reads in place of the task's (VB-1749); written by sim/doing's load and unload and a
 //   trip's work (sim/methods trip), which makes the load in hand
 // A load taken up from the owner's pile where the pawn stands: what was taken.
-function load(st, a, s, g = goalOf(st, a)) {
+function load(st: State, a, s, g = goalOf(st, a)) {
   const more = wanted(st, a, g),
     G = goodOf(s.good),
     title = titleOf(g.job, g.owner),
@@ -195,7 +196,7 @@ const deliveredFor = (j, of, kind) =>
   of ? { ...j, ...of, kind, site: of.src ?? j.site } : j.kind === kind ? j : { ...j, kind };
 // The load in hand set down: in its owner's store (the store's units), or, its store gone or the pawn unable to walk on, as a pile with
 // title where the pawn stands (at x, y).
-function unload(st, a, s, x, y) {
+function unload(st: State, a, s, x, y) {
   const good = loaded(a.job.kind),
     G = goodOf(good),
     owner = ownerOf(st, a.job, a),
@@ -246,7 +247,7 @@ function unload(st, a, s, x, y) {
   a.loadOf = null;
 }
 // The work leg of step s is done, at the tile where the pawn stands: its kind's effect (KINDS[kind].ops).
-function work(st, a, s) {
+function work(st: State, a, s) {
   const j = a.job,
     g = goalOf(st, a),
     more = wanted(st, a, g);

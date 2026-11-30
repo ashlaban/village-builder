@@ -1,4 +1,5 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
@@ -62,7 +63,7 @@ function nearWater(st, house) {
   }
   return false;
 }
-function villageFishes(st, v) {
+function villageFishes(st: State, v) {
   const n = v.farmsteads.length;
   if (v.fishing && v.fishing.farms === n) return v.fishing.near;
   let near = false;
@@ -79,13 +80,13 @@ function villageFishes(st, v) {
 //   tile `water`, built for the house on tile `house` (a household that moves leaves it behind), at game hour `built`, last tarred at game
 //   hour `tarred` (VB-301; tarred as it is built). Written only here.
 // Years since the boat was last tarred (read in closed form: no pass ages it).
-const untarred = (st, b) => (st.t - (b.tarred ?? b.built)) / YEAR;
+const untarred = (st: State, b) => (st.t - (b.tarred ?? b.built)) / YEAR;
 // The boat is past saving: untarred BOAT.lostYears (the yearly round takes it away; until then nobody fishes from it).
 const boatGone = (st, b) => untarred(st, b) >= BOAT.lostYears;
 // The household's boat is due a barrel of tar: untarred for BOAT.tarYears less `lead` years (tarred in the season before it leaks).
-const boatDue = (st, hh, f, lead = 0) =>
+const boatDue = (st: State, hh: Household, f, lead = 0) =>
   !!hh.boat && hh.boat.house === f.house && !boatGone(st, hh.boat) && untarred(st, hh.boat) >= BOAT.tarYears - lead;
-function fishingPlace(st, hh, f) {
+function fishingPlace(st: State, hh: Household, f) {
   const b = hh.boat;
   if (b && b.house === f.house && !boatGone(st, b))
     return { shore: b.tile, water: b.water, boat: true, leaky: untarred(st, b) >= BOAT.tarYears };
@@ -95,18 +96,19 @@ function fishingPlace(st, hh, f) {
 // A trip's catch, in rations: the bank's (sim/fish, lowering the stock of water that runs down), BOAT.catch times it from a boat, and
 // BOAT.leaky of that from a boat untarred too long (VB-301).
 // `frac`: the share of the trip's hours fished (VB-1748: a trip cut at its work brings what its hours so far have yielded)
-const catchOf = (st, j, frac = 1) =>
+const catchOf = (st: State, j, frac = 1) =>
   landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
 // ---- drying ----
 // The dried fish a household wants in store: the winter pot's fish share of its need over the days without fresh fish, in whole lots.
-const wanted = (st, hh) => Math.ceil((Pot.WINTER_FISH * dailyNeed(st, hh) * winterDays) / DRY.lot - 1e-9) * DRY.lot;
+const wanted = (st: State, hh: Household) =>
+  Math.ceil((Pot.WINTER_FISH * dailyNeed(st, hh) * winterDays) / DRY.lot - 1e-9) * DRY.lot;
 // The drying season: from spring day FISH.from + 1 to the end of autumn (VB-388).
 const drying = (c) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
 // The catch for the pot (sim/kinds' fish): fresh fish (sim/pot), and the fresh fish held beyond what the household eats before it spoils
 // (its need over the fish's keeps) laid by the rack, the oldest first, while the drying season is open and the rack has room (the dried
 // fish wanted, less what is held and what waits by the rack). One comparison a catch (VB-388).
 // It returns the catch (VB-1118: the played pawn's sheet tells it); toRack returns what went to the rack.
-function potCatch(st, j, hh, n = catchOf(st, j)) {
+function potCatch(st: State, j, hh: Household, n = catchOf(st, j)) {
   Pot.putFresh(st, hh, 'fish', n, 'catch');
   if (drying(cal(st.t))) toRack(st, hh);
   return n;
@@ -122,7 +124,7 @@ function toRack(st, hh) {
 }
 // ---- the boat's project (VB-123's project plan: one step at the shore, which waits for its timber; sim/building fells it) ----
 // The bank nearest the house within FISH.reach walking steps by the sea or a lake of FISH.bigLake tiles or more: {shore, water}, or null.
-function boatShore(st, house) {
+function boatShore(st: State, house) {
   const w = st.w,
     { dist } = bfs(w, house, FISH.reach, (j) => passable(w, j)),
     size = lakeSizes(w);
@@ -149,7 +151,7 @@ VB.counter(
 );
 // At the start of the drying season a boat untarred BOAT.lostYears is lost (VB-301): the yearly round takes it away and tells it. No boat
 // is begun here (VB-678): the head weighs one at its look (the making below).
-function boatsRot(st) {
+function boatsRot(st: State) {
   for (const v of st.villages)
     for (const id of v.farmsteads) {
       const f = st.farmsteads[id],
@@ -207,7 +209,7 @@ function boatBuilt(st, j, hh, plan, s) {
   hh.boat = { tile: s.place, water: plan.water, house: f.house, built: st.t, tarred: st.t };
 }
 // The boat is tarred (VB-301; sim/tar spends the barrel).
-function boatTarred(st, hh) {
+function boatTarred(st: State, hh: Household) {
   if (hh.boat) hh.boat.tarred = st.t;
 }
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----

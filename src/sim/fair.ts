@@ -1,4 +1,5 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -292,7 +293,7 @@ function together(st, a, b) {
 const termsOk = (t) => t && FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
 // Why pawn `from` may not swap `gives` (quanta of a good from its load) for `wants` (quanta from pawn to's), or null: both living with a
 // load, in one place, the goods held, custom allows them (land is never offered), and both loads still within a back load after.
-function swapWhy(st, from, to, gives, wants) {
+function swapWhy(st: State, from, to, gives, wants) {
   const p = st.pawns[from],
     q = Number.isInteger(to) ? st.pawns[to] : null;
   if (!q || !q.alive || from === to) return `there is no other pawn ${to} to deal with`;
@@ -441,7 +442,7 @@ Offers.basis('swap', {
 });
 // What the played pawn is told before it gives grain below its household's floor in a swap (The gift, The player's gift): null, or the
 // rations under the floor after it. Reads only.
-function swapWarning(st, id, gives) {
+function swapWarning(st: State, id, gives) {
   const p = st.pawns[id];
   if (!p.load || !gives || gives.good !== 'grain') return null;
   const hh = st.households[p.load.household],
@@ -464,7 +465,7 @@ const sideOf = (l) =>
 // The fair pawn id is at, as its dialog shows it: null when it carries no load or stands at no gathering; else {mine (its load's
 // goods), dealers[] ({id, household, goods}: those at the same gathering, in one place with it by swapWhy's measure, with a load of another
 // household, by id)}. Reads only.
-function fairSides(st, id) {
+function fairSides(st: State, id) {
   const p = st.pawns[id],
     a = st.agents[id];
   if (!p || !p.alive || !p.load || !a || a.occasion == null) return null;
@@ -483,7 +484,7 @@ function fairSides(st, id) {
 // A swap's terms as the dialog shows them before it is offered: {why (null, or why it cannot be offered: sim/fair's swapWhy), give and get
 // (the customary worth, in rations, of what the player gives and of what it asks), residual (give less get: what the other would owe it,
 // booked as goodwill; below 0, what it would owe), warning (swapWarning: grain under its household's floor)}. Reads only.
-function swapTerms(st, id, other, gives, wants) {
+function swapTerms(st: State, id, other, gives, wants) {
   const { give, get } = worthOf(gives, wants);
   return {
     why: swapWhy(st, id, other, gives, wants),
@@ -583,7 +584,7 @@ function tell(st) {
 }
 // Each hour while loads are out (sim/clock): at a fair's hours its dealers deal, at its last its line is told; at any hour a dealer
 // home again once its gathering is over puts its load into its household's store.
-function fairHour(st, c) {
+function fairHour(st: State, c) {
   const [h0, h1] = FAIR.hours;
   if (c.hour >= h0 && c.hour < h1) dealHour(st, c.hour - h0, h1 - h0);
   if (c.hour === h1) tell(st);

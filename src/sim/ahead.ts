@@ -1,4 +1,5 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
+import type { State } from '../types.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { DAY, SEASON_DAYS, YEAR, WORK, SPEED, cal } from './rules.ts';
 import { says } from './methods.ts';
@@ -57,7 +58,7 @@ function walk(st, a, b) {
 // What presses at job j, {t (game hour), what}, or null: the sowing window of its field's crop for hoeing and sowing, the frost the head
 // expects for reaping and carrying in (sim/reasons windowLeft: the head's estimate, never this year's draw), the haymaking window for
 // mowing.
-function deadlineOf(st, j, c) {
+function deadlineOf(st: State, j, c) {
   if (j.field && ['plow', 'sow', 'reap', 'haul'].includes(j.kind)) {
     const left = windowLeft(st, j, c);
     if (left === null) return null;
@@ -487,7 +488,7 @@ function layout(st, id, entries, who = id) {
 }
 // The agenda of pawn id as pawn `who` reckons it (the pawn itself by default; the strip's looker), or null when it is no pawn or dead:
 // {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only.
-function agenda(st, id, who = id) {
+function agenda(st: State, id, who = id) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return null;
   const a = st.agents[id],
     c = cal(st.t),
@@ -545,7 +546,7 @@ function agenda(st, id, who = id) {
 // Sim.buildMenu(st, pawn) (VB-1655; VB-1658): sim/camp's build menu for pawn id, each entry with `work`, the whole of it as the plan
 // reckons it: the hours of the steps its task would carry (its chain's, at the house: the timber trips with the raising), by the pawn's
 // own estimate (the middle of its range, as the plan's task shows it); `hours` stays the raising alone. Reads only.
-function buildMenu(st, id) {
+function buildMenu(st: State, id) {
   const menu = Camp.buildMenu(st, id);
   if (!menu.length) return menu;
   const hid = st.pawns[id].household,

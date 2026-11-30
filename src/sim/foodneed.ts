@@ -1,4 +1,5 @@
 // @sys sim/foodneed [material]: how a household values food in exchange, given its stores and the time until harvest
+import type { Household, State } from '../types.ts';
 import { FOODS, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
@@ -27,9 +28,9 @@ function toHarvest(t) {
 }
 // The food a household holds, in rations: its grain and flour, its larder and its fresh food (VB-119; read with st, for the batches past their day);
 // and in days of its need (Infinity with nobody to feed).
-const foodHeld = (hh, st) =>
+const foodHeld = (hh: Household, st: State) =>
   grainOf(hh) + (hh.flour || 0) + larderOf(hh) + (st && hh.fresh.length ? Pot.freshHeld(st, hh) : 0);
-function daysOfFood(st, hh) {
+function daysOfFood(st: State, hh: Household) {
   const need = dailyNeed(st, hh);
   return need > 0 ? foodHeld(hh, st) / need : Infinity;
 }

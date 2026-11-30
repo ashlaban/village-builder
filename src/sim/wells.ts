@@ -1,4 +1,5 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
+import type { Household, State } from '../types.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, SEASON_DAYS } from './rules.ts';
@@ -50,7 +51,7 @@ function why(st, hh, f) {
 // farmstead.water, with its cart where that is the cheaper) against the drawing at the door for each trip, are more than the well's
 // hours at the head's estimate, the middle of the ground's band. A farm with no water in reach reckons the farthest fetch a farm
 // makes. Numbers the farm's source already holds, and the household's members counted: nothing is searched.
-function pays(st, f) {
+function pays(st: State, f) {
   const d = st.w.waterDepth[f.house];
   if (!f.water || !(d < NO_WELL) || hasWell(st, f)) return false;
   const W = waterOf(st, f),
@@ -81,7 +82,7 @@ const means = (st, hh, f) =>
 // The farm f just founded on its site in village v by `people` settlers: where the site's water, as its leader reckoned it before
 // placing the house (sim/water siteWater: the site search's least), is the well it means to dig, the farm is marked so. Array reads,
 // and one bounded search from the site where the village it joins has a well.
-function siteWell(st, f, v, people) {
+function siteWell(st: State, f, v, people) {
   // @state farmstead.wellMeant: true while the farm's site, chosen for the well its settlers mean to dig (sim/settle settleFarm), has
   //   no well yet: its household gathers the lining's stone and digs with the booth and the clearing, whatever the season and its
   //   land; absent otherwise, and once water is struck (VB-1587)
@@ -90,7 +91,7 @@ function siteWell(st, f, v, people) {
 }
 // A load of stone has come onto household hh's heap (sim/building stoneHome): at a site chosen for its well the digging is begun with
 // the last load of its lining, by the head, through the verb every head has. A comparison a load.
-function stoneIn(st, hh) {
+function stoneIn(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || !f.wellMeant || hh.holder === null || hh.holder === undefined) return;
   if (means(st, hh, f) && why(st, hh, f) === null)
@@ -98,7 +99,7 @@ function stoneIn(st, hh) {
 }
 // The loads of stone household hh's heap lacks for the well its head means to dig, 0 when it means none or has them: its building
 // step gathers them (sim/building: picked or quarried, as the foundation's), since a heap holds little that no work asked for.
-const stoneLacking = (st, hh, f) =>
+const stoneLacking = (st: State, hh: Household, f) =>
   means(st, hh, f) ? Math.max(0, lining(st, f) - Math.floor(free(st, hh) + 1e-9)) : 0;
 declare('well', {
   small: true,

@@ -1,4 +1,5 @@
 // @sys sim/births [social]: conception, pregnancy, childbirth and nursing of married women, and of courting ones (VB-555): a child born to an
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
@@ -171,7 +172,7 @@ function giveBirth(st, m) {
     m.nursingUntil = null;
   }
 }
-function dailyBirths(st) {
+function dailyBirths(st: State) {
   // Childbirth may remove the mother; newborns have no spouse to consider today.
   for (const liveId of st.living.slice()) {
     const m = st.pawns[liveId];

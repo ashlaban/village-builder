@@ -1,4 +1,5 @@
 // @sys sim/weather [kernel]: the seasons' weather a crop asks for (VB-354; design.md, Crops and the weather): for the archipelago, each season's
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -59,7 +60,7 @@ function newYear(st, year) {
 }
 // A season begins (sim/clock, the first step of its first day): its warmth and wetness are drawn, on spring's after the year's days, and
 // a line names them (not at a run's start: `quiet`). Drawn once: a run seeded or loaded within the season keeps what it has.
-function seasonBegins(st, c, quiet = false) {
+function seasonBegins(st: State, c, quiet = false) {
   const now = st.weather[st.weather.length - 1];
   if (c.season === 0 && (!now || now.year < c.year)) newYear(st, c.year);
   const y = st.weather[st.weather.length - 1];
@@ -75,7 +76,7 @@ const said = (c) => ({ kind: 'weather', n: c.season });
 // This year's winter's warmth (-1 hard to 1 mild), asked on autumn day 1 by the climate's reckoning of the winter's dates (sim/climate,
 // VB-807): the winter's season is drawn ahead, after autumn's, from the same stream in the same order, so the draws are those the
 // winter's first day would have made (nothing else draws from it), and its line is still told as the winter begins.
-function winterAhead(st) {
+function winterAhead(st: State) {
   const y = st.weather[st.weather.length - 1];
   if (y.seasons.length === 3) {
     const r = st.rng.weather;
@@ -84,7 +85,7 @@ function winterAhead(st) {
   return y.seasons[3][0];
 }
 // The weather at the start of a run (sim/scenarios): last year whole, as the rye sown in its autumn stood it, and this year's spring.
-function seedWeather(st, c) {
+function seedWeather(st: State, c) {
   st.weather = [];
   newYear(st, c.year - 1);
   const r = st.rng.weather;
@@ -100,12 +101,12 @@ function words(season, [w, r]) {
   return said.length ? `${name} comes in ${said.join(' and ')}` : `${name} comes in as most do`;
 }
 // The season `s` of the year `ago` years back (0: this year), [warmth, wetness], or the normal [0, 0] for one not drawn yet or forgotten.
-function season(st, s, ago = 0) {
+function season(st: State, s, ago = 0) {
   const y = st.weather[st.weather.length - 1 - ago];
   return (y && y.seasons[s]) || [0, 0];
 }
 // A reading of `terms` (a crop's row's weather, or the meadows'), at the time of the harvest of this year: the sum of its terms.
-function reading(st, terms) {
+function reading(st: State, terms) {
   let sum = 0;
   for (const [s, kind, k] of terms) {
     const [w, r] = s < 0 ? season(st, 4 + s, 1) : season(st, s);
@@ -121,10 +122,10 @@ function reading(st, terms) {
 // The harvest factor of a reading: what multiplies the yield at reaping or mowing in place of the yearly factor it replaces.
 const factorOf = (sum) =>
   Math.min(WEATHER.range[1], Math.max(WEATHER.range[0], WEATHER.base * (1 + WEATHER.scale * sum)));
-const factor = (st, terms) => factorOf(reading(st, terms));
-const cropFactor = (st, crop) => factor(st, CROPS[crop].weather || []);
+const factor = (st: State, terms) => factorOf(reading(st, terms));
+const cropFactor = (st: State, crop) => factor(st, CROPS[crop].weather || []);
 // Days the summer's warmth adds to a ripening crop's `ripe` (negative: takes off); 0 for a crop that does not read it, or before summer.
-function ripeShift(st, crop) {
+function ripeShift(st: State, crop) {
   if (!CROPS[crop].ripens) return 0;
   const w = season(st, 1)[0];
   return w < 0 ? Math.round(-w * WEATHER.ripen.late) : -Math.round(w * WEATHER.ripen.early);
@@ -134,22 +135,22 @@ function ripeShift(st, crop) {
 // world), within the season.
 const year = (st) => st.weather[st.weather.length - 1];
 const inSeason = (d) => Math.max(0, Math.min(SEASON_DAYS - 1, d));
-const thawDay = (st) => inSeason(year(st).thaw + shiftOf(st.w).thaw);
-const frostDay = (st) => inSeason(year(st).frost + shiftOf(st.w).frost);
+const thawDay = (st: State) => inSeason(year(st).thaw + shiftOf(st.w).thaw);
+const frostDay = (st: State) => inSeason(year(st).frost + shiftOf(st.w).frost);
 // The first frost a head expects: the draw's most usual day on its world's climate, never this year's drawn day, which nobody knows
 // before it falls (Principles: the future is someone's estimate; VB-1551, VB-1175). An autumn sday. Whatever plans ahead for the frost
 // (the asker's window, reaping's urgency, the harvest's outlook, the review before the frost) reads this; what the frost does reads frostDay.
-const frostExpected = (st) =>
+const frostExpected = (st: State) =>
   inSeason(WEATHER.frostFrom + WEATHER.frost.indexOf(Math.max(...WEATHER.frost)) + shiftOf(st.w).frost);
 // The year's frost seen: its autumn sday once it has fallen (from its first step, when sim/clock's frost runs), else null; what a
 // decider may know of the draw (VB-1686: frostDay is the natural processes').
-function frostSeen(st) {
+function frostSeen(st: State) {
   const c = cal(st.t),
     d = frostDay(st);
   return c.season > 2 || (c.season === 2 && c.sday >= d) ? d : null;
 }
 // Is crop k's window (its row's sow: [season, first day, last day]) open on c, the thaw passed for a crop sown in spring.
-function sowOpen(st, k, c) {
+function sowOpen(st: State, k, c) {
   const W = CROPS[k].sow;
   return c.season === W[0] && c.sday >= (W[0] === 0 ? Math.max(W[1], thawDay(st)) : W[1]) && c.sday <= W[2];
 }

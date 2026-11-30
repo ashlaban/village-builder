@@ -1,4 +1,5 @@
 // @sys sim/feast [agency]: what a host household lays out at an occasion at its farm (VB-458, VB-305; split from sim/occasions, VB-1270): the ale
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, BREW, YEAR_DAYS } from './rules.ts';
@@ -26,7 +27,7 @@ const FEAST = { above: 2, share: 0.25, perGuest: 3, notice: 3 };
 // The host household pours its ale for those who came (VB-305; a barrel serves BREW.guests): as many barrels as it has for them, used up through
 // sim/stores with the reason 'pour', at most `most` (an ale evening's one). Each guest of another household remembers the host's holder
 // for it (SOCIAL.memories.ale), and the host's standing is told to sim/society ('alePoured'). Returns the barrels poured.
-function pourAle(st, f, present, most = Infinity) {
+function pourAle(st: State, f, present, most = Infinity) {
   if (f.household === null) return 0;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return 0;
@@ -58,21 +59,21 @@ Rules.contribute({
   value: (st, c) => -FEAST.above * YEAR_DAYS * dailyNeed(st, c.hh),
 });
 const fctx = { hh: null }; // reused, so the rule's value allocates nothing
-function surplus(st, hh) {
+function surplus(st: State, hh: Household) {
   fctx.hh = hh;
   const v = Rules.value(st, 'feast', fctx);
   fctx.hh = null;
   return v;
 }
-const explainFeast = (st, hh) => Rules.explain(st, 'feast', { hh });
+const explainFeast = (st: State, hh: Household) => Rules.explain(st, 'feast', { hh });
 // What a feast books (design.md, The gift): what pawn p ate and drank at household hh's is owed to the host's holder by p's household,
 // when it has a living holder not the host's (that household, else null). bookAll books each sum of `owed` (household to worth) by the
 // gift's booking between the two holders (relations' book) and returns the whole.
-function owing(st, hh, p) {
+function owing(st: State, hh: Household, p) {
   const g = p.household === null ? null : st.households[p.household];
   return !g || g === hh || g.holder === null || g.holder === hh.holder || !st.pawns[g.holder].alive ? null : g;
 }
-function bookAll(st, hh, owed) {
+function bookAll(st: State, hh: Household, owed) {
   let booked = 0;
   for (const [g, worth] of owed) {
     book(st, hh.holder, g.holder, worth); // the host's holder is owed the worth (What a feast books: the two holders)
@@ -93,7 +94,7 @@ VB.counter(
 // book, the gift's rule). Returns {eaten, rations} or null.
 // @state pawn.feast: absent, or {t (game hour), n (rations it ate), host (the household that laid it out)}: the last feast the pawn ate
 //   at; written only here, read by sim/hunger (the day's meal) and the invariants.
-function feast(st, f, present, barrels) {
+function feast(st: State, f, present, barrels) {
   if (f.household === null) return null;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return null;

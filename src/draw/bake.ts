@@ -1,4 +1,5 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
+import type { World } from '../types.ts';
 import { hexLocator, csample } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
@@ -20,7 +21,7 @@ const LV = [
 // Low-resolution water colour layer, one texel per coarse cell: a painted sea, in flat bands of blue-grey that darken away from the
 // land, each blended into the next over a narrow edge; a lake is one flat colour.
 // P: the world's paint (draw/paint).
-function bakeWater(w, P, ctx) {
+function bakeWater(w: World, P, ctx) {
   const { CW, CH, elev, KS } = w;
   const img = ctx.createImageData(CW, CH),
     D = img.data;
@@ -53,7 +54,7 @@ function bakeWater(w, P, ctx) {
 // Generator: yields every 16 texel rows so the caller can spread work across frames. look: the rows' season looks (draw/season
 // rowLooks), or none for summer's: the land tinted and under snow, the water iced, a band at a time (VB-083).
 const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
-function* bakeChunk(w, P, l, cx, cy, img, look = null) {
+function* bakeChunk(w: World, P, l, cx, cy, img, look = null) {
   const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
     { tile, shade, tr, tg, tb } = P;
   const lv = LV[l],
@@ -210,7 +211,7 @@ function* bakeChunk(w, P, l, cx, cy, img, look = null) {
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
-function decorateChunk(w, ctx, l, cx, cy, S, look = null) {
+function decorateChunk(w: World, ctx, l, cx, cy, S, look = null) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome, seed } = w;
   const lv = LV[l],

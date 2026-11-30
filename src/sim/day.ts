@@ -1,4 +1,5 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, cal } from './rules.ts';
 import { says } from './methods.ts';
@@ -66,7 +67,7 @@ function slot(bids, from, s) {
 //   data, saved with the plan.
 // A member's working hours of the horizon, by the clock; what it does in them at a task is the head's belief of its rate there (VB-476).
 const dayHours = () => MATCH.day.horizon * (WORK[1] - WORK[0]);
-const hoursLeft = (st, j) => (j.hours ?? KINDS[j.kind].hours ?? 0) - doneOf(st, j);
+const hoursLeft = (st: State, j) => (j.hours ?? KINDS[j.kind].hours ?? 0) - doneOf(st, j);
 VB.counter(
   'dayAllot',
   "Households' days allotted whole: at the morning, at 14:00, and when a slot-in finds nobody (sim/day, allot; VB-1758)",
@@ -81,7 +82,7 @@ VB.counter(
 // switchMargin; VB-107), a task with a deadline today (`late`: the meal)
 // calls its hand from work, from the road or from idling. The others take their tasks when they next look for work (takeDay).
 // `asking`, in the morning's allotment (allotDays): the list that gains [household id, hours short] when the household is short of hands.
-function allot(st, hh, c, asking = null) {
+function allot(st: State, hh: Household, c, asking = null) {
   const plan = planOf(st, 'household', hh.id);
   if (!plan || hh.farmstead === null) return;
   VB.count.dayAllot++;
@@ -110,7 +111,7 @@ VB.counter(
 );
 // The day the rule would allot household hh, as it stands now, and nothing written (allot's first part; sim/points reads it, VB-1848):
 // {lists, fits, hours, free, members (those allotted), ctx, memo, stand, H (the head's estimate), pairs}. Counts dayWould.
-function weighDay(st, hh, c) {
+function weighDay(st: State, hh: Household, c) {
   VB.count.dayWould++;
   const lists = {},
     fits = {},
@@ -305,7 +306,7 @@ function demand(st, c, id, past) {
 // pair of each task of a vital kind (sim/kinds carriedOn), where its member is levied, goes before the rest, in order, so that its
 // hours come out of the levy before lesser work's. Only the task's best pair, so the head pair, not levied, keep a vital task they fit
 // best (a meal the wife cooks), and the hand a vital task goes to is the one it went to before.
-function vitalFirst(st, hh, pairs) {
+function vitalFirst(st: State, hh: Household, pairs) {
   const seen = new Set(),
     first = [],
     rest = [];
@@ -387,7 +388,7 @@ VB.counter(
 // window that no member holds goes to the member the day standing put first for it, the one whose list gives a task of the type's kinds
 // earliest (the lower id on a tie), given hands or at its head; none where the day gives no such task. [[type, pawn id]], in the order
 // of the types; a pass over the members' lists.
-function dutiesToGive(st, hh, plan) {
+function dutiesToGive(st: State, hh: Household, plan) {
   const day = plan && plan.day;
   if (!day || !day.lists || hh.farmstead === null) return [];
   const best = new Map(); // type -> [position, pawn id]
@@ -561,7 +562,7 @@ const calling = (st, id, key, urgent) => ({
 // member it does not know or left out then and allotted now: nothing changed), or where the task found no hand in the hours left (the
 // lists changed, nobody called; a meal or the milking would wait at the end of every list): its caller has the day allotted anew,
 // which weighs every member's hours afresh.
-function slotIn(st, hh, j, c) {
+function slotIn(st: State, hh: Household, j, c) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day;
   if (!day || !day.fits || !day.hours || !day.free || hh.farmstead === null) return false;
@@ -677,7 +678,7 @@ function daysOf(st, owner, ids = new Set()) {
 // with it, as have the days of the holders `changed` (their keys: every household's at the morning and at 14:00, or one the due-queue's
 // slot found no hand for). A task gone again before its turn is passed over.
 // Then each household of `reviewed` (its review's, sim/jobs) has the tasks its review made more urgent slotted again (reweigh).
-function slotArrived(st, arrived, changed, c, reviewed = []) {
+function slotArrived(st: State, arrived, changed, c, reviewed = []) {
   const whole = new Set();
   for (const key of changed) {
     const [type, n] = key.split(':');
@@ -758,7 +759,7 @@ function reweigh(st, hh, c, came) {
   return true;
 }
 // Task j taken down (sim/jobs): its entries leave the lists of its holder's days, the hours given to it back to their members.
-function slotOut(st, j) {
+function slotOut(st: State, j) {
   for (const id of daysOf(st, j.owner)) {
     const plan = planOf(st, 'household', id),
       day = plan && plan.day;
@@ -782,7 +783,7 @@ VB.counter(
 // Pawn id is lost to its household's day (it died, fell ill, was lent, took its leave or went away): the tasks it was given hands for go
 // back to the pool at once, each slotted to the others as the lists stand (slotIn); its list is emptied and its hours taken out of the
 // day, so that one back in the day has it allotted anew (takeDay). Out of working hours its list is only emptied: the morning weighs all.
-function lostHolder(st, id, c = cal(st.t)) {
+function lostHolder(st: State, id, c = cal(st.t)) {
   const p = st.pawns[id],
     hh = !p || p.household == null ? null : st.households[p.household],
     plan = hh && !hh.dissolved && hh.farmstead !== null ? planOf(st, 'household', hh.id) : null,
@@ -815,7 +816,7 @@ on('fellIll', (st, d) => {
 });
 // The idle pawns in bed (VB-1758; design.md section 7, Plans at four scales: an ill pawn cannot walk on): one ill is given no task, no look
 // at the household's opportunities and no pastime; out of doors it goes home, inside it rests the hour. The others, to be given work.
-function abed(st, idle) {
+function abed(st: State, idle) {
   const up = [];
   for (const a of idle) {
     if (st.pawns[a.id].ill === undefined) up.push(a);
@@ -846,7 +847,7 @@ VB.counter(
 // whom the head's day put it earliest for (the lower id on a tie; one whose list was made before the task was posted, after those), at
 // home or on its way there, not away, commanded, on a day owed, lent, at an occasion or on the road. A pass over each live household's
 // tasks, two hours a day.
-function eveningCall(st, c) {
+function eveningCall(st: State, c) {
   for (const id of st.liveHouseholds) {
     const plan = planOf(st, 'household', id),
       lists = plan && plan.day && plan.day.lists;
@@ -887,7 +888,7 @@ VB.counter('dayTake', 'Tasks of its list an idle pawn passes or takes (sim/day, 
 // Each idle pawn takes the first task of its list that it can (a task held at the side leaves it free for the next one, next step). A
 // household with no day yet, or a member its day does not know (it moved in, or was born, since) or left out, has its day allotted first. The
 // pawns that got work.
-function takeDay(st, idle, c) {
+function takeDay(st: State, idle, c) {
   const got = new Set();
   for (const a of idle) {
     const p = st.pawns[a.id],
@@ -945,7 +946,7 @@ function takeDay(st, idle, c) {
 // The idle pawns called for a day of work owed (sim/days, VB-462) or lent for the day (sim/hands, VB-470) bid on the tasks of the
 // household they work for, the best bid first; `busy` gains those who go. A lent pawn with nothing there it can take goes back to its
 // own day.
-function dutyRound(st, idle, busy, c) {
+function dutyRound(st: State, idle, busy, c) {
   const memo = new Map();
   for (const a of idle) {
     const owed = Days.on(st, a.id),
@@ -1147,7 +1148,7 @@ register('call', {
 // ---- the member's take (VB-1779; design.md section 7, The levy and own hours: Demand and take, The member's judgement) ----
 // Why pawn id cannot take hours of its levy now, or null: a living levied member (not the head pair) of a household with a head, at
 // home, in the working day, with levy left today and not taking already.
-function takeWhy(st, id) {
+function takeWhy(st: State, id) {
   const p = st.pawns[id],
     hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
   if (!hh || hh.dissolved || hh.holder === null || hh.holder === id) return `pawn ${id} owes no household hours`;

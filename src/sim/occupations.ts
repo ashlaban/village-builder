@@ -1,4 +1,5 @@
 // @sys sim/occupations [material]: what a pawn is called by the hours it works (VB-365): the craft with most of the last 3 years' work hours,
+import type { State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { SKILLS } from './skills.ts';
 // over a third of them (a smith, a weaver, a miller), with hysteresis. A view: nothing in the simulation reads it. Design: design.md,
@@ -44,7 +45,7 @@ function window(st, p) {
 }
 // The craft the pawn is called by, or null: the craft with the most hours, over OCC.share of its work hours; one it was already called by
 // holds while over OCC.drop and still the most (a read: it writes nothing).
-function occupation(st, p) {
+function occupation(st: State, p) {
   const { all, by } = window(st, p);
   if (!(all > 0)) return null;
   let best = null;
@@ -55,12 +56,12 @@ function occupation(st, p) {
     return prior;
   return by[best] / all > OCC.share ? best : null;
 }
-const occupationName = (st, p) => {
+const occupationName = (st: State, p) => {
   const o = occupation(st, p);
   return o ? OCC.names[o] : '';
 };
 // Hours of work at full attention (sim/work, as a task is reckoned), at a craft or at none.
-function worked(st, id, hours, craft) {
+function worked(st: State, id, hours, craft) {
   if (!(hours > 0)) return;
   const p = st.pawns[id],
     now = yearOf(st),

@@ -1,4 +1,5 @@
 // @sys sim/prospect [kernel]: what each village knows of the ores in its uplands (VB-358): a hidden vein is found by work done near it
+import type { State } from '../types.ts';
 import * as Geo from '../world/geology.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { next as rnd } from './rng.ts';
@@ -17,21 +18,21 @@ const PROSPECT = { hours: 60 };
 const hidden = (w, tile) => !!Geo.DEPOSITS[w.deposit[tile]].hidden;
 // Does the village know the deposit on this tile? Every village knows what shows at the surface. A village's finds are at most the
 // map's hidden veins, some tens (the declared cap of this list).
-function knows(st, village, tile) {
+function knows(st: State, village, tile) {
   const w = st.w;
   if (!w.deposit[tile] || !hidden(w, tile)) return true;
   const found = st.finds.get(village);
   return !!found && found.includes(w.vein[tile]);
 }
 // Does any village know it? (the watcher's view)
-function known(st, tile) {
+function known(st: State, tile) {
   const w = st.w;
   if (!w.deposit[tile] || !hidden(w, tile)) return true;
   for (const found of st.finds.values()) if (found.includes(w.vein[tile])) return true;
   return false;
 }
 // A pawn has finished `hours` of work on `tile`: with a hidden vein within reach that its village does not know, it may come on it.
-function worked(st, pawnId, tile, hours) {
+function worked(st: State, pawnId, tile, hours) {
   const w = st.w,
     vein = tile >= 0 && w.veinNear ? w.veinNear[tile] : 0;
   if (!vein) return;

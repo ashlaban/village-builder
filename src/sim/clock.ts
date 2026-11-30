@@ -1,4 +1,5 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -759,7 +760,7 @@ function stepsIn(hours) {
     throw new Error(`advance: ${hours} hours is not a whole number of 6-minute steps`);
   return n;
 }
-function ticking(st, hours, each) {
+function ticking(st: State, hours, each) {
   for (let n = stepsIn(hours); n > 0; n--) {
     st.tick++;
     st.t = st.tick / TICKS;
@@ -799,7 +800,7 @@ function step(st) {
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
 }
-const advance = (st, hours) => ticking(st, hours, step);
+const advance = (st: State, hours) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
   sources: ['debug'], // the world goes on: no pawn's act (VB-681)

@@ -1,6 +1,7 @@
 // @sys sim/sleep [material]: sleep owed (VB-1643): the SLEEP tunable, what the hours owed cost in mood (sim/mood) and health (sim/hunger), and
 //   the page's read of the played pawn's sleep. The hours are every pawn's (pawn.sleep, VB-1645): sim/sleepers keeps them and carries
 //   out the verb `sleep`
+import type { State } from '../types.ts';
 
 // @tunable SLEEP: sleep for every pawn (VB-1643, VB-1645; Kim, 24 Nov: "Night work at a cost; sleep can be a planned action. Sleep
 //   deprivation affects mood and (to a lesser degree initially, health)"). Starting values.
@@ -19,7 +20,7 @@ const SLEEP = {
 // what an hour awake owes
 const AWAKE = SLEEP.need / (24 - SLEEP.need);
 // The hours of sleep pawn id owes, as last reckoned (sim/sleepers; 0 before its first reckoning).
-const owedBy = (st, id) => {
+const owedBy = (st: State, id) => {
   const s = st.pawns[id].sleep;
   return s ? s.owed : 0;
 };
@@ -29,7 +30,7 @@ const tiredMood = (owed) =>
 const tiredHealth = (owed) => (owed >= SLEEP.health.over ? (SLEEP.health.value * owed) / SLEEP.need : 0);
 // The page's read (the Sim facade): the played pawn's hours owed, whether it sleeps now, and the mood and health terms now (mood as
 // its card shows it, rounded; health what the day's reckoning would take); null with no pawn played.
-function sleepOf(st) {
+function sleepOf(st: State) {
   const pl = st.player;
   if (!pl) return null;
   const s = st.pawns[pl.pawn].sleep,

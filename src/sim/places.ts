@@ -1,4 +1,5 @@
 // @sys sim/places [social]: service offered and taken (VB-694; plan VB-682, sections 3 and 4.2): the basis `place` of sim/offers; a head
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, cal } from './rules.ts';
@@ -169,7 +170,7 @@ Offers.basis('place', {
 });
 // The adult's order of the place offers it holds (plan, 4.2, from its side): kin first, then its opinion of the head, then the
 // nearer, then the fewest hands a field; keyed by the adult first, so that each answers the best it holds first (sim/round answerDue).
-function placeKey(st, o) {
+function placeKey(st: State, o) {
   const id = servantOf(o),
     hh = placeHome(st, o),
     q = st.pawns[id];
@@ -197,7 +198,7 @@ const wantsServant = (st, hh) => {
 };
 const parentIn = (st, q, hh) =>
   [q.father, q.mother].some((id) => id !== null && st.pawns[id].alive && st.pawns[id].household === hh.id);
-function shortOf(st, hh) {
+function shortOf(st: State, hh: Household) {
   if (!hh || hh.dissolved || hh.holder === null || !adult(st.pawns[hh.holder])) return false;
   if (trustOf(st, hh.id)) return true;
   if (belowFloor(st, hh)) return false;
@@ -215,7 +216,7 @@ function leavesShort(st, q) {
 }
 // Why Service is shut to q (plan, section 3), or null: it is not fit, wishes no service, or its home would be left short without it.
 // A servant's home is its master's: one whose house would not be left short has Service open elsewhere, as before (VB-634).
-const serviceShut = (st, q) =>
+const serviceShut = (st: State, q) =>
   unfit(st, q) ||
   (wishOf(st, q.id, 'serve') === false ? 'it wishes to take no service' : null) ||
   (leavesShort(st, q) ? 'its household cannot spare its hands' : null);
@@ -239,7 +240,7 @@ function placeReach(st, v) {
 // null; of the asking queue's part of each village: those who seek), holding no offer of its own, not one he is at enmity with nor one
 // whose parent lives with him: kin first, then by his opinion of them, then the nearer, then the home that keeps the most hands.
 // `not`: one who has just refused him; `pool`: the ids weighed instead of the queue's (a constructed state's). 'made', or why not.
-function headPlace(st, hh, due, { not = null, pool = null } = {}) {
+function headPlace(st: State, hh: Household, due, { not = null, pool = null } = {}) {
   if (!shortOf(st, hh)) return 'not short';
   if (heldPlace(st, hh)) return 'held';
   const head = hh.holder,
@@ -274,7 +275,7 @@ function headPlace(st, hh, due, { not = null, pool = null } = {}) {
 // `due`: kin first, then its opinion of the head, then the nearer, then the fewest hands a field. `anyHands`: it leaves whatever the
 // hands at home (one a head refused, VB-036, or whose master did not pay, VB-637). `not`: a head who has just refused it. 'made', or
 // why not.
-function askPlace(st, id, due, { not = null, anyHands = false } = {}) {
+function askPlace(st: State, id, due, { not = null, anyHands = false } = {}) {
   const q = st.pawns[id];
   if (!q.alive || q.household === null) return 'gone';
   if (Number.isInteger(q.ask)) return 'held';
@@ -324,7 +325,7 @@ function makePlace(st, from, to, hhId, due, anyHands = false) {
 // Each short household's head makes his place offer, due at `due`, in household order: what the heads' own days would offer through
 // a year, at once (sim/round movingRound, the world's debug verb; and the tests, `pool` the adults weighed). Due now, the unplayed
 // answer at once.
-function placeAll(st, due = st.t, pool = null) {
+function placeAll(st: State, due = st.t, pool = null) {
   for (const hid of [...st.liveHouseholds]) {
     const hh = st.households[hid];
     if (!hh.dissolved) headPlace(st, hh, due, { pool });

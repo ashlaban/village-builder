@@ -1,4 +1,5 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
+import type { State } from '../types.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
 import { pawnPlan } from './steps.ts';
@@ -278,19 +279,19 @@ for (const [k, K] of Object.entries(KINDS)) {
   if (bad) throw new Error(`sim/kinds: kind ${k} declares no ${bad} of PLACES or THINGS`);
 }
 // A job is open while it has work left and fewer workers than hands; a carried job whose work is done waits for its carrier.
-const isOpen = (st, j) =>
+const isOpen = (st: State, j) =>
   j.claims.length < KINDS[j.kind].hands &&
   doneOf(st, j, j.hours ?? KINDS[j.kind].hours) < (j.hours ?? KINDS[j.kind].hours);
 // The one rule of the work day's end for a task begun (VB-1547; design.md, The head calls): a task of a kind a household lives by (`vital`)
 // whose hand is walking to it or at work is carried to its end; any other is let go (sim/clock, at WORK[1]). A load on its way home is
 // brought in whatever its kind (sim/agents release).
-const carriedOn = (st, j) => {
+const carriedOn = (st: State, j) => {
   const v = KINDS[j.kind].vital;
   return v === true || (!!v && v(st, j));
 };
 // Whether task j is daily work a household lives by now (VB-1755): a `daily` kind, while its `vital` rule, if it has one, holds (the
 // fire: while the house is cold or the pile short, not the woodpile's stocking).
-const dailyNow = (st, j) => {
+const dailyNow = (st: State, j) => {
   const K = KINDS[j.kind];
   return !!K.daily && (typeof K.vital !== 'function' || !!K.vital(st, j));
 };
@@ -431,7 +432,7 @@ function goalWhere(st, hid, name, tile, planned = false, task = null) {
 const headCmd = (id, hid, args) => ({ actor: id, verb: 'project', target: hid, args, source: 'player' });
 // Why pawn `id` cannot plan goal kind `name` at `tile`, or null, whoever plays it: a marked tile only by the head of the household,
 // and any other tile where the head's verb `project` would begin the kind's field or meadow now (VB-1651).
-function goalWhy(st, id, name, tile) {
+function goalWhy(st: State, id, name, tile) {
   const hid = st.pawns[id].household,
     C = GOALS[name];
   if (!Number.isInteger(tile) || tile < 0) return `there is no tile ${tile}`;
@@ -449,7 +450,7 @@ function goalWhy(st, id, name, tile) {
 // one a marked or free tile would begin) at their own hours, then the kind's: {where, steps: [{kind, job (its job posted at the tile or
 // by its keys, or null), hours, n, from, what (what its `from` waits for, or absent), trip}]}; null where nothing of the household's
 // stands there. A step whose job is not posted now and that is listed only while posted (`posted`) is left out. Reads only.
-function goalSteps(st, hid, name, tile, task = null) {
+function goalSteps(st: State, hid, name, tile, task = null) {
   const where = goalWhere(st, hid, name, tile, true, task);
   if (!where) return null;
   const C = GOALS[name],
@@ -472,7 +473,7 @@ function goalSteps(st, hid, name, tile, task = null) {
 }
 // Why a task of goal kind `name` leaves the plan now (one of the kind's `which`), or null: nothing of the household's stands there
 // ('gone'); a project's tile, a marked one or a free one stands.
-function goalGone(st, hid, name, tile, task = null) {
+function goalGone(st: State, hid, name, tile, task = null) {
   const where = goalWhere(st, hid, name, tile, true, task);
   if (!where) return 'gone';
   return where.plan || where.mark ? null : GOALS[name].gone(st, where);

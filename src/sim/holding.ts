@@ -1,15 +1,16 @@
 // @sys sim/holding [material]: who may come to hold a farm, and who goes with a new holder (VB-688): one table of the bars, named in a fixed order, and
+import type { State } from '../types.ts';
 import { spouseOf, childrenOf, isHolder } from './records.ts';
 // each way to a farm (a claim, a plot, settling, the ask for land, wanting out) as the list of the bars it reads; the bars whose state another
 // module owns (a claim under way, a plot coming) are contributed by it at load
 
 // A pawn with a farm already: a holder, or married to one (who lives on the spouse's farm; VB-153).
-const landed = (st, id) => {
+const landed = (st: State, id) => {
   const sp = spouseOf(st, id);
   return isHolder(st, id) || (sp !== null && isHolder(st, sp));
 };
 // A pawn who is a household's guardian keeps its ward, and leaves it for no farm.
-const keepsWard = (st, id) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
+const keepsWard = (st: State, id) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
 // The bars to holding a farm, in the order a pawn is told why: [name, why, check (st, id) true when it bars]. `claim` (sim/farmclaims)
 // and `plot` (sim/expansion) are contributed by their owners.
 const BARS = [
@@ -40,16 +41,16 @@ function contribute(name, check) {
   bar[2] = check;
 }
 // Why pawn id may not hold a farm by way `way` (a key of WAYS), or null.
-function barredWhy(st, id, way) {
+function barredWhy(st: State, id, way) {
   const names = WAYS[way];
   for (const [name, why, check] of BARS) if (names.includes(name) && check(st, id)) return why;
   return null;
 }
-const mayHoldFarm = (st, id, way) => barredWhy(st, id, way) === null;
+const mayHoldFarm = (st: State, id, way) => barredWhy(st, id, way) === null;
 // Who goes with a new holder to its farm (the start in life every way shares): the holder, its living spouse, `followers` (settlers' kin),
 // then the children under 18 of any of them who live in one of their homes and hold no farm, nor are its ward (who stays with the farm it
 // is heir to), holder first.
-function goesWith(st, holder, followers = []) {
+function goesWith(st: State, holder, followers = []) {
   const all = [holder],
     sp = spouseOf(st, holder);
   if (sp !== null && st.pawns[sp].alive) all.push(sp);

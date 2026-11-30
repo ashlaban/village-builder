@@ -1,4 +1,5 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -51,7 +52,7 @@ const SUMMER = 1,
 const pine = (w, t) => w.biome[t] === B.PINE && w.trees[t] > 0;
 // The first pine tile of the village's wood with trees standing (the wood is held nearest the centre first), or -1. A walk of the
 // allotment (at most WOOD.cap tiles), on the yearly round and on the job's posting and finishing, never daily.
-function pineTile(st, v) {
+function pineTile(st: State, v) {
   const w = st.w,
     wood = v.wood || [];
   for (let i = 0; i < wood.length; i++) {
@@ -60,15 +61,15 @@ function pineTile(st, v) {
   }
   return -1;
 }
-const villageTar = (st, v) => pineTile(st, v) >= 0;
+const villageTar = (st: State, v) => pineTile(st, v) >= 0;
 // ---- the pit: a facility one household builds and owns (design.md, Skill and tools) ----
 // @state farmstead.tarredUntil: written here
 // @state household.tarPit: {tile, village, built} or null: the household's tar pit, dug on tile `tile` of village `village`'s wood at game
 //   hour `built`; it burns only while the household's farm is in that village. Written only here.
 // @notstock household.tarPit: land, buildings and their records (fields, meadows, a site's timber)
-const pitOf = (st, hh, f) => (hh.tarPit && f && hh.tarPit.village === f.village ? hh.tarPit : null);
+const pitOf = (st: State, hh: Household, f) => (hh.tarPit && f && hh.tarPit.village === f.village ? hh.tarPit : null);
 // The household of village v that holds a pit there, or null; and whether one is being dug (a household's project plan).
-function villagePit(st, v) {
+function villagePit(st: State, v) {
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id],
       hh = f.household === null ? null : st.households[f.household];
@@ -81,7 +82,7 @@ function villagePit(st, v) {
 }
 // The household of village v with the most working hands (at least TAR.hands; the first farm among equals) among those with a head
 // that may begin a pit (sim/projects' mayBegin: no hold on projects, none under way), or null.
-function mostHands(st, v) {
+function mostHands(st: State, v) {
   let best = null,
     most = TAR.hands - 1;
   for (const id of v.farmsteads) {
@@ -130,7 +131,7 @@ register('chargeTar', {
 });
 // The alderman's rule at his village's review (sim/routines): while the village wants a pit and no household it can dig stands charged,
 // he charges the one with the most working hands (mostHands); true when he did.
-function chargeStep(st, v, a) {
+function chargeStep(st: State, v, a) {
   if (!wantsPit(st, v) || (Number.isInteger(v.tarBy) && charged(st, v, st.households[v.tarBy]))) return false;
   const hh = mostHands(st, v);
   return (
@@ -172,8 +173,8 @@ function pitDug(st, j, hh, plan, s) {
 }
 // ---- what tar is for: the house and the boat ----
 // The house is due a barrel while it is not tarred; the boat from TAR.lead years before it leaks.
-const houseDue = (st, f) => !!f && f.rung !== 'shelter' && !houseTarred(st, f);
-function dueCount(st, hh) {
+const houseDue = (st: State, f) => !!f && f.rung !== 'shelter' && !houseTarred(st, f);
+function dueCount(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f) return 0;
   return (houseDue(st, f) ? 1 : 0) + (Drying.boatDue(st, hh, f, TAR.lead) ? 1 : 0);
@@ -193,7 +194,7 @@ Targets.made({
   held: (st, hh) => hh.tar || 0,
 });
 // A barrel burnt: a pine tree of the village's wood felled into the pit (none left: nothing burnt), a barrel into the store.
-function burnt(st, hh) {
+function burnt(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead],
     t = f && pitOf(st, hh, f) ? pineTile(st, st.villages[f.village]) : -1;
   if (t < 0) return false;
@@ -202,7 +203,7 @@ function burnt(st, hh) {
   return true;
 }
 // A barrel laid on the house: its condition is read to now (the wear so far at the old rate), then tarred for HOUSE.tarYears.
-function tarHouse(st, hh) {
+function tarHouse(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead];
   if (!houseDue(st, f) || Stores.take(st, hh, 'tar', 1, 'tarring') < 1) return false;
   f.condition = houseCondition(st, f);
@@ -211,7 +212,7 @@ function tarHouse(st, hh) {
   st.farmDirty.add(f.id);
   return true;
 }
-function tarBoat(st, hh) {
+function tarBoat(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead];
   if (!Drying.boatDue(st, hh, f, TAR.lead) || Stores.take(st, hh, 'tar', 1, 'tarring') < 1) return false;
   Drying.boatTarred(st, hh);

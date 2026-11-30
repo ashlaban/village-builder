@@ -1,4 +1,5 @@
 // @sys sim/keep [agency]: what the alderman is kept with (VB-463; design.md, Households and other bodies: The alderman's keep): under the village's
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { OFFICE, YEAR, DAY, cal } from './rules.ts';
@@ -40,7 +41,7 @@ VB.counter(
   "The alderman's keep: households' shares set aside at a moving round, and days owed at an autumn meeting (sim/keep, VB-463)",
 );
 // At village s's autumn meeting, after its office is filled: the days owed the household before end, and the new ones are owed.
-function meeting(st, s) {
+function meeting(st: State, s) {
   const v = st.villages[s.id],
     hhA = aldermanHousehold(st, v),
     by = optOf(st, s.id);
@@ -83,7 +84,7 @@ function meeting(st, s) {
 }
 // At village v's moving round, under the share: each other household sets aside its share of its surplus for the alderman's household,
 // who fetch it (the verb `give` with the keep's flag: refused where no one of his can fetch it, or it would take the giver below its floor).
-function round(st, v) {
+function round(st: State, v) {
   const vil = st.villages[v];
   if (optOf(st, v) !== 'share') return;
   const hhA = aldermanHousehold(st, vil);

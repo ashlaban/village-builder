@@ -1,4 +1,5 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -47,7 +48,7 @@ const AWAY = { pack: 12, walk: 4, yard: 1 };
 // @state st.awaySeq: number; the next stay's id; ids are never reused (a save's journeySeq)
 // @state agent.away @cache: the id of the pawn's open stay, absent when it is at home: st.away's index, a cache written only here
 // A pawn's stay begins: it is in st.away, and its agent knows it.
-function open(st, s) {
+function open(st: State, s) {
   st.away.push(s);
   st.agents[s.pawn].away = s.id;
   // a stay opened (a lodge, a journey or a visit: sim/journeys) ends any walk home to pack for another (VB-2088: the 40-year save, year 20)
@@ -55,7 +56,7 @@ function open(st, s) {
   emit(st, 'leftDay', { pawn: s.pawn }); // its tasks at home to the others (sim/day; VB-1758)
 }
 // A new stay's id (st.awaySeq): ids are never reused.
-const nextStay = (st) => st.awaySeq++;
+const nextStay = (st: State) => st.awaySeq++;
 // Stay `stay`'s bed is tile `bed` (null: on the road) under `roof`, a guest of household `host` (absent: no one's guest).
 function bedAt(stay, bed, roof, host) {
   if (host !== undefined) stay.host = host;
@@ -72,13 +73,13 @@ function unlodge(stay) {
   for (const k of ['jobs', 'walk', 'host', 'back', 'until']) delete stay[k];
 }
 // Stay s ends: out of st.away and the index.
-function close(st, s) {
+function close(st: State, s) {
   st.away.splice(st.away.indexOf(s), 1);
   delete st.agents[s.pawn].away;
 }
 // Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (eaten uncooked: a ration
 // away costs 1 / ECON.uncooked of grain).
-function provide(st, j, from, want) {
+function provide(st: State, j, from, want) {
   const R = 1 / st.ECON.uncooked;
   for (const src of from) {
     const n = Math.min(want - j.food, Math.max(0, Stores.grainOf(src) - Stores.reserved(st, src, 'grain')) / R);
@@ -91,7 +92,7 @@ function provide(st, j, from, want) {
 }
 // What is left of stay j's pack as grain, by crop (VB-962): the crops it was taken as, in the same mix, for the rations left (each cost
 // 1 / ECON.uncooked of grain). Null when none is left (or an old save's pack, which has no crops).
-function packLeft(st, j) {
+function packLeft(st: State, j) {
   const n = j.food / st.ECON.uncooked,
     parts = {};
   let sum = 0;
@@ -102,7 +103,7 @@ function packLeft(st, j) {
 }
 // What is left of the pack goes into the store of the household it came from, as the grain it was (home: the household's barn; with the
 // household gone, its village's), not into meals: no grain becomes meals without a cook.
-function packHome(st, j, hh) {
+function packHome(st: State, j, hh: Household) {
   const g = packLeft(st, j);
   if (!g) return;
   const at = hh.dissolved ? st.villages[st.farmsteads[hh.farmstead].village] : hh;
@@ -115,7 +116,7 @@ VB.counter(
 // The day's meal away (sim/clock, after the households' meals): each pawn away eats from its pack, a ration a day (half below 14). A
 // lodger whose stay is over by its meal (stayOver) comes home.
 // Its night has the cold and the wet of its roof (VB-785, sim/hunger nightCost): a booth's fire burns once for all who sleep in it.
-function feedAway(st) {
+function feedAway(st: State) {
   const { season, day: ended } = cal(st.t - 1),
     fires = new Map();
   for (const j of st.away) {
@@ -149,7 +150,7 @@ const packOf = (st, p, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).
-function lodgeWhy(st, id, at, args) {
+function lodgeWhy(st: State, id, at, args) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     o = args || {};
@@ -303,7 +304,7 @@ function waterFirst(st, a, s) {
 // The working day of the pawns away (sim/clock, before the household's day): of the free pawns `idle`, each lodger takes the first open
 // task of those its stay names, and no other (no chore of its house, no help, no idling about); one with none left, or turned for home,
 // walks home. The others, for the household's day; `idle` itself when none is away.
-function dayAway(st, idle) {
+function dayAway(st: State, idle) {
   let rest = null;
   for (let i = 0; i < idle.length; i++) {
     const a = idle[i];
@@ -347,7 +348,7 @@ function dayAway(st, idle) {
 // the site's booth tile with a pack for the days its work wants (AWAY.pack at most), the site's jobs its stay's: there it stakes and
 // raises its booth (stakeIfRough) and works; with none open it comes home (dayAway). Tried once a day a pawn (site.tried), so one whose
 // household cannot spare the pack stays and works at home. One near enough works there from home, as any job. The pawns not set out.
-function siteLodgers(st, idle, c) {
+function siteLodgers(st: State, idle, c) {
   if (!st.sites.length || c.hour < WORK[0] || c.hour >= WORK[0] + 2) return idle;
   const day = Math.floor(st.t / DAY);
   let out = null;

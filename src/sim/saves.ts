@@ -1,4 +1,5 @@
 // @sys sim/saves: saving and loading a run (VB-074): the state as JSON-compatible data, with shared objects, Maps, Sets and typed arrays kept
+import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { seal } from './registry.ts';
 import * as M_sim_water from './water.ts';
@@ -355,7 +356,7 @@ function rebuildJobsBy(st) {
 }
 // A save: the format, what makes the world (scenario, seed, size), the tiles above and the whole state, with st.w as null in its place.
 // It shares parts with the state (encode): write it out before the state changes.
-function save(st) {
+function save(st: State) {
   const w = st.w,
     state = {};
   for (const k of Object.keys(st)) if (!(k in DERIVED)) state[k] = k === 'w' ? null : st[k];
@@ -380,7 +381,7 @@ function save(st) {
 // are rebuilt, in the order of `at`, never in load order. sim/saves writes no field of another owner but the saved ones it puts back.
 const migrations = () => VB.MIGRATIONS.slice().sort((x, y) => x.at - y.at);
 // A state from a save, on w: a world freshly generated from the save's seed and size.
-function load(w, data) {
+function load(w: World, data) {
   if (!data || !READS.includes(data.format))
     throw new Error(`load: format ${data && data.format}, this build reads ${READS.join(' and ')}`);
   if (w.seed !== data.seed || w.COLS !== data.cols || w.ROWS !== data.rows) {

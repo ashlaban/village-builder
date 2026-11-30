@@ -1,4 +1,5 @@
 // @sys sim/ties [kernel]: familiarity between pawns, its decay scale, kin floor and hours shared at home.
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, DAY, YEAR_DAYS, SEASON_DAYS } from './rules.ts';
 import { emit } from './events.ts';
@@ -103,8 +104,8 @@ const SOCIAL = {
 };
 const TIES = SOCIAL.ties;
 // A pawn's ties are stored on its own decay scale: scaleOf puts its stored weights to now (at most 1); tieOf is a's tie to b now.
-const scaleOf = (st, p) => Math.pow(2, (p.tieT - st.t) / YEAR);
-function tieOf(st, a, b) {
+const scaleOf = (st: State, p) => Math.pow(2, (p.tieT - st.t) / YEAR);
+function tieOf(st: State, a, b) {
   const p = st.pawns[a],
     w = p.ties.get(b);
   return w === undefined ? 0 : w * scaleOf(st, p);
@@ -116,7 +117,7 @@ function tieOf(st, a, b) {
 // @state pawn.ties: Map of other pawn id to a's familiarity with it, stored on a's scale (tieOf); at most TIES.cap, the strongest, kin
 //   always kept. pawn.tieT: game hour from which they halve each year. pawn.homeHours: the waking hours (the talk hours) the pawn has spent
 //   in its house since midnight, counted at its talk turns, SOCIAL.talk.every hours at a time (VB-521). All initialized and changed only here.
-function initTies(st, p) {
+function initTies(st: State, p) {
   p.ties = new Map();
   p.tieT = st.t;
   p.homeHours = 0;
@@ -145,25 +146,25 @@ function put(st, p, b, w) {
   }
   p.ties.set(b, w);
 }
-function addTie(st, a, b, v) {
+function addTie(st: State, a, b, v) {
   const p = st.pawns[a];
   put(st, p, b, (p.ties.get(b) || 0) + v / scaleOf(st, p));
 } // a's tie to b grows by v
-function raiseTie(st, a, b, v) {
+function raiseTie(st: State, a, b, v) {
   const p = st.pawns[a],
     w = v / scaleOf(st, p);
   if ((p.ties.get(b) || 0) < w) put(st, p, b, w);
 } // at least v
 // Keep the dead pawn's historical ties, but remove it from its contacts' ties (one who had dropped its own tie to them keeps theirs, read by
 // nobody, until they renormalise).
-function dropTies(st, id) {
+function dropTies(st: State, id) {
   for (const [j] of st.pawns[id].ties) {
     const q = st.pawns[j];
     if (q && q.ties) q.ties.delete(id);
   }
 }
 // p's ties put back on today's scale; those under TIES.forget go, unless to kin (the floor raises them again), and those to the dead
-function renormalise(st, p) {
+function renormalise(st: State, p) {
   const f = scaleOf(st, p),
     kin = kinNear(st, p.id),
     gone = (j, v) => !st.pawns[j].alive || (v < TIES.forget && !kin.includes(j));
@@ -178,7 +179,7 @@ function renormalise(st, p) {
 }
 // Once a day, at midnight: two housemates' tie grows by TIES.home per 24 waking hours both spent in their house (the lesser of their
 // hours); the pawns due put their ties back on today's scale, or raise their near kin to the floor (once a season, spread by id).
-function dailyTies(st, grow, touch) {
+function dailyTies(st: State, grow, touch) {
   for (const liveId of st.liveHouseholds) {
     const hh = st.households[liveId],
       m = hh.members;
@@ -206,7 +207,7 @@ function dailyTies(st, grow, touch) {
   }
 }
 // a's tie to its near kin b is raised to the floor and a season's fading: so it stays at the floor or above until a's next turn
-function floorKin(st, a, b) {
+function floorKin(st: State, a, b) {
   raiseTie(st, a, b, TIES.kin * Math.pow(2, SEASON_DAYS / YEAR_DAYS));
 }
 function countHomeHours(p) {

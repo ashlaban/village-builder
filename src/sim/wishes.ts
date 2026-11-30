@@ -1,4 +1,5 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.ts';
@@ -37,7 +38,7 @@ LAND_FIRST.splice(LAND_FIRST.indexOf('plot'), 0, 'party');
 const rankOf = (p) => (p.wish ? p.wish.rank : RUNGS);
 // Pawn id's wish was authored by its controller (the wish verb) and the controller is still there: the default author (its own
 // choosing) does not rewrite it (design.md section 7, Plans at four scales: Authors). Once the controller ends, the next choosing does.
-const authored = (st, id) => {
+const authored = (st: State, id) => {
   const p = st.pawns[id];
   return !!(p.wish && p.wish.by === 'pawn' && p.control);
 };
@@ -71,12 +72,12 @@ VB.counter(
 // Each living pawn of an age to marry whose wish is not authored ranks the rungs (plan, section 3): the default; New land above A plot at
 // ambition WISH.landAmbition or more; Stay above Marry while it is at a hunger of HUNGER.marryBelow or more ("not this year"). Which farm
 // and whom it takes it leaves to the round. One walk of the living, a year (`wishWalk`).
-function chooseWishes(st) {
+function chooseWishes(st: State) {
   VB.count.wishWalk += st.living.length;
   for (const id of st.living) if (!authored(st, id)) chooseWish(st, id);
 }
 // One pawn's own choosing (the round's walk, and its asking day, VB-823): nothing for one under the age to marry.
-function chooseWish(st, id) {
+function chooseWish(st: State, id) {
   const p = st.pawns[id];
   if (age(st, p) < FROM) return;
   let rank = RUNGS;
@@ -89,7 +90,7 @@ function chooseWish(st, id) {
 // land, new land or service; null: as its rungs fall), 'claim' (a farm id, only that one; false, none; null, any), 'serve' (false, it
 // declines service; null, it would serve), 'match' (a pawn id, that partner; false, not this year; null, whoever the asking finds),
 // 'settle' (true: New land heads its ranking, so it leads or follows a party without the draws; false: never; null: the draws decide).
-function wishOf(st, id, kind) {
+function wishOf(st: State, id, kind) {
   const p = st.pawns[id],
     w = p.wish,
     rank = rankOf(p);
@@ -102,7 +103,7 @@ function wishOf(st, id, kind) {
   if (kind === 'settle') return rank[0] === 'party' ? true : wanted(rank, 'party') ? null : false;
   return null;
 }
-const wishesOf = (st, id) => ({
+const wishesOf = (st: State, id) => ({
   out: wishOf(st, id, 'out'),
   claim: wishOf(st, id, 'claim'),
   serve: wishOf(st, id, 'serve'),
@@ -114,7 +115,7 @@ const wishesOf = (st, id) => ({
 // Pawn id's wish of `kind` set to `value`, the shape already checked: 'rank' takes a whole ranking of WISH.rungs; the others as wishOf
 // reads them. Staying (out false) declines every rung that leaves home; moving out (out true) declines the heir's, and either way back
 // (out null) wants the heir's; out true or null wants every rung that leaves again when it had declined them all. True, or why not.
-function setWish(st, id, kind, value) {
+function setWish(st: State, id, kind, value) {
   const p = st.pawns[id],
     w = p.wish;
   let rank = rankOf(p),
@@ -143,7 +144,7 @@ function setWish(st, id, kind, value) {
   return true;
 }
 // The default wish, for a pawn the player starts to play (sim/commands' inhabit): as the round would have it with no wish made.
-const resetWish = (st, id) => write(st.pawns[id], RUNGS, null, null);
+const resetWish = (st: State, id) => write(st.pawns[id], RUNGS, null, null);
 // A wished partner ends when the one who wished or the partner marries (a and b have married) or dies (a is b): a's and b's own, and
 // that of each pawn with a controller (sim/lifecycle; only a controller's wish names a partner the pair is not: the own choosing names
 // none). A pawn whose controller has ended keeps its partner until its own choosing at the next round.
@@ -158,7 +159,7 @@ function lapsed(st, id, q, a, b) {
     village: settlementIdOf(st, st.pawns[id]),
   });
 }
-function endPartner(st, a, b) {
+function endPartner(st: State, a, b) {
   const ids = [a, b];
   for (const id of st.controlled || []) if (id !== a && id !== b) ids.push(id);
   for (const id of ids) {
@@ -181,7 +182,7 @@ const kept = (st, p) =>
   !st.households[p.household].dissolved && // a dissolved household's people are each placed (sim/heirs' extinct)
   ([p.father, p.mother].some((q) => q !== null && st.pawns[q].alive && st.pawns[q].household === p.household) ||
     (st.households[p.household].ward === p.id && Number.isInteger(st.households[p.household].guardian)));
-function moveWhy(st, id, hh, reason) {
+function moveWhy(st: State, id, hh: number, reason) {
   const p = st.pawns[id],
     minor = !(p.age >= 18),
     out = [];
@@ -238,7 +239,7 @@ function unfile(st, e) {
   const i = st.askingBy[e.v].findIndex((x) => x.pawn === e.pawn);
   if (i >= 0) st.askingBy[e.v].splice(i, 1);
 }
-const askingIn = (st, village) => st.askingBy[village] || [];
+const askingIn = (st: State, village) => st.askingBy[village] || [];
 const dropAt = (st, i) => {
   unfile(st, st.asking[i]);
   st.asking.splice(i, 1);
@@ -251,7 +252,7 @@ function enqueue(st, id, t) {
 // Pawn id's entry made right: dropped for the dead and the married who hold a place; else, where it has none, written for its next
 // asking day (a child's, the first after it turns 18; the retired seek nothing). `widowed`: its spouse has just died (the union not
 // yet ended), so it holds no place as a married pawn.
-function seek(st, id, widowed = false) {
+function seek(st: State, id, widowed = false) {
   const p = st.pawns[id],
     i = entryOf(st, id);
   if (!p.alive || (!widowed && placed(st, id))) {
@@ -272,7 +273,7 @@ function seek(st, id, widowed = false) {
   enqueue(st, id, age(st, p) >= GROWN ? askingAfter(id, st.t) : askingAfter(id, p.born + GROWN * YEAR - 1e-6));
 }
 // The pawn whose asking is due by now, taken from the head of the queue, and written for its next season if it still seeks; or null.
-function nextAsking(st) {
+function nextAsking(st: State) {
   const q = st.asking;
   if (!q.length || q[0].t > st.t) return null;
   const e = q.shift(),
@@ -284,7 +285,7 @@ function nextAsking(st) {
   return id;
 }
 // The queue at the start of a run (a scenario's people, an older save's): every living pawn, as seek writes it.
-function seedAsking(st) {
+function seedAsking(st: State) {
   st.asking = [];
   st.askingBy = {};
   for (const id of st.living) seek(st, id);

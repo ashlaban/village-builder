@@ -1,4 +1,5 @@
 // @sys sim/service [social]: households short of people: a guardian for orphaned minor heirs, a servant for a holder who lives alone, kin or a
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } from './rules.ts';
@@ -57,7 +58,7 @@ const farmIn = (st, hh, here = null) => {
 };
 const isGuardian = (st, id) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
 // Working hands of a household: members of 14 to 59 who have not retired (as VB-090 counts them).
-const hands = (st, hh) =>
+const hands = (st: State, hh: Household) =>
   hh.members.filter((id) => {
     const p = st.pawns[id];
     return p.alive && p.age >= AGES.hands[0] && p.age < AGES.hands[1] && !p.retired;
@@ -100,7 +101,7 @@ function moveFamily(st, id, target, reason) {
   go(id, { reason });
   go(sp, { reason, with: kids });
 }
-function careForOrphans(st) {
+function careForOrphans(st: State) {
   // The households whose membership changed since the last round (VB-323); extinction may dissolve one while this round is in progress.
   for (const liveId of takePeopleCheck(st)) {
     const hh = st.households[liveId];
@@ -175,7 +176,7 @@ function freeDay(st, id) {
     source: 'round',
   });
 }
-function serve(st, id, hhId, source) {
+function serve(st: State, id, hhId, source) {
   const r = issue(st, { actor: id, verb: 'move', target: hhId, args: serving(st, id, hhId), source });
   if (r === true) freeDay(st, id);
   return r;
@@ -377,7 +378,7 @@ function askTrust(st, hh, why, ward = null) {
     : 'no';
 }
 // Why q may not go into service at all, or null: it must be free to move, unmarried and of serving age.
-function unfit(st, q) {
+function unfit(st: State, q) {
   if (!free(st, q))
     return !adult(q)
       ? 'under 18'
@@ -396,7 +397,7 @@ function unfit(st, q) {
     : null;
 }
 // The working hands q's household keeps without it; -1 when it has no household to leave (dissolved, or q alone in it).
-function handsLeft(st, q) {
+function handsLeft(st: State, q) {
   const from = st.households[q.household];
   return from.dissolved || from.members.length < 2
     ? -1
@@ -414,7 +415,7 @@ const willServe = (st) =>
 // The placement every service rule shares (village first, then the nearest village within a day's walk; VB-090, VB-308, VB-290): the
 // walking hours between the greens of households a's and b's villages (sim/routes), 0 in one village, or null beyond SERVICE.hours or
 // by no route by land. Ranking by it puts the own village first. One table entry.
-const reachHours = (st, a, b) => {
+const reachHours = (st: State, a, b) => {
   const u = farmOf(st, a).village,
     v = farmOf(st, b).village;
   return withinDay(st, u, v, SERVICE.hours) ? hoursBetween(st, u, v) : null;
@@ -445,7 +446,7 @@ function servantFor(st, hh, available) {
 // Hands per field: working hands (members of 14 to 59, not retired) over the farm's fields, at least 1 (VB-090).
 // A household under SERVICE.short of them is short of hands (sim/places shortOf, VB-694).
 const fieldsOf = (st, hh) => Math.max(1, farmOf(st, hh).fields.length);
-const handsPerField = (st, hh) => hands(st, hh) / fieldsOf(st, hh);
+const handsPerField = (st: State, hh: Household) => hands(st, hh) / fieldsOf(st, hh);
 // ---- the servant's wage (VB-637; design.md, Marriage, nursing and growth: The portion; Exchange, Obligations) ----
 // A household below its floor (its seed and HELP.floorDays of food: what it keeps back from any gift) could not pay a wage.
 const belowFloor = (st, hh) => Stores.grainOf(hh) < floorOf(st, hh);
@@ -459,7 +460,7 @@ VB.counter(
 // since the round a year back, pawn.servedSince) is owed SERVICE.wage rations by the household it serves, as an obligation of the kind
 // `wage`: the creditor the servant, as a sibling's share names a person, the enforcer the master's village. One obligation a servant a
 // year. Then the wages owed are paid (payWages), so that a servant who marries at this round brings its year's wage to the home.
-function oweWages(st) {
+function oweWages(st: State) {
   for (const hid of st.liveHouseholds) {
     const hh = st.households[hid];
     if (hh.dissolved || hh.farmstead === null) continue;
@@ -482,7 +483,7 @@ function oweWages(st) {
 // Wages owed are paid from the master's grain above its reserve (the seed and the winter's food, as shares are paid: SHARES), into the
 // servant's stake. Paid where it lies: the grain changes owner in the master's store, where the servant lives, so only to one who lives
 // there still; what one who has left is owed stays owed. What a dead servant was owed, or a master's household gone, lapses.
-function payWages(st) {
+function payWages(st: State) {
   for (const [id, list] of Obligations.openShares(st, 'wage')) {
     const p = st.pawns[id];
     if (!p.alive) {
@@ -521,13 +522,13 @@ function payWages(st) {
   }
 }
 // The rations of wages pawn id is owed by household hh (or by any household), still to deliver.
-const wagesOwed = (st, id, hh = null) =>
+const wagesOwed = (st: State, id, hh: number = null) =>
   Obligations.due(st, party('pawn', id), 'creditor', 'wage')
     .filter((o) => hh === null || o.debtor.id === hh)
     .reduce((n, o) => n + Obligations.left(o), 0);
 // The servants whose master owes them more than SERVICE.unpaid years' wages, by id: they leave at the round (they ask for a place
 // at it, askPlace; first they go home, unpaidLeave).
-function unpaid(st) {
+function unpaid(st: State) {
   const out = [];
   for (const [id] of Obligations.openShares(st, 'wage')) {
     const p = st.pawns[id];
@@ -538,7 +539,7 @@ function unpaid(st) {
 }
 // The servants of `ids` (unpaid) go home: to the household of a living parent, if it will have them (the move's yes), the reason
 // 'home'. Returns those with no home to go to, who ask for a place with another master (askPlace, at the round).
-function unpaidLeave(st, ids) {
+function unpaidLeave(st: State, ids) {
   const left = [];
   for (const id of ids) {
     const p = st.pawns[id],
@@ -580,7 +581,7 @@ VB.counter(
   'Pawns of st.demand weighed for a household short of people whose ask for food fell short, as kin and then as servants ' +
     '(sim/service, takeIn; VB-308)',
 );
-function takeIn(st, ids) {
+function takeIn(st: State, ids) {
   let available = null;
   for (const id of ids) {
     const hh = st.households[id];

@@ -1,4 +1,5 @@
 // @sys sim/pastimes [social]: own time (VB-1552; design.md, Work, Own time; target-v2, section 4.5): the table of pastimes (who may choose each,
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, AGES, cal } from './rules.ts';
 import { CHILD } from './roles.ts';
@@ -98,7 +99,7 @@ function callers(st, p, out) {
 }
 // Whether pawn p has anyone it might call on in its village, at home or not (sim/voice: a reason to ask leave for a visit): its parents,
 // children and siblings, then its close friends, living on another farm of its village; the first such, or null.
-function someoneToVisit(st, p) {
+function someoneToVisit(st: State, p) {
   const f = farmOf(st, p);
   if (!f || villageOf(st, p) === null) return null;
   const there = (id) => {
@@ -238,7 +239,7 @@ const DRAWN = Object.keys(PASTIMES).filter((k) => PASTIMES[k].weight);
 //   by the verb `pastime`.
 // The pastime pawn id is at now, or null: its wait still runs (the head's call and a talk's end move agent.idleUntil), it has no task
 // in hand, it is at no occasion and on no road, and the day is the one it was chosen on (the night ends it).
-function of(st, id) {
+function of(st: State, id) {
   const a = st.agents[id],
     r = a && a.pastime;
   if (!r || a.job || a.occasion !== null || travelling(a)) return null;
@@ -259,13 +260,13 @@ callerRule((st, a) => {
   return Math.hypot(a.x - st.w.hx[h], a.y - st.w.hy[h]) <= PASTIME.yard ? hh.id : null;
 });
 // What the card says of a pawn at a pastime, and with whom ("Visiting Karin at Norrgård"), or null.
-function line(st, id) {
+function line(st: State, id) {
   const r = of(st, id);
   return r ? PASTIMES[r.kind].words(st, st.agents[id], r) : null;
 }
 // Why pawn id may not spend its time at pastime `kind` now (args {with, until}), or null: what holds for any pawn, the planner's
 // choice and the played pawn's alike. Free: living, on no road, away at no bed and at no occasion.
-function why(st, id, kind, args) {
+function why(st: State, id, kind, args) {
   const no = living(st, id);
   if (no) return no;
   const a = st.agents[id],
@@ -341,7 +342,7 @@ VB.counter(
   'idleStroll',
   'Pawns the planner found no work given their own time by ownTime: a pastime chosen, a route begun for its walk (VB-205, VB-1552)',
 );
-function ownTime(st, a) {
+function ownTime(st: State, a) {
   VB.count.idleStroll++;
   const p = st.pawns[a.id];
   let kind = null,
@@ -382,7 +383,7 @@ function ownTime(st, a) {
 }
 // The pastimes open to pawn id now, for the played pawn's Actions: [{kind, args ({with}, or null), name, note, why (null: it may)}],
 // a visit for each it might call on and company for those free out of doors it likes best. Reads only, and draws nothing.
-function options(st, id) {
+function options(st: State, id) {
   const a = st.agents[id],
     p = st.pawns[id],
     out = [];

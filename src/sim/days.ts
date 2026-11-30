@@ -1,4 +1,5 @@
 // @sys sim/days [agency]: the day's duty of the outer levies (VB-462, VB-1767; design.md, Outer levies, Worked): the compiled index of the pawns
+import type { State } from '../types.ts';
 import { DAY } from './rules.ts';
 import * as Obligations from './obligations.ts';
 // on a day named today, read by the check of every task (the basis `owed`) and by the modules below sim/levies, which seats it at the
@@ -50,7 +51,7 @@ const TERMS = {
 //   Written only here.
 const today = (st) => Math.floor(st.t / DAY);
 // The household a pawn works for today, or null: one lookup, for the check of every task.
-function on(st, id) {
+function on(st: State, id) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
@@ -58,26 +59,26 @@ function on(st, id) {
 }
 // The kind of the body pawn id works for today ('household' | 'village'), or null: Days.on's id is of that kind (VB-1768: a routine's
 // day is the village's).
-function kindOn(st, id) {
+function kindOn(st: State, id) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
   return e && e[1] < OUTER.hours - 1e-9 ? st.obligations[e[0]].creditor.kind : null;
 }
 // Pawn id's duty today is over before its hours (a routine's work done, its days released, VB-1768): nothing more is booked.
-function release(st, id) {
+function release(st: State, id) {
   const d = st.daysToday,
     e = d && d.day === today(st) ? d.by[id] : null;
   if (e) e[1] = OUTER.hours;
 }
 // Whether pawn id has booked its day's hours today: its day owed is given (sim/agents' hours a pawn may work now read it)
-function given(st, id) {
+function given(st: State, id) {
   const d = st.daysToday,
     e = d && d.day === today(st) ? d.by[id] : null;
   return !!e && e[1] >= OUTER.hours - 1e-9;
 }
 // Pawn id has worked dt hours on a task of its creditor's: booked against the days owed, at most OUTER.hours a day.
-function worked(st, id, dt) {
+function worked(st: State, id, dt) {
   const d = st.daysToday,
     e = d && d.by[id];
   if (!e) return;
@@ -89,15 +90,15 @@ function worked(st, id, dt) {
     Obligations.fulfil(st, o.id, Math.min(n / OUTER.hours, Obligations.left(o)), 'days worked');
 }
 // The day's index begun for game day D, empty (sim/levies' step seats its pawns): the index itself.
-function begin(st, D) {
+function begin(st: State, D) {
   st.daysToday = { day: D, by: {} };
   return st.daysToday;
 }
 // Pawn id is on duty today under obligation oid; its hours are given (sim/levies' step, once its load is in).
-function seat(st, id, oid) {
+function seat(st: State, id, oid) {
   st.daysToday.by[id] = [oid, 0, 0];
 }
-function markGiven(st, id) {
+function markGiven(st: State, id) {
   st.daysToday.by[id][2] = 1;
 }
 export { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, markGiven };

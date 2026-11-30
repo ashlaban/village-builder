@@ -1,4 +1,5 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, weeding, reaping,
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -36,7 +37,7 @@ const rowAngle = (j) => (j.farm ? j.farm.rowAngle : 0);
 // Several hands on one field start on different rows: the nth worker on row -12 + 6n, five rows across the tile.
 const firstRow = (j, a) => -12 + 6 * (Math.max(0, j.claims.indexOf(a.id)) % 5);
 // The start of the pawn's first row on a field tile.
-function onField(st, a, j) {
+function onField(st: State, a, j) {
   const w = st.w,
     th = rowAngle(j),
     row = firstRow(j, a);
@@ -83,7 +84,7 @@ const threshJob = (hh, f) => ({
 });
 // Why household hh cannot sow field fd today, or null (VB-348): the course is not sown, the window is shut (or the thaw not come, VB-354),
 // the field is not hoed, or the household holds less than a field's seed of the crop, which is taken from its own grain (seed rye is rye).
-function sowWhy(st, hh, fd, c) {
+function sowWhy(st: State, hh: Household, fd, c) {
   const C = CROPS[fd.crop];
   if (!(C.seed > 0)) return `a field in ${fd.crop} is not sown`;
   if (!sowing(st, fd, c)) return `${fd.crop} is not sown in this season, or the ground is not thawed`;
@@ -128,7 +129,8 @@ function underHands(st, hh, fd, c, home) {
 }
 // The fields household hh's hands till when field fd of its farm f is beyond them now (underHands), else null (VB-1652: the reason the
 // player's plan gives for a hoeing or a sowing not posted).
-const beyondHands = (st, hh, fd, f) => (underHands(st, hh, fd, cal(st.t), homeOf(st, hh, f)) ? null : handsCap(st, hh));
+const beyondHands = (st: State, hh: Household, fd, f) =>
+  underHands(st, hh, fd, cal(st.t), homeOf(st, hh, f)) ? null : handsCap(st, hh);
 // Hoeing and sowing grow more urgent as the sowing window runs out.
 const inWindow = (st, j, c, U) => U.field + c.sday / U.fieldPerDay;
 // Reaping and hauling the sheaves grow more urgent as the frost the head expects nears (sim/weather frostExpected, VB-354, VB-1175):
@@ -460,7 +462,7 @@ KINDS.manure.can = { cartPays: () => true };
 const SOWN = ['sown', 'growing', 'ripe', 'stooks'];
 const yearOf = (st) => Math.floor(st.t / YEAR) * YEAR;
 // The farms of household hid, its own first and those it holds (a household's farms are few), or [] for none.
-function farmsOf(st, hid) {
+function farmsOf(st: State, hid) {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   if (!hh || hh.dissolved) return [];
   const home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];

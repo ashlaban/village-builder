@@ -1,4 +1,5 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
@@ -54,7 +55,7 @@ M_sim_eventkinds.eventKinds('sim/society', {
 // table of VB-286), plus the kin term; over the sea or beyond walking reach, `sea` times the hex steps, in hours (/ SPEED).
 const TIE = { hours: 8, sea: 1.6 };
 // The lookups Culture's functions take (VB-073): built from st on each call, so nothing in st.cenv is a function.
-function hooks(st) {
+function hooks(st: State) {
   const env = st.cenv;
   return {
     living: st.living,
@@ -87,7 +88,7 @@ function hooks(st) {
     },
   };
 }
-function initCulture(st, leanBySettlement, overrides = {}) {
+function initCulture(st: State, leanBySettlement, overrides = {}) {
   const env = (st.cenv = { t: st.t / YEAR, cultures: [], settlements: [], driftMul: 1 });
   const customs = Customs.fromArchetype('oldNordic');
   for (const [key, opt] of Object.entries(overrides)) customs[Customs.IDX[key]] = Customs.optIndex(key, opt);
@@ -117,7 +118,7 @@ function initCulture(st, leanBySettlement, overrides = {}) {
 }
 // The Culture settlement of village v, with the same id: its culture, a copy of the practice it keeps and its tie to the centre.
 // Seeding makes one per village; a village founded in play (sim/settle) gets one too, so the two lists keep the same ids.
-function addSettlement(st, v, culture, practice, tie) {
+function addSettlement(st: State, v, culture, practice, tie) {
   const s = {
     id: v.id,
     name: v.name,
@@ -136,7 +137,7 @@ function addSettlement(st, v, culture, practice, tie) {
 // hours (VB-290: it was unweighted steps), from the table of walking hours (sim/routes), or TIE.sea times the hex steps over SPEED over
 // the sea or beyond walking reach (a sea crossing costs more). `updateTies(st)` sets every settlement's; `updateTie(st, sid, people)` one
 // settlement's (by id), from its living people (a village's meeting, VB-278), counting the near kin of each who live in the centre.
-function updateTie(st, sid, people) {
+function updateTie(st: State, sid, people) {
   const env = st.cenv,
     s = env.settlements[sid],
     c = env.cultures[s.culture],
@@ -163,7 +164,7 @@ function updateTie(st, sid, people) {
   s.distance = d;
   s.kinLinks = kin;
 }
-function updateTies(st) {
+function updateTies(st: State) {
   const by = new Map(); // the living pawns of each settlement, in id order
   for (const id of st.living) {
     const p = st.pawns[id],
@@ -227,7 +228,7 @@ function stamp(st, p) {
 // The parts of a pawn's standing, [label, value]: the base, a farm held (or held before), age from 55, an office, for a holder and a holder's
 // spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the condition), ale poured,
 // the gifts given and the work days. It only reads (the page's Standing line calls it).
-function standingParts(st, p) {
+function standingParts(st: State, p) {
   const sp = spouseOf(st, p.id),
     holder = isHolder(st, p.id),
     spHolder = sp !== null && isHolder(st, sp);
@@ -272,7 +273,7 @@ function standingParts(st, p) {
   return parts;
 }
 const sumOf = (parts) => parts.reduce((s, x) => s + x[1], 0);
-function refreshStanding(st) {
+function refreshStanding(st: State) {
   for (const id of st.living) {
     const p = st.pawns[id];
     stamp(st, p);
@@ -359,7 +360,7 @@ function debtOf(st, id) {
 // Self-interest follows position: what would this option do for me, or for my children? For `people` (pawn records; all the living when
 // left out): a village's meeting refreshes its own (VB-278). Each household's first heir is ranked once a call (a memo by household);
 // the dead's interest is cleared at the death (sim/lifecycle, killPawn), so no walk of every pawn ever is made.
-function refreshInterests(st, people = null) {
+function refreshInterests(st: State, people = null) {
   const I = Customs.IDX,
     O = Customs.OFF,
     first = new Map();

@@ -1,4 +1,5 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
+import type { Household, State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -32,7 +33,7 @@ M_sim_eventkinds.eventKinds('sim/deer', {
 //   edges the region's forest-edge tiles in tile order, the year's (recounted at the year's first step, recount). Written here only.
 const wooded = (w, i) => w.biome[i] === B.FOREST || w.biome[i] === B.PINE;
 // A forest-edge tile: a wood tile with open land (not wood, not water) beside it.
-function edgeTile(w, i) {
+function edgeTile(w: World, i) {
   if (!wooded(w, i)) return false;
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
@@ -50,7 +51,7 @@ function byWood(w, i) {
 }
 const today = (st) => Math.floor(st.t / DAY);
 // Region r's deer now: logistic growth from head towards cap since the day they were set, in years.
-function stock(st, r) {
+function stock(st: State, r) {
   const D = st.deer,
     K = D.cap[r],
     n0 = D.head[r];
@@ -58,13 +59,13 @@ function stock(st, r) {
   return K / (1 + (K / n0 - 1) * Math.exp((-DEER.growth * (today(st) - D.since[r])) / YEAR_DAYS));
 }
 // Region r's deer against its capacity, from 0 to 1: how often they are met, in a crop or on a hunt.
-function density(st, r) {
+function density(st: State, r) {
   const K = st.deer.cap[r];
   return K > 0 ? Math.min(1, stock(st, r) / K) : 0;
 }
 // The forest edges counted again, once a year: a felled or cleared wood moves them, and the capacity with them; the deer of each region
 // are what they were, towards the new capacity (none where it has no edge left).
-function recount(st) {
+function recount(st: State) {
   const w = st.w,
     D = st.deer,
     R = w.regions.length,
@@ -79,14 +80,14 @@ function recount(st) {
   D.edges = found;
 }
 // The deer of a new run (sim/scenarios) or of a save made before them (sim/saves): every region at its capacity, as wild woods are.
-function initDeer(st) {
+function initDeer(st: State) {
   const R = st.w.regions.length;
   st.deer = { head: new Array(R).fill(0), since: new Array(R).fill(0), cap: new Array(R).fill(0), edges: [] };
   recount(st);
   for (let r = 0; r < R; r++) st.deer.head[r] = st.deer.cap[r];
 }
 // Each day the deer of a region graze DEER.graze cow-hours a deer over DEER.spots of its edge tiles, in turn through the year.
-function deerGraze(st, c) {
+function deerGraze(st: State, c) {
   const D = st.deer,
     S = DEER.spots;
   for (let r = 0; r < D.edges.length; r++) {
@@ -107,7 +108,7 @@ VB.counter(
 // In summer (sim/clock, CALENDAR): a standing crop beside a wood and beside a broken stretch of its village's fence (below
 // DEER.crop.below) is browsed with DEER.crop.chance times its region's deer against the capacity; it loses DEER.crop.loss of its yield
 // (sim/fields). Nobody is blamed: the deer are nobody's (the fence's keeper answers for cattle, sim/byre).
-function browseCrops(st) {
+function browseCrops(st: State) {
   const w = st.w;
   for (const v of st.villages) {
     const broken = v.fence.filter((s) => s.cond < DEER.crop.below);
@@ -162,7 +163,7 @@ function ruleFor(st, f) {
   }
   return 'landed';
 }
-function ground(st, house, hh = null, f = null) {
+function ground(st: State, house, hh: Household = null, f = null) {
   const rule = hh && f ? ruleFor(st, f) : 'free',
     leave = rule === 'leave' && holdsLeave(st, st.villages[f.village], hh);
   if (rule === 'leave' && !leave) return -1;
@@ -202,7 +203,7 @@ function game(st, hh, n) {
   Stores.put(st, hh, 'hide', (DEER.hunt.hide * n) / DEER.hunt.meat, 'hunt');
 }
 // A hunt at `site` for household hh, made and brought home at once (the tests' whole trip): the kills, 0 or 1.
-function hunt(st, hh, site) {
+function hunt(st: State, hh: Household, site) {
   const k = kill(st, site);
   game(st, hh, k * DEER.hunt.meat);
   return k;

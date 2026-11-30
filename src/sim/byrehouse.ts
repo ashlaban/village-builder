@@ -1,4 +1,5 @@
 // @sys sim/byrehouse [material]: the byre as a building (VB-1665): the making `byre` (a project of the household at its house, its stages the
+import type { Household, State } from '../types.ts';
 import { BUILD } from './rules.ts';
 import * as Projects from './projects.ts';
 import { declare } from './makings.ts';
@@ -13,7 +14,7 @@ import * as Fac from './facilityrecords.ts';
 
 // Why household hh may not begin a byre now, or null: a farm of its own with none, its cottage built, a village wood to fell its timber
 // in, none under way; beside any other project (VB-1668; the byre is a large project, as the barn is).
-function byreWhy(st, hh) {
+function byreWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   if (Fac.standing(st, f, 'byre')) return `${f.name} has a byre`;
@@ -57,9 +58,9 @@ const KINDS = {
 };
 // ---- the byres the run begins with ----
 // At seeding (sim/scenarios makeState): every farm has its byre, as the stall winter assumed before VB-1665.
-function seedByres(st) {
+function seedByres(st: State) {
   for (const f of st.farmsteads) Fac.seedOn(st, f, 'byre');
 }
 // A camp landed by hand (sim/scenarios landAlone): nothing stands on it, a byre neither.
-const noByre = (st, f) => Fac.raze(st, f, 'byre');
+const noByre = (st: State, f) => Fac.raze(st, f, 'byre');
 export { KINDS, byreWhy, seedByres, noByre };

@@ -1,4 +1,5 @@
 // @sys sim/marriage [agency]: a marriage (wed, the marry verb's act), the handover in life (the holder's rule for offering it, and the basis
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } from './rules.ts';
 import { emit, on } from './events.ts';
@@ -51,7 +52,7 @@ const { heldBy } = Offers;
 
 // A marriage (the marry command, VB-171): the union, both move to the home household, the event, ties, a spouse who held a farm of
 // their own hands it on (VB-153), and the wedding is called for the next day (VB-126).
-function wed(st, mId, fId, home) {
+function wed(st: State, mId, fId, home) {
   const m = st.pawns[mId],
     f = st.pawns[fId];
   for (const id of [mId, fId]) {
@@ -155,7 +156,7 @@ function keepShare(st, hh) {
 // not. The offer (the basis `handover`) goes to the first in line, due at `due` (the moving round's time; at once when null, at the
 // heir's wedding). Considered at a marriage into hh (settleMatch) and on the holder's birthday (sim/asking): one weighing a holder a
 // year, and one at a wedding. The new holder if it was handed on at once, else null.
-function handover(st, hh, rank, due = null) {
+function handover(st: State, hh: Household, rank, due = null) {
   if (hh.dissolved || hh.farmstead === null || heldBy(st, hh.holder, 'handover')) return null;
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),

@@ -1,4 +1,5 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, weeded, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } from './rules.ts';
@@ -97,7 +98,7 @@ const trample = (fd, deer = false) => {
 // crop's yield by the field's fertility, wetness (VB-721), soil and tilth, its crop's reading of the seasons (sim/weather, VB-354), the weeding missed
 // (`missed` more rounds: the one open at reaping), the strays' trampling and the deer's browsing. Read by the reaping's hours
 // (sim/fieldwork) and by the reaping.
-function standing(st, fd, missed = 0) {
+function standing(st: State, fd, missed = 0) {
   const E = st.ECON;
   return (
     CROPS[fd.crop].yield *
@@ -114,7 +115,7 @@ function standing(st, fd, missed = 0) {
 // A reaping ends on a field still ripe; one whose crop was lost meanwhile, to the frost or left standing (fieldsFrost, lostRipe: in
 // stubble, gone on to its next course), is reaped of nothing (VB-356: a lost crop was reaped all the same, and a next course of fallow
 // gave a NaN load).
-function reaped(st, fd, c) {
+function reaped(st: State, fd, c) {
   if (fd.stage !== 'ripe') return;
   if (fd.weedOpen) fd.weedMiss++;
   fd.stage = 'stooks';
@@ -152,7 +153,7 @@ function laidDown(fd, n) {
 const binned = (fd, seq) => {
   fd.bin = seq;
 };
-function reclaimed(st, fd) {
+function reclaimed(st: State, fd) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
   if (fd.stage === 'fallow' || fd.stage === 'scrub') fd.stage = 'stubble'; // its picture follows the stage (page/animate)
@@ -173,7 +174,7 @@ function abandoned(f) {
 // A field let go (the head's verb letField, sim/plans; VB-768): it leaves the farm's list and its tile passes back to the village, in
 // stubble or fallow as it lay: developed ground, outland any household of the village may take in again (sim/territory's freeFor). Only
 // an idle field is let go (the verb checks it: no crop, no sheaves, no job on it), so no work and no store is touched.
-function letGo(st, f, fd, c) {
+function letGo(st: State, f, fd, c) {
   const i = f.fields.indexOf(fd);
   if (i < 0) return;
   f.fields.splice(i, 1);
@@ -194,7 +195,7 @@ function letGo(st, f, fd, c) {
 // Field fd of farm `from` becomes farm f's (VB-034: an heir's field, as its house stands; sim/heirland settle): it leaves the list of the
 // farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; its
 // sheaves' barn entry was the old household's. Work on it was stopped by the caller.
-function passField(st, fromId, fd, toId, c) {
+function passField(st: State, fromId, fd, toId, c) {
   const f = st.farmsteads[fromId],
     g = st.farmsteads[toId],
     i = f.fields.indexOf(fd);
@@ -219,7 +220,7 @@ VB.counter(
 // a fallow course, reclaimed, broken) is LAPSE.years back, that bears no crop and no sheaves and has no task on it, leaves the farm's
 // list and is wild ground of its terrain at once (sim/spread's wild). A field with no use recorded (laid out, or an older save's) counts
 // from the day its farm emptied, or from today. A farm under restoration keeps its fields (a claimant is reclaiming them).
-function lapseFields(st, c) {
+function lapseFields(st: State, c) {
   const day = Math.floor(st.t / DAY);
   for (const f of st.farmsteads) {
     if (!f.fields.length || Projects.onFarm(st, f.id)) continue;
@@ -300,7 +301,7 @@ function rest(st, c) {
     }
 }
 // Daily crop rules, after routes and before buildings and fences decay. No random draws.
-function fieldsDay(st, c) {
+function fieldsDay(st: State, c) {
   const E = st.ECON;
   const day = Math.floor(st.t / DAY);
   eachWorked(st, (f, fd) => {
@@ -339,7 +340,7 @@ function fieldsDay(st, c) {
 // The autumn frost, on the year's frost day (sim/weather frostDay; sim/clock, CALENDAR: fieldsFrost, after fieldsDay): a crop still
 // standing is lost; a winter crop (rye) standing green is not (VB-348). Stooks are not lost at once: they wear a share a day from
 // today (stooksDecay, VB-2001).
-function fieldsFrost(st) {
+function fieldsFrost(st: State) {
   const lost = new Map(); // one line a holder, not one a field: holder -> {stage: count}
   eachWorked(st, (f, fd) => {
     if (CROPS[fd.crop].winter && fd.stage === 'growing') return;
@@ -379,7 +380,7 @@ VB.counter(
 // year's end (sim/clock), the sheaves standing in a worked field's stooks lose a share, by sim/lying's lossOver as a load lying out
 // does, booked to the field's holder as that load's loss is (the event lyingSpoilt, grain in rations); worn under LYING.quantum, what
 // is left is lost, the field goes on to its next course, and the frost is told. `days` over one: so many days at once (a test).
-function stooksDecay(st, days = 1) {
+function stooksDecay(st: State, days = 1) {
   const gone = new Map(); // holder -> [crop]
   eachWorked(st, (f, fd) => {
     VB.count.outDecay++;

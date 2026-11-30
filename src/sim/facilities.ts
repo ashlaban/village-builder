@@ -1,4 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
@@ -33,7 +34,7 @@ const FACILITIES = { mend: 0.6 };
 const ownerKey = (ref) => `${ref.type}:${ref.id}`;
 const all = (st) => st.facilities || [];
 // A facility's condition now: as it was at condAt, less its kind's wear for the years since once it stands. Allocates nothing.
-function conditionOf(st, fac) {
+function conditionOf(st: State, fac) {
   if (fac.built === null) return fac.condition;
   const F = FACILITY[fac.kind];
   return Math.max(0, fac.condition - ((F ? F.wear : 0) * (st.t - fac.condAt)) / YEAR);
@@ -57,7 +58,7 @@ function loadsLeft(F, from) {
 // project's steps are posted at its farm); a village is one. The tile has no facility, but a half-built one of the kind and owner whose
 // plan was dropped, which is taken up again. The owner's stores hold, free of other plans, the loads its stages still take. The kind's
 // own test of the tile.
-function foundWhy(st, kind, tile, ref) {
+function foundWhy(st: State, kind, tile, ref) {
   const F = Object.hasOwn(FACILITY, kind) ? FACILITY[kind] : null;
   if (!F) return `there is no facility ${kind}`;
   if (F.farm) return `a ${F.name} is begun as its farm's own project`;
@@ -86,7 +87,7 @@ function foundWhy(st, kind, tile, ref) {
 }
 // `kind` founded on `tile` for owner {type, id}: the facility (or the half-built one there, taken up again) and its owner's project
 // plan of its stages, whose loads are reserved now. The facility, or why not (foundWhy; the plan refused by the stores).
-function found(st, kind, tile, ref) {
+function found(st: State, kind, tile, ref) {
   const why = foundWhy(st, kind, tile, ref);
   if (why) return why;
   const F = FACILITY[kind];
@@ -129,7 +130,7 @@ register('found', {
 const mending = (st, fac) =>
   Projects.projectsOf(st, fac.owner.type, fac.owner.id).some((p) => p.what === 'upkeep' && p.facility === fac.id);
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
-function upkeepWhy(st, id) {
+function upkeepWhy(st: State, id) {
   const fac = Number.isInteger(id) ? all(st)[id] : null;
   if (!fac) return `there is no facility ${id}`;
   if (fac.built === null) return 'it is still being built';
@@ -176,7 +177,7 @@ on('planReviewed', (st, d) => {
   offerUpkeep(st, d.plan.holder, hh.holder === null ? { household: hh.id } : hh.holder);
 });
 // A village's review (sim/routines villageSteps), its alderman acting: its facilities' upkeep.
-function villageUpkeep(st, v, a) {
+function villageUpkeep(st: State, v, a) {
   if (st.facilities && st.facilities.length) offerUpkeep(st, { type: 'village', id: v.id }, a);
 }
 // ---- the work: a stage raised, a facility mended ----
@@ -222,7 +223,7 @@ function worked(st, j) {
 }
 // A village's facility steps (asked at the village, sim/kinds ASK): the open step of each of its plans that names a facility, owned by
 // the village. A household's are posted with its other project steps (sim/projects landProject).
-function villageWork(st, v, at, c, post) {
+function villageWork(st: State, v, at, c, post) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) {
     const s = p.facility !== undefined ? p.steps[p.open] : null;
     if (s)
@@ -275,7 +276,7 @@ const KINDS = {
   ),
 };
 // What the tile panel says of facility fac: its kind's name, its owner's name and its stage.
-function view(st, fac) {
+function view(st: State, fac) {
   const F = FACILITY[fac.kind],
     o = owner(st, fac.owner),
     who =

@@ -1,4 +1,5 @@
 // @sys sim/voice [agency]: a member's voice (VB-1555, VB-1763; design.md section 7, A member's voice; The levy and own hours, Grant and ask): a
+import type { Household, State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, cal, GOODWILL } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -48,7 +49,7 @@ VB.counter('leaveWeighed', "Entries of a member's day read by its head weighing 
 // Does the head's day want pawn id's hours: it gave the member hours (the first pass, or the head of its list) at a task with a deadline
 // today (`late`, the meal) or whose window closes within VOICE.closing days (sim/hands windowEnd: the sowing, the frost), as its estimate saw them when it
 // allotted the day. A member its day does not know is wanted for nothing.
-function wanted(st, hh, id, c) {
+function wanted(st: State, hh: Household, id, c) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day,
     list = day && day.lists[id];
@@ -118,7 +119,7 @@ on('planReviewed', (st, d) => {
 // (the game hour it begins on its first day; default that day's start, a whole day; several days are whole days), with (a pawn to
 // visit, or null)}, a dated grant from now or a day ahead, overlapping none of the member's. `contract` (a servant's free day,
 // sim/service; args.term): the head grants it by the contract, to a servant only.
-function grantWhy(st, head, id, terms, contract = false) {
+function grantWhy(st: State, head, id, terms, contract = false) {
   const p = Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
   if (!hh || hh.dissolved || hh.holder !== head) return `pawn ${head} is not the head of pawn ${id}'s household`;
@@ -163,7 +164,7 @@ VB.counter(
 // grant(st, head, id, terms, contract): the grant written onto the household's plan (grantWhy's terms; true, or why not). A grant of the
 // head's books goodwill to its credit, the worth of the levy hours it gives (GOODWILL.hour an hour: 3 rations for 8), and opinion follows;
 // a contract's books none. A leave from now begins at once (sim/voice begin).
-function grant(st, head, id, terms, contract = false) {
+function grant(st: State, head, id, terms, contract = false) {
   const why = grantWhy(st, head, id, terms, contract);
   if (why) return why;
   const p = st.pawns[id],
@@ -314,7 +315,7 @@ Offers.basis('lighter', {
 // ---- the leave taken ----
 // Pawn id's leave begins: it leaves the task in hand and spends the hours at its own time (sim/pastimes): the visit it asked leave for,
 // where the one it means is at home; else its own choice. The played pawn on its own commands chooses for itself.
-function begin(st, id) {
+function begin(st: State, id) {
   const g = grantOf(st, id);
   if (!g || g[5] === today(st)) return;
   g[5] = today(st); // begun today
@@ -379,7 +380,7 @@ function morning(st) {
 VB.counter('leaveAsked', 'Asks of leave made by a member of its head (sim/voice, VB-1555)');
 // Pawn id asks its head for leave from hour `from` (game hours), to visit `with` (or null), for `days` whole days (from a day's start)
 // where more than one: the verb ask, by its own rule (source 'pawn', the default author; any controller issues the same verb, VB-1756)
-function ask(st, id, from, w = null, days = 1) {
+function ask(st: State, id, from, w: World = null, days = 1) {
   const hh = homeOf(st, id);
   if (!hh) return 'it has no head to ask';
   VB.count.leaveAsked++;
@@ -398,7 +399,7 @@ VB.counter(
 );
 // Each hour of the working day: the leaves whose hour has come begin (the dated grants of each household's plan); after the morning's
 // allotment, the members' own asks.
-function hour(st, c) {
+function hour(st: State, c) {
   if (c.hour === WORK[0] - 1) morning(st);
   const d = today(st);
   for (const hid of st.liveHouseholds) {
@@ -413,7 +414,7 @@ VB.counter('lighterLook', "Members looked at at the season's turn for an ask of 
 // At household hh's season's turn (its first review, sim/levies): each levied member not on its own commands that took hours of its
 // levy in the season before asks its head a lighter levy of VOICE.lighter hours a day for this season, by its own rule (the default
 // author). One look a member a season.
-function lighter(st, hh, c) {
+function lighter(st: State, hh: Household, c) {
   if (hh.holder === null || hh.farmstead === null) return;
   const L = Levies,
     before = L.tallyOf(st, hh, c).before;
@@ -428,7 +429,7 @@ function lighter(st, hh, c) {
 on('seasonJudged', (st, d) => lighter(st, d.hh, d.c));
 VB.counter('lighterAsked', 'Asks of a lighter levy made by a member of its head (sim/voice, VB-1763)');
 // Pawn id asks its head a lighter levy of `hours` a day for the rest of the season: the verb ask, by its own rule (source 'pawn').
-function askLighter(st, id, hours) {
+function askLighter(st: State, id, hours) {
   const hh = homeOf(st, id);
   if (!hh) return 'it has no head to ask';
   VB.count.lighterAsked++;
@@ -454,7 +455,7 @@ function dutyCheck(st, o) {
 }
 // Would head h give member id the duty `type`: where none holds it, yes; where another does, only if member id is more skilled at the
 // type as the head sees it (sim/estimate skillSeen) than the holder.
-function dutyWilling(st, h, id, type) {
+function dutyWilling(st: State, h, id, type) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   const s = M_sim_steps.dutyOf(planOf(st, 'household', hh.id), type);
@@ -490,7 +491,7 @@ Offers.basis('duty', {
   what: dutyWords,
 });
 // Pawn id asks its head for the duty `type`: the verb ask, by its own rule (source 'pawn').
-function askDuty(st, id, type) {
+function askDuty(st: State, id, type) {
   const hh = homeOf(st, id);
   if (!hh) return 'it has no head to ask';
   VB.count.dutyAsked++;
@@ -526,14 +527,14 @@ function dutyLook(st, hh, day) {
   }
 }
 // The likely answer of pawn id's head to an ask of the duty `type`, as pawn id sees it: true, false, or null with no head.
-function dutyLikely(st, id, type) {
+function dutyLikely(st: State, id, type) {
   const hh = homeOf(st, id);
   return hh ? dutyWilling(st, hh.holder, id, type) : null;
 }
 // The likely answer of pawn id's head to an ask of leave from `from`, as pawn id sees it (principle "The future is someone's estimate"; everyone knows
 // everything for
 // now: sim/opportunities actorView): true, false, or null when it has no head to ask.
-function likely(st, id) {
+function likely(st: State, id) {
   const hh = homeOf(st, id);
   return hh ? willing(st, hh.holder, id, cal(st.t)) : null;
 }

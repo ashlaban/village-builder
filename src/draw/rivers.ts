@@ -1,4 +1,5 @@
 // @sys draw/rivers [presentation]: rivers drawn on the map, each river tile a curve from joint to joint, its banks, springs and reeds
+import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
@@ -6,7 +7,7 @@ import * as M_draw_season from './season.ts';
 
 // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
 // Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
-const width = (w, i) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
+const width = (w: World, i) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
 function bend(w, i) {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
@@ -75,7 +76,7 @@ function meander(w, x, y, wd) {
 // The river through land tile i as lines of points [x, y, width, dry]: one per inflow, from its joint (or one from the spring at a
 // source), past the bend to the joint downstream. A line runs on into a lake or the sea and widens there, dry falling from 1 to 0,
 // so the banks stop at the shore and the channel fades out.
-function lines(w, i) {
+function lines(w: World, i) {
   if (!w.river[i] || w.water[i]) return [];
   const b = bend(w, i),
     wi = width(w, i),
@@ -252,7 +253,7 @@ function crossings(w, ctx, all) {
 // Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0.
 // The paint only takes where the chunk already holds land (or the foam along a shore), so a river ends at the painted coastline.
 // look: the rows' season looks (draw/season rowLooks), or none: a river is iced as a lake is, by its tile's row (VB-083).
-function drawChunk(w, ctx, lv, cx, cy, full, look = null) {
+function drawChunk(w: World, ctx, lv, cx, cy, full, look = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     sc = lv.scale,
     x0 = cx * lv.size,
@@ -336,7 +337,7 @@ function dist2(x, y, a, b) {
 }
 // Drops the decoration items ({t, x, y, ...}) that stand in a river or on its bank, or whose crown (a tree's, 10 units above its foot)
 // would hide one, in place, and returns the array. loc: world/grid's hexLocator(w).
-function thin(w, items, loc) {
+function thin(w: World, items, loc) {
   const o = [0, 0],
     cache = new Map(),
     near = (x, y) => {

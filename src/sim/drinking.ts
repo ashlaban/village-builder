@@ -1,4 +1,5 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -46,7 +47,7 @@ function boothOf(st, p) {
 // already, so nothing is searched); one that sleeps in a booth, the booth's source, found once (sim/building, VB-1601); away at a bed
 // under the open sky or of no farm, the nearest source it may draw at by one search outward from where it stands (the site's source;
 // a well only its own village's).
-function sourceFor(st, p) {
+function sourceFor(st: State, p) {
   const f = homeFarm(st, p);
   if (f) return f.water || Water.source(st.w, f.house, st.villages[f.village]); // before its first morning: searched, not kept
   const b = boothOf(st, p);
@@ -147,7 +148,7 @@ VB.counter(
 // The step's entries due (sim/clock, only while any is held). A thirsty pawn still THIRST.leave hours without a drink leaves
 // whatever it does, a task rank never interrupts as well, and goes to drink (the verb, which names why not: then it waits for its
 // next day's end). One carrying a load home, at an occasion or under the player's command is asked again in an hour.
-function step(st) {
+function step(st: State) {
   for (const e of Due.take(st.thirstDue, st.t, atOf, st)) {
     VB.count.thirstDue++;
     const p = st.pawns[e.pawn],

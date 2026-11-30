@@ -1,4 +1,5 @@
 // @sys draw/season [presentation]: the season's look of the map, a band at a time (VB-083; design.md, Climate and travel beyond walking): the tint of
+import type { State, World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS } from '../sim/rules.ts';
 import * as Climate from '../sim/climate.ts';
@@ -67,7 +68,7 @@ function bandLook(state, lat, t) {
   return code(tint, lake, sea);
 }
 // Each band's look now: an array of codes, by band (0 the northmost).
-function looks(st) {
+function looks(st: State) {
   const out = [],
     on = !!(st && st.w); // a run with no climate yet (a save before VB-807): every band open, its normal winter's tint
   for (let b = 0; b < Climate.CLIMATE.bands; b++)
@@ -77,7 +78,7 @@ function looks(st) {
   return out;
 }
 // The rows' looks from the bands' (a Uint8Array a row), for the painters: what a chunk is painted in.
-function rowLooks(w, bands) {
+function rowLooks(w: World, bands) {
   const rows = new Uint8Array(w.ROWS);
   for (let r = 0; r < w.ROWS; r++) rows[r] = bands[Climate.bandOfRow(w, r)];
   return rows;

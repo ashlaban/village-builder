@@ -1,4 +1,5 @@
 // @sys sim/targets [material]: the head's target on each stored good a household makes (VB-698): the goods with a maker, declared at load by the
+import type { Household, State } from '../types.ts';
 import { BREW, AGES } from './rules.ts';
 import * as Rules from './registry.ts';
 import { targetOf } from './steps.ts';
@@ -41,7 +42,7 @@ const isMade = (good) => MADE.has(good);
 const madeGoods = () => [...MADE.keys()];
 const farmOf = (st, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 // The working hands of household hh: its living members from 14 to 59 who are not retired.
-function hands(st, hh) {
+function hands(st: State, hh: Household) {
   let n = 0;
   for (const id of hh.members) {
     const p = st.pawns[id],
@@ -51,10 +52,10 @@ function hands(st, hh) {
   return n;
 }
 // The household's rule's target for a good now: its need (the default target).
-const need = (st, hh, good) => MADE.get(good).need(st, hh, farmOf(st, hh));
+const need = (st: State, hh: Household, good) => MADE.get(good).need(st, hh, farmOf(st, hh));
 // The target household hh holds for a good: the one its plan compiled at its head's last review (sim/plans), else, before a first
 // review or with no plan, its need now. One read; allocates nothing.
-function target(st, hh, good) {
+function target(st: State, hh: Household, good) {
   const P = st.plans && st.plans.households,
     plan = P && P.get && P.get(hh.id),
     G = targetOf(plan, good);
@@ -63,7 +64,7 @@ function target(st, hh, good) {
 }
 // The bounds of a good's target for household hh, [least, most]: 0 to its need (where finite) and what the place and the hands allow
 // beyond it; null for a good no household makes. Read by the head's verb and the page's view, never in a step.
-function bounds(st, hh, good) {
+function bounds(st: State, hh: Household, good) {
   const M = MADE.get(good);
   if (!M) return null;
   const f = farmOf(st, hh),
@@ -74,7 +75,7 @@ function bounds(st, hh, good) {
 // What the page shows of the goods' targets: each made good's held stock, the target now, the household's rule's (its need), the
 // head's choice (null for none), its bounds and what the head reckons it can place of the asks it read beyond its need (VB-699: its
 // estimate, from plan.placed; 0 for none). Plain data.
-function view(st, hh, chosen, placed) {
+function view(st: State, hh: Household, chosen, placed) {
   const out = {};
   for (const [good, M] of MADE)
     out[good] = {

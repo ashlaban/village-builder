@@ -1,4 +1,5 @@
 // @sys sim/outlook [agency]: the supply outlook (VB-666): how long a household's food, fuel and hay last, on one scale (seasons of need) over the
+import type { Household, State } from '../types.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -153,7 +154,7 @@ function rows(list, F) {
 // A household planned by hand: one with a member whose automatic behaviour is off (VB-1753: any pawn's switch, read from the
 // controllers' index; it was the played pawn's alone). Its outlook counts an intake still to be worked only when a task of the plan
 // covers it; what is held, or needs no work, is counted as for any household.
-const handOf = (st, hh) => {
+const handOf = (st: State, hh: Household) => {
   if (st.controlled)
     for (const id of st.controlled) if (st.pawns[id].household === hh.id && !controlOf(st, id).auto) return true;
   return false;
@@ -482,7 +483,7 @@ function supply(own, w, needed, seasons, store, intakes, daily, use, c) {
   };
 }
 // The outlook of household hh by its plan now: plain data, as plan.outlook holds it. Reads the state only.
-function reckon(st, hh, plan, c = cal(st.t)) {
+function reckon(st: State, hh: Household, plan, c = cal(st.t)) {
   const f = farmOf(st, hh),
     F = c.day - c.sday,
     end = F + FRAME * SEASON_DAYS,
@@ -510,7 +511,7 @@ on('planReviewed', (st, d) => {
 });
 // The outlook household id's head made at its last review, for the page (Sim.supplyOutlook): a copy, with `stale` true when it was made
 // in an earlier season than now (it is made again at the first review of this one); null with no plan or before its first review.
-function supplyOutlook(st, id) {
+function supplyOutlook(st: State, id) {
   const plan = st.plans && st.plans.households.get(id),
     hh = st.households[id],
     c = cal(st.t),
@@ -526,7 +527,7 @@ function supplyOutlook(st, id) {
 }
 // The food outlook of household id as its head reckons it now, had it given `less` rations of grain away (VB-671: the gift form shows it
 // before and after); the same shape as supplyOutlook, fuel and hay 'none'. Computed when asked, stored nowhere; null with no plan.
-function giftOutlook(st, id, less = 0) {
+function giftOutlook(st: State, id, less = 0) {
   const hh = st.households[id],
     plan = st.plans && st.plans.households.get(id);
   if (!hh || hh.dissolved || !plan) return null;
@@ -563,7 +564,7 @@ function giftOutlook(st, id, less = 0) {
 // alderman (as sim/overview's warnings; a village never acts or estimates, a pawn does: principle "The future is someone's estimate"; principle "Every
 // act is a pawn's").
 // One pass over the village's farmsteads, with the card; stores nothing.
-function villageOutlook(st, vid, head = null) {
+function villageOutlook(st: State, vid, head = null) {
   const v = st.villages[vid],
     c = cal(st.t),
     F = c.day - c.sday,

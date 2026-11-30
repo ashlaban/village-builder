@@ -1,4 +1,5 @@
 // @sys sim/upgrade [agency]: the main building built up a rung as a task of the player's plan (VB-1660; Kim, 24 Nov 2026: "It should then be
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
@@ -46,7 +47,7 @@ const farmOf = (st, hid) => {
 // The timber household hh holds at home taken into the walls of its farm's own site s while they lack it (through sim/stores, the reason
 // 'build': what a project's step spends); the loads taken. Only for a cottage the upgrade task began: an unplayed household's timber
 // home is its firewood, cut at the house as before.
-function homeTimber(st, hh, s) {
+function homeTimber(st: State, hh: Household, s) {
   if (s.plot.open > WALLS) return 0;
   const walls = M_sim_sites.wallsOf(s),
     n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(walls, BUILD.timber));
@@ -91,7 +92,7 @@ VB.counter('campLook', 'Households read each working hour for a camp left to its
 // its cottage (beginCottage), as the solo start without `hand` makes it at the landing (sim/scenarios landAlone). Few farms are camps;
 // the rest are passed over at one read each (the work counter campLook).
 // And the played head's foundation task asks its review (askFoundation, VB-1663); its outbuilding begun takes the timber at home (outTimber).
-function ownRung(st) {
+function ownRung(st: State) {
   askFoundation(st);
   for (const id of planners(st)) outTimber(st, st.pawns[id].household); // an outbuilding whose first step is its walls (a byre, VB-1665)
   for (const hid of st.liveHouseholds) {

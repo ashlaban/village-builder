@@ -1,4 +1,5 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
+import type { Household, State } from '../types.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
@@ -103,7 +104,7 @@ on('planReviewed', (st, d) => {
 const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
 // @state household.tools: the condition of the household's tools, 0 (worn out: wood and stone) to 1 (sound), undefined for sound (a new
 //   household's first set is its own, made of what its members brought); written only here
-const condition = (hh) => (hh.tools === undefined ? 1 : hh.tools);
+const condition = (hh: Household) => (hh.tools === undefined ? 1 : hh.tools);
 // The seams for the set's grade (VB-762) and the whetstone (VB-743): what an hour wears, and the tools' share of the rate. 1 and TOOLS.share now.
 const wearOf = (st, hh) => TOOLS.wear * Whet.wearFactor(st, hh);
 const shareOf = () => TOOLS.share;
@@ -113,14 +114,14 @@ const toolsOf = (st, j) =>
   TOOLED[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × condition at a tooled kind, 1 otherwise.
 // Allocates nothing.
-function rate(st, j) {
+function rate(st: State, j) {
   const hh = toolsOf(st, j);
   if (!hh) return 1;
   const s = shareOf(st, hh);
   return 1 - s + s * condition(hh);
 }
 // `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear its household's tools.
-function wear(st, j, hours) {
+function wear(st: State, j, hours) {
   const hh = toolsOf(st, j);
   if (!hh || !(hours > 0)) return;
   hh.tools = Math.max(0, condition(hh) - hours * wearOf(st, hh));
@@ -129,8 +130,8 @@ function wear(st, j, hours) {
 const ironOf = (hh) => hh.iron || 0;
 // The blooms the household's mending wants: what would mend its tools whole from their condition now, or from the wooden ceiling if
 // below it (the mending up to it takes none; the head's target by default, VB-698).
-const mendingNeed = (hh) => ((1 - Math.max(condition(hh), TOOLS.wooden)) * TOOLS.mendIron) / TOOLS.mend;
-const wants = (st, hh) => ironOf(hh) < Targets.target(st, hh, 'iron');
+const mendingNeed = (hh: Household) => ((1 - Math.max(condition(hh), TOOLS.wooden)) * TOOLS.mendIron) / TOOLS.mend;
+const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'iron');
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it).
 Targets.made({
@@ -178,17 +179,17 @@ Rules.contribute({
 const freeWood = (st, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
 const canSmelt = (st, hh) => (hh.bogOre || 0) >= IRON.ore && freeWood(st, hh) >= IRON.wood;
 // A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
-function smelted(st, hh) {
+function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
   Stores.take(st, hh, 'bogOre', IRON.ore, 'smelt');
   Stores.take(st, hh, 'wood', IRON.wood, 'smelt');
   return Stores.put(st, hh, 'iron', 1, 'smelt');
 }
 // The condition the household's mending reaches: whole with iron for a mending, else the wooden ceiling (VB-121).
-const ceiling = (hh) => (ironOf(hh) >= TOOLS.mendIron - 1e-9 ? 1 : TOOLS.wooden);
+const ceiling = (hh: Household) => (ironOf(hh) >= TOOLS.mendIron - 1e-9 ? 1 : TOOLS.wooden);
 // A mending finished: the tools a tenth sounder, up to whole; what it mends above the wooden ceiling takes iron, a tenth of a bloom for
 // a tenth, and goes only as far as the iron held. 1 if it mended anything, else 0.
-function mended(st, hh) {
+function mended(st: State, hh: Household) {
   const c = condition(hh),
     free = Math.max(0, Math.min(TOOLS.mend, TOOLS.wooden - c));
   let above = Math.max(0, Math.min(TOOLS.mend - free, 1 - c - free));
@@ -214,14 +215,14 @@ const polesOf = (hh) => hh.poles || 0;
 //   taken as it sets out from its house, used by the mending, put back in its household's store when it is next home (sim/agents)
 // A mender setting out (sim/methods labour's setOut): from inside its house, a pole of its own household's taken into its hand; none
 // where it sets out from elsewhere or the household holds none. Returns 0: nothing set out with but the pole.
-function takePole(st, a) {
+function takePole(st: State, a) {
   if (a.pole || !a.inside) return 0;
   const hh = st.households[st.pawns[a.id].household];
   if (hh && !hh.dissolved && polesOf(hh) >= 1 && Stores.take(st, hh, 'poles', 1, 'mend') > 0) a.pole = 1;
   return 0;
 }
 // A pole in hand brought home (sim/agents placeAtHome): into its household's store.
-function homePole(st, a) {
+function homePole(st: State, a) {
   if (!a.pole) return;
   const hh = st.households[st.pawns[a.id].household];
   if (hh && !hh.dissolved) Stores.put(st, hh, 'poles', a.pole, 'mend');
@@ -229,7 +230,7 @@ function homePole(st, a) {
 }
 // The condition a stretch at `cond` is mended to by pawn `a` (its owner writes it): whole with the pole it carried, used here, else
 // POLES.patch (or what it had).
-function mendTo(st, a, cond) {
+function mendTo(st: State, a, cond) {
   if (a && a.pole) {
     delete a.pole;
     return 1;

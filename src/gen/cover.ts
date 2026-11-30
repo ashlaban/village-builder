@@ -1,4 +1,5 @@
 // @sys gen/cover [kernel]: what a tile's cover holds, as the generator lays it and as the editor sets it by hand; a world's arrays kept and put back
+import type { World } from '../types.ts';
 import { csample } from '../world/grid.ts';
 import { B, BIOMES, setBiome } from '../world/biomes.ts';
 import { mulberry32 } from './noise.ts';
@@ -17,7 +18,7 @@ function meadowStones(seed, i, macroAt, hillDist) {
 }
 // A land tile given another cover by hand (the editor; before a run is seeded on the world): its biome (the page recolours it), a wood's trees at
 // full cover and a meadow's stones, as generate lays them. Its height, rain and rivers stay; water, and a cover of water, are refused.
-function set(w, i, b) {
+function set(w: World, i, b) {
   if (w.water[i] || BIOMES[b].water) return false;
   setBiome(w, i, b);
   w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);
@@ -41,12 +42,12 @@ function set(w, i, b) {
 // page drops when it puts a world back, page/editplace): the editor seeds a run on its world to show what is
 // placed, and takes the run away again before anything on the land changes. What a run adds to the world of its own (w.dev, the wear of
 // paths, fish, forage) is made anew by each seeding and is not kept.
-function keep(w) {
+function keep(w: World) {
   const kept = {};
   for (const k of Object.keys(w)) if (ArrayBuffer.isView(w[k])) kept[k] = w[k].slice();
   return { arrays: kept, veinKind: w.veinKind.slice(), keys: new Set(Object.keys(w)) };
 }
-function restore(w, kept) {
+function restore(w: World, kept) {
   for (const k of Object.keys(w)) if (!kept.keys.has(k)) delete w[k]; // what a run added: its wear, its caches
   for (const k of Object.keys(kept.arrays)) w[k].set(kept.arrays[k]);
   w.veinKind.length = 0;

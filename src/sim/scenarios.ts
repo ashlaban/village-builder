@@ -1,4 +1,5 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
+import type { State, World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, cal } from './rules.ts';
@@ -71,7 +72,7 @@ M_sim_eventkinds.eventKinds('sim/scenarios', {
 // The end of seeding: a stream for each system, then the living's traits and each household's head (VB-254), and their skills
 // (VB-475), from the stream `traits`.
 // Also for a state made outside the scenarios (tests/lib/tiny.js).
-function startStreams(st, seedNum) {
+function startStreams(st: State, seedNum) {
   splitStreams(st, seedNum);
   M_sim_passage.unshut(st); // a world seeded again holds no closed field of the run before
   M_sim_weather.seedWeather(st, cal(st.t)); // last year's seasons and this spring's (VB-354), from the weather's own stream
@@ -87,7 +88,7 @@ function startStreams(st, seedNum) {
 
 // Founders, or with `solo` one settler alone on a village of one farm, landed with what a founders household of the village brings.
 // hand (solo; VB-1651): the settler is planned by hand, and lands with no field or meadow under way.
-function seedFounders(w, seedNum, solo = false, site = -1, hand = false) {
+function seedFounders(w: World, seedNum, solo = false, site = -1, hand = false) {
   const S = fromState((seedNum * 2654435761) ^ 0x51ed),
     rand = drawer(S);
   const comp = landComponents(w),
@@ -113,7 +114,7 @@ function seedFounders(w, seedNum, solo = false, site = -1, hand = false) {
   // turns; where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
   // carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
   const farms = (v) => st.farmsteads.filter((f) => f.village === v.id);
-  const rotations = new Map(villages.map((v) => [v.id, v === village ? 'three' : 'peas']));
+  const rotations = new Map<number, string>(villages.map((v) => [v.id, v === village ? 'three' : 'peas']));
   for (const f of farms(village)) if (!second && !solo && f === farms(village)[2]) f.firstRotation = 'peas';
   const keyOf = (f) => f.firstRotation || rotations.get(f.village);
   const backup = second ? farms(village).at(-1) : farms(village)[1];
@@ -219,7 +220,7 @@ const BANDS = [
 ]; // share of villages, farms from, farms to
 const VILLAGE_SPACING = 10; // steps between village centres
 const NOT_TOWN = ' (the market town, a test bed known to decay: not evidence that a town emerges)';
-function seedPopulous(w, seedNum, testbed = false) {
+function seedPopulous(w: World, seedNum, testbed = false) {
   const S = fromState((seedNum * 2654435761) ^ 0x9091),
     rand = drawer(S);
   const [lo, hi] = POPULATION[w.N < 15000 ? 'tiny' : w.N < 40000 ? 'small' : 'big'],
@@ -383,7 +384,7 @@ function standing(w, S, rand, gen, sizes, scenario, seedNum, byHand = null, peop
   return st;
 }
 // Debug scenario: two villages, three generations on record, adult children, an empty farm and a ruin.
-function seedHeirs(w, seedNum) {
+function seedHeirs(w: World, seedNum) {
   const S = fromState((seedNum * 2654435761) ^ 0x2a11),
     rand = drawer(S);
   const comp = landComponents(w),
@@ -558,7 +559,17 @@ function moveBefore(R, farmsteads, by) {
   for (const f of farmsteads) if (f.emptySince !== undefined && f.emptySince !== null) f.emptySince += by;
 }
 // t0: the start hour, START unless seed() was asked for a spring start (or a test's own state, tests/lib/tiny.js, passes SPRING)
-function makeState(w, S, R, households, farmsteads, villages, used, scenario, t0 = springStart ? SPRING : START) {
+function makeState(
+  w: World,
+  S,
+  R,
+  households,
+  farmsteads,
+  villages,
+  used,
+  scenario,
+  t0 = springStart ? SPRING : START,
+): State {
   seal();
   moveBefore(R, farmsteads, t0 - SPRING);
   M_sim_water.layWalk(w); // VB-1581: the walk to fresh water, from the land as generated
@@ -687,7 +698,7 @@ function makeState(w, S, R, households, farmsteads, villages, used, scenario, t0
   // @state culture.values: {generosity, piety, ambition, honour}; the means of its living adults' values (VB-519), each to a thousandth,
   //   reckoned at its yearly reckoning and at a split (culture.js, through sim/traits' addValues); an archetype's at the start
   rand(); // the yearly weather factor's draw (VB-354 left it to sim/weather), kept so that seeding draws as before
-  const st = {
+  const st: State = {
     t: t0,
     tick: t0 * TICKS,
     rng: seeding(S),
@@ -874,7 +885,7 @@ function drawRotation(w, rand, centre, farms) {
 const giveRye = (st) => giveCrops(st, () => 'three');
 // places: what was placed by hand, for the 'manual' scenario (seedManual). opts: {rye} (giveRye), {site} (solo: the tile chosen), {hand}
 // (solo: no field begun at the landing, VB-1651).
-function seed(w, seedNum, scenario = 'founders', places = null, opts = null) {
+function seed(w: World, seedNum, scenario = 'founders', places = null, opts = null) {
   if (scenario === 'manual') return seedManual(w, seedNum, places);
   springStart = !!(opts && opts.spring);
   try {
@@ -915,7 +926,7 @@ function winterStores(st) {
 // water (siteWater: the walk, the daily fetch, the well's band). [{house, field, hours, score, water}]; the player's choice is
 // `seed(w, n, 'solo', null, { site: house })`, the verb the start screen issues for the played settler; the village's own
 // placing sets its house within a few steps of the tile chosen.
-function soloSites(w, seedNum) {
+function soloSites(w: World, seedNum) {
   const st = seedFounders(w, seedNum, true, -1, true),
     S = M_sim_settle,
     v = st.villages[0],

@@ -1,4 +1,5 @@
 // @sys sim/attention [agency]: the charge a pawn minds beside its task (VB-251; `mind`, VB-1750): taken up and let go, within reach or out of it,
+import type { State } from '../types.ts';
 import { cal } from './rules.ts';
 import { on, emit } from './events.ts';
 import { workTick } from './progress.ts';
@@ -45,7 +46,7 @@ const holds = (a, ref) => {
   return (slot === 'full' ? a.assigned.full : a.assigned.mind[ref.key]) === ref.n;
 };
 // A run saved before VB-1750 held its charge in agent.side {partial, background} (no kind was partial): the background task is the mind.
-function loaded(st) {
+function loaded(st: State) {
   for (const a of st.agents) {
     const j = a.side && a.side.background;
     if (a.assigned && 'background' in a.assigned) {
@@ -60,7 +61,7 @@ function loaded(st) {
 // Why the pawn may not mind charge j now, or null: j is no minded kind, the pawn minds one that bars (or yields) as j does, or j is out
 // of reach of the pawn, of its full task's site (a full task never takes a charge out of reach) or of a charge it minds. A pawn with no
 // task in hand and no charge may take a charge out of its reach: it sets out for it (VB-136: the herder takes the herds to their pasture).
-function mindWhy(st, a, j) {
+function mindWhy(st: State, a, j) {
   if (attentionOf(j) === 'full') return `${j.key} is not a charge to mind`;
   const yields = !!KINDS[j.kind].yields;
   for (const c of charges(a)) {
@@ -72,7 +73,7 @@ function mindWhy(st, a, j) {
 }
 // The pawn takes up charge j; one out of its reach, with no task in hand, it sets out for. The kind's `held` says what taking it up
 // does (VB-136: the herds go out with the herder).
-function hold(st, a, j) {
+function hold(st: State, a, j) {
   settle(st, j);
   a.mind = a.mind ? [...a.mind, j] : [j];
   assign(a, 'mind', j.key);
@@ -82,7 +83,7 @@ function hold(st, a, j) {
   rerate(st, j);
 }
 // The pawn lets go of charge j, which stays posted, with its progress, for others; reckoned at tick t.
-function unhold(st, a, j, t = workTick(st)) {
+function unhold(st: State, a, j, t = workTick(st)) {
   settle(st, j, t);
   const i = j.claims.indexOf(a.id);
   if (i >= 0) j.claims.splice(i, 1);
@@ -94,7 +95,7 @@ function unhold(st, a, j, t = workTick(st)) {
   rerate(st, j);
 }
 // A walk in hand is trodden up to here first, at the weight of the herds it drives, and goes on from there (treadTo reads the charge).
-function dropMind(st, a) {
+function dropMind(st: State, a) {
   if (!a.mind) return;
   if (a.path && a.leg && a.leg.kind === 'walk') {
     halt(st, a, true, true);
@@ -105,14 +106,14 @@ function dropMind(st, a) {
 // The matcher offers a pawn that minds a charge only tasks within its reach (a full one beyond it never, until the urgency switch;
 // VB-136: the herder may take other work within reach of the pasture); null when job j may be bid for, else why not. A kind that
 // `yields` (VB-362: spinning, done beside the work at the house) bars nothing: a task out of its reach lets it go (reachAfter).
-function offerWhy(st, a, j) {
+function offerWhy(st: State, a, j) {
   const bg = chargeOf(a);
   if (attentionOf(j) !== 'full') return mindWhy(st, a, j);
   if (bg && !inReach(st, bg, j.site)) return `${j.key} would take the charge ${bg.key} out of reach`;
   return null;
 }
 // The pawn takes a full task by the urgency switch (or an order): a charge the new site takes out of reach is let go.
-function reachAfter(st, a) {
+function reachAfter(st: State, a) {
   if (!a.mind || !a.job) return;
   for (const c of [...a.mind]) if (!inReach(st, c, a.job.site)) unhold(st, a, c);
 }
@@ -124,7 +125,7 @@ function reachAfter(st, a) {
 // the herds home).
 // The holder's leg has begun or ended (its charge reckoned before it changed; sim/legs tells it, legChanged): out of reach the charge
 // is let go, else its rate is told again if its minding changed.
-function mindCheck(st, a) {
+function mindCheck(st: State, a) {
   if (!a.mind) return;
   const walking = a.path && a.leg && a.leg.kind === 'walk';
   for (const j of a.mind.length > 1 ? [...a.mind] : a.mind) {

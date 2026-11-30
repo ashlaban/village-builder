@@ -1,4 +1,5 @@
 // @sys sim/aims [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -83,7 +84,7 @@ function handsOf(st, hh) {
 }
 // The share of the last season's work hours the household's hands stood idle (1 with none counted; 0 with no hands): read from the
 // count sim/agents keeps as their work is reckoned (household.workHours), not from the record.
-function idleShare(st, hh, c) {
+function idleShare(st: State, hh: Household, c) {
   const hands = handsOf(st, hh);
   if (!hands) return 0;
   const key = c.year * 4 + c.season,
@@ -112,7 +113,7 @@ function targetsMet(st, plan, hh, f, c) {
   return !hh.herds.length || hh.hay >= (H.level - H.ahead) * winterNeed(st, hh);
 }
 // Does the household have a surplus now ({met, food, idle}: each part, and all).
-function surplusOf(st, plan, hh, f, c) {
+function surplusOf(st: State, plan, hh: Household, f, c) {
   const met = targetsMet(st, plan, hh, f, c),
     food = foodSpare(st, hh) >= 0,
     idle = idleShare(st, hh, c) > AIMS.idle;
@@ -120,7 +121,7 @@ function surplusOf(st, plan, hh, f, c) {
 }
 // The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first (who has the home farm) when two or more are ranked; null for none. With the ranking's length.
-function heirOf(st, hh) {
+function heirOf(st: State, hh: Household) {
   const ranking = heirRanking(st, hh),
     from = ranking.length >= 2 ? 1 : 0;
   for (let i = from; i < ranking.length; i++) {
@@ -152,7 +153,7 @@ VB.counter(
 );
 // The menu: the options open to the household now, each {what, weight, tile | heir}, computed for the holder (never stored). Only for a
 // holder with a surplus and no project (VB.count.aimMenu).
-function menu(st, plan, hh, f) {
+function menu(st: State, plan, hh: Household, f) {
   VB.count.aimMenu++;
   const head = hh.holder,
     ambition = 1 + Traits.of(st, head, 'ambition'),
@@ -229,7 +230,7 @@ function tryCrop(st, hh, f, A, c) {
   return done;
 }
 // One option of the menu, by one draw from the stream `plans` over their weights; null for an empty menu.
-function choose(st, options) {
+function choose(st: State, options) {
   if (!options.length) return null;
   let total = 0;
   for (const o of options) total += o.weight;
@@ -403,7 +404,7 @@ function lookAt(st, hh, f, M, c) {
 }
 // The look at making `what` of household hh's head now, out of its yearly turn, or with hh omitted of every head holding its farm, in
 // the order of the villages' farms (the tests' starter): the households that began one.
-function lookNow(st, what, hh) {
+function lookNow(st: State, what, hh: Household) {
   const M = makingOf(what),
     c = cal(st.t),
     out = [];
@@ -451,7 +452,7 @@ on('projectHanded', (st, d) => {
 });
 // Why household hh may not begin a barn now, or null (the verb barn): a farm of its own with none, no booth, none under way, a village
 // wood to fell its timber in; beside any other project (VB-1668).
-function barnWhy(st, hh) {
+function barnWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   if (Facilities.standing(st, f, 'barn')) return `${f.name} has a barn`;
@@ -461,7 +462,7 @@ function barnWhy(st, hh) {
 }
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
 // plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
-function heirWhy(st, hh, heir) {
+function heirWhy(st: State, hh: Household, heir) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];

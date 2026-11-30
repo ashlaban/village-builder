@@ -1,4 +1,5 @@
 // @sys sim/newground [material]: new ground made: a field's site felled and grubbed when it is a wood (VB-1525), cleared of its stones, its ground
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, ECON, TRAVEL } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -24,7 +25,7 @@ const STONES_PER_LOAD = 25;
 // Felling done on a wood broken to a field (VB-1525; Kim, 23 Nov): every tree standing on it is felled (sim/forest's fellAll, as a plot's
 // are) and its wood, ECON.woodPerTrip a tree, lies at the site as timber left lying, the household's (sim/lying, sim/building's
 // leftTimber): its hands carry it home to the woodpile a load a trip, or it rots at the frost. The project's next step, grubbing, opens.
-function finishFell(st, f, hh, plan) {
+function finishFell(st: State, f, hh: Household, plan) {
   const tile = plan.steps[plan.open].place,
     wood = fellAll(st, tile) * ECON.woodPerTrip;
   woodTaken(st, tile); // felled, it leaves its village's wood (sim/territory), as a plot's tile does when it is cleared
@@ -33,20 +34,20 @@ function finishFell(st, f, hh, plan) {
   emit(st, 'stepDone', { type: 'household', id: f.household, plan });
 }
 // Grubbing done: the stumps are out, the tile is meadow and leaves its village's wood (sim/forest's clearTile); clearing opens.
-function finishGrub(st, f, hh, plan) {
+function finishGrub(st: State, f, hh: Household, plan) {
   clearTile(st, plan.steps[plan.open].place);
   emit(st, 'stepDone', { type: 'household', id: f.household, plan });
 }
 // Clearing done: the stones go to the household's store, the tile is bare ground; the project's next step, breaking, opens.
 // `plan` is the household's field plan whose step the job was (sim/projects' onProject).
-function finishClear(st, f, hh, plan) {
+function finishClear(st: State, f, hh: Household, plan) {
   const tile = plan.steps[plan.open].place;
   clearStones(st, tile, hh);
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project's next step opens (sim/plans)
 }
 // The stones cleared off `tile` go to household hh's heap (VB-332: through the stores; a common field's to the household of the one who
 // finished the clearing, VB-100), and the tile is bare ground.
-function clearStones(st, tile, hh) {
+function clearStones(st: State, tile, hh: Household) {
   const w = st.w,
     loads = Math.round(w.stones[tile] / STONES_PER_LOAD);
   if (loads > 0 && hh) Stores.put(st, hh, 'stone/granite', loads, 'clear'); // cleared stone is granite (VB-733)
@@ -56,7 +57,7 @@ function clearStones(st, tile, hh) {
 }
 // Breaking done: the stake is the household's own land, a field in stubble; on ground never farmed (w.dev 0) its soil starts fresh
 // (SOIL.fresh, VB-149). The project is finished.
-function finishBreak(st, f, plan) {
+function finishBreak(st: State, f, plan) {
   const tile = plan.steps[plan.open].place;
   realiseStake(st, st.households[f.household], tile);
   const fd = broken(st, tile, f.fields.length + (f.left ? f.left.gone : 0), plan.ground); // the fields made so far, those let go among them (VB-768)
@@ -69,7 +70,7 @@ function finishBreak(st, f, plan) {
 // A new field in stubble on `tile`, its ground broken: farmed land from now. A farm's (finishBreak) or a village's common field (VB-100,
 // sim/commons), whose holder adds it to its list. `ground`: the plan's, the biome the tile had when the project began (a plan from an older
 // save has none: the tile's now).
-function broken(st, tile, id, ground) {
+function broken(st: State, tile, id, ground) {
   const w = st.w,
     fd = newField(w, id, tile, w.dev[tile] ? SOIL.start : SOIL.fresh, st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)

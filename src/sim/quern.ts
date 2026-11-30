@@ -1,4 +1,5 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { rockKey } from '../world/geology.ts';
 import { YEAR } from './rules.ts';
@@ -35,7 +36,7 @@ const QUERN = {
 };
 // The rock of the village's ground, by its key (world/geology ROCKS): the bedrock under its green, of which the start's querns are. A
 // world made without the ground layers is granite.
-function villageRock(st, v) {
+function villageRock(st: State, v) {
   return rockKey(st.w, v.center) || 'granite';
 }
 // A rock a quern can be hewn of: a kind of the good 'quern' (sim/goods: sandstone and granite, the best grit first).
@@ -49,7 +50,7 @@ function setQuern(hh, q) {
   hh.quern = q;
 }
 // A save from before VB-733 named the quern's stone `rock`: it is its kind; one from before VB-761 has no grade: it is sound.
-function quernsLoaded(st) {
+function quernsLoaded(st: State) {
   for (const hh of st.households) {
     const q = hh.quern;
     if (q && (q.kind === undefined || q.grade === undefined))
@@ -61,14 +62,14 @@ const rowOf = (q) => Goods.kindRow('quern', q.kind).grades[q.grade];
 // The hour a quern wears out: QUERN.years times its grade's life after it was made.
 const endOf = (q) => q.made + QUERN.years * rowOf(q).life * YEAR;
 // The household's working quern, or null: none, or worn out.
-const quernOf = (st, hh) => (hh.quern && st.t < endOf(hh.quern) ? hh.quern : null);
+const quernOf = (st: State, hh: Household) => (hh.quern && st.t < endOf(hh.quern) ? hh.quern : null);
 // Years left of the household's quern (0 when worn out; null with none).
-const yearsLeft = (st, hh) => (hh.quern ? Math.max(0, (endOf(hh.quern) - st.t) / YEAR) : null);
+const yearsLeft = (st: State, hh: Household) => (hh.quern ? Math.max(0, (endOf(hh.quern) - st.t) / YEAR) : null);
 // The grinding speed of a quern against sound sandstone's: its kind's grit, times its grade's work.
 const speed = (q) => rowOf(q).grit;
 // A household of the scenario's start has a sound quern of its village's bedrock where that is sandstone or granite, else granite, of an
 // age below QUERN.startAge years spread by its id, so that the start's querns do not all wear out in one year.
-function startQuern(st, hh) {
+function startQuern(st: State, hh: Household) {
   const rock = rockOf(st, hh),
     age = (hh.id * 7) % QUERN.startAge;
   setQuern(hh, { kind: hewable(rock) ? rock : 'granite', grade: Workmanship.SOUND, made: st.t - age * YEAR });
@@ -76,10 +77,10 @@ function startQuern(st, hh) {
 // A new quern is wanted from QUERN.renewYears before the old one ends, or at once with none. It is hewn of a load on the heap that is
 // of a rock it can be hewn of; the load comes from the household's building step (sim/building), picked (field stone is granite) or
 // quarried where the rock can be hewn, within the step's reach; elsewhere it comes from the fair, when VB-302's fair trades the good.
-const wanted = (st, hh) => !hh.quern || st.t >= endOf(hh.quern) - QUERN.renewYears * YEAR;
-const canHew = (st, hh) => hh.farmstead !== null;
+const wanted = (st: State, hh: Household) => !hh.quern || st.t >= endOf(hh.quern) - QUERN.renewYears * YEAR;
+const canHew = (st: State, hh: Household) => hh.farmstead !== null;
 // The rock of the best load on the heap a quern can be hewn of (the quern's kinds in their order: sandstone's grit first), or null.
-function hewLoad(hh) {
+function hewLoad(hh: Household) {
   const kinds = Goods.kindsOf('quern');
   for (let i = 0; i < kinds.length; i++) if ((hh.stone[kinds[i]] || 0) >= 1) return kinds[i]; // the heap by rock (sim/stores)
   return null;
@@ -96,12 +97,12 @@ const millNear = (st, hh) => ((nearCtx.hh = hh), Rules.value(st, 'millNear', nea
 const hewWanted = (st, hh) => held(st, hh) < Targets.target(st, hh, 'quern') && !millNear(st, hh);
 Targets.made({ good: 'quern', unit: 'stone', whole: true, need: () => 1, most: () => 0, held });
 // The heap lacks a load a wanted quern can be hewn of (sim/building's building step fetches one, of a rock that can be hewn).
-const wantsStone = (st, hh) => hewWanted(st, hh) && canHew(st, hh) && hewLoad(hh) === null;
+const wantsStone = (st: State, hh: Household) => hewWanted(st, hh) && canHew(st, hh) && hewLoad(hh) === null;
 // ---- grinding: a job at home while the household holds grain above its seed reserve and fewer than QUERN.flourDays of its need in flour ----
-const flourWanted = (st, hh) =>
+const flourWanted = (st: State, hh: Household) =>
   hh.flour < QUERN.flourDays * dailyNeed(st, hh) && grainOf(hh) - reserved(st, hh, 'grain') > 1e-9;
 // A job's grinding: QUERN.perHour * QUERN.grindHours grain, at most the grain above the seed reserve and what the flour stock lacks.
-function ground(st, hh) {
+function ground(st: State, hh: Household) {
   const want = Math.max(0, QUERN.flourDays * dailyNeed(st, hh) - hh.flour),
     n = Stores.takeSpare(st, hh, Math.min(QUERN.perHour * QUERN.grindHours, want), 'grind');
   if (n > 0) Stores.put(st, hh, 'flour', n, 'grind');
@@ -109,7 +110,7 @@ function ground(st, hh) {
 }
 // ---- hewing: a load of sandstone or granite off the heap, QUERN.hewHours at home; in winter, or in any season with no working quern;
 // the quern is of the load's rock (VB-733), of the grade drawn by its hewer `by`'s skill at stonework (VB-761; none named: sound) ----
-function hewn(st, hh, by = null) {
+function hewn(st: State, hh: Household, by = null) {
   const rock = hewLoad(hh);
   if (!hewWanted(st, hh) || !canHew(st, hh) || rock === null) return false;
   Stores.take(st, hh, 'stone/' + rock, 1, 'quern');

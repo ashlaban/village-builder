@@ -1,11 +1,12 @@
 // @sys sim/fish [kernel]: fish in rivers, lakes and the sea (VB-117): each river and small lake tile's stock, lowered by a catch and recovering in
+import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FISH, DAY } from './rules.ts';
 import { reachTiles } from './walking.ts';
 // closed form, and a house's fishing ground: the nearest bank within reach whose water holds fish
 
 // Fresh stocks for a world: every water full; the settlement generator calls it, and a load of a save made before fishing.
-function initFish(w) {
+function initFish(w: World) {
   // @state w.fish: Float32Array per tile; a river or small lake tile's fish stock from 0 to 1 as of the day in w.fishDay, recovering
   //   FISH.recover a day, read in closed form (stock; Rules for cost, 3); 1 on every other tile (the sea and large lakes do not run down)
   // @state w.fishDay: Int32Array per tile; the game day the tile's w.fish was last set (0 for a tile never fished)
@@ -14,7 +15,7 @@ function initFish(w) {
 }
 // The size of the lake each lake tile lies in, in tiles (0 off lakes): from the generated world, which play never changes, so it is
 // worked out once a world and kept beside it, not saved.
-function lakeSizes(w) {
+function lakeSizes(w: World) {
   if (w.lakeSize) return w.lakeSize;
   const size = new Int32Array(w.N),
     seen = new Uint8Array(w.N);
@@ -36,17 +37,17 @@ function lakeSizes(w) {
   return size;
 }
 // Water fish live in: a river tile, a lake or the sea.
-const isWater = (w, i) => i >= 0 && (w.water[i] === 1 || w.river[i] > 0);
+const isWater = (w: World, i) => i >= 0 && (w.water[i] === 1 || w.river[i] > 0);
 // Its stock runs down with fishing: a river tile, or a lake of fewer than FISH.bigLake tiles.
-const runsDown = (w, i) => w.river[i] > 0 || (w.water[i] === 1 && !w.ocean[i] && lakeSizes(w)[i] < FISH.bigLake);
+const runsDown = (w: World, i) => w.river[i] > 0 || (w.water[i] === 1 && !w.ocean[i] && lakeSizes(w)[i] < FISH.bigLake);
 const today = (st) => Math.floor(st.t / DAY);
 // The stock of water tile i now, from 0 to 1.
-function stock(st, i) {
+function stock(st: State, i) {
   const w = st.w;
   return runsDown(w, i) ? Math.min(1, w.fish[i] + FISH.recover * (today(st) - w.fishDay[i])) : 1;
 }
 // A trip's catch at water tile i, in rations: FISH.trip times its stock; the stock falls by FISH.take (not the sea's nor a large lake's).
-function landCatch(st, i, frac = 1) {
+function landCatch(st: State, i, frac = 1) {
   const w = st.w,
     s = stock(st, i);
   if (runsDown(w, i)) {
@@ -61,7 +62,7 @@ VB.counter(
 );
 // The fishing ground of a house: the nearest bank (walkable land, not a river, next to water) within FISH.reach walking steps whose
 // richest neighbouring water holds at least FISH.least; ties by the search's order. {shore, water}, or null.
-function ground(st, house) {
+function ground(st: State, house) {
   const w = st.w,
     tiles = reachTiles(w, house, FISH.reach);
   for (let n = 0; n < tiles.length; n++) {

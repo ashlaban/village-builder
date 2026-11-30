@@ -1,4 +1,5 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
+import type { Household, State } from '../types.ts';
 import { emit } from './events.ts';
 // plans of steps, each opening when the one before is done; sim/plans writes them; what a building site lacks (VB-1407); and who may
 // begin a project of its own and how a step's job ends (VB-1408)
@@ -21,7 +22,7 @@ import { emit } from './events.ts';
 //   Written only by sim/plans (which hears the lower modules' changes by events: a step done, a right lost, a store short); read here.
 // The plans a holder has (an empty list for none; never written to).
 const NONE = [];
-function projectsOf(st, type, id) {
+function projectsOf(st: State, type, id) {
   const P = st.plans && st.plans.projects,
     list = P && P[type].get(id);
   return list || NONE;
@@ -32,12 +33,12 @@ function projectsOf(st, type, id) {
 // buildStep, the well's and the drain's looks, ownByre; how heads should choose among parallel projects is VB-1472's), by the verb
 // dropProject, and by makeProject to mark a plan `side`. A settler household's cottage and a small construction (plan.small) are not
 // counted. Those begun beside it (plan.side) come after it: the first made is the one read. Allocates nothing.
-function ownOf(st, id) {
+function ownOf(st: State, id) {
   for (const plan of projectsOf(st, 'household', id)) if (plan.what !== 'cottage' && !plan.small) return plan;
   return null;
 }
 // The open step of the household's large project of its own choosing (ownOf), or null. Allocates nothing.
-const openOf = (st, id) => {
+const openOf = (st: State, id) => {
   const plan = ownOf(st, id);
   return plan ? plan.steps[plan.open] : null;
 };
@@ -64,7 +65,7 @@ const supplied = (s) => lacks(s, s.timber) === 0;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at
 // the house, VB-255), one for every such plan (a barn, a cart and a boat may be under way at once, VB-1414): [{key (its plan's own),
 // site, need, dest, owner}] for sim/building's timber trips, in the order of the plans; an empty list (not allocated) for none.
-function timberOf(st, f) {
+function timberOf(st: State, f) {
   if (f.household === null) return NONE;
   let out = NONE;
   for (const plan of projectsOf(st, 'household', f.household)) {
@@ -82,16 +83,16 @@ function timberOf(st, f) {
   return out;
 }
 // Every live project plan, in the order of holders' types and ids (a few per village at most).
-function forEach(st, fn) {
+function forEach(st: State, fn) {
   if (!st.plans || !st.plans.projects) return;
   for (const type of ['household', 'village', 'pawn'])
     for (const list of st.plans.projects[type].values()) for (const plan of list) fn(plan);
 }
 // The holder a plan names: a household, a village or a pawn.
-const holderOf = (st, ref) =>
+const holderOf = (st: State, ref) =>
   (ref.type === 'household' ? st.households : ref.type === 'village' ? st.villages : st.pawns)[ref.id];
 // The restoration under way on farm id (a claimant's project plan, sim/farmclaims), or null: the claimants' plans are few.
-function onFarm(st, id) {
+function onFarm(st: State, id) {
   const P = st.plans && st.plans.projects;
   if (P) for (const list of P.pawn.values()) for (const plan of list) if (plan.farm === id) return plan;
   return null;
@@ -101,7 +102,7 @@ function onFarm(st, id) {
 // design.md section 15, A controller for any pawn; it was the played head's alone): no project of the household's is begun by its
 // own rule (the land step, the head's look at a boat, a cart, a tar pit: sim/aims) until the choice is cleared or the pawn left to
 // itself; the controller's own verbs go through. Allocates nothing.
-function heldOff(st, id) {
+function heldOff(st: State, id) {
   const plan = st.plans && st.plans.households.get(id),
     hh = st.households[id],
     p = hh && hh.holder !== null ? st.pawns[hh.holder] : null;
@@ -113,7 +114,7 @@ function heldOff(st, id) {
 // dissolved, its head does not hold off projects, and it has no plan of that making under way. Neither a booth nor another project
 // stops it (Kim, 21 Nov 2026: small constructions are built beside any other). The one read of it for the head's yearly look (sim/aims,
 // VB-678), which then asks the making's own `want` (a cart, a boat, a tar pit). Allocates nothing.
-function mayBegin(st, hh, what) {
+function mayBegin(st: State, hh: Household, what) {
   return !!hh && !hh.dissolved && !heldOff(st, hh.id) && !underWay(st, hh.id, what);
 }
 // The one way the job j of household hh's project step ends (VB-1408): when an open step of hh's project plans is still j's (its kind,
@@ -121,7 +122,7 @@ function mayBegin(st, hh, what) {
 // done (stepDone, naming that plan: sim/plans opens the next or finishes the plan). Whether it ended. hh is the step's holder, which the
 // caller names (the hand's household, or a barn's j.owner).
 const END = { place: true };
-function stepEnds(st, j, hh, effect, ask = END) {
+function stepEnds(st: State, j, hh: Household, effect, ask = END) {
   const plan = hh ? planAt(st, 'household', hh.id, j.kind, ask.place ? j.site : undefined) : null;
   if (!plan) return false;
   effect(st, j, hh, plan, plan.steps[plan.open]);
@@ -129,7 +130,7 @@ function stepEnds(st, j, hh, effect, ask = END) {
   return true;
 }
 // Whether household id has a plan of the making `what` under way (one of a making at a time, VB-1414). Allocates nothing.
-function underWay(st, id, what) {
+function underWay(st: State, id, what) {
   for (const plan of projectsOf(st, 'household', id)) if (plan.what === what) return true;
   return false;
 }
@@ -137,13 +138,13 @@ function underWay(st, id, what) {
 const emptyProjects = () => ({ household: new Map(), village: new Map(), pawn: new Map(), heirPlots: [] });
 // The plan of the job's household whose open step the job still is (not given up or contested away meanwhile; sim/plans, sim/stakes), or
 // null: the one read of it, for the land steps' finishers (which end that plan) and sim/jobs' hourly sweep of project tasks.
-const onProject = (st, j) => planAt(st, 'household', j.owner.id, j.kind, j.site);
+const onProject = (st: State, j) => planAt(st, 'household', j.owner.id, j.kind, j.site);
 // The open steps of the household's project plans but a plot's and a cottage's (a new field's clear and break, a meadow, a boat...), each
 // posted once the step before it is done, and not while it waits for timber (VB-300). A plot the household clears for its heir (VB-255) is
 // posted as every plot is (plotWork). The key is the step's kind at the farm:
 // a plan begun beside another with steps of a kind it has (`side`, VB-1651, VB-1668) adds its plan's id, so the keys of several plans
 // under way do not meet (VB-1414).
-const landProject = (st, hh, f, c, post) => {
+const landProject = (st: State, hh: Household, f, c, post) => {
   for (const p of projectsOf(st, 'household', hh.id)) {
     const s = p.what !== 'plot' && p.what !== 'cottage' ? p.steps[p.open] : null;
     if (s && supplied(s))

@@ -1,4 +1,5 @@
 // @sys sim/strip [derived]: the strip (VB-1764; design.md section 7, Plans at four scales: The page; The timetable): every body's plan, at every
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
@@ -131,7 +132,7 @@ const bearsFrom = (st, of, body) =>
 // May pawn `looker` read the strip of body {kind, id} (the actor view)? Any pawn its own; the body that levies it: its household, its
 // village, an outer levier its household or itself bears a levy of; the agent of a body its body's (the head its members', the alderman
 // its village's). Null looks as the world does (a tool, the page with no pawn played).
-function mayRead(st, looker, body) {
+function mayRead(st: State, looker, body) {
   if (looker === null || looker === undefined) return true;
   if (!alive(st, looker)) return false;
   const hh = hhOf(st, looker);
@@ -320,7 +321,7 @@ function householdRow(st, hh, vid, zoom, d0) {
 // day {made, edited}; ahead, the steps given to nobody in particular; season, a household's targets (each with its hours left, the
 // head's estimate: sim/estimate setLeft) and their sum against its labour budget (plan.budget, as last reckoned), its fit, and the
 // outer levies it bears and lays; year, a village's routines and the levies it lays, a household's year steps and levies}. Read only.
-const strip = (st, body, zoom = 'today', looker = null) =>
+const strip = (st: State, body, zoom = 'today', looker = null) =>
   !body || mayRead(st, looker, body) ? stripOf(st, body, zoom, looker) : null;
 // The strip with no actor view: for the facades, which read what the page read before the strip (VB-1765 draws the strip in their place).
 function stripOf(st, body, zoom, looker) {
@@ -385,14 +386,14 @@ function stripOf(st, body, zoom, looker) {
 // Sim.timetable(st, hh, viewer): household hh's strip of today as VB-477's timetable gave it, or null with no day (or one the viewer
 // may not read): {household, viewer, made, edited (the last change by the verbs on the day, standing until the day is next allotted, or
 // null: {t, by, who, the words for who made it}), members: [{id, now, entries, rest, free}] (listOf)}.
-function timetable(st, hh, viewer = null) {
+function timetable(st: State, hh: Household, viewer = null) {
   const S = stripOf(st, { kind: 'household', id: hh.id }, 'today', viewer);
   if (!S || S.made === null) return null;
   const members = S.rows.filter((r) => r.list).map((r) => ({ id: r.id, ...r.list }));
   return { household: hh.id, viewer: S.reckoner, made: S.made, edited: S.edited, members };
 }
 // Sim.agenda(st, pawn): pawn id's own strip of today, its queue, open work and plan laid in days (sim/ahead agenda), by its own estimate.
-function agenda(st, id) {
+function agenda(st: State, id) {
   if (!Number.isInteger(id)) return null;
   const S = strip(st, { kind: 'pawn', id }, 'today', id);
   return S ? S.rows[0].agenda : null;
@@ -403,7 +404,7 @@ function agenda(st, id) {
 // ({lo, mid, hi}, or null). With `key`, the call is to that task (VB-1926): to, its key; come, the hours until the member is at it, not
 // urgent (the load brought in first, then the walk out from home) and urgent (straight from where it stands): {calm, now}, or null for
 // a task gone.
-function callCost(st, id, viewer = null, key = null) {
+function callCost(st: State, id, viewer = null, key = null) {
   const p = st.pawns[id],
     a = st.agents[id],
     hh = p.household === null ? null : st.households[p.household];
@@ -433,7 +434,7 @@ function callCost(st, id, viewer = null, key = null) {
 }
 // Pawn id's task in hand as pawn `viewer` reckons it (the pawn itself when null): {key, label, done (the share done, exact), left
 // ({lo, mid, hi}, the hours its work left takes, or null for a task held beside its work)}, or null with none. For the pawn's card.
-function taskLeft(st, id, viewer = null) {
+function taskLeft(st: State, id, viewer = null) {
   const j = st.agents[id].job;
   if (!j) return null;
   const who = viewer === null || viewer === undefined ? id : viewer,
@@ -463,7 +464,7 @@ function aboveTargets(st, hh) {
 // Where a run until the inhabited pawn's task ends begins: {pawn, key (its task in hand, or null: the next it takes is adopted), leg,
 // hid, edited (the hour of the head's last change of the day), offer (the next offer's id), above (aboveTargets)}; null when no pawn is
 // played or it is dead.
-function taskFrom(st) {
+function taskFrom(st: State) {
   const pl = st.player;
   if (!pl || st.pawns[pl.pawn].died !== null) return null;
   const a = st.agents[pl.pawn],
@@ -484,7 +485,7 @@ function taskFrom(st) {
 // (the task and leg adopted, the offers looked at) and writes nothing to st. The stops: the pawn's task ended or cut; the walk or work it
 // was in ended or cut; another changed its household's day (a call); a request for help made or asked of its household; one of the
 // household's stores crossing its target.
-function taskStop(st, from) {
+function taskStop(st: State, from) {
   const pl = st.player;
   if (!pl || pl.pawn !== from.pawn || st.pawns[from.pawn].died !== null)
     return { why: 'none', text: 'The pawn you played is gone.' };

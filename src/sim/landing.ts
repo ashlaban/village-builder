@@ -1,4 +1,5 @@
 // @sys sim/landing [kernel]: a site read before anyone has settled (the solo start): its soil, water, wood and room, and the best sites of a land
+import type { World } from '../types.ts';
 import { B, BIOMES } from '../world/biomes.ts';
 import { FRESHES, BANDS, band, bandMid, sourceNear } from '../world/water.ts';
 import { farmable, openGround, fertility } from './crops.ts';
@@ -40,9 +41,9 @@ const wooded = (w, i) => w.biome[i] === B.FOREST || w.biome[i] === B.PINE;
 // The band of a reading by its rows: 3 for the first met, down to 0 for none.
 const bandOf = (rows, meets) => 3 - (rows.findIndex(meets) + 1 || rows.length + 1) + 1;
 // The land as it lies before anyone lands: the walk to water is laid (sim/water), nothing else is touched.
-const lay = (w) => layWalk(w);
+const lay = (w: World) => layWalk(w);
 // Why a farm cannot stand round tile i, or null: the village's own placing, tried on nothing (it writes no world before its finish).
-function why(w, i) {
+function why(w: World, i) {
   if (!(i >= 0) || w.water[i]) return 'That is water';
   if (w.river[i]) return 'A river runs here';
   if (w.biome[i] !== B.MEADOW)
@@ -55,7 +56,7 @@ function why(w, i) {
 // walk: hours one way, name: the source's, well: the band's name of a well there or null, dig: its hours, byWell: whether the
 // fetch reckoned is a well's, the source lying further, srcHours: the day's fetch at the source alone}; wood: {band, n: wooded tiles within
 // woodSteps, steps: to the nearest}; stars: the three bands' sum, 0 to 9}. check: whether a farm's room is tried (why).
-function read(w, i, check = true) {
+function read(w: World, i, check = true) {
   lay(w);
   const no = check ? why(w, i) : null,
     pass = walkable(w),
@@ -101,7 +102,7 @@ function read(w, i, check = true) {
 // The n sites a newcomer is pointed to, no two within LANDING.apart steps: the best by the reading's stars among the meadows the
 // village's own search scores highest, and, so that the choice shows what differs, one of them by running water or a lake where
 // the land has such a site and the best have only wells. One pass over the meadows, then a reading of the best LANDING.read.
-function best(w, n = 3) {
+function best(w: World, n = 3) {
   lay(w);
   const cand = [];
   for (let i = 0; i < w.N; i++) {

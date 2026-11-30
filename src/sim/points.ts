@@ -1,4 +1,5 @@
 // @sys sim/points [derived]: the decision points open to a pawn's controller (VB-1757; design.md section 15, Decision points;
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -163,7 +164,7 @@ VB.counter(
 //   name (levy, days), keep (levy, day, pawn, K), breach (levy, days), lapse (levy, left): the outer levies' (levyPoints, VB-1769);
 //   workday (body: a village it is the alderman of, day, what): its next work day to call, by the day it is called by rule (the verb
 //     callWorkday, at least OUTER.notice days ahead; VB-1768).
-function decisions(st, id) {
+function decisions(st: State, id) {
   const p = Number.isInteger(id) ? st.pawns[id] : null;
   if (!p || p.died !== null) return [];
   const out = [],

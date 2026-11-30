@@ -1,5 +1,6 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
+import type { State } from '../types.ts';
 
 // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
 //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
@@ -8,13 +9,13 @@ const party = (n) => (n === 0 ? null : n > 0 ? { type: 'household', id: n - 1 } 
 const code = (p) => (!p || p.type === 'pawn' ? 0 : p.type === 'household' ? p.id + 1 : -p.id - 1);
 const userOf = (st, tile) => party(st.owner[tile]);
 // owner is {type: 'household'|'village', id} or null; the tile is marked for the Land overlay (st.landDirty, sim/claims)
-const setOwner = (st, tile, owner) => {
+const setOwner = (st: State, tile, owner) => {
   st.owner[tile] = code(owner);
   if (st.landDirty) st.landDirty.add(tile);
 };
 // Seeding: house and fields belong to the household, or to the village when the farm stands empty; the centre (unless it is a house)
 // belongs to the village. Its wood is claimed as outland (sim/territory, VB-326).
-function seedOwners(st) {
+function seedOwners(st: State) {
   st.owner = new Int32Array(st.w.N);
   for (const v of st.villages) {
     setOwner(st, v.center, { type: 'village', id: v.id });
@@ -28,7 +29,7 @@ function seedOwners(st) {
 // Farm f is worked by party o from now (a household founded on it, sim/membership; its village when it stands empty): its house, fields
 // and meadows, and the use of each holding split off it that its old user worked (VB-034: a field owned by an heir whose house is not
 // yet built), its title kept. A holding split off and worked by another party stays theirs.
-function farmTo(st, f, o) {
+function farmTo(st: State, f, o) {
   const was = userOf(st, f.house),
     T = titlesOf(st);
   const ft = T && T.get(f.house);
@@ -46,20 +47,20 @@ function farmTo(st, f, o) {
 // systems loaded before sim/trust (the job board, the plans, the clock); a few live trusts at most, so a walk over them allocates nothing.
 const NONE = [];
 // The live trust of the farm of household hhId, or null.
-function trustOf(st, hhId) {
+function trustOf(st: State, hhId) {
   const live = st.liveTrusts || NONE;
   for (let i = 0; i < live.length; i++) if (st.trusts[live[i]].household === hhId) return st.trusts[live[i]];
   return null;
 }
 // The live trust whose farm pawn `id` holds (it lives with the trustee), or null.
-function trustOfHolder(st, id) {
+function trustOfHolder(st: State, id) {
   const live = st.liveTrusts || NONE;
   for (let i = 0; i < live.length; i++)
     if (st.households[st.trusts[live[i]].household].holder === id) return st.trusts[live[i]];
   return null;
 }
 // The farms household hhId holds in trust for kin, in the order of the trusts (none: a shared empty list).
-function heldFarms(st, hhId) {
+function heldFarms(st: State, hhId) {
   const live = st.liveTrusts || NONE;
   let out = NONE;
   for (let i = 0; i < live.length; i++) {
@@ -86,7 +87,7 @@ function tilesOf(st, key, t) {
   return out;
 }
 // The title over tile `tile` (its own holding's, else its farm's), or null; a walk over the titles, tens at most.
-function titleAt(st, tile) {
+function titleAt(st: State, tile) {
   const T = titlesOf(st);
   if (!T) return null;
   const t = T.get(tile);
@@ -95,12 +96,12 @@ function titleAt(st, tile) {
   return null;
 }
 // Who owns tile: the title's owner, else its user ({type, id} or null).
-const ownerOf = (st, tile) => {
+const ownerOf = (st: State, tile) => {
   const t = titleAt(st, tile);
   return t ? { ...t.owner } : userOf(st, tile);
 };
 // The owner's code (st.owner's coding) of every tile under a title, for a reader that walks the tiles: null when there is none.
-function ownedCodes(st) {
+function ownedCodes(st: State) {
   const T = titlesOf(st);
   if (!T) return null;
   const m = new Map();
@@ -109,7 +110,7 @@ function ownedCodes(st) {
 }
 const same = (a, b) => !!a && !!b && a.type === b.type && a.id === b.id;
 // The holdings (their keys) whose `right` ('own' or 'use') lies with party {type, id}: the farms, by farmstead, then the holdings split off.
-function holdingsOf(st, who, right) {
+function holdingsOf(st: State, who, right) {
   if (right !== 'own' && right !== 'use') throw new Error(`holdingsOf: no right ${right}`);
   const T = st.titles || new Map(),
     out = [];
@@ -122,7 +123,7 @@ function holdingsOf(st, who, right) {
   return out;
 }
 // The fields household hhId owns (the share rule counts them, SHARES.perField): its farm's, with the titles' gains and losses.
-function fieldsOwned(st, hhId) {
+function fieldsOwned(st: State, hhId) {
   const own = st.farmsteads[st.households[hhId].farmstead],
     T = titlesOf(st);
   if (!T) return own.fields.length;
@@ -156,7 +157,7 @@ function titleFor(st, key, why) {
   return t;
 }
 // Field (or meadow) record fd of farm f becomes a holding of its own, held as its farm was; returns its key (its tile).
-function split(st, f, fd, why) {
+function split(st: State, f, fd, why) {
   const kind = f.fields.includes(fd) ? 'field' : (f.meadows || []).includes(fd) ? 'meadow' : null;
   if (!kind) throw new Error(`split: tile ${fd.tile} is not a field or meadow of ${f.name}`);
   if (!st.titles) st.titles = new Map();
@@ -177,7 +178,7 @@ function split(st, f, fd, why) {
   return fd.tile;
 }
 // The holding's own passes to party `to` on `basis` (a ruling, an inheritance); its user works it as before.
-function transfer(st, key, right, to, basis, why) {
+function transfer(st: State, key, right, to, basis, why) {
   if (right !== 'own') throw new Error(`transfer: only own passes (${right})`);
   const t = titleFor(st, key, why);
   Object.assign(t, { owner: { type: to.type, id: to.id }, since: st.t, basis, why });
@@ -185,7 +186,7 @@ function transfer(st, key, right, to, basis, why) {
   return t;
 }
 // The holding's use is granted to party `to` for `rent`, its owner unchanged: its tiles are worked by `to` (st.owner).
-function grant(st, key, right, to, rent, why) {
+function grant(st: State, key, right, to, rent, why) {
   if (right !== 'use') throw new Error(`grant: only use is granted (${right})`);
   const t = titleFor(st, key, why);
   Object.assign(t, { user: { type: to.type, id: to.id }, since: st.t, rent, why });
@@ -194,7 +195,7 @@ function grant(st, key, right, to, rent, why) {
 }
 // The title ends: the holding is one with its farm again, owned and worked as the farm is (a farm: by its household, or its village when it
 // stands empty). Returns whether there was one.
-function end(st, key, why) {
+function end(st: State, key, why) {
   const t = st.titles && st.titles.get(key);
   if (!t) return false;
   const tiles = tilesOf(st, key, t);

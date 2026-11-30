@@ -1,4 +1,5 @@
 // @sys sim/sites [material]: a party's site of a new farm (VB-787; design.md, Moving to new land, Settling in steps): staked at the moving round, its
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -67,11 +68,11 @@ function index(st) {
   }
   return x;
 }
-const siteOf = (st, id) => (st.sites && st.sites.length ? index(st).by.get(id) || null : null);
+const siteOf = (st: State, id) => (st.sites && st.sites.length ? index(st).by.get(id) || null : null);
 // The site of farm fid's own cottage (farmSite), or null.
-const ofFarm = (st, fid) => (st.sites && st.sites.length ? index(st).farms.get(fid) || null : null);
+const ofFarm = (st: State, fid) => (st.sites && st.sites.length ? index(st).farms.get(fid) || null : null);
 const staked = (s) => s.farm === undefined;
-const byId = (st, id) => (st.sites || []).find((s) => s.id === id) || null;
+const byId = (st: State, id) => (st.sites || []).find((s) => s.id === id) || null;
 const leaderClaim = (s) => ({ type: 'pawn', id: s.leader });
 const ownerOf = (st, s) => {
   if (!staked(s)) {
@@ -85,7 +86,7 @@ const ownerOf = (st, s) => {
 // A site staked by the party's leader (sim/settle's verb stakeSite): its tiles marked used and staked by the leader, the house's ground
 // developed (routes go round it), its booth's tile beside the house, and the leader's trail from the home green (VB-447's verb blaze;
 // none where no wood lies between). The site.
-function stakeSite(st, a) {
+function stakeSite(st: State, a) {
   const w = st.w,
     leader = a.party.all[0],
     s = {
@@ -129,7 +130,7 @@ function stakeSite(st, a) {
 // A farm's own site (VB-1937): the cottage of farm f, whose household is founded, built as a site's is (its house tile cleared by
 // its steps, then the stages), its household's own work (farmWork). `at` (a save's cottage plan, sitesLoaded): the house tile's steps
 // done and the cottage's stages as they stand. The site.
-function farmSite(st, f, at = null) {
+function farmSite(st: State, f, at = null) {
   const s = {
     id: st.siteSeq++,
     leader: null,
@@ -159,12 +160,12 @@ function farmSite(st, f, at = null) {
 }
 // The steps of a farm's own house tile before its cottage: felled and grubbed where wooded, as the cottage plan's were (sim/fieldplans
 // fellSteps); not grubbed for thick scrub nor cleared of scrub and stones, the tile being its yard already.
-const houseSteps = (st, house) => fellSteps(st, house).map((k) => k.kind);
+const houseSteps = (st: State, house) => fellSteps(st, house).map((k) => k.kind);
 // A farm's own site's work, asked at each farm after its plans (sim/kinds): its house tile's open step, then the cottage's open stage,
 // the walls waiting for their timber (farmTimber, fetched by sim/building timberWork); none while the cottage waits (sim/building
 // cottageWaits: the household roofless, or outside the slack in its shelter unless its plan asks). Jobs of the household's own, ranked by
 // role as any (no party), and before other work while it sleeps in its shelter (MATCH.urgency.shelter, j.shelter).
-function farmWork(st, hh, f, c, post) {
+function farmWork(st: State, hh: Household, f, c, post) {
   const s = ofFarm(st, f.id);
   if (!s || cottageWaits(st, hh, f, c)) return;
   const base = { siteId: s.id, home: true, shelter: true }, // home: asked at the farm (sim/jobs islandJob)
@@ -213,7 +214,7 @@ function boothTile(st, house, field) {
 }
 // ---- the work ----
 // The hours still to work at site s: its tiles' open steps and the cottage's stages.
-function hoursLeft(st, s) {
+function hoursLeft(st: State, s) {
   let h = 0;
   for (const tr of s.plot.places) for (let i = tr.i; i < tr.steps.length; i++) h += stepHours(st, { ...tr, i });
   for (let i = s.plot.open; i < s.plot.steps.length; i++) h += s.plot.steps[i].hours - (s.plot.steps[i].done || 0);
@@ -231,7 +232,7 @@ const jobKeys = (s) => [
   `timber:s${s.id}b`,
 ];
 // Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3).
-const worksAt = (st, s, id) => {
+const worksAt = (st: State, s, id) => {
   const p = st.pawns[id];
   return p.alive && p.age >= 14 && !(p.nursingUntil > st.t);
 };
@@ -244,7 +245,7 @@ function woodFor(st, s) {
 // trail, the open step of each of its tiles (side by side), then, once the house tile is cleared, the cottage's open stage, its walls
 // waiting for their timber (felled on the site, else fetched from the nearest wood). Owned by the leader's household, whose members of the
 // party take them (j.party, sim/fit). A site whose leader is dead passes to the party's next adult, or is given up.
-function siteWork(st, holder, at, c, post) {
+function siteWork(st: State, holder, at, c, post) {
   if (!st.sites || !st.sites.length) return;
   for (const s of [...st.sites]) {
     if (!staked(s) || !prune(st, s)) continue;
@@ -331,7 +332,7 @@ function finish(st, j) {
 }
 // The move is tried (the verb leave, its check the provisions): when the roof's job ends, and on the leader's household's planning day.
 // Short of it, the log says why once a season.
-function tryMove(st, s) {
+function tryMove(st: State, s) {
   if (!roofed(s) || !prune(st, s)) return;
   const r = issue(st, { actor: s.leader, verb: 'leave', target: s.id, source: 'pawn' });
   if (r === true || typeof r !== 'string') return;
@@ -400,7 +401,7 @@ function follow(st, s) {
 // Site s ends (moved into, or given up): out of st.sites and the index, the leader's stake dropped; given up (`why`), nothing built is
 // removed (VB-789): its tiles stand as they are, unmarked, with the hours done on them kept (st.given) for the next search to count,
 // and a cottage whose roof is on is a farm with no household, an empty farm for anyone the claims' custom allows (Empty farms).
-function end(st, s, why = null) {
+function end(st: State, s, why = null) {
   if (staked(s)) for (const t of [s.house, s.field]) CL.dropClaim(st, t, leaderClaim(s));
   st.sites.splice(st.sites.indexOf(s), 1);
   IX.delete(st);
@@ -469,7 +470,7 @@ const sited = (KINDS) =>
     }),
   );
 // Hours worked at site j.siteId by pawn id (sim/work), its record's.
-function worked(st, j, id, dt) {
+function worked(st: State, j, id, dt) {
   const s = byId(st, j.siteId);
   if (s) s.hours[id] = (s.hours[id] || 0) + dt;
 }
@@ -477,7 +478,7 @@ function worked(st, j, id, dt) {
 // at the rung of its shelter (farmstead.rung 'shelter'), and the cottage plan of its household (a settler household's, or the lone
 // settler's) is its farm's own site at step 3, the house tile's steps done as the plan had them and the open stage kept; a plan its
 // village held for a farm whose household ended is that farm's site as well, kept for its next household (farmWork asks it then).
-function sitesLoaded(st) {
+function sitesLoaded(st: State) {
   st.sites ??= [];
   st.given ??= [];
   st.siteSeq ??= 0;
@@ -506,7 +507,7 @@ function sitesLoaded(st) {
 }
 // Once a day, after the claims lapse (sim/claims lapseClaims): a site whose leader's stake lapsed (CLAIMS.years unworked) is given up,
 // as a household's stake is (sim/stakes lapsedStakes); before, the site stood on with no stake (VB-2088).
-function lapsedSites(st, dropped) {
+function lapsedSites(st: State, dropped) {
   for (const [, c] of dropped) {
     if (c.by.type !== 'pawn' || c.why !== 'site') continue;
     const s = st.sites.find((x) => staked(x) && x.leader === c.by.id);

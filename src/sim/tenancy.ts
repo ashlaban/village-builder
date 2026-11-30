@@ -1,4 +1,5 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -32,7 +33,7 @@ function setEnd(st, key, how) {
 const hhName = (st, hh) => `the household of ${st.farmsteads[hh.farmstead].name}`;
 const live = (st, id) => !!st.households[id] && !st.households[id].dissolved;
 // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).
-const isTenancy = (st, t) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
+const isTenancy = (st: State, t) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
 // Title t is a field foreclosed off a farm that is itself foreclosed to the same owner: it is part of that farm's tenancy, passing, ending
 // and let with it (a farm foreclosed whole is taken a field at a time, the house last; review F1).
 function followsFarm(st, t) {
@@ -160,7 +161,7 @@ function endField(st, key, t, why) {
 // gone. A field goes back to its owner, or is let (endField); a farm's refused household leaves it (sim/heirs extinct: its people go to
 // their kin), and a farm left vacant is let by its owner as an empty farm is claimed (sim/farmclaims). A walk over the titles, tens.
 VB.counter('tenanciesWeighedAtRound', 'Titles weighed at the moving round for a tenancy ended (sim/tenancy, VB-317)');
-function endTenancies(st) {
+function endTenancies(st: State) {
   if (!st.titles || !st.titles.size) return;
   for (const [key, t] of [...st.titles]) {
     VB.count.tenanciesWeighedAtRound++;
@@ -225,7 +226,7 @@ VB.counter(
 );
 // The pawns first in line for a vacant tenancy of their village (sim/farmclaims claimants, by the custom), each farm's first: a home under
 // "with the land" (sim/matching). Walks the vacant farms' villages' people, only while a farm stands vacant.
-function firstTenants(st) {
+function firstTenants(st: State) {
   const out = new Set();
   if (!st.titles || !st.titles.size) return out;
   for (const t of st.titles.values()) {

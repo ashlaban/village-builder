@@ -1,4 +1,5 @@
 // @sys sim/claims [material]: claims on tiles, realised and unrealised: strength, renewal and lapse, and the land each holds (disputes: sim/disputes)
+import type { State } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { setOwner, ownedCodes } from './ownership.ts';
 import * as Projects from './projects.ts';
@@ -15,13 +16,13 @@ const same = (a, b) => a.type === b.type && a.id === b.id;
 const dirty = (st, tile) => {
   if (st.landDirty) st.landDirty.add(tile);
 };
-const claimsOn = (st, tile) => st.claims.get(tile) || NONE;
-const claimOf = (st, tile, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
+const claimsOn = (st: State, tile) => st.claims.get(tile) || NONE;
+const claimOf = (st: State, tile, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
 // Strength: 1 for a realised claim; an unrealised one falls from 1 to 0 over CLAIMS.years without work or renewal (Decided, 30 Oct).
-const strength = (st, c) =>
+const strength = (st: State, c) =>
   c.state === 'realised' ? 1 : Math.max(0, Math.min(1, 1 - (st.t - c.renewed) / (CLAIMS.years * YEAR)));
 // A claim by `by` on tile, or the existing one renewed (and given the new why and state). opt: {state, until}.
-function addClaim(st, tile, by, why, opt = {}) {
+function addClaim(st: State, tile, by, why, opt = {}) {
   let c = claimOf(st, tile, by);
   if (c) {
     c.renewed = st.t;
@@ -47,12 +48,12 @@ function addClaim(st, tile, by, why, opt = {}) {
   return c;
 }
 // Work on the tile or a renewal by the claimant: the claim is at full strength again. The claim, or null.
-function renewClaim(st, tile, by) {
+function renewClaim(st: State, tile, by) {
   const c = claimOf(st, tile, by);
   if (c) c.renewed = st.t;
   return c;
 }
-function dropClaim(st, tile, by) {
+function dropClaim(st: State, tile, by) {
   const list = st.claims.get(tile);
   if (!list) return null;
   const i = list.findIndex((c) => same(c.by, by));
@@ -63,7 +64,7 @@ function dropClaim(st, tile, by) {
   return c;
 }
 // Every claim on the tile is dropped (it was taken, or the dispute is settled). The dropped claims.
-function clearClaims(st, tile) {
+function clearClaims(st: State, tile) {
   const list = st.claims.get(tile);
   if (!list) return NONE;
   st.claims.delete(tile);
@@ -71,20 +72,20 @@ function clearClaims(st, tile) {
   return list;
 }
 // Every claim by `by` is dropped (a household that dissolves, sim/stakes). The number dropped.
-function dropAllOf(st, by) {
+function dropAllOf(st: State, by) {
   const tiles = [];
   for (const [tile, list] of st.claims) if (list.some((c) => same(c.by, by))) tiles.push(tile);
   for (const t of tiles) dropClaim(st, t, by);
   return tiles.length;
 }
 // The claim is realised as ownership: the claimant (a household or a village) owns the tile and the claim is dropped.
-function realise(st, tile, by) {
+function realise(st: State, tile, by) {
   if (by.type !== 'household' && by.type !== 'village') throw new Error(`realise: a ${by.type} cannot own land`);
   dropClaim(st, tile, by);
   setOwner(st, tile, by);
 }
 // Once a day: unrealised claims at no strength and realised claims past their end lapse. [[tile, claim]] dropped, for their owners to see.
-function lapseClaims(st) {
+function lapseClaims(st: State) {
   const out = [];
   for (const [tile, list] of st.claims) {
     for (const c of list)
@@ -96,7 +97,7 @@ function lapseClaims(st) {
 // ---- land held: the base for a land tax later (claims review, Kim: "the basis for land based taxation later") ----
 // Per household and village, tiles owned by kind and claims held. Households: house, fields, meadows, other. Villages: green, farms (the
 // tiles of its empty farms), plots, outland (the rest, its wood included).
-function holdings(st) {
+function holdings(st: State) {
   const kind = new Map();
   for (const f of st.farmsteads) {
     kind.set(f.house, 'house');
@@ -146,7 +147,7 @@ function holdings(st) {
   return { households, villages };
 }
 // Work on a land project renews the household's stake on its tile (sim/stakes).
-const workStake = (st, j) => {
+const workStake = (st: State, j) => {
   renewClaim(st, j.site, j.owner);
 };
 const X_PAGE = ['claimsOn', ['claimStrength', 'strength'], 'holdings'];

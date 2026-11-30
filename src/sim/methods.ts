@@ -3,6 +3,7 @@
 // read from the world and never kept on the task; `next` takes the rule for a load in hand, then the stray method, then the first method
 // that applies, read from its last step to its first. The world is read through a view, the readers its caller gives, so the engine
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
+import type { State } from '../types.ts';
 
 // ---- the vocabulary (docs/plans/four-scales/README.md, 3.2) ----
 // The primitives: what a step does; carrying it out is the caller's (sim/agents, from VB-1775).
@@ -291,7 +292,7 @@ function carryHome(st, p, v, h) {
 const uses = (P, good) => P.uses.indexOf(good) >= 0;
 // The pawn's next leg toward goal g (null: no goal, the pawn free): a step of a method or of a rule, DONE, or {blocked, step, fact}.
 // Reads only; allocates nothing (the steps and their reasons are made at compile).
-function next(st, g, p, v) {
+function next(st: State, g, p, v) {
   const P = g ? v.plans[g.kind] : null,
     h = v.hands(st, p),
     K = P ? P.kind : null;
@@ -329,7 +330,7 @@ function next(st, g, p, v) {
   return P.none;
 }
 // Where a step returned by `next` goes or is done, for its caller to walk to (the stray pile's place found again).
-function placeOf(st, s, g, p, v) {
+function placeOf(st: State, s, g, p, v) {
   if (!s.at || s.at === 'kept') return null;
   if (s.at !== 'stray') return where(st, s.at, g, p, v, null);
   const P = v.plans[g.kind],

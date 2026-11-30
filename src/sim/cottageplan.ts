@@ -1,4 +1,5 @@
 // @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
+import type { State } from '../types.ts';
 import { BUILD } from './rules.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
@@ -27,7 +28,7 @@ const cottageSteps = (house) =>
   }));
 // A cottage stage of plot `plan` is done: the walls take their timber; the last stage hands the plot to sim/cottage, which makes the
 // farmstead and household.
-function finishCottageStage(st, plan) {
+function finishCottageStage(st: State, plan) {
   const k = plan.steps[plan.open];
   if (k.kind === 'walls') k.wood -= BUILD.timber; // the walls took their timber (VB-328)
   st.biomeDirty.add(k.place);
@@ -48,12 +49,13 @@ function finishCottageStage(st, plan) {
 }
 // ---- a farm's own cottage under way, its site (sim/sites farmSite, VB-1937), read where sim/sites is above the reader ----
 // The site of farm fid's own cottage, or null: st.sites, a few under way.
-const homeSite = (st, fid) => (st.sites && st.sites.length ? st.sites.find((s) => s.farm === fid) || null : null);
+const homeSite = (st: State, fid) =>
+  st.sites && st.sites.length ? st.sites.find((s) => s.farm === fid) || null : null;
 // A site's walls stage, where its wood lies (VB-328).
 const siteWalls = (s) => s.plot.steps[COTTAGE.indexOf('walls')];
 // The timber farm f's own site still lacks for its walls, as a plot's timber site (sim/building fetchTimber; from the start, as the
 // cottage plan's was), or null.
-function farmTimber(st, f) {
+function farmTimber(st: State, f) {
   const s = homeSite(st, f.id);
   if (!s || f.household === null) return null;
   const owner = { type: 'household', id: f.household };

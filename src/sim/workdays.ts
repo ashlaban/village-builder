@@ -1,4 +1,5 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
@@ -56,7 +57,7 @@ function dayOf(c) {
   return null;
 }
 // The households of the occupied farms of village v, and their adults (living members from WORKDAY.minAge).
-function households(st, v) {
+function households(st: State, v) {
   const out = [];
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id],
@@ -69,7 +70,7 @@ function households(st, v) {
 }
 // The commons' tile: of the village's wood, a tile on its edge (beside open land), nearest the village's centre, the lowest id between
 // equals; -1 for none.
-function edgeOf(st, v) {
+function edgeOf(st: State, v) {
   const w = st.w,
     wood = new Set(v.wood);
   let best = -1,
@@ -98,10 +99,10 @@ function begin(v, day, what, of) {
   v.workday = { day, what, of, hoursOf: {}, cleared: false, judged: false };
 }
 // Whether some village holds its work day called for date c (sim/clock judges it at the end of work).
-const isDay = (st, c) => st.villages.some((v) => called(v, c));
+const isDay = (st: State, c) => st.villages.some((v) => called(v, c));
 // The work of a work day of `what` in village v, in hours: the fence's worn stretches (WORKDAY.fenceHours each), or the commons'
 // clearing (WORKDAY.clearHours an adult of the village; none with no wood's edge).
-function workOf(st, v, what) {
+function workOf(st: State, v, what) {
   if (what === 'fence') return worn(v).length * WORKDAY.fenceHours;
   if (edgeOf(st, v) < 0) return 0;
   let n = 0;
@@ -150,7 +151,7 @@ VB.counter(
 // as goodwill its head owes the alderman, opinion following; pawn.workdays.missed its record), and each other holder of the village
 // with a tie to it remembers. What is left of the lots of those who came, or of all once the work is done, the alderman releases. The
 // village's log tells the day. A day is judged where it was called. Returns the pawns whose standing changed.
-function judge(st, v, c) {
+function judge(st: State, v, c) {
   if (!called(v, c) || v.workday.judged) return [];
   const rec = v.workday,
     agent = agentOf(st, v.id);
@@ -275,5 +276,5 @@ const KINDS = {
 // its worker sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
 M_sim_methods.labour(KINDS.workfence, { setOut: (st, a) => M_sim_ironwork.takePole(st, a) });
 // Whether the routine is open to a village (VILLAGE_ROUTINES, sim/routines): it has a fence to close.
-const wanted = (st, v) => v.fence.length > 0;
+const wanted = (st: State, v) => v.fence.length > 0;
 export { WORKDAY, KINDS, dayOf, wanted, judge, isWorkdayJob, households, edgeOf, isDay, begin, workOf, TASK };

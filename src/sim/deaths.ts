@@ -1,4 +1,5 @@
 // @sys sim/deaths [social]: causes of death, the death.hazard rule and its daily roll, and the course of an illness, which kills (VB-1118) or passes (VB-1246)
+import type { State } from '../types.ts';
 import { YEAR, YEAR_DAYS, DAY, ILLNESS, HEALTH } from './rules.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
@@ -47,7 +48,7 @@ const CAUSES = {
 const COLD = ' in a cold house';
 const baseCause = (a) => (a < 1 ? 'infancy' : a < 15 ? 'childhood' : a < 60 ? 'illness' : 'oldAge');
 // One pawn's death roll for the day: null or a cause key, read from the rule's contributions (Rules.draw). One random draw, `u`.
-function deathRoll(st, p, u = rnd(st.rng.deaths)) {
+function deathRoll(st: State, p, u = rnd(st.rng.deaths)) {
   if (p.health <= 0) return gaveOut(st, p);
   return Rules.draw(st, 'death.hazard', p, u);
 }
@@ -71,7 +72,7 @@ function gaveOut(st, p) {
 //   first; the day's roll still runs while it ails, and a death drawn then turns the course to one that kills, so the deaths the roll
 //   draws are as before. Plain data, saved with the pawn.
 // The day's death of pawn p (sim/lifecycle): a cause to kill it with now, or null; a draw of a cause with a course starts the illness.
-function dayOfDeath(st, p) {
+function dayOfDeath(st: State, p) {
   const I = p.ill;
   if (I !== undefined && !I.passes) {
     const cause = p.health <= 0 ? gaveOut(st, p) : st.t >= I.until ? I.cause : null;
