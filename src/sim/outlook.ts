@@ -20,6 +20,7 @@ import { fuelFree, timberOf, timberFree } from './wood.ts';
 import { GOALS } from './kinds.ts';
 import { controlOf } from './controller.ts';
 import { headSkill } from './seasonal.ts';
+import { isResting, underCrop } from './landyear.ts';
 // four seasons from the start of the one we are in, by its head's reckoning at each review of its plan, with its doubt (VB-669); kept in
 // plan.outlook, read by the page
 // Design: docs/mocks/supply-scale.html and supply-doubt.html (the UI review with Kim, 16 Nov); principle "The future is someone's estimate" (the future
@@ -171,7 +172,6 @@ const covered = (st, hh, name, tile) =>
       ? t.kind === name && (tile === undefined || t.site === tile)
       : GOALS[name].kinds.includes(t.kind) && (tile === undefined || t.site === tile),
   );
-const STANDING = ['sown', 'growing', 'ripe', 'stooks'];
 // A supply's reckoning with what it left out (`parts.left`) for a household planned by hand.
 // What of the household's lies out (sim/lying) its head expects lost by the end of the season we are in, reckoned by the decay's own
 // function (sim/lying lyingOut, VB-1910): the game days of frost left in the season, from today once the frost is seen, else from the
@@ -197,7 +197,7 @@ const farmOf = (st, hh) => {
 // be sown is sown on the first day of its crop's next window from the day the course before it ends (today, inside it); a fallow course
 // ends on the autumn's first day after a summer it stood (sim/fields). `first`: the present course's crop.
 function cropDays(fd, c, end, fn) {
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') return;
+  if (isResting(fd)) return;
   const R = ROTATIONS[fd.rotation] ? ROTATIONS[fd.rotation].courses : [fd.crop],
     y0 = c.day - c.doy,
     yearOf = (d) => y0 + Math.floor((d - y0) / YEAR_DAYS) * YEAR_DAYS, // the first day of the year of day d
@@ -254,7 +254,7 @@ function food(st, hh, f, c, F, end, less = 0, dz = null) {
         const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * CROPS[k].yield,
           n = Math.max(0, gross - (k === 'barley' ? per : CROPS[k].seed));
         // by hand, a crop standing is counted with a harvest task on its field; one not sown yet is in no task (VB-1661)
-        if (hand && !(first && STANDING.includes(fd.stage) && covered(st, hh, 'harvest', fd.tile))) {
+        if (hand && !(first && underCrop(fd) && covered(st, hh, 'harvest', fd.tile))) {
           if (n > 0) left.push({ good: 'food', what: 'harvest', tile: fd.tile, crop: k, n: r1(n) });
         } else ins.push([day, k, n]);
       });

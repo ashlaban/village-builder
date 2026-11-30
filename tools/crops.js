@@ -30,7 +30,7 @@ const root = path.join(__dirname, '..');
 function held(VB, st) {
   const { CROPS } = VB['sim/crops'],
     Stores = VB['sim/stores'],
-    { underCrop } = VB['sim/rotations'];
+    { underCrop } = VB['sim/landyear'];
   const SEEDED = Stores.CROP_LIST.filter((k) => CROPS[k].seed > 0),
     v = {},
     island = new Set(),
@@ -71,7 +71,7 @@ function run({ scenario, map, seed, years }) {
     Stores = VB['sim/stores'];
   const { DAY, SEASON_DAYS, YEAR_DAYS } = VB['sim/rules'],
     { CROPS } = VB['sim/crops'],
-    { underCrop } = VB['sim/rotations'],
+    { underCrop } = VB['sim/landyear'],
     { MAPS } = require('../tests/lib/bands.js');
   const SEEDED = Stores.CROP_LIST.filter((k) => CROPS[k].seed > 0);
   const it = G.generate(seed, { cols: MAPS[map][0], rows: MAPS[map][1] });

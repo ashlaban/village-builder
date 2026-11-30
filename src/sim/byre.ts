@@ -22,6 +22,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
+import { isStanding } from './landyear.ts';
 // is, shearing at the fold, and hunger in the byre
 // @state household.haySpoilt: written here
 
@@ -399,8 +400,6 @@ function spoilHay(st: State, hh: Household) {
 // least valuable animal each day), a day without fodder is a lean day; an emergency slaughter when hay runs short. The autumn count is the
 // calendar's (sim/clock, CALENDAR: autumnCounts, on HERD.countDay, after this).
 // ---- a herd with no herder (VB-136; docs/review-animals.md, G7) ----
-// A standing crop, sown and not yet reaped.
-const STANDING = ['sown', 'growing', 'ripe'];
 // Yesterday the cattle stayed by the farm (sim/clock, CALENDAR: strays): where a stretch of the village's fence is broken (below
 // HERD.stray.below) beside a standing crop of the village, they get in with HERD.stray.chance: the crop nearest their grazing spot loses
 // HERD.stray.loss of its yield (sim/fields), and its holder remembers "Cattle in our crop" about the holder of the household that keeps
@@ -416,7 +415,7 @@ function stray(st: State, hh: Household, herd) {
       const g = st.farmsteads[fid];
       if (g.household === null) continue;
       for (const fd of g.fields) {
-        if (!STANDING.includes(fd.stage) || !s.edges.some((e) => hexSteps(w, e.tile, fd.tile) <= 1)) continue;
+        if (!isStanding(fd) || !s.edges.some((e) => hexSteps(w, e.tile, fd.tile) <= 1)) continue;
         const d = hexSteps(w, herd.home, fd.tile);
         if (!best || d < best.d) best = { s, g, fd, d };
       }

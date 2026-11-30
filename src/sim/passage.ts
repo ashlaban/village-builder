@@ -3,6 +3,7 @@ import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { costChanged } from './routes.ts';
+import { isStanding } from './landyear.ts';
 //   (crossed by all, Kim 29 Nov; a discomfort to the route search, sim/walking DISCOMFORT.standing)
 // ===== Passage on foot (design.md, Built ways, passage and upkeep: Passage on foot, Decided 3 Nov; target-v2 4.2) =====
 // Read where a tile lies, not by who walks, so that one ground serves every walker (sim/walking): a field from its sowing to its reaping
@@ -13,8 +14,7 @@ import { costChanged } from './routes.ts';
 // @tunable PASSAGE: hayLost, the hay a crossing of a meadow in grass tramples (in units of hay): 0 until measured, so no household loses
 // hay to walkers yet and nothing leans a village to `ways` but the customs' drift and the meeting (VB-816's notes say what would)
 const PASSAGE = { hayLost: 0 };
-// The stages of a field in crop: from its sowing to its reaping (in stooks it is reaped, and open).
-const STANDING = new Set(['sown', 'growing', 'ripe']);
+// A field in crop is one whose crop stands (sim/landyear: sown, growing or ripe; in stooks it is reaped, and open).
 // @state w.shut: Uint8Array per tile, made at the first day's sweep: 0 open; 1 a field in crop or a meadow in grass under `ways`, a
 //   discomfort to routes crossing it (sim/walking discomfort) but along a path or a lane. Written only here, once a day (passageDay),
 //   and saved with the world. (2, kept open by the old cut-off test, is read as 0 since 29 Nov.)
@@ -47,14 +47,14 @@ function passageDay(st: State, c) {
   const s = shutOf(st);
   let n = 0;
   for (const f of st.farmsteads) {
-    for (const fd of f.fields) mark(st, s, fd.tile, STANDING.has(fd.stage));
+    for (const fd of f.fields) mark(st, s, fd.tile, isStanding(fd));
     const ways = f.household !== null && f.meadows.length && meadowsShut(st, f.village, c);
     for (const m of f.meadows) mark(st, s, m.tile, !!ways && m.stage === 'grass');
     n += f.fields.length + f.meadows.length;
   }
   for (const v of st.villages)
     if (v.commonFields) {
-      for (const fd of v.commonFields) mark(st, s, fd.tile, STANDING.has(fd.stage));
+      for (const fd of v.commonFields) mark(st, s, fd.tile, isStanding(fd));
       n += v.commonFields.length;
     }
   VB.count.passageRead += n;
@@ -90,4 +90,4 @@ function counts(w: World) {
 function unshut(st: State) {
   if (st.w.shut) st.w.shut.fill(0);
 }
-export { PASSAGE, STANDING, passageDay, counts, unshut };
+export { PASSAGE, passageDay, counts, unshut };

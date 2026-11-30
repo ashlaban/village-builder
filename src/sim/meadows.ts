@@ -298,7 +298,7 @@ function mowDone(st, m, c) {
   m.mown = c.day;
   m.held = Math.round(HAY * m.fert * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
 }
-// Carried home: the hay goes into the household's barn; once the farm's last meadow is in, the log says how it stands for the winter.
+// Carried home: the hay goes into the household's barn; once the farm's hay is in, the log says how it stands for the winter.
 // Hay is carried by the load (sim/carts): what a pawn takes of the meadow's lying hay, as a load in rations (TRAVEL.hay units of hay a
 // ration: `cap` is the back's or a cart's); the meadow is aftermath once its last hay is taken.
 function hayLoad(m, cap) {
@@ -318,8 +318,12 @@ function hayLaid(m, n) {
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
 function hayIn(st, m, hh, f, a) {
   hh.hay += a.load * TRAVEL.hay;
+  // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
+  // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
+  const c = cal(st.t),
+    toMow = (q) => q.stage === 'grass' && !hayOver(c) && hayWanted(st, f, hh);
   if (
-    f.meadows.some((q) => q.stage !== 'aftermath') ||
+    f.meadows.some((q) => q.stage === 'mown' || toMow(q)) ||
     hh.members.some(
       (id) => id !== a.id && st.agents[id].load > 0 && st.agents[id].load > 0 && st.agents[id].carry === 'hay',
     )
