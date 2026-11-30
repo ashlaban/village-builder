@@ -4,7 +4,6 @@
 // firewood. Tapping the warning gives you text 'No firewood' and a path to resolve it, 'Fell timber, then cut to firewood at the
 // farmstead')." All of it reads Sim.fireView and acts through Sim.plan.
 const WOOD_PATH = 'Fell timber, then cut to firewood at the farmstead.';
-const WOOD_LOADS = [3, 6]; // the trips offered beside one, a tap each
 const woodLoads = (u) => Math.max(1, Math.ceil(u / Sim.ECON.woodPerTrip - 1e-9));
 const woodTimber = (u) => (u <= 0 ? 'no timber' : `${Math.round(u)} timber (${plural(woodLoads(u), 'load')})`);
 // The fire, when it wants seeing to: short of the season's goal, or the house cold; else null.
@@ -67,16 +66,21 @@ function woodActs(i, f, facts) {
     });
     return '';
   }
-  const one = 'One load: a tree felled and its timber carried home. One task of the plan.';
+  const one = 'A tree felled and its timber carried home, a load a tree. One task of the plan.',
+    max = Math.max(1, Math.floor(w.trees[i])),
+    n = Math.min(max, hud.fellN || 1); // the amount last chosen (Kim, 30 Nov: one Fell act; a long tap unfolds the amounts)
   facts.push(recipeFact('fell', 'fellr'));
-  facts.push({ k: 'fellhow', chip: false, icon: actIcon('chop'), why: `Fell timber here. ${one}` });
+  facts.push({
+    k: 'fellhow',
+    chip: false,
+    icon: actIcon('chop'),
+    why: `Fell timber here. ${one} Hold Fell to choose how many.`,
+  });
   return (
     '<div class="u2-row2">' +
-    fellBtn(i, 1, 'u2-act go', `${actIcon('plus')}${actIcon('chop')} Fell <b>1</b>`, `Fell timber here: ${one}`) +
-    WOOD_LOADS.map((n) =>
-      fellBtn(i, n, 'u2-chip', `${actIcon('chop')} <b>${n}</b>`, `Fell timber here: ${n} loads, one task of the plan.`),
-    ).join('') +
-    '</div>'
+    `<button type="button" class="u2-act go" data-hud="fell" data-tile="${i}" data-n="${n}" data-max="${max}" ` +
+    `aria-label="${esc(`Fell ${plural(n, 'tree')} here; hold to choose how many`)}" title="Fell (hold: how many)">` +
+    `${actIcon('plus')}${actIcon('chop')} Fell ${n}</button></div>`
   );
 }
 // The first act that mends the fire (fireView's mend), as a button, or a chip that it is planned; its words to the callout's facts.

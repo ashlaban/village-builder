@@ -28,8 +28,6 @@ function ringActs(html) {
         plan: /plan/i.test(said), // adds a task to the plan: a small + on it
       };
     });
-  // a button that says only a number (Fell 1, then 3 and 6 loads) borrows the verb of the one before it
-  acts.forEach((a, k) => /^\d+$/.test(a.label) && k && (a.label = `${acts[k - 1].label.split(' ')[0]} ${a.label}`));
   return acts;
 }
 const ringAt = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
@@ -178,8 +176,7 @@ function placeList(i) {
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
     rows += row('water', 'Water', walk < 1 / 12 ? 'here' : `${Math.max(5, Math.round((walk * 60) / 5) * 5)} min`);
-  if (w.treesMax && w.treesMax[i] > 0)
-    rows += row('fell', 'Trees', `${Math.round((100 * w.trees[i]) / w.treesMax[i])}%`);
+  if (w.treesMax && w.treesMax[i] > 0) rows += row('fell', 'Trees', String(Math.floor(w.trees[i]))); // how many are left (Kim, 30 Nov)
   if (w.graze && w.graze[i] > 0 && st) {
     const g = VB['sim/grazing'].grazeOf(st, i),
       bands = grazingBands();
@@ -188,4 +185,93 @@ function placeList(i) {
     if (k >= 0) rows += row('meadow', 'Grazed', PLACE_GRAZE[k]);
   }
   return rows ? `<ul class="u2-alist u2-aplace">${rows}</ul>` : '';
+}
+
+// ======== the felling amount: a long tap on Fell unfolds the amounts along the hex outline (Kim, 30 Nov) ========
+// A plain tap fells the amount last chosen (hud.fellN, 1 at first). Held FELL_HOLD ms, Fell unfolds its stops on the outline of the
+// hexagon twice the ring's (as a group of acts unfolds), from beside it and away from the panel: 1, 2, 3, 5, 10, 20, 30, 50, 100, none
+// past the trees left. Sliding over a stop shows its number on Fell; letting go on it plans that many (Kim: plan on release); letting go
+// elsewhere cancels.
+const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
+  FELL_HOLD = 450;
+// A point on the outline of a hexagon of radius r whose corners lie at 0, 60, ... degrees (y downwards): s counts sides from the corner
+// at 0 degrees, clockwise.
+function hexOutline(s, r) {
+  const k = Math.floor(s),
+    f = s - k,
+    a = (k * Math.PI) / 3,
+    b = ((k + 1) * Math.PI) / 3;
+  return [r * (Math.cos(a) + (Math.cos(b) - Math.cos(a)) * f), r * (Math.sin(a) + (Math.sin(b) - Math.sin(a)) * f)];
+}
+let fellHold = null; // {btn, ring, timer, open, pick, swallow}
+function fellStops(btn, ring) {
+  const max = +btn.dataset.max || 1,
+    left = parseFloat(btn.style.left.replace(/.*\*\s*/, '')) || 0, // the act's place on the ring: calc(var(--R) * dx)
+    dir = left >= 0 ? 1 : -1, // from the right side clockwise (down), from the left anticlockwise (down): away from the panel above
+    s0 = left >= 0 ? 0 : 3,
+    stops = FELL_STOPS.filter((n) => n <= max);
+  return stops
+    .map((n, k) => {
+      const [x, y] = hexOutline((s0 + dir * (k + 1) * 0.36 + 6) % 6, 2);
+      return y < -0.3
+        ? ''
+        : `<button type="button" class="u2-ract sub u2-fstop" data-fstop="${n}" style="left:calc(var(--R) * ${x.toFixed(3)});` +
+            `top:calc(var(--R) * ${y.toFixed(3)})" aria-label="${plural(n, 'tree')}"><i><b>${n}</b></i></button>`;
+    })
+    .join('');
+}
+function fellEnd(plan) {
+  const H = fellHold;
+  fellHold = null;
+  if (!H) return;
+  clearTimeout(H.timer);
+  if (!H.open) return;
+  H.swallow = true;
+  for (const el of H.ring.querySelectorAll('.u2-fstop')) el.remove();
+  H.btn.classList.remove('sliding');
+  if (plan && H.pick) {
+    hud.fellN = H.pick;
+    hudClick({ dataset: { hud: 'fell', tile: H.btn.dataset.tile, n: String(H.pick) }, closest: () => null });
+    renderHud();
+  } else {
+    hud.markKey = ''; // the act's label back to the amount last chosen
+    renderHud();
+  }
+  // the click that follows the release presses nothing
+  const eat = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  window.addEventListener('click', eat, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 400);
+}
+if (UI2) {
+  u2.pins.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('.u2-ract[data-hud="fell"]');
+    if (!btn) return;
+    const ring = btn.closest('.u2-ring');
+    fellHold = { btn, ring, open: false, pick: 0 };
+    fellHold.timer = setTimeout(() => {
+      if (!fellHold || fellHold.btn !== btn) return;
+      fellHold.open = true;
+      btn.classList.add('sliding');
+      ring.insertAdjacentHTML('beforeend', fellStops(btn, ring));
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, FELL_HOLD);
+  });
+  window.addEventListener('pointermove', (e) => {
+    const H = fellHold;
+    if (!H || !H.open) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY),
+      stop = el && el.closest('.u2-fstop');
+    H.pick = stop ? +stop.dataset.fstop : 0;
+    for (const s of H.ring.querySelectorAll('.u2-fstop')) s.classList.toggle('on', s === stop);
+    const label = H.btn.querySelector('span');
+    if (label) label.textContent = H.pick ? `Fell ${H.pick}` : 'Fell …';
+  });
+  window.addEventListener('pointerup', () => fellEnd(true));
+  window.addEventListener('pointercancel', () => fellEnd(false));
+  u2.pins.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.u2-ract[data-hud="fell"]')) e.preventDefault(); // a long tap is the amounts, not the browser's menu
+  });
 }
