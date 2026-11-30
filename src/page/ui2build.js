@@ -1,7 +1,7 @@
 // @sys page/ui2build: the new interface's build menu (Sim.buildMenu, VB-1655), the placing of what is chosen on the land, and the camp told apart
 // ---- building: the menu, not tied to any tile, and the tap on the land that places what is chosen ----
 // Kim (24 Nov): solo starts with nothing built; the menu offers the Farmstead, placed by a tap on the land with the site's reading shown
-// there. The page's own state, never saved: hud.place, what is being placed ('farmstead') or null.
+// there. The page's own state, never saved: ui.place, what is being placed ('farmstead') or null.
 const BUILD_WHAT = {
   farmstead: {
     name: 'Farmstead',
@@ -14,18 +14,18 @@ const placeG = new PIXI.Graphics(); // the tiles that would take what is being p
 L.hover.addChild(placeG);
 // The camp of farm f (farmstead.camp): 'camp' while nothing is placed, 'staked' once its shelter is staked on the house tile (VB-1666;
 // an older save's booth beside it); null for a farm with no camp (its shelter raised, or a farm not landed by hand).
-function hudCamp(f) {
+function campOf(f) {
   if (!f || f.camp !== true) return null;
   const { hexSteps } = VB['sim/hex'];
   if (f.shelter) return 'staked';
   return Sim.stakedBooths(st).some((t) => hexSteps(w, t, f.house) <= 1) ? 'staked' : 'camp';
 }
 const buildTasked = () => {
-  const P = hudPlanned();
+  const P = planNow();
   return !!P && P.tasks.some((t) => t.kind === 'farmstead');
 };
 // The build button calls for a tap while there is a camp and no farmstead in the plan: the first thing to do.
-const buildCalls = (f) => hudCamp(f) === 'camp' && !buildTasked();
+const buildCalls = (f) => campOf(f) === 'camp' && !buildTasked();
 // the whole work, as the plan reckons it (`work`, VB-1658), and what it is made of: the raising, and the timber fetched before it
 const buildCost = (e) =>
   e.work > e.hours
@@ -74,7 +74,7 @@ const ladderOf = (k) => LADDER[k] || { name: cap(k), icon: () => actIcon('build'
 function ladderBuilding(V) {
   const b = V && V.building;
   if (!b || !b.step) return '';
-  return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${hudKind(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`;
+  return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${kindName(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`;
 }
 // What a building takes, as chips: the work (stopwatch), the timber, the stone; pre: the row's key prefix. needs: {hours, timber, stone}.
 function buildNeedFacts(n, pre, workWhy) {
@@ -114,7 +114,7 @@ function buildNeedFacts(n, pre, workWhy) {
 // outbuilding: its icon, a ring (full: it stands; dashed: being built), one number (what it keeps or houses, or the days of work left)
 // and a mark (plus: it can be built; the icon of what is missing: not yet). A tap on a tile or a part opens its card: what it takes,
 // what it gives, its stages and Build, every sentence behind the card's "i". All of it from Sim.farmView and the ladder's own tables
-// (sim/ladder); the page's own state hud.yard, the building whose card is open.
+// (sim/ladder); the page's own state ui.yard, the building whose card is open.
 const YARD_SIZES = ['shelter', 'cottage', 'timber'];
 const yardShare = (x) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾' })[x] || `${Math.round(x * 100)}%`;
 // What a building gives, as one fact's {icon, n, label, why}: the good it keeps (its spoilage times `loss`), the animals or the people
@@ -220,7 +220,7 @@ function yardTile(x) {
           ? `<span class="u2-fact">${g.icon}<b>${esc(g.n)}</b></span>`
           : '';
   const attrs =
-    `type="button" data-hud="yard" data-what="${esc(x.what)}" aria-expanded="${hud.yard === x.what}" ` +
+    `type="button" data-hud="yard" data-what="${esc(x.what)}" aria-expanded="${ui.yard === x.what}" ` +
     `aria-label="${esc(`${L.name}: ${YARD_SAY[s].toLowerCase()}`)}" title="${esc(L.name)}"`;
   if (x.part) return `<button ${attrs} class="u2-part ${s}">${L.icon()}${yardMark(x, s)}</button>`;
   return (
@@ -245,7 +245,7 @@ function yardCard(x, slot, withAct = true) {
         icon: actIcon('build'),
         n: fmtWork(b.hoursLeft, 'short'),
         cls: 'v1',
-        why: `Being built: ${hudKind(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`,
+        why: `Being built: ${kindName(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`,
       },
       plan: { icon: actIcon('queue'), why: 'In the plan.' },
       can: { icon: actIcon('vok'), cls: 'v0', why: 'Can be built now: Build adds it to the plan.' },
@@ -263,7 +263,7 @@ function yardCard(x, slot, withAct = true) {
           icon: actIcon('wall'),
           why:
             `Built in ${stages.length} stages: ` +
-            `${stages.map((t) => `${hudKind(t.kind).toLowerCase()}, about ${fmtWork(t.hours)}`).join('; ')}.`,
+            `${stages.map((t) => `${kindName(t.kind).toLowerCase()}, about ${fmtWork(t.hours)}`).join('; ')}.`,
         }
       : null,
     facts = [{ k: `${pre}line`, chip: false, icon: L.icon(), why: L.line }, give, ...takes, stageWords, now].filter(
@@ -337,7 +337,7 @@ function ladderHTML(f, slot = 'cinfo', withAct = true) {
     `<div class="u2-tiles">${X.filter((x) => !x.part)
       .map(yardTile)
       .join('')}</div>`;
-  const open = X.find((x) => x.what === hud.yard);
+  const open = X.find((x) => x.what === ui.yard);
   if (open) h += yardCard(open, slot, withAct);
   return h + factWords(key, slot, 'y-key');
 }
@@ -353,7 +353,7 @@ const buildRecipe = (n, icon) => ({
 });
 // The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
 function yardAct(V) {
-  const x = yardEntries(V).find((e) => e.what === hud.yard);
+  const x = yardEntries(V).find((e) => e.what === ui.yard);
   if (!x || yardState(x) !== 'can') return null;
   const L = ladderOf(x.what);
   return act({ hud: 'upgrade', kind: x.kind, what: x.what }, L.icon(), 'Build', {
@@ -365,16 +365,16 @@ function yardAct(V) {
 }
 // Build: the next rung (upgrade), the foundation, or an outbuilding, as one task of the plan at the house.
 function ladderAdd(kind, what) {
-  const { f } = hudHouse(),
+  const { f } = playedHouse(),
     args = kind === 'foundation' ? { foundation: f.house } : { [kind]: f.house, what };
-  hudMsg(Sim.plan(st, st.player.pawn, 'add', args), `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`);
+  sayResult(Sim.plan(st, st.player.pawn, 'add', args), `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`);
 }
 function buildHTML() {
   const M = Sim.buildMenu(st, st.player.pawn),
-    { f } = hudHouse();
+    { f } = playedHouse();
   if (!M.length) return '<p class="sub">Nothing can be built now.</p>';
   // once the farmstead stands, what can follow it, as its upgrade icon shows it (one list, two ways in)
-  if (f && !hudCamp(f)) return `<h3>The yard</h3>${ladderHTML(f, 'binfo')}`;
+  if (f && !campOf(f)) return `<h3>The yard</h3>${ladderHTML(f, 'binfo')}`;
   // an entry: its icon and name (the button that places it), then chips of its cost (work, timber) and an ok or no mark; words behind "i"
   return M.map((e) => {
     const B = BUILD_WHAT[e.what] || { name: cap(e.what), icon: () => actIcon('build'), line: '' },
@@ -410,10 +410,10 @@ function buildHTML() {
   }).join('');
 }
 function buildPick(what) {
-  hud.place = what || null;
-  hud.tab = null;
-  hud.at = -1;
-  hud.msg = null;
+  ui.place = what || null;
+  ui.tab = null;
+  ui.at = -1;
+  ui.msg = null;
   sel = -1;
   hoverDirty = true;
 }
@@ -424,15 +424,15 @@ const PLACE_MAX = 900; // tiles in view asked at most
 function placeTiles(f) {
   const [x0, y0, x1, y1] = viewRect(w.R),
     q = (v) => Math.round(v / (w.R * 4)),
-    key = `${hud.place}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
-  if (hud.placeTiles && hud.placeTiles.key === key) return hud.placeTiles.set;
+    key = `${ui.place}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
+  if (ui.placeTiles && ui.placeTiles.key === key) return ui.placeTiles.set;
   const set = new Set(),
     seen = [];
   for (let j = 0; j < w.N && seen.length <= PLACE_MAX; j++)
     if (w.hx[j] >= x0 && w.hx[j] <= x1 && w.hy[j] >= y0 && w.hy[j] <= y1 && !w.water[j]) seen.push(j);
   if (seen.length <= PLACE_MAX)
-    for (const j of seen) if (Sim.placeWhy(st, st.player.pawn, hud.place, j) === null) set.add(j);
-  hud.placeTiles = { key, set };
+    for (const j of seen) if (Sim.placeWhy(st, st.player.pawn, ui.place, j) === null) set.add(j);
+  ui.placeTiles = { key, set };
   return set;
 }
 // The move of the farm from its landing to tile i (Sim.moveCost), in words: how far, the trips, the days, and the frost.
@@ -449,33 +449,33 @@ function moveWords(i) {
 }
 // Each frame in play (renderHud): the line of help while placing, and the tiles that take it marked on the map.
 function renderBuild(f) {
-  if (hud.place && !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === hud.place && e.ok)) hud.place = null; // it can no longer be placed
-  const B = hud.place ? BUILD_WHAT[hud.place] : null;
+  if (ui.place && !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)) ui.place = null; // it can no longer be placed
+  const B = ui.place ? BUILD_WHAT[ui.place] : null;
   u2.help.hidden = !B;
   const key = B
-    ? `${hud.place}|${Math.floor(st.t)}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${hud.at}`
+    ? `${ui.place}|${Math.floor(st.t)}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
     : '';
-  if (B && u2.help.dataset.what !== hud.place) {
-    u2.help.dataset.what = hud.place;
+  if (B && u2.help.dataset.what !== ui.place) {
+    u2.help.dataset.what = ui.place;
     u2.help.innerHTML =
       `${B.icon()}<span>Tap a marked tile</span>` +
       '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
   } else if (!B) delete u2.help.dataset.what;
-  hud.buildCall = buildCalls(f) && !hud.place && hud.tab !== 'build'; // the mode button's mark (page/ui2modes)
+  ui.buildCall = buildCalls(f) && !ui.place && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
   if (!needsDraw('placing', key)) return;
   placeG.clear();
   if (!B) return;
-  for (const j of placeTiles(f)) if (j !== hud.at) placeG.poly(hexPoly(j, 0.86));
+  for (const j of placeTiles(f)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
   placeG.fill({ color: 0xfff7ec, alpha: 0.28 }).stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
 }
 // A tile while placing, as its place panel and ring show it (page/ui2place PlaceView): the site's reading, as the landing screen words
 // it, and the one act, Build here, or why the tile will not take it.
 function placingView(i) {
-  const B = BUILD_WHAT[hud.place],
+  const B = BUILD_WHAT[ui.place],
     r = Sim.landing.read(w, i, false),
     wd = siteWords(r),
-    why = Sim.placeWhy(st, st.player.pawn, hud.place, i),
-    E = Sim.buildMenu(st, st.player.pawn).find((e) => e.what === hud.place),
+    why = Sim.placeWhy(st, st.player.pawn, ui.place, i),
+    E = Sim.buildMenu(st, st.player.pawn).find((e) => e.what === ui.place),
     facts = [
       why
         ? {
@@ -548,17 +548,17 @@ function placingView(i) {
   };
 }
 function buildHere() {
-  const what = hud.place,
-    r = Sim.plan(st, st.player.pawn, 'add', { [what]: hud.at });
-  hudMsg(r, `Added to the plan: the ${BUILD_WHAT[what].name.toLowerCase()}.`);
-  if (r === true) hud.place = null;
+  const what = ui.place,
+    r = Sim.plan(st, st.player.pawn, 'add', { [what]: ui.at });
+  sayResult(r, `Added to the plan: the ${BUILD_WHAT[what].name.toLowerCase()}.`);
+  if (r === true) ui.place = null;
 }
 // Esc leaves placing (before the page's own keys).
 if (UI2)
   window.addEventListener(
     'keydown',
     (e) => {
-      if (e.key !== 'Escape' || !hud.place || !$('landing').hidden) return;
+      if (e.key !== 'Escape' || !ui.place || !$('landing').hidden) return;
       e.stopImmediatePropagation();
       buildPick(null);
     },

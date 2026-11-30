@@ -1,30 +1,34 @@
 // @sys page/ui2plan: the new interface's plan bar: every day's routine, the sleeping hours and the tasks in order as a row of icons, each with its card
 // ---- the plan: every day's routine, the sleeping hours and the tasks in order, a row of icons; the words are a tap away ----
 // Planned by hand (Kim, 24 Nov): the settler follows the plan the player lays (Sim.plan, Sim.planView; VB-1646), automatic planning off.
-const HUD_SLEEP = { from: 22, until: 6 };
-const hudPlanned = () => (Sim.planView ? Sim.planView(st, st.player.pawn) : null);
+const SLEEP_HOURS = { from: 22, until: 6 };
+const planNow = () => (Sim.planView ? Sim.planView(st, st.player.pawn) : null);
 // The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
-function hudBegin() {
+function planBegin() {
   if (!Sim.plan || !st || played() < 0) return;
   Sim.setAuto(st, st.player.pawn, false);
-  Sim.plan(st, st.player.pawn, 'routine', { kinds: HUD_DAILY });
-  Sim.plan(st, st.player.pawn, 'sleep', HUD_SLEEP);
+  Sim.plan(st, st.player.pawn, 'routine', { kinds: DAILY_KINDS });
+  Sim.plan(st, st.player.pawn, 'sleep', SLEEP_HOURS);
 }
-const hudHour = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
+const clockHour = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
 // the steps of a farmstead's move from its landing (VB-1667), each by what it brings over
-const HUD_MOVE = {
+const MOVE_STEPS = {
   drove: 'Drive the animals over',
   leftCart: 'Fetch the cart',
   leftGrain: 'Fetch the grain',
   leftHay: 'Fetch the hay',
   leftTimber: 'Fetch the wood',
 };
-const hudKind = (k) =>
-  k === 'sleep' ? 'Sleep' : HUD_CHAIN[k] ? HUD_CHAIN[k].name : HUD_MOVE[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
+const kindName = (k) =>
+  k === 'sleep'
+    ? 'Sleep'
+    : TILE_CHAINS[k]
+      ? TILE_CHAINS[k].name
+      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
 // An agenda entry for a job's key, wherever the agenda holds it.
 // A plan task's entry in the agenda: a plant task by its tile, another by its job's key; and its icon.
 // The tasks at a tile that carry a chain of work through (VB-1649, VB-1650): the name, the icon, what the callout offers and says.
-const HUD_CHAIN = {
+const TILE_CHAINS = {
   plant: {
     name: 'Plant a field',
     icon: () => goodIcon('field'),
@@ -83,49 +87,49 @@ const HUD_CHAIN = {
   },
 };
 // Why a task of the plan waits (Sim.planView's `waits`, VB-1651), in words; '' while it is worked or next.
-const hudClock = (t) => {
+const whenWords = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
-  return d <= 0 ? `at ${hudHour(Math.floor(t % Sim.DAY))}` : d === 1 ? 'tomorrow' : `in ${fmtDays(d)}`;
+  return d <= 0 ? `at ${clockHour(Math.floor(t % Sim.DAY))}` : d === 1 ? 'tomorrow' : `in ${fmtDays(d)}`;
 };
-function hudWaits(x) {
+function waitsWords(x) {
   if (!x) return '';
   if (x.why === 'hand') {
     const ago = x.since === null ? '' : `, begun ${fmtWork(Math.max(1, st.t - x.since))} ago`;
     return `Waits for the order given by hand (${commandWords(x)})${ago}: it goes first.`;
   }
   if (x.why === 'before') return `Waits its turn: number ${x.i + 1} in the plan is worked first.`;
-  if (x.why === 'routine') return `Waits for the day’s routine (${hudKind(x.kind).toLowerCase()}).`;
+  if (x.why === 'routine') return `Waits for the day’s routine (${kindName(x.kind).toLowerCase()}).`;
   if (x.why === 'vital')
-    return `Waits for the household’s ${hudKind(x.kind).toLowerCase()}, which nobody else is given today.`;
-  if (x.why === 'sleep') return `Waits for the night to end, at ${hudHour(x.until)}.`;
-  if (x.why === 'opens') return `Waits for ${x.what}, ${hudClock(x.t)}: nothing of it can be done before.`;
+    return `Waits for the household’s ${kindName(x.kind).toLowerCase()}, which nobody else is given today.`;
+  if (x.why === 'sleep') return `Waits for the night to end, at ${clockHour(x.until)}.`;
+  if (x.why === 'opens') return `Waits for ${x.what}, ${whenWords(x.t)}: nothing of it can be done before.`;
   if (x.why === 'unposted' && x.text) return `Cannot go on now: ${x.text}.`;
-  if (x.why === 'unposted') return `Cannot go on now: there is no work open for “${hudKind(x.kind)}” at present.`;
+  if (x.why === 'unposted') return `Cannot go on now: there is no work open for “${kindName(x.kind)}” at present.`;
   return `Cannot go on: ${x.text}.`;
 }
 // Why the plan as a whole has the settler do nothing now though it holds tasks ('' when it works, or holds none).
-function hudIdle() {
-  const P = hudPlanned();
-  return P && P.followed && P.idle && (P.tasks.length || P.idle.why === 'hand') ? hudWaits(P.idle) : '';
+function idleWords() {
+  const P = planNow();
+  return P && P.followed && P.idle && (P.tasks.length || P.idle.why === 'hand') ? waitsWords(P.idle) : '';
 }
-const hudTaskEntry = (A, t) =>
-  HUD_CHAIN[t.kind]
+const taskEntry = (A, t) =>
+  TILE_CHAINS[t.kind]
     ? (A && (A.plan || []).find((x) => x.kind === t.kind && x.site === t.site)) || null
-    : hudEntry(A, t.key);
-const hudTaskIcon = (t) =>
+    : agendaEntry(A, t.key);
+const taskIcon = (t) =>
   (t.kind === 'outbuilding' || t.kind === 'upgrade') && t.what && LADDER[t.what] // the building's own icon (page/ui2build)
     ? LADDER[t.what].icon()
-    : HUD_CHAIN[t.kind]
-      ? HUD_CHAIN[t.kind].icon()
+    : TILE_CHAINS[t.kind]
+      ? TILE_CHAINS[t.kind].icon()
       : actIcon(KIND_ICON[t.kind] || 'hoe');
-const hudEntry = (A, key) =>
+const agendaEntry = (A, key) =>
   A
     ? (A.plan || []).find((x) => x.key === key) ||
       A.queue.find((x) => x.key === key) ||
       A.open.find((x) => x.key === key)
     : null;
 function renderPlan() {
-  const P = hudPlanned();
+  const P = planNow();
   u2.plan.hidden = !P;
   if (!P) return (u2.pcard.hidden = u2.days.hidden = u2.ahead.hidden = true);
   const S = Sim.sleepOf(st),
@@ -133,19 +137,19 @@ function renderPlan() {
     owed = S ? Math.floor(S.owed) : 0,
     key = [
       Math.floor(st.t * 4),
-      hud.pc,
-      hud.days3,
+      ui.pc,
+      ui.days3,
       Sim.controlOf(st, st.player.pawn).auto,
       JSON.stringify(P),
       owed,
-      hud.msg ? hud.msg.text : '',
-      hud.pmove ? `${hud.pmove.from}>${hud.pmove.to}` : '',
-      hud.pinfo || '',
+      ui.msg ? ui.msg.text : '',
+      ui.pmove ? `${ui.pmove.from}>${ui.pmove.to}` : '',
+      ui.pinfo || '',
     ].join('|');
   if (!needsDraw('plan', key)) return;
   const now = P.now || {},
     chip = (pc, cls, inner, label) =>
-      `<button type="button" class="u2-pc ${cls}" data-pc="${esc(pc)}" aria-pressed="${hud.pc === pc}" ` +
+      `<button type="button" class="u2-pc ${cls}" data-pc="${esc(pc)}" aria-pressed="${ui.pc === pc}" ` +
       `aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
   let h = P.routine
     .map((r) =>
@@ -153,7 +157,7 @@ function renderPlan() {
         `r:${r.kind}`,
         `${r.done ? 'done' : ''}${now.what === 'routine' && now.kind === r.kind ? ' on' : ''}`,
         actIcon(KIND_ICON[r.kind] || 'hoe'),
-        `Every day: ${hudKind(r.kind)}`,
+        `Every day: ${kindName(r.kind)}`,
       ),
     )
     .join('');
@@ -180,14 +184,14 @@ function renderPlan() {
   const tail = more + (P.tasks.length ? '' : chip('empty', 'empty', roundIcon(goodIcon('tile'), '+'), 'Plan work'));
   if (tail) h += `<i class="u2-pdiv"></i>${tail}`;
   u2.plan.innerHTML = h;
-  u2.pcard.hidden = !hud.pc;
-  if (hud.pc) u2.pcard.innerHTML = planCard(P, A, S);
+  u2.pcard.hidden = !ui.pc;
+  if (ui.pc) u2.pcard.innerHTML = planCard(P, A, S);
   renderDay(A, P);
   renderAhead(A, P);
 }
-// A chip of the plan's card: its icons, its number and its kind; its words a tap away (hud.pinfo: a fact's k, or 'all' under "i").
+// A chip of the plan's card: its icons, its number and its kind; its words a tap away (ui.pinfo: a fact's k, or 'all' under "i").
 function planCard(P, A, S) {
-  const [what, arg] = String(hud.pc).split(':'),
+  const [what, arg] = String(ui.pc).split(':'),
     btn = (act, label, extra = '') =>
       `<button type="button" class="u2-chip" data-hud="${act}"${extra}>${label}</button>`;
   let title,
@@ -197,7 +201,7 @@ function planCard(P, A, S) {
     acts = '';
   if (what === 'r') {
     const r = P.routine.find((x) => x.kind === arg);
-    title = hudKind(arg);
+    title = kindName(arg);
     icon = actIcon(KIND_ICON[arg] || 'hoe');
     facts.push({ k: 'every', icon: actIcon('round'), n: '', label: 'Every day', why: 'Every day, in the routine.' });
     if (r)
@@ -217,11 +221,11 @@ function planCard(P, A, S) {
       );
     else
       facts.push({ k: 'state', icon: actIcon('no'), n: '', label: 'Not in the routine', why: 'Not in the routine.' });
-    if (r && !r.done) facts.push(...dayFacts(A, P, hud.pc));
+    if (r && !r.done) facts.push(...dayFacts(A, P, ui.pc));
     if (r) acts += btn('pdrop', `${actIcon('no')}Drop`, ` data-kind="${esc(arg)}" aria-label="Drop from the routine"`);
   } else if (what === 'sleep') {
     const owed = S ? S.owed : 0;
-    hud.sleepWas = P.sleep || hud.sleepWas || HUD_SLEEP;
+    ui.sleepWas = P.sleep || ui.sleepWas || SLEEP_HOURS;
     title = 'Sleep';
     icon = actIcon('idle');
     facts.push(
@@ -229,9 +233,9 @@ function planCard(P, A, S) {
         ? {
             k: 'hours',
             icon: actIcon('clock'),
-            n: `${hudHour(P.sleep.from).slice(0, 2)}–${hudHour(P.sleep.until).slice(0, 2)}`,
-            label: `Sleeps ${hudHour(P.sleep.from)} to ${hudHour(P.sleep.until)}`,
-            why: `Sleeps ${hudHour(P.sleep.from)} to ${hudHour(P.sleep.until)}. Work in the plan stops for the night and is taken up in the morning.`,
+            n: `${clockHour(P.sleep.from).slice(0, 2)}–${clockHour(P.sleep.until).slice(0, 2)}`,
+            label: `Sleeps ${clockHour(P.sleep.from)} to ${clockHour(P.sleep.until)}`,
+            why: `Sleeps ${clockHour(P.sleep.from)} to ${clockHour(P.sleep.until)}. Work in the plan stops for the night and is taken up in the morning.`,
           }
         : {
             k: 'hours',
@@ -276,37 +280,36 @@ function planCard(P, A, S) {
         btn('psleep', 'Up earlier', ` data-from="${P.sleep.from}" data-until="${P.sleep.until - 1}"`) +
         btn('psleep', 'Up later', ` data-from="${P.sleep.from}" data-until="${P.sleep.until + 1}"`) +
         btn('psleep', 'No sleep', ' data-off="1"');
-    else
-      acts += btn('psleep', 'Sleep at night', ` data-from="${hud.sleepWas.from}" data-until="${hud.sleepWas.until}"`);
-    const out = HUD_DAILY.filter((k) => !P.routine.some((r) => r.kind === k));
+    else acts += btn('psleep', 'Sleep at night', ` data-from="${ui.sleepWas.from}" data-until="${ui.sleepWas.until}"`);
+    const out = DAILY_KINDS.filter((k) => !P.routine.some((r) => r.kind === k));
     if (out.length)
       acts += out
         .map((k) =>
           btn(
             'padd',
-            `${actIcon('plus')}${esc(hudKind(k))}`,
-            ` data-kind="${esc(k)}" aria-label="${esc(`Every day: ${hudKind(k)}`)}"`,
+            `${actIcon('plus')}${esc(kindName(k))}`,
+            ` data-kind="${esc(k)}" aria-label="${esc(`Every day: ${kindName(k)}`)}"`,
           ),
         )
         .join('');
   } else if (what === 't') {
     const i = +arg,
       t = P.tasks[i],
-      e = t && hudTaskEntry(A, t);
-    if (!t) return ((hud.pc = null), '');
+      e = t && taskEntry(A, t);
+    if (!t) return ((ui.pc = null), '');
     title = laneShort(t);
-    icon = `${hudTaskIcon(t)}<s class="sq">${i + 1}</s>`;
-    facts = [...laneTaskFacts(t, e, i), ...dayFacts(A, P, hud.pc, t)];
+    icon = `${taskIcon(t)}<s class="sq">${i + 1}</s>`;
+    facts = [...laneTaskFacts(t, e, i), ...dayFacts(A, P, ui.pc, t)];
     // a reorder that would make another task worse waits here for the player's word (page/ui2ahead laneKnock): the task, the red
     // badge of its new verdict, the deadline and its day; the sentence behind "i"
-    const pm = hud.pmove && hud.pmove.from === i ? hud.pmove : null;
+    const pm = ui.pmove && ui.pmove.from === i ? ui.pmove : null;
     if (pm) {
       facts = [
         ...pm.worse.map((k) => ({
           k: 'knock',
           chip: false,
           icon: k.icon + laneVerdictIcon(k.to),
-          cls: `v${HUD_VERDICT[k.to] || 0}`,
+          cls: `v${VERDICT_TONE[k.to] || 0}`,
           why: `${laneKnockWords(k)} Move: change the order anyway. Keep: leave it as it is.`,
         })),
         ...facts,
@@ -316,9 +319,9 @@ function planCard(P, A, S) {
         pm.worse
           .map(
             (k) =>
-              `<button type="button" class="u2-kn" data-hud="pinfo" data-k="knock" aria-pressed="${hud.pinfo === 'knock'}" ` +
+              `<button type="button" class="u2-kn" data-hud="pinfo" data-k="knock" aria-pressed="${ui.pinfo === 'knock'}" ` +
               `aria-label="${esc(laneKnockWords(k))}" title="${esc(laneKnockWords(k))}">${k.icon}` +
-              `<span class="u2-fact v${HUD_VERDICT[k.to] || 0}">${laneVerdictIcon(k.to)}</span>` +
+              `<span class="u2-fact v${VERDICT_TONE[k.to] || 0}">${laneVerdictIcon(k.to)}</span>` +
               `${laneDeadIcon(k.deadline)}<b>${esc(laneDayN(k.deadline.t))}</b></button>`,
           )
           .join('') +
@@ -343,7 +346,7 @@ function planCard(P, A, S) {
       laneKeepButton(i);
   } else if (what === 'q') {
     const q = Sim.controlOf(st, st.player.pawn).queue[+arg];
-    if (!q) return ((hud.pc = null), '');
+    if (!q) return ((ui.pc = null), '');
     title = `Now: ${commandWords(q)}`;
     icon = `<s>!</s>${actIcon(KIND_ICON[String(q.target).split(':')[0]] || 'walk')}`;
     facts.push({
@@ -355,11 +358,11 @@ function planCard(P, A, S) {
     acts += btn('unqueue', q.begun !== null ? 'Stop' : 'Remove', ` data-i="${arg}"`);
   } else if (what === 'l') {
     const g = laneLyingCard(arg);
-    if (!g) return ((hud.pc = null), '');
+    if (!g) return ((ui.pc = null), '');
     ({ title, icon, facts, acts } = g);
   } else if (what === 'g') {
     const g = laneGapCard(+arg);
-    if (!g) return ((hud.pc = null), '');
+    if (!g) return ((ui.pc = null), '');
     ({ title, icon, facts, acts } = g);
   } else {
     title = 'Nothing planned';
@@ -374,7 +377,7 @@ function planCard(P, A, S) {
   const chips = factChips(facts, 'pinfo'),
     head =
       what === 't'
-        ? `<button type="button" class="u2-pico" data-hud="pinfo" data-k="place" aria-pressed="${hud.pinfo === 'place'}" ` +
+        ? `<button type="button" class="u2-pico" data-hud="pinfo" data-k="place" aria-pressed="${ui.pinfo === 'place'}" ` +
           `aria-label="Its place in the plan">${icon}</button>`
         : `<span class="u2-pico">${icon}</span>`;
   return (
@@ -383,7 +386,7 @@ function planCard(P, A, S) {
     '</div>' +
     (chips ? `<div class="u2-facts">${chips}</div>` : '') +
     factWords(facts, 'pinfo') +
-    (hud.msg ? `<p class="u2-msg${hud.msg.bad ? '' : ' ok'}">${esc(hud.msg.text)}</p>` : '') +
+    (ui.msg ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>` : '') +
     warn +
     (acts && !warn ? `<div class="u2-row2">${acts}</div>` : '')
   );

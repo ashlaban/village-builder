@@ -39,17 +39,17 @@ function woodWhy(i, f) {
 // The nearest tile the household may fell on, from the house (once an hour), or -1.
 function woodNear(f) {
   const key = `${Math.floor(st.t)}|${f.house}`;
-  if (hud.woodNear && hud.woodNear.key === key) return hud.woodNear;
+  if (ui.woodNear && ui.woodNear.key === key) return ui.woodNear;
   let best = { key, tile: -1, d: Infinity };
   for (const [j, d] of VB['sim/hex'].bfs(w, f.house, 8, VB['sim/walking'].walkable(w)).dist)
     if (d < best.d && w.trees[j] > 0 && woodWhy(j, f) === null) best = { key, tile: j, d };
-  return (hud.woodNear = best);
+  return (ui.woodNear = best);
 }
-const fellTask = (i) => (hudPlanned() || { tasks: [] }).tasks.find((t) => t.kind === 'fell' && t.site === i) || null;
+const fellTask = (i) => (planNow() || { tasks: [] }).tasks.find((t) => t.kind === 'fell' && t.site === i) || null;
 // The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
 const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
-// The amount of trees to fell at tile i: the one chosen on its slider (hud.fellAt), else `n`; never past `max`.
-const fellAmount = (i, max, n) => Math.max(1, Math.min(max, hud.fellAt && hud.fellAt.tile === i ? hud.fellAt.n : n));
+// The amount of trees to fell at tile i: the one chosen on its slider (ui.fellAt), else `n`; never past `max`.
+const fellAmount = (i, max, n) => Math.max(1, Math.min(max, ui.fellAt && ui.fellAt.tile === i ? ui.fellAt.n : n));
 // Fell n trees at tile i (of max standing): the act, its recipe (the forest tile; n timber, a load a tree; the felling's hours) and
 // its slider.
 const fellAct = (i, n, max, say) =>
@@ -72,7 +72,7 @@ const cutRecipe = (F) => {
 // The act of a forest tile (page/ui2place Act): fell here, one load or more; or null, and why not or the task already planned here
 // among the tile's facts (page/ui2land placeView).
 function woodActs(i, f, facts) {
-  if (!(w.trees[i] > 0) || !hudPlanned()) return null;
+  if (!(w.trees[i] > 0) || !planNow()) return null;
   const t = fellTask(i);
   if (t) {
     facts.push({
@@ -97,7 +97,7 @@ function woodActs(i, f, facts) {
   }
   const one = 'A tree felled and its timber carried home, a load a tree. One task of the plan.',
     max = fellMax(i),
-    n = fellAmount(i, max, hud.fellN || 1); // the amount on the slider, else the one last chosen
+    n = fellAmount(i, max, ui.fellN || 1); // the amount on the slider, else the one last chosen
   facts.push(recipeFact('fell', 'fellr'));
   facts.push({
     k: 'fellhow',
