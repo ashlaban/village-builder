@@ -24,7 +24,6 @@ const SITE_ICON = {
   soil: ICON.fertility,
   wood: ICON.woodland,
 };
-const siteCap = (t) => t[0].toUpperCase() + t.slice(1);
 const siteHex = (c) => '#' + c.toString(16).padStart(6, '0');
 const sitePips = (b) =>
   `<span class="u2-pips b${b}" aria-label="${['poor', 'fair', 'good', 'fine'][b]}"><i></i><i></i><i></i></span>`;
@@ -32,7 +31,7 @@ const sitePips = (b) =>
 function siteWords(r) {
   const wt = r.water,
     dur = (h) => (h < 0.75 ? 'about half an hour' : h < 1.25 ? 'about an hour' : `${h.toFixed(1)} hours`),
-    src = wt.name ? siteCap(wt.name.replace(/^an? /, '')) : '',
+    src = wt.name ? cap(wt.name.replace(/^an? /, '')) : '',
     days = wt.dig ? Math.max(1, Math.round(wt.dig / 10)) : 0;
   const water =
     wt.hours === Infinity || (wt.name === null && wt.well === null)
@@ -40,12 +39,12 @@ function siteWords(r) {
       : !wt.byWell
         ? [
             `${src} ${wt.walk < 0.13 ? 'at the door' : walkWords(wt.walk) + ' away'}`,
-            `${siteCap(dur(wt.hours))} a day fetching water.`,
+            `${cap(dur(wt.hours))} a day fetching water.`,
           ]
         : wt.srcHours < 3
           ? [
               `${src} ${walkWords(wt.walk)} away`,
-              `${siteCap(dur(wt.srcHours))} a day fetching water. A ${wt.well} well by the house, about ${days} ${days === 1 ? 'day' : 'days'} of digging, ` +
+              `${cap(dur(wt.srcHours))} a day fetching water. A ${wt.well} well by the house, about ${plural(days, 'day')} of digging, ` +
                 (dur(wt.srcHours) === dur(wt.hours) ? 'saves a little of it.' : `cuts it to ${dur(wt.hours)}.`),
             ]
           : [

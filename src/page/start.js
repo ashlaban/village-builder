@@ -94,7 +94,6 @@ const NUMBER_WORDS = [
 ];
 const inWords = (n) => NUMBER_WORDS[n] || String(n);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const startOpen = () => !!start && !$('genScreen').hidden;
 
 // ---- the showcase runs ----

@@ -304,7 +304,7 @@ assert.deepStrictEqual([KINDS.wood.gives, KINDS.firewood.needs, KINDS.firewood.g
   const page = { Sim, st, w: st.w, VB, hud: {}, esc: (x) => x, actIcon: (k) => `[${k}]`, goodIcon: (k) => `[${k}]`, recipeFact: (k) => ({ k }),
     hudPlanned: () => VB['sim/steps'].pawnPlan(st, me) };
   vm.createContext(page);
-  vm.runInContext(readSource('src/page/ui2wood.js') + '\nthis.houseWood = houseWood; this.woodActs = woodActs;', page);
+  vm.runInContext(readSource('src/page/ui2kit.js') + '\n' + readSource('src/page/ui2wood.js') + '\nthis.houseWood = houseWood; this.woodActs = woodActs;', page);
   assert(!pileOf(st, hh).short && /data-hud="cutwood"/.test(page.houseWood(Sim.fireView(st, me)).act), 'the house offers Cut above the goal');
   assert(/data-hud="fell"/.test(page.woodActs(tile, f, [])), 'a fellable tile offers Fell, the pile full');
   assert.strictEqual(Sim.plan(st, me, 'add', { firewood: f.house }), true);

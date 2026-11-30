@@ -98,8 +98,7 @@ cardRow('tile', 60, claimsAt);
 // (Sim.head) and the verb answers: a choice it would refuse today is dimmed, with its reason as its title and, pressed, as the answer.
 let fieldMsg = null; // the last choice's answer: {tile, text, bad}, shown on that field's card until another tile is shown
 const cropName = (k) => (k === 'fallow' ? 'fallow' : k),
-  cropIcon = (k) => (k === 'barley' ? 'grain' : k),
-  cap = (s) => s[0].toUpperCase() + s.slice(1);
+  cropIcon = (k) => (k === 'barley' ? 'grain' : k); // cap: page/ui2kit
 function fieldCard(i, fd, f) {
   const V = Sim.fieldView(st, i);
   if (!V) return { stats: [], list: '' };
