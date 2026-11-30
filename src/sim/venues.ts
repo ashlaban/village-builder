@@ -1,4 +1,5 @@
 // @sys sim/venues [agency]: the village's gatherings by custom (VB-522; split from sim/occasions, VB-1270): the ale evening a holder opens its house
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -33,7 +34,7 @@ const MIN_AGE = SOCIAL.talk.minAge; // younger children stay at home
 const ADULT = 16; // who is asked to an ale evening or comes to the rite: the adults
 // The barrels household hh holds that no occasion called at its farm needs: those called keep a barrel for each BREW.guests asked or
 // come (at least one). The occasions called are few (live only), so the walk is short.
-function spareAle(st, hh) {
+function spareAle(st: State, hh: Household) {
   let kept = 0;
   for (const o of st.occasions)
     if (o.farm === hh.farmstead) kept += Math.max(1, Math.ceil((o.asked.length + o.come.length) / BREW.guests));
@@ -47,7 +48,7 @@ function aleToday(st, v) {
 }
 // Why pawn id may not open its house for an ale evening now (the verb callAle), or null: it holds its household's farm, its
 // household holds a barrel no occasion at its farm needs, the working day is not over, and no other farm of its village has one tonight.
-function cannotCallAle(st, id) {
+function cannotCallAle(st: State, id) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.holder !== id) return "only a household's holder opens its house";
@@ -67,7 +68,7 @@ VB.counter('aleCalled', 'Ale evenings called, each one pass over the live househ
 // until ALE_EVENING.guests have said yes; the household's own come. One pass over the live households, and a draw for each adult asked.
 // A pawn on a journey or hungry at 0.5 or more stays at home; one at work when it should set out stays too (canGo). Called only when
 // someone said yes; returns the occasion or null.
-function callAle(st, id) {
+function callAle(st: State, id) {
   const E = ALE_EVENING,
     host = st.households[st.pawns[id].household],
     f = st.farmsteads[host.farmstead],
@@ -185,7 +186,7 @@ VB.counter('riteCalled', "Rites called on the villages' greens, three days a yea
 // RITE.come + RITE.piety × its piety. Under 'common' days, those of a village with no green (a lone farm) within RITE.reach walking
 // hours of one go to the nearest. Under 'own' days, the adults of any other village within RITE.reach come too, at that chance times
 // (1 - walk / RITE.reach), to one rite a day (their own village's first). One pass over the live households.
-function callRites(st) {
+function callRites(st: State) {
   const c = cal(st.t),
     held = st.villages.filter((v) => v.green && heldToday(st, v, c));
   if (!held.length) return;

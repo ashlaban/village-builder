@@ -1,5 +1,6 @@
 // @sys world/grid [kernel]: the hex grid's geometry: the pointy-top odd-r neighbour directions, axial coordinates and distance, the tile under a map
 // point, and the sample of a coarse-cell array at one
+import type { World } from '../types.ts';
 
 const SQ3 = Math.sqrt(3);
 
@@ -31,7 +32,7 @@ const hexDist = (q1, r1, q2, r2) => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
-function hexLocator(w) {
+function hexLocator(w: World) {
   const { R, COLS, ROWS, HW, AP } = w;
   return function (px, py, out) {
     const x = px - AP,
@@ -57,7 +58,7 @@ function hexLocator(w) {
 }
 
 // Bilinear sample of a coarse-cell array arr (w.CW by w.CH cells, w.STEP map units apart) at map position x, y.
-function csample(w, arr, x, y) {
+function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
   const { STEP, CW, CH } = w;
   let gx = x / STEP,
     gy = y / STEP;

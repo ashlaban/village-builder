@@ -1,4 +1,5 @@
 // @sys sim/spread [material]: forest spread into open land (VB-091): the front of open tiles beside woodland, where scrub grows to forest unless
+import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { B, treeStage, setBiome } from '../world/biomes.ts';
 import { fullTrees } from '../gen/cover.ts';
@@ -27,7 +28,7 @@ const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 // Open land the forest may take: meadow or heath (an empty farm's field lies on it), not water, a green or a house.
 const open = (w, t) => (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
 // Scrub at half cover or more: it seeds its neighbours, is cut for firewood (sim/territory), and is felled and grubbed when cleared.
-const thick = (w, t) => !wooded(w, t) && w.treesMax[t] > 0 && w.trees[t] >= SPREAD.half * w.treesMax[t];
+const thick = (w: World, t) => !wooded(w, t) && w.treesMax[t] > 0 && w.trees[t] >= SPREAD.half * w.treesMax[t];
 // Whether a neighbour of t seeds it: a forest tile, or thick scrub.
 function seeded(w, t) {
   for (let d = 0; d < 6; d++) {
@@ -56,7 +57,7 @@ function kindAt(w, t) {
 //   reclaimed) plus 1, 0 for none; work keeps a tile open SPREAD.tendedDays. Written here only (tended).
 // @notstock w.tended: when a tile was last worked (a day, not an amount; sim/spread)
 // A field a scenario lays out gone to scrub (a ruin's) has the trees of scrub, a quarter of full cover.
-function initFront(st) {
+function initFront(st: State) {
   const w = st.w;
   if (!w.tended) w.tended = new Int32Array(w.N);
   for (const f of st.farmsteads)
@@ -73,7 +74,7 @@ on('cutBare', (st, e) => {
   if (st.front && open(st.w, e.tile) && seeded(st.w, e.tile)) st.front.add(e.tile);
 });
 // Work on tile t today keeps it open (a clearing step, a field or meadow made, a field reclaimed).
-function tended(st, t) {
+function tended(st: State, t) {
   st.w.tended[t] = Math.floor(st.t / DAY) + 1;
 }
 // @tunable LAPSE: abandoned fields (VB-1527; Kim, 23 Nov): a field let go is developed ground `years` game years untended, then wild
@@ -85,7 +86,7 @@ const LAPSE = { years: 8 };
 //   Written here only.
 // Tile t was let go: it lapses from its last use (`day`, the game day of the last work on its field; today when that is not known
 // and no work on the tile is dated); open land a wood seeds joins the forest's front. Lapsing is the ground's, whoever held it.
-function lapse(st, t, day) {
+function lapse(st: State, t, day) {
   const w = st.w;
   if (Number.isInteger(day)) w.tended[t] = Math.max(w.tended[t], day + 1);
   else if (!w.tended[t]) tended(st, t);
@@ -121,7 +122,7 @@ function revert(st, day) {
   }
 }
 // Tile t, developed ground (a field's) in nobody's use, is wild ground of its terrain again: walked and drawn as its biome.
-function wild(st, t) {
+function wild(st: State, t) {
   const w = st.w;
   if (w.dev[t] !== 1) return;
   w.dev[t] = 0;
@@ -132,14 +133,14 @@ function wild(st, t) {
 }
 // The hours the trees on tile t add to clearing it: none without trees, SPREAD.scrubHours for scrub below half cover, a felling and a
 // grubbing for thick scrub or forest (as forest, VB-031; a plot fells and grubs as steps of their own, before its clearing).
-const scrubHours = (st, t) => {
+const scrubHours = (st: State, t) => {
   const w = st.w;
   if (!(w.trees[t] > 0)) return 0;
   return wooded(w, t) || thick(w, t) ? FELL_HOURS + GRUB_HOURS : SPREAD.scrubHours;
 };
 // Tile t is cleared of its scrub (a clearing step done, a field reclaimed): its trees are gone, and it is tended today. A field of an
 // empty farm that went to forest is meadow again.
-function clearScrub(st, t) {
+function clearScrub(st: State, t) {
   const w = st.w;
   tended(st, t);
   if (!(w.trees[t] > 0) && !wooded(w, t)) return;
@@ -207,7 +208,7 @@ function becomeForest(st, t, join) {
 }
 VB.counter('frontTile', 'Tiles of the forest front visited by spreadForest, once a game day (sim/spread; VB-091)');
 // Once a game day: each tile of the front gains trees, or is kept open, or is thinned by grazing; one that no longer qualifies leaves it.
-function spreadForest(st) {
+function spreadForest(st: State) {
   const w = st.w,
     front = st.front,
     day = Math.floor(st.t / DAY),

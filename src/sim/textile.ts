@@ -1,4 +1,5 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { SEASON_DAYS } from './rules.ts';
@@ -39,19 +40,19 @@ const TEXTILE = {
 // woman, and for a man (`men`) only where it is everyone's indoor work. A woman holding the farm ranks as the mistress; a child none.
 const SPINNERS = { women: { wife: 7, maid: 7, daughter: 6, retired: 5, farmer: 7 }, men: 4 };
 // @state household.loom: absent until the household has built its loom, then {built (game hour)}; written only here
-const hasLoom = (hh) => !!hh.loom;
+const hasLoom = (hh: Household) => !!hh.loom;
 const woolOf = (hh) => hh.wool || 0;
-const yarnOf = (hh) => Stores.heldOf(hh, 'yarn');
-const clothOf = (hh) => Stores.heldOf(hh, 'cloth');
+const yarnOf = (hh: Household) => Stores.heldOf(hh, 'yarn');
+const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
 // The practice of household hh's village: 'women' (the default) or 'everyone'.
-function practice(st, hh) {
+function practice(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     s = f && st.cenv ? st.cenv.settlements[f.village] : null;
   return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'spinning');
 }
 // Pawn p's rank of spinning and weaving (sim/fit prioOf reads a kind's `rank`): by its role, its sex and the practice; a holder standing
 // in for an absent mistress (`stand`, sim/roles STAND) takes her rank (VB-1545).
-function rank(st, p, j, stand) {
+function rank(st: State, p, j, stand) {
   if (p.role === 'child') return 0;
   const own = p.sex === 'f' ? SPINNERS.women[p.role] || 0 : 0,
     hh = p.household === null ? null : st.households[p.household],
@@ -59,14 +60,14 @@ function rank(st, p, j, stand) {
   return Math.max(own, men, stand & 1 ? SPINNERS.women.wife : 0);
 }
 // A fleece spun into a skein: one fleece taken, one skein put; nothing without a fleece.
-function spun(st, hh) {
+function spun(st: State, hh: Household) {
   if (woolOf(hh) < 1) return 0;
   Stores.take(st, hh, 'wool', 1, 'spin');
   Stores.put(st, hh, 'yarn', 1, 'spin');
   return 1;
 }
 // Two skeins woven into a length, of the grade the weaver's skill draws (sim/workmanship); nothing without the skeins.
-function woven(st, hh, maker) {
+function woven(st: State, hh: Household, maker) {
   if (yarnOf(hh) < TEXTILE.skeins) return 0;
   Stores.take(st, hh, 'yarn', TEXTILE.skeins, 'weave');
   Stores.put(st, hh, 'cloth', 1, { kind: 'weave', grade: maker == null ? 1 : draw(st, maker, 'weaving') });
@@ -96,12 +97,12 @@ declare('loom', {
 });
 // The looms a scenario's households start with: every farm that has stood for years has one (not the founders', who land with what
 // they carry), as its hand cart (sim/carts seedCarts).
-function seedLooms(st) {
+function seedLooms(st: State) {
   for (const id of st.liveHouseholds)
     if (st.households[id].farmstead !== null) st.households[id].loom = { built: st.t };
 }
 // The fleeces a scenario's households start with (VB-363): a household with sheep holds the year's, one for each, as the fold shears them.
-function seedFleeces(st) {
+function seedFleeces(st: State) {
   const now = st.t;
   st.t = 0; // booked at the start, as the households' provisions are
   for (const hd of st.herds) {

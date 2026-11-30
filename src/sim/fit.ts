@@ -1,4 +1,5 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
+import type { State } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
@@ -73,7 +74,7 @@ const prioOf = (st, p, j, stand = 0) =>
             : holderField(st, p, j, ROLES[p.role].ranks[stand][j.kind] || 0);
 // Whether the head allots member id the day: not a child under 7, one away from home (VB-287, VB-783), the player's pawn while it is
 // commanded, or one on a day owed elsewhere (sim/days) or lent as a hand.
-const allotted = (st, p) =>
+const allotted = (st: State, p) =>
   age(st, p) >= CHILD.from &&
   st.agents[p.id].away === undefined &&
   !unplanned(st, p.id) &&
@@ -83,7 +84,7 @@ const allotted = (st, p) =>
   p.ill === undefined; // ill (VB-1758: an illness keeps its pawn from work)
 // The stand mask of pawn p (VB-1545): the roles its household lacks today when p is the holder at work, else 0. A pass over the
 // household's members, for a reader outside an allotment (fit); allot makes it once from its own list.
-function standOf(st, p) {
+function standOf(st: State, p) {
   const hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.holder !== p.id || !allotted(st, p)) return 0;
   return absentMask(
@@ -98,7 +99,7 @@ const floored = (pr, v) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
 // minAge (VB-136: herding from 8), or not its work.
 const tooYoung = (st, p, j) =>
   (p.role === 'child' && age(st, p) < CHILD.from) || (KINDS[j.kind].minAge && age(st, p) < KINDS[j.kind].minAge);
-function score(st, p, j, c, memo, stand = 0) {
+function score(st: State, p, j, c, memo, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
@@ -113,12 +114,12 @@ const takeBar = (st, a, j) =>
   !isOpen(st, j) ? 'taken' : !eligible(st, j, st.pawns[a.id]) ? 'not theirs to take' : null;
 // The matcher's bar besides: a task held at the side, or a task that would take one held out of reach (offerWhy). The player may still
 // order such a one (the verb work checks the side, not the reach): a policy of the matcher, not the evaluation.
-const matchBar = (st, a, j) =>
+const matchBar = (st: State, a, j) =>
   takeBar(st, a, j) || ((a.mind || attentionOf(j) !== 'full') && offerWhy(st, a, j)) || null;
 // Pawn a's appraisal of posted job j: its bid, a number above 0 (its score, by the hands already at the job), or why it would not
 // bid, a string: the bar's (takeBar by default), 'not their work' or 'not worth the walk'. `stand`: the holder's mask where its caller
 // has it (VB-1545), else 0.
-function appraise(st, a, j, c, memo, bar = takeBar, stand = 0) {
+function appraise(st: State, a, j, c, memo, bar = takeBar, stand = 0) {
   const why = bar(st, a, j);
   if (why) return why;
   const s = score(st, st.pawns[a.id], j, c, memo, stand);
@@ -126,7 +127,7 @@ function appraise(st, a, j, c, memo, bar = takeBar, stand = 0) {
   return s > 0 ? s * joined(j, j.claims.length) : 'not worth the walk';
 }
 // The matcher's bid of pawn a for job j: its appraisal, or -1 when it would not bid.
-function bid(st, a, j, c, memo) {
+function bid(st: State, a, j, c, memo) {
   const r = appraise(st, a, j, c, memo, matchBar);
   return typeof r === 'number' ? r : -1;
 }
@@ -135,7 +136,7 @@ const workCommand = (id, key, source) => ({ actor: id, verb: 'work', target: key
 // The jobs a pawn may bid for: its household's and its village's, in increasing id.
 const none = new Set();
 // When one of the two is empty, the other as it stands (VB-227: most villages post nothing of their own); callers only read it.
-function jobsFor(st, p) {
+function jobsFor(st: State, p) {
   const x = st.jobsBy.get(`household:${p.household}`) || none,
     y = st.jobsBy.get(`village:${villageOf(st, p)}`) || none;
   return y.size === 0 ? x : x.size === 0 ? y : mergeById(x, y);
@@ -171,7 +172,7 @@ function pastLevy(st, hh, p, levied) {
   if (list && fits) for (let i = 0; i < list.length; i++) if (fits[i] !== null && fits[i] < 0) out.add(list[i]);
   return out;
 }
-function explainIdle(st, id) {
+function explainIdle(st: State, id) {
   const p = st.pawns[id],
     c = cal(st.t),
     out = [],
@@ -193,7 +194,7 @@ function explainIdle(st, id) {
   return out.sort((x, y) => (y.bid ?? -Infinity) - (x.bid ?? -Infinity));
 }
 // One line for the pawn panel: the best reason an idle adult has no work; null when it has a job or it is not working time.
-function idleLine(st, id) {
+function idleLine(st: State, id) {
   const a = st.agents[id],
     p = st.pawns[id],
     c = cal(st.t);

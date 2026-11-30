@@ -1,4 +1,5 @@
 // @sys sim/dress [material]: clothing that wears out (VB-363): each person's dress is a length of cloth worn out in DRESS.years, read in closed form;
+import type { Household, State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { on } from './events.ts';
 import { WORKMANSHIP } from './workmanship.ts';
@@ -15,20 +16,20 @@ const DRESS = { years: 3, mend: 0.3, rags: 0.1, cold: 1.5, shame: 0.1, child: 0.
 // @state pawn.dress: {worth (at `at`), at (game hour), grade (of its cloth, sim/workmanship), span (absent: 1; 1 / DRESS.child for a
 //   child's half length)}: the worth now is read in closed form, falling to 0 over DRESS.years times the grade's life times span; set at
 //   the pawn's making (sim/records) and renewed only here
-function worth(st, p) {
+function worth(st: State, p) {
   const d = p.dress;
   if (!d) return 1;
   const life = DRESS.years * YEAR * WORKMANSHIP.life[d.grade] * (d.span || 1);
   return Math.max(0, d.worth - (st.t - d.at) / life);
 }
-const rags = (st, p) => worth(st, p) < DRESS.rags;
+const rags = (st: State, p) => worth(st, p) < DRESS.rags;
 // The grade a take of cloth hands over (the least worth first, sim/stores takeCloth).
 function gradeAtHand(hh) {
   for (let g = 0; g < 5; g++) if (hh.cloth && hh.cloth[g] > 0) return g;
   return -1;
 }
 // A pawn takes a length from its household's store when its dress is under DRESS.mend; says whether it did.
-function mend(st, p, hh) {
+function mend(st: State, p, hh: Household) {
   if (worth(st, p) >= DRESS.mend) return false;
   const g = gradeAtHand(hh);
   if (g < 0) return false;

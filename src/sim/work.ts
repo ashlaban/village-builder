@@ -1,4 +1,5 @@
 // @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_rules from './rules.ts';
 import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.ts';
@@ -30,13 +31,13 @@ const { workTick } = Progress;
 const ownerKey = (o) => `${o.type}:${o.id}`;
 const attentionOf = (j) => (KINDS[j.kind].mind ? 'mind' : 'full'); // a charge minded (sim/attention), else a task in hand
 // The held task a is within reach of from tile `at`, or beyond it (a background task only).
-const inReach = (st, j, at) => at >= 0 && hexSteps(st.w, at, j.site) <= KINDS[j.kind].reach;
+const inReach = (st: State, j, at) => at >= 0 && hexSteps(st.w, at, j.site) <= KINDS[j.kind].reach;
 // Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
-const rateOf = (st, p) =>
+const rateOf = (st: State, p) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
 // The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest hoeing or breaking job that has hands,
 // and the household has a team. Derived each time, so the team is never in two fields.
-function withOxen(st, a) {
+function withOxen(st: State, a) {
   const j = a.job;
   if (!j || !inWork(a) || j.claims[0] !== a.id || j.owner.type !== 'household' || !HERD.team.kinds.includes(j.kind))
     return false;
@@ -46,7 +47,7 @@ function withOxen(st, a) {
   return first === j && hasTeam(st, st.households[j.owner.id]);
 }
 // The household's team may draw the ox cart: it has a team, at no plough and with no other cart on the road (VB-335; sim/carts).
-function teamFree(st, hh) {
+function teamFree(st: State, hh: Household) {
   if (!hasTeam(st, hh) || Carts.oxOut(st, hh)) return false;
   for (const id of hh.members) if (withOxen(st, st.agents[id])) return false;
   return true;
@@ -86,7 +87,7 @@ function minding(st, b, j) {
 // The hours of work j's hands do together in a game hour now: rateOf, the tools' condition (VB-701), the ox team and the cart's part
 // in carting (a hand at carting takes a free cart as it is reckoned, as it did each step); a background task's kind rate for each
 // holder minding it. `take` false reads only.
-function manning(st, j, take = false) {
+function manning(st: State, j, take = false) {
   const K = KINDS[j.kind];
   let rate = 0;
   if (attentionOf(j) === 'mind') {
@@ -113,7 +114,7 @@ VB.counter(
 );
 // The task's progress brought up to tick t (the hands' work so far, at the rate last reckoned), with its kind's `worked` for each hand
 // at work (a background task's once) over the hours since, and a plot's hours by pawn. Before its hands change.
-function settle(st, j, t = workTick(st)) {
+function settle(st: State, j, t = workTick(st)) {
   if (j.at === undefined || j.at === null) {
     j.at = t;
     j.rate = 0;
@@ -157,7 +158,7 @@ function countToday(st, id, dt, t) {
   w.by[id] = (w.by[id] || 0) + Math.min(dt, t / TICKS - day * DAY); // only today's part of a span reckoned late
 }
 // The clock hours pawn id has worked today on its own household's or village's tasks, as last reckoned (one lookup).
-const workedToday = (st, id, day) => {
+const workedToday = (st: State, id, day) => {
   const w = st.workToday;
   return w && w.day === day ? w.by[id] || 0 : 0;
 };
@@ -186,7 +187,7 @@ const teamKind = (j) => j.owner && j.owner.type === 'household' && HERD.team.kin
 // reckoned again too, as the team goes to its earliest task with hands (withOxen); but not one whose end falls due at this step
 // (unsettled): its work is finished as reckoned, and reckoning it again now queued its end a step on, past its hours (VB-1760).
 const unsettled = (st, q) => q.due !== null && q.due !== undefined && q.due <= st.tick;
-function rerate(st, j, others = true) {
+function rerate(st: State, j, others = true) {
   if (j.at === undefined || j.at === null) settle(st, j);
   j.rate = manning(st, j, true);
   queue(st, j);
@@ -199,7 +200,7 @@ function rerate(st, j, others = true) {
 }
 // The ox team or a cart of household hh is free again (a team task dropped, a cart home or left): its tasks under work that the team or
 // a cart speeds are reckoned again, so the next takes them up at once, as the stepping did at its next step.
-function retune(st, hh) {
+function retune(st: State, hh: Household) {
   if (!hh || hh.dissolved) return;
   for (const q of [...(st.jobsBy.get(`household:${hh.id}`) || [])])
     if (q.rate > 0 && (teamKind(q) || carted(KINDS[q.kind])) && !unsettled(st, q)) {
@@ -216,7 +217,7 @@ function unqueue(st, j) {
   Due.remove(q, j, j.due, j.id, jobDue, jobId);
 }
 // The task is taken down (sim/agents dropJob): its end is out of the queue.
-function dequeue(st, j) {
+function dequeue(st: State, j) {
   unqueue(st, j);
   j.due = null;
 }
@@ -233,18 +234,18 @@ function queue(st, j) {
   Due.insert(q, j, j.due, j.id, jobDue, jobId);
 }
 // Every task under work reckoned now (the end of work, after the meal: a hand's rate may have changed).
-function reckonAll(st) {
+function reckonAll(st: State) {
   for (const j of [...(st.workDue || [])]) {
     settle(st, j);
     rerate(st, j, false);
   }
 }
 // The job's hours done now, worked out from its last reckoning with no stepping.
-const doneOf = (st, j) => Progress.doneOf(st, j, hoursOfJob(j));
+const doneOf = (st: State, j) => Progress.doneOf(st, j, hoursOfJob(j));
 // The tasks whose end is due at this step (sim/agents stepAgents, as its legs begin to be taken): each is reckoned, finished, and
 // ended by its first hand at work, end(st, a), a background task by its first holder, sideEnd(st, j, a) (what the end means is
 // sim/agents'); one with no hand at work, or no holder, is taken out of the queue.
-function dueWork(st, end, sideEnd) {
+function dueWork(st: State, end, sideEnd) {
   const q = st.workDue;
   while (q && q.length && q[0].due <= st.tick) {
     const j = q[0];

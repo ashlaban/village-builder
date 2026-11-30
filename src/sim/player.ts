@@ -1,4 +1,5 @@
 // @sys sim/player [agency]: the player (VB-169), a source of commands with one pawn at a time: the frame (which pawn, and its line's record for
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HEALTH } from './rules.ts';
 import { on } from './events.ts';
@@ -36,7 +37,7 @@ M_sim_eventkinds.eventKinds('sim/player', {
 //   wish is, offered at the round of the man's village (sim/round proposed), until one of the two marries or dies or it is changed
 const TIES_MAX = 12,
   DAYS_KEPT = 5;
-function inhabit(st, id) {
+function inhabit(st: State, id) {
   const dead = living(st, id);
   if (dead) return dead;
   if (st.player) uninhabit(st);
@@ -53,7 +54,7 @@ function inhabit(st, id) {
   personEvent(st, id, 'player', 'Played by the player');
   return true;
 }
-function uninhabit(st) {
+function uninhabit(st: State) {
   if (!st.player) return 'no pawn is played';
   personEvent(st, st.player.pawn, 'player', 'No longer played by the player');
   detach(st, st.player.pawn); // its own logic chooses all its acts again
@@ -64,7 +65,7 @@ function uninhabit(st) {
 // sim/controller): the player keeps it until it goes on as another (VB-213), and what the death erases is noted: the farm it held,
 // its spouse, those it thought friends.
 // `next(st, id, village)` names its successor (successorOf, sim/heirranking, which loads later): with none, the line ends at once.
-function playerDied(st, id, next) {
+function playerDied(st: State, id, next) {
   const pl = st.player;
   if (!pl || pl.pawn !== id) return;
   const held = holdingOf(st, id),
@@ -84,7 +85,7 @@ function playerDied(st, id, next) {
 // nothing queued and no wishes. sim/opportunities' succeed checks who may be chosen; true, or why not.
 // With id null no one of the line lives (VB-1121): the game ends, the break is written, and the player keeps the dead pawn, so a save of
 // an ended game loads as ended.
-function goOnAs(st, id, text) {
+function goOnAs(st: State, id, text) {
   const pl = st.player;
   if (!pl || !pl.left) return 'the played pawn has not died';
   if (pl.ended !== null) return 'the line has ended';
@@ -106,7 +107,7 @@ function goOnAs(st, id, text) {
 const pawnWhy = (st, id) => (Number.isInteger(id) && st.pawns[id] ? null : `there is no pawn ${id}`);
 // Sim.queue(st, id, cmd), Sim.unqueue(st, id, i) and Sim.setAuto(st, id, on): pawn id's controller's verbs (sim/controller). A command
 // queued is {verb, target, args}; one naming another actor is refused.
-function queue(st, id, cmd) {
+function queue(st: State, id, cmd) {
   const c = cmd || {};
   if (VERBS[c.verb] && c.actor !== undefined && c.actor !== id) return `pawn ${c.actor} is not pawn ${id}`;
   const what = { verb: c.verb, target: c.target, args: c.args };
@@ -114,10 +115,10 @@ function queue(st, id, cmd) {
     pawnWhy(st, id) || command(st, { actor: id, verb: 'queue', target: null, args: { cmd: what }, source: 'player' })
   );
 }
-function unqueue(st, id, i) {
+function unqueue(st: State, id, i) {
   return pawnWhy(st, id) || command(st, { actor: id, verb: 'unqueue', target: null, args: { i }, source: 'player' });
 }
-function setAuto(st, id, on) {
+function setAuto(st: State, id, on) {
   return (
     pawnWhy(st, id) || command(st, { actor: id, verb: 'auto', target: null, args: { on: !!on }, source: 'player' })
   );
@@ -198,7 +199,7 @@ register('match', {
   },
 });
 // Sim.wish(st, id, kind, value, opts): pawn id's wish (VB-212; a match for a member, opts {for, terms}, is the head's). True, or why not.
-function wish(st, id, kind, value, opts = null) {
+function wish(st: State, id, kind, value, opts = null) {
   const why = pawnWhy(st, id);
   if (why) return why;
   if (kind === 'match' && opts && opts.for !== undefined && opts.for !== id)
@@ -213,7 +214,7 @@ function wish(st, id, kind, value, opts = null) {
 }
 // A wish for a match ends when the one who wished or the wished partner marries (a and b have married) or dies (a is b); so does the
 // head's match for a member.
-const clearMatchWish = (st, a, b) => {
+const clearMatchWish = (st: State, a, b) => {
   endPartner(st, a, b);
   for (const s of new Set([spokesmanOf(st, a), spokesmanOf(st, b)])) {
     const pr = s !== null && st.pawns[s] ? st.pawns[s].proposal : undefined;
@@ -222,7 +223,7 @@ const clearMatchWish = (st, a, b) => {
 };
 // Each six-minute step (sim/clock), before the agents move: the controllers' step (sim/controller queueStep: each pawn's own plan
 // looked after and fed, each queue run). The played pawn's sleep is reckoned each hour, as every pawn's (VB-1776).
-function playerStep(st) {
+function playerStep(st: State) {
   queueStep(st);
 }
 // ---- what the played pawn's acts brought, and what moved its levels (VB-1118) ----
@@ -331,9 +332,9 @@ function ailingWords(st) {
   return out;
 }
 // The notes of the played pawn's sheet (VB-1118), made when asked: what its last act yielded, what moved its levels, who ails.
-const sheetNotes = (st) => ({ yielded: yieldWords(st), moved: movedWords(st), ailing: ailingWords(st) });
+const sheetNotes = (st: State) => ({ yielded: yieldWords(st), moved: movedWords(st), ailing: ailingWords(st) });
 // Pawn `pawn` answers the open offer offerId (VB-293; keyed by the pawn that acts, VB-1846): true, or why not.
-function answer(st, pawn, offerId, yes) {
+function answer(st: State, pawn, offerId, yes) {
   return command(st, { actor: pawn, verb: 'answer', target: offerId, args: { yes }, source: 'player' });
 }
 // Sim.head(st, id, verb, args): pawn id chooses as head of its household (VB-253, for the page's plan panel, VB-256): verb one of
@@ -351,7 +352,7 @@ const HEAD_VERBS = [
   'assign',
   'call',
 ];
-function head(st, id, verb, args) {
+function head(st: State, id, verb, args) {
   const why = pawnWhy(st, id);
   if (why) return why;
   if (!HEAD_VERBS.includes(verb)) return `${verb} is not a choice of the plan`;

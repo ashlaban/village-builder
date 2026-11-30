@@ -1,4 +1,5 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
+import type { State } from '../types.ts';
 import { atLoad } from './registry.ts';
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
@@ -22,11 +23,11 @@ function setPresider(f) {
 }
 // The body's agent (VB-673): the pawn who carries out what it decided, its presider while at home (not on the road, sim/away); null while
 // the office is vacant or its holder away, and then the body's act waits. agentWhy: why pawn `actor` may not act for body now, or null.
-function agentOf(st, body) {
+function agentOf(st: State, body) {
   const p = presider(st, body);
   return p !== null && st.agents[p] && st.agents[p].away === undefined ? p : null;
 }
-function agentWhy(st, body, actor) {
+function agentWhy(st: State, body, actor) {
   const p = presider(st, body);
   if (p === null) return `village ${body} has no alderman to act for it`;
   if (actor !== p) return `pawn ${actor} is not the alderman of village ${body}`;
@@ -34,7 +35,7 @@ function agentWhy(st, body, actor) {
 }
 // The procedure a body settles a kind of question by: its practice of deciding where the kind reads one (procedureOf(st, body): a case,
 // by "Who judges a case", VB-315), else the kind's default.
-const procedureFor = (st, body, kind) =>
+const procedureFor = (st: State, body, kind) =>
   KINDS[kind].procedureOf ? KINDS[kind].procedureOf(st, body) : KINDS[kind].procedure;
 // A tie (two options with equal support where one must be chosen) goes to the presiding pawn, else the question's fallback.
 function escalate(st, q, K) {
@@ -63,7 +64,7 @@ const PROCEDURES = {
 };
 // Asks q of its body and returns the option chosen. A contested question (an option other than the one in force put to it) keeps its
 // ballots in st.decisionLog, where a state is given.
-function ask(st, q) {
+function ask(st: State, q) {
   const K = KINDS[q.kind];
   if (!K) throw new Error('There is no kind of question ' + q.kind);
   const procedure = procedureFor(st, q.body, q.kind),
@@ -91,14 +92,14 @@ const LOG = 30;
 // the question's key; the player answers for the played pawn (the page checks that). @state st.answers: absent, or {pawn id: {key: option}},
 // each kept until its question is put. `answer` returns true or why it cannot be taken; `answered` returns the option kept for the
 // pawn and key (and forgets it), or null.
-function answer(st, pawn, key, option) {
+function answer(st: State, pawn, key, option) {
   if (!st.pawns[pawn] || !st.pawns[pawn].alive) return `pawn ${pawn} is not living`;
   if (!Number.isInteger(option) || option < 0) return `${option} is not an option`;
   if (!st.answers) st.answers = {};
   (st.answers[pawn] || (st.answers[pawn] = {}))[key] = option;
   return true;
 }
-function answered(st, pawn, key) {
+function answered(st: State, pawn, key) {
   const a = st.answers && st.answers[pawn];
   if (!a || a[key] === undefined) return null;
   const o = a[key];

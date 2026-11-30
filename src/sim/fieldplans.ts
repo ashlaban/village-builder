@@ -1,4 +1,5 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.ts';
@@ -27,7 +28,7 @@ const REACH = 4,
   STONE_HOURS = 20,
   BREAK_HOURS = 30;
 // Rations a household eats in a full year of 48 days.
-function yearlyRations(st, hh) {
+function yearlyRations(st: State, hh: Household) {
   let n = 0;
   for (const id of hh.members) {
     const p = st.pawns[id];
@@ -46,7 +47,7 @@ function handsOf(st, hh) {
   }
   return hands;
 }
-function fieldsWorkable(st, hh, perHand = FIELDS.perHand) {
+function fieldsWorkable(st: State, hh: Household, perHand = FIELDS.perHand) {
   const hands = handsOf(st, hh);
   return Math.floor(hands * perHand + (team(st, hh) ? FIELDS.oxenHands : 0));
 }
@@ -58,7 +59,7 @@ function fieldsWorkable(st, hh, perHand = FIELDS.perHand) {
 // its animals, nets, hunting and gathering, days of work and gifts, by its own memory and caution); none when they cover it, else at
 // least 1 sown field. `others` false leaves them out (the fields it would want on its fields alone: the cap on letting fields go).
 // `workable`: fieldsWorkable(st, hh), when the caller has it (the plan's review writes both, sim/plans).
-function fieldsWanted(st, hh, workable = fieldsWorkable(st, hh), bias = 1, others = true) {
+function fieldsWanted(st: State, hh: Household, workable = fieldsWorkable(st, hh), bias = 1, others = true) {
   const R = ROTATIONS[rotationOf(st, hh)].courses;
   let net = 0,
     n = 0;
@@ -81,7 +82,7 @@ VB.counter(
 );
 // Why field fd of farm f cannot be let go now, or null: it bears no crop and no sheaves (stubble, fallow or scrub, nothing held), and no
 // job of its household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
-function letGoWhy(st, f, fd) {
+function letGoWhy(st: State, f, fd) {
   if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
   const t = st.titles && st.titles.get(fd.tile);
   if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
@@ -101,12 +102,12 @@ const alone = (st, plan, hh) =>
   fieldsWanted(st, hh, targetOf(plan, 'fields').workable, plan.head ? plan.head.bias.fields : 1, false);
 // Whether the head counts on its other sources for a field's food or more (its target under the fields it would want on its fields
 // alone): its ambition then breaks no field beyond the target (sim/aims), which it would let go again.
-const freesFields = (st, plan, hh) => alone(st, plan, hh) > targetOf(plan, 'fields').level;
+const freesFields = (st: State, plan, hh: Household) => alone(st, plan, hh) > targetOf(plan, 'fields').level;
 // The field the head lets go this year, or null (at its planning day after the harvest, sim/plans): only the fields its other sources
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps
 // its fields, as before), over those it wants now; none while its head has chosen its fields (the head's own target governs, VB-253), and
 // at most FIELDS.letGo a year. Of the idle fields, the poorest (fertility by soil), the last made first on a tie.
-function fieldToLetGo(st, plan, f, hh, c) {
+function fieldToLetGo(st: State, plan, f, hh: Household, c) {
   const T = targetOf(plan, 'fields'),
     L = f.left;
   if (plan.chosen && plan.chosen.fields !== null && plan.chosen.fields !== undefined) return null;
@@ -119,7 +120,7 @@ function fieldToLetGo(st, plan, f, hh, c) {
 }
 // Hours of clearing a tile: brush, plus its ground (GROUND.clear), the stones in proportion and the scrub grown on it (sim/spread, VB-091).
 // A wood's trees are no part of it: they are felled and grubbed as steps of their own, before the clearing (fieldProject, VB-1525).
-const clearHours = (st, tile) =>
+const clearHours = (st: State, tile) =>
   SCRUB_HOURS +
   (GROUND[st.w.biome[tile]]?.clear ?? 0) +
   (STONE_HOURS * st.w.stones[tile]) / 255 +
@@ -129,7 +130,7 @@ const woodHours = (w, tile) => (wooded(w, tile) ? FELL_HOURS + GRUB_HOURS : 0);
 // The wood a tile yields when it is felled, in the woodpile's units: its whole trees, ECON.woodPerTrip each (sim/forest's fellAll).
 const woodOn = (w, tile) => (wooded(w, tile) ? Math.floor(w.trees[tile]) * ECON.woodPerTrip : 0);
 // Houses and greens, standing or planned (a plot's house): no field is made next to one (VB-113).
-function builtTiles(st) {
+function builtTiles(st: State) {
   const out = new Set(st.villages.map((v) => v.center));
   for (const f of st.farmsteads) out.add(f.house);
   for (const v of st.villages) {
@@ -185,7 +186,7 @@ function siteTerms() {
 // timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
 const makingHours = (st, t) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
-const siteScore = (st, t, d, k = siteTerms()) =>
+const siteScore = (st: Pick<State, 'w'>, t, d, k = siteTerms()) =>
   (k.grain * fertility(st.w, t) * (1 - wetLoss(st.w, t)) * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
   (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED);
 // The one rule for a field's site (Kim, 27 Nov: no difference between a farm head and the village generator): the generator, the
@@ -198,7 +199,7 @@ useFieldScore((w, t, d) => siteScore({ w }, t, d, TERMS));
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the
 // farm's fields. -1 when there is none. `free`: whether the household may take a tile in (a stake it may contest, for sim/stakes).
 // `built`: builtTiles(st), when the caller has it (the review asks every farm in one hour, VB-227).
-function chooseTile(st, f, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
+function chooseTile(st: State, f, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
   const w = st.w,
     own = new Set(f.fields.map((fd) => fd.tile)),
     may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
@@ -220,7 +221,7 @@ const reachable = (st, f, t) => !st.pathCache || M_sim_routes.byLandAllYear(st, 
 const mayTake = (st, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
 // steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).
-function fieldWhy(st, f, hh, t, built = builtTiles(st)) {
+function fieldWhy(st: State, f, hh: Household, t, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
   const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951)
   if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
@@ -232,21 +233,21 @@ function fieldWhy(st, f, hh, t, built = builtTiles(st)) {
 }
 // The holder's own choice of its next field's tile (VB-248's land step): the best free tile, or with none, the best stake it may contest;
 // -1 for none.
-function pickField(st, f, hh, built = builtTiles(st)) {
+function pickField(st: State, f, hh: Household, built = builtTiles(st)) {
   const tile = chooseTile(st, f, undefined, built);
   return tile >= 0 ? tile : chooseTile(st, f, (t) => contestable(st, t, f.village, hh.id) !== null, built);
 }
 // The project plan of a new field on `tile`, as sim/plans makes it (makeProject; VB-123): on a wood, felling and grubbing first (VB-1525,
 // as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking, all under the household's stake; it holds back the
 // seed the field will want (released when the field is made, when the standing plan's seed counts it).
-const fellSteps = (st, tile, stake) =>
+const fellSteps = (st: State, tile, stake) =>
   wooded(st.w, tile)
     ? [
         { kind: 'fell', place: tile, hours: FELL_HOURS, ...(stake ? { stake } : {}) },
         { kind: 'grub', place: tile, hours: GRUB_HOURS, ...(stake ? { stake } : {}) },
       ]
     : [];
-const fieldProject = (st, hh, tile) => ({
+const fieldProject = (st: State, hh: Household, tile) => ({
   what: 'field',
   ground: groundKey(st.w, tile), // the biome it has now, before the clearing (VB-1520)
   steps: [
@@ -258,7 +259,7 @@ const fieldProject = (st, hh, tile) => ({
 });
 // The seed a new field of hh's farm holds back: that of the course placeField would give it now (VB-999), read at the project's start; a
 // field to lie fallow holds none. Barley's is the household's seed a field (seedPer), another crop's its rule's.
-function newFieldSeed(st, hh) {
+function newFieldSeed(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     { key, i } = courseFor(st, f ? f.fields : [], hh),
     crop = ROTATIONS[key].courses[i];
@@ -268,7 +269,7 @@ function newFieldSeed(st, hh) {
 // The new field begun on `tile` (sim/plans' beginLand, the head's verb): a stake of another household is contested first (sim/stakes),
 // and nothing is begun when the contest is lost; else the tile is staked. Returns the project plan for sim/plans to make (fieldProject),
 // or null.
-function beginField(st, f, hh, tile) {
+function beginField(st: State, f, hh: Household, tile) {
   if (!freeFor(st, tile, f.village) && !contest(st, f, hh, tile, 'field')) return null;
   stake(st, hh, tile, 'field');
   return fieldProject(st, hh, tile);
@@ -278,7 +279,7 @@ function beginField(st, f, hh, tile) {
 // before the frost, for household hh in autumn: {fields (ripe, to reap), days (of work they ask of its hands, HARVEST_DAY hours a hand a
 // day), left (days to the frost), late (the work asks more than the days left)}, or null out of autumn or with nothing ripe.
 const HARVEST_DAY = 8;
-function harvestEstimate(st, hh) {
+function harvestEstimate(st: State, hh: Household) {
   const c = cal(st.t);
   if (c.season !== 2 || hh.farmstead === null || hh.farmstead === undefined) return null;
   let n = 0,

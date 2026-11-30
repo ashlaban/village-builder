@@ -1,4 +1,5 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -20,10 +21,10 @@ const herdRoute = (st, from, to, cls = 0) => findRoute(st.w, from, to, ROUTE.rea
 //   pressure now is w.graze[i] / 2 ** ((t - y) / YEAR), y the start of the game year, so it halves each game year in closed form with no
 //   pass over the tiles (Rules for cost, 3); written against the scale, and put back on the new year's scale (halved) once a year, at the
 //   year's first step (halveGraze). Written here only.
-const yearScale = (st) => 2 ** ((st.t - YEAR * Math.floor(st.t / YEAR)) / YEAR);
-const grazeOf = (st, i) => st.w.graze[i] / yearScale(st);
+const yearScale = (st: State) => 2 ** ((st.t - YEAR * Math.floor(st.t / YEAR)) / YEAR);
+const grazeOf = (st: State, i) => st.w.graze[i] / yearScale(st);
 // n units of pressure on the tile, and HERD.herding.nb of them on each neighbour.
-function graze(st, tile, n) {
+function graze(st: State, tile, n) {
   const w = st.w,
     g = w.graze,
     k = n * yearScale(st),
@@ -35,17 +36,17 @@ function graze(st, tile, n) {
   }
 }
 // At midnight (sim/clock, CALENDAR): every herd is back by its farm for the night (one whose herder went elsewhere than home).
-function herdsBack(st) {
+function herdsBack(st: State) {
   for (const id of st.liveHouseholds) for (const hid of st.households[id].herds) st.herds[hid].herder = null;
 }
 // At the year's first step (sim/clock, CALENDAR): the pressure is put on the new year's scale.
-function halveGraze(st) {
+function halveGraze(st: State) {
   const g = st.w.graze;
   for (let i = 0; i < g.length; i++) if (g[i] !== 0) g[i] *= 0.5;
 }
 // ---- the herds and their pasture ----
 // The household's grazing animals: [head of cattle, sheep].
-function heads(st, hh) {
+function heads(st: State, hh: Household) {
   let cattle = 0,
     sheep = 0;
   for (const id of hh.herds) {
@@ -56,13 +57,13 @@ function heads(st, hh) {
   return [cattle, sheep];
 }
 // The pressure an hour of the household's herds on a pasture: 1 a head of cattle, HERD.herding.sheep a sheep.
-const herdLoad = (st, hh) => {
+const herdLoad = (st: State, hh: Household) => {
   const [cattle, sheep] = heads(st, hh);
   return cattle + sheep * HERD.herding.sheep;
 };
 // A tile the household's herds may graze: open land or wood (by its grass), not a field, a house, a green or a meadow but the farm's own
 // mown and carried (its aftermath), not another household's. `greens`: the villages' centres, when the caller has them.
-function grazable(st, hh, t, greens = null) {
+function grazable(st: State, hh: Household, t, greens = null) {
   const w = st.w,
     f = st.farmsteads[hh.farmstead];
   if (!HERD.herding.grass[w.biome[t]] || w.water[t] || w.river[t] || (st.owner[t] > 0 && st.owner[t] !== hh.id + 1))
@@ -162,7 +163,7 @@ function straight(w, from, to) {
 // The route a herder walks with its herds between its household's pasture at the end of the way out and anywhere farther (sim/legs
 // setOut), or null for the cheapest route: from `from` to the way's tile nearest it, along the way, and from the way's end to the
 // pasture; the reverse coming home. Two routes from the cache and the way's tiles: no search of its own (VB-446).
-function droveRoute(st, a, from, to, cls) {
+function droveRoute(st: State, a, from, to, cls) {
   const pw = st.pawns[a.id],
     hh = pw && pw.household !== null ? st.households[pw.household] : null,
     pa = hh && hh.pasture;
@@ -195,7 +196,7 @@ function droveRoute(st, a, from, to, cls) {
 }
 // A new pasture: a grazable tile within HERD.herding.steps steps of the house, or, given the village's way out this season, within
 // HERD.herding.around steps of the way's end; best grass, least grazed, nearest. -1 when there is none.
-function pasture(st, hh, way = null) {
+function pasture(st: State, hh: Household, way = null) {
   const w = st.w,
     H = HERD.herding,
     f = st.farmsteads[hh.farmstead],
@@ -222,7 +223,7 @@ function pasture(st, hh, way = null) {
 //   A village with a way out sends its herds by it, its outland being its common pasture (design.md, Infield, outland and wilderness);
 //   one with none, or a herd with no grazable tile at its end, grazes by the house as before.
 // @notstock household.pasture: land, buildings and their records (fields, meadows, a site's timber)
-function todaysPasture(st, hh, c) {
+function todaysPasture(st: State, hh: Household, c) {
   const p = hh.pasture,
     H = HERD.herding,
     f = st.farmsteads[hh.farmstead],
@@ -243,7 +244,7 @@ function todaysPasture(st, hh, c) {
 // summer, when an unshorn fleece is shed on the pasture (0 after it, though the field stays until the next shearing day). Allocates nothing.
 const unshorn = (hd, c) => (hd.fleece > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? hd.fleece : 0);
 // The herds are out with the herder: taken to pasture by pawn `id` today; a flock waiting at the fold to be shorn stays in (VB-679).
-function driveOut(st, hh, id, c) {
+function driveOut(st: State, hh: Household, id, c) {
   for (const hid of hh.herds) {
     const hd = st.herds[hid];
     if (unshorn(hd, c) > 0) continue;
@@ -252,11 +253,11 @@ function driveOut(st, hh, id, c) {
   }
 }
 // The herder is home: its household's herds with it are back by the farm.
-function driveHome(st, hh, id) {
+function driveHome(st: State, hh: Household, id) {
   for (const hid of hh.herds) if (st.herds[hid].herder === id) st.herds[hid].herder = null;
 }
 // Head the pawn drives (its household's herds out with it), 0 for none: on the move they wear the tiles it crosses (sim/agents).
-function driven(st, id) {
+function driven(st: State, id) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || !hh.herds.length) return 0;
@@ -269,11 +270,11 @@ function driven(st, id) {
 }
 // The day before c's was a grazing day on which the herd stayed by the farm (no herder took it out by HERD.herding.by): its cows give
 // half their milk, and its cattle may stray into a crop (sim/byre).
-const unherded = (st, herd, c) =>
+const unherded = (st: State, herd, c) =>
   !stalled(cal((c.day - 1) * DAY)) && herd.herded !== c.day && herd.herded !== c.day - 1;
 // A crowded pasture lowers the milk (VB-709): the factor on a household's herds' milk of the day, 1 - bite * (pressure - downAt) / downAt
 // of the pressure of the tile they grazed lately (hh.pasture), between `floor` and 1; derived each day, no state. 1 with no pasture.
-const milkFactor = (st, hh) => {
+const milkFactor = (st: State, hh: Household) => {
   const H = HERD.herding;
   if (!hh.pasture) return 1;
   return Math.max(H.floor, Math.min(1, 1 - (H.bite * (grazeOf(st, hh.pasture.tile) - H.downAt)) / H.downAt));

@@ -1,4 +1,5 @@
 // @sys sim/stakes [material]: a household's stake on the tile of its new field or meadow (VB-158): staked when the project starts, renewed by its work,
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { CLAIMS } from './rules.ts';
 import { emit } from './events.ts';
@@ -20,12 +21,12 @@ M_sim_eventkinds.eventKinds('sim/stakes', {
 // kinds' `worked`, sim/kinds), so a stake weakens only while its project stands still.
 const HH = (id) => ({ type: 'household', id });
 const STAKE = new Set(['field', 'meadow']);
-const stake = (st, hh, tile, why) => CL.addClaim(st, tile, HH(hh.id), why);
-const realiseStake = (st, hh, tile) => CL.realise(st, tile, HH(hh.id));
+const stake = (st: State, hh: Household, tile, why) => CL.addClaim(st, tile, HH(hh.id), why);
+const realiseStake = (st: State, hh: Household, tile) => CL.realise(st, tile, HH(hh.id));
 // The stake on tile t that a household hid of village vid could contest, or null: t is wilderness or vid's outland, staked for a field or
 // meadow by one other household of vid, whose claim has fallen below CLAIMS.contestBelow (about 18 months unworked); no claim but vid's own
 // besides.
-function contestable(st, t, vid, hid) {
+function contestable(st: State, t, vid, hid) {
   if (st.owner[t] !== 0 && !isOutland(st, t, vid)) return null;
   let found = null;
   for (const c of CL.claimsOn(st, t)) {
@@ -49,7 +50,7 @@ const RULE_WORD = {
 // tile before; under `strongest` hh's fresh claim wins; under `meeting` the better supported. If hh wins, the stake is dropped and its
 // project ends; its holder remembers hh's ("Took our claim"), its household leans to the rules that would have let it keep the tile, and
 // the log tells it. True when hh may stake the tile.
-function contest(st, f, hh, tile, why) {
+function contest(st: State, f, hh: Household, tile, why) {
   const old = contestable(st, tile, f.village, hh.id);
   if (!old) return false;
   const mine = {
@@ -87,7 +88,7 @@ function contest(st, f, hh, tile, why) {
 }
 // Once a day, after sim/claims' lapseClaims: a stake that lapsed (CLAIMS.years unworked) ends its household's project on the tile (sim/projects
 // reviews it at once), and the log tells it.
-function lapsedStakes(st, dropped) {
+function lapsedStakes(st: State, dropped) {
   for (const [tile, c] of dropped) {
     if (c.by.type !== 'household' || !STAKE.has(c.why)) continue;
     const f = st.farmsteads[st.households[c.by.id].farmstead];
@@ -103,7 +104,7 @@ function lapsedStakes(st, dropped) {
   }
 }
 // A household that dissolves drops its stakes, and every other claim it holds; its projects end with it (sim/plans drops them first).
-function dropStakes(st, hh) {
+function dropStakes(st: State, hh: Household) {
   CL.dropAllOf(st, HH(hh.id));
   emit(st, 'rightLost', { type: 'household', id: hh.id, tile: -1, told: true });
 }

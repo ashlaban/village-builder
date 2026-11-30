@@ -1,4 +1,5 @@
 // @sys sim/rotations [material]: crop courses, sowing choices and village rotation customs; the head's foresight on what to sow (VB-351)
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FIELDS, cal, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, SOIL } from './crops.ts';
@@ -28,7 +29,7 @@ import { dailyNeed } from './hunger.ts';
 const underCrop = (fd) => fd.stage === 'sown' || fd.stage === 'growing' || fd.stage === 'ripe' || fd.stage === 'stooks';
 // The rotation a farm's household holds: its fields' (the same on each); with no field yet, its village's usual one where it has the
 // seed, else barley every year.
-function rotationOf(st, hh) {
+function rotationOf(st: State, hh: Household) {
   const f = hh.farmstead === null || hh.farmstead === undefined ? null : st.farmsteads[hh.farmstead];
   if (!f) return 'every';
   if (f.fields.length) return f.fields[0].rotation;
@@ -71,7 +72,7 @@ function fallback(st, f, hh, from, short) {
   return best;
 }
 // The rotation and course a new field beside `others` takes (placeField's rule): {key, i}.
-function courseFor(st, others, hh) {
+function courseFor(st: State, others, hh: Household) {
   const key = others.length ? others[0].rotation : hh ? rotationOf(st, hh) : 'every',
     R = ROTATIONS[key].courses,
     at = R.map((k, i) => others.filter((q) => q.step === i).length),
@@ -94,7 +95,7 @@ function courseFor(st, others, hh) {
 // By the head's foresight (VB-351; `head` {skill, pawn}, sim/plans' headSkill; null: an ordinary head): a poor head keeps the rotation it
 // took over; an ordinary one takes the village's usual one; a good one holding seed of a crop besides barley chooses its own at the
 // year's turn (bestRotation). Each falls back when short of a crop's seed at its sowing.
-function rotationChoice(st, f, hh, c, head = null) {
+function rotationChoice(st: State, f, hh: Household, c, head = null) {
   if (!f.fields.length || f.rotationBy === hh.id) return null;
   const from = f.fields[0].rotation,
     v = f.village === null ? null : st.villages[f.village],
@@ -200,7 +201,7 @@ const hungryYear = (st, hh, c) =>
 // place of a free resting one (fallow or peas) with better soil, and a good head the poorest in place of the richest, so fresh land takes
 // the crop (rye in autumn); after a crop failed last year, an ordinary or good head sows a field of another crop of its rotation out of
 // turn. A farm with one course (barley every year) has none of these.
-function fieldsChoice(st, f, hh, c, head) {
+function fieldsChoice(st: State, f, hh: Household, c, head) {
   if (!f.fields.length || ROTATIONS[f.fields[0].rotation].courses.length < 2) return null;
   const tier = head ? tierOf(head.skill) : 'ordinary';
   if (tier === 'poor') {
@@ -256,7 +257,7 @@ const windowOf = (k) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] 
 const noSeed = (f, hh, k) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.
-function rotationWhy(st, f, hh, key) {
+function rotationWhy(st: State, f, hh: Household, key) {
   if (key === null) return null;
   if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(ROTATIONS, key))
     return `there is no rotation ${key}`;
@@ -272,7 +273,7 @@ const fieldAt = (f, tile) => f.fields.find((fd) => fd.tile === tile);
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
 // the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
 // course is a choice too, while it stands out of turn: back to its turn.
-function turnWhy(st, f, hh, tile, crop, c) {
+function turnWhy(st: State, f, hh: Household, tile, crop, c) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;
@@ -289,7 +290,7 @@ function turnWhy(st, f, hh, tile, crop, c) {
 // A farm's field as its tile's card shows it (the page; VB-355): its crop and whether it stands out of turn, its rotation and step, what
 // is sown on it next and when, the seed its household holds of each crop, and, for its head, each rotation and each crop out of turn
 // with why it cannot be chosen today (the verbs' own checks). Computed when asked, stored nowhere; null where no farm has a field.
-function fieldView(st, tile) {
+function fieldView(st: State, tile) {
   const f = st.farmsteads.find((q) => fieldAt(q, tile));
   if (!f) return null;
   const fd = fieldAt(f, tile),
@@ -332,7 +333,7 @@ function fieldView(st, tile) {
 }
 // The village's usual rotation, a step of its autumn meeting (sim/meetings): the one most of its occupied farms hold; a tie keeps the
 // one it has, else the first in ROTATIONS.
-function usualRotation(st, v) {
+function usualRotation(st: State, v) {
   const n = {};
   VB.count.rotationWalk += v.farmsteads.length;
   for (const id of v.farmsteads) {

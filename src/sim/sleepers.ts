@@ -1,4 +1,5 @@
 // @sys sim/sleepers [agency]: sleep for every pawn (VB-1645): the hours each owes (pawn.sleep), reckoned by SLEEP (sim/sleep) once an hour over
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, DAY, TICKS } from './rules.ts';
 import { register, issue } from './commands.ts';
@@ -17,7 +18,7 @@ import { controlOf } from './controller.ts';
 // Asleep: under the verb `sleep`, once it stands where it sleeps (no walk, no task, no occasion); at rest on the road at night on a
 // journey (its bed is where it stands, sim/pose); or indoors where it sleeps (its house, its booth, or its bed under the open sky before
 // the booth stands, VB-1544; away, its stay's bed) with nothing in hand.
-function sleeping(st, id) {
+function sleeping(st: State, id) {
   const a = st.agents[id],
     s = st.pawns[id].sleep;
   if (s && s.until !== null && st.t < s.until && !a.job && a.occasion === null) return !a.path;
@@ -33,7 +34,7 @@ VB.counter(
 );
 // The time since pawn id was last reckoned, taken as it is now: an hour awake owes AWAKE, an hour asleep pays one, within 0 and
 // SLEEP.cap. Once a step at most; not for the dead.
-function reckon(st, id) {
+function reckon(st: State, id) {
   if (living(st, id)) return;
   const p = st.pawns[id];
   if (!p.sleep) p.sleep = fresh(st);
@@ -48,7 +49,7 @@ function reckon(st, id) {
   if (s.until !== null && st.t >= s.until) s.until = null;
 }
 // The played pawn's hours kept by sim/player before VB-1645 ({owed, asleep, at}) become its own.
-function adopt(st, id, old) {
+function adopt(st: State, id, old) {
   st.pawns[id].sleep = { owed: old.owed, asleep: old.asleep, at: old.at, until: null };
 }
 VB.counter(
@@ -71,7 +72,7 @@ function ownRule(st, id) {
   }
 }
 // Each hour (sim/clock), over the living: each reckoned, and in the working day the own rule.
-function hour(st, c) {
+function hour(st: State, c) {
   const day = c.hour >= WORK[0] && c.hour < WORK[1];
   for (const id of st.living) {
     reckon(st, id);

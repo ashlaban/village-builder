@@ -1,4 +1,5 @@
 // @sys draw/paths [presentation]: how worn paths look: a trail through each worn tile towards its worn neighbours, painted into the map chunks and over the
+import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 //   fields
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths); this module only reads w.worn. =====
@@ -26,7 +27,7 @@ const LOOK = {
   ],
 };
 // Where the trail bends in tile i: a fixed offset by tile, up to 0.22 R from the centre, so trails wander a little.
-function bend(w, i) {
+function bend(w: World, i) {
   const h = Math.imul(i ^ 0x2c1b3c6d, 2246822519) >>> 0,
     a = ((h & 1023) / 1024) * 2 * Math.PI,
     d = (((h >>> 10) & 1023) / 1024) * 0.22 * w.R;
@@ -91,7 +92,7 @@ function linked(w, i, j, k) {
 // A house's door (VB-402): the one worn tile beside it that its way runs to, the most worn of them (a fixed number by pair settles
 // ties), or the green if the house stands on one; -1 where nothing beside it is worn. A way ends at a house, and never goes on
 // through it: the house draws no trail of its own.
-function door(w, h) {
+function door(w: World, h) {
   let best = -1,
     bs = -1;
   for (let k = 0; k < 6; k++) {
@@ -112,7 +113,7 @@ const DOOR = 0.7;
 // The ways onto a green (Kim, VB-402): of its six sides at most three bring a way, never two side by side, so the green keeps open
 // ground between its ways. The sides' trail tiles are taken most worn first, by their count of crossings (the lower side settles
 // ties), each unless a side beside it is taken. The directions (0..5) taken, from the green g.
-function greenWays(w, g) {
+function greenWays(w: World, g) {
   const sides = [];
   for (let k = 0; k < 6; k++) if (trail(w, w.nb[g * 6 + k])) sides.push(k);
   sides.sort((a, b) => w.wear[w.nb[g * 6 + b]] - w.wear[w.nb[g * 6 + a]] || a - b);
@@ -122,7 +123,7 @@ function greenWays(w, g) {
 }
 // A trail tile i on a side of a green that brings no way onto it runs into the way beside it instead, which is its neighbour too: the
 // tile it joins (the more worn of the two, if both sides beside it are taken), or -1 when i is on no green or has its own way onto it.
-function joins(w, i) {
+function joins(w: World, i) {
   for (let k = 0; k < 6; k++) {
     const g = w.nb[i * 6 + k];
     if (g < 0 || w.dev[g] !== 2) continue;
@@ -143,7 +144,7 @@ function joins(w, i) {
 // dead end, on into the unworn field or meadow that lies straightest ahead, since that is where the way was going. A lone worn tile
 // between such tiles joins the two most opposite. So a way along a row of fields does not send a spur into each. A house is
 // reached only by its door.
-function exits(w, i) {
+function exits(w: World, i) {
   const out = [],
     built = [];
   for (let k = 0; k < 6; k++) {
@@ -189,7 +190,7 @@ function exits(w, i) {
 // A dead end runs from its joint to the bend, narrowing.
 // A green (w.dev 2) wears no path of its own, but the ways that run into it, from any of its six sides, go on over it: each from its
 // joint to the open ground by the well, at that way's width and stage; and so does the way from the door of each house on the green.
-function segments(w, i) {
+function segments(w: World, i) {
   const green = i >= 0 && w.dev[i] === 2;
   if (!green && !trail(w, i)) return [];
   const s = w.worn[i],
@@ -335,7 +336,7 @@ function paint(ctx, segs, sc, layers = LOOK.layers) {
 }
 // Paints the trails of one chunk onto ctx, over the rivers and under the decorations. lv: draw/bake LV[level]; l: the level.
 // look: as chunkSegments'; a lane under snow stays in sight as trodden snow (Worn paths, 6), on the ice too while it bears.
-function drawChunk(w, ctx, lv, cx, cy, l, look = null) {
+function drawChunk(w: World, ctx, lv, cx, cy, l, look = null) {
   if (!w.worn) return;
   const { segs, snowy } = chunkSegments(w, lv, cx, cy, l, look);
   if (!segs.length && !snowy.length) return;
@@ -351,7 +352,7 @@ function drawChunk(w, ctx, lv, cx, cy, l, look = null) {
 // size (from make(), asked for only if a field or meadow of the chunk is worn) and kept only inside those tiles' panes (FIELD_PANE of
 // the tile's radius, as the field art is cut), so the two paintings meet at the pane's edge with nothing painted twice. The canvas, or null.
 const FIELD_PANE = 0.92;
-function drawOver(w, lv, cx, cy, l, make, look = null) {
+function drawOver(w: World, lv, cx, cy, l, make, look = null) {
   if (!w.worn) return null;
   const { segs, snowy, sown } = chunkSegments(w, lv, cx, cy, l, look);
   if (!sown.length || (!segs.length && !snowy.length)) return null;
@@ -390,7 +391,7 @@ function dist2(x, y, ax, ay, bx, by) {
 }
 // Drops, in place, the decoration items ({t, x, y, ...}) that stand on a path or lane (a tree by its foot), and returns the array.
 // Trodden ground keeps its grass, flowers and stones. loc: world/grid's hexLocator(w).
-function thin(w, items, loc) {
+function thin(w: World, items, loc) {
   if (!w.worn) return items;
   const o = [0, 0],
     cache = new Map(),

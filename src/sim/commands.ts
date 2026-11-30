@@ -1,4 +1,5 @@
 // @sys sim/commands [kernel]: commands, the one way an actor acts: plain data {actor, verb, target, args, source}, checked, then carried out; each
+import type { State } from '../types.ts';
 import { atLoad } from './registry.ts';
 // module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 
@@ -65,14 +66,14 @@ function carry(st, cmd) {
 // The three outcomes, for the queue: {status: 'refused', why} (nothing changed), {status: 'done'} (the act is carried out), or
 // {status: 'pending', ref} (begun; `active(st, cmd, ref)` says when it ends).
 const DONE = Object.freeze({ status: 'done' });
-function perform(st, cmd) {
+function perform(st: State, cmd) {
   const why = refusal(st, cmd);
   if (why) return { status: 'refused', why };
   const ref = carry(st, cmd);
   return ref === null ? DONE : { status: 'pending', ref };
 }
 // Carries out cmd, or changes nothing: true, or the reason it was refused (every caller but the queue; no outcome is made).
-function issue(st, cmd) {
+function issue(st: State, cmd) {
   const why = refusal(st, cmd);
   if (why) return why;
   carry(st, cmd);
@@ -80,7 +81,7 @@ function issue(st, cmd) {
 }
 // Whether the act command cmd began, with reference ref, goes on: its verb's answer; a verb with no lasting act, never. ref is null for
 // a command begun in a save made before VB-1405, which kept none: the verb answers from the pawn as it stands.
-const active = (st, cmd, ref) => {
+const active = (st: State, cmd, ref) => {
   const V = VERBS[cmd.verb];
   return !!(V && V.active && V.active(st, cmd, ref));
 };

@@ -1,4 +1,5 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -66,7 +67,7 @@ function handed(st, j, s) {
     if (id !== j.hand && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
   return j;
 }
-function post(st, key, kind, owner, site, extra) {
+function post(st: State, key, kind, owner, site, extra) {
   if (!Number.isInteger(site)) throw new Error(`a task ${key} posted on no tile (${site})`); // fails where it is made (VB-255)
   let j = st.jobs.get(key);
   if (!j) {
@@ -129,7 +130,7 @@ VB.counter(
 // holder whose plan is due a review (its planning day, a window closing, a store crossing a target) has it reviewed: each kind says where
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
 // and the holder's tasks it no longer reports are taken down. Between reviews the tasks stand. `everyone` reviews every holder now (tests).
-function refreshJobs(st, c, everyone = false) {
+function refreshJobs(st: State, c, everyone = false) {
   const hour = Math.floor(st.tick / TICKS);
   changed = new Set();
   arrived = [];
@@ -273,7 +274,7 @@ function refreshJobs(st, c, everyone = false) {
 // gave it none of the plan's tasks, the kinds of its household's fields and farm are asked as a review asks them, at most once a
 // household a day (sim/plans, mayLook), and what they report is posted for it to take; nothing is taken down. The pawns whose household
 // looked, to be matched again. A levied member past its levy today does not look (VB-1762: no rule fills its own hours).
-function lookForWork(st, idle, c) {
+function lookForWork(st: State, idle, c) {
   const out = [],
     looked = new Set();
   let kind = null,

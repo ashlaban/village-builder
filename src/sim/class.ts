@@ -1,4 +1,5 @@
 // @sys sim/class [social]: a household's class, a view the simulation does not store as truth (VB-318; design.md, Households and other bodies:
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -31,16 +32,16 @@ function step(n, m) {
   if (n >= Y) return m < CLASS.eliteOut ? (n + 1 >= 2 * Y ? 0 : n + 1) : Y;
   return m >= CLASS.eliteIn ? (n + 1 >= Y ? Y : n + 1) : 0;
 }
-const isElite = (hh) => !!hh.livelihood && hh.livelihood.elite >= CLASS.years;
-const isLanded = (hh) => !!hh.livelihood && hh.livelihood.landed >= CLASS.years;
+const isElite = (hh: Household) => !!hh.livelihood && hh.livelihood.elite >= CLASS.years;
+const isLanded = (hh: Household) => !!hh.livelihood && hh.livelihood.landed >= CLASS.years;
 const partsOf = (L) => ({
   others: L.rent + L.keep + L.interest + L.hours - L.wages,
   land: L.rent + L.hours - L.wages,
 });
 // The year's income so far: from others and from land, in rations (the parts are the household's own, in `livelihood`).
-const incomeOf = (hh) => (hh.livelihood ? partsOf(hh.livelihood) : { others: 0, land: 0 });
+const incomeOf = (hh: Household) => (hh.livelihood ? partsOf(hh.livelihood) : { others: 0, land: 0 });
 // The measure behind what elite stood for: the household's income from others last year in shares of its need (0 before the first year).
-const measureOf = (hh) => (hh.livelihood && hh.livelihood.last ? Math.max(0, hh.livelihood.last.m) : 0);
+const measureOf = (hh: Household) => (hh.livelihood && hh.livelihood.last ? Math.max(0, hh.livelihood.last.m) : 0);
 // The class by land: fields worked (those of its farm whose user it is, and of farms it holds a use of) against fields owned.
 function byLand(st, hh) {
   if (hh.dissolved || hh.farmstead === null) return null;
@@ -58,7 +59,7 @@ function byLand(st, hh) {
   };
 }
 // The class of household hh: {land: 'tenant'|'cottager'|'peasant', elite, landed, worked, owned, m, ml, parts}. Read, never stored.
-function classOf(st, hh) {
+function classOf(st: State, hh: Household) {
   const lb = byLand(st, hh),
     L = hh.livelihood;
   return {
@@ -102,7 +103,7 @@ on('sheavesIn', (st, { hh, field, n }) => {
 });
 // ---- the year's reckoning, at a village's autumn meeting ----
 VB.counter('classReckoned', "Households' livelihoods reckoned at their village's meeting (sim/class, VB-318)");
-function reckon(st, hh) {
+function reckon(st: State, hh: Household) {
   VB.count.classReckoned++;
   const L = lv(hh),
     need = dailyNeed(st, hh) * YEAR_DAYS,
@@ -116,7 +117,7 @@ function reckon(st, hh) {
   for (const fd of st.farmsteads[hh.farmstead].fields) Fields.book(fd, null);
 }
 // Village s's meeting: each live household of its farms reckons its year, and the standing of its holders follows (sim/society).
-function meeting(st, s) {
+function meeting(st: State, s) {
   const out = [];
   for (const fid of st.villages[s.id].farmsteads) {
     const id = st.farmsteads[fid].household;

@@ -1,4 +1,5 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
@@ -93,7 +94,7 @@ function reserveSeed(st, hh, plan) {
 }
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
-function makePlan(st, type, id) {
+function makePlan(st: State, type, id) {
   const plan = {
     holder: { type, id },
     kind: 'standing',
@@ -116,14 +117,14 @@ function makePlan(st, type, id) {
   return plan;
 }
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
-function dropPlan(st, type, id) {
+function dropPlan(st: State, type, id) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
 }
-const planOf = (st, type, id) => mapOf(st, type).get(id);
+const planOf = (st: State, type, id) => mapOf(st, type).get(id);
 // The plans of every live holder, at seed, and at the load of a save made before plans (VB-258).
-function seedPlans(st) {
+function seedPlans(st: State) {
   st.plans = {
     households: new Map(),
     villages: new Map(),
@@ -144,7 +145,7 @@ VB.counter(
 // flag of a store is cleared. A household's first review in a season makes its seasonal plan from the template (VB-252); every review
 // reads the targets from the plan, writes those of today's values (the fields wanted, which the land step reads), notes the year's count
 // of its herds once it is held, and reserves the seed its unsown fields and its land project need (sim/stores counts it again when read).
-function reviewed(st, plan, c, why = 'day') {
+function reviewed(st: State, plan, c, why = 'day') {
   const hour = Math.floor(st.tick / TICKS);
   VB.count.planReview++;
   if (hour >= plan.nextReview) plan.nextReview = nextSlot(plan, cadence(st, plan), hour);
@@ -189,7 +190,7 @@ function reviewed(st, plan, c, why = 'day') {
 // passes the verb's check (cleared when it no longer does), else the holder's choice (pickField, pickMeadow); the field or meadow is
 // begun through the head's verb `project`, the holder's rule as the player's (source 'pawn'; VB-253). `built`: the houses and greens,
 // once for every farm's look (sim/fields, builtTiles).
-function landStep(st, plan, f, hh, built) {
+function landStep(st: State, plan, f, hh: Household, built) {
   if (!Projects.heldOff(st, hh.id)) {
     // the head's prudence, its own choice and not a refusal (VB-1668): it begins a field or a meadow only with no large project under way
     if (!Projects.ownOf(st, hh.id) && f.fields.length < targetOf(plan, 'fields').level)
@@ -237,7 +238,7 @@ const choices = (plan) =>
   plan.chosen || (plan.chosen = { hay: null, fields: null, wood: null, cow: null, project: null });
 // The target of `store` becomes n (null: the template's and the holder's rule's again, from the next season's plan or review; a made
 // good's at once).
-function setTarget(st, id, store, n) {
+function setTarget(st: State, id, store, n) {
   const plan = st.plans.households.get(id),
     C = choices(plan);
   if (Targets.isMade(store)) {
@@ -249,7 +250,7 @@ function setTarget(st, id, store, n) {
   chosenTargets(plan);
 }
 // The tile of the next field or meadow (`what`) becomes `tile`, or none (-1): the land step takes it when the household wants one.
-function nameTile(st, id, what, tile) {
+function nameTile(st: State, id, what, tile) {
   st.plans.households.get(id).tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
@@ -263,13 +264,13 @@ function orderWhy(st, id, steps) {
   return null;
 }
 // The head holds off projects (on true) or lets its rule take them again (false).
-function holdProject(st, id, on) {
+function holdProject(st: State, id, on) {
   choices(st.plans.households.get(id)).project = on ? 'none' : null;
 }
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
 // the tile, and the tile's check (fieldWhy, meadowWhy: claims, reach, the farm's block). For every head, beside any other project
 // (VB-1651, VB-1668): whether a head begins one beside another is its own rule's (the land step).
-function landWhy(st, hh, what, tile) {
+function landWhy(st: State, hh: Household, what, tile) {
   if (what !== 'field' && what !== 'meadow') return `there is no land project ${what}`;
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
@@ -280,7 +281,7 @@ function landWhy(st, hh, what, tile) {
 // The new field or meadow begun on `tile` (sim/fields' beginField, sim/meadows' beginMeadow: staked, or a stake contested), its project
 // plan made (marked `side` by makeProject when begun beside another of its kinds, VB-1668); the plan's named tile used. Nothing is
 // begun when a contest is lost.
-function beginLand(st, hh, what, tile) {
+function beginLand(st: State, hh: Household, what, tile) {
   const f = st.farmsteads[hh.farmstead],
     p = what === 'field' ? beginField(st, f, hh, tile) : beginMeadow(st, f, hh, tile);
   if (!p) return;
@@ -290,7 +291,7 @@ function beginLand(st, hh, what, tile) {
 }
 // The household's project under way given up by its head, and told; the stake it worked under is dropped with it (sim/claims: a stake
 // is its household's project, sim/stakes), and the ground stays as the work left it.
-function giveUp(st, hh, plan) {
+function giveUp(st: State, hh: Household, plan) {
   const [text, at] = dropWords(st, plan, 'its head chose to');
   for (const s of plan.steps) if (s.stake) M_sim_claims.dropClaim(st, s.place, plan.holder);
   dropProject(st, plan, text, at);
@@ -300,7 +301,7 @@ function giveUp(st, hh, plan) {
 // season's order and the project under way (the large one, ownOf; `projects` every large one, VB-1651, VB-1668: side by side, each
 // {id, what, step, tile}) and the small constructions beside it (VB-1414); the head's skill
 // and horizon; or null for a household with no plan. Plain data, a copy.
-function headView(st, id) {
+function headView(st: State, id) {
   const plan = st.plans.households.get(id);
   if (!plan || !plan.season) return null;
   const F = targetOf(plan, 'fields'),
@@ -354,7 +355,7 @@ function countsOn(st, hh) {
 }
 // The head of household c.target, or why the actor is not: a living pawn that holds it, or {household} for a household with no holder
 // (its own rule); the household has a standing plan (VB-253).
-function heads(st, c) {
+function heads(st: State, c) {
   const id = c.target;
   if (!home(st, id) || !st.plans.households.has(id)) return `there is no household ${id} with a plan`;
   const hh = st.households[id];

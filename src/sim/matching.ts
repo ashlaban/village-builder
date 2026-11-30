@@ -1,4 +1,5 @@
 // @sys sim/matching [social]: the rules of a marriage match: the pool within a day's walk or visited (VB-289), kin degree, a home and its means, the score;
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -31,8 +32,8 @@ import * as M_sim_tenancy from './tenancy.ts';
 const askerOf = (o) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
 const askedOf = (o) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
 // The open matches pawn id is asked by: up to ASK.held may stand at once (VB-823); and whether it asks in one itself
-const askedBy = (st, id) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
-const asksMatch = (st, id) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
+const askedBy = (st: State, id) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
+const asksMatch = (st: State, id) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
 
 const opinionOf = (st, a, b) => M_sim_offers.answerOpinion(st, a, b);
 
@@ -49,7 +50,7 @@ Rules.declare({ id: 'marriage.means', owner: 'sim/matching', combine: 'product',
 // rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would marry there (VB-637), whose stakes
 // (a servant's wages, shares paid out) come to the home with them and count as its food: the home holds 1.2 of 1.5 years, portions counted.
 const fig = (n) => (Math.round(Math.max(0, n) * 10) / 10).toString();
-function meansOf(st, h, ids = NONE) {
+function meansOf(st: State, h, ids = NONE) {
   const hh = st.households[h];
   let store = grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh),
     portion = 0;
@@ -67,7 +68,7 @@ function meansOf(st, h, ids = NONE) {
 
 // ---- the rules of a match (the moving round's marriages, and what the player's wish for a match is checked against, VB-274) ----
 // The closest degree each kinLimit option allows; siblings, half-siblings and direct lines (degree 2 or less) never marry.
-const kinOk = (st, a, b, cu, opt = cu.kinLimit) => {
+const kinOk = (st: State, a, b, cu, opt = cu.kinLimit) => {
   const d = kinDegree(st, a, b);
   return d > 2 && d >= MARRIAGE.kinDegree[opt] && affinityOk(st, a, b, cu.affinity);
 };
@@ -95,13 +96,13 @@ const visitOf = (st, p) => (p.visited && p.visited.year === roundYear(st.t) ? p.
 // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
 // (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
 // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).
-const metAt = (st, a, b) => {
+const metAt = (st: State, a, b) => {
   const x = a.gathered,
     y = b.gathered;
   return !!x && !!y && x.host === y.host && cal(st.t).year - Math.min(x.year, y.year) <= MARRIAGE.gatheredYears;
 };
 // ... or the two were at one gathering within the last 3 years, which counts as the visit (VB-298; design.md, The gathering)
-const courts = (st, m, f, vm, vf) =>
+const courts = (st: State, m, f, vm, vf) =>
   vm === vf ||
   hoursBetween(st, vm, vf) <= TRAVEL.dayWalk ||
   visitOf(st, m) === vf ||
@@ -119,7 +120,7 @@ VB.counter(
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
 const gathers = (st, u, met) =>
   met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
-function poolFor(st, v) {
+function poolFor(st: State, v) {
   const out = [],
     n = st.villages.length,
     seen = new Set(),
@@ -164,7 +165,7 @@ const nearTerm = (st, a, b) =>
   a === null || b === null ? 0 : MARRIAGE.sameVillage * Math.exp(-hoursBetween(st, a, b) / MARRIAGE.nearHours);
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.
-function matchScore(st, m, f, noise, widowed) {
+function matchScore(st: State, m, f, noise, widowed) {
   const gw = widowed ? MARRIAGE.widowedGapWeight : MARRIAGE.gapWeight;
   return (
     -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw +
@@ -177,7 +178,7 @@ function matchScore(st, m, f, noise, widowed) {
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
 // VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of his opinion of the other (0 between strangers,
 // and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
-const sideScore = (st, m, f, noise, by, other) =>
+const sideScore = (st: State, m, f, noise, by, other) =>
   matchScore(
     st,
     { ...m, age: age(st, m) },
@@ -197,7 +198,7 @@ const sideScore = (st, m, f, noise, by, other) =>
 // holds food above its seed for MARRIAGE.means years of its members and one more, counting grain still in sheaf and the larder, so that
 // marriages fall after a bad harvest (the preventive check). A home with fewer than two adults needs no means: a lone holder, or a
 // widow with small children, needs the spouse's hands. Memoized per household until clear().
-function matchRules(st) {
+function matchRules(st: State) {
   const ranks = new Map(),
     places = new Map(),
     handed = new Map(),
@@ -305,7 +306,7 @@ function matchRules(st) {
 // a household id). The round's rules: both alive, single, of age, fed, not retired, the man in no open offer and the woman asked by
 // fewer than ASK.held (VB-823); the woman's village within a day's walk of the man's, or visited (VB-288, VB-289); the kin degree the man's village's
 // custom allows; a home that affords it; and a score, with the noise at its mean, that reaches the lowest accepted score.
-function matchBar(st, a, b, rules = matchRules(st), occasion = 'round') {
+function matchBar(st: State, a, b, rules = matchRules(st), occasion = 'round') {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (!pa || !pb) return { why: 'there is no such pawn' };
@@ -361,7 +362,7 @@ function matchBar(st, a, b, rules = matchRules(st), occasion = 'round') {
 // him in `taken`. A wish its controller authored counts wherever its pawn lives, since it may name a woman of v's pool (VB-288):
 // `wishers` are those of the pool, and every other pawn's partner is cleared by its own choosing at the round's start (sim/wishes).
 // The controlled pawns are walked for it (st.controlled, VB-1776).
-function wishedMatches(st, wishers, v, rules, taken) {
+function wishedMatches(st: State, wishers, v, rules, taken) {
   const out = new Map();
   for (const id of st.controlled || []) {
     if (!authored(st, id) || !st.pawns[id].alive) continue;
@@ -395,7 +396,7 @@ function wishedMatches(st, wishers, v, rules, taken) {
 // What stands between an unmarried pawn of age and a marriage, as the home holds today (counted, no forecast; VB-631), the first that
 // holds: {kind: 'hungry'|'nohome'|'short'|'means'|'hands', held, asked}; null for a pawn that is not unmarried and of age. The home is
 // the place the pawn would live on (the land custom), else its own household, the partner not being known.
-function marryBar(st, id) {
+function marryBar(st: State, id) {
   const p = st.pawns[id];
   if (!p || !p.alive || spouseOf(st, id) !== null || p.household === null) return null;
   if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return null;

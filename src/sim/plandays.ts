@@ -1,4 +1,5 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
+import type { State } from '../types.ts';
 import { WORK, DAY, TICKS } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
@@ -28,7 +29,7 @@ function reviewAfter(t) {
 const FIRST = WORK[0] - 1,
   HOURS = WORK[1] - FIRST + 1; // the review hours, 5:00 to 18:00
 // Days between a holder's reviews: by its head's diligence, every third day (the lowest third), every second, or daily; a village's daily.
-function cadence(st, plan) {
+function cadence(st: State, plan) {
   if (plan.holder.type !== 'household') return 1;
   const head = st.households[plan.holder.id].holder;
   if (head === null || head === undefined) return 1;
@@ -55,7 +56,7 @@ const closes = (k, c) => {
   const W = CROPS[k].sow;
   return c.season === W[0] && (c.sday === W[2] || c.sday === W[2] + 1);
 };
-function closing(st, c, plan) {
+function closing(st: State, c, plan) {
   return (
     closes('barley', c) ||
     (c.season === 2 &&
@@ -103,7 +104,7 @@ function byDue(st, plan, c) {
 }
 // Why the holder's plan is reviewed at this hour, or null: its planning day ('day'); a window closing today, its fields due today, or a
 // village's work day, once ('window'); a store that crossed a target, at most one such review a day ('store').
-function reviewWhy(st, plan, hour, c) {
+function reviewWhy(st: State, plan, hour, c) {
   if (hour >= plan.nextReview) return 'day';
   if (
     plan.last !== c.day &&
@@ -133,12 +134,12 @@ function opens(k, hour) {
   return day * DAY + from;
 }
 // The entries due by this hour, taken off the queue (they are its first).
-function dueNow(st, hour) {
+function dueNow(st: State, hour) {
   return Due.take(st.plans.due, hour, entryHour);
 }
 // The entries asked at this hour, back on the queue: the next hour while the kind gave work (gave[i]) and the day's work goes on, else at
 // the window's next opening. An entry of a household whose plan is gone is dropped.
-function again(st, entries, gave, hour) {
+function again(st: State, entries, gave, hour) {
   const q = st.plans.due,
     end = Math.floor(hour / DAY) * DAY + WORK[1];
   for (let i = 0; i < entries.length; i++) {
@@ -149,12 +150,12 @@ function again(st, entries, gave, hour) {
   }
 }
 // A household's entries, one per time-bound kind, at their next openings.
-function enqueue(st, id) {
+function enqueue(st: State, id) {
   const hour = Math.floor(st.tick / TICKS);
   for (let k = 0; k < WINDOWED.length; k++) insert(st.plans.due, [opens(k, hour), id, k]);
 }
 // A dissolved household's entries leave the due-queue.
-function dequeue(st, id) {
+function dequeue(st: State, id) {
   st.plans.due = st.plans.due.filter((e) => e[1] !== id);
 }
 export {

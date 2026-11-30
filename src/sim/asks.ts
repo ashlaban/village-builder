@@ -1,4 +1,5 @@
 // @sys sim/asks [agency]: the asks for goods (VB-699; principle "Place matters"; principle "The future is someone's estimate"; principle "Every act is a
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, TRAVEL } from './rules.ts';
 import { on } from './events.ts';
@@ -59,7 +60,7 @@ function close(st, good, i, how) {
 const stale = (st, a) => !live(st, a.household) || a.made + YEAR <= st.t;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
-function review(st, hh) {
+function review(st: State, hh: Household) {
   let mine = 0;
   for (const good of Targets.MADE.keys()) {
     if (!traded(good)) continue;
@@ -94,7 +95,7 @@ function basisOf(st, hh) {
 }
 // The villages whose asks household hh's head hears of: its own, and, from a skill of ASKS.hears, those its village gathers with (the
 // district of the gathering it went to or goes to). An array of village ids.
-function heardFrom(st, hh, skill) {
+function heardFrom(st: State, hh: Household, skill) {
   const v = villageOf(st, hh);
   if (v === null) return [];
   const g = st.villages[v].gathering;
@@ -113,7 +114,7 @@ VB.counter('asksRead', 'Open asks for a good passed by a head reading them, once
 // the villages it hears of want (stale ones close as lapsed as it passes them), times its lean (plan.head.bias.hours: the lean of its
 // estimates, VB-476), within what its spare hands make beyond its need (sim/targets' bound) and what its dealer carries. Each ask read is
 // VB.count.asksRead. Its targets are made again with what it reckons.
-function read(st, plan, hh, c) {
+function read(st: State, plan, hh: Household, c) {
   if (c.season < ASKS.season || (plan.placed && plan.placed.year === c.year)) return;
   const skill = headSkill(st, hh.id),
     lean = plan.head ? plan.head.bias.hours : 1,
@@ -159,5 +160,5 @@ on('planReviewed', (st, d) => {
   read(st, plan, hh, d.c);
 });
 // The open asks of a good, live ones (for the page and the measures); allocates.
-const openOf = (st, good) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
+const openOf = (st: State, good) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
 export { ASKS, review, read, placedOf, openOf, heardFrom, carried };

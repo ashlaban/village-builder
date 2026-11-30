@@ -1,4 +1,5 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
+import type { Household, State } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { DIMS, IDX, inForceAt } from './customs.ts';
 import { cal } from './rules.ts';
@@ -50,12 +51,12 @@ const NONE = [];
 const VILLAGE = (v) => ({ type: 'village', id: v.id });
 const fieldsOf = (v) => v.commonFields || NONE;
 // The village's common field under way, or null.
-function underWay(st, v) {
+function underWay(st: State, v) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'commons') return p;
   return null;
 }
 // The days of its members' need that the village store holds, less the seed it holds back for its common fields.
-function storeDays(st, v) {
+function storeDays(st: State, v) {
   let need = 0;
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id];
@@ -68,7 +69,7 @@ const room = (st, v, farms) => fieldsOf(v).length + (underWay(st, v) ? 1 : 0) < 
 // The common field's tile: of the free open meadow within COMMONS.reach walking steps of the green (the village's centre), farmable,
 // unbroken and not in use, not a house's or a green's, not in the village's wood, land the village may take in (its outland, or wilderness
 // nobody claims; sim/territory): the nearest, the most fertile between equals, then the lowest id; -1 for none.
-function site(st, v) {
+function site(st: State, v) {
   const w = st.w,
     wood = new Set(v.wood),
     built = builtTiles(st);
@@ -89,14 +90,14 @@ function site(st, v) {
 }
 // Whether the village would make a common field now (Kim, 10 Nov): COMMONS.minFarms or more occupied farms, its store under
 // COMMONS.storeDays days of its members' need, room for one more, and a tile for it.
-function wanted(st, v) {
+function wanted(st: State, v) {
   const farms = houses(st, v).length;
   return farms >= COMMONS.minFarms && room(st, v, farms) && storeDays(st, v) < COMMONS.storeDays && site(st, v) >= 0;
 }
 // Whether the routine is open to the village (VILLAGE_ROUTINES, sim/routines): it has common fields to work, one under way, or would make one.
-const available = (st, v) => fieldsOf(v).length > 0 || !!underWay(st, v) || wanted(st, v);
+const available = (st: State, v) => fieldsOf(v).length > 0 || !!underWay(st, v) || wanted(st, v);
 // The common field's project plan, as sim/plans makes it (makeProject), or null while the village would make none.
-function project(st, v) {
+function project(st: State, v) {
   if (underWay(st, v) || !wanted(st, v)) return null;
   const t = site(st, v);
   return {
@@ -110,7 +111,7 @@ function project(st, v) {
   };
 }
 // The plan made: the village claims its tile (VB-042), in use from now, and the village's log tells it.
-function begun(st, v, plan) {
+function begun(st: State, v, plan) {
   const t = plan.steps[0].place;
   addClaim(st, t, VILLAGE(v), 'field');
   st.used.add(t);
@@ -123,14 +124,14 @@ const onStep = (st, j, kind) => {
   return s && s.kind === kind && s.place === j.site ? plan : null;
 };
 // The clearing done (the kind `clear`, sim/kinds): the stones to the heap of the household of the one who finished it; breaking opens.
-function cleared(st, j, hh) {
+function cleared(st: State, j, hh: Household) {
   const plan = onStep(st, j, 'clear');
   if (!plan) return;
   clearStones(st, j.site, hh);
   emit(st, 'stepDone', { type: 'village', id: j.village, plan });
 }
 // The ground broken (the kind `break`): the tile is the village's, a common field in stubble; the project is finished.
-function brokenUp(st, j) {
+function brokenUp(st: State, j) {
   const plan = onStep(st, j, 'break');
   if (!plan) return;
   const v = st.villages[j.village];
@@ -146,7 +147,7 @@ function brokenUp(st, j) {
 }
 // A load of the common field's sheaves brought to the green (the kind `haul`): threshed there, its grain goes into the village store
 // (the village has no barn; the agent's reading). The last load is told in the village's log.
-function brought(st, j, a) {
+function brought(st: State, j, a) {
   const v = st.villages[j.village],
     n = a.load || 0;
   if (n > 0) Stores.put(st, v, Stores.grainGood(j.field.crop), n, 'harvest');
@@ -166,7 +167,7 @@ function sowThisYear(st, v, c) {
 // The village's review (sim/jobs), while its meeting chose the commons: the open step of the common field under way, and at each common
 // field the field kinds of its stage, as a farm's (fieldAt: sim/kinds' ASK.fieldAt), owned by the village; a common field's job carries
 // `common` and its village, and the haul brings the sheaves to the green.
-function work(st, v, c, post, fieldAt) {
+function work(st: State, v, c, post, fieldAt) {
   const own = VILLAGE(v),
     plan = underWay(st, v);
   if (plan) {
@@ -210,12 +211,12 @@ const PRIO = OPTS.map((k) =>
 // The option of the custom in force in village vid (its settlement's practice), an index of OPTS.
 const optionOf = (st, vid) => inForceAt(st, DIM, vid);
 // A pawn's priority for a common field's job (sim/fit).
-const commonPrio = (st, p, j) => PRIO[optionOf(st, j.village)][p.role] || 0;
+const commonPrio = (st: State, p, j) => PRIO[optionOf(st, j.village)][p.role] || 0;
 // Help received leans a person towards the commons (Kim, 10 Nov): the days of its household's need it owes in goodwill (what its holder
 // was given and has not given back, fading as goodwill fades: sim/relations), up to COMMONS.fullDays, lean it by up to COMMONS.pull
 // towards the next higher option than the one in force. Read at the refresh of the interests (sim/society), from the balances as kept.
 // {to (an index of OPTS), w}, or null.
-function helpLean(st, p, vid) {
+function helpLean(st: State, p, vid) {
   const hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.holder === null || vid === null) return null;
   let owed = 0;

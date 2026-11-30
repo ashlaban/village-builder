@@ -1,4 +1,5 @@
 // @sys sim/planview [derived]: the page's reads of a pawn's plan (Sim.planView(st, pawn), VB-1746: the routine, the sleeping hours, the tasks with why each
+import type { State } from '../types.ts';
 import { cal, DAY, SEASON_DAYS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -38,7 +39,7 @@ function chainView(st, hid, t) {
 // tasks, each with whether its job stands and why it waits (`waits`, VB-1651); why the plan has the pawn idle (`idle`); the last task
 // that left; what the plan has the pawn on now (the queue's head, if the plan
 // fed it) and what it would feed next. null when id is no pawn.
-function planView(st, id) {
+function planView(st: State, id) {
   if (!Number.isInteger(id) || !st.pawns[id]) return null;
   const pp = planOf(st, id) || empty(st),
     hid = st.pawns[id].household,
@@ -81,7 +82,7 @@ function planView(st, id) {
 // One reckoning of the fire (VB-1661): `short` reads the outlook's fuel (sim/outlook: the pile and the timber the plan cuts, walked
 // against each season's use over the frame), not the pile against the season's goal, which is only the head's target for its cutting
 // and was short on a hand start's first morning while the outlook counted the head's cutting and said it lasted the year.
-function fireView(st, id) {
+function fireView(st: State, id) {
   if (!Number.isInteger(id) || !st.pawns[id]) return null;
   const hid = st.pawns[id].household,
     hh = hid === null ? null : st.households[hid];
@@ -132,7 +133,7 @@ const GAPS = Object.freeze({ ripeDays: 3 });
 // household wants hay (hay: it mows only then, sim/meadows hayWanted); a sown field ripe, in stooks, or within GAPS.ripeDays of its
 // expected ripening (harvest). [] when id is no living pawn, or with no household. Over its farms' fields and meadows, a few tens;
 // writes nothing.
-function planGaps(st, id) {
+function planGaps(st: State, id) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return [];
   const hid = st.pawns[id].household,
     hh = hid === null ? null : st.households[hid];

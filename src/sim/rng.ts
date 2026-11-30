@@ -1,4 +1,5 @@
 // @sys sim/rng [kernel]: seeded random streams as plain data (mulberry32), one per system, so systems do not reshuffle each other and saves can hold them
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 
 // A stream is { s }: a 32-bit state. next() gives exactly the sequence of gen's mulberry32 closure started from the same state, and a stream
@@ -48,7 +49,7 @@ const SYSTEMS = [
 const seeding = (S) => Object.fromEntries([['seed', S], ...SYSTEMS.map((k) => [k, S])]);
 // Once seeding is over: a stream of its own for each system, from the scenario's seed and the system's name, so a change to one system's
 // draws does not reshuffle the others. The seeding stream is dropped.
-function splitStreams(st, seed) {
+function splitStreams(st: State, seed) {
   st.rng = Object.fromEntries(SYSTEMS.map((k) => [k, makeStream(seed, k)]));
 }
 // a draw function over a stream, for code that takes one (Culture, the generators)

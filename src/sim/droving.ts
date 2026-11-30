@@ -1,4 +1,5 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
 import { HERD, SHARES, TRAVEL, WORK, SPEED } from './rules.ts';
@@ -82,7 +83,7 @@ function leaveHay(st, from, to, hay) {
 // A household's herds go with its people when it ends or goes into trust: to the household `to` (an id), whose they are at once, standing
 // where they are until one of its members leads them home (at once when it lives on the same farm); its hay is left in the barn for `to`
 // to fetch. With nobody (null) they stay at the farm with no owner (frost). Its herds standing elsewhere pass to `to` where they stand.
-function passHerds(st, from, to) {
+function passHerds(st: State, from, to) {
   const dest = to === null ? null : st.households[to];
   const goes = !!dest && hasTeam(st, from) && !hasTeam(st, dest),
     harness = from.harness; // read before the herds move
@@ -142,7 +143,7 @@ function giveAnimal(st, hh, to, kind, led) {
   return true;
 }
 // A new household's start from its old one: a cow and two ewes. Returns the number of animals given.
-function startHerd(st, from, to) {
+function startHerd(st: State, from, to) {
   let n = giveAnimal(st, from, to, 'cow') ? 1 : 0;
   for (let i = 0; i < SHARES.start.ewes; i++) if (giveAnimal(st, from, to, 'ewe')) n++;
   return n;
@@ -150,7 +151,7 @@ function startHerd(st, from, to) {
 // Pay up to `due` rations of a share in animals to household `to`, the least valuable first, never past what is due. Returns the rations paid.
 // `to` is the sibling's own household: with none (null), a dissolved one or `from` itself, nothing is paid. `kinds`: the animals it may be
 // paid in, in that order (a cow led home in a deal or at a marriage is paid in its own kind, `led`; VB-390).
-function payInAnimals(st, from, to, due, kinds = ['ewe', 'heifer', 'steer', 'cow', 'ox'], led = false) {
+function payInAnimals(st: State, from, to, due, kinds = ['ewe', 'heifer', 'steer', 'cow', 'ox'], led = false) {
   let paid = 0;
   if (!to || to.dissolved || to === from) return 0;
   for (const kind of kinds) {
@@ -167,7 +168,7 @@ const what = (hd) =>
     : plural(count(hd), 'sheep', 'sheep');
 // A household's house moved (sim/camp, VB-1667): each of its herds stands at the tile the house left, the landing, its own farm's still,
 // until one of its members drives it to the new house (the kind `drove`). Not lost at the frost: its owner has a farm.
-function leaveAt(st, hh, tile) {
+function leaveAt(st: State, hh: Household, tile) {
   for (const id of hh.herds) standAway(st, st.herds[id], hh, hh.farmstead, tile);
   hh.herds = [];
 }
@@ -200,7 +201,7 @@ function ledHome(st, j, hh) {
 }
 // A herd standing away that has no animal left (it starved there, sim/byre starveAway): nothing is left to lead home, and it leaves
 // the list, its record kept with household null as a herd emptied by a merge (VB-1709).
-function emptied(st, herd) {
+function emptied(st: State, herd) {
   if (herd.at === undefined || count(herd)) return;
   unlist(st, herd);
   herd.household = null;
@@ -221,7 +222,7 @@ function reachable(st, herd, owner) {
 // The autumn frost (sim/clock): a herd standing with nobody to fetch it (no owner, an owner with no farm, or one whose house is beyond
 // a working day's walk and back, VB-1709) is taken in by the household of the farm it stands at, or else is lost to the winter, named in
 // the record. A herd with no animal left leaves the list.
-function frost(st) {
+function frost(st: State) {
   for (const id of [...away(st)]) {
     const herd = st.herds[id],
       owner = herd.household === null ? null : st.households[herd.household];

@@ -1,4 +1,5 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, HEALTH, HERD, FIELDS, DAY, cal } from './rules.ts';
@@ -72,7 +73,7 @@ const MISHAP = (() => {
 // The judgement of pawn id: its skill as head of the household it heads (sim/seasonal's headSkill, with its years as head), else its own
 // skill as it stands (Traits.skill, no years); the middle for no pawn (a household with no head). Its lean: the head's drawn bias on hours,
 // 1 for one that is not head.
-function judgement(st, id) {
+function judgement(st: State, id) {
   if (id === null || id === undefined) return { skill: 0.5, lean: 1 };
   const p = st.pawns[id],
     plan = p.household === null ? null : st.plans.households.get(p.household);
@@ -88,7 +89,7 @@ function reckoned(s) {
 }
 // Pawn id's skill at a type of work as pawn `head` judges it (VB-1556): the truth where the head's judgement reckons with skill, else the
 // middle, the same for every hand.
-function skillSeen(st, head, id, type) {
+function skillSeen(st: State, head, id, type) {
   return reckoned(judgement(st, head).skill).skill ? Skills.skillOf(st, id, type) : (Skills.SKILL.middle ?? 0.5);
 }
 // ---- the parts ----
@@ -152,7 +153,7 @@ const unseenOf = (r) => ESTIMATE.reckons.filter(([k]) => !r[k]).map(([k]) => k);
 // Pawn id's estimate of task j (principle "The future is someone's estimate": whose estimate it is): the hours its work left takes with `hands`
 // (pawn ids; by default its hands at work, else id alone), {lo, mid, hi, unseen (the causes not reckoned with, in the order of
 // ESTIMATE.reckons), work (the work left, in hours of a hand at the norm)}. Nothing written.
-function estimate(st, id, j, hands) {
+function estimate(st: State, id, j, hands) {
   const J = judgement(st, id),
     r = reckoned(J.skill),
     { work, f } = workLeft(st, j, r, J.lean);
@@ -170,7 +171,7 @@ function estimate(st, id, j, hands) {
 // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
 // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few
 // tens of keys; nothing written.
-function handsFor(st, j, id) {
+function handsFor(st: State, j, id) {
   const p = id === null || id === undefined ? null : st.pawns[id],
     plan = p && p.household !== null && st.plans ? st.plans.households.get(p.household) : null,
     day = plan && plan.day,
@@ -190,7 +191,7 @@ function handsFor(st, j, id) {
 // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
 // (goalSteps), each by the job posted or else a step of the kind's hours, a carrying by its loads; {lo, mid, hi}, or null where nothing of
 // the household's stands there; `from`, the hour the last of its steps not posted may begin (-Infinity: none). Nothing written.
-function goalEstimate(st, id, hid, tk, hands) {
+function goalEstimate(st: State, id, hid, tk, hands) {
   const s = goalSteps(st, hid, tk.kind, tk.site, tk);
   if (!s) return null;
   const on = s.where.fd ? { field: s.where.fd, farm: s.where.f } : null,
@@ -222,22 +223,22 @@ function goalEstimate(st, id, hid, tk, hands) {
 }
 // For the head's day (sim/day allot): the head's judgement of its household, once an allotment; the work it sees left of task j; the
 // hours of work it believes member id does in an hour at j (first: its first hand).
-const headOf = (st, hh) => {
+const headOf = (st: State, hh: Household) => {
   const plan = st.plans.households.get(hh.id),
     id = plan && plan.head ? plan.head.pawn : null,
     J = judgement(st, id);
   return { id, lean: J.lean, r: reckoned(J.skill) };
 };
-const workFor = (st, H, j) => workLeft(st, j, H.r, H.lean).work;
-const rateFor = (st, H, id, j, first) => rateBelieved(st, H.r, id, j, first);
+const workFor = (st: State, H, j) => workLeft(st, j, H.r, H.lean).work;
+const rateFor = (st: State, H, id, j, first) => rateBelieved(st, H.r, id, j, first);
 // For the honesty measure (tools/estimates.js): whether a task is one the measure reads (full attention, not carted), pawn id's work
 // left of it now, and the range it gives on the person-hours the hands of `hours` (a Map of pawn id to hours worked) take for that work.
 const attended = (j) => attentionOf(j) === 'full' && !says(KINDS[j.kind], 'carted');
-const workOf = (st, id, j) => {
+const workOf = (st: State, id, j) => {
   const J = judgement(st, id);
   return workLeft(st, j, reckoned(J.skill), J.lean).work;
 };
-function span(st, id, j, work, hours) {
+function span(st: State, id, j, work, hours) {
   const J = judgement(st, id),
     r = reckoned(J.skill);
   let h = 0,
@@ -333,7 +334,7 @@ const PER = {
 const fieldYield = (crop) => FIELDS.expect * CROPS[crop].yield;
 // The work target step T still wants: {kind, lack (what its store lacks of its level, in the store's units), hours}, or null; read by
 // setLeft and by the labour budget's fit (sim/levies, VB-1778: a target lowered by the lack its hours buy).
-function workOfTarget(st, hh, c, T) {
+function workOfTarget(st: State, hh: Household, c, T) {
   const k = T.what.target;
   if (k.store === 'wood') {
     const lack = k.seasons[c.season] - (hh.wood || 0);

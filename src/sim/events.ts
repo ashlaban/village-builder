@@ -1,4 +1,5 @@
 // @sys sim/events [kernel]: the channel by which a lower layer's act reaches a higher one (target-v2 3.2): `emit` calls the subscribers at once, in load order
+import type { State } from '../types.ts';
 import { atLoad } from './registry.ts';
 
 // Code, never saved state: kind -> subscribers in the order they registered. Closed with the registries (the first seed or load).
@@ -11,7 +12,7 @@ function on(kind, fn) {
   subscribers.get(kind).push(fn);
 }
 // Nothing allocated here beyond the caller's `data`.
-function emit(st, kind, data) {
+function emit(st: State, kind, data) {
   const list = subscribers.get(kind);
   if (list === undefined) return;
   for (let i = 0; i < list.length; i++) list[i](st, data);

@@ -1,4 +1,5 @@
 // @sys sim/pot [material]: fresh food (fish, gathered food) held in batches by the day it came in and lost past its shelf life when the store is next
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, FOODS, FISH, ECON, SEASON_DAYS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -27,7 +28,7 @@ const stale = (st, b) => today(st) - b.day > keepsDays(b.food); // its food's ke
 function setFresh(hh, list) {
   hh.fresh = list;
 }
-const openFresh = (hh) => {
+const openFresh = (hh: Household) => {
   setFresh(hh, []);
 }; // an older save's household (sim/saves)
 function check(st, hh, n) {
@@ -35,7 +36,7 @@ function check(st, hh, n) {
   if (!hh || hh.dissolved || !('farmstead' in hh)) throw new Error("pot: fresh food is a living household's");
 }
 // Drops the batches past their shelf life, each noted as spoilage of its food.
-function settle(st, hh) {
+function settle(st: State, hh: Household) {
   if (!hh.fresh.length) return;
   let lost = false;
   for (const b of hh.fresh)
@@ -49,7 +50,7 @@ function settle(st, hh) {
       hh.fresh.filter((b) => !stale(st, b)),
     );
 }
-function putFresh(st, hh, food, n, why) {
+function putFresh(st: State, hh: Household, food, n, why) {
   check(st, hh, n);
   if (!FOODS[food] || FOODS[food].held !== 'fresh') throw new Error(`pot: ${food} is not fresh food`);
   settle(st, hh);
@@ -65,7 +66,7 @@ function putFresh(st, hh, food, n, why) {
   return n;
 }
 // Fresh food held, of one food or (food null) all, of the foods eaten uncooked only when raw; batches past their day do not count. Reads only.
-function freshHeld(st, hh, food = null, raw = false) {
+function freshHeld(st: State, hh: Household, food = null, raw = false) {
   let s = 0;
   for (const b of hh.fresh)
     if ((food === null || b.food === food) && (!raw || FOODS[b.food].raw) && !stale(st, b)) s += b.qty;
@@ -73,7 +74,7 @@ function freshHeld(st, hh, food = null, raw = false) {
 }
 // Takes up to n units of fresh food, the oldest batches first (of one food, of any when food is null, of raw foods only when raw);
 // returns {food: n} taken, adding to `into` when given.
-function takeFresh(st, hh, n, why, food = null, raw = false, into = {}) {
+function takeFresh(st: State, hh: Household, n, why, food = null, raw = false, into = {}) {
   check(st, hh, n);
   settle(st, hh);
   let left = n;
@@ -95,7 +96,8 @@ function takeFresh(st, hh, n, why, food = null, raw = false, into = {}) {
 }
 // Fishing for the pot waits while the fresh fish held covers FISH_WAIT days of the pot (VB-388): `need` is the household's day.
 const FISH_WAIT = 2;
-const fishCovered = (st, hh, need) => hh.fresh.length > 0 && freshHeld(st, hh, 'fish') >= FISH_WAIT * need;
+const fishCovered = (st: State, hh: Household, need) =>
+  hh.fresh.length > 0 && freshHeld(st, hh, 'fish') >= FISH_WAIT * need;
 // ---- the pot (design.md, Meals): the cook makes up to `want` meals from the household's fresh food, what spoils first going in first,
 // then dried fish (VB-300), then flour (VB-009), then grain above the seed reserve, then, for a short household, the seed (VB-388). A food is a source when
 // it gives ECON.potShare of the pot's rations (grain and flour one source; fresh and dried fish one, FOODS' source); a pot of k sources
@@ -175,7 +177,7 @@ function fill(st, hh, target, spare, dried, lean, units, pulses) {
   return left;
 }
 // Cooks the pot, with up to `seed` rations of the seed reserve after the grain above it (VB-388); returns its number of sources (0: nothing cooked).
-function pot(st, hh, want, seed = 0) {
+function pot(st: State, hh: Household, want, seed = 0) {
   check(st, hh, want);
   check(st, hh, seed);
   settle(st, hh);
@@ -235,7 +237,7 @@ function seedForMeal(st, hh, want) {
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
 }
 // The cook's pot for a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388).
-function cookMeal(st, hh, need) {
+function cookMeal(st: State, hh: Household, need) {
   const want = Math.max(0, need - hh.meals),
     seed = seedForMeal(st, hh, want),
     k = pot(st, hh, want, seed);
@@ -243,7 +245,7 @@ function cookMeal(st, hh, need) {
   return k;
 }
 // The fields the seed eaten leaves unsown, told once a season at most (VB-282; sim/hunger's meal and the cook).
-function seedTold(st, hh) {
+function seedTold(st: State, hh: Household) {
   const season = Math.floor(st.t / (SEASON_DAYS * DAY)),
     f = st.farmsteads[hh.farmstead];
   if (hh.seedSeason === season) return;
@@ -258,14 +260,14 @@ function seedTold(st, hh) {
 }
 // Something to cook for a household whose day needs `need` rations and lacks meals: flour, grain above the seed reserve, fresh food, or
 // the seed the meal would eat (sim/kinds' cook is posted for it).
-const cookable = (st, hh, need) =>
+const cookable = (st: State, hh: Household, need) =>
   hh.meals < need &&
   (hh.flour > 0 ||
     grainOf(hh) - reserved(st, hh, 'grain') > 0 ||
     (hh.fresh.length > 0 && freshHeld(st, hh) > 0) ||
     seedForMeal(st, hh, need - hh.meals) > 0);
 // The household's spare food, in rations: grain above the seed reserve, flour, cooked meals and fresh food (fishing's and gathering's urgency).
-const spareFood = (st, hh) =>
+const spareFood = (st: State, hh: Household) =>
   Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')) +
   hh.flour +
   hh.meals +

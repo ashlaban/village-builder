@@ -1,4 +1,5 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -50,13 +51,13 @@ function todays(st) {
   return d;
 }
 // The household pawn id is lent to now, or null: one lookup, for the check of every task.
-function on(st, id) {
+function on(st: State, id) {
   const d = loans(st),
     e = d && d.by[id];
   return e && !e[3] ? e[0] : null;
 }
 // Whether the pawn id lent today is a hired hand (its entry's fifth place), not a gift
-function hired(st, id) {
+function hired(st: State, id) {
   const d = loans(st),
     e = d && d.by[id];
   return !!(e && !e[3] && e[4]);
@@ -70,7 +71,7 @@ const holderOf = (st, id) => {
 // The last day of the year (season * SEASON_DAYS + day) on which task j can be done, or null when it has none or it is past: the
 // sowing window of its field's crop for hoeing and sowing, the frost the head expects for reaping and carrying the sheaves
 // (sim/weather frostExpected: not this year's drawn day, which nobody knows ahead; VB-1175).
-function windowEnd(st, j, c) {
+function windowEnd(st: State, j, c) {
   const now = c.season * SEASON_DAYS + c.sday;
   let end = null;
   if ((j.kind === 'plow' || j.kind === 'sow') && j.field && CROPS[j.field.crop] && CROPS[j.field.crop].sow) {
@@ -84,7 +85,7 @@ const hoursTo = (st, c, end) => (end - (c.season * SEASON_DAYS + c.sday)) * (WOR
 // The hours of help household hh lacks, as its head estimates (VB-476): its windowed tasks, in the order their windows close, against
 // the work the hands it has given them in this allotment do in a horizon, kept up to each window's end; the most it falls short by.
 // `tasks` is [[job, work left as the head sees it, work given in the horizon]], from the allotment (sim/day allot).
-function shortOf(st, tasks, c) {
+function shortOf(st: State, tasks, c) {
   const rows = [];
   let supply = 0;
   for (const [j, left, given] of tasks) {
@@ -107,7 +108,7 @@ function shortOf(st, tasks, c) {
 // The members of household hh its head could lend now, with the hours each could give, most first: an adult not retired, at home,
 // not played, not on duty or lent today, of a role that does field work; its share of the allotted day given no task (plan.day.free,
 // of the horizon) of the working hours left today, in whole hours, at least HANDS.least.
-function spareOf(st, hh) {
+function spareOf(st: State, hh: Household) {
   const plan = st.plans && st.plans.households.get(hh.id), // read as sim/plans planOf, which loads later
     day = plan && plan.day,
     d = loans(st),
@@ -235,7 +236,7 @@ VB.counter(
 // head asks for itself, by the same verb, ask with the basis `hands` (VB-1756). A played head on automatic with nothing queued is
 // passed over no more than an unplayed one (VB-1743); with its automatic behaviour off (or a command queued) it asks only by the
 // `ask` its controller gives it, never here.
-function askFor(st, hh, short, c) {
+function askFor(st: State, hh: Household, short, c) {
   const h = hh.holder;
   if (h === null || unplanned(st, h) || hoursLeft(st) < HANDS.least) return;
   const d = todays(st);
@@ -338,7 +339,7 @@ function pay(st, id, hh, h) {
 // help): of each short step whose window is open today, its hours spread over the window's days, but never more a day than the
 // step's hours left (its `left`, by the head's estimate at the latest review) spread over the window's days left: a step done asks no
 // more help. 0 where its season fits. Read by the morning's ask (sim/day allot) beside what the day's estimate finds short (shortOf).
-function plannedHelp(st, hh, c) {
+function plannedHelp(st: State, hh: Household, c) {
   const plan = st.plans && st.plans.households.get(hh.id),
     F = plan && plan.fit;
   if (!F || F.at !== c.year * 4 + c.season || !F.help || !F.help.length || !plan.season) return 0;
@@ -353,7 +354,7 @@ function plannedHelp(st, hh, c) {
 }
 // ---- the hands' day ----
 // Lent pawn id worked dt hours on a task of the household it helps (sim/work)
-function worked(st, id, dt) {
+function worked(st: State, id, dt) {
   const d = loans(st),
     e = d && d.by[id];
   if (e && !e[3]) e[2] += dt;
@@ -366,7 +367,7 @@ function ended(st, id, e) {
     emit(st, 'helped', { helpers: [id], household: e[0], farm: null, hours: e[2] });
 }
 // Lent pawn id has nothing of the household's it can take (sim/day dutyRound): it goes back to its own day
-function release(st, id) {
+function release(st: State, id) {
   const d = loans(st),
     e = d && d.by[id];
   if (e && !e[3]) ended(st, id, e);
@@ -378,7 +379,7 @@ function close(st) {
   delete st.handsToday;
 }
 // Each step: a day's help closes with the day; one who has given its hours, or whose working day is over, goes home.
-function step(st) {
+function step(st: State) {
   if (!loans(st)) {
     close(st);
     return;

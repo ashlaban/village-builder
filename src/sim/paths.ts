@@ -1,4 +1,5 @@
 // @sys sim/paths [kernel]: worn paths: each crossing of a tile counts, the count halves each game year, and its stage (trodden, path, lane) shows
+import type { State, World } from '../types.ts';
 import { SEASON_DAYS } from './rules.ts';
 import { PATHS, recost } from './walking.ts';
 import { findRoute, costChanged } from './routes.ts';
@@ -13,9 +14,9 @@ function stageOf(n, s) {
 }
 // Where no path wears: water, a house and the green (w.dev 3 and 2). Fields and meadows (w.dev 1) wear as open land does: the ways
 // to the fields, the wood and the pastures go over them (Kim, 12 November).
-const bars = (w, i) => w.dev[i] > 1 || w.water[i];
+const bars = (w: World, i) => w.dev[i] > 1 || w.water[i];
 // Fresh wear for a world; the settlement generator calls it.
-function initWear(w) {
+function initWear(w: World) {
   // @state w.wear: Float32Array per tile; crossings by walking pawns, fading by half each game year (sim/paths)
   // @notstock w.wear: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   // @state w.worn: Uint8Array per tile; stage of the wear: 0 none, 1 trodden ground, 2 path, 3 lane; set once a game day
@@ -25,7 +26,7 @@ function initWear(w) {
 }
 // A way laid by hand (the archipelago editor) on a run just seeded: each of its tiles worn to `stage` at the least, as if walked so for
 // years; it fades as any wear does where no one walks. Houses, greens and water take none. The number of tiles worn.
-function layWay(w, tiles, stage) {
+function layWay(w: World, tiles, stage) {
   let n = 0;
   for (const i of tiles) {
     if (i < 0 || i >= w.N || bars(w, i)) continue;
@@ -38,12 +39,12 @@ function layWay(w, tiles, stage) {
 }
 // A walking pawn enters tile i, with n crossings: 1, and more for the herds it drives (VB-136). Houses and the green wear no path;
 // water is not walked.
-function tread(w, i, n = 1) {
+function tread(w: World, i, n = 1) {
   if (i >= 0 && !bars(w, i)) w.wear[i] += n;
 }
 // A trail blazed on tile i (VB-447, sim/trails): its count is raised to a path's (PATHS.at[2]) and its stage with it, as if walked so;
 // from then on it is a worn way like any other, halving a year and kept only by being walked. Its walking cost changes (sim/routes).
-function blazeTile(st, i) {
+function blazeTile(st: State, i) {
   const w = st.w;
   if (bars(w, i)) return;
   w.wear[i] = Math.max(w.wear[i], PATHS.at[2]);
@@ -54,7 +55,7 @@ function blazeTile(st, i) {
 }
 // Once a game day: every count fades; a count under half a crossing is gone, and so is the wear of a tile a house is built on
 // since. A tile that changes stage joins st.pathDirty; onStage(tile), if given, hears of each change.
-function fadeWear(st, onStage) {
+function fadeWear(st: State, onStage) {
   const w = st.w,
     { wear, worn } = w,
     f = 0.5 ** (1 / PATHS.halfLifeDays);
@@ -72,7 +73,7 @@ function fadeWear(st, onStage) {
 // Wears in the paths of newly generated villages (VB-114): season by season for `years`, each farm's daily trips (PATHS.trips) go by
 // the cheapest route over the wear so far, there and back, adding their crossings; between seasons the wear fades as in play and the
 // stages are set again, so routes merge onto the paths as they form.
-function wearIn(w, villages, farmsteads, years) {
+function wearIn(w: World, villages, farmsteads, years) {
   const T = PATHS.trips,
     f = 0.5 ** (1 / PATHS.halfLifeDays),
     fD = f ** SEASON_DAYS,
@@ -103,7 +104,7 @@ function wearIn(w, villages, farmsteads, years) {
   }
 }
 // Tiles per stage, [none worn, trodden, path, lane], over land that can wear.
-function stageCounts(w) {
+function stageCounts(w: World) {
   const n = [0, 0, 0, 0];
   for (let i = 0; i < w.N; i++) if (!bars(w, i)) n[w.worn[i]]++;
   return n;

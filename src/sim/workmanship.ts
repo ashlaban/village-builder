@@ -1,4 +1,5 @@
 // @sys sim/workmanship [kernel]: the five grades of workmanship on a made good (VB-761): the tunables, the odds of each grade at a maker's skill at
+import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
 import { next as rnd } from './rng.ts';
 import * as Traits from './traits.ts';
@@ -40,7 +41,7 @@ function oddsAt(s, g) {
   );
 }
 // The skill a pawn's odds are read at for a craft: its level now (sim/skills), moved by its hands trait.
-const skillFor = (st, id, craft) =>
+const skillFor = (st: State, id, craft) =>
   clamp01(Skills.level(st, id, craft) + WORKMANSHIP.hands * (Traits.of(st, id, 'hands') - 0.5));
 // The mean of a row by grade (WORKMANSHIP.life, .work, or custom's worth) over the odds at skill s, in closed form; allocates nothing.
 function meanAt(s, row) {
@@ -49,7 +50,7 @@ function meanAt(s, row) {
   return m;
 }
 // The grade of a piece pawn id makes at a craft: one draw of the stream `making` (a test forces a grade with `fix`).
-function draw(st, id, craft) {
+function draw(st: State, id, craft) {
   const s = skillFor(st, id, craft),
     u = rnd(st.rng.making);
   let acc = 0;
@@ -60,10 +61,10 @@ function draw(st, id, craft) {
 // of custom's
 // multipliers by grade over the odds at the hand's skill (a novice 0.77, practised 1.11, a master 1.47). Offered to VB-698 and VB-699.
 const worthOf = (g) => Norms.norm('workmanship', g);
-const expectedWorth = (st, id, craft) => meanAt(skillFor(st, id, craft), worthOf);
+const expectedWorth = (st: State, id, craft) => meanAt(skillFor(st, id, craft), worthOf);
 // Who of a household takes a making: of the pawns `ids` that may take it, the most skilled at the craft (by the skill its odds read),
 // the first in the order given on a tie (plan, 13.5: a target is on a good, never on a grade; what a head chooses is who makes it).
-function maker(st, ids, craft) {
+function maker(st: State, ids, craft) {
   let best = null,
     top = -1;
   for (const id of ids) {

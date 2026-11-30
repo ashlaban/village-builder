@@ -1,4 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -58,10 +59,10 @@ function add(g, e) {
 }
 const NONE = Object.freeze([]);
 // The ids of the live edges of `role` from (or to) id, in the order made: read only.
-const liveFrom = (st, role, id) => (st.edges ? index(st).from.get(R_ID[role] * SPAN + id) || NONE : NONE);
-const liveTo = (st, role, id) => (st.edges ? index(st).to.get(R_ID[role] * SPAN + id) || NONE : NONE);
+const liveFrom = (st: State, role, id) => (st.edges ? index(st).from.get(R_ID[role] * SPAN + id) || NONE : NONE);
+const liveTo = (st: State, role, id) => (st.edges ? index(st).to.get(R_ID[role] * SPAN + id) || NONE : NONE);
 // A new live edge; its id, or -1 before the graph is built (a scenario's record kit, which migrate reads afterwards).
-function link(st, from, to, role, since = st.t || 0) {
+function link(st: State, from, to, role, since = st.t || 0) {
   if (!st.edges) return -1;
   if (!(role in ROLES)) throw new Error(`no role ${role}`);
   const g = index(st), // built before the edge joins st.edges, which it reads
@@ -81,7 +82,7 @@ function close(st, id, left = false, until = st.t || 0) {
   if (left) e.left = true;
 }
 // The edges ids end (a copy is read: ids may be a list of the index).
-const end = (st, ids, left = false) => {
+const end = (st: State, ids, left = false) => {
   for (const id of ids.slice()) close(st, id, left);
 };
 VB.counter(
@@ -92,7 +93,7 @@ VB.counter(
 // A pawn leaves household hh: moved (left), or dead, or its household dissolved, which its record keeps (sim/records leaveHousehold,
 // clearMembers). A pawn kept on a dissolved household's record has no live edge left: its last one, ended, is marked left (rare: a look
 // back along st.edges).
-function leave(st, id, hh, left) {
+function leave(st: State, id, hh: number, left) {
   if (!st.edges) return;
   const live = liveFrom(st, 'resides', id).filter((k) => st.edges[k].to === hh);
   if (live.length) return end(st, live, left);
@@ -107,7 +108,7 @@ function leave(st, id, hh, left) {
   }
 }
 // The one live edge of `role` to `to` is from `from` (null: none): a holder, a farm's line, an alderman.
-function single(st, role, to, from) {
+function single(st: State, role, to, from) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveTo(st, role, to).slice()) {
@@ -117,7 +118,7 @@ function single(st, role, to, from) {
   if (!has && from !== null && from !== undefined) link(st, from, to, role);
 }
 // A village's one live culture edge is to `culture`.
-function cultureOf(st, v, culture) {
+function cultureOf(st: State, v, culture) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveFrom(st, 'culture', v).slice()) {
@@ -127,24 +128,24 @@ function cultureOf(st, v, culture) {
   if (!has) link(st, v, culture, 'culture');
 }
 // A household is made on its farm (sim/records makeHousehold): its village and its holder; its members join one by one.
-function made(st, hh, village) {
+function made(st: State, hh: Household, village) {
   if (!st.edges) return;
   link(st, hh.id, village, 'village');
   single(st, 'holder', hh.id, hh.holder);
   for (const m of hh.members) link(st, m, hh.id, 'resides');
 }
 // A household is dissolved: its village and holder edges end with it (its members' end as they leave, or with clearMembers).
-function dissolved(st, hh) {
+function dissolved(st: State, hh: Household) {
   if (!st.edges) return;
   end(st, liveFrom(st, 'village', hh.id));
   end(st, liveTo(st, 'holder', hh.id));
 }
 // A union begins or ends (sim/marriage, sim/lifecycle by sim/records noteUnionEnd).
-function wed(st, a, b, since = st.t || 0) {
+function wed(st: State, a, b, since = st.t || 0) {
   link(st, a, b, 'spouse', since);
   link(st, b, a, 'spouse', since);
 }
-function unwed(st, a, b) {
+function unwed(st: State, a, b) {
   if (!st.edges) return;
   end(
     st,
@@ -161,17 +162,17 @@ function familyHead(st, id) {
   while (p.father !== null || p.mother !== null) p = st.pawns[p.father !== null ? p.father : p.mother];
   return p.id;
 }
-const born = (st, id) => link(st, id, familyHead(st, id), 'family', st.pawns[id].born);
+const born = (st: State, id) => link(st, id, familyHead(st, id), 'family', st.pawns[id].born);
 // A death ends the pawn's own memberships, outside the live index: its service (kept on its record) and its family. Its residence ends as
 // it leaves its household (sim/records leaveHousehold, historical); its holding and its line pass with the farm (sim/heirs).
-function died(st, id) {
+function died(st: State, id) {
   if (!st.edges) return;
   end(st, liveFrom(st, 'service', id));
   end(st, liveFrom(st, 'family', id));
 }
 // ---- built from the caches: at a seed (the scenario's records), or a save made before VB-043 ----
 // Since: a union's start, a servant's servedSince, a pawn's birth; for the rest the hour of the build (an older save does not say).
-function migrate(st) {
+function migrate(st: State) {
   if (st.edges) return;
   st.edges = [];
   st.graph = null;
@@ -243,7 +244,7 @@ function roleOf(st, p) {
 // What in the caches the edges do not say, as lines (empty: they agree): the household caches, each live household's holder and village,
 // each farm's line, each open union, each living pawn's one family and the role its edges settle, each village's culture and alderman
 // (tests/lib/invariants.js).
-function check(st) {
+function check(st: State) {
   if (!st.edges) return [];
   const bad = [],
     d = derive(st),

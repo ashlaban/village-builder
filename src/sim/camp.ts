@@ -1,4 +1,5 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
+import type { Household, State } from '../types.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
 import { pawnPlan as planOf } from './steps.ts';
@@ -33,7 +34,7 @@ import { LANDING } from './landing.ts';
 // The landing (VB-1658): the farm is a camp, and the village fence the generator laid round its tile (sim/layout finishLand: the solo
 // village encloses its one house) is taken down before anything reads it, its stretches numbered again: nothing of the farm stands
 // until it is placed, and a farm placed in play gets no fence by itself, as a settler's (sim/cottage) gets none.
-const makeCamp = (st, f) => {
+const makeCamp = (st: State, f) => {
   f.camp = true;
   const v = st.villages[f.village],
     kept = v.fence.filter((s) => !s.edges.some((e) => e.tile === f.house)).map((s, i) => ({ ...s, id: i }));
@@ -59,7 +60,7 @@ function homeOf(st, id) {
   return { hh, f: st.farmsteads[hh.farmstead] };
 }
 // Why pawn id cannot place its household's farmstead now, whatever the tile, or null: the head of a household with a camp, no shelter begun.
-function campWhy(st, id) {
+function campWhy(st: State, id) {
   const h = homeOf(st, id);
   if (typeof h === 'string') return h;
   if (h.hh.holder !== id) return 'only the head of the household places its farmstead';
@@ -143,7 +144,7 @@ function leaveLanding(st, hh, f, tile, walk) {
 }
 // What household hh's things standing at the landing are, for the farmstead goal's steps (moveSteps) and the page's drawing:
 // {herds (ids standing at a tile, herd.tile), carts (the lying leftCart loads), loads (the other lying loads marked moving)}.
-function leftAt(st, hh) {
+function leftAt(st: State, hh: Household) {
   const out = { herds: [], carts: [], loads: [] };
   for (const id of st.herdsAway || []) {
     const hd = st.herds[id];
@@ -160,7 +161,7 @@ function leftAt(st, hh) {
 const capOf = (cap, hay) => (hay ? Math.min(cap, TRAVEL.hayCart / TRAVEL.hay) : cap);
 const tripsOf = (n, cap, hay) => Math.ceil(n / capOf(cap, hay) - 1e-9);
 // The carrier a household's loads go on: its best cart ('ox', 'hand') or the back; its load (units) and its laden pace.
-const carrierOf = (hh) => (hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back');
+const carrierOf = (hh: Household) => (hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back');
 const capOfCarrier = (k) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 'hand' : 'load'];
 // One trip of the move over `walk` hours of way: {go (the walk there, at `out`), lift (its hours at the landing), back (the walk home at
 // `pace`)}. A herd is haltered (HERD_LIFT, sim/droving's kind's hours) and led home at the pawn's own pace; a cart fetched comes home
@@ -190,7 +191,7 @@ const hoursOf = (steps) => steps.reduce((s, x) => s + x.trips.reduce((u, t) => u
 // working days from now, ends after the frost the head expects (`frost`, its autumn day, sim/reasons frostExpected: the caller's),
 // when the loads left lying are lost)}; null where it cannot be placed by that pawn. Plain data; writes nothing (one route search,
 // findRoute, outside the route cache).
-function moveCost(st, id, tile, frost) {
+function moveCost(st: State, id, tile, frost) {
   if (placeWhy(st, id, 'farmstead', tile) !== null) return null;
   const { hh, f } = homeOf(st, id),
     steps = tile === f.house ? 0 : stepsTo(st.w, f.house, tile, st.w.N, walkable(st.w));
@@ -242,7 +243,7 @@ on('boothRaised', (st, b) => {
 // What stands for the farmstead goal of household hid at `tile` (GOALS.farmstead), or null: {f, camp: true} while its
 // camp has no shelter begun (any tile, its placing to come); at its house's tile {f, shelter} (farmstead.shelter being raised) or {f,
 // raised: true} once it stands; in a save before VB-1666, {f, staked} (the booth plan) or {f, raised: true} beside it.
-function campAt(st, hid, tile) {
+function campAt(st: State, hid, tile) {
   const hh = st.households[hid],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.camp === undefined || f.household !== hid) return null;
@@ -267,7 +268,7 @@ function ownTile(st, hh, f) {
 }
 // The head of household hh, whose farm f is a camp with no shelter begun, places the farmstead by its own rule (the verb, as a player
 // would): with automatic behaviour on, or a head not played (the caller asks sim/projects heldOff). Whether it was placed.
-function placeOwn(st, hh, f) {
+function placeOwn(st: State, hh: Household, f) {
   if (hh.holder === null || campWhy(st, hh.holder) !== null) return false;
   const tile = ownTile(st, hh, f);
   return tile >= 0 && issue(st, { actor: hh.holder, verb: 'placeFarmstead', target: tile, source: 'pawn' }) === true;
@@ -287,7 +288,7 @@ const BUILDS = {
 };
 // The build menu: [{what, ok, why, hours, timber}] for pawn id; [] when it is no pawn (Sim.buildMenu(st, pawn) adds each entry's
 // `work`, sim/ahead). Reads only.
-function buildMenu(st, id) {
+function buildMenu(st: State, id) {
   if (!Number.isInteger(id) || !st.pawns[id]) return [];
   const dead = living(st, id);
   return Object.keys(BUILDS).map((what) => {
@@ -298,7 +299,7 @@ function buildMenu(st, id) {
 }
 // Sim.placeWhy(st, pawn, what, tile): null, or why `tile` will not take `what` for pawn id now (the page asks for the played pawn;
 // VB-1753: keyed by pawn, as the farmstead task's check of any controller is). Reads only.
-function placeWhy(st, id, what, tile) {
+function placeWhy(st: State, id, what, tile) {
   const B = BUILDS[what];
   if (!B) return `there is nothing called ${what} to build`;
   if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;

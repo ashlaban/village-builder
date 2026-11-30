@@ -1,4 +1,5 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -35,7 +36,7 @@ M_sim_eventkinds.eventKinds('sim/loans', {
 // repaid, by the practice "Loans of grain are repaid"; the harvests a loan falls due at before it is defaulted.
 const LOAN = { sack: 10, enmity: -0.3, adds: { quarter: 0.25, asLent: 0 }, dues: 2 };
 const AUTUMN = 2;
-const isHousehold = (x) => 'farmstead' in x;
+const isHousehold = (x): x is Household => 'farmstead' in x;
 const nameOf = (st, x) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
 const villageOf = (st, hh) => st.farmsteads[hh.farmstead].village;
 // The end of autumn after hour t, when the harvest is threshed: a loan's due
@@ -63,10 +64,11 @@ function coming(st, hh) {
 }
 // What household hh lacks to reach the next harvest with its floor (help's days to the harvest, sim/help askDaysAt), counting what is
 // on its way to it
-const lack = (st, hh) => floorOf(st, hh) + askDaysAt(st) * dailyNeed(st, hh) - Stores.grainOf(hh) - coming(st, hh);
+const lack = (st: State, hh: Household) =>
+  floorOf(st, hh) + askDaysAt(st) * dailyNeed(st, hh) - Stores.grainOf(hh) - coming(st, hh);
 // What a lender spares: a household its grain above its floor and its own need to the next harvest; a village's store its grain above
 // the seed of its common fields
-const spareOf = (st, x) =>
+const spareOf = (st: State, x) =>
   Math.max(
     0,
     isHousehold(x)
@@ -75,7 +77,7 @@ const spareOf = (st, x) =>
   );
 const unpaid = (st, hh) => Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'loan').length > 0;
 // Why lender `from` (answered for by pawn `by`) lends nothing to household `to`, or null
-function refuses(st, from, by, to) {
+function refuses(st: State, from, by, to) {
   if (from.dissolved || to.dissolved) return 'the household is gone';
   if (to.holder !== null && opinionOf(st, by, to.holder) < LOAN.enmity) return 'enmity';
   if (st.farmsteads[to.farmstead].fields.length === 0 && unpaid(st, to)) return 'no field, and a loan unpaid';
@@ -83,7 +85,7 @@ function refuses(st, from, by, to) {
 }
 // What lender `from` lends household `to` of the n it lacks: in whole sacks, at most what it spares; 0 when it refuses. Seed
 // (VB-1973) is lent in the sacks that cover what is short, a field's seed being of no use in part.
-function lends(st, from, by, to, n, seed = false) {
+function lends(st: State, from, by, to, n, seed = false) {
   if (refuses(st, from, by, to)) return 0;
   const most = Math.floor(spareOf(st, from) / LOAN.sack + 1e-9);
   return Math.min(most, seed ? Math.ceil(n / LOAN.sack - 1e-9) : Math.floor(n / LOAN.sack + 1e-9)) * LOAN.sack;
@@ -102,7 +104,7 @@ function windowOf(t, sow) {
 // seedPer, as the reserve's) above what it holds of it, less the grain on its way to it; and the hour the last of those windows
 // closes. The seed a rotation keeps of a crop no field sows next is not asked for, nor that of more fields of a crop than its hands
 // till (the plan's fields.workable, as sim/fieldwork's handsCap). {n, until}
-function seedShort(st, hh) {
+function seedShort(st: State, hh: Household) {
   const fields = st.farmsteads[hh.farmstead].fields,
     F = targetOf(st.plans && st.plans.households.get(hh.id), 'fields'),
     cap = F ? Math.max(1, F.workable) : Infinity;
@@ -321,7 +323,7 @@ function partners(st, by, hh) {
 // a sack or more of reaching the next harvest with its floor, and has not asked this season, it asks the households of its village by
 // what they spare, then its village's store through the alderman, then its trade partners', each for what it still lacks. True when
 // it asked.
-function borrow(st, hh) {
+function borrow(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;
   if (hh.dissolved || hh.borrowedIn === season || by === null || by === undefined || !st.pawns[by].alive) return false;
@@ -360,7 +362,7 @@ function borrow(st, hh) {
 // Household hh's holder asks a seed loan before its sowing (VB-1973): while the seed it holds is short of its fields to be sown
 // (seedShort) by any of it, once a season, of the same lenders as a grain loan, in the same order, each for what is still short. True
 // when it asked.
-function borrowSeed(st, hh) {
+function borrowSeed(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;
   if (hh.dissolved || hh.seedAskedIn === season || by === null || by === undefined || !st.pawns[by].alive) return false;

@@ -1,4 +1,5 @@
 // @sys sim/followers [social]: whom a pawn looks to (VB-708; design.md, Patronage; Kim, 16 Nov: followers are dependants): pawn.looksTo over a table
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } from './rules.ts';
@@ -61,7 +62,7 @@ Rules.contribute({
 // @state pawn.looksTo: the living pawn this pawn looks to, its lord, or null/absent; written only here. Never itself, never in a cycle.
 // @state st.followers @cache: Map of lord id -> Set of the ids looking to it; a cache owned here, derived, not saved (sim/saves DERIVED), built
 //   at its first use
-function index(st) {
+function index(st: State) {
   if (st.followers) return st.followers;
   const m = new Map();
   for (const id of st.living) {
@@ -72,7 +73,7 @@ function index(st) {
   }
   return (st.followers = m);
 }
-const lordOf = (st, id) => {
+const lordOf = (st: State, id) => {
   const l = st.pawns[id].looksTo;
   return l === null || l === undefined ? null : l;
 };
@@ -127,7 +128,7 @@ const BONDS = [
   },
 ];
 // id's bond to lord, the weightiest row: {kind, w}, or null
-function bondTo(st, id, lord) {
+function bondTo(st: State, id, lord) {
   let best = null;
   for (const b of BONDS) {
     const w = b.weight(st, id, lord);
@@ -136,7 +137,7 @@ function bondTo(st, id, lord) {
   return best;
 }
 // id's weightiest bond over all its lords (its balances, at most GOODWILL.cap, and its master): {lord, kind, w}, or null
-function weightiest(st, id) {
+function weightiest(st: State, id) {
   let best = null;
   for (const b of BONDS)
     for (const lord of b.lords(st, id)) {
@@ -148,7 +149,7 @@ function weightiest(st, id) {
 }
 VB.counter('followerWalk', 'Steps up a chain of lords, to refuse a cycle (sim/followers, VB-708)');
 // whether lord's chain of lords reaches id (a tie id -> lord would close a cycle); no cap on depth
-function reaches(st, lord, id) {
+function reaches(st: State, lord, id) {
   for (let x = lord, n = 0; x !== null; x = lordOf(st, x), n++) {
     VB.count.followerWalk++;
     if (x === id || n > st.pawns.length) return true;
@@ -251,7 +252,7 @@ function broken(st, id, lord) {
 // The lord's planning day after harvest (and where a bond ends): its followers' ties looked at, each broken whose bond has ended; then
 // those bound to it with no lord take the lord of their weightiest bond, unless that closes a cycle; the heads' members follow them.
 // Over its followers, its balances (at most GOODWILL.cap) and its household's members.
-function review(st, lord) {
+function review(st: State, lord) {
   for (const f of byId(st, lord)) {
     VB.count.followerBonds++;
     if (lordOf(st, f) !== lord) continue; // gone with its head's tie
@@ -296,7 +297,7 @@ VB.counter(
 // (laid by the verb levy, its days asked and named in sim/levies), to the next autumn, once a year; the days are work, not
 // goodwill, so the balance stands as it was. Nothing
 // of the tie is stored but looksTo: the balance's decay ends the bond, the tie and next year's days. Over the lord's followers.
-function owePatronDays(st, lord) {
+function owePatronDays(st: State, lord) {
   const lh = holdingOf(st, lord);
   if (!lh || lh.dissolved) return;
   const year = Math.floor(st.t / YEAR);
@@ -323,13 +324,13 @@ function owePatronDays(st, lord) {
   }
 }
 // For the household's panel (VB-464): its holder's patron {lord, days} when a client, and the client households of its holder
-function clientOf(st, hh) {
+function clientOf(st: State, hh: Household) {
   const f = hh.holder;
   if (f === null || f === undefined || !st.pawns[f].alive) return null;
   const lord = lordOf(st, f);
   return lord !== null && isClient(st, f, lord) ? { lord, days: PATRON.days } : null;
 }
-function clientsOf(st, hh) {
+function clientsOf(st: State, hh: Household) {
   const lord = hh.holder;
   if (lord === null || lord === undefined || !st.pawns[lord].alive) return [];
   return byId(st, lord)
@@ -338,7 +339,7 @@ function clientsOf(st, hh) {
 }
 // j, with no lord of its own bond, looks to the lord of its weightiest; it does not change lord while a bond holds (Kim: only when the
 // tie breaks). One that follows its head through no bond of its own takes its own lord when it has a bond.
-function take(st, j) {
+function take(st: State, j) {
   const p = st.pawns[j];
   if (!p.alive || p.age < 16) return;
   const l = lordOf(st, j);
@@ -386,7 +387,7 @@ on('askRefused', (st, d) => {
 });
 // The standing term by followers (VB-708): each follower by its bond's weight, plus its own followers' at PATRON.discount, so a lord
 // of lords stands higher. Only a tie of the follower's own counts (a household's members following their head count through it).
-function followerTerm(st, id, depth = 0) {
+function followerTerm(st: State, id, depth = 0) {
   let s = 0;
   for (const f of byId(st, id)) {
     VB.count.followerWalk++;
@@ -397,7 +398,7 @@ function followerTerm(st, id, depth = 0) {
   return PATRON.standing * s;
 }
 // a pawn's followers of its own bond, for the page and the tools: [{id, kind, w}]
-function followers(st, id) {
+function followers(st: State, id) {
   const out = [];
   for (const f of followersOf(st, id)) {
     const b = bondTo(st, f, id);
@@ -406,7 +407,7 @@ function followers(st, id) {
   return out.sort((a, b) => a.id - b.id);
 }
 // the depth of id's chain of lords (0: looks to nobody)
-function depthOf(st, id) {
+function depthOf(st: State, id) {
   let n = 0;
   for (let x = lordOf(st, id); x !== null && n <= st.pawns.length; x = lordOf(st, x)) n++;
   return n;

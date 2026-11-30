@@ -1,4 +1,5 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
+import type { Household, State } from '../types.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
@@ -12,24 +13,24 @@ import * as Stores from './stores.ts';
 const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
 const held = (hh) => hh.pots || 0;
 const freeWood = (st, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
-const wants = (hh) => held(hh) < POTS.want;
+const wants = (hh: Household) => held(hh) < POTS.want;
 const canFire = (st, hh) => (hh.clay || 0) >= 1 && freeWood(st, hh) >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
-function saved(st, hh) {
+function saved(st: State, hh: Household) {
   const n = held(hh);
   if (n <= 0) return 0;
   const grain = Stores.grainOf(hh);
   return grain > 0 ? POTS.save * Math.min(1, (n * POTS.per) / grain) : POTS.save;
 }
 // A firing done: a load of clay and one of wood taken, POTS.load pots put in the store; none if either was used meanwhile.
-function fired(st, hh) {
+function fired(st: State, hh: Household) {
   if (!canFire(st, hh)) return 0;
   Stores.take(st, hh, 'clay', 1, 'fire');
   Stores.take(st, hh, 'wood', 1, 'fire');
   return Stores.put(st, hh, 'pot', POTS.load, 'fire');
 }
 // The year's breakage, every live household: POTS.breakage of its pots, rounded up (a lone pot breaks in the end).
-function breakAll(st) {
+function breakAll(st: State) {
   for (const id of st.liveHouseholds) {
     const hh = st.households[id],
       n = held(hh);

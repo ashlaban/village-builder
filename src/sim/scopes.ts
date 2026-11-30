@@ -1,4 +1,5 @@
 // @sys sim/scopes [derived]: a scope on the membership graph (VB-043; design.md, One scope model for overlays, stores and trees): an entity level, the
+import type { State } from '../types.ts';
 import { FOODS } from './rules.ts';
 import { ownedCodes } from './ownership.ts';
 import { liveFrom, liveTo } from './graph.ts';
@@ -30,7 +31,7 @@ const sorted = (s) => [...s].sort((a, b) => a - b);
 // the households and villages own (a title's owner, else the user: sim/ownership); uses, those they work (st.owner); claims, the tiles any of them
 // claims; works, their farms' fields and meadows and the villages' common fields; is kin of (`kin`), none, and the people become their
 // kin: a family's descent, or the near kin of everyone in scope (sim/records kinNear). At most the map's tiles a call: a view's read.
-function inScope(st, { level, ids, dim }) {
+function inScope(st: State, { level, ids, dim }) {
   if (!LEVELS.includes(level)) throw new Error(`no level ${level}`);
   if (!DIMS.includes(dim)) throw new Error(`no dimension ${dim}`);
   let pawns = new Set();
@@ -110,7 +111,7 @@ function householdStores(st, hh) {
 // and a number a column}); total: their sums (type 'total'); villages: for a village scope, a row a village of its own store (v.grain),
 // its need its households' (its grain in days of their food), null in the columns a village does not hold; else none. The dimension is
 // the scope's; the stores are the bodies' whatever it is (VB-092: "owns"). A view's read, a few dozen numbers a household.
-function storesOf(st, scope) {
+function storesOf(st: State, scope) {
   const S = inScope(st, scope),
     rows = S.households.map((h) => householdStores(st, st.households[h])),
     total = { type: 'total', id: null, need: 0 };
@@ -133,7 +134,7 @@ function storesOf(st, scope) {
   return { columns: STORE_COLUMNS, rows, total, villages };
 }
 // The bodies a pawn belongs to now, by role: its live edges (the multi-membership test: several roles at once, several of one role).
-const membershipsOf = (st, id) =>
+const membershipsOf = (st: State, id) =>
   ['resides', 'service', 'holder', 'alderman', 'family', 'line', 'spouse'].flatMap((role) =>
     liveFrom(st, role, id).map((k) => ({ role, to: st.edges[k].to })),
   );

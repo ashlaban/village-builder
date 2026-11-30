@@ -1,4 +1,5 @@
 // @sys sim/enforcement [agency]: a loan defaulted ends somewhere (VB-315; design.md, Loans, obligations and cases: Pressing; Cases at the
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce, IDX, OFF } from './customs.ts';
@@ -96,7 +97,7 @@ const levies = (st, o) => Obligations.due(st, o.creditor, 'creditor', 'days').fi
 // with days unworked, goes back to the choice: design.md, Remedies)
 const waiting = (st, o) =>
   o.status === 'defaulted' && !caseOf(st, o.id) && !levies(st, o).some((x) => x.status !== 'overdue');
-const isDebt = (st, id) => !!(st.obligations && st.obligations[id] && DEBTS.includes(st.obligations[id].kind));
+const isDebt = (st: State, id) => !!(st.obligations && st.obligations[id] && DEBTS.includes(st.obligations[id].kind));
 // Why pawn `actor` may not press keep o now, or null (VB-1315): it is the retired pawn kept, living in the house that keeps it, the keep
 // was short KEEP.shortDays this year, and its case is not on an agenda already
 function keepWhy(st, actor, o) {
@@ -182,12 +183,12 @@ register('extend', {
 });
 // forgive(target: a loan defaulted), through sim/levies' verb: its creditor's agent lets the debt go, its worth booked as goodwill to
 // its credit with the debtor's holder (The gift)
-function forgiveWhy(st, c) {
+function forgiveWhy(st: State, c) {
   const o = st.obligations[c.target];
   if (o.status !== 'defaulted') return `there is no loan ${o.id} defaulted`;
   return agentFor(st, o.creditor) === c.actor ? null : 'only the one who acts for the creditor forgives';
 }
-function forgiveDebt(st, c) {
+function forgiveDebt(st: State, c) {
   const o = st.obligations[c.target],
     n = Obligations.left(o),
     dh = debtorHolder(st, o),
@@ -300,7 +301,7 @@ const sameParty = (p, ref) => !!p && p.type === ref.kind && p.id === ref.id;
 // The field debt o may take of its debtor's farm, or null: the fields the debtor owns and works there and not split off (a field
 // already let or taken has its own title), the one of least worth (soil, then id); `last` when it is the farm's last, which passes with
 // the house and yard (the farm's own title).
-function fieldToTake(st, o) {
+function fieldToTake(st: State, o) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.kind === 'pawn') return null;
   const f = st.farmsteads[hh.farmstead],
@@ -324,7 +325,7 @@ VB.counter(
 // Debt o is met by a field of its debtor's (design.md, Remedies: Land; Land and rights: Foreclosure): split off its farm (or, the last,
 // the farm with it), its own passed to the creditor, its use kept by the debtor's household at TENANCY.rent of each harvest; the field's
 // worth above the debt booked as goodwill to the debtor's holder, its days owed lapsed, the debt met. Returns {f, last}, or null.
-function foreclose(st, o) {
+function foreclose(st: State, o) {
   const take = fieldToTake(st, o);
   if (!take || Obligations.left(o) < TENANCY.least - 1e-9) return null;
   const { f, fd, last } = take,
@@ -367,7 +368,7 @@ function remedy(st, o, unworked) {
 // Village s's cases, at its meeting (sim/meetings, before its alderman's office is settled): each debt pressed whose debtor lives in
 // it, put to its voices (those of `people` with a voice, the parties' households standing aside unless "One's own cause" lets them
 // vote) or to its alderman. The lines for the meeting log.
-function hear(st, s, people) {
+function hear(st: State, s, people) {
   if (!st.cases || !st.cases.length) return [];
   const out = [];
   for (const c of st.cases.slice()) {
@@ -629,7 +630,7 @@ VB.counter('rentsWeighed', 'Rents owed to a household weighed at the moving roun
 // At the moving round (sim/round, after sim/heirland's rents to heirs): each rent owed a household is paid from its tenant's grain above
 // its reserve (the seed and the winter's food), set aside at the tenant's house as the owner's and fetched, as a loan repaid is
 // (sim/gifts setAside); what cannot be paid stays owed, overdue at the round's end and pressed as a loan at the next.
-function payRents(st) {
+function payRents(st: State) {
   if (!st.obligationsBy) return;
   const Stores = M_sim_stores;
   for (const k of Object.keys(st.obligationsBy.creditor)) {

@@ -1,4 +1,5 @@
 // @sys sim/lying [material]: loads lying where their carrier fell (VB-611): a load on its way home whose carrier died on the road, or whose household
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL, LYING } from './rules.ts';
 import { emit } from './events.ts';
@@ -65,7 +66,7 @@ const OF = [
 ];
 // Pawn a, released on its way home with its load of task j (sim/agents' release), puts the load down at (x, y) on `tile`; `kind` the
 // kind that took it up (a fetch's, the kind it fetches for).
-function lay(st, a, j, kind, tile, x, y) {
+function lay(st: State, a, j, kind, tile, x, y) {
   const of = { src: j.src ?? j.site };
   for (const k of OF) if (j[k] !== undefined) of[k] = j[k];
   // the sheaves' crop and the barn entry of their harvest, as they were: the field may be sown anew before they are fetched
@@ -79,7 +80,7 @@ function lay(st, a, j, kind, tile, x, y) {
 // Timber carried to a building step at `tile` whose plan is given up (sim/plans' leftWood) is put down where it lies, `n` in a.load's units:
 // a load of the household's, fetched home as firewood (the kind leftTimber, sim/building) or rotting at the frost.
 // `at` {x, y, of}: where it lies, if not the tile's foot, and what its delivery reads (VB-850: the grain of a gift, `of.parts` by crop).
-function leave(st, kind, n, tile, owner, at = {}) {
+function leave(st: State, kind, n, tile, owner, at = {}) {
   st.lyingSeq = (st.lyingSeq || 0) + 1;
   return add(st, {
     id: st.lyingSeq,
@@ -108,13 +109,13 @@ const drop = (st, l) => {
 };
 // ---- piles with title (design.md section 7, Progress lives in the world; VB-1775): a lying load of kind `kind` is a pile of its
 // owner's at its tile, found through the owner's index, never a scan of the list. `owner` {type, id}.
-const ownedBy = (st, owner) => (st.lying ? index(st).get(keyOf(owner)) : undefined);
-function pileAt(st, tile, kind, owner) {
+const ownedBy = (st: State, owner) => (st.lying ? index(st).get(keyOf(owner)) : undefined);
+function pileAt(st: State, tile, kind, owner) {
   const o = ownedBy(st, owner);
   if (o) for (let i = 0; i < o.length; i++) if (o[i].tile === tile && o[i].kind === kind) return o[i];
   return null;
 }
-const amountAt = (st, tile, kind, owner) => {
+const amountAt = (st: State, tile, kind, owner) => {
   const l = pileAt(st, tile, kind, owner);
   return l ? l.n : 0;
 };
@@ -124,7 +125,7 @@ const amountAt = (st, tile, kind, owner) => {
 const KEPT = [];
 const keep = (fn) => KEPT.push(fn);
 const kept = (st, l) => KEPT.some((fn) => fn(st, l));
-function strayOf(st, owner, kind, a, b) {
+function strayOf(st: State, owner, kind, a, b) {
   const o = ownedBy(st, owner);
   if (o)
     for (let i = 0; i < o.length; i++)
@@ -132,7 +133,7 @@ function strayOf(st, owner, kind, a, b) {
   return null;
 }
 // `n` of the owner's put down at `tile`: on the pile already there, or a new one (at {x, y, of} as `leave`).
-function put(st, kind, n, tile, owner, at = {}) {
+function put(st: State, kind, n, tile, owner, at = {}) {
   const l = pileAt(st, tile, kind, owner);
   if (!l) return leave(st, kind, n, tile, owner, at);
   l.n += n;
@@ -144,7 +145,7 @@ VB.counter(
 );
 // The loads lying at `tile`, whoever owns them (VB-1931: the timber a household may cut there, its own or nobody's, sim/wood): a read
 // of the small live list, for a tile a played pawn names; the index by owner cannot say what lies of an owner not known.
-function pilesAt(st, tile) {
+function pilesAt(st: State, tile) {
   const out = [];
   for (const l of st.lying || []) {
     VB.count.lyingAt++;
@@ -153,23 +154,23 @@ function pilesAt(st, tile) {
   return out;
 }
 // At most `cap` taken up from the owner's pile of kind `kind` at `tile`: what was taken.
-function takeAt(st, tile, kind, owner, cap) {
+function takeAt(st: State, tile, kind, owner, cap) {
   const l = pileAt(st, tile, kind, owner);
   return l ? takeFrom(st, l, cap) : 0;
 }
 // A load of at most `cap` is taken up from lying load `id`: what was taken (0 when it is gone); the load leaves the list with its last.
-function take(st, id, cap) {
+function take(st: State, id, cap) {
   const l = byId(st, id);
   return l ? takeFrom(st, l, cap) : 0;
 }
 // At most `cap` taken up from lying entry l (found by its owner's index, not by id: VB-1775); it leaves the list with its last.
-function takeFrom(st, l, cap) {
+function takeFrom(st: State, l, cap) {
   const n = Math.min(cap, l.n);
   l.n -= n;
   if (l.n <= 1e-9) drop(st, l);
   return n;
 }
-const left = (st, id) => {
+const left = (st: State, id) => {
   const l = byId(st, id);
   return l ? l.n : 0;
 };
@@ -205,7 +206,7 @@ const BRING = { leftCart: 'leftCart', leftGrain: 'leftGrain', leftTimber: 'leftT
   BRUNG = Object.keys(BRING);
 // The review's rule (sim/kinds' ASK, at the farm and the village): one goal of each kind of BRING for the piles of it the holder owns,
 // at the tile of the first (`h` a household's key, `v` a village's).
-function bringWork(st, holder, at, c, post) {
+function bringWork(st: State, holder, at, c, post) {
   const owner = { type: holder.farmstead === undefined ? 'village' : 'household', id: holder.id },
     o = ownedBy(st, owner);
   if (!o) return;
@@ -239,7 +240,7 @@ VB.counter(
 // The game day's loss once the frost has come (sim/clock, each day from the frost's to the year's end; `days` over one: so many days at
 // once, as a test passing over them): each load but a cart left standing loses lossOver of its amount, booked as spoilage; one worn
 // under its quantum is lost, and told as the frost's.
-function decay(st, days = 1) {
+function decay(st: State, days = 1) {
   if (!st.lying) return;
   for (const l of st.lying.slice()) {
     VB.count.lyingDecay++;
@@ -324,14 +325,14 @@ function lostTold(st, l) {
 }
 // The autumn frost (sim/clock): a cart left standing goes from the list, but one its household left at the landing when its house moved
 // (`of.kept`, VB-1667; sim/carts' frost keeps that one too, and names the one it loses, VB-649). What else lies, decay wears from today.
-function frost(st) {
+function frost(st: State) {
   if (!st.lying) return;
   for (const l of st.lying.slice()) if (l.kind === 'leftCart' && !l.of.kept) drop(st, l);
 }
 // What lies out of `owner`'s that is booked as `good` (SPOILS), in its store's units: {n, lost}, `lost` what lossOver takes of it over
 // `days` game days after the frost, all of it reckoned as the day's decay reckons it (a head's estimate, sim/outlook: its own goods,
 // the days its own reckoning of the frost gives).
-function lyingOut(st, owner, good, days) {
+function lyingOut(st: State, owner, good, days) {
   let n = 0,
     lost = 0;
   for (const l of ownedBy(st, owner) || []) {

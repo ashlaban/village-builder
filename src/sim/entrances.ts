@@ -1,4 +1,5 @@
 // @sys sim/entrances [kernel]: a building's entrance (VB-1951; Kim, 27 Nov 2026): w.gate, the side of a house's hex that walks enter and leave it
+import type { World } from '../types.ts';
 import { bfs } from './hex.ts';
 import { through, walkable } from './walking.ts';
 import { findRoute } from './routes.ts';
@@ -9,13 +10,13 @@ import { findRoute } from './routes.ts';
 // and the fence piece that closes the old side, sim/gateturn): half a day's work.
 const GATE = { way: 6, stage: 2, turnHours: 4 };
 // Fresh gates for a world: none set (every side open); the settlement generator calls it.
-function initGates(w) {
+function initGates(w: World) {
   // @state w.gate: Int8Array per tile; the side of a house (0 to 5, its index in w.nb) that walks enter and leave it by, -1 any side
   // @notstock w.gate: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   w.gate = new Int8Array(w.N).fill(-1);
 }
 // The nearest tile within GATE.way steps of `from` worn to a path or more, by a breadth-first search over land a route may cross; -1.
-function nearestWay(w, from) {
+function nearestWay(w: World, from) {
   if (!w.worn) return -1;
   const seen = new Set([from]);
   let ring = [from];
@@ -36,7 +37,7 @@ function nearestWay(w, from) {
 // The side a house on tile `house` would have its gate on (Kim, 27 Nov: a new house faces the nearest worn way, else its village's
 // centre `center`): the side its route to that place leaves by; with no route, the first side open to cross; -1 with none open. A
 // house that has a gate keeps it. Writes nothing: the generator and a new plot ask it of a site before they choose (VB-1951).
-function gateSide(w, house, center = -1) {
+function gateSide(w: World, house, center = -1) {
   if (w.gate && w.gate[house] >= 0) return w.gate[house];
   let to = nearestWay(w, house);
   if (to < 0) to = center;
@@ -49,7 +50,7 @@ function gateSide(w, house, center = -1) {
   return side;
 }
 // The gate of the house on tile `house` is set, to gateSide's side. The side, or -1.
-function faceGate(w, house, center = -1) {
+function faceGate(w: World, house, center = -1) {
   if (!w.gate) initGates(w);
   w.gate[house] = -1;
   w.gate[house] = gateSide(w, house, center);
@@ -58,7 +59,7 @@ function faceGate(w, house, center = -1) {
 // Walking steps from a house (or a site for one) out by its gate on `side` (-1: any side), up to maxSteps: a Map of tile to steps, the
 // house at 0, the gate's tile at 1 and the rest one more than from there, never back through the house. The one measure of a walk from
 // a house that the field placers read, the generator's and a head's alike (Kim, 27 Nov: no difference between them).
-function gateSteps(w, house, maxSteps, side = w.gate ? w.gate[house] : -1) {
+function gateSteps(w: World, house, maxSteps, side = w.gate ? w.gate[house] : -1) {
   const walk = walkable(w);
   if (side < 0) return bfs(w, house, maxSteps, walk).dist;
   const n = w.nb[house * 6 + side],
@@ -68,16 +69,16 @@ function gateSteps(w, house, maxSteps, side = w.gate ? w.gate[house] : -1) {
   return out;
 }
 // The gate of the house on `house` is moved to side `side` (sim/gateturn, when the work is done).
-function turnGate(w, house, side) {
+function turnGate(w: World, house, side) {
   if (!w.gate) initGates(w);
   w.gate[house] = side;
 }
 // A house moved or gone: its old tile has no gate.
-function clearGate(w, tile) {
+function clearGate(w: World, tile) {
   if (w.gate) w.gate[tile] = -1;
 }
 // fn() read as if the house on `tile` had no gate (its farm moving off it: the way from the landing once the house is gone).
-function sansGate(w, tile, fn) {
+function sansGate(w: World, tile, fn) {
   const s = w.gate ? w.gate[tile] : -1;
   if (s >= 0) w.gate[tile] = -1;
   try {
@@ -87,7 +88,7 @@ function sansGate(w, tile, fn) {
   }
 }
 // The point of tile i's gate, where its hex meets the neighbour the gate opens on, or null when it has none.
-function gatePoint(w, i) {
+function gatePoint(w: World, i) {
   const s = w.gate ? w.gate[i] : -1;
   if (s < 0) return null;
   const n = w.nb[i * 6 + s];

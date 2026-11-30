@@ -1,4 +1,5 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -20,7 +21,7 @@ M_sim_eventkinds.eventKinds('sim/projectplans', {
 const { projectsOf, holderOf } = Projects;
 
 // The plan out of its holder's list, and its year step out of the holder's plan record (sim/steps unlink).
-function remove(st, plan) {
+function remove(st: State, plan) {
   Steps.unlink(st, plan);
   const map = st.plans.projects[plan.holder.type],
     list = map.get(plan.holder.id) || [],
@@ -42,7 +43,7 @@ function besideKind(st, id, what, steps) {
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
 // its steps spend is reserved from the holder's free stock (null, and no plan, when another plan holds it), `hold` kept back for after it.
-function makeProject(st, type, id, { what, steps, hold = null, ...own }) {
+function makeProject(st: State, type, id, { what, steps, hold = null, ...own }) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
     spend = {},
@@ -73,7 +74,7 @@ function makeProject(st, type, id, { what, steps, hold = null, ...own }) {
   return plan;
 }
 // The open step done: what it spends taken from the store with its reservation, the next step open; after the last, the plan finished.
-function advance(st, plan) {
+function advance(st: State, plan) {
   const s = plan.steps[plan.open],
     holder = holderOf(st, plan.holder);
   for (const good in s.spends || {}) {
@@ -90,7 +91,7 @@ function advance(st, plan) {
   }
 }
 // The plan is given up: its reservations released, the plan removed, and `text` told as a notable event when given.
-function dropProject(st, plan, text = null, at = {}) {
+function dropProject(st: State, plan, text = null, at = {}) {
   Stores.releaseAll(plan);
   remove(st, plan);
   leftWood(st, plan);
@@ -114,7 +115,7 @@ function leftWood(st, plan) {
 }
 // Why the plan's open step is no longer possible, or null: its holder is gone; the claim it works under is lost (contested away, lapsed;
 // st.claims read as sim/claims keeps it); the holder's stock no longer covers what its steps will spend (the reserved good lost).
-function impossible(st, plan) {
+function impossible(st: State, plan) {
   const h = holderOf(st, plan.holder),
     s = plan.steps[plan.open],
     by = plan.holder;
@@ -126,7 +127,7 @@ function impossible(st, plan) {
   return null;
 }
 // How a plan dropped for `why` is told: [text, the event's place].
-function dropWords(st, plan, why) {
+function dropWords(st: State, plan, why) {
   const h = holderOf(st, plan.holder),
     house = plan.holder.type === 'household',
     f = house ? st.farmsteads[h.farmstead] : null;
@@ -135,7 +136,7 @@ function dropWords(st, plan, why) {
 }
 // The plan reviewed at once when a store or a right of its holder changed: while its step is possible it stands; else it is dropped and
 // told, in its own words (dropWords), in `text` and `at` given by the change, or not at all when `told`. True when it stands.
-function review(st, plan, told = false, text = null, at = null) {
+function review(st: State, plan, told = false, text = null, at = null) {
   const why = impossible(st, plan);
   if (!why) return true;
   if (!told && !text) [text, at] = dropWords(st, plan, why);
@@ -145,7 +146,7 @@ function review(st, plan, told = false, text = null, at = null) {
 // Every plan of a holder that ends (a household dissolved), without a word: the end of its holder is told.
 // A household's plot for its heir is not dropped but passes to its village (the verb plotToVillage; VB-255), its tiles and work with it;
 // a farm's own cottage is its site's (sim/sites, VB-1937), kept with the farm for the household that comes.
-const dropAll = (st, type, id) => {
+const dropAll = (st: State, type, id) => {
   for (const plan of [...projectsOf(st, type, id)])
     if (plan.what === 'plot' && type === 'household')
       issue(st, {

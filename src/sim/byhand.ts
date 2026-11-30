@@ -1,4 +1,5 @@
 // @sys sim/byhand [kernel]: what is placed by hand on a settlement generator: the editor's farm, field or green on a very tile; the market town's packed plots
+import type { World } from '../types.ts';
 import { SETTLE } from './rules.ts';
 import { openGround as farmable } from './crops.ts';
 import { hexSteps, bfs } from './hex.ts';
@@ -11,7 +12,7 @@ const HAND_REACH = 6;
 // A farm on this very tile, with three fields: it joins the village whose centre is the nearest within SETTLE.centreApart steps, as
 // close farms are one village in play, or is a village of its own, as a lone farm is. Null where the tile cannot bear a house (not
 // farmable, taken, ground kept open) or finds no fields.
-function farmAt(w, gen, house) {
+function farmAt(w: World, gen, house) {
   const { used, farmsteads, villages, fieldsAt, yards } = gen;
   if (!farmable(w, house) || used.has(house) || yards.has(house)) return null;
   let v = null,
@@ -36,7 +37,7 @@ function farmAt(w, gen, house) {
 }
 // A green with a well on this very tile: of the village with no green whose centre is the nearest within SETTLE.centreApart steps; the
 // green is its centre from then on. False where the tile is taken or water, or no such village is near.
-function greenAt(w, gen, tile) {
+function greenAt(w: World, gen, tile) {
   const { used, villages, yards } = gen;
   if (w.water[tile] || w.river[tile] || used.has(tile)) return false;
   let v = null,
@@ -61,7 +62,7 @@ function greenAt(w, gen, tile) {
 }
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
 // farmable, taken, a yard) or no farm is near enough.
-function fieldAt(w, gen, tile) {
+function fieldAt(w: World, gen, tile) {
   if (!farmable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
   let f = null,
     fd = HAND_REACH + 1;
@@ -82,7 +83,7 @@ function fieldAt(w, gen, tile) {
 // plot households set within 2 steps of each other, at the village with most people within TESTBED.reach steps. Placed at the start by
 // the generators' own farmstead (a house and one field where one is free); nothing after the start holds the place together. Returns the
 // farmsteads laid; their households' sizes are drawn by the scenario.
-function packPlots(w, gen, TESTBED, sizes) {
+function packPlots(w: World, gen, TESTBED, sizes) {
   const { used, villages, farmsteads, yards, fieldsAt } = gen;
   let hub = null,
     most = -1;

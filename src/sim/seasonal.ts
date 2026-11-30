@@ -1,4 +1,5 @@
 // @sys sim/seasonal [agency]: a household's seasonal plan and its targets (design.md section 7, How a holder chooses: the year, foresight; VB-252,
+import type { Household, State } from '../types.ts';
 import { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -120,7 +121,7 @@ const compiled = new WeakMap(),
   CTX = { culture: -1, season: 0, routine: '' };
 const seasonKey = (c) => c.year * 4 + c.season;
 const rule = (st, id) => Rules.value(st, 'year.' + id, CTX);
-function templateOf(st, culture, c) {
+function templateOf(st: State, culture, c) {
   let cache = compiled.get(st);
   if (!cache || cache.key !== seasonKey(c)) compiled.set(st, (cache = { key: seasonKey(c), by: new Map() }));
   let T = cache.by.get(culture);
@@ -149,7 +150,7 @@ function templateOf(st, culture, c) {
   return T;
 }
 // The culture of a household's village (-1: no farm, or no culture yet).
-function cultureOf(st, hh) {
+function cultureOf(st: State, hh: Household) {
   const s = hh.farmstead !== null && st.cenv ? st.cenv.settlements[st.farmsteads[hh.farmstead].village] : null;
   return s ? s.culture : -1;
 }
@@ -166,7 +167,7 @@ const routinesOf = (plan) => plan.season.slice(targetsEnd(plan.season)).map((s) 
 // The household's season steps for the season of c, from its culture's template, its targets copied from it; from then on the review
 // reads the plan, never the template, so a later change to one household's plan touches no other. The last season's steps are folded:
 // their fields' and made goods' targets carried into the new ones.
-function seasonal(st, plan, c) {
+function seasonal(st: State, plan, c) {
   const id = plan.holder.id,
     T = templateOf(st, cultureOf(st, st.households[id]), c),
     F = targetOf(plan, 'fields'),
@@ -246,7 +247,7 @@ function retarget(st, plan) {
   goodTargets(st, plan, hh);
 }
 // Every household's head at the start of a run, once the streams are split and the living have their traits; its targets made again.
-function startHeads(st) {
+function startHeads(st: State) {
   for (const plan of st.plans.households.values()) {
     newHead(st, plan);
     retarget(st, plan);
@@ -259,7 +260,7 @@ on('newHead', (st, d) => {
   retarget(st, plan);
 });
 // The skill of the head of household id's plan now; the middle for a household with no head.
-function headSkill(st, id) {
+function headSkill(st: State, id) {
   const plan = st.plans.households.get(id),
     H = plan && plan.head;
   return H ? Traits.skill(st, H.pawn, H.since) : 0.5;
@@ -352,7 +353,7 @@ function chosenTargets(plan) {
 // The head's target on each good its household makes (VB-698): its choice, else its rule's need now (sim/targets), a target step of
 // the season's (made at its first compiling, after the other targets). On the head's planning day, at a retarget and when one is
 // chosen: a few reads a made good, never in a step.
-function goodTargets(st, plan, hh) {
+function goodTargets(st: State, plan, hh: Household) {
   const C = plan.chosen && plan.chosen.goods,
     S = plan.season;
   for (const good of Targets.MADE.keys()) {
@@ -377,7 +378,7 @@ function goodTargets(st, plan, hh) {
   }
 }
 // A household's targets at its plan's making: its head, its season's steps and the fields it wants.
-function begin(st, plan, hh) {
+function begin(st: State, plan, hh: Household) {
   plan.season = null;
   if (plan.head === undefined) newHead(st, plan);
   seasonal(st, plan, cal(st.t));
@@ -389,7 +390,7 @@ function begin(st, plan, hh) {
 }
 // The targets of today's values at a review: the fields wanted (which the land step reads), the head's choices over them, what its
 // horizon projects, and the made goods'.
-function reviewTargets(st, plan, hh, c) {
+function reviewTargets(st: State, plan, hh: Household, c) {
   const F = targetOf(plan, 'fields');
   F.workable = fieldsWorkable(st, hh, F.perHand);
   F.level = fieldsWanted(st, hh, F.workable, headBias(plan));
@@ -420,7 +421,7 @@ on('targetsLowered', (st, d) => lowerTargets(d.plan, d.c));
 const seasonNow = (plan, c) => !!plan.season && plan.season.length > 0 && plan.season[0].by >= c.day;
 // The season's routines in the head's order, until the next season's steps are made (recorded; VB-023's enforcement was not merged):
 // each routine's step kept, its author the head's verb.
-function setOrder(st, id, steps) {
+function setOrder(st: State, id, steps) {
   const S = st.plans.households.get(id).season,
     n = targetsEnd(S),
     by = new Map();

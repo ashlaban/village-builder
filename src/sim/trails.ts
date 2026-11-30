@@ -1,4 +1,5 @@
 // @sys sim/trails [material]: blazing a trail (VB-447): the verb blaze, its route through the wood and its plan of a job a wooded tile, worked by the
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { emit } from './events.ts';
 import { register } from './commands.ts';
@@ -24,7 +25,7 @@ function trailsEach(st, fn) {
   if (!P || !P.pawn.size) return;
   for (const list of P.pawn.values()) for (const plan of list) if (plan.what === 'trail') fn(plan);
 }
-function trailOf(st, id) {
+function trailOf(st: State, id) {
   let out = null;
   trailsEach(st, (plan) => {
     if (out === null && plan.holder.id === id) out = plan;
@@ -34,7 +35,7 @@ function trailOf(st, id) {
 // The steps of a trail from tile `from` to `to`: the route the trail would make (sim/routes findRoute by sim/walking trailStep, a wooded
 // tile at a path's cost, within ROUTE.reach), and a blaze step for each of its tiles still to blaze (unblazed: wood with no path), in
 // order from `from`; open ground is not blazed (it wears its own way). Null when there is no route by land; [] when no wood lies between.
-function trailSteps(st, from, to) {
+function trailSteps(st: State, from, to) {
   const w = st.w,
     route = findRoute(w, from, to, undefined, 0, trailStep);
   if (!route) return null;
@@ -78,7 +79,7 @@ register('blaze', {
 });
 // The trails' work, asked once for the island (Rules for cost, 1: the live plans only): for each, its open tile, owned by the blazer's
 // household. A trail whose blazer has died or has no farm to go out from is given up (nothing is left: the tiles blazed are paths).
-function trailWork(st, holder, at, c, post) {
+function trailWork(st: State, holder, at, c, post) {
   trailsEach(st, (plan) => {
     const p = st.pawns[plan.holder.id],
       hh = p.household === null ? null : st.households[p.household];

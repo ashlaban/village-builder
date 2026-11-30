@@ -1,4 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -25,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/cottage', {
 
 // A new farm's name (VB-026, VB-401): by the generators the village's culture prefers, their order drawn by weight, not one another
 // farm of the village has; owner is its first holder. Drawn from the house tile's own stream, not st.rng.
-function farmName(st, v, f, owner = null) {
+function farmName(st: State, v, f, owner = null) {
   const rand = names.tileRand(f.house),
     others = v.farmsteads.filter((id) => id !== f.id).map((id) => st.farmsteads[id]);
   return names.farmName(
@@ -40,7 +41,7 @@ const canMoveIn = (st, id) => id !== null && st.pawns[id].alive && !landed(st, i
 // The roof is on: the plot's holder and spouse (and their minor children) move into a new farmstead of the plot's house and field.
 // Their stakes (shares already paid out, VB-032) become the household's grain; shares still owed stay a debt of the farm they came from.
 // `plot`: the plot's project plan (sim/plans), finished here and kept as the village's record of the plot (village.plots, sim/expansion).
-function finishCottage(st, plot) {
+function finishCottage(st: State, plot) {
   // a household's plot whose heir can no longer take it passes to the village, which allots it (VB-255)
   if (plot.by !== undefined && !canMoveIn(st, plot.to))
     issue(st, {
@@ -119,7 +120,7 @@ function finishCottage(st, plot) {
 // sibling's id, then each farm's shares by the share's id: each farm pays its own (VB-1155). What a dead sibling was owed lapses. A
 // debtor household dissolved: its farm pays (design.md, Shares still owed), so the shares pass to the household that took the farm, and
 // lapse when the farm was abandoned.
-function payOwed(st) {
+function payOwed(st: State) {
   const why = (id) => ({ kind: 'share', pawn: id });
   for (const [id, shares] of Obligations.openShares(st)) {
     const p = st.pawns[id];

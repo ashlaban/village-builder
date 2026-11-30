@@ -1,4 +1,5 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
+import type { State } from '../types.ts';
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -86,7 +87,7 @@ function rankRoutines(cands) {
 // in days, VB-1768).
 // `proposed` ({routine: holders who proposed it}, VB-1770): what the meeting took up of the holders' proposals weighs that much more, each
 // holder's word being one.
-function chooseRoutines(st, v, founders = false, proposed = null) {
+function chooseRoutines(st: State, v, founders = false, proposed = null) {
   const cands = [],
     plan = st.plans.villages.get(v.id),
     R = plan && plan.routineLeft,
@@ -109,7 +110,7 @@ function routinesWhy(list) {
 // sim/commands, and the plan's making). They post from the village's next review on; those no longer chosen are taken down at it.
 // Each routine is a step of the village's year (VB-1768; author `custom`, its `why` the decision that set it, {custom: by}); the
 // work left that the meeting heard is cleared once it has chosen.
-function setRoutines(st, vid, list, by) {
+function setRoutines(st: State, vid, list, by) {
   const plan = st.plans.villages.get(vid);
   plan.routines = [...list];
   plan.routinesBy = by;
@@ -133,7 +134,7 @@ function routineAsks(plan, k) {
 }
 // A village's first routines, until its first meeting: what its founders would choose from the work it has (a tie: all of it, the first
 // MAX_ROUTINES in their order). Also at the load of a save made before routines.
-function founded(st, plan) {
+function founded(st: State, plan) {
   const v = st.villages[plan.holder.id],
     list = chooseRoutines(st, v, true);
   setRoutines(
@@ -156,7 +157,7 @@ const LAYOUTS = {
   commons: { project: (st, v) => Commons.project(st, v), made: (st, v, p) => Commons.begun(st, v, p) },
 };
 // Why the actor may not act for village `vid` on routine `what`, or null: he is its alderman, at home, and its meeting chose the routine.
-function routineWhy(st, c, what) {
+function routineWhy(st: State, c, what) {
   const vid = c.target,
     plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined;
   if (!plan) return `village ${vid} has no plan`;
@@ -219,7 +220,7 @@ function customDays(D) {
 // what, at (the game day to call it: OUTER.notice before the custom's day)}: the custom's day not yet called whose call is due; one
 // whose call day has passed unmade (the alderman away, the routine chosen late) is named for the first day the notice allows, while
 // its season lasts.
-function nextCall(st, v) {
+function nextCall(st: State, v) {
   const D = Math.floor(st.t / DAY),
     n = Days.OUTER.notice;
   for (const x of customDays(D)) {
@@ -304,7 +305,7 @@ register('routines', {
 });
 // A village's review: the steps of its routines (greenStep, commonsStep, workdayStep), taken by its alderman, and his charge of the
 // tar pit to a household (sim/tar, VB-673).
-function villageSteps(st, plan) {
+function villageSteps(st: State, plan) {
   const v = st.villages[plan.holder.id],
     a = actorFor(st, v);
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)

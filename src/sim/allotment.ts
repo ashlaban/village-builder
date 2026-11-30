@@ -1,4 +1,5 @@
 // @sys sim/allotment [social]: who gets a plot (VB-032, VB-142, VB-646): the village's pick by its custom `newLand`, a household's heir's, the
+import type { State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on } from './events.ts';
@@ -27,7 +28,7 @@ M_sim_eventkinds.eventKinds('sim/allotment', {
 
 const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to have it before the village gives it up (VB-646)
 // A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot.
-function hasPlot(st, id) {
+function hasPlot(st: State, id) {
   const sp = spouseOf(st, id);
   const mine = (p) => (p.open < 1 ? p.intended === id : p.to === id || (sp !== null && p.to === sp));
   const built = (p) => p.holder === id || (sp !== null && p.holder === sp);
@@ -36,7 +37,7 @@ function hasPlot(st, id) {
 // At the moving round: the caller filters out farm claimants; two plots are cleared at a time per village. Each who waits, in turn,
 // asks for a plot at the site the village would clear next (`ask`: the round's, the basis `land` of sim/farmclaims, due at once;
 // VB-692; by default the plot is begun); none found, the village stops. One who holds an open offer about its future takes part only in that offer's step.
-function startPlots(st, mayStart = () => true, ask = (v, id, site) => startPlot(st, v, id, null, site)) {
+function startPlots(st: State, mayStart = () => true, ask = (v, id, site) => startPlot(st, v, id, null, site)) {
   for (const v of st.villages) {
     reallot(st, v);
     const waiting = st.demand.filter(
@@ -80,7 +81,7 @@ function reallot(st, v) {
   }
 }
 // The pawn, or their spouse, is already to have a cleared plot whose cottage is not yet built.
-function awaitsCottage(st, id) {
+function awaitsCottage(st: State, id) {
   const sp = spouseOf(st, id);
   return st.villages.some((u) =>
     livePlots(st, u).some((p) => building(p) && (p.to === id || (sp !== null && p.to === sp))),

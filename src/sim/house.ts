@@ -1,4 +1,5 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
+import type { Household, State } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
@@ -23,8 +24,8 @@ const HOUSE = {
   termStone: 0.2,
 };
 const onStone = (f) => f.grade === 'stone';
-const houseTarred = (st, f) => (f.tarredUntil || 0) > st.t;
-function houseCondition(st, f) {
+const houseTarred = (st: State, f) => (f.tarredUntil || 0) > st.t;
+function houseCondition(st: State, f) {
   const c = f.condition ?? 1;
   if (f.household === null || st.liveTrusts?.some((i) => st.trusts[i].household === f.household)) return c; // empty, or in trust
   const t0 = f.condAt ?? 0,
@@ -35,7 +36,7 @@ function houseCondition(st, f) {
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   return Math.max(0, c - (plain * wear + tarred * wearTarred) / YEAR);
 }
-const houseTerm = (st, f) =>
+const houseTerm = (st: State, f) =>
   ((onStone(f) ? HOUSE.termStone : HOUSE.term) + (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
   houseCondition(st, f);
 // @tunable ROOM: the room of the main building (VB-1664; Kim, 24 Nov 2026: "If a household is over housing capacity tenants will
@@ -48,10 +49,10 @@ const ROOM = { cottage: 6, timber: 10, timberFire: 0.8 };
 // cost), a shelter's BOOTH.sleeps, else its rung's (f.rung, sim/timberhouse: the timber house; absent, a cottage).
 const roomOf = (f) => (f.camp === true ? Infinity : f.rung === 'shelter' ? BOOTH.sleeps : ROOM[f.rung || 'cottage']);
 // Whether household hh is crowded: more members than the room of its farm's main building. One comparison; allocates nothing.
-const crowded = (st, hh) =>
+const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
 // The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1.
-const fireOf = (st, hh) =>
+const fireOf = (st: State, hh: Household) =>
   hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['houseTarred'];

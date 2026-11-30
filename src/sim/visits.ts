@@ -1,4 +1,5 @@
 // @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } from './rules.ts';
@@ -70,7 +71,7 @@ const hoursFrom = (st, hh, v) => hoursBetween(st, st.farmsteads[hh.farmstead].vi
 // the village lies beyond a day's walk and within
 // walking reach; it is the moving round or later in the year; it has planned no visit and made none since the last round; and its
 // household can spare the visit's food above its seed and its means.
-function visitWhy(st, id, v) {
+function visitWhy(st: State, id, v) {
   const p = st.pawns[id],
     nm = fullName(p),
     hh = p.household === null ? null : st.households[p.household];
@@ -91,7 +92,7 @@ function visitWhy(st, id, v) {
   return null;
 }
 // Pawn id plans a visit to village v (the verb `visit`, its only caller): the plan waits in st.visits for its winter morning.
-function planVisit(st, id, v) {
+function planVisit(st: State, id, v) {
   const hh = st.households[st.pawns[id].household],
     due = dueOf(st, hh);
   Due.append(st.visits, { pawn: id, village: v, due, household: hh.id }, due, dueKey);
@@ -148,7 +149,7 @@ function suits(st, p, q, rules) {
 // Man id found nobody he could ask at his village's round (sim/round): the nearest village beyond a day's walk and within walking reach
 // that holds a free woman he could marry (farSingles, suits), and his plan to visit it, by the verb. A man whose household cannot
 // spare the food stays, and the log says so. `rules`: the round's memos of homes and heirs (sim/matching matchRules).
-function seekVisit(st, id, rules = matchRules(st)) {
+function seekVisit(st: State, id, rules = matchRules(st)) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p);
@@ -169,7 +170,7 @@ function seekVisit(st, id, rules = matchRules(st)) {
 // estimate"). None for
 // one married, under age or of no household. Read-only, and not counted: it is asked for a view, never by a step.
 const VISIT_CHOICES = 5;
-function visitChoices(st, id) {
+function visitChoices(st: State, id) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p),
@@ -189,7 +190,7 @@ function visitChoices(st, id) {
 }
 // Pawn id's visit, as its sheet shows it (VB-292): null, or {village, state: 'planned', due (the game time it sets out)}, or {village,
 // state: 'away', daysLeft: the days its pack still feeds it, which is the visitor's own estimate of the days until it is home}.
-function visitState(st, id) {
+function visitState(st: State, id) {
   const e = st.visits.find((x) => x.pawn === id);
   if (e) return { village: e.village, state: 'planned', due: e.due };
   const a = st.agents[id],
@@ -203,7 +204,7 @@ function visitState(st, id) {
 }
 // Why head `actor` cannot send pawn id to village v (the verb `sendVisit`'s check, which holds for any pawn): it speaks for id, an
 // unmarried son or daughter of its house; another grown hand stays at home, home and not retired; and id's own visit is possible.
-function sendWhy(st, actor, id, v) {
+function sendWhy(st: State, actor, id, v) {
   const q = st.pawns[id],
     h = st.pawns[actor];
   if (!q) return `there is no pawn ${id}`;
@@ -220,7 +221,7 @@ function sendWhy(st, actor, id, v) {
 // for an unmarried son or daughter of its house (sim/records spokesmanOf), for that one: the visit is the visitor's own act, by the
 // verb `visit`, whose check holds for any pawn; at once, not queued (a plan takes no time); through Sim.command's door, recorded for a
 // replay (VB-1757). True, or why not.
-function orderVisit(st, pawn, who, v) {
+function orderVisit(st: State, pawn, who, v) {
   const q = st.pawns[who];
   if (!st.pawns[pawn]) return `there is no pawn ${pawn}`;
   if (!q) return `there is no pawn ${who}`;
@@ -237,7 +238,7 @@ VB.counter(
 // Daily at 6:00: the visits due, from the head of the queue (Rules for cost, 4). A plan is dropped where its man has died, married,
 // retired, changed household (he took a farm, his home dissolved) or is away; one whose household can no longer spare the food, or who
 // is hungry himself, stays home, and the log says so; else he sets out (sim/journeys visit).
-function visitsDue(st) {
+function visitsDue(st: State) {
   while (st.visits.length && st.visits[0].due <= st.t) {
     const e = st.visits.shift(),
       p = st.pawns[e.pawn],

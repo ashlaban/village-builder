@@ -1,4 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
+import type { State } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -45,7 +46,7 @@ const listed = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(',
 
 // ---- who waits, and which villages are crowded ----
 // The adults of each village who want out (st.demand) and have no plot coming: village id -> pawn ids, in demand order.
-function waitingByVillage(st) {
+function waitingByVillage(st: State) {
   const out = new Map();
   for (const id of st.demand) {
     const p = st.pawns[id];
@@ -59,7 +60,7 @@ function waitingByVillage(st) {
 }
 // After plots are started: a village is crowded when adults of it wait for land and there is no room for a plot (findSite). v.crowded counts
 // them; each counts the moving rounds waited in a crowded village (p.landWait), 0 for every other living pawn.
-function markCrowded(st) {
+function markCrowded(st: State) {
   const waiting = waitingByVillage(st),
     crowded = new Set();
   for (const v of st.villages) {
@@ -77,7 +78,7 @@ function markCrowded(st) {
 // Who goes with settler p: their spouse, waiting unmarried siblings who choose to follow (each with SETTLE.follow, at most SETTLE.maxFollow,
 // in id order; one whose wish heads with new land follows without the draw, one who wishes never to settle stays: VB-392), and the
 // children under 18 of any of them who live with them, unless the child holds a farm or is a ward.
-function partyOf(st, p, waiting, taken) {
+function partyOf(st: State, p, waiting, taken) {
   const followers = [];
   for (const id of siblingsOf(st, p.id)) {
     if (followers.length >= SETTLE.maxFollow) break;
@@ -103,7 +104,7 @@ const wedThisRound = (st, hh) =>
 
 const rationsOf = (st, ids) =>
   ids.reduce((s, id) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
-function provisions(st, all) {
+function provisions(st: State, all) {
   const need = Math.ceil(SETTLE.provisionDays * rationsOf(st, all)) + CROPS.barley.seed,
     gifts = [];
   let have = all.reduce((s, id) => s + (st.pawns[id].stake || 0), 0);
@@ -126,7 +127,7 @@ function provisions(st, all) {
 // The land in use, for the site search: `taken`, tiles a new farm may not take (houses, greens, fields, field projects, plots, owned or claimed
 // tiles: a new village is founded in wilderness only, sim/territory);
 // `near`, every tile within SETTLE.apart - 1 steps of a house, green, field, field project or plot tile, where no new house or field goes.
-function landInUse(st) {
+function landInUse(st: State) {
   const w = st.w,
     use = { taken: new Set(st.used), near: new Set() },
     marks = builtTiles(st);
@@ -174,7 +175,7 @@ const meanFertility = (st, v) => {
 };
 // The walking cost from village v's green to every tile within SETTLE.hours along a trail (VB-786): one bounded search (sim/routes
 // trailReach: a wooded tile with no path at a path's cost, the trail the party would blaze), a Map of tile to cost (hours × SPEED).
-const reachOf = (st, v) => trailReach(st.w, v.center, SETTLE.hours * SPEED);
+const reachOf = (st: State, v) => trailReach(st.w, v.center, SETTLE.hours * SPEED);
 const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 // House sites within SETTLE.hours of village v's green along a trail (reach: reachOf(st, v)), on meadow or wood (read as the meadow it
 // becomes when grubbed: sim/crops clearable) nobody uses, at least SETTLE.centreApart hex steps from every village centre (VB-154), by
@@ -182,7 +183,7 @@ const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 // siteFetch: array reads; no site is refused for its water, VB-1583), best first: [tile, hours, score]; a third of the tiles are
 // tried, as for the generated lone farm; a site given up with work done on it (st.given, VB-789) is always tried, and scores
 // SETTLE.made for each 40 hours done.
-function candidates(st, v, use, reach, people = 1) {
+function candidates(st: State, v, use, reach, people = 1) {
   const w = st.w,
     out = [],
     done = new Map((st.given || []).map((g) => [g.house, g.hours])),
@@ -236,15 +237,15 @@ function bestSites(st, v, use, cands, n) {
   return best;
 }
 // The site a leader not played takes: the first, the one its judgement ranks best. {house, field, hours, score}, or null.
-const newSite = (st, v, use, cands) => bestSites(st, v, use, cands, 1)[0] || null;
+const newSite = (st: State, v, use, cands) => bestSites(st, v, use, cands, 1)[0] || null;
 // The sites a played leader chooses among (design.md, Settling in steps, The played pawn): the best SETTLE.shown, best first, each
 // with its water as the leader's estimate for the party's `people` (sim/water siteWater: the source and the walk, the daily fetch
 // and its share of a hand's day, the well's band with its hours; VB-1583).
-const sites = (st, v, use, cands, people = 1) =>
+const sites = (st: State, v, use, cands, people = 1) =>
   bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
-const foundedName = (st, p, home, site) =>
+const foundedName = (st: State, p, home, site) =>
   names.villageName(
     { w: st.w, site, founder: p, mother: home },
     new Set(st.villages.map((v) => v.name)),
@@ -256,7 +257,7 @@ const foundedName = (st, p, home, site) =>
 // (waiting), fewer than MAX_PLOTS plots and booths are under way (plots not cleared or not built on, booths), and findSite finds room.
 // Villages with living near kin of the settler first, then the nearest, then the lowest id.
 // {village, house, field, hours}, or null.
-function smallVillage(st, home, p, waiting) {
+function smallVillage(st: State, home, p, waiting) {
   const kin = new Set();
   for (const q of kinNear(st, p.id))
     if (st.pawns[q].alive && st.pawns[q].household !== null) kin.add(settlementIdOf(st, st.pawns[q]));
@@ -288,7 +289,7 @@ function smallVillage(st, home, p, waiting) {
 // The party of site `site` settles on its house in village v: a farmstead whose cottage stands (built at the site, sim/sites), a
 // household with the provisions as its grain, and the first field its own where it was broken at the site, else its field project
 // (staked, and cleared, broken and sown from the household: Kim, 27 Nov 2026); the walls' timber left over on its woodpile.
-function settleFarm(st, v, home, party, house, field, prov, site = null) {
+function settleFarm(st: State, v, home, party, house, field, prov, site = null) {
   const w = st.w,
     settler = st.pawns[party.all[0]];
   const ftr = site ? site.plot.places.find((tr) => tr.kind === 'field') : null,
@@ -335,7 +336,7 @@ function settleFarm(st, v, home, party, house, field, prov, site = null) {
   return f;
 }
 // A new village of one farm on `site`, founded by settler p of village `home`: it keeps the mother village's culture and practice.
-function found(st, home, p, party, site, prov) {
+function found(st: State, home, p, party, site, prov) {
   const hs = st.cenv.settlements[home.id];
   const v = {
     id: st.villages.length,
@@ -417,7 +418,7 @@ function leaveChance(felt) {
 // At the moving round, after plots are started: in each crowded village, the waiting adults of SETTLE.ages, longest waiting first, then
 // oldest, may leave (leaveChance, by rounds waited and ambition; its wish may pass the draw or refuse it, VB-392) with their party, if
 // it has provisions: to a small village nearby that is not crowded (VB-147), else to found a new one where there is land.
-function settleRound(st) {
+function settleRound(st: State) {
   const waiting = markCrowded(st);
   let use = null;
   for (const v of [...st.villages]) {

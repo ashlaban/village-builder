@@ -1,4 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -69,7 +70,7 @@ const { oweShare, dissolving: settleObligations } = Obligations;
 // The act of moving (the move command, VB-822, its only caller): pawn id changes to household hhId, for `reason`; text: the 'moved' life
 // event, when the caller says more than the farm's name (sim/settle). The pawn walks to its new home, on a journey when it lies in another
 // village (sim/journeys' moved, VB-287, by sim/events); carry false: its provisions come from the new household (settlers).
-function moveTo(st, id, hhId, text = null, carry = true, reason = null) {
+function moveTo(st: State, id, hhId, text = null, carry = true, reason = null) {
   const p = st.pawns[id],
     old = p.household !== null ? st.households[p.household] : null;
   const hh = st.households[hhId];
@@ -119,7 +120,7 @@ function bookKeep(st, hh, id, held = false) {
   });
   VB.count.keepsBooked++;
 }
-function transfer(st, hh, heir, reason, from = null) {
+function transfer(st: State, hh: Household, heir, reason, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
     old = hh.holder,
@@ -310,7 +311,7 @@ function kinHomeFor(st, id, hh) {
 // meals, the larder's lots and the ale) is taken out too and lies at the house as one pile, the estate's (sim/lying, kind estate, owned
 // by the dead household), which passes with the farm: put in at once for a household on the same farm, else for the household that
 // restores the farm when it is founded there (passEstate, from sim/membership); what nobody takes rots at the frost, as lying loads do.
-function takeEstate(st, hh) {
+function takeEstate(st: State, hh: Household) {
   const parts = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
     trips = Math.floor((hh.wood || 0) / ECON.woodPerTrip);
@@ -386,7 +387,7 @@ function putGoods(st, to, goods) {
   if (goods.larder || goods.ale) Stores.putLots(st, to, goods, ESTATE);
 }
 // Household hh, founded on farm f (sim/membership foundHousehold), takes the estates lying at its house: the goods pass with the farm.
-function passEstate(st, f, hh) {
+function passEstate(st: State, f, hh: Household) {
   if (!st.lying) return;
   for (const l of Lying.pilesAt(st, f.house))
     if (l.kind === 'estate') {
@@ -428,7 +429,7 @@ function layEstate(st, hh, f, { grain, parts, trips, goods }, to) {
   }
 }
 // why: the end of the log line ("no heir would take it").
-function extinct(st, hh, why = 'no heir would take it') {
+function extinct(st: State, hh: Household, why = 'no heir would take it') {
   const f = st.farmsteads[hh.farmstead];
   // nobody is sent over the sea (VB-436): with no household by land to take its people in (serviceHome finds one wherever kin by land
   // live), it does not empty. They stay where they are and the eldest holds the farm (QUESTION_ARCHIVE.md, VB-329, question 2), until
@@ -539,12 +540,12 @@ function guardianOf(st, hh, ward) {
     adults.sort((x, y) => x.born - y.born)[0];
   return best ? best.id : null;
 }
-function setGuardian(st, hh, ward) {
+function setGuardian(st: State, hh: Household, ward) {
   hh.guardian = guardianOf(st, hh, ward);
   hh.ward = ward;
 }
 // Daily: a ward who has turned 18 needs no guardian; a ward who holds the farm takes charge of it.
-function comeOfAge(st) {
+function comeOfAge(st: State) {
   for (const liveId of st.liveHouseholds) {
     const hh = st.households[liveId];
     if (hh.dissolved || hh.guardian === undefined || hh.guardian === null) continue;
@@ -565,7 +566,7 @@ function comeOfAge(st) {
 // the first adult in line, if there is one (stability review): a child does not keep a farm alone. One who lives over the sea from the
 // farm is passed over, as nobody is sent there (VB-436; the move command refuses it): it could not take the farm up, and the farm stood
 // empty with a holder who never came (the extended tier's invariants, 27 Nov 2026: heirs seed 42, year 12).
-function heirFor(st, hh, ranking, leaving = null, companion = null) {
+function heirFor(st: State, hh: Household, ranking, leaving = null, companion = null) {
   ranking = ranking.filter((id) => {
     if (away.has(id)) return false;
     const h = st.pawns[id].household;
@@ -579,7 +580,7 @@ function heirFor(st, hh, ranking, leaving = null, companion = null) {
   const adultHeir = ranking.find((id) => st.pawns[id].age >= 18);
   return adultHeir !== undefined ? adultHeir : ranking[0];
 }
-function succession(st, hh, reason) {
+function succession(st: State, hh: Household, reason) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
     dead = st.pawns[hh.holder];
@@ -680,7 +681,7 @@ function succession(st, hh, reason) {
 // handed on further down the same chain (an heir's own place passed on in turn, transfer), else the spouse took one and was then moved
 // away from it with the giver (the extended tier's fixtures, 27 Nov 2026: small-y40, a holder who lived elsewhere). Empty between acts.
 const away = new Set();
-function handOn(st, hh, giver, home, reason = 'marriage') {
+function handOn(st: State, hh: Household, giver, home, reason = 'marriage') {
   const spouse = spouseOf(st, giver);
   const follows = reason === 'heir' && spouse !== null && st.pawns[spouse].household === hh.id;
   const added = [giver, follows ? spouse : null].filter((id) => id !== null && !away.has(id));
@@ -748,7 +749,7 @@ function handOnNow(st, hh, giver, home, reason, spouse, follows) {
   extinct(st, hh, `${fullName(st.pawns[giver])} moved away, and nobody would take it`);
 }
 // ids: the pawns to refresh (a handover's households), else every living pawn.
-function refreshRoles(st, ids = st.living) {
+function refreshRoles(st: State, ids: Iterable<number> = st.living) {
   for (const liveId of ids) {
     const p = st.pawns[liveId];
     if (p.died !== null) continue;
@@ -768,12 +769,12 @@ function refreshRoles(st, ids = st.living) {
   }
 }
 // The members of households hs now (a handover's: the giver's, the heir's old and new), for refreshRoles.
-function membersOf(st, hs) {
-  const out = new Set();
+function membersOf(st: State, hs) {
+  const out = new Set<number>();
   for (const h of hs) if (h !== null && h !== undefined) for (const id of st.households[h].members) out.add(id);
   return out;
 }
-function placeIfMarried(st, id, own = null) {
+function placeIfMarried(st: State, id, own = null) {
   const p = st.pawns[id],
     hh = p.household !== null ? st.households[p.household] : null;
   if (!hh || hh.dissolved) return null;
@@ -781,8 +782,8 @@ function placeIfMarried(st, id, own = null) {
   return heirRanking(st, hh, null, false, own)[0] === id ? hh.id : null;
 }
 // The first heir of each farm; wantsOut takes it so that counting all pawns ranks each household once, not once per pawn.
-function firstHeirs(st, own = ownFirstOf(st)) {
-  const out = new Set();
+function firstHeirs(st: State, own = ownFirstOf(st)) {
+  const out = new Set<number>();
   for (const id of st.liveHouseholds) {
     const first = heirRanking(st, st.households[id], null, false, own)[0];
     if (first !== undefined) out.add(first);
@@ -790,7 +791,7 @@ function firstHeirs(st, own = ownFirstOf(st)) {
   return out;
 }
 // Why p does not want to move out, or null when it does. own: ownFirstOf(st), when the caller asks for many pawns while nothing changes.
-function staysWhy(st, p, heirs = null, own = null, wish = wishOf(st, p.id, 'out')) {
+function staysWhy(st: State, p, heirs = null, own = null, wish = wishOf(st, p.id, 'out')) {
   if (!p.alive || p.age < 18 || p.retired) return p.retired ? 'retired' : 'under 18';
   if (landed(st, p.id)) return 'holds a farm, or is married to its holder'; // a bar of sim/holding's table
   if (wish !== true && placeIfMarried(st, p.id, own) !== null) return 'heir to the farm at home';
@@ -802,9 +803,9 @@ function staysWhy(st, p, heirs = null, own = null, wish = wishOf(st, p.id, 'out'
   else for (const id of st.liveHouseholds) if (heirRanking(st, st.households[id])[0] === p.id) return 'heir to a farm';
   return null;
 }
-const wantsOut = (st, p, heirs = null, own = null) => staysWhy(st, p, heirs, own) === null;
+const wantsOut = (st: State, p, heirs = null, own = null) => staysWhy(st, p, heirs, own) === null;
 // st.demand: the living pawns who want to move out (landless adults with no prospect of a farm), in id order
-function countDemand(st) {
+function countDemand(st: State) {
   const own = ownFirstOf(st);
   const heirs = firstHeirs(st, own);
   st.demand = st.living.filter((id) => wantsOut(st, st.pawns[id], heirs, own));

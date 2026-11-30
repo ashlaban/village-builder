@@ -2,7 +2,8 @@
 // file at run time, and it is not in src/manifest.json. Drafted on 30 Nov 2026 from seeded runs (founders and heirs, seeds 7 and 11, 300
 // game days each) and from the `@state` lines, which each field points to; a field typed `any` is still to be written out. A field that
 // was absent in some of the runs is optional (`?`). tests/state-types.js checks that every key a seeded state has is declared here.
-// The functions take these types at their signatures from VB-382's part 3 on; until then nothing is checked against them.
+// The exported functions take them at their signatures (VB-382 part 3: `st: State`, `hh: Household`, `w: World`). The state's caches,
+// built after sim/scenarios' makeState (st.living, st.graph and the like), are optional: makeState's fresh state has none.
 
 export interface State {
   /** @state src/sim/thirst.ts:27 */
@@ -32,7 +33,7 @@ export interface State {
   /** @state src/sim/scenarios.ts:644 */
   makeFields: boolean;
   /** @state src/sim/attention.ts:12 */
-  jobs: Map<number, Job>;
+  jobs: Map<string, Job>;
   /** @state src/sim/scenarios.ts:651 */
   jobsBy: Map<any, any>;
   /** @state src/sim/records.ts:387 */
@@ -132,43 +133,43 @@ export interface State {
   /** @state src/sim/deer.ts:30 */
   deer: any;
   /** @state src/sim/records.ts:140 */
-  living: number[];
+  living?: number[];
   /** @state src/sim/records.ts:141 */
-  liveHouseholds: number[];
+  liveHouseholds?: number[];
   /** @state src/sim/crowding.ts:11 */
-  crowdN: number[];
+  crowdN?: number[];
   /** @state src/sim/crowding.ts:13 */
-  crowd: number[];
+  crowd?: number[];
   /** @state src/sim/graph.ts:29 */
-  edges: any[];
+  edges?: any[];
   /** @state src/sim/graph.ts:33 */
-  graph: any;
+  graph?: any;
   /** @state src/sim/records.ts:150 */
-  peopleCheck: any[];
+  peopleCheck?: any[];
   /** @state src/sim/spread.ts:51 */
-  front: Set<number>;
+  front?: Set<number>;
   /** @state src/sim/spread.ts:82 */
-  lapsed: Set<any>;
+  lapsed?: Set<any>;
   /** @state src/sim/projects.ts:6 */
-  plans: any;
+  plans?: any;
   /** @state src/sim/ownership.ts:4 */
-  owner: Int32Array;
+  owner?: Int32Array;
   /** @state src/sim/villagehours.ts:9 */
-  villageHours: any[];
+  villageHours?: any[];
   /** @state src/sim/facilityrecords.ts:45 */
-  facilityIdx: any;
+  facilityIdx?: any;
   /** @state src/sim/scenarios.ts:683 */
-  cenv: any;
+  cenv?: any;
   /** @state src/sim/followers.ts:62 */
-  followers: Map<any, any>;
+  followers?: Map<any, any>;
   /** @state src/sim/climate.ts:129 */
-  climate: any;
+  climate?: any;
   /** @state src/sim/wishes.ts:207 */
-  asking: any[];
+  asking?: any[];
   /** @state src/sim/wishes.ts:226 */
-  askingBy: any;
+  askingBy?: any;
   /** @state src/sim/courting.ts:46 */
-  courtships: any[];
+  courtships?: any[];
   /** @state src/sim/legs.ts:29 */
   legDue?: number[];
   /** @state src/sim/work.ts:62 */
@@ -505,6 +506,9 @@ export interface Pawn {
   courtingSince?: any;
   /** @state src/sim/courting.ts:44 */
   courtRefused?: any;
+  // read by the code, not seen in the probe runs (VB-382 part 3)
+  diligence?: any;
+  buffer?: any;
 }
 
 export interface Household {
@@ -667,8 +671,8 @@ export interface Farmstead {
   meadows: any[];
   /** @state src/sim/building.ts:116 */
   grade: string;
-  line: number;
-  state: string;
+  line?: number;
+  state?: string;
   /** @state src/sim/rotations.ts:22 */
   firstRotation?: string;
   /** @state src/sim/rotations.ts:25 */
@@ -697,6 +701,12 @@ export interface Farmstead {
   shelter?: any;
   /** @state src/sim/camp.ts:28 */
   camp?: any;
+  // read by the code, not seen in the probe runs (VB-382 part 3)
+  booth?: any;
+  // an old save's, moved to st.facilities on load (sim/facilityrecords)
+  barn?: any;
+  byre?: any;
+  storehouse?: any;
 }
 
 export interface Village {
@@ -816,6 +826,8 @@ export interface Agent {
   awaits?: any;
   /** @state src/sim/agents.ts:793 */
   calledTo?: any;
+  // read by the code, not seen in the probe runs (VB-382 part 3)
+  side?: any;
 }
 
 export interface Herd {
@@ -858,9 +870,9 @@ export interface Facility {
   owner: any;
   stage: number;
   done: number;
-  condition: number;
-  condAt: number;
-  built: number | null;
+  condition?: number;
+  condAt?: number;
+  built?: number | null;
 }
 
 export interface Job {
@@ -918,6 +930,8 @@ export interface Job {
   left?: any;
   /** @state src/sim/jobs.ts:56 */
   hand?: any;
+  // an expansion job's (sim/expansion), not seen in the probe runs (VB-382 part 3)
+  tr?: any;
 }
 
 export interface Offer {
@@ -937,4 +951,6 @@ export interface Offer {
   servant?: number;
   home?: number;
   asker?: string;
+  // a match offer's (sim/marriage), not seen in the probe runs (VB-382 part 3)
+  courted?: any;
 }

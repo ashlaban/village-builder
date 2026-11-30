@@ -2,6 +2,7 @@
 // ===== The customs in force, read (VB-231; target-v2, principle 12 and 3.1): the catalogue (DIMS, ARCHETYPES, PRACTICES) and the door =====
 // A kernel module: it imports nothing, and culture (loaded after it) is the only writer of customs, attitudes and drift. Outside culture
 // and this module no module under src/sim indexes a settlement's practice or a culture's customs (tests/lint.js holds it).
+import type { State } from '../types.ts';
 
 // malleability m: 1 changes most easily; the order follows the agreed ranking
 const DIMS = [
@@ -386,7 +387,7 @@ const PRACTICES = Object.freeze({
 const practiceOf = (c, k) => (c && c.practices && c.practices[k] !== undefined ? c.practices[k] : PRACTICES[k].base);
 
 // A village's custom of lots (VB-1770): the option its meeting chose (plan.lotsRule), else its culture's practice.
-function lotsRule(st, vid) {
+function lotsRule(st: State, vid) {
   const plan = st.plans && st.plans.villages.get(vid),
     s = st.cenv && st.cenv.settlements[vid];
   return plan && plan.lotsRule ? plan.lotsRule : practiceOf(s && st.cenv.cultures[s.culture], 'lots');
@@ -398,17 +399,17 @@ function lotsRule(st, vid) {
 // culture starts from (oldNordic), as each reader had it. Allocates nothing: the option key is the catalogue's own string.
 // inForceAt gives the option's index for custom index k, for the readers that compare indexes (a cause, the meeting's check).
 const BASE = DIMS.map((d) => d.opts.findIndex((o) => o[0] === ARCHETYPES.oldNordic[d.key]));
-const inForceAt = (st, k, at) => {
+const inForceAt = (st: State, k, at) => {
   const s = st.cenv && at !== null && at !== undefined ? st.cenv.settlements[at] : undefined;
   return s && s.practice[k] !== undefined ? s.practice[k] : BASE[k];
 };
-const inForce = (st, key, at) => {
+const inForce = (st: State, key, at) => {
   const k = IDX[key];
   return DIMS[k].opts[inForceAt(st, k, at)][0];
 };
 // The culture-wide option of custom key (a culture's customs, changed at its yearly reckoning): what villages of one culture that differ
 // in their practice fall back on (sim/territory, borderRule).
-const customOf = (st, key, culture) => {
+const customOf = (st: State, key, culture) => {
   const k = IDX[key];
   return DIMS[k].opts[st.cenv.cultures[culture].customs[k]][0];
 };
@@ -431,7 +432,7 @@ const LEVY = Object.freeze({
 });
 // The door for a custom's norm (one table today): levyNorm(st, row, season, at), the hours a day a member of `row` owes in `season`
 // (0 to 3) in settlement `at` (the row lodgerDays: a lodger's adult-days of the season). Pure: allocates nothing.
-const levyNorm = (st, row, season, at) => LEVY[row][season];
+const levyNorm = (st: State, row, season, at) => LEVY[row][season];
 
 // An archetype's customs, an option index a custom (in the order of DIMS).
 function fromArchetype(name) {

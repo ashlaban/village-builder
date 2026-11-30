@@ -1,4 +1,5 @@
 // @sys sim/eventline [derived]: an event of the record as every view reads it (VB-1946): whether it is told, whom of a household or line it
+import type { State } from '../types.ts';
 import { ancestorsOf, fullName, age } from './records.ts';
 import { CAUSES, COLD } from './deaths.ts';
 // concerns, the grain a gift event received, and the event in one sentence; read by the chronicle (sim/notable) and the skip (sim/skip)
@@ -8,10 +9,10 @@ import { CAUSES, COLD } from './deaths.ts';
 const told = (e) => typeof e === 'object' && !e.self;
 // A pawn's line: itself, its forebears and its descendants, this many generations up and down.
 const GENERATIONS = 4;
-const inLine = (st, a, b) =>
+const inLine = (st: State, a, b) =>
   a === b || ancestorsOf(st, [a], GENERATIONS).has(b) || ancestorsOf(st, [b], GENERATIONS).has(a);
 // Does a birth, marriage or death concern pawn `about`: it happened in its household, or to someone of its line.
-function concerns(st, ev, about) {
+function concerns(st: State, ev, about) {
   if (about === null || about === undefined || about < 0) return false;
   if (ev.household !== undefined && ev.household === st.pawns[about].household) return true;
   return (
@@ -20,7 +21,7 @@ function concerns(st, ev, about) {
 }
 // An event in one sentence. Most kinds carry their sentence; a death carries its cause and is told as the village log told it, and the
 // births, marriages and deaths from before the start, seeded as history, carry none.
-function eventLine(st, ev) {
+function eventLine(st: State, ev) {
   if (ev.kind !== 'died') {
     // a cause taken up is told with its pawn's name, as the notice tells it (VB-082): "Took up the cause: ..." in its own history
     if (ev.kind === 'cause' && ev.reason === 'natural' && /^Took up/.test(ev.text))

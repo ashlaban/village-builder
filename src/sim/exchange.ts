@@ -1,4 +1,5 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -86,13 +87,13 @@ Rules.contribute({
 const TOLERANCE = 1e-9;
 // Customary worth in rations a unit, until worth is a norm (slice 4; design.md, The gift: Unit and decay).
 const WORTH = { grain: 1 };
-const isHousehold = (x) => 'farmstead' in x;
+const isHousehold = (x): x is Household => 'farmstead' in x;
 const nameOf = (st, x) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name);
 const ctx = { giver: null, receiver: null, from: null, to: null }; // reused, so allowance's value allocates nothing
 // Whether a gift goes ahead: a giving household keeps its floor and gives no more than its allowance toward the receiver; a village
 // store has neither and gives what it holds. The player's pawn passes both (The gift: the player's gift; the warning is VB-221's).
 // {floorOk, allowance, accept, why}: why is null when the gift is accepted, else the reason.
-function assessGift(st, o) {
+function assessGift(st: State, o) {
   let floorOk,
     allowance = Infinity;
   if (isHousehold(o.from)) {
@@ -116,14 +117,14 @@ function assessGift(st, o) {
 // What the player is told before its pawn's household gives n below its floor (VB-221; The gift: the player's gift): null when the
 // gift leaves the floor whole, else {below (rations under the floor after it), days (the floor's days of need), hungry (the members
 // its feed order serves last, as pawn ids)}. Reads only; the gift itself is the verb's.
-function giftWarning(st, from, n) {
+function giftWarning(st: State, from, n) {
   if (!isHousehold(from)) return null;
   const below = floorOf(st, from) - (Stores.grainOf(from) - n);
   return below > TOLERANCE ? { below, days: HELP.floorDays, hungry: servedLast(st, from) } : null;
 }
 // The gift's moves and records, as help made them (help.js, VB-039): the receiver's grain (in the crops the giver's take gave, `parts`)
 // and its records (booked).
-function receive(st, from, to, n, fromName, parts) {
+function receive(st: State, from, to, n, fromName, parts) {
   Stores.put(st, to, 'grain', n, { kind: 'gift', from: fromName }, parts);
   booked(st, from, to, n, fromName);
 }
@@ -133,7 +134,7 @@ function receive(st, from, to, n, fromName, parts) {
 // no alderman (a village with no holder) nothing is booked, as before.
 const giverOf = (st, from) =>
   isHousehold(from) ? from.holder : from.alderman != null && st.pawns[from.alderman].alive ? from.alderman : null;
-function booked(st, from, to, n, fromName) {
+function booked(st: State, from, to, n, fromName) {
   const ht = to.holder !== null ? st.pawns[to.holder] : null,
     gid = from ? giverOf(st, from) : null;
   if (ht)
@@ -176,7 +177,7 @@ VB.counter(
 );
 // Settles an accepted gift between two households of one farmstead, which is one place (the hard rule): what goes between places is
 // carried, hauled or fetched (sim/away) and booked by `receive` as it arrives (VB-1111). Only the verb `deliver` calls it (tests/commands.js).
-function settleGift(st, o) {
+function settleGift(st: State, o) {
   // grain that changes place at once between two farmsteads (VB-461, VB-849: the verb has it fetched or hauled; tests/lib/invariants.js holds this at 0)
   if (!isHousehold(o.to) ? isHousehold(o.from) : !isHousehold(o.from) || o.from.farmstead !== o.to.farmstead)
     VB.count.giftUncarried += o.n;
@@ -242,7 +243,7 @@ Offers.basis('gift', {
 // back-load at most (VB-291), and with no one free to go the yes lapses. The worth is booked as goodwill, as a gift's.
 // The youngest adult of 14 to 59 of household hh who is not on the road (VB-291), or -1: the one who carries a far gift; never the
 // last keeper at home with a child under 7, whose carrying a gift away brings the child nothing (VB-1693: sim/records leaves)
-function carrierOf(st, hh) {
+function carrierOf(st: State, hh: Household) {
   let best = -1;
   for (const id of hh.members) {
     const p = st.pawns[id];
@@ -357,7 +358,7 @@ Offers.basis('ask', {
 });
 // For the panel (VB-218): what giver would give up to receiver (pawn ids) in one deal toward receiver's household, and its parts, as
 // Rules.explain returns them; null unless giver holds a household and receiver lives in another. Reads only; its own context.
-function explainAllowance(st, giver, receiver) {
+function explainAllowance(st: State, giver, receiver) {
   const from = holdingOf(st, giver),
     h = st.pawns[receiver].household,
     to = h !== null ? st.households[h] : null;
@@ -387,7 +388,7 @@ const needCtx = { hh: null, good: null, n: 0, kept: 0 }; // reused, so needValue
 // What n quanta of a good are worth to household hh now, in rations of its welfare (n below 0: what giving them up costs it, as a negative);
 // kept: the customary worth of the keeping goods it already holds to pass on. The greater of its need and, taking a keeping good, its
 // worth as one.
-function needValue(st, hh, good, n, kept = 0) {
+function needValue(st: State, hh: Household, good, n, kept = 0) {
   const g = Goods.goodOf(good);
   needCtx.hh = hh;
   needCtx.good = g;
@@ -403,11 +404,11 @@ function needValue(st, hh, good, n, kept = 0) {
 // What custom calls household hh giving a quantum of `give` for one of `take` (a word of Norms.PROPER): within a class ordinary, food
 // for an animal admired, an animal (a ware) given for food while hh holds fewer than Norms.NORMS.hardBelowDays of its need a hard
 // bargain, land in no deal. A deal is called by the worse of its two sides' words.
-const propriety = (st, hh, give, take) =>
+const propriety = (st: State, hh: Household, give, take) =>
   Norms.norm('proper', Goods.goodOf(give).class, Goods.goodOf(take).class, daysOfFood(st, hh));
 // households holding a parent, child or sibling of a member, closest first (parents and children before siblings, then by id); food help
 // asks them first (sim/help), and so does a household that wants a cow (VB-390)
-function kinHouseholds(st, hh) {
+function kinHouseholds(st: State, hh: Household) {
   const rank = new Map();
   const note = (id, r) => {
     const q = st.pawns[id];
@@ -440,7 +441,7 @@ const chosenCow = (st, hh) => {
 };
 // A household wants a cow while it has HERD.want.hands working hands (14 to 59, not retired, as sim/fields counts them), holds a hay
 // meadow and has no cattle; its head's choice comes first (none, or wanted whatever its hands while it holds a meadow and has no cattle).
-function cowWanted(st, hh) {
+function cowWanted(st: State, hh: Household) {
   const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     choice = f ? chosenCow(st, hh) : 0;
   if (choice === 0 || !f.meadows.length || hasCattle(st, hh)) return false;
@@ -455,7 +456,7 @@ function cowWanted(st, hh) {
 }
 // Whether hh can spare an animal of `kind` above its own plan: sim/herds' giveAnimal's rule read ahead (it keeps a cow, so its own want
 // is met, and its winter's hay); giveAnimal checks it again when the animal is led away.
-function spares(st, hh, kind) {
+function spares(st: State, hh: Household, kind) {
   if (hh.dissolved) return false;
   let has = false,
     cows = 0;
@@ -506,7 +507,7 @@ const open = (w) => {
 };
 // At each review of the household's standing plan (sim/plans): the want made or dropped by cowWanted; a giver that can no longer spare its
 // animal let go; on its planning day (why 'day'), an open want looks for a deal.
-function reviewWant(st, plan, hh, why) {
+function reviewWant(st: State, plan, hh: Household, why) {
   if (!cowWanted(st, hh)) {
     if (plan.want) plan.want = null;
     return;
@@ -519,7 +520,7 @@ function reviewWant(st, plan, hh, why) {
 // A marriage (sim/lifecycle): the household `to` the couple lives in wants a cow, and `from`, the old household of the spouse who moved
 // in, of the same village, spares a heifer: she is its start in life, given and not booked (as a new household's start, sim/cottage). True
 // when promised; the household's own members lead her home.
-function startInLife(st, to, from) {
+function startInLife(st: State, to, from) {
   const plan = st.plans.households.get(to.id);
   if (!plan || !from || from === to || from.dissolved || !cowWanted(st, to)) return false;
   if (plan.want && plan.want.from !== null) return false;

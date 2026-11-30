@@ -1,4 +1,5 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
+import type { State } from '../types.ts';
 import * as M_sim_rules from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { on } from './events.ts';
@@ -116,7 +117,7 @@ function goFetch(st, by, to, stop, v) {
 // none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
 // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
 // to the green: nothing is set aside).
-function setAside(st, from, to, n) {
+function setAside(st: State, from, to, n) {
   const f = st.farmsteads[from.farmstead],
     parts = {};
   if (!('farmstead' in to)) {

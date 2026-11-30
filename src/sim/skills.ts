@@ -1,4 +1,5 @@
 // @sys sim/skills [kernel]: a pawn's skill at each type of work (VB-475: a stand-in drawn once, from the stream `traits`, that does not grow) and
+import type { State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { pass, of as traitOf } from './traits.ts';
@@ -85,14 +86,14 @@ function draw(st, id) {
   return t;
 }
 // A child born (sim/births, after its traits): its skills.
-const born = (st, id) => draw(st, id);
+const born = (st: State, id) => draw(st, id);
 // Every pawn without skills gets them, in id order (sim/scenarios, after the traits: those a scenario places, the living and the dead).
-function seedSkills(st) {
+function seedSkills(st: State) {
   for (const p of st.pawns) if (!p.skill || p.skill.length !== SKILL.types.length) draw(st, p.id);
 }
 // ---- read ----
 // The pawn's skill at a type of work; a type not in SKILL.types, or a pawn without skills, reads the middle.
-function skillOf(st, id, type) {
+function skillOf(st: State, id, type) {
   const t = st.pawns[id].skill,
     i = IDX[type];
   return t && i !== undefined ? t[i] : MIDDLE;
@@ -101,13 +102,13 @@ function skillOf(st, id, type) {
 const paceOf = (s, u) => (lerp(SKILL.rate, s) * (1 - u * mostOf(s))) / NORM;
 // A work leg begins (sim/agents): the hand's pace at a type of work for the leg, its mishap drawn now from the stream `mishap`; to a
 // thousandth, so the save stays small.
-const legPace = (st, id, type) => Math.round(paceOf(skillOf(st, id, type), rnd(st.rng.mishap)) * 1000) / 1000;
+const legPace = (st: State, id, type) => Math.round(paceOf(skillOf(st, id, type), rnd(st.rng.mishap)) * 1000) / 1000;
 // ---- crafts, learnt by doing (VB-360) ----
 // @state pawn.skills (VB-360): the pawn's crafts practised, {[craft]: {level, at}}: the level (0 to 1) when it was last set and the game
 //   hour it was set; only crafts of SKILLS.crafts; absent until the pawn first practises one (it then reads 0 at every craft). The level
 //   now is read in closed form (level): no yearly pass. Written only here (practise).
 // The pawn's level at a craft now: its stored level, less SKILLS.fade of itself a year since it was set.
-function level(st, id, craft) {
+function level(st: State, id, craft) {
   const k = st.pawns[id].skills,
     s = k && k[craft];
   if (!s) return 0;
@@ -122,9 +123,9 @@ const aptitude = (st, id, craft) => {
 // Hours of practice at a craft (sim/work, as a craft's task is reckoned): the level read now rises towards 1, each hour (times the
 // pawn's aptitude) closing the share of the gap that makes SKILLS.half hours from 0 reach a half.
 // What so many hours of practice from now would bring the pawn's level to, in closed form, writing nothing (plan mode's estimate, VB-1123).
-const grownBy = (st, id, craft, hours) =>
+const grownBy = (st: State, id, craft, hours) =>
   1 - (1 - level(st, id, craft)) * Math.pow(0.5, (Math.max(0, hours) * aptitude(st, id, craft)) / SKILLS.half);
-function practise(st, id, craft, hours) {
+function practise(st: State, id, craft, hours) {
   if (!CRAFT[craft] || !(hours > 0)) return;
   const p = st.pawns[id],
     l = grownBy(st, id, craft, hours),
@@ -140,7 +141,7 @@ function wordOf(l) {
   return word;
 }
 // The pawn's crafts at SKILLS.shown or above, each {craft, level, word}, in the order of SKILLS.crafts (the pawn panel).
-function craftsOf(st, id) {
+function craftsOf(st: State, id) {
   const out = [];
   if (!st.pawns[id].skills) return out;
   for (const c of SKILLS.crafts) {
@@ -151,7 +152,7 @@ function craftsOf(st, id) {
 }
 // A work leg begins (sim/agents): the hand's pace for the leg at a type of work, with its mishap drawn now from the stream `mishap`,
 // times its craft's rate for a kind that names one (`craft`); to a thousandth, so the save stays small. One read of the craft's level.
-const workPace = (st, id, type, craft) =>
+const workPace = (st: State, id, type, craft) =>
   craft ? Math.round(legPace(st, id, type) * craftRate(level(st, id, craft)) * 1000) / 1000 : legPace(st, id, type);
 export {
   SKILL,

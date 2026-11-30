@@ -1,4 +1,5 @@
 // @sys sim/yields [material]: a head's remembered yield of each source of food (VB-767): a household's yearly tally of rations by source, booked by
+import type { Household, State } from '../types.ts';
 import { FIELDS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { on } from './events.ts';
@@ -36,9 +37,9 @@ function make() {
   }
   return { tally, ring, closed: 0 };
 }
-const of = (hh) => hh.yields || (hh.yields = make());
+const of = (hh: Household) => hh.yields || (hh.yields = make());
 // A food operation, as sim/stores books it: n rations of `good` into a household for `why` (n > 0 only; what is taken out is no yield).
-function book(hh, good, n, why) {
+function book(hh: Household, good, n, why) {
   if (!(n > 0)) return;
   const s = BY_KIND[why.kind];
   if (s === undefined) return;
@@ -47,7 +48,7 @@ function book(hh, good, n, why) {
   if (!hh.yields) hh.yields = make();
   hh.yields.tally[s] += n;
 }
-function close(hh, year) {
+function close(hh: Household, year) {
   if (!hh.yields) hh.yields = make();
   for (const s of SOURCES) {
     hh.yields.ring[s].push(hh.yields.tally[s]);
@@ -57,7 +58,7 @@ function close(hh, year) {
   hh.yields.closed = year;
 }
 // What the head expects of a source: the second lowest and the mean of its ring; with under 3 years, poor 0 and half the mean so far.
-function expects(st, hh, source) {
+function expects(st: State, hh: Household, source) {
   const r = of(hh).ring[source],
     years = r.length;
   if (!years) return { poor: 0, mean: 0, years };
@@ -69,7 +70,7 @@ function expects(st, hh, source) {
   return { poor: low[1], mean, years };
 }
 // 0 bold to 1 cautious, from the head's bias on fields (sim/plans' plan.head.bias.fields); 0.5 for a head with none.
-function caution(st, hh) {
+function caution(st: State, hh: Household) {
   const plan = st.plans && st.plans.households.get(hh.id),
     b = plan && plan.head ? plan.head.bias.fields : 1;
   return Math.max(0, Math.min(1, 0.5 + (b - 1) / (2 * Traits.HEAD.bias)));
@@ -78,7 +79,7 @@ function caution(st, hh) {
 // c x its poor year + (1 - c) x its mean, c the head's caution; what it was given (gifts and help) at its poor year only, whatever the
 // caution: a head does not plan on charity (a close call, backlog/VB-768.md). Nothing while the head remembers fewer than FIELDS.trustFrom
 // years (the household sizes its fields as before it had a memory). {total, by: {[source]: rations}, years, c}; a few reads, no draw.
-function trusted(st, hh) {
+function trusted(st: State, hh: Household) {
   if (!hh.yields) return { total: 0, by: {}, years: 0, c: 0.5 }; // read without making the record (a constructed household, the start)
   const c = caution(st, hh),
     by = {};

@@ -1,4 +1,5 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
+import type { State, World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -59,7 +60,7 @@ function around(w, t, steps) {
 }
 const kindOf = (g) =>
   g.coast ? 'coast' : g.woods >= 4 ? 'woods' : g.hills >= 3 ? 'hills' : g.marsh >= 2 ? 'marsh' : 'open';
-const landKind = (w, t) => kindOf(around(w, t, 2));
+const landKind = (w: World, t) => kindOf(around(w, t, 2));
 // feature: by what lies at the house, the rarer first: water, marsh, a hill, stony ground, wood, open land (Strandgården, Kärrgården,
 // Backgården, Stengården, Lundgården, Ängsgården).
 function feature(ctx) {
@@ -155,7 +156,7 @@ const owner = (ctx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
 const FARM = { compass, owner, position, landmark, feature, age };
 // The order of preference every culture starts with (culture.js NAME_PREFS; c.namePrefs on each culture), also used before cultures exist.
 const DEFAULT_PREFS = M_culture.NAME_PREFS;
-const prefsOf = (st, villageId) => {
+const prefsOf = (st: State, villageId) => {
   const env = st && st.cenv,
     s = env && villageId !== null ? env.settlements[villageId] : null,
     c = s ? env.cultures[s.culture] : null;
@@ -215,7 +216,7 @@ const VILLAGE = {
   prefs: { founder: 3, mother: 1 },
 };
 // The ground within VILLAGE.reach steps of tile t: counts by kind, and whether t lies on an island of at most VILLAGE.isle tiles.
-function ground(w, t) {
+function ground(w: World, t) {
   const g = {
     n: 0,
     water: 0,
@@ -435,7 +436,7 @@ function drawnName(rand, villages) {
 // Village names at seeding (VB-399), when all are laid: each village of two farms or more by its site (sim/names), from a stream of
 // its own by its centre tile. The largest (the lowest id among equals) is named first and, with VILLAGE.centre farms, as the map's
 // old centre; a lone farm's village is named by nameFarms.
-function nameVillages(w, villages) {
+function nameVillages(w: World, villages) {
   const many = villages.filter((v) => v.farmsteads.length >= 2),
     taken = new Set();
   let big = null;
@@ -457,7 +458,7 @@ function nameVillages(w, villages) {
 // of a village of two or more by those generators, their order drawn by weight; a lone farm (a one-farm village) by its surroundings,
 // with a name no other village has, and its village takes that name, so the farm's map label is unique on the island. Each farm's
 // name comes from a stream of its house tile's own; the layout's stream is drawn as it was when the names came from it (drawnFarm).
-function nameFarms(w, villages, farmsteads, rand) {
+function nameFarms(w: World, villages, farmsteads, rand) {
   const old = new Map();
   for (const f of farmsteads) {
     const v = villages[f.village],
@@ -490,7 +491,7 @@ function drawnFarm(w, v, f, many, old, rand) {
   if (landKind(w, f.house) === 'open') rand();
 }
 // The name of a lone farm (a one-farm village) by its surroundings within 2 steps (sim/names landmark), not one in `taken`.
-const loneFarmName = (w, f, rand, taken = new Set()) =>
+const loneFarmName = (w: World, f, rand, taken = new Set()) =>
   farmName({ w, f, village: null, owner: null }, taken, rand, ['landmark']);
 export {
   FARM,

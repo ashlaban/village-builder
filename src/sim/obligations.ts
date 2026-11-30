@@ -1,4 +1,5 @@
 // @sys sim/obligations [social]: every explicit claim of one party on another (VB-310; target-v2, 4.4): what is owed, by whom, to whom and by when,
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, ASK } from './rules.ts';
 import { emit } from './events.ts';
@@ -128,7 +129,7 @@ function unindex(st, as, party, id) {
   if (!ids.length) delete by[k];
 }
 // The caches as the records make them: {due, by}, to be compared with st.obligationsDue and st.obligationsBy (tests, the invariants).
-function rebuilt(st) {
+function rebuilt(st: State) {
   const all = st.obligations || NONE,
     by = { debtor: {}, creditor: {} };
   const due = all
@@ -165,7 +166,7 @@ const unit = (o) =>
 // ---- the operations ----
 // A new obligation of draft {kind, debtor, creditor, owes, due?, every?, enforcer?}: its term is its kind's unless the draft names one.
 // Returns its id.
-function create(st, draft) {
+function create(st: State, draft) {
   const K = KINDS[draft.kind];
   if (!st.obligations) {
     st.obligations = [];
@@ -213,20 +214,21 @@ function create(st, draft) {
   return o.id;
 }
 // The live obligations party has as `as` ('creditor': what it is owed; 'debtor': what it owes), of one kind when given, oldest first.
-function due(st, party, as = 'creditor', kind = null) {
+function due(st: State, party, as = 'creditor', kind = null) {
   const ids = st.obligationsBy ? st.obligationsBy[as][keyOf(party)] : null;
   if (!ids) return NONE;
   const out = ids.map((id) => st.obligations[id]);
   return kind === null ? out : out.filter((o) => o.kind === kind);
 }
 // What is left to deliver of the live obligations party has as `as`, of one kind when given.
-const owed = (st, party, as = 'creditor', kind = null) => due(st, party, as, kind).reduce((s, o) => s + left(o), 0);
+const owed = (st: State, party, as = 'creditor', kind = null) =>
+  due(st, party, as, kind).reduce((s, o) => s + left(o), 0);
 // n of what is owed is delivered against obligation id, or against several of one debtor and creditor (ids, the oldest first): part or
 // whole. `goods` ({from, to, good}): the n are moved by sim/stores, in one movement, for the reason `why`; without it they came another
 // way (animals led, hours worked) and are only booked. A levy's days count as worked only for the reason 'days worked' (a day
 // commuted is paid, not worked: VB-1769). One met leaves the caches: the caller tells the payment, which knows its words.
 // Returns null, or why not.
-function fulfil(st, id, n, why, goods = null) {
+function fulfil(st: State, id, n, why, goods = null) {
   const list = (Array.isArray(id) ? id : [id]).map((k) => st.obligations[k]);
   if (!list.every((o) => o && isLive(o))) return 'the obligation is closed';
   if (!(n > 0) || n > list.reduce((s, o) => s + left(o), 0) + 1e-9) return 'more than is owed';
@@ -264,7 +266,7 @@ function onLapsed(kind, f) {
   (LAPSED[kind] || (LAPSED[kind] = [])).push(f);
 }
 // A loan defaulted is extended (VB-315, sim/enforcement): overdue again, falling due once more at `due`, and defaulted if unpaid there.
-function extend(st, id, due) {
+function extend(st: State, id, due) {
   const o = st.obligations[id];
   if (!o || o.status !== 'defaulted') return 'only a debt defaulted is extended';
   o.status = 'overdue';
@@ -275,7 +277,7 @@ function extend(st, id, due) {
 }
 // An outer levy's working fields, written by sim/levies through this one door (VB-1767): any of {window, asked, named} (its days
 // asked in a window by its levier, named by whoever its terms say), breaches (those its levier's agent has still to answer).
-function setLevy(st, id, fields) {
+function setLevy(st: State, id, fields) {
   const o = st.obligations[id];
   if (fields.window !== undefined) o.window = fields.window && [fields.window[0], fields.window[1]];
   if (fields.asked !== undefined) o.asked = fields.asked;
@@ -283,14 +285,14 @@ function setLevy(st, id, fields) {
   if (fields.breaches !== undefined) o.breaches = fields.breaches.map((b) => ({ day: b.day, K: b.K, by: b.by }));
 }
 // A keep's working fields (VB-1315), written by sim/enforcement through this one door: any of {short, pressed, pressedIn, ordered}.
-function setKeep(st, id, fields) {
+function setKeep(st: State, id, fields) {
   const o = st.obligations[id];
   if (fields.short !== undefined) o.short = { year: fields.short.year, days: fields.short.days };
   for (const k of ['pressed', 'pressedIn', 'ordered']) if (fields[k] !== undefined) o[k] = fields[k];
 }
 // A keep ordered given by a hearing (VB-1315, sim/enforcement), still in force, of retired pawn id: it is served with the first at a
 // short meal (sim/hunger)
-function keepOrdered(st, id) {
+function keepOrdered(st: State, id) {
   const list = st.obligationsBy ? st.obligationsBy.creditor[`pawn:${id}`] : null;
   if (!list) return false;
   for (const k of list) {
@@ -311,7 +313,7 @@ function strike(st, id, n) {
   return true;
 }
 // The creditor's pawn `by` lets go of what is left of obligation id, or of n of it (VB-1769: a day of a levy released).
-function forgive(st, id, by, n = null) {
+function forgive(st: State, id, by, n = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to forgive';
@@ -330,7 +332,7 @@ function forgive(st, id, by, n = null) {
 }
 // What is left of obligation id, or n of it (VB-1769: a day of a levy breached), can no longer be paid or claimed (why: 'the one owed
 // has died'). A part is struck without a line of the record: its caller tells it.
-function lapse(st, id, why, n = null) {
+function lapse(st: State, id, why, n = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to lapse';
@@ -343,7 +345,7 @@ function lapse(st, id, why, n = null) {
   return null;
 }
 // Obligation id passes to a successor: to = {debtor} or {creditor}, a party ref. A right, so it moves at once (AGENTS.md, the hard rule).
-function transfer(st, id, to) {
+function transfer(st: State, id, to) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   for (const as of ['debtor', 'creditor']) {
@@ -357,7 +359,7 @@ function transfer(st, id, to) {
 // Household hh dissolves (sim/heirs extinct, once its people are placed): each obligation it is debtor or creditor of that still runs
 // passes to `to`, the household that takes on its estate (design, A dissolved debtor), or lapses with no one to pass to, or when it
 // would owe itself. Returns the number passed and lapsed.
-function dissolving(st, hh, to) {
+function dissolving(st: State, hh: Household, to) {
   if (!st.obligationsBy) return { passed: 0, lapsed: 0 };
   const me = { kind: 'household', id: hh.id },
     out = { passed: 0, lapsed: 0 };
@@ -389,7 +391,7 @@ VB.counter(
 // Each step: the obligations whose term has ended, and only those (Rules for cost, 4). One of a kind with terms goes on to its next
 // term, as it stands; one with a single term is what its kind's `ended` makes it (overdue by default, waiting out of the queue for
 // who enforces it, VB-315; a loan is paid there, or overdue and due again, or defaulted: sim/loans).
-function step(st) {
+function step(st: State) {
   const q = st.obligationsDue;
   while (q.length && st.obligations[q[0]].due <= st.t) {
     const o = st.obligations[q[0]];
@@ -422,7 +424,7 @@ function step(st) {
 // ---- the heirs' shares (design.md, Handover and shares: Shares still owed) ----
 // Household hh owes pawn id n rations of its share. As pawn.owedFrom did, the farm that owes last owes all: what earlier farms still
 // owe the pawn passes to hh (VB-1155 gives each farm its own debt).
-function oweShare(st, hh, id, n) {
+function oweShare(st: State, hh: Household, id, n) {
   // each share keeps its debtor: a sibling owed by two farms is paid by each (VB-1155)
   return create(st, {
     kind: 'share',
@@ -432,10 +434,10 @@ function oweShare(st, hh, id, n) {
   });
 }
 // The rations of shares pawn id is still owed.
-const shareOwed = (st, id) => (st.obligationsBy ? owed(st, { kind: 'pawn', id }, 'creditor', 'share') : 0);
+const shareOwed = (st: State, id) => (st.obligationsBy ? owed(st, { kind: 'pawn', id }, 'creditor', 'share') : 0);
 // The open obligations of a kind owed to pawns (the siblings' shares, unless another kind is named: a servant's wages), grouped by the
 // pawn owed, in the order of the pawns' ids: [[pawn id, its obligations, the oldest first], ...].
-function openShares(st, kind = 'share') {
+function openShares(st: State, kind = 'share') {
   const out = [];
   for (const k of Object.keys(st.obligationsBy ? st.obligationsBy.creditor : {})) {
     if (!k.startsWith('pawn:')) continue;

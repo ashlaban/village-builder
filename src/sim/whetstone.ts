@@ -1,4 +1,5 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
+import type { Household, State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -76,7 +77,7 @@ const endOf = (good, q) => q.made + rowOf(good, q).years * rowOf(good, q).life *
 const live = (st, q, good) => (q && st.t < endOf(good, q) ? q : null);
 // The whetstone in use now: the one set, or, when it is worn out and a spare is held, the spare set in its place (the first kind in the
 // registry's order); null with none.
-function inUse(st, hh) {
+function inUse(st: State, hh: Household) {
   const q = live(st, hh.whetstone, WH);
   if (q || !hh.whetstones) return q;
   for (const kind of Goods.kindsOf(WH)) {
@@ -88,18 +89,18 @@ function inUse(st, hh) {
   return null;
 }
 // The factor on what an hour of work wears a household's tools: 1 less the share its whetstone saves.
-function wearFactor(st, hh) {
+function wearFactor(st: State, hh: Household) {
   const q = hh.whetstone || hh.whetstones ? inUse(st, hh) : null;
   return q ? 1 - rowOf(WH, q).saves : 1;
 }
 // The factor on the hours of the winter's mending: 1 less the share its grindstone saves.
-function mendFactor(st, hh) {
+function mendFactor(st: State, hh: Household) {
   const q = live(st, hh.grindstone, GR);
   return q ? 1 - rowOf(GR, q).saves : 1;
 }
 const farmed = (hh) => hh.farmstead !== null;
 // The first kind of a good that the heap holds a load of (the registry's order), or null.
-function loadOf(hh, good) {
+function loadOf(hh: Household, good) {
   for (const k of Goods.kindsOf(good)) if ((hh.stone[k] || 0) >= 1) return k;
   return null;
 }
@@ -133,8 +134,8 @@ Targets.made({
 const cutWanted = (st, hh) => farmed(hh) && heldWh(st, hh) < Targets.target(st, hh, WH);
 const hewWanted = (st, hh) => farmed(hh) && heldGr(st, hh) < Targets.target(st, hh, GR);
 // The heap lacks a load a wanted whetstone or grindstone can be cut of (sim/building's step fetches one).
-const wantsCut = (st, hh) => cutWanted(st, hh) && loadOf(hh, WH) === null && hasRock(st, hh, WH);
-const wantsHew = (st, hh) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
+const wantsCut = (st: State, hh: Household) => cutWanted(st, hh) && loadOf(hh, WH) === null && hasRock(st, hh, WH);
+const wantsHew = (st: State, hh: Household) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
 // The need of the fair: what a whetstone lacks of the target is worth the kind's customary worth, as iron's (sim/ironwork).
 const worthCtx = { good: null };
 const lack = (due, n) => (due > n ? due - n : 0);
@@ -155,7 +156,7 @@ Rules.contribute({
 // ---- cutting and hewing ----
 // A load cut into whetstones, by `by` (whose skill at stonework draws the grade): of the first kind on the heap; the first is set in use
 // if none is, of that grade; the rest are spares of its kind.
-function cut(st, hh, by = null) {
+function cut(st: State, hh: Household, by = null) {
   const kind = loadOf(hh, WH);
   if (kind === null || !cutWanted(st, hh)) return 0;
   const row = Goods.kindRow(WH, kind),
@@ -168,7 +169,7 @@ function cut(st, hh, by = null) {
   }
   return row.pieces;
 }
-function hewn(st, hh, by = null) {
+function hewn(st: State, hh: Household, by = null) {
   const kind = loadOf(hh, GR);
   if (kind === null || !hewWanted(st, hh)) return false;
   Stores.take(st, hh, 'stone/' + kind, 1, 'grindstone');

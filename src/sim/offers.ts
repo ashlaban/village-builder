@@ -1,4 +1,5 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -43,7 +44,7 @@ const home = (st, id) => Number.isInteger(id) && !!st.households[id] && !st.hous
 const alive = (st, id) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
 const onRoad = (a) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
-const partyOf = (st, ref) =>
+const partyOf = (st: State, ref) =>
   ref && ref.household !== undefined
     ? st.households[ref.household] || null
     : ref && ref.village !== undefined
@@ -69,7 +70,7 @@ function basis(name, row) {
   BASES[name] = row;
 }
 // A sentence's object for offer o: "the match of A and B", "a gift of 40 grain from X", "an ask of 40 grain by X"
-function what(st, o) {
+function what(st: State, o) {
   if (BASES[o.basis].what) return BASES[o.basis].what(st, o);
   if (o.basis === 'match')
     return `the match of ${fullName(st.pawns[o.gives.man])} and ${fullName(st.pawns[o.wants.woman])}`;
@@ -116,7 +117,7 @@ function storeOf(st, actor, vid) {
 // household, or {village} for the yearly filling; with a carrier (VB-291), an adult of the giving household free to set out, to another
 // farmstead (a farmstead is one place: nothing is carried within it), with at most a back-load (TRAVEL.load; VB-1111: a physical bound,
 // which help and the good-year gift already kept; a larger gift is fetched, a load a trip).
-function giftOf(st, actor, target, args, source) {
+function giftOf(st: State, actor, target, args, source) {
   const n = args && args.n;
   let from;
   if (args && args.store !== undefined) {
@@ -160,7 +161,7 @@ function giftOf(st, actor, target, args, source) {
   return g;
 }
 // The goods a command `deliver` hands over (what a yes settles), as giftOf's gift, or why not: the gift, and the goods still there
-function delivery(st, c) {
+function delivery(st: State, c) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
   return grainOf(g.from) < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} grain` : g;
@@ -199,7 +200,7 @@ const subjectOf = (st, o) => {
   return Number.isInteger(s) && st.pawns[s] ? s : null;
 };
 // Why the actor's offer cannot be made, or null
-const cannotOffer = (st, c) => {
+const cannotOffer = (st: State, c) => {
   const o = offerOf(st, c);
   return typeof o === 'string' ? o : null;
 };
@@ -256,7 +257,7 @@ const answerOpinion = Object.assign(
 // ---- faith (VB-707): a debtor's refusal ----
 // Would pawn `by`'s no to the ask o of `worth` rations, which it could meet (`can`: above its floor), break faith: it owes the asker at
 // least that worth in goodwill, and custom (sim/norms 'proper', food for food) does not excuse it.
-function breaks(st, o, by, worth, can) {
+function breaks(st: State, o, by, worth, can) {
   if (!can || !alive(st, o.from) || !alive(st, by) || o.from === by) return false;
   const hh = st.pawns[by].household;
   if (hh === null || st.households[hh].dissolved) return false;
@@ -266,13 +267,13 @@ function breaks(st, o, by, worth, can) {
 }
 // Does pawn `by` meet a debt it could meet: its honour's weight of the breach (TRAITS.acts.honour.breach, 0.5 to 1.5) at least 1,
 // that is, an honour from half up
-const keepsFaith = (st, by) => M_sim_traits.act(st, by, 'honour', 'breach') >= 1;
+const keepsFaith = (st: State, by) => M_sim_traits.act(st, by, 'honour', 'breach') >= 1;
 VB.counter(
   'faithBroken',
   'Refusals of an ask by one who owed the asker its worth and could have met it (sim/offers, VB-707)',
 );
 // The deed: standing (sim/society), the creditor's memory, the record
-function breakFaith(st, o, by, worth) {
+function breakFaith(st: State, o, by, worth) {
   VB.count.faithBroken++;
   remember(st, o.from, by, 'brokeFaith');
   M_sim_events.emit(st, 'faithBroken', { by, creditor: o.from, worth });
@@ -287,7 +288,7 @@ function breakFaith(st, o, by, worth) {
   );
 }
 // The warning to a played pawn about to say no to an ask o it would break faith by, or null (the basis's `breach`)
-function warning(st, o, id) {
+function warning(st: State, o, id) {
   const B = BASES[o.basis];
   return B.breach && o.answers.some((a) => a.by === id && a.yes === null) && B.breach(st, o, id)
     ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[o.from])} this and could give it: a no breaks faith.`
@@ -304,7 +305,7 @@ function keep(st, o) {
 // yes in the making (the maker's own wish). Due at once, each pawn's judgement answers now but an unplanned one's (sim/records: its
 // automatic behaviour off, or a command queued), whose controller answers: that offer is kept for the basis's wait (VB-1776); one
 // due later is kept until then. A no closes it, all yes settles it. Returns 'open', 'yes', 'no' or 'lapsed'.
-function make(st, c, given = []) {
+function make(st: State, c, given = []) {
   const o = offerOf(st, c),
     B = BASES[o.basis];
   o.answers = B.answers(st, o);
@@ -337,7 +338,7 @@ function close(st, o) {
 }
 const openOffer = (st, id) => st.offers.find((o) => o.id === id) || null;
 // Why pawn id may not answer offer `offerId`, or null: the offer is open and the pawn has an answer in it still to give.
-function cannotAnswer(st, id, offerId) {
+function cannotAnswer(st: State, id, offerId) {
   const o = openOffer(st, offerId);
   if (!o) return `there is no open offer ${offerId}`;
   return o.answers.some((a) => a.by === id && a.yes === null)
@@ -345,7 +346,7 @@ function cannotAnswer(st, id, offerId) {
     : `pawn ${id} has no answer to give to offer ${offerId}`;
 }
 // Pawn id answers offer `offerId` (the verb answer), all its answers in it at once; it closes at the first no, or when all have said yes.
-function answer(st, id, offerId, yes) {
+function answer(st: State, id, offerId, yes) {
   const o = openOffer(st, offerId);
   for (const a of o.answers) if (a.by === id && a.yes === null) a.yes = !!yes;
   if (o.answers.some((a) => a.yes === false) || o.answers.every((a) => a.yes === true)) close(st, o);
@@ -353,13 +354,13 @@ function answer(st, id, offerId, yes) {
 // What pawn id's own judgement would answer to the open offer o, as advice to the player (principle "The future is someone's estimate": that pawn's
 // estimate): true
 // (yes), false (no), or null when it has no answer to give. Reads only.
-function advice(st, o, id) {
+function advice(st: State, o, id) {
   const mine = o.answers.filter((a) => a.by === id && a.yes === null);
   return mine.length ? mine.every((a) => !!BASES[o.basis].weigh(st, o, a)) : null;
 }
 // At the day's end: the offers due close, each unanswered answer given by its pawn's judgement. Only the first offer's due time is read
 // (Rules for cost, 4).
-function dueOffers(st) {
+function dueOffers(st: State) {
   while (st.offers.length && st.offers[0].due <= st.t) conclude(st, st.offers[0]);
 }
 // The open offer o is answered now, out of its time (a courting pair's offer of the round, their child on the way: VB-555): due now
@@ -381,7 +382,7 @@ function answerNow(st, o) {
 // The open offer o ends now (VB-692): each unanswered answer given by its pawn's judgement (once each), and it closes; or, given `why`
 // (the moving round ended with it open), it lapses unanswered. 'yes', 'no' or 'lapsed'. `early`: it is answered out of its time
 // (answerNow), and may stay open for an unplanned pawn ('open').
-function conclude(st, o, why = null, early = false) {
+function conclude(st: State, o, why = null, early = false) {
   if (early) return answerNow(st, o);
   if (why === null) {
     for (const a of o.answers) if (a.yes === null) a.yes = judge(st, o, a);
@@ -395,7 +396,7 @@ function conclude(st, o, why = null, early = false) {
   return 'lapsed';
 }
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
-const heldBy = (st, id, basis) =>
+const heldBy = (st: State, id, basis) =>
   st.offers.some(
     (o) => o.basis === basis && (basis === 'match' ? o.gives.man === id || o.wants.woman === id : o.from === id),
   );

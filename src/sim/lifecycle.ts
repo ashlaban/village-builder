@@ -1,4 +1,5 @@
 // @sys sim/lifecycle [agency]: deaths (the day's death rolls, killPawn), retirement, and the daily life step (ages, a holder's birthday told as the
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAITS, DAY, YEAR } from './rules.ts';
@@ -58,7 +59,7 @@ function leaveStake(st, p, hh, successorOf) {
   Stores.move(st, p, to, 'grain', n, { kind: 'handingOn', estate: true, pawn: p.id });
 }
 // The death hands its farm on and refreshes the roles of the pawns the handover touched only (VB-1369; sim/records trackRoles).
-function killPawn(st, id, cause = 'killed') {
+function killPawn(st: State, id, cause = 'killed') {
   if (!st.pawns[id].alive) return;
   const sp = spouseOf(st, id),
     touched = trackRoles(st, sp !== null ? [sp] : [], () => killNow(st, id, cause));
@@ -130,7 +131,7 @@ function killNow(st, id, cause) {
   endGoodwill(st, id); // after succession, which passes a holder's share on
   if (u) st.rigDirty.add(u.a === id ? u.b : u.a); // the widowed's rig (VB-442); a farm left empty or inherited asks for its own redraw (sim/heirs)
 }
-function retireHolder(st, hhId) {
+function retireHolder(st: State, hhId) {
   const hh = st.households[hhId];
   if (!hh || hh.dissolved) return false;
   const r = heirRanking(st, hh);
@@ -145,7 +146,7 @@ function retireHolder(st, hhId) {
 }
 
 VB.counter('walkDaily', 'Pawn records walked by dailyLife and Attitudes.dailyStep');
-function dailyLife(st) {
+function dailyLife(st: State) {
   VB.count.walkDaily += st.living.length;
   let holders = null,
     grown = null;
@@ -165,7 +166,7 @@ function dailyLife(st) {
   dailyTies(st);
 }
 // The day's death rolls, after the season's fading of relations (sim/clock, CALENDAR: dailyDeaths, while st.naturalDeaths).
-function dailyDeaths(st) {
+function dailyDeaths(st: State) {
   VB.count.walkDaily += st.living.length;
   // Death splices the live index; visit the original ids once, in the original order.
   for (const id of st.living.slice()) {

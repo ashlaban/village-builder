@@ -1,4 +1,5 @@
 // @sys sim/mood [social]: a pawn's mood (VB-062), 50 plus its modifiers, computed when asked and stored nowhere; the event modifiers (pawn.mods),
+import type { State } from '../types.ts';
 import { DAY } from './rules.ts';
 import { crowded } from './house.ts';
 import { on } from './events.ts';
@@ -51,7 +52,7 @@ const LABEL = {
 // @state pawn.mods: list of {key (a key of MOOD for an event: married, child, grieving), until (game hour)}, at most one entry a key,
 //   or absent until its first; written by sim/mood at the event, an entry past its until ignored where it is read and dropped when the
 //   list is next written (no daily pass: Rules for cost, 3 and 4).
-function feel(st, id, key) {
+function feel(st: State, id, key) {
   const p = st.pawns[id];
   if (!p || !p.alive) return;
   const list = p.mods ? p.mods.filter((m) => m.key !== key && m.until > st.t) : [];
@@ -97,14 +98,14 @@ function terms(st, id, p, out) {
   return Math.max(0, Math.min(100, MOOD.base + sum));
 }
 // A pawn's mood now: {mood, mods: [{key, label, value}]}, the modifiers in force, those of a state read from it; null for the dead.
-function of(st, id) {
+function of(st: State, id) {
   const p = st.pawns[id];
   if (!p || !p.alive) return null;
   const mods = [];
   return { mood: terms(st, id, p, mods), mods };
 }
 // A pawn's mood now as a number, 0 to 100, allocating nothing (the rule's read, VB-875); null for the dead.
-function level(st, id) {
+function level(st: State, id) {
   const p = st.pawns[id];
   return p && p.alive ? terms(st, id, p, null) : null;
 }

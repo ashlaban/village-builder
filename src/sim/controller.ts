@@ -1,4 +1,5 @@
 // @sys sim/controller [agency]: a controller per pawn (VB-1745): whether its own logic chooses its acts (`auto`), the commands queued for it,
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, WORK, DAY, TICKS } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -37,7 +38,7 @@ const QUEUE_MAX = 8;
 const VERBS_OWN = ['auto', 'queue', 'unqueue'];
 // A pawn with no controller reads as this one: automatic, nothing queued, nothing refused. Read only.
 const NONE = Object.freeze({ auto: true, queue: Object.freeze([]), refused: null });
-const controlOf = (st, id) => (st.pawns[id] && st.pawns[id].control) || NONE;
+const controlOf = (st: State, id) => (st.pawns[id] && st.pawns[id].control) || NONE;
 // id added to (in) or taken from a sorted index of pawn ids
 function mark(list, id, inside) {
   let i = 0;
@@ -52,7 +53,7 @@ const indexed = (st, id) => {
   if (st.queued) mark(st.queued, id, !!c && c.queue.length > 0);
 };
 // Pawn id's controller, made if it has none (automatic, nothing queued).
-function attach(st, id) {
+function attach(st: State, id) {
   const p = st.pawns[id];
   if (!p.control) {
     p.control = { auto: true, queue: [], refused: null };
@@ -63,7 +64,7 @@ function attach(st, id) {
   return p.control;
 }
 // Pawn id's controller ends: its own logic chooses all its acts again; a head begun goes on as its own act.
-function detach(st, id) {
+function detach(st: State, id) {
   const p = st.pawns[id];
   if (!p || !p.control) return;
   delete p.control;
@@ -195,7 +196,7 @@ VB.counter(
   'planFeed',
   'Plans looked at by the feeder: each step, one a pawn whose controller holds a plan (sim/player playerStep, VB-1746)',
 );
-function queueStep(st) {
+function queueStep(st: State) {
   for (const id of planners(st)) {
     VB.count.planFeed++;
     if (living(st, id)) continue;
@@ -568,7 +569,7 @@ function givenTo(st, day, key, id) {
 // else a daily task the household's day leaves unmanned (vitalJob); else the first routine kind not begun today with a job of its
 // household it may take; else the first task that may be taken now (taskCmd). A command queued by hand goes first: with one
 // queued, null. Reads only; writes nothing.
-function nextOf(st, id) {
+function nextOf(st: State, id) {
   const pp = planOf(st, id);
   if (!pp || living(st, id) || handOf(st, id)) return null;
   if (asleepAt(pp.sleep, cal(st.t).hour)) {
@@ -597,7 +598,7 @@ const markOf = (m, t) =>
 // WAITS reason: its own (taskCmd) first, then what goes before it (a command by hand, the sleeping hours, a routine kind, an earlier
 // task); and `idle`: null, or why the plan as a whole has the pawn do nothing now though it holds tasks or a routine (a command by
 // hand holding the queue, named with the hour it was begun; else the first task's reason). The reads nextOf makes; writes nothing.
-function waitsOf(st, id) {
+function waitsOf(st: State, id) {
   const pp = planOf(st, id);
   if (!pp) return { tasks: [], idle: null };
   const dead = living(st, id),
@@ -634,7 +635,7 @@ function waitsOf(st, id) {
 //   since it (Sim.replay). Commands the simulation issues itself are not inputs and are not here; neither are the debug drawer's
 //   direct mutators, the page's flags nor the frame (Sim.inhabit, uninhabit, succeed: sim/player), so a replay holds for a run whose
 //   frame is unchanged since its save. Written here only; plain data, saved
-function command(st, cmd) {
+function command(st: State, cmd) {
   const c = cmd || {};
   if (!st.commanded) st.commanded = [];
   st.commanded.push({ tick: st.tick, cmd: copy(c) });

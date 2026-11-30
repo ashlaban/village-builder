@@ -1,4 +1,5 @@
 // @sys sim/journeys [agency]: a stay whose bed is where its leg ends (VB-287; design.md, Between villages: A journey, Provisions and the season):
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { cal, DAY, WORK, SPEED, TRAVEL } from './rules.ts';
 import { CHILD } from './roles.ts';
@@ -26,7 +27,7 @@ M_sim_eventkinds.eventKinds('sim/journeys', {
   arrived: { keep: 'generation' }, // the journey's end (VB-287)
 });
 
-function addFetchStop(st, pawn, stop) {
+function addFetchStop(st: State, pawn, stop) {
   const stay = stayOf(st, pawn);
   if (!stay) return false;
   stay.gift.stops.push(stop);
@@ -35,7 +36,7 @@ function addFetchStop(st, pawn, stop) {
 // Pawn `pawn`, setting out to its new home in another village (a move's journey, not yet turned back), bears `stops` there (VB-675: a
 // start in life lies where it was taken, and is carried): its journey becomes a fetch for household `to`, first to the place the
 // first stop lies, a load at a time. False when it is not on such a journey.
-function bear(st, pawn, to, stops) {
+function bear(st: State, pawn, to, stops) {
   const j = stayOf(st, pawn);
   if (!j || j.why !== 'move' || j.back || j.to !== st.farmsteads[st.households[to].farmstead].house) return false;
   j.why = 'fetch';
@@ -87,7 +88,7 @@ function hoursTo(st, from, at, v) {
 // door at once (one indoors at night walks when its day starts, at 6:00). A pawn already on the road walks on to the new home; one
 // lodging away turns for home with its pack, from its bed. `carry` false: its provisions come from the new household (settlers, who walk
 // on their stakes).
-function moved(st, a, old, hh, carry = true) {
+function moved(st: State, a, old, hh: Household, carry = true) {
   const f = st.farmsteads[hh.farmstead];
   if (old) driveHome(st, old, a.id); // the old household's herds it had out are left by that farm (its herder is no longer a member)
   if (travelling(a)) return retarget(st, a, f.house);
@@ -135,7 +136,7 @@ function finishMove(st, a) {
   moved(st, a, old === null ? null : st.households[old], st.households[st.pawns[a.id].household], carry);
 }
 // A child born to a mother away from home (VB-425; no teleporting): it is where she is, outdoors, and walks to its home as she does.
-function placeBorn(st, a, mother, hh) {
+function placeBorn(st: State, a, mother, hh: Household) {
   const m = st.agents[mother];
   if (m.away === undefined) return waitIndoors(st, a, true);
   standBy(st, a, m);
@@ -144,7 +145,7 @@ function placeBorn(st, a, mother, hh) {
 // A journey starts: provisions from the household it leaves, its record, and the first leg now if a day's walking is left (6:00 to
 // 16:00), else at the next 6:00, from where it stands. A fetch (VB-461) sets out from its own home, for the first place its gift lies.
 // A lodger's stay becomes the journey, with what is left of its pack.
-function setOut(st, a, old, hh, carry, hours, gift = null) {
+function setOut(st: State, a, old, hh: Household, carry, hours, gift = null) {
   const p = st.pawns[a.id],
     f = st.farmsteads[hh.farmstead],
     fetch = !!(gift && gift.stops),
@@ -188,7 +189,7 @@ const visitDays = (hours) => 2 * Math.ceil(hours / TRAVEL.dayWalk) + TRAVEL.stay
 // Pawn a sets out on a visit to village v (sim/visits' due step, its only caller, carrying out the plan made by the verb `visit`): a
 // journey to its green and back, on a ration a day
 // away from its household's grain above the seed.
-function visit(st, a, v) {
+function visit(st: State, a, v) {
   const p = st.pawns[a.id],
     hh = st.households[p.household],
     f = st.farmsteads[hh.farmstead],
@@ -540,7 +541,7 @@ function fetchLeg(st, a) {
 }
 // At the day's end (sim/clock): true while a fetch goes on, and the pawn is left to it. One whose fetch was broken off (its fetcher
 // sent elsewhere or dead) is let go: a child is fetched again, by another if need be, or goes home alone; a fetcher goes home.
-function fetchGoesOn(st, a) {
+function fetchGoesOn(st: State, a) {
   if (a.fetching) {
     if (a.path && (a.fetching.led ? !!a.homeward : a.errand)) return true;
     delete a.fetching;

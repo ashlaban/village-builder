@@ -1,4 +1,5 @@
 // @sys sim/registry [kernel]: load-time rules and ordered contributions; hot values and checked explanations
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 
 // Code, never saved state. Nothing may register once a simulation has been seeded or loaded.
@@ -119,7 +120,7 @@ function checked(id, origin, n, bounds = null) {
   return n;
 }
 VB.counter('ruleValue', 'Rule values read (explanations excluded)');
-function value(st, id, ctx) {
+function value(st: State, id, ctx) {
   VB.count.ruleValue++;
   const { spec, contributions } = ruleOf(id);
   let n = spec.base(st, ctx);
@@ -135,7 +136,7 @@ function value(st, id, ctx) {
 // the hazard u falls in. Below the base it is the owner's (spec.baseCause); above it the excess is shared among the contributions in
 // proportion to the logarithm of each factor, so a share never depends on the order of registering. Allocates nothing; the factors are
 // read again, with their logarithms, only when a draw is below the value, that is when someone dies.
-function draw(st, id, ctx, u) {
+function draw(st: State, id, ctx, u) {
   VB.count.ruleValue++;
   const { spec, contributions } = ruleOf(id);
   if (!spec.baseCause) throw new Error(`Rule ${id} names no causes`);
@@ -159,7 +160,7 @@ function draw(st, id, ctx, u) {
   }
   return last; // rounding at the top of the last share
 }
-function explain(st, id, ctx) {
+function explain(st: State, id, ctx) {
   const { spec, contributions } = ruleOf(id),
     parts = [];
   const base = checked(id, 'base (' + spec.owner + ')', spec.base(st, ctx));

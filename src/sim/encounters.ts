@@ -1,4 +1,5 @@
 // @sys sim/encounters [social]: who meets whom (VB-521; design.md, Where pawns meet; target-v2, section 4.4): a table of encounter kinds, each saying
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ALE_EVENING, RITE, GATHERING } from './rules.ts';
 import { next as rnd } from './rng.ts';
@@ -60,7 +61,7 @@ const herding = (a) => !a.inside && !!a.mind && a.mind.some((c) => c.kind === 'h
 // A pawn at an occasion it has arrived at, and one standing at occasion o: it set out for it and has arrived (no path left to walk).
 // A pawn inside its own household's house: indoors, and by that house's door (within a map radius of it; sim/agents' homeSpot, placeByDoor).
 // One indoors at another house (moved at night, waiting there for its journey's first leg; VB-287) is not at home (VB-561).
-function atHome(st, a) {
+function atHome(st: State, a) {
   if (!a.inside) return false;
   const hh = st.households[st.pawns[a.id].household];
   if (!hh) return false;
@@ -189,13 +190,13 @@ function inside(st, hh, but, busy, round, found) {
       found.push(st.agents[m]);
 }
 // Those who came to occasion `id` and stand there now, in the order they set out; empty when it is over or unknown.
-function present(st, id) {
+function present(st: State, id) {
   const o = occasionOf(st, id);
   return o ? o.come.filter((p) => standing(st, st.agents[p], o)) : [];
 }
 // The one door by which something is made known to all present at occasion `id` (VB-522's rite, VB-523's stories): those who hear what
 // pawn `by` says there, everyone present but the speaker. It changes nothing itself; the caller makes it known to them.
-function said(st, id, by) {
+function said(st: State, id, by) {
   return present(st, id).filter((p) => p !== by);
 }
 
@@ -203,7 +204,7 @@ function said(st, id, by) {
 // those who came; inside, its housemates inside and its house's callers; outdoors, those near it, a herder also the herders within
 // calling distance, and a caller also the members inside the house it calls at. Pawns talking already this hour (busy[id] === round)
 // are left out.
-function partners(st, a, near, busy, round, found) {
+function partners(st: State, a, near, busy, round, found) {
   found.length = 0;
   fit(st.agents.length);
   if (atOccasion(a)) return ENCOUNTERS.occasion.sample(st, a, near, busy, round, found);
@@ -224,7 +225,7 @@ function partners(st, a, near, busy, round, found) {
 const cellOf = (cx, cy) => cx * 65536 + cy;
 let px = new Float64Array(0),
   py = new Float64Array(0);
-function outdoors(st, placeOf) {
+function outdoors(st: State, placeOf) {
   const NEAR = ENCOUNTERS.outdoors.size,
     FAR = ENCOUNTERS.pasture.reach;
   const out = [],

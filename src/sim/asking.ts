@@ -1,4 +1,5 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.ts';
 import { on } from './events.ts';
@@ -43,7 +44,7 @@ import { handover } from './marriage.ts';
 const AUTUMN = 2;
 // The time an offer made now is due at the moving round: the noon of the round's next day still to come (ASK.passes days from sday
 // ASK.day of autumn), this year's or the next's.
-function dueRound(st) {
+function dueRound(st: State) {
   const first = Math.floor(st.t / YEAR) * YEAR + (AUTUMN * SEASON_DAYS + ASK.day) * DAY + 12;
   for (let d = 0; d < ASK.passes; d++) if (first + d * DAY >= st.t) return first + d * DAY;
   return first + YEAR;
@@ -53,7 +54,7 @@ const headsOf = (st, p) => matchByOf(st, p) === 'heads';
 
 // Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
 // the asker has taken a place.
-function staleWhy(st, o) {
+function staleWhy(st: State, o) {
   const ids = o.basis === 'match' ? [o.gives.man, o.wants.woman] : [o.from, o.to].filter(Number.isInteger);
   for (const id of ids) {
     const p = st.pawns[id];
@@ -94,7 +95,7 @@ VB.counter(
   'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
 );
 // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
-function askMatch(st, id, due, { not = null, only = null, among = null } = {}) {
+function askMatch(st: State, id, due, { not = null, only = null, among = null } = {}) {
   const p = st.pawns[id],
     v = settlementIdOf(st, p),
     man = p.sex === 'm';
@@ -179,7 +180,7 @@ function herSideAsks(st, id, late) {
 // speaks for herself and he does not; the two, and a spokesman of either, answer it at the round as any match (by opinion).
 // 'made', 'held' (an offer of theirs is open), or 'wait' (the gate does not yet allow them: they wait, courting). `round` false: an
 // offer out of the round (a child on the way, VB-555), due at `due`.
-function askCourted(st, id, due = dueRound(st), round = true) {
+function askCourted(st: State, id, due = dueRound(st), round = true) {
   const p = st.pawns[id],
     q = st.pawns[p.courting],
     [m, f] = p.sex === 'm' ? [p, q] : [q, p];
@@ -222,7 +223,7 @@ on('conceivedCourting', (st, d) => {
 // of the two is too hungry to marry it is put off a day at a time, until e.until. Nothing is made where they court no more, one has
 // married, either is in service (it waits for the round: VB-634) or the man holds an offer of another basis; refused or not
 // allowed, they are offered again at the round, by their asking. What came of it, for the tests.
-function offerKnown(st, e) {
+function offerKnown(st: State, e) {
   const f = st.pawns[e.woman],
     m = st.pawns[e.man];
   if (!f.alive || !m.alive || f.courting !== m.id || spouseOf(st, f.id) !== null) return 'gone';
@@ -256,7 +257,7 @@ VB.counter('askings', 'Askings held: a pawn who seeks, on its asking day once a 
 // would, the one it names, or not this year: VB-693, the round's matcher having gone, which did this for it): the player answers
 // the offer. `at`: the asking is held as the last before the round, its offer due at that time (the round run
 // at once). What came of it: 'held', 'match', 'farm', 'place', 'round', 'nobody' (a rung it could ask found nobody) or 'stay'.
-function askFor(st, id, at = null) {
+function askFor(st: State, id, at = null) {
   const late = at !== null,
     due = late ? at : dueRound(st);
   VB.count.askings++;
@@ -350,7 +351,7 @@ function callAround(st, id) {
 VB.counter('asksNobody', 'Askings whose rungs found nobody to ask (sim/asking, VB-823)');
 // Daily at ASK.hour: the askings due, read from the head of the queue (Rules for cost, 4). asksMade counts the offers made, asksNobody
 // the askings whose rungs found nobody to ask.
-function askingDay(st) {
+function askingDay(st: State) {
   courtDay(st);
   while (st.asking.length && st.asking[0].t <= st.t) {
     const id = nextAsking(st);

@@ -1,4 +1,5 @@
 // @sys sim/forest [kernel]: felling, regrowth and clearing of forest tiles
+import type { State, World } from '../types.ts';
 import { B, treeStage, setBiome } from '../world/biomes.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
@@ -10,7 +11,7 @@ const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in
 // Hours to fell a wooded tile's trees and to grub out its stumps (VB-031; also thick scrub cleared, sim/spread).
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
-const wooded = (w, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
+const wooded = (w: World, t) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 
 function stageChanged(st, tile, was) {
   if (treeStage(st.w, tile) !== was) st.treeDirty.add(tile);
@@ -18,7 +19,7 @@ function stageChanged(st, tile, was) {
 
 // A tile with no trees left becomes meadow, for good unless the forest spreads back into it (sim/spread, which hears cutBare); a village
 // whose wood held it reckons its wood again (sim/territory).
-function clearTile(st, tile) {
+function clearTile(st: State, tile) {
   const w = st.w;
   w.trees[tile] = 0;
   w.treesMax[tile] = 0;
@@ -33,7 +34,7 @@ function clearTile(st, tile) {
 
 // The tile a firewood trip of village v cuts on (VB-326), drawn when its job is posted from the stream rng.forest: evenly among the tiles
 // of the village's wood that keep more than WOOD.thin of their trees, else among those with any; -1 when it has none.
-function drawWood(st, v) {
+function drawWood(st: State, v) {
   const w = st.w,
     wood = v.wood,
     thick = (t) => w.trees[t] > WOOD.thin * w.treesMax[t];
@@ -52,7 +53,7 @@ function drawWood(st, v) {
 }
 
 // A completed firewood trip fells one tree on its tile: a forest tile grows it back (st.regrow), scrub as the front grows (sim/spread).
-function fellTree(st, tile) {
+function fellTree(st: State, tile) {
   const w = st.w;
   if (tile < 0 || w.trees[tile] <= 0) return;
   const was = treeStage(w, tile);
@@ -67,7 +68,7 @@ function fellTree(st, tile) {
 
 // Every tree standing on `tile` felled at once (a plot's or a new field's felling step, VB-031, VB-1525): the stumps stay until grubbed
 // (clearTile), nothing grows back. Returns the trees felled, whole ones (ECON.woodPerTrip loads each: a plot's walls, a field's wood).
-function fellAll(st, tile) {
+function fellAll(st: State, tile) {
   const w = st.w,
     n = Math.floor(w.trees[tile]);
   w.trees[tile] = 0;
@@ -77,7 +78,7 @@ function fellAll(st, tile) {
 }
 
 // Once a game day: tiles with some trees but fewer than their maximum grow back.
-function growTrees(st) {
+function growTrees(st: State) {
   const w = st.w;
   for (const tile of st.regrow) {
     const max = w.treesMax[tile],

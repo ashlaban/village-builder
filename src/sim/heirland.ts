@@ -1,4 +1,5 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
+import type { Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, cal } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -26,7 +27,7 @@ const RENT = 0.5;
 const BASIS = 'inherited';
 // A sibling of the heir wants land of farm f: alive, grown (a child founds no household), without a farm or a plot of its own or its
 // spouse's, and living in the farm's village.
-function wantsLand(st, q, f) {
+function wantsLand(st: State, q, f) {
   const p = st.pawns[q];
   return p.alive && p.age >= 18 && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
 }
@@ -51,7 +52,7 @@ function apportion(n, parts) {
 // of the farm's fields not already split off, weighted by wt (daughterShare, sim/terms shareWeight), each part kept together (the field
 // furthest from the house, then those nearest it) and given a house site by them (sim/expansion splitSite); one for whom there is no
 // site, or whose part is no field, takes its share in goods. Returns a Map of sibling to the fields it was given.
-function divide(st, hh, heir, sibs, wt) {
+function divide(st: State, hh: Household, heir, sibs, wt) {
   const f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village],
     given = new Map(),
@@ -118,7 +119,7 @@ on('died', (st, { pawn }) => {
 // (sim/cottage payOwed), to the stake of an owner who lives in that household: the grain stays in the barn it lies in (design.md,
 // Nothing teleports). An owner who lives elsewhere (its own house built, or another household) is not paid until a carry brings
 // it: the rest stays owed. A walk over the owners of live rents, by key.
-function payRent(st) {
+function payRent(st: State) {
   if (!st.obligationsBy) return;
   for (const k of Object.keys(st.obligationsBy.creditor)) {
     const [kind, id] = k.split(':');
@@ -142,7 +143,7 @@ function payRent(st) {
   }
 }
 // The fields of split plot `plot` that its holder (plot.to) still owns, as [farm, field] pairs (VB-034).
-function heldOf(st, plot) {
+function heldOf(st: State, plot) {
   const out = [];
   for (const tile of plot.split || []) {
     const t = st.titles && st.titles.get(tile);
@@ -156,7 +157,7 @@ function heldOf(st, plot) {
 // The house by an heir's fields stands (sim/cottage finishCottage): the fields its holder owns leave the farm they were split from for
 // farm f, before its household is founded (which then takes their use, sim/membership): their titles end, the old household's work on
 // them stops (a load in hand put down, as at a household's end), and they are f's fields, numbered from 0. Returns how many.
-function settle(st, plot, f) {
+function settle(st: State, plot, f) {
   const moved = heldOf(st, plot);
   for (const [from, fd] of moved) {
     emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)

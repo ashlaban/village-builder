@@ -1,4 +1,5 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
+import type { State } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
 //   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
@@ -60,13 +61,13 @@ function index(I, fac) {
 }
 // The facility on tile t, or null; the ids of the owner's facilities (an empty list, never written to, for none). Allocate nothing
 // once the index is built.
-const at = (st, t) => {
+const at = (st: State, t) => {
   const id = idx(st).tile.get(t);
   return id === undefined ? null : st.facilities[id];
 };
-const ofOwner = (st, ref) => idx(st).owner.get(ownerKey(ref)) || NONE;
+const ofOwner = (st: State, ref) => idx(st).owner.get(ownerKey(ref)) || NONE;
 // A new facility of `kind` on `tile` for owner ref, at its first stage (`built`: standing since that hour, whole).
-function make(st, kind, tile, ref, built = null) {
+function make(st: State, kind, tile, ref, built = null) {
   st.facilities ||= [];
   const fac = { id: st.facilities.length, kind, tile, owner: { type: ref.type, id: ref.id }, stage: 0, done: 0 };
   Object.assign(fac, { condition: 1, condAt: st.t, built: null });
@@ -78,7 +79,7 @@ function make(st, kind, tile, ref, built = null) {
 // ---- a record's work: a stage raised, the hours worked on it, a facility mended ----
 // A stage of the facility that plan builds is done (sim/facilities' job kind raisestage; a farm's outbuilding's stage job, through
 // sim/projects stepEnds' effect): the next opens; after the last it stands, whole, and a farm's is drawn anew. Whether it stands now.
-function raiseOn(st, plan) {
+function raiseOn(st: State, plan) {
   const fac = plan.facility === undefined ? null : st.facilities[plan.facility];
   if (!fac || fac.built !== null) return false;
   fac.stage++;
@@ -99,7 +100,7 @@ function workedOn(fac, done) {
   fac.done = done;
 }
 // fac mended whole (sim/facilities' job kind mendfacility).
-function mend(st, fac) {
+function mend(st: State, fac) {
   fac.condition = 1;
   fac.condAt = st.t;
   st.visualDirty = true;
@@ -122,26 +123,26 @@ function ofFarm(st, f, kind) {
     if (st.facilities[id].kind === kind) return st.facilities[id];
   return null;
 }
-const standing = (st, f, kind) => {
+const standing = (st: State, f, kind) => {
   const fac = ofFarm(st, f, kind);
   return fac && fac.built !== null ? fac : null;
 };
 // The steps of a plan building `kind` from the open stage of fac: by default farm f's (sim/makings begin, also asked for what is left to
 // build, sim/upgrade), the half-built one there or a new one at its house; sim/facilities found's own. Writes nothing.
-function stepsOn(st, kind, f, fac = ofFarm(st, f, kind) || { tile: f.house, stage: 0, done: 0 }) {
+function stepsOn(st: State, kind, f, fac = ofFarm(st, f, kind) || { tile: f.house, stage: 0, done: 0 }) {
   return { steps: stepsFor(FACILITY[kind], fac) };
 }
 // The making's plan made (sim/makings made): farm f's `kind` founded at its house, or the half-built one taken up again, and the plan
 // names it.
-function foundOn(st, kind, f, plan) {
+function foundOn(st: State, kind, f, plan) {
   plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id })).id;
 }
 // Farm f's `kind` standing since hour `built` (the farms at seeding, sim/scenarios; an older save's, outbuildingsLoaded).
-const seedOn = (st, f, kind, built = st.t) =>
+const seedOn = (st: State, f, kind, built = st.t) =>
   ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id }, built);
 // Farm f's `kind` gone (a camp landed by hand, sim/scenarios landAlone: nothing stands on it): the record taken out, the ids after it
 // moved down, the index built again. Rare: at the landing, before any plan names a facility.
-function raze(st, f, kind) {
+function raze(st: State, f, kind) {
   const fac = ofFarm(st, f, kind);
   if (!fac) return;
   st.facilities.splice(fac.id, 1);
@@ -152,7 +153,7 @@ function raze(st, f, kind) {
 // as a standing facility, whole; a plan of one under way (its steps all its kind's stages) as a half-built one at its open stage; the
 // fields taken out. A farm of such a save has the field `byre` (every save this build reads: VB-1665 came before its format) and a
 // farm of a later one none of them. `had(f, kind)`: whether the older save's farm with no field of the kind had it standing.
-function outbuildingsLoaded(st, had = () => false) {
+function outbuildingsLoaded(st: State, had = () => false) {
   st.facilities ||= [];
   for (const f of st.farmsteads)
     for (const kind in FACILITY) {

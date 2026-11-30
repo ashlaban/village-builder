@@ -1,4 +1,5 @@
 // @sys sim/grants [agency]: the head's grants on a member's levy (VB-1763; design.md section 7, The levy and own hours: Grant and ask; Leave, and
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, HEALTH, SEASON_DAYS } from './rules.ts';
 import { workRate, MATCH } from './roles.ts';
@@ -30,7 +31,7 @@ const today = (st) => Math.floor(st.t / DAY);
 const endOfWork = (st) => today(st) * DAY + WORK[1];
 const seasonKey = (c) => c.year * 4 + c.season;
 // A pawn's hands: its rate by age (a child's, sim/roles workRate) by its health; hunger, which passes, is the rate's, not the levy's.
-const handsOf = (st, p) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
+const handsOf = (st: State, p) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
 // @state plan.grants @of sim/voice (a household's plan's): absent until its head's first grant, then {season: {pawn id: [at (the season: year × 4 +
 //   season), hours a day by the clock]}, dated: [[pawn id, day (its first game day), days (whole days, at least 1), from (the game
 //   hour it begins on its first day: that day's start for a whole day), with (the pawn its leave means to visit, or null), begun (the
@@ -38,7 +39,7 @@ const handsOf = (st, p) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (1
 //   one for a season and a dated one (leave; a servant's free day at its term, written by its contract, sim/service). Those of a
 //   season or a day past, or of one no longer a member, are dropped at the next grant and at each review of the plan. Plain data,
 //   saved with the plan. Written only by sim/voice (the head's grant, its asks' yes, a leave begun, the pruning).
-const grantsOf = (st, hh) => {
+const grantsOf = (st: State, hh: Household) => {
   const plan = planOf(st, 'household', hh.id);
   return plan && plan.grants ? plan.grants : null;
 };
@@ -68,27 +69,27 @@ function inForce(G, id, day, row) {
   return Math.max(0, row - less);
 }
 // The dated grant member id of household hh holds on game day `day` (default today), or null.
-const leaveOn = (st, hh, id, day = Math.floor(st.t / DAY)) => datedOn(grantsOf(st, hh), id, day);
+const leaveOn = (st: State, hh: Household, id, day = Math.floor(st.t / DAY)) => datedOn(grantsOf(st, hh), id, day);
 // The dated grants of household hh's plan (for sim/voice's hour), or none.
-const datedOf = (st, hh) => {
+const datedOf = (st: State, hh: Household) => {
   const G = grantsOf(st, hh);
   return G ? G.dated : [];
 };
 // The leave (a dated grant, sim/levies) pawn id holds today on its household's plan, or null
-function grantOf(st, id) {
+function grantOf(st: State, id) {
   const p = st.pawns[id],
     hh = p && p.household !== null ? st.households[p.household] : null;
   return hh && !hh.dissolved ? leaveOn(st, hh, id) : null;
 }
 // The hour leave g begins today: its own hour on its first day, the day's start after
-const startOf = (st, g) => (g[1] === today(st) ? g[3] : today(st) * DAY);
+const startOf = (st: State, g) => (g[1] === today(st) ? g[3] : today(st) * DAY);
 // Is pawn id on leave now: a lookup of its household's grants, for the allotment of every member (sim/fit allotted).
-function on(st, id) {
+function on(st: State, id) {
   const g = grantOf(st, id);
   return !!g && st.t >= startOf(st, g) && st.t < endOfWork(st);
 }
 // The leave pawn id holds today, {from, until (game hours), begun, with (the pawn it means to visit, or null), days}, or null
-const leaveOf = (st, id) => {
+const leaveOf = (st: State, id) => {
   const g = grantOf(st, id);
   return g ? { from: startOf(st, g), until: endOfWork(st), begun: g[5] === today(st), with: g[4], days: g[2] } : null;
 };

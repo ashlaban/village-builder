@@ -1,4 +1,5 @@
 // @sys sim/storehouse [material]: the storehouse on posts (*härbre*) as a building (VB-1898; design.md, Settlements and look, Farmstead, 27 Nov):
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { BUILD } from './rules.ts';
 import * as Projects from './projects.ts';
@@ -19,7 +20,7 @@ import * as Fac from './facilityrecords.ts';
 
 // Why household hh may not begin a storehouse now, or null: a farm of its own with none, its cottage built, a village wood to fell its
 // timber in, none under way; beside any other project (VB-1668), as the byre.
-function storehouseWhy(st, hh) {
+function storehouseWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   if (Fac.standing(st, f, 'storehouse')) return `${f.name} has a storehouse`;
@@ -64,22 +65,22 @@ const KINDS = {
 // ---- the grain it keeps ----
 // The grain household hh's store would lose today with no storehouse: by grain's keeping (sim/goods), its tiers `yearNeed` (a year of
 // the household's need) held each.
-function grainLoss(st, hh, yearNeed) {
+function grainLoss(st: State, hh: Household, yearNeed) {
   const g = grainOf(hh);
   return g > 0 ? dayLoss(st, GRAIN, g, yearNeed) : 0;
 }
 // What household hh's farm loses of its grain, as a share of a farm without a storehouse: BUILD.storehouse.loss with one.
-function storeLoss(st, hh) {
+function storeLoss(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return f && Fac.standing(st, f, 'storehouse') ? BUILD.storehouse.loss : 1;
 }
 // ---- the storehouses the run begins with ----
 // At seeding (sim/scenarios makeState): every farm has its storehouse, as every farm kept its grain before VB-1898.
-function seedStorehouses(st) {
+function seedStorehouses(st: State) {
   for (const f of st.farmsteads) Fac.seedOn(st, f, 'storehouse');
 }
 // A camp landed by hand (sim/scenarios landAlone): nothing stands on it, a storehouse neither.
-const noStorehouse = (st, f) => Fac.raze(st, f, 'storehouse');
+const noStorehouse = (st: State, f) => Fac.raze(st, f, 'storehouse');
 // A save from before VB-1898 (no farmstead.storehouse): its farm reads as having its storehouse, as the grain's keeping assumed then;
 // but a farm landed by hand (f.camp defined, sim/camp) none, as none was drawn on it: only what it built stands (sim/facilities
 // outbuildingsLoaded asks).

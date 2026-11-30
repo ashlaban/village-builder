@@ -1,4 +1,5 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -208,7 +209,7 @@ function aldermanMeeting(st, s, people) {
 const CULTURE_STEP = VILLAGE_STEPS,
   MEETING_STAGES = VILLAGE_STEPS + 2;
 // The villages whose turn is step n of the window (sim/occasions, villageTurn): f(k) for each, in order.
-function villagesOfStep(st, n, f) {
+function villagesOfStep(st: State, n, f) {
   const villages = st.villages.length,
     year = cal(st.t).year,
     at = (j) => (((j + year) % villages) + villages) % villages; // the village on slot j (villageSlot's inverse)
@@ -223,7 +224,7 @@ function villagesOfStep(st, n, f) {
   )
     f(at(j));
 }
-function meetingStage(st, n) {
+function meetingStage(st: State, n) {
   st.cenv.t = st.t / YEAR;
   if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v) => villageMeeting(st, v));
   else if (n === CULTURE_STEP) {
@@ -598,7 +599,7 @@ function weighProposals(st, s, decides) {
   }
   return taken;
 }
-function routinesMeeting(st, s, o, people = membersOf(st, s.id)) {
+function routinesMeeting(st: State, s, o, people = membersOf(st, s.id)) {
   const v = st.villages[s.id];
   if (!v || !people.length) return null;
   const { voices, came, quorum } = attendance(st, s, o, people),
@@ -634,7 +635,7 @@ function routinesMeeting(st, s, o, people = membersOf(st, s.id)) {
   log(st, txt, { kind: 'meetingFailed', village: s.id, n: came, of: voices });
   return txt;
 }
-function holdMeetings(st) {
+function holdMeetings(st: State) {
   for (let n = 0; n <= CULTURE_STEP; n++) meetingStage(st, n);
 } // not the land meeting
 // The day's drift of attitudes (VB-201) runs over the night's 6-minute steps after midnight, a settlement a step (Rules for cost, 5):
@@ -642,7 +643,7 @@ function holdMeetings(st) {
 // the day says what is due, so a run loaded between two steps does the rest.
 const NIGHT_STEPS = 40;
 // Called on steps 1 to NIGHT_STEPS of the day only (sim/clock, CALENDAR: nightCulture).
-function nightCulture(st, step) {
+function nightCulture(st: State, step) {
   const env = st.cenv,
     hk = hooks(st),
     rand = drawer(st.rng.culture);

@@ -1,4 +1,5 @@
 // @sys sim/authored [agency]: an authored step and the default author (VB-1755; design.md section 7, Plans at four scales: Authors; A step at
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
 import { says } from './methods.ts';
@@ -35,7 +36,7 @@ const EVERY = () => every || (every = Object.keys(KINDS).filter((k) => KINDS[k].
 // The expected hours a day of household hh's daily kinds by its head's judgement H: of each such task open now, its work left and its
 // trip; of a daily kind the household lives by every day (`vital` true: the water, the meal) with none open, the kind's hours. A pass
 // over the household's open tasks.
-function reserveOf(st, hh, H = Estimate.headOf(st, hh)) {
+function reserveOf(st: State, hh: Household, H = Estimate.headOf(st, hh)) {
   let h = 0;
   const seen = new Set();
   for (const j of st.jobsBy.get(`household:${hh.id}`) || none) {
@@ -50,7 +51,7 @@ function reserveOf(st, hh, H = Estimate.headOf(st, hh)) {
 }
 // The working hours a day pawn id of household hh has for its own steps: a day's, less its share of the daily work the household's
 // other members (those its day allots) leave over, shared among the members on their own plans, and less its routine's other kinds.
-function ownHours(st, hh, id, H = Estimate.headOf(st, hh)) {
+function ownHours(st: State, hh: Household, id, H = Estimate.headOf(st, hh)) {
   let others = 0,
     own = 0;
   for (const m of hh.members) {

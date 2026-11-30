@@ -2,6 +2,7 @@
 // The setting is Europe of 1300 to 1700, continental and Scandinavian: granite and gneiss are the common ground, limestone and sandstone
 // the building stones, slate, marble and soapstone the rarer ones; iron comes from bogs and from rock, silver with lead, tin only in
 // granite (uplands and hills). gen/geology lays them.
+import type { World } from '../types.ts';
 
 // Bedrock, w.rock's codes. weight: a province's chance of each of the four common rocks; marble and soapstone are lenses (gen/geology VEINS).
 const ROCK = { NONE: 0, GRANITE: 1, LIMESTONE: 2, SANDSTONE: 3, SLATE: 4, MARBLE: 5, SOAPSTONE: 6 };
@@ -49,6 +50,6 @@ const ENDLESS = 65535;
 const FIND = { reach: 2 };
 
 // The key of a tile's bedrock in ROCKS ('granite'), or null where it has none or the world was made without the ground layers.
-const rockKey = (w, t) => (w.rock && w.rock[t] ? ROCKS[w.rock[t]].key : null);
+const rockKey = (w: World, t) => (w.rock && w.rock[t] ? ROCKS[w.rock[t]].key : null);
 
 export { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND, rockKey };

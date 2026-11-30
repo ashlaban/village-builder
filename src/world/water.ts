@@ -2,6 +2,7 @@
 // water (w.waterDepth) with the hours a well of each takes, and the nearest source down the walk to water (w.freshWalk)
 // design.md, Goods and the farming year, Water by the site (VB-1543; laid by VB-1581). gen/water lays the class and the depth, sim/water
 // the walk. Nothing here is a rule of the fetch: these are the map's names and its one reading of a depth.
+import type { World } from '../types.ts';
 
 // A tile's source of fresh water, w.fresh's codes: none (the sea and the shallows are salt), a lake, running water by its flow
 // (world/rivers), marsh, of poor water, and a dug well (the wells a run starts with, sim/water; a village's, sim/green, and a household's, sim/wells).
@@ -47,11 +48,11 @@ const bandMid = (k) => wellHours(((k ? BANDS[k - 1].to : WELL.least) + BANDS[k].
 // (3, 6 and 11 loads).
 const bandStone = (k) => wellStone(BANDS[k].to);
 // Whether tile i is a source of good water: any but marsh.
-const good = (w, i) => w.fresh[i] !== FRESH.NONE && w.fresh[i] !== FRESH.MARSH;
+const good = (w: World, i) => w.fresh[i] !== FRESH.NONE && w.fresh[i] !== FRESH.MARSH;
 // The source the walk to water of tile i leads to: the tile itself where it is a source of good water, else down w.freshWalk from
 // neighbour to neighbour to the tile where the walk ends, a river's own tile or the lake beside a bank; -1 where there is none to walk
 // to (an islet) or the walk is not laid. For the tile card: a few steps, never a search.
-function sourceNear(w, i) {
+function sourceNear(w: World, i) {
   if (!w.fresh) return -1;
   if (good(w, i)) return i;
   if (!w.freshWalk || !(w.freshWalk[i] < Infinity)) return -1;

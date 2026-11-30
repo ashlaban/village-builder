@@ -1,4 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
+import type { State, World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
 import { RIVER, openGround as farmable, byRiver, fertility, clearable, clearedFertility } from './crops.ts';
@@ -27,7 +28,7 @@ const FIELD_RULE = { score: (w, t, d) => fertility(w, t) - FIELD_NEAR * d };
 const useFieldScore = (fn) => {
   FIELD_RULE.score = fn;
 };
-const nextTo = (w, t, set) => {
+const nextTo = (w: World, t, set) => {
   for (let k = 0; k < 6; k++) {
     const j = w.nb[t * 6 + k];
     if (j >= 0 && set.has(j)) return true;
@@ -41,7 +42,7 @@ const nextTo = (w, t, set) => {
 // neighbouring candidate each time; of these blocks, the one with the highest summed score (FIELD_RULE, the head's).
 // Null when no block of n exists. ok (optional): a test every tile of the block passes (a village's fields lie outward of their house).
 // cleared: a wooded tile is read as the meadow it becomes when grubbed (sim/crops clearable; a new village's site, VB-786).
-function placeFields(w, used, house, n, avoid, ok = null, cleared = false, toward = -1) {
+function placeFields(w: World, used, house, n, avoid, ok = null, cleared = false, toward = -1) {
   const score = new Map(),
     may = cleared ? clearable : farmable;
   for (const [t, d] of gateSteps(w, house, FIELD_REACH, gateSide(w, house, toward))) {
@@ -79,7 +80,7 @@ function placeFields(w, used, house, n, avoid, ok = null, cleared = false, towar
 }
 // The score of a house site in a village (VB-688: the generator's and a plot's, sim/expansion findSite, alike): near the green (d walking
 // steps from it), not crowded (touch: houses beside it), on a tile neither stony, wet nor wooded; the land it farms is scored beside it.
-function houseScore(w, t, d, touch) {
+function houseScore(w: World, t, d, touch) {
   const b = w.biome[t];
   return (
     -HOUSE.far * d -
@@ -90,7 +91,7 @@ function houseScore(w, t, d, touch) {
   );
 }
 // cleared: a wooded site, and the wooded land round it, read as the meadow it becomes when grubbed (a new village's site, VB-786).
-function siteScore(w, c, cleared = false) {
+function siteScore(w: World, c, cleared = false) {
   const woodSite = w.biome[c] === B.FOREST || w.biome[c] === B.PINE;
   if (cleared ? !clearable(w, c) || (w.biome[c] !== B.MEADOW && !woodSite) : !farmable(w, c) || w.biome[c] !== B.MEADOW)
     return -1;
@@ -190,7 +191,7 @@ function makeFence(w, infield, centre, owner, stretches, rand, open = false) {
   return out;
 }
 
-function makeFarmstead(w, id, house, fields, village, used) {
+function makeFarmstead(w: World, id, house, fields, village, used) {
   used.add(house);
   for (const j of fields) used.add(j);
   if (w.dev) w.dev[house] = 3; // a house raised in play; a generated one is marked when the land is finished (finishLand)
@@ -213,7 +214,7 @@ function makeFarmstead(w, id, house, fields, village, used) {
 // cache (optional): a Float32Array of NaN that remembers site scores between calls on the same world. A village stands only within reach
 // of a wood: WOOD.least wooded tiles within WOOD.reach walking steps (VB-326), asked only of a site that would be the best so far.
 const NONE = new Set();
-function findSite(w, rand, comp, filter, cache = null) {
+function findSite(w: World, rand, comp, filter, cache = null) {
   let best = -1,
     bs = -Infinity;
   for (let i = 0; i < w.N; i++) {
@@ -251,7 +252,7 @@ const HOUSE = {
   spare: 1,
 };
 function buildVillage(
-  w,
+  w: World,
   used,
   rand,
   center,
@@ -352,7 +353,7 @@ function buildVillage(
   return village;
 }
 // Up to n wooded tiles within WOOD.reach walking steps of `from`, nearest first, none a house or field (`used`) or in `taken`.
-function woodNear(w, used, from, n, taken = null) {
+function woodNear(w: World, used, from, n, taken = null) {
   const out = [];
   for (const [j, d] of bfs(w, from, WOOD.reach, walkable(w)).dist) {
     if ((w.biome[j] === B.FOREST || w.biome[j] === B.PINE) && !used.has(j) && !(taken && taken.has(j)))
@@ -366,7 +367,7 @@ function woodNear(w, used, from, n, taken = null) {
 // bare: the farms keep their houses only; the fields they would have had stay unmade meadow, with their stones. Each village's wood
 // (VB-326): WOOD.perHousehold of the nearest wooded tiles for each of its farms, at least WOOD.least, none another village's; sim/territory
 // reckons it again once the land is held.
-function finishLand(w, villages, farmsteads, used, rand, bare = false) {
+function finishLand(w: World, villages, farmsteads, used, rand, bare = false) {
   if (bare)
     for (const f of farmsteads) {
       for (const fd of f.fields) used.delete(fd.tile);
@@ -399,7 +400,16 @@ function finishLand(w, villages, farmsteads, used, rand, bare = false) {
 }
 // The lone farm, as a village of one farm: the best meadow house site 12 to 40 steps from a village centre, with three fields and a wood
 // in reach (findSite).
-function findLoneFarm(w, used, rand, center, farmsteads, villages = [], fieldsAt = new Set(), yards = new Set()) {
+function findLoneFarm(
+  w: World,
+  used,
+  rand,
+  center,
+  farmsteads,
+  villages = [],
+  fieldsAt = new Set(),
+  yards = new Set(),
+) {
   const { dist: reach } = bfs(w, center, 40, walkable(w));
   let lone = null,
     ls = -Infinity;
@@ -436,7 +446,7 @@ function loneVillage(rand, villages, house) {
   };
 }
 // The farmstead of a house and fields found, in village v; the caller adds it to `farmsteads`.
-function farmIn(w, used, v, house, fields, farmsteads, fieldsAt, yards) {
+function farmIn(w: World, used, v, house, fields, farmsteads, fieldsAt, yards) {
   const f = makeFarmstead(w, farmsteads.length, house, fields, v, used);
   v.farmsteads.push(f.id);
   for (const t of fields) fieldsAt.add(t);
@@ -466,7 +476,7 @@ function addField(w, used, f, yards = new Set()) {
   fieldOn(w, used, f, best);
   return true;
 }
-function fieldOn(w, used, f, tile) {
+function fieldOn(w: World, used, f, tile) {
   used.add(tile);
   f.fields.push(newField(w, f.fields.length, tile));
 }
@@ -474,7 +484,7 @@ function fieldOn(w, used, f, tile) {
 const farmHooks = [];
 // The one generator of settlements, used by every scenario. A scenario chooses sites and sizes; the generator places villages
 // (farms, fields), then names, commons wood and fences. Call addVillage / addLoneFarm in order, then finish().
-function settlementGenerator(w, rand, bare = false) {
+function settlementGenerator(w: World, rand, bare = false) {
   initGates(w); // the houses' gates, set as each is placed (makeFarmstead, VB-1951)
   const used = new Set(),
     farmsteads = [],
@@ -536,7 +546,7 @@ function settlementGenerator(w, rand, bare = false) {
 // on the ring of tiles round any village's green, which stays open, and no nearer the green of its own village v than its house, so
 // the green stays the centre; it may touch a house. Gives the test of a tile, for the farm whose house is `house`.
 // `st`, in play: the ring of a green under way too (its project's tile, sim/green), so that no field is laid beside it before it is built.
-function farmedLand(w, villages, v, house, st) {
+function farmedLand(w: World, villages, v, house, st: State) {
   const ring = new Set();
   for (const u of villages) {
     const planned =

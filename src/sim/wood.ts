@@ -1,4 +1,5 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
+import type { Household, State } from '../types.ts';
 import { PEAT, TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { fireOf } from './house.ts';
@@ -20,9 +21,9 @@ const { reserved } = Stores;
 // The woodpile's goal this season, and the level under which a second hand cuts: the household's standing plan's targets (sim/plans).
 const woodTargets = (st, hh) => targetOf(st.plans.households.get(hh.id), 'wood');
 // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367).
-const fuelFree = (st, hh) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
+const fuelFree = (st: State, hh: Household) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
 // The timber the household holds, felled and home, not yet cut (VB-1653; absent: none), in the woodpile's loads.
-const timberOf = (hh) => (hh.timber > 1e-9 ? hh.timber : 0);
+const timberOf = (hh: Household) => (hh.timber > 1e-9 ? hh.timber : 0);
 // ---- firewood cut wherever timber lies (VB-1931; Kim, 27 Nov 2026: "cut should be possible on any tile with timber that you or
 // nobody owns") ----
 // The timber lying as felled ('wood') or left ('leftTimber'); a building's timber on its way to its site is the building's, not cut.
@@ -107,8 +108,8 @@ const timberKept = (st, hh) => {
   return kept;
 };
 // The timber home that no building step holds back (VB-1932): what a firewood task cuts, whatever the pile holds.
-const timberFree = (st, hh) => Math.max(0, timberOf(hh) - timberKept(st, hh));
-const fireAmount = (st, hh) => {
+const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - timberKept(st, hh));
+const fireAmount = (st: State, hh: Household) => {
   const free = fuelFree(st, hh),
     want = Math.max(woodTargets(st, hh).seasons[cal(st.t).season] - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);
   return free + Math.min(timberFree(st, hh), want);
@@ -437,7 +438,7 @@ const fell = {
 // firewood: the timber home that no building holds back cut into firewood at the house, until it is all cut (VB-1653; VB-1932:
 // whatever the pile holds, its goal the head's to plan for).
 // The pile's free wood against the season's goal (the head's plan's targets, sim/plans), and whether it is short.
-const pileOf = (st, hh) => {
+const pileOf = (st: State, hh: Household) => {
   const plan = st.plans.households.get(hh.id),
     goal = targetOf(plan, 'wood') ? targetOf(plan, 'wood').seasons[cal(st.t).season] : 0,
     free = fuelFree(st, hh);

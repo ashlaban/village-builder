@@ -1,4 +1,5 @@
 // @sys sim/passage [material]: passage on foot (VB-816): a field in crop, and a meadow in grass where the custom says so, marked standing
+import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { costChanged } from './routes.ts';
@@ -42,7 +43,7 @@ VB.counter(
 // Once a day, before the route cache is refreshed (sim/clock): each field and meadow of a farm, and each common field of a village,
 // marked by how it stands. On the year's first day, any tile still marked that no field or meadow holds now (a field given up, a farm's
 // land gone back) is opened.
-function passageDay(st, c) {
+function passageDay(st: State, c) {
   const s = shutOf(st);
   let n = 0;
   for (const f of st.farmsteads) {
@@ -74,7 +75,7 @@ function orphans(st, s) {
     }
 }
 // The count of tiles standing but kept open by the cut-off test, and of those closed (for the reports).
-function counts(w) {
+function counts(w: World) {
   let closed = 0,
     kept = 0;
   if (w.shut)
@@ -86,7 +87,7 @@ function counts(w) {
 }
 // A run seeded on a world (sim/scenarios): no field of a run before it stands closed (a world may be seeded more than once; VB-808 found
 // a test's second run holding the first's marks).
-function unshut(st) {
+function unshut(st: State) {
   if (st.w.shut) st.w.shut.fill(0);
 }
 export { PASSAGE, STANDING, passageDay, counts, unshut };

@@ -1,4 +1,5 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
+import type { Household, State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT } from '../world/geology.ts';
 import { YEAR_DAYS, DAY } from './rules.ts';
@@ -29,7 +30,7 @@ import { mayDig } from './dig.ts';
 // is kept outdoors); urgency: a side craft's (MATCH.urgency's scale), as digging's and tar's: done in the household's slack.
 const SALT = { reach: 12, hours: 10, yield: 10, fuel: 1, stock: 10, seasons: [0, 1, 2], urgency: 0.5 };
 const today = (st) => Math.floor(st.t / DAY);
-const isSpring = (w, t) => !!w.deposit && w.deposit[t] === DEPOSIT.SALT;
+const isSpring = (w: World, t) => !!w.deposit && w.deposit[t] === DEPOSIT.SALT;
 VB.counter(
   'saltGround',
   'Tiles within reach of a house searched for its salt spring, when its want opens, at most once a year (sim/saltpan; VB-700)',
@@ -51,7 +52,7 @@ function search(st, hh, f) {
   return at;
 }
 // The spring household hh boils at, or -1: as last searched, searched again when stale.
-function springOf(st, hh, f) {
+function springOf(st: State, hh: Household, f) {
   let at = hh.saltAt;
   const year = Math.floor(today(st) / YEAR_DAYS);
   if (!at || at.house !== f.house || (at.tile < 0 ? at.year !== year : !mayDig(st, hh, f, at.tile)))
@@ -71,7 +72,7 @@ function fuelTile(st, hh, f, s) {
 }
 const held = (hh) => hh.salt || 0;
 // Whether household hh wants salt: it holds less than its head's target (by default SALT.stock while it keeps animals, none without).
-const wants = (st, hh) => held(hh) < Targets.target(st, hh, 'salt');
+const wants = (st: State, hh: Household) => held(hh) < Targets.target(st, hh, 'salt');
 // Salt as a made good (VB-698): a household with animals keeps a boiling's worth; beyond that, what its spare hours boil, where it has a
 // spring in reach (as last searched: the view reads no new search; a ground not yet searched is taken to have one).
 Targets.made({

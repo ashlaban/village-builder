@@ -1,4 +1,5 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
+import type { State } from '../types.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.ts';
@@ -42,7 +43,7 @@ const HELP_KINDS = MATCH.help.kinds;
 
 // What pawn `id` may read of the state. It filters nothing for now: every pawn knows everything (design.md, What a pawn knows). It is
 // the seam: forPawn reads the world only through its view, so what a pawn has not heard can later be left out here.
-const actorView = (st) => st;
+const actorView = (st: State) => st;
 // An opportunity is a command the pawn could be given, with who it would be for and why it may not be taken now:
 //   {verb, target, args, holder ({type: 'household' | 'village', id}, or null for its own acts), basis ('member', 'servant', 'villager',
 //   'helper' or 'self'), fit (the planner's noise-free bid for work, else null), why (null when the command would be accepted now), kind (a job's
@@ -497,7 +498,7 @@ function offers(st, view, id, out) {
 
 // What pawn `id` may do here (and at tile `near`, if given): its work, its own acts, a cause, and the round's acts; nothing for marriage
 // (Decided, 8 Nov). Read-only: it writes nothing and draws no random number. `view` is actorView's; every read of the world goes through it.
-function forPawn(st, view, id, near = null) {
+function forPawn(st: State, view, id, near = null) {
   const p = view.pawns[id],
     out = [];
   if (!p || p.died !== null || !view.agents[id]) return out;
@@ -514,7 +515,7 @@ function forPawn(st, view, id, near = null) {
 
 // Only the work pawn id may take, as forPawn lists it (VB-1644: the agenda's open work, over its household's and village's jobs); [] for
 // a pawn with no household. Read-only, as forPawn.
-function workFor(st, id) {
+function workFor(st: State, id) {
   const view = actorView(st, id),
     p = view.pawns[id],
     out = [];
@@ -527,7 +528,7 @@ function workFor(st, id) {
 // ---- a choice the moving round will read (VB-1101), for the skip's stop at the round's eve ----
 // The first thing the played pawn, or a member of its household it answers for as head, may do at the round with its wish or custom
 // letting it: {text, spot (a farm's house tile)} or null. Offers it holds are the skip's own stop. Reads only; writes nothing.
-function roundChoice(st, id) {
+function roundChoice(st: State, id) {
   const view = actorView(st),
     p = view.pawns[id],
     hh = p && p.household !== null ? view.households[p.household] : null;
@@ -599,7 +600,7 @@ function bloodKin(st, id, reach) {
 }
 // The successor of pawn id (VB-1121), {id, why: its link to the pawn ('son', 'niece', ...)}, or null: the first of its line by its
 // village's inheritance customs (successorOf, sim/heirranking), read for the played pawn after its death by the customs it died under.
-function successor(st, id) {
+function successor(st: State, id) {
   const left = st.player && st.player.pawn === id ? st.player.left : null,
     q = successorOf(st, id, left ? left.village : null);
   if (q === null) return null;
@@ -608,7 +609,7 @@ function successor(st, id) {
 }
 // The player goes on as its successor, after its pawn's death: id must be the one successor names; with none alive the line has ended
 // (goOnAs, sim/player). Written to the dead pawn's events. True, or why not.
-function succeed(st, id) {
+function succeed(st: State, id) {
   const pl = st.player;
   if (!pl || !pl.left) return 'the played pawn has not died';
   const s = successor(st, pl.pawn);

@@ -1,4 +1,5 @@
 // @sys sim/walking [kernel]: terrain and slope costs, the ground by season compiled into one array a world (VB-808), the discomfort routes are
+import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { YEAR_DAYS, WINTER } from './rules.ts';
 import { bfs } from './hex.ts';
@@ -136,7 +137,7 @@ function onIce(w, i, f) {
   return !!(f & GROUND.lake) && !!w.river && w.river[i] > 0;
 }
 // The cost of crossing tile i on the ground as it stands: compiled (w.ground), or the summer's rule before the run has compiled it.
-function tileCost(w, i) {
+function tileCost(w: World, i) {
   const g = w.ground;
   return g ? g.cost[i] : groundCost(w, i, 0);
 }
@@ -150,7 +151,7 @@ const GROUND = Object.freeze({ snow: 1, marsh: 2, lake: 4, sea: 8, soft: 16 });
 //   a load), a tile again where its cost changed (sim/routes costChanged), a band's rows on a winter's date. Equal to the rule computed
 //   afresh (an invariant).
 // @notstock w.ground: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
-function compileGround(w, rows) {
+function compileGround(w: World, rows) {
   // derived from the world and the season, rebuilt on load; never saved
   w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(rows) }; // lint-allow: owner derived
   for (let i = 0; i < w.N; i++) recost(w, i);
@@ -159,7 +160,7 @@ function compileGround(w, rows) {
 }
 // fn() run on the ground of seasons `rows` (a row's GROUND flags) in place of the ground as it stands, which is put back after: the
 // ground of a normal winter, for the winter table of hours (sim/villagehours). Compiled afresh each call, so that nothing is kept aside.
-function withGround(w, rows, fn) {
+function withGround(w: World, rows, fn) {
   const was = w.ground;
   w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(rows) }; // lint-allow: owner as compileGround's
   for (let i = 0; i < w.N; i++) recost(w, i);
@@ -170,12 +171,12 @@ function withGround(w, rows, fn) {
   }
 }
 // A run seeded on a world: its ground is compiled again at the first step (a world may be seeded more than once).
-function dropGround(w) {
+function dropGround(w: World) {
   w.ground = null; // lint-allow: owner derived, as compileGround's
   REACH.delete(w); // the lists a run before searched, perhaps over its ice
 }
 // Tile i's cost again, on its row's season: true if it changed.
-function recost(w, i) {
+function recost(w: World, i) {
   const g = w.ground;
   if (!g) return false;
   const f = g.season[(i / w.COLS) | 0],
@@ -187,7 +188,7 @@ function recost(w, i) {
   return was !== c;
 }
 // Rows lo to hi (inclusive) come to season f: their tiles are costed again; the tiles whose cost changed are counted.
-function setRows(w, lo, hi, f) {
+function setRows(w: World, lo, hi, f) {
   const g = w.ground;
   if (!g) return 0;
   let n = 0;
@@ -200,12 +201,12 @@ function setRows(w, lo, hi, f) {
   return n;
 }
 // The rule computed afresh for tile i, on its row's season as compiled (the invariant's).
-const ruleCost = (w, i) => groundCost(w, i, w.ground ? w.ground.season[(i / w.COLS) | 0] : 0);
+const ruleCost = (w: World, i) => groundCost(w, i, w.ground ? w.ground.season[(i / w.COLS) | 0] : 0);
 // Whether ice bears tile i now (a journey's night is not spent on it, sim/legs).
-const iced = (w, i) => !!w.ground && i >= 0 && w.ground.ice[i] === 1;
+const iced = (w: World, i) => !!w.ground && i >= 0 && w.ground.ice[i] === 1;
 // The sea tiles within WINTER.near steps of land (1) or not (0), by the world alone: kept beside it, never saved.
 const NEAR = new WeakMap(); // lint-allow: closure derived from the world alone, as REACH below; holds nothing of a run
-function seaNear(w) {
+function seaNear(w: World) {
   let m = NEAR.get(w);
   if (m) return m;
   const d = new Uint8Array(w.N).fill(255);
@@ -228,9 +229,9 @@ function seaNear(w) {
 }
 // Land a pawn can stand on: what is in walking reach counts steps over it, a house too (the reach searches of sim/hex end at houses),
 // and a closed field or meadow (VB-816: its holder works it; only crossing it is barred).
-const passable = (w, i) => i >= 0 && (tileCost(w, i) < Infinity || ended(w, i));
+const passable = (w: World, i) => i >= 0 && (tileCost(w, i) < Infinity || ended(w, i));
 // Land a route may cross: passable, and not a house or a closed field.
-const through = (w, i) => i >= 0 && tileCost(w, i) < Infinity;
+const through = (w: World, i) => i >= 0 && tileCost(w, i) < Infinity;
 // A house's gate (VB-1951; sim/entrances; Kim, 27 Nov: a hard rule): a walk enters and leaves a house by its gate (w.gate) and no other
 // side. gateMiss: the sides of the step between tiles i and j that miss a house's gate, 0, 1 or 2 (a house to a house); a step that
 // misses one is barred. A gate that opens on land no route may cross (a field closed for its crop, water) is missed by nobody: the
@@ -241,24 +242,24 @@ const gateOff = (w, h, o) => {
   const n = w.nb[h * 6 + s];
   return n !== o && through(w, n) ? 1 : 0;
 };
-const gateMiss = (w, i, j) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
+const gateMiss = (w: World, i, j) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
 // A tile a route may end at but not cross: a house (fields and meadows are crossed, Kim 29 Nov).
-const ended = (w, i) => !!w.dev && w.dev[i] === 3;
+const ended = (w: World, i) => !!w.dev && w.dev[i] === 3;
 // The two tests of sim/hex cutsOff, on the ground as it stands (VB-402, VB-816): `shut`, no route crosses j; `end`, j is a place a
 // route must reach from an open tile beside it (a house).
-const cutTests = (w) => ({
+const cutTests = (w: World) => ({
   shut: (j) => j < 0 || !through(w, j),
   end: (j) => j >= 0 && ended(w, j),
 });
 // Whether `to` is within `steps` steps of `from` over tiles a walker crosses on the summer's ground (groundCost with no season: no ice,
 // no snow; houses, water and rivers away from their crossings bar it), the goal reached whatever it is. A breadth-first search, kept
 // nowhere (VB-329: a field's site reached all year).
-function summerReach(w, from, to, steps) {
+function summerReach(w: World, from, to, steps) {
   if (from === to) return true;
   return bfs(w, from, steps, (j) => j === to || groundCost(w, j, 0) < Infinity).dist.has(to);
 }
 // The rule for breadth-first searches of what is in walking reach (sim/hex bfs): passable tiles only.
-const walkable = (w) => (j) => passable(w, j);
+const walkable = (w: World) => (j) => passable(w, j);
 // The tiles within `steps` walking steps of `from`, in the order the breadth-first search finds them (sim/hex bfs under `walkable`,
 // `from` first): what a house's ground searches scan for the nearest tile that will do (sim/fish, sim/forage, sim/deer), asked for
 // many times a day and the same each time. Where a pawn can stand is the generated world's (not water, not a river away from its
@@ -266,7 +267,7 @@ const walkable = (w) => (j) => passable(w, j);
 // own data: never in `st`, never saved, the same after a load. Should a tile's standing change after all, invalidateReach sees it
 // and the lists are searched again. One list a house and reach asked for, of at most 3 * steps * (steps + 1) + 1 tiles.
 const REACH = new WeakMap(); // lint-allow: closure derived from the world alone, as sim/fish's lakeSize; holds nothing of a run
-function reachTiles(w, from, steps) {
+function reachTiles(w: World, from, steps) {
   let r = REACH.get(w);
   if (!r) REACH.set(w, (r = { lists: new Map(), stood: null }));
   const key = from * 256 + steps;
@@ -284,7 +285,7 @@ function reachTiles(w, from, steps) {
 // What the slope of the step between a and b multiplies its cost by: Tobler's hiking function made symmetric around the flat (VB-438),
 // exp(SLOPE.tobler |S|) for the slope S = SLOPE.grade times the elevation between them, up or down alike (so the way back costs what
 // the way there does), at most SLOPE.max; 1 on the level. Water lies at sea level; a worn path does not flatten a slope.
-const slopeFactor = (w, a, b) => {
+const slopeFactor = (w: World, a, b) => {
   if (!w.he) return 1;
   const ha = w.he[a],
     hb = w.he[b],
@@ -295,7 +296,7 @@ const slopeFactor = (w, a, b) => {
 };
 // Cost of the step between neighbouring tiles a and b: the mean of their costs times the slope's factor (none from ice to ice: VB-808);
 // a closed end (where a route starts or ends) counts as meadow.
-const stepCost = (w, a, b) => {
+const stepCost = (w: World, a, b) => {
   const ca = tileCost(w, a),
     cb = tileCost(w, b);
   return (
@@ -313,7 +314,7 @@ const OPEN_WAY = 2;
 const LANE = 3;
 // Whether tile i is wood a trail is blazed through (VB-447): broadleaf or pine forest, not water, a river, developed ground or a path
 // already (open ground wears its own way). The one test, for the trail's cost here and its jobs (sim/trails).
-function unblazed(w, i) {
+function unblazed(w: World, i) {
   const b = w.biome[i];
   return (
     (b === B.FOREST || b === B.PINE) &&
@@ -327,7 +328,7 @@ function trailCost(w, i) {
   if (!unblazed(w, i)) return tileCost(w, i);
   return (1 + (TERRAIN[w.biome[i]] - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
 }
-const trailStep = (w, a, b) => {
+const trailStep = (w: World, a, b) => {
   const ca = trailCost(w, a),
     cb = trailCost(w, b);
   return (
@@ -337,7 +338,7 @@ const trailStep = (w, a, b) => {
 
 // The discomfort of tile i (DISCOMFORT): its footing, less what its wear has cleared, and its wet; 0 where it is firm (a field, a
 // meadow, the green, a house, a bridge) or closed. Read by the route search only when DISCOMFORT.weight is not 0.
-function discomfort(w, i) {
+function discomfort(w: World, i) {
   if (w.water[i] || (w.dev && w.dev[i])) return 0;
   if (w.river && w.river[i]) return w.crossing[i] === 1 ? DISCOMFORT.ford : DISCOMFORT.bridge;
   const b = w.biome[i],
@@ -346,25 +347,25 @@ function discomfort(w, i) {
 }
 // What a step from a to b costs a walker of load class `cls` to choose (sim/routes): its time (stepCost) weighed by the mean of its
 // tiles' discomfort; its time alone when the weight is 0.
-function choiceCost(w, a, b, cls = 0) {
+function choiceCost(w: World, a, b, cls = 0) {
   const t = stepCost(w, a, b),
     k = DISCOMFORT.weight * DISCOMFORT.load[cls];
   return (k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t) + standingCost(w, a, b, cls);
 }
 // Whether tile i stands in crop or hay off a way (DISCOMFORT.crop): marked shut by sim/passage, worn below OPEN_WAY.
-const standing = (w, i) => !!w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY;
+const standing = (w: World, i) => !!w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY;
 // What the standing crop adds to choosing the step from a to b (DISCOMFORT.crop): half a hex's worth for each of its two tiles that
 // stands, in meadow steps (TERRAIN's meadow, a step's time on flat untrodden meadow), times the walker's load; 0 off the fields.
 // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
 // standing in crop or hay off a way, for sim/routes findRoute's `step`.
-const herdStep = (w, a, b) => (standing(w, b) ? Infinity : stepCost(w, a, b));
-function standingCost(w, a, b, cls = 0) {
+const herdStep = (w: World, a, b) => (standing(w, b) ? Infinity : stepCost(w, a, b));
+function standingCost(w: World, a, b, cls = 0) {
   if (!w.shut) return 0;
   const n = (standing(w, a) ? 1 : 0) + (standing(w, b) ? 1 : 0);
   return n ? (n / 2) * DISCOMFORT.crop * TERRAIN[B.MEADOW] * DISCOMFORT.load[cls] : 0;
 }
 
-function invalidateReach(w, tile) {
+function invalidateReach(w: World, tile) {
   const r = REACH.get(w),
     stands = passable(w, tile) ? 1 : 0;
   if (r && r.stood && r.stood[tile] !== stands) {
@@ -376,7 +377,7 @@ function invalidateReach(w, tile) {
 // The walkable component of `tile` (VB-1667): tiles a pawn walks between on foot share one number, -1 for a tile it cannot stand on.
 // Labelled once for a world, the whole map in one sweep, and kept beside its reach lists (never in `st`, the same after a load); a
 // tile whose standing changes labels it again. What a page asks of every tile (sim/camp's placing) is one lookup.
-function partOf(w, tile) {
+function partOf(w: World, tile) {
   let r = REACH.get(w);
   if (!r) REACH.set(w, (r = { lists: new Map(), stood: null, parts: null }));
   if (!r.stood) {

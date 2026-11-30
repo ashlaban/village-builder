@@ -1,4 +1,5 @@
 // @sys sim/terms [social]: a marriage's terms (VB-276; design.md, Marriage as a negotiation: Terms): the dowry (hemföljd) the bride's house gives
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Norms from './norms.ts';
 import { SHARES } from './rules.ts';
@@ -36,15 +37,15 @@ VB.counter(
 // ---- the valuation: one a household (VB.count.termsValued) ----
 // Household hh's estate as its inheritance divides it (sim/heirs transfer; one reckoning, VB-276): the fields it owns (sim/ownership,
 // VB-311) and its grain at SHARES' rates, less `less` (a widow's dower), never below nothing
-function estateWorth(st, hh, less = 0) {
+function estateWorth(st: State, hh: Household, less = 0) {
   VB.count.termsValued++;
   return Math.max(0, fieldsOwned(st, hh.id) * SHARES.perField + Stores.grainOf(hh) * SHARES.perGrain - less);
 }
 // An heir's weight in a division under custom cu: a daughter's half where the custom halves it
-const shareWeight = (st, cu, q) => (cu.daughterShare === 'half' && st.pawns[q].sex === 'f' ? 1 : 2);
+const shareWeight = (st: State, cu, q) => (cu.daughterShare === 'half' && st.pawns[q].sex === 'f' ? 1 : 2);
 // Household hh's movable worth in rations of customary worth: its grain (rations are the unit of account) and its livestock by kind
 // (a calf, with no worth in the table, counts nothing), the two a dowry is paid in. Reads only.
-function movableWorth(st, hh) {
+function movableWorth(st: State, hh: Household) {
   VB.count.termsValued++;
   if (!hh || hh.dissolved) return 0;
   let n = Stores.grainOf(hh);
@@ -80,7 +81,7 @@ function shareOf(st, hh, id) {
 // The default terms of a match of man and woman to live in household `home`: {dowry, gift}, whole rations of customary worth. The
 // dowry is given by her house, none where she has none or it is the home itself; the gift is booked by his (his house, the household he
 // holds, else the home).
-function defaults(st, man, woman, home) {
+function defaults(st: State, man, woman, home) {
   const from = houseOf(st, woman),
     dowry = from && from.id !== home ? shareOf(st, from, woman) * TERMS.dowryShare : 0,
     his = houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null),
@@ -89,7 +90,7 @@ function defaults(st, man, woman, home) {
 }
 // The terms of match offer o (its man, woman, home and asker read), `set` the asking side's own terms ({dowry} where the woman's side asks,
 // {gift} where the man's does; the played spokesman's): {terms, norms (the defaults, only where the terms differ from them)}, or why not
-function termsFor(st, o, set) {
+function termsFor(st: State, o, set) {
   const why = setWhy(o, set);
   if (why) return why;
   const d = defaults(st, o.gives.man, o.wants.woman, o.gives.home);
@@ -139,7 +140,7 @@ function pay(st, from, to, n, id) {
 }
 // ---- the close of a match (sim/marriage settleMatch): the terms `t` of the married match of man and woman, her house before the
 // marriage `fromId` ----
-function settle(st, man, woman, t, fromId) {
+function settle(st: State, man, woman, t, fromId) {
   const w = st.pawns[woman],
     to = live(st, w.household) ? st.households[w.household] : null;
   if (t.gift > 0) {
@@ -166,16 +167,16 @@ function settle(st, man, woman, t, fromId) {
   );
 }
 // ---- the inheritance's reads (sim/heirs transfer) ----
-const advanceOf = (st, id, hh) => {
+const advanceOf = (st: State, id, hh: Household) => {
   const a = st.pawns[id].advance;
   return a && a.household === hh.id ? a.n : 0;
 };
 // The advance of pawn id on household hh is spent: its estate has been divided
-function settleAdvance(st, id, hh) {
+function settleAdvance(st: State, id, hh: Household) {
   if (advanceOf(st, id, hh) > 0) delete st.pawns[id].advance;
 }
 // The dower widow id is owed by household hh, or 0
-const dowerOf = (st, id, hh) => {
+const dowerOf = (st: State, id, hh: Household) => {
   const d = id === null || id === undefined ? null : st.pawns[id].dower;
   return d && hh && d.household === hh.id ? d.n : 0;
 };
@@ -194,7 +195,7 @@ on('died', (st, e) => {
 });
 // Household hh dissolves (sim/heirs, before its estate is taken): a widow of it holding her dower is paid it in its grain, into her
 // own hands as a share is (what it lacks lapses), before she is placed elsewhere; so no later household owes it
-function dissolving(st, hh) {
+function dissolving(st: State, hh: Household) {
   for (const id of hh.members) {
     const p = st.pawns[id],
       n = dowerOf(st, id, hh);

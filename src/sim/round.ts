@@ -1,4 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -113,7 +114,7 @@ function kinPressure(st, v, men, women, others, taken, married, homeFor) {
 const ROUND_STEPS = VILLAGE_STEPS + 3;
 // The round chooses nobody (VB-693), so run at once it first holds the asking of each who seeks and holds no offer, as its last
 // before the round, due at the round's first step: the year's askings and the round in one (a debug verb, the world's).
-function movingRound(st) {
+function movingRound(st: State) {
   // the first day's noon, or just after now if later, so that what is asked here is answered by the round's steps, not at once
   const noon = Math.floor(st.t / DAY) * DAY + 12,
     from = noon > st.t ? noon : st.t + 1 / 1024;
@@ -122,7 +123,7 @@ function movingRound(st) {
   for (let d = 0; d < ASK.passes; d++) for (let n = 0; n < ROUND_STEPS; n++) roundPhase(st, n, d, from + d * DAY);
 }
 // A step's changes of membership are counted into the crowding once, at its end (VB-1380).
-const roundPhase = (st, n, d = 0, now = st.t) => Crowding.batch(st, () => phase(st, n, d, now));
+const roundPhase = (st: State, n, d = 0, now = st.t) => Crowding.batch(st, () => phase(st, n, d, now));
 function phase(st, n, d, now) {
   if (n < VILLAGE_STEPS) {
     if (n === 0 && d === 0) {

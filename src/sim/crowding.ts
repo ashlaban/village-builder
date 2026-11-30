@@ -1,4 +1,5 @@
 // @sys sim/crowding [kernel]: a household's crowding (VB-766), the people within CROWD.steps of its house, and the death.hazard factor it gives, kept as arrays
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { hexSteps } from './hex.ts';
 
@@ -26,7 +27,7 @@ const set = (st, id, n) => {
   st.crowdN[id] = n;
   st.crowd[id] = factorOf(n);
 };
-function rebuild(st) {
+function rebuild(st: State) {
   pend = null;
   st.crowdN = [];
   st.crowd = [];
@@ -47,7 +48,7 @@ function flush(st) {
   pend = null;
   for (const [id, n] of p) if (n !== 0) apply(st, st.households[id], n);
 }
-function batch(st, fn) {
+function batch(st: State, fn) {
   depth++;
   try {
     return fn();
@@ -56,7 +57,7 @@ function batch(st, fn) {
   }
 }
 // Members came (n > 0) or went (n < 0) at household hh.
-function moved(st, hh, n) {
+function moved(st: State, hh: Household, n) {
   if (!st.crowdN || n === 0) return;
   if (depth > 0) {
     (pend || (pend = new Map())).set(hh.id, (pend.get(hh.id) || 0) + n);
@@ -65,7 +66,7 @@ function moved(st, hh, n) {
   apply(st, hh, n);
 }
 // A household just founded on farm f (f.household is set), with its members listed: its own count, and its members added to the near ones.
-function founded(st, hh) {
+function founded(st: State, hh: Household) {
   if (!st.crowdN) return;
   flush(st);
   set(st, hh.id, 0);
@@ -78,17 +79,17 @@ function founded(st, hh) {
   if (hh.members.length) each(st, house, (id) => id !== hh.id && set(st, id, st.crowdN[id] + hh.members.length));
 }
 // A household dissolved: it counts no one, and no one counts it.
-function ended(st, hh) {
+function ended(st: State, hh: Household) {
   if (!st.crowdN) return;
   flush(st);
   set(st, hh.id, 0);
 }
 // The factor the death roll reads for a pawn: no household, none.
-const factor = (st, p) => (p.household === null || p.household === undefined ? 1 : st.crowd[p.household]);
-const note = (st, p) =>
+const factor = (st: State, p) => (p.household === null || p.household === undefined ? 1 : st.crowd[p.household]);
+const note = (st: State, p) =>
   `crowded: ${p.household === null ? 0 : st.crowdN[p.household]} people within ${CROWD.steps} steps`;
 // A fresh count, for the invariant: the households of live farms, by their members.
-function fresh(st, id) {
+function fresh(st: State, id) {
   const hh = st.households[id],
     house = st.farmsteads[hh.farmstead].house;
   let n = 0;

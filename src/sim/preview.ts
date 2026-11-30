@@ -1,4 +1,5 @@
 // @sys sim/preview [agency]: what a yes to an open offer would bring (VB-1100; design.md, Marriage as a negotiation, The player's doors): the
+import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ECON } from './rules.ts';
 import { issue } from './commands.ts';
@@ -17,7 +18,7 @@ import { careForOrphans } from './service.ts';
 
 // Household hh's food in days of need: grain above the seed set aside, meals and the larder, over a day's rations of its living
 // members; null with nobody to feed. (The page's farm and the offer read this one measure.)
-function foodDays(st, hh) {
+function foodDays(st: State, hh: Household) {
   let need = 0;
   for (const m of hh.members) {
     const q = st.pawns[m];
@@ -65,7 +66,7 @@ VB.counter(
 // (household ids, null for none), as ('spouse', 'child', 'ward' or 'kin')}], farms [{household, before (its holder now), holder,
 // trustee, guardian, empty}] (each farm the people hold or are first heir to, and the home), heir {before, after} (the home's first
 // heir, or null), food {before, after} (the home's food in days of need; foodDays)}. One copy of the state; reads st only.
-function offerPreview(st, offerId, viewer = null) {
+function offerPreview(st: State, offerId, viewer = null) {
   const o = st.offers.find((x) => x.id === offerId);
   if (!o) return null;
   const people = peopleOf(o),

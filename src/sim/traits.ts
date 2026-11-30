@@ -1,4 +1,5 @@
 // @sys sim/traits [kernel]: the twelve traits (design.md, People, Traits, talk and stories; VB-519, on VB-254's stand-ins): four values, four of
+import type { State } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
@@ -59,7 +60,7 @@ const keep = (x) => Math.round(Math.min(TRAITS.bounds[1], Math.max(TRAITS.bounds
 // raisers counted (one alone is the whole mean; none, b is 0: a draw from the culture's distribution, as a placed pawn's). The chance is
 // normal with spread TRAITS.sd × √(1 − b² × k / of²), k the parents known, so the spread stays TRAITS.sd from one generation to the next
 // however many are known (√(1 − b²/2) for two, the design's; VB-519's review).
-function pass(st, mean, b, a = null, c = null, of = 2) {
+function pass(st: State, mean, b, a = null, c = null, of = 2) {
   const k = (a === null ? 0 : 1) + (c === null ? 0 : 1),
     bb = of > 0 ? b : 0,
     pull = of > 0 ? ((a === null ? 0 : a - mean) + (c === null ? 0 : c - mean)) / of : 0,
@@ -89,7 +90,7 @@ function place(st, id) {
 }
 // A child born: temperament and aptitudes from its father and mother by birth around 0.5, for good; its values from them around its
 // culture's means, as a child's, until they set at 15. Twelve draws, in order.
-function born(st, id) {
+function born(st: State, id) {
   const p = st.pawns[id],
     cv = cultureValues(st, id),
     t = new Array(N);
@@ -114,7 +115,7 @@ function raisers(st, id) {
 // At TRAITS.setAge, once (sim/lifecycle's daily walk, where the age rolls over): the values drawn again, for good, from those who raised
 // it (one of them alone if there is one, its culture's means if none), around its culture's means (four draws, in order); and a hungry
 // childhood takes from body and wits (no draw). The hungry days are dropped.
-function setAtAge(st, id) {
+function setAtAge(st: State, id) {
   const p = st.pawns[id],
     t = p.traits;
   if (!t) return void (p.leanDays = null);
@@ -139,7 +140,7 @@ function hungryDay(p) {
 // Every pawn without the twelve gets them, in id order: at seed, those a scenario places (the living and the dead on record); at the
 // load of a save made before them, keeping the values it has (VB-254's five, or VB-249's diligence) in place of their draws, drawn all
 // the same so the stream advances as for any pawn. Every pawn without leanDays gets them: 0 for a child under TRAITS.setAge, else null.
-function seedTraits(st) {
+function seedTraits(st: State) {
   for (const p of st.pawns) {
     if (!p.traits || p.traits.length !== N) {
       const had = p.traits ? OLD.map((k, i) => [k, p.traits[i]]) : [];
@@ -154,7 +155,7 @@ function seedTraits(st) {
 }
 // ---- read ----
 // The pawn's trait `name`: the one read of a trait. A pawn without traits reads the middle.
-function of(st, id, name) {
+function of(st: State, id, name) {
   const t = st.pawns[id].traits;
   return t ? t[IDX[name]] : 0.5;
 }
@@ -162,13 +163,13 @@ function of(st, id, name) {
 // 0.5. Reads one trait; allocates nothing.
 const ACTS = TRAITS.acts,
   MOST = Math.max(ACTS.generosity.reserve[0], ACTS.generosity.reserve[1]);
-function act(st, id, name, rule) {
+function act(st: State, id, name, rule) {
   const r = ACTS[name][rule];
   return r[0] + (r[1] - r[0]) * of(st, id, name);
 }
 // The days of its household's need a holder keeps before it gives or lets go of grain (sim/help, sim/hunger, sim/farmclaims, sim/settle):
 // the floor and its own reserve, by its generosity; a household without a holder (id null) keeps the most (VB-520, after VB-484).
-const bufferOf = (st, id) =>
+const bufferOf = (st: State, id) =>
   HELP.floorDays + (id === null || id === undefined ? MOST : act(st, id, 'generosity', 'reserve'));
 // The words of a pawn's traits beyond the reference's 15th and 85th percentiles (TRAITS.label; design.md, The twelve traits), in the
 // order of TRAITS.names: the low word, or the high one. Nothing of a trait between.
@@ -187,13 +188,13 @@ const WORDS = Object.freeze({
   wits: ['slow', 'sharp'],
 });
 // The word of one trait of pawn id, or null between the labels: for a rule explained to the player ("own reserve: open-handed").
-function wordOf(st, id, name) {
+function wordOf(st: State, id, name) {
   const p = st.pawns[id],
     x = of(st, id, name),
     w = x < TRAITS.label.low ? WORDS[name][0] : x > TRAITS.label.high ? WORDS[name][1] : null;
   return w === null || typeof w === 'string' ? w : w[p.sex];
 }
-function labelsOf(st, id) {
+function labelsOf(st: State, id) {
   const p = st.pawns[id],
     t = p.traits,
     out = [];
@@ -212,14 +213,14 @@ function addValues(p, sum) {
   return true;
 }
 // Skill as head of a pawn head since `since` (game hours): the mean of wits and husbandry, plus HEAD.growth a year as head up to HEAD.most.
-const skill = (st, id, since) =>
+const skill = (st: State, id, since) =>
   Math.min(
     1,
     (of(st, id, 'wits') + of(st, id, 'husbandry')) / 2 +
       Math.min(HEAD.most, (HEAD.growth * Math.max(0, st.t - since)) / YEAR),
   );
 // A head's multiplier on one target, of skill s: within HEAD.bias × (1 - s) either way of 1, uniform; drawn from the stream `traits`.
-const biasOf = (st, s) => Math.round((1 + HEAD.bias * (1 - s) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000; // to a thousandth
+const biasOf = (st: State, s) => Math.round((1 + HEAD.bias * (1 - s) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000; // to a thousandth
 const X_PAGE = [
   ['traitLabels', 'labelsOf'],
   ['traitAct', 'act'],
