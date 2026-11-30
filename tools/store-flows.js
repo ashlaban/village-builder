@@ -6,7 +6,7 @@
 //   year of the village's need), target05 (up to half a year), target025 (a quarter), target05+share10 (both).
 //   Prints a line per seed; --json prints the rows instead, a line a village-year, as the run goes.
 require('./help.js')(__filename);
-const VB = require('../src/load.js'), G = VB.gen, Sim = VB.sim, Stores = VB['sim/stores'], Hunger = VB['sim/hunger'];
+const VB = require('../tests/lib/load.js').loadModules({ patchable: true }), G = VB.gen, Sim = VB.sim, Stores = VB['sim/stores'], Hunger = VB['sim/hunger'];
 const Commands = VB['sim/commands'], { HELP, YEAR_DAYS } = VB['sim/rules'];
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const scenario = opt('scenario', 'populous'), seeds = opt('seeds', '7').split(',').map(Number), map = opt('map', 'small');

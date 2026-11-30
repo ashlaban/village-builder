@@ -3,7 +3,7 @@
 // firewood), for every household; the player's plan tasks `fell` (a forest tile of its choosing, n trips) and `firewood` (at the house),
 // their refusals, the page's read of the fire (Sim.fireView), and a save and a load going on the same. On the tiny village of tests/plan.js.
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim, { DAY, YEAR_DAYS } = VB['sim/rules'], { KINDS } = VB['sim/kinds'];
+const VB = require('./lib/load.js').loadModules({ patchable: true }), Sim = VB.sim, { DAY, YEAR_DAYS } = VB['sim/rules'], { KINDS } = VB['sim/kinds'];
 const { WOOD_HOURS } = VB['sim/wood'], Stores = VB['sim/stores'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'), { canon, sha, kept } = require('./lib/canon.js'), { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
@@ -261,7 +261,8 @@ assert.deepStrictEqual([KINDS.wood.gives, KINDS.firewood.needs, KINDS.firewood.g
   assert.match(String(Sim.plan(st, me, 'add', { firewood: f.house })), /no timber is home to cut: fell timber first/);
   // timber a building holds back (a cottage's walls lacking 2 loads): not to cut
   const CP = VB['sim/cottageplan'], farmTimber = CP.farmTimber;
-  CP.farmTimber = (s, x) => (x.id === f.id ? { site: { wood: 0 }, need: 2 * P } : farmTimber(s, x));
+  // the whole shape farmTimber gives: once the modules are ES modules a replaced function is seen by every caller (VB-377), sim/building's too
+  CP.farmTimber = (s, x) => (x.id === f.id ? { key: 'timber:test', site: { wood: 0 }, need: 2 * P, dest: f.house, owner: { type: 'household', id: x.household } } : farmTimber(s, x));
   Stores.put(st, hh, 'timber', 2 * P, 'felling');
   assert.strictEqual(timberFree(st, hh), 0);
   assert.match(String(Sim.plan(st, me, 'add', { firewood: f.house })), /no timber is home to cut but what the household's building holds back/);

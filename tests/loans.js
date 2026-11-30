@@ -5,7 +5,7 @@
 // autumn the debtor repays from its grain above its floor, carried back; unpaid, overdue and due at the next harvest; then defaulted.
 // On the small island of tests/lib/probe.js.
 const assert = require('assert');
-const VB = require('../src/load.js'), Sim = VB.sim, { island } = require('./lib/probe.js'), { checkState } = require('./lib/invariants.js');
+const VB = require('./lib/load.js').loadModules({ patchable: true }), Sim = VB.sim, { island } = require('./lib/probe.js'), { checkState } = require('./lib/invariants.js');
 const { setClock } = require('./lib/clock.js'), Customs = VB['sim/customs'];
 const setPractice = (st, v, c) => { for (const [k, o] of Object.entries(c)) st.cenv.settlements[v].practice[Customs.IDX[k]] = Customs.optIndex(k, o); };
 const { borrow, lack, spareOf, LOAN, harvestAfter } = VB['sim/loans'], { seasonOf } = VB['sim/help'];

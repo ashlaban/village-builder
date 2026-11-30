@@ -11,7 +11,9 @@ const read = (name) => fs.readFileSync(path.join(src, name), 'utf8');
 const list = (name) => JSON.parse(read(name));
 
 async function build() {
-  const entry = list('manifest.json').map((name) => `import ${JSON.stringify('./' + name)};`).join('\n');
+  // After the move to ES modules (VB-376), src/load.js is the one entry: it imports the modules in manifest order and builds VB.
+  const esm = fs.existsSync(path.join(src, 'package.json'));
+  const entry = esm ? "import './load.js';" : list('manifest.json').map((name) => `import ${JSON.stringify('./' + name)};`).join('\n');
   const out = await esbuild.build({
     stdin: { contents: entry, resolveDir: src, sourcefile: 'main.js', loader: 'js' },
     bundle: true, write: false, format: 'iife', target: 'es2022', legalComments: 'none', charset: 'utf8', logLevel: 'warning',
