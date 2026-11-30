@@ -1014,3 +1014,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-384](backlog/VB-384.md) | strict, measured, with a baseline that only falls | yardstick | 3 | S | Add `tsconfig.strict.json` (`strict`, plus `noUncheckedIndexedAccess` to be decided) over all modules and a script that counts its errors by file and . |
 | [VB-2132](backlog/VB-2132.md) | Land year step 3: one exit for a crop's end | - | 2 | S | The five places a field's crop ends (carried in, lost to frost, left standing, rotted in stooks, left with its farm) share one exit |
 | [VB-2133](backlog/VB-2133.md) | Land year step 4: field tasks' stages from the table | - | 2 | S | The stage each field task is done at and the one it leaves read from sim/landyear TASKS |
+| [VB-2134](backlog/VB-2134.md) | Land year step 5: the calendar shows every task window | - | 2 | S | The calendar's rows read sim/windows: sowing, harvest from ripe to the window's close, haymaking, frost |
