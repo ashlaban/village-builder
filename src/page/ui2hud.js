@@ -165,24 +165,32 @@ function meHTML(id) {
   if (log.length) h += `<h3>Lately</h3><ul class="u2-log">${log.map((e) => `<li>${esc(e.text)}</li>`).join('')}</ul>`;
   return h;
 }
-function fieldLine(fd, i) {
+// A field's name: what is planted on it (Kim, 30 Nov: "Barley field", not a number); fallow and overgrown say so.
+function fieldName(fd) {
+  const C = VB['sim/crops'].CROPS[fd.crop];
+  if (fd.stage === 'fallow' || fd.stage === 'scrub') return 'Overgrown field';
+  if (!C || C.fallow) return 'Fallow field';
+  return `${fd.crop[0].toUpperCase()}${fd.crop.slice(1)} field`;
+}
+function fieldLine(fd) {
   const CROPS = VB['sim/crops'].CROPS,
     C = CROPS[fd.crop],
     day = Math.floor(st.t / Sim.DAY),
     c = Sim.cal(st.t);
   if (fd.stage === 'sown' || fd.stage === 'growing') {
     const g = Math.min(C.ripe, Math.max(0, day - fd.sown));
-    return [`Field ${i + 1}: ${fd.crop} growing`, `Ripe in ${hudDays(C.ripe - g)}`, 0];
+    return [fieldName(fd), `Ripe in ${hudDays(C.ripe - g)}`, 0];
   }
-  if (fd.stage === 'ripe') return [`Field ${i + 1}: ${fd.crop} is ripe`, 'Reap it now', 2];
-  if (fd.stage === 'stooks') return [`Field ${i + 1}: ${fd.crop} in stooks`, 'Carry in and thresh', 1];
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') return [`Field ${i + 1}: overgrown`, 'Clear it again', 1];
-  if (C.fallow) return [`Field ${i + 1}: fallow this year`, 'Till it in summer', 0];
+  if (fd.stage === 'ripe') return [fieldName(fd), 'Ripe: reap it now', 2];
+  if (fd.stage === 'stooks') return [fieldName(fd), 'In stooks: carry in and thresh', 1];
+  if (fd.stage === 'fallow' || fd.stage === 'scrub') return [fieldName(fd), 'Clear it again', 1];
+  if (C.fallow) return [fieldName(fd), 'Till it in summer', 0];
   const open = c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2],
     left = C.sow[2] - c.sday + 1;
   return [
-    `Field ${i + 1}: ${fd.stage === 'plowed' ? 'ready to sow' : 'to hoe, then sow'} ${fd.crop}`,
-    open ? `${hudDays(left)} left to sow` : `Sowing: ${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`,
+    fieldName(fd),
+    (fd.stage === 'plowed' ? 'Ready to sow: ' : 'Hoe, then sow: ') + // the state the old title said ("Field 2: ready to sow barley")
+      (open ? `${hudDays(left)} left` : `${Sim.SEASONS[C.sow[0]]} days ${C.sow[1] + 1} to ${C.sow[2] + 1}`),
     open ? (left <= 3 ? 2 : 1) : 0,
   ];
 }
@@ -203,7 +211,7 @@ const HUD_STORES = [
 function storeLeft(x, f, unit, good, k) {
   const fi = f.fields.findIndex((q) => q.tile === x.tile),
     mi = f.meadows.findIndex((q) => q.tile === x.tile),
-    at = fi >= 0 ? `field ${fi + 1}` : mi >= 0 ? `hay meadow ${mi + 1}` : 'the wood',
+    at = fi >= 0 ? `the ${fieldName(f.fields[fi]).toLowerCase()}` : mi >= 0 ? 'the hay meadow' : 'the wood',
     n = `about ${Math.round(x.n)} ${unit}`,
     show = Number.isInteger(x.tile)
       ? `<button type="button" class="u2-chip" data-hud="fly" data-tile="${x.tile}">${actIcon('target')} Show</button>`

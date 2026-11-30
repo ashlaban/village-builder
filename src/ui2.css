@@ -104,6 +104,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 .u2-mid { flex: 1; min-height: 0; position: relative; pointer-events: none; }
 /* marks on the land */
 .u2-mark { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
+.u2-mark.u2-pin { position: absolute; } /* not .u2-pin's relative: in the flow, each pin stood a pin lower than its tile (Kim, 30 Nov) */
 /* a pin: an icon in a disc, a number at its shoulder; the words are the tile's callout */
 .u2-pin { pointer-events: none; position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: var(--line); background: var(--glass); color: var(--ink2); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
 .u2-pin svg { width: 20px; height: 20px; }
@@ -116,7 +117,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 @media (prefers-reduced-motion: reduce) { .u2-pin.gap { animation: none; } }
 .u2-pin.next { border-style: dashed; opacity: 0.85; }
 .u2 .far .u2-pin { width: 22px; height: 22px; } .u2 .far .u2-pin svg { width: 15px; height: 15px; } .u2 .far .u2-pin b { display: none; }
-.u2-gauges { pointer-events: none; display: flex; gap: 3px; padding: 3px 5px; margin-top: 30px; border-radius: 8px; border: var(--line); background: var(--glass); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
+.u2-gauges { pointer-events: none; display: flex; gap: 3px; padding: 3px 5px; border-radius: 8px; border: var(--line); background: var(--glass); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
 .u2-gauges i { display: grid; justify-items: center; gap: 1px; font-style: normal; color: var(--ink2); }
 .u2-gauges svg { width: 16px; height: 16px; }
 .u2-gauges .warn { align-self: center; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff7ec; place-items: center; }
@@ -337,7 +338,7 @@ body:has(.genscreen:not([hidden])) .u2, body:not(.ui2) .u2 { display: none; }
 /* wood and the ladder (page/ui2wood, page/ui2build): the fire's warning on the house's wood gauge; the upgrade icon beside the house */
 .u2-gauges i { position: relative; }
 .u2-gauges i > b { position: absolute; right: -6px; top: -6px; width: 15px; height: 15px; border-radius: 50%; background: var(--red); color: #fff7ec; font: 800 11px/15px var(--body); text-align: center; }
-.u2-pin.up { margin-left: 40px; margin-top: -6px; background: #f3dfa6; }
+.u2-pin.up { background: #f3dfa6; }
 .u2-ladder { display: grid; gap: 6px; padding-top: 4px; }
 .u2 .u2-rung { padding: 8px 10px; box-shadow: none; } .u2-rung > svg { width: 28px; height: 28px; }
 .u2-build em.ok { color: var(--pine); }
