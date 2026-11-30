@@ -122,7 +122,7 @@ for (const [rule, want] of [
       if (k >= 0 && !w.dev[k] && through(w, k)) t = k;
     }
     w.dev[t] = 1;
-    f.meadows.push({ id: 0, tile: t, stage: 'grass', fert: 1, held: 0, mown: null, raked: false });
+    f.meadows.push({ id: 0, tile: t, stage: 'grass', fert: 1, held: 0, mown: null });
   }
   const m = f.meadows[0];
   m.stage = 'grass';

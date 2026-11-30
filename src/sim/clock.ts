@@ -288,7 +288,7 @@ const CALENDAR = [
   {
     every: 'day',
     owner: 'sim/fields',
-    note: 'crops grow, weeding falls due, untended fields go wild',
+    note: 'crops grow, untended fields go wild',
     run: (st, c) => fieldsDay(st, c),
   },
   {

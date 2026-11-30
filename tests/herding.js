@@ -65,8 +65,11 @@ for (const j of herdJobs) {
     `${j.key}: pasture ${hexSteps(st.w, f.house, j.site)} steps from the house`,
   );
   const aftermath = f.meadows.some((m) => m.tile === j.site && m.stage === 'aftermath'); // the farm's own meadow, mown and carried
+  // a field broken on the pasture this morning, after the herds went out (since VB-2128 shifted the work, seed 7 has one at 9:00): the
+  // herds keep to it for the day, and the next day's pasture is chosen afresh (todaysPasture)
+  const brokenToday = st.farmsteads.some((g) => g.fields.some((fd) => fd.tile === j.site && fd.used === day));
   check(
-    (!st.used.has(j.site) || aftermath) && !(st.owner[j.site] > 0 && st.owner[j.site] !== hh.id + 1),
+    brokenToday || ((!st.used.has(j.site) || aftermath) && !(st.owner[j.site] > 0 && st.owner[j.site] !== hh.id + 1)),
     `${j.key}: pasture on a field, a house or another's land`,
   );
   for (const id of j.claims) {

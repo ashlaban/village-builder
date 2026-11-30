@@ -33,9 +33,6 @@ function newField(w: World, id, tile, soil = SOIL.start, tilthAt = 0, ground = g
     soil,
     tilth: 0,
     tilthAt,
-    weedOpen: false,
-    weedPosted: null,
-    weedMiss: 0,
   };
 }
 // A save from before VB-1520: each field's ground is its tile's biome, read at load (a field of ground with no row reads meadow).

@@ -269,7 +269,7 @@ const QUANTITIES = [
     holder: 'household',
     kinds: ['smelt', 'mendtools'],
     covers: ['household.tools'],
-    none: 'the tools are mended only to TOOLS.wooden: ploughing, weeding, reaping, mowing and felling go at 1 - TOOLS.share × (1 - TOOLS.wooden) of the rate at best (sim/ironwork, VB-701, VB-121)',
+    none: 'the tools are mended only to TOOLS.wooden: ploughing, reaping, mowing and felling go at 1 - TOOLS.share × (1 - TOOLS.wooden) of the rate at best (sim/ironwork, VB-701, VB-121)',
   },
   {
     id: 'poles',

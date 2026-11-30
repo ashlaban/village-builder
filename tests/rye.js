@@ -92,7 +92,6 @@ assert(
   rye.reaped - rye.sown >= CROPS.rye.ripe && rr.year === 2 && rr.season === 1 && rr.sday >= 6,
   `rye reaped on ${JSON.stringify(rr)}`,
 );
-assert.equal(hours['rye.weed'], CROPS.rye.hours.weed, "rye's one round of weeding is 5 hours");
 assert(rye.held > 0.6 * CROPS.rye.yield && rye.held < 1.3 * CROPS.rye.yield, `rye harvest ${rye.held}`);
 assert(ryeMax >= rye.held - 1, `the rye threshed goes to the store as rye: at most ${ryeMax} held, ${rye.held} reaped`);
 // barley follows in spring of year 3 and is reaped in autumn

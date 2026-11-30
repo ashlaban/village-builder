@@ -25,8 +25,8 @@ import * as Whet from './whetstone.ts';
 
 // @tunable TOOLS: a household's tools (VB-701; Proposed, the numbers of VB-121's plan, no source but the reckoning here, for the tuning
 // run). kinds: the job kinds the tools wear at and speed (ploughing and breaking ground, reaping, felling for a plot, firewood and timber:
-// the plough's share, the spade, the sickle and the axe; VB-121 adds the hoe's weeding and the scythe's mowing, the tending and harvest
-// work done with an iron edge: sowing, hauling and raking are done by hand, basket and rake, and wear nothing); wear: the condition an
+// the plough's share, the spade, the sickle and the axe; VB-121 adds the scythe's mowing, the harvest work done with an iron
+// edge: sowing and hauling are done by hand and basket, and wear nothing); wear: the condition an
 // hour of that work takes (a tenth in 100 hours, about a farm's year of it: docs/tuning.md); share: the part of a hand's rate at that
 // work its tools give, by their condition (at 0 the work
 // goes at 1 - share: a wooden spade still digs); mend: the condition a mending restores; mendHours: its hours, by one hand in the house;
@@ -34,7 +34,7 @@ import * as Whet from './whetstone.ts';
 // seasons: when tools are mended (winter: the slack); wooden: the ceiling without iron (VB-121; Kim, 11 Nov: wooden spades and ards,
 // mended from the household's own wood); autumn: the season in which tools below `autumnBelow` are mended too (after the harvest's wear).
 const TOOLS = {
-  kinds: ['plow', 'break', 'reap', 'fell', 'wood', 'timber', 'weed', 'mow'],
+  kinds: ['plow', 'break', 'reap', 'fell', 'wood', 'timber', 'mow'],
   wear: 0.001,
   share: 0.15,
   mend: 0.1,

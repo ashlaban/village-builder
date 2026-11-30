@@ -576,7 +576,7 @@ function settlementTileInfo(i) {
     const m = f.meadows.find((q) => q.tile === i);
     if (!m) continue;
     const word = {
-      grass: m.raked ? 'Grass growing, raked clean in spring' : 'Grass growing',
+      grass: 'Grass growing',
       mown: 'Mown; the hay is drying',
       aftermath: 'Aftermath: the hay is in',
     }[m.stage];
