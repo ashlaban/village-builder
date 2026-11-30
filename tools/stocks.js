@@ -210,7 +210,7 @@ const LOSS = new Set(['spoilage', 'burn']), TRANSFER = new Set(['gift', 'loan', 
 const SKIP = new Set(['sim/stores', 'sim/saves']); // the stores' own operations, and saving
 // A module's named functions, innermost by line: [{name, from, to}], a job kind's properties as `kind.property`
 function functionsOf(src) {
-  const ast = acorn.parse(src, { ecmaVersion: 'latest', locations: true }), out = [];
+  const ast = acorn.parse(src, { ecmaVersion: 'latest', locations: true, sourceType: /^\s*(import|export)\b/m.test(src) ? 'module' : 'script' }), out = [];
   const add = (name, node) => out.push({ name, from: node.loc.start.line, to: node.loc.end.line, size: node.end - node.start });
   const isFn = (n) => n && /Function/.test(n.type);
   (function walk(node, owner) {

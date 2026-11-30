@@ -463,5 +463,21 @@ VB['draw/rivers'] = M_draw_rivers;
 VB['draw/marks'] = M_draw_marks;
 VB['draw/paint'] = M_draw_paint;
 VB['draw/bake'] = M_draw_bake;
+// Under Node (the tests and tools), setting a module's export through VB fails loudly: an ES module's exports cannot be set from outside,
+// and a plain assignment in a test would otherwise do nothing. A test that replaces a function loads through tests/lib/load.js
+// loadModules({ patchable: true }) (VB-377). In the page, VB['key'] is a plain copy of the module's exports, as the IIFEs' objects were,
+// so the page's tests may replace what the page calls through it (tests/lib/dompage.js, the bake).
+const isModule = (ns) => Object.prototype.toString.call(ns) === '[object Module]';
+if (globalThis.process?.versions?.node) {
+  for (const [key, ns] of Object.entries(VB))
+    if (isModule(ns))
+      VB[key] = new Proxy(ns, {
+        set: (_, name) => {
+          throw new Error(
+            `VB['${key}'].${String(name)} cannot be set: load through loadModules({ patchable: true }) (tests/lib/load.js)`,
+          );
+        },
+      });
+} else for (const key of Object.keys(VB)) if (!(key in M_vb) && key !== 'sim') VB[key] = { ...VB[key] }; // the bundle's namespaces are getters
 globalThis.VB = VB;
 export { VB as 'module.exports' };

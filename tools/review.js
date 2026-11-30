@@ -61,8 +61,9 @@ function facts(text, file) {
   const { parse } = require('acorn'), { dependencies } = require('./dependencies.js');
   const src = /\.[cm]?ts$/.test(file) ? require('./lib/source.js').stripTypes(text) : text, comments = [];
   let tree;
-  try { tree = parse(src, { ecmaVersion: 'latest', onComment: comments }); } catch { out.unparsed = true; return out; }
-  const own = (src.match(/^VB\['([^']+)'\]\s*=/m) || [])[1];
+  const esm = /^\s*(import|export)\b/m.test(src); // an ES module (VB-378): its key is its path under src/
+  try { tree = parse(src, { ecmaVersion: 'latest', onComment: comments, sourceType: esm ? 'module' : 'script' }); } catch { out.unparsed = true; return out; }
+  const own = esm ? (String(file).match(/(?:^|\/)src\/(.+)\.[cm]?[jt]s$/) || [])[1] : (src.match(/^VB\['([^']+)'\]\s*=/m) || [])[1];
   for (const d of dependencies(tree, src, own)) if (!d.dynamic && d.key !== own) out.edges.add(d.key);
   for (const c of comments) for (const m of c.value.matchAll(/@state\s+([\w.[\]]+)/g)) out.state.add(m[1]);
   const keys = (o) => o.properties.filter((p) => p.key).map((p) => p.key.name || p.key.value);
