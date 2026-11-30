@@ -37,6 +37,7 @@ function u2Fold(which) {
     ['cal', u2.calp, u2.cal],
     ['modes', u2.modes, u2.mode],
     ['lenses', u2.lenses, u2.lensbtn],
+    ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
   ]) {
     fold.hidden = which !== k;
     btn.setAttribute('aria-expanded', String(which === k));
@@ -55,7 +56,7 @@ let u2 = null, // the shell's elements, by name
 // the screen and flips under its tile when there is no room above.
 const u2Anchor = new Map();
 const U2_PANEL_Z = 1, // the zoom at which an anchored panel shows at its own size (page/ui2anchor)
-  U2_PANEL_MAX = 1.4; // and the most it grows, zoomed in // id -> {el, tile, html, call}
+  U2_PANEL_MAX = Infinity; // no cap: a fixed size on the landscape, zoomed in as the map is (Kim, 30 Nov) // id -> {el, tile, html, call}
 let u2PlaceKey = '';
 function u2Marks(list) {
   const seen = new Set();
@@ -104,6 +105,9 @@ function u2Place() {
         ...[u2.sitecard, u2.does, u2.dock, u2.sheet].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top),
       ) - 6;
   u2.pins.classList.toggle('far', hex < 15);
+  // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on about as large as the tile's neighbours' centres
+  for (const a of u2Anchor.values())
+    if (a.el.classList.contains('u2-ring')) a.el.style.setProperty('--R', `${(w.R * U2_PANEL_Z * 1.8).toFixed(1)}px`); // scaled with the map
   for (const a of u2Anchor.values()) {
     if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
@@ -144,7 +148,9 @@ function u2Place() {
     }
     a.el.classList.toggle('below', below);
     const up = a.call && !below ? '-100%' : a.call ? '0' : '-50%';
-    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})`;
+    // a tile's ring of acts has a fixed size on the landscape (Kim, 30 Nov): scaled with the map about the tile's centre
+    const ring = a.el.classList.contains('u2-ring') ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})` : '';
+    a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up})${ring}`;
   }
   // a panel anchored in the world (page/ui2anchor): above the mark it unfolds from, or above its hex, and never kept inside the screen,
   // so that it moves with the map and leaves the screen with its anchor (Kim, 29 Nov)
@@ -159,8 +165,8 @@ function u2Place() {
           ? fr.bottom + 2
           : fr.top - 2
         : r.top + r.height / 2 + (w.hy[a.tile] - cam.y) * cam.z + (down ? hex * 0.55 : -hex * 0.55);
-    // a set size in the world (Kim, 29 Nov: a trial): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out, and no
-    // larger than U2_PANEL_MAX times that as it is zoomed in, so that it never covers the screen; scaled about the point at its anchor
+    // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
+    // zoomed in, without a cap; scaled about the point at its anchor
     const s = Math.min(U2_PANEL_MAX, cam.z / U2_PANEL_Z);
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
@@ -185,6 +191,9 @@ function u2Init() {
         ${ICON.menu}</button>
     </div>
     <section class="u2-calsheet u2-card" id="u2Calp" aria-label="The year" hidden></section>
+    <div class="u2-facewrap" id="u2Facewrap" hidden>
+      <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
+      <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
     <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
@@ -242,6 +251,8 @@ function u2Frame() {
   if (!playing && (!u2.calp.hidden || !u2.paces.hidden)) u2Fold(null);
   u2.does.hidden = true; // what the settler does, as words: put away (Kim, 29 Nov)
   u2.dock.hidden = !playing || played() < 0 || !u2.welcome.hidden;
+  // the portrait under the calendar (Kim, 29 Nov): a played pawn's, put away while the year is unfolded over it
+  u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = played() < 0;

@@ -49,6 +49,8 @@ const ACT_PATHS = {
   vtight: '<circle cx="12" cy="12" r="8.5"/><path d="M7.5 12h9"/>',
   vlate: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
   clock: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 2M10 2.8h4M12 2.8V6"/>',
+  // a game day, the unit of the status line's count (Kim, 29 Nov: units are icons): the sun on the horizon
+  day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0M2.5 16.5h19M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2M7 20h10"/>',
   pin: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', // keep
   wait: '<path d="M6 3h12M6 21h12M7.5 3c0 5 9 4.5 9 9s-9 4-9 9M16.5 3c0 5-9 4.5-9 9s9 4 9 9"/>',
   // the yard's buildings and parts (VB-1908): the house's sizes, the outbuildings, a stage's walls and roof, a lock
@@ -125,6 +127,7 @@ const ACT_STEN = {
   vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.3 12h9.4"/>',
   vlate: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6"/>',
   clock: '<circle cx="12" cy="13.5" r="8"/><path class="c" d="M12 9.5v4l2.8 2"/><path class="l" d="M10 2.5h4"/>',
+  day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0z"/><path class="l" d="M2.5 16.5h19M7 20h10"/><path class="c" d="M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2"/>',
   pin: '<path d="M12 21.8s-7-6.5-7-11.6a7 7 0 0 1 14 0c0 5.1-7 11.6-7 11.6z"/><circle class="c" cx="12" cy="10" r="2.3"/>',
   wait:
     '<path d="M5.5 2.5h13v2.2c0 3.6-4.3 5.3-4.3 7.3s4.3 3.7 4.3 7.3v2.2h-13v-2.2c0-3.6 4.3-5.3 4.3-7.3S5.5 8.3 5.5 4.7z"/>' +

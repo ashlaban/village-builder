@@ -84,7 +84,8 @@ function renderCal() {
     else blocks.push({ se, k, n: 1 });
   }
   let h =
-    `<header><b>Year ${u2Year(c)}</b><span>${s[0].toUpperCase() + s.slice(1)} · week ${U2_WEEK[Math.floor(c.sday / 4)]} · day ${c.sday + 1}</span></header>` +
+    `<header><b>Year ${u2Year(c)}</b><span>${s[0].toUpperCase() + s.slice(1)} · ` +
+    `game week ${U2_WEEK[Math.floor(c.sday / 4)]} · game day ${c.sday + 1}</span></header>` +
     `<div class="u2-cyear"><div class="u2-cseasons">${blocks
       .map(
         (x) =>
@@ -123,6 +124,8 @@ function u2SegName(k, kind) {
   if (k === 'hay') return 'haymaking';
   return { sow: 'sowing', grow: 'growing', cut: 'harvest' }[kind];
 }
+// A number's unit as a small grey icon after it (Kim, 29 Nov: units are icons, not words).
+const u2Unit = (icon, name) => `<i class="u2-unit" title="${name}">${actIcon(icon)}</i>`;
 // The panel a tapped bar unfolds: what the bar does not show already, as icons; words behind its i.
 function u2CalPop(t) {
   const CROPS = VB['sim/crops'].CROPS,
@@ -138,7 +141,7 @@ function u2CalPop(t) {
     words =
       t.kind === 'risk' && t.a < 12
         ? 'Night frost is still likely until the thaw, early in spring: no ground is tilled or sown before it.'
-        : `The first frost is expected about autumn day ${d}. A spring crop still standing in its field is lost, and goods left outside spoil.`;
+        : `The first frost is expected about autumn game day ${d}. A spring crop still standing in its field is lost, and goods left outside spoil.`;
   } else if (t.k === 'hay') {
     line = q(goodIcon('meadow')) + pl + q(actIcon('mow')) + ar + q(goodIcon('hay'), undefined, 'out');
     words = 'Meadows are mown from the start of summer to early autumn. Hay feeds the animals through the winter.';
@@ -146,11 +149,13 @@ function u2CalPop(t) {
     line = q(goodIcon('field')) + pl + q(u2CropIcon(t.k), C.seed) + ar + q(u2CropIcon(t.k), C.yield, 'out');
     words = `A ploughed field sown with ${C.seed} of seed gives about ${C.yield} of ${t.k} in a fair year.`;
   } else if (t.kind === 'grow') {
-    line = q(u2CropIcon(t.k)) + q(actIcon('wait'), C.ripe);
+    line = q(u2CropIcon(t.k)) + q(actIcon('wait'), `${C.ripe}${u2Unit('day', 'game days')}`);
     words = `${t.k[0].toUpperCase() + t.k.slice(1)} takes ${C.ripe} game days from sowing to ripe.${C.winter ? ' It stands through the winter.' : ''}`;
   } else {
     line =
-      q(actIcon('mow')) + q(actIcon('clock'), C.hours.reap + C.hours.thresh) + ar + q(u2CropIcon(t.k), C.yield, 'out');
+      q(actIcon('mow'), `${C.hours.reap + C.hours.thresh}${u2Unit('clock', 'hours of work')}`) +
+      ar +
+      q(u2CropIcon(t.k), C.yield, 'out');
     words = `Reaping and threshing a field of ${t.k} takes about ${C.hours.reap + C.hours.thresh} hours. A ripe crop left standing is lost to the frost.`;
   }
   return (

@@ -37,10 +37,13 @@ function anchorMark(hh, f) {
     return null;
   }
   const listed = (body.facts || []).find((x) => x.list && x.k === hud.ainfo); // a chip whose tap opens a list, not a sentence
+  // The chips sit on the panel's edge by its origin (Kim, 29 Nov: chips at the bottom): a panel above its anchor grows upward, so what a
+  // chip unfolds goes above the chips and the chip stays under the finger; a panel below its anchor keeps them at the top.
+  const chips = `<div class="u2-facts">${factChips(body.facts || [], 'ainfo')}</div>`,
+    opened = listed ? listed.list : factWords(body.facts || [], 'ainfo');
   const html =
     `<div class="u2-abody${P.down ? ' down' : ''}"><header><h2>${esc(body.title)}</h2></header>` + // closed by a tap on what it unfolded from (Kim, 29 Nov)
-    (body.html ||
-      `<div class="u2-facts">${factChips(body.facts, 'ainfo')}</div>${listed ? listed.list : factWords(body.facts, 'ainfo')}`) +
+    (body.html || (P.down ? chips + opened : opened + chips)) +
     '</div>';
   return {
     id: `panel-${P.kind}-${P.tile}`,
@@ -67,6 +70,11 @@ const anchorSeasons = (x) => {
     w = Math.floor(h);
   return h - w ? (w ? `${w}½` : '½') : String(w);
 };
+// A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim, 29 Nov: colour is a verdict, and the
+// two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
+function anchorTone(s) {
+  return s.own >= 4 ? 'v0' : s.with >= 4 ? 'v1' : 'v2';
+}
 // The stores as a thin list (Kim, 29 Nov): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
 // the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
 // this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
@@ -87,7 +95,7 @@ function anchorStores(hh) {
       plan = s.with,
       ahead = own >= 4 ? 4 : Math.max(0, own - gone), // seasons from today
       aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
-      tone = own >= 4 ? 'v0' : plan >= 4 ? 'v1' : 'v2',
+      tone = anchorTone(s),
       words =
         own >= 4
           ? 'Lasts a year or more on the store alone'
@@ -99,6 +107,7 @@ function anchorStores(hh) {
       `<span class="u2-anum" title="${n} ${unit}">${n}<i class="u2-unit">${unitIcon()}</i></span>` +
       `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
       `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
+      // the reckoning a panel of its own, unfolded from the seasons (Kim, 29 Nov: explicitly another unfolding panel)
       (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
       '</span></li>';
   }
@@ -185,13 +194,16 @@ function anchorPeople(list) {
         face = url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>',
         age = `<span class="u2-anum">${Math.floor(p.age)}</span>`;
       if (p.id === me)
-        return `<li>${face}<span>${esc(p.given)}</span>${age}<span class="u2-abond"></span><b class="you">${actIcon('me')}</b></li>`;
+        return (
+          `<li data-hud="faceof" data-pawn="${p.id}">${face}<span>${esc(p.given)}</span>${age}` +
+          `<span class="u2-abond"></span><b class="you">${actIcon('me')}</b></li>`
+        );
       const o = me >= 0 ? Math.round(100 * Sim.opinionOf(st, p.id, me)) : 0,
         band = o >= 50 ? 2 : o >= 15 ? 1 : o > -15 ? 0 : o > -50 ? -1 : -2,
         k = me >= 0 ? Sim.bond(st, me, p.id) : null,
         word = k ? Sim.bondWord(st, me, p.id) : '';
       return (
-        `<li>${face}<span>${esc(p.given)}</span>${age}` +
+        `<li data-hud="faceof" data-pawn="${p.id}">${face}<span>${esc(p.given)}</span>${age}` +
         `<span class="u2-abond" title="${esc(word || '')}">${k ? `${bondIcon(k)}<small>${esc(word)}</small>` : ''}</span>` +
         `<b class="o${band}" title="${esc(`Opinion of you: ${o > 0 ? '+' : ''}${o}`)}">${o > 0 ? '+' : ''}${o}</b></li>`
       );
@@ -229,4 +241,84 @@ function anchorGreen(v) {
       : null,
   ].filter(Boolean);
   return { title: v.name, facts };
+}
+// ======== the portrait under the calendar (Kim, 29 Nov) ========
+// A pawn moves, so its panel cannot stand on it: the portrait sits fixed under the calendar button, the played pawn's by default, and
+// its panel unfolds under it. A tap on a person's row in a list (anchorPeople) makes the portrait theirs; folded, it is the played
+// pawn's again. hud.face: the pawn shown (null: the played one); hud.finfo: the chip whose words are open.
+const FACE_VERDICT = (v, good, risk) => (v >= good ? 'v0' : v >= risk ? 'v1' : 'v2');
+function faceFacts(id) {
+  const p = st.pawns[id],
+    a = st.agents[id],
+    doing = Sim.describe(st, id),
+    why = Sim.reasonLine(st, id),
+    kind = a && a.job ? a.job.kind : a && a.mind && a.mind[0] ? a.mind[0].kind : null,
+    M = Sim.moodOf(st, id),
+    facts = [
+      {
+        k: 'doing',
+        icon: kind ? actIcon(KIND_ICON[kind] || 'hoe') : actIcon(a && a.path ? 'walk' : 'idle'),
+        n: '',
+        label: doing,
+        why: `${doing}.${why ? ` ${why}` : ''}`,
+      },
+      {
+        k: 'health',
+        icon: goodIcon('health'),
+        n: String(Math.round(p.health)),
+        cls: FACE_VERDICT(p.health, 70, 40),
+        label: `Health ${Math.round(p.health)}`,
+        why: `Health ${Math.round(p.health)} of 100.`,
+      },
+    ];
+  if (M)
+    facts.push({
+      k: 'mood',
+      icon: goodIcon('mood'),
+      n: String(Math.round(M.mood)),
+      cls: FACE_VERDICT(M.mood, 40, 20),
+      label: `Mood ${Math.round(M.mood)}: ${Sim.moodWord(M.mood)}`,
+      why:
+        `Mood ${Math.round(M.mood)} of 100: ${Sim.moodWord(M.mood)}.` +
+        M.mods.map((x) => ` ${x.label}: ${x.value > 0 ? '+' : '−'}${Math.abs(x.value)}.`).join(''),
+    });
+  if (id === played()) {
+    const S = Sim.sleepOf(st);
+    if (S && S.owed >= 1)
+      facts.push({
+        k: 'sleep',
+        icon: actIcon('clock'),
+        n: String(Math.round(S.owed)),
+        cls: 'v1',
+        label: 'Sleep owed',
+        why: `Owes ${Math.round(S.owed)} ${Math.round(S.owed) === 1 ? 'hour' : 'hours'} of sleep.`,
+      });
+    for (const [icon, words] of hudAils())
+      facts.push({ k: `ail-${icon}`, icon: goodIcon(icon), n: '', cls: 'v2', label: words, why: words });
+  }
+  return facts;
+}
+function faceRender(me) {
+  let id = hud.face === null || hud.face === undefined ? me : hud.face;
+  if (!st.pawns[id] || st.pawns[id].died !== null) {
+    hud.face = null; // a pawn gone: back to the played one
+    id = me;
+  }
+  const p = st.pawns[id],
+    url = faceOf(id),
+    bkey = `${id}|${url ? 1 : 0}`;
+  if (u2.face.dataset.key !== bkey) {
+    u2.face.dataset.key = bkey;
+    u2.face.innerHTML = url ? `<img class="u2-faceimg" src="${url}" alt="">` : actIcon('me');
+    u2.face.setAttribute('aria-label', `${p.given}: what they are doing and how they are`);
+    u2.face.classList.toggle('other', id !== me);
+  }
+  if (u2.facep.hidden) return;
+  const facts = faceFacts(id),
+    key = `${id}|${Math.floor(st.t)}|${hud.finfo}|${facts.map((f) => `${f.k}${f.n}${f.cls || ''}`).join(',')}`;
+  if (u2.facep.dataset.key === key) return;
+  u2.facep.dataset.key = key;
+  u2.facep.innerHTML =
+    `<header><h2>${esc(Sim.fullName(p))}</h2><span class="u2-anum">${Math.floor(p.age)}</span></header>` +
+    `<div class="u2-facts">${factChips(facts, 'finfo')}</div>${factWords(facts, 'finfo')}`;
 }
