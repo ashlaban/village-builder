@@ -108,7 +108,7 @@ function dayStripHTML(A, P) {
         `aria-pressed="${hud.pc === x.pc}" aria-label="${esc(aria)}" title="${esc(name)}">` +
         `${icon}${res ? `<i class="u2-dres">${dayMeter(res)}</i>` : ''}</button>`;
     }
-    h += `</div><span class="u2-dayowed${owed >= 16 ? ' press2' : owed >= 8 ? ' press1' : ''}">${owed >= 8 ? `${actIcon('idle')}${owed}` : ''}</span></div>`;
+    h += `</div><span class="u2-dayowed${owed >= 16 ? ' v2' : owed >= 8 ? ' v1' : ''}">${owed >= 8 ? `${actIcon('idle')}${owed}` : ''}</span></div>`;
   });
   return h;
 }

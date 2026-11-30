@@ -49,7 +49,7 @@ const panelHTML = (P, cls = '') =>
   `<div class="u2-abody${P.down ? ' down' : ''}${cls ? ` ${cls}` : ''}">${panelInner(P)}</div>`;
 /**
  * A reckoning, a panel of its own unfolded down from the number it explains: lines of an icon, a label and a value, the sum lines
- * marked by their class ('sum', 'sum short').
+ * marked by their class ('sum', 'sum v2': short).
  * @param {[string, string, string, string?][]} lines [icon, label, value, class]
  * @returns {string} HTML
  */
@@ -231,7 +231,7 @@ function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
   const sum = Math.round(P.store - P.need.reduce((t, x) => t + x, 0) - (P.spoilt || 0)),
     sumPlan = sum + Math.round((P.intakes || []).reduce((t, x) => t + x.n, 0)),
     net = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`,
-    sigma = (n) => ['<i class="u2-sigma">Σ</i>', '', net(n), n < 0 ? 'sum short' : 'sum'];
+    sigma = (n) => ['<i class="u2-sigma">Σ</i>', '', net(n), n < 0 ? 'sum v2' : 'sum'];
   return reckonHTML([
     [actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`],
     ...need,

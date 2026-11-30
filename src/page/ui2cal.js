@@ -134,7 +134,7 @@ function u2CalPop(t) {
   let line, words;
   if (t.k === 'frost') {
     const d = VB['sim/weather'].frostExpected(st) + 1;
-    line = q(goodIcon('cold')) + ar + q(goodIcon('field'), undefined, 'bad');
+    line = q(goodIcon('cold')) + ar + q(goodIcon('field'), undefined, 'v2');
     words =
       t.kind === 'risk' && t.a < 12
         ? 'Night frost is still likely until the thaw, early in spring: no ground is tilled or sown before it.'
