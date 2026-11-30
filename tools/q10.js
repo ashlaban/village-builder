@@ -59,7 +59,7 @@ function run(VB, calendar) {
             x[k] = (x[k] || 0) + v;
           };
         for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
-          if (VB['sim/hands'].windowEnd(st, j, c) !== null) {
+          if (VB['sim/windows'].windowEnd(st, j, c) !== null) {
             open++;
             openHours += j.hours ?? 0;
           }

@@ -2,12 +2,11 @@
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
-import { CROPS } from './crops.ts';
 import { MATCH, ROLES } from './roles.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
 import { kinNear, villageOf, age, fullName, unplanned, log, atHousehold } from './records.ts';
-import { frostExpected } from './weather.ts';
+import { windowEnd } from './windows.ts';
 import { opinionOf, remember } from './relations.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
@@ -67,19 +66,7 @@ const holderOf = (st, id) => {
     hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
   return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
 };
-// ---- the asker's window ----
-// The last day of the year (season * SEASON_DAYS + day) on which task j can be done, or null when it has none or it is past: the
-// sowing window of its field's crop for hoeing and sowing, the frost the head expects for reaping and carrying the sheaves
-// (sim/weather frostExpected: not this year's drawn day, which nobody knows ahead; VB-1175).
-function windowEnd(st: State, j, c) {
-  const now = c.season * SEASON_DAYS + c.sday;
-  let end = null;
-  if ((j.kind === 'plow' || j.kind === 'sow') && j.field && CROPS[j.field.crop] && CROPS[j.field.crop].sow) {
-    const W = CROPS[j.field.crop].sow;
-    end = W[0] * SEASON_DAYS + W[2];
-  } else if (j.kind === 'reap' || j.kind === 'haul') end = 2 * SEASON_DAYS + frostExpected(st);
-  return end === null || end < now ? null : end;
-}
+// ---- the asker's window (sim/windows windowEnd) ----
 // The working hours from now to the end of day `end` of the year
 const hoursTo = (st, c, end) => (end - (c.season * SEASON_DAYS + c.sday)) * (WORK[1] - WORK[0]) + hoursLeft(st);
 // The hours of help household hh lacks, as its head estimates (VB-476): its windowed tasks, in the order their windows close, against
@@ -398,4 +385,4 @@ function step(st: State) {
     if (st.pawns[id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
   }
 }
-export { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, windowEnd, plannedHelp };
+export { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, plannedHelp };

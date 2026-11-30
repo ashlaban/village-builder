@@ -1,7 +1,7 @@
 // @sys sim/rotations [material]: crop courses, sowing choices and village rotation customs; the head's foresight on what to sow (VB-351)
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
-import { FIELDS, cal, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
+import { FIELDS, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, SOIL } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
@@ -9,6 +9,7 @@ import { log } from './records.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import { isOpen, underCrop } from './landyear.ts';
+import { sowSpan } from './windows.ts';
 
 // ---- rotations (VB-350; design.md, Crops and rotations, The rotation) ----
 // @state farmstead.fields[].rotation @of sim/courses: a key of ROTATIONS (sim/crops), the same on every field of a farm; step: the field's place in it,
@@ -79,10 +80,9 @@ function courseFor(st: State, others, hh: Household) {
     least = Math.min(...at),
     c = cal(st.t),
     wait = (k) => {
-      const W = CROPS[k].sow,
-        first = W[0] * SEASON_DAYS + W[1],
-        last = W[0] * SEASON_DAYS + W[2];
-      return CROPS[k].fallow ? Infinity : c.doy >= first && c.doy <= last ? 0 : (first - c.doy + YEAR_DAYS) % YEAR_DAYS;
+      if (CROPS[k].fallow) return Infinity;
+      const [first, last] = sowSpan(k);
+      return c.doy >= first && c.doy <= last ? 0 : (first - c.doy + YEAR_DAYS) % YEAR_DAYS;
     }; // days until course k is sown
   let i = -1;
   for (let j = 0; j < R.length; j++) if (at[j] === least && (i < 0 || wait(R[j]) < wait(R[i]))) i = j;

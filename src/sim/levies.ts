@@ -21,7 +21,7 @@ import { floorOf } from './hunger.ts';
 import * as M_sim_offers from './offers.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import * as Days from './days.ts';
-import { windowEnd } from './hands.ts';
+import { windowEnd } from './windows.ts';
 import { workedToday } from './work.ts';
 import { setAside } from './gifts.ts';
 import * as Enforcement from './enforcement.ts';
@@ -624,7 +624,7 @@ function fitsLess(st: State, hh: Household, id, hours, c = cal(st.t)) {
   }
   return !(shortOf(st, plan, hh, c, weeks).short > 1e-9);
 }
-// The game week (0 to 2) of the season of c by which step s is due: a routine's, the earliest window its open tasks close in (sim/hands
+// The game week (0 to 2) of the season of c by which step s is due: a routine's, the earliest window its open tasks close in (sim/windows
 // windowEnd: the sowing, the frost before the harvest is in; `ends`, a day of the year by step id), else the step's last day; never
 // a week already past.
 function weekOf(s, c, ends) {
@@ -942,7 +942,7 @@ VB.counter(
   'Tasks of a household weighed for the windowed work a day named would displace (sim/levies, VB-1767)',
 );
 // ---- naming: the levied head's rule, or the verb name ----
-// What naming day d displaces of household hh's windowed work, by its head's reckoning: for each open task whose window (sim/hands
+// What naming day d displaces of household hh's windowed work, by its head's reckoning: for each open task whose window (sim/windows
 // windowEnd) is still open on d, the hours of it left past what the household's hands can do from d to the window's end less the day's.
 function displaced(st: State, hh: Household, c, d, cap, by) {
   const dy = c.season * SEASON_DAYS + c.sday + (d - c.day);
@@ -1075,7 +1075,7 @@ VB.counter(
   "A levied head's reckoning of what keeping a day of an outer levy costs, K (sim/levies costOf, VB-1769)",
 );
 // K: what keeping day d of an outer levy costs household hh with adult id sent (null: any adult, a whole day), in rations, by its
-// head's reckoning, as its demand reckons work at risk (sim/day atRisk): for each open task whose window (sim/hands windowEnd) is still
+// head's reckoning, as its demand reckons work at risk (sim/day atRisk): for each open task whose window (sim/windows windowEnd) is still
 // open on d, the hours the day takes from it past what the household's levied hours to the window's end less the day's cover, times
 // its yield over its hours left (a field's crop, sim/estimate fieldYield; a task due today, a ration a member); weighed by
 // OUTER.hunger below its floor. The hours the day takes: the day's, at most the adult's own levy that day.

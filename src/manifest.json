@@ -50,6 +50,7 @@
   "sim/climate.ts",
   "sim/villagehours.ts",
   "sim/weather.ts",
+  "sim/windows.ts",
   "sim/ties.ts",
   "sim/traits.ts",
   "sim/skills.ts",

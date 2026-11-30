@@ -16,6 +16,7 @@ import * as Pot from './pot.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { dailyNeed, seedPer } from './hunger.ts';
 import { HAY } from './meadows.ts';
+import { HAYING, sowSpan } from './windows.ts';
 import { fuelFree, timberOf, timberFree } from './wood.ts';
 import { GOALS } from './kinds.ts';
 import { controlOf } from './controller.ts';
@@ -221,8 +222,9 @@ function cropDays(fd, c, end, fn) {
     if (first && (fd.stage === 'stooks' || fd.stage === 'ripe')) day = c.day;
     else if (first && fd.sown !== null && fd.sown !== undefined) day = Math.max(c.day, fd.sown + C.ripe);
     else {
-      const open = yearOf(from) + C.sow[0] * SEASON_DAYS + C.sow[1],
-        last = yearOf(from) + C.sow[0] * SEASON_DAYS + C.sow[2];
+      const S = sowSpan(k),
+        open = yearOf(from) + S[0],
+        last = yearOf(from) + S[1];
       day = (from <= last ? Math.max(from, open) : open + YEAR_DAYS) + C.ripe;
     }
     if (day < end) fn(day, k, first);
@@ -368,7 +370,7 @@ function hay(st, hh, f, plan, c, F, dz = null) {
   if (f && H > 0) {
     const y0 = c.day - c.doy,
       mid = y0 + SEASON_DAYS + SEASON_DAYS / 2,
-      last = y0 + 2 * SEASON_DAYS + 2; // the window's last day (sim/meadows, MOW_LAST)
+      last = y0 + HAYING[1]; // the haymaking's last day (sim/windows)
     let lying = 0,
       grass = 0;
     const days = frostDays(st, c),

@@ -1,0 +1,57 @@
+// @sys sim/windows [kernel]: the land year's season windows (VB-2130): for each task with one, its last day of the year and what closes it;
+// the asker's window (sim/hands), the reasons (sim/reasons), the deadlines (sim/ahead) and the haymaking (sim/meadows) read it
+import type { State } from '../types.ts';
+import { SEASON_DAYS, DAY, WORK, YEAR } from './rules.ts';
+import { CROPS } from './crops.ts';
+import { frostExpected } from './weather.ts';
+
+// The haymaking window: mown from summer's first day to autumn's day MOW_LAST (game days)
+const MOW_LAST = 2;
+// A day of the year: season * SEASON_DAYS + day
+const doyOf = (c) => c.season * SEASON_DAYS + c.sday;
+// The haymaking window as days of the year, [first, last]
+const HAYING = Object.freeze([SEASON_DAYS, 2 * SEASON_DAYS + MOW_LAST]);
+// Crop k's sowing window as days of the year, [first, last], or null for a crop that is not sown
+const sowSpan = (k) => {
+  const W = CROPS[k] && CROPS[k].sow;
+  return W ? [W[0] * SEASON_DAYS + W[1], W[0] * SEASON_DAYS + W[2]] : null;
+};
+// For each task kind with a season window: `by`, what closes it (the sowing of its job's field's crop; the frost the head expects,
+// sim/weather frostExpected, never this year's draw: VB-1175; the haymaking); `due`, the task in a few words; `presses`, whether the
+// window presses the asker (sim/hands: help asked, levies at risk, the voice, the reasons). Haymaking does not press yet (land year
+// step 6, Kim 30 Nov: it will).
+const WINDOWS = Object.freeze({
+  plow: { by: 'sowing', due: 'to be ploughed', presses: true },
+  sow: { by: 'sowing', due: 'to be sown', presses: true },
+  reap: { by: 'frost', due: 'to be reaped', presses: true },
+  haul: { by: 'frost', due: 'to be carried in', presses: true },
+  mow: { by: 'haymaking', due: 'to be mown', presses: false },
+});
+// The last day of the year of task j's window, or null for a task with none
+function lastDay(st: State, j) {
+  const W = WINDOWS[j.kind];
+  if (!W) return null;
+  if (W.by === 'sowing') {
+    const s = j.field ? sowSpan(j.field.crop) : null;
+    return s && s[1];
+  }
+  return W.by === 'frost' ? 2 * SEASON_DAYS + frostExpected(st) : HAYING[1];
+}
+// The asker's window: the last day of the year on which task j can be done, or null when it has none that presses or it is past
+function windowEnd(st: State, j, c) {
+  const W = WINDOWS[j.kind],
+    end = W && W.presses ? lastDay(st, j) : null;
+  return end === null || end < doyOf(c) ? null : end;
+}
+// A window of days of the year, span [first, last], in game hours: this year's, or next year's once this year's has closed: {opens
+// (its first day's start of work; for a sowing, the thaw not reckoned), close (its last day's end of work), next (whether next year's)}
+function hoursOf(st: State, span) {
+  const y0 = Math.floor(st.t / YEAR) * YEAR,
+    close = (y) => y + span[1] * DAY + WORK[1],
+    y = close(y0) >= st.t ? y0 : y0 + YEAR;
+  return { opens: y + span[0] * DAY + WORK[0], close: close(y), next: y > y0 };
+}
+// Whether c falls in the haymaking window, and whether this year's is over
+const haying = (c) => doyOf(c) >= HAYING[0] && doyOf(c) <= HAYING[1];
+const hayOver = (c) => doyOf(c) > HAYING[1];
+export { MOW_LAST, HAYING, WINDOWS, hoursOf, doyOf, sowSpan, lastDay, windowEnd, haying, hayOver };

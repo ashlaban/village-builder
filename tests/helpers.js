@@ -250,7 +250,7 @@ const adults = (st, hh) => hh.members.filter((id) => st.pawns[id].alive && age(s
 {
   const { st, j } = make();
   const c = Sim.cal(st.t),
-    end = Hands.windowEnd(st, j, c);
+    end = VB['sim/windows'].windowEnd(st, j, c);
   assert.ok(end !== null, "the hoeing has a window: its crop's sowing");
   assert.strictEqual(Hands.shortOf(st, [[j, 10, 10]], c), 0, 'hands that keep pace finish in the window');
   const short = Hands.shortOf(st, [[j, 10000, 1]], c);
@@ -271,7 +271,7 @@ const adults = (st, hh) => hh.members.filter((id) => st.pawns[id].alive && age(s
     y = st.weather[st.weather.length - 1],
     c = { season: 1, sday: 0 },
     reap = { ...j, kind: 'reap' };
-  const ends = [7, 11].map((d) => ((y.frost = d), Hands.windowEnd(st, reap, c)));
+  const ends = [7, 11].map((d) => ((y.frost = d), VB['sim/windows'].windowEnd(st, reap, c)));
   assert.strictEqual(ends[0], ends[1], 'the drawn frost does not move the window the head reckons to');
   assert.strictEqual(ends[0], 2 * Sim.SEASON_DAYS + W.frostExpected(st), 'the window ends at the expected frost');
 }

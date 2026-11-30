@@ -721,7 +721,7 @@
     Sim.inhabit(K, 0);
     Sim.setAuto(K, K.player.pawn, false);
     const { SEASON_DAYS } = VB['sim/rules'],
-      { MOW_LAST } = VB['sim/meadows'],
+      { MOW_LAST } = VB['sim/windows'],
       m = K.farmsteads[0].meadows[0],
       fd = K.farmsteads[0].fields[1];
     const today = Math.floor(K.t / DAY);

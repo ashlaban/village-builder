@@ -4,7 +4,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, YEAR, cal } from './rules.ts';
+import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { byRiver } from './crops.ts';
 import { emit } from './events.ts';
@@ -18,6 +18,7 @@ import { HAND_REACH } from './byhand.ts';
 import { setOwner } from './ownership.ts';
 import { log, atFarm, atHousehold, age } from './records.ts';
 import { factor, frostSeen } from './weather.ts';
+import { HAYING, doyOf, haying, hayOver, hoursOf } from './windows.ts';
 import * as Projects from './projects.ts';
 import { workStake } from './claims.ts';
 import { freeFor, woodTaken } from './territory.ts';
@@ -244,10 +245,10 @@ function placeMeadows(st: State) {
   }
 }
 // ---- haymaking (VB-133): mow from summer day 1 to autumn day 3, dry a day, carry to the barn (no spring raking: Kim, 30 Nov) ----
-const MOW_LAST = 2,
-  DRY_DAYS = 1;
+// (the window: sim/windows HAYING)
+const DRY_DAYS = 1;
 // Days into the haymaking window, or -1 outside it.
-const hayDay = (c) => (c.season === 1 ? c.sday : c.season === 2 && c.sday <= MOW_LAST ? SEASON_DAYS + c.sday : -1);
+const hayDay = (c) => (haying(c) ? doyOf(c) - HAYING[0] : -1);
 // Hay is wanted while the barn and the hay lying mown hold less than the standing plan's target of winters' need (targets.hayWinters,
 // sim/plans) of the household's animals now, with what the stack loses before the winter (VB-1561: a target met early in the window was
 // fed and spoilt under it by the winter's first day): the stall days still to come before it (sim/byre, HERD.stall) and its spoilage until
@@ -487,18 +488,8 @@ KINDS.hay.can = { source: (st, g) => cocks(g) > 1e-9, cartPays: (st, g) => cocks
 // ---- the goal (VB-1777): one meadow's hay from its mowing (after the meadow's clearing, a project's) until it is home (VB-1650), a
 // task at a tile carried by these kinds' methods (sim/kinds GOALS joins it; a meadow project's tile, a marked or free one, is the
 // registry's reading: `mark`, `project`) ----
-// The haymaking window (summer's first day to autumn's MOW_LAST): whether this year's is over; its opening and its end, this year's or
-// next year's once this year's is over (`next`).
-const hayOver = (c) => c.season > 2 || (c.season === 2 && c.sday > MOW_LAST);
-const yearOf = (st) => Math.floor(st.t / YEAR) * YEAR;
-function hayWindow(st) {
-  const y = yearOf(st) + (hayOver(cal(st.t)) ? YEAR : 0);
-  return {
-    opens: y + SEASON_DAYS * DAY + WORK[0],
-    close: y + (2 * SEASON_DAYS + MOW_LAST) * DAY + WORK[1],
-    next: y > yearOf(st),
-  };
-}
+// The haymaking window (sim/windows HAYING): its opening and its end, this year's or next year's once this year's is over (`next`).
+const hayWindow = (st) => hoursOf(st, HAYING);
 // The loads of a carrying of `amount` of hay at a back's load (TRAVEL.load rations; hay TRAVEL.hay a ration).
 const loads = (amount, per) => Math.max(1, Math.ceil(amount / per - 1e-9));
 const hay = {
@@ -562,7 +553,6 @@ const GOALS = { hay };
 export {
   KINDS,
   GOALS,
-  MOW_LAST,
   DRY_DAYS,
   meadowWork,
   HAY,
