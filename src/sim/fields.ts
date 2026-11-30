@@ -119,18 +119,24 @@ function reaped(st: State, fd, c) {
   delete fd.bin;
   wearSoil(fd); // the crop takes from the soil (VB-137)
 }
-const hauled = (fd) => {
-  fd.held = 0;
+// ---- a crop's end (the land year) ----
+// The crop on field fd ends, carried in, lost (to the frost, left standing too long, rotted in stooks; its holder's failed crop, sim/courses
+// failed, is booked before) or left with its farm (`next` false): the field lies in stubble with nothing on it, its strays' and deer's
+// marks gone, and goes on to its next course unless left (VB-350).
+function cropEnds(fd, next = true) {
   fd.stage = 'stubble';
   fd.sown = null;
-  nextStep(fd); // the crop is in (VB-350)
-};
+  fd.held = 0;
+  delete fd.trampled;
+  delete fd.browsed;
+  if (next) nextStep(fd);
+}
 // A load of at most `cap` rations is taken from the stooks (VB-335); the field is hauled when the last is gone. `bin` is the barn entry
 // (sim/stores sheaf) holding the field's loads so far.
 function carried(fd, cap) {
   const n = Math.min(cap, fd.held);
   fd.held -= n;
-  if (fd.held <= 0) hauled(fd);
+  if (fd.held <= 0) cropEnds(fd); // the crop is in
   return n;
 }
 // A load set down by a carrier released on the road (VB-581) lies with the stooks for the next hand: the field is not hauled after all.
@@ -147,11 +153,7 @@ function reclaimed(st: State, fd) {
   if (isResting(fd)) fd.stage = 'stubble'; // its picture follows the stage (page/animate)
 }
 function abandoned(f) {
-  for (const fd of f.fields) {
-    if (fd.stage !== 'stubble') fd.held = 0;
-    fd.stage = 'stubble';
-    fd.sown = null;
-  }
+  for (const fd of f.fields) cropEnds(fd, false);
 }
 // @state farmstead.left (VB-768): absent, or {gone (fields the farm has let go, ever), year (the game year of the last), inYear (let go in
 //   that year, at most FIELDS.letGo)}; a new field's id is the farm's fields made so far, fields.length + gone, so no id is used again
@@ -245,11 +247,8 @@ function lostRipe(st, f, fd, c) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
-  fd.stage = 'stubble';
-  fd.sown = null;
-  delete fd.trampled;
   failed(st, f, fd);
-  nextStep(fd); // the crop is lost: the field goes on to its next course (VB-350)
+  cropEnds(fd);
   log(st, `A crop at ${placeName(f)} was lost, left standing too long.`, { kind: 'frost', ...placeOf(f) });
 }
 // A field's holder as its log line names it: a farm, or a village for its common fields (VB-100).
@@ -321,13 +320,8 @@ function fieldsFrost(st: State) {
       if (fd.stage === 'ripe') missed(st, f, fd, 'reap', `frost took the ${fd.crop}`);
       if (!lost.has(f)) lost.set(f, new Map());
       lost.get(f).set(k, (lost.get(f).get(k) || 0) + 1);
-      fd.stage = 'stubble';
-      fd.sown = null;
-      fd.held = 0;
-      delete fd.trampled;
-      delete fd.browsed;
       failed(st, f, fd);
-      nextStep(fd); // VB-350
+      cropEnds(fd);
     }
   });
   for (const [f, m] of lost) {
@@ -365,11 +359,8 @@ function stooksDecay(st: State, days = 1) {
     }
     if (!gone.has(f)) gone.set(f, new Set());
     gone.get(f).add(fd.crop);
-    fd.stage = 'stubble';
-    fd.sown = null;
-    fd.held = 0;
     failed(st, f, fd);
-    nextStep(fd); // the crop is lost (VB-350)
+    cropEnds(fd);
   });
   for (const [f, crops] of gone)
     log(st, `Frost took the ${[...crops].join(' and ')} at ${placeName(f)}, left in stooks.`, {

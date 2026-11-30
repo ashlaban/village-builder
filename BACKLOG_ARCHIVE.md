@@ -1012,3 +1012,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2131](backlog/VB-2131.md) | Land year step 2: season windows in one place | - | 2 | S | Every task's season window (sowing, frost, haymaking) read from sim/windows |
 | [VB-383](backlog/VB-383.md) | Commands and holders typed | yardstick | 3 | M | Type store holders, commands, and the parameters of heirRanking and post. |
 | [VB-384](backlog/VB-384.md) | strict, measured, with a baseline that only falls | yardstick | 3 | S | Add `tsconfig.strict.json` (`strict`, plus `noUncheckedIndexedAccess` to be decided) over all modules and a script that counts its errors by file and . |
+| [VB-2132](backlog/VB-2132.md) | Land year step 3: one exit for a crop's end | - | 2 | S | The five places a field's crop ends (carried in, lost to frost, left standing, rotted in stooks, left with its farm) share one exit |
