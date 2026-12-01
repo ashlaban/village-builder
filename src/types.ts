@@ -727,7 +727,7 @@ export interface Farmstead {
   meadows: Meadow[];
   /** @state src/sim/building.ts:116 */
   grade: string;
-  line?: number;
+  line?: number | null;
   state?: string;
   /** @state src/sim/rotations.ts:22 */
   firstRotation?: string;
@@ -1079,7 +1079,8 @@ export interface HolderRef {
 }
 /** A step of a project plan (sim/steps, sim/projects). */
 export interface PlanStep {
-  id: number;
+  // given by sim/steps link (VB-1752): a project plan's steps have none until linked into their holder's plan
+  id?: number;
   kind: string;
   place?: number;
   hours?: number;
