@@ -1,5 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
-import type { JobKind } from './kinds.ts';
+import type { JobKind, Post } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -378,7 +378,7 @@ function hayDecay(st: State, days = 1) {
 }
 // A meadow is mown in the haymaking window while the household wants hay; its hay is carried in once dry
 // (sim/meadows). Asked at the farm: whether hay is wanted is the household's, once for all its meadows.
-function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post) {
+function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
   // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227)
   let hayW = null;
   const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);

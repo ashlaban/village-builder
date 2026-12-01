@@ -1,5 +1,6 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
 import type { Farmstead, Field, Household, Job, State, Agent } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -174,7 +175,7 @@ const KINDS = {
     urgency: inWindow,
     done: (st: State, j: Job) => hoed(j.field),
     // a field in stubble, in the sowing window (a fallow field: in its tilling window, once a year; VB-348)
-    available: (st: State, hh: Household, fd: Field, c: Cal, post, f: Farmstead) => {
+    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f: Farmstead) => {
       if (
         sowing(st, fd, c) &&
         doneAt('plow', fd) &&
@@ -210,7 +211,7 @@ const KINDS = {
       sown(j.field, c);
     },
     // a hoed field, in the sowing window, while the household has the seed for it (sowWhy)
-    available: (st: State, hh: Household, fd: Field, c: Cal, post, f: Farmstead) => {
+    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f: Farmstead) => {
       if (doneAt('sow', fd) && sowWhy(st, hh, fd, c) === null && underHands(st, hh, fd, c, homeOf(st, hh, f)))
         post('sow:' + fieldKey(f, fd), fd.tile, fieldJob(f, fd, 'sow'));
     },
@@ -234,7 +235,7 @@ const KINDS = {
       Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
     done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
     // a ripe field
-    available: (st: State, hh: Household, fd: Field, c: Cal, post, f: Farmstead) => {
+    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f: Farmstead) => {
       if (doneAt('reap', fd)) post('reap:' + fieldKey(f, fd), fd.tile, reapJob(st, f, fd));
     },
   },
@@ -254,7 +255,7 @@ const KINDS = {
     spot: onTile('field'),
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
       Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
-    available: (st: State, hh: Household, fd: Field, c: Cal, post, f: Farmstead) => {
+    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f: Farmstead) => {
       if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)
         post('haul:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, crop: fd.crop });
       // the last load cut on the road lies beside the stubble: the goal is posted again to carry it home before the frost (VB-1815)
@@ -287,7 +288,7 @@ const KINDS = {
       Stores.thresh(st, hh);
     },
     // while the barn holds unthreshed sheaves, one field's crop at a time
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
       if (hh.unthreshed.length) post(`thresh:h${hh.id}`, f.house, threshJob(hh, f));
     },
   },
@@ -351,7 +352,7 @@ const KINDS = {
     spot: onField,
     done: (st: State, j: Job) => reclaimed(st, j.field),
     // a field gone to grass or scrub while the farm stood empty is cleared again (VB-033)
-    available: (st: State, hh: Household, fd: Field, c: Cal, post, f: Farmstead) => {
+    available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f: Farmstead) => {
       if (doneAt('reclaim', fd))
         post('reclaim:' + fieldKey(f, fd), fd.tile, { field: fd, farm: f, hours: reclaimHours(st, fd) });
     },
@@ -372,7 +373,7 @@ const KINDS = {
     spot: onField,
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.spare ? U.manureSurplus : U.manure),
     // in spring, while the heap holds a load: the farm's poorest field not yet sown, for the loads it takes (manureWanted, VB-137)
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
       const dung = manureWanted(st, f, hh, c);
       if (dung && dung[1] > 0)
         post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {

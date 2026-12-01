@@ -1,5 +1,6 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
 import type { State, Job, Agent, Village } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -225,7 +226,7 @@ function worked(st, j: Job) {
 }
 // A village's facility steps (asked at the village, sim/kinds ASK): the open step of each of its plans that names a facility, owned by
 // the village. A household's are posted with its other project steps (sim/projects landProject).
-function villageWork(st: State, v: Village, at, c: Cal, post) {
+function villageWork(st: State, v: Village, at, c: Cal, post: Post) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) {
     const s = p.facility !== undefined ? p.steps[p.open] : null;
     if (s)

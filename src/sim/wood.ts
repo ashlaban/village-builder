@@ -225,7 +225,7 @@ const forestOf = (st: State, j) =>
 const treesAt = (st: State, t) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The pile's urgency below the season's goal, `have` what counts towards it (VB-327): 2.2 when nearly out; else its shortfall of the
 // goal, and more in autumn.
-const pileUrgency = (st: State, hh: Household, c: Cal, U, have) => {
+const pileUrgency = (st: State, hh: Household, c: Cal, U: Record<string, number>, have) => {
   if (have < U.woodLow) return U.woodLowUrgency;
   const goal = woodTargets(st, hh).seasons[c.season];
   return (goal - have) / goal + (c.season === 2 ? U.woodSummer : 0);
@@ -455,7 +455,7 @@ const fellPlanned = (st: State, hid: number) =>
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
 // home (by the household's index of its piles), to bring it home.
-function cutAway(st: State, hh: Household, f: Farmstead, post) {
+function cutAway(st: State, hh: Household, f: Farmstead, post: Post) {
   const down = (Lying.ownedPiles(st, { type: 'household', id: hh.id }) || []).find((l) => l.kind === 'cutpile');
   if (down) post(`cutpile:h${hh.id}`, down.tile, { farm: f }, 'cutpile');
   for (const pp of plansIn(st, hh.id))

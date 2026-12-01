@@ -1,5 +1,6 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
 import type { Household, State, World, Job, Agent, Farmstead, Village } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -219,13 +220,13 @@ const KIND = {
   type: 'foraging',
   minAge: DEER.hunt.minAge,
   spot: onTile('roaming'),
-  urgency: (st: State, j: Job, c: Cal, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
   make: (st: State, a: Agent, j: Job, frac) => {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
-  available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+  available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     if (c.season < 2) return;
     const t = ground(st, f.house, hh, f);
     if (t >= 0) post(`hunt:h${hh.id}:${t}`, t, { farm: f });

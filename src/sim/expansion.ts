@@ -1,5 +1,6 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
 import type { State, World, Household, Job, Village } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { B, wooded } from '../world/biomes.ts';
@@ -449,7 +450,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
 }
 // Asked once for the island, not per village: the open step of each tile of every active plot, then each building plot's cottage stage,
 // owned by the plot's village (sim/expansion).
-function plotWork(st: State, holder, at, c: Cal, post) {
+function plotWork(st: State, holder, at, c: Cal, post: Post) {
   for (const [key, kind, site, extra] of plotJobs(st)) post(key, site, extra, kind, extra.plot.holder);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).

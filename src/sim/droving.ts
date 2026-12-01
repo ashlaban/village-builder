@@ -1,5 +1,6 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
 import type { Household, State, Job, Herd, Agent, Farmstead } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -278,8 +279,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st: State, j: Job, c: Cal, U) => U.other,
-  available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.other,
+  available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
       // one it cannot lead home in a day is not posted: it waits for the frost (VB-1709)

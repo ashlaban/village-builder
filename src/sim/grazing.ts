@@ -1,5 +1,6 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
 import type { Household, State, Job, Herd, World, Agent, Farmstead, Village } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -301,7 +302,7 @@ const KIND = {
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },
   spot: onTile('roaming'),
-  urgency: (st: State, j: Job, c: Cal, U) => U.herd,
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.herd,
   draw: (st: State, j: Job) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
   held: (st: State, j: Job, a: Agent, c: Cal) => driveOut(st, st.households[j.owner.id], a.id, c),
   // the pressure is added by whole hours on the pasture, as each is completed (a part hour left when the herder leaves is not counted);
@@ -311,7 +312,7 @@ const KIND = {
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },
   // each grazing day, from HERD.herding.from until HERD.herding.by, for a household with animals whose herds are not out today already
-  available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+  available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     if (
       stalled(c) ||
       c.hour < HERD.herding.from ||
