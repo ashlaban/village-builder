@@ -1,5 +1,4 @@
 {
- "src/culture.ts": 2,
  "src/draw/paths.ts": 3,
  "src/draw/rivers.ts": 5,
  "src/gen.ts": 9,
@@ -35,7 +34,7 @@
  "src/sim/ironwork.ts": 1,
  "src/sim/lying.ts": 5,
  "src/sim/marriage.ts": 4,
- "src/sim/meetings.ts": 3,
+ "src/sim/meetings.ts": 2,
  "src/sim/membership.ts": 1,
  "src/sim/methods.ts": 1,
  "src/sim/mill.ts": 1,

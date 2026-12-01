@@ -414,11 +414,11 @@ export interface Pawn {
   standing: number;
   interest: Float32Array | null;
   /** @state src/culture.ts:68 */
-  advocate: any;
+  advocate: Cause | null;
   /** @state src/culture.ts:68 */
   causeSince: number | null;
   /** @state src/culture.ts:68 */
-  lastCause: any;
+  lastCause: LastCause | null;
   /** @state src/sim/ties.ts:115 */
   ties: Map<any, any>;
   /** @state src/sim/ties.ts:115 */
@@ -1424,6 +1424,59 @@ export interface ProjectPlan {
   booth?: number; // a staked booth's (sim/building): the id it will stand under, its tile, whom its maker lets in
   tile?: number;
   guests?: number[];
+}
+/** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
+ * option became the practice. */
+export interface Cause {
+  dim: number;
+  opt: number;
+  until: number;
+  natural?: boolean;
+  won?: boolean;
+}
+/** A pawn's last cause that ended (culture.ts endCause): how, and the shares its village's last meeting gave it (null before one). */
+export type LastCause = {
+  dim: number;
+  opt: number;
+  since: number | null;
+  end: number;
+  how: string;
+} & ({ sup: null; vs: null; vsOpt: null; need: null } | { sup: number; vs: number; vsOpt: number; need: number });
+/** A culture (culture.ts makeCulture; @state st.cenv). */
+export interface Culture {
+  id: number;
+  name: string;
+  customs: Int8Array;
+  centres: number[];
+  parent: number | null;
+  founded: number;
+  history: { t: number; cause: string; from: number }[];
+  namePrefs: { farm: string[] };
+  practices: Record<string, string>;
+  values: Record<string, number> | null;
+  lastAgg?: Float32Array;
+  size?: number;
+}
+/** A culture's settlement, one a village with the same id (sim/society addSettlement). */
+export interface Settlement {
+  id: number;
+  name: string;
+  culture: number;
+  kind: string;
+  tie: number;
+  practice: Int8Array;
+  fissionYears: number;
+  divergence: number;
+  lastSupport?: Float32Array;
+  lastVoices?: number;
+}
+/** The Culture environment (@state st.cenv): plain data; its lookups are hooks (sim/society hooks). */
+export interface CultureEnv {
+  t: number;
+  cultures: Culture[];
+  settlements: Settlement[];
+  driftMul: number;
+  people?: Pawn[];
 }
 /** A side of a goods offer (sim/offers refOf): a household, or a village's store. */
 export type OfferSide = { household: number } | { village: number };
