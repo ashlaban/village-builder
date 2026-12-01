@@ -1,4 +1,5 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
+import type { GoalKind } from './kinds.ts';
 import type { Farmstead, Field, Household, Job, State, Agent } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -480,7 +481,7 @@ const shut = (st: State, k) => {
 const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / per - 1e-9));
 // Whether the year's frost has come (sim/weather frostSeen: seen fallen, not foreseen, VB-1686; what a stage reached at it means).
 const frosted = (st: State) => frostSeen(st) !== null;
-const plant = {
+const plant: GoalKind = {
   noun: 'field',
   mark: 'field',
   project: fieldProject,
@@ -538,7 +539,7 @@ const plant = {
 };
 // The day a field's crop is expected ripe: its sowing and the crop's days to ripen (the year's weather, a draw, not reckoned).
 const ripeDay = (fd: Field) => fd.sown + CROPS[fd.crop].ripe;
-const harvest = {
+const harvest: GoalKind = {
   noun: 'harvest',
   mark: null,
   kinds: ['reap', 'haul'],

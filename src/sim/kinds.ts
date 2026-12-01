@@ -1,5 +1,5 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef } from '../types.ts';
+import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef, Household } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
@@ -448,7 +448,37 @@ for (const e of ASK.field) for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||=
 // steps), hold(st, hid, where, y, tile) (the household's rule that holds open step y's job back: [rule, ...args] of sim/controller's
 // HOLDS, or null), due(where, y) (what is raised at the next ask of the review hour, or null), ask(st, hid, task, steps) (whether the
 // plan asks its head now; steps() the goal's steps left), whole (kinds whose trip is not left for the sleeping hours).
-const GOALS = {
+// A goal kind's record, as the fields above say. `where` is the goal's place record (a field, a tile, a farm), as its kind reads it.
+export type GoalStep = {
+  kind: string;
+  hours?: number;
+  n?: number;
+  from?: number;
+  what?: string;
+  keys?: string[];
+  posted?: boolean;
+  trip?: any;
+};
+export type GoalKind = {
+  noun: string;
+  mark: string | null; // 'field' or 'meadow'
+  project?: (st: State, hh: Household, tile: number) => any;
+  kinds: string[];
+  which: string[];
+  args?: (g: any, st: State, id: number) => any;
+  at: (st: State, hid: number, tile: number, task?: any) => any;
+  none: (tile: number) => any;
+  why: (st: State, where: any, tile: number, id: number) => string | null;
+  steps: (st: State, hid: number, where: any) => GoalStep[];
+  gone: (st: State, where: any) => string | null;
+  deadline: (st: State, hid: number, where: any, frost?: any) => { t: number; what: string } | null;
+  act?: (st: State, id: number, where: any, tile: number) => any;
+  hold?: (st: State, hid: number, where: any, y: GoalStep, tile: number) => any[] | null;
+  due?: (where: any, y: GoalStep) => any;
+  ask?: (st: State, hid: number, task: any, steps: () => any) => boolean;
+  whole?: string[];
+};
+const GOALS: Record<string, GoalKind> = {
   plant: Fieldwork.GOALS.plant,
   hay: Meadows.GOALS.hay,
   harvest: Fieldwork.GOALS.harvest,

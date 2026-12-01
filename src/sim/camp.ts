@@ -1,4 +1,5 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
+import type { GoalKind } from './kinds.ts';
 import type { Household, State, Farmstead } from '../types.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -359,7 +360,7 @@ function moveWalk(st: State, hh: Household, herds, l) {
     to = st.farmsteads[hh.farmstead].house;
   return hexSteps(st.w, from, to) / SPEED;
 }
-const farmstead = {
+const farmstead: GoalKind = {
   noun: 'farmstead',
   mark: null,
   kinds: ['timber', 'shelter', 'booth', ...MOVE_KINDS],

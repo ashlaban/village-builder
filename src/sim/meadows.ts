@@ -1,5 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
-import type { JobKind, Post } from './kinds.ts';
+import type { JobKind, Post, GoalKind } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -284,7 +284,7 @@ function hayLostToWinter(st: State, f: Farmstead, target: number, need) {
 }
 // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
 // wanted (`want`: a boolean, or a function asked only when a mowing could be posted, VB-227); hay already mown is always carried in.
-function meadowJobs(f, m, c, want = true) {
+function meadowJobs(f, m, c, want: boolean | (() => boolean) = true) {
   const out = [],
     mow = m.stage === 'grass' && hayDay(c) >= 0;
   const hay = m.stage === 'mown' && c.day >= m.mown + DRY_DAYS;
@@ -503,7 +503,7 @@ KINDS.hay.can = {
 const hayWindow = (st: State) => hoursOf(st, HAYING);
 // The loads of a carrying of `amount` of hay at a back's load (TRAVEL.load rations; hay TRAVEL.hay a ration).
 const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / per - 1e-9));
-const hay = {
+const hay: GoalKind = {
   noun: 'meadow',
   mark: 'meadow',
   project: meadowProject,
