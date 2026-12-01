@@ -1,5 +1,5 @@
 // @sys sim/events [kernel]: the channel by which a lower layer's act reaches a higher one (target-v2 3.2): `emit` calls the subscribers at once, in load order
-import type { State, Agent, Household, Farmstead, Village, Field, Obligation } from '../types.ts';
+import type { State, Agent, Household, Farmstead, Village, Field, Obligation, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { atLoad } from './registry.ts';
 
@@ -56,7 +56,7 @@ export type EventData = {
   planAsks: { household: number | null };
   quarrelled: { a: number; b: number };
   matchRefused: { by: number; side: number };
-  projectGivenUp: { plan: number | null; text?: string | null; at?: any };
+  projectGivenUp: { plan: ProjectPlan | null; text?: string | null; at?: any };
   rightLost: { type: string; id: number; tile: number; told?: boolean; text?: string; at?: any };
   claimTaken: { loser: number; taker: number };
   gatheringSetOut: { pawn: number; household: number | null; until: number };

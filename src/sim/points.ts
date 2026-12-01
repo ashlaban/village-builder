@@ -1,5 +1,5 @@
 // @sys sim/points [derived]: the decision points open to a pawn's controller (VB-1757; design.md section 15, Decision points;
-import type { State, Household } from '../types.ts';
+import type { State, Household, HouseholdPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -57,7 +57,7 @@ function moved(would, standing) {
 // Whether the head has a choice in its next allotment (VB-1884): the day the rule would allot (sim/day weighDay, as of the hour of the
 // allotment) moves work to a member the day standing did not give it (who does what); else the rule's day is the day standing, and
 // there is nothing to choose. A household with no day standing yet: its allotted members, if any.
-function choice(st: State, hh: Household, plan) {
+function choice(st: State, hh: Household, plan: HouseholdPlan) {
   let n = 0;
   for (const id of hh.members) if (st.pawns[id].died === null && allotted(st, st.pawns[id])) n++;
   if (!plan.day) return n > 0;

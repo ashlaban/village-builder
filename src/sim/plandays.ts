@@ -1,5 +1,5 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
-import type { Farmstead, Field, State } from '../types.ts';
+import type { Farmstead, Field, State, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -86,7 +86,7 @@ function fieldsDue(st: State, plan, c: Cal) {
   return due(f) || heldFarms(st, hh.id).some(due);
 }
 // A village whose meeting chose work days, at the first review hour of a work day: it calls its village out (VB-120).
-const workdayDue = (plan, c) =>
+const workdayDue = (plan: VillagePlan, c) =>
   plan.holder.type === 'village' && c.hour === FIRST && !!Workdays.dayOf(c) && plan.routines.includes('workdays');
 // A household with a member on its own plan, one of whose open steps has its `by` today or yesterday, at the first review hour: its
 // authored step is weighed on its `by` day and the day after, whatever its head's cadence (VB-1892). Walks planners only.

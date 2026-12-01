@@ -1,7 +1,7 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
 import type { Goal } from './methods.ts';
 import type { JobKind } from './kinds.ts';
-import type { Farmstead, Household, Job, State, World, Agent } from '../types.ts';
+import type { Farmstead, Household, Job, State, World, Agent, HouseholdPlan, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -469,7 +469,7 @@ function stoneSource(st: State, f: Farmstead, hew) {
 // played head with automatic behaviour off, VB-1661; Kim, 24 Nov 2026: nothing the head would plan by itself while the player plans):
 // the step is the head's own rule, as a project begun by it is, and one open when the hold began is closed; but for the foundation
 // alone while the player's plan holds its task (VB-1663, sim/upgrade's chain foundation: the plan's task asks the head's rule for it).
-function buildStep(st: State, plan, hh: Household) {
+function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
   const f = hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
     held = Projects.heldOff(st, hh.id);
   if (held && !foundationAsked(st, hh, f)) return null;

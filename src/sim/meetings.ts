@@ -1,6 +1,6 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
 import { villagePlan } from './steps.ts';
-import type { Pawn, State, Village, Job } from '../types.ts';
+import type { Pawn, State, Village, Job, VillagePlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -459,7 +459,8 @@ const holdersOf = (st: State, vid: number) => {
   return out;
 };
 // Has village v's meeting of this year been held: its routines set since the founders'.
-const heldThisYear = (st: State, plan) => plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
+const heldThisYear = (st: State, plan: VillagePlan) =>
+  plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
 // propose(village, {what: 'routine', routine} | {what: 'lots', rule}): a holder of the village puts it on the next meeting's agenda.
 register('propose', {
   check: (st, c) => {

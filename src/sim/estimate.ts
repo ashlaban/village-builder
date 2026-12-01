@@ -1,5 +1,5 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
-import type { Household, Job, State } from '../types.ts';
+import type { Household, Job, State, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -382,7 +382,7 @@ VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
 );
-function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open: boolean) {
+function dailyLeft(st: State, hh: Household, c: Cal, s, id: number | null, open: boolean) {
   const k = s.what.routine,
     K = KINDS[k];
   if (!K || !K.daily) return null;
@@ -418,9 +418,10 @@ function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open: boolea
   const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
   return { lo: E.lo + walk, mid: E.mid + walk, hi: E.hi + walk };
 }
-function setLeft(st: State, plan, hh: Household, c: Cal) {
+function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   const id = plan.head ? plan.head.pawn : null,
     mine = st.jobsBy.get(`household:${hh.id}`);
+  if (!plan.season) throw new Error(`household ${hh.id}'s plan has no season's steps to set the hours left of`);
   for (const s of plan.season) {
     if (!s.what.target) {
       // a routine: the head's estimate of the open tasks it opened (j.step), among the household's own (VB-1868)

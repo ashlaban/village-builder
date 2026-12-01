@@ -1,5 +1,5 @@
 // @sys sim/outlook [agency]: the supply outlook (VB-666): how long a household's food, fuel and hay last, on one scale (seasons of need) over the
-import type { Field, Household, State, Farmstead } from '../types.ts';
+import type { Field, Household, State, Farmstead, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -122,7 +122,7 @@ function reading(w) {
 }
 // The head's doubt (VB-669): its bias on each store's target (null: none) and the range's reach either way of the centre, a share of
 // it (DOUBT); a household with no head is reckoned at the middle skill (sim/seasonal's headSkill) and no lean.
-const headDoubt = (st: State, hh: Household, plan) => ({
+const headDoubt = (st: State, hh: Household, plan: HouseholdPlan) => ({
   bias: plan && plan.head ? plan.head.bias : null,
   sp: DOUBT.sure + DOUBT.unseen * (1 - headSkill(st, hh.id)),
 });

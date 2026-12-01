@@ -118,7 +118,7 @@ declare('drain', {
   },
 });
 // The ditches dug: the field's ditch is new; the plan is finished (sim/plans).
-function dug(st: State, j: Job, hh: Household, plan) {
+function dug(st: State, j: Job, hh: Household, plan: ProjectPlan) {
   const f = st.farmsteads[hh.farmstead],
     fd = f && f.fields.find((x) => x.id === plan.field);
   if (!fd) return;

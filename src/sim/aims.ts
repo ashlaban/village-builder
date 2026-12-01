@@ -1,5 +1,5 @@
 // @sys sim/aims [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
-import type { Household, State, Farmstead } from '../types.ts';
+import type { Household, State, Farmstead, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -144,7 +144,7 @@ VB.counter(
 );
 // The menu: the options open to the household now, each {what, weight, tile | heir}, computed for the holder (never stored). Only for a
 // holder with a surplus and no project (VB.count.aimMenu).
-function menu(st: State, plan, hh: Household, f: Farmstead) {
+function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   VB.count.aimMenu++;
   const head = hh.holder,
     ambition = 1 + Traits.of(st, head, 'ambition'),
@@ -264,7 +264,7 @@ function tell(st: State, hh: Household, kind: string, text: string) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
 }
-function aimOf(plan) {
+function aimOf(plan: HouseholdPlan) {
   if (!plan.aim)
     plan.aim = { year: null, surplus: false, again: false, project: null, what: null, since: null, shortSince: null };
   return plan.aim;
@@ -296,7 +296,7 @@ function giveUp(st: State, hh: Household, f: Farmstead, A, p) {
 // At each review of a household's plan (sim/plans' event planReviewed): a project of the head's under way is watched for its surplus;
 // at the first review after the autumn count, or after a project ended, the head looks at its surplus and, with one, no project and no
 // hold on projects (VB-253), takes one.
-function reviewed(st: State, plan, c: Cal) {
+function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id || hh.holder === null || hh.holder === undefined) return;
@@ -371,7 +371,7 @@ on('planReviewed', (st: State, d) => reviewed(st, d.plan, d.c));
 // The head's yearly look at the small constructions (VB-678; no project by the calendar): at its first review on or after each making's
 // `from` in a year, a head that does not hold off projects and may begin one (none under way) asks the making's own `want`, and begins
 // it through the verb project with the args it gives. Each a review: a comparison of the day a making.
-function weigh(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
+function weigh(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   if (Projects.heldOff(st, hh.id)) return;
   for (const M of looks()) {
     if (c.doy < M.look.from || (plan.weighed && plan.weighed[M.what] === c.year)) continue;

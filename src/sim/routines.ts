@@ -1,5 +1,5 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
-import type { State, Job, Pawn, Village } from '../types.ts';
+import type { State, Job, Village, VillagePlan, ProjectPlan } from '../types.ts';
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -165,11 +165,11 @@ function founded(st: State, plan) {
 const LAYOUTS = {
   green: {
     project: (st: State, v: Village) => Green.greenProject(st, v),
-    made: (st: State, v: Village, p: Pawn) => Green.laidOut(st, v, p),
+    made: (st: State, v: Village, plan: ProjectPlan) => Green.laidOut(st, v, plan),
   },
   commons: {
     project: (st: State, v: Village) => Commons.project(st, v),
-    made: (st: State, v: Village, p: Pawn) => Commons.begun(st, v, p),
+    made: (st: State, v: Village, plan: ProjectPlan) => Commons.begun(st, v, plan),
   },
 };
 // Why the actor may not act for village `vid` on routine `what`, or null: he is its alderman, at home, and its meeting chose the routine.
@@ -208,7 +208,7 @@ const actorFor = (st: State, v: Village) => {
 };
 // A village's review while its routines hold the green and well and it has none under way: its alderman lays out its green where a
 // tile is found (sim/green, VB-058).
-function greenStep(st: State, plan, a) {
+function greenStep(st: State, plan: VillagePlan, a) {
   if (!plan.routines.includes('green')) return;
   const v = st.villages[plan.holder.id];
   if (Green.greenProject(st, v))
@@ -216,7 +216,7 @@ function greenStep(st: State, plan, a) {
 }
 // A village's review while its routines hold the commons (VB-100): its alderman lays out a common field where the village would make
 // one (sim/commons); the village store holds back the seed of its common fields not yet sown, alderman or none (the store's own rule).
-function commonsStep(st: State, plan, a) {
+function commonsStep(st: State, plan: VillagePlan, a) {
   if (!plan.routines.includes('commons')) return;
   const v = st.villages[plan.holder.id];
   if (a !== null && Commons.project(st, v))
@@ -300,7 +300,7 @@ register('callWorkday', {
 });
 // A village's review while its routines hold work days: its alderman calls the next, OUTER.notice days ahead (sim/workdays nextCall:
 // the custom's day, or, called late, the first day the notice allows), and lays its lots for that one date (VB-1768).
-function workdayStep(st: State, plan, a) {
+function workdayStep(st: State, plan: VillagePlan, a) {
   if (!plan.routines.includes('workdays')) return;
   const v = st.villages[plan.holder.id],
     call = nextCall(st, v);

@@ -1,5 +1,5 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
-import type { State } from '../types.ts';
+import type { State, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -127,7 +127,7 @@ function impossible(st: State, plan) {
   return null;
 }
 // How a plan dropped for `why` is told: [text, the event's place].
-function dropWords(st: State, plan, why: string): [string, Record<string, number>] {
+function dropWords(st: State, plan: ProjectPlan, why: string): [string, Record<string, number>] {
   const h = holderOf(st, plan.holder),
     house = plan.holder.type === 'household',
     f = house ? st.farmsteads[h.farmstead] : null;

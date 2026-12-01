@@ -1,6 +1,6 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
 import type { Goal } from './methods.ts';
-import type { Household, State, Job, Agent, Offer } from '../types.ts';
+import type { Household, State, Job, Agent, Offer, HouseholdPlan } from '../types.ts';
 import type { Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -516,7 +516,7 @@ const open = (w) => {
 };
 // At each review of the household's standing plan (sim/plans): the want made or dropped by cowWanted; a giver that can no longer spare its
 // animal let go; on its planning day (why 'day'), an open want looks for a deal.
-function reviewWant(st: State, plan, hh: Household, why: string) {
+function reviewWant(st: State, plan: HouseholdPlan, hh: Household, why: string) {
   if (!cowWanted(st, hh)) {
     if (plan.want) plan.want = null;
     return;

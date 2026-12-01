@@ -1,5 +1,5 @@
 // @sys sim/asks [agency]: the asks for goods (VB-699; principle "Place matters"; principle "The future is someone's estimate"; principle "Every act is a
-import type { Household, State } from '../types.ts';
+import type { Household, State, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, TRAVEL } from './rules.ts';
@@ -115,7 +115,7 @@ VB.counter('asksRead', 'Open asks for a good passed by a head reading them, once
 // the villages it hears of want (stale ones close as lapsed as it passes them), times its lean (plan.head.bias.hours: the lean of its
 // estimates, VB-476), within what its spare hands make beyond its need (sim/targets' bound) and what its dealer carries. Each ask read is
 // VB.count.asksRead. Its targets are made again with what it reckons.
-function read(st: State, plan, hh: Household, c: Cal) {
+function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   if (c.season < ASKS.season || (plan.placed && plan.placed.year === c.year)) return;
   const skill = headSkill(st, hh.id),
     lean = plan.head ? plan.head.bias.hours : 1,
@@ -151,7 +151,7 @@ function read(st: State, plan, hh: Household, c: Cal) {
   goodTargets(st, plan, hh);
 }
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
-const placedOf = (plan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
+const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
 on('planReviewed', (st: State, d) => {
   const plan = d.plan;
   if (plan.holder.type !== 'household') return;
