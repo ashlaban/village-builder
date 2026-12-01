@@ -1,5 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
-import type { State, Pawn, Offer, Village } from '../types.ts';
+import type { State, Pawn, Offer, KeptOffer, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -198,7 +198,7 @@ VB.counter(
   'Open offers answered at a village step of the moving round, a day of it each (sim/round, VB-692)',
 );
 function answerDue(st: State, v: number | null, d: number, now: number) {
-  let due: Offer[] | null = null;
+  let due: KeptOffer[] | null = null;
   const married: [number, number][] = [];
   for (const o of st.offers) {
     if (o.due > now) break;
@@ -206,8 +206,8 @@ function answerDue(st: State, v: number | null, d: number, now: number) {
     if (B.where && B.where(st, o) === v) (due || (due = [])).push(o);
   }
   if (!due) return married;
-  const score = new Map<Offer, number>(),
-    key = new Map<Offer, number[]>();
+  const score = new Map<KeptOffer, number>(),
+    key = new Map<KeptOffer, number[]>();
   for (const o of due)
     if (o.basis === 'match') score.set(o, matchRead(st, o));
     else if (o.basis === 'place') key.set(o, placeKey(st, o));

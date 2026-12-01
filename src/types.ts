@@ -103,7 +103,7 @@ export interface State {
   /** @state src/sim/scenarios.ts:643 */
   cairns: Map<number, { a: number; b: number; t: number }>;
   /** @state src/sim/offers.ts:17 */
-  offers: Offer[];
+  offers: KeptOffer[];
   /** @state src/sim/offers.ts:26 */
   offerSeq: number;
   /** @state src/sim/occasions.ts:20 */
@@ -1645,6 +1645,14 @@ export interface ObligationDraft {
   debt?: number;
 }
 
+/** An answer an offer waits for (sim/offers): its key, the pawn who gives it, and yes, no or not yet (null). */
+export interface Answer {
+  key: string;
+  by: number;
+  yes: boolean | null;
+}
+/** An offer kept in st.offers: it has its id. */
+export type KeptOffer = Offer & { id: number };
 export interface Offer {
   from: number;
   to: number;
@@ -1653,12 +1661,13 @@ export interface Offer {
   wants: any;
   made: number;
   due: number;
-  round: boolean;
+  round?: boolean;
   village?: number;
   fancy?: number;
   terms?: any;
-  answers: any[];
-  id: number;
+  answers: Answer[];
+  /** set when the offer is kept (st.offers); one answered at once never takes one */
+  id?: number;
   servant?: number;
   home?: number;
   asker?: string;
@@ -1686,7 +1695,7 @@ export type Store = Household | Village;
 export interface VerbArgs {
   answer: { yes?: any };
   argue: { dim?: any; option?: any };
-  ask: { basis?: any; wants?: any };
+  ask: { basis?: any; wants?: any; due?: number };
   assign: { demand?: any; duty?: any; from?: any; key?: any; to?: any };
   attend: Record<string, any>;
   auto: { on?: any };

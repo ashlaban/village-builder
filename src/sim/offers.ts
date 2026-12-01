@@ -1,5 +1,5 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
-import type { Household, Agent, State, Village, Offer, Command, OfferSide } from '../types.ts';
+import type { Household, Agent, State, Village, Offer, CommandOf, OfferSide, Answer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -35,7 +35,33 @@ M_sim_eventkinds.eventKinds('sim/offers', {
   offerRefused: {}, // goods offered or asked for, refused (VB-690)
   faithBroken: {}, // a debt it could meet refused (VB-707); kept for good
 });
-const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
+// An offer drafted, before its answers are drawn up (offerOf).
+type Draft = Omit<Offer, 'answers'> & { answers?: Answer[] };
+// The goods a gift or an ask names (giftOf), and the args they are read from.
+type Goods = {
+  from: Household | Village;
+  to: Household | Village;
+  good: string;
+  n: number;
+  source: string;
+  keep?: boolean;
+  loan?: boolean;
+  crops?: Record<string, number>;
+  carrier?: number;
+};
+type GoodsArgs = {
+  n?: number;
+  store?: number;
+  good?: string;
+  keep?: boolean;
+  loan?: boolean;
+  crops?: Record<string, number>;
+  carrier?: number;
+} | null;
+// Who gives (a pawn, or a household with no holder: giftOf), and to whom (a household, or {village} for the yearly filling).
+type Giver = number | { household?: number; village?: number; settlement?: number } | null;
+type Receiver = number | { village?: number } | null;
+const dueKey = (e: Offer) => e.due; // its order (sim/due): by due, after those due at the same time
 
 const { remember } = Relations,
   { SOCIAL } = Ties;
@@ -79,10 +105,10 @@ export type OfferBasis = {
   wait: (st: State) => number;
   asked?: string;
   check(st: State, o: any, c?: any): any; // o: the offer as drafted, before it is made
-  answers(st: State, o: any): { key: string; by: number; yes: boolean | null }[]; // o: as offerOf returns it (make)
+  answers(st: State, o: any): Answer[]; // o: as offerOf returns it (make)
   weigh(st: State, o: Offer, a?: any): any;
   settle(st: State, o: Offer): any;
-  refused?(st: State, o: Offer, no: any): void;
+  refused?(st: State, o: Offer, no: Answer): void;
   lapsed?(st: State, o: Offer, why: string): void;
   opened?(st: State, o: any): void;
   subject?(st: State, o: any): any;
@@ -98,7 +124,8 @@ function basis(name: string, row: OfferBasis) {
 }
 // A sentence's object for offer o: "the match of A and B", "a gift of 40 grain from X", "an ask of 40 grain by X"
 function what(st: State, o: Offer) {
-  if (BASES[o.basis].what) return BASES[o.basis].what(st, o);
+  const B = BASES[o.basis];
+  if (B.what) return B.what(st, o);
   if (o.basis === 'match')
     return `the match of ${fullName(st.pawns[o.gives.man])} and ${fullName(st.pawns[o.wants.woman])}`;
   const t = o.gives || o.wants || {},
@@ -108,7 +135,7 @@ function what(st: State, o: Offer) {
 }
 // A refusal (the default): both remember it (SOCIAL.memories refusedUs and refusedThem; not for a row with memory false), and opinion
 // follows; nothing else
-function refused(st: State, o, no) {
+function refused(st: State, o: Offer, no: Answer) {
   if (BASES[o.basis].memory !== false && alive(st, o.from) && alive(st, no.by) && o.from !== no.by) {
     remember(st, o.from, no.by, 'refusedUs');
     remember(st, no.by, o.from, 'refusedThem');
@@ -144,34 +171,37 @@ function storeOf(st: State, actor: number, vid: number) {
 // household, or {village} for the yearly filling; with a carrier (VB-291), an adult of the giving household free to set out, to another
 // farmstead (a farmstead is one place: nothing is carried within it), with at most a back-load (TRAVEL.load; VB-1111: a physical bound,
 // which help and the good-year gift already kept; a larger gift is fetched, a load a trip).
-function giftOf(st: State, actor, target, args, source) {
+function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | undefined, source: string) {
   const n = args && args.n;
-  let from;
+  let from: Household | Village | string | null;
   if (args && args.store !== undefined) {
+    if (typeof actor !== 'number') return 'a village store is given by its alderman';
     from = storeOf(st, actor, args.store);
     if (typeof from === 'string') return from;
-  } else if (Number.isInteger(actor)) {
+  } else if (typeof actor === 'number' && Number.isInteger(actor)) {
     if (!alive(st, actor) || !st.agents[actor]) return `pawn ${actor} is not a living pawn`;
     from = holdingOf(st, actor);
     if (!from || from.dissolved) return `pawn ${actor} holds no household`;
-  } else if (actor && actor.household !== undefined) {
+  } else if (actor && typeof actor === 'object' && actor.household !== undefined) {
     if (!home(st, actor.household)) return `there is no household ${actor.household}`;
     from = st.households[actor.household];
     if (from.holder !== null) return `household ${actor.household} gives through its holder`;
-  } else if (actor && actor.village !== undefined) return 'a village gives through its alderman';
+  } else if (actor && typeof actor === 'object' && actor.village !== undefined)
+    return 'a village gives through its alderman';
   else return 'there is no giver';
-  const to = Number.isInteger(target)
-    ? home(st, target)
-      ? st.households[target]
-      : null
-    : target && st.villages[target.village]
-      ? st.villages[target.village]
-      : null;
+  const to =
+    typeof target === 'number'
+      ? home(st, target)
+        ? st.households[target]
+        : null
+      : target && target.village !== undefined && st.villages[target.village]
+        ? st.villages[target.village]
+        : null;
   if (!to) return `there is no household or village ${JSON.stringify(target)}`;
   if (to === from) return 'one cannot give to oneself';
   if (!(args && args.good === 'grain')) return 'only grain is given';
-  if (!(Number.isFinite(n) && n > 0)) return `cannot give ${n}`;
-  const g = { from, to, good: 'grain', n, source };
+  if (!args || n === undefined || n === null || !(Number.isFinite(n) && n > 0)) return `cannot give ${n}`;
+  const g: Goods = { from, to, good: 'grain', n, source };
   if (args.keep === true) g.keep = true; // the alderman's keep (VB-463): a due of custom, answered yes in the making
   if (args.loan === true) g.loan = true; // a loan (VB-312, sim/loans): set aside and fetched, an obligation booked, not goodwill
   if (args.crops !== undefined) g.crops = args.crops; // a seed loan names its crops (VB-2045: sim/loans cropsFor)
@@ -179,7 +209,7 @@ function giftOf(st: State, actor, target, args, source) {
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];
     if (!('farmstead' in from) || !('farmstead' in to)) return 'only a household carries a gift to a household';
-    if (!p || !p.alive || p.household !== from.id || p.age < 14 || p.age >= 60 || !a || onRoad(a) || a.load > 0)
+    if (!p || !p.alive || p.household !== from.id || p.age < 14 || p.age >= 60 || !a || onRoad(a) || (a.load ?? 0) > 0)
       return `pawn ${args.carrier} cannot carry the gift`;
     if (from.farmstead === to.farmstead) return 'nothing is carried within a farmstead';
     if (n > TRAVEL.load + 1e-9) return `one pawn carries at most ${TRAVEL.load} rations: a larger gift is fetched`;
@@ -188,7 +218,7 @@ function giftOf(st: State, actor, target, args, source) {
   return g;
 }
 // The goods a command `deliver` hands over (what a yes settles), as giftOf's gift, or why not: the gift, and the goods still there
-function delivery(st: State, c: Command) {
+function delivery(st: State, c: CommandOf<'deliver'>) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
   return grainOf(g.from) < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} grain` : g;
@@ -203,7 +233,7 @@ function offerOf(st: State, c) {
   if (!B) return `there is no basis ${JSON.stringify(a.basis)}`;
   const due = a.due === undefined ? st.t : a.due;
   if (!(Number.isFinite(due) && due >= st.t && due <= st.t + YEAR)) return `cannot be due at ${due}`;
-  const o = {
+  const o: Draft = {
     from: c.actor,
     to: c.target,
     basis: a.basis,
@@ -237,7 +267,7 @@ VB.counter('answerYesStanding', 'Answers given yes, by the basis `standing` of t
 VB.counter('answerNoTie', 'Answers given no, by the basis `tie` of the opinion (sim/offers, VB-706)');
 VB.counter('answerNoStanding', 'Answers given no, by the basis `standing` of the opinion (sim/offers, VB-706)');
 // The answer `a` of offer o by its pawn's own judgement: the basis's rule (one evaluation; VB.count.offerWeighed)
-function judge(st: State, o, a) {
+function judge(st: State, o: Offer, a: Answer) {
   VB.count.offerWeighed++;
   seen.clear();
   const yes = !!BASES[o.basis].weigh(st, o, a);
@@ -258,14 +288,14 @@ function judge(st: State, o, a) {
 // What a thinks of b for an answer to an offer (VB-706; sim/offers): opinion where there is a tie (a tie, a bond or a memory), else b's standing as a
 // knows it, above the base of a member, times SOCIAL.standing.weight (times .far from another village), -1..1. Read as the offer is
 // answered: no pass, no state. VB.count.answerOpinion(Standing) count the two.
-const seen = new Set(); // the bases the answers since it was cleared read (sim/offers judge, answerOpinion.basis)
+const seen = new Set<string>(); // the bases the answers since it was cleared read (sim/offers judge, answerOpinion.basis)
 VB.counter('answerOpinionTie', 'Answers whose opinion of the asker rests on a tie (sim/offers answerOpinion, VB-706)');
 VB.counter(
   'answerOpinionStanding',
   'Answers whose opinion of the asker rests on its standing, no tie (sim/offers answerOpinion, VB-706)',
 );
 const answerOpinion = Object.assign(
-  (st: State, a, b) => {
+  (st: State, a: number, b: number) => {
     const pa = st.pawns[a];
     if (Ties.tieOf(st, a, b) > 0 || pa.rel.has(b) || Relations.bond(st, a, b)) {
       VB.count.answerOpinionTie++;
@@ -322,9 +352,9 @@ function warning(st: State, o: Offer, id: number) {
     : null;
 }
 // Keep offer o in the queue, in order of due time (after those due at the same time)
-function keep(st: State, o) {
-  o.id = st.offerSeq++;
-  Due.append(st.offers, o, o.due, dueKey);
+function keep(st: State, o: Offer) {
+  const kept = Object.assign(o, { id: st.offerSeq++ });
+  Due.append(st.offers, kept, o.due, dueKey);
   const s = subjectOf(st, o);
   if (s !== null) st.pawns[s].ask = o.id;
 }
@@ -332,10 +362,11 @@ function keep(st: State, o) {
 // yes in the making (the maker's own wish). Due at once, each pawn's judgement answers now but an unplanned one's (sim/records: its
 // automatic behaviour off, or a command queued), whose controller answers: that offer is kept for the basis's wait (VB-1776); one
 // due later is kept until then. A no closes it, all yes settles it. Returns 'open', 'yes', 'no' or 'lapsed'.
-function make(st: State, c, given = []) {
-  const o = offerOf(st, c),
-    B = BASES[o.basis];
-  o.answers = B.answers(st, o);
+function make(st: State, c, given: string[] = []) {
+  const d = offerOf(st, c);
+  if (typeof d === 'string') throw new Error(`sim/offers: ${d}`);
+  const B = BASES[d.basis],
+    o: Offer = Object.assign(d, { answers: B.answers(st, d) });
   for (const a of o.answers) if (given.includes(a.key)) a.yes = true;
   if (o.due <= st.t) for (const a of o.answers) if (a.yes === null && !unplanned(st, a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
@@ -347,8 +378,8 @@ function make(st: State, c, given = []) {
   return close(st, o);
 }
 // Offer o closes: at a no, the basis's refusal; else its settling, or, if that is refused (one has died, the goods are gone), it lapses.
-function close(st: State, o) {
-  const at = st.offers.indexOf(o);
+function close(st: State, o: Offer) {
+  const at = st.offers.findIndex((x) => x === o);
   if (at >= 0) st.offers.splice(at, 1);
   const s = o.id === undefined ? null : subjectOf(st, o);
   if (s !== null && st.pawns[s].ask === o.id) st.pawns[s].ask = null;
@@ -373,8 +404,9 @@ function cannotAnswer(st: State, id: number, offerId: number) {
     : `pawn ${id} has no answer to give to offer ${offerId}`;
 }
 // Pawn id answers offer `offerId` (the verb answer), all its answers in it at once; it closes at the first no, or when all have said yes.
-function answer(st: State, id: number, offerId, yes) {
+function answer(st: State, id: number, offerId: number, yes: boolean) {
   const o = openOffer(st, offerId);
+  if (!o) throw new Error(`sim/offers: there is no open offer ${offerId}`);
   for (const a of o.answers) if (a.by === id && a.yes === null) a.yes = !!yes;
   if (o.answers.some((a) => a.yes === false) || o.answers.every((a) => a.yes === true)) close(st, o);
 }
@@ -393,8 +425,8 @@ function dueOffers(st: State) {
 // The open offer o is answered now, out of its time (a courting pair's offer of the round, their child on the way: VB-555): due now
 // and no longer at the round, each unanswered answer given by its pawn's judgement but an unplanned pawn's, as when it is made due at
 // once; one an unplanned pawn has still to give keeps it open for the basis's wait. 'open', 'yes', 'no' or 'lapsed'.
-function answerNow(st: State, o) {
-  const at = st.offers.indexOf(o);
+function answerNow(st: State, o: Offer) {
+  const at = st.offers.findIndex((x) => x === o);
   if (at >= 0) st.offers.splice(at, 1);
   delete o.round;
   o.due = st.t;
@@ -409,13 +441,13 @@ function answerNow(st: State, o) {
 // The open offer o ends now (VB-692): each unanswered answer given by its pawn's judgement (once each), and it closes; or, given `why`
 // (the moving round ended with it open), it lapses unanswered. 'yes', 'no' or 'lapsed'. `early`: it is answered out of its time
 // (answerNow), and may stay open for an unplanned pawn ('open').
-function conclude(st: State, o, why: null | string = null, early = false) {
+function conclude(st: State, o: Offer, why: null | string = null, early = false) {
   if (early) return answerNow(st, o);
   if (why === null) {
     for (const a of o.answers) if (a.yes === null) a.yes = judge(st, o, a);
     return close(st, o);
   }
-  const at = st.offers.indexOf(o);
+  const at = st.offers.findIndex((x) => x === o);
   if (at >= 0) st.offers.splice(at, 1);
   const s = subjectOf(st, o);
   if (s !== null && st.pawns[s].ask === o.id) st.pawns[s].ask = null;
@@ -444,7 +476,7 @@ register('offer', {
 // names, a word a row of the table is asked for (`asked`: leave, hands); an offer on that row, made and answered as any, under its
 // check, the same for every pawn. The default authors: a member's own ask of leave (sim/voice), a head short of hands (sim/hands).
 const askedOf = (word: string) => Object.keys(BASES).find((b) => BASES[b].asked === word) || null;
-const asOffer = (c) => ({
+const asOffer = (c: CommandOf<'ask'>) => ({
   ...c,
   verb: 'offer',
   args: { basis: askedOf(c.args.basis), wants: c.args.wants, due: c.args.due },
