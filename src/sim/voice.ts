@@ -94,7 +94,7 @@ function willing(st: State, h: number, id: number, c: Cal, day = today(st)) {
 }
 // Would head h lighten member id's levy by `hours` a day for the rest of the season: no where its season, from today, would not fit
 // by its weekly comparison less them (sim/levies fitsLess), else by its leaning.
-function lightens(st: State, h, id: number, hours, c: Cal) {
+function lightens(st: State, h: number, id: number, hours: number, c: Cal) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   return Levies.fitsLess(st, hh, id, hours, c) && leaning(st, h, id);
@@ -457,7 +457,7 @@ function dutyCheck(st: State, o) {
 }
 // Would head h give member id the duty `type`: where none holds it, yes; where another does, only if member id is more skilled at the
 // type as the head sees it (sim/estimate skillSeen) than the holder.
-function dutyWilling(st: State, h, id: number, type) {
+function dutyWilling(st: State, h: number, id: number, type: string) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   const s = M_sim_steps.dutyOf(planOf(st, 'household', hh.id), type);
@@ -529,7 +529,7 @@ function dutyLook(st: State, hh: Household, day: number) {
   }
 }
 // The likely answer of pawn id's head to an ask of the duty `type`, as pawn id sees it: true, false, or null with no head.
-function dutyLikely(st: State, id: number, type) {
+function dutyLikely(st: State, id: number, type: string) {
   const hh = homeOf(st, id);
   return hh ? dutyWilling(st, hh.holder, id, type) : null;
 }

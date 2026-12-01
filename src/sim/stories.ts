@@ -200,7 +200,8 @@ on('alePoured', (st: State, e) => witness(st, 'ale', e.host, null, e.present));
 
 // ---- telling (design.md, Stories: Telling, Saturation, Sharpening, Belief) ----
 // a's zeal for an audience of pawn b: 0 for its own village, 1 for another
-const audience = (st: State, a, b) => (settlementIdOf(st, st.pawns[a]) === settlementIdOf(st, st.pawns[b]) ? 0 : 1);
+const audience = (st: State, a: number, b) =>
+  settlementIdOf(st, st.pawns[a]) === settlementIdOf(st, st.pawns[b]) ? 0 : 1;
 // In a talk of a and b (sim/relations), each side may tell once.
 on('talked', (st: State, e) => {
   lieMaybe(st, e.a); // the talk's starter, at its turn (VB-554)

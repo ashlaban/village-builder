@@ -27,7 +27,7 @@ const BY = Object.freeze(['day', 'call', 'duty', 'lent', 'owed', 'village', 'pla
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const ord = (i: number) => ORD[i] || `${i + 1}th`,
-  num = (n) => NUM[n] || String(n),
+  num = (n: number) => NUM[n] || String(n),
   days = (n: number) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
 const planOf = (st: State, hid: number) =>
   hid === null || hid === undefined ? null : st.plans.households.get(hid) || null;

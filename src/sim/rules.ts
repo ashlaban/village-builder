@@ -421,6 +421,16 @@ const HERD = {
 };
 // In the byre: from autumn day 9 to spring day 5; the herds graze out of it (sim/herds, sim/grazing).
 const stalled = (c) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
+// A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
+export type Food = {
+  worth: number;
+  keeps: number | null;
+  source: string;
+  held: 'grain' | 'flour' | 'larder' | 'fresh';
+  raw: boolean;
+};
+// Every food by name; fresh fish keeps by date (sim/drying reads its days).
+type FoodTable = { fish: Food & { keeps: number }; [food: string]: Food };
 // ---- foods (VB-259; design.md, Goods and the farming year: Food, Meals; Kim, 10 Nov): a ration is only the unit, one adult's food for a
 // day. Each food the game has: worth (rations a unit), keeps (shelf life in game days; null: it does not spoil by date, as grain, which
 // spoils in store by sim/hunger's share instead), source (its source in the pot, VB-119: grain and flour are one, fresh and dried fish one),
@@ -429,7 +439,7 @@ const stalled = (c) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
 // fresh food on a day without meals). Grain, fresh food and dried fish are cooked into meals (sim/pot); grain eaten uncooked costs
 // 1 / ECON.uncooked a ration. Grain cooked unground gives 1 / ECON.unground a ration; flour, ground on the hand quern (sim/quern, VB-009),
 // is held as 'flour' (household.flour) and cooks 1 to 1, one source with grain. ----
-const FOODS = {
+const FOODS: FoodTable = {
   grain: { worth: 1 / ECON.unground, keeps: null, source: 'grain', held: 'grain', raw: false },
   // peas, held as grain of their crop (stores) and so spoiling and eaten uncooked as grain; in the pot a source of their own (VB-349)
   pulses: { worth: 1, keeps: null, source: 'pulses', held: 'grain', raw: false },

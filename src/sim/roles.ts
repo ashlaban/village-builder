@@ -3,6 +3,16 @@
 
 import type { Pawn } from '../types.ts';
 
+// A role's row: its title (and the Swedish word), its rank 0 to 10 of each type of work and its exceptions by job kind; prio (each
+// kind's rank) and ranks (by the head pair's absent roles) are filled in at load by sim/kinds.
+export type Role = {
+  title: string;
+  sv: string;
+  work: Record<string, number>;
+  except: Record<string, number>;
+  prio?: Record<string, number>;
+  ranks?: Record<string, number>[];
+};
 // @tunable ROLES: roles and work: each role ranks types of work from 0 to 10 (`work`), with exceptions for single job kinds (`except`); sim/kinds gives
 // every kind its type and fills in `prio`, each role's rank of every kind. Herding (VB-136; Kim, 31 Oct): child 8, daughter 6, son 5,
 // retired 4, farmhand 3, farmer 2, and none for the mistress and the maid. Hunting (VB-139) is foraging for the men alone: none for the
@@ -10,7 +20,7 @@ import type { Pawn } from '../types.ts';
 // and daughter 3, below the farm's own work; none for the retired and children. A village work day (VB-120; Kim, 10 Nov): 8 for every
 // adult whatever the role (WORKDAY.prio), none for children. Crafts (VB-121: the mending of the tools; slice 6's plan, VB-185):
 // farmhand and son 7, farmer 6, retired 5, mistress 2, maid and daughter 1, none for children. Jobs carry an owner that decides who may take them ----
-const ROLES = {
+const ROLES: Record<string, Role> = {
   farmer: {
     title: 'Farmer',
     sv: 'bonde',

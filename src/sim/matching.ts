@@ -1,5 +1,5 @@
 // @sys sim/matching [social]: the rules of a marriage match: the pool within a day's walk or visited (VB-289), kin degree, a home and its means, the score;
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -29,8 +29,8 @@ import * as M_sim_tenancy from './tenancy.ts';
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 
 // Who asks in match offer o, and who is asked (VB-693): the man's side asks, unless the offer was made by the woman's (`asker`)
-const askerOf = (o) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
-const askedOf = (o) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
+const askerOf = (o: Offer) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
+const askedOf = (o: Offer) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
 // The open matches pawn id is asked by: up to ASK.held may stand at once (VB-823); and whether it asks in one itself
 const askedBy = (st: State, id: number) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
 const asksMatch = (st: State, id: number) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
@@ -96,7 +96,7 @@ const visitOf = (st: State, p: Pawn) => (p.visited && p.visited.year === roundYe
 // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
 // (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
 // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).
-const metAt = (st: State, a, b) => {
+const metAt = (st: State, a: Pawn, b: Pawn) => {
   const x = a.gathered,
     y = b.gathered;
   return !!x && !!y && x.host === y.host && cal(st.t).year - Math.min(x.year, y.year) <= MARRIAGE.gatheredYears;
@@ -291,7 +291,7 @@ function matchRules(st: State) {
     return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
   };
   // the home's own verdict is kept a home; where it falls short, the stakes of the two who would marry are counted (they only add)
-  const affords = (h, ids = NONE) => {
+  const affords = (h: number, ids = NONE) => {
     if (!means.has(h)) {
       const m = meansOf(st, h);
       means.set(h, m.exempt || m.held >= m.asked);

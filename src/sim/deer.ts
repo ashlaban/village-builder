@@ -198,7 +198,7 @@ function game(st: State, hh: Household, n) {
   Stores.put(st, hh, 'hide', (DEER.hunt.hide * n) / DEER.hunt.meat, 'hunt');
 }
 // A hunt at `site` for household hh, made and brought home at once (the tests' whole trip): the kills, 0 or 1.
-function hunt(st: State, hh: Household, site) {
+function hunt(st: State, hh: Household, site: number) {
   const k = kill(st, site);
   game(st, hh, k * DEER.hunt.meat);
   return k;

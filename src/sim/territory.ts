@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/territory', {
 const woodland = (w: World, t: number) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
 // Land a village may hold as outland: not water, snow or a river's course.
 const holdable = (w: World, t) => !w.water[t] && !w.river[t] && w.biome[t] !== B.SNOW;
-const occupied = (st, v: Village) =>
+const occupied = (st: State, v: Village) =>
   v.farmsteads.reduce((n, id) => n + (st.farmsteads[id].household !== null ? 1 : 0), 0);
 const VILLAGE = (id: number) => ({ type: 'village', id });
 // Tile t is outland of village vid: its land, not in use and not its green.
@@ -355,7 +355,8 @@ function settleOutland(st: State, now = false) {
 // the autumn meeting (landMeeting), when a farm is founded in the village, and when a tile of it is cut bare or built on (woodTaken);
 // never daily. One bounded search (the tiles within WOOD.reach) a call, and a second (within WOOD.far) when the first finds too few.
 // Empty when no forest lies within WOOD.far.
-const woodSize = (st: State, v) => Math.min(WOOD.cap, Math.max(WOOD.least, WOOD.perHousehold * occupied(st, v)));
+const woodSize = (st: State, v: Village) =>
+  Math.min(WOOD.cap, Math.max(WOOD.least, WOOD.perHousehold * occupied(st, v)));
 function reckonWood(st: State, v: Village) {
   const w = st.w,
     size = woodSize(st, v),

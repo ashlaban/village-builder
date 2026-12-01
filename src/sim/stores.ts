@@ -264,7 +264,7 @@ const NONE = Object.freeze({});
 const setWhet = (hh) => {
   hh.whetstones = {};
 };
-const BY_KIND = { stone: 'stone', whetstones: 'whetstone' };
+const BY_KIND: Record<string, string> = { stone: 'stone', whetstones: 'whetstone' };
 // A save from before VB-733 held the heap as one number of no rock: it becomes granite, the commonest kind.
 function heapsLoaded(st: State) {
   for (const hh of st.households)

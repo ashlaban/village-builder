@@ -48,7 +48,7 @@ function initRelations(st: State, p: Pawn) {
   p.rel = new Map();
   p.bands = new Map();
 }
-function grow(st: State, a, b, v) {
+function grow(st: State, a: number, b: number, v: number) {
   addTie(st, a, b, v);
   addTie(st, b, a, v);
   touch(st, a, b);
@@ -159,10 +159,10 @@ const bondWord = (st: State, a, b) => {
 const small = (pa: Pawn, pb: Pawn) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
 const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
-  affinity = (st: State, a, b, tie) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
+  affinity = (st: State, a, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
-function opinionAt(st: State, a, b, tie: number) {
+function opinionAt(st: State, a: number, b, tie: number) {
   const pa = st.pawns[a],
     k = bond(st, a, b),
     r = pa.rel.get(b);
@@ -177,7 +177,7 @@ function opinionAt(st: State, a, b, tie: number) {
 // The heir's grudge against a holder holding out past the custom's time (VB-1314; HANDOVER.grudge): a's opinion of b falls a little a
 // year since the household b holds came to expect a (household.expected, sim/marriage), up to HANDOVER.grudgeMax; ended with it. Two
 // lookups, no allocation: a holder lives in the household it holds.
-function grudge(st: State, a, pb) {
+function grudge(st: State, a: number, pb: Pawn) {
   const hh = pb.household === null ? null : st.households[pb.household];
   if (!hh || hh.holder !== pb.id) return 0;
   const e = hh.expected;
@@ -186,12 +186,12 @@ function grudge(st: State, a, pb) {
 // a owes b s rations: +gratitude x s / (s + scale), fading as the balance decays; else 0
 const gratitude = (
   st: State,
-  pa,
-  b,
+  pa: Pawn,
+  b: number,
   e = pa.goodwill && pa.goodwill.get(b),
   s = e && e.v < 0 ? -goodwillNow(st, e) : 0,
 ) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));
-const opinionOf = (st: State, a, b) => opinionAt(st, a, b, tieOf(st, a, b));
+const opinionOf = (st: State, a, b: number) => opinionAt(st, a, b, tieOf(st, a, b));
 // close friend (1), enemy (-1) or neither (0): entered at SOCIAL.closeFriend and SOCIAL.enemy, left only SOCIAL.back past them
 const bandOf = (was: number, o: number) =>
   o >= SOCIAL.closeFriend || (was === 1 && o >= SOCIAL.closeFriend - SOCIAL.back)
@@ -202,7 +202,7 @@ const bandOf = (was: number, o: number) =>
 // a's opinion of b may have moved: its tie grew (a talk, a job done together, hours at home, the season's kin floor), a memory came, or
 // the season's pass. The band is checked for this pair only; reaching close friends or enemies is a life event of a. A line crossed
 // lazily, as a tie or a memory fades, is told when the pair is next touched, dated then. Returns a's opinion of b as read.
-function touch(st: State, a: number, b) {
+function touch(st: State, a: number, b: number) {
   const bands = st.pawns[a].bands,
     was = bands.get(b) || 0,
     o = opinionOf(st, a, b),
@@ -529,7 +529,7 @@ function balance(st: State, a, b) {
   const v = goodwillNow(st, e);
   return Math.abs(v) < GW.forget ? 0 : v;
 }
-function setPair(st: State, a, b, v: number) {
+function setPair(st: State, a: number, b: number, v: number) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   pa.goodwill ||= new Map();
@@ -537,20 +537,20 @@ function setPair(st: State, a, b, v: number) {
   pa.goodwill.set(b, { v, t: st.t });
   pb.goodwill.set(a, { v: -v, t: st.t });
 }
-function dropPair(st: State, a, b) {
+function dropPair(st: State, a: number, b: number) {
   const ga = st.pawns[a].goodwill,
     gb = st.pawns[b].goodwill;
   if (ga) ga.delete(b);
   if (gb) gb.delete(a);
 }
 // a's forgotten balances go, on both sides: at most GOODWILL.cap of them, when a books
-function dropForgotten(st: State, a) {
+function dropForgotten(st: State, a: number) {
   const g = st.pawns[a].goodwill;
   if (!g) return;
   for (const [j, e] of g) if (Math.abs(goodwillNow(st, e)) < GW.forget) dropPair(st, a, j);
 }
 // Room for a new counterpart of a: at the cap, its smallest balance goes (the lower id on a tie).
-function makeRoom(st: State, a) {
+function makeRoom(st: State, a: number) {
   const g = st.pawns[a].goodwill;
   if (!g || g.size < GW.cap) return;
   let worst = -1,
@@ -565,7 +565,7 @@ function makeRoom(st: State, a) {
   dropPair(st, a, worst);
 }
 // b owes a x rations more (x < 0: a owes b)
-function addGoodwill(st: State, a, b, x: number) {
+function addGoodwill(st: State, a: number, b: number, x: number) {
   if (!Number.isFinite(x) || a === b || !st.pawns[a].alive || !st.pawns[b].alive)
     throw new Error(`goodwill: cannot add ${x} between ${a} and ${b}`);
   if (x === 0) return;
@@ -590,7 +590,7 @@ function book(st: State, creditor: number, debtor: number, rations: number) {
   emit(st, 'goodwillBooked', { creditor, debtor }); // a debt paid down may end a follower's tie at once (sim/followers, VB-708)
 }
 // At a handover, `share` of each of from's balances passes to `to`; from keeps the rest (one with `to` itself is only reduced).
-function passGoodwill(st: State, from, to, share) {
+function passGoodwill(st: State, from: number, to, share: number) {
   const g = st.pawns[from].goodwill;
   if (!g || from === to) return;
   for (const j of [...g.keys()]) {
@@ -654,7 +654,7 @@ function relationsOf(st: State, id: number) {
   return out.sort((x, y) => y.tie - x.tie || x.id - y.id);
 }
 // What a's opinion of b is made of now, largest first: [{label, value}], the bond first if there is one
-function reasonsOf(st: State, a, b) {
+function reasonsOf(st: State, a, b: number) {
   const out = [],
     k = bond(st, a, b),
     r = st.pawns[a].rel.get(b);

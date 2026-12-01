@@ -298,7 +298,7 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // The wage of hired pawn id for the h hours it worked for household hh, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st: State, id: number, hh: Household, h) {
+function pay(st: State, id: number, hh: Household, h: number) {
   const n = wageFor(h);
   if (!n) return;
   const p = st.pawns[id],

@@ -1,5 +1,5 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
-import type { State, Household, Pawn } from '../types.ts';
+import type { State, Household, Pawn, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -419,19 +419,19 @@ Offers.basis('swap', {
   books: 'goodwill',
   wait: () => FAIR.answerHours / DAY,
   memory: false,
-  what: (st: State, o) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
-  check: (st: State, o, c) => {
+  what: (st: State, o: Offer) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
+  check: (st: State, o: Offer, c) => {
     const why = swapWhy(st, o.from, o.to, o.gives, o.wants);
     if (why) return why;
     if (c.source !== 'player' && !weigh(st, o.from, o.to, o.gives, o.wants).accept)
       return `${fullName(st.pawns[o.from])} would not gain by it`;
     return {};
   },
-  answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
+  answers: (st: State, o: Offer) => [{ key: 'to', by: o.to, yes: null }],
   // both still carry their loads: an open swap lapses when either is unpacked (unload)
-  weigh: (st: State, o) => weigh(st, o.to, o.from, o.wants, o.gives).accept,
+  weigh: (st: State, o: Offer) => weigh(st, o.to, o.from, o.wants, o.gives).accept,
   refused: () => {},
-  settle: (st: State, o) =>
+  settle: (st: State, o: Offer) =>
     issue(st, {
       actor: o.from,
       verb: 'swap',

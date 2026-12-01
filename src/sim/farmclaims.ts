@@ -1,5 +1,5 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
-import type { State, Farmstead } from '../types.ts';
+import type { State, Farmstead, Offer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
@@ -261,7 +261,7 @@ function askedFor(st: State, w) {
   return O ? O.holder : speakerOf(st, landVillage(st, w));
 }
 const moveWhy = (st: State, id: number) => whose(st, id, null, 'found');
-function landWhy(st: State, o) {
+function landWhy(st: State, o: Offer) {
   const w = o.wants || {},
     p = Number.isInteger(o.from) ? st.pawns[o.from] : null;
   if (!p || !p.alive || p.household === null) return `pawn ${o.from} is not a living pawn with a home`;
@@ -276,11 +276,11 @@ function landWhy(st: State, o) {
   const whose = moveWhy(st, p.id);
   return typeof whose === 'string' ? whose : {};
 }
-const landAnswers = (st: State, o) =>
+const landAnswers = (st: State, o: Offer) =>
   [{ key: 'to', by: o.to }, ...moveWhy(st, o.from)]
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null }));
-function landYes(st: State, o, a) {
+function landYes(st: State, o: Offer, a) {
   const w = o.wants;
   if (a.key !== 'to') return true;
   if (w.farm === undefined) return !hasPlot(st, o.from);
@@ -288,15 +288,15 @@ function landYes(st: State, o, a) {
   return claimants(st, st.farmsteads[w.farm], ids)[0] === o.from;
 }
 // A plot is given as startPlots gave it: two at a time in a village (the line is `MAX_PLOTS`), to one with none coming (VB-697).
-const landWhat = (st: State, o) =>
+const landWhat = (st: State, o: Offer) =>
   o.wants.farm !== undefined
     ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[o.from])}`
     : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[o.from])}`;
 const plotFull = (st: State, vid: number) =>
   activePlots(st, st.villages[vid]).filter((p) => p.holder.type === 'village').length >= MAX_PLOTS;
-const landYesPlot = (st: State, o) => !hasPlot(st, o.from) && !plotFull(st, o.wants.plot);
+const landYesPlot = (st: State, o: Offer) => !hasPlot(st, o.from) && !plotFull(st, o.wants.plot);
 // The line of the custom that stood in the way of a no, for the log and the asker's record (no memory is booked against the alderman).
-function landNo(st: State, o) {
+function landNo(st: State, o: Offer) {
   const w = o.wants,
     p = st.pawns[o.from];
   if (w.farm === undefined)
@@ -312,12 +312,12 @@ function landNo(st: State, o) {
     return `the claims custom of ${st.villages[f.village].name} (${rule}) allows it no claim`;
   return `by the claims custom of ${st.villages[f.village].name} (${rule}), ${fullName(st.pawns[first])} stands before ${fullName(p)}`;
 }
-function landRefused(st: State, o, no) {
+function landRefused(st: State, o: Offer, no) {
   const p = st.pawns[o.from],
     txt = `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o)}.`;
   log(st, txt, { kind: 'offerRefused', pawn: o.from, other: no.by });
 }
-function settleLand(st: State, o) {
+function settleLand(st: State, o: Offer) {
   const w = o.wants;
   if (w.farm !== undefined) return issue(st, { actor: o.from, verb: 'claim', target: w.farm, source: 'round' });
   const site = w.house === undefined ? null : { house: w.house };
@@ -330,11 +330,12 @@ Offers.basis('land', {
   wait: () => MARRIAGE.offerDays,
   check: landWhy,
   answers: landAnswers,
-  weigh: (st: State, o, a) => (a.key === 'to' && o.wants.farm === undefined ? landYesPlot(st, o) : landYes(st, o, a)),
+  weigh: (st: State, o: Offer, a) =>
+    a.key === 'to' && o.wants.farm === undefined ? landYesPlot(st, o) : landYes(st, o, a),
   refused: landRefused,
   settle: settleLand,
-  subject: (st: State, o) => o.from,
-  where: (st: State, o) => landVillage(st, o.wants),
+  subject: (st: State, o: Offer) => o.from,
+  where: (st: State, o: Offer) => landVillage(st, o.wants),
   what: landWhat,
 });
 // Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),

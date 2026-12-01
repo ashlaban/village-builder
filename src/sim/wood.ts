@@ -1,5 +1,5 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
-import type { JobKind, Post } from './kinds.ts';
+import type { JobKind, Post, GoalKind } from './kinds.ts';
 import type { Household, State, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -415,7 +415,7 @@ const homeOf = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
-const fell = {
+const fell: GoalKind = {
   noun: 'felling',
   mark: null,
   kinds: ['wood'],
@@ -473,7 +473,7 @@ Lying.keep(
       pp.tasks.some((t) => t.key === undefined && t.kind === 'firewood' && t.site === l.tile),
     ),
 );
-const firewood = {
+const firewood: GoalKind = {
   noun: 'firewood',
   mark: null,
   kinds: ['firewood', 'cutpile'],

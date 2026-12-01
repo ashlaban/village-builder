@@ -285,7 +285,7 @@ function reachTiles(w: World, from: number, steps: number) {
 // What the slope of the step between a and b multiplies its cost by: Tobler's hiking function made symmetric around the flat (VB-438),
 // exp(SLOPE.tobler |S|) for the slope S = SLOPE.grade times the elevation between them, up or down alike (so the way back costs what
 // the way there does), at most SLOPE.max; 1 on the level. Water lies at sea level; a worn path does not flatten a slope.
-const slopeFactor = (w: World, a, b) => {
+const slopeFactor = (w: World, a: number, b: number) => {
   if (!w.he) return 1;
   const ha = w.he[a],
     hb = w.he[b],
@@ -358,7 +358,7 @@ const standing = (w: World, i: number) => !!w.shut && w.shut[i] === 1 && (w.worn
 // stands, in meadow steps (TERRAIN's meadow, a step's time on flat untrodden meadow), times the walker's load; 0 off the fields.
 // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
 // standing in crop or hay off a way, for sim/routes findRoute's `step`.
-const herdStep = (w: World, a, b) => (standing(w, b) ? Infinity : stepCost(w, a, b));
+const herdStep = (w: World, a: number, b: number) => (standing(w, b) ? Infinity : stepCost(w, a, b));
 function standingCost(w: World, a: number, b: number, cls = 0) {
   if (!w.shut) return 0;
   const n = (standing(w, a) ? 1 : 0) + (standing(w, b) ? 1 : 0);

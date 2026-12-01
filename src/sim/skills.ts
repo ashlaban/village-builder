@@ -102,7 +102,7 @@ function skillOf(st: State, id: number, type: string) {
 const paceOf = (s: number, u: number) => (lerp(SKILL.rate, s) * (1 - u * mostOf(s))) / NORM;
 // A work leg begins (sim/agents): the hand's pace at a type of work for the leg, its mishap drawn now from the stream `mishap`; to a
 // thousandth, so the save stays small.
-const legPace = (st: State, id: number, type) =>
+const legPace = (st: State, id: number, type: string) =>
   Math.round(paceOf(skillOf(st, id, type), rnd(st.rng.mishap)) * 1000) / 1000;
 // ---- crafts, learnt by doing (VB-360) ----
 // @state pawn.skills (VB-360): the pawn's crafts practised, {[craft]: {level, at}}: the level (0 to 1) when it was last set and the game
@@ -124,7 +124,7 @@ const aptitude = (st: State, id: number, craft) => {
 // Hours of practice at a craft (sim/work, as a craft's task is reckoned): the level read now rises towards 1, each hour (times the
 // pawn's aptitude) closing the share of the gap that makes SKILLS.half hours from 0 reach a half.
 // What so many hours of practice from now would bring the pawn's level to, in closed form, writing nothing (plan mode's estimate, VB-1123).
-const grownBy = (st: State, id: number, craft, hours) =>
+const grownBy = (st: State, id: number, craft: string, hours: number) =>
   1 - (1 - level(st, id, craft)) * Math.pow(0.5, (Math.max(0, hours) * aptitude(st, id, craft)) / SKILLS.half);
 function practise(st: State, id: number, craft: string, hours: number) {
   if (!CRAFT[craft] || !(hours > 0)) return;

@@ -58,7 +58,7 @@ function divide(st: State, hh: Household, heir, sibs, wt) {
   const f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village],
     given = new Map(),
-    want = sibs.filter((q) => wantsLand(st, q, f));
+    want = sibs.filter((q: number) => wantsLand(st, q, f));
   let pool = f.fields.filter((fd: Field) => !(st.titles && st.titles.has(fd.tile)));
   if (!want.length || pool.length < 2 || !v) return given;
   const parts = [[heir, wt(heir)], ...want.map((q) => [q, wt(q)])],

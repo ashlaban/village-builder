@@ -1,5 +1,5 @@
 // @sys sim/preview [agency]: what a yes to an open offer would bring (VB-1100; design.md, Marriage as a negotiation, The player's doors): the
-import type { Household, State } from '../types.ts';
+import type { Household, State, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ECON } from './rules.ts';
 import { issue } from './commands.ts';
@@ -29,9 +29,9 @@ function foodDays(st: State, hh: Household) {
 }
 // The pawns whose future offer o settles (a match's two; else the one who offers and the one asked), and the household it settles
 // at (a match's home, a handover's holding, else the one asked's household)
-const peopleOf = (o) =>
+const peopleOf = (o: Offer) =>
   o.basis === 'match' ? [o.gives.man, o.wants.woman] : [o.from, o.to].filter((id) => Number.isInteger(id));
-function homeOf(st: State, o) {
+function homeOf(st: State, o: Offer) {
   if (o.gives && Number.isInteger(o.gives.home)) return o.gives.home;
   if (o.gives && Number.isInteger(o.gives.household)) return o.gives.household;
   const to = Number.isInteger(o.to) ? st.pawns[o.to] : null;

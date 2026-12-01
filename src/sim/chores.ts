@@ -48,7 +48,8 @@ const coverOf = (j) => j.cover ?? WATER.hand;
 // The head's choice (Above the first): for `need` people still without water a cart of `kind` is the cheaper in hours than the trips
 // by hand its barrel saves; never for those one trip by hand covers. The reckoning is sim/water's (dayFetch, VB-1604): the trip is
 // the cart's when the day's fetch of those people would begin with one.
-const cartPays = (walk, need, kind: string) => need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
+const cartPays = (walk: number, need: number, kind: string) =>
+  need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
 // The cart a barrel would go on now: a free hand cart, the faster with the same barrel, else the ox cart if its team is free
 // (design.md, Carts, Taking a cart; `team`: as sim/work's teamFree says when a hand sets out, and as the head reckons before: it
 // keeps a team and its ox cart is in); null with none. A cart goes where a walker does, until carts mind the ground (VB-810).

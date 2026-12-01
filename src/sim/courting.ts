@@ -51,7 +51,7 @@ const village = (st: State, p: Pawn) => settlementIdOf(st, p);
 // Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two living, unmarried pawns of
 // opposite sex and COURT.minAge or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
 // holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
-function barred(st: State, a, b, oa = opinionOf(st, a, b), ob = opinionOf(st, b, a)) {
+function barred(st: State, a: number, b: number, oa = opinionOf(st, a, b), ob = opinionOf(st, b, a)) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (!(oa >= COURT.opinion && ob >= COURT.opinion)) return 'they do not like each other enough';

@@ -1,5 +1,6 @@
 // @sys sim/pastimes [social]: own time (VB-1552; design.md, Work, Own time; target-v2, section 4.5): the table of pastimes (who may choose each,
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Agent } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, AGES, cal } from './rules.ts';
 import { CHILD } from './roles.ts';
@@ -48,7 +49,7 @@ const villageOf = (st: State, p: Pawn) => {
 };
 const given = (st: State, id: number) => st.pawns[id].given;
 // Free out of doors, as sim/relations' company reads it: whom a pawn may join.
-const idles = (st: State, b) => !b.inside && !b.job && unbound(b) && st.pawns[b.id].alive;
+const idles = (st: State, b: Agent) => !b.inside && !b.job && unbound(b) && st.pawns[b.id].alive;
 // At home for a caller: in its own house, or standing out of doors within PASTIME.yard of it; not one away or on the road.
 function atFarm(st: State, id: number) {
   const b = st.agents[id],
@@ -57,11 +58,11 @@ function atFarm(st: State, id: number) {
   if (b.inside) return atHome(st, b);
   return !b.path && Math.hypot(b.x - st.w.hx[f.house], b.y - st.w.hy[f.house]) <= PASTIME.yard;
 }
-const walkOf = (st: State, a, tile: number) =>
+const walkOf = (st: State, a: Agent, tile: number) =>
   1 / (1 + Math.hypot(a.x - st.w.hx[tile], a.y - st.w.hy[tile]) / PASTIME.walk);
 // Whether q is one p might call on: a parent, a child, a sibling, or a close friend (pawn.bands, sim/relations: the friends a pawn
 // keeps a list of; a friend below that line would be found only by a pass over all it knows).
-const near = (st: State, p: Pawn, q) =>
+const near = (st: State, p: Pawn, q: Pawn) =>
   p.father === q.id ||
   p.mother === q.id ||
   q.father === p.id ||
@@ -126,8 +127,23 @@ const liking = (st: State, p: Pawn, id: number) =>
 // one pawn named: withWhy(st, a, p, id), why not with that one, or null; at(st, a, p, id), where it is spent: {home: true} (indoors at
 // home) or {tile, x, y, spread: [x, y] (the pawn stands within it), farm (the farm called at), errand (a walk no talk breaks off)}, or
 // why there is no such place; words(st, a, r), what the card says of pawn a at pastime r (null: the card says what it said). ----
-const spot = (st: State, tile: number, spread, dy = 6) => ({ tile, x: st.w.hx[tile], y: st.w.hy[tile] + dy, spread });
-const PASTIMES = {
+const spot = (st: State, tile: number, spread: number[], dy = 6) => ({
+  tile,
+  x: st.w.hx[tile],
+  y: st.w.hy[tile] + dy,
+  spread,
+});
+// A pastime's row, as the table's head says.
+type Pastime = {
+  name: string;
+  who: (st: State, a: Agent, p: Pawn) => string | null;
+  weight?: (st: State, a: Agent, p: Pawn, c: Cal, list?: any) => number;
+  partner?: boolean;
+  withWhy?: (st: State, a: Agent, p: Pawn, id: number) => string | null;
+  at(st: State, a: Agent, p: Pawn, id?: number): any; // a method: a partner pastime is always given its partner
+  words: (st: State, a: Agent, r: any) => string | null;
+};
+const PASTIMES: Record<string, Pastime> = {
   // by the herd, for one who holds it at the side (VB-136): it waits within reach of the pasture; always, where it is open
   herd: {
     name: 'Stay by the herd',
@@ -346,7 +362,7 @@ VB.counter(
   'idleStroll',
   'Pawns the planner found no work given their own time by ownTime: a pastime chosen, a route begun for its walk (VB-205, VB-1552)',
 );
-function ownTime(st: State, a) {
+function ownTime(st: State, a: Agent) {
   VB.count.idleStroll++;
   const p = st.pawns[a.id];
   let kind = null,

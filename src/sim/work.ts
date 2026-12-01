@@ -70,15 +70,15 @@ function teamFree(st: State, hh: Household) {
 //   kind's type of work and the leg's mishap, and its level at the kind's craft (sim/skills workPace), drawn as the work leg begins
 //   (arrived); the level read then holds for the leg, the hours practised raising it as the task is reckoned (settle); read only while it is at
 //   work; absent until its first work leg (it reads 1). Written only here.
-const hoursOfJob = (j) => j.hours ?? KINDS[j.kind].hours;
-const atWork = (st: State, j, id: number) => {
+const hoursOfJob = (j: Job) => j.hours ?? KINDS[j.kind].hours;
+const atWork = (st: State, j: Job, id: number) => {
   const b = st.agents[id];
   return b.job === j && inWork(b);
 };
 // A holder minds its background task while it stands free (where it last stood was in reach), stands at other work within reach, or
 // walks a leg that begins and ends within reach; one walking into reach keeps it, unworked (mindCheck lets go one walking out of reach).
 // Constant over a leg, so the task's rate is told again only as its holders' legs begin and end.
-function minding(st: State, b, j) {
+function minding(st: State, b: Agent, j: Job) {
   if (!b.mind || !b.mind.includes(j)) return false;
   const l = b.leg;
   if (b.path && l && l.kind === 'walk') return inReach(st, j, tileAt(st, l.x, l.y)) && inReach(st, j, endTile(st, b));
@@ -182,7 +182,7 @@ function countWork(st: State, id: number, dt: number, t: number) {
     W[1] = dt;
   }
 }
-const teamKind = (j) => j.owner && j.owner.type === 'household' && HERD.team.kinds.includes(j.kind);
+const teamKind = (j: Job) => j.owner && j.owner.type === 'household' && HERD.team.kinds.includes(j.kind);
 // The rate after the hands changed (settle first), and the end queued again; the household's other tasks under the ox team are
 // reckoned again too, as the team goes to its earliest task with hands (withOxen); but not one whose end falls due at this step
 // (unsettled): its work is finished as reckoned, and reckoning it again now queued its end a step on, past its hours (VB-1760).
@@ -211,7 +211,7 @@ function retune(st: State, hh: Household) {
 // st.workDue's order (sim/due): by the job's due step, then its id.
 const jobDue = (j) => j.due,
   jobId = (j) => j.id;
-function unqueue(st: State, j) {
+function unqueue(st: State, j: Job) {
   const q = st.workDue;
   if (!q || j.due === null || j.due === undefined) return;
   Due.remove(q, j, j.due, j.id, jobDue, jobId);

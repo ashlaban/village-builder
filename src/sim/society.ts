@@ -76,7 +76,7 @@ function hooks(st: State) {
       issue(st, { actor: { settlement: s.id }, verb: 'decide', args: { dim, option }, source: 'meeting' }) === true,
     membersOf: (s) => membersOf(st, s.id),
     addValues, // a culture's values, the mean of its living adults' (sim/traits, VB-519)
-    act: (p: Pawn, name, rule) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
+    act: (p: Pawn, name: string, rule: string) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
     nameCulture: (s) => `${s.name.replace(/(by|sta|vik|nes|inge|berga|tuna|säter)$/, '') || s.name}folk`,
     onSplit: (nc, from) => {
       for (const s of env.settlements) if (s.culture === nc.id) M_sim_graph.cultureOf(st, s.id, nc.id); // VB-043

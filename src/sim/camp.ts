@@ -1,4 +1,5 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
+import type { GoalKind } from './kinds.ts';
 import type { Household, State, Farmstead } from '../types.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -159,7 +160,7 @@ function leftAt(st: State, hh: Household) {
 // ---- the move's trips (VB-1670): one reckoning for the page's callout (moveCost) and the farmstead goal's steps (moveSteps) ----
 // A load of `n` (its kind's load units) on a carrier of `cap` load units takes ceil(n / cap) trips; hay by the rule of every load of hay
 // (sim/meadows hayLoad, sim/doing cap): TRAVEL.hay of hay a unit of load, at most TRAVEL.hayCart a trip.
-const capOf = (cap, hay) => (hay ? Math.min(cap, TRAVEL.hayCart / TRAVEL.hay) : cap);
+const capOf = (cap: number, hay: boolean) => (hay ? Math.min(cap, TRAVEL.hayCart / TRAVEL.hay) : cap);
 const tripsOf = (n: number, cap: number, hay: boolean) => Math.ceil(n / capOf(cap, hay) - 1e-9);
 // The carrier a household's loads go on: its best cart ('ox', 'hand') or the back; its load (units) and its laden pace.
 const carrierOf = (hh: Household) => (hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back');
@@ -169,7 +170,7 @@ const capOfCarrier = (k: string) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 
 // unladen (VB-1667 brings no load on it), on the back's pace (it is led as a load is carried, sim/carts leftCart); a load is taken up at
 // once (the stray method's `load`, VB-1814), on the cart that walks out at its pace, laden or not (sim/carts pace).
 const HERD_LIFT = 0.5;
-const tripOf = (walk, lift, pace, out = 1) => ({ go: walk / out, lift, back: walk / pace });
+const tripOf = (walk: number, lift: number, pace: number, out = 1) => ({ go: walk / out, lift, back: walk / pace });
 // The trips of a move: herds (driven, sim/droving), carts (fetched, sim/carts), and the loads [{n, hay}] on `carrier`, in the order the
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
 function moveTrips(walk, herds, carts, loads, carrier) {
@@ -359,7 +360,7 @@ function moveWalk(st: State, hh: Household, herds, l) {
     to = st.farmsteads[hh.farmstead].house;
   return hexSteps(st.w, from, to) / SPEED;
 }
-const farmstead = {
+const farmstead: GoalKind = {
   noun: 'farmstead',
   mark: null,
   kinds: ['timber', 'shelter', 'booth', ...MOVE_KINDS],

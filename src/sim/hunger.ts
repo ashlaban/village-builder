@@ -272,7 +272,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
 // ranks the wood).
 // A timber house's hearth burns ROOM.timberFire of a cottage's (sim/house fireOf, VB-1664); its cold is still the wood lacked over
 // a cottage's winter use.
-function warmHouse(st: State, hh: Household, season: string | number, roof) {
+function warmHouse(st: State, hh: Household, season: string | number, roof: string | undefined) {
   if (roof === 'none') return nightCost(st, season, 'none')[0];
   const use = st.ECON.woodUse,
     want = use[season] * fireOf(st, hh),

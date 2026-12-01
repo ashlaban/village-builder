@@ -226,7 +226,7 @@ function villagesOfStep(st: State, n, f) {
 }
 function meetingStage(st: State, n: number) {
   st.cenv.t = st.t / YEAR;
-  if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v) => villageMeeting(st, v));
+  if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v: number) => villageMeeting(st, v));
   else if (n === CULTURE_STEP) {
     settleGatherings(st); // VB-294: once every village has chosen, who goes to which gathering this winter
     culturesYear(st);
@@ -508,7 +508,7 @@ function holdersPropose(st: State, s) {
     if ((plan.proposed || []).some((x) => x.by === hh.holder && x.year === y)) continue;
     const adults = hh.members.filter((id: number) => st.pawns[id].died === null && st.pawns[id].age >= 18).length,
       fields = hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].fields.length;
-    let best = null;
+    let best: [number, string] | null = null;
     if (fields > 2 * adults)
       for (const k of Object.keys(VILLAGE_ROUTINES)) {
         const R = VILLAGE_ROUTINES[k];
@@ -622,7 +622,7 @@ function routinesMeeting(st: State, s, o, people = membersOf(st, s.id)) {
   const why = quorum
     ? "was split evenly over the village's work"
     : `had no quorum (${came} of ${voices} ${voices === 1 ? 'voice' : 'voices'} there)`;
-  const work = kept.map((k) => VILLAGE_ROUTINES[k].label.toLowerCase()).join(', ');
+  const work = kept.map((k: string | number) => VILLAGE_ROUTINES[k].label.toLowerCase()).join(', ');
   const then =
     by === 'asLastYear'
       ? kept.length
