@@ -117,7 +117,7 @@ export interface State {
   /** @state src/sim/visits.ts:46 */
   visits: any[];
   /** @state src/sim/building.ts:117 */
-  booths: any[];
+  booths: Booth[];
   /** @state src/sim/building.ts:117 */
   boothSeq: number;
   /** @state src/sim/scenarios.ts:674 */
@@ -754,7 +754,7 @@ export interface Farmstead {
   /** @state src/sim/rotations.ts:19 */
   rotationBy?: any;
   /** @state src/sim/building.ts:118 */
-  shelter?: any;
+  shelter?: Shelter | null;
   /** @state src/sim/camp.ts:28 */
   camp?: any;
   // read by the code, not seen in the probe runs (VB-382 part 3)
@@ -1081,6 +1081,18 @@ export interface PlanStep {
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
 // A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
 // timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
+// A task of a pawn's own plan (sim/steps pawnPlan): by key {key (a job's key), kind, site (its tile or -1)}, or at a tile {kind (a goal
+// kind), site, and a fell task's n and got, an upgrade's or outbuilding's what}; from, by: game days, a dated task's.
+export interface PawnTask {
+  key?: string;
+  kind: string;
+  site: number;
+  n?: number;
+  got?: number;
+  what?: string;
+  from?: number;
+  by?: number;
+}
 export interface RecordStep {
   id: number;
   what: any;
@@ -1091,6 +1103,10 @@ export interface RecordStep {
   left?: any;
   from?: number;
   by?: number;
+  risk?: { short: number; since: number; why?: string }; // sim/steps atRisk: @state step.risk, step.kept, step.tookBack
+  kept?: boolean;
+  tookBack?: { from: number; t: number; by?: number };
+  begun?: number;
 }
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
 // record of steps (sim/steps: body, year, ahead; a household's season too).
@@ -1225,6 +1241,30 @@ export interface Plans {
   projectSeq: number;
   stepSeq: number;
 }
+// A farm's shelter on its house tile (sim/building, @state farmstead.shelter): loads brought, hours of its raising, the hour it was
+// raised (null while it is being raised), its condition at condAt.
+export interface Shelter {
+  wood: number;
+  done: number;
+  built: number | null;
+  cond: number;
+  condAt: number;
+}
+// A booth that stands (sim/building, @state st.booths[]); its water once asked for (@state booth.water).
+export interface Booth {
+  id: number;
+  tile: number;
+  by: number | null;
+  maker: number;
+  guests: number[];
+  built: number;
+  wood?: number; // its timber step's loads
+  cond: number;
+  condAt: number;
+  water?: { tile: number; cls: number; walk: number };
+  waterDay?: number;
+  marshDay?: number;
+}
 /** A project plan (sim/projects, VB-123): what a holder is making, and its steps. */
 export interface ProjectPlan {
   id: number;
@@ -1246,6 +1286,9 @@ export interface ProjectPlan {
   intended?: number;
   to?: number | null;
   hours?: any;
+  booth?: number; // a staked booth's (sim/building): the id it will stand under, its tile, whom its maker lets in
+  tile?: number;
+  guests?: number[];
 }
 /** A party to an obligation: a household, a village or a pawn (sim/obligations). */
 export interface PartyRef {
@@ -1506,4 +1549,4 @@ export type Command = {
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 
 // Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
-export type OwnerRef = { type: 'pawn' | 'household' | 'village'; id: number };
+export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth'; id: number };

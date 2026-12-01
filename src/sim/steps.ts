@@ -1,5 +1,5 @@
 // @sys sim/steps [material]: the plan record (design.md section 7, Plans at four scales: The plan record, Authors, How a step becomes work; VB-1752):
-import type { State, Job, ProjectPlan, HouseholdPlan, VillagePlan, RecordStep } from '../types.ts';
+import type { State, Job, ProjectPlan, HouseholdPlan, VillagePlan, RecordStep, PawnTask } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
@@ -244,9 +244,9 @@ function pawnPlan(st: State, id: number) {
   const d = today(st),
     v = {
       routine: [] as string[],
-      sleep: null,
-      tasks: [],
-      steps: [],
+      sleep: null as { from: number; until: number } | null,
+      tasks: [] as PawnTask[],
+      steps: [] as RecordStep[],
       day: d,
       done: [] as string[],
       last: plan.lastTask,

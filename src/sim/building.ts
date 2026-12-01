@@ -1,7 +1,21 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
 import type { Goal } from './methods.ts';
-import type { JobKind } from './kinds.ts';
-import type { Farmstead, Household, Job, State, World, Agent, HouseholdPlan, Pawn } from '../types.ts';
+import type { JobKind, Post } from './kinds.ts';
+import type {
+  Farmstead,
+  Household,
+  Job,
+  State,
+  World,
+  Agent,
+  HouseholdPlan,
+  Pawn,
+  Village,
+  Booth,
+  Shelter,
+  ProjectPlan,
+  OwnerRef,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -41,6 +55,20 @@ import { stoneLacking, stoneIn } from './wells.ts';
 // home; a farm's shelter on its own house tile, the first rung of its house, raised by its household before its cottage (VB-1666)
 
 const EVENING = M_sim_roles.MATCH.day.evening;
+// A site that lacks timber (fetchTimber): its key, the site whose wood counts the loads, the loads it needs, where they go, whose they
+// are, and the tile it is felled on when that is its own.
+export type TimberSite = {
+  key: string;
+  site: { wood?: number };
+  need: number;
+  dest: number;
+  owner: OwnerRef;
+  fell?: number;
+  shelter?: boolean;
+};
+// A booth staked and not yet raised: its maker's project plan (below).
+type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: number[] };
+const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
 // grindstone's; `hewable` tells whether a rock is one it can be had of.
@@ -62,13 +90,13 @@ const hewTest = (st: State, hh: Household) =>
 // and fell: the site's own tile when it is felled there}; sim/expansion a plot's cottage, sim/cottageplan a booth's, sim/projects a project step that
 // carries `timber`, this module a staked booth), and a trip is posted for each load the site lacks (sim/projects, lacks), at most two at a
 // time, from the village's wood (none where it has none, sim/territory) or the site's own tile.
-function fetchTimber(v, n, post) {
+function fetchTimber(v: Village, n: TimberSite | null, post: Post) {
   if (!n) return;
   const from = n.fell ?? (v.wood.length ? v.wood[0] : null),
     k = Math.min(2, Math.ceil(Projects.lacks(n.site, n.need) / ECON.woodPerTrip));
   if (from === null) return;
   for (let i = 0; i < k; i++) {
-    const extra = { village: v.id, timberFor: n.site, dest: n.dest };
+    const extra: Record<string, unknown> = { village: v.id, timberFor: n.site, dest: n.dest };
     if (n.fell !== undefined) extra.onSite = true;
     if (n.shelter) extra.shelter = true; // a roofless household's booth (VB-1544): MATCH.urgency.shelter
     post(`${n.key}${i ? 'b' : ''}`, from, extra, 'timber', n.owner);
@@ -77,7 +105,7 @@ function fetchTimber(v, n, post) {
 // Asked once for the island: in each village with wood, its cottages being built on a plot (the village's, or a household's for its heir),
 // then at each farm its booth's cottage and each of its household's open project steps that carries timber (a boat, VB-300; a cart, a
 // barn's walls, VB-255; several at once, VB-1414).
-function timberWork(st: State, holder, at: number, c: Cal, post) {
+function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post) {
   for (const v of st.villages) {
     if (!v.wood.length) continue;
     for (const n of plotTimber(st, v)) fetchTimber(v, n, post);
@@ -114,7 +142,7 @@ function cottageWaits(st: State, hh: Household, f: Farmstead, c: Cal) {
   return (own && !slack(c) && !cottageAsked(st, hh, f)) || roofless(st, hh);
 }
 // The shelter's raising while it does not stand (VB-1666); the cottage follows as its farm's site (sim/sites farmWork).
-function shelterRule(st: State, hh: Household, f: Farmstead, c: Cal, post) {
+function shelterRule(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
   if (f.shelter && !shelterStands(st, f)) shelterWork(st, hh, f, post);
 }
 // ---- the shelter on the house tile: the ladder's first rung (VB-1666; Kim, 24 Nov 2026: the booth removed in favour of the ladder) ----
@@ -137,15 +165,16 @@ function stakeShelter(st: State, f: Farmstead) {
   st.visualDirty = true;
 }
 // The shelter's timber site while it is being raised and lacks loads (as cottageTimber's), or null.
-function shelterTimber(st: State, f: Farmstead) {
+function shelterTimber(st: State, f: Farmstead): TimberSite | null {
   const s = f.shelter;
   if (!s || s.built !== null || f.household === null || Projects.lacks(s, BOOTH.wood) <= 0) return null;
-  const owner = { type: 'household', id: f.household };
+  const owner: OwnerRef = { type: 'household', id: f.household };
   return { key: `timber:f${f.id}`, site: s, need: BOOTH.wood, dest: f.house, owner, shelter: true };
 }
 // The raising of farm f's shelter once its wood lies there; one worn to nothing is raised again where it stood, its timber fetched anew.
-function shelterWork(st: State, hh: Household, f: Farmstead, post) {
+function shelterWork(st: State, hh: Household, f: Farmstead, post: Post) {
   const s = f.shelter;
+  if (!s) return;
   if (s.built !== null) Object.assign(s, { wood: 0, done: 0, built: null, cond: 1, condAt: st.t });
   if (Projects.lacks(s, BOOTH.wood) > 0) return;
   const key = `shelter:f${f.id}`;
@@ -174,25 +203,26 @@ function finishShelter(st: State, j: Job) {
 //   brought)}, {kind: 'booth', place: tile, hours: BOOTH.hours}]}: the wood, then the raising; the record is made when it is raised.
 const boothAt = (st: State, tile: number) => (st.booths.length ? st.booths.find((b) => b.tile === tile) || null : null);
 // The booths staked and not yet raised: each a pawn's plan (few: a pawn's plans are its booths and a restoration). Allocates nothing.
-function stakedEach(st: State, fn) {
+function stakedEach(st: State, fn: (plan: BoothPlan) => void) {
   const P = st.plans && st.plans.projects;
   if (!P || !P.pawn.size) return;
-  for (const list of P.pawn.values()) for (const plan of list) if (plan.what === 'booth') fn(plan);
+  for (const list of P.pawn.values()) for (const plan of list as ProjectPlan[]) if (isBooth(plan)) fn(plan);
 }
 // The staked booth on `tile`, or of id `bid`, or null.
-function stakedBy(st: State, test) {
-  let out = null;
-  stakedEach(st, (plan) => {
-    if (out === null && test(plan)) out = plan;
-  });
-  return out;
+function stakedBy(st: State, test: (plan: BoothPlan) => boolean) {
+  const P = st.plans && st.plans.projects;
+  if (!P || !P.pawn.size) return null;
+  for (const list of P.pawn.values())
+    for (const plan of list as ProjectPlan[]) if (isBooth(plan) && test(plan)) return plan;
+  return null;
 }
 const stakedAt = (st: State, tile: number) => stakedBy(st, (p) => p.tile === tile);
 const stakedId = (st: State, bid: number | undefined) => stakedBy(st, (p) => p.booth === bid);
 // A booth's condition now: it wears by closed form from condAt, whoever sleeps in it (a stay renews nothing).
-const boothCondition = (st: State, b) => Math.max(0, b.cond - ((st.t - b.condAt) / YEAR) * BOOTH.wear);
+const boothCondition = (st: State, b: { cond: number; condAt: number }) =>
+  Math.max(0, b.cond - ((st.t - b.condAt) / YEAR) * BOOTH.wear);
 // Whether pawn id may sleep in booth b: its household's own, or whom its maker let in.
-const boothOpenTo = (st: State, b, id: number) => st.pawns[id].household === b.by || b.guests.includes(id);
+const boothOpenTo = (st: State, b: Booth, id: number) => st.pawns[id].household === b.by || b.guests.includes(id);
 // Whether household hh sleeps under the open sky (VB-1544; sim/hunger warmHouse): its farm has no cottage yet (f.rung === 'shelter') and the booth one
 // of its members staked is not yet raised. Once it stands they sleep under it, its fire their hearth's, the household's pile (the
 // booth's rule, VB-785, as a heated house); a booth farm's household that staked none (sim/settle's settlers, until VB-787 has them
@@ -222,7 +252,7 @@ function raiseBoothWhy(st: State, id: number, tile: number) {
 }
 // Pawn id stakes a booth at tile (the verb `raiseBooth`, its only caller), for its household and the pawns `guests` names: its project
 // plan, the wood and then the raising (sim/projectplans makes it on projectBegun). The booth's id.
-function raiseBooth(st: State, id: number, tile: number, guests = []) {
+function raiseBooth(st: State, id: number, tile: number, guests: number[] = []) {
   const bid = st.boothSeq++;
   st.visualDirty = true; // its ring of stakes
   emit(st, 'projectBegun', {
@@ -245,7 +275,7 @@ function raiseBooth(st: State, id: number, tile: number, guests = []) {
 // the timber trips while its wood step lacks loads (felled on its tile where that is wooded, else fetched from the village's wood, as a
 // timber trip is), the step done once its wood lies there, then the raising. A plan whose maker has died or has no farm to go out from is
 // given up, its wood left lying.
-function stakedWork(st: State, holder, at: number, c: Cal, post) {
+function stakedWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post) {
   stakedEach(st, (plan) => {
     const p = st.pawns[plan.holder.id],
       hh = p.household === null ? null : st.households[p.household];
@@ -253,19 +283,21 @@ function stakedWork(st: State, holder, at: number, c: Cal, post) {
       emit(st, 'projectGivenUp', { plan });
       return;
     }
-    const owner = { type: 'household', id: hh.id },
+    const f = st.farmsteads[hh.farmstead],
+      owner: OwnerRef = { type: 'household', id: hh.id },
       s = plan.steps[plan.open],
       shelter = roofless(st, hh); // the booth its household sleeps in, so far under the open sky: before other work (VB-1544)
     if (s.kind === 'timber') {
-      if (Projects.lacks(s, s.timber) > 0) {
-        const n = { key: `timber:o${plan.booth}`, site: s, need: s.timber, dest: plan.tile, owner, shelter };
+      const need = s.timber ?? 0;
+      if (Projects.lacks(s, need) > 0) {
+        const n: TimberSite = { key: `timber:o${plan.booth}`, site: s, need, dest: plan.tile, owner, shelter };
         if (st.w.trees[plan.tile] > 0) n.fell = plan.tile;
-        fetchTimber(st.villages[st.farmsteads[hh.farmstead].village], n, post);
+        fetchTimber(st.villages[f.village], n, post);
         return;
       }
       emit(st, 'stepDone', { type: 'pawn', id: p.id, plan }); // its wood lies there: the raising opens
     }
-    const extra = { boothOf: p.id, boothId: plan.booth };
+    const extra: Record<string, unknown> = { boothOf: p.id, boothId: plan.booth };
     if (shelter) extra.shelter = true;
     post(`booth:o${plan.booth}`, plan.tile, extra, 'booth', owner);
   });
@@ -275,12 +307,13 @@ function stakedWork(st: State, holder, at: number, c: Cal, post) {
 function letInWhy(st: State, actor: number, bid: number | undefined, id: number) {
   const b = st.booths.find((x) => x.id === bid) || null,
     plan = b ? null : stakedId(st, bid);
-  if (!b && !plan) return `there is no booth ${bid}`;
-  if ((b ? b.maker : plan.holder.id) !== actor) return `pawn ${actor} did not make booth ${bid}`;
+  const maker = b ? b.maker : plan ? plan.holder.id : null;
+  if (maker === null) return `there is no booth ${bid}`;
+  if (maker !== actor) return `pawn ${actor} did not make booth ${bid}`;
   if (!(Number.isInteger(id) && st.pawns[id] && st.pawns[id].alive)) return `there is no living pawn ${id}`;
   const open = b
     ? boothOpenTo(st, b, id)
-    : st.pawns[id].household === st.pawns[actor].household || plan.guests.includes(id);
+    : st.pawns[id].household === st.pawns[actor].household || (plan !== null && plan.guests.includes(id));
   return open ? `booth ${bid} is open to pawn ${id} already` : null;
 }
 // letIn(booth, {pawn}) (VB-984): the maker lets a pawn sleep in its booth; a right, so it holds at once wherever the maker stands.
@@ -293,7 +326,7 @@ register('letIn', {
     if (b) b.guests.push(c.args.pawn);
     else {
       const plan = stakedId(st, c.target); // a booth not yet raised: its plan's guests, this module's (VB-1172)
-      plan.guests.push(c.args.pawn);
+      if (plan) plan.guests.push(c.args.pawn); // lint-allow: owner a staked booth's guests are this module's (@state plan.guests)
     }
   },
 });
@@ -332,7 +365,7 @@ on('planDropped', (st: State, d) => {
 });
 // A night's fire in booth b (VB-785): what its wood holds of `want`, taken (a booth's wood is its own, written only here and by the
 // raising); returns the amount burnt.
-function burnBooth(st: State, booth, want) {
+function burnBooth(st: State, booth: Booth, want: number) {
   const b = st.booths[st.booths.indexOf(booth)],
     n = Math.min(b.wood || 0, want);
   b.wood = (b.wood || 0) - n;
@@ -368,19 +401,23 @@ function finishBooth(st: State, j: Job) {
 //   booth.waterDay: absent, or the day (cal's) a load of water was last brought to it; booth.marshDay: the day its water was last a
 //   marsh's, poor water. The day's water does not keep, and one trip by hand covers all a booth sleeps (sim/building)
 // Reads only (a verb's check asks it): the source is kept when the booth's fetch is first asked for (boothFetch).
-function boothSource(st: State, b) {
+function boothSource(st: State, b: Booth) {
   if (b.water) return b.water;
-  const hh = st.households[b.by],
+  const hh = b.by === null ? null : st.households[b.by],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return Water.source(st.w, b.tile, f ? st.villages[f.village] : null);
 }
 // Booth b's fetch for the day of c, as the arguments a rule's post takes ([key, site, extra, kind, owner]: a job of the booth's own,
 // which only those who sleep there are sent to, sim/away), or null: its water is in, the hour is past, or no source is in reach.
-function boothFetch(st: State, b, c: Cal) {
+function boothFetch(
+  st: State,
+  b: Booth,
+  c: Cal,
+): [key: string, site: number, extra: Record<string, unknown>, kind: string, owner: OwnerRef] | null {
   if (b.waterDay === c.day || c.hour < WORK[0] - 1 || c.hour >= EVENING) return null;
   const s = b.water || (st.booths[st.booths.indexOf(b)].water = boothSource(st, b));
   if (s.tile < 0) return null;
-  const extra = { dest: b.tile, boothId: b.id };
+  const extra: Record<string, unknown> = { dest: b.tile, boothId: b.id };
   if (s.cls === FRESH.MARSH) extra.poor = true;
   return [`boothwater:o${b.id}`, s.tile, extra, 'boothwater', { type: 'booth', id: b.id }];
 }
@@ -390,7 +427,7 @@ VB.counter(
     '(sim/building; VB-1601)',
 );
 // Asked once for the island, while any booth stands: the fetch of each booth somebody sleeps in. Cost: the stays, a review hour.
-function boothWaterWork(st: State, holder, at: number, c: Cal, post) {
+function boothWaterWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post) {
   if (!st.booths.length) return;
   for (const s of st.away) {
     VB.count.boothWater++;
@@ -428,7 +465,7 @@ const pickable = (w: World, t: number) => w.biome[t] === B.MEADOW && w.stones[t]
 // a tile stone is quarried on: a biome of BUILD.quarryOn, of a rock quarried there (VB-733: heath, where its rock is bedded)
 const quarry = (w: World, t: number) => {
   const rocks = BUILD.quarryOn[w.biome[t]];
-  return rocks === null || (rocks !== undefined && rocks.includes(rockKey(w, t)));
+  return rocks === null || (rocks !== undefined && rocks.includes(rockKey(w, t) ?? ''));
 };
 // Where the household's stone comes from: the nearest tile within BUILD.stoneReach walking steps of its house where a load may be picked (a
 // meadow tile of its own land or its village's outland holding more than a meadow keeps), else the nearest hills or mountain tile, not
@@ -436,19 +473,21 @@ const quarry = (w: World, t: number) => {
 // from clearing). One search, when the step opens or its tile is picked down. `hew`: the load is for a quern, so a quarry is of a rock
 // one can be hewn of (VB-733; a picked load is granite, which can).
 const rockAt = (w: World, t: number) => rockKey(w, t) || 'granite';
-function stoneSource(st: State, f: Farmstead, hew) {
+function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) | null) {
   const w = st.w,
-    own = (t: number) => st.owner[t] === f.household + 1 || (st.owner[t] === -f.village - 1 && !st.used.has(t));
+    O = st.owner;
+  if (!O) return { tile: -1, kind: null };
+  const own = (t: number) => O[t] === (f.household ?? 0) + 1 || (O[t] === -f.village - 1 && !st.used.has(t));
   // Proposed (merge of VB-332 with VB-359, 11 Nov): the tile is also within BUILD.stoneWalk hours' walk of the house, so that a trip up a
   // steep slope does not end in the dark (tests/daylight.js); the nearest few of each kind are tried, nearest first.
   const near = (t: number) => findRoute(w, f.house, t, BUILD.stoneWalk * SPEED) !== null,
-    picks = [],
-    rocks = [];
+    picks: [number, number][] = [],
+    rocks: [number, number][] = [];
   for (const [t, d] of bfs(w, f.house, BUILD.stoneReach, walkable(w)).dist) {
     if (pickable(w, t) && own(t)) picks.push([d, t]);
-    else if (quarry(w, t) && (st.owner[t] === 0 || own(t)) && (!hew || hew(rockAt(w, t)))) rocks.push([d, t]);
+    else if (quarry(w, t) && (O[t] === 0 || own(t)) && (!hew || hew(rockAt(w, t)))) rocks.push([d, t]);
   }
-  const first = (list) => {
+  const first = (list: [number, number][]) => {
     const c = list
       .sort((a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1])
       .slice(0, 6)
@@ -486,45 +525,45 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
     (!old && !other && !foundationAsked(st, hh, f) && Projects.ownOf(st, hh.id))
   )
     return null;
-  const stale = quern && old && old.kind === 'quarry' && !test(rockAt(st.w, old.tile));
+  const stale = test !== null && old && old.kind === 'quarry' && !test(rockAt(st.w, old.tile)); // a test while a quern's stone is wanted
   if (old && !stale && (old.kind !== 'pick' || pickable(st.w, old.tile))) return old;
   return stoneSource(st, f, test);
 }
 // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
 // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
-const foundationAsked = (st: State, hh: Household, f: Farmstead) => {
+const foundationAsked = (st: State, hh: Household, f: Farmstead | null) => {
   const pp = f ? headPlan(st, hh) : null;
-  return !!pp && pp.tasks.some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
+  return !!f && !!pp && pp.tasks.some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
 };
 // The slack of the year, when a house is raised: the first half of summer, and winter.
 const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
 // The household's building step: loads to its heap, two trips at a time, while it lacks the foundation's stone; then, in the slack, the
 // raising itself. Read from its plan; nothing is searched here.
-function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post) {
+function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
   const plan = st.plans.households.get(hh.id),
     step = plan && plan.build;
   if (!step || f.household !== hh.id) return;
+  const kind = step.kind ?? undefined; // a kind wherever the step has a tile
   const well = stoneLacking(st, hh, f) > 0; // the lining's stone for the well its head means to dig (VB-1584), a trip at a time
   if (f.rung === 'shelter') {
     // a booth's household gathers no stone but its site's well's (VB-1587): its cottage is laid on the ground
-    if (well && step.tile >= 0) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, step.kind);
+    if (well && step.tile >= 0) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
     return;
   }
   if (f.grade !== 'ground') {
     // a house on stone: the step is open for a quern's load (VB-009), one trip, while the heap holds none of a rock it is hewn of
-    if (step.tile >= 0 && (well || wantsStone(st, hh)))
-      post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, step.kind);
+    if (step.tile >= 0 && (well || wantsStone(st, hh))) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
     return;
   }
   if (Stores.heldOf(hh, 'stone') >= BUILD.foundationStone) {
     if (slack(c) || foundationAsked(st, hh, f)) post(`raise:f${f.id}`, f.house, { farm: f }, 'raise'); // the plan says when (VB-1663, VB-1753)
-    if (well && step.tile >= 0) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, step.kind);
+    if (well && step.tile >= 0) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
     return;
   }
   if (step.tile < 0) return;
-  post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, step.kind);
+  post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
   if (Stores.heldOf(hh, 'stone') + 1 < BUILD.foundationStone)
-    post(`${step.kind}:h${hh.id}b`, step.tile, { farm: f }, step.kind);
+    post(`${step.kind}:h${hh.id}b`, step.tile, { farm: f }, kind);
 }
 // A load carried home onto the heap; a picked load off its tile, as clearing takes them. A quarried load is of its tile's bedrock; a
 // picked one is granite, the field stone the ice left (Decided, 11 Nov; VB-733), as is a quarry's on a world made without the ground layers.
@@ -539,7 +578,7 @@ function stoneTaken(st: State, a: Agent, j: Job) {
 }
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
 function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
-  Stores.put(st, hh, 'stone/' + (j.kind === 'quarry' ? rockAt(st.w, j.site) : 'granite'), a.load, j.kind);
+  Stores.put(st, hh, 'stone/' + (j.kind === 'quarry' ? rockAt(st.w, j.site) : 'granite'), a.load ?? 0, j.kind);
   stoneIn(st, hh); // a site's well is begun with the last load of its lining (sim/wells, VB-1587)
 }
 // The house raised: the foundation's stone off the heap, and the house on stone from now (its condition carried over at this hour, so the
@@ -565,7 +604,7 @@ function raised(st: State, j: Job, hh: Household) {
 const barnSteps = (st: State, f: Farmstead) => Fac.stepsOn(st, 'barn', f);
 // A stage of the barn done: the next opens (sim/plans), the barn raised by it (sim/facilityrecords raiseOn); with the roof on, the farm has
 // its barn. The holder is the farm's household (j.owner), not the hand's who ends it.
-const barnBuilt = (st: State, j: Job, hh: Household, plan) => Fac.raiseOn(st, plan);
+const barnBuilt = (st: State, j: Job, hh: Household, plan: ProjectPlan) => Fac.raiseOn(st, plan);
 const barnStage = (st: State, j: Job) =>
   Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, barnBuilt);
 // At seeding (sim/scenarios makeState; VB-1898, as the byre): every farm has its barn; a camp landed by hand has none.
@@ -602,7 +641,7 @@ const stage = (verb: string, go: string, name: string, label: string, anim: stri
   available: () => {}, // posted by sim/sites (farmWork, siteWork) and sim/expansion (plotWork)
 });
 // where a stage is worked, what it takes and what it gives (sim/kinds, PLACES and THINGS; VB-1124)
-const info = (at, needs, gives, K) => ({ ...K, at, needs, gives });
+const info = <K extends object>(at: string[], needs: string[], gives: string[], K: K) => ({ ...K, at, needs, gives });
 const KINDS: Record<string, JobKind> = {
   foundation: info(
     ['site'],
@@ -653,7 +692,7 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'wood',
     spot: onTile('felling'),
-    draw: (st: State, j: Job) => (j.onSite ? j.site : drawWood(st, st.villages[j.village])),
+    draw: (st: State, j: Job) => (j.onSite || j.village === undefined ? j.site : drawWood(st, st.villages[j.village])),
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.shelter ? U.shelter : U.other),
     available: timberWork,
   },
@@ -801,10 +840,10 @@ const KINDS: Record<string, JobKind> = {
 };
 // The wood a given plot leaves once its new household has had its share (`left` loads): to the woodpiles of the households that worked
 // the plot, most hours first, each up to its winter goal (ECON.woodWinter); the rest is burnt where it lies. Returns the loads burnt.
-function shareWood(st: State, plot, left) {
-  const by = new Map();
-  for (const [id, h] of Object.entries(plot.hours)) {
-    const p = st.pawns[id],
+function shareWood(st: State, plot: ProjectPlan, left: number) {
+  const by = new Map<Household, number>();
+  for (const [id, h] of Object.entries(plot.hours as Record<string, number>)) {
+    const p = st.pawns[Number(id)],
       hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
     if (hh && !hh.dissolved) by.set(hh, (by.get(hh) || 0) + h);
   }
@@ -842,12 +881,12 @@ const UPKEEP = {
     },
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (1 - j.stretch.cond) * U.mendPerCond,
     // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
-    done: (st: State, j: Job, hh: Household, c: Cal, aid) => {
+    done: (st: State, j: Job, hh: Household, c: Cal, aid: number) => {
       j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
       j.stretch.dirty = true;
     },
     // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
-    available: (st: State, holder, at, c: Cal, post, f?: Farmstead) => {
+    available: (st: State, holder: unknown, at: Village, c: Cal, post: Post, f?: Farmstead) => {
       const E = st.ECON;
       if (f) {
         if (f.fence)
@@ -879,7 +918,7 @@ const UPKEEP = {
       f.condition = Math.min(1, houseCondition(st, f) + HOUSE.raise);
       f.condAt = st.t;
     },
-    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
       if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)
         post(`repair:f${f.id}`, f.house, { farm: f });
     },
@@ -903,13 +942,13 @@ Methods.carry(KINDS.timber, 'timber', {
   good: 'sitetimber',
   op: 'fell',
   to: 'dest',
-  run: (st: State, j: Job, g, at: number, a: Agent) => {
-    fellTree(st, st.w.trees[j.site] > 0 ? j.site : drawWood(st, st.villages[j.village]));
+  run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
+    fellTree(st, st.w.trees[j.site] > 0 || j.village === undefined ? j.site : drawWood(st, st.villages[j.village]));
     a.load = TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
-KINDS.timber.places = { dest: (st: State, g) => g.job.dest };
+KINDS.timber.places = { dest: (st: State, g: Goal) => g.job.dest };
 Methods.carry(KINDS.boothwater, 'boothwater', {
   look: 'buckets',
   words: 'Carrying water to the booth',
@@ -917,12 +956,12 @@ Methods.carry(KINDS.boothwater, 'boothwater', {
   name: 'drawn for the booth',
   op: 'draw',
   to: 'booth',
-  run: (st: State, j: Job, g, at: number, a: Agent) => {
+  run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
     a.load = TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
-KINDS.boothwater.places = { booth: (st: State, g) => g.job.dest };
+KINDS.boothwater.places = { booth: (st: State, g: Goal) => g.job.dest };
 // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
 Methods.trip(KINDS.pick, 'stone', {
   look: 'basket',
@@ -943,8 +982,8 @@ Methods.bring(KINDS.leftTimber, 'leftTimber', {
   // VB-1667: the firewood a household left at its landing when its house moved (`j.moving`) comes home as it was, a load's share
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) =>
     j.moving
-      ? Stores.put(st, hh, 'wood', (ECON.woodPerTrip * a.load) / TRAVEL.load, 'moving')
-      : Stores.put(st, hh, 'wood', ECON.woodPerTrip * Math.max(1, Math.round(a.load / TRAVEL.load)), 'timber'),
+      ? Stores.put(st, hh, 'wood', (ECON.woodPerTrip * (a.load ?? 0)) / TRAVEL.load, 'moving')
+      : Stores.put(st, hh, 'wood', ECON.woodPerTrip * Math.max(1, Math.round((a.load ?? 0) / TRAVEL.load)), 'timber'),
 });
 Methods.bring(KINDS.leftGrain, 'leftGrain', {
   cart: true,
@@ -952,11 +991,13 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   look: 'sack',
   words: 'Carrying grain home from where it was left',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    const sum = Object.values(j.parts).reduce((x, y) => x + y, 0),
+    const P = j.parts ?? {}, // the gift's grain by crop
+      load = a.load ?? 0,
+      sum = Object.values(P).reduce((x, y) => x + y, 0),
       parts: Record<string, number> = {};
-    for (const c in j.parts) parts[c] = (j.parts[c] * a.load) / sum;
+    for (const c in P) parts[c] = (P[c] * load) / sum;
     const at = j.owner.type === 'village' ? st.villages[j.owner.id] : hh;
-    Stores.put(st, at, 'grain', a.load, j.moving ? 'moving' : { kind: 'gift', from: 'where it lay' }, parts);
+    Stores.put(st, at, 'grain', load, j.moving ? 'moving' : { kind: 'gift', from: 'where it lay' }, parts);
   },
 });
 const X_PAGE = ['boothCondition'];

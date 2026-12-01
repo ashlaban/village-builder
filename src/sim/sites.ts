@@ -1,5 +1,5 @@
 // @sys sim/sites [material]: a party's site of a new farm (VB-787; design.md, Moving to new land, Settling in steps): staked at the moving round, its
-import type { Field, Household, State, Village, Farmstead } from '../types.ts';
+import type { Field, Household, State, Village, Farmstead, OwnerRef } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -26,6 +26,7 @@ import { keptDone } from './progress.ts';
 import { COTTAGE, cottageSteps, waitsForTimber, siteWalls, farmTimber } from './cottageplan.ts';
 import { stepsFor, stepHours } from './expansion.ts';
 import { fetchTimber, cottageWaits } from './building.ts';
+import type { TimberSite } from './building.ts';
 import * as M_sim_projectplans from './projectplans.ts';
 import { trailOf } from './trails.ts';
 // house tile and first field cleared and its cottage built by the party's members from their old households, until the move founds the
@@ -75,7 +76,7 @@ const ofFarm = (st: State, fid: number) => (st.sites && st.sites.length ? index(
 const staked = (s) => s.farm === undefined;
 const byId = (st: State, id: number) => (st.sites || []).find((s) => s.id === id) || null;
 const leaderClaim = (s) => ({ type: 'pawn', id: s.leader });
-const ownerOf = (st: State, s) => {
+const ownerOf = (st: State, s): OwnerRef | null => {
   if (!staked(s)) {
     const f = st.farmsteads[s.farm];
     return f.household === null ? null : { type: 'household', id: f.household };
@@ -270,7 +271,7 @@ function siteWork(st: State, holder, at: number, c: Cal, post) {
       key = `site:s${s.id}.cottage`;
     if (waitsForTimber(wallsOf(s), s.plot.open)) {
       const fell = st.w.trees[s.house] > 0 ? s.house : woodFor(st, s);
-      const n = { key: `timber:s${s.id}`, site: wallsOf(s), need: BUILD.timber, dest: s.house, owner };
+      const n: TimberSite = { key: `timber:s${s.id}`, site: wallsOf(s), need: BUILD.timber, dest: s.house, owner };
       if (fell !== null) n.fell = fell;
       fetchTimber(st.villages[s.from], n, post);
       continue;
