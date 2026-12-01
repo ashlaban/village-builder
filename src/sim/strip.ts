@@ -1,5 +1,15 @@
 // @sys sim/strip [derived]: the strip (VB-1764; design.md section 7, Plans at four scales: The page; The timetable): every body's plan, at every
-import type { Household, State, Job, Agent, Obligation } from '../types.ts';
+import type {
+  Household,
+  State,
+  Job,
+  Agent,
+  Obligation,
+  PartyRef,
+  HouseholdDay,
+  PlanBase,
+  RecordStep,
+} from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
@@ -27,6 +37,62 @@ import * as Ahead from './ahead.ts';
 // removes them with the page's drawings).
 
 const { PARTS } = Levies;
+// A range of hours as a looker reckons it (sim/estimate).
+type Range = { lo: number; mid: number; hi: number };
+// A day of a pawn's hours as sim/levies hours reads it.
+type DayHours = ReturnType<typeof Levies.hours>[number];
+// An entry of a member's list laid out today (listOf).
+type Entry = {
+  key: string;
+  kind: string;
+  label: string;
+  site: number;
+  done: number;
+  part: boolean;
+  walk: number;
+  lo: number;
+  mid: number;
+  hi: number;
+  side: boolean;
+  unseen: unknown[];
+  start: Range;
+  end: Range;
+};
+// A row of a strip: a pawn's (pawnRow) or a household's (householdRow); each zoom fills its own fields.
+type Row = {
+  kind: string;
+  id: number;
+  hours?: DayHours | Record<string, number> | null;
+  owed?: ReturnType<typeof owedNow>;
+  list?: ReturnType<typeof listOf> | null;
+  agenda?: ReturnType<typeof Ahead.agenda>;
+  behind?: unknown[];
+  ahead?: unknown[];
+  named?: ReturnType<typeof namedIn>;
+  duties?: unknown[];
+  steps?: ReturnType<typeof stepView>[];
+  levy?: number | number[];
+  tally?: { demanded: number; taken: number; given: number };
+  seasons?: Tally[];
+  season?: Tally;
+};
+// A household's outer levies of a season, by the days levied, named, worked, lapsed and breached (householdRow).
+type Tally = { levied: number; named: number; worked: number; lapsed: number; breached: number };
+// A strip (stripOf): its body, zoom, looker and reckoner, today, its rows, and what each zoom adds.
+type Strip = {
+  body: PartyRef;
+  zoom: string;
+  looker: number | null;
+  reckoner: number | null;
+  day: number;
+  rows: Row[];
+  levies?: unknown;
+  routines?: unknown[];
+  made?: number | null;
+  edited?: { t: number; by: number | null; who: string } | null;
+  steps?: ReturnType<typeof stepView>[];
+  [more: string]: unknown;
+};
 
 // The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk.
 // A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is read; else one is searched and not kept, so that
@@ -54,7 +120,7 @@ const shareDone = (st: State, j: Job) => {
 };
 // Who made change `ed` of household hh's day, in words: 'the head' (its holder, or the household's own rule with none), else the member
 // that reordered its own list (VB-1756)
-const editor = (st: State, hh: Household, ed) =>
+const editor = (st: State, hh: Household, ed: { by: number | null }) =>
   ed.by === null || ed.by === hh.holder || !st.pawns[ed.by] ? 'the head' : fullName(st.pawns[ed.by]);
 VB.counter(
   'timetableEntry',
@@ -68,11 +134,11 @@ VB.counter(
 // hours from now, laid end to end), part (the member is given a part of it: its range is the share of the head's hours), side (a task
 // held beside its work: no hours of its own), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
 // with)}.
-function listOf(st: State, day, head, who, id: number) {
+function listOf(st: State, day: HouseholdDay, head: number | null, who: number | null, id: number) {
   const a = st.agents[id],
     list = day.lists[id],
-    entries = [],
-    rest = [],
+    entries: Entry[] = [],
+    rest: string[] = [],
     t = { lo: 0, mid: 0, hi: 0 };
   let at = tileOf(st, id);
   for (let i = 0; i < list.length; i++) {
@@ -85,9 +151,10 @@ function listOf(st: State, day, head, who, id: number) {
       rest.push(key);
       continue;
     }
-    const e = { key, kind: j.kind, label: KINDS[j.kind].label, site: j.site, done: shareDone(st, j), part: false };
+    const head0 = { key, kind: j.kind, label: KINDS[j.kind].label, site: j.site, done: shareDone(st, j), part: false };
+    let e: Omit<Entry, 'start' | 'end'>;
     if (attentionOf(j) !== 'full') {
-      Object.assign(e, { walk: 0, lo: 0, mid: 0, hi: 0, side: true, unseen: [] });
+      e = { ...head0, walk: 0, lo: 0, mid: 0, hi: 0, side: true, unseen: [] };
     } else {
       const hands = Estimate.handsFor(st, j, id),
         r = Estimate.estimate(st, who, j, hands),
@@ -98,7 +165,8 @@ function listOf(st: State, day, head, who, id: number) {
         const h = who === head ? r : Estimate.estimate(st, head, j, hands);
         if (Number.isFinite(h.mid) && given < h.mid - 1e-9) f = given / h.mid;
       }
-      Object.assign(e, {
+      e = {
+        ...head0,
         walk: walkHours(st, at, j.site),
         lo: r.lo * f,
         mid: r.mid * f,
@@ -106,15 +174,14 @@ function listOf(st: State, day, head, who, id: number) {
         part: f < 1,
         side: false,
         unseen: r.unseen,
-      });
+      };
       at = j.site;
     }
-    e.start = { lo: t.lo + e.walk, mid: t.mid + e.walk, hi: t.hi + e.walk };
-    t.lo = e.start.lo + e.lo;
-    t.mid = e.start.mid + e.mid;
-    t.hi = e.start.hi + e.hi;
-    e.end = { lo: t.lo, mid: t.mid, hi: t.hi };
-    entries.push(e);
+    const start = { lo: t.lo + e.walk, mid: t.mid + e.walk, hi: t.hi + e.walk };
+    t.lo = start.lo + e.lo;
+    t.mid = start.mid + e.mid;
+    t.hi = start.hi + e.hi;
+    entries.push({ ...e, start, end: { lo: t.lo, mid: t.mid, hi: t.hi } });
   }
   return { now: a.job ? a.job.key : null, entries, rest, free: day.free && id in day.free ? day.free[id] : null };
 }
@@ -128,14 +195,14 @@ const hhOf = (st: State, id: number) =>
   st.pawns[id].household === null ? null : st.households[st.pawns[id].household];
 const copy = (x: unknown) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
 // Whether party `of` bears an outer levy body {kind, id} lays.
-const bearsFrom = (st: State, of, body) =>
+const bearsFrom = (st: State, of: PartyRef, body: PartyRef) =>
   Obligations.due(st, of, 'debtor', 'days').some(
     (o: Obligation) => o.creditor.kind === body.kind && o.creditor.id === body.id,
   );
 // May pawn `looker` read the strip of body {kind, id} (the actor view)? Any pawn its own; the body that levies it: its household, its
 // village, an outer levier its household or itself bears a levy of; the agent of a body its body's (the head its members', the alderman
 // its village's). Null looks as the world does (a tool, the page with no pawn played).
-function mayRead(st: State, looker, body) {
+function mayRead(st: State, looker: number | null | undefined, body: PartyRef) {
   if (looker === null || looker === undefined) return true;
   if (!alive(st, looker)) return false;
   const hh = hhOf(st, looker);
@@ -148,7 +215,7 @@ function mayRead(st: State, looker, body) {
   );
 }
 // Who reckons the strip of body when no pawn looks: a pawn itself, a household's head, a village's alderman.
-function agentFor(st: State, body) {
+function agentFor(st: State, body: PartyRef) {
   if (body.kind === 'pawn') return body.id;
   if (body.kind === 'household') {
     const plan = planOf(st, 'household', body.id);
@@ -158,14 +225,14 @@ function agentFor(st: State, body) {
 }
 // The outer levy pawn id works today, with whom it is owed to: [{basis ('right': an outer levy's day, sim/days; 'agreement': a hand
 // lent or hired, sim/hands), to (the levier, a party), obligation (its id, by right), hire (by agreement), hours (worked so far)}].
-function owedNow(st: State, id: number, day) {
-  const out = [],
+function owedNow(st: State, id: number, day: number) {
+  const out: { basis: string; to: PartyRef | null; obligation?: number; hire?: boolean; hours: number }[] = [],
     D = st.daysToday,
     e = D && D.day === day ? D.by[id] : null,
     H = st.handsToday,
     f = H && H.day === day ? H.by[id] : null;
   if (e) {
-    const o = st.obligations[e[0]];
+    const o = st.obligations ? st.obligations[e[0]] : undefined;
     out.push({ basis: 'right', to: o ? { ...o.creditor } : null, obligation: e[0], hours: e[1] });
   }
   if (f) out.push({ basis: 'agreement', to: { kind: 'household', id: f[0] }, hire: f[4] === 1, hours: f[2] });
@@ -173,9 +240,11 @@ function owedNow(st: State, id: number, day) {
 }
 // The days of outer levies household hh (or pawn id) bears named in [from, to] for pawn id (or any member, id null): [{day, pawn,
 // to (the levier), obligation}], by day.
-function namedIn(st: State, hh: Household, id: number, from: number, to: number) {
-  const out = [],
-    parties = [hh && { kind: 'household', id: hh.id }, id !== null && { kind: 'pawn', id }].filter(Boolean);
+function namedIn(st: State, hh: Household | null, id: number | null, from: number, to: number) {
+  const out: { day: number; pawn: number | null; to: PartyRef; obligation: number }[] = [],
+    parties: PartyRef[] = [];
+  if (hh) parties.push({ kind: 'household', id: hh.id });
+  if (id !== null) parties.push({ kind: 'pawn', id });
   for (const P of parties)
     for (const o of Obligations.due(st, P, 'debtor', 'days'))
       for (const e of o.named)
@@ -183,8 +252,11 @@ function namedIn(st: State, hh: Household, id: number, from: number, to: number)
           out.push({ day: e.day, pawn: e.pawn, to: { ...o.creditor }, obligation: o.id });
   return out.sort((a, b) => a.day - b.day || a.obligation - b.obligation);
 }
-const whoHas = (s, id: number) => (s.who || []).some((w) => w === id || (!!w && w.kind === 'pawn' && w.id === id));
-const stepView = (s) => ({
+const whoHas = (s: RecordStep, id: number) =>
+  (s.who || []).some(
+    (w: number | PartyRef | null) => w === id || (typeof w === 'object' && !!w && w.kind === 'pawn' && w.id === id),
+  );
+const stepView = (s: RecordStep) => ({
   id: s.id,
   what: copy(s.what),
   from: s.from ?? null,
@@ -195,10 +267,11 @@ const stepView = (s) => ({
 });
 // Of a plan's days-ahead steps, those of pawn id (any given to it; id null: those given to nobody in particular): its duties (their
 // types) and its dated steps lying in [from, to], from their from to their by.
-function aheadOf(plan, id: number, from: number, to: number) {
-  const duties = [],
-    steps = [];
-  for (const s of (plan && plan.ahead) || []) {
+function aheadOf(plan: PlanBase | null | undefined, id: number | null, from: number, to: number) {
+  const duties: unknown[] = [],
+    steps: ReturnType<typeof stepView>[] = [];
+  if (!plan) return { duties, steps };
+  for (const s of plan.ahead || []) {
     const mine = id === null ? !(s.who || []).length : whoHas(s, id) || (plan.body && plan.body.kind === 'pawn');
     if (!mine) continue;
     if (s.what.duty !== undefined) duties.push(s.what.duty);
@@ -208,8 +281,8 @@ function aheadOf(plan, id: number, from: number, to: number) {
   return { duties, steps };
 }
 // The six parts and the line of days, summed: a household's members' on one day, for the village's row.
-function summed(days) {
-  const o = { H: 0, levy: 0 };
+function summed(days: (DayHours | undefined)[]) {
+  const o: Record<string, number> = { H: 0, levy: 0 };
   for (const k of PARTS) o[k] = 0;
   for (const d of days)
     if (d) {
@@ -221,7 +294,7 @@ function summed(days) {
 }
 // Member id's levy a day (hours times hands) in each season of the year of game day d0: this season's from its booking's reading
 // (Sim.hours, compiling nothing), another's worked out (sim/levies levyOf, which writes for this season only).
-function levyBySeason(st: State, id: number, d0) {
+function levyBySeason(st: State, id: number, d0: number) {
   const c = cal(d0 * DAY),
     y0 = d0 - (c.season * SEASON_DAYS + c.sday);
   return [0, 1, 2, 3].map((s) => {
@@ -233,11 +306,11 @@ function levyBySeason(st: State, id: number, d0) {
   });
 }
 // Pawn id's row at `zoom`, as pawn `who` reckons it (`own`: the pawn is the body looked at, so its own queue and plan are laid too).
-function pawnRow(st: State, id: number, zoom, who, d0, own) {
+function pawnRow(st: State, id: number, zoom: string, who: number | null, d0: number, own: boolean) {
   VB.count.stripRow++;
   const hh = hhOf(st, id),
     hplan = hh ? planOf(st, 'household', hh.id) : null,
-    row = { kind: 'pawn', id };
+    row: Row = { kind: 'pawn', id };
   if (zoom === 'today') {
     row.hours = Levies.hours(st, id, d0, d0)[0] || null;
     row.owed = owedNow(st, id, d0);
@@ -278,10 +351,10 @@ function pawnRow(st: State, id: number, zoom, who, d0, own) {
 }
 // Household hh's row in its village's strip at `zoom`: its members' hours summed (the alderman is not shown the households' loads, only
 // their days); and the outer levies it bears of the village, by the days named, worked and breached.
-function householdRow(st: State, hh: Household, vid: number, zoom, d0) {
+function householdRow(st: State, hh: Household, vid: number, zoom: string, d0: number) {
   VB.count.stripRow++;
   const ids = hh.members.filter((id) => alive(st, id)),
-    row = { kind: 'household', id: hh.id },
+    row: Row = { kind: 'household', id: hh.id },
     hours = (from: number, to: number) =>
       Array.from({ length: to - from + 1 }, (_, i) =>
         summed(ids.map((id) => Levies.hours(st, id, from + i, from + i)[0])),
@@ -296,7 +369,7 @@ function householdRow(st: State, hh: Household, vid: number, zoom, d0) {
   else {
     const c = cal(d0 * DAY),
       y0 = d0 - (c.season * SEASON_DAYS + c.sday),
-      seasons = [0, 1, 2, 3].map(() => ({ levied: 0, named: 0, worked: 0, lapsed: 0, breached: 0 })),
+      seasons: Tally[] = [0, 1, 2, 3].map(() => ({ levied: 0, named: 0, worked: 0, lapsed: 0, breached: 0 })),
       at = (d: number) => Math.floor((d - y0) / SEASON_DAYS);
     for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'days')) {
       if (o.creditor.kind !== 'village' || o.creditor.id !== vid) continue;
@@ -324,10 +397,10 @@ function householdRow(st: State, hh: Household, vid: number, zoom, d0) {
 // day {made, edited}; ahead, the steps given to nobody in particular; season, a household's targets (each with its hours left, the
 // head's estimate: sim/estimate setLeft) and their sum against its labour budget (plan.budget, as last reckoned), its fit, and the
 // outer levies it bears and lays; year, a village's routines and the levies it lays, a household's year steps and levies}. Read only.
-const strip = (st: State, body, zoom = 'today', looker: number | null = null) =>
+const strip = (st: State, body: PartyRef | null, zoom = 'today', looker: number | null = null) =>
   !body || mayRead(st, looker, body) ? stripOf(st, body, zoom, looker) : null;
 // The strip with no actor view: for the facades, which read what the page read before the strip (VB-1765 draws the strip in their place).
-function stripOf(st: State, body, zoom, looker) {
+function stripOf(st: State, body: PartyRef | null, zoom: string, looker: number | null | undefined): Strip | null {
   if (!body || !ZOOMS.includes(zoom)) return null;
   const d0 = Math.floor(st.t / DAY),
     { kind, id } = body;
@@ -340,13 +413,13 @@ function stripOf(st: State, body, zoom, looker) {
   )
     return null;
   const who = looker === null || looker === undefined ? agentFor(st, body) : looker,
-    out = { body: { kind, id }, zoom, looker: looker ?? null, reckoner: who, day: d0, rows: [] };
+    out: Strip = { body: { kind, id }, zoom, looker: looker ?? null, reckoner: who, day: d0, rows: [] };
   if (kind === 'pawn') {
     out.rows.push(pawnRow(st, id, zoom, who, d0, true));
     return out;
   }
   if (kind === 'village') {
-    for (const h of st.liveHouseholds) {
+    for (const h of st.liveHouseholds || []) {
       const hh = st.households[h];
       if (villageOfHh(st, hh) === id) out.rows.push(householdRow(st, hh, id, zoom, d0));
     }
@@ -366,10 +439,10 @@ function stripOf(st: State, body, zoom, looker) {
   } else if (zoom === 'ahead') out.steps = aheadOf(plan, null, d0 + 1, d0 + SPAN).steps;
   else if (zoom === 'season') {
     const targets = ((plan && plan.season) || [])
-        .filter((s) => s.what.target)
-        .map((s) => ({ ...stepView(s), store: s.what.target.store, left: copy(s.left) })),
-      left = { lo: 0, mid: 0, hi: 0 };
-    for (const t of targets) if (t.left) for (const k of ['lo', 'mid', 'hi']) left[k] += t.left[k] || 0;
+        .filter((s: RecordStep) => s.what.target)
+        .map((s: RecordStep) => ({ ...stepView(s), store: s.what.target.store, left: copy(s.left) })),
+      left: Range = { lo: 0, mid: 0, hi: 0 };
+    for (const t of targets) if (t.left) for (const k of ['lo', 'mid', 'hi'] as const) left[k] += t.left[k] || 0;
     Object.assign(out, {
       targets,
       left,
@@ -389,7 +462,7 @@ function stripOf(st: State, body, zoom, looker) {
 // Sim.timetable(st, hh, viewer): household hh's strip of today as VB-477's timetable gave it, or null with no day (or one the viewer
 // may not read): {household, viewer, made, edited (the last change by the verbs on the day, standing until the day is next allotted, or
 // null: {t, by, who, the words for who made it}), members: [{id, now, entries, rest, free}] (listOf)}.
-function timetable(st: State, hh: Household, viewer = null) {
+function timetable(st: State, hh: Household, viewer: number | null = null) {
   const S = stripOf(st, { kind: 'household', id: hh.id }, 'today', viewer);
   if (!S || S.made === null) return null;
   const members = S.rows.filter((r) => r.list).map((r) => ({ id: r.id, ...r.list }));
@@ -407,7 +480,7 @@ function agenda(st: State, id: number) {
 // ({lo, mid, hi}, or null). With `key`, the call is to that task (VB-1926): to, its key; come, the hours until the member is at it, not
 // urgent (the load brought in first, then the walk out from home) and urgent (straight from where it stands): {calm, now}, or null for
 // a task gone.
-function callCost(st: State, id: number, viewer = null, key = null) {
+function callCost(st: State, id: number, viewer: number | null = null, key: string | null = null) {
   const p = st.pawns[id],
     a = st.agents[id],
     hh = p.household === null ? null : st.households[p.household];
@@ -419,7 +492,7 @@ function callCost(st: State, id: number, viewer = null, key = null) {
     left = j && attentionOf(j) === 'full' ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
   const at = tileOf(st, id),
     walk = a.inside ? 0 : walkHours(st, at, house),
-    load = a.load > 0 ? a.load : 0,
+    load = a.load !== undefined && a.load > 0 ? a.load : 0,
     to = key === null || key === undefined ? null : st.jobs.get(key),
     now = to ? walkHours(st, at, to.site) : 0,
     come = to && { calm: load > 0 ? walk + walkHours(st, house, to.site) : now, now };
@@ -437,7 +510,7 @@ function callCost(st: State, id: number, viewer = null, key = null) {
 }
 // Pawn id's task in hand as pawn `viewer` reckons it (the pawn itself when null): {key, label, done (the share done, exact), left
 // ({lo, mid, hi}, the hours its work left takes, or null for a task held beside its work)}, or null with none. For the pawn's card.
-function taskLeft(st: State, id: number, viewer = null) {
+function taskLeft(st: State, id: number, viewer: number | null = null) {
   const j = st.agents[id].job;
   if (!j) return null;
   const who = viewer === null || viewer === undefined ? id : viewer,
@@ -484,11 +557,13 @@ function taskFrom(st: State) {
     above: hh ? aboveTargets(st, hh) : null,
   };
 }
+// A run's cursor (taskFrom), moved on by taskStop.
+type TaskCursor = NonNullable<ReturnType<typeof taskFrom>>;
 // Has a run begun at `from` (taskFrom) reached a stop of its own: null, or {why, text}. Asked after each step; it moves the cursor on
 // (the task and leg adopted, the offers looked at) and writes nothing to st. The stops: the pawn's task ended or cut; the walk or work it
 // was in ended or cut; another changed its household's day (a call); a request for help made or asked of its household; one of the
 // household's stores crossing its target.
-function taskStop(st: State, from) {
+function taskStop(st: State, from: TaskCursor) {
   const pl = st.player;
   if (!pl || pl.pawn !== from.pawn || st.pawns[from.pawn].died !== null)
     return { why: 'none', text: 'The pawn you played is gone.' };
@@ -532,7 +607,7 @@ function taskStop(st: State, from) {
   for (const o of st.offers) {
     if (!(o.id >= from.offer)) continue;
     from.offer = o.id + 1;
-    const ours = (r) => Number.isInteger(r) && hh.members.includes(r);
+    const ours = (r: number) => Number.isInteger(r) && hh.members.includes(r);
     if (o.basis === 'ask' && (ours(o.from) || ours(o.to)))
       return {
         why: 'help',

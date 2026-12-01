@@ -1150,6 +1150,18 @@ export type Supply = {
   };
 };
 export type Outlook = { year: number; season: number; day: number; food: Supply; fuel: Supply; hay: Supply };
+// A household's day (sim/day, @state plan.day): each member's list of task keys, with the fit and hours each entry was given, its free
+// hours of the horizon; the head's last change (edited), the members called off (off), the tasks at risk (risk).
+export interface HouseholdDay {
+  made: number;
+  lists: Record<number, string[]>;
+  fits: Record<number, (number | null)[]>;
+  hours: Record<number, number[]>;
+  free: Record<number, number>;
+  edited?: { t: number; by: number | null };
+  off?: number[];
+  risk?: [string, number][];
+}
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
 export interface HouseholdPlan extends PlanBase {
@@ -1159,7 +1171,7 @@ export interface HouseholdPlan extends PlanBase {
   head?: { pawn: number; since: number; bias: Record<string, number> } | null;
   levies: { at: number; of: Record<number, any[]> } | null;
   tally: LevyTally | null;
-  day: any;
+  day: any; // a HouseholdDay or null; typed with sim/day
   build: { tile: number; kind: string | null } | null;
   budget: Budget | null;
   fit: Fit | null;
