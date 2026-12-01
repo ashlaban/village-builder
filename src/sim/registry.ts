@@ -1,5 +1,5 @@
 // @sys sim/registry [kernel]: load-time rules and ordered contributions; hot values and checked explanations
-import type { Pawn, Household, State } from '../types.ts';
+import type { Pawn, Household, State, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 
 // Code, never saved state. Nothing may register once a simulation has been seeded or loaded.
@@ -117,7 +117,7 @@ function seal() {
         const i = spec.order.indexOf(c.key);
         return i < 0 ? spec.order.length : i;
       };
-      contributions.sort((a, b) => at(a) - at(b));
+      contributions.sort((a: Agent, b) => at(a) - at(b));
     }
     Object.freeze(contributions);
   }

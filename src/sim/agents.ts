@@ -146,7 +146,7 @@ function walkTo(st: State, a: Agent, tile: number, x, y, near?, errand?) {
   setOut(st, a, tile, x, y, near);
 }
 // Where on the site a pawn stands to do the job: as its kind says, else the middle of the tile.
-const workSpot = (st: State, a: Agent, j) =>
+const workSpot = (st: State, a: Agent, j: Job) =>
   KINDS[j.kind].spot ? KINDS[j.kind].spot(st, a, j) : [st.w.hx[j.site], st.w.hy[j.site]];
 // The pawn joins the job's workers (j.claims) and sets out for it.
 function start(st: State, a: Agent, j) {
@@ -265,7 +265,7 @@ function tripHome(st: State, a: Agent) {
 // cut at its work otherwise (a death, a call): what its hours so far have yielded is made, and lies where the pawn stands as a pile
 // of the task's owner, fetched home by its fetch kind (sim/lying); the hours are the yield's, so the task begins again from none. Only
 // the hours not yet worked are lost (VB-1748).
-function cutTrip(st: State, a: Agent, j) {
+function cutTrip(st: State, a: Agent, j: Job) {
   const K = KINDS[j.kind],
     frac = Math.min(1, (j.done || 0) / (j.hours ?? K.hours));
   if (!(frac > 0)) return;
@@ -280,7 +280,7 @@ function cutTrip(st: State, a: Agent, j) {
 }
 // The background task j is due (sim/work dueWork, which found its first holder a, and finished it): a lets it go, its kind's `done` runs
 // for a's household, and the task is taken down (the others let it go there); a, if it stands idle outdoors, goes home.
-function sideEnded(st: State, j, a: Agent) {
+function sideEnded(st: State, j: Job, a: Agent) {
   const K = KINDS[j.kind];
   unhold(st, a, j);
   if (K.done) K.done(st, j, st.households[st.pawns[a.id].household], cal(st.t), a.id);
@@ -333,7 +333,7 @@ function stopWorkFor(st: State, hh: Household, f: Farmstead) {
   }
 }
 // The household a job is done for: the job's own, or the pawn's for a village's job (a helper works for another household, VB-106).
-const workFor = (st: State, a: Agent, j) =>
+const workFor = (st: State, a: Agent, j: Job) =>
   st.households[j.owner && j.owner.type === 'household' ? j.owner.id : st.pawns[a.id].household];
 // The work is done: those who finished it together know each other better (sim/relations); the job does what its kind says (sim/kinds:
 // a plot's step finished through its kind's, sim/expansion plotted, VB-1821), for the household it was done for.
@@ -405,7 +405,7 @@ function ended(st: State, a: Agent) {
 // and release; every kind is one (VB-1750). At each leg's end or cut the pawn's next step is read from the world
 // (sim/doing's view) and begun: a walk ('go' out, 'back' with a load), a work leg, or at once a cart taken, a load taken up or set down.
 // Past the working day only a load in hand goes on home (A load in hand), and a task lived by (VB-1547); the rest waits for tomorrow.
-const spotFor = (st: State, a: Agent, to, j) =>
+const spotFor = (st: State, a: Agent, to, j: Job) =>
   to === j.site && KINDS[j.kind].spot
     ? workSpot(st, a, j)
     : [st.w.hx[to] + 7 + a.ox * 0.3, st.w.hy[to] + 16 + a.oy * 0.15];
@@ -414,7 +414,7 @@ const spotFor = (st: State, a: Agent, to, j) =>
 const dayGiven = (st: State, a: Agent) => Days.given(st, a.id);
 // The hours a pawn may work now: the working day, or past it a task lived by (VB-1547) or the player's command, and never a day owed
 // already given (VB-1813: one rule for the day's end and the day given).
-const mayWork = (st: State, a: Agent, j) => {
+const mayWork = (st: State, a: Agent, j: Job) => {
   if (dayGiven(st, a) || a.sentHome || a.calledTo) return false;
   const h = cal(st.t).hour;
   return (h >= WORK[0] && h < WORK[1]) || carriedOn(st, j) || commanded(st, a.id);
@@ -574,7 +574,7 @@ function stepAgents(st: State, c: Cal) {
   legsOf(st); // the queue, built at the first step
   const out = [],
     seen = new Set(),
-    offer = (a) => {
+    offer = (a: Agent) => {
       if (!seen.has(a.id)) {
         seen.add(a.id);
         out.push(a);

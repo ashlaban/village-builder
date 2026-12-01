@@ -1,5 +1,5 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
-import type { World } from '../types.ts';
+import type { World, Agent } from '../types.ts';
 import { hexLocator, csample } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
@@ -315,7 +315,7 @@ function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look
         }
       }
     }
-  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort((a, b) => a.y - b.y); // none on rivers or paths
+  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort((a: Agent, b) => a.y - b.y); // none on rivers or paths
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   M_draw_marks.draw(ctx, items, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

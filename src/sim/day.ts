@@ -877,7 +877,7 @@ const canTake = (st: State, a: Agent, j: Job) => !matchBar(st, a, j);
 VB.counter('dayNoRoute', 'Tasks refused for want of a route by land to the site (sim/day; VB-329)');
 // Whether pawn a has a way by land to job j's site (the route cache is asked). A task refused is left out of the household's lists until
 // its day is next allotted (plan.day.noway, the keys; the day is replaced then): no polling (rule 4).
-function reaches(st: State, a, j: Job, day) {
+function reaches(st: State, a: Agent, j: Job, day) {
   if (day && day.noway && day.noway.includes(j.key)) return false;
   const from = tileAt(st, a.x, a.y);
   if (from < 0 || from === j.site || M_sim_routes.hasRoute(st, from, j.site)) return true;

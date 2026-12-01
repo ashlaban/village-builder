@@ -213,7 +213,7 @@ const OPS = {
   },
   cut: {
     hours: WOOD_HOURS.cut,
-    run: (st: State, j, g) => {
+    run: (st: State, j: Job, g) => {
       const hh = st.households[g.owner],
         n = Stores.take(st, hh, 'timber', Math.min(timberOf(hh), st.ECON.woodPerTrip), 'cutting');
       if (n > 0) Stores.put(st, hh, 'wood', n, 'cutting');
@@ -385,7 +385,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
   hours: WOOD_HOURS.cut,
   look: 'logs',
   words: 'Carrying firewood home',
-  run: (st: State, j, g, at: number, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     let n = 0;
     for (const l of cuttableAt(st, g.owner, at).piles) {
       if (n >= TRAVEL.load - 1e-9) break;
@@ -399,7 +399,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
     if (Lying.amountAt(st, g.at, 'cutpile', titled(g)) > 0) return false;
     return !cuttableAt(st, g.owner, g.at).n;
   },
-  deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     const n = (st.ECON.woodPerTrip * a.load) / TRAVEL.load;
     Stores.put(st, hh, 'wood', n, 'cutting');
     return n;

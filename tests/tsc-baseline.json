@@ -26,7 +26,7 @@
  "src/sim/drying.ts": 1,
  "src/sim/encounters.ts": 1,
  "src/sim/enforcement.ts": 3,
- "src/sim/estimate.ts": 8,
+ "src/sim/estimate.ts": 7,
  "src/sim/eventkinds.ts": 4,
  "src/sim/exchange.ts": 4,
  "src/sim/expansion.ts": 2,

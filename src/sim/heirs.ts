@@ -1,5 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-import type { Household, State, Pawn, Farmstead } from '../types.ts';
+import type { Household, State, Pawn, Farmstead, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -362,7 +362,7 @@ function takeGoods(st: State, hh: Household) {
       st,
       hh,
       'cloth',
-      goods.cloth.reduce((a, b) => a + b, 0),
+      goods.cloth.reduce((a: Agent, b) => a + b, 0),
       ESTATE,
     );
     any = true;

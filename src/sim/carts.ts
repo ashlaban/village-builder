@@ -234,7 +234,7 @@ declare('cart', {
   },
 });
 // The cart built: the household's.
-function cartBuilt(st: State, j, hh: Household, plan: ProjectPlan) {
+function cartBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan) {
   const f = st.farmsteads[hh.farmstead];
   hh.carts.push({ kind: plan.cart, cond: 1, built: st.t, by: null });
   log(st, `${f.name} has built ${plan.cart === 'ox' ? 'an ox cart' : 'a hand cart'}.`, {

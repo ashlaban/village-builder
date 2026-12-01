@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State, Village, Pawn, Farmstead } from '../types.ts';
+import type { Household, State, Village, Pawn, Farmstead, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -217,7 +217,7 @@ function person(R, o) {
   if (R.living && p.died === null) R.living.push(p.id);
   return p.id;
 }
-function marry(R, a, b, yearsAgo, endYearsAgo?) {
+function marry(R, a: Agent, b, yearsAgo, endYearsAgo?) {
   R.unions.push({
     id: R.unions.length,
     a,

@@ -1,5 +1,5 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
-import type { State, Job, ProjectPlan } from '../types.ts';
+import type { State, Job, ProjectPlan, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { DAY, WORK, SPEED, cal } from './rules.ts';
@@ -59,7 +59,7 @@ function walk(st: State, a, b) {
 // What presses at job j, {t (game hour), what}, or null: the end of its season window (sim/windows): the sowing window of its field's
 // crop for hoeing and sowing, the frost the head expects for reaping and carrying in (never this year's draw), the haymaking for mowing.
 // A field task's deadline is read only for a job on a field.
-function deadlineOf(st: State, j, c: Cal) {
+function deadlineOf(st: State, j: Job, c: Cal) {
   const W = WINDOWS[j.kind];
   if (!W || (W.by !== 'haymaking' && !j.field)) return null;
   const last = lastDay(st, j);
@@ -124,7 +124,7 @@ function thenOf(st: State, id: number, j, hid: number, from, fromHi, who = id) {
 // ---- the entries ----
 // The entry for job j begun at game hour `starts` from tile `at`: its key, kind, tile, hours, walk, starts and ends, deadline, verdict,
 // then. By pawn who's estimate (the pawn itself by default), with the hands the pawn's household's day gives j (VB-1764).
-function entry(st: State, id: number, j, at, starts, c: Cal, who = id) {
+function entry(st: State, id: number, j: Job, at, starts, c: Cal, who = id) {
   const e = estimate(st, who, j, handsFor(st, j, id)),
     w = walk(st, at, j.site) ?? 0,
     ends = after(starts, w + e.mid),
