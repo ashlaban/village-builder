@@ -131,7 +131,7 @@ function noWay(st: State, a: Agent, tile: number, near?, keep?) {
     R = M_sim_routes;
   return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
 }
-function walkTo(st: State, a: Agent, tile: number, x, y, near?, errand?) {
+function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?, errand?) {
   if (noWay(st, a, tile, near, true)) {
     // no route: the pawn stays where it is, idle, and the walk is counted (never a fallback's straight line over the sea)
     M_sim_routes.refused(st);
@@ -160,7 +160,7 @@ function start(st: State, a: Agent, j) {
   if (setOut) setOut(st, a, j, teamFree); // what it sets out with (the water's barrel, VB-1586), not a load in hand
   onward(st, a); // its first leg read from the world (VB-1775; VB-1750: every kind a goal with methods)
 }
-function dropJob(st: State, j) {
+function dropJob(st: State, j: Job) {
   // those holding it at the side let it go at once (VB-473: a herder's task taken down)
   for (const id of [...(j.claims || [])]) {
     const b = st.agents[id];
@@ -290,7 +290,7 @@ function sideEnded(st: State, j: Job, a: Agent) {
 }
 // The work is done: everyone working the job but the one who finished it stops, and looks for other work; one that held it at the side
 // lets it go and keeps its task. (Over a copy: letting go takes the pawn out of j.claims, which skipped the next worker; VB-136.)
-function freeHands(st: State, j, finisher) {
+function freeHands(st: State, j: Job, finisher) {
   settle(st, j);
   for (const id of [...j.claims]) {
     if (id === finisher) continue;
@@ -405,7 +405,7 @@ function ended(st: State, a: Agent) {
 // and release; every kind is one (VB-1750). At each leg's end or cut the pawn's next step is read from the world
 // (sim/doing's view) and begun: a walk ('go' out, 'back' with a load), a work leg, or at once a cart taken, a load taken up or set down.
 // Past the working day only a load in hand goes on home (A load in hand), and a task lived by (VB-1547); the rest waits for tomorrow.
-const spotFor = (st: State, a: Agent, to, j: Job) =>
+const spotFor = (st: State, a: Agent, to: number, j: Job) =>
   to === j.site && KINDS[j.kind].spot
     ? workSpot(st, a, j)
     : [st.w.hx[to] + 7 + a.ox * 0.3, st.w.hy[to] + 16 + a.oy * 0.15];
@@ -651,7 +651,7 @@ function restOnRoad(st: State, a: Agent) {
 }
 // A journey's leg to tile `to`: the route is found at the first (a journey costs one search), and walked on from where the pawn stopped
 // at the others. Its walk stops for the night at the last step before WORK[1] (begin), and its rest on the road ends at 6:00.
-function walkLeg(st: State, a: Agent, to) {
+function walkLeg(st: State, a: Agent, to: number) {
   a.journey = 'walk';
   if (!a.path) {
     const [x, y] = doorSpot(st, a, to);
@@ -667,7 +667,7 @@ function walkLeg(st: State, a: Agent, to) {
 }
 // A journey's pawn turns for tile `to`: walking, from where its walk has come to; resting on the road, its next leg finds its way from
 // where it stopped.
-function turnTo(st: State, a: Agent, to) {
+function turnTo(st: State, a: Agent, to: number) {
   if (a.journey === 'walk') {
     const [x, y] = doorSpot(st, a, to);
     walkTo(st, a, to, x, y);

@@ -102,7 +102,7 @@ function kept(l) {
 // The goods load l holds, each once, in FAIR.goods' order
 const goodsIn = (l) => FAIR.goods.filter((g) => held(l, g) >= quantum(g) - TOLERANCE);
 // n units of `good` taken out of load l, the lots that spoil first first (grain's crops in proportion): the lots taken
-function takeOut(l, good, n) {
+function takeOut(l, good, n: number) {
   const out = [];
   const lots = l.lots.filter((x) => x.good === good).sort((a, b) => (a.until ?? Infinity) - (b.until ?? Infinity));
   for (const x of lots) {
@@ -193,7 +193,7 @@ function loadUp(st: State, d) {
     hh = st.households[d.household];
   if (!p.alive || p.load || age(st, p) < GATHERING.adult || hh.dissolved) return;
   const f = fairOf(st);
-  if (f.loads.some((id) => st.pawns[id].load.household === hh.id)) return;
+  if (f.loads.some((id: number) => st.pawns[id].load.household === hh.id)) return;
   const order = [];
   for (const g of FAIR.goods) {
     const c = cost(st, hh, g);
@@ -294,7 +294,7 @@ function together(st: State, a, b) {
 const termsOk = (t) => t && FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
 // Why pawn `from` may not swap `gives` (quanta of a good from its load) for `wants` (quanta from pawn to's), or null: both living with a
 // load, in one place, the goods held, custom allows them (land is never offered), and both loads still within a back load after.
-function swapWhy(st: State, from, to, gives, wants) {
+function swapWhy(st: State, from: number, to: number, gives, wants) {
   const p = st.pawns[from],
     q = Number.isInteger(to) ? st.pawns[to] : null;
   if (!q || !q.alive || from === to) return `there is no other pawn ${to} to deal with`;
@@ -354,7 +354,7 @@ const words = (t) => {
   return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${t.good}`}`;
 };
 // The fair at the occasion pawn id stands at (a day of a gathering), or null
-function fairAt(st: State, id) {
+function fairAt(st: State, id: number) {
   const a = st.agents[id],
     o = a && a.occasion != null ? st.occasions.find((x) => x.id === a.occasion) : null;
   if (!o || o.kind !== 'gathering') return null;
@@ -400,7 +400,7 @@ function swapLoads(st: State, c) {
     fair.worth[gives.good] = (fair.worth[gives.good] || 0) + wg;
     fair.worth[wants.good] = (fair.worth[wants.good] || 0) + wt;
   }
-  const text = (x, y, other) => `Swapped ${words(x)} for ${words(y)} with ${fullName(st.pawns[other])}`;
+  const text = (x: number, y: number, other) => `Swapped ${words(x)} for ${words(y)} with ${fullName(st.pawns[other])}`;
   personEvent(st, from, 'swap', text(gives, wants, to), { other: to, n: Math.round(wg) });
   personEvent(st, to, 'swap', text(wants, gives, from), false);
 }
@@ -443,7 +443,7 @@ Offers.basis('swap', {
 });
 // What the played pawn is told before it gives grain below its household's floor in a swap (The gift, The player's gift): null, or the
 // rations under the floor after it. Reads only.
-function swapWarning(st: State, id, gives) {
+function swapWarning(st: State, id: number, gives) {
   const p = st.pawns[id];
   if (!p.load || !gives || gives.good !== 'grain') return null;
   const hh = st.households[p.load.household],
@@ -466,7 +466,7 @@ const sideOf = (l) =>
 // The fair pawn id is at, as its dialog shows it: null when it carries no load or stands at no gathering; else {mine (its load's
 // goods), dealers[] ({id, household, goods}: those at the same gathering, in one place with it by swapWhy's measure, with a load of another
 // household, by id)}. Reads only.
-function fairSides(st: State, id) {
+function fairSides(st: State, id: number) {
   const p = st.pawns[id],
     a = st.agents[id];
   if (!p || !p.alive || !p.load || !a || a.occasion == null) return null;
@@ -485,7 +485,7 @@ function fairSides(st: State, id) {
 // A swap's terms as the dialog shows them before it is offered: {why (null, or why it cannot be offered: sim/fair's swapWhy), give and get
 // (the customary worth, in rations, of what the player gives and of what it asks), residual (give less get: what the other would owe it,
 // booked as goodwill; below 0, what it would owe), warning (swapWarning: grain under its household's floor)}. Reads only.
-function swapTerms(st: State, id, other, gives, wants) {
+function swapTerms(st: State, id: number, other, gives, wants) {
   const { give, get } = worthOf(gives, wants);
   return {
     why: swapWhy(st, id, other, gives, wants),
@@ -557,8 +557,8 @@ function dealHour(st: State, slot, slots) {
     const fair = fairAt(st, ids[0]);
     if (!fair) continue;
     if (slot === 0) fair.dealers = Math.max(fair.dealers, ids.length);
-    ids.sort((x, y) => x - y);
-    const mine = ids.filter((id, i) => i % slots === slot && !unplanned(st, id)); // its own rule, not its controller's
+    ids.sort((x: number, y: number) => x - y);
+    const mine = ids.filter((id: number, i: number) => i % slots === slot && !unplanned(st, id)); // its own rule, not its controller's
     for (let i = mine.length - 1; i > 0; i--) {
       const j = Math.floor(rnd(st.rng.fair) * (i + 1));
       [mine[i], mine[j]] = [mine[j], mine[i]];

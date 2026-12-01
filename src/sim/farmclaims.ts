@@ -425,7 +425,7 @@ function lapsedFarmClaims(st: State, dropped) {
 }
 // ---- moving in (the roof mended): a new household, as a new plot's (Kim, 1 Nov) ----
 
-const rationsOf = (st: State, ids) =>
+const rationsOf = (st: State, ids: number[]) =>
   ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? st.ECON.ration.adult : st.ECON.ration.child), 0);
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
@@ -508,7 +508,7 @@ register('claim', {
   run: (st: State, c) => startClaim(st, st.farmsteads[c.target], c.actor),
 });
 // Asked once for the island: empty farms being restored, each by its claimant's household while the claim holds (sim/farmclaims).
-function claimWork(st: State, holder, at, c: Cal, post) {
+function claimWork(st: State, holder, at: number, c: Cal, post) {
   for (const [key, kind, owner, site, extra] of claimJobs(st)) post(key, site, extra, kind, owner);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).

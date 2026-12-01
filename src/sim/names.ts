@@ -1,5 +1,5 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
-import type { State, World, Pawn, Farmstead, Village, Job, Agent } from '../types.ts';
+import type { State, World, Pawn, Farmstead, Village, Agent } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -13,7 +13,7 @@ const DIRNAME = ['Öster', 'Norr', 'Norr', 'Väster', 'Söder', 'Söder'];
 // the largest and the smallest, or none), fresh (a farm built in play)}. A generator offers nothing ([]) when it has no name.
 const FARMS = { near: 1, out: 3, rise: 0.08 };
 // The sixth of the compass tile `to` lies in, seen from `from`: an index of DIRNAME.
-function sixth(w: World, from, to) {
+function sixth(w: World, from: number, to: number) {
   const a = (Math.atan2(w.hy[from] - w.hy[to], w.hx[to] - w.hx[from]) + Math.PI * 2) % (Math.PI * 2);
   return Math.round(a / (Math.PI / 3)) % 6;
 }
@@ -427,7 +427,7 @@ const DRAWN = [
   ['by', 'sta', 'vik', 'nes', 'inge', 'berga', 'tuna', 'säter'],
 ];
 function drawnName(rand: () => number, villages) {
-  const taken = new Set(villages.map((v) => v.name)),
+  const taken = new Set(villages.map((v: Village) => v.name)),
     draw = () => DRAWN[0][(rand() * 11) | 0] + DRAWN[1][(rand() * 8) | 0];
   let name = draw();
   for (let k = 0; k < 200 && taken.has(name); k++) name = draw();

@@ -67,8 +67,8 @@ const STATES = Object.freeze(['safe', 'short', 'bad', 'none']);
 //   'harvest' (a field's crop: no harvest task there, or not sown yet))}}. Made again at
 //   every review (sim/plans' event planReviewed): on the planning day, out of turn when a store crosses a target (the harvest stacked
 //   wakes it), and so at the first review of each season, which makes a stale one (made in an earlier season) anew. Plain data.
-const r2 = (x) => Math.round(x * 100) / 100,
-  r1 = (x) => Math.round(x * 10) / 10;
+const r2 = (x: number) => Math.round(x * 100) / 100,
+  r1 = (x: number) => Math.round(x * 10) / 10;
 // One supply walked a day at a time from `from` (the absolute day today) to `to` (exclusive), the frame starting on day F: `keep` is held
 // and does not spoil, `rot` spoils by loss(rot) a day; need(d) is the day's need, inflow(d, held) what comes in on day d (into rot when
 // `intoRot`). The day's need is taken from keep first. Returns {at (days from F when it first ran short, Infinity if never), met, need (by
@@ -110,7 +110,7 @@ function walk(o) {
 // A day's loss of a store spoiling by tiers, by its good's keeping (sim/goods: grain by years of need, hay by winters): `unit` held a tier,
 // times its building's (BUILD.storehouse.loss with one for grain, BUILD.barn.loss for hay); q: the good's daily shares (Goods.shares),
 // reckoned once a supply.
-const tierLoss = (x, unit, q, barn) => (unit > 0 ? Goods.tierLoss(x, unit, q) * barn : 0);
+const tierLoss = (x: number, unit, q, barn) => (unit > 0 ? Goods.tierLoss(x, unit, q) * barn : 0);
 // A supply's value and state from a walk on the seasons scale: when it first ran short, capped at the frame, and how much of that season's
 // need it covered.
 function reading(w) {
@@ -128,11 +128,11 @@ const headDoubt = (st: State, hh: Household, plan: HouseholdPlan) => ({
 });
 // The range on a reckoning x (in the reading's units: seasons, or for hay the share of the stall covered): the centre x leaned by the
 // head's bias b on the store, and that times 1 ± sp, each read onto the outlook's scale by `read`.
-const range = (x, b, sp, read) => {
+const range = (x: number, b: number, sp, read) => {
   const m = x / b;
   return { lo: read(m * (1 - sp)), mid: read(m), hi: read(m * (1 + sp)) };
 };
-const onFrame = (y) => r2(Math.min(FRAME, Math.max(0, y)));
+const onFrame = (y: number) => r2(Math.min(FRAME, Math.max(0, y)));
 // A supply of four seasons given its doubt: the walk with the intakes, w, read past the frame where it lasts it (what is left at the
 // frame's end, at a season's need on average, perSeason); a supply not needed, or with no doubt reckoned (dz null), has none.
 function doubted(s, w, perSeason, dz, key) {
@@ -164,7 +164,7 @@ const handOf = (st: State, hh: Household) => {
 };
 // Whether a member of household hh has a controller (sim/controller; the played pawn's is one).
 const controlledIn = (st: State, hh: Household) =>
-  !!st.controlled && st.controlled.some((id) => st.pawns[id].household === hh.id);
+  !!st.controlled && st.controlled.some((id: number) => st.pawns[id].household === hh.id);
 // The tasks of the plans of household hh's members (sim/steps plansIn; VB-1746: the played pawn's plan before).
 const tasksOf = (st: State, hh: Household) => plansIn(st, hh.id).flatMap((pp) => pp.tasks);
 // Whether a task of household hh's plans covers goal kind `name` (sim/kinds GOALS) at `tile` (any, when undefined): a task at the tile, or a task
@@ -255,7 +255,7 @@ function food(st: State, hh: Household, f: Farmstead, c: Cal, F, end, less = 0, 
       days = frostDays(st, c),
       stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, days); // less what the frost's days wear of them (VB-2001)
     for (const fd of f.fields)
-      cropDays(fd, c, end, (day, k, first) => {
+      cropDays(fd, c, end, (day, k: string, first) => {
         const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * CROPS[k].yield,
           n = Math.max(0, gross - (k === 'barley' ? per : CROPS[k].seed));
         // by hand, a crop standing is counted with a harvest task on its field; one not sown yet is in no task (VB-1661)
@@ -331,7 +331,7 @@ function fuel(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, end, dz =
     if (planned > 0) ins.push([c.day, 'firewood', planned]);
   }
   const head = cutting(ins),
-    inflow = (d, held, k) => (d === c.day ? planned : 0) + (hand ? 0 : head(d, held, k));
+    inflow = (d, held, k: string) => (d === c.day ? planned : 0) + (hand ? 0 : head(d, held, k));
   const own = walk({ from: c.day, to: end, F, keep, rot: 0, need }),
     w = walk({ from: c.day, to: end, F, keep, rot: 0, need, inflow });
   if (hand && cuts) {
@@ -343,7 +343,7 @@ function fuel(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, end, dz =
       keep,
       rot: 0,
       need,
-      inflow: (d, held, k) => (d === c.day ? planned : 0) + mine(d, held, k),
+      inflow: (d, held, k: string) => (d === c.day ? planned : 0) + mine(d, held, k),
     });
     const n = would.reduce((a, x) => a + x[2], 0);
     if (n > 0) left.push({ good: 'fuel', what: 'cutting', n: r1(n) });
@@ -400,7 +400,7 @@ function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null)
   ins.sort((a, b) => a[0] - b[0]);
   const barn = f && M_sim_facilityrecords.standing(st, f, 'barn') ? BUILD.barn.loss : 1,
     q = Goods.shares(st, 'hay'),
-    loss = (x) => tierLoss(x, W, q, barn),
+    loss = (x: number) => tierLoss(x, W, q, barn),
     base = {
       from: c.day,
       to,
@@ -532,7 +532,7 @@ function supplyOutlook(st: State, id) {
 }
 // The food outlook of household id as its head reckons it now, had it given `less` rations of grain away (VB-671: the gift form shows it
 // before and after); the same shape as supplyOutlook, fuel and hay 'none'. Computed when asked, stored nowhere; null with no plan.
-function giftOutlook(st: State, id, less = 0) {
+function giftOutlook(st: State, id: number, less = 0) {
   const hh = st.households[id],
     plan = st.plans && st.plans.households.get(id);
   if (!hh || hh.dissolved || !plan) return null;
@@ -588,7 +588,7 @@ function villageOutlook(st: State, vid, head = null) {
     keep: 0,
     rot: store,
     need: () => D,
-    loss: (x) => x * share,
+    loss: (x: number) => x * share,
     intoRot: true,
   });
   const food = doubted(supply(w, w, D > 0, [0, 1, 2, 3], store, [], D), w, D * SEASON_DAYS, null, 'food'); // no doubt reckoned

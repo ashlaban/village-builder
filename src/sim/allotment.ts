@@ -96,7 +96,7 @@ function awaitsCottage(st: State, id: number) {
 // (VB-142): the way `plot` of sim/holding's table, whose bar `plot` this module gives.
 contribute('plot', hasPlot); // a cottage awaited is a plot hasPlot finds
 const open = (st: State, id: number) => mayHoldFarm(st, id, 'plot');
-function byVillage(st: State, v: Village, ids) {
+function byVillage(st: State, v: Village, ids: number[]) {
   const live = ids.filter((id: number) => st.pawns[id].alive && open(st, id));
   const couple = (id: number) => {
     const sp = spouseOf(st, id);

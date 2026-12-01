@@ -1,5 +1,5 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
-import type { Household, Agent, State, Village, Offer } from '../types.ts';
+import type { Household, Agent, State, Village, Offer, Command } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -179,7 +179,7 @@ function giftOf(st: State, actor, target, args, source) {
   return g;
 }
 // The goods a command `deliver` hands over (what a yes settles), as giftOf's gift, or why not: the gift, and the goods still there
-function delivery(st: State, c) {
+function delivery(st: State, c: Command) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
   return grainOf(g.from) < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} grain` : g;

@@ -1,11 +1,12 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
 import type { Goal } from './methods.ts';
-import type { Household, State, Agent, Village, Farmstead, Facility } from '../types.ts';
+import type { Household, State, Agent, Village, Farmstead, Facility, Job } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import { DAY, YEAR } from './rules.ts';
+import type { Cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as M_sim_registry from './registry.ts';
 import { issue } from './commands.ts';
@@ -110,7 +111,7 @@ function speedOf(st: State, fac: Facility) {
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.
-function mayStand(st: State, t, ref) {
+function mayStand(st: State, t: number, ref) {
   if (ref.type !== 'village') return 'a mill is built by a village';
   const v = st.villages[ref.id],
     w = st.w;
@@ -123,9 +124,9 @@ function mayStand(st: State, t, ref) {
   return null;
 }
 const OPEN = new Set([B.MEADOW, B.HEATH, B.HILLS, B.BEACH]);
-const mayWater = (st: State, t, ref) =>
+const mayWater = (st: State, t: number, ref) =>
   mayStand(st, t, ref) || (st.w.river[t] ? null : 'a water mill stands on running water');
-const mayWind = (st: State, t, ref) =>
+const mayWind = (st: State, t: number, ref) =>
   mayStand(st, t, ref) ||
   (st.w.river[t] || !OPEN.has(st.w.biome[t]) || (st.w.trees && st.w.trees[t] > 0)
     ? 'a windmill stands on open land'
@@ -313,13 +314,13 @@ const carried = (K, key: string, words: string, look: string) =>
   M_sim_methods.carry(K, key, {
     look,
     words,
-    deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => loadLaid(st, j, a.load),
+    deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => loadLaid(st, j, a.load),
     name: 'to the mill',
     op: 'take',
     source: true,
     why: 'nothing free to carry',
     to: 'dest',
-    run: (st: State, j, g, at, a: Agent) => {
+    run: (st: State, j: Job, g, at: number, a: Agent) => {
       a.load = loadTaken(st, j);
     },
     met: (st: State, g: Goal) => (g.job.made || 0) > 0,
@@ -428,12 +429,12 @@ for (const K of [KINDS.millstuff, KINDS.millgrain])
 M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   look: 'sack',
   words: 'Carrying the flour home',
-  deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => Stores.put(st, hh, 'flour', a.load, 'grind'),
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => Stores.put(st, hh, 'flour', a.load, 'grind'),
 });
 // A village's work (asked at the village, sim/kinds ASK) while it wants a mill and has none: before its millstones, a load of their
 // rock carried to the green from the fullest heap, and the hewing there once both loads lie; after, a load the site still wants carried
 // to it from the store that holds most of it.
-function villageWork(st: State, v: Village, at, c, post) {
+function villageWork(st: State, v: Village, at: number, c: Cal, post) {
   const m = v.mill;
   if (!m || v.dissolved || ownMill(st, v)) return;
   const hhs = householdsIn(st, v),

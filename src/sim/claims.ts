@@ -17,7 +17,7 @@ const dirty = (st: State, tile: number) => {
   if (st.landDirty) st.landDirty.add(tile);
 };
 const claimsOn = (st: State, tile: number) => st.claims.get(tile) || NONE;
-const claimOf = (st: State, tile: number, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
+const claimOf = (st: State, tile: number, by: number) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
 // Strength: 1 for a realised claim; an unrealised one falls from 1 to 0 over CLAIMS.years without work or renewal (Decided, 30 Oct).
 const strength = (st: State, c: Claim) =>
   c.state === 'realised' ? 1 : Math.max(0, Math.min(1, 1 - (st.t - c.renewed) / (CLAIMS.years * YEAR)));

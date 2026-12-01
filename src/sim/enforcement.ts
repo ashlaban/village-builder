@@ -1,5 +1,5 @@
 // @sys sim/enforcement [agency]: a loan defaulted ends somewhere (VB-315; design.md, Loans, obligations and cases: Pressing; Cases at the
-import type { Field, State, Household, Pawn, KeepObligation, Obligation } from '../types.ts';
+import type { Field, State, Household, Pawn, KeepObligation, Obligation, Command } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce, IDX, OFF } from './customs.ts';
@@ -139,7 +139,7 @@ const isKeep = (st: State, id: number) =>
   !!(st.obligations && st.obligations[id] && st.obligations[id].kind === 'keep');
 VB.counter('keepsPressed', 'Keeps pressed by their retired pawn, kept short, a case each (sim/enforcement, VB-1315)');
 // A keep pressed: the years running it has been, and its case on the agenda of its village's next meeting
-function pressKeep(st: State, c) {
+function pressKeep(st: State, c: Command) {
   const o = st.obligations[c.target] as KeepObligation,
     y = Math.floor(st.t / YEAR);
   Obligations.setKeep(st, o.id, { pressed: o.pressedIn === y - 1 ? o.pressed + 1 : 1, pressedIn: y });
@@ -173,7 +173,7 @@ register('press', {
   },
 });
 // The loan extended a year: due again at the first harvest at least half a year on, defaulted if unpaid there
-function extendLoan(st: State, o) {
+function extendLoan(st: State, o: Obligation) {
   Obligations.extend(st, o.id, harvestAfter(st.t + YEAR / 2));
   VB.count.debtsExtended++;
 }
@@ -189,7 +189,7 @@ register('extend', {
 });
 // forgive(target: a loan defaulted), through sim/levies' verb: its creditor's agent lets the debt go, its worth booked as goodwill to
 // its credit with the debtor's holder (The gift)
-function forgiveWhy(st: State, c) {
+function forgiveWhy(st: State, c: Command) {
   const o = st.obligations[c.target];
   if (o.status !== 'defaulted') return `there is no loan ${o.id} defaulted`;
   return agentFor(st, o.creditor) === c.actor ? null : 'only the one who acts for the creditor forgives';
@@ -211,7 +211,7 @@ function forgiveDebt(st: State, c) {
   });
 }
 // The creditor's holder's choice for loan o (design.md, Pressing): the verb it issues
-function choose(st: State, by, o) {
+function choose(st: State, by: number, o: Obligation) {
   const dh = debtorHolder(st, o),
     own = holdingOf(st, by),
     need = own ? dailyNeed(st, own) * YEAR_DAYS : 0,
@@ -261,7 +261,7 @@ function lean(st: State, id: number, q) {
   if (
     !q.keep &&
     p.household !== null &&
-    Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').some((o) => o.kind !== 'keep')
+    Obligations.due(st, { kind: 'household', id: p.household }, 'debtor').some((o: Obligation) => o.kind !== 'keep')
   )
     x -= CASE.owing;
   return x;
@@ -397,7 +397,7 @@ function hear(st: State, s, people) {
       parties = new Set([o.debtor.id, o.creditor.kind === 'household' ? o.creditor.id : -1]),
       voices = people
         .filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household !== null && parties.has(p.household)))
-        .map((p) => p.id);
+        .map((p: Pawn) => p.id);
     const upheld =
       ask(st, { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, creditor, debtor, voices }) === 1;
     VB.count.casesHeard++;
@@ -466,7 +466,9 @@ function hearKeep(st: State, s, people, o) {
   const creditor = o.creditor.id,
     debtor = hh.holder !== null && st.pawns[hh.holder].alive ? hh.holder : null,
     aside = inForce(st, 'ownCause', s.id) === 'aside',
-    voices = people.filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household === hh.id)).map((p) => p.id);
+    voices = people
+      .filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household === hh.id))
+      .map((p: Pawn) => p.id);
   const q = { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, keep: true, creditor, debtor, voices },
     upheld = ask(st, q) === 1;
   VB.count.keepCasesHeard++;
@@ -553,7 +555,7 @@ Obligations.onPaid('days', (st: State, x, n: number, why: string) => {
   if (r > 0) Obligations.fulfil(st, o.id, r, why === 'days worked' ? 'debt worked' : 'debt commuted');
 });
 // A loan (or rent) paid in part, by its days or in grain: its days owed at most what is left of it is worth, and none once it is met
-const paidDown = (st: State, o) => {
+const paidDown = (st: State, o: Obligation) => {
   for (const x of levies(st, o)) {
     if (!Obligations.isLive(x)) continue;
     const over = Obligations.left(x) - (Obligations.isLive(o) ? daysFor(Obligations.left(o)) : 0);
@@ -563,7 +565,7 @@ const paidDown = (st: State, o) => {
   if (!Obligations.isLive(o)) drop(st, o.id);
 };
 // A loan (or rent) lapsed (its household dissolved with none to take it on): its case is dropped and its days owed lapse with it
-const lapsed = (st: State, o) => {
+const lapsed = (st: State, o: Obligation) => {
   drop(st, o.id);
   for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off lapsed');
 };

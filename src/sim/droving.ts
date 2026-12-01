@@ -297,7 +297,7 @@ M_sim_methods.carry(KIND, 'drove', {
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j: Job, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     a.load = 1;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,

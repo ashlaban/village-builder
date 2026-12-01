@@ -1,5 +1,5 @@
 // @sys sim/followers [social]: whom a pawn looks to (VB-708; design.md, Patronage; Kim, 16 Nov: followers are dependants): pawn.looksTo over a table
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Obligation } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } from './rules.ts';
@@ -308,7 +308,7 @@ function owePatronDays(st: State, lord: number) {
     if (hh.clientIn === year) continue;
     hh.clientIn = year;
     const live = Obligations.due(st, { kind: 'household', id: lh.id }, 'creditor', 'days').some(
-      (o) => o.source === 'patron' && o.debtor.id === hh.id,
+      (o: Obligation) => o.source === 'patron' && o.debtor.id === hh.id,
     );
     if (live) continue;
     // laid by the patron's household's holder through the verb levy, its days asked as the keep's are (sim/levies, VB-1767)

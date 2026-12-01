@@ -1,7 +1,7 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
 import type { Goal } from './methods.ts';
 import type { JobKind } from './kinds.ts';
-import type { Farmstead, Household, Job, State, World, Agent, HouseholdPlan, ProjectPlan } from '../types.ts';
+import type { Farmstead, Household, Job, State, World, Agent, HouseholdPlan, Pawn } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -77,7 +77,7 @@ function fetchTimber(v, n, post) {
 // Asked once for the island: in each village with wood, its cottages being built on a plot (the village's, or a household's for its heir),
 // then at each farm its booth's cottage and each of its household's open project steps that carries timber (a boat, VB-300; a cart, a
 // barn's walls, VB-255; several at once, VB-1414).
-function timberWork(st: State, holder, at, c: Cal, post) {
+function timberWork(st: State, holder, at: number, c: Cal, post) {
   for (const v of st.villages) {
     if (!v.wood.length) continue;
     for (const n of plotTimber(st, v)) fetchTimber(v, n, post);
@@ -245,7 +245,7 @@ function raiseBooth(st: State, id: number, tile: number, guests = []) {
 // the timber trips while its wood step lacks loads (felled on its tile where that is wooded, else fetched from the village's wood, as a
 // timber trip is), the step done once its wood lies there, then the raising. A plan whose maker has died or has no farm to go out from is
 // given up, its wood left lying.
-function stakedWork(st: State, holder, at, c: Cal, post) {
+function stakedWork(st: State, holder, at: number, c: Cal, post) {
   stakedEach(st, (plan) => {
     const p = st.pawns[plan.holder.id],
       hh = p.household === null ? null : st.households[p.household];
@@ -390,7 +390,7 @@ VB.counter(
     '(sim/building; VB-1601)',
 );
 // Asked once for the island, while any booth stands: the fetch of each booth somebody sleeps in. Cost: the stays, a review hour.
-function boothWaterWork(st: State, holder, at, c: Cal, post) {
+function boothWaterWork(st: State, holder, at: number, c: Cal, post) {
   if (!st.booths.length) return;
   for (const s of st.away) {
     VB.count.boothWater++;
@@ -903,7 +903,7 @@ Methods.carry(KINDS.timber, 'timber', {
   good: 'sitetimber',
   op: 'fell',
   to: 'dest',
-  run: (st: State, j: Job, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     fellTree(st, st.w.trees[j.site] > 0 ? j.site : drawWood(st, st.villages[j.village]));
     a.load = TRAVEL.load;
   },
@@ -917,7 +917,7 @@ Methods.carry(KINDS.boothwater, 'boothwater', {
   name: 'drawn for the booth',
   op: 'draw',
   to: 'booth',
-  run: (st: State, j: Job, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     a.load = TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,

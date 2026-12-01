@@ -262,7 +262,7 @@ const waitsFor = (f: Farmstead, key: string) =>
 // ---- the head's choice (VB-355; design.md, How the head chooses what to sow, The player as head): the checks and the acts of the verbs
 // `rotation` and `sowOutOfTurn` (sim/commands), which bind any holder alike: the seed, the window, a free field ----
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const windowOf = (k) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] + 1} to ${CROPS[k].sow[2] + 1}`;
+const windowOf = (k: string) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] + 1} to ${CROPS[k].sow[2] + 1}`;
 const noSeed = (f: Farmstead, hh: Household, k: string) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.

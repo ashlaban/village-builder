@@ -322,7 +322,7 @@ function handToVillage(st: State, plot, why: string) {
 // The verb plotToVillage (sim/commands, below this module, tells it by an event): household d.household's plot d.plan passes to its
 // village (the head gives it up, the household dissolves, its heir cannot take it).
 on('plotToVillage', (st: State, d) => {
-  const plot = Projects.projectsOf(st, 'household', d.household).find((p) => p.id === d.plan);
+  const plot = Projects.projectsOf(st, 'household', d.household).find((p: ProjectPlan) => p.id === d.plan);
   if (plot) handToVillage(st, plot, d.why);
 });
 // A head's farm for its heir (VB-255): the verb heirFarm (sim/commands, below this module, tells it by an event) begins the plot as
@@ -431,7 +431,7 @@ const plotted = (KINDS) =>
         k,
         {
           ...KINDS[k],
-          done: (st: State, j: Job, hh: Household, c: Cal, by) =>
+          done: (st: State, j: Job, hh: Household, c: Cal, by: number) =>
             j.plot ? finishStep(st, j) : own && own(st, j, hh, c, by),
         },
       ];
@@ -464,7 +464,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
 }
 // Asked once for the island, not per village: the open step of each tile of every active plot, then each building plot's cottage stage,
 // owned by the plot's village (sim/expansion).
-function plotWork(st: State, holder, at, c: Cal, post: Post) {
+function plotWork(st: State, holder, at: number, c: Cal, post: Post) {
   for (const [key, kind, site, extra] of plotJobs(st)) post(key, site, extra, kind, extra.plot.holder);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).

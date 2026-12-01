@@ -1,5 +1,5 @@
 // @sys sim/strip [derived]: the strip (VB-1764; design.md section 7, Plans at four scales: The page; The timetable): every body's plan, at every
-import type { Household, State, Job, Agent } from '../types.ts';
+import type { Household, State, Job, Agent, Obligation } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
@@ -31,7 +31,7 @@ const { PARTS } = Levies;
 // The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk.
 // A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is read; else one is searched and not kept, so that
 // looking at the page never changes the saved cache, nor what its bound would evict. None found: the walk's own fallback.
-function walkHours(st: State, from, to) {
+function walkHours(st: State, from: number, to: number) {
   if (from === to || from < 0 || to < 0) return 0;
   const N = st.w.N,
     back = st.pathCache.get(to * N + from),
@@ -129,7 +129,9 @@ const hhOf = (st: State, id: number) =>
 const copy = (x: number) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
 // Whether party `of` bears an outer levy body {kind, id} lays.
 const bearsFrom = (st: State, of, body) =>
-  Obligations.due(st, of, 'debtor', 'days').some((o) => o.creditor.kind === body.kind && o.creditor.id === body.id);
+  Obligations.due(st, of, 'debtor', 'days').some(
+    (o: Obligation) => o.creditor.kind === body.kind && o.creditor.id === body.id,
+  );
 // May pawn `looker` read the strip of body {kind, id} (the actor view)? Any pawn its own; the body that levies it: its household, its
 // village, an outer levier its household or itself bears a levy of; the agent of a body its body's (the head its members', the alderman
 // its village's). Null looks as the world does (a tool, the page with no pawn played).
@@ -171,7 +173,7 @@ function owedNow(st: State, id: number, day) {
 }
 // The days of outer levies household hh (or pawn id) bears named in [from, to] for pawn id (or any member, id null): [{day, pawn,
 // to (the levier), obligation}], by day.
-function namedIn(st: State, hh: Household, id: number, from, to) {
+function namedIn(st: State, hh: Household, id: number, from: number, to: number) {
   const out = [],
     parties = [hh && { kind: 'household', id: hh.id }, id !== null && { kind: 'pawn', id }].filter(Boolean);
   for (const P of parties)
@@ -193,7 +195,7 @@ const stepView = (s) => ({
 });
 // Of a plan's days-ahead steps, those of pawn id (any given to it; id null: those given to nobody in particular): its duties (their
 // types) and its dated steps lying in [from, to], from their from to their by.
-function aheadOf(plan, id: number, from, to) {
+function aheadOf(plan, id: number, from: number, to: number) {
   const duties = [],
     steps = [];
   for (const s of (plan && plan.ahead) || []) {
@@ -280,7 +282,7 @@ function householdRow(st: State, hh: Household, vid: number, zoom, d0) {
   VB.count.stripRow++;
   const ids = hh.members.filter((id) => alive(st, id)),
     row = { kind: 'household', id: hh.id },
-    hours = (from, to) =>
+    hours = (from: number, to: number) =>
       Array.from({ length: to - from + 1 }, (_, i) =>
         summed(ids.map((id) => Levies.hours(st, id, from + i, from + i)[0])),
       );

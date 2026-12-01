@@ -264,7 +264,7 @@ function settleGatherings(st: State) {
     }
   }
   for (const [h, ids] of [...held].sort((a, b) => a[0] - b[0])) {
-    const names = ids.filter((x) => x !== h).map((x) => vs[x].name);
+    const names = ids.filter((x: number) => x !== h).map((x: number) => vs[x].name);
     log(
       st,
       `${vs[h].name} hosts the gathering this winter: ${names.join(', ')} ${names.length === 1 ? 'goes' : 'go'} there.`,

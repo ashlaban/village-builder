@@ -142,7 +142,7 @@ function wayFor(st: State, hh: Household, c: Cal) {
 }
 // The few steps from the way's end to a pasture by it, each to the walkable neighbour nearest the pasture, with no search; null where
 // that is blocked (water between), for the cheapest route instead.
-function straight(w: World, from, to: number) {
+function straight(w: World, from: number, to: number) {
   const p = [from],
     pass = walkable(w);
   for (let i = from, n = 0; i !== to; n++) {
@@ -307,7 +307,7 @@ const KIND = {
   held: (st: State, j: Job, a: Agent, c: Cal) => driveOut(st, st.households[j.owner.id], a.id, c),
   // the pressure is added by whole hours on the pasture, as each is completed (a part hour left when the herder leaves is not counted);
   // reckoned with the hours since (sim/agents, VB-472), from the hours done before
-  worked: (st: State, j: Job, dt: number, a: Agent | null, from) => {
+  worked: (st: State, j: Job, dt: number, a: Agent | null, from: number) => {
     for (let n = Math.floor(j.done + 1e-9) - Math.floor(from + 1e-9); n > 0; n--)
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },

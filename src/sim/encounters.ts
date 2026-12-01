@@ -161,7 +161,7 @@ const ENCOUNTERS = {
       const k = O.kinds[o.kind];
       return k && k.mix !== undefined ? k.mix : O.mix;
     },
-    said: (st: State, id: number, by) => said(st, id, by),
+    said: (st: State, id: number, by: number) => said(st, id, by),
   },
 };
 

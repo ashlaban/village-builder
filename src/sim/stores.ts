@@ -1,5 +1,5 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
-import type { Holder, Household, State, Store, Village, Pawn } from '../types.ts';
+import type { Holder, Household, State, Store, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -491,7 +491,7 @@ function takeSpare(st: State, hh: Household, n: number, why, into?, skip?) {
   if (type(hh) !== 'household') throw new Error("stores: spare grain is a household's");
   return takeGrain(st, hh, GRAIN, n, why, into, 'household', true, skip);
 }
-function takeGrain(st: State, holder: Store, good: string, n: number, why, into, kind, spare, skip, how?) {
+function takeGrain(st: State, holder: Store, good: string, n: number, why: string, into, kind, spare, skip, how?) {
   const before = grainOf(holder);
   let got;
   if (good !== GRAIN) {
@@ -840,11 +840,11 @@ const RESERVE = ['seed', 'field', 'build'],
 // fields as they are sown (sim/hunger). Stored counts lag a sowing or a stage change by up to an hour, and the readers of the seed
 // (the cook, the meal, help, deals, provisions, the means to marry) read it within the hour, so the count is read where it is wanted.
 const FOLLOWS: Record<string, (...a: any[]) => number> = {};
-function follow(why, count) {
+function follow(why: string, count) {
   if (!RESERVE.includes(why) || FOLLOWS[why]) throw new Error(`stores: cannot follow ${why}`);
   FOLLOWS[why] = count;
 }
-function reason(why) {
+function reason(why: string) {
   if (!RESERVE.includes(why)) throw new Error(`stores: unknown reservation ${why}`);
 }
 // The plans of a holder's that a reservation is kept on: its standing plan (sim/plans; a pawn has none) and its project plans (sim/projects,
@@ -860,7 +860,7 @@ const isPlanOf = (st: State, holder: Holder, plan) =>
   plan === planFor(st, holder) || projectsFor(st, holder).includes(plan);
 // A plan holds back n of a good. A `build` reservation is refused (false) beyond the holder's free stock, so that two plans do not count
 // on the same timber; the others are not checked. True when made.
-function reserve(st: State, holder: Holder, plan, good: string, n: number, why) {
+function reserve(st: State, holder: Holder, plan, good: string, n: number, why: string) {
   amount(n);
   reason(why);
   const k = field(holder, good);
@@ -876,7 +876,7 @@ function reserve(st: State, holder: Holder, plan, good: string, n: number, why) 
   plan.reasons[good] = why;
   return true;
 }
-function release(st: State, holder: Holder, plan, good: string, why) {
+function release(st: State, holder: Holder, plan, good: string, why: string) {
   reason(why);
   if (!isPlanOf(st, holder, plan) || plan.reasons[good] !== why) throw new Error('stores: no such reservation');
   delete plan.reserved[good];

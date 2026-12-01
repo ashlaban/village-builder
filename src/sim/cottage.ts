@@ -147,7 +147,7 @@ function payShares(st: State, p, hh: Household, list, why) {
       for (const o of list) Obligations.lapse(st, o.id, 'the farm that owed it was abandoned');
     return; // paid by the farm's new household from the next round
   }
-  const ids = list.map((o) => o.id),
+  const ids = list.map((o: Obligation) => o.id),
     owed = list.reduce((s: number, o: Obligation) => s + Obligations.left(o), 0);
   const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember;
   const pay = Math.min(owed, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
@@ -170,7 +170,7 @@ function payShares(st: State, p, hh: Household, list, why) {
   const to = own || p;
   Obligations.fulfil(
     st,
-    list.filter((o: Obligation) => Obligations.isLive(o)).map((o) => o.id),
+    list.filter((o: Obligation) => Obligations.isLive(o)).map((o: Obligation) => o.id),
     pay,
     why,
     { from: hh, to, good: 'grain' },

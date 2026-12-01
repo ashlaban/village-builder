@@ -207,7 +207,7 @@ const BRING = { leftCart: 'leftCart', leftGrain: 'leftGrain', leftTimber: 'leftT
   BRUNG = Object.keys(BRING);
 // The review's rule (sim/kinds' ASK, at the farm and the village): one goal of each kind of BRING for the piles of it the holder owns,
 // at the tile of the first (`h` a household's key, `v` a village's).
-function bringWork(st: State, holder, at, c: Cal, post) {
+function bringWork(st: State, holder, at: number, c: Cal, post) {
   const owner = { type: holder.farmstead === undefined ? 'village' : 'household', id: holder.id },
     o = ownedBy(st, owner);
   if (!o) return;

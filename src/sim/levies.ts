@@ -1078,7 +1078,7 @@ function namesNow(st: State, o: DaysObligation, D: number) {
 }
 // The pawn of household hh sent on day named e of levy o, once its head's ladder has answered (keepDay), or null: the one named, or
 // where it cannot come and the terms allow (or none was named), another adult; none where nobody can (the day stays owed).
-function sentOf(st: State, o: DaysObligation, e, by) {
+function sentOf(st: State, o: DaysObligation, e, by: number) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved) return null;
   const ok = (id: number) => comes(st, hh, id, by);
@@ -1160,7 +1160,7 @@ VB.counter(
 // whose K is least, where it is below the day's worth; (2) name another day of the window whose K is below it; (3) ask the levier's
 // agent for a release; (4) commute, where the terms give a rate, K passes it and the household holds it above its floor; (5) breach,
 // when K > B; else the day is kept as named. A head on its own commands had the decision point `keep` before the day.
-function keepDay(st: State, o: DaysObligation, e, by) {
+function keepDay(st: State, o: DaysObligation, e, by: number) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved) return;
   const D = e.day,
@@ -1640,7 +1640,7 @@ function hoursLeft(st: State, v: Village, k: string | number, a: number | null) 
   return h;
 }
 // The routine lots of season `at` laid so far, by household.
-function hadIn(plan, at) {
+function hadIn(plan, at: number) {
   if (!plan.lotsHad) plan.lotsHad = {};
   return (plan.lotsHad[at] = plan.lotsHad[at] || {});
 }

@@ -297,7 +297,7 @@ function lenders(st: State, v, hh: Household) {
 }
 // The households of the holder's trade partners (those it has a balance of goodwill with, met at a gathering or its fair: sim/relations;
 // at most GOODWILL.cap) of another village within a day's walk by land, in order of what they spare
-function partners(st: State, by, hh: Household) {
+function partners(st: State, by: number, hh: Household) {
   const g = st.pawns[by].goodwill,
     v = villageOf(st, hh),
     out = [];
@@ -318,7 +318,7 @@ function partners(st: State, by, hh: Household) {
 // The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan): the households of its village by what they spare,
 // then its village's store through the alderman, then its trade partners', each while `more()` holds; ask(party, target, store) asks
 // one (store: the village's id when asked of its store) and counts what it gave.
-function askRound(st: State, hh: Household, by, more: () => boolean, ask: (party, target, store?) => void) {
+function askRound(st: State, hh: Household, by: number, more: () => boolean, ask: (party, target, store?) => void) {
   const v = villageOf(st, hh);
   for (const k of lenders(st, v, hh)) {
     if (!more()) return;
@@ -408,7 +408,7 @@ const actorOf = (hh: Household) => (hh.holder !== null ? hh.holder : { household
 const creditorOf = (st: State, o: Obligation) =>
   o.creditor.kind === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
 // What household hh can repay now of loan o: its grain above its floor, in whole rations, at most what is left
-const canPay = (st: State, hh: Household, o) =>
+const canPay = (st: State, hh: Household, o: Obligation) =>
   Math.min(Obligations.left(o), Math.max(0, Math.floor(Stores.grainOf(hh) - floorOf(st, hh) + 1e-9)));
 // repay(target: a loan's id, {n}): the debtor household's actor pays n of it from its grain above its floor, set aside at its house as
 // the creditor's and carried back (sim/gifts setAside); booked against the loan at once (a right moves at once)

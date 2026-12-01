@@ -308,7 +308,7 @@ function setRoutine(st: State, id: number, kinds) {
   const plan = own(st, id),
     old = plan.ahead.filter((s) => s.what.routine !== undefined);
   plan.ahead = [
-    ...kinds.map((k) => old.find((s) => s.what.routine === k) || authored(st, { routine: k }, {})),
+    ...kinds.map((k: string) => old.find((s) => s.what.routine === k) || authored(st, { routine: k }, {})),
     ...plan.ahead.filter((s) => s.what.routine === undefined),
   ];
 }
@@ -324,7 +324,7 @@ function setSleep(st: State, id: number, s) {
 }
 // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the member `hand` (its step's `who`,
 // VB-2090; null: whoever is free and fits best).
-function addTask(st: State, id: number, goal, at, when, hand = null) {
+function addTask(st: State, id: number, goal, at: number, when, hand = null) {
   const plan = own(st, id),
     s = authored(st, { goal }, when);
   if (hand !== null) s.who = [hand];
@@ -364,7 +364,7 @@ function dropTask(st: State, id: number, i: number, last) {
   plan.ahead.splice(goalAt(plan, i), 1);
   if (last) plan.lastTask = last;
 }
-function moveTask(st: State, id: number, from, to) {
+function moveTask(st: State, id: number, from: number, to: number) {
   const plan = own(st, id),
     s = plan.ahead.splice(goalAt(plan, from), 1)[0];
   put(plan.ahead, goalAt(plan, to), s);

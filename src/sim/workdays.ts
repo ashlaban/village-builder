@@ -116,7 +116,7 @@ const TASK = { fence: 'to close the village fence', commons: 'to clear the commo
 // The routine's rule, asked at the village's reviews while its meeting chose work days (sim/jobs): on a called work day, until the end of work,
 // the fence's worn stretches (WORKDAY.fenceHours each), or the commons' clearing at the wood's edge (WORKDAY.clearHours an adult of the
 // village), as village jobs. A village with a whole fence, or no wood, has no work day. Reads only.
-function workdayWork(st: State, v: Village, at, c: Cal, post) {
+function workdayWork(st: State, v: Village, at: number, c: Cal, post) {
   if (c.hour >= WORK[1] || !called(v, c)) return;
   const what = v.workday.what;
   const own = VILLAGE(v);

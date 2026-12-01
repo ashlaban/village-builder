@@ -1,5 +1,5 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
-import type { State, Job, ProjectPlan, Agent, Farmstead, HolderRef } from '../types.ts';
+import type { State, Job, ProjectPlan, Farmstead, HolderRef } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { DAY, WORK, SPEED, cal } from './rules.ts';
@@ -30,7 +30,7 @@ import { cause } from './reasons.ts';
 const LEN = WORK[1] - WORK[0];
 // ---- time: work and walks are laid in working hours ----
 // The game hour at which h working hours begun at t are spent: the hours outside WORK[0]..WORK[1] are skipped. Closed form, no loop.
-function after(t, h: number) {
+function after(t: number, h: number) {
   if (!Number.isFinite(h)) return Infinity;
   let day = Math.floor(t / DAY),
     hr = t - day * DAY;
@@ -46,7 +46,7 @@ function after(t, h: number) {
   return (day + days) * DAY + WORK[0] + (rest - (days - 1) * LEN);
 }
 // The end of work on the day `left` days from today (a window's last day).
-const closeOf = (t, left) => (Math.floor(t / DAY) + left) * DAY + WORK[1];
+const closeOf = (t: number, left) => (Math.floor(t / DAY) + left) * DAY + WORK[1];
 // The walk from tile a to tile b, as the crow flies at a meadow's pace (SPEED): cheap to reckon, never above the road's; null for no tile.
 function walk(st: State, a, b) {
   if (!(a >= 0) || !(b >= 0)) return null;
@@ -154,7 +154,7 @@ function entry(st: State, id: number, j: Job, at, starts, c: Cal, who = id) {
 const NDAYS = 3, // today and the next two
   BEYOND = 30; // days a task's end is still sought past them, for its verdict
 // The next game hour from t (t itself included) at which the day's clock reads h.
-const nextAt = (t, h: number) => {
+const nextAt = (t: number, h: number) => {
   const u = Math.floor(t / DAY) * DAY + h;
   return u >= t ? u : u + DAY;
 };
@@ -188,13 +188,13 @@ function piece(st: State, id: number, j: Job | Pseudo, at, home, who = id) {
   return { e, w, back, hours: w + e.mid + back, ends: carries && home >= 0 ? home : (j.site ?? at) };
 }
 // The job of kind k posted for household hid (a household's jobs, a few tens), or null.
-function postedJob(st: State, hid: number, k) {
+function postedJob(st: State, hid: number, k: string) {
   const js = hid === null ? null : st.jobsBy.get(`household:${hid}`);
   if (js) for (const j of js) if (j.kind === k) return j;
   return null;
 }
 // The job of routine kind k, or where none is posted a step of the kind's hours, at the household's water for a kind drawn there.
-function routineJob(st: State, hid: number, k) {
+function routineJob(st: State, hid: number, k: string) {
   const j = postedJob(st, hid, k),
     f = hid === null || st.households[hid].farmstead === null ? null : st.farmsteads[st.households[hid].farmstead],
     // VB-1670: a house just moved has its water found on its first morning (sim/water find): the agenda reads where it will be, and a
@@ -278,10 +278,10 @@ function layout(st: State, id: number, entries, who = id) {
     sl = followed ? pp.sleep : null,
     barred = followed ? waitsOf(st, id).tasks.map((w) => !!w && w.why === 'refused') : [], // VB-1651: a task its verb refuses is not laid
     c = cal(st.t),
-    hourOf = (t) => t - Math.floor(t / DAY) * DAY;
+    hourOf = (t: number) => t - Math.floor(t / DAY) * DAY;
   const days = Array.from({ length: NDAYS }, (): Segment[] => []);
   // a segment, cut at midnight, joined to the one before when it goes on
-  const put = (from, to, what, kind: string, key: string | null, site) => {
+  const put = (from: number, to: number, what, kind: string, key: string | null, site) => {
     to = Math.min(to, end);
     while (to > from + 1e-9) {
       const d = Math.floor(from / DAY),
@@ -299,7 +299,7 @@ function layout(st: State, id: number, entries, who = id) {
   // the commands queued: by hand (the plan's give way to one), or the plan's routine work under way
   const hand = ctl.queue.some((q) => !q.plan),
     begun = new Set();
-  ctl.queue.forEach((q, i) => {
+  ctl.queue.forEach((q, i: number) => {
     if (q.plan && (hand || (q.plan.from !== 'routine' && q.plan.from !== 'vital'))) return; // the sleeping hours and the tasks are laid below
     const e = entries[i];
     let to;
@@ -392,7 +392,7 @@ function layout(st: State, id: number, entries, who = id) {
     }
   // when routine kind k may be taken on day d: today, posted now or at its window's opening later today; after, as said above
   const posted = new Set(pp ? pp.routine.filter((k) => postedJob(st, hid, k)) : []);
-  const opens = (k, d) => {
+  const opens = (k: string, d) => {
     const w = KINDS[k].window;
     if (d === d0) return posted.has(k) ? st.t : w && c.hour < w.from ? d * DAY + w.from : Infinity;
     return w ? d * DAY + w.from : posted.has(k) ? d * DAY : Infinity;

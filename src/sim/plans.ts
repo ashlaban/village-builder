@@ -1,5 +1,5 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
-import type { Household, State, Farmstead, Plans, HouseholdPlan, VillagePlan, ProjectPlan } from '../types.ts';
+import type { Household, State, Farmstead, Plans, HouseholdPlan, VillagePlan, ProjectPlan, Command } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
@@ -462,15 +462,15 @@ const planVerb = (household: Record<string, PlanOp>) => {
   };
 };
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
-const asPlan = (c, op: string) => ({
+const asPlan = (c: Command, op: string) => ({
   ...c,
   verb: 'plan',
   target: { kind: 'household', id: c.target },
   args: { ...(c.args || {}), op },
 });
 const planFacade = (op: string) => ({
-  check: (st: State, c) => VERBS.plan.check(st, asPlan(c, op)),
-  run: (st: State, c) => VERBS.plan.run(st, asPlan(c, op)),
+  check: (st: State, c: Command) => VERBS.plan.check(st, asPlan(c, op)),
+  run: (st: State, c: Command) => VERBS.plan.run(st, asPlan(c, op)),
 });
 const making = (what) => makingOf(what) || `there is no project ${what}`;
 register(

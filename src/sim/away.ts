@@ -152,7 +152,7 @@ const packOf = (st: State, p: Pawn, days: number) => Math.min(days, AWAY.pack) *
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).
-function lodgeWhy(st: State, id: number, at, args) {
+function lodgeWhy(st: State, id: number, at: number, args) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     o = args || {};
@@ -256,7 +256,7 @@ function lodge(st: State, a: Agent, at, args) {
 const atHouse = (st: State, a: Agent) =>
   hexSteps(st.w, tileAt(st, ...placeOf(st, a)), houseOf(st, st.households[st.pawns[a.id].household])) <= AWAY.yard;
 // Pawn a, asked to lodge while away from its house, will pack at home first (the verb lodge walks it there: no stay is open yet).
-function homeToPack(st: State, a: Agent, at, args) {
+function homeToPack(st: State, a: Agent, at: number, args) {
   setDown(st, a);
   a.packing = { at, args };
 }

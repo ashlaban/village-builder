@@ -21,7 +21,7 @@ function bloodLine(st: State, line, cu, homeId: number | null, nested: boolean) 
           ? 0
           : 1
         : 0;
-  const order = (ids) =>
+  const order = (ids: number[]) =>
     [...ids].sort((a, b) => {
       const pa = st.pawns[a],
         pb = st.pawns[b],
@@ -130,7 +130,7 @@ function heirRanking(
       );
     return true;
   });
-  const ask = (ids) => {
+  const ask = (ids: number[]) => {
     if (asked) for (const id of ids) asked.push({ id, no: no.get(id) || null });
   };
   if (nested) return ok.filter((id) => direct.has(id));

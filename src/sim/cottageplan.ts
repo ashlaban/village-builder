@@ -1,5 +1,5 @@
 // @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
-import type { State, Farmstead } from '../types.ts';
+import type { State, Farmstead, ProjectPlan } from '../types.ts';
 import { BUILD } from './rules.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
@@ -11,7 +11,7 @@ const COTTAGE = ['foundation', 'walls', 'roof'],
 // The village a plot lies in (sim/expansion: `village` on every plot made since VB-255; a village's plot without it, its holder's).
 const villageOf = (p) => (p.village !== undefined ? p.village : p.holder.id);
 // A plan's walls step, by its kind (a plot's clearing, then COTTAGE's stages, each a step of that kind):
-const wallsOf = (p) => Projects.stepOf(p, 'walls'); // where the plan's wood lies (VB-328), and the cottage's site (its place)
+const wallsOf = (p: ProjectPlan) => Projects.stepOf(p, 'walls'); // where the plan's wood lies (VB-328), and the cottage's site (its place)
 // The loads of timber a cottage's site needs at its stage i (as COTTAGE's index): its walls' BUILD.timber until they stand, then none.
 const timberNeed = (i: number) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber : 0);
 // A site's walls wait until BUILD.timber loads of wood lie there (VB-328; site: a plot's walls step, or a site's, sim/sites).

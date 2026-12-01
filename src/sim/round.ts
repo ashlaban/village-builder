@@ -1,5 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
-import type { State, Pawn, Offer } from '../types.ts';
+import type { State, Pawn, Offer, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -226,7 +226,7 @@ function answerDue(st: State, v: number | null, d: number, now: number) {
   return married;
 }
 // Those of `ids` (a courting couple a head refused, a servant unpaid with no home to go to) ask a place at once, oldest first.
-function leaveForService(st: State, ids) {
+function leaveForService(st: State, ids: number[]) {
   const going = [...new Set(ids)].map((id) => st.pawns[id]).sort((a, b) => a.born - b.born || a.id - b.id);
   for (const q of going) askPlace(st, q.id, st.t, { anyHands: true });
   refreshRoles(st);

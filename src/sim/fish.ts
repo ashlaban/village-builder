@@ -39,10 +39,11 @@ function lakeSizes(w: World) {
 // Water fish live in: a river tile, a lake or the sea.
 const isWater = (w: World, i: number) => i >= 0 && (w.water[i] === 1 || w.river[i] > 0);
 // Its stock runs down with fishing: a river tile, or a lake of fewer than FISH.bigLake tiles.
-const runsDown = (w: World, i) => w.river[i] > 0 || (w.water[i] === 1 && !w.ocean[i] && lakeSizes(w)[i] < FISH.bigLake);
+const runsDown = (w: World, i: number) =>
+  w.river[i] > 0 || (w.water[i] === 1 && !w.ocean[i] && lakeSizes(w)[i] < FISH.bigLake);
 const today = (st: State) => Math.floor(st.t / DAY);
 // The stock of water tile i now, from 0 to 1.
-function stock(st: State, i) {
+function stock(st: State, i: number) {
   const w = st.w;
   return runsDown(w, i) ? Math.min(1, w.fish[i] + FISH.recover * (today(st) - w.fishDay[i])) : 1;
 }

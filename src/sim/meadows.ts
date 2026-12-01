@@ -488,7 +488,7 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   cart: true,
   reload: TRAVEL.hayReload,
   setDown: (st: State, j: Job, a: Agent) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
-  run: (st: State, j: Job, g, at, a: Agent, cap: number) => {
+  run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => {
     a.load = hayLoad(j.meadow, cap);
   },
   met: (st: State, g: Goal) => g.job.meadow.stage !== 'mown',

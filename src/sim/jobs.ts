@@ -47,11 +47,11 @@ const changedFor = (owner) => {
 // task of its members' plans; its daily chores and the kinds no task carries yet are posted as before (VB-2091: standing orders) ----
 const BY_HAND = ['plant', 'harvest', 'hay', 'fell', 'firewood'];
 let CARRIED: Set<string> | null = null;
-const carried = (k) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOALS[g].kinds)))).has(k);
-const carries = (g, k) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
+const carried = (k: string) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOALS[g].kinds)))).has(k);
+const carries = (g, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
-function planned(st: State, owner, key: string, k, site) {
+function planned(st: State, owner, key: string, k: string, site) {
   if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
   return taskStep(st, owner.id, key, k, site, carries);
 }

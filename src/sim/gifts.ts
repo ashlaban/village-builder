@@ -1,5 +1,5 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
-import type { State, Household } from '../types.ts';
+import type { State, Household, Command } from '../types.ts';
 import * as M_sim_rules from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { on } from './events.ts';
@@ -264,7 +264,7 @@ function fetchWhy(st: State, g) {
 }
 // A `give` command as the offer of a gift (VB-690): to the receiving household's holder, or the household or village itself where no pawn
 // holds it; the terms are the command's args
-function giftOffer(st: State, c) {
+function giftOffer(st: State, c: Command) {
   const t = c.target,
     hh = Number.isInteger(t) && home(st, t) ? st.households[t] : null,
     to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? { household: t } : t;

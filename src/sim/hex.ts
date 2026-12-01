@@ -51,7 +51,7 @@ function stepsTo(w: World, from: number, to: number, maxSteps: number, pass) {
   }
   return -1;
 }
-const pathTo = (prev, from, to) => {
+const pathTo = (prev, from: number, to: number) => {
   const p = [to];
   while (p[0] !== from) {
     const q = prev.get(p[0]);

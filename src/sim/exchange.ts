@@ -121,7 +121,7 @@ function assessGift(st: State, o) {
 // What the player is told before its pawn's household gives n below its floor (VB-221; The gift: the player's gift): null when the
 // gift leaves the floor whole, else {below (rations under the floor after it), days (the floor's days of need), hungry (the members
 // its feed order serves last, as pawn ids)}. Reads only; the gift itself is the verb's.
-function giftWarning(st: State, from, n: number) {
+function giftWarning(st: State, from: number, n: number) {
   if (!isHousehold(from)) return null;
   const below = floorOf(st, from) - (Stores.grainOf(from) - n);
   return below > TOLERANCE ? { below, days: HELP.floorDays, hungry: servedLast(st, from) } : null;
@@ -607,7 +607,7 @@ M_sim_methods.carry(KIND, 'lead', {
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j: Job, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     a.load = 1;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,

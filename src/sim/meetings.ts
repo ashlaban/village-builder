@@ -322,7 +322,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 // village v's meeting now (asked on this step, so at st.t), each {dim, current, chosen, support[], need: the share by which the leading
 // way had to pass the practice}. A custom whose leading way came within NEAR of the support it needed (95% of it) came close.
 const NEAR = 0.95;
-const ballotsOf = (st: State, v) =>
+const ballotsOf = (st: State, v: Village) =>
   (st.decisionLog || []).filter((b) => b.t === st.t && b.kind === 'custom' && b.body === v && b.dim !== null);
 const leader = (S) => S.reduce((y: string | number, v: number, j: Job) => (v > S[y] ? j : y), 0);
 // "“Any child” 46% against “Sons first” 31%; needed 25% more": way y against the practice the ballot was put to; without the ways'
@@ -380,7 +380,7 @@ function culturesYear(st: State) {
     for (const x of r.changes) {
       // VB-1104: the line says which villages took the new custom up and which kept the old, not that it holds across the culture
       const d = Customs.DIMS[x.dim],
-        names = (ids) => ids.map((id: number) => env.settlements[id].name).join(', '),
+        names = (ids: number[]) => ids.map((id: number) => env.settlements[id].name).join(', '),
         took = x.took.length ? `taken up in ${names(x.took)}` : 'taken up in no village yet',
         kept = x.kept.length ? `; ${names(x.kept)} keeps “${d.opts[x.from][1]}”` : '',
         txt = `The ${cu.name} custom: ${d.label.toLowerCase()} is now “${d.opts[x.to][1]}” (was “${d.opts[x.from][1]}”), ${took}${kept}.`;

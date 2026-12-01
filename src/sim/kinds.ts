@@ -105,7 +105,7 @@ const { meadowWork } = Meadows,
 //   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
-function commonWork(st: State, v: Village, at, c: Cal, post: Post) {
+function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   if (villagePlan(st, v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
 // What a kind's `available` calls for each job it would post (sim/jobs' put): its key and site, what the job carries, and, for a

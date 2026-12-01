@@ -133,11 +133,11 @@ function setRoutines(st: State, vid: number, list, by: string) {
   );
 }
 // The year step of routine k in a village's plan, or null (a routine's levy's `why`, VB-1768).
-const stepOf = (plan, k) => (plan.year || []).find((s) => s.what.kinds && s.what.routine === k) || null;
+const stepOf = (plan, k: string) => (plan.year || []).find((s) => s.what.kinds && s.what.routine === k) || null;
 // Whose tasks are routine R's: the village's of its kinds, or on its common fields.
 const owns = (R, j: Job) => (R.common ? !!j.common : R.kinds.includes(j.kind));
 // Does the village's plan ask kind k this year: is it a kind of one of its routines. Allocates nothing.
-function routineAsks(plan, k) {
+function routineAsks(plan, k: string) {
   const list = plan.routines;
   for (let i = 0; i < list.length; i++) if (VILLAGE_ROUTINES[list[i]].kinds.includes(k)) return true;
   return false;

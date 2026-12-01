@@ -59,7 +59,7 @@ function tally(st: State) {
     for (const c of list) if (c.by.type === 'village' && c.why === 'outland') pending[c.by.id]++;
   return { held, wood, pending };
 }
-const outlandOf = (st: State, v) => {
+const outlandOf = (st: State, v: Village) => {
   const out = [];
   for (let t = 0; t < st.w.N; t++) if (isOutland(st, t, v.id)) out.push(t);
   return out;
