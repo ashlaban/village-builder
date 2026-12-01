@@ -1,5 +1,5 @@
 // @sys sim/stories [social]: stories (VB-523; design.md, Traits, talk and stories: Stories; Kim, 3 Nov, model B): an event worth telling, known first
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Story, KnownStory } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, TRAITS } from './rules.ts';
@@ -86,8 +86,13 @@ const STORY = {
     lied: '*',
   },
 };
+// The kinds and domains as tables by name (STORY.kinds, STORY.domains), and the memories' (SOCIAL.memories, sim/ties).
+type StoryKind = { event: string; domain: string; v: number; words: string };
+const KINDS: Record<string, StoryKind> = STORY.kinds,
+  DOMAINS: Record<string, string> = STORY.domains,
+  MEMORIES: Record<string, { days: number }> = SOCIAL.memories;
 // the kinds a lie may be of: the negative ones of the record's events, each drawn by |v| (VB-554)
-const TALES = Object.keys(STORY.kinds).filter((k) => STORY.kinds[k].v < 0 && k !== 'lied');
+const TALES = Object.keys(STORY.kinds).filter((k) => KINDS[k].v < 0 && k !== 'lied');
 // the memories a believed story leaves of its subject (sim/relations remember, given the value): declared here, beside their rule
 Object.assign(SOCIAL.memories, {
   heardIll: { label: 'Heard ill of them', v: -0.1, cap: -STORY.cap, days: STORY.fade },
@@ -107,19 +112,22 @@ Object.assign(SOCIAL.memories, {
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const holds = (p: Pawn) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
 // A held story's strength now, in closed form (rule 3): s halved every `half` days (`halfFirst` first-hand) / (0.5 + the pawn's wits).
-function strength(st: State, id: number, e) {
+function strength(st: State, id: number, e: KnownStory) {
   const days = (st.t - e.t) / DAY,
     half = e.first ? STORY.halfFirst : STORY.half;
   return e.s * Math.pow(0.5, days / half / (0.5 + Traits.of(st, id, 'wits')));
 }
 function release(st: State, sid: number) {
-  const s = st.stories.get(sid);
-  if (s && --s.held <= 0) st.stories.delete(sid);
+  const all = st.stories,
+    s = all?.get(sid);
+  if (all && s && --s.held <= 0) all.delete(sid);
 }
 // pawn id lets entry k go
 function drop(st: State, p: Pawn, k: number) {
-  const e = p.known[k];
-  p.known.splice(k, 1);
+  const known = p.known;
+  if (!known) return;
+  const e = known[k];
+  known.splice(k, 1);
   release(st, e.story);
 }
 // the entries pawn id has forgotten go (read when room is made, at renormalising, and as they are weighed)
@@ -127,13 +135,19 @@ function dropForgotten(st: State, p: Pawn) {
   if (!p.known) return;
   for (let k = p.known.length - 1; k >= 0; k--) if (strength(st, p.id, p.known[k]) < STORY.forget) drop(st, p, k);
 }
-const find = (p: Pawn, sid) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
+// The story of id sid that a pawn holds: every story held is in st.stories (a story nobody holds is dropped).
+function storyOf(st: State, sid: number): Story {
+  const s = st.stories?.get(sid);
+  if (!s) throw new Error(`story ${sid} is held but not kept`);
+  return s;
+}
+const find = (p: Pawn, sid: number) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
 // Pawn id comes to hold story s, its valence as heard v, through `hops` mouths: room made by dropping the forgotten, then, at STORY.keep,
 // the entry of least |v| × strength. False if it held it already (then its strength is restored).
-function hold(st: State, id: number, s, v, hops, first, from: number | null = null) {
+function hold(st: State, id: number, s: Story, v: number, hops: number, first: boolean, from: number | null = null) {
   const p = st.pawns[id];
   const k = find(p, s.id);
-  if (k >= 0) {
+  if (k >= 0 && p.known) {
     restore(st, p.known[k]);
     if (from !== null) p.known[k].from = from;
     return false;
@@ -157,7 +171,7 @@ function hold(st: State, id: number, s, v, hops, first, from: number | null = nu
   s.held++;
   return true;
 }
-const restore = (st: State, e) => {
+const restore = (st: State, e: KnownStory) => {
   e.s = 1;
   e.t = st.t;
 };
@@ -165,16 +179,16 @@ const restore = (st: State, e) => {
 // A story of kind `kind` about pawn `subject` (the other party `other`, or null), known first-hand to the parties, the adults of their
 // households and those `present` (pawn ids) where it happened. The first-hand knowers keep no hearsay of it: the parties remember the
 // event itself, and the others saw it. Returns the story, or null when nobody could hold it.
-function make(st: State, kind: string, subject, other, v) {
+function make(st: State, kind: string, subject: number, other: number | null | undefined, v: number) {
   st.stories ||= new Map();
   st.storySeq ??= 0;
-  const s = { id: st.storySeq++, kind, subject, other: other ?? null, t: st.t, v, by: null, held: 0 };
+  const s: Story = { id: st.storySeq++, kind, subject, other: other ?? null, t: st.t, v, by: null, held: 0 };
   st.stories.set(s.id, s);
   return s;
 }
 VB.counter('storyMade', 'Stories made, a witnessed event each (sim/stories, VB-523)');
-function witness(st: State, kind: string, subject, other: number | null, present) {
-  const K = STORY.kinds[kind],
+function witness(st: State, kind: string, subject: number, other: number | null, present: number[] | null) {
+  const K = KINDS[kind],
     ps = st.pawns[subject];
   if (!K || !ps || !ps.alive) return null;
   const s = make(st, kind, subject, other, K.v);
@@ -187,7 +201,7 @@ function witness(st: State, kind: string, subject, other: number | null, present
   if (present) for (const id of present) knowers.push(id);
   for (const id of knowers) if (holds(st.pawns[id])) hold(st, id, s, K.v, 0, true);
   VB.count.storyMade++;
-  if (!s.held) st.stories.delete(s.id);
+  if (!s.held) st.stories?.delete(s.id);
   return s.held ? s : null;
 }
 on('claimTaken', (st: State, e) => witness(st, 'claim', e.taker, e.loser, null));
@@ -223,7 +237,7 @@ function tellMaybe(st: State, a: number, b: number) {
   for (let k = pa.known.length - 1; k >= 0; k--) if (strength(st, a, pa.known[k]) < STORY.forget) drop(st, pa, k);
   for (let k = 0; k < pa.known.length; k++) {
     const e = pa.known[k],
-      s = st.stories.get(e.story);
+      s = storyOf(st, e.story);
     let w = 0;
     if (s.subject !== a && (s.subject !== b || friend) && e.zeal[aud] >= STORY.quiet) {
       VB.count.storyWeighed++;
@@ -245,14 +259,14 @@ function tellMaybe(st: State, a: number, b: number) {
 }
 VB.counter('storyTold', 'Stories told in a talk, believed or not (sim/stories, VB-523)');
 // a tells b the story of its entry e, its zeal that for b's audience `aud`
-function tell(st: State, a, b, e, aud) {
-  const s = st.stories.get(e.story),
+function tell(st: State, a: number, b: number, e: KnownStory, aud: number) {
+  const s = storyOf(st, e.story),
     pb = st.pawns[b];
   VB.count.storyTold++;
   restore(st, e);
   s.by ??= a;
   const k = find(pb, s.id);
-  if (k >= 0) {
+  if (k >= 0 && pb.known) {
     e.zeal[aud] *= STORY.stifle; // saturation: told to one who holds it, for this audience only
     restore(st, pb.known[k]);
     pb.known[k].from = a;
@@ -273,7 +287,7 @@ function belief(st: State, b: number, a: number, subject: number, v: number) {
   return STORY.belief + 0.5 * (trust - 0.5) + 0.5 * fit;
 }
 // A believed story is a memory of its subject (heardIll or heardWell), of v × hop ^ hops, capped a subject (sim/relations remember).
-function heard(st: State, b, s, v, hops) {
+function heard(st: State, b: number, s: Story, v: number, hops: number) {
   if (b === s.subject || !st.pawns[s.subject].alive) return;
   const x = v * Math.pow(STORY.hop, hops);
   if (x !== 0) remember(st, b, s.subject, x < 0 ? 'heardIll' : 'heardWell', x);
@@ -282,10 +296,10 @@ function heard(st: State, b, s, v, hops) {
 on('spoke', (st: State, e) => {
   const p = st.pawns[e.by];
   if (!p.known || !p.known.length) return;
-  let best = null,
+  let best: KnownStory | null = null,
     bw = 0;
   for (const x of p.known) {
-    const s = st.stories.get(x.story),
+    const s = storyOf(st, x.story),
       w = s.subject === e.by ? 0 : Math.abs(x.v) * strength(st, e.by, x) * (x.v < 0 ? STORY.negative : 1);
     if (w > bw) {
       bw = w;
@@ -293,7 +307,7 @@ on('spoke', (st: State, e) => {
     }
   }
   if (!best || strength(st, e.by, best) < STORY.forget) return;
-  const s = st.stories.get(best.story);
+  const s = storyOf(st, best.story);
   restore(st, best);
   s.by ??= e.by;
   for (const id of e.heard) {
@@ -307,32 +321,26 @@ on('spoke', (st: State, e) => {
 });
 // ---- lies (VB-554; design.md, Stories: Lies, Exposure) ----
 // A first-hand memory as it is now (sim/relations' memories fade linearly over their days).
-const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (SOCIAL.memories[kind].days * DAY));
+const memNow = (st: State, kind: string, m: { v: number; t: number }) =>
+  m.v * Math.max(0, 1 - (st.t - m.t) / (MEMORIES[kind].days * DAY));
 // Does hearer b know better than lie s: it is the subject; or it holds a first-hand memory of the subject in the lie's domain (STORY.
 // domains) and of the other sign, or a first-hand true story of the subject so; or, for a kin lie, is the subject's kin or housemate.
 // One lookup of b's memories of the subject, and its few held stories.
-function knowsBetter(st: State, b: number, s) {
+function knowsBetter(st: State, b: number, s: Story) {
   if (b === s.subject) return true;
   const pb = st.pawns[b],
-    domain = STORY.kinds[s.kind].domain,
+    domain = KINDS[s.kind].domain,
     sign = Math.sign(s.v),
     fits = (d: string) => d === '*' || d === domain,
     r = pb.rel.get(s.subject);
   if (r)
     for (const k in r.mem)
-      if (STORY.domains[k] && fits(STORY.domains[k]) && Math.sign(memNow(st, k, r.mem[k])) === -sign) return true;
+      if (DOMAINS[k] && fits(DOMAINS[k]) && Math.sign(memNow(st, k, r.mem[k])) === -sign) return true;
   if (domain === 'kin' && sign < 0 && bond(st, b, s.subject)) return true;
   if (pb.known)
     for (const x of pb.known) {
-      const t = x.first && st.stories.get(x.story);
-      if (
-        t &&
-        t !== s &&
-        !t.lie &&
-        t.subject === s.subject &&
-        fits(STORY.kinds[t.kind].domain) &&
-        Math.sign(x.v) === -sign
-      )
+      const t = x.first && storyOf(st, x.story);
+      if (t && t !== s && !t.lie && t.subject === s.subject && fits(KINDS[t.kind].domain) && Math.sign(x.v) === -sign)
         return true;
     }
   return false;
@@ -352,9 +360,10 @@ VB.counter('lieExposed', 'Lies told to one who knew better (sim/stories, VB-554)
 // lie's inventor, of −min(1, counter × |v| × (0.5 + b's honour) × (0.5 + its culture's mean honour)), and remembers the liar by it; a is
 // told it at once and tells the lie no more. One counter-story a lie, each holder's valence its own. An event of the record, of the
 // hearer, `other` the liar and `reason` the lie's kind.
-function expose(st: State, a, b, s, v, e) {
-  const liar = s.by,
-    pl = st.pawns[liar];
+function expose(st: State, a: number, b: number, s: Story, v: number, e: KnownStory) {
+  const liar = s.by;
+  if (liar === null) throw new Error(`lie ${s.id} has no teller`); // told, so its teller is set (tell, spoke)
+  const pl = st.pawns[liar];
   e.zeal[0] = e.zeal[1] = 0;
   VB.count.lieExposed++;
   if (!pl.alive) return;
@@ -362,7 +371,7 @@ function expose(st: State, a, b, s, v, e) {
     1,
     STORY.counter * Math.abs(v) * Traits.act(st, b, 'honour', 'judge') * (0.5 + cultureHonour(st, b)),
   );
-  let c = s.counter !== undefined ? st.stories.get(s.counter) : undefined;
+  let c = s.counter !== undefined ? st.stories?.get(s.counter) : undefined;
   if (!c) {
     c = make(st, 'lied', liar, s.subject, x);
     c.by = b;
@@ -386,8 +395,8 @@ function expose(st: State, a, b, s, v, e) {
 }
 // Why pawn `teller` may not make up a story of `kind` about `about`, or null: a kind of TALES; a living other pawn of 16 or more; one lie
 // about one pawn at a time (a lie it still holds about it).
-function slanderWhy(st: State, teller, about, kind: string) {
-  const p = Number.isInteger(about) ? st.pawns[about] : null;
+function slanderWhy(st: State, teller: number, about: unknown, kind: string) {
+  const p = typeof about === 'number' && Number.isInteger(about) ? st.pawns[about] : null;
   if (!TALES.includes(kind)) return 'there is no such tale to tell';
   if (!p || !p.alive) return 'there is no one living of that name';
   if (about === teller) return 'nobody speaks ill of itself';
@@ -396,7 +405,7 @@ function slanderWhy(st: State, teller, about, kind: string) {
   if (!holds(pt)) return 'a child tells no tales';
   if (pt.known)
     for (const x of pt.known) {
-      const s = st.stories.get(x.story);
+      const s = storyOf(st, x.story);
       if (s.lie && s.by === teller && s.subject === about) return 'a tale of yours about them goes round already';
     }
   return null;
@@ -404,8 +413,8 @@ function slanderWhy(st: State, teller, about, kind: string) {
 VB.counter('lieInvented', 'Lies made up, by pawns and the player (sim/stories, VB-554)');
 // Stories.invent: pawn `teller` makes up a story of `kind` about `about` (why: 'enemy' or 'player'), which it holds first-hand and tells
 // as any other. Checked by the verb slander; returns the story.
-function invent(st: State, teller, about, kind: string, why: string) {
-  const s = make(st, kind, about, null, STORY.kinds[kind].v);
+function invent(st: State, teller: number, about: number, kind: string, why: string) {
+  const s = make(st, kind, about, null, KINDS[kind].v);
   s.by = teller;
   s.lie = true;
   s.why = why;
@@ -422,7 +431,7 @@ register('slander', {
 });
 // At its talk turn a pawn that holds another as an enemy (pawn.bands, -1) may make up a story about one, drawn evenly, at STORY.lie ×
 // (1 − honour) × (0.5 + ambition), of a kind of TALES drawn by |v|. One draw a turn, only for a pawn with an enemy.
-const TALE_W = TALES.reduce((n, k) => n + Math.abs(STORY.kinds[k].v), 0);
+const TALE_W = TALES.reduce((n, k) => n + Math.abs(KINDS[k].v), 0);
 VB.counter('lieChance', 'Talk turns of a pawn with an enemy, a chance to make up a story each (sim/stories, VB-554)');
 function lieMaybe(st: State, a: number) {
   const pa = st.pawns[a];
@@ -434,12 +443,12 @@ function lieMaybe(st: State, a: number) {
   if (rnd(st.rng.stories) >= STORY.lie * Traits.act(st, a, 'honour', 'lie') * Traits.act(st, a, 'ambition', 'lie'))
     return;
   let k = Math.floor(rnd(st.rng.stories) * n),
-    about = null;
+    about: number | null = null;
   for (const [q, band] of pa.bands) if (band === -1 && k-- === 0) about = q;
   let x = rnd(st.rng.stories) * TALE_W,
     kind = TALES[TALES.length - 1];
   for (const t of TALES)
-    if ((x -= Math.abs(STORY.kinds[t].v)) < 0) {
+    if ((x -= Math.abs(KINDS[t].v)) < 0) {
       kind = t;
       break;
     }
@@ -448,7 +457,7 @@ function lieMaybe(st: State, a: number) {
 // ---- what the player hears (design.md, Stories: What the player hears) ----
 // A story about the played pawn's household (or itself) that the played pawn comes to hold is an event of its life, notable
 // (sim/skip: it stops a skip). Told as it was heard, from `from`: its belief, never whether it is true.
-function notice(st: State, id: number, s, from: number) {
+function notice(st: State, id: number, s: Story, from: number | null) {
   const pl = st.player;
   if (!pl || pl.pawn !== id) return;
   const p = st.pawns[id],
@@ -462,8 +471,8 @@ function notice(st: State, id: number, s, from: number) {
   });
 }
 // a story in words: what its subject did, the other party named (STORY.kinds words)
-const what = (st: State, s) =>
-  STORY.kinds[s.kind].words.replace('%', s.other === null ? 'someone' : fullName(st.pawns[s.other]));
+const what = (st: State, s: Story) =>
+  KINDS[s.kind].words.replace('%', s.other === null ? 'someone' : fullName(st.pawns[s.other]));
 // how well a story is remembered, in a word, by its strength now
 const memoryWord = (x: number) => (x >= 0.7 ? 'clearly' : x >= 0.4 ? 'well' : 'faintly');
 // Stories.heard, the actor view (VB-554): what pawn id has heard, as its belief, the strongest first: [{story, about (pawn id), name,
@@ -474,7 +483,7 @@ function heardBy(st: State, id: number) {
   if (!p.known) return [];
   return p.known
     .map((e) => {
-      const s = st.stories.get(e.story),
+      const s = storyOf(st, e.story),
         from = e.first || e.from === undefined || e.from === null ? null : e.from;
       return {
         story: e.story,
@@ -507,7 +516,7 @@ function knownOf(st: State, id: number) {
   if (!p.known) return [];
   return p.known
     .map((e) => {
-      const s = st.stories.get(e.story);
+      const s = storyOf(st, e.story);
       return {
         story: e.story,
         kind: s.kind,

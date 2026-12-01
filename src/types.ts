@@ -187,7 +187,7 @@ export interface State {
   /** @state src/sim/relations.ts:459 */
   idlers?: any;
   /** @state src/sim/stories.ts:96 */
-  stories?: Map<number, any>;
+  stories?: Map<number, Story>;
   /** @state src/sim/stories.ts:96 */
   storySeq?: number;
   /** @state src/sim/obligations.ts:10 */
@@ -443,7 +443,7 @@ export interface Pawn {
   /** @state src/sim/skills.ts:106 */
   skills?: any;
   /** @state src/sim/stories.ts:102 */
-  known?: any[];
+  known?: KnownStory[];
   /** @state src/sim/relations.ts:512 */
   goodwill?: Map<any, any>;
   /** @state src/sim/followers.ts:61 */
@@ -1135,6 +1135,33 @@ export interface FetchedGift {
   loan?: boolean;
 }
 export type Gift = CarriedGift | FetchedGift;
+// A story (sim/stories, @state st.stories; VB-523, VB-554): its kind, subject and other party, when, its valence at the source, its
+// first teller, how many hold it; a lie's flag, why and counter-story.
+export interface Story {
+  id: number;
+  kind: string;
+  subject: number;
+  other: number | null;
+  t: number;
+  v: number;
+  by: number | null;
+  held: number;
+  lie?: boolean;
+  why?: string;
+  counter?: number;
+}
+// A story as a pawn holds it (sim/stories, @state pawn.known): its valence as heard, the mouths it came through, strength at t, zeal
+// [home, away], first-hand, and whom it last heard it from.
+export interface KnownStory {
+  story: number;
+  v: number;
+  hops: number;
+  s: number;
+  t: number;
+  zeal: [number, number];
+  first: boolean;
+  from?: number | null;
+}
 // A pawn's stay away from home (sim/away, @state st.away[]): a journey (sim/journeys) or a lodging; the fields sim/away describes.
 export interface Stay {
   id: number;
