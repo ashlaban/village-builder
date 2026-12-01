@@ -7,7 +7,9 @@
 // its acts, each with its days of work on it at once; the first tap unfolds what it takes and gives, the second puts it in the plan.
 // Page state only, never saved: ui.bmode (the mode on), ui.bq ('back' | 'front'), ui.brole, ui.bwho (pawn ids), ui.bfold (the
 // setting unfolded: 'role' | 'who' | null).
-// DRAFT: the role and the pawns are chosen here but not yet heard by the sim: the work goes to the played pawn's own plan.
+// The role decides what can be built (Kim, 1 Dec): the household's buildings (the farmstead, the yard) as its head; nothing yet as a pawn
+// alone or as the village's head (the green waits on its own verb). Who: a pawn acting alone does its own work; the head names one hand
+// for it (sim/controller's `hand`, VB-2090), or, with several ticked, leaves it to the household's day, whoever it allots.
 function buildMode() {
   buildPick(null);
   ui.bmode = true;
@@ -36,13 +38,18 @@ function bRoles() {
 }
 // Who may be given the work: the household's living members; one cannot when the role is the pawn's own (a pawn plans its own work)
 // or when a child. [{id, ok}]
-const B_WORK_AGE = 12; // DRAFT: the age from which a pawn is given work here
+// The role acted in: the one chosen, else the household's head where it is held (the solo settler's), else the pawn's own.
+function bRole() {
+  const roles = bRoles();
+  return (roles.find((r) => r.k === ui.brole) || roles.find((r) => r.k === 'household') || roles[0]).k;
+}
 function bPawns() {
   const { id, hh } = playedHouse(),
-    role = ui.brole || 'pawn',
+    role = bRole(),
+    workAge = VB['sim/rules'].AGES.hands[0],
     ids = hh ? (hh.members || []).filter((m) => st.pawns[m] && st.pawns[m].alive) : [id];
   if (!ids.includes(id)) ids.unshift(id);
-  return ids.map((m) => ({ id: m, ok: m === id || (role !== 'pawn' && st.pawns[m].age >= B_WORK_AGE) }));
+  return ids.map((m) => ({ id: m, ok: m === id || (role === 'household' && st.pawns[m].age >= workAge) }));
 }
 function bWho() {
   const ok = new Set(
@@ -58,7 +65,7 @@ function renderMsets() {
   u2.msets.hidden = !on;
   if (!on) return;
   const roles = bRoles(),
-    role = roles.find((r) => r.k === ui.brole) || roles[0],
+    role = roles.find((r) => r.k === bRole()),
     pawns = bPawns(),
     who = bWho(),
     front = ui.bq === 'front',
@@ -120,9 +127,10 @@ function buildView(i, hh, f) {
     facts = [],
     days = (h) => (h ? fmtWork(h, 'short') : '');
   const title = i === f.house ? f.name : VB['world/biomes'].BIOMES[w.biome[i]].name;
+  const head = bRole() === 'household'; // the household's buildings are its head's to order
   // the farmstead, while there is a camp: on any tile that takes it
   const E = Sim.buildMenu(st, pawn).find((e) => e.what === 'farmstead');
-  if (E && E.ok && Sim.placeWhy(st, pawn, 'farmstead', i) === null) {
+  if (head && E && E.ok && Sim.placeWhy(st, pawn, 'farmstead', i) === null) {
     const h = Math.max(E.work || 0, E.hours || 0);
     acts.push(
       act({ hud: 'bput', what: 'farmstead', tile: i }, BUILD_WHAT.farmstead.icon(), 'Farmstead', {
@@ -135,7 +143,7 @@ function buildView(i, hh, f) {
     );
   }
   // at the farmstead once it stands: the yard's buildings that can be built now (the house's next size, its foundation, outbuildings)
-  const FV = i === f.house && !campOf(f) ? Sim.farmView(st, f.id, pawn) : null;
+  const FV = head && i === f.house && !campOf(f) ? Sim.farmView(st, f.id, pawn) : null;
   if (FV)
     for (const x of yardEntries(FV)) {
       const s = yardState(x);
@@ -155,8 +163,12 @@ function buildView(i, hh, f) {
     facts.push({ k: 'none', icon: actIcon('no'), n: '', cls: 'v2', label: 'Nothing to build here', why: '' });
   return { name: title, body: '', facts, acts };
 }
-// What the build mode's settings add to a plan's task: its place in the queue.
-const bAt = () => (ui.bq === 'front' ? { at: 0 } : {});
+// What the build mode's settings add to a plan's task: its place in the queue, and the one hand the head names (none: the household's).
+function bAt() {
+  const who = bWho(),
+    hand = bRole() === 'household' && who.length === 1 ? { hand: who[0] } : {};
+  return { ...(ui.bq === 'front' ? { at: 0 } : {}), ...hand };
+}
 Object.assign(UI_CLICKS, {
   bput: (d) => {
     const r = Sim.plan(st, st.player.pawn, 'add', { [d.what]: +d.tile, ...bAt() });
