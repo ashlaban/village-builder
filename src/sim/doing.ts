@@ -56,7 +56,7 @@ const said = (k: string, good = loaded(k)) => {
   return P && good !== null ? P.goods[good] || null : null;
 };
 // the load drawn (agent.carry) and the haul leg's words of a load in hand for a task of kind k, or null
-const lookOf = (k: string, good?: string) => (said(k, good) || {}).look ?? null;
+const lookOf = (k: string, good?: string | null) => (said(k, good) || {}).look ?? null;
 const wordsOf = (k: string) => (said(k) || {}).words ?? null;
 // where kind k's loads are set down (its method's first unload: 'store', a place of the kind's), or null for a kind that carries none
 const carriesTo = (k: string) => {
@@ -198,8 +198,9 @@ const deliveredFor = (j: Job, of, kind: string) =>
 // The load in hand set down: in its owner's store (the store's units), or, its store gone or the pawn unable to walk on, as a pile with
 // title where the pawn stands (at x, y).
 function unload(st: State, a, s, x, y) {
-  const good = loaded(a.job.kind),
-    G = goodOf(good),
+  const good = loaded(a.job.kind);
+  if (good === null) return; // a load in hand is of its kind's good
+  const G = goodOf(good),
     owner = ownerOf(st, a.job, a),
     n = a.load,
     at = VIEW.at(st, a);
@@ -227,7 +228,8 @@ function unload(st: State, a, s, x, y) {
     if (drop) Lying.lay(st, a, { ...j, owner: titleOf(a.job, owner) }, G.lying, at, x, y);
     else {
       const hh = hhOf(st, owner),
-        got = said(kind, good).deliver(st, j, hh, st.farmsteads[hh.farmstead], a);
+        D = said(kind, good)?.deliver, // its delivery: a trip's good has one
+        got = D ? D(st, j, hh, st.farmsteads[hh.farmstead], a) : undefined;
       // the played pawn's sheet tells what the trip brought (sim/player, VB-1118), as sim/agents' deposit does
       if (st.player && st.player.pawn === a.id)
         emit(st, 'yielded', {
