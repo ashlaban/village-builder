@@ -39,7 +39,7 @@ function hasPlot(st: State, id: number) {
 // VB-692; by default the plot is begun); none found, the village stops. One who holds an open offer about its future takes part only in that offer's step.
 function startPlots(
   st: State,
-  mayStart = () => true,
+  mayStart: (id: number) => boolean = () => true,
   ask = (v: Village, id: number, site) => startPlot(st, v, id, null, site),
 ) {
   for (const v of st.villages) {

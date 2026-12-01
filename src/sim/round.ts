@@ -50,6 +50,11 @@ M_sim_eventkinds.eventKinds('sim/round', {
 });
 
 const kinOpts = Customs.DIMS[Customs.IDX.kinLimit].opts.map((o) => o[0]); // strictest first
+// The memos of where a couple would live (sim/matching matchRules), and a village's customs (sim/records practice).
+type Rules = ReturnType<typeof matchRules>;
+type Practice = ReturnType<typeof practice>;
+// The days of the round (ASK.passes, a number to compare whatever its value).
+const PASSES: number = ASK.passes;
 VB.counter(
   'kinPairs',
   "Free pawn and candidate pairs read by a village's kin pressure at the end of its round, each can() (sim/round kinPressure, VB-1170)",
@@ -58,9 +63,18 @@ VB.counter(
 // partner also allowed under the next stricter option pulls back, at half the weight; an unmatched man of the village, or an unmarried
 // woman of it, not held by an offer, who finds no allowed partner among the free of the other sex within reach (VB-288) but would under
 // the next looser option pulls towards it. The living's pushes are cleared at the first village's step, a pawn's at marriage and death.
-function kinPressure(st: State, v, men, women, others, taken, married, homeFor) {
-  const at = (cu) => kinOpts.indexOf(cu.kinLimit),
-    wed = new Set();
+function kinPressure(
+  st: State,
+  v: number,
+  men: Pawn[],
+  women: Pawn[],
+  others: Pawn[],
+  taken: Set<number>,
+  married: [number, number][],
+  homeFor: Rules['homeFor'],
+) {
+  const at = (cu: Practice) => kinOpts.indexOf(cu.kinLimit),
+    wed = new Set<number>();
   for (const [x, y] of married)
     for (const [a, b] of [
       [x, y],
@@ -77,14 +91,14 @@ function kinPressure(st: State, v, men, women, others, taken, married, homeFor) 
   let blocked = 0;
   if (k < kinOpts.length - 1) {
     const local = women.filter((p: Pawn) => settlementIdOf(st, p) === v),
-      free = (o) => !taken.has(o.id) && !wed.has(o.id);
+      free = (o: Pawn) => !taken.has(o.id) && !wed.has(o.id);
     for (const [mine, pool] of [
       [men, women],
       [local, men.concat(others)],
     ]) {
       for (const p of mine) {
         if (!free(p)) continue;
-        const can = (o, opt) => {
+        const can = (o: Pawn, opt: string) => {
           VB.count.kinPairs++;
           return (
             free(o) &&
@@ -118,7 +132,7 @@ function movingRound(st: State) {
   // the first day's noon, or just after now if later, so that what is asked here is answered by the round's steps, not at once
   const noon = Math.floor(st.t / DAY) * DAY + 12,
     from = noon > st.t ? noon : st.t + 1 / 1024;
-  for (const e of [...st.asking]) if (st.pawns[e.pawn].alive) askFor(st, e.pawn, from);
+  for (const e of [...(st.asking || [])]) if (st.pawns[e.pawn].alive) askFor(st, e.pawn, from);
   placeAll(st, from); // and each short head's place offer, his own day's (sim/service, VB-694)
   for (let d = 0; d < ASK.passes; d++) for (let n = 0; n < ROUND_STEPS; n++) roundPhase(st, n, d, from + d * DAY);
 }
@@ -131,7 +145,7 @@ function phase(st: State, n: number, d: number, now: number) {
       review(st); // the courting couples are read: a courtship that has run out ends (sim/courting, VB-036)
       chooseWishes(st); // each pawn comes to the round with its wish (sim/wishes, VB-680)
     }
-    villagesOfStep(st, n, (v: number | null) => {
+    villagesOfStep(st, n, (v: number) => {
       const married = answerDue(st, v, d, now);
       if (d === 0) villageRound(st, v, married);
     });
@@ -162,7 +176,7 @@ function phase(st: State, n: number, d: number, now: number) {
     payRent(st); // the half harvest of an heir's fields (VB-034)
     M_sim_enforcement.payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
     refreshStanding(st);
-    if (ASK.passes === 1) lapseRound(st);
+    if (PASSES === 1) lapseRound(st);
   }
   st.visualDirty = true;
 }
@@ -184,20 +198,21 @@ VB.counter(
   'Open offers answered at a village step of the moving round, a day of it each (sim/round, VB-692)',
 );
 function answerDue(st: State, v: number | null, d: number, now: number) {
-  let due = null;
-  const married = [];
+  let due: Offer[] | null = null;
+  const married: [number, number][] = [];
   for (const o of st.offers) {
     if (o.due > now) break;
     const B = BASES[o.basis];
     if (B.where && B.where(st, o) === v) (due || (due = [])).push(o);
   }
   if (!due) return married;
-  const read = new Map();
+  const score = new Map<Offer, number>(),
+    key = new Map<Offer, number[]>();
   for (const o of due)
-    if (o.basis === 'match' || o.basis === 'place')
-      read.set(o, o.basis === 'match' ? matchRead(st, o) : placeKey(st, o));
+    if (o.basis === 'match') score.set(o, matchRead(st, o));
+    else if (o.basis === 'place') key.set(o, placeKey(st, o));
   // of the places, each adult's best by its own order first (sim/service placeKey, VB-694)
-  const cmp = (x, y) => {
+  const cmp = (x: number[] = [], y: number[] = []) => {
     for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] < y[k] ? -1 : 1;
     return 0;
   };
@@ -205,9 +220,9 @@ function answerDue(st: State, v: number | null, d: number, now: number) {
     (a, b) =>
       ASK.order.indexOf(a.basis) - ASK.order.indexOf(b.basis) ||
       (a.basis === 'place'
-        ? cmp(read.get(a), read.get(b))
-        : read.has(a)
-          ? read.get(b) - read.get(a) || a.id - b.id
+        ? cmp(key.get(a), key.get(b))
+        : score.has(a)
+          ? (score.get(b) ?? 0) - (score.get(a) ?? 0) || a.id - b.id
           : 0),
   );
   let changed = false;
@@ -233,7 +248,7 @@ function leaveForService(st: State, ids: number[]) {
 }
 // A place refused or lapsed on day d of the round, its maker offers or asks anew that evening, due the next day (plan, section 2):
 // the head to his next adult, the adult to its next head, the one who refused it excepted. Not on the last day.
-function placeAgain(st: State, o, d: number, now: number) {
+function placeAgain(st: State, o: Offer, d: number, now: number) {
   if (d >= ASK.passes - 1 || !st.pawns[o.from].alive || unplanned(st, o.from)) return;
   const hh = st.households[o.gives.household],
     next = Math.floor(now / DAY) * DAY + DAY + 12,
@@ -249,7 +264,7 @@ function lapseRound(st: State) {
 // asking's rule for one pawn (sim/asking's askMatch), the one who refused excepted. Not on the last day (no next day), and not for
 // an unplanned pawn or where an unplanned one speaks for the one refused, nor for one whose controller authored the partner it
 // wishes (its controller asks by the offer verb; VB-1776).
-function askAgain(st: State, id: number, not, d: number, now: number) {
+function askAgain(st: State, id: number, not: number, d: number, now: number) {
   const p = st.pawns[id];
   if (d >= ASK.passes - 1 || !p.alive || spouseOf(st, id) !== null || heldBy(st, id, 'match')) return;
   if (unplanned(st, id) || unplanned(st, spokesmanOf(st, id)) || (authored(st, id) && p.wish.partner !== null)) return;
@@ -264,22 +279,22 @@ VB.counter(
 // (VB-274) is offered, the wisher's own yes given; its kin pressure; and its men who hold no offer plan a visit. The round chooses
 // nobody (principle "Every act is a pawn's"): the matches were asked through the year by the spokesmen (sim/asking) and answered in the village's step
 // (answerDue: `married`, the couples it married). One walk of the pool (`roundWalk`), and no pass over pairs.
-function villageRound(st: State, v, married) {
+function villageRound(st: State, v: number, married: [number, number][]) {
   const pool = poolFor(st, v); // the living of the villages within a day's walk, and of those visited (sim/matching, VB-288, VB-289)
   VB.count.roundWalk += pool.length;
   if (v === 0) refreshRoles(st);
-  if (v === 0) for (const id of st.living) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
+  if (v === 0) for (const id of st.living || []) st.pawns[id].kinPush = null; // the living's pushes, cleared once a round
   M_sim_keep.round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
   callFilling(st, v); // the alderman calls the store's quarters (VB-673)
   M_sim_mill.round(st, v); // a village's mill decided and founded (VB-093)
   // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
-  const wishers = [],
-    proposers = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
+  const wishers: [number, number][] = [],
+    proposers: number[] = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
     fed = (p: Pawn) => p.hunger < HUNGER.marryBelow;
   // The pool, in one walk: the village's men who may marry, the women, the other villages' men (kin pressure).
-  const men = [],
-    women = [],
-    others = [];
+  const men: Pawn[] = [],
+    women: Pawn[] = [],
+    others: Pawn[] = [];
   for (const id of pool) {
     const p = st.pawns[id];
     p.age = age(st, p);
@@ -296,7 +311,7 @@ function villageRound(st: State, v, married) {
   // Where each pawn would live if married, and whether the home affords it: matchRules' memos.
   const rules = matchRules(st);
   // A pawn in an open offer is not free to anyone, and counts as matched (VB-293): `taken` holds the held.
-  const taken = new Set();
+  const taken = new Set<number>();
   for (const o of st.offers)
     if (o.basis === 'match') {
       taken.add(o.gives.man);
@@ -337,7 +352,7 @@ function villageRound(st: State, v, married) {
 // that passes the round's rules (matchBar, as a wish) is offered by the spokesman `by` to the other side's, with the terms its side gives
 // and its own yes given; the others answer as any offer's. One the round passes by is told, and stands for the next round; one whose
 // two are no longer free, or whom `by` no longer speaks for, is dropped.
-function proposed(st: State, by, v, rules, taken, married) {
+function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<number>, married: [number, number][]) {
   const pr = st.pawns[by].proposal,
     free = (id: number) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
   if (!free(pr.for) || !free(pr.partner) || spokesmanOf(st, pr.for) !== by) {
@@ -347,7 +362,7 @@ function proposed(st: State, by, v, rules, taken, married) {
   const w = matchBar(st, pr.for, pr.partner, rules),
     man = st.pawns[pr.for].sex === 'm' ? pr.for : pr.partner;
   if ((settlementIdOf(st, st.pawns[man]) ?? 0) !== v) return;
-  if (w.why) {
+  if (w.why !== undefined) {
     personEvent(
       st,
       by,
