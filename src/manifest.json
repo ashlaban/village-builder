@@ -86,6 +86,7 @@
   "sim/pot.ts",
   "sim/thirst.ts",
   "sim/dress.ts",
+  "sim/belongings.ts",
   "sim/facilityrecords.ts",
   "sim/outbuildings.ts",
   "sim/pottery.ts",
