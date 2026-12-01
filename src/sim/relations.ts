@@ -125,7 +125,7 @@ function compat(st: State, a: number, b: number) {
 }
 
 // ---- bond: what b is to a by the family records and the household: spouse, parent, child, sibling, housemate or null ----
-function bond(st: State, a, b) {
+function bond(st: State, a: number, b: number) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (spouseOf(st, a) === b) return 'spouse';
@@ -162,7 +162,7 @@ const A = SOCIAL.affinity,
   affinity = (st: State, a, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
-function opinionAt(st: State, a: number, b, tie: number) {
+function opinionAt(st: State, a: number, b: number, tie: number) {
   const pa = st.pawns[a],
     k = bond(st, a, b),
     r = pa.rel.get(b);
@@ -522,7 +522,7 @@ function companyFor(st: State, a: Agent) {
 const GW = GOODWILL;
 const goodwillNow = (st: State, e) => e.v * Math.pow(0.5, (st.t - e.t) / (GW.halfLife * YEAR));
 // what b owes a now (negative: what a owes b); 0 once forgotten
-function balance(st: State, a: number, b) {
+function balance(st: State, a: number, b: number) {
   const g = st.pawns[a].goodwill,
     e = g && g.get(b);
   if (!e) return 0;

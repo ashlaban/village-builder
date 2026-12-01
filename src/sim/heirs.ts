@@ -121,7 +121,7 @@ function bookKeep(st: State, hh: Household, id: number, held = false) {
   });
   VB.count.keepsBooked++;
 }
-function transfer(st: State, hh: Household, heir, reason: string, from = null) {
+function transfer(st: State, hh: Household, heir: number, reason: string, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
     old = hh.holder,
@@ -542,7 +542,7 @@ function guardianOf(st: State, hh: Household, ward) {
     adults.sort((x, y) => x.born - y.born)[0];
   return best ? best.id : null;
 }
-function setGuardian(st: State, hh: Household, ward) {
+function setGuardian(st: State, hh: Household, ward: number | undefined) {
   hh.guardian = guardianOf(st, hh, ward);
   hh.ward = ward;
 }

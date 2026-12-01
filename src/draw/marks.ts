@@ -15,7 +15,7 @@ const path = (ctx, pts) => {
   pts.forEach(([x, y], k: number) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 };
 // a point of the tile round (x, y), within k tile radii
-const strew = (rnd, x: number, y: number, R, k: number) => {
+const strew = (rnd, x: number, y: number, R: number, k: number) => {
   const a = rnd() * 6.283,
     d = Math.sqrt(rnd()) * R * k;
   return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9];

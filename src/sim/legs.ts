@@ -193,7 +193,7 @@ function treadTo(st: State, a: Agent, from: number, to: number) {
   }
 }
 // hours reach, facing the way it went (a.x, a.y, a.seg, and the page's face and stride: written at a leg's start and end only).
-function stopAt(st: State, a: Agent, l, e) {
+function stopAt(st: State, a: Agent, l, e: number) {
   const [i, x, y] = along(a, l, e);
   treadTo(st, a, l.seg, i);
   [a.x, a.y, a.face, a.stride] = poseAt(a, l, e, i, x, y);

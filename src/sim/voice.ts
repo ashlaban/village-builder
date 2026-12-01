@@ -121,7 +121,7 @@ on('planReviewed', (st: State, d) => {
 // (the game hour it begins on its first day; default that day's start, a whole day; several days are whole days), with (a pawn to
 // visit, or null)}, a dated grant from now or a day ahead, overlapping none of the member's. `contract` (a servant's free day,
 // sim/service; args.term): the head grants it by the contract, to a servant only.
-function grantWhy(st: State, head, id: number, terms, contract = false) {
+function grantWhy(st: State, head: number, id: number, terms, contract = false) {
   const p = Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
   if (!p || !hh || hh.dissolved || hh.holder !== head) return `pawn ${head} is not the head of pawn ${id}'s household`;
@@ -166,7 +166,7 @@ VB.counter(
 // grant(st, head, id, terms, contract): the grant written onto the household's plan (grantWhy's terms; true, or why not). A grant of the
 // head's books goodwill to its credit, the worth of the levy hours it gives (GOODWILL.hour an hour: 3 rations for 8), and opinion follows;
 // a contract's books none. A leave from now begins at once (sim/voice begin).
-function grant(st: State, head, id: number, terms, contract = false) {
+function grant(st: State, head: number, id: number, terms, contract = false) {
   const why = grantWhy(st, head, id, terms, contract);
   if (why) return why;
   const p = st.pawns[id],

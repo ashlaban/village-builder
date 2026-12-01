@@ -165,7 +165,7 @@ function take(st: State, id: number, cap: number) {
   return l ? takeFrom(st, l, cap) : 0;
 }
 // At most `cap` taken up from lying entry l (found by its owner's index, not by id: VB-1775); it leaves the list with its last.
-function takeFrom(st: State, l, cap) {
+function takeFrom(st: State, l, cap: number) {
   const n = Math.min(cap, l.n);
   l.n -= n;
   if (l.n <= 1e-9) drop(st, l);

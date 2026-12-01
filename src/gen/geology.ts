@@ -260,7 +260,7 @@ function lay(g) {
   // ---- islands (land joined through land neighbours), each laid in turn ----
   const streams = VEINS.map((v) => stream(v.rock ? v.rock : 16 + v.deposit));
   const seen = new Uint8Array(N),
-    free = (v, i) => (v.rock ? rock[i] !== v.rock : !deposit[i]);
+    free = (v, i: number) => (v.rock ? rock[i] !== v.rock : !deposit[i]);
   for (let s = 0; s < N; s++) {
     if (water[s] || seen[s]) continue;
     const isle = [s];

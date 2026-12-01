@@ -35,7 +35,7 @@ function insert(q, e, due, id: number, key, tie, ctx?) {
   q.splice(at(q, due, id, key, tie, ctx), 0, e);
 }
 // Entry e, due at `due`, into q ordered by due alone, after those due at the same time.
-function append(q, e, due, key, ctx?) {
+function append(q, e, due: number, key, ctx?) {
   q.splice(after(q, due, key, ctx), 0, e);
 }
 // Entry e, due at `due` with tie `id`, out of q ordered by due then tie: true if it stood there.

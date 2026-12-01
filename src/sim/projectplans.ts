@@ -43,7 +43,7 @@ function besideKind(st: State, id: number, what: string, steps) {
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
 // its steps spend is reserved from the holder's free stock (null, and no plan, when another plan holds it), `hold` kept back for after it.
-function makeProject(st: State, type, id: number, { what, steps, hold = null, ...own }) {
+function makeProject(st: State, type: string, id: number, { what, steps, hold = null, ...own }) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
     spend = {},
