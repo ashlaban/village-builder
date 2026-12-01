@@ -1,5 +1,5 @@
 // @sys sim/sites [material]: a party's site of a new farm (VB-787; design.md, Moving to new land, Settling in steps): staked at the moving round, its
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -445,7 +445,7 @@ function emptyFarm(st, s, v) {
     rand,
     names.farmOrder(names.prefsOf(st, v.id).farm, rand),
   ); // as sim/cottage farmName
-  for (const t of [f.house, ...f.fields.map((fd) => fd.tile)])
+  for (const t of [f.house, ...f.fields.map((fd: Field) => fd.tile)])
     M_sim_ownership.setOwner(st, t, { type: 'village', id: v.id });
   costChanged(st, s.house);
   st.farmDirty.add(f.id);

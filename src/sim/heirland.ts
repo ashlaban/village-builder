@@ -1,5 +1,5 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
-import type { Household, State } from '../types.ts';
+import type { Farmstead, Field, Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, cal } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -57,7 +57,7 @@ function divide(st: State, hh: Household, heir, sibs, wt) {
     v = st.villages[f.village],
     given = new Map(),
     want = sibs.filter((q) => wantsLand(st, q, f));
-  let pool = f.fields.filter((fd) => !(st.titles && st.titles.has(fd.tile)));
+  let pool = f.fields.filter((fd: Field) => !(st.titles && st.titles.has(fd.tile)));
   if (!want.length || pool.length < 2 || !v) return given;
   const parts = [[heir, wt(heir)], ...want.map((q) => [q, wt(q)])],
     got = apportion(pool.length, parts);
@@ -69,16 +69,16 @@ function divide(st: State, hh: Household, heir, sibs, wt) {
       (a, b) => hexSteps(st.w, f.house, b.tile) - hexSteps(st.w, f.house, a.tile) || a.id - b.id,
     )[0];
     const near = pool
-      .filter((fd) => fd !== far)
+      .filter((fd: Field) => fd !== far)
       .sort((a, b) => hexSteps(st.w, far.tile, a.tile) - hexSteps(st.w, far.tile, b.tile) || a.id - b.id);
     const mine = [far, ...near.slice(0, k - 1)];
     const site = splitSite(
       st,
       v,
-      mine.map((fd) => fd.tile),
+      mine.map((fd: Field) => fd.tile),
     );
     if (!site) continue;
-    pool = pool.filter((fd) => !mine.includes(fd));
+    pool = pool.filter((fd: Field) => !mine.includes(fd));
     const why = `inherited of ${f.name}`;
     for (const fd of mine) {
       Own.split(st, f, fd, why);
@@ -144,7 +144,7 @@ function payRent(st: State) {
 }
 // The fields of split plot `plot` that its holder (plot.to) still owns, as [farm, field] pairs (VB-034).
 function heldOf(st: State, plot) {
-  const out = [];
+  const out: [Farmstead, Field][] = [];
   for (const tile of plot.split || []) {
     const t = st.titles && st.titles.get(tile);
     if (!t || t.owner.type !== 'pawn' || t.owner.id !== plot.to) continue;

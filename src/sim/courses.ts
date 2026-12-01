@@ -1,5 +1,5 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
@@ -10,12 +10,12 @@ import { underCrop } from './landyear.ts';
 const isVillage = (x) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
 // The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
 // in stubble.
-function lies(fd) {
+function lies(fd: Field) {
   if (CROPS[fd.crop].fallow && fd.stage === 'plowed') fd.stage = 'stubble'; // lint-allow: owner the stage a change of course leaves (sim/fields' record)
 }
 // The field goes on to its next step: its crop is in, or lost, or its window passed with it unsown, or its fallow year is over. A field
 // hoed for a crop it will not bear now lies in stubble (a fallow field is never hoed).
-function nextStep(fd) {
+function nextStep(fd: Field) {
   const R = ROTATIONS[fd.rotation].courses;
   if (fd.turn)
     delete fd.turn; // its year out of turn is over (VB-355): back to the rotation, at the next step
@@ -50,7 +50,7 @@ function restagger(f, key) {
 }
 // A new field takes the farm's rotation (with no field yet, the household's: rotationOf) and the step fewest of the farm's fields are
 // at; of those, the course sown soonest from today (fallow last), then the first.
-function placeField(st: State, f, hh: Household, fd) {
+function placeField(st: State, f, hh: Household, fd: Field) {
   const { key, i } = courseFor(
     st,
     f.fields.filter((q) => q !== fd),
@@ -99,7 +99,7 @@ function swapSteps(st: State, f, a, b) {
 //   of cal it was lost in (VB-351): the year after, an ordinary or good head sows more of another crop (sim/rotations' fieldsChoice).
 //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.
 // @notstock farmstead.failed: land, buildings and their records (fields, meadows, a site's timber)
-function failed(st: State, f, fd) {
+function failed(st: State, f, fd: Field) {
   if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => CROPS[k].seed > 0).length < 2) return;
   f.failed = { crop: fd.crop, year: cal(st.t).year };
 }
@@ -122,7 +122,7 @@ function outOfTurn(st: State, f, tile, crop) {
 // Field fd has joined farm f (an heir's field passed on, sim/fields passField) from a farm of another rotation: it takes f's (the same on
 // every field of a farm, VB-350). A crop or sheaves standing keep it: at its course where f's rotation has it, else out of turn (VB-355);
 // a field with none takes the step fewest of f's fields are at that suits it best, as restagger places one.
-function joinField(f, fd) {
+function joinField(f, fd: Field) {
   const others = f.fields.filter((q) => q !== fd);
   if (!others.length || fd.rotation === others[0].rotation) return;
   const key = others[0].rotation,

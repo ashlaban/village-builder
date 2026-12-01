@@ -658,17 +658,73 @@ export interface Household {
   gathering?: any;
 }
 
+/** A field's stage in its year (sim/fields; sim/landyear TASKS). */
+export type FieldStage = 'stubble' | 'plowed' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
+
+/** A field of a farm, or of a village's commons (@state farmstead.fields[], sim/fields; village.commonFields, sim/commons). */
+export interface Field {
+  id: number;
+  tile: number;
+  /** a key of CROPS (sim/crops): a crop, or the course fallow */
+  crop: string;
+  stage: FieldStage;
+  /** game days sown and reaped, or null */
+  sown: number | null;
+  reaped: number | null;
+  /** sheaves held on it */
+  held: number;
+  /** the biome key its tile had when its project began (sim/fieldrec) */
+  ground: string;
+  /** its course: a key of ROTATIONS, its place in it, and absent or true when sown out of turn (sim/rotations, sim/courses) */
+  rotation: string;
+  step: number;
+  turn?: boolean;
+  /** its soil (sim/soil) */
+  soil: number;
+  fert: number;
+  tilth: number;
+  tilthAt: number;
+  ditch?: number;
+  ditchAt?: number;
+  surplus?: number;
+  surplusYear?: number;
+  /** the game day of its last use (VB-1527) */
+  used?: number;
+  /** a fallow field's rest this year (VB-348) */
+  rest?: number;
+  /** the year's work hours by its own household and by others (VB-462) */
+  hoursOwn?: number;
+  hoursOther?: number;
+  /** the barn entry of its harvest (sim/fields) */
+  bin?: number;
+  /** times cattle or deer got into the standing crop since it was sown (VB-136) */
+  trampled?: number;
+  browsed?: number;
+}
+
+/** A meadow of a farm (@state farmstead.meadows[], sim/meadows). */
+export interface Meadow {
+  id: number;
+  tile: number;
+  stage: 'grass' | 'mown' | 'aftermath';
+  /** the game day it was mown, or null */
+  mown: number | null;
+  /** hay held on it */
+  held: number;
+  fert: number;
+}
+
 export interface Farmstead {
   id: number;
   house: number;
   /** @state src/sim/rotations.ts:12 */
-  fields: any[];
+  fields: Field[];
   village: number;
   household: number | null;
   name: string;
   rowAngle: number;
   fence: any;
-  meadows: any[];
+  meadows: Meadow[];
   /** @state src/sim/building.ts:116 */
   grade: string;
   line?: number;
@@ -754,7 +810,7 @@ export interface Village {
   /** @state src/sim/mill.ts:96 */
   mill?: any;
   /** @state src/sim/commons.ts:40 */
-  commonFields?: any[];
+  commonFields?: Field[];
   /** @state src/sim/mill.ts:93 */
   millstones?: any;
   /** @state src/sim/workdays.ts:45 */

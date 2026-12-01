@@ -1,5 +1,5 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
-import type { State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -19,7 +19,7 @@ import * as M_sim_matching from './matching.ts';
 // households and idle hands, and the warnings; computed when asked and stored nowhere. The warnings that foretell are a pawn's estimate.
 
 // The fields a farm sows: a fallow course does not count against the hands (VB-350; design.md, The rotation, Fallow and the hands).
-const sownFields = (f) => f.fields.filter((fd) => !CROPS[fd.crop].fallow).length;
+const sownFields = (f) => f.fields.filter((fd: Field) => !CROPS[fd.crop].fallow).length;
 
 // The overview's bounds (VB-162; Kim, 10 November, as the task's criteria, read on the game's calendar): the window of the counted facts
 // is the last HUNGER.days days, the days a pawn's hunger log holds (a season: the game's year is four seasons of SEASON_DAYS days, so the

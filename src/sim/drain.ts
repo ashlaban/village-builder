@@ -1,5 +1,5 @@
 // @sys sim/drain [material]: draining a wet field (VB-721): the head's estimate of a ditch's gain against its hours, the making `drain` it begins
-import type { State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, SPEED } from './rules.ts';
@@ -29,13 +29,13 @@ M_sim_eventkinds.eventKinds('sim/drain', {
 // walks out and back the head counts; `from`: the day of the year from which a head weighs it, after the harvest is in (autumn's middle).
 const DRAIN = { again: 0.6, day: 8, from: 2 * SEASON_DAYS + SEASON_DAYS / 2 };
 // Hours of ditching field fd now: the share of a new ditch's work its ditch has silted.
-const ditchHours = (st: State, fd) => DITCH.hours * (1 - ditchOf(st, fd));
+const ditchHours = (st: State, fd: Field) => DITCH.hours * (1 - ditchOf(st, fd));
 // The head's estimate for field fd of farm f (principle "The future is someone's estimate"): rations a year the ditch would win back, over the
 // DITCH.years the head
 // reckons it lasts, for each hour it costs (its digging, and the walks out and back a day's work), in the unit of siteScore (rations for
 // an hour). The crop is the reference crop (barley) on the field's fertility and soil; the head knows its ground's wetness. Allocates
 // nothing.
-function drainScore(st: State, f, fd, k) {
+function drainScore(st: State, f, fd: Field, k) {
   const loss = wetLoss(st.w, fd.tile),
     d = ditchOf(st, fd);
   if (loss <= 0) return 0;
