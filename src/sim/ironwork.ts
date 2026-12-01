@@ -1,4 +1,5 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -232,7 +233,7 @@ function mendTo(st: State, a: Agent, cond) {
   return Math.max(cond, POLES.patch);
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   smelt: {
     verb: 'Smelting bog ore',
     go: 'Going to the bloomery',

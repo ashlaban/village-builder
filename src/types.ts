@@ -1008,6 +1008,10 @@ export interface Job {
   hand?: any;
   // an expansion job's (sim/expansion), not seen in the probe runs (VB-382 part 3)
   tr?: any;
+  /** the mill's facility id, for a grinding job (sim/mill) */
+  mill?: number;
+  /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
+  chosen?: boolean;
 }
 
 export interface Offer {

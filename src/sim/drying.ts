@@ -1,4 +1,5 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -230,7 +231,7 @@ const byWater = (st: State, a: Agent, j: Job) => {
     y = w.hy[j.site];
   return [x + (w.hx[j.water] - x) * 0.4 + a.ox * 0.15, y + (w.hy[j.water] - y) * 0.4 + a.oy * 0.1];
 };
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   rackfish: {
     verb: 'Fishing for the drying rack',
     go: 'Going fishing for the rack',

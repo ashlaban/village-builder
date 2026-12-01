@@ -1,4 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
+import type { JobKind } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -385,7 +386,7 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post) {
     for (const [key, kind] of meadowJobs(f, m, c, want)) post(key, m.tile, { meadow: m, farm: f }, kind);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   meadow: {
     verb: 'Clearing a hay meadow',
     go: 'Going to clear a meadow',

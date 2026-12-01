@@ -1,4 +1,5 @@
 // @sys sim/leather [material]: leather, a first version (VB-911): a household's shoes, worn by its walkers day by day, and its team's harness, worn by
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -134,7 +135,7 @@ Rules.contribute({
   },
 });
 // The job kinds (sim/kinds registers them; their fields are described there). A pawn takes them as any job, by the verb `work`.
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   cobble: {
     verb: 'Making shoes',
     go: 'Going home to make shoes',

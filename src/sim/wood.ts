@@ -1,4 +1,5 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
+import type { JobKind, Post } from './kinds.ts';
 import type { Household, State, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -229,7 +230,7 @@ const pileUrgency = (st: State, hh: Household, c: Cal, U, have) => {
   const goal = woodTargets(st, hh).seasons[c.season];
   return (goal - have) / goal + (c.season === 2 ? U.woodSummer : 0);
 };
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   // Wood in two steps (VB-1653; Kim, 24 Nov 2026: "Fell timber at the forest tile, and then cut firewood in the home"): a tree felled
   // in the woods and its load carried home as timber (wood), and the timber cut into firewood at the house (firewood). The hours of a
   // load are the old trip's, WOOD_HOURS.fell + WOOD_HOURS.cut; the urgency and the vital rule of the old trip are the step's that mends
@@ -278,7 +279,7 @@ const KINDS = {
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post0) => {
       const wood = st.villages[f.village].wood;
       // a task that blocked for want of trees is not posted again until a tree stands in the wood (VB-1809)
-      const post = (key: string, ...rest) => {
+      const post: Post = (key: string, ...rest) => {
         const b = hh.blocked && hh.blocked[key];
         if (b && b.why === 'no trees standing' && !wood.some((t) => st.w.trees[t] > 0)) return;
         if (b) delete hh.blocked[key];

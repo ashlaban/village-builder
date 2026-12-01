@@ -1,4 +1,5 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
@@ -182,7 +183,7 @@ function hewn(st: State, hh: Household, by = null) {
   };
   return true;
 }
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   cutWhet: {
     verb: 'Cutting whetstones',
     go: 'Going home to cut whetstones',

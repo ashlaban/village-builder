@@ -1,4 +1,5 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -115,7 +116,7 @@ function raise(st: State, hh: Household, by = null) {
   st.visualDirty = true;
   return true;
 }
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   raiseStone: {
     verb: 'Carving a memorial stone',
     go: 'Going home to carve the stone',

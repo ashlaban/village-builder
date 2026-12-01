@@ -1,4 +1,5 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
+import type { JobKind } from './kinds.ts';
 import type { Farmstead, Household, Job, State, World, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -601,7 +602,7 @@ const stage = (verb, go, name, label, anim, hours) => ({
 });
 // where a stage is worked, what it takes and what it gives (sim/kinds, PLACES and THINGS; VB-1124)
 const info = (at, needs, gives, K) => ({ ...K, at, needs, gives });
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   foundation: info(
     ['site'],
     [],
@@ -845,7 +846,7 @@ const UPKEEP = {
       j.stretch.dirty = true;
     },
     // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
-    available: (st: State, holder, at, c: Cal, post, f: Farmstead) => {
+    available: (st: State, holder, at, c: Cal, post, f?: Farmstead) => {
       const E = st.ECON;
       if (f) {
         if (f.fence)

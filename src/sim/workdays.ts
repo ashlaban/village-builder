@@ -1,4 +1,5 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
+import type { JobKind } from './kinds.ts';
 import type { State, Household, Job, Agent, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -228,7 +229,7 @@ const fenceSpot = (st: State, a: Agent, j: Job) => {
 const clearSpot = onTile('clearing');
 // The job kinds (sim/kinds takes them in): the work day's own type of work, `workday` (ROLES: 8 for every adult), unlimited hands, all
 // together (no hand's bid falls for those already at it, sim/fit).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   workfence: {
     verb: 'Closing the village fence on the work day',
     go: 'Going to the work day at the fence',

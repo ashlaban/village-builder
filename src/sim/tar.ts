@@ -1,4 +1,5 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, World, Farmstead, Village } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -240,7 +241,7 @@ Rules.contribute({
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
 const warm = (c) => c.season !== WINTER;
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   tarpit: {
     verb: 'Digging a tar pit',
     go: 'Going to dig the tar pit',

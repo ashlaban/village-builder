@@ -1,4 +1,5 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -748,7 +749,7 @@ const byreStands = (st: State, j: Job) => {
   return !!(f && M_sim_facilityrecords.standing(st, f, 'byre'));
 };
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   fodder: {
     daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Feeding and mucking out in the byre',

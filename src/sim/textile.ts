@@ -1,4 +1,5 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -120,7 +121,7 @@ function loomBuilt(st: State, j: Job, hh: Household) {
   log(st, `${f.name} has built a loom.`, { kind: 'loomBuilt', ...atFarm(f) });
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   spin: {
     verb: 'Spinning',
     go: 'Going home to spin',
