@@ -1,5 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-import type { State, Household, Farmstead, Village, ProjectPlan, Obligation } from '../types.ts';
+import type { State, Household, Farmstead, Village, ProjectPlan, Obligation, Pawn } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/cottage', {
 
 // A new farm's name (VB-026, VB-401): by the generators the village's culture prefers, their order drawn by weight, not one another
 // farm of the village has; owner is its first holder. Drawn from the house tile's own stream, not st.rng.
-function farmName(st: State, v: Village, f: Farmstead, owner = null) {
+function farmName(st: State, v: Village, f: Farmstead, owner: Pawn | null = null) {
   const rand = names.tileRand(f.house),
     others = v.farmsteads.filter((id: number) => id !== f.id).map((id: number) => st.farmsteads[id]);
   return names.farmName(

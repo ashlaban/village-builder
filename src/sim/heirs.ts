@@ -568,7 +568,7 @@ function comeOfAge(st: State) {
 // the first adult in line, if there is one (stability review): a child does not keep a farm alone. One who lives over the sea from the
 // farm is passed over, as nobody is sent there (VB-436; the move command refuses it): it could not take the farm up, and the farm stood
 // empty with a holder who never came (the extended tier's invariants, 27 Nov 2026: heirs seed 42, year 12).
-function heirFor(st: State, hh: Household, ranking: number[], leaving = null, companion = null) {
+function heirFor(st: State, hh: Household, ranking: number[], leaving: number | null = null, companion = null) {
   ranking = ranking.filter((id: number) => {
     if (away.has(id)) return false;
     const h = st.pawns[id].household;
@@ -793,7 +793,13 @@ function firstHeirs(st: State, own = ownFirstOf(st)) {
   return out;
 }
 // Why p does not want to move out, or null when it does. own: ownFirstOf(st), when the caller asks for many pawns while nothing changes.
-function staysWhy(st: State, p: Pawn, heirs = null, own = null, wish = wishOf(st, p.id, 'out')) {
+function staysWhy(
+  st: State,
+  p: Pawn,
+  heirs: Pick<Set<number>, 'has'> | null = null,
+  own = null,
+  wish = wishOf(st, p.id, 'out'),
+) {
   if (!p.alive || p.age < 18 || p.retired) return p.retired ? 'retired' : 'under 18';
   if (landed(st, p.id)) return 'holds a farm, or is married to its holder'; // a bar of sim/holding's table
   if (wish !== true && placeIfMarried(st, p.id, own) !== null) return 'heir to the farm at home';
@@ -805,7 +811,8 @@ function staysWhy(st: State, p: Pawn, heirs = null, own = null, wish = wishOf(st
   else for (const id of st.liveHouseholds) if (heirRanking(st, st.households[id])[0] === p.id) return 'heir to a farm';
   return null;
 }
-const wantsOut = (st: State, p: Pawn, heirs = null, own = null) => staysWhy(st, p, heirs, own) === null;
+const wantsOut = (st: State, p: Pawn, heirs: Pick<Set<number>, 'has'> | null = null, own = null) =>
+  staysWhy(st, p, heirs, own) === null;
 // st.demand: the living pawns who want to move out (landless adults with no prospect of a farm), in id order
 function countDemand(st: State) {
   const own = ownFirstOf(st);

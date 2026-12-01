@@ -166,7 +166,7 @@ VB.counter(
     '(sim/occasions, VB-126), the adults asked to an ale evening and to the rite (VB-522)',
 );
 // The guests of a farm's occasion: the living of `ids` (in order, each once), old enough, with a home within a day's walk of the farm.
-function guests(st: State, f: Farmstead, ids, skip = null) {
+function guests(st: State, f: Farmstead, ids, skip: number | null = null) {
   const out = [],
     hours = [],
     seen = new Set(),

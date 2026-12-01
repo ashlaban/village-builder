@@ -1,5 +1,5 @@
 // @sys sim/trust [agency]: a farm held in trust by kin (VB-309): a household nobody can come to goes to its nearest kin household, which works its
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { houseCondition } from './house.ts';
@@ -39,7 +39,7 @@ M_sim_eventkinds.eventKinds('sim/trust', {
 // @state st.liveTrusts @cache: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
 const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
 // The jobs household ownerId has posted, on farm f only when f is given: dropped, their hands freed.
-function dropJobs(st: State, ownerId: number, f = null) {
+function dropJobs(st: State, ownerId: number, f: Farmstead | null = null) {
   const mine = st.jobsBy.get(`household:${ownerId}`);
   if (!mine) return;
   for (const j of [...mine])

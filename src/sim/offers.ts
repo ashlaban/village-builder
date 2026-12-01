@@ -400,7 +400,7 @@ function answerNow(st: State, o) {
 // The open offer o ends now (VB-692): each unanswered answer given by its pawn's judgement (once each), and it closes; or, given `why`
 // (the moving round ended with it open), it lapses unanswered. 'yes', 'no' or 'lapsed'. `early`: it is answered out of its time
 // (answerNow), and may stay open for an unplanned pawn ('open').
-function conclude(st: State, o, why = null, early = false) {
+function conclude(st: State, o, why: null | string = null, early = false) {
   if (early) return answerNow(st, o);
   if (why === null) {
     for (const a of o.answers) if (a.yes === null) a.yes = judge(st, o, a);

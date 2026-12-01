@@ -52,7 +52,7 @@ const before = (a, b) => {
 };
 const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
 // a farm by name, with its village's name when it lies in another village than `here` (farm names repeat between villages)
-const farmIn = (st: State, hh: Household, here = null) => {
+const farmIn = (st: State, hh: Household, here: number | null = null) => {
   const f = farmOf(st, hh);
   return f.village === here ? f.name : `${f.name} in ${st.villages[f.village].name}`;
 };
@@ -371,7 +371,7 @@ function askCare(st: State, from, to, kind: string, household, why = null) {
 }
 // Household hh's holder goes to kin who hold its farm in trust (goToKin, sim/trust: it asks each kin head in turn, the basis care, kind
 // trust): 'yes', 'no' or 'open' (a played head has still to answer)
-function askTrust(st: State, hh: Household, why: string, ward = null) {
+function askTrust(st: State, hh: Household, why: string, ward: number | null = null) {
   const args = { why, ...(ward !== null ? { ward } : {}) };
   if (issue(st, { actor: hh.holder, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true) return 'no';
   if (trustOf(st, hh.id)) return 'yes';

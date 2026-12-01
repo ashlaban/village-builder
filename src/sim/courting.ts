@@ -100,7 +100,7 @@ const WHY = {
 };
 // The courtship of pawn id ends: both court nobody, and what a head refused them is forgotten as a reason to leave. With `reason` (a
 // key of WHY), a life event of each of the two still living; without (they have married each other), none: the marriage is the event.
-function end(st: State, id: number, reason = null, why = WHY[reason]) {
+function end(st: State, id: number, reason: null | string = null, why = WHY[reason]) {
   const p = st.pawns[id],
     other = courts(p);
   if (other === null) return;

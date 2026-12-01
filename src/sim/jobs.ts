@@ -46,7 +46,7 @@ const changedFor = (owner) => {
 // posts the work of its fields, meadows and wood (the kinds the goal kinds plant, harvest, hay, fell and firewood carry) only for a
 // task of its members' plans; its daily chores and the kinds no task carries yet are posted as before (VB-2091: standing orders) ----
 const BY_HAND = ['plant', 'harvest', 'hay', 'fell', 'firewood'];
-let CARRIED = null;
+let CARRIED: Set<string> | null = null;
 const carried = (k) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOALS[g].kinds)))).has(k);
 const carries = (g, k) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
@@ -141,7 +141,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // the due-queue's ask to its kind
   let kind = null,
     own = null,
-    only = null,
+    only: string | null = null,
     gave = false,
     opened = null;
   const put = (key: string, site, extra, k = kind, owner = own) => {
@@ -162,7 +162,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // ---- the due-queue: each entry asks its kind for its household, and takes down that kind's tasks it no longer reports. A task it
   // opens is slotted into the household's day as it stands (sim/day slotIn; VB-1558), but at the hours every day is allotted anew ----
   const due = dueNow(st, hour),
-    gaveAt = [],
+    gaveAt: boolean[] = [],
     whole = everyone || c.hour === WORK[0] - 1 || c.hour === MATCH.day.afternoon;
   for (const [, id, k] of due) {
     const hh = st.households[id],
@@ -205,7 +205,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // ---- the reviews ----
   // The houses and greens no field or meadow is made next to, once an hour for the farms' looks for land, when one looks: no house is
   // built during the review (VB-227: each farm built the set anew, farms times farms a day).
-  let built = null;
+  let built: Set<number> | null = null;
   const review = (type: string, id: number) => {
     const plan = planOf(st, type, id),
       why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c));

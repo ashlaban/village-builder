@@ -224,8 +224,8 @@ function meeting(env, hooks, s) {
       x = s.practice[d],
       cust = c.customs[d];
     // the question put to the village (VB-313): its voices' support for each option, and the margin each must pass the practice by
-    const support = [],
-      need = [];
+    const support: number[] = [],
+      need: number[] = [];
     for (let j = 0; j < n; j++) {
       support.push(S[o + j]);
       need.push(j === x ? 0 : small * margin(s, x, j, cust));

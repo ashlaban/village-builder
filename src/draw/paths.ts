@@ -115,7 +115,7 @@ const DOOR = 0.7;
 // ground between its ways. The sides' trail tiles are taken most worn first, by their count of crossings (the lower side settles
 // ties), each unless a side beside it is taken. The directions (0..5) taken, from the green g.
 function greenWays(w: World, g: number) {
-  const sides = [];
+  const sides: number[] = [];
   for (let k = 0; k < 6; k++) if (trail(w, w.nb[g * 6 + k])) sides.push(k);
   sides.sort((a, b) => w.wear[w.nb[g * 6 + b]] - w.wear[w.nb[g * 6 + a]] || a - b);
   const kept: number[] = [];
@@ -146,8 +146,8 @@ function joins(w: World, i: number) {
 // between such tiles joins the two most opposite. So a way along a row of fields does not send a spur into each. A house is
 // reached only by its door.
 function exits(w: World, i: number) {
-  const out = [],
-    built = [];
+  const out: number[] = [],
+    built: number[] = [];
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
     if (j < 0 || w.water[j]) continue;
@@ -196,7 +196,7 @@ function segments(w: World, i: number) {
   if (!green && !trail(w, i)) return [];
   const s = w.worn[i],
     [bx, by] = green ? [w.hx[i] + 0.3 * w.R, w.hy[i] + 0.34 * w.R] : bend(w, i),
-    ends = [];
+    ends: number[][] = [];
   const end = (x: number, y: number, wd: number, st: number) => {
     const l = Math.hypot(x - bx, y - by) || 1;
     ends.push([x, y, wd, st, (x - bx) / l, (y - by) / l]);
@@ -295,7 +295,7 @@ function chunkSegments(w: World, lv, cx: number, cy: number, l: number, look = n
     c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW));
   const segs = [],
     snowy = [],
-    sown = [],
+    sown: number[] = [],
     SNOW = M_draw_season.TINT.snow,
     tintOf = M_draw_season.tintOf;
   for (let row = r0; row <= r1; row++)

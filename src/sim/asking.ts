@@ -257,7 +257,7 @@ VB.counter('askings', 'Askings held: a pawn who seeks, on its asking day once a 
 // would, the one it names, or not this year: VB-693, the round's matcher having gone, which did this for it): the player answers
 // the offer. `at`: the asking is held as the last before the round, its offer due at that time (the round run
 // at once). What came of it: 'held', 'match', 'farm', 'place', 'round', 'nobody' (a rung it could ask found nobody) or 'stay'.
-function askFor(st: State, id: number, at = null) {
+function askFor(st: State, id: number, at: number | null = null) {
   const late = at !== null,
     due = late ? at : dueRound(st);
   VB.count.askings++;

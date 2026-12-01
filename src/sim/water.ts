@@ -171,7 +171,7 @@ const cartHours = (walk: number, kind) => (2 * walk) / TRAVEL.pace[kind] + WATER
 // the choice a trip makes, sim/chores, asks it of those still without water as the trip sets out): a trip by hand covers WATER.hand
 // people and a cart's barrel WATER.cart; trip by trip the cart goes for those still uncovered where they are more than one trip by
 // hand covers and it is the cheaper in hours than the trips by hand its barrel saves (Above the first). One trip at the least.
-function dayFetch(walk: number, people: number, cart = null) {
+function dayFetch(walk: number, people: number, cart: null | string = null) {
   const by = tripHours(walk),
     barrel = cart ? cartHours(walk, cart) : Infinity;
   let hand = 0,

@@ -376,7 +376,7 @@ function remedy(st: State, o: Obligation, unworked) {
 // vote) or to its alderman. The lines for the meeting log.
 function hear(st: State, s, people) {
   if (!st.cases || !st.cases.length) return [];
-  const out = [];
+  const out: string[] = [];
   for (const c of st.cases.slice()) {
     const o = st.obligations[c.loan];
     if (o.kind === 'keep') {

@@ -835,7 +835,13 @@ VB.counter(
   'routineLots',
   "A routine's levy split into its households' lots, a household weighed a round (sim/levies split, VB-1768)",
 );
-function split(st: State, vid: number, D: number, rule = 'fields', room = null): [[number, number][], number] {
+function split(
+  st: State,
+  vid: number,
+  D: number,
+  rule = 'fields',
+  room: ((id: number) => number) | null = null,
+): [[number, number][], number] {
   const hs = [];
   for (const fid of st.villages[vid].farmsteads) {
     const f = st.farmsteads[fid],

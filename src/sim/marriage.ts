@@ -156,7 +156,7 @@ function keepShare(st: State, hh: Household) {
 // not. The offer (the basis `handover`) goes to the first in line, due at `due` (the moving round's time; at once when null, at the
 // heir's wedding). Considered at a marriage into hh (settleMatch) and on the holder's birthday (sim/asking): one weighing a holder a
 // year, and one at a wedding. The new holder if it was handed on at once, else null.
-function handover(st: State, hh: Household, rank, due = null) {
+function handover(st: State, hh: Household, rank, due: number | null = null) {
   if (hh.dissolved || hh.farmstead === null || heldBy(st, hh.holder, 'handover')) return null;
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),

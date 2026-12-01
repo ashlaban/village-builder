@@ -37,7 +37,16 @@ const nextTo = (w: World, t, set) => anyNeighbour(w, t, (j) => set.has(j));
 // neighbouring candidate each time; of these blocks, the one with the highest summed score (FIELD_RULE, the head's).
 // Null when no block of n exists. ok (optional): a test every tile of the block passes (a village's fields lie outward of their house).
 // cleared: a wooded tile is read as the meadow it becomes when grubbed (sim/crops clearable; a new village's site, VB-786).
-function placeFields(w: World, used, house, n: number, avoid, ok = null, cleared = false, toward = -1) {
+function placeFields(
+  w: World,
+  used,
+  house,
+  n: number,
+  avoid,
+  ok: ((t: number) => boolean) | null = null,
+  cleared = false,
+  toward = -1,
+) {
   const score = new Map(),
     may = cleared ? clearable : farmable;
   for (const [t, d] of gateSteps(w, house, FIELD_REACH, gateSide(w, house, toward))) {

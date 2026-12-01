@@ -307,7 +307,7 @@ function slaughterDone(st: State, herd, entry, hh: Household) {
 // Milked (VB-135): each cow in milk gives HERD.milk rations, less for the lean days of the winter, and half after a grazing day by the
 // farm with no herder (VB-136: milked in the morning, the cows give what yesterday's grazing made); part is churned to butter that keeps,
 // the rest is drunk fresh within the day; no more is churned than brings the butter held to its head's target (VB-698; by default all).
-function milkDone(st: State, hh: Household, c: Cal, j = null) {
+function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
   let cows = 0,
     lost = 0,
     elsewhere = false;

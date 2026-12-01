@@ -17,6 +17,8 @@ import * as Seasonal from './seasonal.ts';
 import { heirRanking } from './heirranking.ts';
 import * as M_sim_outlook from './outlook.ts';
 import * as M_sim_matching from './matching.ts';
+type Ids = number[]; // household ids
+type Warnings = Record<'food' | 'hunger' | 'heir' | 'hands' | 'match' | 'kin', Ids>;
 // households and idle hands, and the warnings; computed when asked and stored nowhere. The warnings that foretell are a pawn's estimate.
 
 // The fields a farm sows: a fallow course does not count against the hands (VB-350; design.md, The rotation, Fallow and the hands).
@@ -161,10 +163,10 @@ function villageSummary(st: State, vid: number, viewer = null) {
     food: { rations: store, store, need: 0, days: 0, short: false },
     harvest: { year: year + 1, rations: harvestOf(v, year, 'grain'), need: 0, share: 0 },
     bands: { now: [0, 0, 0], ago: [0, 0, 0] },
-    hungry: { window: OVERVIEW.window, households: [] },
+    hungry: { window: OVERVIEW.window, households: [] as Ids },
     idle: { worked: 0, had: 0, share: 0 },
-    marry: { adults: { f: 0, m: 0 }, single: { f: 0, m: 0 }, alone: [], reach: { f: 0, m: 0 }, by: null },
-    warnings: { food: [], hunger: [], heir: [], hands: [], match: [], kin: [] },
+    marry: { adults: { f: 0, m: 0 }, single: { f: 0, m: 0 }, alone: [] as Ids, reach: { f: 0, m: 0 }, by: null },
+    warnings: { food: [], hunger: [], heir: [], hands: [], match: [], kin: [] } as Warnings,
     kin: {},
   };
   const help = helpReceived(st);

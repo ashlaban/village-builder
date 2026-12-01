@@ -111,7 +111,7 @@ register('foundHousehold', {
 });
 // The village's office (VB-314; design.md, The alderman): who holds it, when (hours; the year, for a term by turns) and from which farm
 // (the last turn's). The meeting chooses him and the office is vacated by `id` null (sim/meetings).
-function setAlderman(st: State, v, id: number, farm = null) {
+function setAlderman(st: State, v, id: number, farm: number | null = null) {
   v.alderman = id;
   M_sim_graph.single(st, 'alderman', v.id, id);
   v.aldermanSince = id === null ? null : st.t;

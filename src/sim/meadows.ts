@@ -226,7 +226,7 @@ function meadowAt(st: State, tile: number, built = builtTiles(st)) {
     !farmedLand(w, st.villages, null, tile)(tile)
   )
     return false;
-  let f = null,
+  let f: Farmstead | null = null,
     fd = HAND_REACH + 1;
   for (const id of st.liveHouseholds) {
     const g = st.farmsteads[st.households[id].farmstead],
@@ -286,7 +286,7 @@ function hayLostToWinter(st: State, f: Farmstead, target: number, need: number) 
 // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
 // wanted (`want`: a boolean, or a function asked only when a mowing could be posted, VB-227); hay already mown is always carried in.
 function meadowJobs(f: Farmstead, m, c, want: boolean | (() => boolean) = true) {
-  const out = [],
+  const out: string[][] = [],
     mow = m.stage === 'grass' && hayDay(c) >= 0;
   const hay = m.stage === 'mown' && c.day >= m.mown + DRY_DAYS;
   if (!mow && !hay) return out;

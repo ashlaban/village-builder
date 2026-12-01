@@ -60,7 +60,7 @@ const keep = (x) => Math.round(Math.min(TRAITS.bounds[1], Math.max(TRAITS.bounds
 // raisers counted (one alone is the whole mean; none, b is 0: a draw from the culture's distribution, as a placed pawn's). The chance is
 // normal with spread TRAITS.sd × √(1 − b² × k / of²), k the parents known, so the spread stays TRAITS.sd from one generation to the next
 // however many are known (√(1 − b²/2) for two, the design's; VB-519's review).
-function pass(st: State, mean: number, b: number, a = null, c = null, of = 2) {
+function pass(st: State, mean: number, b: number, a: null | number = null, c: null | number = null, of = 2) {
   const k = (a === null ? 0 : 1) + (c === null ? 0 : 1),
     bb = of > 0 ? b : 0,
     pull = of > 0 ? ((a === null ? 0 : a - mean) + (c === null ? 0 : c - mean)) / of : 0,

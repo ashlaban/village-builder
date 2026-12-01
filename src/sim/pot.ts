@@ -66,7 +66,7 @@ function putFresh(st: State, hh: Household, food: string, n, why: string) {
   return n;
 }
 // Fresh food held, of one food or (food null) all, of the foods eaten uncooked only when raw; batches past their day do not count. Reads only.
-function freshHeld(st: State, hh: Household, food = null, raw = false) {
+function freshHeld(st: State, hh: Household, food: null | string = null, raw = false) {
   let s = 0;
   for (const b of hh.fresh)
     if ((food === null || b.food === food) && (!raw || FOODS[b.food].raw) && !stale(st, b)) s += b.qty;
@@ -74,7 +74,15 @@ function freshHeld(st: State, hh: Household, food = null, raw = false) {
 }
 // Takes up to n units of fresh food, the oldest batches first (of one food, of any when food is null, of raw foods only when raw);
 // returns {food: n} taken, adding to `into` when given.
-function takeFresh(st: State, hh: Household, n: number, why: string, food = null, raw = false, into = {}) {
+function takeFresh(
+  st: State,
+  hh: Household,
+  n: number,
+  why: string,
+  food: null | string = null,
+  raw = false,
+  into = {},
+) {
   check(st, hh, n);
   settle(st, hh);
   let left = n;
