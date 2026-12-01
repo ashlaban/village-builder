@@ -135,6 +135,7 @@ if (UI2) {
       if (sub.tab === 'me') {
         // the pawn's panel under the portrait, the played pawn's (Kim: no sheet for a pawn)
         ui.face = ui.finfo = null;
+        ui.ftab = 'sum';
         u2Fold('face');
       } else {
         u2Open(sub.tab);
