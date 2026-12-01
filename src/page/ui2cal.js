@@ -26,11 +26,14 @@ function u2CalButton(c) {
   u2.cal.title = `${cap(s)}, week ${U2_WEEK[wk % 3]}`;
 }
 // The rows: [{k, icon, label, segs: [{a, b, kind}]}], a and b game days of the year (0 to 47), b inclusive, never across the year's end.
+// Every task's window is read from the land year's table (sim/windows, Kim 30 Nov: the calendar shows every task window): a crop's
+// ploughing and sowing window, its harvest from the first day it can be ripe to the day its reaping window closes (the frost the
+// head expects; a crop that is lost standing, rye, the day before it is lost), the haymaking, the frost.
 function u2CalRows(hh) {
   const CROPS = VB['sim/crops'].CROPS,
+    Win = VB['sim/windows'],
     S = Sim.SEASON_DAYS,
     N = Sim.YEAR_DAYS,
-    W = VB['sim/weather'],
     span = (a, b, kind, out) => {
       // a run of days, split where it crosses the year's end
       a = ((a % N) + N) % N;
@@ -42,16 +45,22 @@ function u2CalRows(hh) {
     crops = held.length ? held : Object.keys(CROPS).filter((k) => CROPS[k].sow && !CROPS[k].fallow),
     rows = crops.map((k) => {
       const C = CROPS[k],
-        a = C.sow[0] * S + C.sow[1],
-        b = C.sow[0] * S + C.sow[2],
+        [a, b] = Win.sowSpan(k),
         segs = [];
+      let close = C.lost ? C.lost[0] * S + C.lost[1] - 1 : Win.lastDay(st, { kind: 'reap', field: { crop: k } });
+      while (close < a + C.ripe) close += N; // the harvest after the sowing, in the year it falls in
       span(a, b, 'sow', segs);
       if (a + C.ripe - 1 > b) span(b + 1, a + C.ripe - 1, 'grow', segs);
-      span(a + C.ripe, b + C.ripe, 'cut', segs);
+      span(a + C.ripe, close, 'cut', segs);
       return { k, icon: u2CropIcon(k), label: k, segs };
     }),
-    frost = 2 * S + W.frostExpected(st); // the frost a head expects, never this year's draw (sim/weather)
-  rows.push({ k: 'hay', icon: goodIcon('hay'), label: 'hay', segs: [{ a: S, b: 2 * S + 2, kind: 'cut' }] });
+    frost = Win.lastDay(st, { kind: 'haul' }); // the frost a head expects (carrying in's last day), never this year's draw
+  rows.push({
+    k: 'hay',
+    icon: goodIcon('hay'),
+    label: 'hay',
+    segs: [{ a: Win.HAYING[0], b: Win.HAYING[1], kind: 'cut' }],
+  });
   rows.push({
     k: 'frost',
     icon: goodIcon('cold'),
