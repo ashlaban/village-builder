@@ -17,7 +17,7 @@ import { attentionOf, inReach, manning, settle, rerate } from './work.ts';
 const NONE = Object.freeze([]);
 // The charges pawn a minds (never allocated: none is one frozen list), and the one of kind `kind` or that bars its work, or null.
 const charges = (a) => a.mind || NONE;
-const chargeOf = (a, kind: string) => {
+const chargeOf = (a, kind?: string) => {
   for (const j of charges(a)) if (kind ? j.kind === kind : !KINDS[j.kind].yields) return j;
   return null;
 };
@@ -28,7 +28,7 @@ const minds = (a, j: Job) => !!a.mind && a.mind.includes(j);
 //   assignment its task in hand was last given, or null), mind ({[job key]: that number} for each charge it minds)}. A slot's number names its
 //   assignment only while the slot still holds that job (`holds`): a task let go leaves its number, which no later taking repeats.
 //   Written only by `assign`; plain data, saved.
-function assign(a, slot, key: string) {
+function assign(a, slot, key?: string) {
   if (!a.assigned) a.assigned = { assignments: 0, full: null, mind: {} };
   const n = ++a.assigned.assignments;
   if (slot === 'full') a.assigned.full = n;

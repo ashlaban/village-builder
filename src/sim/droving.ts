@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/droving', {
 // @state herd.tile @open: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
 //   house moved from (VB-1667; herd.at its own farm), its `home` the grazing tile by it. Written only here, with herd.at.
 const away = (st: State) => st.herdsAway || [];
-function standAway(st: State, herd: Herd, owner, at, tile: number) {
+function standAway(st: State, herd: Herd, owner, at, tile?: number) {
   herd.household = owner === null ? null : owner.id;
   herd.at = at;
   if (tile === undefined) delete herd.tile;
@@ -114,7 +114,7 @@ const cowsOf = (st: State, hh: Household) =>
   herdsOf(st, hh).reduce((n, hd) => n + (hd.head ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
 // Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps a cow and its winter hay; true when moved.
 // It is `to`'s at once and stands at `hh`'s farm until led home; `led`: a member of `to` has led it home already (the kind `lead`).
-function giveAnimal(st: State, hh: Household, to, kind: string, led) {
+function giveAnimal(st: State, hh: Household, to, kind: string, led?) {
   const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
   if (!src) return false;
   const idx = kind === 'ewe' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);

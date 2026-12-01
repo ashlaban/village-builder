@@ -957,7 +957,7 @@ VB.counter(
 // ---- naming: the levied head's rule, or the verb name ----
 // What naming day d displaces of household hh's windowed work, by its head's reckoning: for each open task whose window (sim/windows
 // windowEnd) is still open on d, the hours of it left past what the household's hands can do from d to the window's end less the day's.
-function displaced(st: State, hh: Household, c, d, cap, by) {
+function displaced(st: State, hh: Household, c, d, cap, by?) {
   const dy = c.season * SEASON_DAYS + c.sday + (d - c.day);
   let n = 0;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {

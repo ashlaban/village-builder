@@ -225,7 +225,7 @@ function touch(st: State, a, b) {
 // a's honour, its v and cap 0.5 to 1.5 times (TRAITS.acts.honour.breach; VB-520). `gain`, if given, in place of the kind's v (a story's
 // hearsay, sim/stories: its value set by the telling).
 const BREACH = new Set(TRAITS.breach);
-function remember(st: State, a, b, kind: string, gain) {
+function remember(st: State, a, b, kind: string, gain?) {
   const rel = st.pawns[a].rel,
     r = rel.get(b) || rel.set(b, { mem: {} }).get(b),
     K = M[kind],

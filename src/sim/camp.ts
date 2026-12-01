@@ -176,7 +176,7 @@ function moveTrips(walk, herds, carts, loads, carrier) {
   const cap = capOfCarrier(carrier),
     pace = TRAVEL.pace[carrier],
     out = [],
-    add = (kind: string, n, lift, p, o) => {
+    add = (kind: string, n, lift, p, o?) => {
       if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => tripOf(walk, lift, p, o)) });
     };
   add('drove', herds, HERD_LIFT, 1);

@@ -241,7 +241,7 @@ function pickField(st: State, f, hh: Household, built = builtTiles(st)) {
 // The project plan of a new field on `tile`, as sim/plans makes it (makeProject; VB-123): on a wood, felling and grubbing first (VB-1525,
 // as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking, all under the household's stake; it holds back the
 // seed the field will want (released when the field is made, when the standing plan's seed counts it).
-const fellSteps = (st: State, tile: number, stake) =>
+const fellSteps = (st: State, tile: number, stake?) =>
   wooded(st.w, tile)
     ? [
         { kind: 'fell', place: tile, hours: FELL_HOURS, ...(stake ? { stake } : {}) },

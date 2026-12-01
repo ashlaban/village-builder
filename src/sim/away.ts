@@ -58,7 +58,7 @@ function open(st: State, s) {
 // A new stay's id (st.awaySeq): ids are never reused.
 const nextStay = (st: State) => st.awaySeq++;
 // Stay `stay`'s bed is tile `bed` (null: on the road) under `roof`, a guest of household `host` (absent: no one's guest).
-function bedAt(stay, bed, roof, host) {
+function bedAt(stay, bed, roof, host?) {
   if (host !== undefined) stay.host = host;
   stay.bed = bed;
   stay.roof = roof;

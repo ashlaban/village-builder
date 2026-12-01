@@ -119,7 +119,7 @@ const matchBar = (st: State, a, j) =>
 // Pawn a's appraisal of posted job j: its bid, a number above 0 (its score, by the hands already at the job), or why it would not
 // bid, a string: the bar's (takeBar by default), 'not their work' or 'not worth the walk'. `stand`: the holder's mask where its caller
 // has it (VB-1545), else 0.
-function appraise(st: State, a, j, c, memo, bar = takeBar, stand = 0) {
+function appraise(st: State, a, j, c, memo?, bar = takeBar, stand = 0) {
   const why = bar(st, a, j);
   if (why) return why;
   const s = score(st, st.pawns[a.id], j, c, memo, stand);

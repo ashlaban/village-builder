@@ -85,7 +85,7 @@ const LAPSE = { years: 8 };
 //   Written here only.
 // Tile t was let go: it lapses from its last use (`day`, the game day of the last work on its field; today when that is not known
 // and no work on the tile is dated); open land a wood seeds joins the forest's front. Lapsing is the ground's, whoever held it.
-function lapse(st: State, t, day) {
+function lapse(st: State, t, day?) {
   const w = st.w;
   if (Number.isInteger(day)) w.tended[t] = Math.max(w.tended[t], day + 1);
   else if (!w.tended[t]) tended(st, t);

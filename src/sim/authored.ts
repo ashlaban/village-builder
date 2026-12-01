@@ -207,7 +207,7 @@ function reviewAuthored(st: State, plan, c) {
 // that it is given hands now (the day weighs it at its next allotment if the slot cannot); a task at a tile is the day's to take up.
 // Returns false, the step left on the pawn's plan, when no hand of the household's day could work it (a played pawn with auto off works its
 // own plan only: the household's plan has no one to do it).
-function takeBack(st: State, hh: Household, id: number, s, g, H, c, why: string) {
+function takeBack(st: State, hh: Household, id: number, s, g, H, c, why?: string) {
   const j = g.key !== undefined ? st.jobs.get(g.key) : null,
     hands = hh.members.filter((m) => {
       const p = st.pawns[m];

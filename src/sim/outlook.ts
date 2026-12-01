@@ -168,7 +168,7 @@ const controlledIn = (st: State, hh: Household) =>
 const tasksOf = (st: State, hh: Household) => plansIn(st, hh.id).flatMap((pp) => pp.tasks);
 // Whether a task of household hh's plans covers goal kind `name` (sim/kinds GOALS) at `tile` (any, when undefined): a task at the tile, or a task
 // by key of one of the goal kind's job kinds there.
-const covered = (st: State, hh: Household, name, tile) =>
+const covered = (st: State, hh: Household, name, tile?) =>
   tasksOf(st, hh).some((t) =>
     t.key === undefined
       ? t.kind === name && (tile === undefined || t.site === tile)
@@ -471,7 +471,7 @@ function hay(st: State, hh: Household, f, plan, c, F, dz = null) {
   };
 }
 // A supply's plain data from its two walks (the store alone, and with the intakes).
-function supply(own, w, needed, seasons, store, intakes, daily, use, c) {
+function supply(own, w, needed, seasons, store, intakes, daily, use?, c?) {
   const a = reading(own),
     b = reading(w);
   const need = [0, 0, 0, 0];

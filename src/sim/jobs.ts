@@ -151,7 +151,7 @@ function refreshJobs(st: State, c, everyone = false) {
     if (opened && !st.jobs.has(key)) opened.push(handed(st, post(st, key, k, owner, site, extra), s));
     else handed(st, post(st, key, k, owner, site, extra), s);
   };
-  const ask = (rules, holder, at, f) => {
+  const ask = (rules, holder, at, f?) => {
     VB.count.oppAsk += rules.length;
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];

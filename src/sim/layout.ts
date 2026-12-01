@@ -541,7 +541,7 @@ function settlementGenerator(w: World, rand: () => number, bare = false) {
 // on the ring of tiles round any village's green, which stays open, and no nearer the green of its own village v than its house, so
 // the green stays the centre; it may touch a house. Gives the test of a tile, for the farm whose house is `house`.
 // `st`, in play: the ring of a green under way too (its project's tile, sim/green), so that no field is laid beside it before it is built.
-function farmedLand(w: World, villages, v, house, st: State) {
+function farmedLand(w: World, villages, v, house, st?: State) {
   const ring = new Set();
   for (const u of villages) {
     const planned =

@@ -217,7 +217,7 @@ function person(R, o) {
   if (R.living && p.died === null) R.living.push(p.id);
   return p.id;
 }
-function marry(R, a, b, yearsAgo, endYearsAgo) {
+function marry(R, a, b, yearsAgo, endYearsAgo?) {
   R.unions.push({
     id: R.unions.length,
     a,

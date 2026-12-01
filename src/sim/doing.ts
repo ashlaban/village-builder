@@ -55,7 +55,7 @@ const said = (k, good = loaded(k)) => {
   return P && good !== null ? P.goods[good] || null : null;
 };
 // the load drawn (agent.carry) and the haul leg's words of a load in hand for a task of kind k, or null
-const lookOf = (k, good: string) => (said(k, good) || {}).look ?? null;
+const lookOf = (k, good?: string) => (said(k, good) || {}).look ?? null;
 const wordsOf = (k) => (said(k) || {}).words ?? null;
 // where kind k's loads are set down (its method's first unload: 'store', a place of the kind's), or null for a kind that carries none
 const carriesTo = (k) => {
