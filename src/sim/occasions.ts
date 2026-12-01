@@ -1,5 +1,5 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
-import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Occasion, OccasionKind, OccasionPlace, Asked } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -38,7 +38,7 @@ M_sim_eventkinds.eventKinds('sim/occasions', {
   funeralAle: { keep: 'generation', group: 'life' },
 });
 
-const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
+const dueKey = (e: Occasion) => e.due; // its order (sim/due): by due, after those due at the same time
 
 // @tunable CALL: a call at a farm: how long it lasts, how often, and the strangers met
 // A call at a farm (VB-1119; design.md, Where pawns meet): a pawn walks to another household's farm within a day's walk and stays from the
@@ -49,7 +49,7 @@ const CALL = { until: 22, mix: 0.5, every: 7 * DAY };
 // The occasions (Kim, 10 Nov; QUESTION_ARCHIVE.md, "VB-126"): their hours in the day, and whether work stops for them. A village's
 // meeting is held on its own 6-minute step from noon (sim/lifecycle, VB-278): its people stand about the green from two hours before it
 // until the step after it, so `from` and `to` are the hours of the first village's, and a later village's are its turn later.
-const OCCASIONS = {
+const OCCASIONS: Record<OccasionKind, { from: number; to: number; overrides: boolean; at: string; go: string }> = {
   meeting: {
     from: 10,
     to: 12 + 1 / TICKS,
@@ -105,20 +105,29 @@ const REACH = 12; // a day's walk, in hours (design.md, Between villages: Near a
 const MIN_AGE = SOCIAL.talk.minAge; // younger children stay at home
 const dayOf = (t: number) => Math.floor(t / DAY) * DAY;
 // The occasion o goes into the queue at its due time, after those due at the same time.
-function enqueue(st: State, o) {
+function enqueue(st: State, o: Occasion) {
   Due.append(st.occasions, o, o.due, dueKey);
 }
 // Calls an occasion of `kind` at a tile and spot, on the day that begins at `day`, for the pawns `ids` with their walking hours; the
 // asked set out, each, `hours` before the start (not before the day's work begins), so that the far arrive in time.
-function call(st: State, kind: string, day: number, place, ids: number[], hours, forIds, later = 0) {
+function call(
+  st: State,
+  kind: OccasionKind,
+  day: number,
+  place: OccasionPlace,
+  ids: number[],
+  hours: number[],
+  forIds: number[],
+  later = 0,
+) {
   const K = OCCASIONS[kind],
     start = day + K.from + later,
-    asked = [];
-  ids.forEach((id: number, n: string | number) =>
+    asked: Asked[] = [];
+  ids.forEach((id: number, n: number) =>
     asked.push({ id, leave: Math.max(day + WORK[0], start - Math.floor(hours[n])), hours: hours[n] }),
   );
   asked.sort((a, b) => a.leave - b.leave || a.id - b.id);
-  const o = {
+  const o: Occasion = {
     id: st.occasionSeq++,
     kind,
     for: forIds,
@@ -152,8 +161,10 @@ on('talked', (st: State, e) => {
 });
 // The walking hours from household hh's house to tile `to`, or Infinity beyond a day's walk; one bounded search (ROUTE's costs are in
 // meadow steps, walked at SPEED an hour), kept in `memo` for the household's other members.
-function hoursFrom(st: State, hh: Household, to: number, memo) {
-  if (memo.has(hh.id)) return memo.get(hh.id);
+function hoursFrom(st: State, hh: Household, to: number, memo: Map<number, number>) {
+  const was = memo.get(hh.id);
+  if (was !== undefined) return was;
+  if (hh.farmstead === null) throw new Error(`sim/occasions: household ${hh.id} has no farm to walk from`);
   const from = st.farmsteads[hh.farmstead].house,
     p = findRoute(st.w, from, to, REACH * SPEED);
   const h = p ? routeCost(st.w, p) / SPEED : Infinity;
@@ -167,10 +178,10 @@ VB.counter(
 );
 // The guests of a farm's occasion: the living of `ids` (in order, each once), old enough, with a home within a day's walk of the farm.
 function guests(st: State, f: Farmstead, ids: number[], skip: number | null = null) {
-  const out = [],
-    hours = [],
-    seen = new Set(),
-    memo = new Map();
+  const out: number[] = [],
+    hours: number[] = [],
+    seen = new Set<number>(),
+    memo = new Map<number, number>();
   VB.count.occasionAsked += ids.length;
   for (const id of ids) {
     if (seen.has(id) || id === skip) continue;
@@ -231,8 +242,8 @@ function grainIn(st: State, f: Farmstead) {
     autumn = year0 + 2 * M_sim_rules.SEASON_DAYS;
   let reapedNow = false;
   for (const fd of f.fields) {
-    if (fd.stage === 'ripe' || (fd.stage === 'sown' && fd.sown < autumn)) return false;
-    if (fd.reaped !== undefined && fd.reaped >= year0) reapedNow = true;
+    if (fd.stage === 'ripe' || (fd.stage === 'sown' && (fd.sown ?? 0) < autumn)) return false;
+    if (fd.reaped !== undefined && (fd.reaped ?? 0) >= year0) reapedNow = true;
   }
   return reapedNow;
 }
@@ -243,14 +254,14 @@ function grainIn(st: State, f: Farmstead) {
 const HARVEST_GUESTS = 20; // ale's number (BREW.guests)
 function harvestGuests(st: State, hh: Household, day: number) {
   const f = st.farmsteads[hh.farmstead],
-    bound = new Set();
+    bound = new Set<number>();
   for (const o of st.occasions)
     if (dayOf(o.start) === day) {
       for (const g of o.asked) bound.add(g.id);
       for (const id of o.come) bound.add(id);
     }
   const near = (ids: number[]) => {
-    const mates = [];
+    const mates: number[] = [];
     for (const id of ids) {
       const p = st.pawns[id];
       if (p.household === null || p.household === hh.id) continue;
@@ -266,12 +277,12 @@ function harvestGuests(st: State, hh: Household, day: number) {
   const own = guests(st, f, hh.members),
     k = guests(st, f, kin),
     t = guests(st, f, tied.length ? near(tied) : []);
-  const ids = [],
-    hours = [],
-    seen = new Set();
+  const ids: number[] = [],
+    hours: number[] = [],
+    seen = new Set<number>();
   let n = 0;
-  const take = (g, order: boolean, mine = false) => {
-    const rows = g.ids.map((id: number, i: string | number) => [id, g.hours[i]]);
+  const take = (g: { ids: number[]; hours: number[] }, order: boolean, mine = false) => {
+    const rows = g.ids.map((id: number, i: number) => [id, g.hours[i]]);
     if (order) rows.sort((a: number[], b: number[]) => a[1] - b[1]); // stable: nearest first, the strongest tie first among the equal
     for (const [id, h] of rows) {
       if (n >= HARVEST_GUESTS) return;
@@ -318,7 +329,7 @@ function callMeetings(st: State) {
     const s = st.cenv.settlements[v.id];
     if (!s) continue;
     const people = membersOf(st, v.id),
-      ids = [];
+      ids: number[] = [];
     VB.count.occasionAsked += people.length;
     for (const p of people) if (voiceOf(st, p, s) > 0) ids.push(p.id);
     if (!ids.length) continue;
@@ -337,22 +348,23 @@ function callMeetings(st: State) {
 }
 // Pawn a is held at another occasion than o, or is at o already. The one an occasion is held for (a spouse, at its wedding) leaves
 // another for it: two siblings may marry on one round.
-const held = (a: Agent, o) => a.occasion === o.id || (a.occasion !== null && !o.for.includes(a.id));
+const held = (a: Agent, o: Occasion) => a.occasion === o.id || (a.occasion !== null && !o.for.includes(a.id));
 // Why pawn id may not set out for occasion oid, or null.
-function cannotAttend(st: State, id: number, oid) {
+function cannotAttend(st: State, id: number, oid: number) {
   const o = st.occasions.find((x) => x.id === oid),
     a = st.agents[id];
   if (!o) return `there is no occasion ${oid}`;
   if (st.t >= o.end) return `occasion ${oid} is over`;
   if (held(a, o)) return `pawn ${id} is at occasion ${a.occasion}`;
-  if (a.load > 0) return `pawn ${id} is carrying a load home`;
+  if ((a.load ?? 0) > 0) return `pawn ${id} is carrying a load home`;
   return null;
 }
 // Pawn a sets out for occasion oid (the attend verb, which then walks it there and has it stand about until the end): where it stands,
 // somewhere in a ring about the spot, close enough for talk (sim/relations), and until when. [tile, x, y, until]
-function join(st: State, a: Agent, oid) {
-  const o = st.occasions.find((x) => x.id === oid),
-    th = rnd(st.rng.occasions) * 2 * Math.PI,
+function join(st: State, a: Agent, oid: number) {
+  const o = st.occasions.find((x) => x.id === oid);
+  if (!o) throw new Error(`sim/occasions: there is no occasion ${oid}`);
+  const th = rnd(st.rng.occasions) * 2 * Math.PI,
     r = 5 + rnd(st.rng.occasions) * 9;
   a.occasion = o.id;
   o.come.push(a.id);
@@ -360,14 +372,14 @@ function join(st: State, a: Agent, oid) {
 }
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
 // its bed in the host village, VB-295); for an occasion that stops work, anyone not carrying a load home; else only those with no work in hand.
-const canGo = (st: State, a: Agent, o) =>
+const canGo = (st: State, a: Agent, o: Occasion) =>
   !unplanned(st, a.id) &&
   !held(a, o) &&
-  !(a.load > 0) &&
+  !((a.load ?? 0) > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
   (o.overrides || (!a.job && (unbound(a) || !!a.homeward)));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
-function lodgedFor(st: State, a: Agent, o) {
+function lodgedFor(st: State, a: Agent, o: Occasion) {
   if (o.kind !== 'gathering' || travelling(a)) return false;
   const s = stayOf(st, a.id);
   return !!s && s.why === 'gathering' && s.bed !== null && !s.back;
@@ -395,7 +407,7 @@ function visit(st: State) {
     }
     // one carrying a load home is looked at again at the next step, when the load may be down (VB-466: looked at each hour, a hauler
     // whose trips took the hour was on the road with a load every time, and a village of one voice had no quorum)
-    again = Math.min(again, st.t + (a.load > 0 ? 1 / TICKS : 1));
+    again = Math.min(again, st.t + ((a.load ?? 0) > 0 ? 1 / TICKS : 1));
     i++;
   }
   const nextLeave = o.asked.find((g) => g.leave > st.t);
@@ -406,11 +418,12 @@ function visit(st: State) {
 // What each kind's end does (VB-1006), one row a kind: {before(st, o) (read before those present are freed; its value is passed on),
 // end(st, o, pre, present, far)}. The meeting's, the call's and the farm's occasions are declared here, the ale evening's and the rite's
 // by sim/venues at load; a new kind adds a row, not a branch. Not state.
-const ENDS: Record<
-  string,
-  { before?: (st: State, o: any) => any; end: (st: State, o: any, pre: any, present: any, far: any) => void }
-> = {};
-const onEnd = (kind: string, h) => {
+type End = {
+  before?: (st: State, o: Occasion) => unknown;
+  end: (st: State, o: Occasion, pre: any, present: number[], far: number) => void;
+};
+const ENDS: Partial<Record<OccasionKind, End>> = {};
+const onEnd = (kind: OccasionKind, h: End) => {
   if (!OCCASIONS[kind]) throw new Error(`sim/occasions: no occasion kind ${kind}`);
   ENDS[kind] = h;
 };
@@ -420,8 +433,11 @@ onEnd('meeting', freed);
 onEnd('call', freed);
 // a farm's occasion (the wedding, the funeral ale): the host household pours its ale for those present and may lay out a feast, and
 // `tell` writes the log's line of who came
-const farmEnd = (tell) => ({
+// `tell`'s line: the occasion, its farm, how many came, the words of who came, and the farm's place on the record
+type Tell = (st: State, o: Occasion, f: Farmstead, n: number, came: string, at: ReturnType<typeof atFarm>) => void;
+const farmEnd = (tell: Tell): End => ({
   end: (st: State, o, pre, present, far) => {
+    if (o.farm === null) throw new Error(`sim/occasions: occasion ${o.id} is held at no farm`);
     const f = st.farmsteads[o.farm],
       n = o.come.length,
       barrels = pourAle(st, f, present);
@@ -459,14 +475,15 @@ onEnd(
   ),
 );
 // The occasion ends: those who came are free; outside working hours those outdoors go home; then its kind's end (ENDS).
-function finish(st: State, o) {
-  const end = ENDS[o.kind],
-    pre = end.before ? end.before(st, o) : null; // read while those present still stand there (the rite's leader)
+function finish(st: State, o: Occasion) {
+  const end = ENDS[o.kind];
+  if (!end) throw new Error(`sim/occasions: occasion kind ${o.kind} has no end`);
+  const pre = end.before ? end.before(st, o) : null; // read while those present still stand there (the rite's leader)
   st.occasions.splice(st.occasions.indexOf(o), 1);
   const h = cal(st.t).hour,
     late = h >= WORK[1] || h < WORK[0];
   let far = 0;
-  const present = [];
+  const present: number[] = [];
   for (const id of o.come) {
     const a = st.agents[id];
     if (a.occasion !== o.id) continue;
@@ -525,9 +542,9 @@ function cannotCall(st: State, id: number, fid: number) {
 // The call by pawn id at farm fid (the verb, its check passed): tomorrow evening, the caller and the farm's household are asked to its
 // yard, the caller from as far as it walks.
 function callAt(st: State, id: number, fid: number) {
-  const f = st.farmsteads[fid],
-    hh = st.households[st.pawns[id].household],
-    host = st.households[f.household],
+  const f = st.farmsteads[fid];
+  if (f.household === null) throw new Error(`sim/occasions: farm ${fid} has no household to call on`);
+  const host = st.households[f.household],
     g = guests(st, f, [id, ...host.members]);
   st.pawns[id].called = st.t;
   call(st, 'call', dayOf(st.t) + DAY, yard(st, f), g.ids, g.hours, [id]);
