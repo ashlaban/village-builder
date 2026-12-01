@@ -78,7 +78,7 @@ on('died', (st: State, e) => {
 });
 // The modifiers in force for living pawn p, each value rounded: their sum, and each one not 0 pushed to `out` as {key, label, value}
 // when `out` is a list (the card's), nothing made when it is null (the rule's read: the registry's value allocates nothing)
-function put(out, key: string, value) {
+function put(out, key: string, value: number) {
   const v = Math.round(value);
   if (out && v !== 0) out.push({ key, label: LABEL[key], value: v });
   return v;

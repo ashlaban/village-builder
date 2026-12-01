@@ -121,7 +121,7 @@ on('planReviewed', (st: State, d) => {
 // (the game hour it begins on its first day; default that day's start, a whole day; several days are whole days), with (a pawn to
 // visit, or null)}, a dated grant from now or a day ahead, overlapping none of the member's. `contract` (a servant's free day,
 // sim/service; args.term): the head grants it by the contract, to a servant only.
-function grantWhy(st: State, head, id: number, terms, contract = false) {
+function grantWhy(st: State, head: number, id: number, terms, contract = false) {
   const p = Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
   if (!p || !hh || hh.dissolved || hh.holder !== head) return `pawn ${head} is not the head of pawn ${id}'s household`;
@@ -166,7 +166,7 @@ VB.counter(
 // grant(st, head, id, terms, contract): the grant written onto the household's plan (grantWhy's terms; true, or why not). A grant of the
 // head's books goodwill to its credit, the worth of the levy hours it gives (GOODWILL.hour an hour: 3 rations for 8), and opinion follows;
 // a contract's books none. A leave from now begins at once (sim/voice begin).
-function grant(st: State, head, id: number, terms, contract = false) {
+function grant(st: State, head: number, id: number, terms, contract = false) {
   const why = grantWhy(st, head, id, terms, contract);
   if (why) return why;
   const p = st.pawns[id],
@@ -228,7 +228,7 @@ const words = (st: State, o) =>
 // Why the ask o may not be made, or its own fields: the asker is a member of working age of the asked's household, not its head, at
 // home for leave today; within a working day, from now, an hour named or a day ahead's start, of the terms its head could grant
 // (sim/levies grantWhy: of one levied, whole days for several, overlapping no leave of its).
-function check(st: State, o) {
+function check(st: State, o: Offer) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${o.from}'s household`;
   const p = st.pawns[o.from];
@@ -248,7 +248,7 @@ function check(st: State, o) {
 }
 VB.counter('leaveGiven', 'Leaves given by a head (sim/voice, VB-1555)');
 // A yes: the head's dated grant (sim/levies grant), begun at once when its hour is now
-function settle(st: State, o) {
+function settle(st: State, o: Offer) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return 'the head has changed';
   const r = grant(st, o.to, o.from, termsOf(st, o));

@@ -15,7 +15,7 @@ const path = (ctx, pts) => {
   pts.forEach(([x, y], k: number) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 };
 // a point of the tile round (x, y), within k tile radii
-const strew = (rnd, x: number, y: number, R, k: number) => {
+const strew = (rnd, x: number, y: number, R: number, k: number) => {
   const a = rnd() * 6.283,
     d = Math.sqrt(rnd()) * R * k;
   return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9];
@@ -31,7 +31,7 @@ function stone(ctx, it) {
   ctx.stroke();
 }
 // sprigs of three strokes in green earth, and flowers as trefoils of three dots on a stalk
-function flowers(ctx, it, R, rnd) {
+function flowers(ctx, it, R: number, rnd) {
   const c0 = PETALS[(rnd() * 3) | 0];
   ctx.strokeStyle = LEAF;
   ctx.lineWidth = 0.8;
@@ -64,7 +64,7 @@ function flowers(ctx, it, R, rnd) {
   }
 }
 // pools inside a contour with one pale ripple, and up close reeds with red-brown heads
-function marsh(ctx, it, R, rnd, full, lw: number) {
+function marsh(ctx, it, R: number, rnd, full: boolean, lw: number) {
   for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
     const [x, y] = strew(rnd, it.x, it.y, R, 0.45),
       rw = 4.5 + rnd() * 5;

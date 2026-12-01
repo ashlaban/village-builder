@@ -1,5 +1,13 @@
 // @sys sim/obligations [social]: every explicit claim of one party on another (VB-310; target-v2, 4.4): what is owed, by whom, to whom and by when,
-import type { Household, State, Obligation, DaysObligation, KeepObligation, LoanObligation } from '../types.ts';
+import type {
+  Household,
+  State,
+  Obligation,
+  DaysObligation,
+  KeepObligation,
+  LoanObligation,
+  PartyRef,
+} from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, ASK } from './rules.ts';
 import { emit } from './events.ts';
@@ -128,7 +136,7 @@ function index(st: State, as: string, party, id: number) {
   while (at > 0 && ids[at - 1] > id) at--;
   ids.splice(at, 0, id);
 }
-function unindex(st: State, as: string, party, id: number) {
+function unindex(st: State, as: string, party: PartyRef, id: number) {
   const by = st.obligationsBy[as],
     k = keyOf(party),
     ids = by[k];

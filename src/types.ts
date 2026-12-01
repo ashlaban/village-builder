@@ -69,7 +69,7 @@ export interface State {
   /** @state src/sim/player.ts:23 */
   player: any;
   /** @state src/sim/scenarios.ts:675 */
-  demand: any[];
+  demand: number[];
   /** @state src/sim/scenarios.ts:653 */
   meetingLog: any[];
   /** @state src/sim/herds.ts:19 */
@@ -145,7 +145,7 @@ export interface State {
   /** @state src/sim/graph.ts:33 */
   graph?: any;
   /** @state src/sim/records.ts:150 */
-  peopleCheck?: any[];
+  peopleCheck?: number[];
   /** @state src/sim/spread.ts:51 */
   front?: Set<number>;
   /** @state src/sim/spread.ts:82 */
@@ -386,13 +386,13 @@ export interface Pawn {
   retired: boolean;
   look: number;
   /** @state src/sim/records.ts:50 */
-  events: any[];
+  events: number[];
   pregnantUntil: number | null;
   pregnantBy: number | null;
   nursingUntil: number | null;
   nursling: number | null;
   hunger: number;
-  hungerLog: any[];
+  hungerLog: number[];
   health: number;
   /** @state src/sim/thirst.ts:23 */
   drank: number;
@@ -536,19 +536,19 @@ export interface Household {
   stone: any;
   ledger: any[];
   totals: any[];
-  unthreshed: any[];
+  unthreshed: number[];
   hungryDays: number;
   seedSeason: number;
   hunger: number;
   /** @state src/sim/hunger.ts:18 */
   cold: number;
-  coldLog: any[];
+  coldLog: number[];
   dry: number;
-  dryLog: any[];
+  dryLog: number[];
   waterDay: number;
   cookDay: number;
   dissolved: boolean;
-  herds: any[];
+  herds: number[];
   hay: number;
   /** @state src/sim/byre.ts:25 */
   haySpoilt: number;
@@ -580,7 +580,7 @@ export interface Household {
   /** @state src/sim/stores.ts:738 */
   ale: any[];
   /** @state src/sim/stores.ts:739 */
-  poured: any[];
+  poured: number[];
   milkDay: number;
   manure: number;
   /** @state src/sim/stores.ts:337 */
@@ -947,7 +947,7 @@ export interface Job {
   site: number;
   /** @state src/sim/work.ts:55 */
   done: number;
-  claims: any[];
+  claims: number[];
   posted: number;
   step: number | null;
   farm?: any;

@@ -112,7 +112,7 @@ function refused(st: State, o, no) {
     ...(at && 'farmstead' in at ? atHousehold(st, at) : {}),
   });
 }
-function lapsed(st: State, o, why: string) {
+function lapsed(st: State, o: Offer, why: string) {
   const at = partyOf(st, o.parties && o.parties.to),
     w = what(st, o);
   log(st, `${w.charAt(0).toUpperCase() + w.slice(1)} lapsed: ${why}.`, {

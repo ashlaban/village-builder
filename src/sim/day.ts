@@ -472,12 +472,12 @@ function further(ctx, id, key: string, s) {
   while (i > 0 && fit[i - 1] !== null && fit[i - 1] < 0 && -fit[i - 1] < s) i--;
   enter(ctx, id, i, key, -s, 0);
 }
-function enter(ctx, id, i, key: string, fit, h) {
+function enter(ctx, id, i, key: string, fit: null | number, h: number) {
   ctx.lists[id].splice(i, 0, key);
   ctx.fits[id].splice(i, 0, fit);
   ctx.hours[id].splice(i, 0, h);
 }
-function leave(ctx, id, i) {
+function leave(ctx, id: number | string, i) {
   ctx.lists[id].splice(i, 1);
   ctx.fits[id].splice(i, 1);
   return ctx.hours[id].splice(i, 1)[0];
@@ -532,7 +532,7 @@ function man(st: State, H, pairs, ctx) {
 // switchMargin; VB-107).
 // A call is not urgent (VB-1926; design.md, A load in hand): one with a load in hand brings it in first and comes after (the verb work,
 // args.call). No rule of the head's marks a call urgent; the head that is played does, by its verb (call, args.urgent).
-function call(st: State, hh: Household, p: Pawn, dj, top, c: Cal, memo, stand: number) {
+function call(st: State, hh: Household, p: Pawn, dj: Job | null, top, c: Cal, memo, stand: number) {
   const a = st.agents[p.id],
     busy = !!a.job && attentionOf(a.job) === 'full';
   if (a.taking > st.tick) return; // keeping hours of its levy for itself (breach)

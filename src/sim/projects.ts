@@ -61,7 +61,7 @@ function stepOf(plan, kind: string) {
 // What a building site lacks (VB-1407): the loads of timber still to bring to `site` (its `wood`, loads brought) for `need`, the loads its
 // stage needs, which the site's module says (a project step's `timber`, a cottage's walls BUILD.timber, a staked booth's BOOTH.wood; none
 // once its walls stand). The one read of it: sim/building posts the trips by it, and each site waits by it.
-const lacks = (site, need) => Math.max(0, (need || 0) - (site.wood || 0));
+const lacks = (site, need: number) => Math.max(0, (need || 0) - (site.wood || 0));
 // Whether a step has what it waits for at its site: a step with `timber` (loads it needs, VB-300's boat) once it lacks none.
 const supplied = (s) => lacks(s, s.timber) === 0;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at

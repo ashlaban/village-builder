@@ -130,7 +130,7 @@ register('found', {
   },
 });
 // ---- upkeep (offered on the owner's planning day) ----
-const mending = (st, fac) =>
+const mending = (st: State, fac: Facility) =>
   Projects.projectsOf(st, fac.owner.type, fac.owner.id).some((p) => p.what === 'upkeep' && p.facility === fac.id);
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
 function upkeepWhy(st: State, id: number) {
@@ -217,7 +217,7 @@ function raised(st, fac, plan) {
 const mended = (st: State, fac: Facility) => R.mend(st, fac);
 // The hours worked on the open stage, kept on the facility as the task is reckoned (sim/work): the stage's hours less the step's,
 // where it was taken up again half-built, and the job's hours done.
-function worked(st, j: Job) {
+function worked(st: State, j: Job) {
   const plan = planOf(st, j);
   if (!plan) return;
   const fac = st.facilities[plan.facility],

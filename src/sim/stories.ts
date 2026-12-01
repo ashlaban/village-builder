@@ -267,7 +267,7 @@ function tell(st: State, a, b, e, aud) {
 }
 // The chance hearer b believes a story about `subject` of told valence v from teller a: STORY.belief + 0.5 (trust − 0.5) + 0.5 fit, with
 // trust 0.2 + 0.6 min(1, b's tie to a / knownTie) + 0.5 × b's opinion of a within 0..1, and fit b's opinion of the subject × the sign.
-function belief(st: State, b, a, subject, v) {
+function belief(st: State, b: number, a: number, subject: number, v: number) {
   const trust = clamp(0.2 + 0.6 * Math.min(1, tieOf(st, b, a) / STORY.knownTie) + 0.5 * opinionOf(st, b, a), 0, 1),
     fit = b === subject ? 0 : opinionOf(st, b, subject) * Math.sign(v);
   return STORY.belief + 0.5 * (trust - 0.5) + 0.5 * fit;

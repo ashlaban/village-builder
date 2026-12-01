@@ -92,7 +92,7 @@ function describe(f) {
       return f.sub.map(describe).join(' and ');
   }
 }
-function fact(d, where) {
+function fact(d, where: string) {
   const keys = Object.keys(d).filter((k) => CODE[k] && !(k === 'at' && 'pile' in d)); // a pile's `at` is its place
   if (keys.length !== 1)
     throw new Error(`sim/methods: ${where}: a fact has one of ${Object.keys(CODE).join(', ')}: ${JSON.stringify(d)}`);

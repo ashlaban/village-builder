@@ -128,7 +128,7 @@ const BONDS = [
   },
 ];
 // id's bond to lord, the weightiest row: {kind, w}, or null
-function bondTo(st: State, id: number, lord) {
+function bondTo(st: State, id: number, lord: null | number) {
   let best = null;
   for (const b of BONDS) {
     const w = b.weight(st, id, lord);
@@ -162,7 +162,7 @@ const headOf = (st: State, p: Pawn) => {
   return hh && !hh.dissolved && hh.holder !== null && hh.holder !== p.id ? hh.holder : null;
 };
 // id looks to lord (or to nobody, null): the index follows
-function setLord(st: State, id: number, lord) {
+function setLord(st: State, id: number, lord: null | number) {
   const p = st.pawns[id],
     was = lordOf(st, id),
     idx = index(st);
