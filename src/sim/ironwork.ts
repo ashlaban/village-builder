@@ -1,5 +1,5 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -208,14 +208,14 @@ const polesOf = (hh: Household) => hh.poles || 0;
 //   taken as it sets out from its house, used by the mending, put back in its household's store when it is next home (sim/agents)
 // A mender setting out (sim/methods labour's setOut): from inside its house, a pole of its own household's taken into its hand; none
 // where it sets out from elsewhere or the household holds none. Returns 0: nothing set out with but the pole.
-function takePole(st: State, a) {
+function takePole(st: State, a: Agent) {
   if (a.pole || !a.inside) return 0;
   const hh = st.households[st.pawns[a.id].household];
   if (hh && !hh.dissolved && polesOf(hh) >= 1 && Stores.take(st, hh, 'poles', 1, 'mend') > 0) a.pole = 1;
   return 0;
 }
 // A pole in hand brought home (sim/agents placeAtHome): into its household's store.
-function homePole(st: State, a) {
+function homePole(st: State, a: Agent) {
   if (!a.pole) return;
   const hh = st.households[st.pawns[a.id].household];
   if (hh && !hh.dissolved) Stores.put(st, hh, 'poles', a.pole, 'mend');
@@ -223,7 +223,7 @@ function homePole(st: State, a) {
 }
 // The condition a stretch at `cond` is mended to by pawn `a` (its owner writes it): whole with the pole it carried, used here, else
 // POLES.patch (or what it had).
-function mendTo(st: State, a, cond) {
+function mendTo(st: State, a: Agent, cond) {
   if (a && a.pole) {
     delete a.pole;
     return 1;
@@ -300,7 +300,7 @@ const KINDS = {
     // a tile drawn from the village's wood, as a firewood trip's
     draw: (st: State, j: Job) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
     // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
-    make: (st: State, a, j: Job) => {
+    make: (st: State, a: Agent, j: Job) => {
       const t = j.site;
       a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
       if (a.load) M_sim_forest.fellTree(st, t);
@@ -317,7 +317,7 @@ const KINDS = {
 M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
-  deliver: (st: State, j: Job, hh: Household, f, a) => {
+  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => {
     if (a.load > 0) Stores.put(st, hh, 'poles', a.load, 'poles');
   },
 });

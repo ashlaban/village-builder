@@ -1,5 +1,5 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Agent } from '../types.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, SEASON_DAYS } from './rules.ts';
@@ -146,7 +146,7 @@ function struck(st: State, j: Job, hh: Household, plan, s) {
     ...(site ? { site: true, hours: s.hours } : {}),
   });
 }
-const byHouse = (st: State, a, j: Job) => [
+const byHouse = (st: State, a: Agent, j: Job) => [
   st.w.hx[j.farm.house] + 1 + a.ox * 0.3,
   st.w.hy[j.farm.house] + 19 + a.oy * 0.2,
 ];

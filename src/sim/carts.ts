@@ -1,5 +1,5 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -170,7 +170,7 @@ const oxOut = (st: State, hh: Household) => hh.carts.some((c) => c.kind === 'ox'
 // How fast a laden pawn walks, of an unladen one's pace: with the load on its back, with a hand cart, or beside the oxen.
 // A pawn's pace a walk (sim/legs): a cart it holds walks at the cart's pace, laden or not (the water's barrel out, VB-1586; a goal's cart
 // fetched before its load, VB-1812); else a load in hand at the back's, and none at 1.
-function pace(st: State, a) {
+function pace(st: State, a: Agent) {
   const p = st.pawns[a.id],
     c = p.household !== null ? cartOf(st, st.households[p.household], a.id) : null;
   if (c) return TRAVEL.pace[c.kind];
@@ -253,7 +253,10 @@ function seedCarts(st: State, standing) {
 // loads: the back loads a pawn brings home (firewood: one for each trip's cutting stacked on its cart).
 const loads = (a) => Math.max(1, Math.round((a ? a.load : 0) / TRAVEL.load));
 // ---- the job kinds (sim/kinds registers them) ----
-const atHouse = (st: State, a, j) => [st.w.hx[j.farm.house] + 6 + a.ox * 0.3, st.w.hy[j.farm.house] + 4 + a.oy * 0.2];
+const atHouse = (st: State, a: Agent, j) => [
+  st.w.hx[j.farm.house] + 6 + a.ox * 0.3,
+  st.w.hy[j.farm.house] + 4 + a.oy * 0.2,
+];
 const worst = (st: State, hh: Household) =>
   hh.carts.filter((c) => !out(st, c)).sort((a, b) => a.cond - b.cond)[0] || null;
 const KINDS = {

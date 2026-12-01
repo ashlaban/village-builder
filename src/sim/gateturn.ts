@@ -1,5 +1,5 @@
 // @sys sim/gateturn [material]: turning a farmstead's gate (VB-1951 batch 2; Kim, 27 Nov 2026: the player may turn a farmstead's gate, a building's
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Agent } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { through } from './walking.ts';
 import { costChanged } from './routes.ts';
@@ -57,7 +57,7 @@ const KINDS = {
     hands: 2,
     type: 'wood',
     project: true,
-    spot: (st: State, a, j: Job) => {
+    spot: (st: State, a: Agent, j: Job) => {
       const p = M_sim_entrances.gatePoint(st.w, j.site) || [st.w.hx[j.site], st.w.hy[j.site]];
       return [p[0] + a.ox * 0.3, p[1] + a.oy * 0.3];
     },

@@ -1,5 +1,5 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -350,7 +350,7 @@ function cannotAttend(st: State, id: number, oid) {
 }
 // Pawn a sets out for occasion oid (the attend verb, which then walks it there and has it stand about until the end): where it stands,
 // somewhere in a ring about the spot, close enough for talk (sim/relations), and until when. [tile, x, y, until]
-function join(st: State, a, oid) {
+function join(st: State, a: Agent, oid) {
   const o = st.occasions.find((x) => x.id === oid),
     th = rnd(st.rng.occasions) * 2 * Math.PI,
     r = 5 + rnd(st.rng.occasions) * 9;
@@ -360,14 +360,14 @@ function join(st: State, a, oid) {
 }
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
 // its bed in the host village, VB-295); for an occasion that stops work, anyone not carrying a load home; else only those with no work in hand.
-const canGo = (st: State, a, o) =>
+const canGo = (st: State, a: Agent, o) =>
   !unplanned(st, a.id) &&
   !held(a, o) &&
   !(a.load > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
   (o.overrides || (!a.job && (unbound(a) || !!a.homeward)));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
-function lodgedFor(st: State, a, o) {
+function lodgedFor(st: State, a: Agent, o) {
   if (o.kind !== 'gathering' || travelling(a)) return false;
   const s = stayOf(st, a.id);
   return !!s && s.why === 'gathering' && s.bed !== null && !s.back;
@@ -489,7 +489,7 @@ function occasionsDue(st: State) {
   while (st.occasions.length && st.occasions[0].due <= st.t) visit(st);
 }
 // What the pawn is doing there, for its card (sim/agents describe), or null.
-function occasionLabel(st: State, a) {
+function occasionLabel(st: State, a: Agent) {
   if (a.occasion === null) return null;
   const o = st.occasions.find((x) => x.id === a.occasion);
   return o ? OCCASIONS[o.kind][a.path ? 'go' : 'at'] : null;

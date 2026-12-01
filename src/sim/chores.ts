@@ -1,5 +1,5 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent } from '../types.ts';
 import { FRESH } from '../world/water.ts';
 import { WORK, FISH, BREW, TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -81,7 +81,7 @@ const KINDS = {
     evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
     first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
     // by the curb of a well of the farm's own; by the sweep of a well on a green; else at the water's edge
-    spot: (st: State, a, j) => {
+    spot: (st: State, a: Agent, j) => {
       const w = st.w;
       return j.site === j.farm.house
         ? [w.hx[j.site] - 1, w.hy[j.site] + 4]
@@ -195,7 +195,7 @@ const KINDS = {
     // the baskets are fresh food, cooked in the pot or eaten as they are on a day without meals (sim/pot, VB-119)
     // gathered as the work ends (VB-1748), a cut trip what its hours so far have found
     accrues: true,
-    make: (st: State, a, j, frac) => {
+    make: (st: State, a: Agent, j, frac) => {
       a.load = gather(st, j.site, frac);
     },
     // in the gathering season, at the house's gathering ground (sim/forage): one trip, two while spare food covers fewer than FISH.secondDays
@@ -216,7 +216,7 @@ M_sim_methods.labour(KINDS.brew, { inside: true });
 M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
-  deliver: (st: State, j, hh: Household, f, a) => {
+  deliver: (st: State, j, hh: Household, f, a: Agent) => {
     if (a.load > 0) Pot.putFresh(st, hh, 'gathered', a.load, 'gathering');
   },
 });
@@ -229,7 +229,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   // is in); marsh water is poor, and costs those it covers some health that day (sim/hunger; VB-1582); who drew it drank at the
   // source (sim/thirst, VB-1585). Left at the door (VB-1748): the water is drawn at the work and stands in its buckets or barrel; the
   // delivery books what came in, and a carrier cut on the road spills it (VB-1604)
-  deliver: (st: State, j, hh: Household, f, a) => {
+  deliver: (st: State, j, hh: Household, f, a: Agent) => {
     const day = cal(st.t).day;
     // (a day counted as fetched with no load brought, the household's first, has water for all: the count stays absent)
     if (hh.waterDay !== day) hh.waterFor = coverOf(j);
@@ -249,7 +249,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   // free cart when its barrel is the cheaper in hours (j.cart, its kind; the filling, j.hours), and the hand goes out and comes
   // home at the cart's pace, the cart out until it is home and worn as by any trip (sim/carts). With no cart free where one
   // would be the cheaper, a load went on the back while more waited: a miss the head counts. Returns the load it sets out with.
-  setOut: (st: State, a, j, teamFree) => {
+  setOut: (st: State, a: Agent, j, teamFree) => {
     const p = st.pawns[a.id],
       hh = st.households[j.owner.id],
       s = j.farm.water,
@@ -274,7 +274,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   },
   name: 'drawn at the source',
   op: 'draw',
-  run: (st: State, j, g, at, a) => {
+  run: (st: State, j, g, at, a: Agent) => {
     a.load = j.cart ? TRAVEL.hand : TRAVEL.load;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

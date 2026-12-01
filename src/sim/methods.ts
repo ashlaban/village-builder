@@ -3,7 +3,7 @@
 // read from the world and never kept on the task; `next` takes the rule for a load in hand, then the stray method, then the first method
 // that applies, read from its last step to its first. The world is read through a view, the readers its caller gives, so the engine
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
-import type { State, Job, Pawn } from '../types.ts';
+import type { State, Job, Pawn, Agent } from '../types.ts';
 
 // ---- the vocabulary (docs/plans/four-scales/README.md, 3.2) ----
 // The primitives: what a step does; carrying it out is the caller's (sim/agents, from VB-1775).
@@ -382,7 +382,7 @@ function trip(K, good: string, o = {}) {
   });
   K.ops = {
     make: {
-      run: (st: State, j: Job, g, at, a) => {
+      run: (st: State, j: Job, g, at, a: Agent) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         K.make(st, a, j, 1, st.households[g.owner]);
         j.made = (j.made || 0) + 1;
@@ -461,7 +461,7 @@ function carry(K, key: string, o) {
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st: State, j: Job, g, at, a, cap) => {
+      run: (st: State, j: Job, g, at, a: Agent, cap) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         o.run(st, j, g, at, a, cap);
         if (a.load > 0) {
@@ -494,7 +494,7 @@ function tend(K, o) {
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st: State, j: Job, g, at, a) => {
+      run: (st: State, j: Job, g, at, a: Agent) => {
         o.run(st, j, g, at, a);
         j.made = (j.made || 0) + 1;
       },

@@ -1,5 +1,5 @@
 // @sys sim/lying [material]: loads lying where their carrier fell (VB-611): a load on its way home whose carrier died on the road, or whose household
-import type { State } from '../types.ts';
+import type { State, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL, LYING } from './rules.ts';
 import { emit } from './events.ts';
@@ -66,7 +66,7 @@ const OF = [
 ];
 // Pawn a, released on its way home with its load of task j (sim/agents' release), puts the load down at (x, y) on `tile`; `kind` the
 // kind that took it up (a fetch's, the kind it fetches for).
-function lay(st: State, a, j, kind: string, tile: number, x, y) {
+function lay(st: State, a: Agent, j, kind: string, tile: number, x, y) {
   const of = { src: j.src ?? j.site };
   for (const k of OF) if (j[k] !== undefined) of[k] = j[k];
   // the sheaves' crop and the barn entry of their harvest, as they were: the field may be sown anew before they are fetched
@@ -125,7 +125,7 @@ const amountAt = (st: State, tile: number, kind: string, owner) => {
 const KEPT = [];
 const keep = (fn) => KEPT.push(fn);
 const kept = (st: State, l) => KEPT.some((fn) => fn(st, l));
-function strayOf(st: State, owner, kind: string, a, b) {
+function strayOf(st: State, owner, kind: string, a: Agent, b) {
   const o = ownedBy(st, owner);
   if (o)
     for (let i = 0; i < o.length; i++)

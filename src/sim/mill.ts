@@ -1,5 +1,5 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -310,13 +310,13 @@ const carried = (K, key: string, words, look) =>
   M_sim_methods.carry(K, key, {
     look,
     words,
-    deliver: (st: State, j, hh: Household, f, a) => loadLaid(st, j, a.load),
+    deliver: (st: State, j, hh: Household, f, a: Agent) => loadLaid(st, j, a.load),
     name: 'to the mill',
     op: 'take',
     source: true,
     why: 'nothing free to carry',
     to: 'dest',
-    run: (st: State, j, g, at, a) => {
+    run: (st: State, j, g, at, a: Agent) => {
       a.load = loadTaken(st, j);
     },
     met: (st: State, g) => (g.job.made || 0) > 0,
@@ -403,7 +403,7 @@ const KINDS = {
     spot: onTile('mill'),
     urgency: () => MILL.urgency.grind,
     // the grain carried there ground: the flour in the hand, carried home
-    make: (st: State, a, j, n, hh: Household) => {
+    make: (st: State, a: Agent, j, n, hh: Household) => {
       const fac = st.facilities[j.mill];
       a.load = fac && hh ? ground(st, hh, fac) : 0;
     },
@@ -425,7 +425,7 @@ for (const K of [KINDS.millstuff, KINDS.millgrain])
 M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   look: 'sack',
   words: 'Carrying the flour home',
-  deliver: (st: State, j, hh: Household, f, a) => Stores.put(st, hh, 'flour', a.load, 'grind'),
+  deliver: (st: State, j, hh: Household, f, a: Agent) => Stores.put(st, hh, 'flour', a.load, 'grind'),
 });
 // A village's work (asked at the village, sim/kinds ASK) while it wants a mill and has none: before its millstones, a load of their
 // rock carried to the green from the fullest heap, and the hewing there once both loads lie; after, a load the site still wants carried

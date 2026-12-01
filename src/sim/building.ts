@@ -1,5 +1,5 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
-import type { Farmstead, Household, Job, State, World } from '../types.ts';
+import type { Farmstead, Household, Job, State, World, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -399,7 +399,7 @@ function boothWaterWork(st: State, holder, at, c: Cal, post) {
   }
 }
 // A load of water is at the booth: the day's water is in for all who sleep there, and who drew it drank at the source.
-function waterBooth(st: State, j: Job, hh: Household, f: Farmstead, a) {
+function waterBooth(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
   const b = st.booths.find((x) => x.id === j.boothId);
   if (b) {
     b.waterDay = cal(st.t).day;
@@ -528,7 +528,7 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post) {
 // picked one is granite, the field stone the ice left (Decided, 11 Nov; VB-733), as is a quarry's on a world made without the ground layers.
 // A basket of stone picked or broken (VB-1748: made where the work is done): the picked tile's stones fall as the work ends; the load,
 // one heap's unit, is the pawn's.
-function stoneTaken(st: State, a, j: Job) {
+function stoneTaken(st: State, a: Agent, j: Job) {
   if (j.kind === 'pick') {
     st.w.stones[j.site] = Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD);
     st.biomeDirty.add(j.site);
@@ -536,7 +536,7 @@ function stoneTaken(st: State, a, j: Job) {
   a.load = 1;
 }
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
-function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a) {
+function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
   Stores.put(st, hh, 'stone/' + (j.kind === 'quarry' ? rockAt(st.w, j.site) : 'granite'), a.load, j.kind);
   stoneIn(st, hh); // a site's well is begun with the last load of its lining (sim/wells, VB-1587)
 }
@@ -706,7 +706,7 @@ const KINDS = {
     hands: 1,
     type: 'household',
     vital: true,
-    spot: (st: State, a, j: Job) => {
+    spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL
         ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
@@ -833,7 +833,7 @@ const UPKEEP = {
     hours: 2.5,
     hands: 1,
     type: 'upkeep',
-    spot: (st: State, a, j: Job) => {
+    spot: (st: State, a: Agent, j: Job) => {
       const w = st.w,
         s = j.stretch;
       return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
@@ -884,7 +884,7 @@ const UPKEEP = {
   },
 };
 // the mender sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
-M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a) => M_sim_ironwork.takePole(st, a) });
+M_sim_methods.labour(UPKEEP.mend, { setOut: (st: State, a: Agent) => M_sim_ironwork.takePole(st, a) });
 // The timber and the booth's water as goals (VB-1812; design.md section 7, The task as a plan). The timber: a tree felled on the drawn
 // tile as the work ends (VB-1748), its timber a back load carried to the building site (`j.dest`); a carrier cut on the way leaves it
 // lying as the household's timber, which the stray method of its next timber goal carries to that goal's site. The booth's water:
@@ -901,7 +901,7 @@ Methods.carry(KINDS.timber, 'timber', {
   good: 'sitetimber',
   op: 'fell',
   to: 'dest',
-  run: (st: State, j: Job, g, at, a) => {
+  run: (st: State, j: Job, g, at, a: Agent) => {
     fellTree(st, st.w.trees[j.site] > 0 ? j.site : drawWood(st, st.villages[j.village]));
     a.load = TRAVEL.load;
   },
@@ -915,7 +915,7 @@ Methods.carry(KINDS.boothwater, 'boothwater', {
   name: 'drawn for the booth',
   op: 'draw',
   to: 'booth',
-  run: (st: State, j: Job, g, at, a) => {
+  run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = TRAVEL.load;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,
@@ -939,7 +939,7 @@ Methods.bring(KINDS.leftTimber, 'leftTimber', {
   look: 'logs',
   words: 'Carrying timber home from where it was left',
   // VB-1667: the firewood a household left at its landing when its house moved (`j.moving`) comes home as it was, a load's share
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a) =>
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) =>
     j.moving
       ? Stores.put(st, hh, 'wood', (ECON.woodPerTrip * a.load) / TRAVEL.load, 'moving')
       : Stores.put(st, hh, 'wood', ECON.woodPerTrip * Math.max(1, Math.round(a.load / TRAVEL.load)), 'timber'),
@@ -949,7 +949,7 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   back: TRAVEL.load,
   look: 'sack',
   words: 'Carrying grain home from where it was left',
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     const sum = Object.values(j.parts).reduce((x, y) => x + y, 0),
       parts = {};
     for (const c in j.parts) parts[c] = (j.parts[c] * a.load) / sum;

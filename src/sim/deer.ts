@@ -1,5 +1,5 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
-import type { Household, State, World, Job } from '../types.ts';
+import type { Household, State, World, Job, Agent } from '../types.ts';
 import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { wooded } from '../world/biomes.ts';
@@ -220,7 +220,7 @@ const KIND = {
   spot: onTile('roaming'),
   urgency: (st: State, j: Job, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
-  make: (st: State, a, j: Job, frac) => {
+  make: (st: State, a: Agent, j: Job, frac) => {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
@@ -234,6 +234,6 @@ const KIND = {
 M_sim_methods.trip(KIND, 'game', {
   look: 'game',
   words: 'Coming home from the hunt',
-  deliver: (st: State, j: Job, hh: Household, f, a) => game(st, hh, a.load),
+  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => game(st, hh, a.load),
 });
 export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };

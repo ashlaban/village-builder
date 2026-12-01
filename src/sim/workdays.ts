@@ -1,5 +1,5 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
-import type { State, Household, Job } from '../types.ts';
+import type { State, Household, Job, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -130,7 +130,7 @@ function workdayWork(st: State, v, at, c, post) {
   if (site >= 0 && hours > 0) post(`workclear:v${v.id}`, site, { village: v.id, hours }, 'workclear', own);
 }
 // Each step an adult works at the day's jobs, its hours are counted towards its turning out.
-function worked(st: State, j: Job, dt: number, a) {
+function worked(st: State, j: Job, dt: number, a: Agent | null) {
   if (!a) return;
   const v = st.villages[j.village],
     rec = called(v, cal(st.t)) ? v.workday : null;
@@ -219,7 +219,7 @@ function judge(st: State, v, c) {
 // The day's jobs left standing at its end: the village's, of the work day's kinds.
 const isWorkdayJob = (j: Job) => j.kind === 'workfence' || j.kind === 'workclear';
 // Where the pawn stands: round the stretch, as at mending; on the commons' tile, spread over it.
-const fenceSpot = (st: State, a, j: Job) => {
+const fenceSpot = (st: State, a: Agent, j: Job) => {
   const w = st.w,
     s = j.stretch;
   return [s.mx + (w.hx[j.site] - s.mx) * 0.25 + a.ox * 0.4, s.my + (w.hy[j.site] - s.my) * 0.25 + 3 + a.oy * 0.2];
@@ -275,7 +275,7 @@ const KINDS = {
   },
 };
 // its worker sets out with a fence pole from its house, if its household has one (VB-121, sim/ironwork)
-M_sim_methods.labour(KINDS.workfence, { setOut: (st: State, a) => M_sim_ironwork.takePole(st, a) });
+M_sim_methods.labour(KINDS.workfence, { setOut: (st: State, a: Agent) => M_sim_ironwork.takePole(st, a) });
 // Whether the routine is open to a village (VILLAGE_ROUTINES, sim/routines): it has a fence to close.
 const wanted = (st: State, v) => v.fence.length > 0;
 export { WORKDAY, KINDS, dayOf, wanted, judge, isWorkdayJob, households, edgeOf, isDay, begin, workOf, TASK };

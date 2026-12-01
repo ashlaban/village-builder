@@ -1,5 +1,5 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
-import type { Household, State, World, Job } from '../types.ts';
+import type { Household, State, World, Job, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
@@ -166,7 +166,7 @@ const KIND = {
   },
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
   // meanwhile, or the stock is full); a trip of peat brings ECON.woodPerTrip units, as a firewood trip does
-  make: (st: State, a, j: Job, frac, hh: Household) => {
+  make: (st: State, a: Agent, j: Job, frac, hh: Household) => {
     a.load = wants(st, hh, j.good) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
@@ -180,7 +180,7 @@ M_sim_methods.trip(KIND, 'earth', {
   look: 'basket',
   words: 'Carrying the load home',
   // home with the basket: its load into the store
-  deliver: (st: State, j: Job, hh: Household, f, a) => {
+  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => {
     if (a.load > 0) Stores.dug(st, hh, j.good, a.load);
   },
 });

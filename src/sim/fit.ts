@@ -1,5 +1,5 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
-import type { CommandOf, State, Household, Pawn } from '../types.ts';
+import type { CommandOf, State, Household, Pawn, Agent } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
@@ -110,16 +110,16 @@ function score(st: State, p: Pawn, j, c, memo, stand = 0) {
 // ---- a posted job weighed for a pawn (VB-1405): one evaluation, read-only and drawing nothing, for the matcher and the Actions list
 // (sim/opportunities); each adds its own policy of choosing: the matcher ranks and takes, the player chooses ----
 // Why pawn a may not take posted job j now, or null: it has no room, or it is not the pawn's to take (sim/eligibility).
-const takeBar = (st: State, a, j) =>
+const takeBar = (st: State, a: Agent, j) =>
   !isOpen(st, j) ? 'taken' : !eligible(st, j, st.pawns[a.id]) ? 'not theirs to take' : null;
 // The matcher's bar besides: a task held at the side, or a task that would take one held out of reach (offerWhy). The player may still
 // order such a one (the verb work checks the side, not the reach): a policy of the matcher, not the evaluation.
-const matchBar = (st: State, a, j) =>
+const matchBar = (st: State, a: Agent, j) =>
   takeBar(st, a, j) || ((a.mind || attentionOf(j) !== 'full') && offerWhy(st, a, j)) || null;
 // Pawn a's appraisal of posted job j: its bid, a number above 0 (its score, by the hands already at the job), or why it would not
 // bid, a string: the bar's (takeBar by default), 'not their work' or 'not worth the walk'. `stand`: the holder's mask where its caller
 // has it (VB-1545), else 0.
-function appraise(st: State, a, j, c, memo?, bar = takeBar, stand = 0) {
+function appraise(st: State, a: Agent, j, c, memo?, bar = takeBar, stand = 0) {
   const why = bar(st, a, j);
   if (why) return why;
   const s = score(st, st.pawns[a.id], j, c, memo, stand);
@@ -127,7 +127,7 @@ function appraise(st: State, a, j, c, memo?, bar = takeBar, stand = 0) {
   return s > 0 ? s * joined(j, j.claims.length) : 'not worth the walk';
 }
 // The matcher's bid of pawn a for job j: its appraisal, or -1 when it would not bid.
-function bid(st: State, a, j, c, memo) {
+function bid(st: State, a: Agent, j, c, memo) {
   const r = appraise(st, a, j, c, memo, matchBar);
   return typeof r === 'number' ? r : -1;
 }

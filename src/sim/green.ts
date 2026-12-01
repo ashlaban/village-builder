@@ -1,5 +1,5 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
-import type { State } from '../types.ts';
+import type { State, Agent } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -247,7 +247,7 @@ function greenWork(st: State, v, at, c, post) {
   post(`${s.kind}:v${v.id}`, s.place, { village: v.id, step: s, hours: s.hours }, s.kind, own);
 }
 // Where the pawn stands at the green's work: round the tile's middle, the well a little below it (where the page draws the sweep).
-const spot = (dy) => (st: State, a, j) => [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + dy + a.oy * 0.3];
+const spot = (dy) => (st: State, a: Agent, j) => [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + dy + a.oy * 0.3];
 // The job kinds (sim/kinds takes them in), a village duty (ROLES' `duty`, sim/roles).
 const KINDS = {
   green: {
@@ -325,7 +325,7 @@ M_sim_methods.carry(KINDS.wellstone, 'wellstone', {
   source: true,
   why: 'no stone free on the heap',
   to: 'well',
-  run: (st: State, j, g, at, a) => {
+  run: (st: State, j, g, at, a: Agent) => {
     a.load = stoneTaken(st, j);
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

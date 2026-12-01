@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State, Job } from '../types.ts';
+import type { State, Job, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -178,7 +178,7 @@ on('planReviewed', (st, d) => {
   offerUpkeep(st, d.plan.holder, hh.holder === null ? { household: hh.id } : hh.holder);
 });
 // A village's review (sim/routines villageSteps), its alderman acting: its facilities' upkeep.
-function villageUpkeep(st: State, v, a) {
+function villageUpkeep(st: State, v, a: Agent) {
   if (st.facilities && st.facilities.length) offerUpkeep(st, { type: 'village', id: v.id }, a);
 }
 // ---- the work: a stage raised, a facility mended ----

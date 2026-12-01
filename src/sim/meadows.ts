@@ -1,5 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
-import type { Field, Household, State, World, Job } from '../types.ts';
+import type { Field, Household, State, World, Job, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -318,7 +318,7 @@ function hayLaid(m, n) {
   m.stage = 'mown';
 }
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
-function hayIn(st: State, m, hh: Household, f, a) {
+function hayIn(st: State, m, hh: Household, f, a: Agent) {
   hh.hay += a.load * TRAVEL.hay;
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
@@ -472,15 +472,15 @@ const cocks = (g) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
 M_sim_methods.carry(KINDS.hay, 'hay', {
   look: 'hay',
   words: 'Carrying hay to the barn',
-  deliver: (st: State, j: Job, hh: Household, f, a) => hayIn(st, j.meadow, hh, f, a),
+  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => hayIn(st, j.meadow, hh, f, a),
   name: 'from the cocks',
   op: 'rake',
   source: true,
   why: 'no hay in the meadow',
   cart: true,
   reload: TRAVEL.hayReload,
-  setDown: (st: State, j: Job, a) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
-  run: (st: State, j: Job, g, at, a, cap) => {
+  setDown: (st: State, j: Job, a: Agent) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
+  run: (st: State, j: Job, g, at, a: Agent, cap) => {
     a.load = hayLoad(j.meadow, cap);
   },
   met: (st: State, g) => g.job.meadow.stage !== 'mown',

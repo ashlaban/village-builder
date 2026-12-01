@@ -1,5 +1,5 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
-import type { Household, State, Job, Herd, World } from '../types.ts';
+import type { Household, State, Job, Herd, World, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
@@ -164,7 +164,7 @@ function straight(w: World, from, to) {
 // The route a herder walks with its herds between its household's pasture at the end of the way out and anywhere farther (sim/legs
 // setOut), or null for the cheapest route: from `from` to the way's tile nearest it, along the way, and from the way's end to the
 // pasture; the reverse coming home. Two routes from the cache and the way's tiles: no search of its own (VB-446).
-function droveRoute(st: State, a, from, to, cls) {
+function droveRoute(st: State, a: Agent, from, to, cls) {
   const pw = st.pawns[a.id],
     hh = pw && pw.household !== null ? st.households[pw.household] : null,
     pa = hh && hh.pasture;
@@ -302,10 +302,10 @@ const KIND = {
   spot: onTile('roaming'),
   urgency: (st: State, j: Job, c, U) => U.herd,
   draw: (st: State, j: Job) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
-  held: (st: State, j: Job, a, c) => driveOut(st, st.households[j.owner.id], a.id, c),
+  held: (st: State, j: Job, a: Agent, c) => driveOut(st, st.households[j.owner.id], a.id, c),
   // the pressure is added by whole hours on the pasture, as each is completed (a part hour left when the herder leaves is not counted);
   // reckoned with the hours since (sim/agents, VB-472), from the hours done before
-  worked: (st: State, j: Job, dt: number, a, from) => {
+  worked: (st: State, j: Job, dt: number, a: Agent | null, from) => {
     for (let n = Math.floor(j.done + 1e-9) - Math.floor(from + 1e-9); n > 0; n--)
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },

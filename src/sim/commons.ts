@@ -1,5 +1,5 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
-import type { Household, State, Job, Pawn } from '../types.ts';
+import type { Household, State, Job, Pawn, Agent } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { DIMS, IDX, inForceAt } from './customs.ts';
 import { cal } from './rules.ts';
@@ -148,7 +148,7 @@ function brokenUp(st: State, j: Job) {
 }
 // A load of the common field's sheaves brought to the green (the kind `haul`): threshed there, its grain goes into the village store
 // (the village has no barn; the agent's reading). The last load is told in the village's log.
-function brought(st: State, j: Job, a) {
+function brought(st: State, j: Job, a: Agent) {
   const v = st.villages[j.village],
     n = a.load || 0;
   if (n > 0) Stores.put(st, v, Stores.grainGood(j.field.crop), n, 'harvest');
@@ -232,7 +232,7 @@ function helpLean(st: State, p: Pawn, vid) {
 // A common field shares the field's kinds (sim/fieldwork): three end otherwise for it. Its sheaves go into the village store, and its
 // clearing and breaking are the village's project, not a household's (VB-100). K: the field's kinds; sim/kinds joins what this gives.
 // The sheaves' delivery is said by the haul's method, on its unload step (VB-1820): a common field's goes to the village store.
-const toVillage = (deliver) => (st: State, j: Job, hh: Household, f, a) =>
+const toVillage = (deliver) => (st: State, j: Job, hh: Household, f, a: Agent) =>
   j.common ? brought(st, j, a) : deliver(st, j, hh, f, a);
 const common = (K) => ({
   ...K,

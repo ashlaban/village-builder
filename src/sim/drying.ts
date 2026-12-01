@@ -1,5 +1,5 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -214,7 +214,7 @@ function boatTarred(st: State, hh: Household) {
   if (hh.boat) hh.boat.tarred = st.t;
 }
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
-const nearHouse = (dx, dy) => (st: State, a, j: Job) => [
+const nearHouse = (dx, dy) => (st: State, a: Agent, j: Job) => [
   st.w.hx[j.farm.house] + dx + a.ox * 0.3,
   st.w.hy[j.farm.house] + dy + a.oy * 0.2,
 ];
@@ -222,7 +222,7 @@ const nearHouse = (dx, dy) => (st: State, a, j: Job) => [
 const fishing = (c) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
 // A fisher stands on the bank (j.site) at its edge toward the water j.water, never on the water's tile: 0.4 of the way from the bank's
 // centre to the water's, the edge lying at 0.5 (the rule in world/grid: a spot stays on its tile).
-const byWater = (st: State, a, j: Job) => {
+const byWater = (st: State, a: Agent, j: Job) => {
   const w = st.w,
     x = w.hx[j.site],
     y = w.hy[j.site];
@@ -245,7 +245,7 @@ const KINDS = {
     urgency: () => DRY.urgency,
     // the catch, made as the fishing ends (VB-1748), is laid by the rack, to be split and hung
     accrues: true,
-    make: (st: State, a, j: Job, frac) => {
+    make: (st: State, a: Agent, j: Job, frac) => {
       a.load = catchOf(st, j, frac);
     },
     // in the drying season, in a village by fishing water, while the household holds less dried fish than its head's target (by default
@@ -317,7 +317,7 @@ const KINDS = {
     urgency: (st: State, j: Job, c, U) => spareUrgency(st, j, U),
     // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)
     accrues: true,
-    make: (st: State, a, j: Job, frac) => {
+    make: (st: State, a: Agent, j: Job, frac) => {
       a.load = catchOf(st, j, frac); // the catch made as the fishing ends (VB-1748)
     },
     // in the fishing season, from its boat or the house's fishing ground (sim/drying): one trip, two while spare food is under FISH.secondDays
@@ -351,12 +351,12 @@ Targets.made({
 M_sim_methods.trip(KINDS.fish, 'fish', {
   look: 'fish',
   words: 'Carrying the catch home',
-  deliver: (st: State, j: Job, hh: Household, f, a) => potCatch(st, j, hh, a.load), // the catch, for the played pawn's sheet (VB-1118)
+  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => potCatch(st, j, hh, a.load), // the catch, for the played pawn's sheet (VB-1118)
 });
 M_sim_methods.trip(KINDS.rackfish, 'fish', {
   look: 'fish',
   words: 'Carrying the catch to the rack',
-  deliver: (st: State, j: Job, hh: Household, f, a) => {
+  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => {
     if (a.load > 0) Stores.put(st, hh, 'fish', a.load, 'catch');
   },
 });

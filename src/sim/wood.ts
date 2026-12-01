@@ -1,5 +1,5 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import { PEAT, TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -383,7 +383,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
   hours: WOOD_HOURS.cut,
   look: 'logs',
   words: 'Carrying firewood home',
-  run: (st: State, j, g, at, a) => {
+  run: (st: State, j, g, at, a: Agent) => {
     let n = 0;
     for (const l of cuttableAt(st, g.owner, at).piles) {
       if (n >= TRAVEL.load - 1e-9) break;
@@ -397,7 +397,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
     if (Lying.amountAt(st, g.at, 'cutpile', titled(g)) > 0) return false;
     return !cuttableAt(st, g.owner, g.at).n;
   },
-  deliver: (st: State, j, hh: Household, f, a) => {
+  deliver: (st: State, j, hh: Household, f, a: Agent) => {
     const n = (st.ECON.woodPerTrip * a.load) / TRAVEL.load;
     Stores.put(st, hh, 'wood', n, 'cutting');
     return n;

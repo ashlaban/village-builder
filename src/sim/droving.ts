@@ -1,5 +1,5 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
-import type { Household, State, Job, Herd } from '../types.ts';
+import type { Household, State, Job, Herd, Agent } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -294,7 +294,7 @@ M_sim_methods.carry(KIND, 'drove', {
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j: Job, g, at, a) => {
+  run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = 1;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

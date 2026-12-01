@@ -1,5 +1,5 @@
 // @sys sim/pose [material]: where a pawn is, read only: the tile at a map point, and a walker's place, pose and hours left, worked out from its leg
-import type { State } from '../types.ts';
+import type { State, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS } from './rules.ts';
 import { workTick } from './progress.ts';
@@ -28,12 +28,12 @@ function tileAt(st: State, x, y) {
   return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? r * w.COLS + col : -1;
 }
 // The tile the pawn is on now (placeOf: a walker along its leg).
-const tileHere = (st: State, a) => {
+const tileHere = (st: State, a: Agent) => {
   const [x, y] = placeOf(st, a);
   return tileAt(st, x, y);
 };
 // The tile the pawn's walk ends on (the last point of a.path).
-const endTile = (st: State, a) => {
+const endTile = (st: State, a: Agent) => {
   const p = a.path[a.path.length - 1];
   return tileAt(st, p[0], p[1]);
 };
@@ -66,7 +66,7 @@ VB.counter(
 );
 // Where the pawn is now, worked out from its leg: for a walk, the hours since its start along its route; else where it stands (a pawn at
 // work stands at its task's spot: the rows of a field are the page's).
-function placeOf(st: State, a) {
+function placeOf(st: State, a: Agent) {
   const l = a.leg;
   if (!a.path || !l || l.kind !== 'walk') return [a.x, a.y];
   VB.count.walkPlace++;
@@ -81,14 +81,14 @@ function poseAt(a, l, e, i, x, y) {
 }
 // Walk leg l ends e hours in (its end, a cut, a journey's night): the tiles entered so far are trodden, and the pawn stands where its
 // The hours a walk still takes from now.
-function walkHours(st: State, a) {
+function walkHours(st: State, a: Agent) {
   const l = a.leg;
   if (!a.path || !l || l.kind !== 'walk' || !l.h.length) return 0;
   return Math.max(0, l.h[l.h.length - 1] - (workTick(st) - l.t) / TICKS);
 }
 // The page's view of a pawn at time `at` (a tick, fractional: the page draws between steps, VB-474; the step now if absent): [x, y,
 // face, stride], a walker's worked out from its leg, ahead of the simulation by less than a step and never past the leg's due; read only.
-function poseOf(st: State, a, at = workTick(st)) {
+function poseOf(st: State, a: Agent, at = workTick(st)) {
   const l = a.leg;
   if (!a.path || !l || l.kind !== 'walk') return [a.x, a.y, a.face, a.stride || 0];
   const e = Math.max(0, Math.min(at, l.due) - l.t) / TICKS,
@@ -113,7 +113,7 @@ function stayOf(st: State, id: number) {
 }
 // The bed (design: Sleeping away from home, The bed): the tile pawn a's day starts from and ends at. Its household's house; away, its
 // stay's bed; on the road, where it stands; walking home from a stay, the house again.
-function bed(st: State, a) {
+function bed(st: State, a: Agent) {
   const s = a.away === undefined ? null : stayOf(st, a.id);
   if (s !== null && s.bed === null) return tileHere(st, a);
   if (s !== null && !s.back) return s.bed;

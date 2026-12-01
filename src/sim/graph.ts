@@ -1,5 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -141,11 +141,11 @@ function dissolved(st: State, hh: Household) {
   end(st, liveTo(st, 'holder', hh.id));
 }
 // A union begins or ends (sim/marriage, sim/lifecycle by sim/records noteUnionEnd).
-function wed(st: State, a, b, since = st.t || 0) {
+function wed(st: State, a: Agent, b, since = st.t || 0) {
   link(st, a, b, 'spouse', since);
   link(st, b, a, 'spouse', since);
 }
-function unwed(st: State, a, b) {
+function unwed(st: State, a: Agent, b) {
   if (!st.edges) return;
   end(
     st,
