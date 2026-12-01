@@ -1,5 +1,6 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
 import type { Household, State, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
@@ -145,7 +146,7 @@ VB.counter(
 // flag of a store is cleared. A household's first review in a season makes its seasonal plan from the template (VB-252); every review
 // reads the targets from the plan, writes those of today's values (the fields wanted, which the land step reads), notes the year's count
 // of its herds once it is held, and reserves the seed its unsown fields and its land project need (sim/stores counts it again when read).
-function reviewed(st: State, plan, c, why = 'day') {
+function reviewed(st: State, plan, c: Cal, why = 'day') {
   const hour = Math.floor(st.tick / TICKS);
   VB.count.planReview++;
   if (hour >= plan.nextReview) plan.nextReview = nextSlot(plan, cadence(st, plan), hour);

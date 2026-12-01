@@ -1,5 +1,6 @@
 // @sys sim/levies [agency]: the household's levy on its members (VB-1760; design.md section 7, The levy and own hours): the hours a day by season
 import type { Household, Job, Pawn, State, Village } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -123,7 +124,7 @@ function takenToday(st: State, id: number, day: number) {
 // taken (VB-1779), at most the
 // working day left; for the head pair, not levied, the working hours of the allotment's horizon as before (MATCH.day.horizon).
 // A clock hour of a member is its hands' worth of the levy, so the levy left in clock hours is the row's hours less the hours done.
-function capacity(st: State, hh: Household, p: Pawn, c) {
+function capacity(st: State, hh: Household, p: Pawn, c: Cal) {
   const e = entry(st, hh, p, c);
   if (!e || e[0] === null) return MATCH.day.horizon * (WORK[1] - WORK[0]);
   const day = Math.floor(st.t / DAY),
@@ -490,7 +491,7 @@ const copyOf = (o) => Object.fromEntries(Object.entries(o).map(([k, e]) => [k, e
 const WEEK = SEASON_DAYS / 3;
 // The levy hours a day member p brings its household's season plan, times its hands: its levy (levyOf); for the head pair, not levied
 // (the plan is theirs), the adult row's hours times their hands, the hours of their own they give the household's work by custom.
-function budgetHours(st: State, hh: Household, p: Pawn, c, day: number) {
+function budgetHours(st: State, hh: Household, p: Pawn, c: Cal, day: number) {
   const head = isHead(st, hh, p);
   if (!head && rowOf(st, hh, p) === null) return 0; // a child under 7, compiled only where it is allotted
   const e = entry(st, hh, p, c);
@@ -501,7 +502,7 @@ function budgetHours(st: State, hh: Household, p: Pawn, c, day: number) {
 // The outer levies' days of household hh this season from day `from` on, by game week, each in its window (VB-1767): each day
 // named in its week, and the days asked and not yet named in the first week they could be named for (their notice ahead, within the
 // window); [days a week, total]. Days not yet asked are not charged to any season until their levier asks them.
-function outerDays(st: State, hh: Household, c, from) {
+function outerDays(st: State, hh: Household, c: Cal, from) {
   const first = c.day - c.sday,
     w = [0, 0, 0];
   let n = 0;
@@ -562,7 +563,7 @@ VB.counter(
 );
 // The levy hours of household hh's members in each game week of the season of c, from its day on, less the outer levies' days: [weeks,
 // the outer days owed].
-function weeksOf(st: State, hh: Household, c) {
+function weeksOf(st: State, hh: Household, c: Cal) {
   const from = c.sday,
     first = c.day - c.sday,
     weeks = [0, 0, 0];
@@ -579,7 +580,7 @@ function weeksOf(st: State, hh: Household, c) {
 VB.counter('fitRow', 'Season steps with hours left set against the labour budget at a fit (sim/levies fit, VB-1778)');
 // The hours of plan's season due by each game week against `weeks` (levy hours a week), by the cumulative weekly comparison of fit:
 // {short (the largest shortfall), week (where it falls), rows ([week, step]), ends}.
-function shortOf(st: State, plan, hh: Household, c, weeks) {
+function shortOf(st: State, plan, hh: Household, c: Cal, weeks) {
   const ends = new Map();
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
     if (j.step === undefined || j.step === null) continue;
@@ -677,7 +678,7 @@ type Fit = {
   lowered?: Record<string, number>;
   demand?: number;
 };
-function fit(st: State, plan, hh: Household, c) {
+function fit(st: State, plan, hh: Household, c: Cal) {
   const key = seasonKey(c);
   VB.count.fitJudged++;
   const B = budget(st, hh, c),
@@ -917,7 +918,7 @@ VB.counter(
 // A keep's or a patron's: the days its household's season plan falls short of its labour budget (plan.fit.short over OUTER.hours,
 // rounded up), a day at a time from the levy with most days left; a debt's a quarter of its days; at summer's turn, the year's last
 // season, whatever is still owed. The window: from today to the season's last day, within the levy's term.
-function ask(st: State, hh: Household, c) {
+function ask(st: State, hh: Household, c: Cal) {
   const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o) => ASKED.has(o.source));
   if (!L.length) return;
   const last = c.day - c.sday + SEASON_DAYS - 1,
@@ -957,7 +958,7 @@ VB.counter(
 // ---- naming: the levied head's rule, or the verb name ----
 // What naming day d displaces of household hh's windowed work, by its head's reckoning: for each open task whose window (sim/windows
 // windowEnd) is still open on d, the hours of it left past what the household's hands can do from d to the window's end less the day's.
-function displaced(st: State, hh: Household, c, d, cap, by?) {
+function displaced(st: State, hh: Household, c: Cal, d, cap, by?) {
   const dy = c.season * SEASON_DAYS + c.sday + (d - c.day);
   let n = 0;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {

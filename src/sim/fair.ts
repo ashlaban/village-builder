@@ -1,5 +1,6 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
 import type { State, Household, Pawn, Offer } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -584,7 +585,7 @@ function tell(st: State) {
 }
 // Each hour while loads are out (sim/clock): at a fair's hours its dealers deal, at its last its line is told; at any hour a dealer
 // home again once its gathering is over puts its load into its household's store.
-function fairHour(st: State, c) {
+function fairHour(st: State, c: Cal) {
   const [h0, h1] = FAIR.hours;
   if (c.hour >= h0 && c.hour < h1) dealHour(st, c.hour - h0, h1 - h0);
   if (c.hour === h1) tell(st);

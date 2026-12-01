@@ -191,7 +191,7 @@ VB.counter(
 // demand is an offer to the member on the basis `demand`, which it answers by its judgement (sim/levies complies); a yes puts the task
 // into its list among its tasks given hands, with those hours. A head with no levied member demands nothing; a head on its own
 // commands is asked instead (the decision point `demand`, sim/points): the tasks still at risk are kept on the day (day.risk).
-function demandAtRisk(st: State, hh: Household, H, pairs, ctx, c, plan) {
+function demandAtRisk(st: State, hh: Household, H, pairs, ctx, c: Cal, plan) {
   const day = plan.day;
   if (hh.holder === null || !ctx.est.size) return;
   const risk = atRisk(st, hh, ctx, c);
@@ -532,7 +532,7 @@ function man(st: State, H, pairs, ctx) {
 // switchMargin; VB-107).
 // A call is not urgent (VB-1926; design.md, A load in hand): one with a load in hand brings it in first and comes after (the verb work,
 // args.call). No rule of the head's marks a call urgent; the head that is played does, by its verb (call, args.urgent).
-function call(st: State, hh: Household, p: Pawn, dj, top, c, memo, stand) {
+function call(st: State, hh: Household, p: Pawn, dj, top, c: Cal, memo, stand) {
   const a = st.agents[p.id],
     busy = !!a.job && attentionOf(a.job) === 'full';
   if (a.taking > st.tick) return; // keeping hours of its levy for itself (breach)
@@ -828,7 +828,7 @@ function abed(st: State, idle) {
   return up;
 }
 // The days of households `ids` allotted whole, in the order of their ids.
-function allotDays(st: State, ids, c) {
+function allotDays(st: State, ids, c: Cal) {
   // the households short of hands the morning's allotment finds, [[household id, hours short]], asked once it is over
   const ask = c.hour === WORK[0] - 1 ? [] : null;
   for (const id of [...ids].sort((x, y) => x - y)) {
