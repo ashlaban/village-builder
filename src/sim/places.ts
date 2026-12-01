@@ -284,7 +284,12 @@ function headPlace(st: State, hh: Household, due: number, { not = null, pool = n
 // `due`: kin first, then its opinion of the head, then the nearer, then the fewest hands a field. `anyHands`: it leaves whatever the
 // hands at home (one a head refused, VB-036, or whose master did not pay, VB-637). `not`: a head who has just refused it. 'made', or
 // why not.
-function askPlace(st: State, id: number, due: number, { not = null, anyHands = false } = {}) {
+function askPlace(
+  st: State,
+  id: number,
+  due: number,
+  { not = null, anyHands = false }: { not?: number | null; anyHands?: boolean } = {},
+) {
   const q = st.pawns[id];
   if (!q.alive || q.household === null) return 'gone';
   if (Number.isInteger(q.ask)) return 'held';
