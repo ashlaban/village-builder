@@ -281,10 +281,10 @@ function seedManual(w: World, seedNum: number, places) {
       throw Object.assign(new Error('No room for what was placed there'), { place: k });
     };
   const each = (key: string, fn) =>
-    list.forEach((p, k) => {
+    list.forEach((p, k: number) => {
       if (p[key] !== undefined && !fn(p, k)) no(k);
     });
-  list.forEach((p, k) => {
+  list.forEach((p, k: number) => {
     // villages and farms in the one order, as each takes its room from those after it
     if (p.village === undefined && p.farm === undefined) return;
     const at = p.farm !== undefined ? p.farm : p.village,
@@ -311,7 +311,7 @@ function seedManual(w: World, seedNum: number, places) {
   each('green', (p) => ByHand.greenAt(w, gen, p.green));
   each('field', (p) => ByHand.fieldAt(w, gen, p.field));
   const pawns = list
-    .map((p, k) =>
+    .map((p, k: number) =>
       p.pawn === undefined
         ? null
         : {

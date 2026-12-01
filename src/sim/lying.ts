@@ -81,7 +81,7 @@ function lay(st: State, a: Agent, j, kind: string, tile: number, x, y) {
 // Timber carried to a building step at `tile` whose plan is given up (sim/plans' leftWood) is put down where it lies, `n` in a.load's units:
 // a load of the household's, fetched home as firewood (the kind leftTimber, sim/building) or rotting at the frost.
 // `at` {x, y, of}: where it lies, if not the tile's foot, and what its delivery reads (VB-850: the grain of a gift, `of.parts` by crop).
-function leave(st: State, kind: string, n, tile: number, owner, at = {}) {
+function leave(st: State, kind: string, n: number, tile: number, owner, at = {}) {
   st.lyingSeq = (st.lyingSeq || 0) + 1;
   return add(st, {
     id: st.lyingSeq,
@@ -134,7 +134,7 @@ function strayOf(st: State, owner, kind: string, a: Agent, b) {
   return null;
 }
 // `n` of the owner's put down at `tile`: on the pile already there, or a new one (at {x, y, of} as `leave`).
-function put(st: State, kind: string, n, tile: number, owner, at = {}) {
+function put(st: State, kind: string, n: number, tile: number, owner, at = {}) {
   const l = pileAt(st, tile, kind, owner);
   if (!l) return leave(st, kind, n, tile, owner, at);
   l.n += n;

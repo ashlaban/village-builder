@@ -76,7 +76,7 @@ function cultureValues(st: State, id: number) {
     c = env.cultures[set ? set.culture : 0];
   return (c && c.values) || TRAITS.culture.oldNordic;
 }
-const meanOf = (cv, i) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
+const meanOf = (cv, i: number) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
 const traitOf = (st: State, id: number, i: number) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
 // ---- written at birth, at seed and at 15 ----

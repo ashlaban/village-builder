@@ -71,7 +71,7 @@ const counted = (st: State, hh: Household) => {
   // a household placed at the start is shod as placed
   if (hh.shoes === undefined && !hh.dissolved) Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
 };
-function carry(st: State, from, hh: Household, id) {
+function carry(st: State, from, hh: Household, id: number) {
   if (!from || from === hh || age(st, st.pawns[id]) < LEATHER.shodAge) return 0;
   counted(st, from);
   counted(st, hh);

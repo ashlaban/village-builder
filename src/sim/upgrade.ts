@@ -173,7 +173,7 @@ const upgrade = {
       tr = p ? p.plot.places[0] : { tile: f.house, kind: 'house', steps: Sites.houseSteps(st, f.house), i: 0 },
       clearing = tr.steps
         .slice(tr.i)
-        .map((k, n) => ({ kind: k, hours: M_sim_expansion.stepHours(st, { ...tr, i: tr.i + n }) })),
+        .map((k, n: number) => ({ kind: k, hours: M_sim_expansion.stepHours(st, { ...tr, i: tr.i + n }) })),
       list = [...clearing, ...(p ? p.plot.steps.slice(p.plot.open) : cottageSteps(f.house))],
       lack = p
         ? p.plot.open > WALLS
@@ -286,7 +286,7 @@ function makingSteps(st: State, f, hh: Household, what, p: ProjectPlan) {
   const list = p ? p.steps.slice(p.open) : makingOf(what).begin(st, hh, f).steps,
     out = [];
   let home = Stores.heldOf(hh, 'timber');
-  list.forEach((s, i) => {
+  list.forEach((s, i: number) => {
     if (s.timber) {
       const open = !!p && i === 0;
       let lack = open ? lacks(s, s.timber) : s.timber;

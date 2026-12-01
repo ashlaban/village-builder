@@ -162,7 +162,7 @@ function begin(st: State, a: Agent) {
 // Nobody sleeps on the ice (VB-808; design.md, The ground by season): a journey's leg that would stop for the night on ice, or on the
 // way onto it, stops instead at the end of the last stretch of its walk wholly on land, the shore, to cross in the morning. Segment k
 // of the walk runs from point k - 1 (the start for k = 0) to point k, reached at h[k] hours; a point's tile is the one it entered.
-function ashore(st: State, a: Agent, h, t, due) {
+function ashore(st: State, a: Agent, h, t: number, due) {
   const w = st.w,
     P = a.path,
     tiles = [tileAt(st, a.x, a.y)];
@@ -230,7 +230,7 @@ function nextLeg(t: number) {
 // rough ground, and the tile it enters there (-1 when it stays in the tile), whose wear the step adds to (sim/paths).
 // `near` (an idle stroll, VB-468): to a neighbouring tile it walks straight over, with no route search.
 // A walk in hand is cut first, where it has come to; the new one is a leg from there (begin). sim/agents' walkTo sets the pawn out.
-function setOut(st: State, a: Agent, tile, x: number, y: number, near) {
+function setOut(st: State, a: Agent, tile: number, x: number, y: number, near) {
   if (a.path) halt(st, a, false, true);
   const w = st.w,
     from = tileAt(st, a.x, a.y),

@@ -73,7 +73,7 @@ const meadowFert = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
-const meadowBar = (st: State, t, free, built, may) =>
+const meadowBar = (st: State, t: number, free, built, may) =>
   !SITE[st.w.biome[t]]
     ? 'only open meadow, marsh or heath makes a hay meadow'
     : st.w.river[t] || st.w.water[t]
@@ -121,7 +121,7 @@ const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within REACH steps' walk of
 // the house, and fewer than MAX meadows. The check of the head's verb (sim/commands, VB-253).
-function meadowWhy(st: State, f: Farmstead, hh: Household, t, built = builtTiles(st)) {
+function meadowWhy(st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
   if (f.meadows.length >= MAX) return `the farm has ${MAX} meadows, the most it keeps`;
   const d = bfs(st.w, f.house, REACH, walkable(st.w)).dist.get(t);

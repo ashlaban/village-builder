@@ -280,12 +280,12 @@ function own(st: State, id: number) {
 }
 const authored = (st: State, what, extra) => ({ ...make(st, what, null, extra), author: 'pawn' });
 // The index in `ahead` of the i-th task step, or -1 past the last (the tasks are the list's last steps).
-function goalAt(plan, i) {
+function goalAt(plan, i: number) {
   let n = 0;
   for (let k = 0; k < plan.ahead.length; k++) if (plan.ahead[k].what.goal && n++ === i) return k;
   return -1;
 }
-const put = (list, k, s) => (k < 0 ? list.push(s) : list.splice(k, 0, s));
+const put = (list, k: number, s) => (k < 0 ? list.push(s) : list.splice(k, 0, s));
 // The routine becomes `kinds`, in order; a kind kept keeps the day it was begun.
 function setRoutine(st: State, id: number, kinds) {
   const plan = own(st, id),
@@ -342,7 +342,7 @@ function taskStep(st: State, hid: number, key, kind, site, carries) {
   return null;
 }
 // Task i leaves the plan; `last`, if given, is kept as the last task that left.
-function dropTask(st: State, id: number, i, last) {
+function dropTask(st: State, id: number, i: number, last) {
   const plan = own(st, id);
   plan.ahead.splice(goalAt(plan, i), 1);
   if (last) plan.lastTask = last;
@@ -353,13 +353,13 @@ function moveTask(st: State, id: number, from, to) {
   put(plan.ahead, goalAt(plan, to), s);
 }
 // Task i is kept (on) or not: a kept step the default author never takes back (VB-1755).
-function keepTask(st: State, id: number, i, on) {
+function keepTask(st: State, id: number, i: number, on) {
   const s = own(st, id).ahead[goalAt(planFor(st, 'pawn', id), i)];
   if (on) s.kept = true;
   else delete s.kept;
 }
 // Task i is dated anew by `when` ({from, by}, either absent: undated that way).
-function dateTask(st: State, id: number, i, when) {
+function dateTask(st: State, id: number, i: number, when) {
   const s = own(st, id).ahead[goalAt(planFor(st, 'pawn', id), i)];
   delete s.from;
   delete s.by;

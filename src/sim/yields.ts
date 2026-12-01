@@ -39,7 +39,7 @@ function make() {
 }
 const of = (hh: Household) => hh.yields || (hh.yields = make());
 // A food operation, as sim/stores books it: n rations of `good` into a household for `why` (n > 0 only; what is taken out is no yield).
-function book(hh: Household, good, n, why) {
+function book(hh: Household, good, n: number, why) {
   if (!(n > 0)) return;
   const s = BY_KIND[why.kind];
   if (s === undefined) return;

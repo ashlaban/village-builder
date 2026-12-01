@@ -511,7 +511,7 @@ function lodging(st: State, h, at) {
 // away, from the household's grain above its seed, sim/away's pack) and walk to their beds, and one whose household cannot spare its
 // pack stays home; at the last step each gathering's days are called on its host's green, for those who go from home and those lodged.
 // The goods a household means to exchange are the fair's (VB-302): its dealer loads them as it sets out ('gatheringSetOut').
-function packStep(st: State, n) {
+function packStep(st: State, n: number) {
   const year = cal(st.t).year,
     hosts = gatherings(st).filter((g) => g.year === year && st.t < whenHeld(st, g.host, year)[1]);
   if (!hosts.length) return;
@@ -610,7 +610,7 @@ Decisions.defineKind('border', {
       let k = said !== null && said < S.length ? said : pick;
       if (said === null && q.rule === 'meeting') {
         let best = -Infinity;
-        q.claims.forEach((c, i) => {
+        q.claims.forEach((c, i: number) => {
           const e = esteem(st, id, c.by.id);
           if (e > best + 1e-9) ((best = e), (k = i));
         });
@@ -733,11 +733,11 @@ function matches(st: State, h, present) {
 // (when there are any: VB-297 and VB-298 count them),
 // who dealt at its fair and what changed hands (sim/fair's count of the fair, st.fair: read, never written here; the fair has no line of
 // its own), what failed for want of change, the hard bargains, and the ale poured. Reads only.
-function report(st: State, h, n, from) {
+function report(st: State, h, n: number, from) {
   const g = choiceOf(st, h),
     year = cal(st.t).year,
     list = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`),
-    count = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    count = (k: number, one, many) => `${k} ${k === 1 ? one : many}`;
   const came = [...from].filter((v) => v !== h).sort((a, b) => a - b),
     fair = st.fair && st.fair.fairs.find((r) => r.host === h && r.year === year);
   const moved = fair

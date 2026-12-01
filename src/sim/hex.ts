@@ -98,7 +98,7 @@ function landComponents(w: World) {
 // open tiles round it would no longer reach each other going round it (looked for within CUT_REACH steps, so a long way round counts
 // as none). shut(j): no route crosses j (off the map, water, a house); house(j): a house stands on j.
 const CUT_REACH = 10;
-function cutsOff(w: World, t, shut, house) {
+function cutsOff(w: World, t: number, shut, house) {
   const open = [];
   for (let k = 0; k < 6; k++) {
     const j = w.nb[t * 6 + k];
@@ -125,7 +125,7 @@ function cutsOff(w: World, t, shut, house) {
 // Would a house on tile t close the green at `center` in? The green keeps ways out on every side (Kim, VB-402): of the six tiles round
 // it at most GREEN_HOUSES bear a house, and never two side by side. True when t is one of the six and breaks that.
 const GREEN_HOUSES = 3;
-function rimFull(w: World, center, t, house) {
+function rimFull(w: World, center, t: number, house) {
   let at = -1,
     n = 0;
   for (let k = 0; k < 6; k++) {

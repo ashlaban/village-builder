@@ -7,9 +7,9 @@ import * as M_draw_season from './season.ts';
 
 // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
 // Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
-const width = (w: World, i) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
+const width = (w: World, i: number) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
-function bend(w: World, i) {
+function bend(w: World, i: number) {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
   const h = Math.imul(i ^ 0x5bd1e995, 2654435761) >>> 0,
     a = ((h & 1023) / 1024) * 2 * Math.PI,
@@ -43,7 +43,7 @@ function dot(w: World, x, y, s) {
   return ((k ^ (k >>> 16)) >>> 0) / 4294967296;
 }
 // The tiles that flow into tile i, and the one that carries most water (a lake always does): the river's own course; the rest join it.
-function inflows(w: World, i) {
+function inflows(w: World, i: number) {
   const r = [];
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
@@ -51,8 +51,8 @@ function inflows(w: World, i) {
   }
   return r;
 }
-const carries = (w: World, k) => (w.water[k] ? Infinity : w.river[k]);
-const mainInflow = (w: World, i) =>
+const carries = (w: World, k: number) => (w.water[k] ? Infinity : w.river[k]);
+const mainInflow = (w: World, i: number) =>
   inflows(w, i).reduce((m, k) => (m < 0 || carries(w, k) > carries(w, m) ? k : m), -1);
 // The joint where water passes from tile a to tile b, halfway between their bends (so on their shared edge), and the river's width
 // there: a mouth or lake outlet opens to 1.6 times the river; the main course takes the mean of the two tiles, a tributary its own.
@@ -77,7 +77,7 @@ function meander(w: World, x, y, wd) {
 // The river through land tile i as lines of points [x, y, width, dry]: one per inflow, from its joint (or one from the spring at a
 // source), past the bend to the joint downstream. A line runs on into a lake or the sea and widens there, dry falling from 1 to 0,
 // so the banks stop at the shore and the channel fades out.
-function lines(w: World, i) {
+function lines(w: World, i: number) {
   if (!w.river[i] || w.water[i]) return [];
   const b = bend(w, i),
     wi = width(w, i),
@@ -85,7 +85,7 @@ function lines(w: World, i) {
     c = joint(w, i, to),
     wc = jointWidth(w, i, to),
     main = mainInflow(w, i);
-  const q = (u, v, z, t) => (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * z;
+  const q = (u, v, z, t: number) => (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * z;
   const into = (pts, p, wd, before) => {
     // three points on from p, away from the bend, into the water
     const l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1,

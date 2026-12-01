@@ -41,7 +41,7 @@ function position(ctx, rand: () => number) {
   return first ? [...height, ...dist] : [...dist, ...height];
 }
 // The ground of the house tile and its six neighbours, for feature; and the kind of ground within 2 steps, for landmark.
-function around(w: World, t, steps) {
+function around(w: World, t: number, steps) {
   const g = { coast: false, woods: 0, pine: 0, hills: 0, marsh: 0, beach: 0, open: 0 };
   for (const [j] of bfs(w, t, steps, () => true).dist) {
     if (w.water[j]) g.coast = true;
@@ -60,7 +60,7 @@ function around(w: World, t, steps) {
 }
 const kindOf = (g) =>
   g.coast ? 'coast' : g.woods >= 4 ? 'woods' : g.hills >= 3 ? 'hills' : g.marsh >= 2 ? 'marsh' : 'open';
-const landKind = (w: World, t) => kindOf(around(w, t, 2));
+const landKind = (w: World, t: number) => kindOf(around(w, t, 2));
 // feature: by what lies at the house, the rarer first: water, marsh, a hill, stony ground, wood, open land (Strandgården, Kärrgården,
 // Backgården, Stengården, Lundgården, Ängsgården).
 function feature(ctx) {
@@ -82,8 +82,8 @@ function age(ctx) {
   if (ctx.fresh) return ['Nygården', 'Nybygget'];
   const n = ctx.f.fields.length,
     others = (ctx.farms || []).filter((g: Farmstead) => g !== ctx.f).map((g: Farmstead) => g.fields.length);
-  const most = others.length && others.every((k) => k < n),
-    least = others.length && others.every((k) => k > n);
+  const most = others.length && others.every((k: number) => k < n),
+    least = others.length && others.every((k: number) => k > n);
   return [...(most ? ['Storgården'] : []), ...(least ? ['Lillgården'] : []), 'Gammelgården'];
 }
 // landmark: by the surroundings within 2 steps: shore, woods, hills, marsh, or open land (Strand, Lunden, Backa, Myra, Ängen...). The
@@ -164,7 +164,7 @@ const prefsOf = (st: State, villageId) => {
 };
 // A random stream of its own for a farm named in play and for a village (mulberry32 seeded by the house or centre tile; `salt` keeps
 // a village's stream apart from its farm's), so naming never shifts the layout's stream or the simulation's (st.rng), and so their history.
-const tileRand = (t, salt = 0) => {
+const tileRand = (t: number, salt = 0) => {
   let a = (Math.imul(t + 1, 0x9e3779b1) ^ salt) >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -178,7 +178,7 @@ const tileRand = (t, salt = 0) => {
 // weighs n, the last 1.
 const farmOrder = (prefs, rand: () => number) =>
   weighed(
-    prefs.map((g, k) => [g, prefs.length - k]),
+    prefs.map((g, k: number) => [g, prefs.length - k]),
     rand,
   );
 // The name of farm f by the generators in `order` (by default the first preference's, drawn by weight): the first name not in
@@ -216,7 +216,7 @@ const VILLAGE = {
   prefs: { founder: 3, mother: 1 },
 };
 // The ground within VILLAGE.reach steps of tile t: counts by kind, and whether t lies on an island of at most VILLAGE.isle tiles.
-function ground(w: World, t) {
+function ground(w: World, t: number) {
   const g = {
     n: 0,
     water: 0,

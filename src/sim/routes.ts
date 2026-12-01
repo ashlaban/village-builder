@@ -296,7 +296,7 @@ const qOf = (cols: number, i: number) => {
   const y = (i / cols) | 0;
   return (i % cols) - ((y - (y & 1)) >> 1);
 };
-function note(cells, cols, t) {
+function note(cells, cols, t: number) {
   const y = (t / cols) | 0,
     c = (y >> 4) * ((cols + CELL - 1) >> 4) + ((t % cols) >> 4),
     a = cells.get(c);

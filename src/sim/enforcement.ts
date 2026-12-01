@@ -544,7 +544,7 @@ on('died', (st: State, d) => {
 });
 // ---- the days worked off (design.md, Remedies: each hour is booked against the debt) ----
 VB.counter('debtDaysGiven', 'Days of work given against a debt, worked or commuted, in days (sim/enforcement, VB-315)');
-Obligations.onPaid('days', (st: State, x, n, why) => {
+Obligations.onPaid('days', (st: State, x, n: number, why) => {
   if (x.debt === undefined) return;
   const o = st.obligations[x.debt];
   VB.count.debtDaysGiven += n;

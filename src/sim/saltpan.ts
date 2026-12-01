@@ -33,7 +33,7 @@ import { mayDig } from './dig.ts';
 // is kept outdoors); urgency: a side craft's (MATCH.urgency's scale), as digging's and tar's: done in the household's slack.
 const SALT = { reach: 12, hours: 10, yield: 10, fuel: 1, stock: 10, seasons: [0, 1, 2], urgency: 0.5 };
 const today = (st: State) => Math.floor(st.t / DAY);
-const isSpring = (w: World, t) => !!w.deposit && w.deposit[t] === DEPOSIT.SALT;
+const isSpring = (w: World, t: number) => !!w.deposit && w.deposit[t] === DEPOSIT.SALT;
 VB.counter(
   'saltGround',
   'Tiles within reach of a house searched for its salt spring, when its want opens, at most once a year (sim/saltpan; VB-700)',

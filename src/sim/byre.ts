@@ -653,7 +653,7 @@ function autumnCounts(st: State) {
 // Why `actor` cannot choose household id's cull now (args.animals the list, or none for the count's rule), or null: it is the head (a
 // household with none, its own act), the household lives with herds, it is autumn from the count day, and each animal named is one of its
 // herds' (cattle by head, sheep by kind, no more of a kind than the flock holds).
-function cullWhy(st: State, actor, id, args) {
+function cullWhy(st: State, actor, id: number, args) {
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
   if (Number.isInteger(actor)) {

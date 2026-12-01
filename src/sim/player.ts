@@ -116,7 +116,7 @@ function queue(st: State, id: number, cmd) {
     pawnWhy(st, id) || command(st, { actor: id, verb: 'queue', target: null, args: { cmd: what }, source: 'player' })
   );
 }
-function unqueue(st: State, id: number, i) {
+function unqueue(st: State, id: number, i: number) {
   return pawnWhy(st, id) || command(st, { actor: id, verb: 'unqueue', target: null, args: { i }, source: 'player' });
 }
 function setAuto(st: State, id: number, on) {

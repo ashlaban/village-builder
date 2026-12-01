@@ -375,14 +375,14 @@ function takeGoods(st: State, hh: Household) {
 }
 // The goods of an estate (takeGoods' form, as the frost has left them) put into household `to`'s stores, as handed on.
 function putGoods(st: State, to, goods) {
-  const whole = (good, n) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
+  const whole = (good, n: number) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
     if (good === 'cloth' || good === 'larder' || good === 'ale') continue;
     const n = whole(good.split('/')[0], goods[good]);
     if (n > 1e-9) Stores.put(st, to, good, n, ESTATE);
   }
   if (goods.cloth)
-    goods.cloth.forEach((n, grade) => {
+    goods.cloth.forEach((n: number, grade) => {
       const m = whole('cloth', n);
       if (m > 0) Stores.put(st, to, 'cloth', m, { ...ESTATE, grade });
     });

@@ -197,7 +197,7 @@ const roofAt = (st: State, b) => {
   return M_sim_building.boothAt(st, b) ? 'booth' : 'none';
 };
 // The booth at tile t is gone (sim/building's rot): the stays that slept under it are under the open sky.
-const unroof = (st: State, t) => {
+const unroof = (st: State, t: number) => {
   for (const s of st.away) if (s.bed === t && s.roof === 'booth') s.roof = 'none';
 };
 // Booth b is raised (sim/building): the stays at its tile under the open sky that it is open to sleep under its roof, BOOTH.sleeps at most.

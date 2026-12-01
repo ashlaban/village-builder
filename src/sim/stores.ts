@@ -112,7 +112,7 @@ KINDS.push('shear', 'spin', 'weave'); // VB-362: fleeces shorn at the fold (sim/
 // The calendar year (as cal(hour).year) of the hour the clock is working through (sim/clock, st.tick): midnight's work belongs to the day it starts.
 const yearNow = (st: State) => Math.floor(st.tick / (YEAR * TICKS)) + 1;
 // Adds to the year's total; this year's totals are the last ones, so the search stops at the first earlier year.
-function fold(holder: Store, year, kind, good: string, n: number) {
+function fold(holder: Store, year: number, kind, good: string, n: number) {
   const T = holder.totals;
   for (let i = T.length - 1; i >= 0 && T[i].year === year; i--) {
     const x = T[i];
@@ -739,7 +739,7 @@ function close(st: State, hh: Household) {
   hh.poured = [];
 }
 // The sum of a holder's totals of one routine kind in a calendar year (its entries are read from the ledger as before).
-function yearSum(holder: Store, kind, year) {
+function yearSum(holder: Store, kind, year: number) {
   let n = 0;
   for (const x of holder.totals) if (x.year === year && x.kind === kind) n += x.n;
   return n;

@@ -63,7 +63,7 @@ const wanted = (st: State, v: Village) => !v.green && (!!greenOf(st, v) || house
 // Ground a green may lie on: open meadow or heath, not water or a river's course, not in use (a house, field, meadow, plot), not in the
 // village's wood, and land the village may take in (its outland, or wilderness nobody claims; sim/territory).
 const OPEN = new Set([B.MEADOW, B.HEATH]);
-const open = (st: State, v: Village, t, wood) => {
+const open = (st: State, v: Village, t: number, wood) => {
   const w = st.w;
   return (
     OPEN.has(w.biome[t]) &&

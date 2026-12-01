@@ -66,7 +66,7 @@ const herdLoad = (st: State, hh: Household) => {
 };
 // A tile the household's herds may graze: open land or wood (by its grass), not a field, a house, a green or a meadow but the farm's own
 // mown and carried (its aftermath), not another household's. `greens`: the villages' centres, when the caller has them.
-function grazable(st: State, hh: Household, t, greens = null) {
+function grazable(st: State, hh: Household, t: number, greens = null) {
   const w = st.w,
     f = st.farmsteads[hh.farmstead];
   if (!HERD.herding.grass[w.biome[t]] || w.water[t] || w.river[t] || (st.owner[t] > 0 && st.owner[t] !== hh.id + 1))
@@ -78,13 +78,13 @@ function grazable(st: State, hh: Household, t, greens = null) {
 // the infield to the outland pastures; Infield, outland and wilderness: the outland is the village's common pasture) ----
 // A tile of village v's outland: its own land (its green, farms and plots are turned away by `open`, none grazable), or free land it
 // claims as outland.
-function ofOutland(st: State, v: Village, t) {
+function ofOutland(st: State, v: Village, t: number) {
   const n = st.owner[t];
   if (n === -v.id - 1) return true;
   return n === 0 && claimsOn(st, t).some((c) => c.by.type === 'village' && c.by.id === v.id && c.why === 'outland');
 }
 // Open pasture for any herd: grass, no water, not in use, not a green.
-const open = (st: State, t, greens) =>
+const open = (st: State, t: number, greens) =>
   !!HERD.herding.grass[st.w.biome[t]] && !st.w.water[t] && !st.w.river[t] && !st.used.has(t) && !greens.has(t);
 VB.counter(
   'pastureTiles',
@@ -177,7 +177,7 @@ function droveRoute(st: State, a: Agent, from, to, cls) {
     way = v && v.droveway,
     w = st.w;
   if (!way || way.to !== pa.to || way.tiles.length < 2) return null;
-  const near = (t) => hexSteps(w, way.to, t) <= HERD.herding.around,
+  const near = (t: number) => hexSteps(w, way.to, t) <= HERD.herding.around,
     out = near(to) && !near(from);
   if (!out && !(near(from) && !near(to))) return null;
   const far = out ? from : to,

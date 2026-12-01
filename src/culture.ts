@@ -81,7 +81,7 @@ function initPerson(p: Pawn, att) {
 }
 // A cause is a long agenda: taken up at year t it moves the pawn's own attitude a step towards it at once (P.advocacyJump), and the pawn
 // may take up no other until P.causeEvery years have passed (causeFree), though it may lay the cause down (dim null) at any time.
-function advocate(p: Pawn, dim, opt, until, t, natural?) {
+function advocate(p: Pawn, dim, opt, until, t: number, natural?) {
   if (dim === null) {
     p.advocate = null;
     // laid down within its first season (t: the year now), the cause starts no wait (P.causeGrace)

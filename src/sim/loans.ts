@@ -87,7 +87,7 @@ function refuses(st: State, from, by, to) {
 }
 // What lender `from` lends household `to` of the n it lacks: in whole sacks, at most what it spares; 0 when it refuses. Seed
 // (VB-1973) is lent in the sacks that cover what is short, a field's seed being of no use in part.
-function lends(st: State, from, by, to, n, seed = false) {
+function lends(st: State, from, by, to, n: number, seed = false) {
   if (refuses(st, from, by, to)) return 0;
   const most = Math.floor(spareOf(st, from) / LOAN.sack + 1e-9);
   return Math.min(most, seed ? Math.ceil(n / LOAN.sack - 1e-9) : Math.floor(n / LOAN.sack + 1e-9)) * LOAN.sack;
@@ -132,7 +132,7 @@ function seedShort(st: State, hh: Household) {
 }
 // Of n lent as seed, what each crop short is asked for, in whole rations, at most its short: {crop: rations}; the rest of n is the
 // lender's proportion (sim/gifts fetchGift). VB-2045
-function cropsFor(by, n) {
+function cropsFor(by, n: number) {
   const out = {};
   let left = n;
   for (const k of CROP_LIST) {
@@ -150,7 +150,7 @@ function cropsFor(by, n) {
 //   household's grain again (freed at its next review); the loan is repaid in grain at the end of autumn, as a grain loan is. Written
 //   only here.
 // @notstock household.seedLent: ledgers and statistics of what moved (sim/stores, sim/hunger)
-function lendSeed(st: State, hh, n, until) {
+function lendSeed(st: State, hh, n: number, until) {
   const r = hh.seedLent;
   if (r) {
     r.lent += n;

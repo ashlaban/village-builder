@@ -100,7 +100,7 @@ function feast(st: State, f: Farmstead, present, barrels) {
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return null;
   const excess = surplus(st, hh);
   if (!(excess > 0)) return null;
-  const eaters = present.filter((id) => {
+  const eaters = present.filter((id: number) => {
     const p = st.pawns[id];
     return p.alive && (p.feast === undefined || st.t - p.feast.t >= DAY); // one feast a day
   });

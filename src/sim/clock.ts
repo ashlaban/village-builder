@@ -771,7 +771,7 @@ function stepsIn(hours: number) {
     throw new Error(`advance: ${hours} hours is not a whole number of 6-minute steps`);
   return n;
 }
-function ticking(st: State, hours, each) {
+function ticking(st: State, hours: number, each) {
   for (let n = stepsIn(hours); n > 0; n--) {
     st.tick++;
     st.t = st.tick / TICKS;

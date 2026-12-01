@@ -237,7 +237,7 @@ const owed = (st: State, party, as = 'creditor', kind: string | null = null) =>
 // way (animals led, hours worked) and are only booked. A levy's days count as worked only for the reason 'days worked' (a day
 // commuted is paid, not worked: VB-1769). One met leaves the caches: the caller tells the payment, which knows its words.
 // Returns null, or why not.
-function fulfil(st: State, id: number, n, why, goods = null) {
+function fulfil(st: State, id: number, n: number, why, goods = null) {
   const list = (Array.isArray(id) ? id : [id]).map((k) => st.obligations[k]);
   if (!list.every((o) => o && isLive(o))) return 'the obligation is closed';
   if (!(n > 0) || n > list.reduce((s, o) => s + left(o), 0) + 1e-9) return 'more than is owed';
@@ -433,7 +433,7 @@ function step(st: State) {
 // ---- the heirs' shares (design.md, Handover and shares: Shares still owed) ----
 // Household hh owes pawn id n rations of its share. As pawn.owedFrom did, the farm that owes last owes all: what earlier farms still
 // owe the pawn passes to hh (VB-1155 gives each farm its own debt).
-function oweShare(st: State, hh: Household, id: number, n) {
+function oweShare(st: State, hh: Household, id: number, n: number) {
   // each share keeps its debtor: a sibling owed by two farms is paid by each (VB-1155)
   return create(st, {
     kind: 'share',

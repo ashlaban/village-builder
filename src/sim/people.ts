@@ -120,7 +120,7 @@ function handHouseholds(R, farmsteads, sizes, fill, people) {
     marry(R, man, wife, 1 + ((rand() * 4) | 0));
   }
   let refused = -1;
-  people.forEach((p, k) => {
+  people.forEach((p, k: number) => {
     const f = farmsteads[p.farm];
     if (refused >= 0 || !f || fill[f.id] === 'ruin' || (f.household === null && p.age < 18)) {
       if (refused < 0) refused = k;
