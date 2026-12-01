@@ -80,8 +80,9 @@ function headPoints(st: State, hid: number, out) {
   if (hh.farmstead !== null && choice(st, hh, plan)) {
     out.push({ point: 'allot', body, which: a.which ? 'afternoon' : 'morning', deadline: a.at });
     // work at risk with the levies spent (VB-1779): demand more, or not, by the hour
-    const risk = plan.day && plan.day.risk;
-    if (risk && plan.day.made === Math.floor(st.tick / TICKS))
+    const day = plan.day,
+      risk = day && day.risk;
+    if (day && risk && day.made === Math.floor(st.tick / TICKS))
       for (const [key, work] of risk)
         if (st.jobs.has(key)) out.push({ point: 'demand', body, key, work, deadline: Math.floor(st.t) + 1 });
   }

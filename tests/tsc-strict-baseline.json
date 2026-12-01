@@ -42,7 +42,6 @@
  "src/sim/courting.ts": 11,
  "src/sim/crowding.ts": 12,
  "src/sim/customs.ts": 9,
- "src/sim/day.ts": 70,
  "src/sim/days.ts": 3,
  "src/sim/deaths.ts": 1,
  "src/sim/decisions.ts": 15,

@@ -19,7 +19,7 @@
  "src/sim/gathering.ts:settleGatherings": 68,
  "src/sim/enforcement.ts:hear": 70,
  "src/sim/levies.ts:fit": 63,
- "src/sim/day.ts:slotIn": 96,
+ "src/sim/day.ts:slotIn": 90,
  "src/sim/jobs.ts:refreshJobs": 140,
  "src/sim/heirranking.ts:heirRanking": 80,
  "src/sim/heirs.ts:transfer": 136,
