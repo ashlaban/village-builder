@@ -174,7 +174,7 @@ VB.counter(
 // settled. As in findRoute, `from` and the targets may be closed tiles (a closed target is reached, never walked through). It reuses the
 // world's scratch buffers and one heap, and allocates nothing per tile; the tiles it settles are counted in VB.count.reachSettled.
 // The costs are findRoute + routeCost's, to rounding (the sums are made the same way, from `from`).
-function reachCosts(w: World, from, maxCost, targets, out = new Array(targets.length)) {
+function reachCosts(w: World, from: number, maxCost: number, targets: number[], out = new Array(targets.length)) {
   const S = buffers(w),
     { g, mark, shut, tgt, time } = S,
     run = ++S.run,
@@ -296,7 +296,7 @@ const qOf = (cols: number, i: number) => {
   const y = (i / cols) | 0;
   return (i % cols) - ((y - (y & 1)) >> 1);
 };
-function note(cells, cols, t: number) {
+function note(cells, cols: number, t: number) {
   const y = (t / cols) | 0,
     c = (y >> 4) * ((cols + CELL - 1) >> 4) + ((t % cols) >> 4),
     a = cells.get(c);
@@ -311,7 +311,7 @@ VB.counter(
   'routeCheck',
   'Changed tiles and cells read in testing a route set aside before it is taken back (sim/routes untouched, VB-1563)',
 );
-function untouched(cols, p, c, cells) {
+function untouched(cols: number, p, c, cells) {
   if (!cells.size) return true;
   const from = p[0],
     to = p[p.length - 1],
@@ -382,7 +382,7 @@ function takeKept(st: State, k: number) {
   return e[0];
 }
 // A route just searched for: its cost noted, so that it can be set aside.
-function searched(st: State, k, p) {
+function searched(st: State, k: number, p) {
   if (p.length > 1) costs(st).set(k, buffers(st.w).found);
 }
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
@@ -446,7 +446,7 @@ function canWalk(st: State, from: number, to: number) {
 }
 // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
 // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
-const byLandAllYear = (st: State, from, to) => M_sim_walking.summerReach(st.w, from, to, ROUTE.reach);
+const byLandAllYear = (st: State, from: number, to: number) => M_sim_walking.summerReach(st.w, from, to, ROUTE.reach);
 // A walk refused for want of a route: counted (VB-329).
 const refused = (st: State) => st.routeFallbacks++;
 // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of

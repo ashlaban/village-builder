@@ -250,7 +250,7 @@ on('health', (st, d) => {
   });
   if (pl.days.length > DAYS_KEPT) pl.days.shift();
 });
-const round1 = (x) => Math.round(x * 10) / 10;
+const round1 = (x: number) => Math.round(x * 10) / 10;
 // What the played pawn's last act yielded, in words for its sheet (null with none): "Fishing: 6.2 rations of fish brought home", or the
 // task's name done, with the farm where it was done.
 function yieldWords(st) {

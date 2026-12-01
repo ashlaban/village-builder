@@ -17,7 +17,7 @@ const fit = (n: number) => {
 };
 // Up to `sample` of the n pawns in the cell lists `lists` (indexes into `out`), drawn on the talk stream; all of them when there are at
 // most sample + 1. Each drawn pawn not yet seen, not talking this hour (busy[id] === round) and passing ok(near, a, b, lim) goes into `found`.
-function draw(st: State, a: Agent, near, sample, n: number, busy, round, found, ok, lim) {
+function draw(st: State, a: Agent, near, sample: number, n: number, busy, round, found, ok, lim) {
   const out = near.out;
   const draws = n <= sample + 1 ? n : sample;
   for (let d = 0; d < draws; d++) {
@@ -40,7 +40,7 @@ function draw(st: State, a: Agent, near, sample, n: number, busy, round, found, 
 const within = (near, i: number, j, S) => Math.abs(near.x[i] - near.x[j]) < S && Math.abs(near.y[i] - near.y[j]) < S,
   calling = (near, i: number, j, R) => (near.x[i] - near.x[j]) ** 2 + (near.y[i] - near.y[j]) ** 2 < R * R;
 // The cells of `grid` ({cells, size}) about a, into `lists`; their pawns counted.
-function around(grid, near, a) {
+function around(grid, near, a: Agent) {
   const S = grid.size,
     cx = Math.floor(near.x[a.id] / S),
     cy = Math.floor(near.y[a.id] / S);
@@ -184,7 +184,7 @@ function capped(st: State, id: number, o, found) {
   found.length = k;
 }
 // The members of household hh at home, but pawn `but`, into `found`: not one standing at an occasion, nor one talking this hour.
-function inside(st: State, hh: Household, but, busy, round, found) {
+function inside(st: State, hh: Household, but: number, busy, round, found) {
   for (const m of hh.members)
     if (m !== but && atHome(st, st.agents[m]) && !atOccasion(st.agents[m]) && busy[m] !== round)
       found.push(st.agents[m]);
@@ -204,7 +204,7 @@ function said(st: State, id: number, by) {
 // those who came; inside, its housemates inside and its house's callers; outdoors, those near it, a herder also the herders within
 // calling distance, and a caller also the members inside the house it calls at. Pawns talking already this hour (busy[id] === round)
 // are left out.
-function partners(st: State, a: Agent, near, busy, round, found) {
+function partners(st: State, a: Agent, near, busy, round: number, found) {
   found.length = 0;
   fit(st.agents.length);
   if (atOccasion(a)) return ENCOUNTERS.occasion.sample(st, a, near, busy, round, found);
@@ -251,7 +251,7 @@ function outdoors(st: State, placeOf) {
   const cells = new Map(),
     far = new Map(),
     list: number[] = [];
-  const put = (m, k, n: number) => {
+  const put = (m, k: number, n: number) => {
     const l = m.get(k);
     if (l) l.push(n);
     else m.set(k, [n]);

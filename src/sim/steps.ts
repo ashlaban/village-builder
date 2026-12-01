@@ -86,7 +86,7 @@ function rest(p: ProjectPlan) {
   for (let i = p.open; i < p.steps.length; i++) h += Math.max(0, (p.steps[i].hours || 0) - (p.steps[i].done || 0));
   return { lo: h, mid: h, hi: h };
 }
-const yearOf = (plan, p) => {
+const yearOf = (plan, p: ProjectPlan) => {
   for (const y of plan.year) if (y.what.project === p.id) return y;
   return null;
 }; // ---- the projects' steps (sim/projectplans calls these) ----
@@ -149,7 +149,7 @@ function setRoutines(st: State, plan, whats, by) {
 // ---- a task's step ----
 // The id of the step that opens a task of `kind` at `site` for `owner`, or null: the open step of the owner's project of that kind (at
 // the site, else any), else its season's routine of that kind. At a task's posting (sim/jobs post). Allocates nothing.
-function stepFor(st: State, owner, kind: string, site) {
+function stepFor(st: State, owner, kind: string, site: number) {
   if (!owner || !st.plans) return null;
   const P = st.plans.projects,
     list = P && P[owner.type] && P[owner.type].get(owner.id);
@@ -215,7 +215,7 @@ function recordOf(st: State, body) {
 }
 // The target of `store` in `plan`'s season ({store, level, ...}: sim/seasonal), or null. The target steps come first in a season's
 // list, so the walk stops at the first routine. Allocates nothing.
-function targetOf(plan, store) {
+function targetOf(plan, store: string) {
   if (!plan || !plan.season) return null;
   for (const s of plan.season) {
     const T = s.what.target;
@@ -353,7 +353,7 @@ function moveTask(st: State, id: number, from, to) {
   put(plan.ahead, goalAt(plan, to), s);
 }
 // Task i is kept (on) or not: a kept step the default author never takes back (VB-1755).
-function keepTask(st: State, id: number, i: number, on) {
+function keepTask(st: State, id: number, i: number, on: boolean) {
   const s = own(st, id).ahead[goalAt(planFor(st, 'pawn', id), i)];
   if (on) s.kept = true;
   else delete s.kept;
@@ -383,7 +383,7 @@ function atRisk(st: State, s, risk) {
   }
 }
 // Step s leaves pawn id's plan and the default author takes it: into household hid's `ahead`, its author the rule's, due by `by`.
-function takeBack(st: State, id: number, s, hid: number, by, why) {
+function takeBack(st: State, id: number, s, hid: number, by: number, why: string | undefined) {
   let plan = planFor(st, 'pawn', id);
   plan.ahead.splice(plan.ahead.indexOf(s), 1);
   s.tookBack = { from: id, t: st.t, by: s.by };

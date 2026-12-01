@@ -15,7 +15,7 @@ const path = (ctx, pts) => {
   pts.forEach(([x, y], k: number) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 };
 // a point of the tile round (x, y), within k tile radii
-const strew = (rnd, x: number, y: number, R, k) => {
+const strew = (rnd, x: number, y: number, R, k: number) => {
   const a = rnd() * 6.283,
     d = Math.sqrt(rnd()) * R * k;
   return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9];
@@ -64,7 +64,7 @@ function flowers(ctx, it, R, rnd) {
   }
 }
 // pools inside a contour with one pale ripple, and up close reeds with red-brown heads
-function marsh(ctx, it, R, rnd, full, lw) {
+function marsh(ctx, it, R, rnd, full, lw: number) {
   for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
     const [x, y] = strew(rnd, it.x, it.y, R, 0.45),
       rw = 4.5 + rnd() * 5;
@@ -103,7 +103,7 @@ function marsh(ctx, it, R, rnd, full, lw) {
   }
 }
 // a hill: a pale hump under one contour, hatched on its far side
-function hump(ctx, it, lw) {
+function hump(ctx, it, lw: number) {
   const { x, y, wd, h } = it,
     top = () => {
       ctx.beginPath();
@@ -130,7 +130,7 @@ function hump(ctx, it, lw) {
   ctx.stroke();
 }
 // a mountain: a peak of straight edges, its ridge running down from the summit between a lit face and a shaded one
-function crag(ctx, it, lw) {
+function crag(ctx, it, lw: number) {
   const { x, y, wd, h, v } = it,
     top = y - h;
   const edge = [
@@ -189,7 +189,7 @@ function crag(ctx, it, lw) {
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
-function draw(ctx, items, S, R, full, rng) {
+function draw(ctx, items, S, R: number, full: boolean, rng) {
   const lw = full ? 1 : 1.9; // on the middle level a line needs its width in texels
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';

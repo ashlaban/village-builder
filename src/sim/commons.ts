@@ -66,7 +66,7 @@ function storeDays(st: State, v: Village) {
   return need > 0 ? Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain')) / need : Infinity;
 }
 // Whether the village has room for another common field: fewer, with the one under way, than one for every COMMONS.perFarms farms.
-const room = (st: State, v: Village, farms) =>
+const room = (st: State, v: Village, farms: number) =>
   fieldsOf(v).length + (underWay(st, v) ? 1 : 0) < Math.floor(farms / COMMONS.perFarms);
 // The common field's tile: of the free open meadow within COMMONS.reach walking steps of the green (the village's centre), farmable,
 // unbroken and not in use, not a house's or a green's, not in the village's wood, land the village may take in (its outland, or wilderness

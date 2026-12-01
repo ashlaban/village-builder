@@ -166,7 +166,7 @@ function straight(w: World, from, to) {
 // The route a herder walks with its herds between its household's pasture at the end of the way out and anywhere farther (sim/legs
 // setOut), or null for the cheapest route: from `from` to the way's tile nearest it, along the way, and from the way's end to the
 // pasture; the reverse coming home. Two routes from the cache and the way's tiles: no search of its own (VB-446).
-function droveRoute(st: State, a: Agent, from, to, cls) {
+function droveRoute(st: State, a: Agent, from: number, to: number, cls: number) {
   const pw = st.pawns[a.id],
     hh = pw && pw.household !== null ? st.households[pw.household] : null,
     pa = hh && hh.pasture;

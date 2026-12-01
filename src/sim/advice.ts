@@ -94,7 +94,7 @@ VB.counter(
 );
 // The weight the head gives the adviser's word: its opinion of it times its standing over the mean standing of its village (one walk
 // of the village's members, `adviceStanding`)
-function weightOf(st: State, head, adviser) {
+function weightOf(st: State, head: number, adviser: number) {
   const p = st.pawns[adviser],
     v = settlementIdOf(st, p),
     people = v === null ? [] : membersOf(st, v);

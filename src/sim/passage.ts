@@ -25,7 +25,7 @@ const shutOf = (st: State) => st.w.shut || (st.w.shut = new Uint8Array(st.w.N));
 // with the snow).
 const meadowsShut = (st: State, v: number, c: Cal) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
 // Tile t should be marked standing (want) or not: a change of mark is a change of the route search's cost (sim/routes costChanged).
-function mark(st: State, s, t: number, want) {
+function mark(st: State, s, t: number, want: boolean) {
   const cur = s[t];
   if (!want) {
     if (!cur) return;

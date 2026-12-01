@@ -150,7 +150,7 @@ function addTie(st: State, a: number, b: number, v: number) {
   const p = st.pawns[a];
   put(st, p, b, (p.ties.get(b) || 0) + v / scaleOf(st, p));
 } // a's tie to b grows by v
-function raiseTie(st: State, a, b: number, v: number) {
+function raiseTie(st: State, a: number, b: number, v: number) {
   const p = st.pawns[a],
     w = v / scaleOf(st, p);
   if ((p.ties.get(b) || 0) < w) put(st, p, b, w);

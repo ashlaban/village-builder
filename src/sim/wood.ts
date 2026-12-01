@@ -129,7 +129,7 @@ const cutPlanned = (st: State, hh: Household) => {
     )
   );
 };
-const fireNeed = (st: State, j) => {
+const fireNeed = (st: State, j: Job) => {
   const hh = st.households[j.owner.id];
   if (cutPlanned(st, hh)) return Math.ceil(timberFree(st, hh) / st.ECON.woodPerTrip - 1e-9);
   // a task of a save from before VB-1775 has no amount: the pile's now

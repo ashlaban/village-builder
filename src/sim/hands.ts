@@ -117,7 +117,7 @@ function spareOf(st: State, hh: Household) {
 }
 // Is the head `by` willing to help pawn `asker`: as the round of help weighed it (VB-106), HELP.factor, + HELP.kin for near kin, + its
 // opinion of the asker, above nothing
-const willing = (st: State, by, asker) =>
+const willing = (st: State, by: number, asker: number) =>
   HELP.factor + (kinNear(st, by).includes(asker) ? HELP.kin : 0) + Offers.answerOpinion(st, by, asker) > 0;
 // ---- the basis `help` ----
 const askWords = (st: State, o: Offer) => {

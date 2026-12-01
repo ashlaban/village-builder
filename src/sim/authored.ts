@@ -71,7 +71,7 @@ function until(st: State, by: number, per: number) {
     rest = Math.min(1, Math.max(0, (WORK[1] - h) / SPAN));
   return Math.max(0, (by - today(st) + rest) * per);
 }
-const roundH = (h) => (Number.isFinite(h) ? Math.round(h * 10) / 10 : 9999);
+const roundH = (h: number) => (Number.isFinite(h) ? Math.round(h * 10) / 10 : 9999);
 // The hours by the head H's estimate of task t of pawn id's plan: a task by key's job, a task at a tile's steps left (the chain of its
 // goal kind); null for a task gone.
 function costOf(st: State, H, id: number, t) {

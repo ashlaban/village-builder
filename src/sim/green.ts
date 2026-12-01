@@ -46,7 +46,7 @@ on('houseMoved', (st: State, { f, from }) => {
   st.visualDirty = true;
 });
 const STONES_PER_LOAD = 25; // as clearing and picking load them (sim/fields, sim/building)
-const VILLAGE = (v) => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
 // The village's green under way, or null.
 function greenOf(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'green') return p;
@@ -249,7 +249,10 @@ function greenWork(st: State, v: Village, at, c: Cal, post) {
   post(`${s.kind}:v${v.id}`, s.place, { village: v.id, step: s, hours: s.hours }, s.kind, own);
 }
 // Where the pawn stands at the green's work: round the tile's middle, the well a little below it (where the page draws the sweep).
-const spot = (dy) => (st: State, a: Agent, j) => [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + dy + a.oy * 0.3];
+const spot = (dy: number) => (st: State, a: Agent, j) => [
+  st.w.hx[j.site] + a.ox * 0.5,
+  st.w.hy[j.site] + dy + a.oy * 0.3,
+];
 // The job kinds (sim/kinds takes them in), a village duty (ROLES' `duty`, sim/roles).
 const KINDS = {
   green: {

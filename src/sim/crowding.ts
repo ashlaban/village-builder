@@ -17,7 +17,7 @@ const CROWD = { steps: 2, free: 36, per: 0.035, max: 2.5 };
 const factorOf = (n: number) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));
 VB.counter('crowdScan', 'Passes over the farms to find the households near a house, at a membership change (VB-766)');
 // The households of farms near the tile of house `house`: a pass over the farms, at a membership change (not a pair pass).
-function each(st: State, house, fn) {
+function each(st: State, house: number, fn) {
   VB.count.crowdScan++;
   for (const f of st.farmsteads) {
     if (f.household !== null && hexSteps(st.w, house, f.house) <= CROWD.steps) fn(f.household);

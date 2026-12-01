@@ -1,6 +1,6 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
 import type { Goal } from './methods.ts';
-import type { Household, State, Agent, Village, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Village, Farmstead, Facility } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -60,13 +60,14 @@ const MILL = {
   urgency: { hew: 0.5, grind: 1 },
 };
 const KIND_LIST = ['mill', 'windmill'];
-const isMill = (fac) => fac.kind === 'mill' || fac.kind === 'windmill';
+const isMill = (fac: Facility) => fac.kind === 'mill' || fac.kind === 'windmill';
 const LOADS = () => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
 const free = (st: State, hh: Household, good: string) =>
   Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
 // What the village's households hold free of good, together.
-const freeOf = (st: State, hhs, good: string) => hhs.reduce((n: number, hh: Household) => n + free(st, hh, good), 0);
+const freeOf = (st: State, hhs: Household[], good: string) =>
+  hhs.reduce((n: number, hh: Household) => n + free(st, hh, good), 0);
 // The loads still wanting at the mill's site: MILL's less those carried there (village.mill.held).
 const wanting = (m, g) => Math.max(0, LOADS()[g] - ((m.held && m.held[g]) || 0));
 // The first load the mill's site still wants, or null.
@@ -81,7 +82,7 @@ function fullest(st: State, hhs: Household[], good: string) {
 // The rock a pair of millstones can be hewn of from the loads laid at the green (village.mill.rock) and the households' heaps together
 // (the quern's kinds, the best grit first), or null.
 const laid = (m, rock) => (m && m.rock && m.rock[rock]) || 0;
-function stonesRock(st: State, hhs, m) {
+function stonesRock(st: State, hhs: Household[], m) {
   for (const rock of Goods.kindsOf('quern'))
     if (laid(m, rock) + freeOf(st, hhs, 'stone/' + rock) + 1e-9 >= MILL.stones) return rock;
   return null;
@@ -102,7 +103,7 @@ const ownMill = (st: State, v: Village) => {
   return null;
 };
 // The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade.
-function speedOf(st: State, fac) {
+function speedOf(st: State, fac: Facility) {
   const s = st.villages[fac.owner.id].millstones;
   const q = s ? Goods.kindRow('quern', s.kind).grades[s.grade] : null;
   return MILL.speed * (q ? q.grit : 1);
@@ -295,7 +296,7 @@ function loadLaid(st: State, j, n) {
 }
 // The grain a household carries to the mill fac for a grinding: what MILL.grindHours grind at its speed, at most what its flour stock
 // lacks.
-const batch = (st: State, hh: Household, fac) =>
+const batch = (st: State, hh: Household, fac: Facility) =>
   Math.min(
     MILL.perHour * MILL.grindHours * speedOf(st, fac),
     Math.max(0, MILL.flourDays * dailyNeed(st, hh) - hh.flour),
@@ -308,7 +309,7 @@ function ground(st: State, hh: Household, fac) {
   return n;
 }
 const flourLow = (st: State, hh: Household) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
-const carried = (K, key: string, words: string, look) =>
+const carried = (K, key: string, words: string, look: string) =>
   M_sim_methods.carry(K, key, {
     look,
     words,

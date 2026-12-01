@@ -1,5 +1,5 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
-import type { OwnerRef, State, Job } from '../types.ts';
+import type { OwnerRef, State, Job, Household } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
@@ -206,7 +206,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // The houses and greens no field or meadow is made next to, once an hour for the farms' looks for land, when one looks: no house is
   // built during the review (VB-227: each farm built the set anew, farms times farms a day).
   let built = null;
-  const review = (type, id: number) => {
+  const review = (type: string, id: number) => {
     const plan = planOf(st, type, id),
       why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c));
     if (!why) return null;
@@ -218,7 +218,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     if (type === 'household') rewoke.push(id);
     return plan;
   };
-  const takeDown = (type, id: number) => {
+  const takeDown = (type: string, id: number) => {
     const mine = st.jobsBy.get(`${type}:${id}`);
     if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
   };
@@ -287,7 +287,7 @@ function lookForWork(st: State, idle, c: Cal) {
     const s = planned(st, owner, key, k, site);
     if (s) handed(st, post(st, key, k, owner, site, extra), s);
   };
-  const ask = (rules, holder, at, f) => {
+  const ask = (rules, holder: Household, at, f) => {
     VB.count.oppAsk += rules.length;
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];

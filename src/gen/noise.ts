@@ -67,7 +67,7 @@ function makeSimplex(rand: () => number) {
   };
 }
 
-function fbm(n, x, y, oct) {
+function fbm(n, x: number, y: number, oct: number) {
   let s = 0,
     a = 1,
     f = 1,
@@ -80,7 +80,7 @@ function fbm(n, x, y, oct) {
   }
   return s / t;
 }
-function ridged(n, x, y, oct) {
+function ridged(n, x: number, y: number, oct: number) {
   let s = 0,
     a = 1,
     f = 1,

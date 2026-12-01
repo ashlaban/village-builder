@@ -44,7 +44,7 @@ const makesGraded = (kind: string) => {
 };
 const none = new Set();
 // Where a bid of score s goes in bids[from..], which is sorted best first: after every bid at least as good.
-function slot(bids, from, s) {
+function slot(bids, from: number, s) {
   let lo = from,
     hi = bids.length;
   while (lo < hi) {
@@ -290,11 +290,11 @@ function pastLevy(st: State, hh: Household, id: number, h, day) {
 }
 // A verb past the levy is a demand, named before it is issued (3.6): refused unless args.demand is true, with the hours it asks; with
 // it, the demand is made (an offer to the member: Offers' basis `demand`), and the act is carried out at its yes.
-const demandWhy = (st: State, c, id: number, past) =>
+const demandWhy = (st: State, c, id: number, past: number) =>
   past > 1e-9 && !c.args.demand
     ? `${c.verb} is a demand: ${Math.round(past * 10) / 10} hours past pawn ${id}'s levy left today (issue it with demand: true)`
     : null;
-function demand(st: State, c, id: number, past) {
+function demand(st: State, c, id: number, past: number) {
   VB.count.demandMade++;
   Offers.make(st, {
     actor: c.actor,
@@ -340,7 +340,7 @@ const dutyCovers = (j: Job) => {
 // tests/duties.js turn it on. Off, no rule gives a duty and the allotment is as before; a duty given through assign is weighed.
 const SWITCH = { duties: false };
 // The holders among `members` (those allotted) of household plan's duties: type -> pawn id, or null with none.
-function holders(plan, members) {
+function holders(plan, members: Pawn[]) {
   if (!plan.ahead || !plan.ahead.length) return null;
   let held = null;
   for (const s of plan.ahead)
@@ -355,7 +355,7 @@ VB.counter(
 // A duty gives its holder the first place for its type (design.md, The days ahead): in the pairs weighed, best first, the holder's pair
 // for a task of the duty's kinds goes just before the task's best pair, so that the pass (man) gives it the task first and the others
 // come to it as further hands; nothing else moves. One pass over the pairs.
-function dutyFirst(st: State, plan, members, pairs) {
+function dutyFirst(st: State, plan, members: Pawn[], pairs) {
   const held = holders(plan, members);
   if (!held) return;
   const lead = new Map(); // job -> [its best pair, the holder's pair where it is not that]
@@ -438,7 +438,7 @@ on('planReviewed', (st: State, d) => {
 const standIn = (hh: Household, members: Pawn[]) =>
   hh.holder !== null && members.some((p: Pawn) => p.id === hh.holder) ? absentMask(hh.holder, members) : 0;
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
-function weigh(st: State, hh: Household, members, j: Job, c, memo, stand, pairs) {
+function weigh(st: State, hh: Household, members: Pawn[], j: Job, c, memo, stand: number, pairs) {
   if (attentionOf(j) === 'full' && hoursLeft(st, j) <= 0) return; // only its load is on the road
   // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
   const only = makesGraded(j.kind)
@@ -532,7 +532,7 @@ function man(st: State, H, pairs, ctx) {
 // switchMargin; VB-107).
 // A call is not urgent (VB-1926; design.md, A load in hand): one with a load in hand brings it in first and comes after (the verb work,
 // args.call). No rule of the head's marks a call urgent; the head that is played does, by its verb (call, args.urgent).
-function call(st: State, hh: Household, p: Pawn, dj, top, c: Cal, memo, stand) {
+function call(st: State, hh: Household, p: Pawn, dj, top, c: Cal, memo, stand: number) {
   const a = st.agents[p.id],
     busy = !!a.job && attentionOf(a.job) === 'full';
   if (a.taking > st.tick) return; // keeping hours of its levy for itself (breach)
@@ -985,7 +985,7 @@ const index = (n, len) => Number.isInteger(n) && n >= 0 && n < len;
 // `plan` on the household's plan (sim/plans), the verb dayOrder its facade (VB-1754). A pawn's own day's order (VB-1756): the op
 // dayOrder({from, to}) on its own plan (target {kind: 'pawn', id}) reorders its own list of its household's day, for any member with
 // one, head or not: `own` skips the head's check, the pawn its own member. It stands, as the head's change does, until the next allotment.
-function orderWhy(st: State, c, own) {
+function orderWhy(st: State, c, own: boolean) {
   const a = c.args || {},
     why = own ? ownDay(st, c.target) : dayWhy(st, c, a.member);
   if (why) return why;
@@ -1003,7 +1003,7 @@ function ownDay(st: State, id: number) {
   if (!day) return `household ${hh.id} has no day allotted yet`;
   return day.lists[id] ? null : `pawn ${id} has no list in the day`;
 }
-function reorder(st: State, c, own) {
+function reorder(st: State, c, own: boolean) {
   const member = own ? c.target : c.args.member,
     plan = planOf(st, 'household', own ? st.pawns[member].household : c.target),
     day = plan.day,

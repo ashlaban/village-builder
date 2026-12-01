@@ -59,14 +59,14 @@ function open(st: State, s) {
 // A new stay's id (st.awaySeq): ids are never reused.
 const nextStay = (st: State) => st.awaySeq++;
 // Stay `stay`'s bed is tile `bed` (null: on the road) under `roof`, a guest of household `host` (absent: no one's guest).
-function bedAt(stay, bed, roof, host?) {
+function bedAt(stay, bed, roof: string, host?) {
   if (host !== undefined) stay.host = host;
   stay.bed = bed;
   stay.roof = roof;
   if (host === undefined) delete stay.host;
 }
 // Stay `stay` has turned for home (`back` true), or not yet.
-const turn = (stay, back) => {
+const turn = (stay, back: boolean) => {
   stay.back = back;
 };
 // A lodger's stay becomes a journey: what was the lodger's goes (its tasks, walk, host, turn and occasion).
@@ -80,7 +80,7 @@ function close(st: State, s) {
 }
 // Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (eaten uncooked: a ration
 // away costs 1 / ECON.uncooked of grain).
-function provide(st: State, j, from, want) {
+function provide(st: State, j, from, want: number) {
   const R = 1 / st.ECON.uncooked;
   for (const src of from) {
     const n = Math.min(want - j.food, Math.max(0, Stores.grainOf(src) - Stores.reserved(st, src, 'grain')) / R);
@@ -193,7 +193,7 @@ function packingFor(st: State, b, at) {
   return n;
 }
 // The roof over a bed on tile b: a standing booth's (VB-784), else the open sky.
-const roofAt = (st: State, b) => {
+const roofAt = (st: State, b: number) => {
   return M_sim_building.boothAt(st, b) ? 'booth' : 'none';
 };
 // The booth at tile t is gone (sim/building's rot): the stays that slept under it are under the open sky.
@@ -280,7 +280,7 @@ function comeHome(st: State, a: Agent) {
 // Whether lodger s's stay is over at its meal: its household changed (it wed, its head died: from is no longer its farm), it went hungry
 // (`hungry`: its pack fell short) or is ill (health below HEALTH.riskBelow), or its pack is down to the walk home's ration (none for a walk
 // home within the day: it eats at home that night).
-function stayOver(st: State, s, hungry) {
+function stayOver(st: State, s, hungry: boolean) {
   const p = st.pawns[s.pawn],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead !== s.from) return true;

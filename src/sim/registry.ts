@@ -48,7 +48,20 @@ function declare(spec) {
   for (const c of waiting.get(spec.id) || []) attach(rule, c);
   waiting.delete(spec.id);
 }
-function contribute(c) {
+// A contribution to a rule: its value (and its note) read from the rule's context, whose shape is each rule's own.
+export type Contribution = {
+  rule: string;
+  source: string;
+  key: string;
+  label: string;
+  tunables: string[];
+  value(st: State, ctx: any): number;
+  range?: [number, number];
+  cause?: string;
+  note?(st: State, ctx: any): string;
+  order?: number;
+};
+function contribute(c: Contribution) {
   atLoad();
   if (
     !c ||
@@ -112,7 +125,7 @@ function seal() {
 }
 const clamped = (n: number, bounds: number[]) => (bounds ? Math.max(bounds[0], Math.min(bounds[1], n)) : n);
 // Diagnostics validate callbacks without adding checks to the simulation's hot value path.
-function checked(id, origin, n, bounds = null) {
+function checked(id, origin: string, n, bounds = null) {
   if (!Number.isFinite(n)) throw new Error(`Rule ${id}: ${origin} returned a non-finite number (${String(n)})`);
   if (bounds && (n < bounds[0] || n > bounds[1])) {
     throw new Error(`Rule ${id}: ${origin} returned ${n} outside [${bounds}]`);
@@ -160,7 +173,7 @@ function draw(st: State, id: string, ctx: Pawn, u: number) {
   }
   return last; // rounding at the top of the last share
 }
-function explain(st: State, id, ctx) {
+function explain(st: State, id: string, ctx) {
   const { spec, contributions } = ruleOf(id),
     parts = [];
   const base = checked(id, 'base (' + spec.owner + ')', spec.base(st, ctx));

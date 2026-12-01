@@ -68,14 +68,14 @@ function meansOf(st: State, h: number, ids = NONE) {
 
 // ---- the rules of a match (the moving round's marriages, and what the player's wish for a match is checked against, VB-274) ----
 // The closest degree each kinLimit option allows; siblings, half-siblings and direct lines (degree 2 or less) never marry.
-const kinOk = (st: State, a, b, cu, opt = cu.kinLimit) => {
+const kinOk = (st: State, a: number, b: number, cu, opt = cu.kinLimit) => {
   const d = kinDegree(st, a, b);
   return d > 2 && d >= MARRIAGE.kinDegree[opt] && affinityOk(st, a, b, cu.affinity);
 };
 // Affinity (VB-1107): b is barred to a when b is blood kin of a spouse of a, within the option's civil degree (0 the direct line:
 // a step-parent and stepchild, a parent-in-law and child-in-law), and the same the other way. A spouse's death does not end it. Reads
 // the two pawns' spouses, each through kinDegree; no pass over pairs.
-const affinityOk = (st: State, a, b, opt = 'line') => {
+const affinityOk = (st: State, a: number, b: number, opt = 'line') => {
   const lim = MARRIAGE.affinityDegree[opt];
   if (lim < 0) return true;
   for (const [x, y] of [
@@ -118,7 +118,7 @@ VB.counter(
 // is in no village's pool. One table read a village, and a member read a pawn of the pool (counted as `roundWalk` by sim/lifecycle);
 // and the asking queue read once for the women who came as guests (`guestWalk`).
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
-const gathers = (st: State, u, met) =>
+const gathers = (st: State, u: number, met) =>
   met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
 function poolFor(st: State, v: number) {
   const out = [],
@@ -178,7 +178,7 @@ function matchScore(st: State, m: Pawn, f: Pawn, noise, widowed) {
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
 // VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of his opinion of the other (0 between strangers,
 // and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
-const sideScore = (st: State, m, f, noise, by, other) =>
+const sideScore = (st: State, m: Pawn, f: Pawn, noise: number | undefined, by: number, other: number) =>
   matchScore(
     st,
     { ...m, age: age(st, m) },
@@ -207,7 +207,7 @@ function matchRules(st: State) {
   // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
   let tenants = null;
   const tenant = (id: number) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
-  const rank = (h) => {
+  const rank = (h: number) => {
     if (!ranks.has(h)) {
       const deps = new Set<number>();
       ranks.set(h, heirRanking(st, st.households[h], null, false, null, deps));
@@ -252,8 +252,8 @@ function matchRules(st: State) {
     }
     return places.get(id);
   };
-  const fieldsAt = (h) => st.farmsteads[st.households[h].farmstead].fields.length;
-  const handsOnWell = (h) => {
+  const fieldsAt = (h: number) => st.farmsteads[st.households[h].farmstead].fields.length;
+  const handsOnWell = (h: number) => {
     if (!handed.has(h)) {
       const hh = st.households[h],
         heir = heirFor(st, hh, rank(h), hh.holder),
@@ -268,7 +268,7 @@ function matchRules(st: State) {
     }
     return handed.get(h);
   };
-  const both = (m, f, pm, pf) => {
+  const both = (m: Pawn, f: Pawn, pm, pf) => {
     const hm = st.households[pm].holder === m.id,
       hf = st.households[pf].holder === f.id;
     if (hm !== hf) return hm ? pm : pf;
@@ -276,7 +276,7 @@ function matchRules(st: State) {
     return fieldsAt(pf) > fieldsAt(pm) ? pf : pm;
   };
   // A place that is only a vacant tenancy in prospect yields to the other's farm.
-  const homeBy = (m, f, cu, pm = place(m.id), pf = place(f.id)) => {
+  const homeBy = (m: Pawn, f: Pawn, cu, pm = place(m.id), pf = place(f.id)) => {
     if (cu.residence === 'land' && pm !== null && pf !== null) {
       const lm = tenant(m.id) && st.households[pm].holder !== m.id && rank(pm)[0] !== m.id,
         lf = tenant(f.id) && st.households[pf].holder !== f.id && rank(pf)[0] !== f.id;

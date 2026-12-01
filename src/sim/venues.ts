@@ -193,7 +193,7 @@ function callRites(st: State) {
   if (!held.length) return;
   const asked = new Map(), // a green's village to {ids, hours}
     going = new Set();
-  const ask = (g, m, h, scale) => {
+  const ask = (g, m, h, scale: number) => {
     const p = st.pawns[m];
     if (!p.alive || age(st, p) < ADULT || going.has(m)) return;
     VB.count.occasionAsked++;

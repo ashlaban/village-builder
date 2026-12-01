@@ -245,7 +245,7 @@ function decode(data, revive = {}) {
       return o;
     }
     const own = keys.filter((k) => k !== '$id'),
-      name = (k) => (k[0] === '$' ? k.slice(1) : k);
+      name = (k: string) => (k[0] === '$' ? k.slice(1) : k);
     const o = keep({});
     for (const k of own) o[name(k)] = dec(d[k]);
     return o;

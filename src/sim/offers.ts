@@ -88,7 +88,7 @@ function basis(name: string, row: OfferBasis) {
   BASES[name] = row;
 }
 // A sentence's object for offer o: "the match of A and B", "a gift of 40 grain from X", "an ask of 40 grain by X"
-function what(st: State, o) {
+function what(st: State, o: Offer) {
   if (BASES[o.basis].what) return BASES[o.basis].what(st, o);
   if (o.basis === 'match')
     return `the match of ${fullName(st.pawns[o.gives.man])} and ${fullName(st.pawns[o.wants.woman])}`;
@@ -256,7 +256,7 @@ VB.counter(
   'Answers whose opinion of the asker rests on its standing, no tie (sim/offers answerOpinion, VB-706)',
 );
 const answerOpinion = Object.assign(
-  (st: State, a, b: number) => {
+  (st: State, a, b) => {
     const pa = st.pawns[a];
     if (Ties.tieOf(st, a, b) > 0 || pa.rel.has(b) || Relations.bond(st, a, b)) {
       VB.count.answerOpinionTie++;
@@ -275,7 +275,7 @@ const answerOpinion = Object.assign(
 // ---- faith (VB-707): a debtor's refusal ----
 // Would pawn `by`'s no to the ask o of `worth` rations, which it could meet (`can`: above its floor), break faith: it owes the asker at
 // least that worth in goodwill, and custom (sim/norms 'proper', food for food) does not excuse it.
-function breaks(st: State, o, by, worth, can) {
+function breaks(st: State, o: Offer, by: number, worth: number, can: boolean) {
   if (!can || !alive(st, o.from) || !alive(st, by) || o.from === by) return false;
   const hh = st.pawns[by].household;
   if (hh === null || st.households[hh].dissolved) return false;
@@ -291,7 +291,7 @@ VB.counter(
   'Refusals of an ask by one who owed the asker its worth and could have met it (sim/offers, VB-707)',
 );
 // The deed: standing (sim/society), the creditor's memory, the record
-function breakFaith(st: State, o, by, worth) {
+function breakFaith(st: State, o: Offer, by: number, worth: number) {
   VB.count.faithBroken++;
   remember(st, o.from, by, 'brokeFaith');
   M_sim_events.emit(st, 'faithBroken', { by, creditor: o.from, worth });

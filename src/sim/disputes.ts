@@ -29,7 +29,7 @@ function support(st: State, claims, vid: number) {
 }
 // The score of each claim under a rule, higher wins; ties go to the first claim. ctx: {lastHolder (pawn id or null), village (id of the
 // meeting that settles it)}.
-function scores(st: State, claims, rule, ctx = {}) {
+function scores(st: State, claims, rule: string, ctx = {}) {
   if (rule === 'strongest') return claims.map((c) => strength(st, c));
   if (rule === 'kin') {
     const memo = new Map(),
@@ -43,7 +43,7 @@ function scores(st: State, claims, rule, ctx = {}) {
   return claims.map(() => 0); // first: only the order counts
 }
 // The winning claim of `claims` under the rule (a key of the dispute custom).
-function settle(st: State, claims, rule, ctx = {}) {
+function settle(st: State, claims, rule: string, ctx = {}) {
   const s = scores(st, claims, rule, ctx);
   let best = 0;
   for (let i = 1; i < claims.length; i++)

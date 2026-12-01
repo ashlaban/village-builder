@@ -1,5 +1,5 @@
 // @sys sim/membership [social]: founding a household on a farm, coordinating records, supplies, land and moving; the village's alderman (VB-314)
-import type { State } from '../types.ts';
+import type { State, Farmstead } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { ECON, TRAVEL, cal } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -32,9 +32,9 @@ M_sim_eventkinds.eventKinds('sim/membership', {
 // members' stakes, is laid at those homes and borne or fetched (sim/gifts layStart, told by sim/events).
 function foundHousehold(
   st: State,
-  f,
+  f: Farmstead,
   members,
-  holder,
+  holder: number,
   { grain = {}, piles = [], stakes = false, text = null, followers = [], unhomed = false, wood = 0, carry = true } = {},
 ) {
   const hh = makeHousehold(st, st.households.length, f, [], holder);

@@ -138,7 +138,7 @@ function rateTrue(st: State, id: number, j: Job, first: boolean) {
   return rate * known(st, id, j, first);
 }
 // The range's reach either way, as shares of the centre, for judgement skill s and the causes r it reckons with, shrunk by the share seen f.
-function reach(s, r, f) {
+function reach(s: number, r, f: number) {
   const lean = Traits.HEAD.bias * (1 - s);
   let dn = MISHAP[0] ** 2 + lean ** 2,
     up = MISHAP[1] ** 2 + lean ** 2;
@@ -159,7 +159,7 @@ function estimate(st: State, id: number, j, hands?) {
     r = reckoned(J.skill),
     { work, f } = workLeft(st, j, r, J.lean);
   if (!hands) {
-    hands = (j.claims || []).filter((h) => st.agents[h].job === j && atWork(st.agents[h]));
+    hands = (j.claims || []).filter((h: number) => st.agents[h].job === j && atWork(st.agents[h]));
     if (!hands.length && id !== null && id !== undefined) hands = [id];
   }
   let rate = 0;
@@ -231,7 +231,7 @@ const headOf = (st: State, hh: Household) => {
   return { id, lean: J.lean, r: reckoned(J.skill) };
 };
 const workFor = (st: State, H, j) => workLeft(st, j, H.r, H.lean).work;
-const rateFor = (st: State, H, id: number, j, first) => rateBelieved(st, H.r, id, j, first);
+const rateFor = (st: State, H, id: number, j, first: boolean) => rateBelieved(st, H.r, id, j, first);
 // For the honesty measure (tools/estimates.js): whether a task is one the measure reads (full attention, not carted), pawn id's work
 // left of it now, and the range it gives on the person-hours the hands of `hours` (a Map of pawn id to hours worked) take for that work.
 const attended = (j) => attentionOf(j) === 'full' && !says(KINDS[j.kind], 'carted');
@@ -381,7 +381,7 @@ VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
 );
-function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open) {
+function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open: boolean) {
   const k = s.what.routine,
     K = KINDS[k];
   if (!K || !K.daily) return null;

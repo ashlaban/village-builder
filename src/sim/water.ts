@@ -255,7 +255,7 @@ function joins(st: State, i: number) {
 // (siteFetch: fresh water by the land's walk, a well of the site's own) and the walk to the village's well, where it has one. The
 // walks to the well are one search outward from the green over the ground as it is walked now, shared by all the tiles and kept
 // within them (sourceSettled: at most the tiles given), a step costed as it is walked towards the well.
-function plotFetch(w: World, v: Village, tiles, people) {
+function plotFetch(w: World, v: Village, tiles, people: number) {
   const out = new Map();
   for (const t of tiles.keys()) out.set(t, siteFetch(w, t, people));
   if (v.well === null || w.fresh[v.well] !== FRESH.WELL) return out;
@@ -348,7 +348,7 @@ function wellsLoaded(st: State) {
 // the green's tile; where the farms have stood for years (`stood`: not the founders' landing nor the lone settler's), a farm more than
 // WELL.startWalk hours from any source has a well on its house's tile, where its ground has one. A world seeded again starts from
 // its natural sources.
-function startWells(w: World, villages, farmsteads, stood) {
+function startWells(w: World, villages, farmsteads, stood: boolean) {
   for (let i = 0; i < w.N; i++) if (w.fresh[i] === FRESH.WELL) w.fresh[i] = FRESH.NONE;
   for (const v of villages) if (v.well !== null) w.fresh[v.well] = FRESH.WELL;
   if (!stood) return;

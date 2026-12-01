@@ -158,7 +158,7 @@ function borderRule(st: State, vids) {
 // The winning claim of a disputed tile; the tile gets a cairn. `claims` may start with the holder's right to its outland (a realised claim
 // older than any other). Unless `quiet` (a scenario's old borders), the result is noted in `out` (a Map of 'winner,loser' to {n tiles, took
 // (tiles the winner took from the loser's land), rule, rules (that would have let the loser win)}) for the log, the grudges and grievances.
-function border(st: State, t: number, claims, quiet, out, holder = null, decide = null, at = null) {
+function border(st: State, t: number, claims, quiet: boolean, out, holder = null, decide = null, at = null) {
   const ids = claims.map((c) => c.by.id),
     rule = decide ? decide.rule : borderRule(st, ids),
     win = decide ? decide.win : Disputes.settle(st, claims, rule, {});

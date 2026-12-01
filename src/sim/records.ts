@@ -66,7 +66,7 @@ function startFold(st: State) {
     R = st.record;
   if (F.pass) return;
   const start = Math.floor(st.t / YEAR) * YEAR,
-    upTo = (i, limit) => {
+    upTo = (i, limit: number) => {
       for (; i < R.length; i++) {
         VB.count.recordFold++;
         if (typeof R[i] === 'object' && R[i].t >= limit) break;
@@ -83,7 +83,7 @@ function foldHistory(st: State) {
     R = st.record,
     P = F.pass;
   if (!P) return;
-  const fold = (from, to, short) => {
+  const fold = (from, to: number, short: boolean) => {
     for (let i = from; i < to; i++) {
       const e = R[i];
       VB.count.recordFold++;
@@ -232,7 +232,7 @@ function nameKit(rand: () => number) {
   const usedM = new Set(),
     usedF = new Set(),
     usedFather = new Set();
-  const take = (list, s) => {
+  const take = (list: string[], s) => {
     const free = list.filter((n) => !s.has(n));
     const n = (free.length ? free : list)[(rand() * (free.length || list.length)) | 0];
     s.add(n);
@@ -535,7 +535,7 @@ function spokesmanOf(st: State, id) {
   if (hh.dissolved || h === null || h === id) return id;
   const hp = st.pawns[h],
     sp = spouseOf(st, h),
-    of = (q) => q !== null && (q === h || q === sp || q === hp.father || q === hp.mother);
+    of = (q: number | null) => q !== null && (q === h || q === sp || q === hp.father || q === hp.mother);
   return of(p.father) || of(p.mother) ? h : id;
 }
 // Every custom in force at a settlement, by key (one object a call: for the readers that read several at once).
@@ -701,7 +701,7 @@ const siblingsOf = (st: State, id) => {
   return [...ids].sort((a, b) => a - b);
 };
 // Malécot's kinship coefficient: probability that genes drawn at random from a and b are identical by descent.
-function kinship(st: State, a, b, memo = new Map()) {
+function kinship(st: State, a: number | null, b, memo = new Map()) {
   if (a === null || b === null) return 0;
   const k = a < b ? a + ':' + b : b + ':' + a;
   if (memo.has(k)) return memo.get(k);

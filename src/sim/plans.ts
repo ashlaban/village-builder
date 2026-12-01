@@ -1,6 +1,7 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
 import type { Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
+import type { PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
 import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
@@ -95,7 +96,7 @@ function reserveSeed(st: State, hh: Household, plan) {
 }
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
-function makePlan(st: State, type, id: number) {
+function makePlan(st: State, type: string, id: number) {
   const plan = {
     holder: { type, id },
     kind: 'standing',
@@ -118,12 +119,12 @@ function makePlan(st: State, type, id: number) {
   return plan;
 }
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
-function dropPlan(st: State, type, id: number) {
+function dropPlan(st: State, type: string, id: number) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
 }
-const planOf = (st: State, type, id) => mapOf(st, type).get(id);
+const planOf = (st: State, type: string, id) => mapOf(st, type).get(id);
 // The plans of every live holder, at seed, and at the load of a save made before plans (VB-258).
 function seedPlans(st: State) {
   st.plans = {
@@ -265,7 +266,7 @@ function orderWhy(st: State, id: number, steps) {
   return null;
 }
 // The head holds off projects (on true) or lets its rule take them again (false).
-function holdProject(st: State, id: number, on) {
+function holdProject(st: State, id: number, on: boolean) {
   choices(st.plans.households.get(id)).project = on ? 'none' : null;
 }
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
@@ -312,7 +313,7 @@ function headView(st: State, id: number) {
     hh = st.households[id],
     M = templateOf(st, cultureOf(st, hh), c),
     skill = headSkill(st, id);
-  const target = (store, now, custom) => ({
+  const target = (store: string, now, custom) => ({
     now,
     custom,
     chosen: C[store] ?? null,
@@ -398,10 +399,10 @@ function landTile(st: State, hh: Household, args) {
 // 'pawn', id}: its routine, sleeping hours and ordered or dated tasks, the ops of sim/controller's PLAN_OPS), the head of a household
 // the household's ({kind: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
 // target, tile, order, project and dayOrder are its facades (planFacade), as Sim.plan(st, pawn, op, args) is (sim/player) ----
-const OPS = { pawn: { ...PLAN_OPS }, household: {} };
+const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: {} };
 // Op `op` of the plans of bodies of `kind`: {check(st, c), run(st, c)}, c with the body's id as its target and the op's own args.
 // At load (sim/day's dayOrder).
-const planOp = (kind: string, op, spec) => (OPS[kind][op] = spec);
+const planOp = (kind: string, op: string, spec: PlanOp) => (OPS[kind][op] = spec);
 // The command an op is given: the body's id its target, its own args.
 const opCmd = (c) => {
   const { op, ...args } = c.args;
@@ -415,7 +416,7 @@ function bodyWhy(st: State, c) {
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
   return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
 }
-const planVerb = (household) => {
+const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
   return {
     check: (st: State, c) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
@@ -423,13 +424,13 @@ const planVerb = (household) => {
   };
 };
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
-const asPlan = (c, op) => ({
+const asPlan = (c, op: string) => ({
   ...c,
   verb: 'plan',
   target: { kind: 'household', id: c.target },
   args: { ...(c.args || {}), op },
 });
-const planFacade = (op) => ({
+const planFacade = (op: string) => ({
   check: (st: State, c) => VERBS.plan.check(st, asPlan(c, op)),
   run: (st: State, c) => VERBS.plan.run(st, asPlan(c, op)),
 });

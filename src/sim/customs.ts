@@ -279,7 +279,7 @@ DIMS.forEach((d, k) => {
   TOTAL += d.opts.length;
   IDX[d.key] = k;
 });
-const optIndex = (dim, key) => DIMS[IDX[dim]].opts.findIndex((o) => o[0] === key);
+const optIndex = (dim: string, key) => DIMS[IDX[dim]].opts.findIndex((o) => o[0] === key);
 
 const ARCHETYPES = {
   oldNordic: {

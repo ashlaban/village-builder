@@ -1,5 +1,5 @@
 // @sys sim/places [social]: service offered and taken (VB-694; plan VB-682, sections 3 and 4.2): the basis `place` of sim/offers; a head
-import type { Command, Household, State, Pawn } from '../types.ts';
+import type { Command, Household, State, Pawn, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, cal } from './rules.ts';
@@ -82,7 +82,7 @@ const meanHunger = (st: State, hh: Household) => {
 // Why the adult of place offer o says no, or null (plan, 4.2): it is not fit or wishes no service ('unfit'); a parent lives there
 // ('parent'); it is at enmity with the head ('enemy'); its home would be left short of hands without it ('home', its own judgement
 // that it is needed; not for o.anyHands); the master's household is hungrier than its own ('hunger').
-function placeNo(st: State, o) {
+function placeNo(st: State, o: Offer) {
   const q = st.pawns[servantOf(o)],
     hh = placeHome(st, o);
   if (!hh || !q.alive || q.household === null || unfit(st, q) !== null || wishOf(st, q.id, 'serve') === false)

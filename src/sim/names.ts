@@ -41,7 +41,7 @@ function position(ctx, rand: () => number) {
   return first ? [...height, ...dist] : [...dist, ...height];
 }
 // The ground of the house tile and its six neighbours, for feature; and the kind of ground within 2 steps, for landmark.
-function around(w: World, t: number, steps) {
+function around(w: World, t: number, steps: number) {
   const g = { coast: false, woods: 0, pine: 0, hills: 0, marsh: 0, beach: 0, open: 0 };
   for (const [j] of bfs(w, t, steps, () => true).dist) {
     if (w.water[j]) g.coast = true;
@@ -156,7 +156,7 @@ const owner = (ctx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
 const FARM = { compass, owner, position, landmark, feature, age };
 // The order of preference every culture starts with (culture.js NAME_PREFS; c.namePrefs on each culture), also used before cultures exist.
 const DEFAULT_PREFS = M_culture.NAME_PREFS;
-const prefsOf = (st: State, villageId) => {
+const prefsOf = (st: State, villageId: number) => {
   const env = st && st.cenv,
     s = env && villageId !== null ? env.settlements[villageId] : null,
     c = s ? env.cultures[s.culture] : null;
@@ -176,7 +176,7 @@ const tileRand = (t: number, salt = 0) => {
 };
 // The generators of a preference (a culture's namePrefs.farm, the preferred first) in a random order by weight: the first of n
 // weighs n, the last 1.
-const farmOrder = (prefs, rand: () => number) =>
+const farmOrder = (prefs: string[], rand: () => number) =>
   weighed(
     prefs.map((g, k: number) => [g, prefs.length - k]),
     rand,
@@ -348,7 +348,7 @@ function central(ctx, rand: () => number) {
 // clearing) in wood, -boda (booths by an outlying meadow) on open land, -säter (an outland meadow) and -mark (border forest) far from
 // the mother village, and the endings of the shore as an old village has them.
 const woods = (g) => g.broadleaf + g.pine;
-const shoreFit = (e) => END.find((x) => x.e === e).fits;
+const shoreFit = (e: string) => END.find((x) => x.e === e).fits;
 const NEW_END = [
   { e: 'torp', n: 2 },
   { e: 'böle', n: 2 },
@@ -478,7 +478,7 @@ function nameFarms(w: World, villages, farmsteads, rand: () => number) {
 // The draws VB-026's names took from the layout's stream, taken still, so every seed's land is finished as it was: one draw for a
 // farm named by its surroundings on open land, which a lone farm was, and a village's farm once its compass name, the middle farm
 // and the new farm were taken (`old`: those names by village).
-function drawnFarm(w: World, v: Village, f: Farmstead, many, old, rand: () => number) {
+function drawnFarm(w: World, v: Village, f: Farmstead, many: boolean, old, rand: () => number) {
   if (many && f.house !== v.center) {
     if (!old.has(v.id)) old.set(v.id, new Set());
     const had = old.get(v.id),

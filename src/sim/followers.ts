@@ -252,7 +252,7 @@ function broken(st: State, id: number, lord) {
 // The lord's planning day after harvest (and where a bond ends): its followers' ties looked at, each broken whose bond has ended; then
 // those bound to it with no lord take the lord of their weightiest bond, unless that closes a cycle; the heads' members follow them.
 // Over its followers, its balances (at most GOODWILL.cap) and its household's members.
-function review(st: State, lord) {
+function review(st: State, lord: number) {
   for (const f of byId(st, lord)) {
     VB.count.followerBonds++;
     if (lordOf(st, f) !== lord) continue; // gone with its head's tie
@@ -276,7 +276,7 @@ const AUTUMN = 2;
 const nextAutumn = (t: number) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
 // A client: a holder whose own tie to lord is the patron's bond (goodwill owed above PATRON.above days of its household's need), lord a
 // holder of another household
-function isClient(st: State, f, lord) {
+function isClient(st: State, f, lord: number) {
   const hh = householdOf(st, st.pawns[f]),
     lh = holdingOf(st, lord);
   return (
@@ -297,7 +297,7 @@ VB.counter(
 // (laid by the verb levy, its days asked and named in sim/levies), to the next autumn, once a year; the days are work, not
 // goodwill, so the balance stands as it was. Nothing
 // of the tie is stored but looksTo: the balance's decay ends the bond, the tie and next year's days. Over the lord's followers.
-function owePatronDays(st: State, lord) {
+function owePatronDays(st: State, lord: number) {
   const lh = holdingOf(st, lord);
   if (!lh || lh.dissolved) return;
   const year = Math.floor(st.t / YEAR);

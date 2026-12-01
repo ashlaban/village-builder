@@ -48,7 +48,7 @@ function unlist(st: State, herd: Herd) {
   if (!st.herdsAway.length) delete st.herdsAway;
 }
 // A herd of `to`'s of the species standing at farm `at`, made when there is none.
-function awayHerd(st: State, to, species, at) {
+function awayHerd(st: State, to, species: string, at: number) {
   for (const id of away(st)) {
     const hd = st.herds[id];
     if (hd.household === to.id && hd.species === species && hd.at === at) return hd;
@@ -87,7 +87,7 @@ function leaveHay(st: State, from, to, hay) {
 // A household's herds go with its people when it ends or goes into trust: to the household `to` (an id), whose they are at once, standing
 // where they are until one of its members leads them home (at once when it lives on the same farm); its hay is left in the barn for `to`
 // to fetch. With nobody (null) they stay at the farm with no owner (frost). Its herds standing elsewhere pass to `to` where they stand.
-function passHerds(st: State, from, to) {
+function passHerds(st: State, from: Household, to) {
   const dest = to === null ? null : st.households[to];
   const goes = !!dest && hasTeam(st, from) && !hasTeam(st, dest),
     harness = from.harness; // read before the herds move
@@ -165,7 +165,7 @@ function payInAnimals(st: State, from, to, due, kinds = ['ewe', 'heifer', 'steer
   return paid;
 }
 
-const plural = (n: number, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
+const plural = (n: number, one: string, many: string) => (n === 1 ? `a ${one}` : `${n} ${many}`);
 const what = (hd) =>
   hd.species === 'cattle'
     ? plural(hd.head.length, 'head of cattle', 'head of cattle')
@@ -215,7 +215,7 @@ function emptied(st: State, herd: Herd) {
 // Whether the herd's household can lead it home in a working day (VB-1709): there from its house, the haltering and back within the
 // working hours. One farther is never led: its `drove` is taken up in the morning and the hand is called back to the day's work before it
 // is there (populous small seed 7: a 20-hour walk, taken and dropped every day for years).
-function reachable(st: State, herd: Herd, owner) {
+function reachable(st: State, herd: Herd, owner: Household) {
   const from = st.farmsteads[owner.farmstead].house,
     to = herd.tile ?? st.farmsteads[herd.at].house;
   // a herd at the landing of its own farm (leaveAt) is its own farm's, which no other household takes in: it waits for its own drove

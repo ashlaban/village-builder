@@ -152,7 +152,7 @@ on('talked', (st: State, e) => {
 });
 // The walking hours from household hh's house to tile `to`, or Infinity beyond a day's walk; one bounded search (ROUTE's costs are in
 // meadow steps, walked at SPEED an hour), kept in `memo` for the household's other members.
-function hoursFrom(st: State, hh: Household, to, memo) {
+function hoursFrom(st: State, hh: Household, to: number, memo) {
   if (memo.has(hh.id)) return memo.get(hh.id);
   const from = st.farmsteads[hh.farmstead].house,
     p = findRoute(st.w, from, to, REACH * SPEED);
@@ -270,7 +270,7 @@ function harvestGuests(st: State, hh: Household, day: number) {
     hours = [],
     seen = new Set();
   let n = 0;
-  const take = (g, order, mine = false) => {
+  const take = (g, order: boolean, mine = false) => {
     const rows = g.ids.map((id: number, i: string | number) => [id, g.hours[i]]);
     if (order) rows.sort((a: number[], b: number[]) => a[1] - b[1]); // stable: nearest first, the strongest tie first among the equal
     for (const [id, h] of rows) {

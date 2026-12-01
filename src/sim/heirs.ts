@@ -94,10 +94,10 @@ function moveTo(st: State, id: number, hhId: number, text = null, carry = true, 
 // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
 // hands that place on first (heirsPlace; VB-1141).
 // Pawn id moves to household target (the move command), for this module's acts.
-const move = (st: State, id: number, target, args) =>
+const move = (st: State, id: number, target: number, args) =>
   issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
 // Pawn id asks the head of household k for a home there (the basis care, kind home: sim/service, VB-695), due at once: whether it moved in
-const askHome = (st: State, id: number, k) =>
+const askHome = (st: State, id: number, k: number) =>
   issue(st, {
     actor: id,
     verb: 'offer',
@@ -258,7 +258,7 @@ function transfer(st: State, hh: Household, heir, reason: string, from = null) {
   st.visualDirty = true;
 }
 // Whether households a's and b's villages lie within walking reach of each other (VB-290).
-const reachable = (st: State, a: Household, b) =>
+const reachable = (st: State, a: Household, b: Household) =>
   byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
 // The smallest undissolved household of the village, or of the nearest village by walking hours when it has none (VB-290); with none
 // within walking reach, null: nobody is sent over the sea (VB-436), until slice 10's boats.
@@ -268,7 +268,7 @@ function serviceHome(st: State, hh: Household) {
   const open = st.liveHouseholds
     .map((id) => st.households[id])
     .filter((h) => !h.dissolved && h.id !== hh.id && h.members.length); // not a farm held in trust (VB-309)
-  const smallest = (list) => list.sort((x, y) => x.members.length - y.members.length || x.id - y.id)[0];
+  const smallest = (list: Household[]) => list.sort((x, y) => x.members.length - y.members.length || x.id - y.id)[0];
   const here = smallest(open.filter((h) => vOf(h) === village));
   if (here) return here.id;
   let best = null,
@@ -374,7 +374,7 @@ function takeGoods(st: State, hh: Household) {
   return any ? goods : null;
 }
 // The goods of an estate (takeGoods' form, as the frost has left them) put into household `to`'s stores, as handed on.
-function putGoods(st: State, to, goods) {
+function putGoods(st: State, to: Household, goods) {
   const whole = (good: string, n: number) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
     if (good === 'cloth' || good === 'larder' || good === 'ale') continue;
@@ -403,7 +403,7 @@ function passEstate(st: State, f: Farmstead, hh: Household) {
     }
 }
 const ESTATE = { kind: 'handingOn', estate: true };
-function layEstate(st: State, hh: Household, f: Farmstead, { grain, parts, trips, goods }, to) {
+function layEstate(st: State, hh: Household, f: Farmstead, { grain, parts, trips, goods }, to: number | null) {
   const heir = to === null ? null : st.households[to],
     here = heir && heir.farmstead === hh.farmstead;
   if (goods) {
@@ -536,7 +536,7 @@ function guardianOf(st: State, hh: Household, ward) {
   const parent = adults.filter((q) => q.id === w.father || q.id === w.mother).sort((x, y) => x.born - y.born)[0];
   if (parent) return parent.id;
   const memo = new Map(),
-    kin = (q) => kinship(st, ward, q.id, memo);
+    kin = (q: Pawn) => kinship(st, ward, q.id, memo);
   const best =
     adults.filter((q) => kin(q) > 0).sort((x, y) => kin(y) - kin(x) || x.born - y.born)[0] ||
     adults.sort((x, y) => x.born - y.born)[0];
@@ -568,7 +568,7 @@ function comeOfAge(st: State) {
 // the first adult in line, if there is one (stability review): a child does not keep a farm alone. One who lives over the sea from the
 // farm is passed over, as nobody is sent there (VB-436; the move command refuses it): it could not take the farm up, and the farm stood
 // empty with a holder who never came (the extended tier's invariants, 27 Nov 2026: heirs seed 42, year 12).
-function heirFor(st: State, hh: Household, ranking, leaving = null, companion = null) {
+function heirFor(st: State, hh: Household, ranking: number[], leaving = null, companion = null) {
   ranking = ranking.filter((id: number) => {
     if (away.has(id)) return false;
     const h = st.pawns[id].household;
@@ -683,7 +683,7 @@ function succession(st: State, hh: Household, reason: string) {
 // handed on further down the same chain (an heir's own place passed on in turn, transfer), else the spouse took one and was then moved
 // away from it with the giver (the extended tier's fixtures, 27 Nov 2026: small-y40, a holder who lived elsewhere). Empty between acts.
 const away = new Set();
-function handOn(st: State, hh: Household, giver, home, reason = 'marriage') {
+function handOn(st: State, hh: Household, giver, home: number, reason = 'marriage') {
   const spouse = spouseOf(st, giver);
   const follows = reason === 'heir' && spouse !== null && st.pawns[spouse].household === hh.id;
   const added = [giver, follows ? spouse : null].filter((id) => id !== null && !away.has(id));
@@ -694,7 +694,7 @@ function handOn(st: State, hh: Household, giver, home, reason = 'marriage') {
     for (const id of added) away.delete(id);
   }
 }
-function handOnNow(st: State, hh: Household, giver, home, reason: string, spouse, follows) {
+function handOnNow(st: State, hh: Household, giver, home: number, reason: string, spouse, follows: boolean) {
   const ranking = heirRanking(st, hh).filter((id) => !follows || id !== spouse),
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =

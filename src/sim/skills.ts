@@ -73,7 +73,7 @@ const SKILLS = Object.freeze({
 const CRAFT = Object.freeze(Object.fromEntries(SKILLS.crafts.map((k) => [k, true])));
 const IDX = Object.freeze(Object.fromEntries(SKILL.types.map((k, i) => [k, i])));
 const MIDDLE = 0.5,
-  lerp = (ab, s) => ab[0] + (ab[1] - ab[0]) * s;
+  lerp = (ab, s: number) => ab[0] + (ab[1] - ab[0]) * s;
 // the most a mishap takes at skill s, and what the mean mishap leaves of the rate at the middle skill
 const mostOf = (s: number) => lerp(SKILL.mishap, s),
   NORM = 1 - mostOf(MIDDLE) / 2;

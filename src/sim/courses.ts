@@ -7,7 +7,7 @@ import { fieldAt, courseFor } from './rotations.ts';
 import { underCrop } from './landyear.ts';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
-const isVillage = (x) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
+const isVillage = (x: Farmstead) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
 // The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
 // in stubble.
 function lies(fd: Field) {
@@ -25,10 +25,10 @@ function nextStep(fd: Field) {
   lies(fd);
 }
 // How well a step's course suits a field when the farm changes rotation: its own crop first, then fallow.
-const suits = (course, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
+const suits = (course: string, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
 // The farm's fields take rotation `key`, staggered: a field under a crop keeps it (the caller checks the rotation has it); each other
 // field, in order, takes a step fewest of the fields are at, the one that suits it best, else the first.
-function restagger(f, key: string) {
+function restagger(f: Farmstead, key: string) {
   const R = ROTATIONS[key].courses;
   for (const fd of f.fields) {
     delete fd.turn;
@@ -122,7 +122,7 @@ function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
 // Field fd has joined farm f (an heir's field passed on, sim/fields passField) from a farm of another rotation: it takes f's (the same on
 // every field of a farm, VB-350). A crop or sheaves standing keep it: at its course where f's rotation has it, else out of turn (VB-355);
 // a field with none takes the step fewest of f's fields are at that suits it best, as restagger places one.
-function joinField(f, fd: Field) {
+function joinField(f: Farmstead, fd: Field) {
   const others = f.fields.filter((q) => q !== fd);
   if (!others.length || fd.rotation === others[0].rotation) return;
   const key = others[0].rotation,
@@ -145,7 +145,7 @@ function joinField(f, fd: Field) {
   lies(fd);
 }
 // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)
-function fieldsGone(f) {
+function fieldsGone(f: Farmstead) {
   if (!f.fields.length) delete f.failed;
 }
 export { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };

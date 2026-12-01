@@ -114,7 +114,7 @@ function raiseOn(st: State, plan) {
   return true;
 }
 // The hours done on fac's open stage (sim/facilities worked).
-function workedOn(fac, done) {
+function workedOn(fac, done: number) {
   fac.done = done;
 }
 // fac mended whole (sim/facilities' job kind mendfacility).

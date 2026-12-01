@@ -191,7 +191,7 @@ const gratitude = (
   e = pa.goodwill && pa.goodwill.get(b),
   s = e && e.v < 0 ? -goodwillNow(st, e) : 0,
 ) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));
-const opinionOf = (st: State, a, b: number) => opinionAt(st, a, b, tieOf(st, a, b));
+const opinionOf = (st: State, a: number, b: number) => opinionAt(st, a, b, tieOf(st, a, b));
 // close friend (1), enemy (-1) or neither (0): entered at SOCIAL.closeFriend and SOCIAL.enemy, left only SOCIAL.back past them
 const bandOf = (was: number, o: number) =>
   o >= SOCIAL.closeFriend || (was === 1 && o >= SOCIAL.closeFriend - SOCIAL.back)
@@ -354,7 +354,7 @@ VB.counter(
   'talkTurn',
   'Pawns asked by the talk round at their talk turn, every SOCIAL.talk.every waking hours (sim/relations, VB-521)',
 );
-function talkHour(st: State, h, near) {
+function talkHour(st: State, h: number, near) {
   if (h < T.from || h >= T.to) return;
   const ag = st.agents,
     ids = turnsOf(st)[(T.every - (h % T.every)) % T.every],
@@ -405,7 +405,7 @@ function talkHour(st: State, h, near) {
 //   with one it held at SOCIAL.friend or above, as the talk's band check read it; absent before one)} or null; the latest talk, for the
 //   bubble, and talked with a friend for its mood (sim/mood, VB-062)
 const told = { a: -1, b: -1, fresh: false };
-function talk(st: State, a, b) {
+function talk(st: State, a: Agent, b: Agent) {
   const i = a.id,
     j = b.id,
     yy = young(st, st.pawns[i]) && young(st, st.pawns[j]);
@@ -423,7 +423,7 @@ function talk(st: State, a, b) {
     oj = touch(st, j, i);
   if (kind === 'crossWords') quarrelMaybe(st, i, j);
   else if (kind === 'goodTalk') emit(st, 'goodTalk', { a: i, b: j, oa: oi, ob: oj }); // two who like each other may court (sim/courting)
-  const show = (g: Agent, other, o) => {
+  const show = (g: Agent, other: number, o: number) => {
     const s = g.talk || (g.talk = {});
     s.with = other;
     s.kind = kind;
@@ -434,7 +434,7 @@ function talk(st: State, a, b) {
   show(a, j, oi);
   show(b, i, oj);
   // an idle pawn outdoors stops where it is until the talk is over
-  const halt = (g) => issue(st, { actor: g.id, verb: 'haltForTalk', args: { until }, source: 'talk' });
+  const halt = (g: Agent) => issue(st, { actor: g.id, verb: 'haltForTalk', args: { until }, source: 'talk' });
   halt(a);
   halt(b);
   st.talks++;

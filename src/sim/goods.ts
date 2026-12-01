@@ -209,7 +209,7 @@ const kindIn = (id) => {
   const i = id.indexOf('/');
   return i > 0 && ROWS[id.slice(0, i)] ? id.slice(i + 1) : null;
 };
-function goodOf(id) {
+function goodOf(id: string) {
   const g = GOODS.get(id);
   if (!g) throw new Error('stores: unknown good ' + id);
   return g;

@@ -208,7 +208,7 @@ function layStart(st: State, hh: Household, piles) {
     const mine = going.filter((id) => stayOf(st, id).from === f.id),
       by = mine.length ? mine : going,
       k = (share / n) * (1 / (by.length || 1));
-    const stop = (frac) => {
+    const stop = (frac: number) => {
       const p = {};
       for (const c in parts) p[c] = parts[c] * frac;
       return { at: f.house, from: h, village: null, name: f.name, start: true, left: n * frac, parts: p };
@@ -247,7 +247,7 @@ const fetched = (g) =>
 const hauled = (g) => !g.carrier && 'farmstead' in g.from && !('farmstead' in g.to);
 // Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
 // reason names that.
-function noneWhy(st: State, hh: Household, other) {
+function noneWhy(st: State, hh: Household, other: string) {
   for (const id of hh.members)
     if (leaveCost(st, id) > 0)
       return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;
