@@ -50,6 +50,15 @@ const partyOf = (st: State, ref: OfferSide | undefined): Household | Village | n
     : ref && 'village' in ref
       ? st.villages[ref.village] || null
       : null;
+// The two sides of goods offer o (an ask's, a loan's; its check set them): the party asked (a household, or a village's store) and
+// the asking household.
+function sidesOf(st: State, o: Offer) {
+  const asked = o.parties ? partyOf(st, o.parties.to) : null,
+    asker = o.parties ? partyOf(st, o.parties.from) : null;
+  if (asked === null || asker === null || !('farmstead' in asker))
+    throw new Error(`sidesOf: offer ${o.id} has no parties`);
+  return { asked, asker };
+}
 const refOf = (x: Household | Village): OfferSide => ('farmstead' in x ? { household: x.id } : { village: x.id });
 const nameOf = (st: State, x: Household | Village | null) =>
   x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one';
@@ -480,6 +489,7 @@ export {
   giftOf,
   delivery,
   partyOf,
+  sidesOf,
   refOf,
   what,
 };
