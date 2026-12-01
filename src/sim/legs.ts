@@ -96,6 +96,7 @@ function restamp(st: State, a: Agent) {
 }
 function enqueue(st: State, a: Agent) {
   const q = st.legDue;
+  if (!q) throw new Error('the legs queue is not built yet'); // legsOf builds it at the first step
   if (!Number.isFinite(a.leg.due)) throw new Error(`pawn ${a.id}'s ${a.leg.kind} leg is due at no step`); // a NaN jams the queue (VB-255)
   Due.insert(q, a.id, a.leg.due, a.id, legAt, pawnId, st);
 }
