@@ -85,7 +85,7 @@ function carry(st: State, from, hh: Household, id: number) {
   return Stores.move(st, from, hh, 'shoes', share, 'carried');
 }
 // What a dissolved household still holds of shoes (its walkers gone, or none who could carry) goes to `to`, a household.
-function passShoes(st: State, from, hh: Household) {
+function passShoes(st: State, from, hh: Household | null) {
   if (!hh || !(shoesOf(from) > 0)) return;
   counted(st, hh);
   Stores.passShoes(from, hh, from.shoes);
