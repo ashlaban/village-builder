@@ -408,7 +408,7 @@ function culturesYear(st: State) {
 // village. A village with no one living holds no meeting, and its routines stand. Returns the log's line of a failure, or null.
 const QUORUM = 0.5;
 // Who of those with a voice came to the meeting o, and whether they make a quorum.
-function attendance(st: State, s, o, people) {
+function attendance(st: State, s, o, people: Pawn[]) {
   let voices = 0,
     came = 0;
   for (const p of people) if (voiceOf(st, p, s) > 0) voices++;

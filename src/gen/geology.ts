@@ -231,7 +231,7 @@ function lay(g) {
     biome[i] === B.HEATH ||
     biome[i] === B.MARSH;
   // how many of the salt host's conditions a land tile meets (all of them: it is a host)
-  const saltFit = (i) =>
+  const saltFit = (i: number) =>
     (soil(i) ? 1 : 0) +
     (!coast[i] ? 1 : 0) +
     (!wet[i] ? 1 : 0) +

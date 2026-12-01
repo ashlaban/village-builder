@@ -340,7 +340,7 @@ const dutyCovers = (j: Job) => {
 // tests/duties.js turn it on. Off, no rule gives a duty and the allotment is as before; a duty given through assign is weighed.
 const SWITCH = { duties: false };
 // The holders among `members` (those allotted) of household plan's duties: type -> pawn id, or null with none.
-function holders(plan, members) {
+function holders(plan, members: Pawn[]) {
   if (!plan.ahead || !plan.ahead.length) return null;
   let held = null;
   for (const s of plan.ahead)

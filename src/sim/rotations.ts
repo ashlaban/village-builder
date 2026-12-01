@@ -58,7 +58,7 @@ function shortOf(f: Farmstead, hh: Household, c: Cal) {
 // The rotation a holder short of crop `short` falls back on: of those without it that it has seed for, the one that keeps most of its
 // sown crops, then one with a fallow course (the field it cannot sow lies fallow), then the first in ROTATIONS; null for none (it keeps
 // what it holds, and the field waits unsown: barley is in every rotation).
-function fallback(st: State, f: Farmstead, hh: Household, from: string, short) {
+function fallback(st: State, f: Farmstead, hh: Household, from: string, short: string) {
   const was = ROTATIONS[from].courses;
   let best = null,
     bs = -1;

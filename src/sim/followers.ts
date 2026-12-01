@@ -297,7 +297,7 @@ VB.counter(
 // (laid by the verb levy, its days asked and named in sim/levies), to the next autumn, once a year; the days are work, not
 // goodwill, so the balance stands as it was. Nothing
 // of the tie is stored but looksTo: the balance's decay ends the bond, the tie and next year's days. Over the lord's followers.
-function owePatronDays(st: State, lord) {
+function owePatronDays(st: State, lord: number) {
   const lh = holdingOf(st, lord);
   if (!lh || lh.dissolved) return;
   const year = Math.floor(st.t / YEAR);

@@ -66,7 +66,8 @@ VB.counter('millAsk', "Tiles and mills read for a village's mill and a household
 const free = (st: State, hh: Household, good: string) =>
   Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
 // What the village's households hold free of good, together.
-const freeOf = (st: State, hhs, good: string) => hhs.reduce((n: number, hh: Household) => n + free(st, hh, good), 0);
+const freeOf = (st: State, hhs: Household[], good: string) =>
+  hhs.reduce((n: number, hh: Household) => n + free(st, hh, good), 0);
 // The loads still wanting at the mill's site: MILL's less those carried there (village.mill.held).
 const wanting = (m, g) => Math.max(0, LOADS()[g] - ((m.held && m.held[g]) || 0));
 // The first load the mill's site still wants, or null.
@@ -102,7 +103,7 @@ const ownMill = (st: State, v: Village) => {
   return null;
 };
 // The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade.
-function speedOf(st: State, fac) {
+function speedOf(st: State, fac: Facility) {
   const s = st.villages[fac.owner.id].millstones;
   const q = s ? Goods.kindRow('quern', s.kind).grades[s.grade] : null;
   return MILL.speed * (q ? q.grit : 1);

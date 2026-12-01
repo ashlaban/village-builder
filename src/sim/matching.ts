@@ -75,7 +75,7 @@ const kinOk = (st: State, a: number, b: number, cu, opt = cu.kinLimit) => {
 // Affinity (VB-1107): b is barred to a when b is blood kin of a spouse of a, within the option's civil degree (0 the direct line:
 // a step-parent and stepchild, a parent-in-law and child-in-law), and the same the other way. A spouse's death does not end it. Reads
 // the two pawns' spouses, each through kinDegree; no pass over pairs.
-const affinityOk = (st: State, a, b, opt = 'line') => {
+const affinityOk = (st: State, a: number, b: number, opt = 'line') => {
   const lim = MARRIAGE.affinityDegree[opt];
   if (lim < 0) return true;
   for (const [x, y] of [
@@ -268,7 +268,7 @@ function matchRules(st: State) {
     }
     return handed.get(h);
   };
-  const both = (m, f, pm, pf) => {
+  const both = (m: Pawn, f: Pawn, pm, pf) => {
     const hm = st.households[pm].holder === m.id,
       hf = st.households[pf].holder === f.id;
     if (hm !== hf) return hm ? pm : pf;

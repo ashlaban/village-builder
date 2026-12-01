@@ -190,7 +190,7 @@ function pond(z: number[], CW: number, CH: number) {
 }
 
 // `times` passes of a 3 by 3 mean over a coarse-cell array; returns a new array.
-function blur(a, CW, CH, times: number) {
+function blur(a, CW: number, CH: number, times: number) {
   let s = a;
   for (let p = 0; p < times; p++) {
     const t = new Float32Array(s.length);

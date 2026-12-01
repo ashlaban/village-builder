@@ -65,7 +65,7 @@ VB.counter(
 // The pull of each other village on village v's holders, read from what they hold now (design.md, The gathering, Disposition between
 // villages; never stored): each holder's opinion of the holders of another village among those it knows (its ties, the memories it holds,
 // its goodwill balances: each capped), summed by village and divided by v's holders, so -1 to 1. A Map of village id to it.
-function dispositions(st: State, v, holders) {
+function dispositions(st: State, v: Village, holders) {
   const sum = new Map(),
     seen = new Set();
   for (const a of holders) {
@@ -96,7 +96,7 @@ VB.counter(
 );
 // The households of kin of v's households (sim/exchange's kinHouseholds: parents, children, siblings) in other villages, counted by the
 // host those villages went to last winter. A Map of host id to the count.
-function kinByHost(st: State, v, households: Household[], year: number) {
+function kinByHost(st: State, v: Village, households: Household[], year: number) {
   const out = new Map(),
     seen = new Set();
   for (const hh of households)

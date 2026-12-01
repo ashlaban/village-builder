@@ -694,7 +694,7 @@ function handOn(st: State, hh: Household, giver, home: number, reason = 'marriag
     for (const id of added) away.delete(id);
   }
 }
-function handOnNow(st: State, hh: Household, giver, home, reason: string, spouse, follows: boolean) {
+function handOnNow(st: State, hh: Household, giver, home: number, reason: string, spouse, follows: boolean) {
   const ranking = heirRanking(st, hh).filter((id) => !follows || id !== spouse),
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =

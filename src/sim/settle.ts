@@ -245,7 +245,7 @@ const sites = (st: State, v: Village, use, cands, people = 1) =>
   bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
-const foundedName = (st: State, p: Pawn, home, site) =>
+const foundedName = (st: State, p: Pawn, home: Village, site) =>
   names.villageName(
     { w: st.w, site, founder: p, mother: home },
     new Set(st.villages.map((v) => v.name)),
@@ -289,7 +289,7 @@ function smallVillage(st: State, home, p: Pawn, waiting) {
 // The party of site `site` settles on its house in village v: a farmstead whose cottage stands (built at the site, sim/sites), a
 // household with the provisions as its grain, and the first field its own where it was broken at the site, else its field project
 // (staked, and cleared, broken and sown from the household: Kim, 27 Nov 2026); the walls' timber left over on its woodpile.
-function settleFarm(st: State, v: Village, home, party, house, field, prov, site = null) {
+function settleFarm(st: State, v: Village, home: Village, party, house, field, prov, site = null) {
   const w = st.w,
     settler = st.pawns[party.all[0]];
   const ftr = site ? site.plot.places.find((tr) => tr.kind === 'field') : null,

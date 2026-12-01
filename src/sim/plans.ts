@@ -424,7 +424,7 @@ const planVerb = (household: Record<string, PlanOp>) => {
   };
 };
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
-const asPlan = (c, op) => ({
+const asPlan = (c, op: string) => ({
   ...c,
   verb: 'plan',
   target: { kind: 'household', id: c.target },
