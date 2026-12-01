@@ -63,7 +63,7 @@ sound('asked');
 // reading: not before the harvest; then once a year, of the villages its own gathers with (a head of skill ASKS.hears or more)
 const plan = st.plans.households.get(maker.id),
   need = Targets.need(st, maker, 'tar');
-assert.strictEqual(plan.placed, undefined, 'a spring review reads no asks');
+assert.strictEqual(plan.placed, null, 'a spring review reads no asks');
 const kept = st.villages.map((v) => v.gathering);
 for (const v of st.villages)
   v.gathering = { chosen: 'asLastYear', hosting: v.id === A.id, prefs: [A.id], year: 1, host: A.id, by: null }; // lint-allow: owner a test settles the gathering

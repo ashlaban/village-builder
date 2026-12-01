@@ -5,7 +5,7 @@ import type { Goal } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
-import { pawnPlan } from './steps.ts';
+import { pawnPlan, villagePlan } from './steps.ts';
 import { VERBS } from './commands.ts';
 import { landProject, projectsOf } from './projects.ts';
 import * as M_sim_grazing from './grazing.ts';
@@ -106,7 +106,7 @@ const { meadowWork } = Meadows,
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
 function commonWork(st: State, v: Village, at, c: Cal, post: Post) {
-  if (st.plans.villages.get(v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
+  if (villagePlan(st, v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
 // What a kind's `available` calls for each job it would post (sim/jobs' put): its key and site, what the job carries, and, for a
 // rule shared by kinds, the kind and the owner when not the household's.

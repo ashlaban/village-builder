@@ -1690,7 +1690,7 @@ function seasonLots(st: State, plan, v: Village, a) {
 }
 // The season's turn of a village's lots: the work left by last season's routines kept for the meeting, the season's record begun.
 function turnLots(st: State, plan, v: Village, a, at) {
-  if (plan.lotsAt !== undefined) {
+  if (plan.lotsAt !== null) {
     const by = plan.routinesBy + plan.routinesYear;
     if (!plan.routineLeft || plan.routineLeft.by !== by) plan.routineLeft = { by, days: {} };
     for (const k of plan.lotsOf || []) {

@@ -29,7 +29,7 @@ const NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const ord = (i: number) => ORD[i] || `${i + 1}th`,
   num = (n: number) => NUM[n] || String(n),
   days = (n: number) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
-const planOf = (st: State, hid: number) =>
+const planOf = (st: State, hid: number | null) =>
   hid === null || hid === undefined ? null : st.plans.households.get(hid) || null;
 // The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
 // windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
@@ -194,7 +194,7 @@ function planned(st: State, j: Job) {
 }
 // What household hid's tasks are blocked on, [{kind, why, site}] (VB-1809): a step that could not be taken says why, to the card (noWork)
 // and to the head's view (the household's list). Reads only.
-function blockedOf(st: State, hid: number) {
+function blockedOf(st: State, hid: number | null) {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   return hh && hh.blocked ? Object.values(hh.blocked).map((b) => ({ kind: b.kind, why: b.why, site: b.site })) : [];
 }
@@ -215,8 +215,11 @@ function noWork(st: State, id: number, p: Pawn, a: Agent, c: Cal) {
 function reasonLine(st: State, id: number) {
   const r = reasonWith(st, id);
   if (!r) return null;
-  const name = (h: number, low?: boolean) => (h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`),
-    at = !r.place ? '' : r.place.of === 1 ? ', its one task' : `, ${ord(r.place.at)} of ${num(r.place.of)}`;
+  const name = (h: number | null | undefined, low?: boolean) => {
+    if (h === null || h === undefined) throw new Error(`pawn ${id}'s reason names a head it has not`);
+    return h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`;
+  };
+  const at = !r.place ? '' : r.place.of === 1 ? ', its one task' : `, ${ord(r.place.at)} of ${num(r.place.of)}`;
   const who = {
     day: () => `${name(r.head)} day${at}`,
     call: () => (r.head === null || r.head === undefined ? "The head's call" : `${name(r.head)} call`),
@@ -228,7 +231,7 @@ function reasonLine(st: State, id: number) {
     self: () => 'Its own choosing',
     none: () => null, // the idle line says it whole
   }[r.by]();
-  const step = r.step ? ` (${stepWords(st, id, r.step)})` : '';
+  const step = 'step' in r && r.step ? ` (${stepWords(st, id, r.step)})` : '';
   if (!who) return r.why.charAt(0).toUpperCase() + r.why.slice(1) + step;
   return (r.why ? `${who}: ${r.why}` : who) + step;
 }

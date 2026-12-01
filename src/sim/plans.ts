@@ -1,5 +1,5 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
-import type { Household, State, Farmstead } from '../types.ts';
+import type { Household, State, Farmstead, Plans, HouseholdPlan, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
@@ -97,45 +97,82 @@ function reserveSeed(st: State, hh: Household, plan) {
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
 function makePlan(st: State, type: string, id: number) {
-  const plan = {
-    holder: { type, id },
-    kind: 'standing',
-    nextReview: reviewAfter(Math.floor(st.tick / TICKS) - 1),
-    last: null,
-    woke: null,
-    looked: null,
-    dirty: false,
-    reserved: {},
-    reasons: {},
-    reviewed: null,
-  };
-  Steps.record(plan, type, id); // its record of steps (VB-1752)
-  mapOf(st, type).set(id, plan);
-  for (const p of projectsOf(st, type, id)) Steps.link(st, p); // projects made before it (a settler's cottage)
+  const base = Steps.record(
+    {
+      holder: { type, id },
+      kind: 'standing',
+      nextReview: reviewAfter(Math.floor(st.tick / TICKS) - 1),
+      last: null,
+      woke: null,
+      looked: null,
+      dirty: false,
+      reserved: {},
+      reasons: {},
+      reviewed: null,
+    },
+    type,
+    id,
+  ); // its record of steps (VB-1752)
   if (type === 'household') {
+    const plan: HouseholdPlan = { ...base, tiles: { field: -1, meadow: -1 }, ...HOUSEHOLD_EMPTY };
+    st.plans.households.set(id, plan);
+    for (const p of projectsOf(st, type, id)) Steps.link(st, p); // projects made before it (a settler's cottage)
     household(st, plan);
     enqueue(st, id);
-  } else founded(st, plan);
+    return plan;
+  }
+  const plan: VillagePlan = { ...base, routines: [], routinesBy: '', routinesYear: 0, ...VILLAGE_EMPTY }; // routines set at once
+  st.plans.villages.set(id, plan);
+  for (const p of projectsOf(st, type, id)) Steps.link(st, p);
+  founded(st, plan);
   return plan;
 }
+// The fields of a plan empty until first written (each described where it is written: @state plan.<field>); a household's head stays
+// absent until first drawn (sim/seasonal newHead).
+const HOUSEHOLD_EMPTY = {
+  season: null,
+  counted: null,
+  levies: null,
+  tally: null,
+  day: null,
+  build: null,
+  budget: null,
+  fit: null,
+  outlook: null,
+  weighed: null,
+  grants: null,
+  placed: null,
+  want: null,
+  aim: null,
+  chosen: null,
+};
+const VILLAGE_EMPTY = { proposed: null, lotsAt: null, lotsOf: null, lotsHad: null, routineLeft: null, lotsRule: null };
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
 function dropPlan(st: State, type: string, id: number) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
 }
-const planOf = (st: State, type: string, id) => mapOf(st, type).get(id);
+// The standing plan of holder {type, id}, undefined for none (a dissolved household's).
+function planOf(st: State, type: 'household', id: number): HouseholdPlan | undefined;
+function planOf(st: State, type: 'village', id: number): VillagePlan | undefined;
+function planOf(st: State, type: string, id: number): HouseholdPlan | VillagePlan | undefined;
+function planOf(st: State, type: string, id: number) {
+  return type === 'household' ? st.plans.households.get(id) : st.plans.villages.get(id);
+}
 // The plans of every live holder, at seed, and at the load of a save made before plans (VB-258).
+// The plans of a new state, before any holder's: empty.
+const emptyPlans = (): Plans => ({
+  households: new Map(),
+  villages: new Map(),
+  pawns: new Map(),
+  due: [],
+  projects: Projects.emptyProjects(),
+  projectSeq: 0,
+  stepSeq: 0,
+});
 function seedPlans(st: State) {
-  st.plans = {
-    households: new Map(),
-    villages: new Map(),
-    pawns: new Map(),
-    due: [],
-    projects: Projects.emptyProjects(),
-    projectSeq: 0,
-    stepSeq: 0,
-  };
+  st.plans = emptyPlans();
   for (const id of st.liveHouseholds) makePlan(st, 'household', id);
   for (const v of st.villages) makePlan(st, 'village', v.id);
 }
@@ -253,7 +290,8 @@ function setTarget(st: State, id: number, store, n: number) {
 }
 // The tile of the next field or meadow (`what`) becomes `tile`, or none (-1): the land step takes it when the household wants one.
 function nameTile(st: State, id: number, what: string, tile: number) {
-  st.plans.households.get(id).tiles[what] = tile;
+  const plan = Steps.householdPlan(st, id);
+  plan.tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
 function orderWhy(st: State, id: number, steps) {
@@ -288,7 +326,7 @@ function beginLand(st: State, hh: Household, what: string, tile: number) {
     p = what === 'field' ? beginField(st, f, hh, tile) : beginMeadow(st, f, hh, tile);
   if (!p) return;
   makeProject(st, 'household', hh.id, p);
-  const plan = st.plans.households.get(hh.id);
+  const plan = Steps.householdPlan(st, hh.id);
   if (plan.tiles[what] === tile) plan.tiles[what] = -1;
 }
 // The household's project under way given up by its head, and told; the stake it worked under is dropped with it (sim/claims: a stake
@@ -382,7 +420,7 @@ const landWhat = (what: string) => (what === 'field' || what === 'meadow' ? null
 // The tile a land project `what` is begun on: args.tile, else the tile the plan names, else the holder's own pick (-1: none).
 function landTile(st: State, hh: Household, args) {
   if (Number.isInteger(args.tile)) return args.tile;
-  const named = st.plans.households.get(hh.id).tiles[args.what];
+  const named = Steps.householdPlan(st, hh.id).tiles[args.what];
   if (named >= 0) return named;
   return args.what === 'field'
     ? pickField(st, st.farmsteads[hh.farmstead], hh)
@@ -592,6 +630,7 @@ const X_PAGE = ['headView'];
 export {
   X_PAGE as PAGE,
   planOp,
+  emptyPlans,
   planFacade,
   heads,
   makePlan,

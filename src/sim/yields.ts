@@ -82,7 +82,7 @@ function caution(st: State, hh: Household) {
 function trusted(st: State, hh: Household) {
   if (!hh.yields) return { total: 0, by: {}, years: 0, c: 0.5 }; // read without making the record (a constructed household, the start)
   const c = caution(st, hh),
-    by = {};
+    by: Record<string, number> = {};
   let total = 0,
     years = 0;
   for (const s of SOURCES) {

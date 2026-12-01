@@ -74,7 +74,7 @@ const MISHAP = (() => {
 // The judgement of pawn id: its skill as head of the household it heads (sim/seasonal's headSkill, with its years as head), else its own
 // skill as it stands (Traits.skill, no years); the middle for no pawn (a household with no head). Its lean: the head's drawn bias on hours,
 // 1 for one that is not head.
-function judgement(st: State, id: number) {
+function judgement(st: State, id: number | null | undefined) {
   if (id === null || id === undefined) return { skill: 0.5, lean: 1 };
   const p = st.pawns[id],
     plan = p.household === null ? null : st.plans.households.get(p.household);
@@ -154,7 +154,7 @@ const unseenOf = (r) => ESTIMATE.reckons.filter(([k]) => !r[k]).map(([k]) => k);
 // Pawn id's estimate of task j (principle "The future is someone's estimate": whose estimate it is): the hours its work left takes with `hands`
 // (pawn ids; by default its hands at work, else id alone), {lo, mid, hi, unseen (the causes not reckoned with, in the order of
 // ESTIMATE.reckons), work (the work left, in hours of a hand at the norm)}. Nothing written.
-function estimate(st: State, id: number, j, hands?) {
+function estimate(st: State, id: number | null | undefined, j, hands?) {
   const J = judgement(st, id),
     r = reckoned(J.skill),
     { work, f } = workLeft(st, j, r, J.lean);
@@ -172,7 +172,7 @@ function estimate(st: State, id: number, j, hands?) {
 // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
 // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few
 // tens of keys; nothing written.
-function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number) {
+function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number | null | undefined) {
   const p = id === null || id === undefined ? null : st.pawns[id],
     plan = p && p.household !== null && st.plans ? st.plans.households.get(p.household) : null,
     day = plan && plan.day,
@@ -183,7 +183,8 @@ function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number) {
       if (i >= 0 && (!day.fits || !day.fits[m] || day.fits[m][i] === null || day.fits[m][i] > 0)) out.push(Number(m));
     }
   if (out.length) {
-    if (p && !out.includes(id)) out.push(id); // the pawn asked for, its own hands with them: it is the one that would take it up
+    // the pawn asked for, its own hands with them: it is the one that would take it up
+    if (p && id !== null && id !== undefined && !out.includes(id)) out.push(id);
     return out;
   }
   const at = (j.claims || []).filter((h) => st.agents[h] && st.agents[h].job === j && atWork(st.agents[h]));

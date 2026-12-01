@@ -462,7 +462,7 @@ assert.ok(
   let d = 0;
   while (!Projects.ownOf(st, hh.id) && d++ < 12) Sim.advance(st, DAY);
   assert.ok(Projects.ownOf(st, hh.id), 'with no player the land step begins a field');
-  assert.strictEqual(st.plans.households.get(hh.id).chosen, undefined, 'and no choice is recorded');
+  assert.strictEqual(st.plans.households.get(hh.id).chosen, null, 'and no choice is recorded');
   const h2 = st.households[2],
     f2 = st.farmsteads[h2.farmstead];
   if (!Projects.ownOf(st, h2.id)) {

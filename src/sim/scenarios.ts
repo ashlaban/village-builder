@@ -57,7 +57,7 @@ import { makeProject } from './projectplans.ts';
 import * as M_sim_sites from './sites.ts';
 import { placeAtHome } from './agents.ts';
 import { startHeads } from './seasonal.ts';
-import { seedPlans } from './plans.ts';
+import { seedPlans, emptyPlans } from './plans.ts';
 import { refreshRoles, countDemand } from './heirs.ts';
 import * as M_sim_courting from './courting.ts';
 import { initCulture } from './society.ts';
@@ -569,6 +569,24 @@ function moveBefore(R, farmsteads, by) {
   }
   for (const f of farmsteads) if (f.emptySince !== undefined && f.emptySince !== null) f.emptySince += by;
 }
+// The record's history before the start: births, deaths and marriages of the people on record, in time order.
+function recordBefore(st: State) {
+  const before = [];
+  for (const p of st.pawns) {
+    const hh = p.household !== null && p.household !== undefined ? atHousehold(st, st.households[p.household]) : {};
+    before.push([p.born, { kind: 'born', pawn: p.id, other: p.mother, ...(p.died === null ? hh : {}) }]);
+    if (p.died !== null) before.push([p.died, { kind: 'died', pawn: p.id, text: 'before the record' }]);
+  }
+  for (const u of st.unions) before.push([u.start, { kind: 'married', pawn: u.a, other: u.b }]);
+  // and who holds each farm at the start, so a farm's history names every holder it has had (VB-099)
+  for (const hh of st.households)
+    if (hh.holder !== null && !hh.dissolved)
+      before.push([st.t, { kind: 'holds', pawn: hh.holder, ...atHousehold(st, hh) }]);
+  before
+    .map((e, i) => [...e, i])
+    .sort((a, b) => a[0] - b[0] || a[2] - b[2])
+    .forEach(([t, ev]) => record(st, ev, t));
+}
 // t0: the start hour, START unless seed() was asked for a spring start (or a test's own state, tests/lib/tiny.js, passes SPRING)
 function makeState(
   w: World,
@@ -790,6 +808,7 @@ function makeState(
     facilities: [], // built things on sites (sim/facilities, VB-361)
     finds: new Map(),
     deer: null,
+    plans: emptyPlans(), // its holders' plans made below (seedPlans)
   };
   rebuildLiving(st);
   initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
@@ -806,22 +825,7 @@ function makeState(
   for (const hh of st.households) hh.meals = 2 * dailyNeed(st, hh); // two days of meals to start with
   for (const hh of st.households) startQuern(st, hh); // each with its hand quern (VB-009)
   for (const a of st.agents) if (!st.pawns[a.id].died) placeAtHome(st, a);
-  // the record's history before the start: births, deaths and marriages of the people on record, in time order
-  const before = [];
-  for (const p of st.pawns) {
-    const hh = p.household !== null && p.household !== undefined ? atHousehold(st, st.households[p.household]) : {};
-    before.push([p.born, { kind: 'born', pawn: p.id, other: p.mother, ...(p.died === null ? hh : {}) }]);
-    if (p.died !== null) before.push([p.died, { kind: 'died', pawn: p.id, text: 'before the record' }]);
-  }
-  for (const u of st.unions) before.push([u.start, { kind: 'married', pawn: u.a, other: u.b }]);
-  // and who holds each farm at the start, so a farm's history names every holder it has had (VB-099)
-  for (const hh of st.households)
-    if (hh.holder !== null && !hh.dissolved)
-      before.push([st.t, { kind: 'holds', pawn: hh.holder, ...atHousehold(st, hh) }]);
-  before
-    .map((e, i) => [...e, i])
-    .sort((a, b) => a[0] - b[0] || a[2] - b[2])
-    .forEach(([t, ev]) => record(st, ev, t));
+  recordBefore(st);
   // a living pawn's events begin with its birth (VB-199: positions in the record)
   st.record.forEach((e, i) => {
     if (e.kind === 'born' && st.pawns[e.pawn].died === null) st.pawns[e.pawn].events.unshift(i);

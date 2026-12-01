@@ -94,7 +94,7 @@ function fireView(st: State, id: number) {
     use = st.ECON.woodUse[cal(st.t).season] * fireOf(st, hh),
     cold = hh.cold > 0,
     O = supplyOutlook(st, hid),
-    fuel = O ? O.fuel : reckon(st, hh, st.plans.households.get(hid)).fuel, // before the household's first review
+    fuel = O ? O.fuel : reckon(st, hh, hid === null ? undefined : st.plans.households.get(hid)).fuel, // before the household's first review
     short = cold || fuel.state !== 'safe',
     mend = [],
     tasks = planOf(st, id) ? planOf(st, id).tasks : [];
