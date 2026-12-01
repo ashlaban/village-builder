@@ -66,7 +66,7 @@ VB.counter(
 );
 // Where the pawn is now, worked out from its leg: for a walk, the hours since its start along its route; else where it stands (a pawn at
 // work stands at its task's spot: the rows of a field are the page's).
-function placeOf(st: State, a: Agent) {
+function placeOf(st: State, a: Agent): [number, number] {
   const l = a.leg;
   if (!a.path || !l || l.kind !== 'walk') return [a.x, a.y];
   VB.count.walkPlace++;
