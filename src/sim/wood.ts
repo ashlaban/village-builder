@@ -26,7 +26,7 @@ const woodTargets = (st: State, hh: Household) => targetOf(st.plans.households.g
 // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367).
 const fuelFree = (st: State, hh: Household) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
 // The timber the household holds, felled and home, not yet cut (VB-1653; absent: none), in the woodpile's loads.
-const timberOf = (hh: Household) => (hh.timber > 1e-9 ? hh.timber : 0);
+const timberOf = (hh: Household) => (hh.timber !== undefined && hh.timber > 1e-9 ? hh.timber : 0);
 // ---- firewood cut wherever timber lies (VB-1931; Kim, 27 Nov 2026: "cut should be possible on any tile with timber that you or
 // nobody owns") ----
 // The timber lying as felled ('wood') or left ('leftTimber'); a building's timber on its way to its site is the building's, not cut.

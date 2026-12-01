@@ -1,5 +1,15 @@
 // @sys sim/outlook [agency]: the supply outlook (VB-666): how long a household's food, fuel and hay last, on one scale (seasons of need) over the
-import type { Field, Household, State, Farmstead, HouseholdPlan } from '../types.ts';
+import type {
+  Field,
+  Household,
+  State,
+  Farmstead,
+  HouseholdPlan,
+  Meadow,
+  IntakeRow,
+  LeftOut,
+  Supply,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -67,6 +77,25 @@ const STATES = Object.freeze(['safe', 'short', 'bad', 'none']);
 //   'harvest' (a field's crop: no harvest task there, or not sown yet))}}. Made again at
 //   every review (sim/plans' event planReviewed): on the planning day, out of turn when a store crosses a target (the harvest stacked
 //   wakes it), and so at the first review of each season, which makes a stale one (made in an earlier season) anew. Plain data.
+// An intake expected: [absolute day, what, n].
+type Intake = [number, string, number];
+// What walk walks: see walk.
+type Walking = {
+  from: number;
+  to: number;
+  F: number;
+  keep: number;
+  rot: number;
+  need: (d: number) => number;
+  inflow?: (d: number, held: number, k: number) => number;
+  intoRot?: boolean;
+  loss?: (x: number) => number;
+};
+// a head's doubt (headDoubt), when reckoned; a household's plan, none before its first review
+type Doubt = ReturnType<typeof headDoubt> | null;
+type PlanOf = HouseholdPlan | undefined;
+type FarmOf = Farmstead | null; // farmOf's, below
+
 const r2 = (x: number) => Math.round(x * 100) / 100,
   r1 = (x: number) => Math.round(x * 10) / 10;
 // One supply walked a day at a time from `from` (the absolute day today) to `to` (exclusive), the frame starting on day F: `keep` is held
@@ -74,7 +103,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100,
 // `intoRot`). The day's need is taken from keep first. Returns {at (days from F when it first ran short, Infinity if never), met, need (by
 // frame season, from today: what was eaten of the need and the need), spoilt, left (what is held at the end)}. Walks on after running
 // short (the hay of a later winter).
-function walk(o) {
+function walk(o: Walking) {
   let keep = o.keep,
     rot = o.rot,
     spoilt = 0,
@@ -110,10 +139,11 @@ function walk(o) {
 // A day's loss of a store spoiling by tiers, by its good's keeping (sim/goods: grain by years of need, hay by winters): `unit` held a tier,
 // times its building's (BUILD.storehouse.loss with one for grain, BUILD.barn.loss for hay); q: the good's daily shares (Goods.shares),
 // reckoned once a supply.
-const tierLoss = (x: number, unit, q, barn) => (unit > 0 ? Goods.tierLoss(x, unit, q) * barn : 0);
+const tierLoss = (x: number, unit: number, q: ReturnType<typeof Goods.shares>, barn: number) =>
+  unit > 0 ? Goods.tierLoss(x, unit, q) * barn : 0;
 // A supply's value and state from a walk on the seasons scale: when it first ran short, capped at the frame, and how much of that season's
 // need it covered.
-function reading(w) {
+function reading(w: ReturnType<typeof walk>) {
   const v = Math.min(FRAME, w.at / SEASON_DAYS);
   if (v >= FRAME) return { v: FRAME, state: 'safe', season: null };
   const k = Math.floor(v),
@@ -122,27 +152,27 @@ function reading(w) {
 }
 // The head's doubt (VB-669): its bias on each store's target (null: none) and the range's reach either way of the centre, a share of
 // it (DOUBT); a household with no head is reckoned at the middle skill (sim/seasonal's headSkill) and no lean.
-const headDoubt = (st: State, hh: Household, plan: HouseholdPlan) => ({
+const headDoubt = (st: State, hh: Household, plan: PlanOf) => ({
   bias: plan && plan.head ? plan.head.bias : null,
   sp: DOUBT.sure + DOUBT.unseen * (1 - headSkill(st, hh.id)),
 });
 // The range on a reckoning x (in the reading's units: seasons, or for hay the share of the stall covered): the centre x leaned by the
 // head's bias b on the store, and that times 1 ± sp, each read onto the outlook's scale by `read`.
-const range = (x: number, b: number, sp, read) => {
+const range = (x: number, b: number, sp: number, read: (y: number) => number) => {
   const m = x / b;
   return { lo: read(m * (1 - sp)), mid: read(m), hi: read(m * (1 + sp)) };
 };
 const onFrame = (y: number) => r2(Math.min(FRAME, Math.max(0, y)));
 // A supply of four seasons given its doubt: the walk with the intakes, w, read past the frame where it lasts it (what is left at the
 // frame's end, at a season's need on average, perSeason); a supply not needed, or with no doubt reckoned (dz null), has none.
-function doubted(s, w, perSeason, dz, key) {
+function doubted(s: Supply, w: ReturnType<typeof walk>, perSeason: number, dz: Doubt, key: keyof typeof LEAN) {
   if (s.state === 'none' || !dz) return Object.assign(s, { lo: s.with, mid: s.with, hi: s.with });
   const x = s.with < FRAME || !(perSeason > 0) ? s.with : FRAME + w.left / perSeason;
   return Object.assign(s, range(x, dz.bias ? dz.bias[LEAN[key]] : 1, dz.sp, onFrame));
 }
 // The intakes expected, summed by what and frame season, as plain rows.
-function rows(list, F) {
-  const out = [];
+function rows(list: Intake[], F: number) {
+  const out: IntakeRow[] = [];
   for (const [day, what, n] of list) {
     const season = Math.floor((day - F) / SEASON_DAYS);
     if (season >= FRAME || !(n > 0)) continue;
@@ -169,7 +199,7 @@ const controlledIn = (st: State, hh: Household) =>
 const tasksOf = (st: State, hh: Household) => plansIn(st, hh.id).flatMap((pp) => pp.tasks);
 // Whether a task of household hh's plans covers goal kind `name` (sim/kinds GOALS) at `tile` (any, when undefined): a task at the tile, or a task
 // by key of one of the goal kind's job kinds there.
-const covered = (st: State, hh: Household, name, tile?) =>
+const covered = (st: State, hh: Household, name: string, tile?: number) =>
   tasksOf(st, hh).some((t) =>
     t.key === undefined
       ? t.kind === name && (tile === undefined || t.site === tile)
@@ -179,7 +209,7 @@ const covered = (st: State, hh: Household, name, tile?) =>
 // What of the household's lies out (sim/lying) its head expects lost by the end of the season we are in, reckoned by the decay's own
 // function (sim/lying lyingOut, VB-1910): the game days of frost left in the season, from today once the frost is seen, else from the
 // day the head expects it (frostExpected); none in spring and summer. {n, lost} in the supply's units, rounded.
-function lyingLoss(st: State, hh: Household, good, c: Cal) {
+function lyingLoss(st: State, hh: Household, good: string, c: Cal) {
   const L = lyingOut(st, { type: 'household', id: hh.id }, good, frostDays(st, c));
   return { n: r1(L.n), lost: r1(L.lost) };
 }
@@ -190,7 +220,8 @@ function frostDays(st: State, c: Cal) {
     c.season === 3 ? c.sday : c.season === 2 ? Math.max(c.sday, frostSeen(st) ?? frostExpected(st)) : SEASON_DAYS;
   return SEASON_DAYS - from;
 }
-const withLeft = (s, hand, left) => (hand ? { ...s, parts: { ...s.parts, left } } : s);
+const withLeft = (s: Supply, hand: boolean, left: LeftOut[]): Supply =>
+  hand ? { ...s, parts: { ...s.parts, left } } : s;
 const farmOf = (st: State, hh: Household) => {
   const f = hh.farmstead === null || hh.farmstead === undefined ? null : st.farmsteads[hh.farmstead];
   return f && f.household === hh.id ? f : null;
@@ -199,12 +230,12 @@ const farmOf = (st: State, hh: Household) => {
 // from its present course (VB-350). A crop standing is in at its sowing day and the crop's days to ripe; stooks are in today; a course to
 // be sown is sown on the first day of its crop's next window from the day the course before it ends (today, inside it); a fallow course
 // ends on the autumn's first day after a summer it stood (sim/fields). `first`: the present course's crop.
-function cropDays(fd: Field, c, end, fn) {
+function cropDays(fd: Field, c: Cal, end: number, fn: (day: number, crop: string, first: boolean) => void) {
   if (isResting(fd)) return;
   const R = ROTATIONS[fd.rotation] ? ROTATIONS[fd.rotation].courses : [fd.crop],
     y0 = c.day - c.doy,
-    yearOf = (d) => y0 + Math.floor((d - y0) / YEAR_DAYS) * YEAR_DAYS, // the first day of the year of day d
-    next = (d, season, day) => {
+    yearOf = (d: number) => y0 + Math.floor((d - y0) / YEAR_DAYS) * YEAR_DAYS, // the first day of the year of day d
+    next = (d: number, season: number, day: number) => {
       const x = yearOf(d) + season * SEASON_DAYS + day;
       return x >= d ? x : x + YEAR_DAYS;
     }; // the first day on or after d that is `day` of `season`
@@ -236,7 +267,7 @@ function cropDays(fd: Field, c, end, fn) {
 }
 // Food: grain above the seed (it spoils), and the meals, flour, sheaves, larder and fresh food (kept), over the household's daily need.
 // Its intakes: each field's crop, FIELDS.expect of its full yield less the seed it takes back (stooks: what lies in them, less the seed).
-function food(st: State, hh: Household, f: Farmstead, c: Cal, F, end, less = 0, dz = null) {
+function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: number, less = 0, dz: Doubt = null) {
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
     rot = Math.max(0, Stores.grainOf(hh) - seed - less),
@@ -247,17 +278,17 @@ function food(st: State, hh: Household, f: Farmstead, c: Cal, F, end, less = 0, 
       sheaves +
       larderOf(hh) +
       (hh.fresh && hh.fresh.length ? Pot.freshHeld(st, hh) : 0);
-  const ins = [],
+  const ins: Intake[] = [],
     hand = handOf(st, hh),
-    left = [];
+    left: LeftOut[] = [];
   if (f) {
     const per = seedPer(st, hh),
       days = frostDays(st, c),
       stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, days); // less what the frost's days wear of them (VB-2001)
     for (const fd of f.fields)
-      cropDays(fd, c, end, (day, k: string, first) => {
-        const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * CROPS[k].yield,
-          n = Math.max(0, gross - (k === 'barley' ? per : CROPS[k].seed));
+      cropDays(fd, c, end, (day, k, first) => {
+        const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * (CROPS[k].yield ?? 0),
+          n = Math.max(0, gross - (k === 'barley' ? per : (CROPS[k].seed ?? 0)));
         // by hand, a crop standing is counted with a harvest task on its field; one not sown yet is in no task (VB-1661)
         if (hand && !(first && underCrop(fd) && covered(st, hh, 'harvest', fd.tile))) {
           if (n > 0) left.push({ good: 'food', what: 'harvest', tile: fd.tile, crop: k, n: r1(n) });
@@ -268,13 +299,13 @@ function food(st: State, hh: Household, f: Farmstead, c: Cal, F, end, less = 0, 
   const barn = f && M_sim_facilityrecords.standing(st, f, 'storehouse') ? BUILD.storehouse.loss : 1, // the storehouse keeps the grain (VB-1898)
     year = D * YEAR_DAYS,
     q = Goods.shares(st, 'grain'),
-    loss = (g) => (g > 0 ? (tierLoss(g + seed, year, q, barn) * g) / (g + seed) : 0);
+    loss = (g: number) => (g > 0 ? (tierLoss(g + seed, year, q, barn) * g) / (g + seed) : 0);
   const base = { from: c.day, to: end, F, keep, rot, need: () => D, loss, intoRot: true };
   let j = 0;
   const own = walk(base),
     w = walk({
       ...base,
-      inflow: (d) => {
+      inflow: (d: number) => {
         let n = 0;
         while (j < ins.length && ins[j][0] <= d) n += ins[j++][2];
         return n;
@@ -292,24 +323,24 @@ function food(st: State, hh: Household, f: Farmstead, c: Cal, F, end, less = 0, 
 // (automatic behaviour off) only while a `firewood` task of the plan covers it (sim/steps, VB-1754).
 // For a household planned by hand (VB-1661; Kim, 24 Nov: "Stores count what is in the plan"), the head's own cutting to the goal is
 // left out, and a fell task's loads still to come home are counted, today, only with a `firewood` task to cut them.
-function fuel(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, end, dz = null) {
+function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: number, end: number, dz: Doubt = null) {
   const fire = fireOf(st, hh),
-    use = st.ECON.woodUse.map((u) => u * fire),
+    use = st.ECON.woodUse.map((u: number) => u * fire),
     hand = handOf(st, hh),
     cut = !hand || covered(st, hh, 'firewood'),
-    left = [],
+    left: LeftOut[] = [],
     keep =
       Math.max(0, hh.farmstead === null ? (hh.wood || 0) + PEAT.worth * (hh.peat || 0) : fuelFree(st, hh)) +
       (cut ? timberOf(hh) : 0),
-    goal = targetOf(plan, 'wood') && targetOf(plan, 'wood').seasons,
+    goal = targetOf(plan, 'wood')?.seasons,
     wood = f && st.villages[f.village] && st.villages[f.village].wood,
     cap = hands(st, hh) * OUTLOOK.woodTrips * st.ECON.woodPerTrip,
     cuts = !!(goal && wood && wood.length && cap > 0);
-  const need = (d) => use[Math.floor((((d % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS) / SEASON_DAYS)];
-  const ins = [],
-    would = [];
+  const need = (d: number) => use[Math.floor((((d % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS) / SEASON_DAYS)];
+  const ins: Intake[] = [],
+    would: Intake[] = [];
   // the head's cutting to the season's goal, each cut noted in `into`
-  const cutting = (into) => (d, held, k) => {
+  const cutting = (into: Intake[]) => (d: number, held: number, k: number) => {
     const first = d === c.day || (d - F) % SEASON_DAYS === 0;
     if (!cuts || !first || k >= FRAME) return 0;
     const s = (c.season + k) % 4,
@@ -331,7 +362,7 @@ function fuel(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, end, dz =
     if (planned > 0) ins.push([c.day, 'firewood', planned]);
   }
   const head = cutting(ins),
-    inflow = (d, held, k: string) => (d === c.day ? planned : 0) + (hand ? 0 : head(d, held, k));
+    inflow = (d: number, held: number, k: number) => (d === c.day ? planned : 0) + (hand ? 0 : head(d, held, k));
   const own = walk({ from: c.day, to: end, F, keep, rot: 0, need }),
     w = walk({ from: c.day, to: end, F, keep, rot: 0, need, inflow });
   if (hand && cuts) {
@@ -343,7 +374,7 @@ function fuel(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, end, dz =
       keep,
       rot: 0,
       need,
-      inflow: (d, held, k: string) => (d === c.day ? planned : 0) + mine(d, held, k),
+      inflow: (d: number, held: number, k: number) => (d === c.day ? planned : 0) + mine(d, held, k),
     });
     const n = would.reduce((a, x) => a + x[2], 0);
     if (n > 0) left.push({ good: 'fuel', what: 'cutting', n: r1(n) });
@@ -357,19 +388,19 @@ function fuel(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, end, dz =
 // it). Its intakes: hay lying mown in the meadows, and the meadows still to mow this year at HAY × their fertility (expectedHay), at
 // the middle of the haymaking window (today, inside it), the mowing stopping at the plan's target (targets.hayWinters winters' need).
 // Hay spoils by HERD.hayLoss.
-function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null) {
+function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: number, dz: Doubt = null): Supply {
   const H = householdHay(st, hh),
     W = H * HERD.stallDays,
     k = (3 - c.season + 4) % 4,
     winter = F + k * SEASON_DAYS,
     to = winter + SEASON_DAYS + HERD.stall[1],
-    stall = (d) => {
+    stall = (d: number) => {
       const doy = ((d % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS;
       return doy >= HERD.stall[0] || doy < HERD.stall[1];
     };
-  const ins = [],
+  const ins: Intake[] = [],
     hand = handOf(st, hh),
-    left = [];
+    left: LeftOut[] = [];
   if (f && H > 0) {
     const y0 = c.day - c.doy,
       mid = y0 + SEASON_DAYS + SEASON_DAYS / 2,
@@ -377,7 +408,7 @@ function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null)
     let lying = 0,
       grass = 0;
     const days = frostDays(st, c),
-      mown = (m) => (m.held || 0) - lossOver((m.held || 0) / TRAVEL.hay, days) * TRAVEL.hay; // less the frost's wear (VB-2001)
+      mown = (m: Meadow) => (m.held || 0) - lossOver((m.held || 0) / TRAVEL.hay, days) * TRAVEL.hay; // less the frost's wear (VB-2001)
     for (const m of f.meadows) {
       // by hand, a meadow's hay still to bring in is counted with a hay task on it (VB-1661)
       const by = !hand || covered(st, hh, 'hay', m.tile);
@@ -407,7 +438,7 @@ function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null)
       F,
       keep: 0,
       rot: Math.max(0, hh.hay || 0),
-      need: (d) => (stall(d) ? H : 0),
+      need: (d: number) => (stall(d) ? H : 0),
       loss,
       intoRot: true,
     };
@@ -415,14 +446,14 @@ function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null)
   const own = walk(base),
     w = walk({
       ...base,
-      inflow: (d) => {
+      inflow: (d: number) => {
         let n = 0;
         while (j < ins.length && ins[j][0] <= d) n += ins[j++][2];
         return n;
       },
     });
   // the share of the coming stall covered: its seasons are the autumn before the winter, the winter and the spring after
-  const share = (x) => {
+  const share = (x: ReturnType<typeof walk>) => {
     let m = 0,
       n = 0;
     for (let s = Math.max(0, k - 1); s <= k + 1; s++) {
@@ -431,7 +462,7 @@ function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null)
     }
     return n > 0 ? m / n : 1;
   };
-  const read = (x) => {
+  const read = (x: ReturnType<typeof walk>) => {
     const s = share(x);
     return s >= 1 - 1e-9
       ? { v: FRAME, state: 'safe', season: null }
@@ -472,12 +503,22 @@ function hay(st: State, hh: Household, f: Farmstead, plan, c: Cal, F, dz = null)
   };
 }
 // A supply's plain data from its two walks (the store alone, and with the intakes).
-function supply(own, w, needed, seasons, store, intakes, daily, use?, c?) {
+function supply(
+  own: ReturnType<typeof walk>,
+  w: ReturnType<typeof walk>,
+  needed: boolean,
+  seasons: number[],
+  store: number,
+  intakes: IntakeRow[],
+  daily: number | null,
+  use?: number[],
+  c?: Cal,
+): Supply {
   const a = reading(own),
     b = reading(w);
   const need = [0, 0, 0, 0];
   for (let k = 0; k < FRAME; k++)
-    need[k] = r1(daily !== null ? daily * SEASON_DAYS : use[(c.season + k) % 4] * SEASON_DAYS);
+    need[k] = r1(daily !== null ? daily * SEASON_DAYS : use && c ? use[(c.season + k) % 4] * SEASON_DAYS : 0); // use and c come with no daily
   return {
     own: needed ? r2(a.v) : FRAME,
     with: needed ? r2(b.v) : FRAME,
@@ -488,7 +529,7 @@ function supply(own, w, needed, seasons, store, intakes, daily, use?, c?) {
   };
 }
 // The outlook of household hh by its plan now: plain data, as plan.outlook holds it. Reads the state only.
-function reckon(st: State, hh: Household, plan, c = cal(st.t)) {
+function reckon(st: State, hh: Household, plan: PlanOf, c = cal(st.t)) {
   const f = farmOf(st, hh),
     F = c.day - c.sday,
     end = F + FRAME * SEASON_DAYS,
@@ -516,7 +557,8 @@ on('planReviewed', (st: State, d) => {
 });
 // The outlook household id's head made at its last review, for the page (Sim.supplyOutlook): a copy, with `stale` true when it was made
 // in an earlier season than now (it is made again at the first review of this one); null with no plan or before its first review.
-function supplyOutlook(st: State, id) {
+function supplyOutlook(st: State, id: number | null) {
+  if (id === null) return null;
   const plan = st.plans && st.plans.households.get(id),
     hh = st.households[id],
     c = cal(st.t),
@@ -569,7 +611,7 @@ function giftOutlook(st: State, id: number, less = 0) {
 // alderman (as sim/overview's warnings; a village never acts or estimates, a pawn does: principle "The future is someone's estimate"; principle "Every
 // act is a pawn's").
 // One pass over the village's farmsteads, with the card; stores nothing.
-function villageOutlook(st: State, vid, head = null) {
+function villageOutlook(st: State, vid: number, head: number | null = null) {
   const v = st.villages[vid],
     c = cal(st.t),
     F = c.day - c.sday,
