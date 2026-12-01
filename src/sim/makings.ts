@@ -10,7 +10,7 @@ import { atLoad } from './registry.ts';
 // small construction, VB-1414); look (absent for a large project, which sim/aims' menu offers): {from (the day of the year from
 // which the head weighs it, once a year at its first review on or after it), want(st, hh, f, c): the args the head's rule
 // begins it with, or null: what makes it possible and attractive to the head}}.
-const MAKINGS = {};
+const MAKINGS: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
 function declare(what, M) {
   atLoad();
   if (MAKINGS[what] || what === 'field' || what === 'meadow' || what === 'none')

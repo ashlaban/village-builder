@@ -7,7 +7,7 @@ import { atLoad } from './registry.ts';
 // Code, never saved state: kind -> {procedure, evaluate(st, q) -> {support[], need[]}, choose?(st, q, pawn), fallback(st, q)}. The module
 // that poses a kind of question registers it at load. A question is plain data: {kind, body (a village id), current (the option in
 // force, or null), options (their number), and what its kind's evaluation reads}; `dim` names a custom's question.
-const KINDS = {};
+const KINDS: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
 function defineKind(kind: string, K) {
   atLoad();
   if (KINDS[kind]) throw new Error('Duplicate kind of question: ' + kind);

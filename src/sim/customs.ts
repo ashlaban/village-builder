@@ -271,7 +271,7 @@ const DIMS = [
 ];
 const OFF = [],
   NOPT = [],
-  IDX = {};
+  IDX: Record<string, number> = {};
 let TOTAL = 0;
 DIMS.forEach((d, k) => {
   OFF.push(TOTAL);
