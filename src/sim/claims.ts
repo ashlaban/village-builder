@@ -1,5 +1,5 @@
 // @sys sim/claims [material]: claims on tiles, realised and unrealised: strength, renewal and lapse, and the land each holds (disputes: sim/disputes)
-import type { State, Job } from '../types.ts';
+import type { Claim, State, Job } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { setOwner, ownedCodes } from './ownership.ts';
 import * as Projects from './projects.ts';
@@ -86,7 +86,7 @@ function realise(st: State, tile: number, by) {
 }
 // Once a day: unrealised claims at no strength and realised claims past their end lapse. [[tile, claim]] dropped, for their owners to see.
 function lapseClaims(st: State) {
-  const out = [];
+  const out: [number, Claim][] = [];
   for (const [tile, list] of st.claims) {
     for (const c of list)
       if (c.state === 'unrealised' ? strength(st, c) <= 0 : c.until !== null && st.t >= c.until) out.push([tile, c]);

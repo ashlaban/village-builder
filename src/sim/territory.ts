@@ -1,5 +1,5 @@
 // @sys sim/territory [material]: the village's outland (utmark), claimed by need at the meetings and its own a year and a day later; borders settled by
-import type { State, Village, World } from '../types.ts';
+import type { Claim, State, Village, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { customOf } from './customs.ts';
@@ -310,7 +310,7 @@ function hearCase(st: State, k, decide, at) {
 // outland is a dispute with the holder, whose right is the oldest claim (a village with no occupied farm has nobody to defend it). A tile
 // taken into use meanwhile, or staked by a household, drops the claims.
 function settleOutland(st: State, now = false) {
-  const due = [],
+  const due: [number, Claim[], boolean][] = [],
     out = new Map();
   for (const [t, list] of st.claims) {
     const vs = list.filter(

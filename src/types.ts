@@ -95,7 +95,7 @@ export interface State {
   /** @state src/sim/scenarios.ts:681 */
   pathDirty: Set<any>;
   /** @state src/sim/claims.ts:8 */
-  claims: Map<any, any>;
+  claims: Map<number, Claim[]>;
   /** @state src/sim/claims.ts:11 */
   claimSeq: number;
   /** @state src/sim/claims.ts:12 */
@@ -1015,6 +1015,17 @@ export interface Job {
 }
 
 /** The holder of a plan: a household, a village or a pawn (sim/plans). */
+// A claim on a tile (sim/claims): who holds it, realised or not, why, when made and last renewed (game hours), its order made, and a
+// realised claim's end (game hours) or null.
+export interface Claim {
+  by: HolderRef;
+  state: string;
+  why: string;
+  since: number;
+  renewed: number;
+  seq: number;
+  until: number | null;
+}
 export interface HolderRef {
   type: string;
   id: number;
