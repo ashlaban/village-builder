@@ -119,12 +119,12 @@ function makePlan(st: State, type: string, id: number) {
   return plan;
 }
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
-function dropPlan(st: State, type, id: number) {
+function dropPlan(st: State, type: string, id: number) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
 }
-const planOf = (st: State, type, id) => mapOf(st, type).get(id);
+const planOf = (st: State, type: string, id) => mapOf(st, type).get(id);
 // The plans of every live holder, at seed, and at the load of a save made before plans (VB-258).
 function seedPlans(st: State) {
   st.plans = {

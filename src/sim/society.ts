@@ -375,7 +375,7 @@ function refreshInterests(st: State, people = null) {
       continue;
     }
     const it = Float32Array.from(p.att);
-    const set = (dim, prefs) => {
+    const set = (dim: string, prefs) => {
       const k = I[dim],
         o = O[k];
       for (let j = 0; j < Customs.NOPT[k]; j++) it[o + j] = 0;

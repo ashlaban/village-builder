@@ -83,7 +83,7 @@ function fieldAt(w: World, gen, tile: number) {
 // plot households set within 2 steps of each other, at the village with most people within TESTBED.reach steps. Placed at the start by
 // the generators' own farmstead (a house and one field where one is free); nothing after the start holds the place together. Returns the
 // farmsteads laid; their households' sizes are drawn by the scenario.
-function packPlots(w: World, gen, TESTBED, sizes) {
+function packPlots(w: World, gen, TESTBED, sizes: number[]) {
   const { used, villages, farmsteads, yards, fieldsAt } = gen;
   let hub = null,
     most = -1;

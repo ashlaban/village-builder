@@ -156,7 +156,7 @@ const owner = (ctx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
 const FARM = { compass, owner, position, landmark, feature, age };
 // The order of preference every culture starts with (culture.js NAME_PREFS; c.namePrefs on each culture), also used before cultures exist.
 const DEFAULT_PREFS = M_culture.NAME_PREFS;
-const prefsOf = (st: State, villageId) => {
+const prefsOf = (st: State, villageId: number) => {
   const env = st && st.cenv,
     s = env && villageId !== null ? env.settlements[villageId] : null,
     c = s ? env.cultures[s.culture] : null;

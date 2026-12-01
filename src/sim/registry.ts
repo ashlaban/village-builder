@@ -173,7 +173,7 @@ function draw(st: State, id: string, ctx: Pawn, u: number) {
   }
   return last; // rounding at the top of the last share
 }
-function explain(st: State, id, ctx) {
+function explain(st: State, id: string, ctx) {
   const { spec, contributions } = ruleOf(id),
     parts = [];
   const base = checked(id, 'base (' + spec.owner + ')', spec.base(st, ctx));

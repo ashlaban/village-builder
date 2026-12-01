@@ -103,7 +103,7 @@ function catchment({ down, order }, N: number, rain?) {
 }
 
 // The relief as water leaves it, for gen.js: eroded, then ponded. In place.
-function shape(z, CW, CH) {
+function shape(z, CW: number, CH: number) {
   erode(z, CW, CH);
   pond(z, CW, CH);
 }

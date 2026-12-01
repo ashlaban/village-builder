@@ -1,5 +1,5 @@
 // @sys sim/gathering [agency]: the gathering (VB-294; design.md, The gathering): at its autumn meeting a village with a green offers to host and every
-import type { State, Household, Farmstead, Village } from '../types.ts';
+import type { State, Household, Farmstead, Village, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -152,7 +152,7 @@ function rank(st: State, v: Village, people) {
 // itself go to none but its own; without one, its culture's practice for a meeting that did not decide: no gathering this winter
 // ('nothing'), or last year's choice again ('asLastYear'). Set by the meeting's verb `gathering` (sim/commands); until the alderman
 // (VB-314) the village's meeting is its actor, as for its routines.
-function chooseGathering(st: State, s, quorum, people) {
+function chooseGathering(st: State, s, quorum: boolean, people: Pawn[]) {
   const v = st.villages[s.id];
   if (!v) return;
   let by = 'meeting',

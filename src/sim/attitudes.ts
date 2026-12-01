@@ -44,7 +44,7 @@ function normBlock(a, o, n: number) {
 }
 
 // An attitude centred on a preferred option with some spread; `lean` adds weight to chosen alternatives.
-function seedAttitude(customs, rand: () => number, strength = 0.55, lean = null) {
+function seedAttitude(customs: number[], rand: () => number, strength = 0.55, lean = null) {
   const a = new Float32Array(TOTAL);
   DIMS.forEach((d, k) => {
     const o = OFF[k],
@@ -83,7 +83,7 @@ function initAttitude(p: Pawn, att) {
 // A newborn's attitude (VB-1230): its parents' mean, with P.upbringing of it the mean attitude of the village's adults (`members`, the
 // village's people; none or no adults leave the parents' alone). The village's mean, not its practice in force: the practice is a
 // single option a meeting chose, the mean is what the people hold, so a view held by many shows in the child before it wins a vote.
-function inherit(mother, father, members) {
+function inherit(mother, father, members: Pawn[] | null) {
   const out = Float32Array.from(mother, (x, k) => (x + father[k]) / 2);
   if (!members) return out;
   const m = new Float32Array(TOTAL);

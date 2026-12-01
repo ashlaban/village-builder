@@ -276,7 +276,7 @@ const AUTUMN = 2;
 const nextAutumn = (t: number) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
 // A client: a holder whose own tie to lord is the patron's bond (goodwill owed above PATRON.above days of its household's need), lord a
 // holder of another household
-function isClient(st: State, f, lord) {
+function isClient(st: State, f, lord: number) {
   const hh = householdOf(st, st.pawns[f]),
     lh = holdingOf(st, lord);
   return (

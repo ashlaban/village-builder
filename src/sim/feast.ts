@@ -94,7 +94,7 @@ VB.counter(
 // book, the gift's rule). Returns {eaten, rations} or null.
 // @state pawn.feast: absent, or {t (game hour), n (rations it ate), host (the household that laid it out)}: the last feast the pawn ate
 //   at; written only here, read by sim/hunger (the day's meal) and the invariants.
-function feast(st: State, f: Farmstead, present, barrels) {
+function feast(st: State, f: Farmstead, present, barrels: number) {
   if (f.household === null) return null;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return null;

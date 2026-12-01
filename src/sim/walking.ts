@@ -254,7 +254,7 @@ const cutTests = (w: World) => ({
 // Whether `to` is within `steps` steps of `from` over tiles a walker crosses on the summer's ground (groundCost with no season: no ice,
 // no snow; houses, water and rivers away from their crossings bar it), the goal reached whatever it is. A breadth-first search, kept
 // nowhere (VB-329: a field's site reached all year).
-function summerReach(w: World, from, to, steps) {
+function summerReach(w: World, from: number, to: number, steps: number) {
   if (from === to) return true;
   return bfs(w, from, steps, (j: number) => j === to || groundCost(w, j, 0) < Infinity).dist.has(to);
 }

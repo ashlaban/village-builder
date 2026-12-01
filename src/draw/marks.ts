@@ -189,7 +189,7 @@ function crag(ctx, it, lw: number) {
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
-function draw(ctx, items, S, R, full, rng) {
+function draw(ctx, items, S, R: number, full: boolean, rng) {
   const lw = full ? 1 : 1.9; // on the middle level a line needs its width in texels
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';

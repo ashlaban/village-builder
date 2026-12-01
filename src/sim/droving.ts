@@ -87,7 +87,7 @@ function leaveHay(st: State, from, to, hay) {
 // A household's herds go with its people when it ends or goes into trust: to the household `to` (an id), whose they are at once, standing
 // where they are until one of its members leads them home (at once when it lives on the same farm); its hay is left in the barn for `to`
 // to fetch. With nobody (null) they stay at the farm with no owner (frost). Its herds standing elsewhere pass to `to` where they stand.
-function passHerds(st: State, from, to) {
+function passHerds(st: State, from: Household, to) {
   const dest = to === null ? null : st.households[to];
   const goes = !!dest && hasTeam(st, from) && !hasTeam(st, dest),
     harness = from.harness; // read before the herds move

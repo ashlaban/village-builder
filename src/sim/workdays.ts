@@ -98,14 +98,14 @@ const worn = (v: Village) => v.fence.filter((s) => s.cond < WORKDAY.fenceBelow);
 // Whether the work day of date c was called (callWorkday).
 const called = (v: Village, c) => !!v.workday && v.workday.day === c.day;
 // The work day of village v called (sim/routines callWorkday): game day `day`, standing for the custom's day `of`.
-function begin(v: Village, day: number, what, of) {
+function begin(v: Village, day: number, what: string | number, of) {
   v.workday = { day, what, of, hoursOf: {}, cleared: false, judged: false };
 }
 // Whether some village holds its work day called for date c (sim/clock judges it at the end of work).
 const isDay = (st: State, c: Cal) => st.villages.some((v) => called(v, c));
 // The work of a work day of `what` in village v, in hours: the fence's worn stretches (WORKDAY.fenceHours each), or the commons'
 // clearing (WORKDAY.clearHours an adult of the village; none with no wood's edge).
-function workOf(st: State, v: Village, what) {
+function workOf(st: State, v: Village, what: string | number) {
   if (what === 'fence') return worn(v).length * WORKDAY.fenceHours;
   if (edgeOf(st, v) < 0) return 0;
   let n = 0;

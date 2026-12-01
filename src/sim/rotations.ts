@@ -242,7 +242,7 @@ function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
 }
 // Why the fields of farm f on tiles a and b cannot exchange their courses (the verb courses), or null: two of its fields, both free (in
 // stubble or hoed, none out of turn), at different steps, neither a fallow field tilled this year.
-function swapWhy(f, a, b) {
+function swapWhy(f: Farmstead, a, b) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
   if (!x || !y || x === y) return `${f.name} has no two fields on tiles ${a} and ${b}`;

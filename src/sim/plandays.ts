@@ -31,7 +31,7 @@ function cadence(st: State, plan) {
 }
 // The holder's next planning hour after `hour`: its hour of the working day and its day in the cycle are offset by its id, so reviews
 // spread over the days and over the hours of work (rule 5); a village is offset from the household of the same id.
-function nextSlot(plan, cad, hour) {
+function nextSlot(plan, cad: number, hour: number) {
   const id = plan.holder.id + (plan.holder.type === 'household' ? 0 : 7),
     h = FIRST + ((id * 5) % HOURS);
   let day = Math.floor(hour / DAY);
@@ -99,7 +99,7 @@ function byDue(st: State, plan, c: Cal) {
 }
 // Why the holder's plan is reviewed at this hour, or null: its planning day ('day'); a window closing today, its fields due today, or a
 // village's work day, once ('window'); a store that crossed a target, at most one such review a day ('store').
-function reviewWhy(st: State, plan, hour, c: Cal) {
+function reviewWhy(st: State, plan, hour: number, c: Cal) {
   if (hour >= plan.nextReview) return 'day';
   if (
     plan.last !== c.day &&
@@ -134,7 +134,7 @@ function dueNow(st: State, hour: number) {
 }
 // The entries asked at this hour, back on the queue: the next hour while the kind gave work (gave[i]) and the day's work goes on, else at
 // the window's next opening. An entry of a household whose plan is gone is dropped.
-function again(st: State, entries, gave, hour) {
+function again(st: State, entries, gave: boolean[], hour: number) {
   const q = st.plans.due,
     end = Math.floor(hour / DAY) * DAY + WORK[1];
   for (let i = 0; i < entries.length; i++) {

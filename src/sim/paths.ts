@@ -73,7 +73,7 @@ function fadeWear(st: State, onStage) {
 // Wears in the paths of newly generated villages (VB-114): season by season for `years`, each farm's daily trips (PATHS.trips) go by
 // the cheapest route over the wear so far, there and back, adding their crossings; between seasons the wear fades as in play and the
 // stages are set again, so routes merge onto the paths as they form.
-function wearIn(w: World, villages, farmsteads, years) {
+function wearIn(w: World, villages, farmsteads, years: number) {
   const T = PATHS.trips,
     f = 0.5 ** (1 / PATHS.halfLifeDays),
     fD = f ** SEASON_DAYS,

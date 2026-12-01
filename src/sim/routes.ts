@@ -174,7 +174,7 @@ VB.counter(
 // settled. As in findRoute, `from` and the targets may be closed tiles (a closed target is reached, never walked through). It reuses the
 // world's scratch buffers and one heap, and allocates nothing per tile; the tiles it settles are counted in VB.count.reachSettled.
 // The costs are findRoute + routeCost's, to rounding (the sums are made the same way, from `from`).
-function reachCosts(w: World, from, maxCost, targets, out = new Array(targets.length)) {
+function reachCosts(w: World, from: number, maxCost: number, targets: number[], out = new Array(targets.length)) {
   const S = buffers(w),
     { g, mark, shut, tgt, time } = S,
     run = ++S.run,

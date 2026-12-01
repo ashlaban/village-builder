@@ -155,7 +155,7 @@ function pilesAt(st: State, tile: number) {
   return out;
 }
 // At most `cap` taken up from the owner's pile of kind `kind` at `tile`: what was taken.
-function takeAt(st: State, tile: number, kind: string, owner, cap) {
+function takeAt(st: State, tile: number, kind: string, owner, cap: number) {
   const l = pileAt(st, tile, kind, owner);
   return l ? takeFrom(st, l, cap) : 0;
 }
@@ -333,7 +333,7 @@ function frost(st: State) {
 // What lies out of `owner`'s that is booked as `good` (SPOILS), in its store's units: {n, lost}, `lost` what lossOver takes of it over
 // `days` game days after the frost, all of it reckoned as the day's decay reckons it (a head's estimate, sim/outlook: its own goods,
 // the days its own reckoning of the frost gives).
-function lyingOut(st: State, owner, good: string, days) {
+function lyingOut(st: State, owner, good: string, days: number) {
   let n = 0,
     lost = 0;
   for (const l of ownedBy(st, owner) || []) {

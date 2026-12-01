@@ -204,7 +204,7 @@ function said(st: State, id: number, by) {
 // those who came; inside, its housemates inside and its house's callers; outdoors, those near it, a herder also the herders within
 // calling distance, and a caller also the members inside the house it calls at. Pawns talking already this hour (busy[id] === round)
 // are left out.
-function partners(st: State, a: Agent, near, busy, round, found) {
+function partners(st: State, a: Agent, near, busy, round: number, found) {
   found.length = 0;
   fit(st.agents.length);
   if (atOccasion(a)) return ENCOUNTERS.occasion.sample(st, a, near, busy, round, found);

@@ -122,7 +122,7 @@ function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
 // Field fd has joined farm f (an heir's field passed on, sim/fields passField) from a farm of another rotation: it takes f's (the same on
 // every field of a farm, VB-350). A crop or sheaves standing keep it: at its course where f's rotation has it, else out of turn (VB-355);
 // a field with none takes the step fewest of f's fields are at that suits it best, as restagger places one.
-function joinField(f, fd: Field) {
+function joinField(f: Farmstead, fd: Field) {
   const others = f.fields.filter((q) => q !== fd);
   if (!others.length || fd.rotation === others[0].rotation) return;
   const key = others[0].rotation,
@@ -145,7 +145,7 @@ function joinField(f, fd: Field) {
   lies(fd);
 }
 // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)
-function fieldsGone(f) {
+function fieldsGone(f: Farmstead) {
   if (!f.fields.length) delete f.failed;
 }
 export { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };

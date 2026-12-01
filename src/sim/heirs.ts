@@ -94,7 +94,7 @@ function moveTo(st: State, id: number, hhId: number, text = null, carry = true, 
 // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
 // hands that place on first (heirsPlace; VB-1141).
 // Pawn id moves to household target (the move command), for this module's acts.
-const move = (st: State, id: number, target, args) =>
+const move = (st: State, id: number, target: number, args) =>
   issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
 // Pawn id asks the head of household k for a home there (the basis care, kind home: sim/service, VB-695), due at once: whether it moved in
 const askHome = (st: State, id: number, k: number) =>

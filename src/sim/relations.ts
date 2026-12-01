@@ -354,7 +354,7 @@ VB.counter(
   'talkTurn',
   'Pawns asked by the talk round at their talk turn, every SOCIAL.talk.every waking hours (sim/relations, VB-521)',
 );
-function talkHour(st: State, h, near) {
+function talkHour(st: State, h: number, near) {
   if (h < T.from || h >= T.to) return;
   const ag = st.agents,
     ids = turnsOf(st)[(T.every - (h % T.every)) % T.every],
