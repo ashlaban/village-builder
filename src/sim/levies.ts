@@ -915,8 +915,9 @@ register('levy', {
   check: (st: State, c) => levyWhy(st, c.actor, c.args),
   run: (st: State, c) => {
     const a = c.args,
-      creditor = creditorOf(st, c.actor, a),
-      due = a.due ?? (a.window ? (a.window[1] + 1) * DAY : undefined),
+      creditor = creditorOf(st, c.actor, a);
+    if (!creditor) throw new Error('a levy is laid by the body owed'); // levyWhy checked it
+    const due = a.due ?? (a.window ? (a.window[1] + 1) * DAY : undefined),
       draft = (debtor: PartyRef, days: number) => ({
         kind: 'days',
         debtor,

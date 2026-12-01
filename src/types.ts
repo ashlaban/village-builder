@@ -195,7 +195,7 @@ export interface State {
   /** @state src/sim/obligations.ts:30 */
   obligationsDue?: number[];
   /** @state src/sim/obligations.ts:32 */
-  obligationsBy?: any;
+  obligationsBy?: ObligationsBy;
   /** @state src/sim/days.ts:48 */
   daysToday?: DaysToday;
   /** @state src/sim/decisions.ts:4 */
@@ -1350,6 +1350,7 @@ export interface ObligationBase {
 /** An outer levy, kind `days` (sim/levies; VB-462, VB-1767). */
 export interface DaysObligation extends ObligationBase {
   kind: 'days';
+  owes: ObligationBase['owes'] & { days: number };
   source: string;
   terms: any;
   window: [number, number] | null;
@@ -1426,6 +1427,30 @@ export interface FairRecord {
   goods: Record<string, FairTally>;
 }
 export type Obligation = DaysObligation | KeepObligation | LoanObligation | PlainObligation;
+/** Which side of an obligation a party is on. */
+export type ObligationSide = 'debtor' | 'creditor';
+/** The parties' live obligations (sim/obligations, @state st.obligationsBy): a party's key ('household:3') to its sorted ids. */
+export interface ObligationsBy {
+  debtor: Record<string, number[]>;
+  creditor: Record<string, number[]>;
+}
+/** What an obligation is made from (sim/obligations create): the common fields, and those of its kind. */
+export interface ObligationDraft {
+  kind: string;
+  debtor: PartyRef;
+  creditor: PartyRef;
+  owes: ObligationBase['owes'];
+  due?: number;
+  every?: number | null;
+  enforcer?: PartyRef | null;
+  source?: string;
+  lent?: number;
+  held?: boolean;
+  terms?: DaysObligation['terms'];
+  window?: [number, number] | null;
+  why?: { step: any; of: any } | null;
+  debt?: number;
+}
 
 export interface Offer {
   from: number;

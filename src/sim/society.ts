@@ -1,5 +1,5 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { State, Household, Pawn, Obligation } from '../types.ts';
+import type { State, Household, Pawn, Obligation, ObligationSide } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
@@ -346,10 +346,11 @@ function debtOf(st: State, id: number) {
       o.owes.days !== undefined ? 3 * Ob.left(o) : o.owes.hours !== undefined ? (3 / 8) * Ob.left(o) : Ob.left(o);
   let net = 0,
     keep = 0;
-  for (const [as, sign] of [
+  const sides: [ObligationSide, number][] = [
     ['creditor', 1],
     ['debtor', -1],
-  ])
+  ];
+  for (const [as, sign] of sides)
     for (const o of Ob.due(st, P, as)) {
       if (o.kind === 'loan' || o.kind === 'rent' || (o.kind === 'days' && o.source === 'debt')) net += sign * one(o);
       else if (o.kind === 'days' && o.source === 'keep') keep += sign * one(o);
