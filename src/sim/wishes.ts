@@ -239,7 +239,7 @@ function unfile(st: State, e) {
   const i = st.askingBy[e.v].findIndex((x) => x.pawn === e.pawn);
   if (i >= 0) st.askingBy[e.v].splice(i, 1);
 }
-const askingIn = (st: State, village) => st.askingBy[village] || [];
+const askingIn = (st: State, village: number) => st.askingBy[village] || [];
 const dropAt = (st: State, i: number) => {
   unfile(st, st.asking[i]);
   st.asking.splice(i, 1);

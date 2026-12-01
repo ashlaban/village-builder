@@ -39,7 +39,6 @@
  "src/sim/holding.ts": 1,
  "src/sim/hunger.ts": 1,
  "src/sim/ironwork.ts": 1,
- "src/sim/journeys.ts": 3,
  "src/sim/loans.ts": 7,
  "src/sim/lying.ts": 5,
  "src/sim/marriage.ts": 6,

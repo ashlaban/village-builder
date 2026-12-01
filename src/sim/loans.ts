@@ -1,5 +1,6 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
 import type { Household, State, Offer, Obligation } from '../types.ts';
+import { fetched } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -56,11 +57,12 @@ function coming(st: State, hh: Household) {
   let n = 0;
   for (const j of st.away) {
     VB.count.loanComing++;
-    if (!j.gift || j.gift.to !== hh.id) continue;
-    if (j.why === 'carry') n += j.gift.n || 0;
-    if (j.why !== 'fetch') continue;
-    n += j.gift.held || 0;
-    for (const s of j.gift.stops) n += s.left;
+    const g = j.gift;
+    if (!g || g.to !== hh.id) continue;
+    if (j.why === 'carry' && !fetched(g)) n += g.n || 0;
+    if (j.why !== 'fetch' || !fetched(g)) continue;
+    n += g.held || 0;
+    for (const s of g.stops) n += s.left;
   }
   return n;
 }

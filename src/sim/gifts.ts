@@ -205,7 +205,7 @@ function layStart(st: State, hh: Household, piles) {
       old = st.households[h],
       f = st.farmsteads[old.farmstead];
     if (!(share > 1e-9)) continue;
-    const mine = going.filter((id) => stayOf(st, id).from === f.id),
+    const mine = going.filter((id) => stayOf(st, id)?.from === f.id),
       by = mine.length ? mine : going,
       k = (share / n) * (1 / (by.length || 1));
     const stop = (frac: number) => {

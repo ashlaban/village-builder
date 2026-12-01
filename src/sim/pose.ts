@@ -1,5 +1,5 @@
 // @sys sim/pose [material]: where a pawn is, read only: the tile at a map point, and a walker's place, pose and hours left, worked out from its leg
-import type { State, Agent } from '../types.ts';
+import type { State, Agent, Stay, Gift, FetchedGift } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS } from './rules.ts';
 import { workTick } from './progress.ts';
@@ -105,23 +105,35 @@ const travelling = (a: Agent) => a.journey === 'walk' || a.journey === 'rest';
 const atWork = (a: Agent) => !!a.job && !!a.leg && a.leg.kind === 'work';
 const unbound = (a: Agent) => !a.job && !a.homeward && !travelling(a);
 // The open stay of pawn id (st.away, by the index agent.away), or null.
-function stayOf(st: State, id: number) {
+function stayOf(st: State, id: number): Stay | null {
   const k = st.agents[id].away;
   if (k === undefined) return null;
   for (const s of st.away) if (s.id === k) return s;
   return null;
 }
+// The open stay of pawn id, read where it is known to be away (on the road, at its bed away).
+function stayIn(st: State, id: number): Stay {
+  const s = stayOf(st, id);
+  if (!s) throw new Error(`pawn ${id} is not away`);
+  return s;
+}
+// Whether a stay's gift is fetched or hauled (sim/gifts; VB-461, VB-849): it has the places it lies at; a carried gift has none.
+const fetched = (g: Gift | null | undefined): g is FetchedGift => !!g && 'stops' in g;
 // The bed (design: Sleeping away from home, The bed): the tile pawn a's day starts from and ends at. Its household's house; away, its
 // stay's bed; on the road, where it stands; walking home from a stay, the house again.
 function bed(st: State, a: Agent) {
   const s = a.away === undefined ? null : stayOf(st, a.id);
-  if (s !== null && s.bed === null) return tileHere(st, a);
-  if (s !== null && !s.back) return s.bed;
+  if (s !== null) {
+    if (s.bed === null) return tileHere(st, a);
+    if (!s.back) return s.bed;
+  }
   return st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['placeOf', 'poseOf'];
 export {
+  stayIn,
+  fetched,
   tileAt,
   tileHere,
   endTile,

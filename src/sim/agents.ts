@@ -20,7 +20,19 @@ import * as Carts from './carts.ts';
 import { isOpen, KINDS, carriedOn } from './kinds.ts';
 import * as Days from './days.ts';
 import { eligible } from './eligibility.ts';
-import { unbound, atWork, tileAt, tileHere, endTile, placeOf, travelling, stayOf, bed } from './pose.ts';
+import {
+  unbound,
+  atWork,
+  tileAt,
+  tileHere,
+  endTile,
+  placeOf,
+  travelling,
+  stayOf,
+  stayIn,
+  fetched,
+  bed,
+} from './pose.ts';
 import {
   legsOf,
   waitLeg,
@@ -715,13 +727,13 @@ function describe(st: State, id: number) {
   const s = a.away === undefined || travelling(a) ? null : stayOf(st, id); // a stay at a bed (VB-783)
   if (a.homeward) return s && !s.back ? 'Walking to where it sleeps away' : 'Walking home';
   if (travelling(a)) {
-    const g = stayOf(st, id).gift; // a fetch of a gift (VB-461)
-    if (g && g.haul)
+    const j = stayIn(st, id),
+      g = j.gift; // a fetch of a gift (VB-461)
+    if (fetched(g) && g.haul)
       return g.held > 0 ? 'Carrying grain to the store' : `Going for grain for the store at ${g.stops[0].name}`;
-    if (g && g.stops)
-      return g.held > 0 ? `Carrying grain home from ${g.from}` : `Going for grain at ${g.stops[0].name}`;
-    const j = stayOf(st, id); // a suitor's visit (VB-289)
-    if (j.why === 'visit' && (j.guest || !j.back)) {
+    if (fetched(g)) return g.held > 0 ? `Carrying grain home from ${g.from}` : `Going for grain at ${g.stops[0].name}`;
+    // a suitor's visit (VB-289)
+    if (j.why === 'visit' && j.village !== undefined && (j.guest || !j.back)) {
       const name = st.villages[j.village].name;
       return j.guest
         ? `A guest at ${name}`
