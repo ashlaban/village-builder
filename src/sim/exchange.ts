@@ -1,5 +1,5 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Agent, Offer } from '../types.ts';
 import type { Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -216,7 +216,7 @@ function receiverOf(st: State, to) {
 Offers.basis('gift', {
   books: 'goodwill',
   wait: () => HELP.answerDays,
-  check: (st: State, o, c) => {
+  check: (st: State, o: Offer, c) => {
     if (o.wants) return 'a gift wants nothing';
     const t = receiverOf(st, o.to),
       g = typeof t === 'string' ? t : Offers.giftOf(st, o.from, t, o.gives, c.source);
@@ -293,7 +293,7 @@ function debt(st: State, o, id) {
 Offers.basis('ask', {
   books: 'goodwill',
   wait: () => HELP.answerDays,
-  check: (st: State, o) => {
+  check: (st: State, o: Offer) => {
     const p = Number.isInteger(o.from) && st.pawns[o.from],
       want = o.wants,
       vid = want && want.store;
@@ -605,7 +605,7 @@ M_sim_methods.carry(KIND, 'lead', {
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j: Job, g, at, a) => {
+  run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = 1;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

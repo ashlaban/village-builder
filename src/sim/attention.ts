@@ -40,7 +40,7 @@ const inSlot = (a: Agent, slot: string, key: string) =>
   slot === 'full' ? !!a.job && a.job.key === key : charges(a).some((j: Job) => j.key === key);
 // Whether pawn a still holds the assignment {slot, key, n}: the slot holds that job, under the number it was given then. A reference
 // made before VB-1750 names its charge's slot `background` (or `partial`): it is the mind's.
-const holds = (a, ref) => {
+const holds = (a: Agent, ref) => {
   const slot = ref.slot === 'full' ? 'full' : 'mind';
   if (!inSlot(a, slot, ref.key) || !a.assigned) return false;
   return (slot === 'full' ? a.assigned.full : a.assigned.mind[ref.key]) === ref.n;

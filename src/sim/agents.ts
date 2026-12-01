@@ -1,5 +1,5 @@
 // @sys sim/agents [agency]: what a pawn does with its legs: a task's next leg read from the world (set out, arrive, a load home, done, released;
-import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, TICKS, WORK } from './rules.ts';
@@ -68,7 +68,7 @@ const bedSpot = (st: State, a: Agent) => doorSpot(st, a, bed(st, a));
 //   only; plain data, saved. agent.journey: 'walk' while a journey's pawn walks a leg, 'rest' before its first leg and between legs, when
 //   it rests on the road and keeps its route (a.path, a.seg); null on no journey (sim/journeys, VB-287); written here only, saved.
 // The pawn is bound for nothing (sim/pose unbound): no walk home, no journey.
-const unbind = (a) => {
+const unbind = (a: Agent) => {
   a.journey = null;
   delete a.homeward;
 };

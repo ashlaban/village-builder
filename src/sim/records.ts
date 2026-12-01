@@ -244,7 +244,7 @@ function nameKit(rand: () => number) {
     pickFather: () => take(MALE, usedFather),
   };
 }
-function makeHousehold(R, id, f, members, holder) {
+function makeHousehold(R, id, f: Farmstead, members, holder) {
   const hh = {
     id,
     farmstead: f.id,
@@ -465,7 +465,7 @@ function noteLine(st: State, f: Farmstead) {
   Graph.single(st, 'line', f.id, f.line);
   if (st.idx && f.id < st.idx.nf) addLine(st.idx, f);
 } // farmsteads not yet indexed are added by index()
-function addLine(x, f) {
+function addLine(x, f: Farmstead) {
   if (f.line === null || f.line === undefined) return;
   const l = x.lines.get(f.line);
   if (!l) x.lines.set(f.line, [f.id]);
@@ -583,7 +583,7 @@ const thirstLoss = (st: State, p: Pawn) => HEALTH.dry * frailOf(st, p);
 // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.
 const dependant = (st: State, p: Pawn) =>
   p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
-const keeps = (st: State, q) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
+const keeps = (st: State, q: Pawn) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
 function minderFor(st: State, id) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],

@@ -337,7 +337,7 @@ function callMeetings(st: State) {
 }
 // Pawn a is held at another occasion than o, or is at o already. The one an occasion is held for (a spouse, at its wedding) leaves
 // another for it: two siblings may marry on one round.
-const held = (a, o) => a.occasion === o.id || (a.occasion !== null && !o.for.includes(a.id));
+const held = (a: Agent, o) => a.occasion === o.id || (a.occasion !== null && !o.for.includes(a.id));
 // Why pawn id may not set out for occasion oid, or null.
 function cannotAttend(st: State, id: number, oid) {
   const o = st.occasions.find((x) => x.id === oid),

@@ -1,5 +1,5 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
-import type { CommandOf, State, Household, Pawn, Agent } from '../types.ts';
+import type { CommandOf, State, Household, Pawn, Agent, Job } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
@@ -119,7 +119,7 @@ const matchBar = (st: State, a: Agent, j) =>
 // Pawn a's appraisal of posted job j: its bid, a number above 0 (its score, by the hands already at the job), or why it would not
 // bid, a string: the bar's (takeBar by default), 'not their work' or 'not worth the walk'. `stand`: the holder's mask where its caller
 // has it (VB-1545), else 0.
-function appraise(st: State, a: Agent, j, c, memo?, bar = takeBar, stand = 0) {
+function appraise(st: State, a: Agent, j: Job, c, memo?, bar = takeBar, stand = 0) {
   const why = bar(st, a, j);
   if (why) return why;
   const s = score(st, st.pawns[a.id], j, c, memo, stand);

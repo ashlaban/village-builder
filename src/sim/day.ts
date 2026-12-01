@@ -1,5 +1,5 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
-import type { Agent, CommandOf, Household, Job, Pawn, State } from '../types.ts';
+import type { Agent, CommandOf, Household, Job, Pawn, State, Offer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, cal } from './rules.ts';
@@ -239,7 +239,7 @@ VB.counter('demandRefused', 'Demands refused, a memory of the head (sim/day, VB-
 Offers.basis('demand', {
   books: 'nothing',
   wait: () => 0,
-  check: (st: State, o) => {
+  check: (st: State, o: Offer) => {
     const w = o.wants,
       p = st.pawns[o.to];
     if (!w || !['assign', 'call', 'default'].includes(w.verb)) return 'a demand names what it asks';
@@ -278,7 +278,7 @@ Offers.basis('demand', {
     if (living(st, o.from) === null && living(st, no.by) === null) remember(st, o.from, no.by, 'refusedUs');
   },
   lapsed: () => {},
-  what: (st: State, o) =>
+  what: (st: State, o: Offer) =>
     `a demand of ${Math.round(o.wants.hours * 10) / 10} hours past the levy by ${fullName(st.pawns[o.from])}`,
 });
 // The hours past member id's levy left today that `h` hours more of its household's work would ask of it: 0 for one not levied (the

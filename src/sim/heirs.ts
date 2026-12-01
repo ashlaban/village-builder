@@ -264,7 +264,7 @@ const reachable = (st: State, a, b) =>
 // within walking reach, null: nobody is sent over the sea (VB-436), until slice 10's boats.
 function serviceHome(st: State, hh: Household) {
   const village = st.farmsteads[hh.farmstead].village,
-    vOf = (h) => st.farmsteads[h.farmstead].village;
+    vOf = (h: Household) => st.farmsteads[h.farmstead].village;
   const open = st.liveHouseholds
     .map((id) => st.households[id])
     .filter((h) => !h.dissolved && h.id !== hh.id && h.members.length); // not a farm held in trust (VB-309)

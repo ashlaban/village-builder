@@ -1,5 +1,5 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
-import type { Household, State } from '../types.ts';
+import type { Household, State, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -167,14 +167,14 @@ on('seedSown', (st: State, { hh, n }) => {
   VB.count.seedLentSown += k;
 });
 // The sowing over (its window closed): what was lent and not sown is the seed of no field
-function seedFreed(st: State, hh) {
+function seedFreed(st: State, hh: Household) {
   const r = hh.seedLent;
   if (!r || st.t < r.until) return;
   VB.count.seedLentFreed += r.lent - r.sown;
   delete hh.seedLent;
 }
 // What household `to` asks of an offer o: the seed it lacks for its sowing (wants.seed), or what it lacks of the next harvest
-const wantOf = (st: State, o, to) => Math.min(o.wants.n, o.wants.seed ? seedShort(st, to).n : lack(st, to));
+const wantOf = (st: State, o: Offer, to) => Math.min(o.wants.n, o.wants.seed ? seedShort(st, to).n : lack(st, to));
 VB.counter('loansMade', 'Loans of grain made (sim/loans, VB-312)');
 VB.counter('loanLent', 'Grain lent, in rations (sim/loans, VB-312)');
 VB.counter(
@@ -191,7 +191,7 @@ VB.counter(
 Offers.basis('loan', {
   books: 'an obligation',
   wait: () => HELP.answerDays,
-  check: (st: State, o) => {
+  check: (st: State, o: Offer) => {
     const p = Number.isInteger(o.from) && st.pawns[o.from],
       want = o.wants,
       hh = p && p.died === null ? holdingOf(st, o.from) : null;
@@ -228,7 +228,7 @@ Offers.basis('loan', {
       ...atHousehold(st, Offers.partyOf(st, o.parties.from)),
     });
   },
-  what: (st: State, o) =>
+  what: (st: State, o: Offer) =>
     `a loan of ${Math.round(o.wants.n)} ${o.wants.seed ? 'seed corn' : 'grain'} to ${fullName(st.pawns[o.from])}`,
   // a yes: the grain set aside as the borrower's and fetched (the verb deliver, args.loan), and the obligation booked: one or nothing
   settle: (st: State, o) => {
@@ -403,7 +403,7 @@ on('planReviewed', (st: State, d) => {
 });
 // ---- repayment, overdue and default (design.md, Interest and due; Overdue and default) ----
 // The debtor's actor: its holder, or the household itself without one
-const actorOf = (hh) => (hh.holder !== null ? hh.holder : { household: hh.id });
+const actorOf = (hh: Household) => (hh.holder !== null ? hh.holder : { household: hh.id });
 const creditorOf = (st: State, o) =>
   o.creditor.kind === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
 // What household hh can repay now of loan o: its grain above its floor, in whole rations, at most what is left

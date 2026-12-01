@@ -1,5 +1,5 @@
 // @sys sim/levies [agency]: the household's levy on its members (VB-1760; design.md section 7, The levy and own hours): the hours a day by season
-import type { Household, Job, Pawn, State, Village } from '../types.ts';
+import type { Household, Job, Pawn, State, Village, Offer, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -378,7 +378,7 @@ VB.counter(
 );
 // A leg of pawn a has ended (sim/legs emits 'legOver' with a.leg the leg): the hours from the last booking to the leg's start are the
 // pawn's own (in no leg), the leg's own by who opened it (leg.by), up to now. One booking a leg's end (hoursBook).
-function book(st: State, a) {
+function book(st: State, a: Agent) {
   const l = a.leg,
     p = st.pawns[a.id];
   if (!l || !p || !p.alive) return;
@@ -631,7 +631,7 @@ function fitsLess(st: State, hh: Household, id: number, hours: number, c = cal(s
 // The game week (0 to 2) of the season of c by which step s is due: a routine's, the earliest window its open tasks close in (sim/windows
 // windowEnd: the sowing, the frost before the harvest is in; `ends`, a day of the year by step id), else the step's last day; never
 // a week already past.
-function weekOf(s, c, ends) {
+function weekOf(s, c: Cal, ends) {
   const first = c.day - c.sday;
   let d = Math.min(SEASON_DAYS - 1, s.by - first);
   const e = ends.get(s.id);
@@ -1434,7 +1434,7 @@ on('planReviewed', (st: State, d) => {
 });
 // ---- the asks of the levied: the bases `release` and `transfer` (sim/offers), answered by the levier's agent ----
 // wants {levy, day, K (the asker's reckoning of the day), to (transfer: the household the day is to be worked for)}.
-function askCheck(st: State, o) {
+function askCheck(st: State, o: Offer) {
   const w = o.wants,
     L = w && st.obligations && st.obligations[w.levy];
   if (!L || L.kind !== 'days' || !Obligations.isLive(L)) return 'an ask for a day names a levy';
@@ -1450,7 +1450,7 @@ function askCheck(st: State, o) {
 VB.counter('releaseGranted', "Asks for an outer levy's day granted, by release or transfer (sim/levies, VB-1769)");
 // A grant: by transfer where the basis asks it, or where the agent holds an ask for hands from another household of the village
 // (sim/hands); else a release; either booked as the agent's goodwill.
-function askSettle(st: State, o) {
+function askSettle(st: State, o: Offer) {
   const L = st.obligations[o.wants.levy];
   if (!Obligations.isLive(L) || !namedOn(L, o.wants.day)) return 'the day is answered already';
   let to = o.basis === 'transfer' ? o.wants.to : null;
@@ -1468,7 +1468,7 @@ function askSettle(st: State, o) {
   VB.count.releaseGranted++;
   return true;
 }
-const askWords = (st: State, o) => {
+const askWords = (st: State, o: Offer) => {
   const L = st.obligations[o.wants.levy];
   return `an ask by ${fullName(st.pawns[o.from])} to be let off a day of ${L ? L.source : 'days'} owed`;
 };
@@ -1479,7 +1479,7 @@ for (const name of ['release', 'transfer'])
     wait: () => 1,
     check: askCheck,
     answers: (st: State, o) => [{ key: 'agent', by: o.to, yes: null }],
-    weigh: (st: State, o) => grants(st, st.obligations[o.wants.levy], o.to, o.from, o.wants.K, o.wants.day),
+    weigh: (st: State, o: Offer) => grants(st, st.obligations[o.wants.levy], o.to, o.from, o.wants.K, o.wants.day),
     settle: askSettle,
     what: askWords,
   });

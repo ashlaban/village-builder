@@ -106,7 +106,7 @@ const catchOf = (st: State, j: Job, frac = 1) =>
 const wanted = (st: State, hh: Household) =>
   Math.ceil((Pot.WINTER_FISH * dailyNeed(st, hh) * winterDays) / DRY.lot - 1e-9) * DRY.lot;
 // The drying season: from spring day FISH.from + 1 to the end of autumn (VB-388).
-const drying = (c) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
+const drying = (c: Cal) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
 // The catch for the pot (sim/kinds' fish): fresh fish (sim/pot), and the fresh fish held beyond what the household eats before it spoils
 // (its need over the fish's keeps) laid by the rack, the oldest first, while the drying season is open and the rack has room (the dried
 // fish wanted, less what is held and what waits by the rack). One comparison a catch (VB-388).
@@ -222,7 +222,7 @@ const nearHouse = (dx: number, dy: number) => (st: State, a: Agent, j: Job) => [
   st.w.hy[j.farm.house] + dy + a.oy * 0.2,
 ];
 // Fishing: from spring day FISH.from + 1 to the end of autumn; the water is ice in winter.
-const fishing = (c) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
+const fishing = (c: Cal) => (c.season === 0 && c.sday >= FISH.from) || c.season === 1 || c.season === 2;
 // A fisher stands on the bank (j.site) at its edge toward the water j.water, never on the water's tile: 0.4 of the way from the bank's
 // centre to the water's, the edge lying at 0.5 (the rule in world/grid: a spot stays on its tile).
 const byWater = (st: State, a: Agent, j: Job) => {

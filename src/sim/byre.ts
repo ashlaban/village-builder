@@ -40,7 +40,7 @@ M_sim_eventkinds.eventKinds('sim/byre', {
 // days running without full hay (VB-134).
 
 // Stall days still to come after the day c, while in the byre.
-const stallLeft = (c) =>
+const stallLeft = (c: Cal) =>
   !stalled(c) ? 0 : c.doy >= HERD.stall[0] ? 47 - c.doy + HERD.stall[1] : HERD.stall[1] - 1 - c.doy;
 // ---- need (VB-299; design.md, The fair: Need): an animal is worth 1.5 times its customary worth to a household with none of its kind (the
 // same kind of cattle; any sheep), its worth otherwise, and nothing if the household's hay will not carry it through the winter: the stall

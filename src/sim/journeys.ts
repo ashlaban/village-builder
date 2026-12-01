@@ -1,5 +1,5 @@
 // @sys sim/journeys [agency]: a stay whose bed is where its leg ends (VB-287; design.md, Between villages: A journey, Provisions and the season):
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { cal, DAY, WORK, SPEED, TRAVEL } from './rules.ts';
 import { CHILD } from './roles.ts';
@@ -130,7 +130,7 @@ function moved(st: State, a, old, hh: Household, carry = true) {
 // @state st.away[].why, to, from, gift, village, stay, guest: a stay's journey fields, written here (st.away[], sim/away)
 // @state agent.moving @open: absent, or {old (the household it left, or null), carry}: a move it was told of with a load on its way home, made when
 //   the load is in (VB-581); the pawn's household is already the new one.
-function finishMove(st: State, a) {
+function finishMove(st: State, a: Agent) {
   const { old, carry } = a.moving;
   delete a.moving;
   moved(st, a, old === null ? null : st.households[old], st.households[st.pawns[a.id].household], carry);
@@ -484,7 +484,7 @@ function fetch(st: State, k, hh: Household) {
   return m !== null && issue(st, { actor: m, verb: 'fetchChild', target: k.id, source: 'pawn' }) === true;
 }
 // Child a waits where it is for `by`, the one of its household fetching it, or -1: the first of 7 or over to join its household.
-function wait(st: State, a, by) {
+function wait(st: State, a: Agent, by) {
   stop(st, a);
   a.awaits = by;
   issue(st, { actor: a.id, verb: 'idle', args: { until: st.t + DAY }, source: 'pawn' });
@@ -532,7 +532,7 @@ register('fetchChild', {
   active: (st: State, c) => st.agents[c.target].awaits === c.actor,
 });
 // A fetcher's walk has ended (sim/legs, a leg changed with no walk in hand): at the children's place it leads them home; home, it is done.
-function fetchLeg(st: State, a) {
+function fetchLeg(st: State, a: Agent) {
   const f = a.fetching;
   if (!f || a.path) return;
   if (f.led) {
@@ -541,7 +541,7 @@ function fetchLeg(st: State, a) {
 }
 // At the day's end (sim/clock): true while a fetch goes on, and the pawn is left to it. One whose fetch was broken off (its fetcher
 // sent elsewhere or dead) is let go: a child is fetched again, by another if need be, or goes home alone; a fetcher goes home.
-function fetchGoesOn(st: State, a) {
+function fetchGoesOn(st: State, a: Agent) {
   if (a.fetching) {
     if (a.path && (a.fetching.led ? !!a.homeward : a.errand)) return true;
     delete a.fetching;

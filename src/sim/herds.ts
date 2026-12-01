@@ -294,7 +294,7 @@ function herdsDay(st: State, c: Cal) {
 // `alone`: a lone farm keeps a herd too (the solo start, whose one farm is its village).
 function foundersHerds(st: State, alone = false) {
   const hhs = st.households.filter((h) => !h.dissolved),
-    lone = (h) => !alone && st.villages[st.farmsteads[h.farmstead].village].farmsteads.length < 2;
+    lone = (h: Household) => !alone && st.villages[st.farmsteads[h.farmstead].village].farmsteads.length < 2;
   // in each village (VB-2093: the founders have two), its first three farms keep cattle, the first a bull and two oxen
   const keep = hhs.filter((h) => !lone(h)),
     nth = new Map();

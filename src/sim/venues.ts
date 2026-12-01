@@ -164,7 +164,7 @@ function aleEnds(st: State, o, present, far) {
 }
 // ---- the season's rite (VB-522; design.md, Where pawns meet: The season's rite) ----
 // The days a rite may fall on: a season's day of RITE.days, and RITE.spread days after it (VB-775).
-const riteDay = (c) => RITE.days.some((d) => c.season === d[0] && c.sday >= d[1] && c.sday <= d[1] + RITE.spread);
+const riteDay = (c: Cal) => RITE.days.some((d) => c.season === d[0] && c.sday >= d[1] && c.sday <= d[1] + RITE.spread);
 // A village's own three rite days (VB-775; design.md, The season's rite: On a village's own days), drawn once, the first time it is
 // asked about, from the occasions stream: one within RITE.spread days after each of RITE.days. Plain data on the village.
 function riteDaysOf(st: State, v: Village) {

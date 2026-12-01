@@ -77,7 +77,7 @@ function legsOf(st: State) {
 }
 const workLeg = (st: State, a: Agent) => stamp(a, { kind: 'work', t: st.tick, x: a.x, y: a.y, seg: 0 });
 // Who opened the leg of pawn a's task (agent.leg's `by`), or undefined: the pawn's own.
-function whose(a) {
+function whose(a: Agent) {
   const j = a.job,
     o = j && j.owner;
   if (!o || (o.type !== 'household' && o.type !== 'village')) return undefined;

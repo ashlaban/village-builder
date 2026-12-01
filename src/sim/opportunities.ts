@@ -348,7 +348,7 @@ function round(view, p: Pawn, out) {
 // bars the match now or null, partner: {name, age}}: the unmarried of
 // the other sex, of age, whom it knows best by tie, at most MATCH_PARTNERS, and the wished partner whoever it is.
 const MATCH_PARTNERS = 8,
-  yearsOld = (view, q) => Math.floor((view.t - q.born) / YEAR);
+  yearsOld = (view, q: Pawn) => Math.floor((view.t - q.born) / YEAR);
 function match(view, p: Pawn, wishes, out) {
   if (
     !wishes ||
@@ -356,7 +356,7 @@ function match(view, p: Pawn, wishes, out) {
     yearsOld(view, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)
   )
     return;
-  const of = (q) =>
+  const of = (q: Pawn) =>
     q.alive &&
     q.sex !== p.sex &&
     spouseOf(view, q.id) === null &&

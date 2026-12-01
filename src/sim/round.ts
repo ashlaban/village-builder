@@ -1,5 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -173,7 +173,7 @@ function phase(st: State, n: number, d: number, now: number) {
 // several answers the best offer it holds, and the rest lapse when it has married (no slight, and nobody remembers it), or are
 // answered in their turn where the better one came to nothing (VB-693; plan VB-682, 4.1). A match refused or lapsed, the one who
 // asked asks anew (askAgain). The queue is read up to the first offer not yet due (it is sorted by due). The couples it married.
-function matchRead(st: State, o) {
+function matchRead(st: State, o: Offer) {
   if (o.courted) return Infinity;
   const asked = askedOf(o),
     by = spokesmanOf(st, asked);

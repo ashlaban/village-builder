@@ -1,5 +1,5 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
-import type { OwnerRef, State } from '../types.ts';
+import type { OwnerRef, State, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
@@ -57,7 +57,7 @@ function planned(st: State, owner, key: string, k, site) {
 }
 // @state job.hand (VB-2090): absent, or the member a task of its household's plan names for it (the step's `who`); no other pawn may
 //   take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its progress kept.
-function handed(st: State, j, s) {
+function handed(st: State, j: Job, s) {
   if (s === true) return j;
   if (!s.who.length) {
     delete j.hand;
@@ -118,7 +118,7 @@ for (const [g, rules] of Object.entries(ASK.fieldAt)) {
   if (kept.length) LOOK.fieldAt[g] = kept;
 }
 // A job no longer posted goes once nobody works it; a land project's at once, its hands freed (its project ended, sim/stakes).
-function sweep(st: State, j) {
+function sweep(st: State, j: Job) {
   if (j.live || (j.claims.length && !KINDS[j.kind].project)) return;
   if (j.claims.length) freeHands(st, j, -1);
   slotOut(st, j); // its hours back to the members it was given to (sim/day)

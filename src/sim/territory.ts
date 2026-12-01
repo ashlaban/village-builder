@@ -388,7 +388,7 @@ function woodTaken(st: State, t: number) {
 // Why village v may not cut on tile t, or null (VB-1653: a tile the player chooses to fell on): the tiles reckonWood may give its wood,
 // whatever its size: woodland with trees standing, not in use, no other village's wood, its own land or free forest (freeFor), within
 // WOOD.far walking steps of its centre. A tile of its wood now is one. One bounded search a call: a player's act, never daily.
-function woodWhy(st: State, v, t) {
+function woodWhy(st: State, v: Village, t) {
   const w = st.w;
   if (!Number.isInteger(t) || t < 0 || t >= w.biome.length) return `there is no tile ${t}`;
   if (!woodland(w, t) || !(w.trees[t] > 0)) return `no trees stand at ${t}`;

@@ -245,7 +245,7 @@ function todaysPasture(st: State, hh: Household, c: Cal) {
 }
 // The fleeces herd hd has still to give at the fold on day c (VB-679): those grown by the shearing day and not yet shorn, until the end of
 // summer, when an unshorn fleece is shed on the pasture (0 after it, though the field stays until the next shearing day). Allocates nothing.
-const unshorn = (hd, c) => (hd.fleece > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? hd.fleece : 0);
+const unshorn = (hd, c: Cal) => (hd.fleece > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? hd.fleece : 0);
 // The herds are out with the herder: taken to pasture by pawn `id` today; a flock waiting at the fold to be shorn stays in (VB-679).
 function driveOut(st: State, hh: Household, id: number, c: Cal) {
   for (const hid of hh.herds) {

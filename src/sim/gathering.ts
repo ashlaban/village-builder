@@ -1,5 +1,5 @@
 // @sys sim/gathering [agency]: the gathering (VB-294; design.md, The gathering): at its autumn meeting a village with a green offers to host and every
-import type { State, Household, Farmstead } from '../types.ts';
+import type { State, Household, Farmstead, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -51,7 +51,7 @@ const G = GATHERING;
 const choiceOf = (st: State, vid: number) => st.villages[vid].gathering || null;
 const farmsOf = (st: State, v) => Green.houses(st, v).length; // occupied farms: a household each
 // A village that can host: one with a green and people on its farms.
-const canHost = (st: State, v) => !!v.green && farmsOf(st, v) > 0;
+const canHost = (st: State, v: Village) => !!v.green && farmsOf(st, v) > 0;
 // The host village h's gathering last winter: was it held (h attended its own), and the ale poured at it.
 function lastOf(st: State, h, year: number) {
   const g = choiceOf(st, h);

@@ -1,6 +1,6 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -254,7 +254,7 @@ function seedCarts(st: State, standing: boolean) {
 // loads: the back loads a pawn brings home (firewood: one for each trip's cutting stacked on its cart).
 const loads = (a) => Math.max(1, Math.round((a ? a.load : 0) / TRAVEL.load));
 // ---- the job kinds (sim/kinds registers them) ----
-const atHouse = (st: State, a: Agent, j) => [
+const atHouse = (st: State, a: Agent, j: Job) => [
   st.w.hx[j.farm.house] + 6 + a.ox * 0.3,
   st.w.hy[j.farm.house] + 4 + a.oy * 0.2,
 ];

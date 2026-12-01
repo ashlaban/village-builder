@@ -1,5 +1,5 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
-import type { State, World, Pawn } from '../types.ts';
+import type { State, World, Pawn, Farmstead, Village } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -437,7 +437,7 @@ function drawnName(rand: () => number, villages) {
 // its own by its centre tile. The largest (the lowest id among equals) is named first and, with VILLAGE.centre farms, as the map's
 // old centre; a lone farm's village is named by nameFarms.
 function nameVillages(w: World, villages) {
-  const many = villages.filter((v) => v.farmsteads.length >= 2),
+  const many = villages.filter((v: Village) => v.farmsteads.length >= 2),
     taken = new Set();
   let big = null;
   for (const v of many) if (!big || v.farmsteads.length > big.farmsteads.length) big = v;
@@ -478,7 +478,7 @@ function nameFarms(w: World, villages, farmsteads, rand: () => number) {
 // The draws VB-026's names took from the layout's stream, taken still, so every seed's land is finished as it was: one draw for a
 // farm named by its surroundings on open land, which a lone farm was, and a village's farm once its compass name, the middle farm
 // and the new farm were taken (`old`: those names by village).
-function drawnFarm(w: World, v, f, many, old, rand: () => number) {
+function drawnFarm(w: World, v: Village, f: Farmstead, many, old, rand: () => number) {
   if (many && f.house !== v.center) {
     if (!old.has(v.id)) old.set(v.id, new Set());
     const had = old.get(v.id),

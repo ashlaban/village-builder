@@ -1,5 +1,5 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
-import type { State, Farmstead, Offer } from '../types.ts';
+import type { State, Farmstead, Offer, Job, Pawn } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
@@ -392,7 +392,7 @@ function claimJobs(st: State) {
 }
 // Role priority (0..10) for a restoration job: the claimant and spouse CLAIMS.claimantPrio, the other grown members of the household
 // CLAIMS.helperPrio (Kim, 1 Nov; as for a plot).
-function claimPrio(st: State, p, j) {
+function claimPrio(st: State, p: Pawn, j) {
   const by = j.claim.by;
   return p.id === by || p.id === spouseOf(st, by) ? CLAIMS.claimantPrio : p.role === 'child' ? 0 : CLAIMS.helperPrio;
 }
@@ -404,7 +404,7 @@ const ofClaim = (st: State, j) => {
 const workClaim = (st: State, j) => {
   if (ofClaim(st, j)) CL.renewClaim(st, j.farm.house, PAWN(j.claim.by));
 };
-const restored = (st: State, j) => {
+const restored = (st: State, j: Job) => {
   if (ofClaim(st, j)) moveIn(st, j.farm);
 };
 // Once a day, after sim/claims' lapseClaims: a claim on a farm unworked for CLAIMS.years has lapsed; the farm is claimable again.

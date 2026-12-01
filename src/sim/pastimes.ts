@@ -270,7 +270,7 @@ function of(st: State, id: number) {
 // A caller sits with those indoors (VB-1559): one at the pastime `visit`, arrived (its walk over, within PASTIME.yard of the house it
 // calls at), is present at the house encounter of the household it called on (sim/encounters). The cheap tests first: the talk hour's
 // pass asks it of each pawn out of doors.
-callerRule((st: State, a) => {
+callerRule((st: State, a: Agent) => {
   const r = a.pastime;
   if (!r || r.kind !== 'visit' || a.path || r.with === null || of(st, a.id) !== r) return null;
   const q = st.pawns[r.with],

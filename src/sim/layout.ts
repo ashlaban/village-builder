@@ -1,5 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-import type { Field, State, Village, World } from '../types.ts';
+import type { Field, State, Village, World, Farmstead } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
@@ -449,7 +449,7 @@ function farmIn(w: World, used, v, house, fields, farmsteads, fieldsAt, yards) {
 }
 // One more field for a farm: the best free farmable tile touching one of its fields, within FIELD_REACH walking steps of the house and
 // not in a yard (next to a house or green), so the block stays one. False when there is none.
-function addField(w: World, used, f, yards = new Set()) {
+function addField(w: World, used, f: Farmstead, yards = new Set()) {
   let best = -1,
     bs = -Infinity;
   for (const [t, d] of gateSteps(w, f.house, FIELD_REACH)) {
@@ -471,7 +471,7 @@ function addField(w: World, used, f, yards = new Set()) {
   fieldOn(w, used, f, best);
   return true;
 }
-function fieldOn(w: World, used, f, tile: number) {
+function fieldOn(w: World, used, f: Farmstead, tile: number) {
   used.add(tile);
   f.fields.push(newField(w, f.fields.length, tile));
 }

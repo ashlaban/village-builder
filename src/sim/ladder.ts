@@ -136,7 +136,7 @@ function hoursLeft(st: State, p, key: string) {
 function planned(st: State, f: Farmstead, what: string) {
   return plansIn(st, f.household).some((pp) => plannedIn(pp, f, what));
 }
-function plannedIn(pp, f, what) {
+function plannedIn(pp, f: Farmstead, what) {
   if (what === 'shelter') return pp.tasks.some((t) => t.key === undefined && t.kind === 'farmstead');
   if (what === 'foundation')
     return pp.tasks.some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);

@@ -55,7 +55,7 @@ const WORKDAY = {
 //   holder)}, absent before its first; read by sim/society's standing while year is this year.
 const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
 // The work day of calendar date c: 'fence', 'commons', or null.
-function dayOf(c) {
+function dayOf(c: Cal) {
   for (const [season, sday, what] of WORKDAY.days) if (c.season === season && c.sday === sday) return what;
   return null;
 }
@@ -96,9 +96,9 @@ function edgeOf(st: State, v: Village) {
 // The fence's stretches the day mends.
 const worn = (v: Village) => v.fence.filter((s) => s.cond < WORKDAY.fenceBelow);
 // Whether the work day of date c was called (callWorkday).
-const called = (v, c) => !!v.workday && v.workday.day === c.day;
+const called = (v: Village, c) => !!v.workday && v.workday.day === c.day;
 // The work day of village v called (sim/routines callWorkday): game day `day`, standing for the custom's day `of`.
-function begin(v, day: number, what, of) {
+function begin(v: Village, day: number, what, of) {
   v.workday = { day, what, of, hoursOf: {}, cleared: false, judged: false };
 }
 // Whether some village holds its work day called for date c (sim/clock judges it at the end of work).
