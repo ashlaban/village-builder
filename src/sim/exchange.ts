@@ -306,16 +306,9 @@ function askedOf(st: State, o: Offer, store: number | undefined) {
   const to = Number.isInteger(o.to) && st.pawns[o.to] && st.pawns[o.to].died === null ? holdingOf(st, o.to) : null;
   return !to || to.dissolved ? `pawn ${o.to} holds no household` : to;
 }
-// The two sides of ask o (its check set them): the party asked (a household, or a village's store) and the asker's household.
-function sidesOf(st: State, o: Offer) {
-  const asked = o.parties ? Offers.partyOf(st, o.parties.to) : null,
-    asker = o.parties ? Offers.partyOf(st, o.parties.from) : null;
-  if (asked === null || asker === null || !isHousehold(asker)) throw new Error(`sidesOf: offer ${o.id} has no parties`);
-  return { asked, asker };
-}
 // Would pawn id's no to the ask o break faith (VB-707): it owes the asker the ask's worth and holds that much above its floor
 function debt(st: State, o: Offer, id: number) {
-  const from = sidesOf(st, o).asked;
+  const from = Offers.sidesOf(st, o).asked;
   if (!isHousehold(from) || !st.pawns[id] || st.pawns[id].household !== from.id) return false;
   const n = o.wants.n;
   return Offers.breaks(st, o, id, n * WORTH.grain, Stores.grainOf(from) - floorOf(st, from) >= n - TOLERANCE);
@@ -343,14 +336,14 @@ Offers.basis('ask', {
   answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
   // a debtor who could meet the ask above its floor (VB-707) and whose honour weighs the breach meets it, the allowance aside
   weigh: (st: State, o: Offer) => {
-    const { asked: from, asker: to } = sidesOf(st, o);
+    const { asked: from, asker: to } = Offers.sidesOf(st, o);
     if (from.dissolved || to.dissolved) return false;
     if (askGives(st, from, to, o.wants.n) > 0) return true;
     return debt(st, o, o.to) && Offers.keepsFaith(st, o.to);
   },
   breach: (st: State, o: Offer, id: number) => debt(st, o, id),
   refused: (st: State, o: Offer, no: { by: number }) => {
-    const { asked: from, asker } = sidesOf(st, o);
+    const { asked: from, asker } = Offers.sidesOf(st, o);
     const above = isHousehold(from)
       ? Stores.grainOf(from) - floorOf(st, from)
       : Stores.grainOf(from) - Stores.reserved(st, from, 'grain');
@@ -368,7 +361,7 @@ Offers.basis('ask', {
     });
   },
   settle: (st: State, o: Offer) => {
-    const { asked: from, asker: to } = sidesOf(st, o),
+    const { asked: from, asker: to } = Offers.sidesOf(st, o),
       far = farOf(st, from, to);
     const n = from.dissolved || to.dissolved ? 0 : askGives(st, from, to, o.wants.n, debt(st, o, o.to));
     if (!(n > 0)) return `${nameOf(st, from)} has nothing to spare now`;
