@@ -144,7 +144,7 @@ const WORDS = {
   housemate: ['housemate', 'housemate'],
 };
 // b as a's husband, mother, brother..., or null
-const bondWord = (st: State, a, b) => {
+const bondWord = (st: State, a: number, b: number) => {
   const k = bond(st, a, b);
   return k ? WORDS[k][st.pawns[b].sex === 'f' ? 1 : 0] : null;
 };
@@ -159,7 +159,7 @@ const bondWord = (st: State, a, b) => {
 const small = (pa: Pawn, pb: Pawn) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
 const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
-  affinity = (st: State, a, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
+  affinity = (st: State, a: number, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
 function opinionAt(st: State, a: number, b: number, tie: number) {
@@ -321,7 +321,7 @@ let busy = new Int32Array(1024),
   round = 0;
 const found = [];
 // How much a would rather talk with b: more with the familiar and the liked, less with someone it dislikes. sa is a's tie scale (scaleOf).
-function talkWeight(st: State, a: number, b, ya: boolean, sa: number) {
+function talkWeight(st: State, a: number, b: number, ya: boolean, sa: number) {
   const tie = (st.pawns[a].ties.get(b) || 0) * sa;
   return (1 + Math.min(tie, 1)) * (1 + opinionAt(st, a, b, tie)) * (ya && young(st, st.pawns[b]) ? T.youngBonus : 1);
 }
@@ -654,7 +654,7 @@ function relationsOf(st: State, id: number) {
   return out.sort((x, y) => y.tie - x.tie || x.id - y.id);
 }
 // What a's opinion of b is made of now, largest first: [{label, value}], the bond first if there is one
-function reasonsOf(st: State, a, b: number) {
+function reasonsOf(st: State, a: number, b: number) {
   const out = [],
     k = bond(st, a, b),
     r = st.pawns[a].rel.get(b);

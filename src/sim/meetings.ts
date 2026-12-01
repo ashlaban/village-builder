@@ -323,10 +323,10 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const NEAR = 0.95;
 const ballotsOf = (st: State, v) =>
   (st.decisionLog || []).filter((b) => b.t === st.t && b.kind === 'custom' && b.body === v && b.dim !== null);
-const leader = (S) => S.reduce((y, v, j) => (v > S[y] ? j : y), 0);
+const leader = (S) => S.reduce((y: string | number, v: number, j) => (v > S[y] ? j : y), 0);
 // "“Any child” 46% against “Sons first” 31%; needed 25% more": way y against the practice the ballot was put to; without the ways'
 // names where the line has named them
-function tally(d, b, y, named = true) {
+function tally(d, b, y: string | number, named = true) {
   const x = b.current,
     way = (j: string | number) => (named ? `“${d.opts[j][1]}” ` : '');
   return `${way(y)}${pct(b.support[y])} against ${way(x)}${pct(b.support[x])}; it needed ${pct(b.need)} more`;

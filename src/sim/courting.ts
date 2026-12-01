@@ -157,7 +157,7 @@ function review(st: State) {
 }
 // A head (`by`: a spokesman of one of the two, or the head of the home) refused the match of the courting man and woman: each of the
 // two remembers that head for it (SOCIAL.memories.refusedCourting), and they keep courting.
-function refused(st: State, man, woman, by) {
+function refused(st: State, man, woman, by: number) {
   for (const id of [man, woman]) {
     if (id === by || !st.pawns[id].alive) continue;
     if (st.pawns[by].alive) remember(st, id, by, 'refusedCourting');

@@ -26,7 +26,7 @@ function initWear(w: World) {
 }
 // A way laid by hand (the archipelago editor) on a run just seeded: each of its tiles worn to `stage` at the least, as if walked so for
 // years; it fades as any wear does where no one walks. Houses, greens and water take none. The number of tiles worn.
-function layWay(w: World, tiles, stage) {
+function layWay(w: World, tiles, stage: number) {
   let n = 0;
   for (const i of tiles) {
     if (i < 0 || i >= w.N || bars(w, i)) continue;

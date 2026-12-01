@@ -421,7 +421,7 @@ Methods.carry(KINDS.haul, 'haul', {
   cart: true,
   to: 'barn',
   setDown: (st: State, j: Job, a: Agent) => laidDown(j.field, a.load), // a load cut at the field goes back with the stooks
-  run: (st: State, j: Job, g, at, a: Agent, cap) => {
+  run: (st: State, j: Job, g, at, a: Agent, cap: number) => {
     a.load = carried(j.field, cap);
   },
   met: (st: State, g: Goal) =>

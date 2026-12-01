@@ -44,7 +44,7 @@ function copyOf(st: State) {
 }
 // A farm as the copy leaves it: {household, holder (null when none), trustee (the household that holds it in trust, else null),
 // guardian (of a ward holder, else null), empty (nobody keeps it: the household is dissolved)}
-function farmAfter(c, id) {
+function farmAfter(c: State, id) {
   const hh = c.households[id];
   if (hh.dissolved) return { household: id, holder: null, trustee: null, guardian: null, empty: true };
   const t = trustOf(c, id);

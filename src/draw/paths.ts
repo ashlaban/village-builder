@@ -282,7 +282,7 @@ function segments(w: World, i: number) {
 }
 // The trail curves of one chunk at level l (lv: draw/bake LV[l]), and its worn fields and meadows.
 // look: the rows' season looks (draw/season rowLooks), or none: the ways of a row under snow go in `snowy`, drawn as trodden snow.
-function chunkSegments(w: World, lv, cx: number, cy: number, l, look = null) {
+function chunkSegments(w: World, lv, cx: number, cy: number, l: number, look = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     x0 = cx * lv.size,
     y0 = cy * lv.size,
@@ -309,7 +309,7 @@ function chunkSegments(w: World, lv, cx: number, cy: number, l, look = null) {
   return { segs, snowy, sown };
 }
 // Strokes the curves in their layers; ctx is set to map units.
-function paint(ctx, segs, sc, layers = LOOK.layers) {
+function paint(ctx, segs, sc: number, layers = LOOK.layers) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const minW = 1.2 / sc; // at least a texel or so wide on the coarser levels

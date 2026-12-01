@@ -173,7 +173,7 @@ const HERD_LIFT = 0.5;
 const tripOf = (walk: number, lift: number, pace: number, out = 1) => ({ go: walk / out, lift, back: walk / pace });
 // The trips of a move: herds (driven, sim/droving), carts (fetched, sim/carts), and the loads [{n, hay}] on `carrier`, in the order the
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
-function moveTrips(walk, herds, carts, loads, carrier) {
+function moveTrips(walk: number, herds: number, carts: number, loads, carrier) {
   const cap = capOfCarrier(carrier),
     pace = TRAVEL.pace[carrier],
     out = [],

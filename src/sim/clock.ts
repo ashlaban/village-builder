@@ -657,7 +657,7 @@ const CALENDAR = [
     run: (st: State, c: Cal, n: number) => roundPhase(st, n - 12 * TICKS, d),
   })),
 ];
-function decayFence(st: State, s, decay) {
+function decayFence(st: State, s, decay: number) {
   const before = s.cond;
   s.cond = Math.max(0, s.cond - decay * (0.5 + rnd(st.rng.fences)));
   if (before >= 0.45 !== s.cond >= 0.45) s.dirty = true;

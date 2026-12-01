@@ -1,4 +1,5 @@
 // @sys sim/authored [agency]: an authored step and the default author (VB-1755; design.md section 7, Plans at four scales: Authors; A step at
+import type { Cal } from './rules.ts';
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
@@ -87,7 +88,7 @@ const goalEst = (st: State, H, id: number, t) => {
   return GOALS[t.kind] && hid !== null ? Estimate.goalEstimate(st, H.id, hid, t, [id]) : null;
 };
 // The hours of work by the head's estimate of pawn id's tasks, from the first up to the i-th (exclusive).
-function needOf(st: State, head, id: number, tasks, i) {
+function needOf(st: State, head, id: number, tasks, i: number) {
   let need = 0;
   for (let k = 0; k < i && k < tasks.length; k++) need += costOf(st, head, id, tasks[k]) || 0;
   return need;
@@ -170,7 +171,7 @@ VB.counter(
 // the head's estimate against its `by`: short, it is at risk (its `risk` the hours short and the hour first found); no longer short,
 // planned again; still open at the first review past its `by` and not kept, the default author takes it back (takeBack). Its
 // members' own task steps only: no work in a run where none plans for itself.
-function reviewAuthored(st: State, plan, c) {
+function reviewAuthored(st: State, plan, c: Cal) {
   const hid = plan.holder.id,
     hh = st.households[hid];
   if (!hh || hh.dissolved) return;
@@ -207,7 +208,7 @@ function reviewAuthored(st: State, plan, c) {
 // that it is given hands now (the day weighs it at its next allotment if the slot cannot); a task at a tile is the day's to take up.
 // Returns false, the step left on the pawn's plan, when no hand of the household's day could work it (a played pawn with auto off works its
 // own plan only: the household's plan has no one to do it).
-function takeBack(st: State, hh: Household, id: number, s, g, H, c, why?: string) {
+function takeBack(st: State, hh: Household, id: number, s, g, H, c: Cal, why?: string) {
   const j = g.key !== undefined ? st.jobs.get(g.key) : null,
     hands = hh.members.filter((m) => {
       const p = st.pawns[m];

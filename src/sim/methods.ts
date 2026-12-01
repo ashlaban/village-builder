@@ -236,7 +236,7 @@ function where(st: State, name: string, g, p: Pawn, v, stray) {
       return v.place(st, g, p, name);
   }
 }
-const least = (st: State, min, g, p: Pawn, v, good: string) =>
+const least = (st: State, min: string, g, p: Pawn, v, good: string) =>
   min === 'load' ? v.cap(st, p, good) : min === 'goal' ? g.amount : min;
 function holds(st: State, f, g, p: Pawn, v, K, stray) {
   switch (f.code) {
@@ -267,7 +267,7 @@ function holds(st: State, f, g, p: Pawn, v, K, stray) {
       return false;
   }
 }
-function all(st: State, fs, g, p: Pawn, v, K, stray) {
+function all(st: State, fs, g: Goal, p: Pawn, v, K, stray) {
   for (let i = 0; i < fs.length; i++) if (!holds(st, fs[i], g, p, v, K, stray)) return false;
   return true;
 }

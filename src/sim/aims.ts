@@ -104,7 +104,7 @@ function targetsMet(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
   return !hh.herds.length || hh.hay >= (H.level - H.ahead) * winterNeed(st, hh);
 }
 // Does the household have a surplus now ({met, food, idle}: each part, and all).
-function surplusOf(st: State, plan, hh: Household, f: Farmstead, c) {
+function surplusOf(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
     food = foodSpare(st, hh) >= 0,
     idle = idleShare(st, hh, c) > AIMS.idle;
@@ -200,7 +200,7 @@ function trialCrop(st: State, plan, hh: Household, f: Farmstead) {
 }
 // The trial carried out at a review in its crop's window: a free field, a fallow one first, sown with it out of turn (the verb
 // sowOutOfTurn, its checks turnWhy); true once sown or given up (the seed eaten), and told.
-function tryCrop(st: State, hh: Household, f: Farmstead, A, c) {
+function tryCrop(st: State, hh: Household, f: Farmstead, A, c: Cal) {
   const k = A.trial;
   if (Stores.grainOf(hh, k) < CROPS[k].seed) {
     tell(st, hh, 'projectDropped', `${f.name} gives up its trial of ${k}: the seed is gone.`);
@@ -380,7 +380,7 @@ function weigh(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
   }
 }
 // The head's look at the making M now: when it may begin one, the making's want, and the verb with the args it gives; true when begun.
-function lookAt(st: State, hh: Household, f: Farmstead, M, c) {
+function lookAt(st: State, hh: Household, f: Farmstead, M, c: Cal) {
   if (!Projects.mayBegin(st, hh, M.what)) return false;
   const args = M.look.want(st, hh, f, c);
   if (!args) return false;
