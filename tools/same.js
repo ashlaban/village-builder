@@ -7,6 +7,8 @@
 //   --renamed OLD=NEW[,..]  a field renamed since the base (VB-703): the base's leaves under `.OLD` are read as `.NEW`, and the line says so
 //   --added KEY[,..]  a key of the state the work adds (VB-043): left out of the comparison only where the base has no such key, and
 //                the line says so; the rest of the state must still be the same
+//   --empty-added  a field the work makes present from the start, empty (null or []), where the base left it absent until first written:
+//                such a leaf, absent in the base and empty in the work, is not a difference, and the line says how many there were
 //   the derived fields a save leaves out (sim/saves DERIVED) are left out of the comparison
 //   --keep DIR   keep both trees' leaves under DIR (DIR/base, DIR/work: one file an entry and key, one line a leaf)
 //   prints `same: ...` and exits 0, or each differing entry and key with its first differing leaves (`pawns[41].household: 7 → 9`)
@@ -52,7 +54,7 @@ function dump(tree, out, scenario, seed, map, years) {
 }
 
 // The differing leaves of two dumps: [{ file, count, first }], a file being `entry/key.txt`.
-function compare(a, b, show = 5, renamed = []) {
+function compare(a, b, show = 5, renamed = [], empties = null) {
   // a field renamed since the base: its leaves' keys, a whole segment of the path, read by the new name
   const key = (k) =>
     renamed.reduce(
@@ -89,8 +91,10 @@ function compare(a, b, show = 5, renamed = []) {
       diffs = [];
     for (const l of tb.split('\n').filter(Boolean)) {
       const [k, v] = l.split(' = ');
-      if (!was.has(k)) diffs.push(`${k}: (absent) → ${v}`);
-      else if (was.get(k) !== v) diffs.push(`${k}: ${was.get(k)} → ${v}`);
+      if (!was.has(k)) {
+        if (empties && (v === 'null' || v === '[]')) empties.n++;
+        else diffs.push(`${k}: (absent) → ${v}`);
+      } else if (was.get(k) !== v) diffs.push(`${k}: ${was.get(k)} → ${v}`);
       was.delete(k);
     }
     for (const [k, v] of was) diffs.push(`${k}: ${v} → (absent)`);
@@ -114,8 +118,21 @@ async function main(argv) {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : fallback;
   };
-  const known = ['--base', '--scenario', '--seeds', '--map', '--years', '--keep', '--renamed', '--added'];
-  const stray = argv.filter((a, i) => (a.startsWith('--') ? !known.includes(a) : !known.includes(argv[i - 1])));
+  const known = [
+    '--base',
+    '--scenario',
+    '--seeds',
+    '--map',
+    '--years',
+    '--keep',
+    '--renamed',
+    '--added',
+    '--empty-added',
+  ];
+  const flags = ['--empty-added'];
+  const stray = argv.filter((a, i) =>
+    a.startsWith('--') ? !known.includes(a) : !known.includes(argv[i - 1]) || flags.includes(argv[i - 1]),
+  );
   if (stray.length) throw new Error(`unknown option ${stray[0]} (--help lists them)`);
   const base = arg('--base', 'HEAD'),
     map = arg('--map', 'tiny'),
@@ -129,7 +146,8 @@ async function main(argv) {
     .filter(Boolean)
     .map((r) => r.split('='));
   if (renamed.some((r) => r.length !== 2 || !r[0] || !r[1])) throw new Error('bad --renamed: OLD=NEW, comma-separated');
-  const added = (arg('--added') || '').split(',').filter(Boolean);
+  const added = (arg('--added') || '').split(',').filter(Boolean),
+    empties = argv.includes('--empty-added') ? { n: 0 } : null;
   const keep = arg('--keep'),
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-same-'));
   const out = keep ? path.resolve(keep) : path.join(tmp, 'out'),
@@ -166,12 +184,12 @@ async function main(argv) {
       for (const k of added)
         if (!fs.existsSync(path.join(out, 'base', e, k + '.txt')))
           fs.rmSync(path.join(out, 'work', e, k + '.txt'), { force: true });
-    diffs = compare(path.join(out, 'base'), path.join(out, 'work'), 5, renamed);
+    diffs = compare(path.join(out, 'base'), path.join(out, 'work'), 5, renamed, empties);
   } finally {
     git('worktree', 'remove', '--force', tree);
     if (!keep) fs.rmSync(tmp, { recursive: true, force: true });
   }
-  const what = `${scenarios.join(', ')} at seeds ${seeds.join(', ')}, ${map}, ${years} years, against ${base} (${commit})${renamed.length ? `, with ${renamed.map(([a, b]) => `${a} read as ${b}`).join(', ')}` : ''}${added.length ? `, ${added.join(', ')} added` : ''}`;
+  const what = `${scenarios.join(', ')} at seeds ${seeds.join(', ')}, ${map}, ${years} years, against ${base} (${commit})${renamed.length ? `, with ${renamed.map(([a, b]) => `${a} read as ${b}`).join(', ')}` : ''}${added.length ? `, ${added.join(', ')} added` : ''}${empties ? `, ${empties.n} empty fields added` : ''}`;
   if (!diffs.length) {
     console.log(`same: the world and the state at seeding and each year's end, ${what}`);
     return;
