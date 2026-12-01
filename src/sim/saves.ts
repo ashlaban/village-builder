@@ -300,8 +300,10 @@ WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save wi
 // Format 13 (VB-1767): an outer levy (an obligation of kind `days`) has its terms, window, asked, named and worked, not `called`,
 // and st.daysCalls is gone (the days named are on the records); a save of format 12 is another build's, and refused (no migration is
 // written).
-const FORMAT = 13,
-  READS = [13];
+// Format 14: a household's and a village's standing plan holds every field from its making, empty (null) until first written; a save
+// of format 13 is another build's, and refused (no migration is written).
+const FORMAT = 14,
+  READS = [14];
 function packRel(rel) {
   const a = [];
   for (const [j, r] of rel) {

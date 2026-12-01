@@ -121,7 +121,7 @@ function routinesWhy(list) {
 // Each routine is a step of the village's year (VB-1768; author `custom`, its `why` the decision that set it, {custom: by}); the
 // work left that the meeting heard is cleared once it has chosen.
 function setRoutines(st: State, vid: number, list, by: string) {
-  const plan = st.plans.villages.get(vid);
+  const plan = Steps.villagePlan(st, vid);
   plan.routines = [...list];
   plan.routinesBy = by;
   plan.routinesYear = cal(st.t).year;

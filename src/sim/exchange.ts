@@ -10,6 +10,7 @@ import { HELP, GOODWILL, HERD, TRAVEL, stalled } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
+import { householdPlan } from './steps.ts';
 import { issue } from './commands.ts';
 import { agentWhy } from './decisions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
@@ -554,7 +555,7 @@ function ledHome(st: State, j: Job, hh: Household) {
     open(w);
     return;
   }
-  const plan = st.plans.households.get(hh.id);
+  const plan = householdPlan(st, hh.id);
   plan.want = null;
   const name = st.farmsteads[from.farmstead].name,
     home = st.farmsteads[hh.farmstead].name;

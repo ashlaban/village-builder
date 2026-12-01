@@ -252,7 +252,7 @@ Offers.basis('demand', {
   settle: (st: State, o) => {
     const w = o.wants,
       hh = st.households[o.household],
-      day = planOf(st, 'household', hh.id).day;
+      day = Steps.householdPlan(st, hh.id).day;
     VB.count.demandMet++;
     if (w.verb !== 'default') {
       const r = issue(st, {
@@ -661,7 +661,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
 }
 // The households whose days hold the tasks of `owner` ({type, id}), into `ids`: a household's own, and for a village's tasks each of its
 // households'.
-function daysOf(st: State, owner, ids = new Set()) {
+function daysOf(st: State, owner, ids: Set<number> = new Set()) {
   if (!owner) return ids;
   if (owner.type === 'household') ids.add(owner.id);
   else if (owner.type === 'village' && st.villages[owner.id])
@@ -680,7 +680,7 @@ function daysOf(st: State, owner, ids = new Set()) {
 // slot found no hand for). A task gone again before its turn is passed over.
 // Then each household of `reviewed` (its review's, sim/jobs) has the tasks its review made more urgent slotted again (reweigh).
 function slotArrived(st: State, arrived, changed, c: Cal, reviewed = []) {
-  const whole = new Set();
+  const whole: Set<number> = new Set();
   for (const key of changed) {
     const [type, n] = key.split(':');
     daysOf(st, { type, id: Number(n) }, whole);
@@ -972,7 +972,7 @@ function dutyRound(st: State, idle, busy, c: Cal) {
 function dayWhy(st: State, c, member) {
   const why = heads(st, c);
   if (why) return why;
-  const day = planOf(st, 'household', c.target).day;
+  const day = Steps.householdPlan(st, c.target).day;
   if (!day) return `household ${c.target} has no day allotted yet`;
   if (member === undefined) return null;
   if (!Number.isInteger(member) || !st.households[c.target].members.includes(member) || st.pawns[member].died !== null)
@@ -990,7 +990,7 @@ function orderWhy(st: State, c, own: boolean) {
     why = own ? ownDay(st, c.target) : dayWhy(st, c, a.member);
   if (why) return why;
   const member = own ? c.target : a.member,
-    n = planOf(st, 'household', st.pawns[member].household).day.lists[member].length;
+    n = Steps.householdPlan(st, st.pawns[member].household).day.lists[member].length;
   return index(a.from, n) && index(a.to, n) ? null : `no place ${a.from} or ${a.to} in a list of ${n}`;
 }
 // Why pawn id cannot reorder its own list of its household's day, or null
@@ -1005,7 +1005,7 @@ function ownDay(st: State, id: number) {
 }
 function reorder(st: State, c, own: boolean) {
   const member = own ? c.target : c.args.member,
-    plan = planOf(st, 'household', own ? st.pawns[member].household : c.target),
+    plan = Steps.householdPlan(st, own ? st.pawns[member].household : c.target),
     day = plan.day,
     { from, to } = c.args,
     key = day.lists[member][from],
@@ -1042,7 +1042,7 @@ register('assign', {
     }
     const why = dayWhy(st, c, a.from) || dayWhy(st, c, a.to);
     if (why) return why;
-    const plan = planOf(st, 'household', c.target),
+    const plan = Steps.householdPlan(st, c.target),
       day = plan.day,
       j = st.jobs.get(a.key);
     if (a.from === a.to) return 'a task is given to another member';
@@ -1060,7 +1060,7 @@ register('assign', {
       return void Steps.giveDuty(st, planOf(st, 'household', c.target), c.args.duty, c.args.to, 'pawn');
     const past = c.args.demand === true ? assignPast(st, c) : 0;
     if (past > 1e-9) return demand(st, c, c.args.to, past);
-    const plan = planOf(st, 'household', c.target),
+    const plan = Steps.householdPlan(st, c.target),
       day = plan.day,
       { key, from, to } = c.args,
       i = day.lists[from].indexOf(key);
@@ -1087,7 +1087,7 @@ register('assign', {
 });
 // The hours past member `to`'s levy left that assign c gives it: those the giver had of the task.
 function assignPast(st: State, c) {
-  const day = planOf(st, 'household', c.target).day,
+  const day = Steps.householdPlan(st, c.target).day,
     { key, from, to } = c.args,
     i = day.lists[from].indexOf(key),
     h = day.hours && i >= 0 ? day.hours[from][i] : 0;
@@ -1099,7 +1099,7 @@ function assignPast(st: State, c) {
 function callPast(st: State, c) {
   const hh = st.households[c.target],
     id = c.args.member,
-    day = planOf(st, 'household', hh.id).day,
+    day = Steps.householdPlan(st, hh.id).day,
     j = st.jobs.get(c.args.key),
     r = rateOf(st, st.pawns[id]),
     hour = cal(st.t).hour,
@@ -1134,10 +1134,10 @@ register('call', {
     if (c.args.key !== undefined) {
       const past = c.args.demand === true ? callPast(st, c) : 0;
       if (past > 1e-9) return demand(st, c, c.args.member, past);
-      edited(st, planOf(st, 'household', c.target).day, c);
+      edited(st, Steps.householdPlan(st, c.target).day, c);
       return issue(st, calling(st, c.args.member, c.args.key, c.args.urgent));
     }
-    const plan = planOf(st, 'household', c.target),
+    const plan = Steps.householdPlan(st, c.target),
       day = plan.day,
       id = c.args.member;
     day.lists[id] = [];

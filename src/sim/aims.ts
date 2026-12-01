@@ -414,7 +414,7 @@ function lookNow(st: State, what: string, hh: Household) {
 // again at its next review.
 on('stepDone', (st: State, d) => {
   if (d.type !== 'household') return;
-  const plan = st.plans.households.get(d.id),
+  const plan = d.id === null ? undefined : st.plans.households.get(d.id),
     A = plan && plan.aim;
   if (!A || A.project === null) return;
   const hh = st.households[d.id];

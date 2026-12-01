@@ -151,7 +151,7 @@ export interface State {
   /** @state src/sim/spread.ts:82 */
   lapsed?: Set<any>;
   /** @state src/sim/projects.ts:6 */
-  plans?: any;
+  plans: Plans;
   /** @state src/sim/ownership.ts:4 */
   owner?: Int32Array;
   /** @state src/sim/villagehours.ts:9 */
@@ -1046,6 +1046,81 @@ export interface PlanStep {
   spends?: Record<string, number>;
   places?: number[];
   done?: number;
+}
+// ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
+// A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
+// timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
+export interface RecordStep {
+  id: number;
+  what: any;
+  who: any;
+  why: any;
+  author: string;
+  state: string;
+  left?: any;
+  from?: number;
+  by?: number;
+}
+// What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
+// record of steps (sim/steps: body, year, ahead; a household's season too).
+export interface PlanBase {
+  holder: HolderRef;
+  kind: string;
+  nextReview: number;
+  last: number | null;
+  woke: number | null;
+  looked: number | null;
+  dirty: boolean;
+  reserved: Record<string, number>;
+  reasons: Record<string, string>;
+  reviewed: number | null;
+  body: { kind: string; id: number };
+  year: RecordStep[];
+  ahead: RecordStep[];
+}
+// A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
+// but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
+export interface HouseholdPlan extends PlanBase {
+  season: RecordStep[] | null;
+  tiles: Record<string, number>;
+  counted: number | null;
+  head?: { pawn: number; since: number; bias: Record<string, number> } | null;
+  levies: { at: number; of: Record<number, any[]> } | null;
+  tally: { at: number; of: Record<number, number[]>; year: any; last?: any } | null;
+  day: any;
+  build: { tile: number; kind: string | null } | null;
+  budget: any;
+  fit: any;
+  outlook: any;
+  weighed: Record<string, number> | null;
+  grants: any;
+  placed: any;
+  want: any;
+  aim: any;
+  chosen: any;
+}
+// A village's standing plan: its routines this year (sim/routines) and their lots (sim/levies), the proposals before its meeting.
+export interface VillagePlan extends PlanBase {
+  routines: string[];
+  routinesBy: string;
+  routinesYear: number;
+  proposed: any[] | null;
+  lotsAt: number | null;
+  lotsOf: string[] | null;
+  lotsHad: Record<number, Record<string, number>> | null;
+  routineLeft: { by: any; days: Record<string, number> } | null;
+  lotsRule: string | null;
+}
+// st.plans (sim/plans): the standing plans by holder, the pawns' plan records (sim/steps), the due-queue (sim/plandays), the project
+// plans (sim/projects) and the counters of their ids.
+export interface Plans {
+  households: Map<number, HouseholdPlan>;
+  villages: Map<number, VillagePlan>;
+  pawns: Map<number, any>;
+  due: [number, number, number][];
+  projects: any;
+  projectSeq: number;
+  stepSeq: number;
 }
 /** A project plan (sim/projects, VB-123): what a holder is making, and its steps. */
 export interface ProjectPlan {

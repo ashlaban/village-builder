@@ -182,7 +182,7 @@ function decisions(st: State, id: number) {
         out.push({ point: 'workday', body, day: call.day, what: call.what, deadline: Math.max(st.t, call.at * DAY) });
     }
   const pp = pawnPlan(st, id),
-    plan = hh && !hh.dissolved && st.plans ? st.plans.households.get(hid) : null;
+    plan = hh && !hh.dissolved && st.plans ? (hid === null ? undefined : st.plans.households.get(hid)) : null;
   if (pp && plan) {
     const body = { kind: 'pawn', id };
     out.push({ point: 'ahead', body, deadline: plan.nextReview });
@@ -218,7 +218,7 @@ function decisions(st: State, id: number) {
       );
   }
   return out
-    .map((x, i) => [x, i])
+    .map((x, i): [typeof x, number] => [x, i])
     .sort((a, b) => a[0].deadline - b[0].deadline || a[1] - b[1])
     .map((x) => x[0]);
 }

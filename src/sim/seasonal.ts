@@ -260,7 +260,7 @@ on('newHead', (st: State, d) => {
 });
 // The skill of the head of household id's plan now; the middle for a household with no head.
 function headSkill(st: State, id: number | null) {
-  const plan = st.plans.households.get(id),
+  const plan = id === null ? undefined : st.plans.households.get(id),
     H = plan && plan.head;
   return H ? Traits.skill(st, H.pawn, H.since) : 0.5;
 }
@@ -421,8 +421,9 @@ const seasonNow = (plan, c) => !!plan.season && plan.season.length > 0 && plan.s
 // The season's routines in the head's order, until the next season's steps are made (recorded; VB-023's enforcement was not merged):
 // each routine's step kept, its author the head's verb.
 function setOrder(st: State, id: number, steps) {
-  const S = st.plans.households.get(id).season,
-    n = targetsEnd(S),
+  const S = Steps.householdPlan(st, id).season;
+  if (!S) throw new Error(`household ${id}'s plan has no season's steps yet`);
+  const n = targetsEnd(S),
     by = new Map();
   for (let i = n; i < S.length; i++) by.set(S[i].what.routine, S[i]);
   S.length = n;

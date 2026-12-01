@@ -471,7 +471,7 @@ function taskFrom(st: State) {
   const a = st.agents[pl.pawn],
     hid = st.pawns[pl.pawn].household,
     hh = hid === null ? null : st.households[hid],
-    plan = hh ? planOf(st, 'household', hid) : null;
+    plan = hid === null ? null : planOf(st, 'household', hid);
   return {
     pawn: pl.pawn,
     key: a.job ? a.job.key : null,
@@ -512,7 +512,7 @@ function taskStop(st: State, from) {
     return { why: 'household', text: `${name} has a new household.` };
   }
   if (!hh) return null;
-  const plan = planOf(st, 'household', hid),
+  const plan = hid === null ? null : planOf(st, 'household', hid),
     ed = plan && plan.day && plan.day.edited ? plan.day.edited : null;
   if (ed && ed.t !== from.edited) {
     from.edited = ed.t;

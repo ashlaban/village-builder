@@ -430,7 +430,7 @@ function checkState(st) {
         now = c.year * 4 + c.season;
       for (const [hid, plan] of st.plans.households) {
         const L = plan && plan.levies;
-        if (L === undefined) continue;
+        if (L === null || L === undefined) continue;
         if (!L || !Number.isInteger(L.at) || L.at > now || !L.of || typeof L.of !== 'object') {
           bad.push(`plans.households[${hid}].levies: ${JSON.stringify(L).slice(0, 80)}`);
           continue;
@@ -504,6 +504,7 @@ function checkState(st) {
       for (const [hid, plan] of st.plans.households) {
         const T = plan && plan.tally;
         if (
+          T !== null &&
           T !== undefined &&
           (!T ||
             !Number.isInteger(T.at) ||
@@ -525,6 +526,7 @@ function checkState(st) {
         const B = plan && plan.budget,
           F = plan && plan.fit;
         if (
+          B !== null &&
           B !== undefined &&
           (!B ||
             !Number.isInteger(B.at) ||
@@ -537,6 +539,7 @@ function checkState(st) {
         )
           bad.push(`plans.households[${hid}].budget: ${JSON.stringify(B).slice(0, 120)}`);
         if (
+          F !== null &&
           F !== undefined &&
           (!F ||
             !Number.isInteger(F.at) ||
@@ -560,7 +563,7 @@ function checkState(st) {
         now = c.year * 4 + c.season;
       for (const [hid, plan] of st.plans.households) {
         const G = plan && plan.grants;
-        if (G === undefined) continue;
+        if (G === null || G === undefined) continue;
         if (!G || typeof G.season !== 'object' || !Array.isArray(G.dated)) {
           bad.push(`plans.households[${hid}].grants: ${JSON.stringify(G).slice(0, 80)}`);
           continue;
@@ -690,7 +693,7 @@ function checkState(st) {
             bad.push(`plans: village ${id} has routines ${JSON.stringify(R)} by ${plan.routinesBy}`);
           // VB-1768: its routines' lots: the season last laid, each household's lots a season within OUTER.lotMax, the work left in whole days
           const lotMax = VB['sim/days'].OUTER.lotMax;
-          if (plan.lotsAt !== undefined && !Number.isInteger(plan.lotsAt))
+          if (plan.lotsAt !== null && plan.lotsAt !== undefined && !Number.isInteger(plan.lotsAt))
             bad.push(`plans: village ${id} lots laid at ${plan.lotsAt}`);
           for (const [s, by] of Object.entries(plan.lotsHad || {}))
             for (const [h, n] of Object.entries(by))
@@ -712,7 +715,7 @@ function checkState(st) {
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
             seen.add(key);
           }
-          if (plan.lotsRule !== undefined && !LOTS.includes(plan.lotsRule))
+          if (plan.lotsRule !== null && plan.lotsRule !== undefined && !LOTS.includes(plan.lotsRule))
             bad.push(`plans: village ${id} has the custom of lots ${plan.lotsRule}`);
           for (const [k, n] of Object.entries((plan.routineLeft && plan.routineLeft.days) || {}))
             if (!VB['sim/routines'].VILLAGE_ROUTINES[k] || !Number.isInteger(n) || n < 0)
@@ -769,6 +772,7 @@ function checkState(st) {
         const Ai = plan.aim,
           CROP_LIST_I = globalThis.VB['sim/stores'].CROP_LIST;
         if (
+          Ai !== null &&
           Ai !== undefined &&
           !(
             Number.isInteger(Ai.year) &&
@@ -791,6 +795,7 @@ function checkState(st) {
         const Wd = plan.weighed,
           M = globalThis.VB['sim/makings'];
         if (
+          Wd !== null &&
           Wd !== undefined &&
           !(
             Wd &&
@@ -810,7 +815,7 @@ function checkState(st) {
         // frame, its state a known word, its first short season within the frame (null when safe or not needed), its parts at least 0
         const O = plan.outlook,
           OL = globalThis.VB['sim/outlook'];
-        if (O !== undefined) {
+        if (O !== null && O !== undefined) {
           const okNum = (x) => Number.isFinite(x) && x >= 0;
           const okSupply = (s) =>
             s &&
@@ -864,6 +869,7 @@ function checkState(st) {
           in01 = (x, most, whole) =>
             x === null || (Number.isFinite(x) && x >= 0 && x <= most && (!whole || Number.isInteger(x)));
         if (
+          Ch !== null &&
           Ch !== undefined &&
           (!Ch ||
             !in01(Ch.hay, 3) ||
@@ -1058,7 +1064,7 @@ function checkState(st) {
       if (typeof plan.dirty !== 'boolean' || plan.last === undefined)
         bad.push(`plans: ${plan.holder.type} ${plan.holder.id} lacks its review record`);
       // VB-466: a household's day, once allotted: the hour it was made, and for pawns of the state a list of task keys, each once
-      if (plan.day !== undefined) {
+      if (plan.day !== null && plan.day !== undefined) {
         const d = plan.day,
           at = `plans: household ${plan.holder.id}'s day`;
         if (

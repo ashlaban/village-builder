@@ -1,5 +1,5 @@
 // @sys sim/steps [material]: the plan record (design.md section 7, Plans at four scales: The plan record, Authors, How a step becomes work; VB-1752):
-import type { State, Job, ProjectPlan } from '../types.ts';
+import type { State, Job, ProjectPlan, HouseholdPlan, VillagePlan, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
@@ -42,6 +42,18 @@ const mapOf = (st: State, kind: string) => {
   if (!P) return null;
   return kind === 'household' ? P.households : kind === 'village' ? P.villages : kind === 'pawn' ? P.pawns : null;
 };
+// The standing plan of a live household, or of a village: every live holder has one (sim/plans makePlan); a read of one without is
+// an error in the caller, said here rather than as a property of undefined.
+function householdPlan(st: State, id: number | null): HouseholdPlan {
+  const plan = id === null ? undefined : st.plans.households.get(id);
+  if (!plan) throw new Error(`household ${id} has no plan`);
+  return plan;
+}
+function villagePlan(st: State, id: number): VillagePlan {
+  const plan = st.plans.villages.get(id);
+  if (!plan) throw new Error(`village ${id} has no plan`);
+  return plan;
+}
 // The plan of body {kind, id}, or null. Allocates nothing.
 function planFor(st: State, kind, id: number) {
   const map = mapOf(st, kind);
@@ -55,11 +67,8 @@ function planByKey(st: State, key: string | string[]) {
 const NONE: never[] = [];
 // The record's lists on a plan made for body {kind, id} (its agent and review are its maker's, sim/plans; a household's season list
 // sim/seasonal's: a village's and a pawn's plan has none until one is planned).
-function record(plan, kind: string, id: number) {
-  plan.body = { kind, id };
-  plan.year = [];
-  plan.ahead = [];
-  return plan;
+function record<T extends object>(plan: T, kind: string, id: number) {
+  return Object.assign(plan, { body: { kind, id }, year: [] as RecordStep[], ahead: [] as RecordStep[] });
 }
 VB.counter(
   'planSteps',
@@ -71,7 +80,7 @@ function make(st: State, what, why, extra) {
   return { id: ++st.plans.stepSeq, what, who: [], why, author: 'custom', state: 'planned', ...extra };
 }
 // The step of id in `plan`'s lists or under its projects, or null: a few dozen at most, a view's read and the invariants'.
-function find(st: State, plan, id: number) {
+function find(st: State, plan, id: number | null | undefined) {
   if (!plan || id === null || id === undefined) return null;
   for (const k of LISTS) for (const s of plan[k] || NONE) if (s.id === id) return s;
   const P = st.plans.projects,
@@ -453,8 +462,9 @@ function plannersIn(st: State, hid: number) {
 }
 // The step whose goal is the task of `key` among household hid's: one the default author took back ({s, pawn: null}), else one of a
 // member's own plan ({s, pawn}); null for none. A card's read (sim/reasons).
-function stepOfKey(st: State, hid: number, key: string) {
-  const hp = hid === null || hid === undefined ? null : planFor(st, 'household', hid);
+function stepOfKey(st: State, hid: number | null, key: string) {
+  if (hid === null) return null;
+  const hp = planFor(st, 'household', hid);
   if (!hp) return null;
   for (const s of hp.ahead) if (s.tookBack && s.what.goal && s.what.goal.key === key) return { s, pawn: null };
   for (const id of plannersIn(st, hid))
@@ -490,6 +500,8 @@ on('died', (st: State, d) => {
   if (!plan.year.length && !(plan.season || NONE).length && !plan.ahead.length) st.plans.pawns.delete(d.pawn);
 });
 export {
+  householdPlan,
+  villagePlan,
   pawnPlan,
   planners,
   plansIn,

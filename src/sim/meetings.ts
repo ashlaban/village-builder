@@ -1,4 +1,5 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
+import { villagePlan } from './steps.ts';
 import type { Pawn, State, Village, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -419,7 +420,7 @@ const quorumAt = (st: State, s, o, people: Pawn[]) => attendance(st, s, o, peopl
 // The meeting hears the work its routines left undone at their seasons' ends since the last (sim/routines plan.routineLeft), as a
 // neglected stretch is named: a line in the village's record; the choice weighs it (chooseRoutines).
 function neglected(st: State, v: Village) {
-  const plan = st.plans.villages.get(v.id),
+  const plan = villagePlan(st, v.id),
     R = plan.routineLeft,
     left = R && R.by === plan.routinesBy + plan.routinesYear ? R.days : {},
     parts = Object.keys(left)
@@ -479,7 +480,7 @@ register('propose', {
     return 'a holder proposes a routine or the lots';
   },
   run: (st, c) => {
-    const plan = st.plans.villages.get(c.target),
+    const plan = villagePlan(st, c.target),
       a = c.args;
     (plan.proposed = plan.proposed || []).push({
       by: c.actor,
@@ -533,7 +534,7 @@ function holdersPropose(st: State, s) {
 // fate; returns {routine: holders who proposed it} of those taken up, for the choice's weighing. The agenda is cleared.
 function weighProposals(st: State, s, decides: boolean) {
   const v = st.villages[s.id],
-    plan = st.plans.villages.get(s.id),
+    plan = villagePlan(st, s.id),
     y = cal(st.t).year,
     list = (plan.proposed || []).filter((x) => x.year === y),
     taken = {},
@@ -616,7 +617,7 @@ function routinesMeeting(st: State, s, o, people = membersOf(st, s.id)) {
     return null;
   }
   const by = Customs.practiceOf(st.cenv.cultures[s.culture], 'noDecision'),
-    plan = st.plans.villages.get(s.id);
+    plan = villagePlan(st, s.id);
   const kept = by === 'asLastYear' ? plan.routines : [];
   issue(st, { actor: { settlement: s.id }, verb: 'routines', args: { routines: kept, by }, source: 'meeting' });
   const why = quorum

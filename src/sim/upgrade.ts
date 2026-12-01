@@ -266,7 +266,7 @@ function askFoundation(st: State) {
     const hid = st.pawns[id].household,
       f = farmOf(st, hid);
     if (!f || f.rung === 'shelter' || f.grade !== 'ground' || !taskAt(st, hid, 'foundation', f.house)) continue;
-    const plan = st.plans.households.get(hid);
+    const plan = hid === null ? undefined : st.plans.households.get(hid);
     if (plan && !plan.build && !plan.dirty) emit(st, 'planAsks', { household: hid });
   }
 }

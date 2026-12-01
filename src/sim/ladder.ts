@@ -2,7 +2,7 @@
 import type { State, Household, Farmstead, ProjectPlan } from '../types.ts';
 import { BOOTH, BUILD, HERD } from './rules.ts';
 import { HOUSE, ROOM } from './house.ts';
-import { plansIn } from './steps.ts';
+import { plansIn, householdPlan } from './steps.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
 import * as Facilities from './facilityrecords.ts';
@@ -160,11 +160,13 @@ const stoneUnderWay = (st: State, hh: Household, f: Farmstead) =>
 // stone), hoursLeft (the raising's)}, or null.
 function stoneBuilding(st: State, hh: Household, f: Farmstead) {
   if (!hh || !stoneUnderWay(st, hh, f)) return null;
-  const step = st.plans.households.get(hh.id).build,
+  const step = householdPlan(st, hh.id).build,
     heap = Stores.heldOf(hh, 'stone') >= BUILD.foundationStone,
     j = st.jobs.get(`raise:f${f.id}`);
   const done = j ? doneOf(st, j, BUILD.foundationHours) : 0;
-  return { what: 'foundation', step: heap ? 'raise' : step.kind, hoursLeft: BUILD.foundationHours - done };
+  if (heap) return { what: 'foundation', step: 'raise', hoursLeft: BUILD.foundationHours - done };
+  if (!step) throw new Error(`farm ${f.id}'s foundation is under way with no building step`);
+  return { what: 'foundation', step: step.kind, hoursLeft: BUILD.foundationHours - done };
 }
 // Outbuilding `what` under way at farm f (its household's project of that making; the timber house's, the making `timberhouse`, as
 // the rung `timber`): {what, step (its open stage's kind), hoursLeft}, or null.

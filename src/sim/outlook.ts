@@ -527,7 +527,7 @@ function supplyOutlook(st: State, id) {
   return {
     ...JSON.parse(JSON.stringify(O)),
     stale: O.year !== c.year || O.season !== c.season,
-    head: plan.head ? plan.head.pawn : null, // whose estimate it is (principle "The future is someone's estimate")
+    head: plan && plan.head ? plan.head.pawn : null, // whose estimate it is (principle "The future is someone's estimate")
   };
 }
 // The food outlook of household id as its head reckons it now, had it given `less` rations of grain away (VB-671: the gift form shows it

@@ -318,7 +318,7 @@ function add(st: State, c) {
 // reviewed at the next ask, so that the work its tasks carry is posted (or taken down) within the hour, not at its next planning day.
 function reviewNow(st: State, id: number) {
   const hid = st.pawns[id].household,
-    plan = Steps.byHand(st, hid) && st.plans.households.get(hid);
+    plan = Steps.byHand(st, hid) && (hid === null ? undefined : st.plans.households.get(hid));
   if (plan) plan.nextReview = Math.min(plan.nextReview, Math.floor(st.tick / TICKS));
 }
 // An op of a body's plan (sim/plans' verb `plan`): the command it is given has the body's id as its target and the op's own args.
@@ -541,7 +541,7 @@ function vitalJob(st: State, id: number, pp) {
   const hid = st.pawns[id].household,
     js = hid === null ? null : st.jobsBy.get(`household:${hid}`);
   if (!js) return null;
-  const plan = st.plans.households.get(hid),
+  const plan = hid === null ? undefined : st.plans.households.get(hid),
     day = plan && plan.day;
   for (const j of js) {
     VB.count.vitalAsk++;
