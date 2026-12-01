@@ -1621,7 +1621,7 @@ VB.counter(
   'routineWeighed',
   "Village tasks weighed for a routine's hours left, at its lots and at its work done (sim/routines, VB-1768)",
 );
-function hoursLeft(st: State, v: Village, k, a: number | null) {
+function hoursLeft(st: State, v: Village, k: string | number, a: number | null) {
   const R = Routines.VILLAGE_ROUTINES[k];
   let h = 0;
   for (const j of st.jobsBy.get(`village:${v.id}`) || []) {

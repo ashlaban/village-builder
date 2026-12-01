@@ -622,7 +622,7 @@ function routinesMeeting(st: State, s, o, people = membersOf(st, s.id)) {
   const why = quorum
     ? "was split evenly over the village's work"
     : `had no quorum (${came} of ${voices} ${voices === 1 ? 'voice' : 'voices'} there)`;
-  const work = kept.map((k) => VILLAGE_ROUTINES[k].label.toLowerCase()).join(', ');
+  const work = kept.map((k: string | number) => VILLAGE_ROUTINES[k].label.toLowerCase()).join(', ');
   const then =
     by === 'asLastYear'
       ? kept.length

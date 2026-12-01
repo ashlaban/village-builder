@@ -66,7 +66,7 @@ function killPawn(st: State, id: number, cause = 'killed') {
   if (touched) refreshRoles(st, touched);
   refreshStanding(st);
 }
-function killNow(st: State, id: number, cause) {
+function killNow(st: State, id: number, cause: string) {
   const p = st.pawns[id];
   p.died = st.t;
   p.alive = false;

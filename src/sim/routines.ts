@@ -128,7 +128,7 @@ function setRoutines(st: State, vid: number, list, by) {
   Steps.setRoutines(
     st,
     plan,
-    list.map((k) => ({ routine: k, kinds: [...VILLAGE_ROUTINES[k].kinds] })),
+    list.map((k: string | number) => ({ routine: k, kinds: [...VILLAGE_ROUTINES[k].kinds] })),
     by,
   );
 }

@@ -186,8 +186,8 @@ function grudge(st: State, a: number, pb: Pawn) {
 // a owes b s rations: +gratitude x s / (s + scale), fading as the balance decays; else 0
 const gratitude = (
   st: State,
-  pa,
-  b,
+  pa: Pawn,
+  b: number,
   e = pa.goodwill && pa.goodwill.get(b),
   s = e && e.v < 0 ? -goodwillNow(st, e) : 0,
 ) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));

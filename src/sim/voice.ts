@@ -529,7 +529,7 @@ function dutyLook(st: State, hh: Household, day: number) {
   }
 }
 // The likely answer of pawn id's head to an ask of the duty `type`, as pawn id sees it: true, false, or null with no head.
-function dutyLikely(st: State, id: number, type) {
+function dutyLikely(st: State, id: number, type: string) {
   const hh = homeOf(st, id);
   return hh ? dutyWilling(st, hh.holder, id, type) : null;
 }
