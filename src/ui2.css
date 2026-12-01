@@ -582,3 +582,8 @@ p.u2-pinfo { display: block; }
 [aria-checked="true"] .u2-check { background: var(--ink2); color: var(--paper); }
 /* a construction act's days of work, on it at once (Kim, 1 Dec) */
 .u2-ract i em { position: absolute; right: -10px; bottom: -6px; padding: 1px 3px; border-radius: 6px; background: var(--paper); border: 1px solid var(--ink2); color: var(--ink2); font: 800 8.5px/1 var(--body); font-style: normal; white-space: nowrap; }
+/* the stores minimised (Kim, 1 Dec): one storehouse icon on the hex's lower edge, ringed in the worst store's verdict */
+.u2-gauges.u2-store { padding: 0; border: 0; background: none; box-shadow: none; }
+.u2-store i { width: 24px; height: 24px; border-radius: 50%; place-items: center; background: var(--paper); border: 2.5px solid var(--pine); box-shadow: 0 1px 3px rgba(15, 22, 19, 0.4); }
+.u2-store i svg { width: 15px; height: 15px; }
+.u2-store i.v1 { border-color: var(--gold2); } .u2-store i.v2 { border-color: var(--red); } .u2-store i.none { border-style: dashed; border-color: var(--ink2); }

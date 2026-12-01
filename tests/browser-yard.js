@@ -1,8 +1,7 @@
 // @suite extended
-// VB-1908: the build panel as a yard (page/ui2build), in the new interface (solo, tiny, seed 7). Landed, the farm set to a cottage: the
-// first view is the house (its size and its parts) and a tile for each outbuilding (an icon in a ring, one number, a mark), with no
-// sentence before a tap: no text node longer than three words. A tap on a tile opens its card (what it takes, what it gives, its stages,
-// Build), still without a sentence; the card's "i" opens its words; Build puts it in the plan, and its tile says so.
+// VB-1908, reworked by Kim's solo playtest (1 Dec): the Build mode in the new interface (solo, tiny, seed 7). Landed, the farm set to a
+// cottage: Build opens no sheet; the mode's settings show on the lower edge; a tap on the farmstead opens its construction ring with
+// what can be built there, each with its days of work at once; the first tap on the barn unfolds it, the second puts it in the plan.
 const { builtPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -13,14 +12,13 @@ const root = path.join(__dirname, '..');
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n';
 const html = browserHTML(
-  builtPage({ ui2: true }).replace(HOOK, 'window.__yardTest = { get st() { return st; } };\n' + HOOK),
+  builtPage({ ui2: true }).replace(
+    HOOK,
+    'window.__yardTest = { get st() { return st; }, get ui() { return ui; }, plan: () => planNow(), redraw: () => redraw("marks") };\n' +
+      HOOK,
+  ),
 );
 assert(html.includes('window.__yardTest'), 'page hook exists');
-// the sheet's text nodes of more than three words (a sentence), outside the button labels read by screen readers only
-const LONG = () =>
-  [...document.querySelectorAll('#u2Sheet *')]
-    .flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()))
-    .filter((t) => t.split(/\s+/).filter(Boolean).length > 3);
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
   try {
@@ -51,66 +49,60 @@ const LONG = () =>
       f.booth = false;
       f.rung = 'cottage'; // settled in steps, its shelter roofed (VB-1937 leaves a settled farm at the shelter)
       VB['sim/facilityrecords'].seedOn(st, f, 'byre'); // VB-1911: a facility of the farm
-      document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2modes): the land's own Build button shows only at a camp
+      document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2bmode): no sheet; a tap on a tile opens its ring
+      window.__yardTest.ui.at = f.house; // the farmstead's tile tapped
+      window.__yardTest.redraw();
     });
-    await page.waitForFunction(() => document.querySelector('#u2Sheet .u2-tiles'));
-    const first = await page.evaluate(
-      (long) => ({
-        tiles: [...document.querySelectorAll('#u2Sheet .u2-tile')].map(
-          (t) => `${t.dataset.what}:${t.className.split(' ')[1]}`,
-        ),
-        parts: [...document.querySelectorAll('#u2Sheet .u2-part')].map(
-          (t) => `${t.dataset.what}:${t.className.split(' ')[1]}`,
-        ),
-        rings: document.querySelectorAll('#u2Sheet .u2-tile .u2-ring svg').length,
-        numbers: document.querySelectorAll('#u2Sheet .u2-tile .u2-fact b').length,
-        sizes: document.querySelectorAll('#u2Sheet .u2-sizes i.on').length,
-        long: eval(long)(),
-      }),
-      `(${LONG})`,
+    await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring [data-hud="bup"]'));
+    const first = await page.evaluate(() => ({
+      sheet: !document.getElementById('u2Sheet').hidden,
+      sets: !document.getElementById('u2Msets').hidden,
+      // the ring's construction acts, the "more" group's among them once unfolded
+      acts: [...document.querySelectorAll('#u2Pins .u2-ring [data-hud="bup"]')].map((b) => b.dataset.what),
+      days: [...document.querySelectorAll('#u2Pins .u2-ring [data-hud="bup"] i em')].every((e) =>
+        /\d/.test(e.textContent),
+      ),
+    }));
+    assert.strictEqual(first.sheet, false, 'the Build mode opens no sheet (Kim, 1 Dec)');
+    assert.strictEqual(first.sets, true, "the mode's settings show on the lower edge");
+    assert(first.days, 'each building on the ring shows its days of work at once');
+    const grp = await page.$('#u2Pins .u2-ring [data-hud="ringgrp"]');
+    if (grp) {
+      // tapped until it unfolds: a tap while the camera still flies to the landing presses nothing (page/ui2hud)
+      await page.waitForFunction(() => {
+        if (document.querySelector('#u2Pins .u2-ring .sub[data-hud="bup"]')) return true;
+        if (!window.__yardTest.ui.ring) document.querySelector('#u2Pins .u2-ring [data-hud="ringgrp"]').click();
+        return false;
+      });
+    }
+    const all = await page.evaluate(() =>
+      [...document.querySelectorAll('#u2Pins .u2-ring [data-hud="bup"]')].map((b) => b.dataset.what).sort(),
     );
     assert.deepStrictEqual(
-      first.tiles,
-      ['storehouse:can', 'barn:can', 'byre:has'],
-      'a tile for each outbuilding, as it stands',
+      all,
+      ['barn', 'foundation', 'storehouse', 'timber'],
+      `the farmstead's ring: what can be built there (the byre stands): ${all}`,
     );
-    assert.deepStrictEqual(
-      first.parts,
-      ['timber:can', 'foundation:can'],
-      "the house's parts: the farmhouse and the foundation",
-    );
-    assert.strictEqual(first.rings, 3, 'each tile its icon in a ring');
-    assert.strictEqual(first.numbers, 3, 'each tile one number');
-    assert.strictEqual(first.sizes, 2, 'a cottage: the second size of three');
-    assert.deepStrictEqual(first.long, [], 'no sentence in the first view');
-    await page.evaluate(() => document.querySelector('#u2Sheet [data-hud="yard"][data-what="barn"]').click());
-    await page.waitForFunction(() => document.querySelector('#u2Sheet .u2-ycard'));
-    const card = await page.evaluate(
-      (long) => ({
-        chips: document.querySelectorAll('#u2Sheet .u2-ycard .u2-facts .u2-fact').length,
-        stages: document.querySelectorAll('#u2Sheet .u2-ycard .u2-stages span').length,
-        build: !!document.querySelector('#u2Sheet .u2-ycard [data-hud="upgrade"][data-what="barn"]'),
-        long: eval(long)(),
-      }),
-      `(${LONG})`,
-    );
-    assert.deepStrictEqual(
-      card,
-      { chips: 4, stages: 3, build: true, long: [] },
-      "the barn's card: gives, takes, stages, Build; no sentence",
-    );
-    await page.evaluate(() => document.querySelector('#u2Sheet .u2-ycard .u2-i').click());
-    await page.waitForFunction(() => document.querySelector('#u2Sheet .u2-ycard .u2-pinfo'));
-    const words = await page.evaluate((long) => eval(long)(), `(${LONG})`);
-    assert(
-      words.some((t) => /hay/i.test(t)) && words.some((t) => /stages/.test(t)),
-      `the card's "i" opens its words: ${words}`,
-    );
-    await page.evaluate(() => document.querySelector('#u2Sheet .u2-ycard [data-hud="upgrade"]').click());
-    await page.waitForFunction(() => document.querySelector('#u2Sheet .u2-tile.plan[data-what="barn"]'));
+    // the first tap on the barn unfolds what it takes and gives; the second puts it in the plan
+    const tapBarn = () =>
+      page.evaluate(() => {
+        window.__yardTest.ui.tapAt = 0;
+        document.querySelector('#u2Pins .u2-ring [data-hud="bup"][data-what="barn"]').click();
+      });
+    await page.waitForFunction(() => {
+      if (document.querySelector('#u2Pins .u2-runf')) return true;
+      window.__yardTest.ui.tapAt = 0;
+      document.querySelector('#u2Pins .u2-ring [data-hud="bup"][data-what="barn"]').click();
+      return false;
+    });
+    await tapBarn();
+    await page.waitForFunction(() => {
+      const P = window.__yardTest.plan();
+      return !!P && P.tasks.some((t) => /barn/.test(JSON.stringify(t)));
+    });
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `browser-yard: tiles ${first.tiles.join(', ')}, parts ${first.parts.join(', ')}; the barn's card, its words, Build`,
+      `browser-yard: the Build mode's ring at the farmstead: ${all.join(', ')}; the barn unfolded and planned`,
     );
   } finally {
     await browser.close();
