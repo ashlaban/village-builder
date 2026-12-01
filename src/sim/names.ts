@@ -1,5 +1,5 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
-import type { State, World, Pawn, Farmstead, Village, Agent } from '../types.ts';
+import type { State, World, Pawn, Farmstead, LaidVillage } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -12,20 +12,31 @@ const DIRNAME = ['Öster', 'Norr', 'Norr', 'Väster', 'Söder', 'Söder'];
 // village (its centre for the names that need one), owner (the first holder, a pawn, or null), farms (the village's farmsteads, for
 // the largest and the smallest, or none), fresh (a farm built in play)}. A generator offers nothing ([]) when it has no name.
 const FARMS = { near: 1, out: 3, rise: 0.08 };
+type Rand = () => number;
+// What a farm is named by (above): the village only by its centre, as it stands at seeding (sim/layout) or in play.
+type FarmCtx = {
+  w: World;
+  f: Farmstead;
+  village: Pick<LaidVillage, 'center'> | null;
+  owner?: Pawn | null;
+  farms?: Farmstead[];
+  fresh?: boolean;
+};
+type Gen<C> = (ctx: C, rand: Rand) => string[];
 // The sixth of the compass tile `to` lies in, seen from `from`: an index of DIRNAME.
 function sixth(w: World, from: number, to: number) {
   const a = (Math.atan2(w.hy[from] - w.hy[to], w.hx[to] - w.hx[from]) + Math.PI * 2) % (Math.PI * 2);
   return Math.round(a / (Math.PI / 3)) % 6;
 }
 // compass: by direction from the village centre (Norrgården, Södergården).
-function compass(ctx) {
+function compass(ctx: FarmCtx) {
   const { w, f, village: v } = ctx;
   return !v || f.house === v.center ? [] : [DIRNAME[sixth(w, v.center, f.house)] + 'gården'];
 }
 // position: by where the farm lies in the village: above or below its centre by FARMS.rise of height (Övergården, Uppgården;
 // Nedergården), within FARMS.near steps of it (Mellangården, Hemgården, Innergården) or FARMS.out steps and more from it (Yttergården,
 // Bortgården); height first or distance first, by one draw.
-function position(ctx, rand: () => number) {
+function position(ctx: FarmCtx, rand: Rand) {
   const { w, f, village: v } = ctx,
     first = rand() < 0.5;
   if (!v || f.house === v.center) return [];
@@ -58,12 +69,13 @@ function around(w: World, t: number, steps: number) {
   }
   return g;
 }
-const kindOf = (g) =>
+type Around = ReturnType<typeof around>;
+const kindOf = (g: Around) =>
   g.coast ? 'coast' : g.woods >= 4 ? 'woods' : g.hills >= 3 ? 'hills' : g.marsh >= 2 ? 'marsh' : 'open';
 const landKind = (w: World, t: number) => kindOf(around(w, t, 2));
 // feature: by what lies at the house, the rarer first: water, marsh, a hill, stony ground, wood, open land (Strandgården, Kärrgården,
 // Backgården, Stengården, Lundgården, Ängsgården).
-function feature(ctx) {
+function feature(ctx: FarmCtx) {
   const { w, f } = ctx,
     g = around(w, f.house, 1);
   return [
@@ -78,7 +90,7 @@ function feature(ctx) {
 }
 // age: a farm built in play is the new one (Nygården, Nybygget); of the old ones, that of most fields is the great farm and that of
 // fewest the little one (Storgården, Lillgården), and any may be the old farm (Gammelgården).
-function age(ctx) {
+function age(ctx: FarmCtx) {
   if (ctx.fresh) return ['Nygården', 'Nybygget'];
   const n = ctx.f.fields.length,
     others = (ctx.farms || []).filter((g: Farmstead) => g !== ctx.f).map((g: Farmstead) => g.fields.length);
@@ -123,8 +135,8 @@ const PREFIX = {
     'Vall',
   ],
 };
-const lower = (s) => s[0].toLowerCase() + s.slice(1);
-function landmark(ctx, rand: () => number) {
+const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
+function landmark(ctx: FarmCtx, rand: Rand) {
   const { w, f } = ctx,
     g = around(w, f.house, 2),
     kind = kindOf(g);
@@ -152,8 +164,8 @@ function landmark(ctx, rand: () => number) {
 // have it (Gunnilbo).
 const stem = (p: Pawn) => (p.sex === 'f' || /[sxz]$/.test(p.given) ? p.given : p.given + 's');
 // owner: the first holder's given name before the farm (Olofsgården, Hansgården, Ingridgården).
-const owner = (ctx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
-const FARM = { compass, owner, position, landmark, feature, age };
+const owner = (ctx: FarmCtx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
+const FARM: Record<string, Gen<FarmCtx>> = { compass, owner, position, landmark, feature, age };
 // The order of preference every culture starts with (culture.js NAME_PREFS; c.namePrefs on each culture), also used before cultures exist.
 const DEFAULT_PREFS = M_culture.NAME_PREFS;
 const prefsOf = (st: State, villageId: number) => {
@@ -176,15 +188,15 @@ const tileRand = (t: number, salt = 0) => {
 };
 // The generators of a preference (a culture's namePrefs.farm, the preferred first) in a random order by weight: the first of n
 // weighs n, the last 1.
-const farmOrder = (prefs: string[], rand: () => number) =>
+const farmOrder = (prefs: string[], rand: Rand) =>
   weighed(
-    prefs.map((g, k: number) => [g, prefs.length - k]),
+    prefs.map((g, k): [string, number] => [g, prefs.length - k]),
     rand,
   );
 // The name of farm f by the generators in `order` (by default the first preference's, drawn by weight): the first name not in
 // `taken` (a Set); if every generator fails, the first name offered with the lowest number not taken ("Norrgården 2").
-function farmName(ctx, taken, rand: () => number, order = farmOrder(DEFAULT_PREFS.farm, rand)) {
-  let firstOffer = null;
+function farmName(ctx: FarmCtx, taken: Set<string>, rand: Rand, order = farmOrder(DEFAULT_PREFS.farm, rand)) {
+  let firstOffer: string | null = null;
   for (const g of order) {
     for (const nm of FARM[g](ctx, rand)) {
       if (firstOffer === null) firstOffer = nm;
@@ -256,9 +268,12 @@ function ground(w: World, t: number) {
     }
   return g;
 }
+type Ground = ReturnType<typeof ground>;
+// What a village is named by (above).
+type PlaceCtx = { w: World; site: number; founder: Pawn | null; mother: Pick<LaidVillage, 'center' | 'name'> | null };
 // First parts by what they mean, as bare stems (the old endings take no genitive): the first six are offered only where the ground has
 // them, and then count twice; the lie of the land, crops, beasts, size and colour are offered anywhere.
-const FIRST = {
+const FIRST: Record<string, string[]> = {
   tree: ['Ek', 'Ask', 'Asp', 'Al', 'Björk', 'Lind', 'Hassel', 'Alm', 'Lönn'],
   pine: ['Gran', 'Furu', 'Tall'],
   shore: ['Sand', 'Vass', 'Ör'],
@@ -275,7 +290,8 @@ const NATURE = ['tree', 'pine', 'shore', 'stone', 'beast', 'size', 'colour'];
 // Endings of the old layer: e the ending, n its weight, fits the ground it wants (none: anywhere), takes the kinds of first part it joins.
 // Habitation: -by (farm, village), -sta (place), -inge (the people at). Nature: -lunda (grove), -åker (field), -berga (the heights),
 // -vik (bay), -näs (headland), -ö (island).
-const END = [
+type End = { e: string; n: number; fits?: (g: Ground) => boolean; takes: string[] };
+const END: End[] = [
   { e: 'by', n: 3, takes: ['tree', 'pine', 'shore', 'stone', 'marsh', 'open', 'land', 'size'] },
   { e: 'sta', n: 3, takes: ['tree', 'shore', 'stone', 'open', 'land', 'size'] },
   { e: 'inge', n: 1, takes: ['stone', 'land'] },
@@ -286,7 +302,7 @@ const END = [
   { e: 'näs', n: 3, fits: (g) => g.water >= VILLAGE.head * g.n, takes: NATURE },
   { e: 'ö', n: 4, fits: (g) => g.isle, takes: NATURE },
 ];
-const HAS = {
+const HAS: Record<string, (g: Ground) => boolean> = {
   tree: (g) => g.broadleaf > 0,
   pine: (g) => g.pine > 0,
   shore: (g) => g.water > 0,
@@ -299,7 +315,7 @@ const HAS = {
 const LINK = new Set(['Ek', 'Ask', 'Asp', 'Björk', 'Lind']),
   LINKED = new Set(['by', 'berga']),
   VOWEL = /[aeiouyåäö]/;
-function join(a, e) {
+function join(a: string, e: string) {
   if (VOWEL.test(e[0]) && VOWEL.test(a[a.length - 1])) return null;
   if (e.startsWith(a.toLowerCase())) return null;
   return (a + (LINK.has(a) && LINKED.has(e) ? 'e' : '') + e).replace(/(.)\1\1/, '$1$1');
@@ -307,19 +323,22 @@ function join(a, e) {
 // Names of gods and of holy and central places, whole: a few villages of the old layer bear a god's grove or field (VILLAGE.sacred of
 // those the ground suits), and one village of a map, its largest if it has VILLAGE.centre farms, is the old centre (-tuna, the
 // enclosure; -vi, the holy place).
-const SACRED = { lunda: ['Fröslunda', 'Torslunda', 'Ullunda'], åker: ['Frösåker', 'Torsåker', 'Ulleråker'] };
+const SACRED: Record<string, string[]> = {
+  lunda: ['Fröslunda', 'Torslunda', 'Ullunda'],
+  åker: ['Frösåker', 'Torsåker', 'Ulleråker'],
+};
 const CENTRAL = { tuna: ['Frötuna', 'Ultuna', 'Torstuna', 'Tuna'], vi: ['Frövi', 'Ullvi', 'Torsvi', 'Odensvi'] };
-const pick = (xs, rand: () => number) => xs[(rand() * xs.length) | 0];
-const turned = (xs, rand: () => number) => {
+const pick = <T>(xs: T[], rand: Rand) => xs[(rand() * xs.length) | 0];
+const turned = <T>(xs: T[], rand: Rand) => {
   const k = (rand() * xs.length) | 0;
   return [...xs.slice(k), ...xs.slice(0, k)];
 };
 // site: a first part from the ground and an ending that fits the site, VILLAGE.offers draws by weight; where the ground suits it, now
 // and then a god's name first.
-function site(ctx, rand: () => number) {
+function site(ctx: PlaceCtx, rand: Rand) {
   const g = ground(ctx.w, ctx.site),
-    ends = [],
-    out = [];
+    ends: End[] = [],
+    out: string[] = [];
   for (const x of END) if (!x.fits || x.fits(g)) for (let k = 0; k < x.n; k++) ends.push(x);
   const holy = rand() < VILLAGE.sacred,
     which = rand();
@@ -327,7 +346,7 @@ function site(ctx, rand: () => number) {
   if (holy && suited.length) out.push(...turned(SACRED[suited[(which * suited.length) | 0].e], rand));
   for (let k = 0; k < VILLAGE.offers; k++) {
     const x = pick(ends, rand),
-      kinds = [];
+      kinds: string[] = [];
     for (const t of x.takes) {
       if (!HAS[t]) kinds.push(t);
       else if (HAS[t](g)) kinds.push(t, t);
@@ -338,7 +357,7 @@ function site(ctx, rand: () => number) {
   return out;
 }
 // central: the old centre of a map: on a hill the holy place first, else the enclosure.
-function central(ctx, rand: () => number) {
+function central(ctx: PlaceCtx, rand: Rand) {
   const g = ground(ctx.w, ctx.site),
     tuna = turned(CENTRAL.tuna, rand),
     vi = turned(CENTRAL.vi, rand);
@@ -347,9 +366,13 @@ function central(ctx, rand: () => number) {
 // Endings of the colonisation layer, for a daughter village: -torp (a daughter farm) and -böle (a new farm) anywhere, -ryd (a
 // clearing) in wood, -boda (booths by an outlying meadow) on open land, -säter (an outland meadow) and -mark (border forest) far from
 // the mother village, and the endings of the shore as an old village has them.
-const woods = (g) => g.broadleaf + g.pine;
-const shoreFit = (e: string) => END.find((x) => x.e === e).fits;
-const NEW_END = [
+const woods = (g: Ground) => g.broadleaf + g.pine;
+const shoreFit = (e: string) => {
+  const fits = END.find((x) => x.e === e)?.fits;
+  if (!fits) throw new Error(`no ending ${e} of the shore`);
+  return fits;
+};
+const NEW_END: { e: string; n: number; fits?: (g: Ground, far: boolean) => boolean }[] = [
   { e: 'torp', n: 2 },
   { e: 'böle', n: 2 },
   { e: 'ryd', n: 3, fits: (g) => woods(g) >= VILLAGE.wood },
@@ -361,10 +384,10 @@ const NEW_END = [
   { e: 'ö', n: 3, fits: shoreFit('ö') },
 ];
 // xs ([[x, weight]...]) in a random order, the heavier sooner: drawn one by one by weight.
-function weighed(xs, rand: () => number) {
-  const out = [];
+function weighed<T>(xs: [T, number][], rand: Rand) {
+  const out: T[] = [];
   for (let rest = xs; rest.length;) {
-    let r = rand() * rest.reduce((a: Agent, x) => a + x[1], 0),
+    let r = rand() * rest.reduce((a: number, x) => a + x[1], 0),
       k = 0;
     while (k < rest.length - 1 && r >= rest[k][1]) r -= rest[k++][1];
     out.push(rest[k][0]);
@@ -372,41 +395,41 @@ function weighed(xs, rand: () => number) {
   }
   return out;
 }
-const far = (ctx) => !!ctx.mother && hexSteps(ctx.w, ctx.mother.center, ctx.site) >= VILLAGE.far;
+const far = (ctx: PlaceCtx) => !!ctx.mother && hexSteps(ctx.w, ctx.mother.center, ctx.site) >= VILLAGE.far;
 // founder: the founder's given name with an ending of the colonisation layer that fits the site, the endings by weight (Erikstorp,
 // Olofsryd, Ingridböle): a man's name in the genitive, a woman's bare, as the medieval names have it (Gunnilbo).
-function founder(ctx, rand: () => number) {
+function founder(ctx: PlaceCtx, rand: Rand) {
   const p = ctx.founder;
   if (!p) return [];
   const g = ground(ctx.w, ctx.site),
     isFar = far(ctx),
     name = stem(p);
   return weighed(
-    NEW_END.filter((x) => !x.fits || x.fits(g, isFar)).map((x) => [x.e, x.n]),
+    NEW_END.filter((x) => !x.fits || x.fits(g, isFar)).map((x): [string, number] => [x.e, x.n]),
     rand,
   )
     .map((e) => join(name, e))
-    .filter(Boolean);
+    .filter((nm): nm is string => !!nm);
 }
 // mother: from the village it left: the by to its north, south, west or east (Norrby, Sörby, Väsby, Ösby), the new village (Nyby,
 // Nytorp, Nyböle), the little one of the mother's name (Lillvalby), the village out there (Utby).
-const DIRBY = { Norr: 'Norrby', Söder: 'Sörby', Väster: 'Väsby', Öster: 'Ösby' };
-function mother(ctx) {
+const DIRBY: Record<string, string> = { Norr: 'Norrby', Söder: 'Sörby', Väster: 'Väsby', Öster: 'Ösby' };
+function mother(ctx: PlaceCtx) {
   const m = ctx.mother;
   if (!m) return [];
   const little =
     /^[A-ZÅÄÖ][a-zåäö]{3,8}$/.test(m.name) && !/^(Lill|Ny|Ut)/.test(m.name) ? ['Lill' + lower(m.name)] : [];
   return [DIRBY[DIRNAME[sixth(ctx.w, m.center, ctx.site)]], 'Nyby', ...little, 'Nytorp', 'Nyböle', 'Utby'];
 }
-const PLACE = { site, central, founder, mother };
+const PLACE: Record<string, Gen<PlaceCtx>> = { site, central, founder, mother };
 // The order of the generators for the village of ctx: a daughter's by the weights of VILLAGE.prefs, at random, then its site; an old
 // village's by its site alone (and no draw).
-const placeOrder = (ctx, rand: () => number) =>
+const placeOrder = (ctx: PlaceCtx, rand: Rand) =>
   ctx.founder || ctx.mother ? [...weighed(Object.entries(VILLAGE.prefs), rand), 'site'] : ['site'];
 // The name of the village of ctx by the generators in `order`: the first name not in `taken` (a Set); if all are taken, the first
 // offered with the lowest number not taken.
-function villageName(ctx, taken, rand: () => number, order = placeOrder(ctx, rand)) {
-  let firstOffer = null;
+function villageName(ctx: PlaceCtx, taken: Set<string>, rand: Rand, order = placeOrder(ctx, rand)) {
+  let firstOffer: string | null = null;
   for (const gname of order) {
     for (const nm of PLACE[gname](ctx, rand)) {
       if (firstOffer === null) firstOffer = nm;
@@ -426,8 +449,8 @@ const DRAWN = [
   ['Hal', 'Skog', 'Ul', 'Bred', 'Lin', 'Sand', 'Hög', 'Ek', 'Vall', 'Rön', 'Al'],
   ['by', 'sta', 'vik', 'nes', 'inge', 'berga', 'tuna', 'säter'],
 ];
-function drawnName(rand: () => number, villages) {
-  const taken = new Set(villages.map((v: Village) => v.name)),
+function drawnName(rand: Rand, villages: LaidVillage[]) {
+  const taken = new Set(villages.map((v) => v.name)),
     draw = () => DRAWN[0][(rand() * 11) | 0] + DRAWN[1][(rand() * 8) | 0];
   let name = draw();
   for (let k = 0; k < 200 && taken.has(name); k++) name = draw();
@@ -436,10 +459,10 @@ function drawnName(rand: () => number, villages) {
 // Village names at seeding (VB-399), when all are laid: each village of two farms or more by its site (sim/names), from a stream of
 // its own by its centre tile. The largest (the lowest id among equals) is named first and, with VILLAGE.centre farms, as the map's
 // old centre; a lone farm's village is named by nameFarms.
-function nameVillages(w: World, villages) {
-  const many = villages.filter((v: Village) => v.farmsteads.length >= 2),
-    taken = new Set();
-  let big = null;
+function nameVillages(w: World, villages: LaidVillage[]) {
+  const many = villages.filter((v) => v.farmsteads.length >= 2),
+    taken = new Set<string>();
+  let big: LaidVillage | null = null;
   for (const v of many) if (!big || v.farmsteads.length > big.farmsteads.length) big = v;
   const centre = big && big.farmsteads.length >= VILLAGE.centre;
   for (const v of villages) if (v.farmsteads.length < 2) v.name = '';
@@ -458,8 +481,8 @@ function nameVillages(w: World, villages) {
 // of a village of two or more by those generators, their order drawn by weight; a lone farm (a one-farm village) by its surroundings,
 // with a name no other village has, and its village takes that name, so the farm's map label is unique on the island. Each farm's
 // name comes from a stream of its house tile's own; the layout's stream is drawn as it was when the names came from it (drawnFarm).
-function nameFarms(w: World, villages, farmsteads, rand: () => number) {
-  const old = new Map();
+function nameFarms(w: World, villages: LaidVillage[], farmsteads: Farmstead[], rand: Rand) {
+  const old = new Map<number, Set<string>>();
   for (const f of farmsteads) {
     const v = villages[f.village],
       many = v.farmsteads.length >= 2,
@@ -478,11 +501,11 @@ function nameFarms(w: World, villages, farmsteads, rand: () => number) {
 // The draws VB-026's names took from the layout's stream, taken still, so every seed's land is finished as it was: one draw for a
 // farm named by its surroundings on open land, which a lone farm was, and a village's farm once its compass name, the middle farm
 // and the new farm were taken (`old`: those names by village).
-function drawnFarm(w: World, v: Village, f: Farmstead, many: boolean, old, rand: () => number) {
+function drawnFarm(w: World, v: LaidVillage, f: Farmstead, many: boolean, old: Map<number, Set<string>>, rand: Rand) {
   if (many && f.house !== v.center) {
-    if (!old.has(v.id)) old.set(v.id, new Set());
-    const had = old.get(v.id),
-      free = [compass({ w, f, village: v })[0], 'Mellangården', 'Nygården'].find((nm) => !had.has(nm));
+    let had = old.get(v.id);
+    if (!had) old.set(v.id, (had = new Set()));
+    const free = [compass({ w, f, village: v })[0], 'Mellangården', 'Nygården'].find((nm) => !had.has(nm));
     if (free) {
       had.add(free);
       return;
@@ -491,7 +514,7 @@ function drawnFarm(w: World, v: Village, f: Farmstead, many: boolean, old, rand:
   if (landKind(w, f.house) === 'open') rand();
 }
 // The name of a lone farm (a one-farm village) by its surroundings within 2 steps (sim/names landmark), not one in `taken`.
-const loneFarmName = (w: World, f, rand: () => number, taken = new Set()) =>
+const loneFarmName = (w: World, f: Farmstead, rand: Rand, taken = new Set<string>()) =>
   farmName({ w, f, village: null, owner: null }, taken, rand, ['landmark']);
 export {
   FARM,
