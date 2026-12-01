@@ -16,8 +16,8 @@ const DIMS = Object.freeze(['owns', 'claims', 'uses', 'works', 'kin']);
 function descent(st: State, ids: number[]) {
   const out = new Set(ids),
     todo = [...ids];
-  while (todo.length)
-    for (const c of childrenOf(st, todo.pop()))
+  for (let id = todo.pop(); id !== undefined; id = todo.pop())
+    for (const c of childrenOf(st, id))
       if (!out.has(c)) {
         out.add(c);
         todo.push(c);

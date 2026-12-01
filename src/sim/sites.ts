@@ -367,7 +367,7 @@ const stays = (st: State, id: number) => {
 // (follow). Whether the site goes on.
 function prune(st: State, s) {
   if (s.party.all.every((id: number) => stays(st, id))) return true;
-  const gone = new Set(s.party.all.filter((id: number) => !stays(st, id)));
+  const gone = new Set<number>(s.party.all.filter((id: number) => !stays(st, id)));
   for (const id of [...gone]) for (const c of childrenOf(st, id)) if (st.pawns[c].age < 18) gone.add(c);
   s.party.followers = s.party.followers.filter((id: number) => !gone.has(id));
   const leaderGone = gone.has(s.leader);

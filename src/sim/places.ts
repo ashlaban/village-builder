@@ -108,8 +108,11 @@ Offers.basis('place', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
   check: placeWhy,
-  answers: (st: State, o) =>
-    moveWhy(st, servantOf(o), o.gives.household, 'service').map((a) => ({ key: a.key, by: a.by, yes: null })),
+  answers: (st: State, o) => {
+    const asks = moveWhy(st, servantOf(o), o.gives.household, 'service');
+    if (typeof asks === 'string') throw new Error(`service answers: ${asks}`); // placeWhy let it through
+    return asks.map((a) => ({ key: a.key, by: a.by, yes: null }));
+  },
   weigh: (st: State, o, a) => {
     if (a.key === 'self') return placeNo(st, o) === null;
     const hh = placeHome(st, o);

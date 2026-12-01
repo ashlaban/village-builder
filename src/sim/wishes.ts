@@ -182,10 +182,19 @@ const kept = (st: State, p: Pawn) =>
   !st.households[p.household].dissolved && // a dissolved household's people are each placed (sim/heirs' extinct)
   ([p.father, p.mother].some((q) => q !== null && st.pawns[q].alive && st.pawns[q].household === p.household) ||
     (st.households[p.household].ward === p.id && Number.isInteger(st.households[p.household].guardian)));
-function moveWhy(st: State, id: number, hh: number, reason: string) {
+type MoveAsk = { key: string; by: number };
+// Only a minor's move into service can be refused here; every other reason only gathers the yeses.
+function moveWhy(
+  st: State,
+  id: number,
+  hh: number | null,
+  reason: 'found' | 'marriage' | 'settle' | 'heir' | 'care',
+): MoveAsk[];
+function moveWhy(st: State, id: number, hh: number | null, reason: string): string | MoveAsk[];
+function moveWhy(st: State, id: number, hh: number | null, reason: string): string | MoveAsk[] {
   const p = st.pawns[id],
     minor = !(p.age >= 18),
-    out = [];
+    out: MoveAsk[] = [];
   if (minor && reason === 'service' && kept(st, p))
     return 'a minor goes into service only with the grown pawn who keeps it';
   if (!(minor && reason === 'care')) out.push({ key: 'self', by: id });
