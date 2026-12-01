@@ -1,5 +1,5 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
-import type { Household, State, Offer, Obligation } from '../types.ts';
+import type { Household, State, Offer, Obligation, Village } from '../types.ts';
 import { fetched } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -37,11 +37,17 @@ M_sim_eventkinds.eventKinds('sim/loans', {
 // @tunable LOAN: grain loans (design.md, Grain loans; Interest and due; Overdue and default)
 // A loan is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to what is
 // repaid, by the practice "Loans of grain are repaid"; the harvests a loan falls due at before it is defaulted.
-const LOAN = { sack: 10, enmity: -0.3, adds: { quarter: 0.25, asLent: 0 }, dues: 2 };
+const LOAN: { sack: number; enmity: number; adds: Record<string, number>; dues: number } = {
+  sack: 10,
+  enmity: -0.3,
+  adds: { quarter: 0.25, asLent: 0 },
+  dues: 2,
+};
 const AUTUMN = 2;
-const isHousehold = (x): x is Household => 'farmstead' in x;
-const nameOf = (st: State, x) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
-const villageOf = (st: State, hh) => st.farmsteads[hh.farmstead].village;
+type Party = Household | Village;
+const isHousehold = (x: Party): x is Household => 'farmstead' in x;
+const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
+const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].village;
 // The end of autumn after hour t, when the harvest is threshed: a loan's due
 const harvestAfter = (t: number) => {
   const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY;
@@ -72,7 +78,7 @@ const lack = (st: State, hh: Household) =>
   floorOf(st, hh) + askDaysAt(st) * dailyNeed(st, hh) - Stores.grainOf(hh) - coming(st, hh);
 // What a lender spares: a household its grain above its floor and its own need to the next harvest; a village's store its grain above
 // the seed of its common fields
-const spareOf = (st: State, x) =>
+const spareOf = (st: State, x: Party) =>
   Math.max(
     0,
     isHousehold(x)
@@ -82,7 +88,7 @@ const spareOf = (st: State, x) =>
 const unpaid = (st: State, hh: Household) =>
   Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'loan').length > 0;
 // Why lender `from` (answered for by pawn `by`) lends nothing to household `to`, or null
-function refuses(st: State, from, by, to) {
+function refuses(st: State, from: Party, by: number, to: Household) {
   if (from.dissolved || to.dissolved) return 'the household is gone';
   if (to.holder !== null && opinionOf(st, by, to.holder) < LOAN.enmity) return 'enmity';
   if (st.farmsteads[to.farmstead].fields.length === 0 && unpaid(st, to)) return 'no field, and a loan unpaid';
@@ -90,7 +96,7 @@ function refuses(st: State, from, by, to) {
 }
 // What lender `from` lends household `to` of the n it lacks: in whole sacks, at most what it spares; 0 when it refuses. Seed
 // (VB-1973) is lent in the sacks that cover what is short, a field's seed being of no use in part.
-function lends(st: State, from, by, to, n: number, seed = false) {
+function lends(st: State, from: Party, by: number, to: Household, n: number, seed = false) {
   if (refuses(st, from, by, to)) return 0;
   const most = Math.floor(spareOf(st, from) / LOAN.sack + 1e-9);
   return Math.min(most, seed ? Math.ceil(n / LOAN.sack - 1e-9) : Math.floor(n / LOAN.sack + 1e-9)) * LOAN.sack;
@@ -98,7 +104,7 @@ function lends(st: State, from, by, to, n: number, seed = false) {
 // ---- a seed loan (VB-1973; design.md, Loans of seed; Kim, 28 Nov: borrowed as a grain loan, kept for the sowing, repaid in grain at
 // the end of autumn) ----
 // The hour a crop's sowing window [season, first, last] next closes after hour t, and its asking from the start of the season before
-function windowOf(t: number, sow) {
+function windowOf(t: number, sow: readonly number[]) {
   const [s, , last] = sow,
     close = (Math.floor(t / YEAR) * YEAR_DAYS + s * SEASON_DAYS + last + 1) * DAY,
     end = close > t ? close : close + YEAR;
@@ -117,14 +123,15 @@ function seedShort(st: State, hh: Household) {
     until = 0;
   const by: Record<string, number> = {}; // the short of each crop (VB-2045): a seed loan names them
   for (const k of CROP_LIST) {
-    const C = CROPS[k];
-    if (!(C.seed > 0) || !C.sow) continue;
+    const C = CROPS[k],
+      seed = C.seed ?? 0;
+    if (!(seed > 0) || !C.sow) continue;
     const w = windowOf(st.t, C.sow);
     if (st.t < w.from) continue;
     let want = 0,
       m = 0;
     for (const fd of fields)
-      if (isOpen(fd) && sownNext(fd) === k && m++ < cap) want += k === 'barley' ? seedPer(st, hh) : C.seed;
+      if (isOpen(fd) && sownNext(fd) === k && m++ < cap) want += k === 'barley' ? seedPer(st, hh) : seed;
     const short = want - Stores.grainOf(hh, k);
     if (short <= 1e-9) continue;
     n += short;
@@ -135,7 +142,7 @@ function seedShort(st: State, hh: Household) {
 }
 // Of n lent as seed, what each crop short is asked for, in whole rations, at most its short: {crop: rations}; the rest of n is the
 // lender's proportion (sim/gifts fetchGift). VB-2045
-function cropsFor(by, n: number) {
+function cropsFor(by: Record<string, number>, n: number) {
   const out: Record<string, number> = {};
   let left = n;
   for (const k of CROP_LIST) {
@@ -153,7 +160,7 @@ function cropsFor(by, n: number) {
 //   household's grain again (freed at its next review); the loan is repaid in grain at the end of autumn, as a grain loan is. Written
 //   only here.
 // @notstock household.seedLent: ledgers and statistics of what moved (sim/stores, sim/hunger)
-function lendSeed(st: State, hh, n: number, until) {
+function lendSeed(st: State, hh: Household, n: number, until: number) {
   const r = hh.seedLent;
   if (r) {
     r.lent += n;
@@ -177,7 +184,8 @@ function seedFreed(st: State, hh: Household) {
   delete hh.seedLent;
 }
 // What household `to` asks of an offer o: the seed it lacks for its sowing (wants.seed), or what it lacks of the next harvest
-const wantOf = (st: State, o: Offer, to) => Math.min(o.wants.n, o.wants.seed ? seedShort(st, to).n : lack(st, to));
+const wantOf = (st: State, o: Offer, to: Household) =>
+  Math.min(o.wants.n, o.wants.seed ? seedShort(st, to).n : lack(st, to));
 VB.counter('loansMade', 'Loans of grain made (sim/loans, VB-312)');
 VB.counter('loanLent', 'Grain lent, in rations (sim/loans, VB-312)');
 VB.counter(
@@ -204,7 +212,7 @@ Offers.basis('loan', {
     if (!(Number.isFinite(want.n) && want.n >= LOAN.sack)) return `cannot borrow ${want.n}: a sack at least`;
     const from = askedOf(st, o, want.store);
     if (typeof from === 'string') return from;
-    if (want.store === undefined) {
+    if (want.store === undefined && isHousehold(from)) {
       if (from.id === hh.id) return "one cannot borrow from one's own household";
       const a = villageOf(st, from),
         b = villageOf(st, hh);
@@ -213,14 +221,13 @@ Offers.basis('loan', {
     return { parties: { from: { household: hh.id }, to: Offers.refOf(from) } };
   },
   answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
-  weigh: (st: State, o) => {
-    const from = Offers.partyOf(st, o.parties.to),
-      to = Offers.partyOf(st, o.parties.from);
+  weigh: (st: State, o: Offer) => {
+    const { asked: from, asker: to } = Offers.sidesOf(st, o);
     return lends(st, from, o.to, to, wantOf(st, o, to), o.wants.seed) > 0;
   },
   // a no is remembered only where the lender had a sack to spare (an honest cannot is not resented, as an ask's)
-  refused: (st: State, o, no) => {
-    const from = Offers.partyOf(st, o.parties.to);
+  refused: (st: State, o: Offer, no: { by: number }) => {
+    const { asked: from, asker } = Offers.sidesOf(st, o);
     if (o.from === no.by || spareOf(st, from) < LOAN.sack) return;
     remember(st, o.from, no.by, 'refusedUs');
     remember(st, no.by, o.from, 'refusedThem');
@@ -228,21 +235,24 @@ Offers.basis('loan', {
       kind: 'offerRefused',
       pawn: no.by,
       other: o.from,
-      ...atHousehold(st, Offers.partyOf(st, o.parties.from)),
+      ...atHousehold(st, asker),
     });
   },
   what: (st: State, o: Offer) =>
     `a loan of ${Math.round(o.wants.n)} ${o.wants.seed ? 'seed corn' : 'grain'} to ${fullName(st.pawns[o.from])}`,
   // a yes: the grain set aside as the borrower's and fetched (the verb deliver, args.loan), and the obligation booked: one or nothing
-  settle: (st: State, o) => {
-    const from = Offers.partyOf(st, o.parties.to),
-      to = Offers.partyOf(st, o.parties.from);
+  settle: (st: State, o: Offer) => {
+    const { asked: from, asker: to } = Offers.sidesOf(st, o);
     const seed = o.wants.seed === true,
       short = seed ? seedShort(st, to) : null,
       n = lends(st, from, o.to, to, wantOf(st, o, to), seed); // at most what it lacks now (a later yes: others lent meanwhile)
     if (!(n > 0)) return `${nameOf(st, from)} has nothing to lend now`;
-    const args = { good: 'grain', n, loan: true };
-    if (seed) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
+    const args: { good: string; n: number; loan: boolean; crops?: Record<string, number>; store?: number } = {
+      good: 'grain',
+      n,
+      loan: true,
+    };
+    if (short) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
     if (!isHousehold(from)) args.store = from.id;
     const r = issue(st, {
       actor: !isHousehold(from) ? o.to : from.holder !== null ? from.holder : { household: from.id },
@@ -263,7 +273,7 @@ Offers.basis('loan', {
     });
     VB.count.loansMade++;
     VB.count.loanLent += n;
-    if (seed) lendSeed(st, to, n, short.until); // kept as seed for the sowing (sim/hunger)
+    if (short) lendSeed(st, to, n, short.until); // kept as seed for the sowing (sim/hunger)
     personEvent(
       st,
       o.from,
@@ -284,8 +294,8 @@ VB.counter(
 //   absent; written only here. It asks at most once a season.
 // @notstock household.borrowedIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // The households of village v with a farm, in order of what they spare (most first, then by id), each with it
-function lenders(st: State, v, hh: Household) {
-  const out = [];
+function lenders(st: State, v: number, hh: Household) {
+  const out: [number, Household][] = [];
   for (const fid of st.villages[v].farmsteads) {
     const f = st.farmsteads[fid];
     if (f.household === null || f.household === hh.id) continue;
@@ -302,8 +312,8 @@ function lenders(st: State, v, hh: Household) {
 function partners(st: State, by: number, hh: Household) {
   const g = st.pawns[by].goodwill,
     v = villageOf(st, hh),
-    out = [];
-  if (!g) return out;
+    out: [number, Household][] = [];
+  if (!g) return [];
   for (const [id] of g) {
     const q = st.pawns[id];
     VB.count.loanLenders++;
@@ -320,7 +330,13 @@ function partners(st: State, by: number, hh: Household) {
 // The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan): the households of its village by what they spare,
 // then its village's store through the alderman, then its trade partners', each while `more()` holds; ask(party, target, store) asks
 // one (store: the village's id when asked of its store) and counts what it gave.
-function askRound(st: State, hh: Household, by: number, more: () => boolean, ask: (party, target, store?) => void) {
+function askRound(
+  st: State,
+  hh: Household,
+  by: number,
+  more: () => boolean,
+  ask: (party: Party, target: number, store?: number) => void,
+) {
   const v = villageOf(st, hh);
   for (const k of lenders(st, v, hh)) {
     if (!more()) return;
@@ -358,7 +374,7 @@ function borrow(st: State, hh: Household) {
     () => want >= LOAN.sack,
     (party, target, store) => {
       const before = Stores.grainOf(party),
-        wants = { good: 'grain', n: want };
+        wants: { good: string; n: number; store?: number } = { good: 'grain', n: want };
       if (store !== undefined) wants.store = store;
       issue(st, { actor: by, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'planner' });
       want -= Math.max(0, before - Stores.grainOf(party));
@@ -389,7 +405,11 @@ function borrowSeed(st: State, hh: Household) {
     () => want > 1e-9,
     (party, target, store) => {
       const before = Stores.grainOf(party),
-        wants = { good: 'grain', n: Math.max(LOAN.sack, want), seed: true };
+        wants: { good: string; n: number; seed: boolean; store?: number } = {
+          good: 'grain',
+          n: Math.max(LOAN.sack, want),
+          seed: true,
+        };
       if (store !== undefined) wants.store = store;
       issue(st, { actor: by, verb: 'offer', target, args: { basis: 'loan', wants }, source: 'planner' });
       want -= Math.max(0, before - Stores.grainOf(party));
@@ -432,8 +452,9 @@ VB.counter('loanRepaid', 'Grain of loans repaid, in rations (sim/loans, VB-312)'
 register('repay', {
   check: repayWhy,
   run: (st, c) => {
-    const o = st.obligations[c.target],
-      hh = st.households[o.debtor.id],
+    const o = st.obligations?.[c.target];
+    if (!o) throw new Error(`repay: no loan ${c.target}`); // its check found it
+    const hh = st.households[o.debtor.id],
       to = creditorOf(st, o),
       n = c.args.n;
     const r = setAside(st, hh, to, n);
@@ -449,8 +470,8 @@ register('repay', {
 });
 // A party gone: a household's successor on its farm owes, or is owed (design.md, Partial failure); with none the loan lapses. True
 // when it still stands.
-function successor(st: State, o) {
-  for (const as of ['debtor', 'creditor']) {
+function successor(st: State, o: Obligation) {
+  for (const as of ['debtor', 'creditor'] as const) {
     if (o[as].kind !== 'household' || !st.households[o[as].id].dissolved) continue;
     const old = st.households[o[as].id],
       f = old.farmstead === null ? null : st.farmsteads[old.farmstead],
@@ -485,7 +506,7 @@ Obligations.kind('loan', {
       hh = st.households[o.debtor.id],
       a = cr ? (isHousehold(cr) ? cr.holder : cr.alderman) : null;
     if (a === null || a === undefined || !st.pawns[a].alive || hh.holder === null) return;
-    let b = hh.holder;
+    let b: number | null = hh.holder;
     if (!st.pawns[b].alive) {
       b = null;
       for (const q of kinNear(st, hh.holder))

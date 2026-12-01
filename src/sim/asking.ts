@@ -94,8 +94,10 @@ VB.counter(
   'askWalk',
   'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
 );
+// Who a pawn asks: not one who has just refused it, only a named partner, or among those of the gathering.
+type AskOpts = { not?: number | null; only?: number | null; among?: Map<number, number[]> | null };
 // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
-function askMatch(st: State, id: number, due: number, { not = null, only = null, among = null } = {}) {
+function askMatch(st: State, id: number, due: number, { not = null, only = null, among = null }: AskOpts = {}) {
   const p = st.pawns[id],
     v = settlementIdOf(st, p),
     man = p.sex === 'm';
@@ -265,7 +267,7 @@ function askFor(st: State, id: number, at: number | null = null) {
   if (Number.isInteger(p.ask)) {
     const o = st.offers.find((x) => x.id === p.ask),
       why = o ? staleWhy(st, o) : null;
-    if (why) conclude(st, o, why);
+    if (o && why) conclude(st, o, why);
     return 'held';
   }
   if (!authored(st, id)) chooseWish(st, id);

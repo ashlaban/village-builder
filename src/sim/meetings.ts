@@ -258,15 +258,7 @@ function villageMeeting(st: State, v: number) {
   if (s) updateTie(st, v, people);
   const hk = hooks(st);
   const starters = Culture.entrepreneurs(env, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
-  for (const p of starters) {
-    personEvent(
-      st,
-      p.id,
-      'cause',
-      `Took up the cause: ${Customs.DIMS[p.advocate.dim].label.toLowerCase()}, ${Customs.DIMS[p.advocate.dim].opts[p.advocate.opt][1].toLowerCase()}`,
-      { reason: 'natural', village: settlementIdOf(st, p) },
-    );
-  }
+  for (const p of starters) causeTaken(st, p);
   for (const p of starters.lapsed) causeEnded(st, p);
   if (!s) return;
   const out = [];
@@ -332,10 +324,21 @@ function tally(d, b, y: string | number, named = true) {
     way = (j: string | number) => (named ? `“${d.opts[j][1]}” ` : '');
   return `${way(y)}${pct(b.support[y])} against ${way(x)}${pct(b.support[x])}; it needed ${pct(b.need)} more`;
 }
+// A cause a pawn took up of itself (Culture.entrepreneurs), told in its record.
+function causeTaken(st: State, p: Pawn) {
+  const a = p.advocate;
+  if (!a) throw new Error(`causeTaken: pawn ${p.id} argues no cause`);
+  const d = Customs.DIMS[a.dim];
+  personEvent(st, p.id, 'cause', `Took up the cause: ${d.label.toLowerCase()}, ${d.opts[a.opt][1].toLowerCase()}`, {
+    reason: 'natural',
+    village: settlementIdOf(st, p),
+  });
+}
 function causeEnded(st: State, p: Pawn) {
-  const lc = p.lastCause,
-    d = Customs.DIMS[lc.dim],
-    years = Math.max(0, Math.round(lc.end - lc.since)),
+  const lc = p.lastCause;
+  if (!lc) throw new Error(`causeEnded: pawn ${p.id} has no cause ended`);
+  const d = Customs.DIMS[lc.dim],
+    years = Math.max(0, Math.round(lc.end - (lc.since ?? 0))),
     name = `${fullName(p)}'s cause, ${d.label.toLowerCase()}: ${d.opts[lc.opt][1].toLowerCase()}`,
     head =
       lc.how === 'won'

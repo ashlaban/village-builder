@@ -547,7 +547,9 @@ register('dropCause', {
   check: (st: State, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
   run: (st: State, c) => {
     const p = st.pawns[c.actor],
-      d = Customs.DIMS[p.advocate.dim];
+      a = p.advocate;
+    if (!a) throw new Error(`dropCause: pawn ${p.id} argues no cause`); // its check
+    const d = Customs.DIMS[a.dim];
     Culture.advocate(p, null, undefined, undefined, st.cenv.t);
     personEvent(st, c.actor, 'cause', `Dropped the cause: ${d.label.toLowerCase()}`);
   },

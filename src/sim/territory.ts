@@ -245,7 +245,7 @@ function sameGathering(st: State, vids) {
   const h = hostOf(st, vids[0]);
   return (
     h !== null &&
-    vids.every((v) => hostOf(st, v) === h && st.villages[v].gathering.year === st.villages[h].gathering.year)
+    vids.every((v) => hostOf(st, v) === h && st.villages[v].gathering?.year === st.villages[h].gathering?.year)
   );
 }
 // The claims of case c, the oldest first, or [] when the tile has gone to another use (the case is then dropped, its claims too): the

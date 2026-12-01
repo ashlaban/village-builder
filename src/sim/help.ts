@@ -247,7 +247,7 @@ M_sim_commands.register('fillStore', {
   run: (st: State, c) => fillStores(st, c.target),
 });
 // At village v's round: its alderman, at home and planned, calls the filling (the verb fillStore); true when it was called.
-function callFilling(st: State, v: Village) {
+function callFilling(st: State, v: number) {
   const a = agentOf(st, v);
   return (
     a !== null && !unplanned(st, a) && issue(st, { actor: a, verb: 'fillStore', target: v, source: 'round' }) === true

@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State, Household, Pawn, World, Village, Offer } from '../types.ts';
+import type { State, Household, Pawn, World, Village, Offer, CommandOf } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -41,6 +41,14 @@ M_sim_eventkinds.eventKinds('sim/settle', {
   noLand: {},
 });
 
+// The land in use for the site search (landInUse); a party (partyOf); its provisions (provisions); a candidate site [tile, hours,
+// score] (candidates); a site found for a new village (bestSites); a site staked at the round (sim/sites).
+type Use = { taken: Set<number>; near: Set<number> };
+type Party = { all: number[]; followers: number[] };
+type Provisions = { grain: number; gifts: [number, number][] };
+type Candidate = [number, number, number];
+type BestSite = { house: number; field: number; hours: number; score: number };
+type Site = ReturnType<typeof Sites.byId>;
 const MAX_PLOTS = 2; // plots and booths under way in a village, as sim/expansion's projects at a time
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
@@ -48,7 +56,7 @@ const listed = (xs: string[]) =>
 // ---- who waits, and which villages are crowded ----
 // The adults of each village who want out (st.demand) and have no plot coming: village id -> pawn ids, in demand order.
 function waitingByVillage(st: State) {
-  const out = new Map();
+  const out = new Map<number | null, number[]>();
   for (const id of st.demand) {
     const p = st.pawns[id];
     if (!mayHoldFarm(st, id, 'waits')) continue;
@@ -63,13 +71,13 @@ function waitingByVillage(st: State) {
 // them; each counts the moving rounds waited in a crowded village (p.landWait), 0 for every other living pawn.
 function markCrowded(st: State) {
   const waiting = waitingByVillage(st),
-    crowded = new Set();
+    crowded = new Set<number>();
   for (const v of st.villages) {
     const ids = waiting.get(v.id) || [];
     v.crowded = ids.length && findSite(st, v, false) === null ? ids.length : 0;
     if (v.crowded) for (const id of ids) crowded.add(id);
   }
-  for (const id of st.living) {
+  for (const id of st.living || []) {
     const p = st.pawns[id];
     p.landWait = crowded.has(p.id) ? (p.landWait || 0) + 1 : 0;
   }
@@ -79,8 +87,8 @@ function markCrowded(st: State) {
 // Who goes with settler p: their spouse, waiting unmarried siblings who choose to follow (each with SETTLE.follow, at most SETTLE.maxFollow,
 // in id order; one whose wish heads with new land follows without the draw, one who wishes never to settle stays: VB-392), and the
 // children under 18 of any of them who live with them, unless the child holds a farm or is a ward.
-function partyOf(st: State, p: Pawn, waiting, taken) {
-  const followers = [];
+function partyOf(st: State, p: Pawn, waiting: number[], taken: Set<number>): Party {
+  const followers: number[] = [];
   for (const id of siblingsOf(st, p.id)) {
     if (followers.length >= SETTLE.maxFollow) break;
     if (!st.pawns[id].alive || taken.has(id) || !waiting.includes(id) || spouseOf(st, id) !== null || keepsWard(st, id))
@@ -105,12 +113,13 @@ const wedThisRound = (st: State, hh: Household) =>
 
 const rationsOf = (st: State, ids: number[]) =>
   ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
-function provisions(st: State, all) {
+function provisions(st: State, all: number[]): Provisions | null {
   const need = Math.ceil(SETTLE.provisionDays * rationsOf(st, all)) + CROPS.barley.seed,
-    gifts = [];
+    gifts: [number, number][] = [];
   let have = all.reduce((s, id: number) => s + (st.pawns[id].stake || 0), 0);
   for (const h of new Set(all.map((id: number) => st.pawns[id].household))) {
     if (have >= need) break;
+    if (h === null) throw new Error('sim/settle: a party member has no household to give provisions');
     const hh = st.households[h];
     if (wedThisRound(st, hh)) continue;
     const stay = hh.members.filter((m) => !all.includes(m));
@@ -130,9 +139,9 @@ function provisions(st: State, all) {
 // `near`, every tile within SETTLE.apart - 1 steps of a house, green, field, field project or plot tile, where no new house or field goes.
 function landInUse(st: State) {
   const w = st.w,
-    use = { taken: new Set(st.used), near: new Set() },
+    use: Use = { taken: new Set(st.used), near: new Set() },
     marks = builtTiles(st);
-  for (let t = 0; t < w.N; t++) if (st.owner[t] !== 0 || st.claims.has(t)) use.taken.add(t);
+  for (let t = 0; t < w.N; t++) if ((st.owner?.[t] ?? 0) !== 0 || st.claims.has(t)) use.taken.add(t);
   for (const f of st.farmsteads) {
     for (const fd of f.fields) marks.add(fd.tile);
     if (f.household !== null)
@@ -148,7 +157,7 @@ function landInUse(st: State) {
   for (const t of marks) use.taken.add(t);
   for (let head = 0; head < queue.length; head++) {
     const t = queue[head],
-      d = depth.get(t);
+      d = depth.get(t) ?? 0;
     use.near.add(t);
     if (d >= SETTLE.apart - 1) continue;
     for (let k = 0; k < 6; k++) {
@@ -160,7 +169,7 @@ function landInUse(st: State) {
   }
   return use;
 }
-function markUsed(w: World, use, t: number) {
+function markUsed(w: World, use: Use, t: number) {
   use.taken.add(t);
   for (const [j] of bfs(w, t, SETTLE.apart - 1, () => true).dist) use.near.add(j);
 }
@@ -183,9 +192,9 @@ const reachOf = (st: State, v: Village) => trailReach(st.w, v.center, SETTLE.hou
 // siteFetch: array reads; no site is refused for its water, VB-1583), best first: [tile, hours, score]; a third of the tiles are
 // tried, as for the generated lone farm; a site given up with work done on it (st.given, VB-789) is always tried, and scores
 // SETTLE.made for each 40 hours done.
-function candidates(st: State, v: Village, use, reach, people = 1) {
+function candidates(st: State, v: Village, use: Use, reach: Map<number, number>, people = 1) {
   const w = st.w,
-    out = [],
+    out: Candidate[] = [],
     done = new Map((st.given || []).map((g) => [g.house, g.hours])),
     centres = st.villages.map((u) => u.center);
   for (const [t, c] of reach) {
@@ -208,11 +217,11 @@ function candidates(st: State, v: Village, use, reach, people = 1) {
 // SETTLE.fields fields (placeFields, none near other farms) at least SETTLE.fertility times as fertile on average as v's fields, and a
 // wood within reach; scored by the site's score plus SETTLE.fieldWeight times the block's fertility. Wooded land is read as the meadow it
 // becomes when grubbed (VB-786). [{house, field, hours, score}], none where there is no land.
-function bestSites(st: State, v: Village, use, cands, n: number) {
+function bestSites(st: State, v: Village, use: Use, cands: Candidate[], n: number) {
   const w = st.w,
     minFert = SETTLE.fertility * meanFertility(st, v);
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
-  const best = [];
+  const best: BestSite[] = [];
   let bs = -Infinity, // the score to beat: the last kept, once n are
     tried = 0;
   for (const [t, h, s0] of cands) {
@@ -237,15 +246,15 @@ function bestSites(st: State, v: Village, use, cands, n: number) {
   return best;
 }
 // The site a leader not played takes: the first, the one its judgement ranks best. {house, field, hours, score}, or null.
-const newSite = (st: State, v: Village, use, cands) => bestSites(st, v, use, cands, 1)[0] || null;
+const newSite = (st: State, v: Village, use: Use, cands: Candidate[]) => bestSites(st, v, use, cands, 1)[0] || null;
 // The sites a played leader chooses among (design.md, Settling in steps, The played pawn): the best SETTLE.shown, best first, each
 // with its water as the leader's estimate for the party's `people` (sim/water siteWater: the source and the walk, the daily fetch
 // and its share of a hand's day, the well's band with its hours; VB-1583).
-const sites = (st: State, v: Village, use, cands, people = 1) =>
+const sites = (st: State, v: Village, use: Use, cands: Candidate[], people = 1) =>
   bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
-const foundedName = (st: State, p: Pawn, home: Village, site) =>
+const foundedName = (st: State, p: Pawn, home: Village, site: number) =>
   names.villageName(
     { w: st.w, site, founder: p, mother: home },
     new Set(st.villages.map((v) => v.name)),
@@ -257,8 +266,8 @@ const foundedName = (st: State, p: Pawn, home: Village, site) =>
 // (waiting), fewer than MAX_PLOTS plots and booths are under way (plots not cleared or not built on, booths), and findSite finds room.
 // Villages with living near kin of the settler first, then the nearest, then the lowest id.
 // {village, house, field, hours}, or null.
-function smallVillage(st: State, home, p: Pawn, waiting) {
-  const kin = new Set();
+function smallVillage(st: State, home: Village, p: Pawn, waiting: Map<number | null, number[]>) {
+  const kin = new Set<number | null>();
   for (const q of kinNear(st, p.id))
     if (st.pawns[q].alive && st.pawns[q].household !== null) kin.add(settlementIdOf(st, st.pawns[q]));
   const near = st.villages.filter((u) => {
@@ -289,10 +298,19 @@ function smallVillage(st: State, home, p: Pawn, waiting) {
 // The party of site `site` settles on its house in village v: a farmstead whose cottage stands (built at the site, sim/sites), a
 // household with the provisions as its grain, and the first field its own where it was broken at the site, else its field project
 // (staked, and cleared, broken and sown from the household: Kim, 27 Nov 2026); the walls' timber left over on its woodpile.
-function settleFarm(st: State, v: Village, home: Village, party, house, field, prov, site = null) {
+function settleFarm(
+  st: State,
+  v: Village,
+  home: Village,
+  party: Party,
+  house: number,
+  field: number,
+  prov: Provisions,
+  site: Site = null,
+) {
   const w = st.w,
     settler = st.pawns[party.all[0]];
-  const ftr = site ? site.plot.places.find((tr) => tr.kind === 'field') : null,
+  const ftr = site ? site.plot.places.find((tr: { kind: string }) => tr.kind === 'field') : null,
     broken = !!ftr && ftr.i >= ftr.steps.length;
   if (!broken) st.used.delete(field); // the site's mark: the field is the household's project from now
   const f = makeFarmstead(w, st.farmsteads.length, house, broken ? [field] : [], v, st.used);
@@ -306,8 +324,8 @@ function settleFarm(st: State, v: Village, home: Village, party, house, field, p
   costChanged(st, house); // routes go round the house from now on
   // the farm of a village just founded bears the village's name (Erikstorp); one that joins a village is named as a new cottage is
   f.name = v.founded && v.farmsteads.length === 1 ? v.name : farmName(st, v, f, settler);
-  const grain = {}, // by crop (VB-347), as the stakes and the gifts are taken
-    piles = []; // where each was taken: it lies there, and the party bears it to the new farm (VB-675)
+  const grain: Record<string, number> = {}, // by crop (VB-347), as the stakes and the gifts are taken
+    piles: [number, number][] = []; // where each was taken: it lies there, and the party bears it to the new farm (VB-675)
   for (const id of party.all) {
     const n = Stores.take(st, st.pawns[id], 'grain', st.pawns[id].stake || 0, 'provisions', grain);
     if (n > 0 && st.pawns[id].household !== null) piles.push([st.pawns[id].household, n]);
@@ -336,7 +354,14 @@ function settleFarm(st: State, v: Village, home: Village, party, house, field, p
   return f;
 }
 // A new village of one farm on `site`, founded by settler p of village `home`: it keeps the mother village's culture and practice.
-function found(st: State, home: Village, p: Pawn, party, site, prov) {
+function found(
+  st: State,
+  home: Village,
+  p: Pawn,
+  party: Party,
+  site: { house: number; field: number; site?: Site },
+  prov: Provisions,
+) {
   const hs = st.cenv.settlements[home.id];
   const v = {
     id: st.villages.length,
@@ -420,15 +445,15 @@ function leaveChance(felt: number) {
 // it has provisions: to a small village nearby that is not crowded (VB-147), else to found a new one where there is land.
 function settleRound(st: State) {
   const waiting = markCrowded(st);
-  let use = null;
+  let use: Use | null = null;
   for (const v of [...st.villages]) {
     if (!v.crowded) continue;
-    const ids = [...waiting.get(v.id)],
+    const ids = [...(waiting.get(v.id) || [])],
       taken = new Set(ids.filter((id) => Sites.siteOf(st, id))), // a site's party waits for its move, and stakes no other
       at = (id: number) => st.pawns[id];
-    ids.sort((a, b) => at(b).landWait - at(a).landWait || at(a).born - at(b).born || a - b);
-    let reach = null,
-      cands = null,
+    ids.sort((a, b) => (at(b).landWait ?? 0) - (at(a).landWait ?? 0) || at(a).born - at(b).born || a - b);
+    let reach: Map<number, number> | null = null,
+      cands: Candidate[] | null = null,
       candsFor = 0, // the party's people the candidates were scored for: a site's fetch is theirs
       noLand = false;
     for (const id of ids) {
@@ -445,17 +470,17 @@ function settleRound(st: State) {
       const wish = wishOf(st, id, 'settle');
       if (
         wish === false ||
-        (wish === null && rnd(st.rng.settle) >= leaveChance(p.landWait / act(st, id, 'ambition', 'settle')))
+        (wish === null && rnd(st.rng.settle) >= leaveChance((p.landWait ?? 0) / act(st, id, 'ambition', 'settle')))
       )
         continue;
       const party = partyOf(st, p, ids, taken); // the provisions are reckoned at the move (step 4), not here
-      if (!use) use = landInUse(st);
-      if (!reach) reach = reachOf(st, v);
+      const u = (use ||= landInUse(st)),
+        r = (reach ||= reachOf(st, v));
       let f = null,
         hours = 0;
       // the call to the party (the basis `party`, due at once: VB-692), whose yes is the stakeSite command; the site is the last one
       // staked, and its house and field are marked used for the rest of the round
-      const leave = (args) => {
+      const leave = (args: { house: number; field: number }) => {
         const n = st.siteSeq;
         issue(st, {
           actor: p.id,
@@ -466,14 +491,13 @@ function settleRound(st: State) {
         });
         const s = Sites.byId(st, n);
         if (!s) return null;
-        for (const t of [args.house, args.field]) markUsed(st.w, use, t);
+        for (const t of [args.house, args.field]) markUsed(st.w, u, t);
         return s;
       };
       // a small village is not joined unasked: a plot there is asked of its alderman on the asking day (sim/asking, VB-697)
       if (!noLand) {
-        if (!cands || candsFor !== party.all.length)
-          cands = candidates(st, v, use, reach, (candsFor = party.all.length));
-        const site = newSite(st, v, use, cands);
+        if (!cands || candsFor !== party.all.length) cands = candidates(st, v, u, r, (candsFor = party.all.length));
+        const site = newSite(st, v, u, cands);
         if (site) {
           f = leave({ house: site.house, field: site.field });
           hours = site.hours;
@@ -513,7 +537,7 @@ function settleRound(st: State) {
   }
 }
 // Why the party `party` of village `from` cannot stake a site at `house` with its first `field` (args as stakeSite's), or null.
-function stakeWhy(st: State, c) {
+function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
   const a = c.args || {};
   if (!st.villages[a.from]) return `there is no village ${a.from}`;
   if (!a.party || !Array.isArray(a.party.all) || a.party.all[0] !== c.actor)
@@ -539,7 +563,7 @@ register('stakeSite', {
   },
 });
 // Why the leader of site `sid` cannot move its party there, or null: its cottage has its roof, and the provisions are there.
-function leaveWhy(st: State, c) {
+function leaveWhy(st: State, c: CommandOf<'leave'>) {
   const s = Sites.byId(st, c.target);
   if (!s) return `there is no site ${c.target}`;
   if (s.leader !== c.actor) return 'the party must be led by the actor';
@@ -561,6 +585,7 @@ register('leave', {
       prov = provisions(st, party.all),
       p = st.pawns[c.actor],
       n = st.farmsteads.length;
+    if (!prov) throw new Error(`sim/settle: the party of site ${c.target} has no provisions`);
     if (s.village !== null) settleFarm(st, st.villages[s.village], home, party, s.house, s.field, prov, s);
     else found(st, home, p, party, { house: s.house, field: s.field, site: s }, prov);
     const f = st.farmsteads[n],

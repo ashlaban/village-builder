@@ -60,6 +60,7 @@ function cannotCallAle(st: State, id: number) {
   if (Stores.aleOf(st, hh) < 1) return 'its household holds no barrel of ale';
   if (spareAle(st, hh) < 1) return 'its ale is kept for an occasion at its farm';
   const o = aleToday(st, f.village);
+  if (o && o.farm === null) throw new Error(`sim/venues: the ale evening ${o.id} is held at no farm`);
   if (o) return `${st.farmsteads[o.farm].name} holds the village's ale evening tonight`;
   return null;
 }

@@ -103,11 +103,11 @@ export interface State {
   /** @state src/sim/scenarios.ts:643 */
   cairns: Map<number, { a: number; b: number; t: number }>;
   /** @state src/sim/offers.ts:17 */
-  offers: Offer[];
+  offers: KeptOffer[];
   /** @state src/sim/offers.ts:26 */
   offerSeq: number;
   /** @state src/sim/occasions.ts:20 */
-  occasions: any[];
+  occasions: Occasion[];
   /** @state src/sim/occasions.ts:28 */
   occasionSeq: number;
   /** @state src/sim/away.ts:30 */
@@ -400,7 +400,7 @@ export interface Pawn {
   /** @state src/sim/visits.ts:278 */
   visited: any;
   /** @state src/sim/gathering.ts:712 */
-  gathered: any;
+  gathered: Gathered | null;
   /** @state src/sim/dress.ts:15 */
   dress: any;
   alive: boolean;
@@ -414,11 +414,11 @@ export interface Pawn {
   standing: number;
   interest: Float32Array | null;
   /** @state src/culture.ts:68 */
-  advocate: any;
+  advocate: Cause | null;
   /** @state src/culture.ts:68 */
   causeSince: number | null;
   /** @state src/culture.ts:68 */
-  lastCause: any;
+  lastCause: LastCause | null;
   /** @state src/sim/ties.ts:115 */
   ties: Map<any, any>;
   /** @state src/sim/ties.ts:115 */
@@ -655,7 +655,7 @@ export interface Household {
   /** @state src/sim/disputes.ts:8 */
   grievance?: any;
   /** @state src/sim/gathering.ts:36 */
-  gathering?: any;
+  gathering?: HouseholdGathering;
 }
 
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
@@ -810,7 +810,7 @@ export interface Village {
   /** @state src/sim/grazing.ts:94 */
   droveway?: any;
   /** @state src/sim/gathering.ts:27 */
-  gathering?: any;
+  gathering?: VillageGathering | null;
   /** @state src/sim/membership.ts:16 */
   alderman?: number;
   /** @state src/sim/membership.ts:16 */
@@ -1425,6 +1425,86 @@ export interface ProjectPlan {
   tile?: number;
   guests?: number[];
 }
+/** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
+ * option became the practice. */
+export interface Cause {
+  dim: number;
+  opt: number;
+  until: number;
+  natural?: boolean;
+  won?: boolean;
+}
+/** A pawn's last cause that ended (culture.ts endCause): how, and the shares its village's last meeting gave it (null before one). */
+export type LastCause = {
+  dim: number;
+  opt: number;
+  since: number | null;
+  end: number;
+  how: string;
+} & ({ sup: null; vs: null; vsOpt: null; need: null } | { sup: number; vs: number; vsOpt: number; need: number });
+/** A culture (culture.ts makeCulture; @state st.cenv). */
+export interface Culture {
+  id: number;
+  name: string;
+  customs: Int8Array;
+  centres: number[];
+  parent: number | null;
+  founded: number;
+  history: { t: number; cause: string; from: number }[];
+  namePrefs: { farm: string[] };
+  practices: Record<string, string>;
+  values: Record<string, number> | null;
+  lastAgg?: Float32Array;
+  size?: number;
+}
+/** Who made a village's choice of gathering: its meeting, or its culture's practice when the meeting did not decide (sim/gathering). */
+export type GatheringBy = 'meeting' | 'asLastYear' | 'nothing';
+/** A village's choice of gathering and the gathering it goes to (sim/gathering, @state village.gathering). */
+export interface VillageGathering {
+  chosen: number;
+  by: GatheringBy;
+  hosting: boolean;
+  prefs: number[];
+  year: number | null;
+  host: number | null;
+  ale: number;
+  cases?: number;
+  matches?: number;
+}
+/** A household's plan of who goes to the gathering (sim/gathering, @state household.gathering); a bed is [pawn, host household, in the barn]. */
+export interface HouseholdGathering {
+  year: number;
+  planned: boolean;
+  packed: boolean;
+  go: number[];
+  beds: [number, number, boolean][];
+}
+/** The last gathering a pawn was at (sim/gathering, @state pawn.gathered). */
+export interface Gathered {
+  host: number;
+  year: number;
+}
+/** A culture's settlement, one a village with the same id (sim/society addSettlement). */
+export interface Settlement {
+  id: number;
+  name: string;
+  culture: number;
+  kind: string;
+  tie: number;
+  practice: Int8Array;
+  fissionYears: number;
+  divergence: number;
+  lastSupport?: Float32Array;
+  lastVoices?: number;
+}
+/** The Culture environment (@state st.cenv): plain data; its lookups are hooks (sim/society hooks). */
+export interface CultureEnv {
+  t: number;
+  cultures: Culture[];
+  settlements: Settlement[];
+  driftMul: number;
+  people?: Pawn[];
+}
 /** A side of a goods offer (sim/offers refOf): a household, or a village's store. */
 export type OfferSide = { household: number } | { village: number };
 /** A household's want of a cow (sim/exchange, VB-390): the household that gives it, the animal and how, each null while none is found. */
@@ -1565,6 +1645,43 @@ export interface ObligationDraft {
   debt?: number;
 }
 
+/** The kinds of occasion (sim/occasions OCCASIONS). */
+export type OccasionKind = 'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'gathering';
+/** Where an occasion is held: its village, its farm (null on a green), its tile and spot (map units). */
+export interface OccasionPlace {
+  village: number;
+  farm: number | null;
+  tile: number;
+  x: number;
+  y: number;
+}
+/** One asked to an occasion: the game hour it sets out, and its walk there in hours. */
+export interface Asked {
+  id: number;
+  leave: number;
+  hours: number;
+}
+/** An occasion called and not yet over (sim/occasions, @state st.occasions[]). */
+export interface Occasion extends OccasionPlace {
+  id: number;
+  kind: OccasionKind;
+  for: number[];
+  start: number;
+  end: number;
+  overrides: boolean;
+  asked: Asked[];
+  come: number[];
+  due: number;
+  fresh?: Record<number, number>;
+}
+/** An answer an offer waits for (sim/offers): its key, the pawn who gives it, and yes, no or not yet (null). */
+export interface Answer {
+  key: string;
+  by: number;
+  yes: boolean | null;
+}
+/** An offer kept in st.offers: it has its id. */
+export type KeptOffer = Offer & { id: number };
 export interface Offer {
   from: number;
   to: number;
@@ -1573,12 +1690,13 @@ export interface Offer {
   wants: any;
   made: number;
   due: number;
-  round: boolean;
+  round?: boolean;
   village?: number;
   fancy?: number;
   terms?: any;
-  answers: any[];
-  id: number;
+  answers: Answer[];
+  /** set when the offer is kept (st.offers); one answered at once never takes one */
+  id?: number;
   servant?: number;
   home?: number;
   asker?: string;
@@ -1606,7 +1724,7 @@ export type Store = Household | Village;
 export interface VerbArgs {
   answer: { yes?: any };
   argue: { dim?: any; option?: any };
-  ask: { basis?: any; wants?: any };
+  ask: { basis?: any; wants?: any; due?: number };
   assign: { demand?: any; duty?: any; from?: any; key?: any; to?: any };
   attend: Record<string, any>;
   auto: { on?: any };
@@ -1637,7 +1755,7 @@ export interface VerbArgs {
   forgive: { day?: any };
   found: { kind?: any; owner?: any };
   foundHousehold: { grain?: any; members?: any; piles?: any };
-  gathering: { by?: any; hosting?: any; prefs?: any };
+  gathering: { by: GatheringBy; hosting: boolean; prefs: number[] };
   give: { carrier?: any; good?: any; keep?: any; n?: any };
   goBack: { why?: any };
   goGathering: Record<string, any>;
@@ -1692,7 +1810,7 @@ export interface VerbArgs {
   slander: { kind?: any };
   sleep: { hours?: any; until?: any };
   sowOutOfTurn: { crop?: any; tile?: any };
-  stakeSite: { field?: any; from?: any; house?: any; party?: any };
+  stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
   stayHome: Record<string, any>;
   substitute: { day?: any; pawn?: any };
   swap: { gives?: Quanta; wants?: Quanta };
