@@ -183,7 +183,7 @@ VB.counter(
   'offersAnswered',
   'Open offers answered at a village step of the moving round, a day of it each (sim/round, VB-692)',
 );
-function answerDue(st: State, v, d, now) {
+function answerDue(st: State, v: number | null, d: number, now: number) {
   let due = null;
   const married = [];
   for (const o of st.offers) {

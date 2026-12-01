@@ -193,7 +193,7 @@ function packingFor(st: State, b, at) {
   return n;
 }
 // The roof over a bed on tile b: a standing booth's (VB-784), else the open sky.
-const roofAt = (st: State, b) => {
+const roofAt = (st: State, b: number) => {
   return M_sim_building.boothAt(st, b) ? 'booth' : 'none';
 };
 // The booth at tile t is gone (sim/building's rot): the stays that slept under it are under the open sky.

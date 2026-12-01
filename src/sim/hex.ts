@@ -119,7 +119,7 @@ function cutsOff(w: World, t: number, shut, house) {
   let arcs = 0;
   for (const k of open) if (!open.includes((k + 1) % 6)) arcs++;
   if (arcs < 2) return false;
-  const { dist } = bfs(w, w.nb[t * 6 + open[0]], CUT_REACH, (j) => j !== t && !shut(j));
+  const { dist } = bfs(w, w.nb[t * 6 + open[0]], CUT_REACH, (j: number) => j !== t && !shut(j));
   return open.some((k) => !dist.has(w.nb[t * 6 + k]));
 }
 // Would a house on tile t close the green at `center` in? The green keeps ways out on every side (Kim, VB-402): of the six tiles round

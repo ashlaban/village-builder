@@ -84,7 +84,7 @@ function reallot(st: State, v: Village) {
 function awaitsCottage(st: State, id: number) {
   const sp = spouseOf(st, id);
   return st.villages.some((u) =>
-    livePlots(st, u).some((p) => building(p) && (p.to === id || (sp !== null && p.to === sp))),
+    livePlots(st, u).some((p: ProjectPlan) => building(p) && (p.to === id || (sp !== null && p.to === sp))),
   );
 }
 // The village's pick among those still waiting, by `village` rule: married couples first, then by age, single adults once no couple waits.

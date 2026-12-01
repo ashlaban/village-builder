@@ -178,7 +178,7 @@ function matchScore(st: State, m: Pawn, f: Pawn, noise, widowed) {
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
 // VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of his opinion of the other (0 between strangers,
 // and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
-const sideScore = (st: State, m, f, noise, by, other) =>
+const sideScore = (st: State, m: Pawn, f: Pawn, noise: number | undefined, by: number, other: number) =>
   matchScore(
     st,
     { ...m, age: age(st, m) },

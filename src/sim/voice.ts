@@ -1,5 +1,5 @@
 // @sys sim/voice [agency]: a member's voice (VB-1555, VB-1763; design.md section 7, A member's voice; The levy and own hours, Grant and ask): a
-import type { Household, Pawn, State, World } from '../types.ts';
+import type { Household, Offer, Pawn, State, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, cal, GOODWILL } from './rules.ts';
@@ -211,7 +211,7 @@ register('grant', {
 });
 // ---- the basis `leave` ----
 // The day and the grant's terms an ask of leave o names: {day, days, from, with}; from now when its hour has passed.
-function termsOf(st: State, o) {
+function termsOf(st: State, o: Offer) {
   const w = o.wants,
     from = Math.max(st.t, w.from),
     day = Math.floor(from / DAY);

@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State, Job, Agent, Village } from '../types.ts';
+import type { State, Job, Agent, Village, Facility } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -35,7 +35,7 @@ const { FACILITY, at, ofOwner, make } = R;
 // day; a kind's own `wear` (condition lost a year) and `upkeep` (hours to mend it from nothing) are its record's.
 const FACILITIES = { mend: 0.6 };
 const ownerKey = (ref) => `${ref.type}:${ref.id}`;
-const all = (st) => st.facilities || [];
+const all = (st: State) => st.facilities || [];
 // A facility's condition now: as it was at condAt, less its kind's wear for the years since once it stands. Allocates nothing.
 function conditionOf(st: State, fac) {
   if (fac.built === null) return fac.condition;
@@ -45,7 +45,7 @@ function conditionOf(st: State, fac) {
 const owner = (st, ref) =>
   ref.type === 'household' ? st.households[ref.id] : ref.type === 'farm' ? st.farmsteads[ref.id] : st.villages[ref.id];
 // The plan building facility fac, or null.
-function buildPlan(st, fac) {
+function buildPlan(st: State, fac: Facility) {
   for (const p of Projects.projectsOf(st, fac.owner.type, fac.owner.id))
     if (p.what === 'facility' && p.facility === fac.id) return p;
   return null;
@@ -185,7 +185,7 @@ function villageUpkeep(st: State, v: Village, a: Agent) {
 }
 // ---- the work: a stage raised, a facility mended ----
 // The owner's plan whose open step job j is (its kind at its tile) and that names a facility, or null.
-function planOf(st, j: Job) {
+function planOf(st: State, j: Job) {
   if (!j.owner) return null;
   for (const p of Projects.projectsOf(st, j.owner.type, j.owner.id)) {
     const s = p.steps[p.open];
@@ -214,7 +214,7 @@ function raised(st, fac, plan) {
       : { village: fac.owner.id };
   log(st, `${f ? f.name : o.name} has built a ${F.name}.`, { kind: 'facilityBuilt', facility: fac.id, ...where });
 }
-const mended = (st, fac) => R.mend(st, fac);
+const mended = (st: State, fac: Facility) => R.mend(st, fac);
 // The hours worked on the open stage, kept on the facility as the task is reckoned (sim/work): the stage's hours less the step's,
 // where it was taken up again half-built, and the job's hours done.
 function worked(st, j: Job) {

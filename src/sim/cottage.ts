@@ -1,5 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-import type { State, Household, Farmstead, Village, ProjectPlan } from '../types.ts';
+import type { State, Household, Farmstead, Village, ProjectPlan, Obligation } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -148,7 +148,7 @@ function payShares(st: State, p, hh: Household, list, why) {
     return; // paid by the farm's new household from the next round
   }
   const ids = list.map((o) => o.id),
-    owed = list.reduce((s, o) => s + Obligations.left(o), 0);
+    owed = list.reduce((s: number, o: Obligation) => s + Obligations.left(o), 0);
   const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember;
   const pay = Math.min(owed, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
   const own = p.household !== null && p.household !== hh.id ? st.households[p.household] : null;
@@ -170,7 +170,7 @@ function payShares(st: State, p, hh: Household, list, why) {
   const to = own || p;
   Obligations.fulfil(
     st,
-    list.filter((o) => Obligations.isLive(o)).map((o) => o.id),
+    list.filter((o: Obligation) => Obligations.isLive(o)).map((o) => o.id),
     pay,
     why,
     { from: hh, to, good: 'grain' },

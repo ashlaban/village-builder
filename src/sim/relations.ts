@@ -405,7 +405,7 @@ function talkHour(st: State, h, near) {
 //   with one it held at SOCIAL.friend or above, as the talk's band check read it; absent before one)} or null; the latest talk, for the
 //   bubble, and talked with a friend for its mood (sim/mood, VB-062)
 const told = { a: -1, b: -1, fresh: false };
-function talk(st: State, a, b) {
+function talk(st: State, a: Agent, b: Agent) {
   const i = a.id,
     j = b.id,
     yy = young(st, st.pawns[i]) && young(st, st.pawns[j]);

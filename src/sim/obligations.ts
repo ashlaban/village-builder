@@ -231,7 +231,7 @@ function due(st: State, party, as = 'creditor', kind: string | null = null) {
 }
 // What is left to deliver of the live obligations party has as `as`, of one kind when given.
 const owed = (st: State, party, as = 'creditor', kind: string | null = null) =>
-  due(st, party, as, kind).reduce((s, o: Obligation) => s + left(o), 0);
+  due(st, party, as, kind).reduce((s: number, o: Obligation) => s + left(o), 0);
 // n of what is owed is delivered against obligation id, or against several of one debtor and creditor (ids, the oldest first): part or
 // whole. `goods` ({from, to, good}): the n are moved by sim/stores, in one movement, for the reason `why`; without it they came another
 // way (animals led, hours worked) and are only booked. A levy's days count as worked only for the reason 'days worked' (a day
@@ -275,7 +275,7 @@ function onLapsed(kind: string, f) {
   (LAPSED[kind] || (LAPSED[kind] = [])).push(f);
 }
 // A loan defaulted is extended (VB-315, sim/enforcement): overdue again, falling due once more at `due`, and defaulted if unpaid there.
-function extend(st: State, id: number, due) {
+function extend(st: State, id: number, due: number) {
   const o = st.obligations[id] as LoanObligation;
   if (!o || o.status !== 'defaulted') return 'only a debt defaulted is extended';
   o.status = 'overdue';
@@ -312,7 +312,7 @@ function keepOrdered(st: State, id: number) {
 }
 // n of obligation o is struck (forgiven or lapsed in part, VB-1769: a day of a levy released or breached): what it owes is lowered by
 // n, and a levy's days asked with it. True where only a part went; false where n reaches what is left, for the whole to close.
-function strike(st: State, id: number, n) {
+function strike(st: State, id: number, n: number | null | undefined) {
   const ob = st.obligations[id];
   if (n === null || n === undefined || n >= left(ob) - 1e-9) return false;
   if (ob.owes.rations !== undefined) ob.owes.rations -= n;
@@ -322,7 +322,7 @@ function strike(st: State, id: number, n) {
   return true;
 }
 // The creditor's pawn `by` lets go of what is left of obligation id, or of n of it (VB-1769: a day of a levy released).
-function forgive(st: State, id: number, by, n = null) {
+function forgive(st: State, id: number, by: number, n = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to forgive';
@@ -368,7 +368,7 @@ function transfer(st: State, id: number, to) {
 // Household hh dissolves (sim/heirs extinct, once its people are placed): each obligation it is debtor or creditor of that still runs
 // passes to `to`, the household that takes on its estate (design, A dissolved debtor), or lapses with no one to pass to, or when it
 // would owe itself. Returns the number passed and lapsed.
-function dissolving(st: State, hh: Household, to) {
+function dissolving(st: State, hh: Household, to: number | null | undefined) {
   if (!st.obligationsBy) return { passed: 0, lapsed: 0 };
   const me = { kind: 'household', id: hh.id },
     out = { passed: 0, lapsed: 0 };

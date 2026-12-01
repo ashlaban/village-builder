@@ -311,7 +311,7 @@ function mowDone(st: State, m: Meadow, c: Cal) {
 // Carried home: the hay goes into the household's barn; once the farm's hay is in, the log says how it stands for the winter.
 // Hay is carried by the load (sim/carts): what a pawn takes of the meadow's lying hay, as a load in rations (TRAVEL.hay units of hay a
 // ration: `cap` is the back's or a cart's); the meadow is aftermath once its last hay is taken.
-function hayLoad(m: Meadow, cap) {
+function hayLoad(m: Meadow, cap: number) {
   const take = Math.min(m.held, cap * TRAVEL.hay, TRAVEL.hayCart);
   m.held -= take;
   if (m.held <= 1e-9) {

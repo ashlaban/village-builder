@@ -219,7 +219,7 @@ function queueStep(st: State) {
 // A trip of a kind a goal carries whole (`whole`: the farmstead goal's droving and fetching from the landing, sim/camp) under way is not
 // left for the sleeping hours: it goes on to its end, and the pawn sleeps after (VB-1670: on a way of 7 hours each way, the walk out left
 // at bedtime every evening had the move undone for 50 days, and the frost took the loads). The kinds, read from the goal kinds once.
-let WHOLE = null;
+let WHOLE: Set<string> | null = null;
 const whole = (k) => (WHOLE || (WHOLE = new Set(Object.values(GOALS).flatMap((g) => g.whole || [])))).has(k);
 const onTrip = (st: State, id: number, c) =>
   c.begun !== null && c.plan.from === 'task' && whole(c.plan.kind) && !!st.agents[id].job;
@@ -248,7 +248,7 @@ const ownPlan = (st: State, id: number) => planOf(st, id) || NO_PLAN;
 // and the kind's own args; written as {kind, site, ...args}, sim/steps}), at place `at` (the end if absent), dated by `from` and
 // `by` (game days, either absent); remove {i}; move {from, to};
 // routine {kinds}; sleep {from, until} (hours; neither: no sleeping hours).
-const hourOf = (h) => typeof h === 'number' && h >= 0 && h < 24;
+const hourOf = (h: number) => typeof h === 'number' && h >= 0 && h < 24;
 const index = (i, n) => Number.isInteger(i) && i >= 0 && i < n;
 const given = (v) => v !== undefined && v !== null;
 const goalName = (g) => Object.keys(GOALS).find((k) => g[k] !== undefined);
@@ -553,7 +553,7 @@ function givenTo(st: State, day, key, id: number) {
   if (!day) return false;
   for (const m in day.lists) {
     if (Number(m) === id) continue;
-    const next = day.lists[m].find((k) => st.jobs.has(k));
+    const next = day.lists[m].find((k: string) => st.jobs.has(k));
     if (next === key) return true;
   }
   return false;
