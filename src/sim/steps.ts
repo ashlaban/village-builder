@@ -1,5 +1,18 @@
 // @sys sim/steps [material]: the plan record (design.md section 7, Plans at four scales: The plan record, Authors, How a step becomes work; VB-1752):
-import type { State, Job, ProjectPlan, HouseholdPlan, VillagePlan, RecordStep, PawnTask } from '../types.ts';
+import type {
+  State,
+  Job,
+  ProjectPlan,
+  HouseholdPlan,
+  VillagePlan,
+  RecordStep,
+  PawnTask,
+  PawnPlanRecord,
+  PlanRecord,
+  PlanStep,
+  HolderRef,
+  LastTask,
+} from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
@@ -34,9 +47,14 @@ import { on } from './events.ts';
 //   checks; the feeder's planDay and planBegun; a fell task's loads home); read through pawnPlan, plansIn and planners
 const STATES = Object.freeze(['planned', 'open', 'at-risk', 'done', 'failed', 'dropped']),
   AUTHORS = Object.freeze(['custom', 'pawn']),
-  LISTS = Object.freeze(['year', 'season', 'ahead']);
+  LISTS: readonly List[] = Object.freeze(['year', 'season', 'ahead']);
+type List = 'year' | 'season' | 'ahead';
+// A body whose plan holds steps: {kind: 'household' | 'village' | 'pawn', id}.
+type Body = { kind: string; id: number };
+// A step as a view reads it: a record's step or a project plan's (its goal kind and place).
+type AnyStep = Partial<RecordStep> & Partial<Pick<PlanStep, 'kind' | 'place'>>;
 
-const keyOf = (body) => `${body.kind}:${body.id}`;
+const keyOf = (body: Body) => `${body.kind}:${body.id}`;
 const mapOf = (st: State, kind: string) => {
   const P = st.plans;
   if (!P) return null;
@@ -55,12 +73,14 @@ function villagePlan(st: State, id: number): VillagePlan {
   return plan;
 }
 // The plan of body {kind, id}, or null. Allocates nothing.
-function planFor(st: State, kind, id: number) {
+function planFor(st: State, kind: string, id: number): PlanRecord | null {
   const map = mapOf(st, kind);
   return (map && map.get(id)) || null;
 }
+// Pawn id's plan record, or null (planFor of a pawn).
+const pawnRecord = (st: State, id: number): PawnPlanRecord | null => (st.plans && st.plans.pawns.get(id)) || null;
 // The plan a key names ('household:3'), or null.
-function planByKey(st: State, key: string | string[]) {
+function planByKey(st: State, key: string) {
   const i = key.indexOf(':');
   return planFor(st, key.slice(0, i), Number(key.slice(i + 1)));
 }
@@ -75,12 +95,12 @@ VB.counter(
   "Plan steps made: a household's season steps at each season's plan, a project's year step (sim/steps; VB-1752)",
 );
 // A new step: `what`, `why`, by the default author, planned; `extra` its own fields (from, by, left, state).
-function make(st: State, what, why, extra) {
+function make(st: State, what: RecordStep['what'], why: RecordStep['why'], extra: Partial<RecordStep>): RecordStep {
   VB.count.planSteps++;
   return { id: ++st.plans.stepSeq, what, who: [], why, author: 'custom', state: 'planned', ...extra };
 }
 // The step of id in `plan`'s lists or under its projects, or null: a few dozen at most, a view's read and the invariants'.
-function find(st: State, plan, id: number | null | undefined) {
+function find(st: State, plan: PlanRecord | null, id: number | null | undefined) {
   if (!plan || id === null || id === undefined) return null;
   for (const k of LISTS) for (const s of plan[k] || NONE) if (s.id === id) return s;
   const P = st.plans.projects,
@@ -95,7 +115,7 @@ function rest(p: ProjectPlan) {
   for (let i = p.open; i < p.steps.length; i++) h += Math.max(0, (p.steps[i].hours || 0) - (p.steps[i].done || 0));
   return { lo: h, mid: h, hi: h };
 }
-const yearOf = (plan, p: ProjectPlan) => {
+const yearOf = (plan: PlanRecord, p: ProjectPlan) => {
   for (const y of plan.year) if (y.what.project === p.id) return y;
   return null;
 }; // ---- the projects' steps (sim/projectplans calls these) ----
@@ -119,7 +139,7 @@ function link(st: State, p: ProjectPlan) {
   }
 }
 // Project plan p's open step `done` is done and the next open (sim/projectplans advance): its year step's hours left with them.
-function advanced(st: State, p: ProjectPlan, s) {
+function advanced(st: State, p: ProjectPlan, s: PlanStep) {
   s.state = 'done';
   s = p.steps[p.open];
   if (s) s.state = 'open';
@@ -133,19 +153,18 @@ function unlink(st: State, p: ProjectPlan) {
   if (!plan) return;
   const i = plan.year.findIndex((s) => s.what.project === p.id);
   if (i >= 0) plan.year.splice(i, 1);
-  if (
-    p.holder.type === 'pawn' &&
-    !plan.year.length &&
-    !(plan.season || NONE).length &&
-    !plan.ahead.length &&
-    plan.lastTask === undefined
-  )
-    st.plans.pawns.delete(p.holder.id);
+  if (p.holder.type === 'pawn') dropEmpty(st, p.holder.id);
+}
+// Pawn id's record goes when it holds no step and has never planned for itself.
+function dropEmpty(st: State, id: number) {
+  const plan = pawnRecord(st, id);
+  if (plan && !plan.year.length && !(plan.season || NONE).length && !plan.ahead.length && plan.lastTask === undefined)
+    st.plans.pawns.delete(id);
 }
 // A village's routines as steps of its year (sim/routines, VB-1768): each `what` {routine, kinds}, by the default author, open, its
 // `why` the decision that set them ({custom: by}); a routine set again keeps its step (its id, which the levies' why name), the others
 // leave.
-function setRoutines(st: State, plan, whats, by) {
+function setRoutines(st: State, plan: VillagePlan, whats: { routine: string | number; kinds: string[] }[], by: string) {
   if (!plan.year) return;
   const had = new Map(plan.year.filter((s) => s.what.kinds).map((s) => [s.what.routine, s]));
   plan.year = plan.year.filter((s) => !s.what.kinds);
@@ -158,7 +177,7 @@ function setRoutines(st: State, plan, whats, by) {
 // ---- a task's step ----
 // The id of the step that opens a task of `kind` at `site` for `owner`, or null: the open step of the owner's project of that kind (at
 // the site, else any), else its season's routine of that kind. At a task's posting (sim/jobs post). Allocates nothing.
-function stepFor(st: State, owner, kind: string, site: number) {
+function stepFor(st: State, owner: HolderRef | null | undefined, kind: string, site: number) {
   if (!owner || !st.plans) return null;
   const P = st.plans.projects,
     list = P && P[owner.type] && P[owner.type].get(owner.id);
@@ -179,7 +198,7 @@ function stepFor(st: State, owner, kind: string, site: number) {
   return null;
 }
 // A step as a view shows it: a copy, with the body whose plan holds it.
-const shown = (s, body) => ({
+const shown = (s: AnyStep, body: Body) => ({
   id: s.id,
   what: s.what ? { ...s.what } : { goal: { kind: s.kind, place: s.place } },
   of: { ...body },
@@ -195,12 +214,12 @@ const shown = (s, body) => ({
 // or none; empty for a task no step opened. A task posted before its season's steps were folded serves this season's step of its kind.
 // A view's read: a few steps, each found in its plan.
 function chain(st: State, j: Job) {
-  const out = [];
+  const out: ReturnType<typeof shown>[] = [];
   if (!j || !j.owner || !st.plans) return out;
   let plan = planFor(st, j.owner.type, j.owner.id),
     s = find(st, plan, j.step);
   if (plan && !s) s = find(st, plan, stepFor(st, j.owner, j.kind, j.site));
-  while (s && out.length < LISTS.length + 2) {
+  while (s && plan && out.length < LISTS.length + 2) {
     out.push(shown(s, plan.body));
     const w = s.why;
     if (!w || w.step === undefined) break;
@@ -210,10 +229,22 @@ function chain(st: State, j: Job) {
   return out;
 }
 // The plan record of body {kind, id} as a view shows it, a copy; null for a body with none.
-function recordOf(st: State, body) {
+// The record as a view shows it; sim.ts plans adds its agent, and a household's labour budget and season's fit.
+type RecordView = {
+  body: Body;
+  year: Shown[];
+  season: Shown[];
+  ahead: Shown[];
+  reviewed: number | null;
+  agent?: number | null;
+  budget?: object | null;
+  fit?: object | null;
+};
+type Shown = ReturnType<typeof shown>;
+function recordOf(st: State, body: Body | null | undefined): RecordView | null {
   const plan = body && planFor(st, body.kind, body.id);
   if (!plan || !plan.body) return null;
-  const list = (k: string) => (plan[k] || NONE).map((s) => shown(s, plan.body));
+  const list = (k: List) => (plan[k] || NONE).map((s) => shown(s, plan.body));
   return {
     body: { ...plan.body },
     year: list('year'),
@@ -224,7 +255,7 @@ function recordOf(st: State, body) {
 }
 // The target of `store` in `plan`'s season ({store, level, ...}: sim/seasonal), or null. The target steps come first in a season's
 // list, so the walk stops at the first routine. Allocates nothing.
-function targetOf(plan, store: string) {
+function targetOf(plan: { season?: RecordStep[] | null } | null | undefined, store: string) {
   if (!plan || !plan.season) return null;
   for (const s of plan.season) {
     const T = s.what.target;
@@ -239,7 +270,7 @@ const today = (st: State) => Math.floor(st.t / DAY);
 // tasks (the goals, the steps' own objects), steps (the task steps, by the same index), day (today), done (the routine's kinds begun
 // today), last}. Allocates a few arrays: read where a plan is asked of, never over all pawns.
 function pawnPlan(st: State, id: number) {
-  const plan = planFor(st, 'pawn', id);
+  const plan = pawnRecord(st, id);
   if (!plan || plan.lastTask === undefined) return null;
   const d = today(st),
     v = {
@@ -267,16 +298,19 @@ function pawnPlan(st: State, id: number) {
 // The pawns that plan for themselves, ascending: from the pawns' records (a claimant's and a planner's, a few), so a run where no pawn
 // has planned does no work here.
 function planners(st: State) {
-  const out = [];
+  const out: number[] = [];
   if (!st.plans || !st.plans.pawns.size) return out;
   for (const [id, plan] of st.plans.pawns) if (plan.lastTask !== undefined) out.push(id);
   return out.sort((a, b) => a - b);
 }
 // The plans of household hid's members that plan for themselves, by their pawns' ids ([] with none).
 function plansIn(st: State, hid: number) {
-  const out = [];
+  const out: NonNullable<ReturnType<typeof pawnPlan>>[] = [];
   if (hid === null || hid === undefined || !st.plans || !st.plans.pawns.size) return out;
-  for (const id of plannersIn(st, hid)) out.push(pawnPlan(st, id));
+  for (const id of plannersIn(st, hid)) {
+    const pp = pawnPlan(st, id); // one for each planner (plannersIn)
+    if (pp) out.push(pp);
+  }
   return out;
 }
 // The task at a tile of goal kind `name` at `tile` in a plan of household hid's members (plansIn's order), the first by its pawn's
@@ -290,21 +324,24 @@ const taskAt = (st: State, hid: number, name: string, tile: number) => {
 };
 // The writes (the verb's ops, sim/controller's checks before them; the feeder's): on pawn id's record, made if it has none.
 function own(st: State, id: number) {
-  let plan = planFor(st, 'pawn', id);
+  let plan = pawnRecord(st, id);
   if (!plan) st.plans.pawns.set(id, (plan = record({ reviewed: null }, 'pawn', id)));
   if (plan.lastTask === undefined) plan.lastTask = null;
   return plan;
 }
-const authored = (st: State, what, extra) => ({ ...make(st, what, null, extra), author: 'pawn' });
+const authored = (st: State, what: RecordStep['what'], extra: Partial<RecordStep>): RecordStep => ({
+  ...make(st, what, null, extra),
+  author: 'pawn',
+});
 // The index in `ahead` of the i-th task step, or -1 past the last (the tasks are the list's last steps).
-function goalAt(plan, i: number) {
+function goalAt(plan: { ahead: RecordStep[] }, i: number) {
   let n = 0;
   for (let k = 0; k < plan.ahead.length; k++) if (plan.ahead[k].what.goal && n++ === i) return k;
   return -1;
 }
-const put = (list, k: number, s) => (k < 0 ? list.push(s) : list.splice(k, 0, s));
+const put = (list: RecordStep[], k: number, s: RecordStep) => (k < 0 ? list.push(s) : list.splice(k, 0, s));
 // The routine becomes `kinds`, in order; a kind kept keeps the day it was begun.
-function setRoutine(st: State, id: number, kinds) {
+function setRoutine(st: State, id: number, kinds: string[]) {
   const plan = own(st, id),
     old = plan.ahead.filter((s) => s.what.routine !== undefined);
   plan.ahead = [
@@ -313,7 +350,7 @@ function setRoutine(st: State, id: number, kinds) {
   ];
 }
 // The sleeping hours become s ({from, until}), or none (null).
-function setSleep(st: State, id: number, s) {
+function setSleep(st: State, id: number, s: { from: number; until: number } | null) {
   const plan = own(st, id),
     i = plan.ahead.findIndex((x) => x.what.sleep);
   if (i >= 0) plan.ahead.splice(i, 1);
@@ -324,7 +361,8 @@ function setSleep(st: State, id: number, s) {
 }
 // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the member `hand` (its step's `who`,
 // VB-2090; null: whoever is free and fits best).
-function addTask(st: State, id: number, goal, at: number, when, hand = null) {
+type When = { from?: number; by?: number };
+function addTask(st: State, id: number, goal: PawnTask, at: number, when: When, hand: number | null = null) {
   const plan = own(st, id),
     s = authored(st, { goal }, when);
   if (hand !== null) s.who = [hand];
@@ -343,15 +381,21 @@ function byHand(st: State, hid: number | null) {
 // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
 // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
 // A task of a member's taken back by the household's plan (takeBack) is still the player's: its step counts as well.
-function taskStep(st: State, hid: number, key: string, kind: string, site, carries) {
+function taskStep(
+  st: State,
+  hid: number,
+  key: string,
+  kind: string,
+  site: number,
+  carries: (goal: string, kind: string) => boolean,
+) {
   if (!st.plans) return null;
-  const carriesIt = (g) => (g.key !== undefined ? g.key === key : g.site === site && carries(g.kind, kind));
+  const carriesIt = (g: PawnTask) => (g.key !== undefined ? g.key === key : g.site === site && carries(g.kind, kind));
   const hp = planFor(st, 'household', hid);
   if (hp) for (const s of hp.ahead) if (s.tookBack && s.what.goal && carriesIt(s.what.goal)) return s;
   if (!st.plans.pawns.size) return null;
   for (const id of plannersIn(st, hid)) {
-    const plan = planFor(st, 'pawn', id);
-    for (const s of plan.ahead) {
+    for (const s of pawnRecord(st, id)?.ahead ?? NONE) {
       if (s.what.routine === kind) return s; // its routine's kind, the pawn's own planning too
       if (s.what.goal && carriesIt(s.what.goal)) return s;
     }
@@ -359,7 +403,7 @@ function taskStep(st: State, hid: number, key: string, kind: string, site, carri
   return null;
 }
 // Task i leaves the plan; `last`, if given, is kept as the last task that left.
-function dropTask(st: State, id: number, i: number, last) {
+function dropTask(st: State, id: number, i: number, last?: LastTask | null) {
   const plan = own(st, id);
   plan.ahead.splice(goalAt(plan, i), 1);
   if (last) plan.lastTask = last;
@@ -371,13 +415,15 @@ function moveTask(st: State, id: number, from: number, to: number) {
 }
 // Task i is kept (on) or not: a kept step the default author never takes back (VB-1755).
 function keepTask(st: State, id: number, i: number, on: boolean) {
-  const s = own(st, id).ahead[goalAt(planFor(st, 'pawn', id), i)];
+  const plan = own(st, id),
+    s = plan.ahead[goalAt(plan, i)];
   if (on) s.kept = true;
   else delete s.kept;
 }
 // Task i is dated anew by `when` ({from, by}, either absent: undated that way).
-function dateTask(st: State, id: number, i: number, when) {
-  const s = own(st, id).ahead[goalAt(planFor(st, 'pawn', id), i)];
+function dateTask(st: State, id: number, i: number, when: When) {
+  const plan = own(st, id),
+    s = plan.ahead[goalAt(plan, i)];
   delete s.from;
   delete s.by;
   Object.assign(s, when);
@@ -390,7 +436,7 @@ function dateTask(st: State, id: number, i: number, when) {
 //   never taken back, absent else; tookBack: on a step the default author took back from a pawn's plan into its household's `ahead` (author
 //   'custom'), {from (the pawn), t (the game hour), by (its `by` then)}, gone with its task. Written here only.
 // Step s of a pawn's plan is at risk by `risk` ({short, since}), or no longer (null: planned again).
-function atRisk(st: State, s, risk) {
+function atRisk(st: State, s: RecordStep, risk: RecordStep['risk'] | null) {
   if (risk) {
     s.state = 'at-risk';
     s.risk = risk;
@@ -400,8 +446,9 @@ function atRisk(st: State, s, risk) {
   }
 }
 // Step s leaves pawn id's plan and the default author takes it: into household hid's `ahead`, its author the rule's, due by `by`.
-function takeBack(st: State, id: number, s, hid: number, by: number, why: string | undefined) {
-  let plan = planFor(st, 'pawn', id);
+function takeBack(st: State, id: number, s: RecordStep, hid: number, by: number, why: string | undefined) {
+  const plan = pawnRecord(st, id);
+  if (!plan) throw new Error(`pawn ${id} has no plan to take a step back from`);
   plan.ahead.splice(plan.ahead.indexOf(s), 1);
   s.tookBack = { from: id, t: st.t, by: s.by };
   if (why) s.tookBack.why = why; // its holder could not work (VB-1894): 'fell ill', 'was called away', 'died'
@@ -412,12 +459,11 @@ function takeBack(st: State, id: number, s, hid: number, by: number, why: string
   s.by = by;
   delete s.risk;
   delete s.kept;
-  plan = planFor(st, 'household', hid);
-  plan.ahead.push(s);
+  householdPlan(st, hid).ahead.push(s);
 }
 // A step the default author took back leaves household hid's plan (its task done or gone).
-function dropTaken(st: State, hid: number, s) {
-  const plan = planFor(st, 'household', hid);
+function dropTaken(st: State, hid: number, s: RecordStep) {
+  const plan = householdPlan(st, hid);
   plan.ahead.splice(plan.ahead.indexOf(s), 1);
 }
 // ---- duties (VB-1771; design.md section 7, Plans at four scales: The days ahead; Standing duties) ----
@@ -426,12 +472,13 @@ function dropTaken(st: State, hid: number, s) {
 //   'pawn' (why null: through the verb assign with a duty, by whoever controls the head). It stands until its holder is absent (ill,
 //   called away, dead, no longer a member), when it lapses (sim/day). Written here only (giveDuty, dropDuty), by sim/day.
 // The duty step of `type` in household plan `plan`, or null: a pass over its few days-ahead steps.
-function dutyOf(plan, type) {
+function dutyOf(plan: { ahead: RecordStep[] }, type: string) {
   for (const s of plan.ahead) if (s.what.duty === type) return s;
   return null;
 }
 // Member `pawn` holds the duty `type` of household plan `plan`, by `author` (the one it held before, if any, given to it).
-function giveDuty(st: State, plan, type, pawn, author = 'custom') {
+function giveDuty(st: State, plan: HouseholdPlan | undefined, type: string, pawn: number, author = 'custom') {
+  if (!plan) throw new Error('a duty is given in a household plan');
   const why = author === 'custom' ? { custom: 'duty' } : null;
   const s = dutyOf(plan, type);
   if (s) return Object.assign(s, { who: [pawn], author, why });
@@ -440,7 +487,7 @@ function giveDuty(st: State, plan, type, pawn, author = 'custom') {
   return n;
 }
 // Duty step s leaves household plan `plan` (it lapses).
-function dropDuty(plan, s) {
+function dropDuty(plan: { ahead: RecordStep[] }, s: RecordStep) {
   plan.ahead.splice(plan.ahead.indexOf(s), 1);
 }
 VB.counter(
@@ -451,7 +498,7 @@ VB.counter(
 function plannersIn(st: State, hid: number) {
   if (hid === null || hid === undefined || !st.plans || !st.plans.pawns.size) return NONE;
   const hh = st.households[hid],
-    out = [];
+    out: number[] = [];
   if (!hh) return out;
   VB.count.planRead += hh.members.length;
   for (const id of hh.members) {
@@ -468,12 +515,13 @@ function stepOfKey(st: State, hid: number | null, key: string) {
   if (!hp) return null;
   for (const s of hp.ahead) if (s.tookBack && s.what.goal && s.what.goal.key === key) return { s, pawn: null };
   for (const id of plannersIn(st, hid))
-    for (const s of planFor(st, 'pawn', id).ahead) if (s.what.goal && s.what.goal.key === key) return { s, pawn: id };
+    for (const s of pawnRecord(st, id)?.ahead ?? NONE)
+      if (s.what.goal && s.what.goal.key === key) return { s, pawn: id };
   return null;
 }
 // The routine's kind was begun today by its command.
 function routineBegun(st: State, id: number, kind: string) {
-  const plan = planFor(st, 'pawn', id),
+  const plan = pawnRecord(st, id),
     s = plan && plan.ahead.find((x) => x.what.routine === kind);
   if (s) s.begun = today(st);
 }
@@ -483,21 +531,23 @@ on('timberHome', (st: State, { household, tile, loads }) => {
   for (const pp of plansIn(st, household)) {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
     if (!t) continue;
-    if (t.got < t.n) t.got = Math.min(t.n, t.got + (loads || 1));
+    const { n, got } = t; // a fell task's (sim/wood)
+    if (n !== undefined && got !== undefined && got < n) t.got = Math.min(n, got + (loads || 1));
     return;
   }
 });
 // At a death the pawn's own steps leave its record, with its last task; the record goes if it holds nothing more. Before that the
 // default author (sim/authored, VB-1894) takes back the open tasks, through onGone.
-let gone = null;
-const onGone = (fn) => (gone = fn);
+type Gone = (st: State, id: number) => void;
+let gone: Gone | null = null;
+const onGone = (fn: Gone) => (gone = fn);
 on('died', (st: State, d) => {
   if (gone) gone(st, d.pawn);
-  const plan = planFor(st, 'pawn', d.pawn);
+  const plan = pawnRecord(st, d.pawn);
   if (!plan || plan.lastTask === undefined) return;
   plan.ahead = plan.ahead.filter((s) => s.author !== 'pawn');
   delete plan.lastTask;
-  if (!plan.year.length && !(plan.season || NONE).length && !plan.ahead.length) st.plans.pawns.delete(d.pawn);
+  dropEmpty(st, d.pawn);
 });
 export {
   householdPlan,

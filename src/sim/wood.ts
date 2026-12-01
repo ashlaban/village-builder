@@ -451,7 +451,11 @@ const pileOf = (st: State, hh: Household) => {
 };
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
 const fellPlanned = (st: State, hid: number) =>
-  plansIn(st, hid).some((pp) => pp.tasks.some((t) => t.key === undefined && t.kind === 'fell' && t.got < t.n));
+  plansIn(st, hid).some((pp) =>
+    pp.tasks.some(
+      (t) => t.key === undefined && t.kind === 'fell' && t.got !== undefined && t.n !== undefined && t.got < t.n,
+    ),
+  );
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
 // home (by the household's index of its piles), to bring it home.

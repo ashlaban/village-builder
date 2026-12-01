@@ -460,7 +460,7 @@ function dutyCheck(st: State, o) {
 function dutyWilling(st: State, h: number, id: number, type: string) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
-  const s = M_sim_steps.dutyOf(planOf(st, 'household', hh.id), type);
+  const s = M_sim_steps.dutyOf(M_sim_steps.householdPlan(st, hh.id), type);
   if (!s) return true;
   if (s.who[0] === id) return false;
   const { skillSeen } = M_sim_estimate;
