@@ -58,7 +58,6 @@ const ui = {
   /** @type {string | null} */ binfo: null, // the Build sheet
   /** @type {string | null} */ yinfo: null, // the season's line
   // ---- read off the state and kept between frames ----
-  press: 0, // how pressing the season's window is: 0, 1, 2 (the season's line)
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   /** @type {{mark: string, tile: number, cls: string, html: string, why: string}[] | null} the marks on the land, for a tap */
   pins: null,
@@ -106,7 +105,7 @@ function seasonView(hh, f) {
   const news = f ? harvestNews(f) : null;
   if (news) {
     line = news.line;
-    press = news.lost ? 2 : 1; // shown: a calm line (0) hides the bubble
+    press = news.lost ? 2 : 1;
     chips = [{ icon: news.icon, n: news.n, label: news.line }];
   } else if (buildCalls(f)) {
     line = 'Nothing is built yet: the build button places your farmstead';
@@ -151,7 +150,7 @@ function seasonView(hh, f) {
     chips = [left(seasonIcon(0), 4 * S - c.doy, line)];
   }
   const go = win && f ? yearGo(win, hh, f) : null;
-  return { c, sow, hay, ripe, line, press: go ? Math.max(1, press) : press, chips, go }; // a window's act shows the line, calm or not
+  return { c, sow, hay, ripe, line, press: go ? Math.max(1, press) : press, chips, go }; // a window with an act to take is at least soon
 }
 // What the year's crop came to, for HARVEST_NEWS game days after (the playtest of 30 Nov: grain fell after a harvest and nothing said
 // why): a crop of the farm lost to the frost or left standing (the record's frost line, its words), else the played pawn's harvest
@@ -227,7 +226,6 @@ function renderYear() {
           : '') +
         '</div>'
       : '');
-  ui.press = Y.press;
 }
 // ---- the tabs ----
 function sayResult(r, done) {
@@ -239,7 +237,10 @@ function renderHud() {
   if (id < 0 || !hh || !f) return;
   renderYear();
   faceRender(id);
-  u2.alert.hidden = !ui.press || (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;
+  // the season's line fills the top bar all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every game
+  // now opens in a calm winter); a tab over it or a tile's ring empties it, and the bar stays (Kim: filled, also with no content)
+  u2.alert.hidden = false;
+  u2.alert.classList.toggle('empty', (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place);
   renderBuild(f);
   landMarks(id, hh, f);
   renderPlan();
