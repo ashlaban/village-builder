@@ -73,7 +73,7 @@ interface StakedSite extends SiteBase {
   farm?: undefined;
 }
 // A farm's own site (farmSite): no leader, party or stake, its farm's id.
-interface FarmSite extends SiteBase {
+export interface FarmSite extends SiteBase {
   leader: null;
   field: null;
   farm: number;
