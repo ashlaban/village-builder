@@ -10,6 +10,7 @@ import { setWish, resetWish, endPartner, WISH } from './wishes.ts';
 import { relationsOf, opinionWord } from './relations.ts';
 import { daysOfFood } from './foodneed.ts';
 import { KINDS } from './kinds.ts';
+import type { JobKind } from './kinds.ts';
 import { QUEUE_MAX, controlOf, attach, detach, queueStep, command } from './controller.ts';
 // the page), its pawn's death and whom it goes on as; and the facade's controller calls, keyed by pawn (VB-1746): any pawn's controller
 // (sim/controller) reached through the verbs, its wish, its choices as head, and its plan fed to its queue (the feeder, for every pawn
@@ -256,7 +257,7 @@ function yieldWords(st) {
   const pl = st.player,
     L = pl && pl.last;
   if (!L) return null;
-  const K = KINDS[L.kind] || {},
+  const K: Partial<JobKind> = KINDS[L.kind] || {},
     what = K.label || K.name || L.kind,
     at = L.farm !== null && st.farmsteads[L.farm] ? ` at ${st.farmsteads[L.farm].name}` : '';
   if (L.good && L.n > 0) return `${what}: brought home ${round1(L.n)} of ${L.good}${at}.`;
