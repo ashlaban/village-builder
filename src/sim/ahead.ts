@@ -96,7 +96,7 @@ const step = (kind: string, hours: number, hid: number): Pseudo => ({
 // For job j, a step of household hid's project making a field: {steps: [{kind, hours, rough}] (the steps after it, then the hoeing and
 // the sowing of the crop the new field would take, whose jobs are not posted: estimated at the crop's hours, rough), crop, deadline (the
 // close of its next sowing window), verdict (of the whole chain, from j's end)}; else null.
-function thenOf(st: State, id: number, j, hid: number, from, fromHi, who = id) {
+function thenOf(st: State, id: number, j, hid: number, from, fromHi, who: number | null = id) {
   if (!j.owner || j.owner.type !== 'household') return null;
   const plan = projectsOf(st, 'household', hid).find((p: ProjectPlan) => {
     const s = p.steps[p.open];
@@ -131,7 +131,7 @@ function thenOf(st: State, id: number, j, hid: number, from, fromHi, who = id) {
 // ---- the entries ----
 // The entry for job j begun at game hour `starts` from tile `at`: its key, kind, tile, hours, walk, starts and ends, deadline, verdict,
 // then. By pawn who's estimate (the pawn itself by default), with the hands the pawn's household's day gives j (VB-1764).
-function entry(st: State, id: number, j: Job, at, starts, c: Cal, who = id) {
+function entry(st: State, id: number, j: Job, at, starts, c: Cal, who: number | null = id) {
   const e = estimate(st, who, j, handsFor(st, j, id)),
     w = walk(st, at, j.site) ?? 0,
     ends = after(starts, w + e.mid),
@@ -178,7 +178,7 @@ function past(t, h: number, s) {
 // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
 // the pawn's own estimate (e), the walk home of a kind that carries home (a water trip's both ways, as sim/day counts it), and the tile
 // it ends on.
-function piece(st: State, id: number, j: Job | Pseudo, at, home, who = id) {
+function piece(st: State, id: number, j: Job | Pseudo, at, home, who: number | null = id) {
   const T = says(KINDS[j.kind], 'trip'), // its method's go step's (VB-1821)
     e = estimate(st, who, j, handsFor(st, j, id)),
     trip = at !== null && T && j.farm ? T(st, j) : 0,
@@ -224,7 +224,7 @@ type Part = {
 // not posted), e (the pawn's estimate: of the job posted, else of the step's hours; a carrying's by its loads), rough (not posted), from
 // (the hour it may begin: a step not posted at its window's opening, or when its crop is expected ripe, its hay dry)}; with its
 // goal kind's deadline (`frost`: the autumn day of the frost the head expects).
-function goalParts(st: State, id: number, hid: number, tk, frost, who = id) {
+function goalParts(st: State, id: number, hid: number, tk, frost, who: number | null = id) {
   const s = goalSteps(st, hid, tk.kind, tk.site, tk);
   if (!s) return { parts: [], deadline: null };
   const on = s.where.fd ? { field: s.where.fd, farm: s.where.f } : null; // a field's step, whose normal hours are its crop's
@@ -264,7 +264,7 @@ function goalParts(st: State, id: number, hid: number, tk, frost, who = id) {
 // in order (a kind with no job posted now waits for its window; on the days after, a kind with a window is taken from its opening, one
 // without from the day's start if a job of it is posted now), the tasks in order, broken off at the sleeping hour; else free.
 // Bounded by the queue, the plan's length and the days laid (at most NDAYS + BEYOND).
-function layout(st: State, id: number, entries, who = id) {
+function layout(st: State, id: number, entries, who: number | null = id) {
   const a = st.agents[id],
     pp = planOf(st, id),
     ctl = controlOf(st, id),
@@ -507,7 +507,7 @@ function layout(st: State, id: number, entries, who = id) {
 }
 // The agenda of pawn id as pawn `who` reckons it (the pawn itself by default; the strip's looker), or null when it is no pawn or dead:
 // {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only.
-function agenda(st: State, id: number, who = id) {
+function agenda(st: State, id: number, who: number | null = id) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return null;
   const a = st.agents[id],
     c = cal(st.t),
