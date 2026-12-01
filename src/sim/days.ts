@@ -96,9 +96,11 @@ function begin(st: State, D: number) {
 }
 // Pawn id is on duty today under obligation oid; its hours are given (sim/levies' step, once its load is in).
 function seat(st: State, id: number, oid: number) {
-  st.daysToday.by[id] = [oid, 0, 0];
+  const d = st.daysToday;
+  if (d) d.by[id] = [oid, 0, 0]; // begun at the day's first step
 }
 function markGiven(st: State, id: number) {
-  st.daysToday.by[id][2] = 1;
+  const d = st.daysToday;
+  if (d) d.by[id][2] = 1;
 }
 export { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, markGiven };

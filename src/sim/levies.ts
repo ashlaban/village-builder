@@ -1,5 +1,25 @@
 // @sys sim/levies [agency]: the household's levy on its members (VB-1760; design.md section 7, The levy and own hours): the hours a day by season
-import type { Household, Job, Pawn, State, Village, Offer, Agent, DaysObligation } from '../types.ts';
+import type {
+  Household,
+  Job,
+  Pawn,
+  State,
+  Village,
+  Offer,
+  Agent,
+  DaysObligation,
+  DayBook,
+  DaysToday,
+  LevyTally,
+  Fit,
+  HouseholdPlan,
+  VillagePlan,
+  PartyRef,
+  RecordStep,
+  Verb,
+  VerbArgs,
+  Command,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -117,7 +137,7 @@ function owedToday(st: State, id: number, day: number) {
 function takenToday(st: State, id: number, day: number) {
   const a = st.agents[id],
     r = a && a.book;
-  return r && r.day === day && r.hands > 0 ? r.p[5] / r.hands : 0;
+  return r && r.day === day && r.hands > 0 && r.p ? r.p[5] / r.hands : 0;
 }
 // The head's day's capacity for member p of household hh at calendar c, in hours of its working day by the clock (sim/day allot): its
 // levy left today, the levy in force less the hours of the household's work and of outer levies it has done today and those it has
@@ -178,7 +198,7 @@ function needOf(st: State, hh: Household, j: Job, c = cal(st.t)) {
 function wantOf(st: State, p: Pawn) {
   const day = Math.floor(st.t / DAY),
     rest = (workedToday(st, p.id, day) + owedToday(st, p.id, day)) / (WORK[1] - WORK[0]),
-    visit = Number.isInteger(p.sat) ? Math.min(1, (day - p.sat) / VOICE.days) : 0;
+    visit = typeof p.sat === 'number' && Number.isInteger(p.sat) ? Math.min(1, (day - p.sat) / VOICE.days) : 0;
   return Math.max(rest, visit, Number.isInteger(p.courting) ? GIVE.court : 0);
 }
 VB.counter(
@@ -271,11 +291,11 @@ function leftToday(st: State, p: Pawn) {
   return Math.max(0, row - workedToday(st, p.id, day) - owedToday(st, p.id, day) - takenToday(st, p.id, day));
 }
 // The day `day`'s record begins: the one before goes into the days behind (the oldest's array reused).
-function roll(st: State, p: Pawn, r, day: number) {
+function roll(st: State, p: Pawn, r: DayBook, day: number) {
   if (r.day !== null) {
-    const old = r.past.length >= BEHIND ? r.past.pop() : [];
+    const old = (r.past.length >= BEHIND ? r.past.pop() : undefined) ?? [];
     old.length = 0;
-    old.push(r.day, r.hands, r.levy, ...r.p);
+    old.push(r.day, r.hands, r.levy, ...(r.p || []));
     r.past.unshift(old);
   }
   r.day = day;
@@ -295,7 +315,7 @@ function tally(st: State, hh: Household, p: Pawn, k: number, h: number, day: num
   e[k] += h;
 }
 // The season's tally folded into the year's count, and the season `key` begun.
-function fold(T, key: string) {
+function fold(T: LevyTally, key: number) {
   const y = Math.floor(T.at / 4);
   if (T.year.at !== y) T.year = { at: y, of: {} };
   for (const [id, e] of Object.entries(T.of)) {
@@ -311,9 +331,11 @@ function fold(T, key: string) {
 // rest demanded (owed or the head's), given (the pawn's) or kept (taken past the levy); the head pair's household work given, their
 // outer days owed; one in no household keeps its hours. Two parts at most. Hours demanded and taken are goodwill between the member and
 // its head (What a breach costs): `tallied` (a booking, not Sim.hours' copy) books them.
-function put(st: State, p: Pawn, r, h, by, tallied) {
+function put(st: State, p: Pawn, r: DayBook, h: number, by: string | undefined, tallied: boolean) {
   const P = r.p,
+    day = r.day,
     hh = p.household === null ? null : st.households[p.household];
+  if (P === null || day === null) return; // never: span begins the day's record first
   if (!by || !hh || hh.dissolved) {
     P[4] += h;
     return;
@@ -329,7 +351,7 @@ function put(st: State, p: Pawn, r, h, by, tallied) {
     P[5] += within;
     P[4] += past;
     if (tallied && within > 0) {
-      tally(st, hh, p, 1, within, r.day);
+      tally(st, hh, p, 1, within, day);
       owe(st, hh, p, r, -within);
     }
     return;
@@ -338,7 +360,7 @@ function put(st: State, p: Pawn, r, h, by, tallied) {
   if (past <= 0) return;
   const k = by === 'pawn' ? 3 : 2;
   P[k] += past;
-  if (tallied) tally(st, hh, p, k === 2 ? 0 : 2, past, r.day);
+  if (tallied) tally(st, hh, p, k === 2 ? 0 : 2, past, day);
   if (tallied && k === 2 && by !== 'owed') owe(st, hh, p, r, past);
 }
 VB.counter(
@@ -348,19 +370,19 @@ VB.counter(
 // Goodwill between member p and its head for h hours times hands (> 0 demanded: the head owes; < 0 taken: the member owes), in a day's
 // work's units (The gift: GOODWILL.hour rations an hour), gathered on the record (r.gw) and booked once it comes to a whole ration
 // (GOODWILL.forget: less would be forgotten as it is booked).
-function owe(st: State, hh: Household, p: Pawn, r, h) {
+function owe(st: State, hh: Household, p: Pawn, r: DayBook, h: number) {
   const head = hh.holder;
   if (head === null || head === p.id || !st.pawns[head] || !st.pawns[head].alive) return;
   if (r.gwTo !== head) [r.gw, r.gwTo] = [0, head];
-  r.gw += h * GOODWILL.hour;
-  if (Math.abs(r.gw) < GOODWILL.forget) return;
+  const gw = (r.gw = (r.gw ?? 0) + h * GOODWILL.hour);
+  if (Math.abs(gw) < GOODWILL.forget) return;
   VB.count.breachBooked++;
-  if (r.gw > 0) bookGoodwill(st, p.id, head, r.gw);
-  else bookGoodwill(st, head, p.id, -r.gw);
+  if (gw > 0) bookGoodwill(st, p.id, head, gw);
+  else bookGoodwill(st, head, p.id, -gw);
   r.gw = 0;
 }
 // The ticks [from, to) booked to `by` in record r: each day's working hours in it, a day's record begun as the span passes into it.
-function span(st: State, p: Pawn, r, from, to, by, tallied = true) {
+function span(st: State, p: Pawn, r: DayBook, from: number, to: number, by: string | undefined, tallied = true) {
   while (from < to) {
     const d = Math.floor(from / TD);
     if (r.day === null || d > r.day) roll(st, p, r, d);
@@ -395,7 +417,7 @@ function book(st: State, a: Agent) {
   spanTaking(st, p, r, from, st.tick, l.by, tk);
   if (Number.isFinite(a.taking) && a.taking <= st.tick) delete a.taking;
 }
-function spanTaking(st: State, p: Pawn, r, from, to, by, tk) {
+function spanTaking(st: State, p: Pawn, r: DayBook, from: number, to: number, by: string | undefined, tk: number) {
   if (by || tk <= from) return span(st, p, r, from, to, by);
   span(st, p, r, from, Math.min(to, tk), 'taken');
   if (tk < to) span(st, p, r, tk, to, by);
@@ -403,9 +425,9 @@ function spanTaking(st: State, p: Pawn, r, from, to, by, tk) {
 on('legOver', book);
 // A day's six parts as Sim.hours shows them, and its sovereignty: by right 1 less the levy over H, as lived the hours demanded, given
 // and kept over H, beside those taken (Sovereignty). A measure read, never a switch: no rule reads it.
-function dayOf(day: number, hands, levy, P, state) {
+function dayOf(day: number, hands: number, levy: number | null, P: number[] | null, state: string) {
   const H = 12 * hands,
-    o: { day: number; state: any; H: number; levy: number; right: number; lived?: number; [part: string]: any } = {
+    o: { day: number; state: string; H: number; levy: number; right: number; lived?: number; [part: string]: any } = {
       day,
       state,
       H,
@@ -426,7 +448,7 @@ function hours(st: State, pawn: number, from: number, until: number) {
   const p = st.pawns[pawn],
     a = st.agents[pawn],
     today = Math.floor(st.t / DAY),
-    out = [];
+    out: ReturnType<typeof dayOf>[] = [];
   if (!p) return out;
   const b = a && a.book,
     r = b
@@ -447,13 +469,15 @@ function hours(st: State, pawn: number, from: number, until: number) {
     if (from > r.at) span(st, p, r, r.at, from, undefined, false);
     span(st, p, r, from, end, l ? l.by : undefined, false);
   }
-  const held = new Map();
+  const held = new Map<number, ReturnType<typeof dayOf>>();
   if (r && r.day !== null) {
-    for (const e of r.past) held.set(e[0], dayOf(e[0], e[1], e[2], e.slice(3), 'past'));
+    for (const e of r.past)
+      held.set(e[0] as number, dayOf(e[0] as number, e[1] as number, e[2], e.slice(3) as number[], 'past'));
     held.set(r.day, dayOf(r.day, r.hands, r.levy, r.p, r.day < today ? 'past' : 'today'));
   }
   for (let d = from; d <= until; d++) {
-    if (held.has(d)) out.push(held.get(d));
+    const h = held.get(d);
+    if (h) out.push(h);
     else if (d >= today && p.alive)
       out.push(
         dayOf(d, handsNow(st, p), byHands(levyOn(st, p, d), handsNow(st, p)), null, d === today ? 'today' : 'ahead'),
@@ -474,7 +498,7 @@ function tallyOf(st: State, hh: Household, c = cal(st.t)) {
   fold(U, key);
   return { season: key, of: U.of, year: U.year.at, yearOf: U.year.of, before };
 }
-const copyOf = (o) => Object.fromEntries(Object.entries(o).map(([k, e]) => [k, e.slice()]));
+const copyOf = (o: Record<string, number[]>) => Object.fromEntries(Object.entries(o).map(([k, e]) => [k, e.slice()]));
 // ---- the labour budget (VB-1778; design.md section 7, The levy and own hours: The labour budget, A season that does not fit) ----
 // @state plan.budget (a household's plan's): absent until its first review, then {at (the season: year × 4 + season), from (the day
 //   of the season, 0 to SEASON_DAYS - 1, it was reckoned from), sig (the members, their roles and the outer days it was reckoned on),
@@ -502,7 +526,7 @@ function budgetHours(st: State, hh: Household, p: Pawn, c: Cal, day: number) {
 // The outer levies' days of household hh this season from day `from` on, by game week, each in its window (VB-1767): each day
 // named in its week, and the days asked and not yet named in the first week they could be named for (their notice ahead, within the
 // window); [days a week, total]. Days not yet asked are not charged to any season until their levier asks them.
-function outerDays(st: State, hh: Household, c: Cal, from: number) {
+function outerDays(st: State, hh: Household, c: Cal, from: number): [number[], number] {
   const first = c.day - c.sday,
     w = [0, 0, 0];
   let n = 0;
@@ -563,7 +587,7 @@ VB.counter(
 );
 // The levy hours of household hh's members in each game week of the season of c, from its day on, less the outer levies' days: [weeks,
 // the outer days owed].
-function weeksOf(st: State, hh: Household, c: Cal) {
+function weeksOf(st: State, hh: Household, c: Cal): [number[], number] {
   const from = c.sday,
     first = c.day - c.sday,
     weeks = [0, 0, 0];
@@ -580,16 +604,16 @@ function weeksOf(st: State, hh: Household, c: Cal) {
 VB.counter('fitRow', 'Season steps with hours left set against the labour budget at a fit (sim/levies fit, VB-1778)');
 // The hours of plan's season due by each game week against `weeks` (levy hours a week), by the cumulative weekly comparison of fit:
 // {short (the largest shortfall), week (where it falls), rows ([week, step]), ends}.
-function shortOf(st: State, plan, hh: Household, c: Cal, weeks) {
-  const ends = new Map();
+function shortOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, weeks: number[]) {
+  const ends = new Map<number, number>();
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
     if (j.step === undefined || j.step === null) continue;
     const e = windowEnd(st, j, c);
-    if (e !== null && !(ends.get(j.step) <= e)) ends.set(j.step, e);
+    if (e !== null && !((ends.get(j.step) ?? Infinity) <= e)) ends.set(j.step, e);
   }
   const need = [0, 0, 0],
-    rows = [];
-  for (const s of plan.season || []) {
+    rows: [number, SeasonStep][] = [];
+  for (const s of (plan.season || []) as SeasonStep[]) {
     if (!s.left || !(s.left.mid > 0)) continue;
     VB.count.fitRow++;
     const k = weekOf(s, c, ends),
@@ -631,7 +655,7 @@ function fitsLess(st: State, hh: Household, id: number, hours: number, c = cal(s
 // The game week (0 to 2) of the season of c by which step s is due: a routine's, the earliest window its open tasks close in (sim/windows
 // windowEnd: the sowing, the frost before the harvest is in; `ends`, a day of the year by step id), else the step's last day; never
 // a week already past.
-function weekOf(s, c: Cal, ends) {
+function weekOf(s: SeasonStep, c: Cal, ends: Map<number, number>) {
   const first = c.day - c.sday;
   let d = Math.min(SEASON_DAYS - 1, s.by - first);
   const e = ends.get(s.id);
@@ -643,7 +667,7 @@ function weekOf(s, c: Cal, ends) {
 // no worth on (a winter's fire and fodder, not priced against an hour); a target the head chose. A field: its crop less its seed in a
 // year (sim/estimate fieldYield of barley, the one reckoning the head's demand weighs a field step's yield by); a made good: custom's
 // worth a unit.
-function yieldOf(st: State, plan, hh: Household, c, s) {
+function yieldOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, s: SeasonStep) {
   const T = s.what.target,
     C = plan.chosen;
   let worth = null;
@@ -668,24 +692,14 @@ VB.counter(
 // moving round (sim/service), counted on until given by neither; then a target lowered, the one whose hours buy least first, while an hour of it
 // buys less than a demanded hour costs (DEMAND.weight × GOODWILL.hour); then the rest demanded day by day (sim/day, VB-1779). The
 // answer is said in a line of the record. A head on its own commands (unplanned) is told the shortfall, and answers it itself.
-// plan.fit's shape (see its @state line above)
-type Fit = {
-  at: number;
-  short: number;
-  week: number;
-  servant?: number;
-  help?: any[];
-  lowered?: Record<string, number>;
-  demand?: number;
-};
-function fit(st: State, plan, hh: Household, c: Cal) {
+function fit(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   const key = seasonKey(c);
   VB.count.fitJudged++;
   const B = budget(st, hh, c),
-    { short, week, rows, ends } = shortOf(st, plan, hh, c, B.weeks);
+    { short, week, rows, ends } = shortOf(st, plan, hh, c, B ? B.weeks : [0, 0, 0]); // B: the plan is the household's
   const was = plan.fit,
     F: Fit = (plan.fit = { at: key, short, week });
-  if (was && Number.isInteger(was.servant) && was.servant >= c.year) F.servant = was.servant;
+  if (was && was.servant !== undefined && was.servant >= c.year) F.servant = was.servant; // a year, when set
   if (!(short > 1e-9)) return F;
   F.help = [];
   F.lowered = {};
@@ -707,7 +721,7 @@ function fit(st: State, plan, hh: Household, c: Cal) {
     const k = s.what.routine;
     if (!(ask > 1e-9)) break;
     if (!k || !MATCH.help.kinds.includes(k)) continue;
-    const until = ends.has(s.id) ? Math.min(s.by, first + ends.get(s.id) - c.season * SEASON_DAYS) : s.by,
+    const until = Math.min(s.by, first + (ends.get(s.id) ?? Infinity) - c.season * SEASON_DAYS),
       h = Math.min(s.left.mid, ask);
     F.help.push([s.id, k, c.day, Math.max(c.day, until), h]);
     ask -= h;
@@ -715,7 +729,7 @@ function fit(st: State, plan, hh: Household, c: Cal) {
   F.servant = c.season < 2 || (c.season === 2 && c.sday < ASK.day) ? c.year : c.year + 1;
   // (2) a target lowered, the cheapest first, while an hour of it buys less than a demanded hour would cost
   const bar = DEMAND.weight * GOODWILL.hour,
-    cand = [];
+    cand: [number, SeasonStep, number][] = [];
   for (const s of by) {
     if (!s.what.target) continue;
     const y = yieldOf(st, plan, hh, c, s);
@@ -742,17 +756,18 @@ function fit(st: State, plan, hh: Household, c: Cal) {
   return F;
 }
 // The line of the record that says how the head answered a season that did not fit.
-function say(st: State, hh: Household, head: number, F) {
+function say(st: State, hh: Household, head: number | null, F: Fit) {
   if (hh.farmstead === null) return;
   const f = st.farmsteads[hh.farmstead],
     who = head === null ? `The household of ${f.name}` : `${fullName(st.pawns[head])} of ${f.name}`,
-    parts = [];
-  if (F.help.length)
-    parts.push(`will ask for help with the ${F.help.map((h) => KINDS[h[1]].label.toLowerCase()).join(', ')}`);
+    parts = [],
+    { help = [], lowered = {}, demand = 0 } = F; // each set by fit before it says
+  if (help.length)
+    parts.push(`will ask for help with the ${help.map((h) => KINDS[h[1]].label.toLowerCase()).join(', ')}`);
   if (F.servant !== undefined) parts.push('will take a servant at the moving round if one is to be had');
-  const L = Object.keys(F.lowered);
+  const L = Object.keys(lowered);
   if (L.length) parts.push(`lowered its target of ${L.join(', ')}`);
-  if (F.demand > 1e-9) parts.push(`will ask ${r1(F.demand)} hours more of the household`);
+  if (demand > 1e-9) parts.push(`will ask ${r1(demand)} hours more of the household`);
   log(
     st,
     `${who} has ${r1(F.short)} hours more work this season than the household's hands can give by the end of the ` +
@@ -774,12 +789,23 @@ on('planReviewed', (st: State, d) => {
 });
 // ---- outer levies (VB-1767; design.md, Outer levies): laid with their terms, asked by season, named by the levied, worked ----
 const today = (st: State) => Math.floor(st.t / DAY);
-const { OUTER, TERMS } = Days;
+const { OUTER } = Days;
+// Levy id's record where a check has found it: st.obligations is absent only until the first obligation is made.
+const levyAt = (st: State, id: number) => (st.obligations || [])[id] as DaysObligation;
+// A step of a household's season (sim/seasonal): its days and hours left are always set.
+type SeasonStep = RecordStep & { from: number; by: number; left: { lo: number; mid: number; hi: number } };
+// The terms of each source of an outer levy, read by a source's name.
+const TERMS: Record<string, (typeof Days.TERMS)[keyof typeof Days.TERMS]> = Days.TERMS;
+// A day named of a levy; the adults on duty today by pawn id (st.daysToday.by: [levy id, hours worked]), or none.
+type Named = DaysObligation['named'][number];
+type OnDuty = DaysToday['by'] | null | undefined;
+// The verb breach's args on an outer levy's day: the levy, the day, and the head's reckoning K of keeping it.
+type BreachArgs = VerbArgs['breach'];
 // The sources whose levier asks their days season by season (design.md's table); a routine's and a due's are laid with their window.
 const ASKED = new Set(['keep', 'debt', 'patron']);
 const hhRef = (id: number) => ({ kind: 'household', id });
 // The pawn who acts for body party: a household's holder, a village's alderman; null for none.
-function agentOf(st: State, party) {
+function agentOf(st: State, party: PartyRef) {
   if (party.kind === 'household') {
     const hh = st.households[party.id];
     return hh && !hh.dissolved ? hh.holder : null;
@@ -808,12 +834,12 @@ const able = (st: State, hh: Household, id: number) => {
 // (a key of TERMS), days, window ([first, last] game day; a keep's, a debt's and a patron's are asked by season instead), due (the hour
 // its term ends; default its window's end, else its kind's), terms (any of TERMS' fields, over the source's), debt (a debt's: the loan
 // its days work off, VB-315)}.
-function creditorOf(st: State, actor: number, a) {
+function creditorOf(st: State, actor: number, a: VerbArgs['levy']): PartyRef | null {
   if (a.creditor) return a.creditor;
   const p = st.pawns[actor];
   return p && p.household !== null ? hhRef(p.household) : null;
 }
-function levyWhy(st: State, actor: number, a) {
+function levyWhy(st: State, actor: number, a: VerbArgs['levy']) {
   if (!a || !TERMS[a.source]) return 'a levy names its source';
   if (!(a.days > 0)) return 'a levy is of a day of work or more';
   const cr = creditorOf(st, actor, a);
@@ -842,7 +868,7 @@ function split(
   rule = 'fields',
   room: ((id: number) => number) | null = null,
 ): [[number, number][], number] {
-  const hs = [];
+  const hs: { id: number; w: number; r: number; n: number }[] = [];
   for (const fid of st.villages[vid].farmsteads) {
     const f = st.farmsteads[fid],
       hh = f.household === null ? null : st.households[f.household];
@@ -861,7 +887,11 @@ function split(
   while (rest > 0 && open.length) {
     VB.count.routineLots += open.length;
     const F = open.reduce((s, h) => s + h.w, 0),
-      share = open.map((h) => [h, Math.floor((rest * h.w) / F), (rest * h.w) / F - Math.floor((rest * h.w) / F)]);
+      share = open.map((h): [(typeof hs)[number], number, number] => [
+        h,
+        Math.floor((rest * h.w) / F),
+        (rest * h.w) / F - Math.floor((rest * h.w) / F),
+      ]);
     let up = rest - share.reduce((s, x) => s + x[1], 0);
     const order = share
       .slice()
@@ -876,7 +906,7 @@ function split(
     rest = over;
     open = open.filter((h) => h.n < h.r);
   }
-  return [hs.filter((h) => h.n > 0).map((h) => [h.id, h.n]), rest];
+  return [hs.filter((h) => h.n > 0).map((h): [number, number] => [h.id, h.n]), rest];
 }
 // By fields, nothing held back: the levy verb's lots of a levy laid on a village.
 const lotsOf = (st: State, vid: number, D: number) => split(st, vid, D)[0];
@@ -887,7 +917,7 @@ register('levy', {
     const a = c.args,
       creditor = creditorOf(st, c.actor, a),
       due = a.due ?? (a.window ? (a.window[1] + 1) * DAY : undefined),
-      draft = (debtor, days) => ({
+      draft = (debtor: PartyRef, days: number) => ({
         kind: 'days',
         debtor,
         creditor,
@@ -902,16 +932,17 @@ register('levy', {
         ...(a.source === 'routine' ? { enforcer: creditor } : {}),
       });
     // on a village, on top of the levies already laid on its households (design.md, An estate's levy): each lot its own record
-    const parts =
+    const parts: [PartyRef, number][] =
       a.debtor.kind === 'village'
-        ? lotsOf(st, a.debtor.id, a.days).map(([id, n]) => [hhRef(id), n])
+        ? lotsOf(st, a.debtor.id, a.days).map(([id, n]): [PartyRef, number] => [hhRef(id), n])
         : [[a.debtor, a.days]];
     for (const [debtor, n] of parts) {
       const id = Obligations.create(st, draft(debtor, n)),
-        o = st.obligations[id] as DaysObligation;
+        o = levyAt(st, id),
+        w = o.window;
       // one date for all (a routine's work done together, VB-1768): a lot of n days is n adults on the window's one day
-      if (o.terms.names === 'together' && o.window)
-        Obligations.setLevy(st, id, { named: Array.from({ length: n }, () => ({ day: o.window[0], pawn: null })) });
+      if (o.terms.names === 'together' && w)
+        Obligations.setLevy(st, id, { named: Array.from({ length: n }, () => ({ day: w[0], pawn: null })) });
       VB.count.leviesLaid++;
     }
   },
@@ -931,7 +962,8 @@ function ask(st: State, hh: Household, c: Cal) {
     summer = c.season === 1,
     plan = planOf(st, 'household', hh.id),
     whole = (o: DaysObligation) => Math.ceil(Obligations.left(o) - 1e-9),
-    n = new Map<number, number>(L.map((o: DaysObligation) => [o.id, 0]));
+    n = new Map<number, number>(L.map((o: DaysObligation) => [o.id, 0])),
+    got = (o: DaysObligation) => n.get(o.id) ?? 0;
   let short = plan && plan.fit && plan.fit.short > 0 ? Math.ceil(plan.fit.short / OUTER.hours - 1e-9) : 0;
   for (const o of L) {
     VB.count.leviesAsked++;
@@ -941,10 +973,9 @@ function ask(st: State, hh: Household, c: Cal) {
   const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
   while (!summer && short > 0) {
     let best = null;
-    for (const o of shared)
-      if (n.get(o.id) < whole(o) && (!best || whole(o) - n.get(o.id) > whole(best) - n.get(best.id))) best = o;
+    for (const o of shared) if (got(o) < whole(o) && (!best || whole(o) - got(o) > whole(best) - got(best))) best = o;
     if (!best) break;
-    n.set(best.id, n.get(best.id) + 1);
+    n.set(best.id, got(best) + 1);
     short--;
   }
   for (const o of L) {
@@ -952,7 +983,7 @@ function ask(st: State, hh: Household, c: Cal) {
     if (end < c.day) continue; // overdue (its due before today): no window is opened for it, it waits to be pressed (VB-2088)
     Obligations.setLevy(st, o.id, {
       window: [c.day, end],
-      asked: Math.max(n.get(o.id), o.named.length), // the days named still to come stay asked
+      asked: Math.max(got(o), o.named.length), // the days named still to come stay asked
     });
   }
 }
@@ -964,7 +995,14 @@ VB.counter(
 // ---- naming: the levied head's rule, or the verb name ----
 // What naming day d displaces of household hh's windowed work, by its head's reckoning: for each open task whose window (sim/windows
 // windowEnd) is still open on d, the hours of it left past what the household's hands can do from d to the window's end less the day's.
-function displaced(st: State, hh: Household, c: Cal, d, cap, by?) {
+function displaced(
+  st: State,
+  hh: Household,
+  c: Cal,
+  d: number,
+  cap: number,
+  by?: (kind: string, hours: number) => void,
+) {
   const dy = c.season * SEASON_DAYS + c.sday + (d - c.day);
   let n = 0;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -1000,7 +1038,7 @@ function adultFor(st: State, hh: Household, d: number | undefined) {
 const SWITCH = { calendar: false };
 function nameDays(st: State, o: DaysObligation, D: number) {
   const hh = st.households[o.debtor.id];
-  if (!hh || hh.dissolved || o.terms.names === 'together') return; // one date for all: the alderman's (VB-1768)
+  if (!hh || hh.dissolved || o.terms.names === 'together' || !o.window) return; // one date for all: the alderman's (VB-1768)
   const byLevier = o.terms.names === 'levier',
     actor = byLevier ? agentOf(st, o.creditor) : hh.holder,
     from = Math.max(D + o.terms.notice, o.window[0]),
@@ -1028,7 +1066,7 @@ function nameDays(st: State, o: DaysObligation, D: number) {
 }
 // Why `actor` cannot name day args.day of levy id (for args.pawn, or null: picked on the day), or null; with args.from, a day named
 // moved to another (the ladder's second rung, VB-1769).
-function nameWhy(st: State, actor: number, id: number, a) {
+function nameWhy(st: State, actor: number, id: number, a: VerbArgs['name']) {
   const o = st.obligations && (st.obligations[id] as DaysObligation);
   if (!o || o.kind !== 'days' || !Obligations.isLive(o)) return `there are no days owed under ${id}`;
   if (!o.window) return 'no day of it is asked yet';
@@ -1055,7 +1093,7 @@ VB.counter(
 register('name', {
   check: (st: State, c) => nameWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       day = c.args.day,
       rest = o.named.filter((e) => e.day !== c.args.from);
     Obligations.setLevy(st, o.id, {
@@ -1072,13 +1110,14 @@ register('name', {
 // days are named by the default author only once the window has no more days left than the days unnamed and the notice.
 function namesNow(st: State, o: DaysObligation, D: number) {
   if (o.terms.names !== 'levied' || SWITCH.calendar) return true;
+  if (!o.window) return false; // never: only a levy asked has days to name
   const hh = st.households[o.debtor.id],
     head = hh ? hh.holder : null;
   return head === null || !unplanned(st, head) || o.window[1] - D + 1 <= unnamed(st, o) + o.terms.notice;
 }
 // The pawn of household hh sent on day named e of levy o, once its head's ladder has answered (keepDay), or null: the one named, or
 // where it cannot come and the terms allow (or none was named), another adult; none where nobody can (the day stays owed).
-function sentOf(st: State, o: DaysObligation, e, by: number) {
+function sentOf(st: State, o: DaysObligation, e: Named, by: OnDuty) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved) return null;
   const ok = (id: number) => comes(st, hh, id, by);
@@ -1088,7 +1127,7 @@ function sentOf(st: State, o: DaysObligation, e, by: number) {
 }
 // ---- the ladder before a breach (VB-1769; design.md, Outer levies, The terms, the ladder and the breach) ----
 // An adult of hh who can come today: able, not ill, at home (not away), not on another levy's duty today.
-const comes = (st: State, hh: Household, id: number, by) =>
+const comes = (st: State, hh: Household, id: number, by: OnDuty) =>
   able(st, hh, id) && !st.pawns[id].ill && !!st.agents[id] && st.agents[id].away === undefined && !(by && by[id]);
 VB.counter(
   'outerCost',
@@ -1099,7 +1138,7 @@ VB.counter(
 // open on d, the hours the day takes from it past what the household's levied hours to the window's end less the day's cover, times
 // its yield over its hours left (a field's crop, sim/estimate fieldYield; a task due today, a ration a member); weighed by
 // OUTER.hunger below its floor. The hours the day takes: the day's, at most the adult's own levy that day.
-function costOf(st: State, hh: Household, d, id: number = null) {
+function costOf(st: State, hh: Household, d: number, id: number | null = null) {
   VB.count.outerCost++;
   const c = cal(st.t),
     dy = c.season * SEASON_DAYS + c.sday + (d - c.day),
@@ -1129,7 +1168,7 @@ const CANNOT = 1e6;
 // W: the day's worth to the levier of o on day d, by its agent's reckoning: the keep's, the work at risk a day's hands would save his
 // household's own plan (costOf, on his household); a routine's, a debt's, a patron's, a due's, the day's worth (a routine's lots
 // weighed against its work left wait for VB-1768).
-function worthTo(st: State, o: DaysObligation, d) {
+function worthTo(st: State, o: DaysObligation, d: number) {
   if (o.source === 'keep' && o.creditor.kind === 'household') {
     const cr = st.households[o.creditor.id];
     return cr && !cr.dissolved ? costOf(st, cr, d) : 0;
@@ -1138,7 +1177,7 @@ function worthTo(st: State, o: DaysObligation, d) {
 }
 // The agent of levy o's levier grants an ask for a day (a release, or its transfer) by need and opinion: when K × (1 + its opinion of
 // the asker's head) > W + the goodwill that head already owes it; the same rule lets a breach be forgiven (the agent's planning day).
-function grants(st: State, o: DaysObligation, agent, head: number, K, d) {
+function grants(st: State, o: DaysObligation, agent: number | null | undefined, head: number, K: number, d: number) {
   if (agent === null || agent === undefined || !st.pawns[agent] || !st.pawns[agent].alive) return false;
   const G = Math.max(0, balance(st, agent, head));
   return K * (1 + opinionOf(st, agent, head)) > worthTo(st, o, d) + G;
@@ -1160,7 +1199,7 @@ VB.counter(
 // whose K is least, where it is below the day's worth; (2) name another day of the window whose K is below it; (3) ask the levier's
 // agent for a release; (4) commute, where the terms give a rate, K passes it and the household holds it above its floor; (5) breach,
 // when K > B; else the day is kept as named. A head on its own commands had the decision point `keep` before the day.
-function keepDay(st: State, o: DaysObligation, e, by: number) {
+function keepDay(st: State, o: DaysObligation, e: Named, by: OnDuty) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved) return;
   const D = e.day,
@@ -1171,8 +1210,8 @@ function keepDay(st: State, o: DaysObligation, e, by: number) {
   let K = first !== undefined && first !== null && comes(st, hh, first, by) ? costOf(st, hh, D, first) : CANNOT;
   if (K <= W || head === null || !st.pawns[head] || !st.pawns[head].alive) return;
   VB.count.ladderTried++;
-  const act = (verb, args, target = o.id) =>
-    issue(st, { actor: head, verb, target, args: { day: D, ...args }, source: 'planner' }) === true;
+  const act = <V extends Verb>(verb: V, args: VerbArgs[V], target = o.id) =>
+    issue(st, { actor: head, verb, target, args: { day: D, ...args }, source: 'planner' } as Command) === true;
   const still = () => o.named.some((x) => x.day === D);
   // (1) another adult
   if (o.terms.substitute) {
@@ -1187,7 +1226,7 @@ function keepDay(st: State, o: DaysObligation, e, by: number) {
     if (best !== null && K === CANNOT) K = bk; // what keeping it costs is then what sending the next adult costs
   }
   // (2) another day, where the levied names and the notice allows: the first whose K is below the day's worth
-  if (o.terms.names === 'levied') {
+  if (o.terms.names === 'levied' && o.window) {
     const taken = new Set();
     for (const x of Obligations.due(st, hhRef(hh.id), 'debtor', 'days')) for (const y of x.named) taken.add(y.day);
     for (let d = Math.max(D + o.terms.notice, o.window[0]); d <= o.window[1]; d++) {
@@ -1224,12 +1263,13 @@ function keepDay(st: State, o: DaysObligation, e, by: number) {
 const namedOn = (o: DaysObligation, day: number) => o.named.find((e) => e.day === day) || null;
 const without = (o: DaysObligation, day: number) => o.named.filter((e) => e.day !== day);
 // Why `actor` may not act on day a.day of levy id on the levied side (substitute, commute, breach), or null: only its levied head.
-function leviedWhy(st: State, actor: number, id: number, a) {
+function leviedWhy(st: State, actor: number, id: number, a: { day?: number } | undefined) {
   const o = st.obligations && (st.obligations[id] as DaysObligation);
   if (!o || o.kind !== 'days' || !Obligations.isLive(o)) return `there are no days owed under ${id}`;
   const hh = o.debtor.kind === 'household' ? st.households[o.debtor.id] : null;
   if (!hh || hh.dissolved || hh.holder !== actor) return 'only the levied head acts on its days';
-  if (!a || !Number.isInteger(a.day) || !namedOn(o, a.day)) return 'no adult is named for that day';
+  if (!a || typeof a.day !== 'number' || !Number.isInteger(a.day) || !namedOn(o, a.day))
+    return 'no adult is named for that day';
   return null;
 }
 VB.counter(
@@ -1241,13 +1281,13 @@ register('substitute', {
   check: (st: State, c) => {
     const why = leviedWhy(st, c.actor, c.target, c.args);
     if (why) return why;
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       hh = st.households[o.debtor.id];
     if (!o.terms.substitute) return 'its terms send the one named, and no other';
     return able(st, hh, c.args.pawn) ? null : 'no adult of that household can come';
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target] as DaysObligation;
+    const o = levyAt(st, c.target);
     Obligations.setLevy(st, o.id, {
       named: o.named.map((e) => (e.day === c.args.day ? { day: e.day, pawn: c.args.pawn } : e)),
     });
@@ -1263,7 +1303,7 @@ register('commute', {
   check: (st: State, c) => {
     const why = leviedWhy(st, c.actor, c.target, c.args);
     if (why) return why;
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       rate = o.terms.commute;
     if (rate === null || rate === undefined) return 'its terms take the day, not goods for it';
     const cr = o.creditor.kind === 'household' ? st.households[o.creditor.id] : null;
@@ -1271,7 +1311,7 @@ register('commute', {
     return Stores.grainOf(st.households[o.debtor.id]) >= rate ? null : `the household does not hold ${rate} rations`;
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       hh = st.households[o.debtor.id],
       n = Math.min(1, Obligations.left(o));
     Obligations.setLevy(st, o.id, { named: without(o, c.args.day) });
@@ -1286,14 +1326,14 @@ register('commute', {
 // member's own levy is the other): its onBreach booked at once, the day's worth the head owes the levier's agent, opinion following;
 // a debt's day stays owed (named again), any other's is struck. Told in the record with K and B; the agent answers at its next
 // planning day.
-function breachWhy(st: State, actor: number, a) {
+function breachWhy(st: State, actor: number, a: BreachArgs) {
   return (
     leviedWhy(st, actor, a.levy, a) || (a.K !== undefined && !(a.K >= 0) ? 'a breach carries its reckoning' : null)
   );
 }
 VB.counter('dayBreached', 'Days of an outer levy breached by the levied head (sim/levies breach, VB-1769)');
-function breach(st: State, actor: number, a) {
-  const o = st.obligations[a.levy] as DaysObligation,
+function breach(st: State, actor: number, a: BreachArgs) {
+  const o = levyAt(st, a.levy),
     hh = st.households[o.debtor.id],
     agent = agentOf(st, o.creditor),
     K = Math.min(CANNOT, a.K ?? costOf(st, hh, a.day)),
@@ -1333,13 +1373,13 @@ register('release', {
   check: (st: State, c) => {
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       a = c.args || {};
     if (Number.isInteger(a.day)) return namedOn(o, a.day) ? null : 'no adult is named for that day';
     return a.days > 0 && a.days <= Obligations.left(o) + 1e-9 ? null : 'a release names a day or the days let go';
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       a = c.args;
     if (Number.isInteger(a.day)) Obligations.setLevy(st, o.id, { named: without(o, a.day) });
     Obligations.forgive(st, o.id, c.actor, Number.isInteger(a.day) ? Math.min(1, Obligations.left(o)) : a.days);
@@ -1356,7 +1396,7 @@ register('transfer', {
   check: (st: State, c) => {
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       a = c.args || {},
       to = Number.isInteger(a.to) ? st.households[a.to] : null,
       from = st.households[o.debtor.id];
@@ -1376,8 +1416,9 @@ register('transfer', {
       : 'a day is lent within the village';
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       e = namedOn(o, c.args.day);
+    if (!e) return; // never: the check found the day named
     Obligations.setLevy(st, o.id, { named: without(o, e.day) });
     Obligations.forgive(st, o.id, c.actor, Math.min(1, Obligations.left(o)));
     const id = Obligations.create(st, {
@@ -1409,13 +1450,14 @@ register('forgive', {
     if (Enforcement.isDebt(st, c.target)) return Enforcement.forgiveWhy(st, c);
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
-    const o = st.obligations[c.target] as DaysObligation;
+    const o = levyAt(st, c.target);
     return o.breaches.some((b) => b.day === (c.args && c.args.day)) ? null : 'there is no breach of that day to answer';
   },
   run: (st: State, c) => {
     if (Enforcement.isDebt(st, c.target)) return Enforcement.forgiveDebt(st, c);
-    const o = st.obligations[c.target] as DaysObligation,
+    const o = levyAt(st, c.target),
       b = o.breaches.find((x) => x.day === c.args.day);
+    if (!b) return; // never: the check found the breach
     Obligations.setLevy(st, o.id, { breaches: o.breaches.filter((x) => x !== b) });
     if (st.pawns[b.by].alive && st.pawns[c.actor].alive) bookGoodwill(st, b.by, c.actor, OUTER.worth);
     VB.count.breachForgiven++;
@@ -1457,7 +1499,7 @@ VB.counter('releaseGranted', "Asks for an outer levy's day granted, by release o
 // A grant: by transfer where the basis asks it, or where the agent holds an ask for hands from another household of the village
 // (sim/hands); else a release; either booked as the agent's goodwill.
 function askSettle(st: State, o: Offer) {
-  const L = st.obligations[o.wants.levy] as DaysObligation;
+  const L = levyAt(st, o.wants.levy);
   if (!Obligations.isLive(L) || !namedOn(L, o.wants.day)) return 'the day is answered already';
   let to = o.basis === 'transfer' ? o.wants.to : null;
   if (to === null)
@@ -1466,7 +1508,8 @@ function askSettle(st: State, o: Offer) {
         to = x.household;
         break;
       }
-  const by = (verb, args) => issue(st, { actor: o.to, verb, target: L.id, args, source: 'planner' });
+  const by = <V extends Verb>(verb: V, args: VerbArgs[V]) =>
+    issue(st, { actor: o.to, verb, target: L.id, args, source: 'planner' } as Command);
   const r =
     to !== null && by('transfer', { day: o.wants.day, to }) === true ? true : by('release', { day: o.wants.day });
   if (r !== true) return r;
@@ -1475,7 +1518,7 @@ function askSettle(st: State, o: Offer) {
   return true;
 }
 const askWords = (st: State, o: Offer) => {
-  const L = st.obligations[o.wants.levy] as DaysObligation;
+  const L = levyAt(st, o.wants.levy);
   return `an ask by ${fullName(st.pawns[o.from])} to be let off a day of ${L ? L.source : 'days'} owed`;
 };
 for (const name of ['release', 'transfer'])
@@ -1485,8 +1528,7 @@ for (const name of ['release', 'transfer'])
     wait: () => 1,
     check: askCheck,
     answers: (st: State, o: Offer) => [{ key: 'agent', by: o.to, yes: null }],
-    weigh: (st: State, o: Offer) =>
-      grants(st, st.obligations[o.wants.levy] as DaysObligation, o.to, o.from, o.wants.K, o.wants.day),
+    weigh: (st: State, o: Offer) => grants(st, levyAt(st, o.wants.levy), o.to, o.from, o.wants.K, o.wants.day),
     settle: askSettle,
     what: askWords,
   });
@@ -1554,9 +1596,9 @@ VB.counter(
 );
 // The routine's days on duty of the day past d (a work day's are judged at its end, sim/workdays): one on duty that worked none of
 // its hours while the village's tasks stood breached it; where the village had none to give, its day is released by the alderman.
-function dayPast(st: State, d) {
+function dayPast(st: State, d: DaysToday) {
   for (const [id, e] of Object.entries(d.by)) {
-    const o = st.obligations[e[0]] as DaysObligation;
+    const o = levyAt(st, e[0]);
     VB.count.routineMissed++;
     if (o.source !== 'routine' || e[1] > 1e-9 || !Obligations.isLive(o) || o.terms.names === 'together') continue;
     let work = false;
@@ -1588,7 +1630,7 @@ function step(st: State) {
     if (d) dayPast(st, d);
     d = Days.begin(st, D);
     for (const id of (st.obligationsDue || []).slice()) {
-      const o = st.obligations[id];
+      const o = (st.obligations || [])[id]; // a due id names a record
       if (o.kind !== 'days') continue;
       VB.count.leviesLooked++;
       // a debt's last day: relaid unless it is a day lent (transfer), or a day of it is named for today (its hours booked as they are
@@ -1611,7 +1653,7 @@ function step(st: State) {
     if (e[1] >= OUTER.hours - 1e-9 && !e[2]) {
       // a load on the road is brought in first, by the rule for a load in hand: the day is given once it is in (VB-1548)
       const ag = st.agents[+id];
-      if (ag && ag.load > 0 && ag.job) continue;
+      if (ag && (ag.load ?? 0) > 0 && ag.job) continue;
       Days.markGiven(st, +id);
       emit(st, 'dayGiven', { pawn: +id });
     }
@@ -1624,7 +1666,7 @@ function step(st: State) {
 //   (sim/meetings, sim/routines chooseRoutines). Written only here.
 // The hours left of routine k's tasks in village v, by the estimate of its alderman `a` (sim/estimate, his skill) or, with none,
 // their hours as posted.
-const estOf = (e) => (Number.isFinite(e.mid) ? e.mid : e.work);
+const estOf = (e: { mid: number; work: number }) => (Number.isFinite(e.mid) ? e.mid : e.work);
 VB.counter(
   'routineWeighed',
   "Village tasks weighed for a routine's hours left, at its lots and at its work done (sim/routines, VB-1768)",
@@ -1640,17 +1682,17 @@ function hoursLeft(st: State, v: Village, k: string | number, a: number | null) 
   return h;
 }
 // The routine lots of season `at` laid so far, by household.
-function hadIn(plan, at: number) {
+function hadIn(plan: VillagePlan, at: number) {
   if (!plan.lotsHad) plan.lotsHad = {};
   return (plan.lotsHad[at] = plan.lotsHad[at] || {});
 }
 // The alderman `a` lays routine k's D days on village v's households, by its custom of lots, at most OUTER.lotMax a household in the
 // season of the window ([first, last] game day); `together`: one date for all, the window's one day. Each lot is a levy (the verb
 // levy) whose `why` is the routine's year step. Returns the days no household could take.
-function layLots(st: State, v: Village, a, k, D: number, window, together) {
+function layLots(st: State, v: Village, a: number, k: string, D: number, window: [number, number], together: boolean) {
   const plan = st.plans.villages.get(v.id),
     at = Math.floor(window[0] / SEASON_DAYS),
-    had = hadIn(plan, at),
+    had = plan ? hadIn(plan, at) : {},
     s = st.cenv && st.cenv.settlements[v.id],
     rule = Customs.lotsRule(st, v.id), // the village's custom: its meeting's choice, else its culture's (VB-1770)
     [lots, rest] = split(st, v.id, D, rule, (id: number) => OUTER.lotMax - (had[id] || 0)),
@@ -1674,22 +1716,23 @@ function layLots(st: State, v: Village, a, k, D: number, window, together) {
 // the meeting, and each routine not done together is sized and laid in lots for the season: the hours left of its tasks over
 // OUTER.hours, rounded up (design.md, Lots). A routine whose tasks are not yet posted at the season's turn (they are posted at the same
 // review, after this) is sized at the first review of the season that finds them, its window from that day.
-function seasonLots(st: State, plan, v: Village, a) {
+function seasonLots(st: State, plan: VillagePlan, v: Village, a: number) {
   const c = cal(st.t),
     at = Math.floor(c.day / SEASON_DAYS);
   if (plan.lotsAt !== at) turnLots(st, plan, v, a, at);
-  const window = [c.day, c.day - c.sday + SEASON_DAYS - 1];
+  const window: [number, number] = [c.day, c.day - c.sday + SEASON_DAYS - 1],
+    given = plan.lotsOf ?? (plan.lotsOf = []); // begun by turnLots
   for (const k of plan.routines) {
-    if (Routines.VILLAGE_ROUTINES[k].together || plan.lotsOf.includes(k)) continue;
+    if (Routines.VILLAGE_ROUTINES[k].together || given.includes(k)) continue;
     const D = Math.ceil(hoursLeft(st, v, k, a) / OUTER.hours - 1e-9);
     if (D > 0) {
-      plan.lotsOf.push(k);
+      given.push(k);
       layLots(st, v, a, k, D, window, false);
     }
   }
 }
 // The season's turn of a village's lots: the work left by last season's routines kept for the meeting, the season's record begun.
-function turnLots(st: State, plan, v: Village, a, at) {
+function turnLots(st: State, plan: VillagePlan, v: Village, a: number, at: number) {
   if (plan.lotsAt !== null) {
     const by = plan.routinesBy + plan.routinesYear;
     if (!plan.routineLeft || plan.routineLeft.by !== by) plan.routineLeft = { by, days: {} };
@@ -1700,11 +1743,12 @@ function turnLots(st: State, plan, v: Village, a, at) {
   }
   plan.lotsAt = at;
   plan.lotsOf = [];
-  for (const s in plan.lotsHad || {}) if (+s < at) delete plan.lotsHad[s];
+  const had = plan.lotsHad;
+  if (had) for (const s in had) if (+s < at) delete had[s];
 }
 // At a village's review: a routine whose work is done (no hours of its tasks left) has its lots' days left released by the alderman,
 // and those of its households on duty today go home (design.md, Lots).
-function releaseDone(st: State, plan, v: Village, a) {
+function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
   const L = Obligations.due(st, { kind: 'village', id: v.id }, 'creditor', 'days');
   if (!L.length) return;
   const done = new Map();
@@ -1730,7 +1774,7 @@ on('workdayCalled', (st: State, { v, actor, days, day }) => layLots(st, v, actor
 // A household levied for a work day that stayed away (sim/workdays judge): its breach.
 on('workdayMissed', (st: State, { o, day, why, n }) => missedDay(st, o, day, why, n));
 // The levies body party lays and bears (VB-1767), read through the actor view: {lays, bears}, each a copy with its terms.
-function leviesOf(st: State, party) {
+function leviesOf(st: State, party: PartyRef) {
   const copy = (o: DaysObligation) => ({
     id: o.id,
     source: o.source,

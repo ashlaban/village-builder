@@ -197,7 +197,7 @@ export interface State {
   /** @state src/sim/obligations.ts:32 */
   obligationsBy?: any;
   /** @state src/sim/days.ts:48 */
-  daysToday?: any;
+  daysToday?: DaysToday;
   /** @state src/sim/decisions.ts:4 */
   decisionLog?: any[];
   lastMeeting?: number;
@@ -852,7 +852,7 @@ export interface Agent {
   /** @state src/sim/legs.ts:18 */
   leg?: any;
   /** @state src/sim/levies.ts:231 */
-  book?: any;
+  book?: DayBook;
   basis?: string | null;
   load?: number;
   /** @state src/sim/agents.ts:799 */
@@ -1086,11 +1086,11 @@ export interface HouseholdPlan extends PlanBase {
   counted: number | null;
   head?: { pawn: number; since: number; bias: Record<string, number> } | null;
   levies: { at: number; of: Record<number, any[]> } | null;
-  tally: { at: number; of: Record<number, number[]>; year: any; last?: any } | null;
+  tally: LevyTally | null;
   day: any;
   build: { tile: number; kind: string | null } | null;
-  budget: any;
-  fit: any;
+  budget: Budget | null;
+  fit: Fit | null;
   outlook: any;
   weighed: Record<string, number> | null;
   grants: any;
@@ -1098,6 +1098,53 @@ export interface HouseholdPlan extends PlanBase {
   want: any;
   aim: any;
   chosen: any;
+}
+// The pawns on duty today (sim/days, @state st.daysToday): {day, by: {pawn id: [obligation id, hours worked today, 1 once its day
+// is given]}}.
+export interface DaysToday {
+  day: number;
+  by: Record<number, [number, number, number]>;
+}
+// A pawn's book of its working hours (sim/levies, @state agent.book; VB-1761): the day open (null before the first), the tick booked
+// to, its hands and levy that day, its six parts (PARTS) and the days behind ([day, hands, levy, ...six parts], newest first); the
+// goodwill gathered toward its head (gw, gwTo: VB-1779).
+export interface DayBook {
+  day: number | null;
+  at: number;
+  hands: number;
+  levy: number | null;
+  p: number[] | null;
+  past: (number | null)[][];
+  gw?: number;
+  gwTo?: number;
+}
+// A household's season's tally of hours by member ([demanded, taken, given]), the year's count and the season before (sim/levies,
+// @state plan.tally).
+export interface LevyTally {
+  at: number;
+  of: Record<string, number[]>;
+  year: { at: number; of: Record<string, number[]> };
+  last?: { at: number; of: Record<string, number[]> };
+}
+// A household's labour budget for a season (sim/levies, @state plan.budget; VB-1778).
+export interface Budget {
+  at: number;
+  from: number;
+  sig: string;
+  weeks: number[];
+  total: number;
+  outer: number;
+}
+// How a household's season fits its labour budget (sim/levies, @state plan.fit; VB-1778): help [[step id, routine, from, until,
+// hours]], lowered {store: units}, demand (hours) where it is short.
+export interface Fit {
+  at: number;
+  short: number;
+  week: number;
+  servant?: number;
+  help?: [number, string, number, number, number][];
+  lowered?: Record<string, number>;
+  demand?: number;
 }
 // A village's standing plan: its routines this year (sim/routines) and their lots (sim/levies), the proposals before its meeting.
 export interface VillagePlan extends PlanBase {
@@ -1251,7 +1298,7 @@ export interface VerbArgs {
   auto: { on?: any };
   beginCottage: Record<string, any>;
   blaze: { from?: any; to?: any };
-  breach: { hours?: any; levy?: any };
+  breach: { day?: any; hours?: any; K?: any; levy?: any };
   call: { demand?: any; key?: any; member?: any; urgent?: any };
   callAle: Record<string, any>;
   callAt: Record<string, any>;
