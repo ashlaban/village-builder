@@ -304,7 +304,7 @@ function layout(st: State, id: number, entries, who = id) {
   });
   const routine = [],
     plan = [],
-    left = [];
+    left: number[] = [];
   if (pp)
     for (const k of pp.routine)
       routine.push({ kind: k, hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home, who).hours });
@@ -316,8 +316,8 @@ function layout(st: State, id: number, entries, who = id) {
       !!mark && (goalOf(tk) ? mark.goal === tk.kind && mark.site === tk.site : !mark.goal && underWay === tk.key);
   // each task's parts (a task by key: its job; a task at a tile: its steps left), the part laid now and its hours left
   const parts = [],
-    part = [],
-    pleft = [],
+    part: number[] = [],
+    pleft: number[] = [],
     frost = pp && pp.tasks.some((tk) => tk.kind === 'harvest' || tk.kind === 'farmstead') ? frostExpected(st) : null;
   if (pp)
     for (const tk of pp.tasks) {
