@@ -112,7 +112,11 @@ const islandJob = (j) =>
 const DUE_RULES = WINDOWED.map((k) => [[k, KINDS[k].available]]);
 // What a member without a task asks: the household's kinds but those the due-queue opens.
 const unwindowed = (rules) => rules.filter((e) => !WINDOWED.includes(e[0]));
-const LOOK = { farm: unwindowed(ASK.farm), farmAfterPlans: unwindowed(ASK.farmAfterPlans), fieldAt: {} };
+const LOOK = {
+  farm: unwindowed(ASK.farm),
+  farmAfterPlans: unwindowed(ASK.farmAfterPlans),
+  fieldAt: {} as typeof ASK.fieldAt,
+};
 for (const [g, rules] of Object.entries(ASK.fieldAt)) {
   const kept = unwindowed(rules);
   if (kept.length) LOOK.fieldAt[g] = kept;

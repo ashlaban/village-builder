@@ -405,7 +405,7 @@ const ASK = {
   // open step of the one under way and the field kinds of each one's stage, while the meeting chose them
   village: ['mend', 'green', 'workfence', commonWork].map(rule),
   island: [plotWork, claimWork, Building.stakedWork, Building.timberWork, 'boothwater'].map(rule), // a booth's water: VB-1601
-  fieldAt: {},
+  fieldAt: {} as Record<string, ReturnType<typeof rule>[]>,
   stages: M_sim_fieldwork.STAGES, // the field stages each field kind is asked at (VB-1820)
 };
 // VB-359, VB-300, sim/carts (a boat or a cart is a project's step), VB-139 (hunting roe deer), VB-390 (a cow led home, sim/exchange)
