@@ -195,7 +195,7 @@ const yard = (st: State, f: Farmstead) => ({
   y: st.w.hy[f.house] + 20,
 });
 // A wedding (sim/lifecycle, wed): the day after, at the couple's farm, the couple, their household and the near kin of both.
-function wedding(st: State, m, f: Farmstead, home) {
+function wedding(st: State, m: number, f: number, home: number) {
   const hh = st.households[home],
     farm = st.farmsteads[hh.farmstead];
   const g = guests(st, farm, [m, f, ...hh.members, ...kinNear(st, m), ...kinNear(st, f)]);

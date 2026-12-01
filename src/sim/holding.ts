@@ -50,7 +50,7 @@ const mayHoldFarm = (st: State, id: number, way: string) => barredWhy(st, id, wa
 // Who goes with a new holder to its farm (the start in life every way shares): the holder, its living spouse, `followers` (settlers' kin),
 // then the children under 18 of any of them who live in one of their homes and hold no farm, nor are its ward (who stays with the farm it
 // is heir to), holder first.
-function goesWith(st: State, holder: number, followers = []) {
+function goesWith(st: State, holder: number, followers: number[] = []) {
   const all = [holder],
     sp = spouseOf(st, holder);
   if (sp !== null && st.pawns[sp].alive) all.push(sp);

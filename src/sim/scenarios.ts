@@ -616,7 +616,7 @@ function moveBefore(R: Kit, farmsteads: Farmstead[], by: number) {
 }
 // The record's history before the start: births, deaths and marriages of the people on record, in time order.
 function recordBefore(st: State) {
-  const before: [number, object][] = [];
+  const before: [number, Parameters<typeof record>[1]][] = [];
   for (const p of st.pawns) {
     const hh = p.household !== null && p.household !== undefined ? atHousehold(st, st.households[p.household]) : {};
     before.push([p.born, { kind: 'born', pawn: p.id, other: p.mother, ...(p.died === null ? hh : {}) }]);
@@ -628,7 +628,7 @@ function recordBefore(st: State) {
     if (hh.holder !== null && !hh.dissolved)
       before.push([st.t, { kind: 'holds', pawn: hh.holder, ...atHousehold(st, hh) }]);
   before
-    .map(([t, ev], i): [number, object, number] => [t, ev, i])
+    .map(([t, ev], i): [number, Parameters<typeof record>[1], number] => [t, ev, i])
     .sort((a, b) => a[0] - b[0] || a[2] - b[2])
     .forEach(([t, ev]) => record(st, ev, t));
 }

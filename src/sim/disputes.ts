@@ -1,5 +1,5 @@
 // @sys sim/disputes [material]: two or more claims on one tile, settled by the "Disputed claims" custom: each claim's speaker and support, the
-import type { State } from '../types.ts';
+import type { Pawn, State } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { kinship, membersOf, voiceOf } from './records.ts';
 import { tieOf } from './ties.ts';
@@ -13,11 +13,11 @@ const speaker = (st: State, by) =>
   by.type === 'pawn' ? by.id : by.type === 'household' ? st.households[by.id].holder : null;
 // Voice-weighted support for each claim at the meeting of village vid: a village's claim has its own voices (meetings of two villages);
 // a pawn's or household's has the voices of vid, each weighted by its tie to the speaker (the speaker's own voice counts in full).
-function support(st: State, claims, vid: number) {
+function support(st: State, claims, vid: number | null | undefined) {
   const env = st.cenv,
     voiced = (sid: number) =>
       membersOf(st, sid)
-        .map((p) => [p, voiceOf(st, p, env.settlements[sid]) * p.standing])
+        .map((p): [Pawn, number] => [p, voiceOf(st, p, env.settlements[sid]) * p.standing])
         .filter(([, v]) => v > 0);
   const here = vid === null || vid === undefined ? [] : voiced(vid);
   return claims.map((c) => {
@@ -29,10 +29,10 @@ function support(st: State, claims, vid: number) {
 }
 // The score of each claim under a rule, higher wins; ties go to the first claim. ctx: {lastHolder (pawn id or null), village (id of the
 // meeting that settles it)}.
-function scores(st: State, claims, rule: string, ctx = {}) {
+function scores(st: State, claims, rule: string, ctx: { lastHolder?: number | null; village?: number | null } = {}) {
   if (rule === 'strongest') return claims.map((c) => strength(st, c));
   if (rule === 'kin') {
-    const memo = new Map(),
+    const memo = new Map<string, number>(),
       last = ctx.lastHolder ?? null;
     return claims.map((c) => {
       const sp = speaker(st, c.by);

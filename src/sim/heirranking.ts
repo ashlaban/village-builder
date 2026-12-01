@@ -55,6 +55,7 @@ function bloodLine(st: State, line, cu, homeId: number | null, nested: boolean) 
     const lp = st.pawns[anc];
     if (lp.father === null && lp.mother === null) break;
     const parent = lp.father !== null ? lp.father : lp.mother;
+    if (parent === null) break; // one of them is on record (above)
     for (const s of order(childrenOf(st, parent).filter((q) => q !== anc))) {
       if (seen.has(s)) continue;
       seen.add(s);
