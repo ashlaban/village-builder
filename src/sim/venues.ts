@@ -167,7 +167,7 @@ function aleEnds(st: State, o, present, far) {
 const riteDay = (c) => RITE.days.some((d) => c.season === d[0] && c.sday >= d[1] && c.sday <= d[1] + RITE.spread);
 // A village's own three rite days (VB-775; design.md, The season's rite: On a village's own days), drawn once, the first time it is
 // asked about, from the occasions stream: one within RITE.spread days after each of RITE.days. Plain data on the village.
-function riteDaysOf(st: State, v) {
+function riteDaysOf(st: State, v: Village) {
   // lint-allow: owner sim/venues draws its villages' rite days
   if (!v.riteDays) v.riteDays = RITE.days.map((d) => d[1] + Math.floor(rnd(st.rng.occasions) * (RITE.spread + 1)));
   return v.riteDays;

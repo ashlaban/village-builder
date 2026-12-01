@@ -209,7 +209,7 @@ function sendWhy(st: State, actor, id: number, v) {
     h = st.pawns[actor];
   if (!q) return `there is no pawn ${id}`;
   if (id === actor || spokesmanOf(st, id) !== actor) return `${fullName(h)} does not speak for ${fullName(q)}`;
-  const a = (m) => st.agents[m],
+  const a = (m: number) => st.agents[m],
     hands = st.households[h.household].members.filter((m: number) => {
       const x = st.pawns[m];
       return m !== id && x.alive && !x.retired && age(st, x) >= MARRIAGE.womenFrom && a(m) && a(m).away === undefined;

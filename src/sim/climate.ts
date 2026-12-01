@@ -75,7 +75,7 @@ function curve(lat: number) {
 }
 // The day's mean on day doy (0-based) at a latitude, in a winter of warmth `warmth` (-1 hard to 1 mild, sim/weather's draw): the
 // winter's warmth moves the cold half of the year only, by up to C.swing at its coldest.
-function temp(lat, warmth, doy) {
+function temp(lat: number, warmth: number, doy: number) {
   const { mean, amp } = curve(lat),
     c = Math.cos((2 * Math.PI * (doy - COLDEST)) / YEAR_DAYS);
   return mean - amp * c + (c > 0 ? C.swing * warmth * c : 0);
@@ -139,7 +139,7 @@ const atOf = (e) => e.at;
 const DATE_HOUR = 4;
 const dayStart = (year: number, k: number) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
 // The winter that begins this autumn (`year`, in a winter of warmth `warmth`), reckoned for every band: its dates go into the queue.
-function reckon(st: State, year: number, warmth) {
+function reckon(st: State, year: number, warmth: number) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
   const w = st.w,
     bands = [],

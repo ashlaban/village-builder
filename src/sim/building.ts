@@ -271,7 +271,7 @@ function stakedWork(st: State, holder, at, c: Cal, post) {
 }
 // Why the maker of booth `bid` cannot let pawn `id` in, or null (VB-984): only the pawn who staked it says whom it sleeps, before it is
 // built (its plan's guests) and after (the booth's); its own household needs no leave.
-function letInWhy(st: State, actor, bid, id: number) {
+function letInWhy(st: State, actor: number, bid: number | undefined, id: number) {
   const b = st.booths.find((x) => x.id === bid) || null,
     plan = b ? null : stakedId(st, bid);
   if (!b && !plan) return `there is no booth ${bid}`;
@@ -306,7 +306,7 @@ register('raiseBooth', {
   },
 });
 // Why pawn `actor` cannot give up booth `bid`, or null: it staked it, and it is not yet raised.
-function dropBoothWhy(st: State, actor, bid) {
+function dropBoothWhy(st: State, actor: number, bid: number | undefined) {
   const plan = stakedId(st, bid);
   if (!plan) return st.booths.some((b) => b.id === bid) ? `booth ${bid} stands already` : `no booth ${bid} is staked`;
   return plan.holder.id === actor ? null : `pawn ${actor} did not stake booth ${bid}`;
@@ -451,7 +451,7 @@ function stoneSource(st: State, f: Farmstead, hew) {
     const c = list
       .sort((a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1])
       .slice(0, 6)
-      .find((e) => near(e[1]));
+      .find((e: number[]) => near(e[1]));
     return c ? c[1] : -1;
   };
   const pick = first(picks),

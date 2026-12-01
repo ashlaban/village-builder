@@ -121,7 +121,7 @@ function setWish(st: State, id: number, kind: string, value) {
   let rank = rankOf(p),
     farm = w ? w.farm : null,
     partner = w ? w.partner : null;
-  const leaveAgain = (r) =>
+  const leaveAgain = (r: string | string[]) =>
     LEAVING.every((x) => !wanted(r, x)) ? LEAVING.reduce((a, x) => place(a, x, 'want'), r) : r;
   if (kind === 'rank') {
     if (!Array.isArray(value) || value.length !== RUNGS.length || RUNGS.some((r) => !value.includes(r)))

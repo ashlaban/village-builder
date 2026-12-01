@@ -16,7 +16,7 @@ function initGates(w: World) {
   w.gate = new Int8Array(w.N).fill(-1);
 }
 // The nearest tile within GATE.way steps of `from` worn to a path or more, by a breadth-first search over land a route may cross; -1.
-function nearestWay(w: World, from) {
+function nearestWay(w: World, from: number) {
   if (!w.worn) return -1;
   const seen = new Set([from]);
   let ring = [from];
@@ -65,7 +65,7 @@ function gateSteps(w: World, house: number, maxSteps: number, side = w.gate ? w.
   const n = w.nb[house * 6 + side],
     out = new Map([[house, 0]]);
   if (n < 0 || !walk(n) || maxSteps < 1) return out;
-  for (const [t, d] of bfs(w, n, maxSteps - 1, (j) => j !== house && walk(j)).dist) out.set(t, d + 1);
+  for (const [t, d] of bfs(w, n, maxSteps - 1, (j: number) => j !== house && walk(j)).dist) out.set(t, d + 1);
   return out;
 }
 // The gate of the house on `house` is moved to side `side` (sim/gateturn, when the work is done).

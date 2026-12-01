@@ -24,7 +24,7 @@ const WATER = { search: 8, marshShy: 0.5, draw: 0.1, hand: 6, child: 3, childUnd
 
 // What tile i costs to cross with no path, no field and no house on it: its biome's cost (sim/walking TERRAIN), a river's tile only at
 // a crossing, as a ford. It reads the generated fields alone, so the walk is the same whatever has been built or worn since.
-const bare = (w, i) =>
+const bare = (w: World, i) =>
   w.water[i] ? Infinity : w.river[i] ? (w.crossing[i] ? TERRAIN.ford : Infinity) : (TERRAIN[w.biome[i]] ?? 1);
 // The walk in hours of every land tile to the nearest source of good water (design.md, Water by the site, The walk to water, as a
 // field): one search outward from every source at once. A river's tile is drawn at where it runs (0); a lake at its bank, half a step
@@ -36,7 +36,7 @@ function walks(w: World) {
     walk = new Float32Array(N).fill(Infinity),
     done = new Uint8Array(N),
     heap = minHeap(walk),
-    open = (i) => {
+    open = (i: number) => {
       const c = bare(w, i);
       return c < Infinity ? c : 1;
     };
@@ -89,7 +89,7 @@ const running = (c: number) => c === FRESH.BROOK || c === FRESH.STREAM || c === 
 // What a household of the farm with its house on `house`, of village v, may draw standing on tile i, a code of FRESH or 0: at a well
 // that is its own (on its house's tile) or its village's (v.well, its tile), at running water on the water's own tile, at a lake from
 // its bank, at marsh on it or at its edge. Good water before marsh where a tile has both.
-function drawnAt(w, i, house, v) {
+function drawnAt(w: World, i: number, house: number, v: Village | null) {
   const c = w.fresh[i];
   if (c === FRESH.WELL) {
     if (i === house || (!!v && v.well === i)) return c;
@@ -221,7 +221,7 @@ function waterOf(st: State, f: Farmstead) {
 // cart (design.md, Carts, At the start).
 // The daily hours a well of its own would cost a house on tile i: the drawing at the door, and the digging at the middle of the
 // ground's band (the head's estimate: never the depth) spread over WELL.payYears; Infinity where no well can be dug.
-const ownWell = (w: World, i, people: number) =>
+const ownWell = (w: World, i: number, people: number) =>
   w.waterDepth[i] < NO_WELL
     ? dayFetch(0, people).hours + bandMid(band(w.waterDepth[i])) / (WELL.payYears * YEAR_DAYS)
     : Infinity;
@@ -238,7 +238,7 @@ const siteFetch = (w: World, i: number, people: number) =>
   );
 // The village a house on tile i would join: the one whose centre is the nearest within SETTLE.centreApart steps, as close farms are
 // one village in play (sim/byhand farmAt); null where it would be a village of its own.
-function joins(st: State, i) {
+function joins(st: State, i: number) {
   let v = null,
     vd = SETTLE.centreApart;
   for (const u of st.villages) {

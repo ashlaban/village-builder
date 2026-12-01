@@ -105,7 +105,7 @@ const SOCIAL = {
 const TIES = SOCIAL.ties;
 // A pawn's ties are stored on its own decay scale: scaleOf puts its stored weights to now (at most 1); tieOf is a's tie to b now.
 const scaleOf = (st: State, p: Pawn) => Math.pow(2, (p.tieT - st.t) / YEAR);
-function tieOf(st: State, a, b) {
+function tieOf(st: State, a, b: number) {
   const p = st.pawns[a],
     w = p.ties.get(b);
   return w === undefined ? 0 : w * scaleOf(st, p);
@@ -150,7 +150,7 @@ function addTie(st: State, a: number, b: number, v: number) {
   const p = st.pawns[a];
   put(st, p, b, (p.ties.get(b) || 0) + v / scaleOf(st, p));
 } // a's tie to b grows by v
-function raiseTie(st: State, a, b, v: number) {
+function raiseTie(st: State, a, b: number, v: number) {
   const p = st.pawns[a],
     w = v / scaleOf(st, p);
   if ((p.ties.get(b) || 0) < w) put(st, p, b, w);

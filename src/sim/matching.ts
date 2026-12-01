@@ -96,7 +96,7 @@ const visitOf = (st: State, p: Pawn) => (p.visited && p.visited.year === roundYe
 // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
 // (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
 // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).
-const metAt = (st: State, a, b) => {
+const metAt = (st: State, a: Pawn, b: Pawn) => {
   const x = a.gathered,
     y = b.gathered;
   return !!x && !!y && x.host === y.host && cal(st.t).year - Math.min(x.year, y.year) <= MARRIAGE.gatheredYears;
@@ -291,7 +291,7 @@ function matchRules(st: State) {
     return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
   };
   // the home's own verdict is kept a home; where it falls short, the stakes of the two who would marry are counted (they only add)
-  const affords = (h, ids = NONE) => {
+  const affords = (h: number, ids = NONE) => {
     if (!means.has(h)) {
       const m = meansOf(st, h);
       means.set(h, m.exempt || m.held >= m.asked);

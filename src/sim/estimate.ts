@@ -90,7 +90,7 @@ function reckoned(s) {
 }
 // Pawn id's skill at a type of work as pawn `head` judges it (VB-1556): the truth where the head's judgement reckons with skill, else the
 // middle, the same for every hand.
-function skillSeen(st: State, head, id: number, type) {
+function skillSeen(st: State, head: number, id: number, type: string) {
   return reckoned(judgement(st, head).skill).skill ? Skills.skillOf(st, id, type) : (Skills.SKILL.middle ?? 0.5);
 }
 // ---- the parts ----
@@ -121,7 +121,7 @@ function rateBelieved(st: State, r, id: number, j, first) {
 }
 // What every judgement reckons with besides role and age: the hand's level at the kind's craft (its word is on an absolute scale, seen by
 // all; VB-360) and the ox team for the task's first hand at a team's work in a household with a team.
-function known(st: State, id: number, j, first) {
+function known(st: State, id: number, j: Job, first: boolean) {
   const craft = KINDS[j.kind].craft;
   let k = craft ? Skills.craftRate(Skills.level(st, id, craft)) : 1;
   if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;

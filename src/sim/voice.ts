@@ -94,7 +94,7 @@ function willing(st: State, h: number, id: number, c: Cal, day = today(st)) {
 }
 // Would head h lighten member id's levy by `hours` a day for the rest of the season: no where its season, from today, would not fit
 // by its weekly comparison less them (sim/levies fitsLess), else by its leaning.
-function lightens(st: State, h, id: number, hours, c: Cal) {
+function lightens(st: State, h: number, id: number, hours: number, c: Cal) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   return Levies.fitsLess(st, hh, id, hours, c) && leaning(st, h, id);

@@ -89,7 +89,12 @@ const meadowBar = (st: State, t, free, built, may) =>
 // The best free tile for a hay meadow within REACH of the house, or -1: open meadow, marsh or heath, not a river or water tile, its
 // village's outland or wilderness (sim/territory) and unused, where farmed land may lie (sim/layout, farmedLand); by site value, near, few stones, beside the
 // farm's meadows, and away from its fields' block. `free`: whether the household may take a tile in (as for chooseTile, sim/fields).
-function chooseMeadow(st: State, f: Farmstead, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
+function chooseMeadow(
+  st: State,
+  f: Farmstead,
+  free = (t: number) => freeFor(st, t, f.village),
+  built = builtTiles(st),
+) {
   const w = st.w,
     own = new Set(f.meadows.map((m) => m.tile)),
     fields = new Set(f.fields.map((fd: Field) => fd.tile));
@@ -111,7 +116,7 @@ function chooseMeadow(st: State, f: Farmstead, free = (t) => freeFor(st, t, f.vi
   }
   return best;
 }
-const mayTake = (st: State, f: Farmstead, hh: Household) => (t) =>
+const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within REACH steps' walk of
 // the house, and fewer than MAX meadows. The check of the head's verb (sim/commands, VB-253).

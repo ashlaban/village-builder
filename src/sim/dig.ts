@@ -27,7 +27,7 @@ const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
 // The goods dug, by deposit: the household's store (hh[good]) and the ledger's good.
 const GOODS = { [DEPOSIT.CLAY]: 'clay', [DEPOSIT.BOG_IRON]: 'bogOre', [DEPOSIT.PEAT]: 'peat' };
 const DUG = Object.values(GOODS); // peat last
-const goodOf = (w: World, i) => (w.deposit ? GOODS[w.deposit[i]] || null : null); // a world made without the ground layers has nothing to dig
+const goodOf = (w: World, i: number) => (w.deposit ? GOODS[w.deposit[i]] || null : null); // a world made without the ground layers has nothing to dig
 const today = (st: State) => Math.floor(st.t / DAY);
 // @state w.depositLeft: the loads left in the tile's deposit (gen/geology describes it); written here once dug
 // @state w.depositFull: Uint16Array per tile; the loads the tile's deposit began with (gen/geology's amount), set at its first digging,
@@ -41,7 +41,7 @@ function marks(w: World) {
 }
 // The loads tile i has left now: w.depositLeft as of its last digging, and for bog iron DIG.regrow a whole year since, up to its first
 // amount (rule 3: read in closed form, no yearly pass). Clay does not grow back; an ENDLESS tile never falls.
-function left(st: State, i) {
+function left(st: State, i: number) {
   const w = st.w,
     n = w.depositLeft ? w.depositLeft[i] : 0;
   if (n === ENDLESS || w.deposit[i] !== DEPOSIT.BOG_IRON || !w.dugDay || !w.dugDay[i]) return n;
@@ -66,7 +66,7 @@ const mayDig = (st: State, hh: Household, f: Farmstead, t: number) => {
   const o = st.owner[t];
   return o === 0 || o === hh.id + 1 || isOutland(st, t, f.village);
 };
-const diggable = (st: State, hh: Household, f: Farmstead, t, good: string) =>
+const diggable = (st: State, hh: Household, f: Farmstead, t: number, good: string) =>
   goodOf(st.w, t) === good && left(st, t) > 0 && mayDig(st, hh, f, t);
 // The trips of peat the household still wants (VB-367): in summer, the shortfall of its fuel pile (wood and peat at PEAT.worth, all
 // peat held, wet or dry) against the winter's goal, in the trips that would fill it; 0 otherwise.

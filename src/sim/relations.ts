@@ -48,7 +48,7 @@ function initRelations(st: State, p: Pawn) {
   p.rel = new Map();
   p.bands = new Map();
 }
-function grow(st: State, a, b, v) {
+function grow(st: State, a: number, b: number, v: number) {
   addTie(st, a, b, v);
   addTie(st, b, a, v);
   touch(st, a, b);
@@ -159,10 +159,10 @@ const bondWord = (st: State, a, b) => {
 const small = (pa: Pawn, pb: Pawn) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
 const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
-  affinity = (st: State, a, b, tie) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
+  affinity = (st: State, a, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
-function opinionAt(st: State, a, b, tie: number) {
+function opinionAt(st: State, a: number, b, tie: number) {
   const pa = st.pawns[a],
     k = bond(st, a, b),
     r = pa.rel.get(b);
@@ -191,7 +191,7 @@ const gratitude = (
   e = pa.goodwill && pa.goodwill.get(b),
   s = e && e.v < 0 ? -goodwillNow(st, e) : 0,
 ) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));
-const opinionOf = (st: State, a, b) => opinionAt(st, a, b, tieOf(st, a, b));
+const opinionOf = (st: State, a, b: number) => opinionAt(st, a, b, tieOf(st, a, b));
 // close friend (1), enemy (-1) or neither (0): entered at SOCIAL.closeFriend and SOCIAL.enemy, left only SOCIAL.back past them
 const bandOf = (was: number, o: number) =>
   o >= SOCIAL.closeFriend || (was === 1 && o >= SOCIAL.closeFriend - SOCIAL.back)
@@ -202,7 +202,7 @@ const bandOf = (was: number, o: number) =>
 // a's opinion of b may have moved: its tie grew (a talk, a job done together, hours at home, the season's kin floor), a memory came, or
 // the season's pass. The band is checked for this pair only; reaching close friends or enemies is a life event of a. A line crossed
 // lazily, as a tie or a memory fades, is told when the pair is next touched, dated then. Returns a's opinion of b as read.
-function touch(st: State, a: number, b) {
+function touch(st: State, a: number, b: number) {
   const bands = st.pawns[a].bands,
     was = bands.get(b) || 0,
     o = opinionOf(st, a, b),
@@ -537,7 +537,7 @@ function setPair(st: State, a, b, v: number) {
   pa.goodwill.set(b, { v, t: st.t });
   pb.goodwill.set(a, { v: -v, t: st.t });
 }
-function dropPair(st: State, a, b) {
+function dropPair(st: State, a, b: number) {
   const ga = st.pawns[a].goodwill,
     gb = st.pawns[b].goodwill;
   if (ga) ga.delete(b);
@@ -565,7 +565,7 @@ function makeRoom(st: State, a) {
   dropPair(st, a, worst);
 }
 // b owes a x rations more (x < 0: a owes b)
-function addGoodwill(st: State, a, b, x: number) {
+function addGoodwill(st: State, a: number, b: number, x: number) {
   if (!Number.isFinite(x) || a === b || !st.pawns[a].alive || !st.pawns[b].alive)
     throw new Error(`goodwill: cannot add ${x} between ${a} and ${b}`);
   if (x === 0) return;

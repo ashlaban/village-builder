@@ -220,7 +220,7 @@ function splitSite(st: State, v: Village, fields) {
   for (const [h] of bfs(w, fields[0], FIELD_REACH, walkable(w)).dist) {
     if (!freeFor(st, h, v.id) || st.used.has(h) || built.has(h) || v.wood.includes(h) || w.river[h]) continue;
     if (w.biome[h] === B.MOUNTAIN || w.biome[h] === B.SNOW) continue;
-    if (!fields.every((t) => hexSteps(w, h, t) >= 1 && hexSteps(w, h, t) <= FIELD_REACH)) continue;
+    if (!fields.every((t: number) => hexSteps(w, h, t) >= 1 && hexSteps(w, h, t) <= FIELD_REACH)) continue;
     if (cutsOff(w, h, shut, house) || (v.green && rimFull(w, v.center, h, house))) continue;
     let touch = 0;
     for (let k = 0; k < 6; k++) if (built.has(w.nb[h * 6 + k])) touch++;

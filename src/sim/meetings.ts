@@ -226,7 +226,7 @@ function villagesOfStep(st: State, n, f) {
 }
 function meetingStage(st: State, n: number) {
   st.cenv.t = st.t / YEAR;
-  if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v) => villageMeeting(st, v));
+  if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v: number) => villageMeeting(st, v));
   else if (n === CULTURE_STEP) {
     settleGatherings(st); // VB-294: once every village has chosen, who goes to which gathering this winter
     culturesYear(st);
