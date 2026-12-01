@@ -51,7 +51,7 @@
  "src/sim/records.ts": 1,
  "src/sim/round.ts": 2,
  "src/sim/routines.ts": 2,
- "src/sim/saves.ts": 6,
+ "src/sim/saves.ts": 1,
  "src/sim/scopes.ts": 14,
  "src/sim/settle.ts": 1,
  "src/sim/sites.ts": 4,

@@ -1,4 +1,5 @@
 // @sys vb [kernel]: module namespace and the convention for registering modules
+import type { State } from './types.ts';
 // ===== Modules =====
 // src/<path>.js is an ES module, read as VB['<path>'] by the tests, the tools and the page (src/load.js builds VB). A module imports what
 // it needs: import { bfs } from './hex.ts'; and only modules listed before it in src/manifest.json, which src/load.js imports in that
@@ -23,8 +24,10 @@ resetCounts();
 // load, beside its code, VB.migration(at, fn) (`grep -rn "VB.migration(" src`), here since the owners load before sim/saves; sim/saves
 // runs fn(st, data) on every load once the derived fields are rebuilt, in the order of `at` (numbers with room between them, never the
 // load order). Two at one place are an error.
-export const MIGRATIONS = [];
-export const migration = (at, fn) => {
+// fn(st, data): the state loaded and the save it came from (sim/saves load)
+type Migration = { at: number; fn: (st: State, data: unknown) => void };
+export const MIGRATIONS: Migration[] = [];
+export const migration = (at: number, fn: Migration['fn']) => {
   if (MIGRATIONS.some((m) => m.at === at)) throw new Error(`migration at ${at} declared twice`);
   MIGRATIONS.push({ at, fn });
 };

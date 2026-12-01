@@ -155,7 +155,7 @@
  "src/sim/routines.ts": 21,
  "src/sim/rules.ts": 2,
  "src/sim/saltpan.ts": 3,
- "src/sim/saves.ts": 57,
+ "src/sim/saves.ts": 10,
  "src/sim/scopes.ts": 32,
  "src/sim/seasonal.ts": 16,
  "src/sim/service.ts": 29,
@@ -196,6 +196,5 @@
  "src/sim/workdays.ts": 7,
  "src/sim/workmanship.ts": 3,
  "src/sim/yields.ts": 4,
- "src/vb.ts": 4,
  "src/world/grid.ts": 1
 }
