@@ -19,12 +19,12 @@ const PASSAGE = { hayLost: 0 };
 //   discomfort to routes crossing it (sim/walking discomfort) but along a path or a lane. Written only here, once a day (passageDay),
 //   and saved with the world. (2, kept open by the old cut-off test, is read as 0 since 29 Nov.)
 // @notstock w.shut: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
-const shutOf = (st) => st.w.shut || (st.w.shut = new Uint8Array(st.w.N));
+const shutOf = (st: State) => st.w.shut || (st.w.shut = new Uint8Array(st.w.N));
 // Whether a meadow of village v is closed in its grass today: the custom is `ways`, and it is not winter (a meadow never mown opens
 // with the snow).
-const meadowsShut = (st, v, c) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
+const meadowsShut = (st: State, v, c) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
 // Tile t should be marked standing (want) or not: a change of mark is a change of the route search's cost (sim/routes costChanged).
-function mark(st, s, t, want) {
+function mark(st: State, s, t, want) {
   const cur = s[t];
   if (!want) {
     if (!cur) return;
@@ -60,7 +60,7 @@ function passageDay(st: State, c) {
   VB.count.passageRead += n;
   if (c.season === 0 && c.sday === 0) orphans(st, s);
 }
-function orphans(st, s) {
+function orphans(st: State, s) {
   const held = new Set();
   for (const f of st.farmsteads) {
     for (const fd of f.fields) held.add(fd.tile);

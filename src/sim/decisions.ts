@@ -38,14 +38,14 @@ function agentWhy(st: State, body, actor) {
 const procedureFor = (st: State, body, kind) =>
   KINDS[kind].procedureOf ? KINDS[kind].procedureOf(st, body) : KINDS[kind].procedure;
 // A tie (two options with equal support where one must be chosen) goes to the presiding pawn, else the question's fallback.
-function escalate(st, q, K) {
+function escalate(st: State, q, K) {
   const p = st ? presider(st, q.body) : null;
   return p !== null && K.choose ? { chosen: K.choose(st, q, p), by: p } : { chosen: K.fallback(st, q), by: null };
 }
 const PROCEDURES = {
   // Voices weighted as the kind weighs them: the best supported option y (the first on equal support) displaces the one in force x only
   // where its support passes x's by the margin need[y]; with nothing in force, the best is chosen, and a tie at the top escalates.
-  vote(st, q, K) {
+  vote(st: State, q, K) {
     const { support: S, need } = K.evaluate(st, q),
       x = q.current;
     let y = 0;
@@ -58,7 +58,7 @@ const PROCEDURES = {
     return { chosen: S[y] > S[x] * (1 + need[y]) ? y : x, by: null, support: S, need: need[y] };
   },
   // One pawn decides: the presiding pawn, through the kind's choice; with none, the question's fallback.
-  agent(st, q, K) {
+  agent(st: State, q, K) {
     return { ...escalate(st, q, K), support: [], need: 0 };
   },
 };

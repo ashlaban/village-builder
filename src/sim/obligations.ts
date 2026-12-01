@@ -69,7 +69,7 @@ const KINDS = {
     every: null,
     term: (t) => (Math.floor(t / YEAR) + 1) * YEAR,
     // a day of a debt lent to another household (sim/levies transfer: terms.lent) is not a debt to it, and lapses unworked
-    ended: (st, o) => ((o.source === 'debt' && !o.terms.lent) || o.terms.carry ? 'overdue' : 'lapsed'),
+    ended: (st: State, o) => ((o.source === 'debt' && !o.terms.lent) || o.terms.carry ? 'overdue' : 'lapsed'),
   },
   // the retired's keep (VB-1315; sim/heirs transfer books it, sim/enforcement presses it): met at the table, its term a year, rolled on
   // at each year's end; ended at the retired pawn's death
@@ -102,16 +102,16 @@ const left = (o) => amount(o) - o.delivered;
 const NONE = [];
 // ---- the caches: the due-queue and the parties' live obligations ----
 // st.obligationsDue's order (sim/due): by the obligation's due, then its id.
-const dueOf = (id, st) => st.obligations[id].due,
+const dueOf = (id, st: State) => st.obligations[id].due,
   idOf = (id) => id;
-function enqueue(st, o) {
+function enqueue(st: State, o) {
   Due.insert(st.obligationsDue, o.id, o.due, o.id, dueOf, idOf, st);
 }
-function dequeue(st, o) {
+function dequeue(st: State, o) {
   const at = st.obligationsDue.indexOf(o.id);
   if (at >= 0) st.obligationsDue.splice(at, 1);
 }
-function index(st, as, party, id) {
+function index(st: State, as, party, id) {
   const by = st.obligationsBy[as],
     k = keyOf(party),
     ids = by[k] || (by[k] = []);
@@ -119,7 +119,7 @@ function index(st, as, party, id) {
   while (at > 0 && ids[at - 1] > id) at--;
   ids.splice(at, 0, id);
 }
-function unindex(st, as, party, id) {
+function unindex(st: State, as, party, id) {
   const by = st.obligationsBy[as],
     k = keyOf(party),
     ids = by[k];
@@ -143,7 +143,7 @@ function rebuilt(st: State) {
   return { due, by };
 }
 // A closed obligation leaves the queue and both parties' lists; its record stays.
-function close(st, o, status) {
+function close(st: State, o, status) {
   st.obligations[o.id].status = status;
   if (o.kind === 'days') {
     st.obligations[o.id].named = []; // its days named are over with it (Rules for cost, 9)
@@ -154,7 +154,7 @@ function close(st, o, status) {
   unindex(st, 'creditor', o.creditor, o.id);
 }
 // Told once in the record, at the pawn who is a party to it (the creditor first), at the household that is.
-function tell(st, o, text) {
+function tell(st: State, o, text) {
   const pawn = o.creditor.kind === 'pawn' ? o.creditor.id : o.debtor.kind === 'pawn' ? o.debtor.id : null,
     body = [o.debtor, o.creditor].find((x) => x.kind === 'household'),
     place = body ? atHousehold(st, st.households[body.id]) : {};
@@ -303,7 +303,7 @@ function keepOrdered(st: State, id) {
 }
 // n of obligation o is struck (forgiven or lapsed in part, VB-1769: a day of a levy released or breached): what it owes is lowered by
 // n, and a levy's days asked with it. True where only a part went; false where n reaches what is left, for the whole to close.
-function strike(st, id, n) {
+function strike(st: State, id, n) {
   const ob = st.obligations[id];
   if (n === null || n === undefined || n >= left(ob) - 1e-9) return false;
   if (ob.owes.rations !== undefined) ob.owes.rations -= n;

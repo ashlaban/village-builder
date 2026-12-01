@@ -21,7 +21,7 @@ M_sim_eventkinds.eventKinds('sim/trails', {
 //   tile, or is given up when the blazer dies or its household has no farm to go out from. Nothing of the trail is kept once blazed: its
 //   tiles are worn ways (w.wear, sim/paths), and fade as any do.
 // A pawn's trails under way (few: a pawn's plans are its booths, a restoration and its trail). Allocates nothing.
-function trailsEach(st, fn) {
+function trailsEach(st: State, fn) {
   const P = st.plans && st.plans.projects;
   if (!P || !P.pawn.size) return;
   for (const list of P.pawn.values()) for (const plan of list) if (plan.what === 'trail') fn(plan);
@@ -46,11 +46,11 @@ function trailSteps(st: State, from, to) {
       steps.push({ kind: 'blaze', place: i, hours: w.worn[i] >= 1 ? PATHS.blaze.again : PATHS.blaze.hours });
   return steps;
 }
-const tileWhy = (st, t, what) =>
+const tileWhy = (st: State, t, what) =>
   Number.isInteger(t) && t >= 0 && t < st.w.N ? null : `there is no tile ${t} to blaze ${what}`;
 // Why pawn `id` cannot blaze a trail from `from` to `to`, or null: it is grown, of a household with a farm to go out from (whose
 // hands do the work), has no trail under way, and wood with no path lies on the way the trail would take.
-function blazeWhy(st, id, from, to) {
+function blazeWhy(st: State, id, from, to) {
   const p = st.pawns[id];
   if (p.age < 16) return `${fullName(p)} is not grown`;
   const hh = p.household === null ? null : st.households[p.household];
@@ -67,9 +67,9 @@ function blazeWhy(st, id, from, to) {
 // staked (VB-787); a village's trail is its alderman's, as a village duty (VB-1494). Taking no time, it may be ordered from
 // anywhere.
 register('blaze', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) || (c.args ? blazeWhy(st, c.actor, c.args.from, c.args.to) : 'blaze names from and to'),
-  run: (st, c) => {
+  run: (st: State, c) => {
     const { from, to } = c.args;
     emit(st, 'projectBegun', {
       type: 'pawn',
@@ -93,7 +93,7 @@ function trailWork(st: State, holder, at, c, post) {
   });
 }
 // A tile blazed: it is a path (sim/paths blazeTile), and the trail's next tile opens; after its last, the trail is told.
-function blazed(st, j) {
+function blazed(st: State, j) {
   const plan = trailOf(st, j.trailOf);
   if (!plan || plan.steps[plan.open].place !== j.site) return;
   blazeTile(st, j.site);
@@ -125,7 +125,7 @@ const KINDS = {
     type: 'wood',
     project: true, // a trail given up takes its job with it, its hands freed (sim/jobs)
     spot: atSite,
-    done: (st, j) => blazed(st, j),
+    done: (st: State, j) => blazed(st, j),
     available: trailWork,
   },
 };

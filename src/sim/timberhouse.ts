@@ -35,12 +35,12 @@ function timberWhy(st: State, hh: Household) {
   return null;
 }
 declare('timberhouse', {
-  why: (st, hh) => timberWhy(st, hh),
-  begin: (st, hh, f) => ({ steps: timberSteps(f.house) }),
+  why: (st: State, hh) => timberWhy(st, hh),
+  begin: (st: State, hh, f) => ({ steps: timberSteps(f.house) }),
 });
 // A stage done: the next opens (sim/plans); with its last stage done, the house is finished: the farm's main building is a timber
 // house. The holder is the farm's household (j.owner).
-function built(st, j) {
+function built(st: State, j) {
   if (j.kind !== 'timberroof') return;
   const f = j.farm,
     hh = st.households[f.household];
@@ -53,7 +53,7 @@ function built(st, j) {
     ...atFarm(f),
   });
 }
-const done = (st, j) =>
+const done = (st: State, j) =>
   Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, built);
 const KINDS = stageKinds(
   { go: 'Going to build the farmhouse', label: 'Farmhouse', spot: 'farmhouse', hours: BUILD.timberHouse.hours, done },

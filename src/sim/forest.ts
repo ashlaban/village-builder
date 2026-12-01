@@ -12,7 +12,7 @@ const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
 
-function stageChanged(st, tile, was) {
+function stageChanged(st: State, tile, was) {
   if (treeStage(st.w, tile) !== was) st.treeDirty.add(tile);
 }
 

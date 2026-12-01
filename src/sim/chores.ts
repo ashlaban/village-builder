@@ -31,7 +31,7 @@ const cookWanted = (st: State, hh: Household, c) =>
   hh.cookDay !== c.day && hh.waterDay === c.day && hh.wood > 0 && Pot.cookable(st, hh, dailyNeed(st, hh));
 // Ale is wanted (VB-305) while the household holds fewer barrels than its head's target (VB-698; BREW.stock by default) and has the grain
 // for one above its floor (which holds the seed reserve): a household never brews grain it needs.
-const brewWanted = (st, hh) =>
+const brewWanted = (st: State, hh) =>
   Stores.aleOf(st, hh) < target(st, hh, 'ale') && Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
 // Gathering: from summer day FORAGE.from + 1 to the end of autumn.
 const gathering = (c) => (c.season === 1 && c.sday >= FORAGE.from) || c.season === 2;
@@ -51,12 +51,12 @@ const cartPays = (walk, need, kind) => need > WATER.hand && Water.dayFetch(walk,
 // The cart a barrel would go on now: a free hand cart, the faster with the same barrel, else the ox cart if its team is free
 // (design.md, Carts, Taking a cart; `team`: as sim/work's teamFree says when a hand sets out, and as the head reckons before: it
 // keeps a team and its ox cart is in); null with none. A cart goes where a walker does, until carts mind the ground (VB-810).
-const barrelCart = (st, hh, team = hasTeam(st, hh)) =>
+const barrelCart = (st: State, hh, team = hasTeam(st, hh)) =>
   hh.carts.find((c) => c.kind === 'hand' && !Carts.out(st, c)) ||
   (team && hh.carts.find((c) => c.kind === 'ox' && !Carts.out(st, c))) ||
   null;
 // The household's water trips: its jobs of the kind (a household's jobs, a few tens at most).
-const waterTrips = (st, hh) => {
+const waterTrips = (st: State, hh) => {
   const out = [],
     mine = st.jobsBy.get(`household:${hh.id}`);
   if (mine) for (const j of mine) if (j.kind === 'water') out.push(j);
@@ -81,7 +81,7 @@ const KINDS = {
     evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
     first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
     // by the curb of a well of the farm's own; by the sweep of a well on a green; else at the water's edge
-    spot: (st, a, j) => {
+    spot: (st: State, a, j) => {
       const w = st.w;
       return j.site === j.farm.house
         ? [w.hx[j.site] - 1, w.hy[j.site] + 4]
@@ -90,7 +90,7 @@ const KINDS = {
           : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
     },
     // from the afternoon (14:00), the cook's hour, above cooking's (VB-331): the hand that would cook fetches the water first
-    urgency: (st, j, c, U) =>
+    urgency: (st: State, j, c, U) =>
       c.hour >= AFTERNOON ? U.waterLate : c.hour < U.waterMorningHour ? U.waterMorning : U.water,
     // once a day, from the hour before work until the evening's (VB-1547: the due-queue's last ask, at the end of work, leaves it
     // standing for the evening), at the farm's source (sim/water: the nearest source or well its household may draw at; found on the
@@ -98,7 +98,7 @@ const KINDS = {
     // each a job of its own: those under way stand; for whom they and the day's loads do not cover, a cart's trip where the
     // household's free cart is the cheaper, and trips by hand for the rest (the head's reckoning: who sets out decides, setOut).
     // Cost: a household that has its water is one comparison; else its members and its jobs, once an ask.
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (c.hour < WORK[0] - 1 || c.hour >= EVENING || waterIn(hh, c.day) >= hh.members.length) return;
       const s = Water.sourceOf(st, f);
       if (s.tile < 0) return;
@@ -144,14 +144,14 @@ const KINDS = {
     window: { from: AFTERNOON },
     late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
     vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
-    urgency: (st, j, c, U) => (c.hour >= U.cookEveningHour ? U.cookEvening : U.cook),
+    urgency: (st: State, j, c, U) => (c.hour >= U.cookEveningHour ? U.cookEvening : U.cook),
     // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
-    done: (st, j, hh, c) => {
+    done: (st: State, j, hh, c) => {
       Pot.cookMeal(st, hh, dailyNeed(st, hh));
       hh.cookDay = j.day ?? c.day;
     },
     // from 14:00 to the end of work, while the household is short of meals and has grain or fresh food to cook (cookWanted)
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (c.hour >= AFTERNOON && c.hour < WORK[1] && cookWanted(st, hh, c))
         post(`cook:h${hh.id}:${c.day}`, f.house, { farm: f, day: c.day });
     },
@@ -168,13 +168,13 @@ const KINDS = {
     hours: BREW.hours,
     hands: 1,
     type: 'household',
-    urgency: (st, j, c, U) => U.brew,
+    urgency: (st: State, j, c, U) => U.brew,
     // a barrel from the grain, if it is still surplus when the work is done
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       if (Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain) Stores.brew(st, hh);
     },
     // in autumn and winter, once the harvest is in, while ale is wanted (brewWanted)
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if ((c.season === 2 || c.season === 3) && brewWanted(st, hh))
         post(`brew:h${hh.id}:${c.day}`, f.house, { farm: f });
     },
@@ -191,15 +191,15 @@ const KINDS = {
     hours: 3,
     hands: 1,
     type: 'foraging',
-    urgency: (st, j, c, U) => spareUrgency(st, j, U),
+    urgency: (st: State, j, c, U) => spareUrgency(st, j, U),
     // the baskets are fresh food, cooked in the pot or eaten as they are on a day without meals (sim/pot, VB-119)
     // gathered as the work ends (VB-1748), a cut trip what its hours so far have found
     accrues: true,
-    make: (st, a, j, frac) => {
+    make: (st: State, a, j, frac) => {
       a.load = gather(st, j.site, frac);
     },
     // in the gathering season, at the house's gathering ground (sim/forage): one trip, two while spare food covers fewer than FISH.secondDays
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (!gathering(c)) return;
       const t = forageGround(st, f.house);
       if (t < 0) return;
@@ -216,7 +216,7 @@ M_sim_methods.labour(KINDS.brew, { inside: true });
 M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
-  deliver: (st, j, hh, f, a) => {
+  deliver: (st: State, j, hh, f, a) => {
     if (a.load > 0) Pot.putFresh(st, hh, 'gathered', a.load, 'gathering');
   },
 });
@@ -229,7 +229,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   // is in); marsh water is poor, and costs those it covers some health that day (sim/hunger; VB-1582); who drew it drank at the
   // source (sim/thirst, VB-1585). Left at the door (VB-1748): the water is drawn at the work and stands in its buckets or barrel; the
   // delivery books what came in, and a carrier cut on the road spills it (VB-1604)
-  deliver: (st, j, hh, f, a) => {
+  deliver: (st: State, j, hh, f, a) => {
     const day = cal(st.t).day;
     // (a day counted as fetched with no load brought, the household's first, has water for all: the count stays absent)
     if (hh.waterDay !== day) hh.waterFor = coverOf(j);
@@ -239,7 +239,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
     if (a) M_sim_thirst.drank(st, st.pawns[a.id]);
   },
   // the hours of the trip besides the drawing, which the head counts in its hand's day: the walk out and home laden
-  trip: (st, j) => {
+  trip: (st: State, j) => {
     const s = j.farm.water;
     if (!s || s.tile !== j.site) return 0;
     return j.cart ? (2 * s.walk) / TRAVEL.pace[j.cart] : Water.dayFetch(s.walk, 1).hours - WATER.draw;
@@ -249,7 +249,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   // free cart when its barrel is the cheaper in hours (j.cart, its kind; the filling, j.hours), and the hand goes out and comes
   // home at the cart's pace, the cart out until it is home and worn as by any trip (sim/carts). With no cart free where one
   // would be the cheaper, a load went on the back while more waited: a miss the head counts. Returns the load it sets out with.
-  setOut: (st, a, j, teamFree) => {
+  setOut: (st: State, a, j, teamFree) => {
     const p = st.pawns[a.id],
       hh = st.households[j.owner.id],
       s = j.farm.water,
@@ -274,10 +274,10 @@ M_sim_methods.carry(KINDS.water, 'water', {
   },
   name: 'drawn at the source',
   op: 'draw',
-  run: (st, j, g, at, a) => {
+  run: (st: State, j, g, at, a) => {
     a.load = j.cart ? TRAVEL.hand : TRAVEL.load;
   },
-  met: (st, g) => (g.job.made || 0) > 0,
+  met: (st: State, g) => (g.job.made || 0) > 0,
 });
 KINDS.water.spills = true;
 export { KINDS, cookWanted };

@@ -76,7 +76,7 @@ function expectedBirths(rand, from, to) {
   }
   return births + (bornAt >= 0 ? 1 : 0);
 }
-function giveBirth(st, m) {
+function giveBirth(st: State, m) {
   const hh = m.household !== null ? st.households[m.household] : null,
     fatherId = m.pregnantBy,
     father = st.pawns[fatherId];
@@ -206,7 +206,7 @@ function dailyBirths(st: State) {
 }
 // The parents of a child born outside marriage marry each other: it counts as born in marriage from that day (legitimation by the
 // later marriage, as medieval law had it; VB-555). A walk of the two's children.
-on('wed', (st, d) => {
+on('wed', (st: State, d) => {
   for (const c of childrenOf(st, d.a)) {
     const p = st.pawns[c];
     if (p.outside !== true || (p.father !== d.b && p.mother !== d.b)) continue;

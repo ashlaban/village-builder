@@ -30,7 +30,7 @@ let changed = null,
   rewoke = null;
 // The review or the look is over: what it posted is slotted in, what it made more urgent slotted again, and the days of the holders it
 // noted are allotted anew (sim/day).
-const allotNoted = (st, c) => {
+const allotNoted = (st: State, c) => {
   const noted = changed,
     came = arrived,
     again = rewoke || [];
@@ -50,13 +50,13 @@ const carried = (k) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOA
 const carries = (g, k) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
-function planned(st, owner, key, k, site) {
+function planned(st: State, owner, key, k, site) {
   if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
   return taskStep(st, owner.id, key, k, site, carries);
 }
 // @state job.hand (VB-2090): absent, or the member a task of its household's plan names for it (the step's `who`); no other pawn may
 //   take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its progress kept.
-function handed(st, j, s) {
+function handed(st: State, j, s) {
   if (s === true) return j;
   if (!s.who.length) {
     delete j.hand;
@@ -117,7 +117,7 @@ for (const [g, rules] of Object.entries(ASK.fieldAt)) {
   if (kept.length) LOOK.fieldAt[g] = kept;
 }
 // A job no longer posted goes once nobody works it; a land project's at once, its hands freed (its project ended, sim/stakes).
-function sweep(st, j) {
+function sweep(st: State, j) {
   if (j.live || (j.claims.length && !KINDS[j.kind].project)) return;
   if (j.claims.length) freeHands(st, j, -1);
   slotOut(st, j); // its hours back to the members it was given to (sim/day)

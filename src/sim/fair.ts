@@ -76,8 +76,8 @@ const quantum = (good) => Goods.goodOf(good).quantum;
 const weightOf = (good) => FAIR.weight[Goods.goodOf(good).lump];
 const isAnimal = (good) => Goods.goodOf(good).unit === 'head';
 const inLarder = (good) => good !== 'grain' && Goods.goodOf(good).class === 'food';
-const fairOf = (st) => st.fair || (st.fair = { loads: [], fairs: [], goods: {} });
-const tally = (st, good) => {
+const fairOf = (st: State) => st.fair || (st.fair = { loads: [], fairs: [], goods: {} });
+const tally = (st: State, good) => {
   const g = fairOf(st).goods;
   return g[good] || (g[good] = { packed: 0, home: 0, laid: 0, lost: 0 });
 };
@@ -125,7 +125,7 @@ function takeOut(l, good, n) {
   return out;
 }
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
-function spare(st, hh, good) {
+function spare(st: State, hh, good) {
   if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
   if (isAnimal(good)) return hh.farmstead !== null && spares(st, hh, Goods.goodOf(good).subtype) ? 1 : 0;
   if (good === 'tar') return hh.tar || 0;
@@ -140,12 +140,12 @@ VB.counter(
   "A good weighed for a dealer's load as it sets out for the gathering, once a year (sim/fair, VB-302)",
 );
 // What giving up a quantum of `good` costs household hh by need, against its customary worth; null when it has none to spare
-function cost(st, hh, good) {
+function cost(st: State, hh, good) {
   VB.count.fairPack++;
   return spare(st, hh, good) + TOLERANCE < quantum(good) ? null : -needValue(st, hh, good, -1) / worth(good);
 }
 // A quantum of `good` taken from household hh's store into a lot, through sim/stores with the reason 'fair'
-function packLot(st, hh, good) {
+function packLot(st: State, hh, good) {
   const n = quantum(good),
     why = { kind: 'fair', to: 'the fair' };
   if (isAnimal(good)) {
@@ -170,7 +170,7 @@ function packLot(st, hh, good) {
   return { good, n: got, until };
 }
 // Lot x goes into household hh's store (a larder good spoils by its own date)
-function unpackLot(st, hh, x) {
+function unpackLot(st: State, hh, x) {
   const why = { kind: 'fair', from: 'the fair' };
   const herd = x.head ? herdOf(st, hh, 'cattle') || makeHerd(st, hh, 'cattle') : null;
   if (herd)
@@ -187,7 +187,7 @@ function unpackLot(st, hh, x) {
 // goer of GATHERING.adult or more loads its margin, the goods that cost it least by need against their worth first, a quantum while
 // giving it up costs no more than FAIR.bring times its worth, up to a back load (TRAVEL.load) less FAIR.room for what it takes. One with
 // nothing to spare carries none.
-function loadUp(st, d) {
+function loadUp(st: State, d) {
   const p = st.pawns[d.pawn],
     hh = st.households[d.household];
   if (!p.alive || p.load || age(st, p) < GATHERING.adult || hh.dissolved) return;
@@ -226,7 +226,7 @@ on('gatheringSetOut', loadUp);
 // The load goes home: its lots into the household's store (the one it was packed for, else the dealer's own), or lost with nobody to
 // take them; the dealer carries none. The swaps it offered or was offered that are still open lapse with the load they were to be
 // made from (VB-1598: the played pawn's answer was waited for; the question leaves its prompt with the offer), before the goods go.
-function unload(st, p, lost = false) {
+function unload(st: State, p, lost = false) {
   const l = p.load,
     f = fairOf(st);
   for (const o of st.offers.filter((x) => x.basis === 'swap' && (x.from === p.id || x.to === p.id)))
@@ -243,7 +243,7 @@ function unload(st, p, lost = false) {
   f.loads.splice(f.loads.indexOf(p.id), 1);
 }
 // A dealer is home: in its house for the night, not away, at no occasion
-function atHome(st, p) {
+function atHome(st: State, p) {
   const a = st.agents[p.id];
   if (!a || a.away !== undefined || a.occasion != null || !a.inside || p.household === null) return false;
   const hh = st.households[p.household];
@@ -251,7 +251,7 @@ function atHome(st, p) {
 }
 // A dealer who dies: at home its load goes into the store; on the road its grain lies where it fell, for its household to fetch
 // (sim/lying), and the rest is lost (counted)
-on('died', (st, d) => {
+on('died', (st: State, d) => {
   const p = st.pawns[d.pawn];
   if (!p.load) return;
   if (atHome(st, p)) return unload(st, p);
@@ -283,7 +283,7 @@ on('died', (st, d) => {
 // ---- the swap ----
 // Whether pawns a and b are in one place: at one occasion, or on one tile and neither on the road (Kim, 16 Nov: a swap is never agreed
 // at a distance)
-function together(st, a, b) {
+function together(st: State, a, b) {
   const x = st.agents[a],
     y = st.agents[b];
   if (!x || !y) return false;
@@ -326,7 +326,7 @@ VB.counter(
 // How pawn `me` (dealing for its load's household) weighs giving `gives` for `wants` from pawn `other`: {gain (by need), allowance (toward
 // the other: goodwill and opinion, near zero between strangers), floorOk, accept}. The quanta may be fractional, to ask what a deal at
 // an exact ratio would do (the count of deals that failed for want of change).
-function weigh(st, me, other, gives, wants) {
+function weigh(st: State, me, other, gives, wants) {
   VB.count.fairWeigh++;
   const p = st.pawns[me],
     hh = st.households[p.load.household],
@@ -353,7 +353,7 @@ const words = (t) => {
   return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${t.good}`}`;
 };
 // The fair at the occasion pawn id stands at (a day of a gathering), or null
-function fairAt(st, id) {
+function fairAt(st: State, id) {
   const a = st.agents[id],
     o = a && a.occasion != null ? st.occasions.find((x) => x.id === a.occasion) : null;
   if (!o || o.kind !== 'gathering') return null;
@@ -368,7 +368,7 @@ function fairAt(st, id) {
 }
 // The verb's act (only the verb `swap` calls it): the goods change loads, custody to custody, and the residual in customary worth is
 // booked between the two who dealt; a hard bargain is remembered against the side that drove it.
-function swapLoads(st, c) {
+function swapLoads(st: State, c) {
   const from = c.actor,
     to = c.target,
     { gives, wants } = c.args,
@@ -406,11 +406,11 @@ function swapLoads(st, c) {
 // swap(target, {gives, wants}): the actor gives `gives` ({good, n quanta}) from its load for `wants` from the target's, settling an offer
 // on the basis `swap` both said yes to: everything changes or nothing (target-v2, 4.1)
 register('swap', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) ||
     (c.source !== 'offer' ? 'a swap is settled from an offer both said yes to' : null) ||
     swapWhy(st, c.actor, c.target, c.args && c.args.gives, c.args && c.args.wants),
-  run: (st, c) => swapLoads(st, c),
+  run: (st: State, c) => swapLoads(st, c),
 });
 // The basis `swap` (VB-690): the maker offers goods from its load for goods from the other's, and weighs it first (the played pawn is not
 // bound by its allowance: The gift, The player's gift); the other answers by its need and allowance. A no is no slight: nobody
@@ -419,19 +419,19 @@ Offers.basis('swap', {
   books: 'goodwill',
   wait: () => FAIR.answerHours / DAY,
   memory: false,
-  what: (st, o) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
-  check: (st, o, c) => {
+  what: (st: State, o) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
+  check: (st: State, o, c) => {
     const why = swapWhy(st, o.from, o.to, o.gives, o.wants);
     if (why) return why;
     if (c.source !== 'player' && !weigh(st, o.from, o.to, o.gives, o.wants).accept)
       return `${fullName(st.pawns[o.from])} would not gain by it`;
     return {};
   },
-  answers: (st, o) => [{ key: 'to', by: o.to, yes: null }],
+  answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
   // both still carry their loads: an open swap lapses when either is unpacked (unload)
-  weigh: (st, o) => weigh(st, o.to, o.from, o.wants, o.gives).accept,
+  weigh: (st: State, o) => weigh(st, o.to, o.from, o.wants, o.gives).accept,
   refused: () => {},
-  settle: (st, o) =>
+  settle: (st: State, o) =>
     issue(st, {
       actor: o.from,
       verb: 'swap',
@@ -497,7 +497,7 @@ function swapTerms(st: State, id, other, gives, wants) {
 // ---- finding deals (design.md, The fair: Trade partners; Cost) ----
 // Whether a deal would only pass one keeping good for another: dealer `me` needs what it would take (its need alone, with no room left
 // for goods to pass on) no more than what it would give. Such a deal moves no need, only lumps between friends; nobody proposes it.
-function passesOnly(st, me, gives, wants) {
+function passesOnly(st: State, me, gives, wants) {
   if (!Goods.goodOf(gives.good).keeping || !Goods.goodOf(wants.good).keeping) return false;
   const hh = st.households[st.pawns[me].load.household];
   return needValue(st, hh, wants.good, wants.n, KEEPING.cap) <= -needValue(st, hh, gives.good, -gives.n) + TOLERANCE;
@@ -505,7 +505,7 @@ function passesOnly(st, me, gives, wants) {
 // Dealer `me` proposes to `other` the deal best for itself that it would take, among one quantum of each of the other's goods for the
 // whole quanta of each of its own nearest its worth, and one of its own for the other's nearest; it makes the offer, and the other
 // answers. A refused deal that both would have taken at the exact ratio of worth failed for want of change.
-function propose(st, fair, me, other) {
+function propose(st: State, fair, me, other) {
   const p = st.pawns[me],
     q = st.pawns[other];
   if (!p.load || !q.load || p.load.household === q.load.household) return;
@@ -544,7 +544,7 @@ function propose(st, fair, me, other) {
 // Each hour of a fair's day (FAIR.hours): at each gathering, the dealers present with a load, in seeded order, each in one hour of the
 // day (its place among them by id), propose to every dealer present it holds a goodwill balance with, then to FAIR.others others drawn
 // at random (sim/rng's stream `fair`). The work grows with the dealers present, not with their pairs (rule 2): VB.count.fairWeigh.
-function dealHour(st, slot, slots) {
+function dealHour(st: State, slot, slots) {
   const by = new Map();
   for (const id of st.fair.loads) {
     const a = st.agents[id];
@@ -576,7 +576,7 @@ function dealHour(st, slot, slots) {
 }
 // The fair's log line, at the last hour of a gathering's last day: who dealt, the deals and what changed hands by good, the deals that
 // failed for want of change, the hard bargains
-function tell(st) {
+function tell(st: State) {
   for (const r of fairOf(st).fairs) {
     if (r.told || st.occasions.some((o) => o.kind === 'gathering' && o.village === r.host && o.start > st.t)) continue;
     r.told = true; // its count is told in the gathering's report (sim/gathering, VB-303), at the end of the last day

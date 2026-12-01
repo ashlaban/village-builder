@@ -49,7 +49,7 @@ const TERMS = {
 // @state st.daysToday @cache: {day, by: {pawn id: [obligation id, hours worked today, 1 once its day is given]}}: the pawns on duty today, the compiled
 //   index of a task's check (Rules for cost, 6); a cache rebuilt from the levies' days named at each day's first step (sim/levies step).
 //   Written only here.
-const today = (st) => Math.floor(st.t / DAY);
+const today = (st: State) => Math.floor(st.t / DAY);
 // The household a pawn works for today, or null: one lookup, for the check of every task.
 function on(st: State, id) {
   const d = st.daysToday;

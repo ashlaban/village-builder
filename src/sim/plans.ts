@@ -69,10 +69,10 @@ const { targetOf } = Steps;
 //   Written only by the head's verbs (setTarget, holdProject), applied by seasonal and reviewed; cow is read by sim/exchange.
 // @state plan.build (a household's; VB-332): its building step, {tile, kind 'pick' | 'quarry' | null} (where its stone comes from; -1 and
 //   null for nowhere in reach) while it means to raise its house onto stone, else null or absent; set at each review (sim/building's buildStep).
-const mapOf = (st, type) => (type === 'household' ? st.plans.households : st.plans.villages);
+const mapOf = (st: State, type) => (type === 'household' ? st.plans.households : st.plans.villages);
 // A household's targets, seasonal plan, tiles, cull record and reservation of seed, at its plan's making and at the load of a save
 // without them.
-function household(st, plan) {
+function household(st: State, plan) {
   const hh = st.households[plan.holder.id];
   begin(st, plan, hh);
   plan.tiles = { field: -1, meadow: -1 };
@@ -81,7 +81,7 @@ function household(st, plan) {
 }
 // The seed a household's plan holds back (VB-350; design.md, Seed, The reserve): of each crop of its farm's rotation, for the fields
 // that sow it next (sim/hunger's seedNeed, which the stores follow between reviews); a crop it no longer sows is no longer held back.
-function reserveSeed(st, hh, plan) {
+function reserveSeed(st: State, hh, plan) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     R = f && f.fields.length ? ROTATIONS[f.fields[0].rotation].courses : [];
   Stores.reserve(st, hh, plan, SEED, f ? seedNeed(st, hh, SEED_CROP) : 0, 'seed');
@@ -201,7 +201,7 @@ function landStep(st: State, plan, f, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st, plan, f, hh, what, built) {
+function landBy(st: State, plan, f, hh, what, built) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
@@ -216,7 +216,7 @@ function landBy(st, plan, f, hh, what, built) {
 // woodpile 0 to twice the winter's goal, a cow 0 (none wanted) or 1 (wanted while it holds a meadow and has no cattle).
 const HAY_MOST = 3;
 // A made good's (VB-698): 0 to its need and what the place and the hands allow beyond it (sim/targets).
-function targetBounds(st, plan, store) {
+function targetBounds(st: State, plan, store) {
   if (Targets.isMade(store)) return Targets.bounds(st, st.households[plan.holder.id], store);
   if (store === 'hay') return [0, HAY_MOST];
   if (store === 'fields') return [0, targetOf(plan, 'fields').workable];
@@ -225,7 +225,7 @@ function targetBounds(st, plan, store) {
   return null;
 }
 // Why n may not be the target of `store` in household id's plan, or null (n null: the choice cleared, the holder's rule again).
-function targetWhy(st, id, store, n) {
+function targetWhy(st: State, id, store, n) {
   const plan = st.plans.households.get(id),
     b = plan && targetBounds(st, plan, store);
   if (!b) return `there is no target ${store}`;
@@ -254,7 +254,7 @@ function nameTile(st: State, id, what, tile) {
   st.plans.households.get(id).tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
-function orderWhy(st, id, steps) {
+function orderWhy(st: State, id, steps) {
   const plan = st.plans.households.get(id),
     R = plan && plan.season ? routinesOf(plan) : null;
   if (!R) return `the household has no seasonal plan`;
@@ -346,7 +346,7 @@ function headView(st: State, id) {
   };
 }
 // The rations a year the head counts on from each source besides its fields, the largest first, those of a ration or more (VB-768).
-function countsOn(st, hh) {
+function countsOn(st: State, hh) {
   const by = trusted(st, hh).by;
   return Object.keys(by)
     .filter((s) => by[s] >= 1)
@@ -370,7 +370,7 @@ function heads(st: State, c) {
     ? null
     : `only the head of the household changes its plan`;
 }
-const farmOf = (st, c) => {
+const farmOf = (st: State, c) => {
   const hh = st.households[c.target];
   return hh.farmstead !== null && st.farmsteads[hh.farmstead].household === hh.id
     ? null
@@ -378,7 +378,7 @@ const farmOf = (st, c) => {
 };
 const landWhat = (what) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
 // The tile a land project `what` is begun on: args.tile, else the tile the plan names, else the holder's own pick (-1: none).
-function landTile(st, hh, args) {
+function landTile(st: State, hh, args) {
   if (Number.isInteger(args.tile)) return args.tile;
   const named = st.plans.households.get(hh.id).tiles[args.what];
   if (named >= 0) return named;
@@ -406,7 +406,7 @@ const opCmd = (c) => {
   const { op, ...args } = c.args;
   return { actor: c.actor, verb: op, target: c.target.id, args, source: c.source };
 };
-function bodyWhy(st, c) {
+function bodyWhy(st: State, c) {
   const b = c.target;
   if (!b || !OPS[b.kind] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {kind, id}";
   if (!c.args || !OPS[b.kind][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
@@ -417,8 +417,8 @@ function bodyWhy(st, c) {
 const planVerb = (household) => {
   Object.assign(OPS.household, household);
   return {
-    check: (st, c) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
-    run: (st, c) => OPS[c.target.kind][c.args.op].run(st, opCmd(c)),
+    check: (st: State, c) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
+    run: (st: State, c) => OPS[c.target.kind][c.args.op].run(st, opCmd(c)),
   };
 };
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
@@ -429,25 +429,25 @@ const asPlan = (c, op) => ({
   args: { ...(c.args || {}), op },
 });
 const planFacade = (op) => ({
-  check: (st, c) => VERBS.plan.check(st, asPlan(c, op)),
-  run: (st, c) => VERBS.plan.run(st, asPlan(c, op)),
+  check: (st: State, c) => VERBS.plan.check(st, asPlan(c, op)),
+  run: (st: State, c) => VERBS.plan.run(st, asPlan(c, op)),
 });
 const making = (what) => makingOf(what) || `there is no project ${what}`;
 register(
   'plan',
   planVerb({
     target: {
-      check: (st, c) =>
+      check: (st: State, c) =>
         heads(st, c) ||
         (!c.args || c.args.n === undefined
           ? 'a target names n, or null to clear it'
           : targetWhy(st, c.target, c.args.store, c.args.n)),
-      run: (st, c) => setTarget(st, c.target, c.args.store, c.args.n),
+      run: (st: State, c) => setTarget(st, c.target, c.args.store, c.args.n),
     },
     // tile({what, tile}): the tile of the next field or meadow (what) becomes `tile`, under the checks of the holder's own choice (sim/fields'
     // fieldWhy, sim/meadows' meadowWhy: claims, reach, the farm's block); tile null or -1 clears it
     tile: {
-      check: (st, c) => {
+      check: (st: State, c) => {
         const why = heads(st, c) || farmOf(st, c) || landWhat(c.args && c.args.what);
         if (why || c.args.tile === null || c.args.tile === -1) return why;
         const hh = st.households[c.target];
@@ -455,12 +455,12 @@ register(
           ? fieldWhy(st, st.farmsteads[hh.farmstead], hh, c.args.tile)
           : meadowWhy(st, st.farmsteads[hh.farmstead], hh, c.args.tile);
       },
-      run: (st, c) => nameTile(st, c.target, c.args.what, c.args.tile === null ? -1 : c.args.tile),
+      run: (st: State, c) => nameTile(st, c.target, c.args.what, c.args.tile === null ? -1 : c.args.tile),
     },
     // order({steps}): the season's routines in this order (the seasonal plan's, each once), until the next season's plan
     order: {
-      check: (st, c) => heads(st, c) || orderWhy(st, c.target, c.args && c.args.steps),
-      run: (st, c) => setOrder(st, c.target, c.args.steps),
+      check: (st: State, c) => heads(st, c) || orderWhy(st, c.target, c.args && c.args.steps),
+      run: (st: State, c) => setOrder(st, c.target, c.args.steps),
     },
     // project({what, tile, ...}): begin a new field or meadow (what) now, on `tile`, else the tile the plan names, else the holder's own pick;
     // beside any other project, one a tile (VB-1651, VB-1668), and under the tile's checks. The land step is the holder's rule for it (sim/plans, source
@@ -468,7 +468,7 @@ register(
     // its menu); null clears that. Any other what is a making of sim/makings (VB-678: a boat, a cart, a tar pit, a barn, a farm for the heir
     // with args.heir), under that making's one check, the same for every head, played or not; its plan is made here.
     project: {
-      check: (st, c) => {
+      check: (st: State, c) => {
         const what = c.args && c.args.what,
           why = heads(st, c);
         if (why || what === 'none' || what === null) return why;
@@ -482,7 +482,7 @@ register(
         const tile = landTile(st, hh, c.args);
         return tile < 0 ? `no tile within reach can be taken in for a ${what}` : landWhy(st, hh, what, tile);
       },
-      run: (st, c) => {
+      run: (st: State, c) => {
         const what = c.args.what,
           hh = st.households[c.target];
         if (what === 'none' || what === null) holdProject(st, c.target, what === 'none');
@@ -496,7 +496,7 @@ for (const op of ['target', 'tile', 'order', 'project'] as const) register(op, p
 // letField({field}) (VB-768): the head lets field `field` (its id) of its farm go, its tile back to the village (sim/fields' letGo): a
 // field with no crop, sheaves or task on it (sim/fieldplans' letGoWhy); the same for every head, played or not.
 register('letField', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why) return why;
     const f = st.farmsteads[st.households[c.target].farmstead],
@@ -504,7 +504,7 @@ register('letField', {
       fd = f.fields.find((x) => x.id === id);
     return fd ? letGoWhy(st, f, fd) : `${f.name} has no field ${id}`;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const f = st.farmsteads[st.households[c.target].farmstead];
     letGo(
       st,
@@ -516,7 +516,7 @@ register('letField', {
 });
 // A making begun (the verb project): the plan its module gives, made for the household (a small construction marked so), or begun by
 // its module itself (heirFarm's plot, sim/expansion).
-function beginMaking(st, hh, M, args) {
+function beginMaking(st: State, hh, M, args) {
   const p = M.begin(st, hh, st.farmsteads[hh.farmstead], args);
   const plan =
     p && makeProject(st, 'household', hh.id, M.small ? { ...p, what: M.what, small: true } : { ...p, what: M.what });
@@ -524,14 +524,14 @@ function beginMaking(st, hh, M, args) {
 }
 // The household's project of its own choosing that the verb dropProject gives up: the one of id when given (a field, a meadow, a barn, a
 // boat, a cart, a tar pit...; never a settler household's cottage), else its large project (ownOf), else the first small one under way.
-function droppable(st, hid, id) {
+function droppable(st: State, hid, id) {
   const mine = (p) => p.what !== 'cottage' && (id === undefined || p.id === id);
   return (id === undefined && Projects.ownOf(st, hid)) || Projects.projectsOf(st, 'household', hid).find(mine) || null;
 }
 // dropProject({id, hold}): give up a project of the household's under way (args.id, the plan's id, when given: a field, a meadow, a boat,
 // a tar pit, ...; the others under way stand), and with hold, hold off projects as project 'none' does
 register('dropProject', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = heads(st, c);
     if (why) return why;
     const id = c.args ? c.args.id : undefined;
@@ -541,7 +541,7 @@ register('dropProject', {
         ? `the household has no project under way`
         : `the household has no project ${id} under way`;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     giveUp(st, st.households[c.target], droppable(st, c.target, c.args ? c.args.id : undefined));
     if (c.args && c.args.hold) holdProject(st, c.target, true);
   },
@@ -551,13 +551,13 @@ register('dropProject', {
 // not). hold: the head keeps it against the village's usual one; rotation null gives the choosing back to its rule, which reaches
 // this verb with source 'pawn' (sim/plans; short: the crop whose seed ran out, when it falls back).
 register('rotation', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why || !c.args || !('rotation' in c.args)) return why || 'a rotation is named';
     const hh = st.households[c.target];
     return rotationWhy(st, st.farmsteads[hh.farmstead], hh, c.args.rotation);
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const hh = st.households[c.target];
     takeRotation(st, st.farmsteads[hh.farmstead], hh, c.args.rotation, c.args);
   },
@@ -566,25 +566,25 @@ register('rotation', {
 // (VB-355; sim/fields' outOfTurn, its checks turnWhy: the field free, the crop's window open, a field's seed of it in the store).
 // crop 'fallow' rests it a year; the field's own course puts it back to its turn.
 register('sowOutOfTurn', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why) return why;
     const hh = st.households[c.target],
       a = c.args || {};
     return turnWhy(st, st.farmsteads[hh.farmstead], hh, a.tile, a.crop, cal(st.t));
   },
-  run: (st, c) => outOfTurn(st, st.farmsteads[st.households[c.target].farmstead], c.args.tile, c.args.crop),
+  run: (st: State, c) => outOfTurn(st, st.farmsteads[st.households[c.target].farmstead], c.args.tile, c.args.crop),
 });
 // courses({a, b}): the fields on tiles a and b exchange their courses (VB-351; sim/fields' swapSteps, its checks swapWhy: two free fields
 // of the farm at different steps), so that the worn field rests first and fresh land takes the crop
 register('courses', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = heads(st, c) || farmOf(st, c);
     if (why) return why;
     const a = c.args || {};
     return swapWhy(st.farmsteads[st.households[c.target].farmstead], a.a, a.b);
   },
-  run: (st, c) => swapSteps(st, st.farmsteads[st.households[c.target].farmstead], c.args.a, c.args.b),
+  run: (st: State, c) => swapSteps(st, st.farmsteads[st.households[c.target].farmstead], c.args.a, c.args.b),
 });
 const X_PAGE = ['headView'];
 export {

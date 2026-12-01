@@ -17,7 +17,7 @@ import { kinHouseholds, carrierOf, assessGift } from './exchange.ts';
 // `ask` (sim/exchange) the one asked answers; and the village store's yearly filling, called by its alderman, each quarter a command
 // `give`; the store gives and is filled only through its alderman at home (VB-673)
 
-const issue = (st, cmd) => M_sim_commands.issue(st, cmd); // read at each call: tools/store-flows.js caps the yearly filling by replacing it
+const issue = (st: State, cmd) => M_sim_commands.issue(st, cmd); // read at each call: tools/store-flows.js caps the yearly filling by replacing it
 
 // VB-390: a deal for a cow asks kin first as well
 
@@ -33,19 +33,19 @@ Rules.contribute({
   key: 'reserve',
   label: 'Own reserve',
   tunables: ['TRAITS.acts.generosity.reserve', 'HELP.floorDays'],
-  value: (st, c) => -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from),
+  value: (st: State, c) => -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from),
 });
 // grain a household would give: what is above its holder's buffer and its seed reserve
 const surplus = (st: State, hh: Household) => {
   const buffer = bufferOf(st, hh.holder) * dailyNeed(st, hh);
   return Math.max(0, grainOf(hh) - reserved(st, hh, 'grain') - buffer);
 };
-const spare = (st, hh) => Math.max(0, grainOf(hh) - reserved(st, hh, 'grain'));
+const spare = (st: State, hh) => Math.max(0, grainOf(hh) - reserved(st, hh, 'grain'));
 // A gift of n grain, as the command `give` (source 'help'): its actor is the giver's holder, or the household itself without one, or
 // for a village's store its alderman at home (VB-673; none, and the store gives nothing); true when it was given.
-const actorOf = (st, x) =>
+const actorOf = (st: State, x) =>
   'farmstead' in x ? (x.holder !== null ? x.holder : { household: x.id }) : agentOf(st, x.id);
-function give(st, from, to, n, carrier) {
+function give(st: State, from, to, n, carrier) {
   const actor = actorOf(st, from);
   if (actor === null) return false;
   const args = { good: 'grain', n };
@@ -62,7 +62,7 @@ function give(st, from, to, n, carrier) {
   );
 }
 // Walking hours from household k's village to hh's
-const hoursOf = (st, k, hh) =>
+const hoursOf = (st: State, k, hh) =>
   hoursBetween(st, st.farmsteads[st.households[k].farmstead].village, st.farmsteads[hh.farmstead].village);
 // @state household.askedIn: the season (game seasons since the start) in which the household last asked for help, or absent; written only
 //   here. A household asks at most once a season (VB-222; design.md, The gift: Lumps and occasions), and an ask that moved no goods does not count (VB-391).
@@ -189,7 +189,7 @@ VB.counter(
 );
 // The richest household of hh's village above the feast's threshold (rule 'feast', VB-458) whose head would be asked: not hh, nor the
 // kin near or the lord's household asked already, nor a head who refused it this season; ties by id. Over the village's farms.
-function patronFor(st, hh, near, lh, head) {
+function patronFor(st: State, hh, near, lh, head) {
   let best = null,
     most = 0;
   for (const fid of st.villages[st.farmsteads[hh.farmstead].village].farmsteads) {
@@ -206,7 +206,7 @@ function patronFor(st, hh, near, lh, head) {
   }
   return best ? { hh: best, over: most } : null;
 }
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if ((d.why !== 'day' && d.why !== 'store') || d.plan.holder.type !== 'household') return;
   askFood(st, st.households[d.plan.holder.id]);
 });
@@ -242,8 +242,9 @@ function fillStores(st: State, v = null) {
 // fillStore(village) (VB-673): the village's alderman, at home, calls its households' quarters to its store at the village's round;
 // each household gives by its own holder (fillStores). With no alderman, or one away, the store is not filled that year.
 M_sim_commands.register('fillStore', {
-  check: (st, c) => (st.villages[c.target] ? agentWhy(st, c.target, c.actor) : `there is no village ${c.target}`),
-  run: (st, c) => fillStores(st, c.target),
+  check: (st: State, c) =>
+    st.villages[c.target] ? agentWhy(st, c.target, c.actor) : `there is no village ${c.target}`,
+  run: (st: State, c) => fillStores(st, c.target),
 });
 // At village v's round: its alderman, at home and planned, calls the filling (the verb fillStore); true when it was called.
 function callFilling(st: State, v) {
@@ -323,7 +324,7 @@ function giveUnasked(st: State, hh: Household) {
   hh.giftedIn = yearOf(st.t);
   return true;
 }
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household' || cal(st.t).season < AUTUMN) return;
   const hh = st.households[d.plan.holder.id],
     id = hh.holder;

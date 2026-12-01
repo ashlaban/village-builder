@@ -46,7 +46,7 @@ M_sim_eventkinds.eventKinds('sim/lifecycle', {
 
 // VB-1476: a dead pawn's grain stake is title, and passes at once (design.md, Title moves at once): to the household it lived in, where the
 // grain lies, else to its heir's household (the line's successor by its village's customs), else to the first village's store.
-function leaveStake(st, p, hh, successorOf) {
+function leaveStake(st: State, p, hh, successorOf) {
   const n = p.stake || 0;
   if (!(n > 0)) return;
   let to = hh;
@@ -66,7 +66,7 @@ function killPawn(st: State, id, cause = 'killed') {
   if (touched) refreshRoles(st, touched);
   refreshStanding(st);
 }
-function killNow(st, id, cause) {
+function killNow(st: State, id, cause) {
   const p = st.pawns[id];
   p.died = st.t;
   p.alive = false;
@@ -180,13 +180,13 @@ function dailyDeaths(st: State) {
 // ---- debug actions (source 'debug') ----
 register('kill', {
   sources: ['debug'],
-  check: (st, c) => living(st, c.actor),
-  run: (st, c) => killPawn(st, c.actor, 'killed'),
+  check: (st: State, c) => living(st, c.actor),
+  run: (st: State, c) => killPawn(st, c.actor, 'killed'),
 });
 // retire: a holder hands the farm to the first heir
 register('retire', {
   sources: ['debug'],
-  check: (st, c) => {
+  check: (st: State, c) => {
     const dead = living(st, c.actor);
     if (dead) return dead;
     const hh = holdingOf(st, c.actor);
@@ -196,7 +196,7 @@ register('retire', {
         ? 'the farm has no heir'
         : null;
   },
-  run: (st, c) => retireHolder(st, holdingOf(st, c.actor).id),
+  run: (st: State, c) => retireHolder(st, holdingOf(st, c.actor).id),
 });
 const X_PAGE = ['killPawn', 'retireHolder'];
 export { X_PAGE as PAGE, killPawn, retireHolder, dailyLife, dailyDeaths };

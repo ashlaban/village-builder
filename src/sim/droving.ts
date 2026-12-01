@@ -25,8 +25,8 @@ M_sim_eventkinds.eventKinds('sim/droving', {
 //   A herd standing away is listed by no household's herds: its animals are not milked, fed or worked by anyone until they are home.
 // @state herd.tile @open: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
 //   house moved from (VB-1667; herd.at its own farm), its `home` the grazing tile by it. Written only here, with herd.at.
-const away = (st) => st.herdsAway || [];
-function standAway(st, herd, owner, at, tile) {
+const away = (st: State) => st.herdsAway || [];
+function standAway(st: State, herd, owner, at, tile) {
   herd.household = owner === null ? null : owner.id;
   herd.at = at;
   if (tile === undefined) delete herd.tile;
@@ -37,7 +37,7 @@ function standAway(st, herd, owner, at, tile) {
   if (!st.herdsAway) st.herdsAway = [];
   if (!st.herdsAway.includes(herd.id)) st.herdsAway.push(herd.id);
 }
-function unlist(st, herd) {
+function unlist(st: State, herd) {
   delete herd.at;
   delete herd.tile;
   if (!st.herdsAway) return;
@@ -45,7 +45,7 @@ function unlist(st, herd) {
   if (!st.herdsAway.length) delete st.herdsAway;
 }
 // A herd of `to`'s of the species standing at farm `at`, made when there is none.
-function awayHerd(st, to, species, at) {
+function awayHerd(st: State, to, species, at) {
   for (const id of away(st)) {
     const hd = st.herds[id];
     if (hd.household === to.id && hd.species === species && hd.at === at) return hd;
@@ -56,7 +56,7 @@ function awayHerd(st, to, species, at) {
   return herd;
 }
 // The animals of `herd` join `hh`'s own herd of the species (made when it has none), and `herd` is emptied (kept with household null).
-function merge(st, herd, hh) {
+function merge(st: State, herd, hh) {
   const dest = herdOf(st, hh, herd.species) || makeHerd(st, hh, herd.species);
   if (herd.species === 'cattle') {
     dest.head.push(...herd.head);
@@ -75,7 +75,7 @@ const count = (hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.r
 const sameFarm = (a, b) => a.farmstead !== null && a.farmstead === b.farmstead;
 // Hay that goes with animals from `from` to `to`: in the barn it was in, a load lying there for `to` to fetch (sim/lying, the kind
 // fetchHay), or straight into `to`'s barn when both live on one farm.
-function leaveHay(st, from, to, hay) {
+function leaveHay(st: State, from, to, hay) {
   if (!(hay > 0)) return;
   if (sameFarm(from, to)) to.hay = (to.hay || 0) + hay;
   else Lying.leave(st, 'hay', hay / TRAVEL.hay, st.farmsteads[from.farmstead].house, { type: 'household', id: to.id });
@@ -110,11 +110,11 @@ function passHerds(st: State, from, to) {
 // Animals leave a household in shares (VB-140; design.md, Quanta and worth): a cow, an ox, a heifer, a steer or a ewe, by their customary worth
 // (Norms.norm). The old household is left a cow and its winter's hay (what the herd that stays eats over the stall period); the hay it
 // holds above that goes with the animal, up to the animal's own winter need, left lying in its barn for the new household to fetch.
-const cowsOf = (st, hh) =>
+const cowsOf = (st: State, hh) =>
   herdsOf(st, hh).reduce((n, hd) => n + (hd.head ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
 // Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps a cow and its winter hay; true when moved.
 // It is `to`'s at once and stands at `hh`'s farm until led home; `led`: a member of `to` has led it home already (the kind `lead`).
-function giveAnimal(st, hh, to, kind, led) {
+function giveAnimal(st: State, hh, to, kind, led) {
   const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
   if (!src) return false;
   const idx = kind === 'ewe' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
@@ -175,7 +175,7 @@ function leaveAt(st: State, hh: Household, tile) {
 }
 // The herd is home: its animals join the household's herd (sim/kinds' `drove`, delivered at the barn); a herd driven from the landing
 // (herd.tile) is the household's herd again, as it was, unless it has one of the species already.
-function ledHome(st, j, hh) {
+function ledHome(st: State, j, hh) {
   const herd = st.herds[j.herd];
   if (!herd || herd.at === undefined || herd.household !== hh.id) return;
   const from = st.farmsteads[herd.at],
@@ -212,7 +212,7 @@ function emptied(st: State, herd) {
 // Whether the herd's household can lead it home in a working day (VB-1709): there from its house, the haltering and back within the
 // working hours. One farther is never led: its `drove` is taken up in the morning and the hand is called back to the day's work before it
 // is there (populous small seed 7: a 20-hour walk, taken and dropped every day for years).
-function reachable(st, herd, owner) {
+function reachable(st: State, herd, owner) {
   const from = st.farmsteads[owner.farmstead].house,
     to = herd.tile ?? st.farmsteads[herd.at].house;
   // a herd at the landing of its own farm (leaveAt) is its own farm's, which no other household takes in: it waits for its own drove
@@ -277,8 +277,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st, j, c, U) => U.other,
-  available: (st, hh, f, c, post) => {
+  urgency: (st: State, j, c, U) => U.other,
+  available: (st: State, hh, f, c, post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
       // one it cannot lead home in a day is not posted: it waits for the frost (VB-1709)
@@ -290,14 +290,14 @@ const KIND = {
 M_sim_methods.carry(KIND, 'drove', {
   look: 'cow',
   words: 'Leading the animals home',
-  deliver: (st, j, hh) => ledHome(st, j, hh), // left at the door (VB-1748): a herd led is animals walking, not a load made
+  deliver: (st: State, j, hh) => ledHome(st, j, hh), // left at the door (VB-1748): a herd led is animals walking, not a load made
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st, j, g, at, a) => {
+  run: (st: State, j, g, at, a) => {
     a.load = 1;
   },
-  met: (st, g) => (g.job.made || 0) > 0,
+  met: (st: State, g) => (g.job.made || 0) > 0,
 });
 
 export { passHerds, startHerd, payInAnimals, leaveAt, frost, emptied, KIND };

@@ -35,7 +35,7 @@ function remove(st: State, plan) {
 // landProject (not a plot's nor a cottage's) has: then it is marked `side` and its jobs are keyed apart by its id (VB-1651, VB-1668).
 // A household with one such plan at a time, or plans of kinds of their own, keeps its keys. A few plans of a few steps.
 const posted = (what) => what !== 'plot' && what !== 'cottage';
-function besideKind(st, id, what, steps) {
+function besideKind(st: State, id, what, steps) {
   if (!posted(what)) return false;
   for (const p of projectsOf(st, 'household', id))
     if (posted(p.what) && p.steps.some((x) => steps.some((s) => s.kind === x.kind))) return true;
@@ -101,7 +101,7 @@ function dropProject(st: State, plan, text = null, at = {}) {
 // Timber carried to a step at its household's house and not yet built in (a barn's walls, a cart's: VB-255) goes onto that farm's
 // woodpile as the plan is dropped: the farmstead is one place, so nothing is carried, and nothing vanishes. Only the dropped plan's own
 // steps are read: the wood of a plan beside it (a cart beside a barn, VB-1414) stays at its own step.
-function leftWood(st, plan) {
+function leftWood(st: State, plan) {
   if (plan.holder.type !== 'household') return;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -160,23 +160,23 @@ const dropAll = (st: State, type, id) => {
 };
 // A claim lost on a tile (sim/stakes; -1: all; `told`, or `text` and `at`); a store short (sim/stores); a step done (sim/fields,
 // sim/meadows, sim/expansion, sim/cottage: `plan` names it when the holder has several); a plot begun (sim/expansion).
-on('rightLost', (st, d) => {
+on('rightLost', (st: State, d) => {
   for (const plan of [...projectsOf(st, d.type, d.id)]) {
     if (d.tile < 0 || plan.steps.some((s) => s.place === d.tile))
       review(st, plan, !!d.told, d.text || null, d.at || null);
   }
 });
-on('storeShort', (st, d) => {
+on('storeShort', (st: State, d) => {
   for (const plan of [...projectsOf(st, d.type, d.id)]) if (plan.reasons[d.good] === 'build') review(st, plan);
 });
-on('stepDone', (st, d) => {
+on('stepDone', (st: State, d) => {
   if (d.plan) advance(st, d.plan); // every emitter names its plan
 });
-on('projectBegun', (st, d) => {
+on('projectBegun', (st: State, d) => {
   makeProject(st, d.type, d.id, d.project);
 });
 // A plan passes to another holder (sim/expansion: a household's plot for its heir, to its village; VB-255), its steps and work with it.
-on('projectHanded', (st, d) => {
+on('projectHanded', (st: State, d) => {
   const P = st.plans.projects,
     plan = d.plan;
   remove(st, plan);
@@ -186,7 +186,7 @@ on('projectHanded', (st, d) => {
   Steps.link(st, plan);
 });
 // A village gives up a cleared plot nobody came for (sim/expansion, VB-646): the plan goes, its reservations released.
-on('plotReleased', (st, d) => dropProject(st, d.plan));
+on('plotReleased', (st: State, d) => dropProject(st, d.plan));
 // A plan given up by its holder's own verb or rule (sim/building: a booth staked and not raised, VB-1172), `text` told when given.
-on('projectGivenUp', (st, d) => dropProject(st, d.plan, d.text || null, d.at || {}));
+on('projectGivenUp', (st: State, d) => dropProject(st, d.plan, d.text || null, d.at || {}));
 export { makeProject, advance, dropProject as drop, remove, review, dropAll, impossible, dropWords };

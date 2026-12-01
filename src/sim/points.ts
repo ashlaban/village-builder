@@ -40,7 +40,7 @@ function allotAfter(t) {
 // The first review of household plan `plan` in the season after its present one: its next planning day after the season's turn (sim/plandays
 // nextSlot, by its head's cadence); the present season's while the plan has not been reviewed since its turn (its next review). A review
 // out of turn (a window closing, a store's target crossed) may come before it.
-function seasonReview(st, plan) {
+function seasonReview(st: State, plan) {
   const s0 = Math.floor(st.t / SEASON) * SEASON;
   if (plan.reviewed === null || plan.reviewed === undefined || plan.reviewed < s0) return plan.nextReview;
   return nextSlot(plan, cadence(st, plan), s0 + SEASON - 1);
@@ -57,7 +57,7 @@ function moved(would, standing) {
 // Whether the head has a choice in its next allotment (VB-1884): the day the rule would allot (sim/day weighDay, as of the hour of the
 // allotment) moves work to a member the day standing did not give it (who does what); else the rule's day is the day standing, and
 // there is nothing to choose. A household with no day standing yet: its allotted members, if any.
-function choice(st, hh, plan) {
+function choice(st: State, hh, plan) {
   let n = 0;
   for (const id of hh.members) if (st.pawns[id].died === null && allotted(st, st.pawns[id])) n++;
   if (!plan.day) return n > 0;
@@ -65,7 +65,7 @@ function choice(st, hh, plan) {
 }
 // The points of pawn id, living, as agent of household hid's plan (its head): the year's review (the meeting's agenda closing), the
 // season's (its first review), the days ahead (its planning day), and the next of the day's two allotments (a household on a farm).
-function headPoints(st, hid, out) {
+function headPoints(st: State, hid, out) {
   const hh = st.households[hid],
     plan = st.plans && st.plans.households.get(hid);
   if (!plan || hh.dissolved) return;
@@ -96,7 +96,7 @@ VB.counter(
 // its worth; until the day's first step, where the ladder is tried); as the agent of a levier (a household it heads, a village it is
 // alderman of), a breach to answer (`breach`, until the levier's next planning day) and a levy whose terms carry about to end with
 // days unworked (`lapse`, until its due: it carries, unless released). An ask for release is the point `ask` (sim/offers).
-function levyPoints(st, id, hh, out) {
+function levyPoints(st: State, id, hh, out) {
   const Ob = M_sim_obligations,
     D = Math.floor(st.t / DAY);
   if (!st.obligationsBy) return;
@@ -142,7 +142,7 @@ function levyPoints(st, id, hh, out) {
     }
   }
 }
-const unplannedHead = (st, id) => M_sim_records.unplanned(st, id);
+const unplannedHead = (st: State, id) => M_sim_records.unplanned(st, id);
 VB.counter(
   'pointOffer',
   'Open offers looked at by Sim.decisions: each offer, a call a controller makes for its pawn (sim/points decisions, VB-1757)',

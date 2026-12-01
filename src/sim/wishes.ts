@@ -150,7 +150,7 @@ const resetWish = (st: State, id) => write(st.pawns[id], RUNGS, null, null);
 // none). A pawn whose controller has ended keeps its partner until its own choosing at the next round.
 // A controlled pawn's wish for a match told as lapsed (VB-1113): the wished partner `q` married the other of the pair (a, b) or died
 // (a is b). A personal event that stops a skip.
-function lapsed(st, id, q, a, b) {
+function lapsed(st: State, id, q, a, b) {
   const w = st.pawns[q],
     other = a === b ? null : st.pawns[q === a ? b : a],
     why = other ? `${w.sex === 'f' ? 'she' : 'he'} married ${fullName(other)}` : `${w.sex === 'f' ? 'she' : 'he'} died`;
@@ -177,7 +177,7 @@ function endPartner(st: State, a, b) {
 // it) or for one under 18 (the holder of its household); an adult leaves for service or new land without leave. A minor whose keeper
 // (a parent, or its guardian) lives with it goes into service only with that keeper (it follows, `with`, and is not asked); one with
 // none left at home is placed, by its kin (`care`, its own yes not asked) or in service, as a dissolved household's people are.
-const kept = (st, p) =>
+const kept = (st: State, p) =>
   p.household !== null &&
   !st.households[p.household].dissolved && // a dissolved household's people are each placed (sim/heirs' extinct)
   ([p.father, p.mother].some((q) => q !== null && st.pawns[q].alive && st.pawns[q].household === p.household) ||
@@ -219,32 +219,32 @@ function askingAfter(id, t) {
   return s > t ? s : s + SEASON;
 }
 // A married pawn who holds a place: the holder of a household, or its holder's spouse
-const placed = (st, id) => {
+const placed = (st: State, id) => {
   const sp = spouseOf(st, id);
   return sp !== null && (holdingOf(st, id) !== null || holdingOf(st, sp) !== null);
 };
-const entryOf = (st, id) => st.asking.findIndex((e) => e.pawn === id);
+const entryOf = (st: State, id) => st.asking.findIndex((e) => e.pawn === id);
 // @state st.askingBy{} @cache: the queue by village (VB-1169), {village id: [{t, pawn}]}, each in the order the queue holds them: a cache of
 //   st.asking, kept with it here (the entry's `v` is the village it is filed under; none for a pawn of no household). Read by
 //   sim/asking and sim/visits through askingIn: the unmarried of the villages they reach, not the island's.
 const askT = (e) => e.t;
 const insertAt = (q, e) => Due.append(q, e, e.t, askT);
-function file(st, e) {
+function file(st: State, e) {
   if (e.v === null) return;
   if (!st.askingBy[e.v]) st.askingBy[e.v] = [];
   insertAt(st.askingBy[e.v], { t: e.t, pawn: e.pawn });
 }
-function unfile(st, e) {
+function unfile(st: State, e) {
   if (e.v === null || !st.askingBy[e.v]) return;
   const i = st.askingBy[e.v].findIndex((x) => x.pawn === e.pawn);
   if (i >= 0) st.askingBy[e.v].splice(i, 1);
 }
 const askingIn = (st: State, village) => st.askingBy[village] || [];
-const dropAt = (st, i) => {
+const dropAt = (st: State, i) => {
   unfile(st, st.asking[i]);
   st.asking.splice(i, 1);
 };
-function enqueue(st, id, t) {
+function enqueue(st: State, id, t) {
   const e = { t, pawn: id, v: settlementIdOf(st, st.pawns[id]) };
   insertAt(st.asking, e);
   file(st, e);
@@ -290,18 +290,18 @@ function seedAsking(st: State) {
   st.askingBy = {};
   for (const id of st.living) seek(st, id);
 }
-on('born', (st, d) => seek(st, d.child));
-on('died', (st, d) => {
+on('born', (st: State, d) => seek(st, d.child));
+on('died', (st: State, d) => {
   seek(st, d.pawn);
   const sp = spouseOf(st, d.pawn);
   if (sp !== null) seek(st, sp, true);
 });
-on('wed', (st, d) => {
+on('wed', (st: State, d) => {
   seek(st, d.a);
   seek(st, d.b);
 });
 // a household founded (sim/membership foundHousehold): its holder, and the holder's spouse where it stayed behind, hold a place now
-const holderSeeks = (st, d) => {
+const holderSeeks = (st: State, d) => {
   const h = st.households[d.household].holder,
     sp = h === null ? null : spouseOf(st, h);
   if (h !== null) seek(st, h);
@@ -309,7 +309,7 @@ const holderSeeks = (st, d) => {
 };
 on('newHead', holderSeeks);
 on('founded', holderSeeks);
-on('rehoused', (st, d) => seek(st, d.a.id));
+on('rehoused', (st: State, d) => seek(st, d.a.id));
 const X_PAGE = ['wishesOf'];
 export {
   X_PAGE as PAGE,

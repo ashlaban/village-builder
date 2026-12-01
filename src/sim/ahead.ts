@@ -47,7 +47,7 @@ function after(t, h) {
 // The end of work on the day `left` days from today (a window's last day).
 const closeOf = (t, left) => (Math.floor(t / DAY) + left) * DAY + WORK[1];
 // The walk from tile a to tile b, as the crow flies at a meadow's pace (SPEED): cheap to reckon, never above the road's; null for no tile.
-function walk(st, a, b) {
+function walk(st: State, a, b) {
   if (!(a >= 0) || !(b >= 0)) return null;
   const C = st.w.COLS,
     [q1, r1] = toAxial(a % C, Math.floor(a / C)),
@@ -88,7 +88,7 @@ const step = (kind, hours, hid) => ({
 // For job j, a step of household hid's project making a field: {steps: [{kind, hours, rough}] (the steps after it, then the hoeing and
 // the sowing of the crop the new field would take, whose jobs are not posted: estimated at the crop's hours, rough), crop, deadline (the
 // close of its next sowing window), verdict (of the whole chain, from j's end)}; else null.
-function thenOf(st, id, j, hid, from, fromHi, who = id) {
+function thenOf(st: State, id, j, hid, from, fromHi, who = id) {
   if (!j.owner || j.owner.type !== 'household') return null;
   const plan = projectsOf(st, 'household', hid).find((p) => {
     const s = p.steps[p.open];
@@ -123,7 +123,7 @@ function thenOf(st, id, j, hid, from, fromHi, who = id) {
 // ---- the entries ----
 // The entry for job j begun at game hour `starts` from tile `at`: its key, kind, tile, hours, walk, starts and ends, deadline, verdict,
 // then. By pawn who's estimate (the pawn itself by default), with the hands the pawn's household's day gives j (VB-1764).
-function entry(st, id, j, at, starts, c, who = id) {
+function entry(st: State, id, j, at, starts, c, who = id) {
   const e = estimate(st, who, j, handsFor(st, j, id)),
     w = walk(st, at, j.site) ?? 0,
     ends = after(starts, w + e.mid),
@@ -170,7 +170,7 @@ function past(t, h, s) {
 // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
 // the pawn's own estimate (e), the walk home of a kind that carries home (a water trip's both ways, as sim/day counts it), and the tile
 // it ends on.
-function piece(st, id, j, at, home, who = id) {
+function piece(st: State, id, j, at, home, who = id) {
   const T = says(KINDS[j.kind], 'trip'), // its method's go step's (VB-1821)
     e = estimate(st, who, j, handsFor(st, j, id)),
     trip = at !== null && T && j.farm ? T(st, j) : 0,
@@ -180,13 +180,13 @@ function piece(st, id, j, at, home, who = id) {
   return { e, w, back, hours: w + e.mid + back, ends: carries && home >= 0 ? home : (j.site ?? at) };
 }
 // The job of kind k posted for household hid (a household's jobs, a few tens), or null.
-function postedJob(st, hid, k) {
+function postedJob(st: State, hid, k) {
   const js = hid === null ? null : st.jobsBy.get(`household:${hid}`);
   if (js) for (const j of js) if (j.kind === k) return j;
   return null;
 }
 // The job of routine kind k, or where none is posted a step of the kind's hours, at the household's water for a kind drawn there.
-function routineJob(st, hid, k) {
+function routineJob(st: State, hid, k) {
   const j = postedJob(st, hid, k),
     f = hid === null || st.households[hid].farmstead === null ? null : st.farmsteads[st.households[hid].farmstead],
     // VB-1670: a house just moved has its water found on its first morning (sim/water find): the agenda reads where it will be, and a
@@ -204,7 +204,7 @@ function routineJob(st, hid, k) {
 // not posted), e (the pawn's estimate: of the job posted, else of the step's hours; a carrying's by its loads), rough (not posted), from
 // (the hour it may begin: a step not posted at its window's opening, or when its crop is expected ripe, its hay dry)}; with its
 // goal kind's deadline (`frost`: the autumn day of the frost the head expects).
-function goalParts(st, id, hid, tk, frost, who = id) {
+function goalParts(st: State, id, hid, tk, frost, who = id) {
   const s = goalSteps(st, hid, tk.kind, tk.site, tk);
   if (!s) return { parts: [], deadline: null };
   const on = s.where.fd ? { field: s.where.fd, farm: s.where.f } : null; // a field's step, whose normal hours are its crop's
@@ -244,7 +244,7 @@ function goalParts(st, id, hid, tk, frost, who = id) {
 // in order (a kind with no job posted now waits for its window; on the days after, a kind with a window is taken from its opening, one
 // without from the day's start if a job of it is posted now), the tasks in order, broken off at the sleeping hour; else free.
 // Bounded by the queue, the plan's length and the days laid (at most NDAYS + BEYOND).
-function layout(st, id, entries, who = id) {
+function layout(st: State, id, entries, who = id) {
   const a = st.agents[id],
     pp = planOf(st, id),
     ctl = controlOf(st, id),

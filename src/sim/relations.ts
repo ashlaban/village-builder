@@ -48,7 +48,7 @@ function initRelations(st: State, p) {
   p.rel = new Map();
   p.bands = new Map();
 }
-function grow(st, a, b, v) {
+function grow(st: State, a, b, v) {
   addTie(st, a, b, v);
   addTie(st, b, a, v);
   touch(st, a, b);
@@ -159,10 +159,10 @@ const bondWord = (st: State, a, b) => {
 const small = (pa, pb) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
 const memNow = (st: State, kind, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
-  affinity = (st, a, b, tie) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
+  affinity = (st: State, a, b, tie) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
-function opinionAt(st, a, b, tie) {
+function opinionAt(st: State, a, b, tie) {
   const pa = st.pawns[a],
     k = bond(st, a, b),
     r = pa.rel.get(b);
@@ -177,15 +177,20 @@ function opinionAt(st, a, b, tie) {
 // The heir's grudge against a holder holding out past the custom's time (VB-1314; HANDOVER.grudge): a's opinion of b falls a little a
 // year since the household b holds came to expect a (household.expected, sim/marriage), up to HANDOVER.grudgeMax; ended with it. Two
 // lookups, no allocation: a holder lives in the household it holds.
-function grudge(st, a, pb) {
+function grudge(st: State, a, pb) {
   const hh = pb.household === null ? null : st.households[pb.household];
   if (!hh || hh.holder !== pb.id) return 0;
   const e = hh.expected;
   return e && e.heir === a ? Math.min(HANDOVER.grudgeMax, (HANDOVER.grudge * (st.t - e.since)) / YEAR) : 0;
 }
 // a owes b s rations: +gratitude x s / (s + scale), fading as the balance decays; else 0
-const gratitude = (st, pa, b, e = pa.goodwill && pa.goodwill.get(b), s = e && e.v < 0 ? -goodwillNow(st, e) : 0) =>
-  s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale);
+const gratitude = (
+  st: State,
+  pa,
+  b,
+  e = pa.goodwill && pa.goodwill.get(b),
+  s = e && e.v < 0 ? -goodwillNow(st, e) : 0,
+) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));
 const opinionOf = (st: State, a, b) => opinionAt(st, a, b, tieOf(st, a, b));
 // close friend (1), enemy (-1) or neither (0): entered at SOCIAL.closeFriend and SOCIAL.enemy, left only SOCIAL.back past them
 const bandOf = (was, o) =>
@@ -234,16 +239,16 @@ function remember(st: State, a, b, kind, gain) {
   } else r.mem[kind] = { v, t: st.t };
   touch(st, a, b);
 }
-on('claimTaken', (st, e) => remember(st, e.loser, e.taker, 'claim'));
-on('borderLost', (st, e) => remember(st, e.loser, e.winner, 'border'));
-on('bullLent', (st, e) => remember(st, e.borrower, e.lender, 'bull'));
-on('cattleInCrop', (st, e) => remember(st, e.holder, e.keeper, 'crop'));
-on('helped', (st, e) => helped(st, e));
+on('claimTaken', (st: State, e) => remember(st, e.loser, e.taker, 'claim'));
+on('borderLost', (st: State, e) => remember(st, e.loser, e.winner, 'border'));
+on('bullLent', (st: State, e) => remember(st, e.borrower, e.lender, 'bull'));
+on('cattleInCrop', (st: State, e) => remember(st, e.holder, e.keeper, 'crop'));
+on('helped', (st: State, e) => helped(st, e));
 // Helpers gave e.hours of help to household e.household (sim/hands; VB-106, VB-470): each knows each adult there better, by
 // MATCH.help.tie for each tieHours given, and both remember working together; the helper's life tells of the farm helped, once a day for a farm.
 // Credit follows the pawn who acted (VB-704; Kim, 16 Nov): the hours' worth (GOODWILL.hour a work hour) is booked to the helper, owed
 // by the head helped, and stays the helper's own wherever it goes; goods given stay booked between the two heads.
-function helped(st, e) {
+function helped(st: State, e) {
   const hh = st.households[e.household],
     f = e.farm || st.farmsteads[hh.farmstead],
     H = MATCH.help,
@@ -305,8 +310,8 @@ function forget(st: State, id) {
 
 // ---- talk: at its turn in the waking hours a pawn may start one talk, with a partner sim/encounters finds for it (VB-061, VB-521) ----
 const T = SOCIAL.talk;
-const young = (st, p) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
-const able = (st, a) => {
+const young = (st: State, p) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
+const able = (st: State, a) => {
   const p = st.pawns[a.id];
   return p.alive && p.age >= T.minAge && !a.carry;
 };
@@ -325,7 +330,7 @@ function talkWeight(st: State, a, b, ya, sa) {
 // grow, so a list of the same length and last id is the same list).
 const turns = { of: null, n: -1, last: -1, every: 0, by: [] };
 VB.counter('talkBucket', 'Living walked to rebuild the talk turns when the living changed (sim/relations, VB-521)');
-function turnsOf(st) {
+function turnsOf(st: State) {
   const L = st.living,
     last = L.length ? L[L.length - 1] : -1;
   if (turns.of !== L || turns.n !== L.length || turns.last !== last || turns.every !== T.every) {
@@ -400,7 +405,7 @@ function talkHour(st: State, h, near) {
 //   with one it held at SOCIAL.friend or above, as the talk's band check read it; absent before one)} or null; the latest talk, for the
 //   bubble, and talked with a friend for its mood (sim/mood, VB-062)
 const told = { a: -1, b: -1, fresh: false };
-function talk(st, a, b) {
+function talk(st: State, a, b) {
   const i = a.id,
     j = b.id,
     yy = young(st, st.pawns[i]) && young(st, st.pawns[j]);
@@ -458,8 +463,8 @@ function quarrelMaybe(st: State, i, j) {
 // outdoors. It is kept in the state, not a cache aside, because who is in it depends on when in the hour it was built: a run loaded
 // mid-hour must draw from the same list as the run that was saved (VB-074).
 // @state st.idlers: {hour, by: Map(village id -> agent ids[])} or absent; the idle pawns outdoors by village, as of the first ask in that hour
-const idles = (st, b) => !b.inside && !b.job && !b.homeward && !b.journey && st.pawns[b.id].alive;
-function idlersBy(st) {
+const idles = (st: State, b) => !b.inside && !b.job && !b.homeward && !b.journey && st.pawns[b.id].alive;
+function idlersBy(st: State) {
   let c = st.idlers;
   const hour = Math.floor(st.tick / TICKS);
   if (!c || c.hour !== hour) {
@@ -515,7 +520,7 @@ function companyFor(st: State, a) {
 //   8 Nov). The other pawn holds {v: -v, t}. A balance under GOODWILL.forget reads as 0 and is dropped when either pawn next books,
 //   at GOODWILL.cap counterparts, or at a death, when the map goes too.
 const GW = GOODWILL;
-const goodwillNow = (st, e) => e.v * Math.pow(0.5, (st.t - e.t) / (GW.halfLife * YEAR));
+const goodwillNow = (st: State, e) => e.v * Math.pow(0.5, (st.t - e.t) / (GW.halfLife * YEAR));
 // what b owes a now (negative: what a owes b); 0 once forgotten
 function balance(st: State, a, b) {
   const g = st.pawns[a].goodwill,
@@ -524,7 +529,7 @@ function balance(st: State, a, b) {
   const v = goodwillNow(st, e);
   return Math.abs(v) < GW.forget ? 0 : v;
 }
-function setPair(st, a, b, v) {
+function setPair(st: State, a, b, v) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   pa.goodwill ||= new Map();
@@ -532,20 +537,20 @@ function setPair(st, a, b, v) {
   pa.goodwill.set(b, { v, t: st.t });
   pb.goodwill.set(a, { v: -v, t: st.t });
 }
-function dropPair(st, a, b) {
+function dropPair(st: State, a, b) {
   const ga = st.pawns[a].goodwill,
     gb = st.pawns[b].goodwill;
   if (ga) ga.delete(b);
   if (gb) gb.delete(a);
 }
 // a's forgotten balances go, on both sides: at most GOODWILL.cap of them, when a books
-function dropForgotten(st, a) {
+function dropForgotten(st: State, a) {
   const g = st.pawns[a].goodwill;
   if (!g) return;
   for (const [j, e] of g) if (Math.abs(goodwillNow(st, e)) < GW.forget) dropPair(st, a, j);
 }
 // Room for a new counterpart of a: at the cap, its smallest balance goes (the lower id on a tie).
-function makeRoom(st, a) {
+function makeRoom(st: State, a) {
   const g = st.pawns[a].goodwill;
   if (!g || g.size < GW.cap) return;
   let worst = -1,

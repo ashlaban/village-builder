@@ -19,13 +19,13 @@ import { isOpen } from './landyear.ts';
 //   nothing and no simulation module reads them (VB-1646; VB-1657 split them from the player's plan module;
 //   the pawn's own steps of its plan record since VB-1754)
 
-const today = (st) => Math.floor(st.t / DAY);
-const empty = (st) => ({ routine: [], sleep: null, tasks: [], steps: [], day: today(st), done: [], last: null });
+const today = (st: State) => Math.floor(st.t / DAY);
+const empty = (st: State) => ({ routine: [], sleep: null, tasks: [], steps: [], day: today(st), done: [], last: null });
 
 // ---- the page's read: Sim.planView(st, id) ----
 // A task at a tile as the view shows it: its goal kind and tile (`site`), the kind of the step open or next (`step`, null with none
 // left), whether that step's job is posted (`stands`), and its job's key (null while not posted).
-function chainView(st, hid, t) {
+function chainView(st: State, hid, t) {
   const s = goalSteps(st, hid, t.kind, t.site, t),
     x = s && s.steps[0];
   return {

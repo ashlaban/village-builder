@@ -27,7 +27,7 @@ function sleeping(st: State, id) {
   if (st.pawns[id].household === null && a.away === undefined) return false;
   return tileHere(st, a) === bed(st, a);
 }
-const fresh = (st) => ({ owed: 0, asleep: false, at: st.tick, until: null });
+const fresh = (st: State) => ({ owed: 0, asleep: false, at: st.tick, until: null });
 VB.counter(
   'sleepReckon',
   'Pawns whose sleep owed was reckoned: each living pawn once an hour, the played pawn each step (sim/sleepers, VB-1645)',
@@ -59,7 +59,7 @@ VB.counter(
 // A pawn's own rule: in the working day, one that owes a whole night (SLEEP.health.over) and is free, with nothing in hand, sleeps off
 // what it owes over SLEEP.mood.over (from a night lost, 4 hours at 6:00), then goes on with its day. Not a played pawn the player
 // drives (its automatic behaviour off): its sleep is the player's to choose.
-function ownRule(st, id) {
+function ownRule(st: State, id) {
   const s = st.pawns[id].sleep,
     a = st.agents[id];
   if (!s || !a) return; // not reckoned: a pawn with no agent
@@ -80,7 +80,7 @@ function hour(st: State, c) {
   }
 }
 // The game time a sleep begun now ends: args.hours from now, or the next args.until o'clock (by default the start of work).
-function sleepUntil(st, args) {
+function sleepUntil(st: State, args) {
   if (args && args.hours !== undefined) return st.t + args.hours;
   const h = args && args.until !== undefined ? args.until : WORK[0];
   let u = Math.floor(st.t / DAY) * DAY + h;
@@ -92,7 +92,7 @@ function sleepUntil(st, args) {
 // rule's (ownRule). Refused for the dead, the travelling, one with no place to sleep, or an hour that is none.
 register('sleep', {
   sources: ['player', 'pawn'],
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = free(st, c.actor);
     if (why) return why;
     if (st.pawns[c.actor].household === null && st.agents[c.actor].away === undefined)
@@ -103,7 +103,7 @@ register('sleep', {
       return `there is no hour ${g.until} to sleep until`;
     return null;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const a = st.agents[c.actor],
       until = sleepUntil(st, c.args);
     reckon(st, c.actor); // the hours before it lies down are reckoned as they were
@@ -113,7 +113,7 @@ register('sleep', {
     idle(st, a, until);
     return { until };
   },
-  active: (st, c, ref) => st.t < ref.until,
+  active: (st: State, c, ref) => st.t < ref.until,
   frees: true,
 });
 export { sleeping, reckon, adopt, hour };

@@ -41,7 +41,7 @@ function spareAle(st: State, hh: Household) {
   return Stores.aleOf(st, hh) - kept;
 }
 // The ale evening called today in village v, or null.
-function aleToday(st, v) {
+function aleToday(st: State, v) {
   const day = dayOf(st.t);
   for (const o of st.occasions) if (o.kind === 'ale' && o.village === v && dayOf(o.start) === day) return o;
   return null;
@@ -120,7 +120,7 @@ function callAle(st: State, id) {
 // A holder decides at its planning day's review (sim/plans' planReviewed, why 'day'; no pass of its own) whether to open its house: while
 // its household holds a barrel, at ALE_EVENING.call × (0.5 + sociability) × (0.5 + ambition) a day, for the days its reviews are apart.
 // The played pawn decides for itself (the verb, from the action bar).
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id],
     id = hh.holder;
@@ -137,7 +137,7 @@ on('planReviewed', (st, d) => {
 // An ale evening ends: if a guest of another household came, the host pours its one barrel for those present (pourAle: the guests'
 // memory, the host's standing), and each guest household owes the host's holder what its members drank, at its grain, as a feast books
 // it (owing, bookAll). Told in the log.
-function aleEnds(st, o, present, far) {
+function aleEnds(st: State, o, present, far) {
   const f = st.farmsteads[o.farm],
     host = f.household === null ? null : st.households[f.household];
   if (!host) return;
@@ -166,18 +166,18 @@ function aleEnds(st, o, present, far) {
 const riteDay = (c) => RITE.days.some((d) => c.season === d[0] && c.sday >= d[1] && c.sday <= d[1] + RITE.spread);
 // A village's own three rite days (VB-775; design.md, The season's rite: On a village's own days), drawn once, the first time it is
 // asked about, from the occasions stream: one within RITE.spread days after each of RITE.days. Plain data on the village.
-function riteDaysOf(st, v) {
+function riteDaysOf(st: State, v) {
   // lint-allow: owner sim/venues draws its villages' rite days
   if (!v.riteDays) v.riteDays = RITE.days.map((d) => d[1] + Math.floor(rnd(st.rng.occasions) * (RITE.spread + 1)));
   return v.riteDays;
 }
 // Does the culture of village v keep its own rite days (PRACTICES.riteDays), or the same days everywhere (VB-522 as built)?
-function keepsOwnDays(st, v) {
+function keepsOwnDays(st: State, v) {
   const s = st.cenv && st.cenv.settlements && st.cenv.settlements[v.id];
   return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'riteDays') === 'own';
 }
 // Does village v hold its rite today (c = the calendar day)?
-function heldToday(st, v, c) {
+function heldToday(st: State, v, c) {
   const i = RITE.days.findIndex((d) => d[0] === c.season);
   return i >= 0 && c.sday === (keepsOwnDays(st, v) ? riteDaysOf(st, v)[i] : RITE.days[i][1]);
 }
@@ -240,7 +240,7 @@ function callRites(st: State) {
 }
 // The rite's leader: of those standing at it, the holder highest in piety × standing (read now, stored nowhere but in its event); with
 // no holder there, whoever stands highest. Null when nobody stands there; else {id, heard (Encounters.said: all present but it)}.
-function lead(st, o) {
+function lead(st: State, o) {
   let best = null,
     bv = -Infinity;
   for (const id of Encounters.present(st, o.id)) {
@@ -255,7 +255,7 @@ function lead(st, o) {
   return best === null ? null : { id: best, heard: Encounters.said(st, o.id, best) };
 }
 // The rite ends: those who heard the leader each gain SOCIAL.ties.rite to it, one way and to it only; told in the log.
-function riteEnds(st, o, led, present, far) {
+function riteEnds(st: State, o, led, present, far) {
   if (!led) return;
   for (const id of led.heard) if (st.pawns[id].alive) addTie(st, id, led.id, SOCIAL.ties.rite);
   emit(st, 'spoke', { by: led.id, heard: led.heard }); // what the leader says is known to all who heard (sim/stories, VB-523)
@@ -269,12 +269,12 @@ function riteEnds(st, o, led, present, far) {
     village: v.id,
   });
 }
-onEnd('ale', { end: (st, o, pre, present, far) => aleEnds(st, o, present, far) });
+onEnd('ale', { end: (st: State, o, pre, present, far) => aleEnds(st, o, present, far) });
 onEnd('rite', { before: lead, end: riteEnds });
 // callAle: the actor, its household's holder, opens its house tonight for an ale evening on a barrel no occasion at its farm needs
 // (sim/occasions, VB-522); its village and the villages within reach are asked
 register('callAle', {
-  check: (st, c) => free(st, c.actor) || cannotCallAle(st, c.actor),
-  run: (st, c) => callAle(st, c.actor),
+  check: (st: State, c) => free(st, c.actor) || cannotCallAle(st, c.actor),
+  run: (st: State, c) => callAle(st, c.actor),
 });
 export { spareAle, cannotCallAle, callAle, riteDay, callRites };

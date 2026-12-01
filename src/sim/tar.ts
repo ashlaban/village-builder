@@ -103,9 +103,9 @@ function mostHands(st: State, v) {
 //   absent/null before he has; written only here.
 // @notstock village.tarBy: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // Whether village v wants a pit: pine in its wood, and no pit nor one being dug.
-const wantsPit = (st, v) => !!(v.wood && v.wood.length) && !villagePit(st, v) && pineTile(st, v) >= 0;
+const wantsPit = (st: State, v) => !!(v.wood && v.wood.length) && !villagePit(st, v) && pineTile(st, v) >= 0;
 // Whether household hh stands charged with village v's pit: the one charged, a live household of the village whose head may begin one.
-const charged = (st, v, hh) =>
+const charged = (st: State, v, hh) =>
   !!hh &&
   !hh.dissolved &&
   v.tarBy === hh.id &&
@@ -115,7 +115,7 @@ const charged = (st, v, hh) =>
 // chargeTar(village, {household}) (VB-673): the alderman, at home, charges a household of his village with digging its tar pit; the
 // household's head begins it at its yearly look (the verb project). Refused while the village has a pit, or one being dug, or no pine.
 register('chargeTar', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const v = st.villages[c.target],
       hh = c.args && Number.isInteger(c.args.household) ? st.households[c.args.household] : null;
     if (!v) return `there is no village ${c.target}`;
@@ -126,7 +126,7 @@ register('chargeTar', {
       return `household ${c.args && c.args.household} is not of ${v.name}`;
     return Projects.mayBegin(st, hh, 'tarpit') ? null : `the household may not begin a tar pit now`;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     st.villages[c.target].tarBy = c.args.household;
   },
 });
@@ -146,24 +146,24 @@ function chargeStep(st: State, v, a) {
 // other project and in a booth as in a house (VB-1414).
 declare('tarpit', {
   small: true,
-  why: (st, hh, f) => {
+  why: (st: State, hh, f) => {
     const v = st.villages[f.village];
     if (!v.wood || !v.wood.length || pineTile(st, v) < 0) return `${v.name} has no pine in its wood`;
     return villagePit(st, v) ? `${v.name} has a tar pit, or one being dug` : null;
   },
-  begin: (st, hh, f) => ({
+  begin: (st: State, hh, f) => ({
     steps: [{ kind: 'tarpit', place: pineTile(st, st.villages[f.village]), hours: TAR.pitHours, wood: 0 }],
   }),
   look: {
     from: SUMMER * SEASON_DAYS,
-    want: (st, hh, f) => {
+    want: (st: State, hh, f) => {
       const v = st.villages[f.village];
       return wantsPit(st, v) && v.tarBy === hh.id ? {} : null;
     },
   },
 });
 // The pit dug: the household's; the plan is finished (sim/plans).
-function pitDug(st, j, hh, plan, s) {
+function pitDug(st: State, j, hh, plan, s) {
   const f = st.farmsteads[hh.farmstead];
   hh.tarPit = { tile: s.place, village: f.village, built: st.t };
   st.visualDirty = true;
@@ -182,17 +182,17 @@ function dueCount(st: State, hh: Household) {
 }
 // The barrels the pit's household keeps ready: one for its house, and one for its boat if it has one. The default of its head's target
 // on tar (VB-698): tar as a made good, its top bound beyond that the barrels its spare hours burn, at a pit in a wood with pine.
-const stock = (st, hh, f) => (f ? 1 + (hh.boat && hh.boat.house === f.house ? 1 : 0) : 0);
+const stock = (st: State, hh, f) => (f ? 1 + (hh.boat && hh.boat.house === f.house ? 1 : 0) : 0);
 Targets.made({
   good: 'tar',
   unit: 'barrel',
   whole: true,
   need: stock,
-  most: (st, hh, f, spare) =>
+  most: (st: State, hh, f, spare) =>
     f && pitOf(st, hh, f) && villageTar(st, st.villages[f.village])
       ? Math.floor(spare / (TAR.barrelHours * TAR.hands))
       : 0,
-  held: (st, hh) => hh.tar || 0,
+  held: (st: State, hh) => hh.tar || 0,
 });
 // A barrel burnt: a pine tree of the village's wood felled into the pit (none left: nothing burnt), a barrel into the store.
 function burnt(st: State, hh: Household) {
@@ -229,7 +229,7 @@ Rules.contribute({
   key: 'tar',
   label: 'Tar, for a boat or the house due',
   tunables: ['TAR.lead'],
-  value: (st, c) => {
+  value: (st: State, c) => {
     if (c.good.id !== 'tar' || !c.hh) return 0;
     const due = dueCount(st, c.hh),
       held = c.hh.tar || 0;
@@ -254,7 +254,7 @@ const KINDS = {
     type: 'wood',
     project: true,
     spot: onTile('site'),
-    done: (st, j, hh) => Projects.stepEnds(st, j, hh, pitDug),
+    done: (st: State, j, hh) => Projects.stepEnds(st, j, hh, pitDug),
   },
   burntar: {
     verb: 'Burning tar',
@@ -270,12 +270,12 @@ const KINDS = {
     type: 'wood',
     spot: onTile('tarKiln'),
     urgency: () => TAR.urgency,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       burnt(st, hh);
     },
     // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
     // and its village's wood holds pine
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (c.season !== SUMMER || c.sday >= TAR.burnDays || (hh.tar || 0) >= Targets.target(st, hh, 'tar')) return;
       const pit = pitOf(st, hh, f);
       if (pit && villageTar(st, st.villages[f.village])) post(`burntar:h${hh.id}`, pit.tile, { farm: f });
@@ -295,10 +295,10 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('tarring'),
     urgency: () => TAR.urgency,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       tarHouse(st, hh);
     },
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if ((hh.tar || 0) >= 1 && warm(c) && houseDue(st, f)) post(`tarhouse:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -316,10 +316,10 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('site'),
     urgency: () => TAR.urgency,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       tarBoat(st, hh);
     },
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if ((hh.tar || 0) >= 1 && warm(c) && Drying.boatDue(st, hh, f, TAR.lead))
         post(`tarboat:h${hh.id}`, hh.boat.tile, { farm: f });
     },

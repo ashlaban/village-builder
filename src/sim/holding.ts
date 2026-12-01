@@ -14,8 +14,8 @@ const keepsWard = (st: State, id) => st.liveHouseholds.some((hid) => st.househol
 // The bars to holding a farm, in the order a pawn is told why: [name, why, check (st, id) true when it bars]. `claim` (sim/farmclaims)
 // and `plot` (sim/expansion) are contributed by their owners.
 const BARS = [
-  ['grown', 'under 18', (st, id) => !st.pawns[id].alive || st.pawns[id].age < 18],
-  ['home', 'has no home', (st, id) => st.pawns[id].household === null],
+  ['grown', 'under 18', (st: State, id) => !st.pawns[id].alive || st.pawns[id].age < 18],
+  ['home', 'has no home', (st: State, id) => st.pawns[id].household === null],
   ['landed', 'holds a farm, or is married to its holder', landed],
   ['claim', 'restoring a farm it claimed', null],
   ['plot', 'has a plot coming', null],

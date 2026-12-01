@@ -94,9 +94,10 @@ function moveTo(st: State, id, hhId, text = null, carry = true, reason = null) {
 // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
 // hands that place on first (heirsPlace; VB-1141).
 // Pawn id moves to household target (the move command), for this module's acts.
-const move = (st, id, target, args) => issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
+const move = (st: State, id, target, args) =>
+  issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
 // Pawn id asks the head of household k for a home there (the basis care, kind home: sim/service, VB-695), due at once: whether it moved in
-const askHome = (st, id, k) =>
+const askHome = (st: State, id, k) =>
   issue(st, {
     actor: id,
     verb: 'offer',
@@ -108,7 +109,7 @@ const askHome = (st, id, k) =>
 // its death, of one adult's rations a year, KEEP.wood loads of firewood a winter and, where the farm has a cow, one cow's milk. Met
 // at the table (the farmstead is one place): nothing moves. One a pawn: a keep it has already is kept.
 VB.counter('keepsBooked', 'Keeps booked for a retired pawn at a handover (sim/heirs, VB-1315)');
-function bookKeep(st, hh, id, held = false) {
+function bookKeep(st: State, hh, id, held = false) {
   if (Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep').length) return;
   const cow = hh.herds.some((k) => (st.herds[k].head || []).some((h) => h.kind === 'cow'));
   Obligations.create(st, {
@@ -257,10 +258,11 @@ function transfer(st: State, hh: Household, heir, reason, from = null) {
   st.visualDirty = true;
 }
 // Whether households a's and b's villages lie within walking reach of each other (VB-290).
-const reachable = (st, a, b) => byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
+const reachable = (st: State, a, b) =>
+  byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
 // The smallest undissolved household of the village, or of the nearest village by walking hours when it has none (VB-290); with none
 // within walking reach, null: nobody is sent over the sea (VB-436), until slice 10's boats.
-function serviceHome(st, hh) {
+function serviceHome(st: State, hh) {
   const village = st.farmsteads[hh.farmstead].village,
     vOf = (h) => st.farmsteads[h.farmstead].village;
   const open = st.liveHouseholds
@@ -284,7 +286,7 @@ function serviceHome(st, hh) {
 }
 // A child's nearest grown kin with a household other than hh, by kinship (the oldest on a tie), or null (stability review: an orphan goes to
 // an aunt or a grandparent before going into service). Among the kin within walking reach of hh's village only (VB-290, VB-436).
-function kinHomeFor(st, id, hh) {
+function kinHomeFor(st: State, id, hh) {
   const memo = new Map();
   let best = null,
     bk = 0;
@@ -341,7 +343,7 @@ const GOODS = [
 const WHOLE = new Set(['tar', 'hide', 'poles', 'wool', 'yarn', 'pot', 'clay', 'bogOre', 'cloth']);
 // Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots], ale: [lots]}, only
 // what it holds; null when it holds none of them.
-function takeGoods(st, hh) {
+function takeGoods(st: State, hh) {
   const goods = {};
   let any = false;
   for (const [k, good] of GOODS)
@@ -372,7 +374,7 @@ function takeGoods(st, hh) {
   return any ? goods : null;
 }
 // The goods of an estate (takeGoods' form, as the frost has left them) put into household `to`'s stores, as handed on.
-function putGoods(st, to, goods) {
+function putGoods(st: State, to, goods) {
   const whole = (good, n) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
     if (good === 'cloth' || good === 'larder' || good === 'ale') continue;
@@ -401,7 +403,7 @@ function passEstate(st: State, f, hh: Household) {
     }
 }
 const ESTATE = { kind: 'handingOn', estate: true };
-function layEstate(st, hh, f, { grain, parts, trips, goods }, to) {
+function layEstate(st: State, hh, f, { grain, parts, trips, goods }, to) {
   const heir = to === null ? null : st.households[to],
     here = heir && heir.farmstead === hh.farmstead;
   if (goods) {
@@ -528,7 +530,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   st.visualDirty = true;
 }
 // The guardian of a minor: the surviving parent in the house, else the nearest adult relative there (the oldest on a tie), else the oldest adult.
-function guardianOf(st, hh, ward) {
+function guardianOf(st: State, hh, ward) {
   const w = st.pawns[ward],
     adults = hh.members.map((q) => st.pawns[q]).filter((q) => q.alive && q.age >= 18 && q.id !== ward);
   const parent = adults.filter((q) => q.id === w.father || q.id === w.mother).sort((x, y) => x.born - y.born)[0];
@@ -692,7 +694,7 @@ function handOn(st: State, hh: Household, giver, home, reason = 'marriage') {
     for (const id of added) away.delete(id);
   }
 }
-function handOnNow(st, hh, giver, home, reason, spouse, follows) {
+function handOnNow(st: State, hh, giver, home, reason, spouse, follows) {
   const ranking = heirRanking(st, hh).filter((id) => !follows || id !== spouse),
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =
@@ -813,7 +815,7 @@ function countDemand(st: State) {
 // Why a pawn changes household (VB-822; docs/plans/VB-682.md, section 5); whether pawn id keeps the minor m: its child, its spouse's
 // child or its ward, under 18.
 const MOVE_REASONS = ['marriage', 'heir', 'service', 'guardian', 'care', 'home', 'settle', 'found'];
-const keeps = (st, id, m) => {
+const keeps = (st: State, id, m) => {
   if (m === id || !(st.pawns[m].age < 18)) return false;
   const sp = spouseOf(st, id);
   return (
@@ -824,20 +826,20 @@ const keeps = (st, id, m) => {
 };
 // handOn(target, {household, reason}): the actor, holding household args.household, hands it to the heir `target`
 // a farm given back to its old holder by a hearing of its keep (VB-1315, sim/enforcement)
-on('farmReclaimed', (st, d) => {
+on('farmReclaimed', (st: State, d) => {
   const hh = st.households[d.household];
   transfer(st, hh, d.pawn, 'reclaim');
   refreshRoles(st, hh.members);
 });
 register('handOn', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     !home(st, c.args && c.args.household)
       ? `there is no household ${c.args && c.args.household}`
       : st.households[c.args.household].holder !== c.actor
         ? `pawn ${c.actor} does not hold household ${c.args.household}`
         : living(st, c.target),
   // the roles follow the holder at once (VB-1703): a heir who held a place of its own hands it on first (heirsPlace), so all of them
-  run: (st, c) => {
+  run: (st: State, c) => {
     transfer(st, st.households[c.args.household], c.target, c.args.reason);
     refreshRoles(st);
   },
@@ -852,7 +854,7 @@ VB.counter(
 // farm's name. Settlers (reason 'settle') walk on their stakes; reason 'service' makes the actor a servant, with the service event and
 // log line (args.event, args.line, args.other: the issuer's words, else the plain ones). Whose yes it needs is moveWhy's (VB-692).
 register('move', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const a = c.args || {},
       dead = living(st, c.actor);
     if (dead) return dead;
@@ -877,7 +879,7 @@ register('move', {
     }
     return null;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const a = c.args,
       hh = st.households[c.target],
       movers = [c.actor, ...(a.with || [])],
@@ -888,7 +890,7 @@ register('move', {
   },
 });
 // The actor of move c goes into service at household hh: a servant, told so.
-function serve(st, c, hh) {
+function serve(st: State, c, hh) {
   const a = c.args;
   const at = st.farmsteads[hh.farmstead].name;
   setServant(st, c.actor, true);

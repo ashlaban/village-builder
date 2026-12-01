@@ -79,7 +79,7 @@ const mostOf = (s) => lerp(SKILL.mishap, s),
   NORM = 1 - mostOf(MIDDLE) / 2;
 // ---- the draw ----
 // The pawn's skills, one draw of the stream `traits` a type, in the order of SKILL.types.
-function draw(st, id) {
+function draw(st: State, id) {
   const t = new Array(SKILL.types.length);
   for (let i = 0; i < t.length; i++) t[i] = pass(st, MIDDLE, 0);
   st.pawns[id].skill = t;
@@ -116,7 +116,7 @@ function level(st: State, id, craft) {
   return years > 0 ? s.level * Math.pow(1 - SKILLS.fade, years) : s.level;
 }
 // The pawn's aptitude for a craft: SKILLS.learn at its trait (hands, or body for heavy work), linear between.
-const aptitude = (st, id, craft) => {
+const aptitude = (st: State, id, craft) => {
   const L = SKILLS.learn;
   return L[0] + (L[1] - L[0]) * traitOf(st, id, SKILLS.aptitude[craft] || 'hands');
 };

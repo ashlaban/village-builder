@@ -28,14 +28,14 @@ function gateWhy(st: State, hh: Household, f, side) {
 }
 declare('gate', {
   small: true,
-  why: (st, hh, f, args) => gateWhy(st, hh, f, args && args.side),
-  begin: (st, hh, f, args) => ({
+  why: (st: State, hh, f, args) => gateWhy(st, hh, f, args && args.side),
+  begin: (st: State, hh, f, args) => ({
     side: args.side,
     steps: [{ kind: 'turngate', place: f.house, hours: GATE.turnHours }],
   }),
 });
 // The step done: the gate stands on its new side, and routes are reckoned from it (sim/routes costChanged).
-function turned(st, j, hh, plan) {
+function turned(st: State, j, hh, plan) {
   const f = j.farm;
   if (!f || !Number.isInteger(plan.side)) return;
   turnGate(st.w, f.house, plan.side);
@@ -57,11 +57,11 @@ const KINDS = {
     hands: 2,
     type: 'wood',
     project: true,
-    spot: (st, a, j) => {
+    spot: (st: State, a, j) => {
       const p = M_sim_entrances.gatePoint(st.w, j.site) || [st.w.hx[j.site], st.w.hy[j.site]];
       return [p[0] + a.ox * 0.3, p[1] + a.oy * 0.3];
     },
-    done: (st, j) =>
+    done: (st: State, j) =>
       Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, turned),
   },
 };

@@ -71,10 +71,10 @@ Records.declare('bloomery', {
   wear: BLOOM.wear,
   upkeep: BLOOM.upkeep,
 });
-const freeOf = (st, hh, good) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
+const freeOf = (st: State, hh, good) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
 // Why household hh, holding farm f, may not begin its bloomery now, or null: the farm has none standing, the household none under way,
 // and its stores hold the stone and the clay free (a half-built one is taken up again for what its stage still takes, the same loads).
-function bloomWhy(st, hh, f) {
+function bloomWhy(st: State, hh, f) {
   if (Records.standing(st, f, 'bloomery')) return `${f.name} has a bloomery`;
   if (Projects.underWay(st, hh.id, 'bloomery')) return 'the household has a bloomery under way';
   if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
@@ -85,15 +85,15 @@ function bloomWhy(st, hh, f) {
 declare('bloomery', {
   small: true,
   why: bloomWhy,
-  begin: (st, hh, f) => Records.stepsOn(st, 'bloomery', f),
-  made: (st, hh, f, plan) => Records.foundOn(st, 'bloomery', f, plan),
+  begin: (st: State, hh, f) => Records.stepsOn(st, 'bloomery', f),
+  made: (st: State, hh, f, plan) => Records.foundOn(st, 'bloomery', f, plan),
 });
 // The household's planning day (sim/plans' planReviewed, why 'day'): a household on a farm of its own with no bloomery, holding the ore
 // of a bloom and wanting iron (its tools worn by half a mending, as the mending's own test, or a target above their need: the side
 // craft's, VB-698), and the stone and the clay free, has its head begin one (the verb project).
-const ironWanted = (st, hh) =>
+const ironWanted = (st: State, hh) =>
   wants(st, hh) && (condition(hh) < 1 - TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > mendingNeed(hh) + 1e-9);
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id];
   if (hh.dissolved || hh.farmstead === null || hh.holder === null || (hh.bogOre || 0) < IRON.ore) return;
@@ -107,11 +107,11 @@ const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true]
 //   household's first set is its own, made of what its members brought); written only here
 const condition = (hh: Household) => (hh.tools === undefined ? 1 : hh.tools);
 // The seams for the set's grade (VB-762) and the whetstone (VB-743): what an hour wears, and the tools' share of the rate. 1 and TOOLS.share now.
-const wearOf = (st, hh) => TOOLS.wear * Whet.wearFactor(st, hh);
+const wearOf = (st: State, hh) => TOOLS.wear * Whet.wearFactor(st, hh);
 const shareOf = () => TOOLS.share;
 // The household a job's tools are of: its owner's, where a household owns it; null for a village's work (its common fields: the tools
 // its households bring are not reckoned) and for any kind the tools do not touch.
-const toolsOf = (st, j) =>
+const toolsOf = (st: State, j) =>
   TOOLED[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × condition at a tooled kind, 1 otherwise.
 // Allocates nothing.
@@ -139,10 +139,10 @@ Targets.made({
   good: 'iron',
   unit: 'bloom',
   whole: false,
-  need: (st, hh) => mendingNeed(hh),
-  most: (st, hh, f, spare) =>
+  need: (st: State, hh) => mendingNeed(hh),
+  most: (st: State, hh, f, spare) =>
     !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
-  held: (st, hh) => ironOf(hh),
+  held: (st: State, hh) => ironOf(hh),
 });
 // Iron as a good of the fair (design.md, Quanta and worth: a bloom at the culture's worth, VB-364's 30 rations; it keeps, and every
 // household's tools wear, so it is a keeping good). Not eaten.
@@ -169,8 +169,8 @@ Rules.contribute({
   value: Targets.lackWorth('iron', ironOf),
 });
 // The firewood the household may burn in the pit: its pile less what a project holds back.
-const freeWood = (st, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
-const canSmelt = (st, hh) => (hh.bogOre || 0) >= IRON.ore && freeWood(st, hh) >= IRON.wood;
+const freeWood = (st: State, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
+const canSmelt = (st: State, hh) => (hh.bogOre || 0) >= IRON.ore && freeWood(st, hh) >= IRON.wood;
 // A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
@@ -247,12 +247,12 @@ const KINDS = {
     craft: 'smelting',
     spot: onTile('smelter'),
     urgency: () => IRON.urgency,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       smelted(st, hh);
     },
     // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
     // bloom
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
         post(`smelt:h${hh.id}`, f.house, { farm: f });
     },
@@ -272,12 +272,12 @@ const KINDS = {
     craft: 'smithing',
     spot: onTile('house'),
     urgency: () => IRON.urgency,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       mended(st, hh);
     },
     // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
     // only while they are below TOOLS.autumnBelow too
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (!needsMending(hh, c.season)) return;
       const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
       post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
@@ -298,15 +298,15 @@ const KINDS = {
     spot: onTile('felling'),
     urgency: () => IRON.urgency,
     // a tile drawn from the village's wood, as a firewood trip's
-    draw: (st, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
+    draw: (st: State, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
     // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
-    make: (st, a, j) => {
+    make: (st: State, a, j) => {
       const t = j.site;
       a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
       if (a.load) M_sim_forest.fellTree(st, t);
     },
     // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       const wood = st.villages[f.village].wood;
       if (POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep && wood.length)
         post(`poles:h${hh.id}`, wood[0], { farm: f });
@@ -317,7 +317,7 @@ const KINDS = {
 M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
-  deliver: (st, j, hh, f, a) => {
+  deliver: (st: State, j, hh, f, a) => {
     if (a.load > 0) Stores.put(st, hh, 'poles', a.load, 'poles');
   },
 });

@@ -104,9 +104,9 @@ const ROUTINES = [
 const ROUTINE_KINDS = [...new Set(ROUTINES.flat())];
 for (const k of ROUTINE_KINDS) if (!KINDS[k]) throw new Error('The template names an unknown kind: ' + k);
 const year = (id, base) => Rules.declare({ id: 'year.' + id, owner: 'sim/seasonal', combine: 'sum', base });
-year('order', (st, x) => ROUTINES[x.season].indexOf(x.routine));
-year('wood', (st, x) => (x.season === 1 || x.season === 2 ? st.ECON.woodWinter : st.ECON.woodTarget));
-year('woodSecond', (st) => st.ECON.woodTarget * 0.4);
+year('order', (st: State, x) => ROUTINES[x.season].indexOf(x.routine));
+year('wood', (st: State, x) => (x.season === 1 || x.season === 2 ? st.ECON.woodWinter : st.ECON.woodTarget));
+year('woodSecond', (st: State) => st.ECON.woodTarget * 0.4);
 year('hayWinters', () => HAY_WINTERS);
 year('seed', () => CROPS.barley.seed);
 year('perHand', () => FIELDS.perHand);
@@ -118,7 +118,7 @@ year('perHand', () => FIELDS.perHand);
 const compiled = new WeakMap(),
   CTX = { culture: -1, season: 0, routine: '' };
 const seasonKey = (c) => c.year * 4 + c.season;
-const rule = (st, id) => Rules.value(st, 'year.' + id, CTX);
+const rule = (st: State, id) => Rules.value(st, 'year.' + id, CTX);
 function templateOf(st: State, culture, c) {
   let cache = compiled.get(st);
   if (!cache || cache.key !== seasonKey(c)) compiled.set(st, (cache = { key: seasonKey(c), by: new Map() }));
@@ -210,7 +210,7 @@ const HORIZON = Object.freeze([0.33, 0.67]),
   ORDER_LEAST = 0.1,
   UNBIASED = Object.freeze({ wood: 1, hay: 1, seed: 1, fields: 1, hours: 1 });
 // The household's plan has a new head (its making, a succession): its record and bias, drawn now from the stream `traits`.
-function newHead(st, plan) {
+function newHead(st: State, plan) {
   if (st.rng.seed) return; // while a scenario is seeded (its one stream): startHeads draws them once the streams are split
   const id = st.households[plan.holder.id].holder;
   if (id === null || id === undefined) {
@@ -226,7 +226,7 @@ function newHead(st, plan) {
 // projection, and the fields it wants, so that none waits for the next season or review. The season's steps themselves are kept: the
 // order of its routines (the template's, or one set by the player or the old head) and their making day stand to the season's end, as
 // a target the head chose does (plan.chosen), since a succession changes who plans, not what the season's work was set to be.
-function retarget(st, plan) {
+function retarget(st: State, plan) {
   const hh = st.households[plan.holder.id],
     c = cal(st.t);
   if (!plan.season) {
@@ -251,7 +251,7 @@ function startHeads(st: State) {
     retarget(st, plan);
   }
 }
-on('newHead', (st, d) => {
+on('newHead', (st: State, d) => {
   const plan = st.plans && st.plans.households.get(d.household);
   if (!plan) return;
   newHead(st, plan);
@@ -271,7 +271,7 @@ const daysAhead = (c, hz) => (hz ? SEASON_DAYS - c.sday + (hz - 1) * SEASON_DAYS
 // till. The review reads them from the plan from then on (VB-252); only what it projects ahead (project, below) is added at each review.
 // The woodpile's are a cottage's times the house's own fire (sim/house fireOf: a timber house burns less, so its household cuts less;
 // VB-1669).
-function biased(st, plan, T) {
+function biased(st: State, plan, T) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     S = targetOf(plan, 'seed'),
@@ -289,7 +289,7 @@ function biased(st, plan, T) {
 // What the household will burn and feed from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season
 // further): the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf), and the stall days within it over a
 // winter's (in winters' need of hay).
-function burnAhead(st, c, hz, fire) {
+function burnAhead(st: State, c, hz, fire) {
   const use = st.ECON.woodUse,
     days = daysAhead(c, hz);
   let stall = 0;
@@ -310,7 +310,7 @@ function burnAhead(st, c, hz, fire) {
 // sowing is the first), so the horizon does not move it; only the bias does. A few multiplications and a walk over the horizon's days;
 // draws nothing. (VB-485 had put the horizon in place of the template's look-ahead; withdrawn by the orchestrator, 16 Nov, as against
 // the Decided mechanism: backlog/VB-485.md.)
-function project(st, plan, c) {
+function project(st: State, plan, c) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead,
@@ -414,7 +414,7 @@ function lowerTargets(plan, c) {
     G.level = Math.max(0, whole ? Math.floor(G.level - n + 1e-9) : G.level - n);
   }
 }
-on('targetsLowered', (st, d) => lowerTargets(d.plan, d.c));
+on('targetsLowered', (st: State, d) => lowerTargets(d.plan, d.c));
 // Whether household plan `plan`'s season steps are of the season of c (made in it: `by` is its last day).
 const seasonNow = (plan, c) => !!plan.season && plan.season.length > 0 && plan.season[0].by >= c.day;
 // The season's routines in the head's order, until the next season's steps are made (recorded; VB-023's enforcement was not merged):

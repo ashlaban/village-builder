@@ -48,11 +48,11 @@ const ADVISED = Object.freeze(['target', 'rotation', 'order', 'sowOutOfTurn', 'm
 const yearOf = (t) => Math.floor(t / YEAR);
 const HEADS = ['heads', 'consent'];
 // Is pawn g a grandchild of pawn r
-const grandchildOf = (st, r, g) =>
+const grandchildOf = (st: State, r, g) =>
   [g.father, g.mother].some((q) => q !== null && (st.pawns[q].father === r || st.pawns[q].mother === r));
 // Why the head (pawn head of household hh) may not ask the match args {pawn, partner} as advised, or null: the custom gives the match to
 // the heads, the head speaks for the grandchild, both unmarried and of age, the grandchild holds no open offer about its future.
-function matchWhy(st, head, hh, args) {
+function matchWhy(st: State, head, hh, args) {
   const g = args && st.pawns[args.pawn],
     q = args && st.pawns[args.partner];
   if (!g || !q || !g.alive || !q.alive) return 'a match names two living pawns';
@@ -68,7 +68,7 @@ function matchWhy(st, head, hh, args) {
   return Number.isInteger(g.ask) ? `${fullName(g)} holds an open offer already` : null;
 }
 // The command the advice o asks the head to issue
-const commandOf = (st, o) => ({
+const commandOf = (st: State, o) => ({
   actor: o.to,
   verb: o.gives.verb,
   target: st.pawns[o.from].household,
@@ -103,7 +103,7 @@ function weightOf(st: State, head, adviser) {
   return opinionOf(st, head, adviser) * (mean > 0 ? p.standing / mean : 1);
 }
 // In words: "a hay target of 1.2 winters", "the rotation two-field", "a match of A and B"
-function words(st, g) {
+function words(st: State, g) {
   const args = g.args || {};
   if (g.verb === 'target')
     return `a ${args.store} target of ${args.n === null ? "the custom's" : Math.round(args.n * 10) / 10}`;
@@ -115,7 +115,7 @@ function words(st, g) {
 }
 VB.counter('adviceTaken', 'Advice taken by a head and carried out (sim/advice, VB-1316)');
 // What a yes does: the head issues the verb itself (the act is the head's); for a match, its match offer by askMatch, due at the round
-function carry(st, o) {
+function carry(st: State, o) {
   const g = o.gives;
   let r;
   if (g.verb === 'match') {
@@ -138,11 +138,11 @@ Offers.basis('advice', {
   books: 'nothing',
   memory: false, // a no books nothing (plan VB-1122, section 3)
   wait: () => ADVICE.wait,
-  check: (st, o) => adviceWhy(st, o) || {},
-  answers: (st, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st, o) => weightOf(st, o.to, o.from) >= ADVICE.heed,
+  check: (st: State, o) => adviceWhy(st, o) || {},
+  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
+  weigh: (st: State, o) => weightOf(st, o.to, o.from) >= ADVICE.heed,
   settle: carry,
-  what: (st, o) => `the advice of ${fullName(st.pawns[o.from])}, ${words(st, o.gives)}`,
+  what: (st: State, o) => `the advice of ${fullName(st.pawns[o.from])}, ${words(st, o.gives)}`,
 });
 
 // ---- the unplayed retired's own advice (plan VB-1122, section 3) ----
@@ -186,7 +186,7 @@ function matchAdvice(st: State, r, g, hh: Household) {
   return best === null ? null : { pawn: g.id, partner: best };
 }
 // The grandchildren of r in household hh whose match it may wish: unmarried, of age, holding no open offer, not the played pawn
-function grandchildren(st, r, hh) {
+function grandchildren(st: State, r, hh) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];
@@ -230,7 +230,7 @@ function advise(st: State, p, hh: Household) {
 }
 // At a household's planning day in spring (sim/plans' event planReviewed), each retired member not unplanned that has not yet advised
 // this year advises its head (a walk of the household's members, once a planning day).
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household' || cal(st.t).season !== 0) return;
   const hh = st.households[d.plan.holder.id];
   if (hh.dissolved || hh.holder === null || hh.holder === undefined || !st.pawns[hh.holder].alive) return;

@@ -582,8 +582,8 @@ const thirstLoss = (st: State, p) => HEALTH.dry * frailOf(st, p);
 // else its father, if they keep and live in its household; else its household's eldest keeper; with none, its nearest kin that keeps
 // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.
 const dependant = (st: State, p) => p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
-const keeps = (st, q) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
-function minderFor(st, id) {
+const keeps = (st: State, q) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
+function minderFor(st: State, id) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     ok = (q) => q !== null && q !== undefined && q !== id && keeps(st, st.pawns[q]);
@@ -615,13 +615,13 @@ function minderFor(st, id) {
 //   joining a household: joinHousehold; falling ill: on 'fellIll'), and passed at once when its minder dies, falls ill or leaves its
 //   household (passCharges); null with no keeper on the island. Read only while the pawn is a dependant: one grown or recovered keeps
 //   the last it had. The invariant: every dependant has a living minder (tests/lib/invariants.js).
-function nameMinder(st, id) {
+function nameMinder(st: State, id) {
   const p = st.pawns[id];
   if (dependant(st, p)) p.minder = minderFor(st, id);
 }
 // The charges of pawn id pass (Nothing is left to no one): each dependant whose minder it is gets a new one by custom, if id no longer
 // keeps, or has left the dependant's household while that household has a keeper.
-function passCharges(st, id) {
+function passCharges(st: State, id) {
   const m = st.pawns[id];
   for (const d of st.living) {
     VB.count.chargePassed++;
@@ -635,7 +635,7 @@ function nameAll(st: State) {
   for (const p of st.pawns)
     if (dependant(st, p) && !(p.minder >= 0 && keeps(st, st.pawns[p.minder]))) nameMinder(st, p.id);
 }
-M_sim_events.on('fellIll', (st, d) => {
+M_sim_events.on('fellIll', (st: State, d) => {
   if (st.pawns[d.pawn] === undefined) return;
   nameMinder(st, d.pawn);
   passCharges(st, d.pawn);

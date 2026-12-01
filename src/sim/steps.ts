@@ -37,7 +37,7 @@ const STATES = Object.freeze(['planned', 'open', 'at-risk', 'done', 'failed', 'd
   LISTS = Object.freeze(['year', 'season', 'ahead']);
 
 const keyOf = (body) => `${body.kind}:${body.id}`;
-const mapOf = (st, kind) => {
+const mapOf = (st: State, kind) => {
   const P = st.plans;
   if (!P) return null;
   return kind === 'household' ? P.households : kind === 'village' ? P.villages : kind === 'pawn' ? P.pawns : null;
@@ -48,7 +48,7 @@ function planFor(st: State, kind, id) {
   return (map && map.get(id)) || null;
 }
 // The plan a key names ('household:3'), or null.
-function planByKey(st, key) {
+function planByKey(st: State, key) {
   const i = key.indexOf(':');
   return planFor(st, key.slice(0, i), Number(key.slice(i + 1)));
 }
@@ -225,7 +225,7 @@ function targetOf(plan, store) {
   return null;
 }
 // ---- a pawn's own plan (VB-1754; design.md section 7, The player's plan): the steps its controller authors through the verb `plan` ----
-const today = (st) => Math.floor(st.t / DAY);
+const today = (st: State) => Math.floor(st.t / DAY);
 // Pawn id's plan as its readers see it, or null until it first plans for itself: {routine (its kinds), sleep (null or {from, until}),
 // tasks (the goals, the steps' own objects), steps (the task steps, by the same index), day (today), done (the routine's kinds begun
 // today), last}. Allocates a few arrays: read where a plan is asked of, never over all pawns.
@@ -272,13 +272,13 @@ const taskAt = (st: State, hid, name, tile) => {
   return null;
 };
 // The writes (the verb's ops, sim/controller's checks before them; the feeder's): on pawn id's record, made if it has none.
-function own(st, id) {
+function own(st: State, id) {
   let plan = planFor(st, 'pawn', id);
   if (!plan) st.plans.pawns.set(id, (plan = record({ reviewed: null }, 'pawn', id)));
   if (plan.lastTask === undefined) plan.lastTask = null;
   return plan;
 }
-const authored = (st, what, extra) => ({ ...make(st, what, null, extra), author: 'pawn' });
+const authored = (st: State, what, extra) => ({ ...make(st, what, null, extra), author: 'pawn' });
 // The index in `ahead` of the i-th task step, or -1 past the last (the tasks are the list's last steps).
 function goalAt(plan, i) {
   let n = 0;
@@ -461,7 +461,7 @@ function routineBegun(st: State, id, kind) {
 }
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
-on('timberHome', (st, { household, tile, loads }) => {
+on('timberHome', (st: State, { household, tile, loads }) => {
   for (const pp of plansIn(st, household)) {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
     if (!t) continue;
@@ -473,7 +473,7 @@ on('timberHome', (st, { household, tile, loads }) => {
 // default author (sim/authored, VB-1894) takes back the open tasks, through onGone.
 let gone = null;
 const onGone = (fn) => (gone = fn);
-on('died', (st, d) => {
+on('died', (st: State, d) => {
   if (gone) gone(st, d.pawn);
   const plan = planFor(st, 'pawn', d.pawn);
   if (!plan || plan.lastTask === undefined) return;

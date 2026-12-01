@@ -44,7 +44,7 @@ const openOf = (st: State, id) => {
 };
 // The plan of the holder whose open step is of `kind`, at `place` unless place is undefined, or null: the plan a job belongs to (by its
 // kind and place). Allocates nothing.
-function planAt(st, type, id, kind, place) {
+function planAt(st: State, type, id, kind, place) {
   for (const plan of projectsOf(st, type, id)) {
     const s = plan.steps[plan.open];
     if (s && s.kind === kind && (place === undefined || s.place === place)) return plan;

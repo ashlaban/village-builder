@@ -200,25 +200,25 @@ const DEED = {
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, office (v the term when the position was last seen held,
 //   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
 const HALF = { held: DEED.heldHalf, office: DEED.heldHalf, gift: DEED.giftHalf, breach: DEED.breachHalf };
-function deedNow(st, p, kind) {
+function deedNow(st: State, p, kind) {
   const d = p.deeds && p.deeds[kind];
   return d ? d[0] * Math.pow(0.5, (st.t - d[1]) / (HALF[kind] * YEAR)) : 0;
 }
 // A position held now (a farm, the office) is read at full; one held before as it fades from when it was last seen held. `stamp` (only
 // in refreshStanding, at every death, retirement and moving round) records that hour, and drops a term faded under `forget`.
-const holdsOffice = (st, p, holder) => holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
-function position(st, p, kind, now, full) {
+const holdsOffice = (st: State, p, holder) => holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
+function position(st: State, p, kind, now, full) {
   if (now) return full;
   const v = deedNow(st, p, kind);
   return v >= DEED.forget ? v : 0;
 }
-function mark(st, p, kind, now, full) {
+function mark(st: State, p, kind, now, full) {
   if (now) {
     if (!p.deeds) p.deeds = {};
     p.deeds[kind] = [full, st.t];
   } else if (p.deeds && p.deeds[kind] && deedNow(st, p, kind) < DEED.forget) delete p.deeds[kind];
 }
-function stamp(st, p) {
+function stamp(st: State, p) {
   const holder = isHolder(st, p.id);
   mark(st, p, 'held', holder, DEED.held);
   mark(st, p, 'office', holdsOffice(st, p, holder), OFFICE.standing);
@@ -282,25 +282,25 @@ function refreshStanding(st: State) {
 }
 // The standing of the holders of a village's households follows its meeting's reckoning of their livelihood (sim/class, VB-318).
 Rules.declare({ id: 'standing.livelihood', owner: 'sim/society', combine: 'sum', base: () => 0 });
-on('livelihood', (st, e) => {
+on('livelihood', (st: State, e) => {
   for (const hh of e.households) {
     const p = hh.holder === null ? null : st.pawns[hh.holder];
     if (p && p.alive) p.standing = sumOf(standingParts(st, p));
   }
 });
 // A host poured ale (sim/occasions): its holder's standing gains at once, not at the year's round.
-on('alePoured', (st, e) => {
+on('alePoured', (st: State, e) => {
   const p = st.pawns[e.host];
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A stone raised for the dead (sim/memorial, VB-745): its heir's standing, at once.
-on('memorialRaised', (st, e) => {
+on('memorialRaised', (st: State, e) => {
   const p = st.pawns[e.heir];
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A tie of a follower begun or ended (sim/followers, VB-708): its lord's standing, at once.
 // Its lords' lords too, whose terms count it at a discount (no cap on depth; a cycle is refused, so the walk ends).
-on('tieChanged', (st, e) => {
+on('tieChanged', (st: State, e) => {
   for (
     let id = e.lord, n = 0;
     id !== null && id !== undefined && n <= st.pawns.length;
@@ -311,7 +311,7 @@ on('tieChanged', (st, e) => {
   }
 });
 // A gift of food went from one household to another (sim/exchange): the giver's sum of gifts grows by its worth, at once.
-on('giftGiven', (st, e) => {
+on('giftGiven', (st: State, e) => {
   const p = st.pawns[e.giver];
   if (!p.alive) return;
   const given = deedNow(st, p, 'gift') + e.worth;
@@ -320,7 +320,7 @@ on('giftGiven', (st, e) => {
   p.standing = sumOf(standingParts(st, p));
 });
 // A debtor refused an ask it owed and could meet (sim/offers breakFaith, VB-707): its sum of breaches grows by the worth refused, at once.
-on('faithBroken', (st, e) => {
+on('faithBroken', (st: State, e) => {
   const p = st.pawns[e.by];
   if (!p.alive) return;
   if (!p.deeds) p.deeds = {};
@@ -328,7 +328,7 @@ on('faithBroken', (st, e) => {
   p.standing = sumOf(standingParts(st, p));
 });
 // A village's work day ended (sim/workdays): the standing of those who turned out, and of the holders who stayed away, at once.
-on('workDay', (st, e) => {
+on('workDay', (st: State, e) => {
   for (const id of e.pawns) {
     const p = st.pawns[id];
     if (p.alive) p.standing = sumOf(standingParts(st, p));
@@ -337,7 +337,7 @@ on('workDay', (st, e) => {
 // What household id owes and is owed (VB-320), in rations: loans, rent and the days of a debt (3 rations a day's work, the worth table's),
 // net (positive: owed to it); keep: what it pays the alderman's keep (negative; days owed, or its share of its surplus a year), or what its
 // own alderman is paid (positive); need: its members' rations for a year, at least 1.
-function debtOf(st, id) {
+function debtOf(st: State, id) {
   const Ob = M_sim_obligations,
     hh = st.households[id],
     P = { kind: 'household', id },
@@ -506,7 +506,7 @@ const option = (c) =>
     : !(Number.isInteger(c.args.option) && c.args.option >= 0 && c.args.option < Customs.NOPT[c.args.dim])
       ? `custom ${c.args.dim} has no option ${c.args.option}`
       : null;
-const causeWait = (st, p) => {
+const causeWait = (st: State, p) => {
   // why the pawn may not take up a new cause yet, or null
   const left = Culture.causeFree(p) - st.cenv.t;
   return left > 0
@@ -516,20 +516,20 @@ const causeWait = (st, p) => {
 // ---- a settlement's meeting (source 'meeting') ----
 // decide({dim, option}): the settlement's practice of the custom becomes the option
 register('decide', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     settlement(st, c) ||
     option(c) ||
     (inForceAt(st, c.args.dim, c.actor.settlement) === c.args.option ? 'the practice is that already' : null),
-  run: (st, c) => {
+  run: (st: State, c) => {
     Culture.setPractice(st.cenv.settlements[c.actor.settlement], c.args.dim, c.args.option);
   },
 });
 // argue({dim, option}): the pawn takes up the cause for Culture.P.causeEvery years (the debug's, and the player's for its pawn: VB-211); it
 // replaces any cause held. A cause is a long agenda: no new one within those years of the last one taken up (the debug's is not held to that).
 register('argue', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
-  run: (st, c) => {
+  run: (st: State, c) => {
     const d = Customs.DIMS[c.args.dim];
     Culture.advocate(st.pawns[c.actor], c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
     personEvent(
@@ -542,8 +542,8 @@ register('argue', {
 });
 // dropCause: the pawn lays down the cause it argues
 register('dropCause', {
-  check: (st, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
-  run: (st, c) => {
+  check: (st: State, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
+  run: (st: State, c) => {
     const p = st.pawns[c.actor],
       d = Customs.DIMS[p.advocate.dim];
     Culture.advocate(p, null, undefined, undefined, st.cenv.t);
@@ -552,8 +552,8 @@ register('dropCause', {
 });
 // rally({dim, option}): a fifth of the settlement's voices, the most esteemed first, take up the cause
 register('rally', {
-  check: (st, c) => settlement(st, c) || option(c),
-  run: (st, c) => {
+  check: (st: State, c) => settlement(st, c) || option(c),
+  run: (st: State, c) => {
     const s = st.cenv.settlements[c.actor.settlement];
     const voiced = membersOf(st, s.id)
       .filter((q) => voiceOf(st, q, s) > 0)

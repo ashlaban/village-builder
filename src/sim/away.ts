@@ -143,10 +143,10 @@ function feedAway(st: State) {
 }
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
-const walkHours = (st, from, to) => (from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED);
-const houseOf = (st, hh) => st.farmsteads[hh.farmstead].house;
+const walkHours = (st: State, from, to) => (from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED);
+const houseOf = (st: State, hh) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
-const packOf = (st, p, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
+const packOf = (st: State, p, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).
@@ -182,7 +182,7 @@ function lodgeWhy(st: State, id, at, args) {
   return spare + 1e-9 < packOf(st, p, o.days) ? `the household has no food to spare for the pack` : null;
 }
 // The pawns booth b is open to that walk home to pack for a bed at tile `at` (agent.packing, VB-1175): its beds are theirs already.
-function packingFor(st, b, at) {
+function packingFor(st: State, b, at) {
   let n = 0;
   for (const id of [...st.households[b.by].members, ...b.guests]) {
     const t = st.agents[id] && st.agents[id].packing;
@@ -191,15 +191,15 @@ function packingFor(st, b, at) {
   return n;
 }
 // The roof over a bed on tile b: a standing booth's (VB-784), else the open sky.
-const roofAt = (st, b) => {
+const roofAt = (st: State, b) => {
   return M_sim_building.boothAt(st, b) ? 'booth' : 'none';
 };
 // The booth at tile t is gone (sim/building's rot): the stays that slept under it are under the open sky.
-const unroof = (st, t) => {
+const unroof = (st: State, t) => {
   for (const s of st.away) if (s.bed === t && s.roof === 'booth') s.roof = 'none';
 };
 // Booth b is raised (sim/building): the stays at its tile under the open sky that it is open to sleep under its roof, BOOTH.sleeps at most.
-function roofOver(st, b) {
+function roofOver(st: State, b) {
   let n = st.away.filter((s) => s.bed === b.tile && s.roof === 'booth').length;
   for (const s of st.away)
     if (n < BOOTH.sleeps && s.bed === b.tile && s.roof === 'none' && M_sim_building.boothOpenTo(st, b, s.pawn)) {
@@ -211,7 +211,7 @@ function roofOver(st, b) {
 // at its bed for more than BOOTH.worth nights, where no booth stands or is staked, stakes one there (the verb raiseBooth, as the played
 // pawn may), and works its wood and its raising before the tasks it came for. The played pawn's own rule is the player's while it is
 // commanded or its automatic behaviour is off (unplanned).
-function stakeIfRough(st, a, days) {
+function stakeIfRough(st: State, a, days) {
   const s = stayOf(st, a.id);
   if (!s || s.roof !== 'none' || s.host !== undefined || s.bed === null || !(days > BOOTH.worth)) return;
   if (Kin.unplanned(st, a.id) || M_sim_building.stakedAt(st, s.bed)) return;
@@ -222,7 +222,7 @@ function stakeIfRough(st, a, days) {
 // Pawn a lodges (the verb `lodge`, its only caller): it lets go of what it has in hand, takes its pack from its household's food above
 // the seed, and its stay is open; the verb walks it to its bed (sim/agents' goHome reads the bed). With args.host its bed is that
 // household's house, roof 'house'; else tile `at`, under the open sky until a booth is built there.
-function lodge(st, a, at, args) {
+function lodge(st: State, a, at, args) {
   const p = st.pawns[a.id],
     hh = st.households[p.household],
     host = args.host === undefined || args.host === null ? null : st.households[args.host],
@@ -251,34 +251,34 @@ function lodge(st, a, at, args) {
 //   home, and packs there (the verb lodge again, from its door). Its household's store is in its barn, so the pack and a dealer's load
 //   are taken where the household's goods are, never from where the pawn happened to stand.
 // Whether pawn a stands at its household's house, or in its yard (AWAY.yard).
-const atHouse = (st, a) =>
+const atHouse = (st: State, a) =>
   hexSteps(st.w, tileAt(st, ...placeOf(st, a)), houseOf(st, st.households[st.pawns[a.id].household])) <= AWAY.yard;
 // Pawn a, asked to lodge while away from its house, will pack at home first (the verb lodge walks it there: no stay is open yet).
-function homeToPack(st, a, at, args) {
+function homeToPack(st: State, a, at, args) {
   setDown(st, a);
   a.packing = { at, args };
 }
 // Pawn a is home with a lodge to pack for: it lodges now, from its door, if it still may (else it stays home).
-function packed(st, a) {
+function packed(st: State, a) {
   const t = a.packing;
   delete a.packing;
   if (!t || !st.pawns[a.id].alive) return;
   issue(st, { actor: a.id, verb: 'lodge', target: t.at, args: t.args, source: 'pawn' });
 }
 // Why pawn id cannot come home from a stay, or null: it lodges away and has not turned for home yet.
-function comeHomeWhy(st, id) {
+function comeHomeWhy(st: State, id) {
   const s = stayOf(st, id);
   return s && s.bed !== null && !s.back ? null : `pawn ${id} is not lodging away from home`;
 }
 // Pawn a turns for home (the verb `comeHome`, its only caller): its bed is its household's house again; the verb walks it there, now in
 // the working hours, else when its day starts (dayAway). Its stay ends when it is home (atBed).
-function comeHome(st, a) {
+function comeHome(st: State, a) {
   stayOf(st, a.id).back = true;
 }
 // Whether lodger s's stay is over at its meal: its household changed (it wed, its head died: from is no longer its farm), it went hungry
 // (`hungry`: its pack fell short) or is ill (health below HEALTH.riskBelow), or its pack is down to the walk home's ration (none for a walk
 // home within the day: it eats at home that night).
-function stayOver(st, s, hungry) {
+function stayOver(st: State, s, hungry) {
   const p = st.pawns[s.pawn],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead !== s.from) return true;
@@ -289,7 +289,7 @@ function stayOver(st, s, hungry) {
 // the booth's fetch while that stands open (sim/building: one trip covers all the booth sleeps, and who draws drinks). Under the open
 // sky there is no pot to fetch for, so it goes to the site's source for its own drink (the verb `drink`), once a day, before it has
 // drunk that day; where the verb refuses (no source in reach) it is not asked again that day (stay.noWater). True if it set out.
-function waterFirst(st, a, s) {
+function waterFirst(st: State, a, s) {
   if (s.host !== undefined || s.bed === null) return false;
   if (s.roof === 'booth') {
     const key = `boothwater:o${(M_sim_building.boothAt(st, s.bed) || { id: -1 }).id}`;
@@ -382,7 +382,7 @@ function siteLodgers(st: State, idle, c) {
 }
 // A pawn away has come to its bed (sim/agents' arrived): one that turned for home is home, and its stay ends; what is left of its pack
 // goes into its household's meals, and the herds it brought home are by the farm.
-function atBed(st, a) {
+function atBed(st: State, a) {
   const s = stayOf(st, a.id);
   if (!s || !s.back || s.bed === null) return;
   const hh = st.households[st.pawns[a.id].household];
@@ -400,8 +400,8 @@ on('boothRaised', roofOver); // VB-1172: a booth raised where pawns lodge
 // `host`, a guest in that household's house (in its barn with `barn`), with its head's yes (sim/away lodgeWhy); with `until`, at an
 // occasion's bed until that hour (VB-295); `walk`, the hours there by the walker's estimate, else by its route
 register('lodge', {
-  check: (st, c) => free(st, c.actor) || lodgeWhy(st, c.actor, c.target, c.args),
-  run: (st, c) => {
+  check: (st: State, c) => free(st, c.actor) || lodgeWhy(st, c.actor, c.target, c.args),
+  run: (st: State, c) => {
     const a = st.agents[c.actor];
     if (!atHouse(st, a)) {
       homeToPack(st, a, c.target, c.args); // it packs at its house (VB-1175, from VB-302)
@@ -414,8 +414,8 @@ register('lodge', {
 });
 // comeHome: a pawn lodging away turns for home, now in the working hours or when it is outdoors, else at 6:00; its stay ends at home
 register('comeHome', {
-  check: (st, c) => living(st, c.actor) || comeHomeWhy(st, c.actor),
-  run: (st, c) => {
+  check: (st: State, c) => living(st, c.actor) || comeHomeWhy(st, c.actor),
+  run: (st: State, c) => {
     const a = st.agents[c.actor],
       h = cal(st.t).hour;
     comeHome(st, a);

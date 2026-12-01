@@ -103,7 +103,7 @@ const { meadowWork } = Meadows,
 //   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
-function commonWork(st, v, at, c, post) {
+function commonWork(st: State, v, at, c, post) {
   if (st.plans.villages.get(v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
 // Every kind, in a fixed order: the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of
@@ -396,12 +396,12 @@ const GOALS = {
 };
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
 const goalOf = (t) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);
-const homeOf = (st, hid) => {
+const homeOf = (st: State, hid) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
 // The open project of household hid making `what` (a field, a meadow) whose step stands at `tile`, or null.
-function projectAt(st, hid, what, tile) {
+function projectAt(st: State, hid, what, tile) {
   for (const p of projectsOf(st, 'household', hid)) {
     const s = p.steps[p.open];
     if (p.what === what && s && s.place === tile) return p;
@@ -409,12 +409,12 @@ function projectAt(st, hid, what, tile) {
   return null;
 }
 // Whether household hid's head plans for itself (VB-1754: it holds a plan record of its own, sim/steps pawnPlan).
-const headPlans = (st, hid) => pawnPlan(st, st.households[hid].holder) !== null;
+const headPlans = (st: State, hid) => pawnPlan(st, st.households[hid].holder) !== null;
 // What stands at `tile` for goal kind `name` of household hid: the kind's own (`at`); else, for a kind with a mark, its open project
 // at the tile ({plan, f}), the tile the head has marked for its next field or meadow (sim/plans, plan.tiles; {mark, f, tile}), or, for a
 // task already planned (`planned`), its tile as one the head's verb `project` begins a field or meadow on when the head plans for
 // itself (VB-1651: no mark needed; {mark, f, tile, free: true}); null for nothing.
-function goalWhere(st, hid, name, tile, planned = false, task = null) {
+function goalWhere(st: State, hid, name, tile, planned = false, task = null) {
   if (hid === null || hid === undefined || !Number.isInteger(tile) || tile < 0) return null;
   const C = GOALS[name],
     where = C.at(st, hid, tile, task);

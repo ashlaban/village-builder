@@ -23,15 +23,15 @@ const { record, put, take, takeSpare, cookLarder, reserved, grainOf, mealsFrom }
 // household's fresh store is next touched (settle: the catch, the pot, the meal; Rules for cost, 3), and freshHeld reads a stale batch as
 // gone before then. A day's trips merge into one batch, so a food holds at most its keeping's days and one batches. ----
 // @state household.fresh: the household's fresh food, a list of batches by day (each a food, its day and its amount in units); written only here.
-const today = (st) => Math.floor(st.t / DAY);
-const stale = (st, b) => today(st) - b.day > keepsDays(b.food); // its food's keeping (sim/goods, VB-683)
+const today = (st: State) => Math.floor(st.t / DAY);
+const stale = (st: State, b) => today(st) - b.day > keepsDays(b.food); // its food's keeping (sim/goods, VB-683)
 function setFresh(hh, list) {
   hh.fresh = list;
 }
 const openFresh = (hh: Household) => {
   setFresh(hh, []);
 }; // an older save's household (sim/saves)
-function check(st, hh, n) {
+function check(st: State, hh, n) {
   if (!Number.isFinite(n) || n < 0) throw new Error(`pot: invalid amount ${n}`);
   if (!hh || hh.dissolved || !('farmstead' in hh)) throw new Error("pot: fresh food is a living household's");
 }
@@ -122,7 +122,7 @@ function sourcesOf(units) {
   return k;
 }
 const potFactor = (k) => ECON.pot[Math.min(k, ECON.pot.length - 1)];
-const iced = (st) => {
+const iced = (st: State) => {
   const c = cal(st.t);
   return c.season === 3 || (c.season === 0 && c.sday < FISH.from);
 };
@@ -134,7 +134,7 @@ function driedHeld(hh) {
 // Fills `units` with a pot of `target` rations: fresh food oldest first, then dried fish (`lean`: only up to WINTER_FISH of the pot with
 // the fresh fish in it), then flour, then grain (spare at most: the grain above the seed reserve, and the seed the cook may take). Returns
 // the rations it could not fill. Reads only.
-function fill(st, hh, target, spare, dried, lean, units, pulses) {
+function fill(st: State, hh, target, spare, dried, lean, units, pulses) {
   for (const k in units) delete units[k];
   let left = target;
   for (const b of hh.fresh) {
@@ -225,7 +225,7 @@ function pot(st: State, hh: Household, want, seed = 0) {
 // The seed the coming day's meal would eat (VB-388; as sim/hunger's feedHousehold): the grain that cooks what `want` rations lack after
 // the grain above the reserve, the flour, the fresh food and the larder, at most the seed held. One sum of the larder's lots; read when
 // the cook is asked.
-function seedForMeal(st, hh, want) {
+function seedForMeal(st: State, hh, want) {
   const g = grainOf(hh),
     free = Math.max(0, g - reserved(st, hh, 'grain'));
   // kept for the sowing (sim/hunger seedKept, VB-1973)

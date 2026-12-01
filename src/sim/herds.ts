@@ -90,7 +90,8 @@ const herdOf = (st: State, hh: Household, species) => {
 };
 // where a herd stands: by its household's farm, or at the farm it waits at to be led home (herd.at, sim/droving), or at the tile it was
 // left at when its farm's house moved (herd.tile, VB-1667: the landing)
-const houseOf = (st, herd) => herd.tile ?? st.farmsteads[herd.at ?? st.households[herd.household].farmstead].house;
+const houseOf = (st: State, herd) =>
+  herd.tile ?? st.farmsteads[herd.at ?? st.households[herd.household].farmstead].house;
 // Where a farm's animals graze by day: the most open free tile within 2 steps of the house (or of `at`, where a herd stands away from
 // it), not built on, not water, not a green.
 function homeTile(st: State, f, at = f.house) {
@@ -132,7 +133,7 @@ function makeHerd(st: State, hh: Household, species) {
   hh.herds.push(herd.id);
   return herd;
 }
-const herdFor = (st, hh, species) => herdOf(st, hh, species) || makeHerd(st, hh, species);
+const herdFor = (st: State, hh, species) => herdOf(st, hh, species) || makeHerd(st, hh, species);
 // A new head of cattle, named for its sex with a name no other head of the village's herds has, while names last.
 function addHead(st: State, herd, sex, born, kind) {
   const v = st.farmsteads[st.households[herd.household].farmstead].village,
@@ -169,14 +170,14 @@ const ramNear = (st: State, house) =>
       hd.rams > 0 &&
       hexSteps(st.w, house, houseOf(st, hd)) <= HERD.reach,
   );
-const binom = (st, n, p) => {
+const binom = (st: State, n, p) => {
   let k = 0;
   for (let i = 0; i < n; i++) if (rnd(st.rng.herds) < p) k++;
   return k;
 };
 
 // ---- spring: the animals age, the old and some others die, then cows calve and ewes lamb ----
-function ageCattle(st, herd) {
+function ageCattle(st: State, herd) {
   const house = houseOf(st, herd);
   for (const h of herd.head) {
     const a = years(st, h);

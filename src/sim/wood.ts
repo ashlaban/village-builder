@@ -20,7 +20,7 @@ import * as M_sim_expansion from './expansion.ts';
 const { reserved } = Stores;
 
 // The woodpile's goal this season, and the level under which a second hand cuts: the household's standing plan's targets (sim/plans).
-const woodTargets = (st, hh) => targetOf(st.plans.households.get(hh.id), 'wood');
+const woodTargets = (st: State, hh) => targetOf(st.plans.households.get(hh.id), 'wood');
 // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367).
 const fuelFree = (st: State, hh: Household) => hh.wood - reserved(st, hh, 'wood') + PEAT.worth * (hh.peat || 0);
 // The timber the household holds, felled and home, not yet cut (VB-1653; absent: none), in the woodpile's loads.
@@ -30,7 +30,7 @@ const timberOf = (hh: Household) => (hh.timber > 1e-9 ? hh.timber : 0);
 // The timber lying as felled ('wood') or left ('leftTimber'); a building's timber on its way to its site is the building's, not cut.
 const CUTTABLE = ['wood', 'leftTimber'];
 // Whose a lying load is for household hid: its own, nobody's (its household gone), or another's (another household's, a village's).
-const titleFor = (st, l, hid) => {
+const titleFor = (st: State, l, hid) => {
   const o = l.owner;
   if (o.type !== 'household') return 'other';
   if (o.id === hid) return 'own';
@@ -39,7 +39,7 @@ const titleFor = (st, l, hid) => {
 };
 // The timber lying at `tile` that household hid may cut, its own first, then nobody's ({piles, n} in TRAVEL's loads), and the loads of
 // another's there.
-function cuttableAt(st, hid, tile) {
+function cuttableAt(st: State, hid, tile) {
   const own = [],
     nobody = [];
   let n = 0,
@@ -56,7 +56,7 @@ function cuttableAt(st, hid, tile) {
   return { piles: [...own, ...nobody], n: n > 1e-9 ? n : 0, other };
 }
 // The loads a fell task at `tile` of a plan of household hid's members has still to bring home (0 when there is none; the fell goal).
-const plannedLeft = (st, hid, tile) => {
+const plannedLeft = (st: State, hid, tile) => {
   for (const pp of plansIn(st, hid)) {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
     if (t) return (t.n || 1) - (t.got || 0);
@@ -65,7 +65,8 @@ const plannedLeft = (st, hid, tile) => {
 };
 // The house is cold, or its pile will not feed tonight's fire (VB-1547), the house's own (sim/house fireOf, VB-1669): the wood kinds'
 // vital rule.
-const fireShort = (st, hh) => hh.cold > 0 || fuelFree(st, hh) < st.ECON.woodUse[cal(st.t).season] * fireOf(st, hh);
+const fireShort = (st: State, hh) =>
+  hh.cold > 0 || fuelFree(st, hh) < st.ECON.woodUse[cal(st.t).season] * fireOf(st, hh);
 // @tunable WOOD_HOURS (VB-1653): the hours of one load of firewood in its two steps, felling a tree and cutting its timber at home; they
 //   sum to the firewood trip's 3 hours before the split, so a load costs the labour it did.
 const WOOD_HOURS = Object.freeze({ fell: 2, cut: 1 });
@@ -75,15 +76,15 @@ const WOOD_HOURS = Object.freeze({ fell: 2, cut: 1 });
 // A wood task's goal is the pile, with the timber home, it was posted to reach (job.amount): a trip's worth, the household's best cart
 // full or a back load, no more than the season's goal wants; so one trip meets it, and a cut one goes on from what the world holds.
 // the timber home a building step does not hold back (timberKept) counts: the walls' timber is no firewood to fell for (VB-2033)
-const timberLoose = (st, hh) => Math.max(0, timberOf(hh) - timberKept(st, hh));
-const woodHave = (st, hh) => fuelFree(st, hh) + timberLoose(st, hh);
-const woodAmount = (st, hh) => {
+const timberLoose = (st: State, hh) => Math.max(0, timberOf(hh) - timberKept(st, hh));
+const woodHave = (st: State, hh) => fuelFree(st, hh) + timberLoose(st, hh);
+const woodAmount = (st: State, hh) => {
   const P = st.ECON.woodPerTrip,
     short = Math.ceil((woodTargets(st, hh).seasons[cal(st.t).season] - woodHave(st, hh)) / P - 1e-9),
     trip = hh.carts.reduce((n, c) => Math.max(n, (c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand) / TRAVEL.load), 1);
   return woodHave(st, hh) + Math.max(0, Math.min(short, trip)) * P;
 };
-const woodNeed = (st, j) => {
+const woodNeed = (st: State, j) => {
   if (j.chosen) return plannedLeft(st, j.owner.id, j.site);
   const hh = st.households[j.owner.id]; // a task of a save from before VB-1775 has no amount: a trip's worth now
   return Math.ceil(((j.amount ?? woodAmount(st, hh)) - woodHave(st, hh)) / st.ECON.woodPerTrip - 1e-9);
@@ -92,7 +93,7 @@ const woodNeed = (st, j) => {
 // one load at least), so it ends when that is cut, and goes to the woods for the rest only when the timber home is gone before.
 // The timber home that a building step of the household counts on (VB-1808): what its open project step, its cottage's walls or its plot's
 // walls still lack, the one read of sim/projects lacks; a firewood goal leaves it, where it would burn the walls' timber first.
-const timberKept = (st, hh) => {
+const timberKept = (st: State, hh) => {
   const sites = [];
   if (hh.farmstead !== null) {
     const f = st.farmsteads[hh.farmstead];
@@ -117,7 +118,7 @@ const fireAmount = (st: State, hh: Household) => {
 };
 // Whether a plan of the household's members holds a firewood task at its house (VB-1932): its cutting then cuts all the timber home
 // that no building holds back, the pile's goal being the head's rule's alone (Kim, 27 Nov 2026: acts are on offer, goals the planner's).
-const cutPlanned = (st, hh) => {
+const cutPlanned = (st: State, hh) => {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return (
     !!f &&
@@ -126,7 +127,7 @@ const cutPlanned = (st, hh) => {
     )
   );
 };
-const fireNeed = (st, j) => {
+const fireNeed = (st: State, j) => {
   const hh = st.households[j.owner.id];
   if (cutPlanned(st, hh)) return Math.ceil(timberFree(st, hh) / st.ECON.woodPerTrip - 1e-9);
   // a task of a save from before VB-1775 has no amount: the pile's now
@@ -199,7 +200,7 @@ const cut = {
 const OPS = {
   fell: {
     hours: WOOD_HOURS.fell,
-    run: (st, j, g, at) => {
+    run: (st: State, j, g, at) => {
       fellTree(st, at);
       Lying.put(st, 'wood', TRAVEL.load, at, titled(g), {
         x: st.w.hx[at] - 4,
@@ -210,18 +211,19 @@ const OPS = {
   },
   cut: {
     hours: WOOD_HOURS.cut,
-    run: (st, j, g) => {
+    run: (st: State, j, g) => {
       const hh = st.households[g.owner],
         n = Stores.take(st, hh, 'timber', Math.min(timberOf(hh), st.ECON.woodPerTrip), 'cutting');
       if (n > 0) Stores.put(st, hh, 'wood', n, 'cutting');
     },
   },
 };
-const forestOf = (st, j) => (st.villages[j.farm.village].wood.length ? st.villages[j.farm.village].wood[0] : null);
-const treesAt = (st, t) => t !== null && t >= 0 && st.w.trees[t] > 0;
+const forestOf = (st: State, j) =>
+  st.villages[j.farm.village].wood.length ? st.villages[j.farm.village].wood[0] : null;
+const treesAt = (st: State, t) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The pile's urgency below the season's goal, `have` what counts towards it (VB-327): 2.2 when nearly out; else its shortfall of the
 // goal, and more in autumn.
-const pileUrgency = (st, hh, c, U, have) => {
+const pileUrgency = (st: State, hh, c, U, have) => {
   if (have < U.woodLow) return U.woodLowUrgency;
   const goal = woodTargets(st, hh).seasons[c.season];
   return (goal - have) / goal + (c.season === 2 ? U.woodSummer : 0);
@@ -247,32 +249,32 @@ const KINDS = {
     // a goal (VB-1775): the tile's trees felled, their timber loaded on the cart or the back and carried home, and back for more while the
     // goal wants loads (woodNeed); a cut at any leg goes on from what lies at the tile or is in hand
     need: woodNeed,
-    met: (st, g) => woodNeed(st, g.job) <= 0,
+    met: (st: State, g) => woodNeed(st, g.job) <= 0,
     can: {
-      trees: (st, g) => treesAt(st, g.at),
-      cartPays: (st, g) => woodNeed(st, g.job) > 1,
+      trees: (st: State, g) => treesAt(st, g.at),
+      cartPays: (st: State, g) => woodNeed(st, g.job) > 1,
     },
     ops: OPS,
     methods: [{ name: 'from the forest', steps: fromWoods('site') }],
     // lived by while the house is cold or the pile will not feed tonight's fire (VB-1547) and no timber is home to cut: a load felled is
     // carried home after work
-    vital: (st, j) => {
+    vital: (st: State, j) => {
       const hh = st.households[j.farm.household];
       return !timberLoose(st, hh) && fireShort(st, hh);
     },
     // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
     // their shortfall of the goal, and more in autumn
-    urgency: (st, j, c, U) => {
+    urgency: (st: State, j, c, U) => {
       const hh = st.households[j.farm.household];
       if (hh.cold > 0 && !timberLoose(st, hh)) return U.woodColdUrgency;
       return pileUrgency(st, hh, c, U, fuelFree(st, hh) + timberLoose(st, hh));
     },
     // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
-    draw: (st, j) => (j.chosen ? -1 : drawWood(st, st.villages[j.farm.village])),
+    draw: (st: State, j) => (j.chosen ? -1 : drawWood(st, st.villages[j.farm.village])),
     // while the village has a wood and the pile's free wood (VB-123) with the timber home is below the plan's goal for the season; a
     // second job below its woodSecond. For each pawn's plan in the household, a trip to the tile of each `fell` task of its plan with trips
     // left and trees standing (sim/steps' plansIn), whatever the pile.
-    available: (st, hh, f, c, post0) => {
+    available: (st: State, hh, f, c, post0) => {
       const wood = st.villages[f.village].wood;
       // a task that blocked for want of trees is not posted again until a tree stands in the wood (VB-1809)
       const post = (key, ...rest) => {
@@ -311,11 +313,11 @@ const KINDS = {
     // a goal (VB-1775), the firewood table of docs/plans/four-scales/README.md 3.2: the timber at home cut while the pile wants loads
     // (fireNeed); with none home, felled in the village's wood, carried home and cut
     need: fireNeed,
-    met: (st, g) => fireNeed(st, g.job) <= 0,
-    places: { forest: (st, g) => forestOf(st, g.job) },
+    met: (st: State, g) => fireNeed(st, g.job) <= 0,
+    places: { forest: (st: State, g) => forestOf(st, g.job) },
     can: {
-      trees: (st, g) => treesAt(st, forestOf(st, g.job)),
-      cartPays: (st, g) => fireNeed(st, g.job) > 1,
+      trees: (st: State, g) => treesAt(st, forestOf(st, g.job)),
+      cartPays: (st: State, g) => fireNeed(st, g.job) > 1,
     },
     ops: OPS,
     methods: [
@@ -328,16 +330,16 @@ const KINDS = {
     ],
     // as the trip to the woods was before the split: lived by while the house is cold or the pile will not feed tonight's fire; and
     // then begun after work too, until MATCH.day.evening (sim/day eveningCall), as the load of the old trip came home with its wood
-    vital: (st, j) => fireShort(st, st.households[j.farm.household]),
-    evening: (st, j) => fireShort(st, st.households[j.farm.household]),
-    urgency: (st, j, c, U) => {
+    vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+    evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
+    urgency: (st: State, j, c, U) => {
       const hh = st.households[j.farm.household];
       return hh.cold > 0 ? U.woodColdUrgency : pileUrgency(st, hh, c, U, fuelFree(st, hh));
     },
     // at the house: for a firewood task of a member's plan, while timber that no building holds back is home, whatever the pile
     // (VB-1932); else by the head's rule, while timber is home and the pile wants it (fireAmount: below the season's goal, or the house
     // cold); a second job below its woodSecond with more than a load home
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       cutAway(st, hh, f, post);
       const timber = timberOf(hh);
       if (!timber) return;
@@ -368,7 +370,7 @@ const KINDS = {
     hours: WOOD_HOURS.cut,
     hands: 1,
     type: 'wood',
-    urgency: (st, j, c, U) => {
+    urgency: (st: State, j, c, U) => {
       const hh = st.households[j.owner.id];
       return hh.cold > 0 ? U.woodColdUrgency : pileUrgency(st, hh, c, U, fuelFree(st, hh));
     },
@@ -381,7 +383,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
   hours: WOOD_HOURS.cut,
   look: 'logs',
   words: 'Carrying firewood home',
-  run: (st, j, g, at, a) => {
+  run: (st: State, j, g, at, a) => {
     let n = 0;
     for (const l of cuttableAt(st, g.owner, at).piles) {
       if (n >= TRAVEL.load - 1e-9) break;
@@ -391,11 +393,11 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
   },
   // met once nothing is left to cut there; never while firewood cut there lies (one set down on its way home: a goal of the owner's,
   // sim/lying BRING)
-  met: (st, g) => {
+  met: (st: State, g) => {
     if (Lying.amountAt(st, g.at, 'cutpile', titled(g)) > 0) return false;
     return !cuttableAt(st, g.owner, g.at).n;
   },
-  deliver: (st, j, hh, f, a) => {
+  deliver: (st: State, j, hh, f, a) => {
     const n = (st.ECON.woodPerTrip * a.load) / TRAVEL.load;
     Stores.put(st, hh, 'wood', n, 'cutting');
     return n;
@@ -407,7 +409,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
 // centre; a lone farm's village is its own, so the same rule); the household's farm takes the timber. Its trips home are counted on the
 // task by sim/steps (the event timberHome).
 const FELL_MAX = 20;
-const homeOf = (st, hid) => {
+const homeOf = (st: State, hid) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
@@ -422,18 +424,18 @@ const fell = {
       ? { n, got: 0 }
       : `cannot plan ${g.n} loads to fell (1 to ${FELL_MAX})`;
   },
-  at: (st, hid, tile) => {
+  at: (st: State, hid, tile) => {
     const f = homeOf(st, hid);
     if (!f || st.households[hid].dissolved || !st.villages[f.village]) return null;
     const t = taskAt(st, hid, 'fell', tile);
     return { f, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
   },
   none: () => 'the household has no farm to carry timber home to',
-  why: (st, { f }, tile) => woodWhy(st, st.villages[f.village], tile),
+  why: (st: State, { f }, tile) => woodWhy(st, st.villages[f.village], tile),
   // the trips left, each a tree felled and its timber home, while trees stand there
-  steps: (st, hid, { tile, n, got }) =>
+  steps: (st: State, hid, { tile, n, got }) =>
     st.w.trees[tile] > 0 && got < n ? [{ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity }] : [],
-  gone: (st, { tile, n, got }) => (got >= n ? 'home' : st.w.trees[tile] > 0 ? null : 'bare'),
+  gone: (st: State, { tile, n, got }) => (got >= n ? 'home' : st.w.trees[tile] > 0 ? null : 'bare'),
   deadline: () => null,
 };
 // firewood: the timber home that no building holds back cut into firewood at the house, until it is all cut (VB-1653; VB-1932:
@@ -446,12 +448,12 @@ const pileOf = (st: State, hh: Household) => {
   return { free, goal, short: free < goal };
 };
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
-const fellPlanned = (st, hid) =>
+const fellPlanned = (st: State, hid) =>
   plansIn(st, hid).some((pp) => pp.tasks.some((t) => t.key === undefined && t.kind === 'fell' && t.got < t.n));
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
 // home (by the household's index of its piles), to bring it home.
-function cutAway(st, hh, f, post) {
+function cutAway(st: State, hh, f, post) {
   const down = (Lying.ownedPiles(st, { type: 'household', id: hh.id }) || []).find((l) => l.kind === 'cutpile');
   if (down) post(`cutpile:h${hh.id}`, down.tile, { farm: f }, 'cutpile');
   for (const pp of plansIn(st, hh.id))
@@ -462,7 +464,7 @@ function cutAway(st, hh, f, post) {
 // the household's timber lying where a cutting of its is planned is kept for it: no goal of the household's takes it up as a stray
 // (VB-1931 review: its felling's stray method fetched it home as timber, the cutting left with nothing to cut)
 Lying.keep(
-  (st, l) =>
+  (st: State, l) =>
     CUTTABLE.includes(l.kind) &&
     l.owner.type === 'household' &&
     plansIn(st, l.owner.id).some((pp) =>
@@ -476,7 +478,7 @@ const firewood = {
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
   // at the house; or at a tile where timber lies (`away`, VB-1931) that the household may cut, its own or nobody's (`others`: only
   // another's lies there), and at a tile planned so while the plan holds the task
-  at: (st, hid, tile, task) => {
+  at: (st: State, hid, tile, task) => {
     const f = homeOf(st, hid),
       hh = st.households[hid];
     if (!f || hh.dissolved) return null;
@@ -489,7 +491,7 @@ const firewood = {
   // at the house, timber home that no building holds back, or a felling planned to bring it; off the house, timber of its own or of
   // nobody's lying there: another household's is not the household's to cut. Never the pile against the season's goal (VB-1932;
   // design.md, Principles for decisions: acts are on offer, goals are the planner's)
-  why: (st, { hh, tile, away, others }) => {
+  why: (st: State, { hh, tile, away, others }) => {
     if (others) return `the timber at ${tile} is another's: only timber of the household's own or of nobody's is cut`;
     if (away === undefined && !timberFree(st, hh) && !fellPlanned(st, hh.id))
       return timberOf(hh) > 0
@@ -498,7 +500,7 @@ const firewood = {
     return null;
   },
   // the loads left to cut: the timber home that no building holds back (off the house, the timber lying there), ECON.woodPerTrip a load
-  steps: (st, hid, { hh, away }) => {
+  steps: (st: State, hid, { hh, away }) => {
     if (away !== undefined)
       return away > 0
         ? [{ kind: 'cutpile', hours: WOOD_HOURS.cut, n: Math.ceil(away / TRAVEL.load - 1e-9), from: -Infinity }]
@@ -509,16 +511,16 @@ const firewood = {
       ? [{ kind: 'firewood', hours: WOOD_HOURS.cut, n: Math.max(1, Math.ceil(x / per - 1e-9)), from: -Infinity }]
       : [];
   },
-  gone: (st, { hh, away }) => {
+  gone: (st: State, { hh, away }) => {
     if (away !== undefined) return away > 0 ? null : 'cut';
     return !timberFree(st, hh) && !fellPlanned(st, hh.id) ? 'cut' : null;
   },
   deadline: () => null,
   // what holds the cutting back: at the house, no timber home that no building holds back (its job is posted whatever the pile)
-  hold: (st, hid, where, y) => (y.kind === 'firewood' && !timberFree(st, where.hh) ? ['timber'] : null),
+  hold: (st: State, hid, where, y) => (y.kind === 'firewood' && !timberFree(st, where.hh) ? ['timber'] : null),
   // the plan asks its head at once for a cutting it would post but has not (timber to cut there; VB-1661: it waited up to three days
   // for the household's planning day, by its head's diligence, sim/plandays)
-  ask: (st, hid, task) => {
+  ask: (st: State, hid, task) => {
     const hh = st.households[hid],
       f = homeOf(st, hid);
     if (task && f && task.site !== f.house)

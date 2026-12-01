@@ -68,7 +68,7 @@ function pass(st: State, mean, b, a = null, c = null, of = 2) {
   return keep(mean + bb * pull + chance);
 }
 // The four means of the culture pawn `id` belongs to (its village's), or of culture 0, or of the archetype's (before any culture).
-function cultureValues(st, id) {
+function cultureValues(st: State, id) {
   const env = st.cenv;
   if (!env || !env.cultures.length) return TRAITS.culture.oldNordic;
   const s = settlementIdOf(st, st.pawns[id]),
@@ -77,11 +77,11 @@ function cultureValues(st, id) {
   return (c && c.values) || TRAITS.culture.oldNordic;
 }
 const meanOf = (cv, i) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
-const traitOf = (st, id, i) =>
+const traitOf = (st: State, id, i) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
 // ---- written at birth, at seed and at 15 ----
 // A pawn a scenario places (or one of a save without the traits): each trait drawn from its culture's distribution, in order.
-function place(st, id) {
+function place(st: State, id) {
   const cv = cultureValues(st, id),
     t = new Array(N);
   for (let i = 0; i < N; i++) t[i] = pass(st, meanOf(cv, i), 0);
@@ -101,7 +101,7 @@ function born(st: State, id) {
   return t;
 }
 // Those who raise pawn `id` now: the holder and the mistress (the holder's spouse) of the household it lives in, living, not itself.
-function raisers(st, id) {
+function raisers(st: State, id) {
   const p = st.pawns[id],
     hh = p.household !== null ? st.households[p.household] : null,
     out = [];

@@ -16,9 +16,9 @@ import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 // in, none under way; beside any other project (VB-1668; the byre is a large project, as the barn is).
 const byreWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'byre');
 declare('byre', {
-  why: (st, hh) => byreWhy(st, hh),
-  begin: (st, hh, f) => Fac.stepsOn(st, 'byre', f),
-  made: (st, hh, f, plan) => Fac.foundOn(st, 'byre', f, plan),
+  why: (st: State, hh) => byreWhy(st, hh),
+  begin: (st: State, hh, f) => Fac.stepsOn(st, 'byre', f),
+  made: (st: State, hh, f, plan) => Fac.foundOn(st, 'byre', f, plan),
 });
 const KINDS = stageKinds({ go: 'Going to build the byre', label: 'Byre', spot: 'byre', hours: BUILD.byre.hours }, [
   ['byrewalls', "Raising the byre's walls", 'Raise the byre', 'chop', []],

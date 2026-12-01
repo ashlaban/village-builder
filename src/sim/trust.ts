@@ -37,9 +37,9 @@ M_sim_eventkinds.eventKinds('sim/trust', {
 //   it), ward (its holder while a minor, else null), people (the members who went to the trustee), start, end (null while it holds), why
 //   (how it ended: 'married', 'servant', 'of age', 'trustee gone', 'death', 'inherited')}; written only here; absent until the first.
 // @state st.liveTrusts @cache: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
-const farmOf = (st, hh) => st.farmsteads[hh.farmstead];
+const farmOf = (st: State, hh) => st.farmsteads[hh.farmstead];
 // The jobs household ownerId has posted, on farm f only when f is given: dropped, their hands freed.
-function dropJobs(st, ownerId, f = null) {
+function dropJobs(st: State, ownerId, f = null) {
   const mine = st.jobsBy.get(`household:${ownerId}`);
   if (!mine) return;
   for (const j of [...mine])
@@ -50,14 +50,14 @@ function dropJobs(st, ownerId, f = null) {
 }
 // Whether household g lies within a day's walk of household hh (sim/villagehours withinDay: one village, or village greens TRAVEL.dayWalk
 // walking hours apart or less; VB-685, it had read SERVICE.reach, which does not exist, so only one village was in reach).
-const inReach = (st, g, hh) => withinDay(st, farmOf(st, g).village, farmOf(st, hh).village);
+const inReach = (st: State, g, hh) => withinDay(st, farmOf(st, g).village, farmOf(st, hh).village);
 // The kin households that could hold hh's farm in trust, in the order they are asked (VB-695: each one's head answers the `care` ask,
 // sim/service): its kin households (sim/help's kinHouseholds: parents and children before siblings, then by id) within reach that are
 // not themselves short of people nor held in trust. For an orphaned heir (`ward`) with none, the households of its grown kin within
 // reach that are not short of people, by their nearest member's kinship, then that member the oldest, as the children of a farm that
 // empties go to kin (sim/heirs, kinHomeFor).
-const fit = (st, g, hh) => !g.dissolved && !trustOf(st, g.id) && !shortOfPeople(st, g) && inReach(st, g, hh);
-function trusteesFor(st, hh, ward = null) {
+const fit = (st: State, g, hh) => !g.dissolved && !trustOf(st, g.id) && !shortOfPeople(st, g) && inReach(st, g, hh);
+function trusteesFor(st: State, hh, ward = null) {
   const out = kinHouseholds(st, hh).filter((k) => fit(st, st.households[k], hh));
   if (out.length || ward === null) return out;
   const memo = new Map(),
@@ -200,7 +200,7 @@ function inheritedHeld(st: State) {
 }
 // An heir who takes a larger farm hands its own place on (sim/heirs' transfer, VB-1141): a place held in trust stops being held first,
 // so that whoever keeps it can live there, or it stands empty.
-on('heirLeaves', (st, d) => {
+on('heirLeaves', (st: State, d) => {
   const t = trustOf(st, d.household);
   if (t) closeTrust(st, t, 'inherited');
 });
@@ -208,28 +208,28 @@ on('heirLeaves', (st, d) => {
 // goBack(target, {why}): the actor, holder of household `target`'s farm held in trust by kin (VB-309, sim/trust), goes back to it with
 // its people, and the trust ends: at its marriage, a servant at the round, its coming of age or the trustee's end (args.why)
 register('goBack', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) ||
     (!trustOf(st, c.target)
       ? `household ${c.target} is not held in trust`
       : st.households[c.target].holder !== c.actor
         ? `pawn ${c.actor} does not hold household ${c.target}`
         : null),
-  run: (st, c) => endTrust(st, trustOf(st, c.target), (c.args && c.args.why) || 'return'),
+  run: (st: State, c) => endTrust(st, trustOf(st, c.target), (c.args && c.args.why) || 'return'),
 });
 // goToKin(target, {why, ward, trustee}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
 // nobody, or an orphaned heir with no guardian, args.ward), goes to the kin household that will hold its farm in trust (VB-309). Given
 // args.trustee, the kin household whose head said yes (the basis care, sim/service; VB-695), it goes there; else it asks the head of
 // each of trusteesFor in turn, nearest kin first (an offer on the basis care, kind trust, due at once), until one says yes (whose
 // settling issues goToKin with args.trustee) or a played head has still to answer.
-const trusteeOf = (st, c) => {
+const trusteeOf = (st: State, c) => {
   const hh = st.households[c.target],
     ward = (c.args && c.args.ward) ?? null,
     k = c.args && c.args.trustee;
   if (k === undefined || k === null) return trusteeFor(st, hh, ward);
   return trusteesFor(st, hh, ward).includes(k) ? k : null;
 };
-function askKin(st, c) {
+function askKin(st: State, c) {
   const hh = st.households[c.target],
     ward = (c.args && c.args.ward) ?? null,
     gives = { household: hh.id, kind: 'trust', why: c.args.why };
@@ -241,7 +241,7 @@ function askKin(st, c) {
   }
 }
 register('goToKin', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) ||
     (!home(st, c.target)
       ? `there is no household ${c.target}`
@@ -252,7 +252,7 @@ register('goToKin', {
           : trusteeOf(st, c) === null
             ? 'no kin household within reach can hold the farm'
             : null),
-  run: (st, c) =>
+  run: (st: State, c) =>
     c.args.trustee === undefined || c.args.trustee === null
       ? askKin(st, c)
       : holdInTrust(st, st.households[c.target], c.args.why, c.args.ward ?? null, trusteeOf(st, c)),

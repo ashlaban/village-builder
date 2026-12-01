@@ -70,7 +70,7 @@ const meadowFert = (w: World, i) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? 1
 const expectedHay = (f) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
-const meadowBar = (st, t, free, built, may) =>
+const meadowBar = (st: State, t, free, built, may) =>
   !SITE[st.w.biome[t]]
     ? 'only open meadow, marsh or heath makes a hay meadow'
     : st.w.river[t] || st.w.water[t]
@@ -109,7 +109,7 @@ function chooseMeadow(st: State, f, free = (t) => freeFor(st, t, f.village), bui
   }
   return best;
 }
-const mayTake = (st, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
+const mayTake = (st: State, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within REACH steps' walk of
 // the house, and fewer than MAX meadows. The check of the head's verb (sim/commands, VB-253).
 function meadowWhy(st: State, f, hh: Household, t, built = builtTiles(st)) {
@@ -189,7 +189,7 @@ function beginMeadow(st: State, f, hh: Household, tile) {
 }
 // Cleared: the worst stones go to the household's store, and the stake is its own land, a meadow from now on; the project is finished.
 // `plan` is the household's meadow plan whose step the job was (sim/projects' onProject).
-function finishMeadow(st, f, hh, plan) {
+function finishMeadow(st: State, f, hh, plan) {
   const w = st.w,
     tile = plan.steps[plan.open].place,
     gone = Math.max(0, w.stones[tile] - KEEP_STONES);
@@ -294,7 +294,7 @@ const HAY_WEATHER = [
   [1, 'wet', 0.15],
 ];
 // Mown: the meadow holds its year's hay, by site and its reading of the seasons.
-function mowDone(st, m, c) {
+function mowDone(st: State, m, c) {
   m.stage = 'mown';
   m.mown = c.day;
   m.held = Math.round(HAY * m.fert * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
@@ -317,7 +317,7 @@ function hayLaid(m, n) {
   m.stage = 'mown';
 }
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
-function hayIn(st, m, hh, f, a) {
+function hayIn(st: State, m, hh, f, a) {
   hh.hay += a.load * TRAVEL.hay;
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
@@ -400,7 +400,7 @@ const KINDS = {
     spot: onField,
     project: true,
     worked: workStake,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       const plan = onProject(st, j);
       if (plan) finishMeadow(st, j.farm, hh, plan);
     },
@@ -420,8 +420,8 @@ const KINDS = {
     type: 'harvest',
     field: true,
     spot: onField,
-    urgency: (st, j, c, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
-    done: (st, j, hh, c) => mowDone(st, j.meadow, c),
+    urgency: (st: State, j, c, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
+    done: (st: State, j, hh, c) => mowDone(st, j.meadow, c),
     available: meadowWork,
   },
   hay: {
@@ -437,7 +437,7 @@ const KINDS = {
     hands: Infinity,
     type: 'harvest',
     spot: onTile('field'),
-    urgency: (st, j, c, U) => U.haul,
+    urgency: (st: State, j, c, U) => U.haul,
     available: meadowWork,
   },
   // The hay left lying (a carrier fallen on the road, a moving house's left at its landing, sim/camp; VB-1814): a goal of the household's
@@ -455,7 +455,7 @@ const KINDS = {
     hours: 0.5,
     hands: 1,
     type: 'harvest',
-    urgency: (st, j, c, U) => U.haul,
+    urgency: (st: State, j, c, U) => U.haul,
   },
 };
 M_sim_methods.bring(KINDS.leftHay, 'hay', {
@@ -471,25 +471,28 @@ const cocks = (g) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
 M_sim_methods.carry(KINDS.hay, 'hay', {
   look: 'hay',
   words: 'Carrying hay to the barn',
-  deliver: (st, j, hh, f, a) => hayIn(st, j.meadow, hh, f, a),
+  deliver: (st: State, j, hh, f, a) => hayIn(st, j.meadow, hh, f, a),
   name: 'from the cocks',
   op: 'rake',
   source: true,
   why: 'no hay in the meadow',
   cart: true,
   reload: TRAVEL.hayReload,
-  setDown: (st, j, a) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
-  run: (st, j, g, at, a, cap) => {
+  setDown: (st: State, j, a) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
+  run: (st: State, j, g, at, a, cap) => {
     a.load = hayLoad(j.meadow, cap);
   },
-  met: (st, g) => g.job.meadow.stage !== 'mown',
+  met: (st: State, g) => g.job.meadow.stage !== 'mown',
 });
-KINDS.hay.can = { source: (st, g) => cocks(g) > 1e-9, cartPays: (st, g) => cocks(g) > TRAVEL.load * TRAVEL.hay };
+KINDS.hay.can = {
+  source: (st: State, g) => cocks(g) > 1e-9,
+  cartPays: (st: State, g) => cocks(g) > TRAVEL.load * TRAVEL.hay,
+};
 // ---- the goal (VB-1777): one meadow's hay from its mowing (after the meadow's clearing, a project's) until it is home (VB-1650), a
 // task at a tile carried by these kinds' methods (sim/kinds GOALS joins it; a meadow project's tile, a marked or free one, is the
 // registry's reading: `mark`, `project`) ----
 // The haymaking window (sim/windows HAYING): its opening and its end, this year's or next year's once this year's is over (`next`).
-const hayWindow = (st) => hoursOf(st, HAYING);
+const hayWindow = (st: State) => hoursOf(st, HAYING);
 // The loads of a carrying of `amount` of hay at a back's load (TRAVEL.load rations; hay TRAVEL.hay a ration).
 const loads = (amount, per) => Math.max(1, Math.ceil(amount / per - 1e-9));
 const hay = {
@@ -498,19 +501,19 @@ const hay = {
   project: meadowProject,
   kinds: ['meadow', 'mow', 'hay'],
   which: ['home', 'closed', 'rotted', 'gone'],
-  at: (st, hid, tile) => {
+  at: (st: State, hid, tile) => {
     for (const f of farmsOf(st, hid)) for (const m of f.meadows) if (m.tile === tile) return { f, m };
     return null;
   },
   none: (tile) => `there is no meadow of the household's nor a meadow project at ${tile}`,
-  why: (st, { m }, tile) =>
+  why: (st: State, { m }, tile) =>
     m.stage === 'aftermath'
       ? `the hay of the meadow at ${tile} is in`
       : m.stage === 'grass' && hayOver(cal(st.t))
         ? 'the haymaking is over for this year'
         : null,
   // the mowing from the window's opening, the carrying once the hay has dried (DRY_DAYS), by its loads
-  steps: (st, hid, where) => {
+  steps: (st: State, hid, where) => {
     const m = where.m,
       win = hayWindow(st),
       per = TRAVEL.load * TRAVEL.hay,
@@ -537,16 +540,16 @@ const hay = {
     });
     return out;
   },
-  gone: (st, { m }) => {
+  gone: (st: State, { m }) => {
     if (m.stage === 'aftermath') return frostSeen(st) !== null ? 'rotted' : 'home';
     return m.stage === 'grass' && hayOver(cal(st.t)) ? 'closed' : null;
   },
-  deadline: (st) => {
+  deadline: (st: State) => {
     const win = hayWindow(st);
     return { t: win.close, what: `the end of haymaking${win.next ? ' next year' : ''}` };
   },
   // the household's rule that holds the mowing back: no hay wanted
-  hold: (st, hid, where, y) =>
+  hold: (st: State, hid, where, y) =>
     where.m && y.kind === 'mow' && !hayWanted(st, where.f, st.households[hid]) ? ['hay'] : null,
 };
 const GOALS = { hay };

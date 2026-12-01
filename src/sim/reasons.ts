@@ -28,7 +28,7 @@ const NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const ord = (i) => ORD[i] || `${i + 1}th`,
   num = (n) => NUM[n] || String(n),
   days = (n) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
-const planOf = (st, hid) => (hid === null || hid === undefined ? null : st.plans.households.get(hid) || null);
+const planOf = (st: State, hid) => (hid === null || hid === undefined ? null : st.plans.households.get(hid) || null);
 // The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
 // windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
 function windowLeft(st: State, j, c) {
@@ -80,7 +80,7 @@ function cause(st: State, j, c) {
 }
 // The job pawn id has in hand: its task, else the one it holds at the side (with the herds).
 const actOf = (a) => a.job || (a.mind ? a.mind[0] : null);
-const farmName = (st, hid) => {
+const farmName = (st: State, hid) => {
   const hh = st.households[hid];
   return hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].name : 'another farm';
 };
@@ -100,7 +100,7 @@ function reasonWith(st: State, id) {
   return { ...r, step };
 }
 // The words of a task's step at risk or taken back (VB-1755; design.md section 7, A step at risk, and the take-back): the card says so.
-function stepWords(st, id, x) {
+function stepWords(st: State, id, x) {
   const whose = (q) => (q === id ? 'its own' : `${fullName(st.pawns[q])}'s`);
   if (x.tookBack)
     return x.tookBack.why
@@ -110,7 +110,7 @@ function stepWords(st, id, x) {
   return `${x.kept ? 'kept to its plan, at risk' : 'at risk'}: ${x.short} hours short of done by day ${x.by}`;
 }
 // Who chose pawn id's present act, and why (before its step's warning, reasonWith).
-function reasonOf(st, id) {
+function reasonOf(st: State, id) {
   const p = st.pawns[id],
     a = st.agents[id];
   if (!p || p.died !== null || !a) return null;
@@ -197,7 +197,7 @@ function blockedOf(st: State, hid) {
   return hh && hh.blocked ? Object.values(hh.blocked).map((b) => ({ kind: b.kind, why: b.why, site: b.site })) : [];
 }
 // Why a pawn with no work has none: too young, the working day over, else the idle line (sim/jobs idleLine).
-function noWork(st, id, p, a, c) {
+function noWork(st: State, id, p, a, c) {
   if (age(st, p) < CHILD.from) return 'too young to work';
   if (c.hour < WORK[0] || c.hour >= WORK[1]) return 'the working day is over';
   if (!!a.homeward) return 'going home';

@@ -40,7 +40,7 @@ function made(spec) {
 }
 const isMade = (good) => MADE.has(good);
 const madeGoods = () => [...MADE.keys()];
-const farmOf = (st, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
+const farmOf = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 // The working hands of household hh: its living members from 14 to 59 who are not retired.
 function hands(st: State, hh: Household) {
   let n = 0;
@@ -97,8 +97,8 @@ made({
   unit: 'barrel',
   whole: true,
   need: () => BREW.stock,
-  most: (st, hh, f, spare) => Math.floor(spare / BREW.hours),
-  held: (st, hh) => Stores.aleOf(st, hh),
+  most: (st: State, hh, f, spare) => Math.floor(spare / BREW.hours),
+  held: (st: State, hh) => Stores.aleOf(st, hh),
 });
 // The need term (the rule sim/foodneed declares) of a good a household keeps a target of, bought at the fair or given when it has none
 // of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure; beyond

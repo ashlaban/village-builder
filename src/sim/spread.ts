@@ -69,7 +69,7 @@ function initFront(st: State) {
   st.lapsed = new Set();
   for (let t = 0; t < w.N; t++) if (open(w, t) && (w.trees[t] > 0 || seeded(w, t))) st.front.add(t);
 }
-on('cutBare', (st, e) => {
+on('cutBare', (st: State, e) => {
   if (st.front && open(st.w, e.tile) && seeded(st.w, e.tile)) st.front.add(e.tile);
 });
 // Work on tile t today keeps it open (a clearing step, a field or meadow made, a field reclaimed).
@@ -93,7 +93,7 @@ function lapse(st: State, t, day) {
   if (st.front && open(w, t) && seeded(w, t)) st.front.add(t);
 }
 // The lapsed ground; an older save's is found once: every developed tile (w.dev 1) in nobody's use, lapsing from today.
-function lapsedOf(st) {
+function lapsedOf(st: State) {
   if (st.lapsed) return st.lapsed;
   const w = st.w;
   st.lapsed = new Set();
@@ -106,7 +106,7 @@ VB.counter(
 );
 // Once a game day: lapsed ground taken into use again is no longer lapsed; LAPSE.years untended, it is wild ground of its terrain,
 // walked and drawn as its biome, and never farmed to whoever breaks it next (its stones do not come back).
-function revert(st, day) {
+function revert(st: State, day) {
   const w = st.w,
     lapsed = lapsedOf(st);
   for (const t of lapsed) {
@@ -157,7 +157,7 @@ function clearScrub(st: State, t) {
 }
 // Whether farming or work keeps tile t open today: work within SPREAD.tendedDays; a household's field (in use, or its to reclaim), its
 // meadow mown within the year, or other land it uses; an empty farm's field or meadow under restoration (`restoring`, made on first need).
-function kept(st, t, day, ctx) {
+function kept(st: State, t, day, ctx) {
   const w = st.w;
   if (w.tended[t] && day - (w.tended[t] - 1) < SPREAD.tendedDays) return true;
   if (!st.used.has(t)) return false;
@@ -182,7 +182,7 @@ function kept(st, t, day, ctx) {
   return ctx.restoring.has(t);
 }
 // The trees of front tile t set to n (0 to its full cover); a tile that becomes thick scrub opens the front to its neighbours (`join`).
-function setTrees(st, t, n, join) {
+function setTrees(st: State, t, n, join) {
   const w = st.w,
     was = treeStage(w, t),
     wasThick = thick(w, t),
@@ -193,7 +193,7 @@ function setTrees(st, t, n, join) {
   if (treeStage(w, t) !== was) st.treeDirty.add(t);
 }
 // Front tile t reaches full cover: it is forest (broadleaf, or pine by its neighbours), its trees at full cover as generated forest's.
-function becomeForest(st, t, join) {
+function becomeForest(st: State, t, join) {
   const w = st.w,
     b = kindAt(w, t);
   setBiome(w, t, b);

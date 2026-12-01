@@ -42,12 +42,12 @@ function declare(kind, F) {
 //   it is being built), condAt, built (the game hour it was finished, null while it is being built)}. Absent in a save from before it
 //   (read as none). Written only here.
 const NONE = [];
-const all = (st) => st.facilities || NONE;
+const all = (st: State) => st.facilities || NONE;
 // @state st.facilityIdx @cache: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
 //   outbuildings'), owner: Map of 'type:id' to its facilities' ids in the order founded}; left out of a save and built again at its
 //   first read. Written only here.
 const ownerKey = (ref) => `${ref.type}:${ref.id}`;
-function idx(st) {
+function idx(st: State) {
   if (st.facilityIdx) return st.facilityIdx;
   const I = { tile: new Map(), owner: new Map() };
   for (const fac of all(st)) index(I, fac);
@@ -118,7 +118,7 @@ const stepsFor = (F, fac) =>
 // ---- a farm's outbuildings (VB-1911): kinds declared `farm`, at its house, begun as its household's making ----
 // Farm f's facility of `kind`, standing or half-built, or null; `standing`: the one that stands (how sim/byre, sim/storehouse, sim/aims,
 // sim/ladder and the page read a farm's barn, byre and storehouse). A farm's few facilities, by the index.
-function ofFarm(st, f, kind) {
+function ofFarm(st: State, f, kind) {
   for (const id of ofOwner(st, { type: 'farm', id: f.id }))
     if (st.facilities[id].kind === kind) return st.facilities[id];
   return null;

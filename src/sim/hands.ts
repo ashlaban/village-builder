@@ -32,16 +32,16 @@ const HELP = MATCH.help;
 // Hired hands (VB-319): a head still short after its asks hires landless adults of its village at most `hires` a morning, for a wage of
 // `wage` rations for a day of `day` work hours (less for part of a day, in whole rations, rounded up), paid at the day's end.
 const HANDS = { asks: 3, most: 3, least: 2, wait: 0.125, hires: 2, wage: 3, day: 8 };
-const today = (st) => Math.floor(st.t / DAY);
+const today = (st: State) => Math.floor(st.t / DAY);
 // The working hours left today, by the clock
-const hoursLeft = (st) => Math.max(0, WORK[1] - Math.max(WORK[0], st.t - today(st) * DAY));
+const hoursLeft = (st: State) => Math.max(0, WORK[1] - Math.max(WORK[0], st.t - today(st) * DAY));
 // A member's working hours of the head's horizon (sim/day dayHours)
 const horizon = () => MATCH.day.horizon * (WORK[1] - WORK[0]);
-const loans = (st) => {
+const loans = (st: State) => {
   const d = st.handsToday;
   return d && d.day === today(st) ? d : null;
 };
-function todays(st) {
+function todays(st: State) {
   let d = loans(st);
   if (!d) {
     if (st.handsToday) close(st);
@@ -61,14 +61,14 @@ function hired(st: State, id) {
     e = d && d.by[id];
   return !!(e && !e[3] && e[4]);
 }
-const holderOf = (st, id) => {
+const holderOf = (st: State, id) => {
   const p = Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
   return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
 };
 // ---- the asker's window (sim/windows windowEnd) ----
 // The working hours from now to the end of day `end` of the year
-const hoursTo = (st, c, end) => (end - (c.season * SEASON_DAYS + c.sday)) * (WORK[1] - WORK[0]) + hoursLeft(st);
+const hoursTo = (st: State, c, end) => (end - (c.season * SEASON_DAYS + c.sday)) * (WORK[1] - WORK[0]) + hoursLeft(st);
 // The hours of help household hh lacks, as its head estimates (VB-476): its windowed tasks, in the order their windows close, against
 // the work the hands it has given them in this allotment do in a horizon, kept up to each window's end; the most it falls short by.
 // `tasks` is [[job, work left as the head sees it, work given in the horizon]], from the allotment (sim/day allot).
@@ -115,10 +115,10 @@ function spareOf(st: State, hh: Household) {
 }
 // Is the head `by` willing to help pawn `asker`: as the round of help weighed it (VB-106), HELP.factor, + HELP.kin for near kin, + its
 // opinion of the asker, above nothing
-const willing = (st, by, asker) =>
+const willing = (st: State, by, asker) =>
   HELP.factor + (kinNear(st, by).includes(asker) ? HELP.kin : 0) + Offers.answerOpinion(st, by, asker) > 0;
 // ---- the basis `help` ----
-const askWords = (st, o) => {
+const askWords = (st: State, o) => {
   const w = o.wants,
     n = w.hands === 1 ? 'a hand' : `${w.hands} hands`;
   return `an ask of ${n} for ${w.hours} hours by ${fullName(st.pawns[o.from])}`;
@@ -126,7 +126,7 @@ const askWords = (st, o) => {
 // Why the ask o may not be made, or its own fields: the asker and the asked are heads of two households of one village; the ask
 // wants 1 to HANDS.most hands for HANDS.least hours or more, today, within the working day; the asker's household has field work
 // open that help takes (MATCH.help.kinds).
-function check(st, o) {
+function check(st: State, o) {
   const A = holderOf(st, o.from),
     B = holderOf(st, o.to);
   if (!A) return 'only the head of a household with a farm asks for hands';
@@ -148,7 +148,7 @@ function check(st, o) {
 }
 VB.counter('handsLent', 'Hands lent by a head asked for help, a pawn a day (sim/hands, VB-470)');
 // A yes: the asked head lends the members it can spare, the most free first, each for the hours asked or what it can give
-function settle(st, o) {
+function settle(st: State, o) {
   if (o.day !== today(st) || hoursLeft(st) < HANDS.least) return 'the day is over';
   const A = st.households[o.household],
     B = holderOf(st, o.to);
@@ -169,7 +169,7 @@ function settle(st, o) {
 }
 // A no: one asked who would not is remembered by both (VB-690); one who had no one to spare is not; told only where the player is one
 // of the two (an ask refused is everyday work, and the record is history's cost: docs/cost.md)
-function refused(st, o, no) {
+function refused(st: State, o, no) {
   if (spareOf(st, st.households[st.pawns[no.by].household]).length) {
     if (debt(st, o, no.by))
       Offers.breakFaith(st, o, no.by, (o.wants.hands * o.wants.hours * Days.OUTER.worth) / Days.OUTER.hours);
@@ -187,7 +187,7 @@ function refused(st, o, no) {
 }
 // Would the head `id`'s no to the ask o of hands break faith (VB-707): it owes the asker the hours' worth (the levy's day rate) and has
 // the hands to spare
-function debt(st, o, id) {
+function debt(st: State, o, id) {
   const w = o.wants,
     B = st.pawns[id] && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null;
   if (!B || o.to !== id) return false;
@@ -199,11 +199,11 @@ Offers.basis('help', {
   books: 'nothing',
   wait: () => HANDS.wait,
   check,
-  answers: (st, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st, o) =>
+  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
+  weigh: (st: State, o) =>
     spareOf(st, st.households[st.pawns[o.to].household]).length > 0 &&
     (willing(st, o.to, o.from) || (debt(st, o, o.to) && Offers.keepsFaith(st, o.to))),
-  breach: (st, o, id) => debt(st, o, id),
+  breach: (st: State, o, id) => debt(st, o, id),
   settle,
   refused,
   what: askWords,
@@ -263,7 +263,7 @@ const wageFor = (h) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.day - 1e-9
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
 // The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, with the
 // hours each can give (spareOf: its own day's free hours), most first.
-function hire(st, hh, rest, d) {
+function hire(st: State, hh, rest, d) {
   // a household below its floor does not hire; nor one that could not pay the wages it asks
   if (Stores.grainOf(hh) < floorOf(st, hh) + wageFor(rest)) return;
   const demand = new Set(st.demand || []),
@@ -296,7 +296,7 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // The wage of hired pawn id for the h hours it worked for household hh, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st, id, hh, h) {
+function pay(st: State, id, hh, h) {
   const n = wageFor(h);
   if (!n) return;
   const p = st.pawns[id],
@@ -347,7 +347,7 @@ function worked(st: State, id, dt) {
   if (e && !e[3]) e[2] += dt;
 }
 // The help of pawn id, entry e, ends: its tie with the adults helped grows by the hours it worked (sim/relations, VB-106)
-function ended(st, id, e) {
+function ended(st: State, id, e) {
   e[3] = 1;
   if (e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved) pay(st, id, st.households[e[0]], e[2]);
   if (!e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
@@ -360,7 +360,7 @@ function release(st: State, id) {
   if (e && !e[3]) ended(st, id, e);
 }
 // Yesterday's help closes
-function close(st) {
+function close(st: State) {
   const d = st.handsToday;
   for (const [id, e] of Object.entries(d.by)) if (!e[3]) ended(st, +id, e);
   delete st.handsToday;

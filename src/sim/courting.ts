@@ -47,7 +47,7 @@ const COURT = Object.freeze({
 // @state st.courtships @cache[]: the man's id of each courting couple, the index of the live ones (a cache with one writer: Rules for cost,
 //   1), in the order they began. Plain data, saved.
 const courts = (p) => (Number.isInteger(p.courting) ? p.courting : null);
-const village = (st, p) => settlementIdOf(st, p);
+const village = (st: State, p) => settlementIdOf(st, p);
 // Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two living, unmarried pawns of
 // opposite sex and COURT.minAge or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
 // holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
@@ -68,7 +68,7 @@ function barred(st: State, a, b, oa = opinionOf(st, a, b), ob = opinionOf(st, b,
 VB.counter('courtCheck', 'Good talks read for the start of a courtship: one check a good talk (sim/courting, VB-036)');
 // A good talk of a and b (sim/relations' talk): one check, and they court if the gate allows. A life event of both; `courting` is
 // emitted for the pair's own offer (sim/asking).
-on('goodTalk', (st, d) => {
+on('goodTalk', (st: State, d) => {
   VB.count.courtCheck++;
   if (barred(st, d.a, d.b, d.oa, d.ob) !== null) return;
   const [m, f] = st.pawns[d.a].sex === 'm' ? [d.a, d.b] : [d.b, d.a];
@@ -100,7 +100,7 @@ const WHY = {
 };
 // The courtship of pawn id ends: both court nobody, and what a head refused them is forgotten as a reason to leave. With `reason` (a
 // key of WHY), a life event of each of the two still living; without (they have married each other), none: the marriage is the event.
-function end(st, id, reason = null, why = WHY[reason]) {
+function end(st: State, id, reason = null, why = WHY[reason]) {
   const p = st.pawns[id],
     other = courts(p);
   if (other === null) return;
@@ -122,26 +122,27 @@ function end(st, id, reason = null, why = WHY[reason]) {
       });
 }
 // Is the courtship of man m past COURT.years with no offer of theirs open (pawn.ask: the pair's offer is the man's)?
-const overdue = (st, p) => st.t - p.courtingSince > COURT.years * YEAR && (p.ask === undefined || p.ask === null);
+const overdue = (st: State, p) =>
+  st.t - p.courtingSince > COURT.years * YEAR && (p.ask === undefined || p.ask === null);
 // Why the courtship of p and the one it courts has run out, or null: the liking of either has cooled, or its years are over.
-function ran(st, p, o = opinionOf(st, p.id, p.courting)) {
+function ran(st: State, p, o = opinionOf(st, p.id, p.courting)) {
   if (o < COURT.end || opinionOf(st, p.courting, p.id) < COURT.end) return 'cooled';
   const m = p.sex === 'm' ? p : st.pawns[p.courting];
   return overdue(st, m) ? 'years' : null;
 }
 // The pair is touched (sim/relations' touch: a's opinion of b, the one it courts, read as o)
-on('courtTouched', (st, d) => {
+on('courtTouched', (st: State, d) => {
   const why = ran(st, st.pawns[d.a], d.o);
   if (why) end(st, d.a, why);
 });
-on('wed', (st, d) => {
+on('wed', (st: State, d) => {
   for (const [id, sp] of [
     [d.a, d.b],
     [d.b, d.a],
   ])
     end(st, id, courts(st.pawns[id]) === sp ? null : 'married');
 });
-on('died', (st, d) => end(st, d.pawn, 'died'));
+on('died', (st: State, d) => end(st, d.pawn, 'died'));
 VB.counter(
   'courtWalk',
   'Courting couples walked at the moving round: its review, and those a head refused (sim/courting, VB-036)',

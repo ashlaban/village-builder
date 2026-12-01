@@ -95,11 +95,11 @@ function skillSeen(st: State, head, id, type) {
 // ---- the parts ----
 const hoursOf = (j) => j.hours ?? KINDS[j.kind].hours ?? 0;
 // A task's hours for a normal crop: its kind's `norm` (sim/fieldwork: a reaping and a threshing go by the crop's size), else its hours.
-const normOf = (st, j) => (KINDS[j.kind].norm ? KINDS[j.kind].norm(st, j) : hoursOf(j));
+const normOf = (st: State, j) => (KINDS[j.kind].norm ? KINDS[j.kind].norm(st, j) : hoursOf(j));
 // The task's work left as the judgement r of lean l sees it, in hours of a hand at the norm, and the share of it seen done: its hours as
 // reckoned (the crop's size, or a normal crop's), times the lean, the centre moving to the truth as the work goes on in proportion to
 // the share done (progress so far is seen, and exact).
-function workLeft(st, j, r, l) {
+function workLeft(st: State, j, r, l) {
   const done = doneOf(st, j),
     believed = (r.size ? hoursOf(j) : normOf(st, j)) * l,
     f = believed > 0 ? Math.min(1, done / believed) : 1,
@@ -108,7 +108,7 @@ function workLeft(st, j, r, l) {
 }
 // The rate a judgement r believes hand id works task j at, an hour: its role and age; its hunger and health, if reckoned; its skill at
 // the kind's type, if reckoned; and what every judgement knows (known).
-function rateBelieved(st, r, id, j, first) {
+function rateBelieved(st: State, r, id, j, first) {
   const p = st.pawns[id];
   let rate = workRate(p.role, age(st, p));
   if (r.health) rate *= (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
@@ -120,14 +120,14 @@ function rateBelieved(st, r, id, j, first) {
 }
 // What every judgement reckons with besides role and age: the hand's level at the kind's craft (its word is on an absolute scale, seen by
 // all; VB-360) and the ox team for the task's first hand at a team's work in a household with a team.
-function known(st, id, j, first) {
+function known(st: State, id, j, first) {
   const craft = KINDS[j.kind].craft;
   let k = craft ? Skills.craftRate(Skills.level(st, id, craft)) : 1;
   if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;
   return k * Iron.rate(st, j); // the household knows its tools (VB-701)
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
-function rateTrue(st, id, j, first) {
+function rateTrue(st: State, id, j, first) {
   const p = st.pawns[id];
   let rate =
     workRate(p.role, age(st, p)) *
@@ -255,7 +255,7 @@ function span(st: State, id, j, work, hours) {
 // ---- afterwards: a window missed (sim/fields emits windowMissed: a ripe crop lost, a field left unsown at its window's close) ----
 // When the head's estimate of the task with the hands its day gave it lay outside its range of the truth, the record says which cause it
 // did not reckon with: of those, the one that moved the truth most; a head that reckoned with all of them, its lean or the mishaps.
-function missed(st, d) {
+function missed(st: State, d) {
   const j = st.jobs.get(`${d.kind}:${fieldKey(d.farm, d.field)}`);
   if (!j || !j.owner || j.owner.type !== 'household') return;
   const hh = st.households[j.owner.id],
@@ -317,7 +317,7 @@ const PER = {
   ale: () => ({ kind: 'brew', hours: KINDS.brew.hours }),
   clay: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   bogOre: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
-  peat: (st) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
+  peat: (st: State) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
   salt: () => ({ kind: 'boilsalt', hours: KINDS.boilsalt.hours / 10 }),
   iron: () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),
@@ -380,7 +380,7 @@ VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
 );
-function dailyLeft(st, hh, c, s, id, open) {
+function dailyLeft(st: State, hh, c, s, id, open) {
   const k = s.what.routine,
     K = KINDS[k];
   if (!K || !K.daily) return null;
@@ -416,7 +416,7 @@ function dailyLeft(st, hh, c, s, id, open) {
   const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
   return { lo: E.lo + walk, mid: E.mid + walk, hi: E.hi + walk };
 }
-function setLeft(st, plan, hh, c) {
+function setLeft(st: State, plan, hh, c) {
   const id = plan.head ? plan.head.pawn : null,
     mine = st.jobsBy.get(`household:${hh.id}`);
   for (const s of plan.season) {
@@ -464,7 +464,7 @@ function setLeft(st, plan, hh, c) {
       e && Number.isFinite(e.mid) ? { lo: e.lo, mid: e.mid, hi: e.hi } : { lo: w.hours, mid: w.hours, hi: w.hours };
   }
 }
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.plan.holder.type === 'household') setLeft(st, d.plan, st.households[d.plan.holder.id], d.c);
 });
 on('windowMissed', missed);

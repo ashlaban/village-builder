@@ -85,7 +85,7 @@ function foundHousehold(
 }
 // A restored farm gains its household; construction keeps plot/farm-specific steps in their owners.
 register('foundHousehold', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const f = st.farmsteads[c.target],
       a = c.args || {};
     if (!f || f.household !== null) return 'there is no empty farm';
@@ -103,7 +103,7 @@ register('foundHousehold', {
       return 'the provisions must be taken from households';
     return Stores.partsOk(a.grain) ? null : 'invalid provisions';
   },
-  run: (st, c) =>
+  run: (st: State, c) =>
     foundHousehold(st, st.farmsteads[c.target], c.args.members, c.actor, {
       grain: c.args.grain,
       piles: c.args.piles || [],

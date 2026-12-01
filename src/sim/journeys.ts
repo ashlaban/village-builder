@@ -49,7 +49,7 @@ function bear(st: State, pawn, to, stops) {
 // ---- journeys (VB-287; design.md, Between villages: A journey, Provisions and the season): a stay whose bed is where its leg ends ----
 // A pawn who dies away: its stay ends where it fell. A bearer's grain is put down there (VB-850; sim/lying), for the household it is the
 // gift of to fetch; what lies at the stops goes back.
-function dropStay(st, a) {
+function dropStay(st: State, a) {
   const j = stayOf(st, a.id);
   if (!j) return;
   const k = kindOf(j);
@@ -58,14 +58,14 @@ function dropStay(st, a) {
   close(st, j);
 }
 // What is left of a pack lies where its bearer fell (sim/lying), for the household it came from to fetch (as a gift's grain is laid).
-function layPack(st, a, j) {
+function layPack(st: State, a, j) {
   const g = packLeft(st, j),
     hh = st.pawns[a.id].household;
   if (g && hh !== null) layGift(st, a, g.n, g.parts, hh);
 }
 // A bearer who dies on the road lays n of grain (by crop, `parts`) down where he fell: the household `to`'s (its village's, if it is gone),
 // a carried or fetched gift's receiver; a quarter hauled to the green is still its giver's (`to`) until it is in the store.
-function layGift(st, a, n, parts, to) {
+function layGift(st: State, a, n, parts, to) {
   const hh = st.households[to],
     [x, y] = placeOf(st, a),
     at = tileAt(st, x, y);
@@ -76,7 +76,7 @@ function layGift(st, a, n, parts, to) {
 }
 // Walking hours from village `from` (null: the village whose centre is nearest tile `at`) to village v, by the table of walking hours
 // (sim/routes); with no table, or no route by land within reach, the straight line from `at` at SPEED.
-function hoursTo(st, from, at, v) {
+function hoursTo(st: State, from, at, v) {
   if (from === null && at >= 0)
     for (const u of st.villages)
       if (from === null || hexSteps(st.w, at, u.center) < hexSteps(st.w, at, st.villages[from].center)) from = u.id;
@@ -130,7 +130,7 @@ function moved(st: State, a, old, hh: Household, carry = true) {
 // @state st.away[].why, to, from, gift, village, stay, guest: a stay's journey fields, written here (st.away[], sim/away)
 // @state agent.moving @open: absent, or {old (the household it left, or null), carry}: a move it was told of with a load on its way home, made when
 //   the load is in (VB-581); the pawn's household is already the new one.
-function finishMove(st, a) {
+function finishMove(st: State, a) {
   const { old, carry } = a.moving;
   delete a.moving;
   moved(st, a, old === null ? null : st.households[old], st.households[st.pawns[a.id].household], carry);
@@ -213,7 +213,7 @@ function visit(st: State, a, v) {
 }
 // The visitor arrives at the other village's green: the visit is his (sim/visits writes pawn.visited), and he rests there, its guest,
 // until he walks home.
-function visited(st, a, j) {
+function visited(st: State, a, j) {
   const hh = st.households[st.pawns[a.id].household];
   emit(st, 'visited', { pawn: a.id, village: j.village });
   turn(j, true);
@@ -232,7 +232,7 @@ function leaveHost(j) {
   bedAt(j, null, 'none');
 }
 // A journey's rest is over at 6:00: a guest with days to stay stays one more (he takes no work there), else the next leg sets out.
-function legDue(st, a) {
+function legDue(st: State, a) {
   const j = stayOf(st, a.id),
     k = kindOf(j);
   if (k.morning && k.morning(st, a, j)) return;
@@ -241,13 +241,13 @@ function legDue(st, a) {
   walkLeg(st, a, j.to);
 }
 // The first leg now if a day's walking is left (6:00 to 16:00), else at the next 6:00, from where the pawn stands (a wait on the road).
-function startLeg(st, a, j) {
+function startLeg(st: State, a, j) {
   const h = cal(st.t).hour;
   if (h >= WORK[0] && h < WORK[1] - 2) return walkLeg(st, a, j.to);
   restOnRoad(st, a);
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store).
-function unfetched(st, g) {
+function unfetched(st: State, g) {
   const why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   for (const s of g.stops) {
     const hh = s.from === null ? null : st.households[s.from];
@@ -269,7 +269,7 @@ function unfetched(st, g) {
 }
 // The hauler at the end of a walk: at the house he takes up a load and walks to the green; at the green it goes into the store, and he
 // goes home for the next while any lies and he is still of the household; else the journey ends at his home.
-function haulStop(st, a, j) {
+function haulStop(st: State, a, j) {
   const g = j.gift,
     from = st.households[g.to],
     v = st.villages[g.village];
@@ -305,7 +305,7 @@ function haulStop(st, a, j) {
   startLeg(st, a, j);
 }
 // A load of n of the grain at journey j's first stop taken up, by crop: the rest of its crops stays.
-function takeUp(st, j, n) {
+function takeUp(st: State, j, n) {
   const s = j.gift.stops[0];
   if (n >= s.left - 1e-9) {
     s.left = 0;
@@ -322,7 +322,7 @@ function takeUp(st, j, n) {
 }
 // The fetcher at the end of a walk: at a stop, he takes up a load (TRAVEL.load at most) and walks home; at home with a load, it is his
 // household's, and he goes for the next while any lies and he is still its member; else the journey ends at his home.
-function fetchStop(st, a, j) {
+function fetchStop(st: State, a, j) {
   const g = j.gift,
     to = st.households[g.to],
     house = st.farmsteads[to.farmstead].house;
@@ -363,7 +363,7 @@ function fetchStop(st, a, j) {
   startLeg(st, a, j);
 }
 // A pawn's household changed again on the road (a death at home, a handover): it walks to the new home, turning back if need be.
-function retarget(st, a, to) {
+function retarget(st: State, a, to) {
   const j = stayOf(st, a.id),
     k = kindOf(j);
   if (k.rehome && k.rehome(st, a, j)) return;
@@ -374,7 +374,7 @@ function retarget(st, a, to) {
 // A carrier arrives with his gift: the receiving household books it (its village's store, if the household is gone) and he turns for home.
 // The giver is the household of the farm he set out from, not his own: his household may have changed on the road (into service, or
 // a handover, at the very farm he carries to), and he walks home to the one he has, or is there.
-function delivered(st, a, j) {
+function delivered(st: State, a, j) {
   const g = j.gift,
     gave = j.from === null ? null : st.farmsteads[j.from].household,
     from = gave === null ? null : st.households[gave],
@@ -401,13 +401,13 @@ function delivered(st, a, j) {
 // journey's legs set; fall by any stay, but a lodger holds no gift, and a visit's fall is none.
 const fetching = {
   // a fetcher or hauler who dies: the load he held lies where he fell, and what lies at the stops goes back
-  fall: (st, a, j) => {
+  fall: (st: State, a, j) => {
     if (!j.gift) return;
     if (j.gift.held > 0) layGift(st, a, j.gift.held, j.gift.parts, j.gift.to);
     unfetched(st, j.gift);
   },
   // a fetcher brings his load in first (fetchStop), and then walks to the home he has; on his way out, what lies there is fetched no more
-  rehome: (st, a, j) => {
+  rehome: (st: State, a, j) => {
     if (!j.gift) return false;
     if (j.gift.held > 0) return true;
     unfetched(st, j.gift);
@@ -419,31 +419,31 @@ const fetching = {
 const JOURNEYS = {
   move: {},
   carry: {
-    arrive: (st, a, j) => !j.back && (delivered(st, a, j), true),
-    fall: (st, a, j) => {
+    arrive: (st: State, a, j) => !j.back && (delivered(st, a, j), true),
+    fall: (st: State, a, j) => {
       if (j.gift && !j.back) layGift(st, a, j.gift.n, j.gift.parts, j.gift.to);
     },
-    rehome: (st, a, j) => !j.back, // a carrier delivers first, and then walks to the home he has
+    rehome: (st: State, a, j) => !j.back, // a carrier delivers first, and then walks to the home he has
   },
-  fetch: { ...fetching, arrive: (st, a, j) => !!j.gift && (fetchStop(st, a, j), true) },
-  haul: { ...fetching, arrive: (st, a, j) => !!j.gift && (haulStop(st, a, j), true) },
+  fetch: { ...fetching, arrive: (st: State, a, j) => !!j.gift && (fetchStop(st, a, j), true) },
+  haul: { ...fetching, arrive: (st: State, a, j) => !!j.gift && (haulStop(st, a, j), true) },
   visit: {
     // he arrives at the village he visits; later, a guest of a house, at his host's door (VB-1151), where he rests
-    arrive: (st, a, j) => {
+    arrive: (st: State, a, j) => {
       if (!j.back) visited(st, a, j);
       else if (j.bed !== null) restOnRoad(st, a);
       else return false;
       return true;
     },
     // a guest with days to stay stays one more (he takes no work there)
-    morning: (st, a, j) => {
+    morning: (st: State, a, j) => {
       if (!(j.back && j.stay > 0)) return false;
       j.stay--;
       restOnRoad(st, a);
       return true;
     },
     // his home changed on the way (VB-289): the visit is over, and he walks to the home he has
-    rehome: (st, a, j) => {
+    rehome: (st: State, a, j) => {
       turn(j, true);
       j.stay = 0;
       delete j.guest;
@@ -461,11 +461,11 @@ const kindOf = (j) => (Object.hasOwn(JOURNEYS, j.why) ? JOURNEYS[j.why] : NONE);
 // @state agent.awaits: absent, or the pawn id of the one of its household fetching it, or -1 (none yet: the first of CHILD.from or over to
 //   join its household fetches it): a child under CHILD.from waits where it is until fetched; cleared when it is led home, or at the
 //   day's end when nobody came (it goes home alone). Written here only.
-const young = (st, a) => age(st, st.pawns[a.id]) < CHILD.from;
-const tileOf = (st, a) => tileAt(st, ...placeOf(st, a));
+const young = (st: State, a) => age(st, st.pawns[a.id]) < CHILD.from;
+const tileOf = (st: State, a) => tileAt(st, ...placeOf(st, a));
 // Who of household hh fetches child k: of CHILD.from or over, alive, at home in the village (on no road, away at no bed, at no
 // occasion), not leading another child home; one where the child is first, else the nearest. Null when none can.
-function fetcherFor(st, k, hh) {
+function fetcherFor(st: State, k, hh) {
   const at = tileOf(st, k);
   let best = null,
     d = Infinity;
@@ -479,18 +479,18 @@ function fetcherFor(st, k, hh) {
   return best;
 }
 // Child k, moved to household hh, is fetched: true when one of its household takes it (the verb fetchChild), else false (it goes alone).
-function fetch(st, k, hh) {
+function fetch(st: State, k, hh) {
   const m = fetcherFor(st, k, hh);
   return m !== null && issue(st, { actor: m, verb: 'fetchChild', target: k.id, source: 'pawn' }) === true;
 }
 // Child a waits where it is for `by`, the one of its household fetching it, or -1: the first of 7 or over to join its household.
-function wait(st, a, by) {
+function wait(st: State, a, by) {
   stop(st, a);
   a.awaits = by;
   issue(st, { actor: a.id, verb: 'idle', args: { until: st.t + DAY }, source: 'pawn' });
 }
 // The fetcher b has the children who await it (it stands where they are): it walks home, and they with it.
-function lead(st, b) {
+function lead(st: State, b) {
   b.fetching.led = true;
   issue(st, { actor: b.id, verb: 'goHome', source: 'pawn' });
   for (const id of st.households[st.pawns[b.id].household].members) {
@@ -503,7 +503,7 @@ function lead(st, b) {
 // fetchChild: pawn actor goes for the child `target` of its household, under CHILD.from, and takes it home: the child waits where it is
 // until fetched; one at the child's place leads it home at once
 register('fetchChild', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const no = living(st, c.actor) || living(st, c.target);
     if (no) return no;
     const a = st.agents[c.actor],
@@ -517,7 +517,7 @@ register('fetchChild', {
     if (a.fetching && (a.fetching.led || a.fetching.at !== tileOf(st, k))) return `pawn ${c.actor} is fetching another`;
     return null;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const a = st.agents[c.actor],
       k = st.agents[c.target],
       at = tileOf(st, k);
@@ -529,10 +529,10 @@ register('fetchChild', {
     else issue(st, { actor: a.id, verb: 'walkTo', target: at, args: { x: k.x, y: k.y }, source: 'pawn' });
     return { fetch: k.id };
   },
-  active: (st, c) => st.agents[c.target].awaits === c.actor,
+  active: (st: State, c) => st.agents[c.target].awaits === c.actor,
 });
 // A fetcher's walk has ended (sim/legs, a leg changed with no walk in hand): at the children's place it leads them home; home, it is done.
-function fetchLeg(st, a) {
+function fetchLeg(st: State, a) {
   const f = a.fetching;
   if (!f || a.path) return;
   if (f.led) {
@@ -555,7 +555,7 @@ function fetchGoesOn(st: State, a) {
   return hid !== null && !st.households[hid].dissolved && fetch(st, a, st.households[hid]);
 }
 // Arrival: the journey ends, what is left of its provisions goes into the new home's meals, and the pawn is at home.
-function endJourney(st, a) {
+function endJourney(st: State, a) {
   const j = stayOf(st, a.id),
     k = kindOf(j);
   if (k.arrive && k.arrive(st, a, j)) return;
@@ -572,7 +572,7 @@ on('legDue', legDue);
 on('stillAway', dropStay);
 on('moveOn', finishMove);
 // A pawn's household changed (sim/heirs' moveTo); a child is born (sim/births).
-on('rehoused', (st, d) => moved(st, d.a, d.old, d.hh, d.carry));
-on('placeBorn', (st, d) => placeBorn(st, d.a, d.mother, d.hh));
+on('rehoused', (st: State, d) => moved(st, d.a, d.old, d.hh, d.carry));
+on('placeBorn', (st: State, d) => placeBorn(st, d.a, d.mother, d.hh));
 on('legChanged', fetchLeg);
 export { moved, fetchGoesOn, placeBorn, setOut, addFetchStop, bear, visit, visitDays };

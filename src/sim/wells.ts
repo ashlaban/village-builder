@@ -24,20 +24,20 @@ M_sim_eventkinds.eventKinds('sim/wells', {
 });
 
 // The loads of stone on household hh's heap that no plan holds.
-const free = (st, hh) => Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone');
+const free = (st: State, hh) => Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone');
 // Whether farm f has a well of its own, on its house's tile.
-const hasWell = (st, f) => st.w.fresh[f.house] === FRESH.WELL;
+const hasWell = (st: State, f) => st.w.fresh[f.house] === FRESH.WELL;
 // Why household hh, holding farm f, may not begin a well now, but for its stone; or null. The ground has none (mountain, snow, water
 // deeper than WELL.deepest), the farm has one, or one is being dug; beside any other project (VB-1668).
-function ground(st, hh, f) {
+function ground(st: State, hh, f) {
   if (!(st.w.waterDepth[f.house] < NO_WELL)) return `there is no well in the ground of ${f.name}`;
   if (hasWell(st, f)) return `${f.name} has a well`;
   return Projects.underWay(st, hh.id, 'well') ? `${f.name} has a well under way` : null;
 }
 // The stone a well on farm f's ground is begun with: the most its band may take, since the depth is not known before the digging.
-const lining = (st, f) => bandStone(band(st.w.waterDepth[f.house]));
+const lining = (st: State, f) => bandStone(band(st.w.waterDepth[f.house]));
 // The verb's one check, for every head (sim/makings): the ground's, and the lining's stone free on the heap.
-function why(st, hh, f) {
+function why(st: State, hh, f) {
   const no = ground(st, hh, f);
   if (no) return no;
   const need = lining(st, f),
@@ -61,7 +61,7 @@ function pays(st: State, f) {
 // A household makes its land first (as its building step does, sim/building): while it has fewer fields than its plan wants, or
 // keeps animals with no meadow to mow for them, its head's rule begins no well (tests/meadows.js: a founder's first meadow is late
 // as it is). Two comparisons; the played head digs when it likes.
-function landFirst(st, hh, f) {
+function landFirst(st: State, hh, f) {
   const plan = st.plans.households.get(hh.id);
   return (
     (!!targetOf(plan, 'fields') && f.fields.length < targetOf(plan, 'fields').level) ||
@@ -73,7 +73,7 @@ function landFirst(st, hh, f) {
 // own choice, not a refusal, VB-1668), no large project of the household's under way. Where the site was chosen for its well
 // (farmstead.wellMeant) the leader weighed it before the house was placed: it is dug with the booth and the clearing, the land not
 // waited for, the cottage's and the first field's work beside it.
-const means = (st, hh, f) =>
+const means = (st: State, hh, f) =>
   f.household === hh.id &&
   Projects.mayBegin(st, hh, 'well') &&
   ground(st, hh, f) === null &&
@@ -104,7 +104,7 @@ const stoneLacking = (st: State, hh: Household, f) =>
 declare('well', {
   small: true,
   why,
-  begin: (st, hh, f) => ({
+  begin: (st: State, hh, f) => ({
     steps: [
       {
         kind: 'housewell',
@@ -121,7 +121,7 @@ declare('well', {
 const slack = (c) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
 // On the household's planning day in the slack its head weighs a well: begun, through the verb every head has, when it pays and the
 // verb's check passes (the stone on its heap). A comparison of numbers a planning day; no search.
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -131,7 +131,7 @@ on('planReviewed', (st, d) => {
 });
 // Water is struck and the well lined: the lining takes the stone its depth asks, of what was set aside (the rest stays on the heap);
 // the well is a source on the map, on the house's tile, and the farm finds its source again.
-function struck(st, j, hh, plan, s) {
+function struck(st: State, j, hh, plan, s) {
   const f = j.farm,
     depth = st.w.waterDepth[s.place];
   // the depth met: what the lining takes of the stone set aside, which sim/projectplans spends as the step ends
@@ -146,7 +146,7 @@ function struck(st, j, hh, plan, s) {
     ...(site ? { site: true, hours: s.hours } : {}),
   });
 }
-const byHouse = (st, a, j) => [st.w.hx[j.farm.house] + 1 + a.ox * 0.3, st.w.hy[j.farm.house] + 19 + a.oy * 0.2];
+const byHouse = (st: State, a, j) => [st.w.hx[j.farm.house] + 1 + a.ox * 0.3, st.w.hy[j.farm.house] + 19 + a.oy * 0.2];
 // The job kind (sim/kinds registers it): the open step of the household's well, posted with its hours by sim/projects' landProject.
 const KINDS = {
   housewell: {
@@ -163,7 +163,7 @@ const KINDS = {
     type: 'wood', // as a cart's building and a tar pit's digging
     project: true,
     spot: byHouse,
-    done: (st, j, hh) => Projects.stepEnds(st, j, hh, struck),
+    done: (st: State, j, hh) => Projects.stepEnds(st, j, hh, struck),
   },
 };
 export { KINDS, pays, stoneLacking, siteWell, stoneIn };

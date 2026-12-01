@@ -13,7 +13,7 @@ import { dailyNeed, seedReserve } from './hunger.ts';
 const LEVELS = Object.freeze(['pawn', 'family', 'household', 'village', 'culture']);
 const DIMS = Object.freeze(['owns', 'claims', 'uses', 'works', 'kin']);
 // A family: its heads and all their descendants, living and dead (a pawn's children by sim/records' index).
-function descent(st, ids) {
+function descent(st: State, ids) {
   const out = new Set(ids),
     todo = [...ids];
   while (todo.length)
@@ -95,7 +95,7 @@ const STORE_COLUMNS = Object.freeze([
   { key: 'owed', label: 'Shares owed', food: false },
 ]);
 const sum = (o) => Object.values(o || {}).reduce((s, x) => s + x, 0);
-function householdStores(st, hh) {
+function householdStores(st: State, hh) {
   const r = { type: 'household', id: hh.id, need: dailyNeed(st, hh), grain: grainOf(hh), seed: seedReserve(st, hh) };
   r.flour = hh.flour || 0;
   r.meals = hh.meals || 0;

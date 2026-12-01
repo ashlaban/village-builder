@@ -97,7 +97,7 @@ function trusted(st: State, hh: Household) {
   return { total, by, years, c };
 }
 // The head's planning day after the harvest (winter's first review of the household): the tally closes into the ring.
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.c.season !== 3 || d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id];
   if (!hh.dissolved && of(hh).closed !== d.c.year) close(hh, d.c.year);

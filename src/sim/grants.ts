@@ -27,8 +27,8 @@ const VOICE = {
   dutyDays: SEASON_DAYS,
   duties: false,
 };
-const today = (st) => Math.floor(st.t / DAY);
-const endOfWork = (st) => today(st) * DAY + WORK[1];
+const today = (st: State) => Math.floor(st.t / DAY);
+const endOfWork = (st: State) => today(st) * DAY + WORK[1];
 const seasonKey = (c) => c.year * 4 + c.season;
 // A pawn's hands: its rate by age (a child's, sim/roles workRate) by its health; hunger, which passes, is the rate's, not the levy's.
 const handsOf = (st: State, p) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
