@@ -99,9 +99,10 @@ function basisOf(st: State, hh: Household) {
 function heardFrom(st: State, hh: Household, skill: number) {
   const v = villageOf(st, hh);
   if (v === null) return [];
-  const g = st.villages[v].gathering;
-  if (skill < ASKS.hears || !g || g.host === null || g.host === undefined) return [v];
-  const d = district(st, g.host);
+  const g = st.villages[v].gathering,
+    h = g ? g.host : null;
+  if (skill < ASKS.hears || h === null || h === undefined) return [v];
+  const d = district(st, h);
   return d.includes(v) ? d : [v, ...d];
 }
 // What a back load holds of a good, in its units, less the room left for what the dealer takes (sim/fair's packing)
@@ -136,7 +137,7 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
       }
       if (a.household === hh.id) continue;
       const v = villageOf(st, st.households[a.household]);
-      if (!vs.includes(v)) continue;
+      if (v === null || !vs.includes(v)) continue;
       want += a.n;
       heard++;
     }

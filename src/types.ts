@@ -400,7 +400,7 @@ export interface Pawn {
   /** @state src/sim/visits.ts:278 */
   visited: any;
   /** @state src/sim/gathering.ts:712 */
-  gathered: any;
+  gathered: Gathered | null;
   /** @state src/sim/dress.ts:15 */
   dress: any;
   alive: boolean;
@@ -655,7 +655,7 @@ export interface Household {
   /** @state src/sim/disputes.ts:8 */
   grievance?: any;
   /** @state src/sim/gathering.ts:36 */
-  gathering?: any;
+  gathering?: HouseholdGathering;
 }
 
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
@@ -810,7 +810,7 @@ export interface Village {
   /** @state src/sim/grazing.ts:94 */
   droveway?: any;
   /** @state src/sim/gathering.ts:27 */
-  gathering?: any;
+  gathering?: VillageGathering | null;
   /** @state src/sim/membership.ts:16 */
   alderman?: number;
   /** @state src/sim/membership.ts:16 */
@@ -1457,6 +1457,33 @@ export interface Culture {
   lastAgg?: Float32Array;
   size?: number;
 }
+/** Who made a village's choice of gathering: its meeting, or its culture's practice when the meeting did not decide (sim/gathering). */
+export type GatheringBy = 'meeting' | 'asLastYear' | 'nothing';
+/** A village's choice of gathering and the gathering it goes to (sim/gathering, @state village.gathering). */
+export interface VillageGathering {
+  chosen: number;
+  by: GatheringBy;
+  hosting: boolean;
+  prefs: number[];
+  year: number | null;
+  host: number | null;
+  ale: number;
+  cases?: number;
+  matches?: number;
+}
+/** A household's plan of who goes to the gathering (sim/gathering, @state household.gathering); a bed is [pawn, host household, in the barn]. */
+export interface HouseholdGathering {
+  year: number;
+  planned: boolean;
+  packed: boolean;
+  go: number[];
+  beds: [number, number, boolean][];
+}
+/** The last gathering a pawn was at (sim/gathering, @state pawn.gathered). */
+export interface Gathered {
+  host: number;
+  year: number;
+}
 /** A culture's settlement, one a village with the same id (sim/society addSettlement). */
 export interface Settlement {
   id: number;
@@ -1690,7 +1717,7 @@ export interface VerbArgs {
   forgive: { day?: any };
   found: { kind?: any; owner?: any };
   foundHousehold: { grain?: any; members?: any; piles?: any };
-  gathering: { by?: any; hosting?: any; prefs?: any };
+  gathering: { by: GatheringBy; hosting: boolean; prefs: number[] };
   give: { carrier?: any; good?: any; keep?: any; n?: any };
   goBack: { why?: any };
   goGathering: Record<string, any>;

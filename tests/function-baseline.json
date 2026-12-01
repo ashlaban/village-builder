@@ -16,7 +16,7 @@
  "src/sim/workdays.ts:judge": 64,
  "src/sim/agents.ts:onward": 100,
  "src/sim/gifts.ts:layStart": 66,
- "src/sim/gathering.ts:settleGatherings": 68,
+ "src/sim/gathering.ts:settleGatherings": 65,
  "src/sim/enforcement.ts:hear": 70,
  "src/sim/levies.ts:fit": 63,
  "src/sim/day.ts:slotIn": 90,
