@@ -1,5 +1,5 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
-import type { Field, Household, State, Job, Pawn } from '../types.ts';
+import type { Field, Household, State, Job, Pawn, Store } from '../types.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -33,7 +33,7 @@ function seedPer(st: State, hh: Household) {
 // (seedPer), the crop's own for another. And a crop of the farm's rotation that no field bears or sows next (between its harvest and
 // its field's turn: two fields in three courses) keeps a field's seed, so that it is lost only by hunger (design.md, Seed, What is
 // eaten first). A village's (VB-100): its common fields', a crop's seed each.
-function seedNeed(st: State, hh: Household, crop) {
+function seedNeed(st: State, hh: Store, crop) {
   const village = !('farmstead' in hh),
     fields = village ? hh.commonFields || [] : st.farmsteads[hh.farmstead].fields;
   let barley = 0,

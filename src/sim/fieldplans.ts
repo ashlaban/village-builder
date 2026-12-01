@@ -38,7 +38,7 @@ function yearlyRations(st: State, hh: Household) {
 }
 // Fields its hands can till: perHand for each working adult (the plan's target, from its culture's template, sim/plans; FIELDS.perHand
 // before the household has a plan), and more with a team of oxen.
-function handsOf(st, hh: Household) {
+function handsOf(st: State, hh: Household) {
   let hands = 0;
   for (const id of hh.members) {
     const p = st.pawns[id],
@@ -98,7 +98,7 @@ function letGoWhy(st: State, f, fd: Field) {
   return null;
 }
 // The fields the household would want on its fields alone, by its head's bias (fieldsWanted with others false).
-const alone = (st, plan, hh: Household) =>
+const alone = (st: State, plan, hh: Household) =>
   fieldsWanted(st, hh, targetOf(plan, 'fields').workable, plan.head ? plan.head.bias.fields : 1, false);
 // Whether the head counts on its other sources for a field's food or more (its target under the fields it would want on its fields
 // alone): its ambition then breaks no field beyond the target (sim/aims), which it would let go again.
@@ -120,7 +120,7 @@ function fieldToLetGo(st: State, plan, f, hh: Household, c) {
 }
 // Hours of clearing a tile: brush, plus its ground (GROUND.clear), the stones in proportion and the scrub grown on it (sim/spread, VB-091).
 // A wood's trees are no part of it: they are felled and grubbed as steps of their own, before the clearing (fieldProject, VB-1525).
-const clearHours = (st: State, tile: number) =>
+const clearHours = (st: Pick<State, 'w'>, tile: number) =>
   SCRUB_HOURS +
   (GROUND[st.w.biome[tile]]?.clear ?? 0) +
   (STONE_HOURS * st.w.stones[tile]) / 255 +
@@ -148,7 +148,7 @@ function builtTiles(st: State) {
 // Why tile t cannot be a field of farm f, beyond its reach (one of a few fixed words, so the search allocates nothing), or null:
 // farmable, `free` (the household may take it in), no house or green on or planned for it (`built`), not in use, and where farmed land
 // may lie (`may`, sim/layout's farmedLand). The one list of checks of chooseTile's search and of the head's verb (fieldWhy; VB-253).
-const fieldBar = (st, t, free, built, may) =>
+const fieldBar = (st: State, t, free, built, may) =>
   !farmable(st.w, t)
     ? 'the land there cannot be tilled'
     : !free(t)
@@ -184,7 +184,7 @@ function siteTerms() {
 // start at) for each hour a year it costs (the crop's work, the making over SITE.years, the walk). The making: a wood's felling and
 // grubbing (woodHours), the clearing with its ground's term (clearHours, GROUND.clear) and the breaking, less the worth of a wood's
 // timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
-const makingHours = (st, t) =>
+const makingHours = (st: Pick<State, 'w'>, t: number) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
 const siteScore = (st: Pick<State, 'w'>, t, d, k = siteTerms()) =>
   (k.grain * fertility(st.w, t) * (1 - wetLoss(st.w, t)) * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
@@ -216,9 +216,10 @@ function chooseTile(st: State, f, free = (t) => freeFor(st, t, f.village), built
 }
 // Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
 // byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
-const reachable = (st, f, t) => !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
+const reachable = (st: State, f, t) =>
+  !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
-const mayTake = (st, f, hh: Household) => (t) =>
+const mayTake = (st: State, f, hh: Household) => (t) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
 // steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).

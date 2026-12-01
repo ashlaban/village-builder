@@ -197,7 +197,7 @@ function segments(w: World, i) {
   const s = w.worn[i],
     [bx, by] = green ? [w.hx[i] + 0.3 * w.R, w.hy[i] + 0.34 * w.R] : bend(w, i),
     ends = [];
-  const end = (x, y, wd, st) => {
+  const end = (x, y, wd, st: number) => {
     const l = Math.hypot(x - bx, y - by) || 1;
     ends.push([x, y, wd, st, (x - bx) / l, (y - by) / l]);
   };

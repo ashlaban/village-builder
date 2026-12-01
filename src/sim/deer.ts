@@ -44,7 +44,7 @@ function edgeTile(w: World, i) {
 }
 // A tile with a wood tile beside it.
 const byWood = (w: World, i) => anyNeighbour(w, i, (j) => wooded(w, j));
-const today = (st) => Math.floor(st.t / DAY);
+const today = (st: State) => Math.floor(st.t / DAY);
 // Region r's deer now: logistic growth from head towards cap since the day they were set, in years.
 function stock(st: State, r) {
   const D = st.deer,
@@ -134,18 +134,18 @@ VB.counter(
 // Whether household hh of farm f may hunt on tile t under its culture's rule of hunting (VB-713): under `landed` only a tile its household
 // or its village holds; under `leave` those, and only with the village's leave for the year (v.huntRights, given by its alderman at the
 // autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
-function mayHunt(st, f, hh: Household, t, rule) {
+function mayHunt(st: State, f, hh: Household, t, rule) {
   if (rule === 'free') return true;
   const o = M_sim_ownership.ownerOf(st, t);
   return !!o && ((o.type === 'household' && o.id === hh.id) || (o.type === 'village' && o.id === f.village));
 }
 // Household hh holds a `hunt` right this year: its village's alderman has given leave (sim/meetings grantHunt).
-function holdsLeave(st, v, hh: Household) {
+function holdsLeave(st: State, v, hh: Household) {
   const g = v.huntRights;
   return !!g && g.year === M_sim_rules.cal(st.t).year && g.hh.includes(hh.id);
 }
 // The hunting rule in force for hh of farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`, once told).
-function ruleFor(st, f) {
+function ruleFor(st: State, f) {
   const v = st.villages[f.village],
     s = st.cenv && st.cenv.settlements[f.village],
     rule = s ? M_sim_customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
@@ -178,7 +178,7 @@ function ground(st: State, house, hh: Household = null, f = null) {
 // A hunt at tile `site`, as its work ends (VB-1748: the game is made where the work is done): a kill with DEER.hunt.chance times the
 // region's deer against its capacity (none below DEER.hunt.least), `frac` of it for a hunt cut at that share of its hours; one deer
 // fewer. The kills, 0 or 1.
-function kill(st, site, frac = 1) {
+function kill(st: State, site, frac = 1) {
   const D = st.deer,
     r = st.w.region[site],
     s = stock(st, r);
@@ -189,7 +189,7 @@ function kill(st, site, frac = 1) {
 }
 // Game brought home: `n` rations of fresh meat in the larder, to be salted as the slaughter's is (sim/byre), and the hide with it, for
 // leather (VB-424), a carcass's share of each.
-function game(st, hh: Household, n) {
+function game(st: State, hh: Household, n) {
   if (!(n > 0)) return;
   addFood(st, hh, 'meat', n);
   Stores.record(st, hh, 'meat', n, 'hunt');
@@ -218,13 +218,13 @@ const KIND = {
   type: 'foraging',
   minAge: DEER.hunt.minAge,
   spot: onTile('roaming'),
-  urgency: (st, j: Job, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
+  urgency: (st: State, j: Job, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
-  make: (st, a, j: Job, frac) => {
+  make: (st: State, a, j: Job, frac) => {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
-  available: (st, hh: Household, f, c, post) => {
+  available: (st: State, hh: Household, f, c, post) => {
     if (c.season < 2) return;
     const t = ground(st, f.house, hh, f);
     if (t >= 0) post(`hunt:h${hh.id}:${t}`, t, { farm: f });
@@ -234,6 +234,6 @@ const KIND = {
 M_sim_methods.trip(KIND, 'game', {
   look: 'game',
   words: 'Coming home from the hunt',
-  deliver: (st, j: Job, hh: Household, f, a) => game(st, hh, a.load),
+  deliver: (st: State, j: Job, hh: Household, f, a) => game(st, hh, a.load),
 });
 export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };

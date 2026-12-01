@@ -374,7 +374,7 @@ function settlementIdOf(st: State, p: Pawn) {
 }
 const kinNear = (st: State, id) => {
   const p = st.pawns[id],
-    out = new Set();
+    out = new Set<number>();
   if (p.father !== null) out.add(p.father);
   if (p.mother !== null) out.add(p.mother);
   for (const c of childrenOf(st, id)) out.add(c);
