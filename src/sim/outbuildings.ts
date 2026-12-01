@@ -31,7 +31,7 @@ function stageKinds(
   stages,
 ) {
   const out = {};
-  stages.forEach(([key, verb, name, anim, gives], i) => {
+  stages.forEach(([key, verb, name, anim, gives], i: number) => {
     out[key] = {
       at: ['farm'],
       needs: i === 0 ? ['timber'] : [],

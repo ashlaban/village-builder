@@ -1,5 +1,5 @@
 // @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
-import type { State } from '../types.ts';
+import type { State, Farmstead } from '../types.ts';
 import { BUILD } from './rules.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
@@ -13,9 +13,9 @@ const villageOf = (p) => (p.village !== undefined ? p.village : p.holder.id);
 // A plan's walls step, by its kind (a plot's clearing, then COTTAGE's stages, each a step of that kind):
 const wallsOf = (p) => Projects.stepOf(p, 'walls'); // where the plan's wood lies (VB-328), and the cottage's site (its place)
 // The loads of timber a cottage's site needs at its stage i (as COTTAGE's index): its walls' BUILD.timber until they stand, then none.
-const timberNeed = (i) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber : 0);
+const timberNeed = (i: number) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber : 0);
 // A site's walls wait until BUILD.timber loads of wood lie there (VB-328; site: a plot's walls step, or a site's, sim/sites).
-const waitsForTimber = (site, i) => COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i)) > 0;
+const waitsForTimber = (site, i: number) => COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i)) > 0;
 // A cottage's stages at `house` as steps of a plan (a plot's after its clearing; a site's, sim/sites): each its hours
 // and its `done`, the walls the `wood` brought to the site (VB-328).
 const cottageSteps = (house) =>
@@ -55,7 +55,7 @@ const homeSite = (st: State, fid) =>
 const siteWalls = (s) => s.plot.steps[COTTAGE.indexOf('walls')];
 // The timber farm f's own site still lacks for its walls, as a plot's timber site (sim/building fetchTimber; from the start, as the
 // cottage plan's was), or null.
-function farmTimber(st: State, f) {
+function farmTimber(st: State, f: Farmstead) {
   const s = homeSite(st, f.id);
   if (!s || f.household === null) return null;
   const owner = { type: 'household', id: f.household };

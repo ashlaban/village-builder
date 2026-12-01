@@ -1,5 +1,5 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -140,7 +140,7 @@ const wantsCut = (st: State, hh: Household) => cutWanted(st, hh) && loadOf(hh, W
 const wantsHew = (st: State, hh: Household) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
 // The need of the fair: what a whetstone lacks of the target is worth the kind's customary worth, as iron's (sim/ironwork).
 const worthCtx = { good: null };
-const lack = (due, n) => (due > n ? due - n : 0);
+const lack = (due, n: number) => (due > n ? due - n : 0);
 Rules.contribute({
   rule: 'need',
   source: 'sim/whetstone',
@@ -202,7 +202,7 @@ const KINDS = {
       cut(st, hh, by);
     },
     // while a whetstone is wanted and the heap holds a load of a rock it is cut of: in winter, the slack (in other seasons it left the hay late)
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       if (loadOf(hh, WH) === null || !cutWanted(st, hh)) return;
       if (c.season === 3) post(`cutWhet:h${hh.id}`, f.house, { farm: f });
     },
@@ -225,7 +225,7 @@ const KINDS = {
     done: (st: State, j: Job, hh: Household, c, by) => {
       hewn(st, hh, by);
     },
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       if (loadOf(hh, GR) !== null && hewWanted(st, hh) && c.season === 3)
         post(`hewGrind:h${hh.id}`, f.house, { farm: f });
     },

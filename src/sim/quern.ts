@@ -1,5 +1,6 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Farmstead, Village } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { rockKey } from '../world/geology.ts';
@@ -37,7 +38,7 @@ const QUERN = {
 };
 // The rock of the village's ground, by its key (world/geology ROCKS): the bedrock under its green, of which the start's querns are. A
 // world made without the ground layers is granite.
-function villageRock(st: State, v) {
+function villageRock(st: State, v: Village) {
   return rockKey(st.w, v.center) || 'granite';
 }
 // A rock a quern can be hewn of: a kind of the good 'quern' (sim/goods: sandstone and granite, the best grit first).
@@ -144,7 +145,7 @@ const KINDS = {
     },
     // while the household has a working quern and no mill in reach, grain above its seed reserve and too little flour; on granite the
     // job takes longer
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       const q = quernOf(st, hh);
       if (!q || !flourWanted(st, hh) || millNear(st, hh)) return; // with a mill in reach it grinds there (VB-093)
       const s = speed(q);
@@ -166,11 +167,11 @@ const KINDS = {
     craft: 'stonework', // VB-360
     spot: onTile('quernHewing'),
     urgency: () => QUERN.urgency.hew,
-    done: (st: State, j: Job, hh: Household, c, by) => {
+    done: (st: State, j: Job, hh: Household, c: Cal, by) => {
       hewn(st, hh, by);
     },
     // while a new quern is wanted and the heap holds a load it can be hewn of: in winter, or at once with none working
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (hewLoad(hh) === null || !hewWanted(st, hh) || !canHew(st, hh)) return;
       if (c.season === 3 || !quernOf(st, hh)) post(`hewQuern:h${hh.id}`, f.house, { farm: f });
     },

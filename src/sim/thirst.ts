@@ -1,5 +1,5 @@
 // @sys sim/thirst [material]: a pawn's own thirst (VB-1585; design.md, Water by the site, The thirsty pawn): the hour it last drank (pawn.drank), from
-import type { State, Job, Pawn } from '../types.ts';
+import type { State, Job, Pawn, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH } from '../world/water.ts';
 import { DAY } from './rules.ts';
@@ -71,7 +71,7 @@ const KINDS = {
     type: 'household',
     vital: true,
     // by the curb of a well, else at the water's edge
-    spot: (st: State, a, j: Job) => {
+    spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL
         ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]

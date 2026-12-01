@@ -1,5 +1,6 @@
 // @sys sim/seasonal [agency]: a household's seasonal plan and its targets (design.md section 7, How a holder chooses: the year, foresight; VB-252,
 import type { Household, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -119,7 +120,7 @@ const compiled = new WeakMap(),
   CTX = { culture: -1, season: 0, routine: '' };
 const seasonKey = (c) => c.year * 4 + c.season;
 const rule = (st: State, id) => Rules.value(st, 'year.' + id, CTX);
-function templateOf(st: State, culture, c) {
+function templateOf(st: State, culture, c: Cal) {
   let cache = compiled.get(st);
   if (!cache || cache.key !== seasonKey(c)) compiled.set(st, (cache = { key: seasonKey(c), by: new Map() }));
   let T = cache.by.get(culture);
@@ -137,7 +138,7 @@ function templateOf(st: State, culture, c) {
   T.hayWinters = rule(st, 'hayWinters');
   T.seed = rule(st, 'seed');
   T.perHand = rule(st, 'perHand');
-  const ranked = [];
+  const ranked: [number, string][] = [];
   for (const k of ROUTINE_KINDS) {
     CTX.routine = k;
     const n = rule(st, 'order');
@@ -165,7 +166,7 @@ const routinesOf = (plan) => plan.season.slice(targetsEnd(plan.season)).map((s) 
 // The household's season steps for the season of c, from its culture's template, its targets copied from it; from then on the review
 // reads the plan, never the template, so a later change to one household's plan touches no other. The last season's steps are folded:
 // their fields' and made goods' targets carried into the new ones.
-function seasonal(st: State, plan, c) {
+function seasonal(st: State, plan, c: Cal) {
   const id = plan.holder.id,
     T = templateOf(st, cultureOf(st, st.households[id]), c),
     F = targetOf(plan, 'fields'),
@@ -289,7 +290,7 @@ function biased(st: State, plan, T) {
 // What the household will burn and feed from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season
 // further): the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf), and the stall days within it over a
 // winter's (in winters' need of hay).
-function burnAhead(st: State, c, hz, fire) {
+function burnAhead(st: State, c: Cal, hz, fire) {
   const use = st.ECON.woodUse,
     days = daysAhead(c, hz);
   let stall = 0;
@@ -310,7 +311,7 @@ function burnAhead(st: State, c, hz, fire) {
 // sowing is the first), so the horizon does not move it; only the bias does. A few multiplications and a walk over the horizon's days;
 // draws nothing. (VB-485 had put the horizon in place of the template's look-ahead; withdrawn by the orchestrator, 16 Nov, as against
 // the Decided mechanism: backlog/VB-485.md.)
-function project(st: State, plan, c) {
+function project(st: State, plan, c: Cal) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead,
@@ -388,7 +389,7 @@ function begin(st: State, plan, hh: Household) {
 }
 // The targets of today's values at a review: the fields wanted (which the land step reads), the head's choices over them, what its
 // horizon projects, and the made goods'.
-function reviewTargets(st: State, plan, hh: Household, c) {
+function reviewTargets(st: State, plan, hh: Household, c: Cal) {
   const F = targetOf(plan, 'fields');
   F.workable = fieldsWorkable(st, hh, F.perHand);
   F.level = fieldsWanted(st, hh, F.workable, headBias(plan));

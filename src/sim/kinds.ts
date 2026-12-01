@@ -1,5 +1,6 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State, Job, Agent, Pawn } from '../types.ts';
+import type { State, Job, Agent, Pawn, Village } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
@@ -103,7 +104,7 @@ const { meadowWork } = Meadows,
 //   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
-function commonWork(st: State, v, at, c, post) {
+function commonWork(st: State, v: Village, at, c: Cal, post) {
   if (st.plans.villages.get(v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
 // A kind's record, as the fields above say (one row of KINDS). Its hooks take the state first; `methods` are sim/methods' plans.

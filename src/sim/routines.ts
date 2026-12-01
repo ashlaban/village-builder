@@ -1,5 +1,5 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
-import type { State, Job, Pawn } from '../types.ts';
+import type { State, Job, Pawn, Village } from '../types.ts';
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -35,8 +35,8 @@ const VILLAGE_ROUTINES = Object.freeze({
   fence: Object.freeze({
     label: 'Keeping the village fence',
     kinds: Object.freeze(['mend']),
-    available: (st, v) => v.fence.length > 0,
-    need: (st, v) => {
+    available: (st: State, v: Village) => v.fence.length > 0,
+    need: (st: State, v: Village) => {
       let n = 0;
       for (const s of v.fence) n += 1 - s.cond;
       return n;
@@ -47,8 +47,8 @@ const VILLAGE_ROUTINES = Object.freeze({
   green: Object.freeze({
     label: 'Laying out the green and digging the well',
     kinds: Object.freeze(['green', 'wellstone', 'well', 'sweep']),
-    available: (st, v) => Green.wanted(st, v),
-    need: (st, v) => Green.houses(st, v).length,
+    available: (st: State, v: Village) => Green.wanted(st, v),
+    need: (st: State, v: Village) => Green.houses(st, v).length,
   }),
   // work days (VB-120): while the village has a fence to close; weighed, as the green, by the farms that would turn out. Set only by a
   // meeting, for the coming year (Kim, 10 Nov): the founders' first routines hold none
@@ -57,8 +57,8 @@ const VILLAGE_ROUTINES = Object.freeze({
     meeting: true,
     together: true, // its days fall on the one date the alderman names (sim/workdays, VB-1768)
     kinds: Object.freeze(['workfence', 'workclear']),
-    available: (st, v) => Workdays.wanted(st, v),
-    need: (st, v) => Green.houses(st, v).length,
+    available: (st: State, v: Village) => Workdays.wanted(st, v),
+    need: (st: State, v: Village) => Green.houses(st, v).length,
   }),
   // a common field (VB-100; Kim, 10 Nov): while the village has common fields to work, one under way, or would make one (sim/commons:
   // three or more farms, its store short, meadow near the green); weighed, as the green, by its farms. Set only by a meeting. Its jobs
@@ -68,8 +68,8 @@ const VILLAGE_ROUTINES = Object.freeze({
     meeting: true,
     common: true, // its tasks: the village's on its common fields
     kinds: Object.freeze([]),
-    available: (st, v) => Commons.available(st, v),
-    need: (st, v) => Green.houses(st, v).length,
+    available: (st: State, v: Village) => Commons.available(st, v),
+    need: (st: State, v: Village) => Green.houses(st, v).length,
   }),
 });
 const MAX_ROUTINES = 4;
@@ -87,7 +87,7 @@ function rankRoutines(cands) {
 // in days, VB-1768).
 // `proposed` ({routine: holders who proposed it}, VB-1770): what the meeting took up of the holders' proposals weighs that much more, each
 // holder's word being one.
-function chooseRoutines(st: State, v, founders = false, proposed = null) {
+function chooseRoutines(st: State, v: Village, founders = false, proposed = null) {
   const cands = [],
     plan = st.plans.villages.get(v.id),
     R = plan && plan.routineLeft,
@@ -153,8 +153,14 @@ function founded(st: State, plan) {
 // same verbs; while it is unplanned its own rule begins nothing ----
 // The project a routine lays out for village v now, or null: the green and well (sim/green, VB-058), a common field (sim/commons, VB-100).
 const LAYOUTS = {
-  green: { project: (st, v) => Green.greenProject(st, v), made: (st, v, p: Pawn) => Green.laidOut(st, v, p) },
-  commons: { project: (st, v) => Commons.project(st, v), made: (st, v, p: Pawn) => Commons.begun(st, v, p) },
+  green: {
+    project: (st: State, v: Village) => Green.greenProject(st, v),
+    made: (st: State, v: Village, p: Pawn) => Green.laidOut(st, v, p),
+  },
+  commons: {
+    project: (st: State, v: Village) => Commons.project(st, v),
+    made: (st: State, v: Village, p: Pawn) => Commons.begun(st, v, p),
+  },
 };
 // Why the actor may not act for village `vid` on routine `what`, or null: he is its alderman, at home, and its meeting chose the routine.
 function routineWhy(st: State, c, what) {
@@ -186,13 +192,13 @@ register('layOut', {
   },
 });
 // The pawn who acts for village v now by its own rule: its alderman, at home and planned (VB-673), or null.
-const actorFor = (st, v) => {
+const actorFor = (st: State, v: Village) => {
   const a = agentOf(st, v.id);
   return a !== null && !unplanned(st, a) ? a : null;
 };
 // A village's review while its routines hold the green and well and it has none under way: its alderman lays out its green where a
 // tile is found (sim/green, VB-058).
-function greenStep(st, plan, a) {
+function greenStep(st: State, plan, a) {
   if (!plan.routines.includes('green')) return;
   const v = st.villages[plan.holder.id];
   if (Green.greenProject(st, v))
@@ -200,7 +206,7 @@ function greenStep(st, plan, a) {
 }
 // A village's review while its routines hold the commons (VB-100): its alderman lays out a common field where the village would make
 // one (sim/commons); the village store holds back the seed of its common fields not yet sown, alderman or none (the store's own rule).
-function commonsStep(st, plan, a) {
+function commonsStep(st: State, plan, a) {
   if (!plan.routines.includes('commons')) return;
   const v = st.villages[plan.holder.id];
   if (a !== null && Commons.project(st, v))
@@ -220,7 +226,7 @@ function customDays(D) {
 // what, at (the game day to call it: OUTER.notice before the custom's day)}: the custom's day not yet called whose call is due; one
 // whose call day has passed unmade (the alderman away, the routine chosen late) is named for the first day the notice allows, while
 // its season lasts.
-function nextCall(st: State, v) {
+function nextCall(st: State, v: Village) {
   const D = Math.floor(st.t / DAY),
     n = Days.OUTER.notice;
   for (const x of customDays(D)) {
@@ -235,8 +241,8 @@ function nextCall(st: State, v) {
 // OUTER.notice days ahead: the work day standing for the custom's day `of` (default: `day`, a custom's day). Its levy's lots are laid
 // for that one date (sim/levies layLots, terms `together`): the day's work over OUTER.hours, rounded up, so many adult-days. The
 // day's jobs are posted on it until the end of work, and it is judged then.
-const seasonOf = (d) => Math.floor(d / SEASON_DAYS);
-function callWhy(st, c) {
+const seasonOf = (d: number) => Math.floor(d / SEASON_DAYS);
+function callWhy(st: State, c) {
   const vid = c.target,
     plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,
     a = c.args || {},
@@ -284,7 +290,7 @@ register('callWorkday', {
 });
 // A village's review while its routines hold work days: its alderman calls the next, OUTER.notice days ahead (sim/workdays nextCall:
 // the custom's day, or, called late, the first day the notice allows), and lays its lots for that one date (VB-1768).
-function workdayStep(st, plan, a) {
+function workdayStep(st: State, plan, a) {
   if (!plan.routines.includes('workdays')) return;
   const v = st.villages[plan.holder.id],
     call = nextCall(st, v);

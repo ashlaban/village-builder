@@ -1,5 +1,6 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
-import type { Household, State, Job, Herd } from '../types.ts';
+import type { Household, State, Job, Herd, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -162,7 +163,7 @@ function payInAnimals(st: State, from, to, due, kinds = ['ewe', 'heifer', 'steer
   return paid;
 }
 
-const plural = (n, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
+const plural = (n: number, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
 const what = (hd) =>
   hd.species === 'cattle'
     ? plural(hd.head.length, 'head of cattle', 'head of cattle')
@@ -277,8 +278,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st: State, j: Job, c, U) => U.other,
-  available: (st: State, hh: Household, f, c, post) => {
+  urgency: (st: State, j: Job, c: Cal, U) => U.other,
+  available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
       // one it cannot lead home in a day is not posted: it waits for the frost (VB-1709)
@@ -294,7 +295,7 @@ M_sim_methods.carry(KIND, 'drove', {
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j: Job, g, at, a) => {
+  run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = 1;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

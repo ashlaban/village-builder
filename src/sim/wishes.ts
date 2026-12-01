@@ -1,5 +1,5 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.ts';
@@ -150,7 +150,7 @@ const resetWish = (st: State, id: number) => write(st.pawns[id], RUNGS, null, nu
 // none). A pawn whose controller has ended keeps its partner until its own choosing at the next round.
 // A controlled pawn's wish for a match told as lapsed (VB-1113): the wished partner `q` married the other of the pair (a, b) or died
 // (a is b). A personal event that stops a skip.
-function lapsed(st: State, id: number, q, a, b) {
+function lapsed(st: State, id: number, q, a: Agent, b) {
   const w = st.pawns[q],
     other = a === b ? null : st.pawns[q === a ? b : a],
     why = other ? `${w.sex === 'f' ? 'she' : 'he'} married ${fullName(other)}` : `${w.sex === 'f' ? 'she' : 'he'} died`;
@@ -159,7 +159,7 @@ function lapsed(st: State, id: number, q, a, b) {
     village: settlementIdOf(st, st.pawns[id]),
   });
 }
-function endPartner(st: State, a, b) {
+function endPartner(st: State, a: Agent, b) {
   const ids = [a, b];
   for (const id of st.controlled || []) if (id !== a && id !== b) ids.push(id);
   for (const id of ids) {

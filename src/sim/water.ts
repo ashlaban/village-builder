@@ -1,5 +1,5 @@
 // @sys sim/water [kernel]: the walk to fresh water as a field of the map (w.freshWalk): the hours on foot over pathless ground from each land tile to
-import type { Household, State, World } from '../types.ts';
+import type { Household, State, World, Village, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { good, FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, sourceNear } from '../world/water.ts';
 import { minHeap } from '../gen/rivers.ts';
@@ -151,7 +151,7 @@ function source(w: World, house, v) {
 }
 // Farm f's source is found: at its founding (its first morning: sourceOf), when a well is finished in its village (wellDug) and once
 // a year on its household's planning day, since paths wear in and grow over.
-function find(st: State, f) {
+function find(st: State, f: Farmstead) {
   // @state farmstead.water: {tile, cls, walk, year}: where the farm's household draws its water: the tile it stands on to draw (a
   //   source's own tile, or a lake's bank or a marsh's edge; -1 when none lies within WATER.search hours), the source's class (w.fresh's
   //   code; 0 with none), the walk one way in hours as the ground was when it was found, and the year it was found in; absent until
@@ -160,7 +160,7 @@ function find(st: State, f) {
   f.water = { ...source(st.w, f.house, st.villages[f.village]), year: yearOf(st.t) };
   return f.water;
 }
-const sourceOf = (st: State, f) => f.water || find(st, f);
+const sourceOf = (st: State, f: Farmstead) => f.water || find(st, f);
 // ---- the day's fetch (VB-1604; design.md, Water by the site, The fetch grows with the household, The daily cost at a site) ----
 // The hours of one trip by hand to a source `walk` hours off: out with empty buckets, the drawing, home laden (TRAVEL.pace.back).
 const tripHours = (walk) => walk * (1 + 1 / TRAVEL.pace.back) + WATER.draw;
@@ -200,7 +200,7 @@ const cartOf = (hh: Household) =>
 // Farm f's water as the page tells it and its head weighs it (sim/wells): its household's day's fetch as it is made. {people (at
 // home, whom it is for), kind (the cart reckoned with, or null)} and, with no source in reach, {none: true, search}; else {name (the
 // source's), poor, walk, hand, cart (the trips), hours (theirs together), byHand (the hours with no cart)}.
-function waterOf(st: State, f) {
+function waterOf(st: State, f: Farmstead) {
   const s = sourceOf(st, f),
     hh = f.household === null ? null : st.households[f.household],
     people = hh ? atHome(st, hh) : 1,
@@ -335,7 +335,7 @@ function siteWater(st: State, i, people = WATER.hand, v = joins(st, i)) {
 }
 // A well stands on `tile` from now: a source on the map, and the farms it changes find their sources again: those of village v (its
 // own well, sim/green), or farm f alone (a household's, at its house: sim/wells), each with a source found.
-function wellDug(st: State, tile, v, f = null) {
+function wellDug(st: State, tile, v: Village, f = null) {
   st.w.fresh[tile] = FRESH.WELL;
   if (v) for (const id of v.farmsteads) if (st.farmsteads[id].water) find(st, st.farmsteads[id]);
   if (f && f.water) find(st, f);

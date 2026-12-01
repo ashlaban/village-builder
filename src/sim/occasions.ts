@@ -1,5 +1,5 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -166,7 +166,7 @@ VB.counter(
     '(sim/occasions, VB-126), the adults asked to an ale evening and to the rite (VB-522)',
 );
 // The guests of a farm's occasion: the living of `ids` (in order, each once), old enough, with a home within a day's walk of the farm.
-function guests(st: State, f, ids, skip = null) {
+function guests(st: State, f: Farmstead, ids, skip = null) {
   const out = [],
     hours = [],
     seen = new Set(),
@@ -187,7 +187,7 @@ function guests(st: State, f, ids, skip = null) {
   return { ids: out, hours };
 }
 // A farm's occasion is held in its yard, before the house.
-const yard = (st: State, f) => ({
+const yard = (st: State, f: Farmstead) => ({
   village: f.village,
   farm: f.id,
   tile: f.house,
@@ -195,7 +195,7 @@ const yard = (st: State, f) => ({
   y: st.w.hy[f.house] + 20,
 });
 // A wedding (sim/lifecycle, wed): the day after, at the couple's farm, the couple, their household and the near kin of both.
-function wedding(st: State, m, f, home) {
+function wedding(st: State, m, f: Farmstead, home) {
   const hh = st.households[home],
     farm = st.farmsteads[hh.farmstead];
   const g = guests(st, farm, [m, f, ...hh.members, ...kinNear(st, m), ...kinNear(st, f)]);
@@ -224,7 +224,7 @@ function funeral(st: State, id: number) {
 const HARVEST_TIES = 30;
 // Whether farm f's grain is in: it has a field reaped this year, none still ripe, and none of a spring sowing still growing (a field sown
 // since the autumn began is next year's).
-function grainIn(st: State, f) {
+function grainIn(st: State, f: Farmstead) {
   const c = cal(st.t);
   if (c.season < 2) return false;
   const year0 = c.day - c.doy,
@@ -350,7 +350,7 @@ function cannotAttend(st: State, id: number, oid) {
 }
 // Pawn a sets out for occasion oid (the attend verb, which then walks it there and has it stand about until the end): where it stands,
 // somewhere in a ring about the spot, close enough for talk (sim/relations), and until when. [tile, x, y, until]
-function join(st: State, a, oid) {
+function join(st: State, a: Agent, oid) {
   const o = st.occasions.find((x) => x.id === oid),
     th = rnd(st.rng.occasions) * 2 * Math.PI,
     r = 5 + rnd(st.rng.occasions) * 9;
@@ -360,14 +360,14 @@ function join(st: State, a, oid) {
 }
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
 // its bed in the host village, VB-295); for an occasion that stops work, anyone not carrying a load home; else only those with no work in hand.
-const canGo = (st: State, a, o) =>
+const canGo = (st: State, a: Agent, o) =>
   !unplanned(st, a.id) &&
   !held(a, o) &&
   !(a.load > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
   (o.overrides || (!a.job && (unbound(a) || !!a.homeward)));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
-function lodgedFor(st: State, a, o) {
+function lodgedFor(st: State, a: Agent, o) {
   if (o.kind !== 'gathering' || travelling(a)) return false;
   const s = stayOf(st, a.id);
   return !!s && s.why === 'gathering' && s.bed !== null && !s.back;
@@ -432,7 +432,7 @@ const farmEnd = (tell) => ({
 });
 onEnd(
   'wedding',
-  farmEnd((st: State, o, f, n, came, at) =>
+  farmEnd((st: State, o, f: Farmstead, n, came, at) =>
     log(
       st,
       `The wedding of ${fullName(st.pawns[o.for[0]])} and ${fullName(st.pawns[o.for[1]])} at ${f.name}: ${came}.`,
@@ -442,14 +442,14 @@ onEnd(
 );
 onEnd(
   'funeral',
-  farmEnd((st: State, o, f, n, came, at) => {
+  farmEnd((st: State, o, f: Farmstead, n, came, at) => {
     const names = o.for.map((id: number) => fullName(st.pawns[id])).join(' and ');
     log(st, `The funeral ale for ${names} at ${f.name}: ${came}.`, { kind: 'funeralAle', pawn: o.for[0], n, ...at });
   }),
 );
 onEnd(
   'harvest',
-  farmEnd((st: State, o, f, n, came, at) =>
+  farmEnd((st: State, o, f: Farmstead, n, came, at) =>
     log(st, `The harvest home of ${fullName(st.pawns[o.for[0]])} at ${f.name}: ${came}.`, {
       kind: 'harvest',
       pawn: o.for[0],
@@ -489,7 +489,7 @@ function occasionsDue(st: State) {
   while (st.occasions.length && st.occasions[0].due <= st.t) visit(st);
 }
 // What the pawn is doing there, for its card (sim/agents describe), or null.
-function occasionLabel(st: State, a) {
+function occasionLabel(st: State, a: Agent) {
   if (a.occasion === null) return null;
   const o = st.occasions.find((x) => x.id === a.occasion);
   return o ? OCCASIONS[o.kind][a.path ? 'go' : 'at'] : null;

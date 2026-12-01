@@ -1,5 +1,5 @@
 // @sys sim/hosting [agency]: a guest's bed in another household's house (VB-1151; design.md, Sleeping away from home): whether a head will have
-import type { State } from '../types.ts';
+import type { State, Village } from '../types.ts';
 import * as Kin from './records.ts';
 import * as M_sim_wishes from './wishes.ts';
 import { opinionOf } from './relations.ts';
@@ -11,7 +11,7 @@ const HOSTING = { asks: 3 };
 // The households of village v a visitor asks for a bed, in the order he asks (VB-1151): the house of the woman he came for (an unmarried
 // woman of the village's queue) and of his kin, before any other; each by its pawn's id. Read from the village's asking queue, a few
 // dozen at most; at most HOSTING.asks are asked, by the rule the lodge verb's guest has (hostWhy: the head's yes, by its opinion of him).
-function askBed(st: State, id: number, v) {
+function askBed(st: State, id: number, v: Village) {
   const p = st.pawns[id],
     own = st.households[p.household],
     seen = new Set(),

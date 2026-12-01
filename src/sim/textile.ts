@@ -1,5 +1,6 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
-import type { Household, State, Job, Pawn } from '../types.ts';
+import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -80,19 +81,19 @@ function woven(st: State, hh: Household, maker) {
 // construction, beside any other project (VB-1414).
 declare('loom', {
   small: true,
-  why: (st: State, hh: Household, f) => {
+  why: (st: State, hh: Household, f: Farmstead) => {
     if (hasLoom(hh)) return `the household has a loom`;
     if (Projects.underWay(st, hh.id, 'loom')) return `the household has a loom under way`;
     return st.villages[f.village].wood.length
       ? null
       : `${st.villages[f.village].name} has no wood to fell its timber in`;
   },
-  begin: (st: State, hh: Household, f) => ({
+  begin: (st: State, hh: Household, f: Farmstead) => ({
     steps: [{ kind: 'loom', place: f.house, hours: TEXTILE.loomHours, wood: 0, timber: TEXTILE.loomTimber }],
   }),
   look: {
     from: 3 * SEASON_DAYS,
-    want: (st: State, hh: Household, f) =>
+    want: (st: State, hh: Household, f: Farmstead) =>
       !hasLoom(hh) && st.villages[f.village].wood.length && yarnOf(hh) >= TEXTILE.skeins ? {} : null,
   },
 });
@@ -147,7 +148,7 @@ const KINDS = {
       spun(st, hh);
     },
     // while the household holds a fleece and fewer skeins than its stock
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (woolOf(hh) >= 1 && yarnOf(hh) < TEXTILE.yarnStock) post(`spin:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -167,11 +168,11 @@ const KINDS = {
     rank,
     spot: onTile('loom'),
     urgency: () => TEXTILE.urgency,
-    done: (st: State, j: Job, hh: Household, c, maker) => {
+    done: (st: State, j: Job, hh: Household, c: Cal, maker) => {
       woven(st, hh, maker);
     },
     // while the household has its loom and the skeins of a length
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (hasLoom(hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
     },
   },

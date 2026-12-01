@@ -111,7 +111,7 @@ function refreshHoursStep(st: State, j) {
 }
 // The villages whose rows step j of ROW_STEPS finds: k with floor(k * ROW_STEPS / n) = j (village j itself while there are ROW_STEPS
 // or fewer).
-function rowsAt(n, j) {
+function rowsAt(n: number, j) {
   if (n <= ROW_STEPS) return j < n ? [j] : [];
   const out = [];
   for (

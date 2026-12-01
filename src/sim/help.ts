@@ -1,5 +1,5 @@
 // @sys sim/help [agency]: food help between households: whom a hungry household's head asks (kin, then its lord, the village store's alderman, then kin
-import type { Household, State } from '../types.ts';
+import type { Household, State, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -247,7 +247,7 @@ M_sim_commands.register('fillStore', {
   run: (st: State, c) => fillStores(st, c.target),
 });
 // At village v's round: its alderman, at home and planned, calls the filling (the verb fillStore); true when it was called.
-function callFilling(st: State, v) {
+function callFilling(st: State, v: Village) {
   const a = agentOf(st, v);
   return (
     a !== null && !unplanned(st, a) && issue(st, { actor: a, verb: 'fillStore', target: v, source: 'round' }) === true

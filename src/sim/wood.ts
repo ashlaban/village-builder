@@ -1,5 +1,6 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
-import type { Household, State } from '../types.ts';
+import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { PEAT, TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -223,7 +224,7 @@ const forestOf = (st: State, j) =>
 const treesAt = (st: State, t) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The pile's urgency below the season's goal, `have` what counts towards it (VB-327): 2.2 when nearly out; else its shortfall of the
 // goal, and more in autumn.
-const pileUrgency = (st: State, hh: Household, c, U, have) => {
+const pileUrgency = (st: State, hh: Household, c: Cal, U, have) => {
   if (have < U.woodLow) return U.woodLowUrgency;
   const goal = woodTargets(st, hh).seasons[c.season];
   return (goal - have) / goal + (c.season === 2 ? U.woodSummer : 0);
@@ -264,7 +265,7 @@ const KINDS = {
     },
     // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
     // their shortfall of the goal, and more in autumn
-    urgency: (st: State, j, c, U) => {
+    urgency: (st: State, j, c: Cal, U) => {
       const hh = st.households[j.farm.household];
       if (hh.cold > 0 && !timberLoose(st, hh)) return U.woodColdUrgency;
       return pileUrgency(st, hh, c, U, fuelFree(st, hh) + timberLoose(st, hh));
@@ -274,7 +275,7 @@ const KINDS = {
     // while the village has a wood and the pile's free wood (VB-123) with the timber home is below the plan's goal for the season; a
     // second job below its woodSecond. For each pawn's plan in the household, a trip to the tile of each `fell` task of its plan with trips
     // left and trees standing (sim/steps' plansIn), whatever the pile.
-    available: (st: State, hh: Household, f, c, post0) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post0) => {
       const wood = st.villages[f.village].wood;
       // a task that blocked for want of trees is not posted again until a tree stands in the wood (VB-1809)
       const post = (key: string, ...rest) => {
@@ -332,14 +333,14 @@ const KINDS = {
     // then begun after work too, until MATCH.day.evening (sim/day eveningCall), as the load of the old trip came home with its wood
     vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
     evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
-    urgency: (st: State, j, c, U) => {
+    urgency: (st: State, j, c: Cal, U) => {
       const hh = st.households[j.farm.household];
       return hh.cold > 0 ? U.woodColdUrgency : pileUrgency(st, hh, c, U, fuelFree(st, hh));
     },
     // at the house: for a firewood task of a member's plan, while timber that no building holds back is home, whatever the pile
     // (VB-1932); else by the head's rule, while timber is home and the pile wants it (fireAmount: below the season's goal, or the house
     // cold); a second job below its woodSecond with more than a load home
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       cutAway(st, hh, f, post);
       const timber = timberOf(hh);
       if (!timber) return;
@@ -370,7 +371,7 @@ const KINDS = {
     hours: WOOD_HOURS.cut,
     hands: 1,
     type: 'wood',
-    urgency: (st: State, j, c, U) => {
+    urgency: (st: State, j, c: Cal, U) => {
       const hh = st.households[j.owner.id];
       return hh.cold > 0 ? U.woodColdUrgency : pileUrgency(st, hh, c, U, fuelFree(st, hh));
     },
@@ -383,7 +384,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
   hours: WOOD_HOURS.cut,
   look: 'logs',
   words: 'Carrying firewood home',
-  run: (st: State, j, g, at, a) => {
+  run: (st: State, j, g, at, a: Agent) => {
     let n = 0;
     for (const l of cuttableAt(st, g.owner, at).piles) {
       if (n >= TRAVEL.load - 1e-9) break;
@@ -397,7 +398,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
     if (Lying.amountAt(st, g.at, 'cutpile', titled(g)) > 0) return false;
     return !cuttableAt(st, g.owner, g.at).n;
   },
-  deliver: (st: State, j, hh: Household, f, a) => {
+  deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => {
     const n = (st.ECON.woodPerTrip * a.load) / TRAVEL.load;
     Stores.put(st, hh, 'wood', n, 'cutting');
     return n;
@@ -453,7 +454,7 @@ const fellPlanned = (st: State, hid: number) =>
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
 // home (by the household's index of its piles), to bring it home.
-function cutAway(st: State, hh: Household, f, post) {
+function cutAway(st: State, hh: Household, f: Farmstead, post) {
   const down = (Lying.ownedPiles(st, { type: 'household', id: hh.id }) || []).find((l) => l.kind === 'cutpile');
   if (down) post(`cutpile:h${hh.id}`, down.tile, { farm: f }, 'cutpile');
   for (const pp of plansIn(st, hh.id))

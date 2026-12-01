@@ -88,7 +88,7 @@ function sansGate(w: World, tile: number, fn) {
   }
 }
 // The point of tile i's gate, where its hex meets the neighbour the gate opens on, or null when it has none.
-function gatePoint(w: World, i) {
+function gatePoint(w: World, i: number) {
   const s = w.gate ? w.gate[i] : -1;
   if (s < 0) return null;
   const n = w.nb[i * 6 + s];

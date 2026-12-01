@@ -1,5 +1,5 @@
 // @sys sim/gathering [agency]: the gathering (VB-294; design.md, The gathering): at its autumn meeting a village with a green offers to host and every
-import type { State, Household } from '../types.ts';
+import type { State, Household, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -678,7 +678,7 @@ function hearBorders(st: State, h, present) {
 function dayEnd(st: State, o, present) {
   const h = o.village,
     g = choiceOf(st, h),
-    farms = [];
+    farms: [number, Farmstead][] = [];
   for (const hh of householdsOf(st, h)) farms.push([Stores.aleOf(st, hh), st.farmsteads[hh.farmstead]]);
   farms.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id);
   let need = Math.ceil(present.length / BREW.guests),

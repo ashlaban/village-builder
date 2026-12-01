@@ -1,5 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Agent, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -118,7 +118,7 @@ function single(st: State, role, to, from) {
   if (!has && from !== null && from !== undefined) link(st, from, to, role);
 }
 // A village's one live culture edge is to `culture`.
-function cultureOf(st: State, v, culture) {
+function cultureOf(st: State, v: Village, culture) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveFrom(st, 'culture', v).slice()) {
@@ -141,11 +141,11 @@ function dissolved(st: State, hh: Household) {
   end(st, liveTo(st, 'holder', hh.id));
 }
 // A union begins or ends (sim/marriage, sim/lifecycle by sim/records noteUnionEnd).
-function wed(st: State, a, b, since = st.t || 0) {
+function wed(st: State, a: Agent, b, since = st.t || 0) {
   link(st, a, b, 'spouse', since);
   link(st, b, a, 'spouse', since);
 }
-function unwed(st: State, a, b) {
+function unwed(st: State, a: Agent, b) {
   if (!st.edges) return;
   end(
     st,
@@ -249,7 +249,7 @@ function check(st: State) {
   const bad = [],
     d = derive(st),
     one = (l) => (l.length === 1 ? st.edges[l[0]] : null),
-    eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    eq = (a, b) => a.length === b.length && a.every((x: number, i: number) => x === b[i]);
   for (const p of st.pawns) {
     if (p.household !== d.household[p.id])
       bad.push(`pawns[${p.id}].household ${p.household}, the edges ${d.household[p.id]}`);

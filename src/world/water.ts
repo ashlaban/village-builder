@@ -48,11 +48,11 @@ const bandMid = (k) => wellHours(((k ? BANDS[k - 1].to : WELL.least) + BANDS[k].
 // (3, 6 and 11 loads).
 const bandStone = (k) => wellStone(BANDS[k].to);
 // Whether tile i is a source of good water: any but marsh.
-const good = (w: World, i) => w.fresh[i] !== FRESH.NONE && w.fresh[i] !== FRESH.MARSH;
+const good = (w: World, i: number) => w.fresh[i] !== FRESH.NONE && w.fresh[i] !== FRESH.MARSH;
 // The source the walk to water of tile i leads to: the tile itself where it is a source of good water, else down w.freshWalk from
 // neighbour to neighbour to the tile where the walk ends, a river's own tile or the lake beside a bank; -1 where there is none to walk
 // to (an islet) or the walk is not laid. For the tile card: a few steps, never a search.
-function sourceNear(w: World, i) {
+function sourceNear(w: World, i: number) {
   if (!w.fresh) return -1;
   if (good(w, i)) return i;
   if (!w.freshWalk || !(w.freshWalk[i] < Infinity)) return -1;

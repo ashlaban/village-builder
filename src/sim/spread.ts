@@ -132,7 +132,7 @@ function wild(st: State, t) {
 }
 // The hours the trees on tile t add to clearing it: none without trees, SPREAD.scrubHours for scrub below half cover, a felling and a
 // grubbing for thick scrub or forest (as forest, VB-031; a plot fells and grubs as steps of their own, before its clearing).
-const scrubHours = (st: State, t) => {
+const scrubHours = (st: Pick<State, 'w'>, t: number) => {
   const w = st.w;
   if (!(w.trees[t] > 0)) return 0;
   return wooded(w, t) || thick(w, t) ? FELL_HOURS + GRUB_HOURS : SPREAD.scrubHours;
@@ -182,7 +182,7 @@ function kept(st: State, t, day: number, ctx) {
   return ctx.restoring.has(t);
 }
 // The trees of front tile t set to n (0 to its full cover); a tile that becomes thick scrub opens the front to its neighbours (`join`).
-function setTrees(st: State, t, n, join) {
+function setTrees(st: State, t, n: number, join) {
   const w = st.w,
     was = treeStage(w, t),
     wasThick = thick(w, t),

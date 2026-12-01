@@ -1,5 +1,5 @@
 // @sys sim/timberhouse [material]: the timber house (VB-1664), the rung of the main building above the cottage: farmstead.rung, the rung stored
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Farmstead } from '../types.ts';
 import { stageKinds } from './outbuildings.ts';
 import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
@@ -36,7 +36,7 @@ function timberWhy(st: State, hh: Household) {
 }
 declare('timberhouse', {
   why: (st: State, hh: Household) => timberWhy(st, hh),
-  begin: (st: State, hh: Household, f) => ({ steps: timberSteps(f.house) }),
+  begin: (st: State, hh: Household, f: Farmstead) => ({ steps: timberSteps(f.house) }),
 });
 // A stage done: the next opens (sim/plans); with its last stage done, the house is finished: the farm's main building is a timber
 // house. The holder is the farm's household (j.owner).

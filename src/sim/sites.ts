@@ -1,5 +1,6 @@
 // @sys sim/sites [material]: a party's site of a new farm (VB-787; design.md, Moving to new land, Settling in steps): staked at the moving round, its
-import type { Field, Household, State } from '../types.ts';
+import type { Field, Household, State, Village, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -130,7 +131,7 @@ function stakeSite(st: State, a) {
 // A farm's own site (VB-1937): the cottage of farm f, whose household is founded, built as a site's is (its house tile cleared by
 // its steps, then the stages), its household's own work (farmWork). `at` (a save's cottage plan, sitesLoaded): the house tile's steps
 // done and the cottage's stages as they stand. The site.
-function farmSite(st: State, f, at = null) {
+function farmSite(st: State, f: Farmstead, at = null) {
   const s = {
     id: st.siteSeq++,
     leader: null,
@@ -165,7 +166,7 @@ const houseSteps = (st: State, house) => fellSteps(st, house).map((k) => k.kind)
 // the walls waiting for their timber (farmTimber, fetched by sim/building timberWork); none while the cottage waits (sim/building
 // cottageWaits: the household roofless, or outside the slack in its shelter unless its plan asks). Jobs of the household's own, ranked by
 // role as any (no party), and before other work while it sleeps in its shelter (MATCH.urgency.shelter, j.shelter).
-function farmWork(st: State, hh: Household, f, c, post) {
+function farmWork(st: State, hh: Household, f: Farmstead, c: Cal, post) {
   const s = ofFarm(st, f.id);
   if (!s || cottageWaits(st, hh, f, c)) return;
   const base = { siteId: s.id, home: true, shelter: true }, // home: asked at the farm (sim/jobs islandJob)
@@ -245,7 +246,7 @@ function woodFor(st: State, s) {
 // trail, the open step of each of its tiles (side by side), then, once the house tile is cleared, the cottage's open stage, its walls
 // waiting for their timber (felled on the site, else fetched from the nearest wood). Owned by the leader's household, whose members of the
 // party take them (j.party, sim/fit). A site whose leader is dead passes to the party's next adult, or is given up.
-function siteWork(st: State, holder, at, c, post) {
+function siteWork(st: State, holder, at, c: Cal, post) {
   if (!st.sites || !st.sites.length) return;
   for (const s of [...st.sites]) {
     if (!staked(s) || !prune(st, s)) continue;
@@ -425,7 +426,7 @@ function end(st: State, s, why = null) {
 }
 // The roofed cottage of a site given up: a farm of village v with no household, derelict as it stands (condition 1 from today), its
 // first field its own where it was broken.
-function emptyFarm(st: State, s, v) {
+function emptyFarm(st: State, s, v: Village) {
   const ftr = s.plot.places.find((tr) => tr.kind === 'field'),
     broken = !!ftr && ftr.i >= ftr.steps.length;
   if (broken) st.used.add(s.field);
@@ -464,7 +465,7 @@ const sited = (KINDS) =>
         k,
         {
           ...KINDS[k],
-          done: (st: State, j, hh: Household, c, by) =>
+          done: (st: State, j, hh: Household, c: Cal, by) =>
             j.siteId !== undefined ? finish(st, j) : own && own(st, j, hh, c, by),
         },
       ];

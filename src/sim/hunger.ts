@@ -1,5 +1,5 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
-import type { Field, Household, State, Job, Pawn } from '../types.ts';
+import type { Field, Household, State, Job, Pawn, Store, Village } from '../types.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -33,7 +33,7 @@ function seedPer(st: State, hh: Household) {
 // (seedPer), the crop's own for another. And a crop of the farm's rotation that no field bears or sows next (between its harvest and
 // its field's turn: two fields in three courses) keeps a field's seed, so that it is lost only by hunger (design.md, Seed, What is
 // eaten first). A village's (VB-100): its common fields', a crop's seed each.
-function seedNeed(st: State, hh: Household, crop) {
+function seedNeed(st: State, hh: Store, crop) {
   const village = !('farmstead' in hh),
     fields = village ? hh.commonFields || [] : st.farmsteads[hh.farmstead].fields;
   let barley = 0,
@@ -346,7 +346,7 @@ function ate(st: State, p: Pawn, eaten, need, cold = 0, dry = 0, poor = false) {
 const rationOf = (st: State, p: Pawn) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child);
 // The seed a meal eats (VB-282): taken through the stores with its own reason, and the fields it leaves unsown told once a season at most
 // (sim/pot, which the cook's seed tells too, VB-388).
-function eatSeed(st: State, hh: Household, n) {
+function eatSeed(st: State, hh: Household, n: number) {
   Stores.take(st, hh, 'grain', n, 'seedMeal', undefined, 'seedLast'); // the crop with most seed first, each crop's last field last (VB-352)
   Pot.seedTold(st, hh);
 }
@@ -392,7 +392,7 @@ function spoilGrain(st: State, hh: Household) {
   if (lost > 0) Stores.spoil(st, hh, lost * Storehouse.storeLoss(st, hh) * (1 - Pottery.saved(st, hh)));
 }
 // The grain the village store lacks of its target (VB-457; HELP.storeTarget years of its members' need), 0 at or above it.
-function storeRoom(st: State, v) {
+function storeRoom(st: State, v: Village) {
   let need = 0;
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id];

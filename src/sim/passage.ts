@@ -1,5 +1,6 @@
 // @sys sim/passage [material]: passage on foot (VB-816): a field in crop, and a meadow in grass where the custom says so, marked standing
 import type { State, World } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { costChanged } from './routes.ts';
@@ -22,7 +23,7 @@ const PASSAGE = { hayLost: 0 };
 const shutOf = (st: State) => st.w.shut || (st.w.shut = new Uint8Array(st.w.N));
 // Whether a meadow of village v is closed in its grass today: the custom is `ways`, and it is not winter (a meadow never mown opens
 // with the snow).
-const meadowsShut = (st: State, v, c) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
+const meadowsShut = (st: State, v, c: Cal) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
 // Tile t should be marked standing (want) or not: a change of mark is a change of the route search's cost (sim/routes costChanged).
 function mark(st: State, s, t, want) {
   const cur = s[t];
@@ -43,7 +44,7 @@ VB.counter(
 // Once a day, before the route cache is refreshed (sim/clock): each field and meadow of a farm, and each common field of a village,
 // marked by how it stands. On the year's first day, any tile still marked that no field or meadow holds now (a field given up, a farm's
 // land gone back) is opened.
-function passageDay(st: State, c) {
+function passageDay(st: State, c: Cal) {
   const s = shutOf(st);
   let n = 0;
   for (const f of st.farmsteads) {

@@ -126,7 +126,7 @@ function fair(o) {
 // cow and its winter's hay); then grain above its reserve (SHARES: the seed corn and the winter's food), laid at `from`'s house and
 // borne or fetched (sim/gifts layStart, VB-675) unless the two share a farmstead; then ewes. Returns the rations given. id: the woman
 // it is hers by (the stores' reason, a share)
-function pay(st: State, from, to, n, id: number) {
+function pay(st: State, from, to, n: number, id: number) {
   let paid = 0;
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
   const reserve = SHARES.reserveBase + from.members.length * SHARES.reservePerMember,

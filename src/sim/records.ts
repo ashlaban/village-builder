@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State, Village, Pawn } from '../types.ts';
+import type { Household, State, Village, Pawn, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -374,7 +374,7 @@ function settlementIdOf(st: State, p: Pawn) {
 }
 const kinNear = (st: State, id) => {
   const p = st.pawns[id],
-    out = new Set();
+    out = new Set<number>();
   if (p.father !== null) out.add(p.father);
   if (p.mother !== null) out.add(p.mother);
   for (const c of childrenOf(st, id)) out.add(c);
@@ -461,7 +461,7 @@ function addHolder(x, hh: Household) {
   }
 }
 // A farm keeps an entry under every line it has had; householdsOfLine reads only those whose line is still that pawn.
-function noteLine(st: State, f) {
+function noteLine(st: State, f: Farmstead) {
   Graph.single(st, 'line', f.id, f.line);
   if (st.idx && f.id < st.idx.nf) addLine(st.idx, f);
 } // farmsteads not yet indexed are added by index()
@@ -544,7 +544,7 @@ const practice = (st: State, settlementId) => {
   for (const d of Customs.DIMS) out[d.key] = inForce(st, d.key, settlementId);
   return out;
 };
-const farmPractice = (st: State, f) => practice(st, f.village);
+const farmPractice = (st: State, f: Farmstead) => practice(st, f.village);
 // An event of pawn id in its own words: one event on the record, and its position on the pawn (VB-199). With `false` for ev another
 // call records the happening, and this is the pawn's own telling of it (`self`), which only the pawn's life reads.
 function personEvent(st: State, id, kind: string, text, ev = {}) {

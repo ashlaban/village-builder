@@ -194,12 +194,12 @@ function support(env, members, voiceOf, leanOf = null, lean = 0) {
 }
 // The share by which a way y must pass the practice x at a village's meeting: most where the practice is the culture's custom (more the
 // closer the village's tie), least to return to that custom; times fewVoices, as a handful of voices is noisy (below ten the margin grows).
-const margin = (s, x, y, cust) =>
+const margin = (s, x: number, y: number, cust) =>
   x === cust ? P.margin + P.tieMargin * s.tie : y === cust ? P.returnMargin : P.margin;
-const fewVoices = (n) => 1 + Math.max(0, 10 - n) * P.fewVoices;
+const fewVoices = (n: number) => 1 + Math.max(0, 10 - n) * P.fewVoices;
 // A change passed holds (P.hold, VB-1104): each voice of the settlement s that favours the new way y over the old x moves its anchor,
 // what it holds to, P.hold of the way towards its attitude on the custom d, having carried the change in public. Returns their number.
-function holdTo(hooks, s, d, x, y) {
+function holdTo(hooks, s, d: number, x: number, y: number) {
   const o = OFF[d];
   let held = 0;
   for (const p of hooks.membersOf(s)) {
@@ -245,7 +245,7 @@ function meeting(env, hooks, s) {
 // adult was counted.
 const valueSum = (hooks, c) =>
   hooks.addValues && c.values ? Object.fromEntries(Object.keys(c.values).map((k) => [k, 0])) : null;
-function setValues(c, sum, n) {
+function setValues(c, sum, n: number) {
   if (sum && n > 0) for (const k of Object.keys(sum)) c.values[k] = Math.round((sum[k] / n) * 1000) / 1000;
 }
 // ---- yearly reckoning of the whole culture ----

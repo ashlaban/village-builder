@@ -1,5 +1,5 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
@@ -190,7 +190,7 @@ function reviewed(st: State, plan, c, why = 'day') {
 // passes the verb's check (cleared when it no longer does), else the holder's choice (pickField, pickMeadow); the field or meadow is
 // begun through the head's verb `project`, the holder's rule as the player's (source 'pawn'; VB-253). `built`: the houses and greens,
 // once for every farm's look (sim/fields, builtTiles).
-function landStep(st: State, plan, f, hh: Household, built) {
+function landStep(st: State, plan, f: Farmstead, hh: Household, built) {
   if (!Projects.heldOff(st, hh.id)) {
     // the head's prudence, its own choice and not a refusal (VB-1668): it begins a field or a meadow only with no large project under way
     if (!Projects.ownOf(st, hh.id) && f.fields.length < targetOf(plan, 'fields').level)
@@ -201,7 +201,7 @@ function landStep(st: State, plan, f, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st: State, plan, f, hh: Household, what, built) {
+function landBy(st: State, plan, f: Farmstead, hh: Household, what, built) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);

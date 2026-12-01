@@ -1,5 +1,6 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
 import type { OwnerRef, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -30,7 +31,7 @@ let changed = null,
   rewoke = null;
 // The review or the look is over: what it posted is slotted in, what it made more urgent slotted again, and the days of the holders it
 // noted are allotted anew (sim/day).
-const allotNoted = (st: State, c) => {
+const allotNoted = (st: State, c: Cal) => {
   const noted = changed,
     came = arrived,
     again = rewoke || [];
@@ -131,7 +132,7 @@ VB.counter(
 // holder whose plan is due a review (its planning day, a window closing, a store crossing a target) has it reviewed: each kind says where
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
 // and the holder's tasks it no longer reports are taken down. Between reviews the tasks stand. `everyone` reviews every holder now (tests).
-function refreshJobs(st: State, c, everyone = false) {
+function refreshJobs(st: State, c: Cal, everyone = false) {
   const hour = Math.floor(st.tick / TICKS);
   changed = new Set();
   arrived = [];
@@ -275,7 +276,7 @@ function refreshJobs(st: State, c, everyone = false) {
 // gave it none of the plan's tasks, the kinds of its household's fields and farm are asked as a review asks them, at most once a
 // household a day (sim/plans, mayLook), and what they report is posted for it to take; nothing is taken down. The pawns whose household
 // looked, to be matched again. A levied member past its levy today does not look (VB-1762: no rule fills its own hours).
-function lookForWork(st: State, idle, c) {
+function lookForWork(st: State, idle, c: Cal) {
   const out = [],
     looked = new Set();
   let kind = null,

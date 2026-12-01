@@ -1,5 +1,6 @@
 // @sys sim/venues [agency]: the village's gatherings by custom (VB-522; split from sim/occasions, VB-1270): the ale evening a holder opens its house
 import type { Household, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -177,7 +178,7 @@ function keepsOwnDays(st: State, v) {
   return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'riteDays') === 'own';
 }
 // Does village v hold its rite today (c = the calendar day)?
-function heldToday(st: State, v, c) {
+function heldToday(st: State, v, c: Cal) {
   const i = RITE.days.findIndex((d) => d[0] === c.season);
   return i >= 0 && c.sday === (keepsOwnDays(st, v) ? riteDaysOf(st, v)[i] : RITE.days[i][1]);
 }

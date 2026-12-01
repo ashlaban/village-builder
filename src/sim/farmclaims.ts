@@ -1,5 +1,6 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
-import type { State } from '../types.ts';
+import type { State, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -42,7 +43,7 @@ M_sim_eventkinds.eventKinds('sim/farmclaims', {
 // ---- a vacant tenancy (sim/tenancy, VB-317): a farm foreclosed whose household is gone, let by its owner as an empty farm is claimed ----
 // The owner household of farm f when it is a vacant tenancy with a living holder to let it, or null.
 // (st.tenancyEnds 'vacant', written by sim/tenancy at the moving round).
-function lettorOf(st: State, f) {
+function lettorOf(st: State, f: Farmstead) {
   const t =
       f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant'
         ? st.titles.get(f.house)
@@ -56,7 +57,7 @@ const lets = (st: State, O, id: number) => opinionOf(st, O.holder, id) >= 0;
 //   holder: {type: 'pawn', id: the claimant}, what: 'restore', farm (its id), since (game hours), steps: [{kind: 'restore', place (the
 //   house), hours (to restore, by the condition when claimed), done (hours worked), stake: 'farm'}]}; the claimant's unrealised claim
 //   (`why` 'farm') stands on the house. `claimOn` reads it as farmstead.claim was read: {by, since, hours, done}, or null.
-const claimOn = (st: State, f) => {
+const claimOn = (st: State, f: Farmstead) => {
   const p = onFarm(st, f.id);
   return p && { by: p.holder.id, since: p.since, hours: p.steps[0].hours, done: p.steps[0].done, plan: p };
 };
@@ -64,13 +65,13 @@ const claimOn = (st: State, f) => {
 const PAWN = (id: number) => ({ type: 'pawn', id });
 // Farm f has emptied (at `since`, game hours) after `holder` held it: a realised birthright claim by that pawn on its house, until
 // CLAIMS.birthrightYears after; none once that has passed (a scenario's farm empty longer).
-function birthright(st: State, f, holder, since = st.t) {
+function birthright(st: State, f: Farmstead, holder, since = st.t) {
   const until = since + CLAIMS.birthrightYears * YEAR;
   if (holder === null || holder === undefined || until <= st.t) return null;
   return CL.addClaim(st, f.house, PAWN(holder), 'birthright', { state: 'realised', until });
 }
 // The birthright standing on farm f, or null.
-const birthrightOn = (st: State, f) => CL.claimsOn(st, f.house).find((c) => c.why === 'birthright') || null;
+const birthrightOn = (st: State, f: Farmstead) => CL.claimsOn(st, f.house).find((c) => c.why === 'birthright') || null;
 // ---- restoration (Kim, 30 Oct): hours along straight lines through 0 h at condition 1, 20 h at 0.4, 60 h at 0.15 and 120 h at 0 ----
 const CURVE = [
   [1, 0],
@@ -89,7 +90,7 @@ function restoreHours(c) {
 }
 // A farm that may be claimed: empty, and derelict rather than a ruin (below 15%; left out until the full rebuild, Kim 1 Nov), with no claim
 // under way.
-const claimable = (st: State, f) => f.household === null && f.state === 'derelict' && !onFarm(st, f.id);
+const claimable = (st: State, f: Farmstead) => f.household === null && f.state === 'derelict' && !onFarm(st, f.id);
 // ---- who may claim, and in what order ----
 // A pawn of `ids` (st.demand: landless adults who want out) who may claim a farm at all: every bar of sim/holding's table (grown, a home,
 // no farm, no claim under way, no plot coming, no ward to keep). barred says which of these stands in the way, or null.
@@ -114,7 +115,7 @@ contribute('claim', (st: State, id: number) => claimOf(st, id) !== null); // a b
 // Which farm a pawn would take is its own wish (pawn.wish, sim/wishes; the player's for the played pawn, VB-212, VB-680); the order is a rule.
 // A vacant tenancy (sim/tenancy, VB-317) is let by its owner as an empty farm is claimed, to those of its own village only, and not to
 // one its owner's holder thinks ill of.
-function claimants(st: State, f, ids = st.demand, rule = practice(st, f.village).claims) {
+function claimants(st: State, f: Farmstead, ids = st.demand, rule = practice(st, f.village).claims) {
   const vid = f.village,
     right = rule === 'kin' ? birthrightOn(st, f) : null,
     lettor = lettorOf(st, f);
@@ -173,13 +174,13 @@ function claimants(st: State, f, ids = st.demand, rule = practice(st, f.village)
 // ---- the claim, at the moving round ----
 const HH = (id: number) => ({ type: 'household', id });
 // The claimant of farm f may still take it: alive, in a household, with no farm of their own meanwhile.
-const valid = (st: State, f) => {
+const valid = (st: State, f: Farmstead) => {
   const p = st.pawns[claimOn(st, f).by];
   return p.alive && p.household !== null && !landed(st, p.id) && f.household === null;
 };
 // Pawn id claims farm f: the claim, the claimant's unrealised claim on the house, renewed by the restoration (`worked`); no longer waiting
 // for land (st.demand; sim/heirs' wantsOut leaves claimants out).
-function startClaim(st: State, f, id: number) {
+function startClaim(st: State, f: Farmstead, id: number) {
   const p = st.pawns[id],
     sp = spouseOf(st, id),
     right = birthrightOn(st, f),
@@ -207,13 +208,13 @@ function startClaim(st: State, f, id: number) {
   );
 }
 // The claim ends unfulfilled (the claimant died or took land, or the claim lapsed): the farm stands empty, claimable again.
-function endClaim(st: State, f, text) {
+function endClaim(st: State, f: Farmstead, text) {
   const by = claimOn(st, f).by;
   CL.dropClaim(st, f.house, PAWN(by));
   emit(st, 'rightLost', { type: 'pawn', id: by, tile: f.house, told: true }); // its plan is dropped (sim/plans); told below
   if (text) log(st, text, { kind: 'claimEnded', ...atFarm(f) });
 }
-const ended = (st: State, f) => {
+const ended = (st: State, f: Farmstead) => {
   const p = st.pawns[claimOn(st, f).by];
   endClaim(
     st,
@@ -427,7 +428,7 @@ const rationsOf = (st: State, ids) =>
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
 // n]: where each part was taken, where it lies for the new household to fetch, VB-675)}.
-function provisions(st: State, f, members) {
+function provisions(st: State, f: Farmstead, members) {
   const grain = {},
     piles = [];
   const need = Math.ceil(CLAIMS.farmFood * rationsOf(st, members)) + f.fields.length * CROPS.barley.seed;
@@ -454,7 +455,7 @@ function provisions(st: State, f, members) {
 // meadows, with the grain of `provisions` and the firewood of a founders household; no cooked food is given (VB-1175, from VB-675: it
 // came from nothing), so it eats from the grain it brought until its first meal is cooked. The claim on the house and the
 // old family's birthright are spent.
-function moveIn(st: State, f) {
+function moveIn(st: State, f: Farmstead) {
   if (!valid(st, f)) {
     ended(st, f);
     return;
@@ -505,7 +506,7 @@ register('claim', {
   run: (st: State, c) => startClaim(st, st.farmsteads[c.target], c.actor),
 });
 // Asked once for the island: empty farms being restored, each by its claimant's household while the claim holds (sim/farmclaims).
-function claimWork(st: State, holder, at, c, post) {
+function claimWork(st: State, holder, at, c: Cal, post) {
   for (const [key, kind, owner, site, extra] of claimJobs(st)) post(key, site, extra, kind, owner);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).

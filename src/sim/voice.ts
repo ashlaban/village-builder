@@ -1,5 +1,6 @@
 // @sys sim/voice [agency]: a member's voice (VB-1555, VB-1763; design.md section 7, A member's voice; The levy and own hours, Grant and ask): a
 import type { Household, State, World } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, cal, GOODWILL } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
@@ -50,7 +51,7 @@ VB.counter('leaveWeighed', "Entries of a member's day read by its head weighing 
 // Does the head's day want pawn id's hours: it gave the member hours (the first pass, or the head of its list) at a task with a deadline
 // today (`late`, the meal) or whose window closes within VOICE.closing days (sim/windows windowEnd: the sowing, the frost, the
 // haymaking), as its estimate saw them when it allotted the day. A member its day does not know is wanted for nothing.
-function wanted(st: State, hh: Household, id: number, c) {
+function wanted(st: State, hh: Household, id: number, c: Cal) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day,
     list = day && day.lists[id];
@@ -71,7 +72,7 @@ function wanted(st: State, hh: Household, id: number, c) {
 }
 // Does the head's estimate want pawn id's hours on a day ahead, `day`: a task of the household whose window closes within VOICE.closing
 // days of it (its day for that day is not made yet). One pass over the household's tasks.
-function wantedAhead(st: State, hh: Household, day: number, c) {
+function wantedAhead(st: State, hh: Household, day: number, c: Cal) {
   const at = cal(day * DAY + WORK[0]),
     then = at.season * SEASON_DAYS + at.sday;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -85,7 +86,7 @@ function wantedAhead(st: State, hh: Household, day: number, c) {
 const leaning = (st: State, h, id: number) =>
   VOICE.base + opinionOf(st, h, id) - VOICE.diligence * (traitOf(st, h, 'diligence') - 0.5) * 2 > 0;
 // Would head h give member id leave on game day `day` (default today): by its day, else by its leaning.
-function willing(st: State, h, id: number, c, day = today(st)) {
+function willing(st: State, h, id: number, c: Cal, day = today(st)) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   if (day === today(st) ? wanted(st, hh, id, c) : wantedAhead(st, hh, day, c)) return false;
@@ -93,7 +94,7 @@ function willing(st: State, h, id: number, c, day = today(st)) {
 }
 // Would head h lighten member id's levy by `hours` a day for the rest of the season: no where its season, from today, would not fit
 // by its weekly comparison less them (sim/levies fitsLess), else by its leaning.
-function lightens(st: State, h, id: number, hours, c) {
+function lightens(st: State, h, id: number, hours, c: Cal) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   return Levies.fitsLess(st, hh, id, hours, c) && leaning(st, h, id);
@@ -400,7 +401,7 @@ VB.counter(
 );
 // Each hour of the working day: the leaves whose hour has come begin (the dated grants of each household's plan); after the morning's
 // allotment, the members' own asks.
-function hour(st: State, c) {
+function hour(st: State, c: Cal) {
   if (c.hour === WORK[0] - 1) morning(st);
   const d = today(st);
   for (const hid of st.liveHouseholds) {
@@ -415,7 +416,7 @@ VB.counter('lighterLook', "Members looked at at the season's turn for an ask of 
 // At household hh's season's turn (its first review, sim/levies): each levied member not on its own commands that took hours of its
 // levy in the season before asks its head a lighter levy of VOICE.lighter hours a day for this season, by its own rule (the default
 // author). One look a member a season.
-function lighter(st: State, hh: Household, c) {
+function lighter(st: State, hh: Household, c: Cal) {
   if (hh.holder === null || hh.farmstead === null) return;
   const L = Levies,
     before = L.tallyOf(st, hh, c).before;

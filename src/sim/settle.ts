@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State, Household, Job, Pawn, World } from '../types.ts';
+import type { State, Household, Pawn, World, Village } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -163,7 +163,7 @@ function markUsed(w: World, use, t) {
   use.taken.add(t);
   for (const [j] of bfs(w, t, SETTLE.apart - 1, () => true).dist) use.near.add(j);
 }
-const meanFertility = (st: State, v) => {
+const meanFertility = (st: State, v: Village) => {
   let n = 0,
     s = 0;
   for (const id of v.farmsteads)
@@ -175,14 +175,14 @@ const meanFertility = (st: State, v) => {
 };
 // The walking cost from village v's green to every tile within SETTLE.hours along a trail (VB-786): one bounded search (sim/routes
 // trailReach: a wooded tile with no path at a path's cost, the trail the party would blaze), a Map of tile to cost (hours × SPEED).
-const reachOf = (st: State, v) => trailReach(st.w, v.center, SETTLE.hours * SPEED);
+const reachOf = (st: State, v: Village) => trailReach(st.w, v.center, SETTLE.hours * SPEED);
 // House sites within SETTLE.hours of village v's green along a trail (reach: reachOf(st, v)), on meadow or wood (read as the meadow it
 // becomes when grubbed: sim/crops clearable) nobody uses, at least SETTLE.centreApart hex steps from every village centre (VB-154), by
 // siteScore less SETTLE.perHour an hour and SETTLE.perFetch a daily hour of the site's fetch for the party's `people` (sim/water
 // siteFetch: array reads; no site is refused for its water, VB-1583), best first: [tile, hours, score]; a third of the tiles are
 // tried, as for the generated lone farm; a site given up with work done on it (st.given, VB-789) is always tried, and scores
 // SETTLE.made for each 40 hours done.
-function candidates(st: State, v, use, reach, people = 1) {
+function candidates(st: State, v: Village, use, reach, people = 1) {
   const w = st.w,
     out = [],
     done = new Map((st.given || []).map((g) => [g.house, g.hours])),
@@ -207,7 +207,7 @@ function candidates(st: State, v, use, reach, people = 1) {
 // SETTLE.fields fields (placeFields, none near other farms) at least SETTLE.fertility times as fertile on average as v's fields, and a
 // wood within reach; scored by the site's score plus SETTLE.fieldWeight times the block's fertility. Wooded land is read as the meadow it
 // becomes when grubbed (VB-786). [{house, field, hours, score}], none where there is no land.
-function bestSites(st: State, v, use, cands, n) {
+function bestSites(st: State, v: Village, use, cands, n) {
   const w = st.w,
     minFert = SETTLE.fertility * meanFertility(st, v);
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
@@ -221,7 +221,7 @@ function bestSites(st: State, v, use, cands, n) {
     const block = placeFields(w, use.taken, t, SETTLE.fields, use.near, null, true);
     if (!block) continue;
     // room besides the block for meadow and pasture, away from other farms (VB-154)
-    const taken = (j: Job) => j === t || block.includes(j) || use.taken.has(j) || use.near.has(j);
+    const taken = (j: number) => j === t || block.includes(j) || use.taken.has(j) || use.near.has(j);
     if (roomAt(st, t, taken, null, true) < FIELDS.room) continue;
     const fert = block.reduce((a, k) => a + clearedFertility(w, k), 0),
       s = s0 + SETTLE.fieldWeight * fert;
@@ -236,11 +236,11 @@ function bestSites(st: State, v, use, cands, n) {
   return best;
 }
 // The site a leader not played takes: the first, the one its judgement ranks best. {house, field, hours, score}, or null.
-const newSite = (st: State, v, use, cands) => bestSites(st, v, use, cands, 1)[0] || null;
+const newSite = (st: State, v: Village, use, cands) => bestSites(st, v, use, cands, 1)[0] || null;
 // The sites a played leader chooses among (design.md, Settling in steps, The played pawn): the best SETTLE.shown, best first, each
 // with its water as the leader's estimate for the party's `people` (sim/water siteWater: the source and the walk, the daily fetch
 // and its share of a hand's day, the well's band with its hours; VB-1583).
-const sites = (st: State, v, use, cands, people = 1) =>
+const sites = (st: State, v: Village, use, cands, people = 1) =>
   bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
@@ -288,7 +288,7 @@ function smallVillage(st: State, home, p: Pawn, waiting) {
 // The party of site `site` settles on its house in village v: a farmstead whose cottage stands (built at the site, sim/sites), a
 // household with the provisions as its grain, and the first field its own where it was broken at the site, else its field project
 // (staked, and cleared, broken and sown from the household: Kim, 27 Nov 2026); the walls' timber left over on its woodpile.
-function settleFarm(st: State, v, home, party, house, field, prov, site = null) {
+function settleFarm(st: State, v: Village, home, party, house, field, prov, site = null) {
   const w = st.w,
     settler = st.pawns[party.all[0]];
   const ftr = site ? site.plot.places.find((tr) => tr.kind === 'field') : null,

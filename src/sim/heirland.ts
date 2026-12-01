@@ -27,18 +27,18 @@ const RENT = 0.5;
 const BASIS = 'inherited';
 // A sibling of the heir wants land of farm f: alive, grown (a child founds no household), without a farm or a plot of its own or its
 // spouse's, and living in the farm's village.
-function wantsLand(st: State, q, f) {
+function wantsLand(st: State, q, f: Farmstead) {
   const p = st.pawns[q];
   return p.alive && p.age >= 18 && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
 }
 // The fields each of `parts` ([[pawn id, weight]], the heir first) gets of n, in proportion to the weights by the largest remainders
 // (ties to the earlier); the heir keeps at least 1. A part of 0 gets no land.
-function apportion(n, parts) {
+function apportion(n: number, parts) {
   const W = parts.reduce((s, [, w]) => s + w, 0),
     raw = parts.map(([, w]) => (n * w) / W),
     got = raw.map(Math.floor);
   let left = n - got.reduce((s, k) => s + k, 0);
-  const order = raw.map((r, i) => i).sort((a, b) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
+  const order = raw.map((r, i: number) => i).sort((a, b) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
   for (const i of order) if (left-- > 0) got[i]++;
   if (got[0] < 1) {
     let most = 1;
@@ -157,7 +157,7 @@ function heldOf(st: State, plot) {
 // The house by an heir's fields stands (sim/cottage finishCottage): the fields its holder owns leave the farm they were split from for
 // farm f, before its household is founded (which then takes their use, sim/membership): their titles end, the old household's work on
 // them stops (a load in hand put down, as at a household's end), and they are f's fields, numbered from 0. Returns how many.
-function settle(st: State, plot, f) {
+function settle(st: State, plot, f: Farmstead) {
   const moved = heldOf(st, plot);
   for (const [from, fd] of moved) {
     emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)

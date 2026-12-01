@@ -1,5 +1,6 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
 import type { Household, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
 import { MATCH, ROLES } from './roles.ts';
@@ -68,11 +69,12 @@ const holderOf = (st: State, id: number) => {
 };
 // ---- the asker's window (sim/windows windowEnd) ----
 // The working hours from now to the end of day `end` of the year
-const hoursTo = (st: State, c, end) => (end - (c.season * SEASON_DAYS + c.sday)) * (WORK[1] - WORK[0]) + hoursLeft(st);
+const hoursTo = (st: State, c: Cal, end) =>
+  (end - (c.season * SEASON_DAYS + c.sday)) * (WORK[1] - WORK[0]) + hoursLeft(st);
 // The hours of help household hh lacks, as its head estimates (VB-476): its windowed tasks, in the order their windows close, against
 // the work the hands it has given them in this allotment do in a horizon, kept up to each window's end; the most it falls short by.
 // `tasks` is [[job, work left as the head sees it, work given in the horizon]], from the allotment (sim/day allot).
-function shortOf(st: State, tasks, c) {
+function shortOf(st: State, tasks, c: Cal) {
   const rows = [];
   let supply = 0;
   for (const [j, left, given] of tasks) {
@@ -223,7 +225,7 @@ VB.counter(
 // head asks for itself, by the same verb, ask with the basis `hands` (VB-1756). A played head on automatic with nothing queued is
 // passed over no more than an unplayed one (VB-1743); with its automatic behaviour off (or a command queued) it asks only by the
 // `ask` its controller gives it, never here.
-function askFor(st: State, hh: Household, short, c) {
+function askFor(st: State, hh: Household, short, c: Cal) {
   const h = hh.holder;
   if (h === null || unplanned(st, h) || hoursLeft(st) < HANDS.least) return;
   const d = todays(st);
@@ -326,7 +328,7 @@ function pay(st: State, id: number, hh: Household, h) {
 // help): of each short step whose window is open today, its hours spread over the window's days, but never more a day than the
 // step's hours left (its `left`, by the head's estimate at the latest review) spread over the window's days left: a step done asks no
 // more help. 0 where its season fits. Read by the morning's ask (sim/day allot) beside what the day's estimate finds short (shortOf).
-function plannedHelp(st: State, hh: Household, c) {
+function plannedHelp(st: State, hh: Household, c: Cal) {
   const plan = st.plans && st.plans.households.get(hh.id),
     F = plan && plan.fit;
   if (!F || F.at !== c.year * 4 + c.season || !F.help || !F.help.length || !plan.season) return 0;

@@ -298,7 +298,7 @@ function climate(z, CW, CH, dir) {
 function moisture(tiles, wetness, was, hm) {
   const byWet = tiles.slice().sort((a, b) => wetness[a] - wetness[b] || a - b),
     vals = Float32Array.from(tiles, (i) => was[i]).sort();
-  byWet.forEach((i, r) => {
+  byWet.forEach((i: number, r) => {
     hm[i] = vals[r];
   });
 }

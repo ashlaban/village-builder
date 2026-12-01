@@ -29,7 +29,7 @@ const WORKMANSHIP = Object.freeze({
 });
 const N = WORKMANSHIP.grades.length,
   SOUND = 1; // the grade of a piece made before VB-761, of the start's, and of an old save's
-const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // The share (0 to 1) of grade g among pieces made at skill s: the odds' rows read in a straight line between 0, 0.5 and 1.
 function oddsAt(s, g) {
   const O = WORKMANSHIP.odds;

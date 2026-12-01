@@ -1,5 +1,5 @@
 // @sys sim/encounters [social]: who meets whom (VB-521; design.md, Where pawns meet; target-v2, section 4.4): a table of encounter kinds, each saying
-import type { State, Household } from '../types.ts';
+import type { State, Household, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ALE_EVENING, RITE, GATHERING } from './rules.ts';
 import { next as rnd } from './rng.ts';
@@ -12,12 +12,12 @@ const T = SOCIAL.talk;
 let seen = new Int32Array(1024),
   look = 0;
 const lists = [];
-const fit = (n) => {
+const fit = (n: number) => {
   if (seen.length < n) seen = new Int32Array(2 * n);
 };
 // Up to `sample` of the n pawns in the cell lists `lists` (indexes into `out`), drawn on the talk stream; all of them when there are at
 // most sample + 1. Each drawn pawn not yet seen, not talking this hour (busy[id] === round) and passing ok(near, a, b, lim) goes into `found`.
-function draw(st: State, a, near, sample, n, busy, round, found, ok, lim) {
+function draw(st: State, a: Agent, near, sample, n: number, busy, round, found, ok, lim) {
   const out = near.out;
   const draws = n <= sample + 1 ? n : sample;
   for (let d = 0; d < draws; d++) {
@@ -37,8 +37,8 @@ function draw(st: State, a, near, sample, n, busy, round, found, ok, lim) {
 }
 // Two pawns i and j by their places in `near` (placeOf's, VB-473: a walker where it has come to along its leg): face to face, within S
 // in x and y; at calling distance, within R.
-const within = (near, i, j, S) => Math.abs(near.x[i] - near.x[j]) < S && Math.abs(near.y[i] - near.y[j]) < S,
-  calling = (near, i, j, R) => (near.x[i] - near.x[j]) ** 2 + (near.y[i] - near.y[j]) ** 2 < R * R;
+const within = (near, i: number, j, S) => Math.abs(near.x[i] - near.x[j]) < S && Math.abs(near.y[i] - near.y[j]) < S,
+  calling = (near, i: number, j, R) => (near.x[i] - near.x[j]) ** 2 + (near.y[i] - near.y[j]) ** 2 < R * R;
 // The cells of `grid` ({cells, size}) about a, into `lists`; their pawns counted.
 function around(grid, near, a) {
   const S = grid.size,
@@ -61,7 +61,7 @@ const herding = (a) => !a.inside && !!a.mind && a.mind.some((c) => c.kind === 'h
 // A pawn at an occasion it has arrived at, and one standing at occasion o: it set out for it and has arrived (no path left to walk).
 // A pawn inside its own household's house: indoors, and by that house's door (within a map radius of it; sim/agents' homeSpot, placeByDoor).
 // One indoors at another house (moved at night, waiting there for its journey's first leg; VB-287) is not at home (VB-561).
-function atHome(st: State, a) {
+function atHome(st: State, a: Agent) {
   if (!a.inside) return false;
   const hh = st.households[st.pawns[a.id].household];
   if (!hh) return false;
@@ -75,7 +75,7 @@ const callerRule = (fn) => {
   callerAt = fn;
 };
 const atOccasion = (a) => a.occasion !== null && a.path === null;
-const standing = (st: State, a, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
+const standing = (st: State, a: Agent, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
 const occasionOf = (st: State, id: number) => {
   for (const o of st.occasions) if (o.id === id) return o;
   return null;
@@ -92,7 +92,7 @@ const ENCOUNTERS = {
       hh.members
         .filter((m) => atHome(st, st.agents[m]))
         .concat(near ? (near.calls.get(hh.id) || []).map((c) => c.id) : []),
-    sample(st: State, a, near, busy, round, found) {
+    sample(st: State, a: Agent, near, busy, round, found) {
       const hh = st.households[st.pawns[a.id].household];
       if (hh) {
         inside(st, hh, a.id, busy, round, found);
@@ -108,7 +108,7 @@ const ENCOUNTERS = {
   outdoors: {
     size: 30,
     present: (st: State, near) => near.out,
-    sample(st: State, a, near, busy, round, found) {
+    sample(st: State, a: Agent, near, busy, round, found) {
       const S = near.size;
       look++;
       seen[a.id] = look;
@@ -123,8 +123,8 @@ const ENCOUNTERS = {
   pasture: {
     reach: 120,
     draws: 8,
-    present: (st: State, near) => near.herders.list.map((n) => near.out[n]),
-    sample(st: State, a, near, busy, round, found) {
+    present: (st: State, near) => near.herders.list.map((n: number) => near.out[n]),
+    sample(st: State, a: Agent, near, busy, round, found) {
       const P = ENCOUNTERS.pasture;
       draw(st, a, near, P.draws, around(near.herders, near, a), busy, round, found, calling, P.reach);
       return P.mix;
@@ -140,7 +140,7 @@ const ENCOUNTERS = {
     mix: 0.2,
     kinds: { ale: ALE_EVENING, rite: RITE, gathering: GATHERING }, // their mix: 0.5 at an ale evening, 0.2 at the rite (VB-522)
     present: (st: State, id: number) => present(st, id),
-    sample(st: State, a, near, busy, round, found) {
+    sample(st: State, a: Agent, near, busy, round, found) {
       const O = ENCOUNTERS.occasion,
         o = occasionOf(st, a.occasion);
       if (!o) return O.mix;
@@ -204,7 +204,7 @@ function said(st: State, id: number, by) {
 // those who came; inside, its housemates inside and its house's callers; outdoors, those near it, a herder also the herders within
 // calling distance, and a caller also the members inside the house it calls at. Pawns talking already this hour (busy[id] === round)
 // are left out.
-function partners(st: State, a, near, busy, round, found) {
+function partners(st: State, a: Agent, near, busy, round, found) {
   found.length = 0;
   fit(st.agents.length);
   if (atOccasion(a)) return ENCOUNTERS.occasion.sample(st, a, near, busy, round, found);
@@ -251,7 +251,7 @@ function outdoors(st: State, placeOf) {
   const cells = new Map(),
     far = new Map(),
     list = [];
-  const put = (m, k, n) => {
+  const put = (m, k, n: number) => {
     const l = m.get(k);
     if (l) l.push(n);
     else m.set(k, [n]);

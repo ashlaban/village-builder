@@ -27,7 +27,7 @@ const LOOK = {
   ],
 };
 // Where the trail bends in tile i: a fixed offset by tile, up to 0.22 R from the centre, so trails wander a little.
-function bend(w: World, i) {
+function bend(w: World, i: number) {
   const h = Math.imul(i ^ 0x2c1b3c6d, 2246822519) >>> 0,
     a = ((h & 1023) / 1024) * 2 * Math.PI,
     d = (((h >>> 10) & 1023) / 1024) * 0.22 * w.R;
@@ -37,19 +37,19 @@ function bend(w: World, i) {
 // a river. Less worn ground is walked, counted and quicker (sim/paths, sim/routes) and is not drawn (Kim, VB-402): the small ways
 // everyone takes across the grass are too slight for the map, and drawn they hid the roads.
 // A land with nobody on it yet has no wear (w.worn is laid at the seeding): no trail.
-const trail = (w: World, i) =>
+const trail = (w: World, i: number) =>
   i >= 0 && !!w.worn && w.worn[i] >= LOOK.from && w.dev[i] < 2 && !w.water[i] && !w.river[i];
 // ---- which ways a trail leaves its tile ----
 // Worn tiles lie in patches as well as in lines (round a house, where ways part), and a trail to every worn neighbour would draw a
 // mesh of triangles there. So of three worn tiles that all touch, the weakest link is not drawn: strength is the lower stage of the two
 // tiles, and a fixed number by pair settles ties. The rule looks no further than a tile's own neighbours, so a tile that changes
 // stage changes only the trails of the tiles within two steps of it (the page repaints that far).
-const pairHash = (i, j) => {
+const pairHash = (i: number, j) => {
   const a = Math.min(i, j),
     b = Math.max(i, j);
   return (Math.imul(a ^ 0x9e3779b9, 2654435761) ^ Math.imul(b, 40503)) >>> 0;
 };
-const stronger = (w: World, a, b, c, d) => {
+const stronger = (w: World, a, b, c, d: number) => {
   // is the link a-b stronger than c-d?
   const s = Math.min(w.worn[a], w.worn[b]),
     t = Math.min(w.worn[c], w.worn[d]);
@@ -58,7 +58,7 @@ const stronger = (w: World, a, b, c, d) => {
 // Where a whole patch is worn (a village's middle, where everyone walks every way), a trail to every worn neighbour is a net, not a
 // road. A way runs where the most feet go: tile i keeps to its LOOK.ways most worn trail neighbours, by their count of crossings (a
 // fixed number by pair settles ties), and two tiles are tied when either keeps to the other, so a side way still joins the main one.
-function keeps(w: World, i, j) {
+function keeps(w: World, i: number, j) {
   let above = 0;
   for (let k = 0; k < 6; k++) {
     const m = w.nb[i * 6 + k];
@@ -68,7 +68,7 @@ function keeps(w: World, i, j) {
   return above < LOOK.ways;
 }
 // Trail tiles i and its neighbour j in direction k are joined unless a tile touching both has stronger links to each.
-function joined(w: World, i, j, k) {
+function joined(w: World, i: number, j, k) {
   if (!keeps(w, i, j) && !keeps(w, j, i)) return false;
   for (const d of [1, 5]) {
     const m = w.nb[i * 6 + ((k + d) % 6)];
@@ -79,7 +79,7 @@ function joined(w: World, i, j, k) {
 // That leaves rings of four (two rows of worn tiles side by side draw as a ladder): of four joined trail tiles in a ring, the weakest
 // side is not drawn either. i and j are linked when they are joined and their link is the weakest side of no such ring. The four
 // rings with i-j as a side have their other side one step away in direction k + 1, k + 2, k + 4 or k + 5.
-function linked(w: World, i, j, k) {
+function linked(w: World, i: number, j, k) {
   if (!joined(w, i, j, k)) return false;
   for (const d of [1, 2, 4, 5]) {
     const q = (k + d) % 6,
@@ -124,7 +124,7 @@ function greenWays(w: World, g) {
 }
 // A trail tile i on a side of a green that brings no way onto it runs into the way beside it instead, which is its neighbour too: the
 // tile it joins (the more worn of the two, if both sides beside it are taken), or -1 when i is on no green or has its own way onto it.
-function joins(w: World, i) {
+function joins(w: World, i: number) {
   for (let k = 0; k < 6; k++) {
     const g = w.nb[i * 6 + k];
     if (g < 0 || w.dev[g] !== 2) continue;
@@ -145,7 +145,7 @@ function joins(w: World, i) {
 // dead end, on into the unworn field or meadow that lies straightest ahead, since that is where the way was going. A lone worn tile
 // between such tiles joins the two most opposite. So a way along a row of fields does not send a spur into each. A house is
 // reached only by its door.
-function exits(w: World, i) {
+function exits(w: World, i: number) {
   const out = [],
     built = [];
   for (let k = 0; k < 6; k++) {
@@ -191,13 +191,13 @@ function exits(w: World, i) {
 // A dead end runs from its joint to the bend, narrowing.
 // A green (w.dev 2) wears no path of its own, but the ways that run into it, from any of its six sides, go on over it: each from its
 // joint to the open ground by the well, at that way's width and stage; and so does the way from the door of each house on the green.
-function segments(w: World, i) {
+function segments(w: World, i: number) {
   const green = i >= 0 && w.dev[i] === 2;
   if (!green && !trail(w, i)) return [];
   const s = w.worn[i],
     [bx, by] = green ? [w.hx[i] + 0.3 * w.R, w.hy[i] + 0.34 * w.R] : bend(w, i),
     ends = [];
-  const end = (x, y, wd, st) => {
+  const end = (x: number, y: number, wd, st: number) => {
     const l = Math.hypot(x - bx, y - by) || 1;
     ends.push([x, y, wd, st, (x - bx) / l, (y - by) / l]);
   };
@@ -381,7 +381,7 @@ function drawOver(w: World, lv, cx, cy, l, make, look = null) {
   return canvas;
 }
 // Squared distance from (x, y) to the segment (ax, ay)-(bx, by).
-function dist2(x, y, ax, ay, bx, by) {
+function dist2(x: number, y: number, ax, ay, bx, by) {
   const dx = bx - ax,
     dy = by - ay,
     l2 = dx * dx + dy * dy,
@@ -396,7 +396,7 @@ function thin(w: World, items, loc) {
   if (!w.worn) return items;
   const o = [0, 0],
     cache = new Map(),
-    on = (x, y) => {
+    on = (x: number, y: number) => {
       const t = loc(x, y, o);
       if (t < 0) return false;
       for (let k = -1; k < 6; k++) {

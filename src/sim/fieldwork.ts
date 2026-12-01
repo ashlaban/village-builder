@@ -1,5 +1,5 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
-import type { Farmstead, Field, Household, Job, State } from '../types.ts';
+import type { Farmstead, Field, Household, Job, State, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -41,7 +41,7 @@ const rowAngle = (j: Job) => (j.farm ? j.farm.rowAngle : 0);
 // Several hands on one field start on different rows: the nth worker on row -12 + 6n, five rows across the tile.
 const firstRow = (j: Job, a) => -12 + 6 * (Math.max(0, j.claims.indexOf(a.id)) % 5);
 // The start of the pawn's first row on a field tile.
-function onField(st: State, a, j: Job) {
+function onField(st: State, a: Agent, j: Job) {
   const w = st.w,
     th = rowAngle(j),
     row = firstRow(j, a);
@@ -398,7 +398,7 @@ const stooks = (g) => (g.job.field.stage === 'stooks' ? g.job.field.held : 0);
 Methods.carry(KINDS.haul, 'haul', {
   look: 'sheaf',
   words: 'Carrying sheaves to the barn',
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     // the crop the task was posted for: the field goes on to its next course once its last load is taken up (VB-350); a load
     // left lying goes to the barn entry of its harvest, as the pile recorded it (`j.bin`, sim/lying lay), the field's own entry
     // untouched once it is sown anew (VB-1814: as the fetch kinds had it)
@@ -417,8 +417,8 @@ Methods.carry(KINDS.haul, 'haul', {
   why: 'no stooks on the field',
   cart: true,
   to: 'barn',
-  setDown: (st: State, j: Job, a) => laidDown(j.field, a.load), // a load cut at the field goes back with the stooks
-  run: (st: State, j: Job, g, at, a, cap) => {
+  setDown: (st: State, j: Job, a: Agent) => laidDown(j.field, a.load), // a load cut at the field goes back with the stooks
+  run: (st: State, j: Job, g, at, a: Agent, cap) => {
     a.load = carried(j.field, cap);
   },
   met: (st: State, g) => g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),

@@ -1,5 +1,5 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
-import type { State, Household } from '../types.ts';
+import type { State, Household, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -202,7 +202,7 @@ function endTenancies(st: State) {
 }
 // ---- letting a vacant farm (its claimants: sim/farmclaims lettorOf; a home to marry onto: sim/matching) ----
 // Farm f, a vacant tenancy, is let to household hh, founded on it (sim/farmclaims moveIn, the restoration's step done).
-function letFarm(st: State, f, hh: Household) {
+function letFarm(st: State, f: Farmstead, hh: Household) {
   const t = st.titles && st.titles.size ? st.titles.get(f.house) : null;
   if (!t || endOf(st, f.house) !== 'vacant' || !hh || hh.dissolved || t.owner.id === hh.id) return;
   setEnd(st, f.house, null);

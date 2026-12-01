@@ -1,5 +1,6 @@
 // @sys sim/sleepers [agency]: sleep for every pawn (VB-1645): the hours each owes (pawn.sleep), reckoned by SLEEP (sim/sleep) once an hour over
 import type { State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, DAY, TICKS } from './rules.ts';
 import { register, issue } from './commands.ts';
@@ -72,7 +73,7 @@ function ownRule(st: State, id: number) {
   }
 }
 // Each hour (sim/clock), over the living: each reckoned, and in the working day the own rule.
-function hour(st: State, c) {
+function hour(st: State, c: Cal) {
   const day = c.hour >= WORK[0] && c.hour < WORK[1];
   for (const id of st.living) {
     reckon(st, id);

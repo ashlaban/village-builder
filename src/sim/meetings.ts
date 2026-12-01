@@ -55,9 +55,9 @@ M_sim_eventkinds.eventKinds('sim/meetings', {
 // with nothing decided, the practice stands.
 defineKind('custom', {
   procedure: 'vote',
-  evaluate: (st, q) => ({ support: q.support, need: q.need }),
+  evaluate: (st: State, q) => ({ support: q.support, need: q.need }),
   // a tie with nothing in force goes to the alderman, who takes of the tied options the one his own attitude holds highest (VB-314)
-  choose: (st, q, p) => {
+  choose: (st: State, q, p) => {
     const top = Math.max(...q.support),
       k = Customs.IDX[q.dim];
     let best = -1;
@@ -69,10 +69,10 @@ defineKind('custom', {
         best = j;
     return best;
   },
-  fallback: (st, q) => q.current,
+  fallback: (st: State, q) => q.current,
 });
 // The alderman (VB-314; design.md, The alderman): the village's presiding pawn, so that a tie goes to him; none while the office is vacant.
-setPresider((st, body) => {
+setPresider((st: State, body) => {
   const a = st.villages && st.villages[body] ? st.villages[body].alderman : null;
   return a !== undefined && a !== null && st.pawns[a].alive ? a : null;
 });
@@ -86,7 +86,7 @@ VB.counter(
 // decide it, goes to the holder of most standing.
 defineKind('alderman', {
   procedure: 'vote',
-  evaluate: (st, q) => {
+  evaluate: (st: State, q) => {
     const S = q.cands.map(() => 0);
     if (q.by === 'byTurns') {
       const next = q.last === null ? -1 : q.farms.findIndex((f) => f > q.last); // the next farm founded after the last turn's
@@ -110,7 +110,7 @@ defineKind('alderman', {
       }
     return { support: S, need: S.map(() => 0) };
   },
-  fallback: (st, q) => {
+  fallback: (st: State, q) => {
     let best = 0;
     for (let j = 1; j < q.cands.length; j++)
       if (st.pawns[q.cands[j]].standing > st.pawns[q.cands[best]].standing) best = j;
@@ -141,7 +141,7 @@ register('grantHunt', {
     );
   },
 });
-function giveLeave(st, s) {
+function giveLeave(st: State, s) {
   const v = st.villages[s.id];
   if (v.alderman === undefined || v.alderman === null) return;
   if (Customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') !== 'leave') return;
@@ -154,7 +154,7 @@ function giveLeave(st, s) {
 }
 // Village s's office at its autumn meeting: vacated when its holder has died, retired, left the village or, by turns, served his year;
 // when vacant, filled from the village's holders, in the order of their farms' founding (village.farmsteads). One question, a vacancy.
-function aldermanMeeting(st, s, people) {
+function aldermanMeeting(st: State, s, people) {
   const v = st.villages[s.id],
     by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman'),
     a = v.alderman === undefined ? null : v.alderman;
@@ -239,7 +239,7 @@ VB.counter(
 // Village v's meeting: its living's interests, its tie to its culture's centre, the causes its adults take up, and its meeting, whose lines
 // go to the head of st.meetingLog. At the first village's step, the island's roles and standing (every meeting reads them), and the living
 // of no settlement have their interests and causes with that village's.
-function villageMeeting(st, v) {
+function villageMeeting(st: State, v) {
   const env = st.cenv,
     s = env.settlements[v],
     c = cal(st.t);
@@ -321,7 +321,7 @@ const pct = (x) => `${Math.round(x * 100)}%`;
 // village v's meeting now (asked on this step, so at st.t), each {dim, current, chosen, support[], need: the share by which the leading
 // way had to pass the practice}. A custom whose leading way came within NEAR of the support it needed (95% of it) came close.
 const NEAR = 0.95;
-const ballotsOf = (st, v) =>
+const ballotsOf = (st: State, v) =>
   (st.decisionLog || []).filter((b) => b.t === st.t && b.kind === 'custom' && b.body === v && b.dim !== null);
 const leader = (S) => S.reduce((y, v, j) => (v > S[y] ? j : y), 0);
 // "“Any child” 46% against “Sons first” 31%; needed 25% more": way y against the practice the ballot was put to; without the ways'
@@ -331,7 +331,7 @@ function tally(d, b, y, named = true) {
     way = (j) => (named ? `“${d.opts[j][1]}” ` : '');
   return `${way(y)}${pct(b.support[y])} against ${way(x)}${pct(b.support[x])}; it needed ${pct(b.need)} more`;
 }
-function causeEnded(st, p) {
+function causeEnded(st: State, p) {
   const lc = p.lastCause,
     d = Customs.DIMS[lc.dim],
     years = Math.max(0, Math.round(lc.end - lc.since)),
@@ -348,14 +348,14 @@ function causeEnded(st, p) {
         : `; at the last meeting it had ${pct(lc.sup)} against ${pct(lc.vs)} for ${d.opts[lc.vsOpt][1].toLowerCase()}, and needed ${pct(lc.need)}`;
   personEvent(st, p.id, 'cause', `${head}${tail}.`, { reason: lc.how, village: settlementIdOf(st, p) });
 }
-function toMeetingLog(st, lines) {
+function toMeetingLog(st: State, lines) {
   st.meetingLog.unshift(...lines);
   st.meetingLog.length = Math.min(st.meetingLog.length, 30);
 }
 // The cultures that fill more than one gathering (VB-296; design.md, Customs drawn together): [{culture, hosts (ids, ascending)}] of the
 // cultures whose villages go to two gatherings or more this winter, read from the villages' choices: candidates to split along them.
 // Reads only; the split itself is the fission's.
-function splitCandidates(st) {
+function splitCandidates(st: State) {
   const out = [];
   st.cenv.cultures.forEach((cu, ci) => {
     const hosts = new Set();
@@ -369,7 +369,7 @@ function splitCandidates(st) {
 }
 VB.counter('splitCandidate', 'Cultures reported at the year as filling more than one gathering (sim/meetings, VB-296)');
 // At 18:00, once all the villages have met: each culture's year, and a line when no meeting of this year changed anything.
-function culturesYear(st) {
+function culturesYear(st: State) {
   const env = st.cenv,
     hk = hooks(st),
     c = cal(st.t),
@@ -408,17 +408,17 @@ function culturesYear(st) {
 // village. A village with no one living holds no meeting, and its routines stand. Returns the log's line of a failure, or null.
 const QUORUM = 0.5;
 // Who of those with a voice came to the meeting o, and whether they make a quorum.
-function attendance(st, s, o, people) {
+function attendance(st: State, s, o, people) {
   let voices = 0,
     came = 0;
   for (const p of people) if (voiceOf(st, p, s) > 0) voices++;
   if (o) for (const id of o.come) if (st.pawns[id].alive && st.agents[id].occasion === o.id) came++;
   return { voices, came, quorum: voices > 0 && came >= voices * QUORUM };
 }
-const quorumAt = (st, s, o, people) => attendance(st, s, o, people).quorum;
+const quorumAt = (st: State, s, o, people) => attendance(st, s, o, people).quorum;
 // The meeting hears the work its routines left undone at their seasons' ends since the last (sim/routines plan.routineLeft), as a
 // neglected stretch is named: a line in the village's record; the choice weighs it (chooseRoutines).
-function neglected(st, v) {
+function neglected(st: State, v) {
   const plan = st.plans.villages.get(v.id),
     R = plan.routineLeft,
     left = R && R.by === plan.routinesBy + plan.routinesYear ? R.days : {},
@@ -440,16 +440,16 @@ function neglected(st, v) {
 // rule under which its own lot of a reference levy is least (the one in force on a tie). The proposal puts the question; no pawn has a ballot.
 defineKind('routine', {
   procedure: 'vote',
-  evaluate: (st, q) => ({ support: q.support, need: [0, 0] }),
-  fallback: (st, q) => q.current,
+  evaluate: (st: State, q) => ({ support: q.support, need: [0, 0] }),
+  fallback: (st: State, q) => q.current,
 });
 defineKind('lots', {
   procedure: 'vote',
-  evaluate: (st, q) => ({ support: q.support, need: q.support.map(() => Customs.PRACTICES.lots.malleability) }),
-  fallback: (st, q) => q.current,
+  evaluate: (st: State, q) => ({ support: q.support, need: q.support.map(() => Customs.PRACTICES.lots.malleability) }),
+  fallback: (st: State, q) => q.current,
 });
 const LOTS = Customs.PRACTICES.lots.opts.map((o) => o[0]);
-const holdersOf = (st, vid: number) => {
+const holdersOf = (st: State, vid: number) => {
   const out = [];
   for (const fid of st.villages[vid].farmsteads) {
     const hh = st.farmsteads[fid].household === null ? null : st.households[st.farmsteads[fid].household];
@@ -458,7 +458,7 @@ const holdersOf = (st, vid: number) => {
   return out;
 };
 // Has village v's meeting of this year been held: its routines set since the founders'.
-const heldThisYear = (st, plan) => plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
+const heldThisYear = (st: State, plan) => plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
 // propose(village, {what: 'routine', routine} | {what: 'lots', rule}): a holder of the village puts it on the next meeting's agenda.
 register('propose', {
   check: (st, c) => {
@@ -490,7 +490,7 @@ register('propose', {
   },
 });
 // The lots each household of village vid would bear of a reference levy under each custom, [Map household id -> lot] by option.
-function lotsUnder(st, vid: number) {
+function lotsUnder(st: State, vid: number) {
   const D = Math.max(1, holdersOf(st, vid).length * 2),
     split = M_sim_levies.split;
   return LOTS.map((rule) => new Map(split(st, vid, D, rule)[0]));
@@ -498,7 +498,7 @@ function lotsUnder(st, vid: number) {
 // The default author of each holder's year's review (a decision point, sim/points; its deadline the agenda's closing, as the meeting
 // begins): one proposal a holder who has made none, by its own judgement: a routine it needs and lacks hands for (the village's work not
 // yet its routine, a farm with more than two fields to each adult), else the custom of lots under which its lot is lighter by a day.
-function holdersPropose(st, s) {
+function holdersPropose(st: State, s) {
   const v = st.villages[s.id],
     plan = st.plans.villages.get(s.id),
     y = cal(st.t).year;
@@ -531,7 +531,7 @@ function holdersPropose(st, s) {
 }
 // The agenda's proposals of this year weighed at the meeting of village s (`decides`: it has a quorum), each told in the record with its
 // fate; returns {routine: holders who proposed it} of those taken up, for the choice's weighing. The agenda is cleared.
-function weighProposals(st, s, decides) {
+function weighProposals(st: State, s, decides) {
   const v = st.villages[s.id],
     plan = st.plans.villages.get(s.id),
     y = cal(st.t).year,

@@ -1,5 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -389,7 +389,7 @@ function putGoods(st: State, to, goods) {
   if (goods.larder || goods.ale) Stores.putLots(st, to, goods, ESTATE);
 }
 // Household hh, founded on farm f (sim/membership foundHousehold), takes the estates lying at its house: the goods pass with the farm.
-function passEstate(st: State, f, hh: Household) {
+function passEstate(st: State, f: Farmstead, hh: Household) {
   if (!st.lying) return;
   for (const l of Lying.pilesAt(st, f.house))
     if (l.kind === 'estate') {
@@ -403,7 +403,7 @@ function passEstate(st: State, f, hh: Household) {
     }
 }
 const ESTATE = { kind: 'handingOn', estate: true };
-function layEstate(st: State, hh: Household, f, { grain, parts, trips, goods }, to) {
+function layEstate(st: State, hh: Household, f: Farmstead, { grain, parts, trips, goods }, to) {
   const heir = to === null ? null : st.households[to],
     here = heir && heir.farmstead === hh.farmstead;
   if (goods) {
