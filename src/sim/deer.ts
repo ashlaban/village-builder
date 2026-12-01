@@ -158,7 +158,7 @@ function ruleFor(st: State, f: Farmstead) {
   }
   return 'landed';
 }
-function ground(st: State, house: number, hh: Household = null, f = null) {
+function ground(st: State, house: number, hh: Household = null, f: Farmstead | null = null) {
   const rule = hh && f ? ruleFor(st, f) : 'free',
     leave = rule === 'leave' && holdsLeave(st, st.villages[f.village], hh);
   if (rule === 'leave' && !leave) return -1;

@@ -177,7 +177,7 @@ function migrate(st: State) {
   st.edges = [];
   st.graph = null;
   const t = st.t || 0,
-    mk = (from, to, role, since = t, until = null) => {
+    mk = (from, to, role, since = t, until: null | number = null) => {
       const id = link(st, from, to, role, since);
       if (until !== null) close(st, id, false, until);
     };

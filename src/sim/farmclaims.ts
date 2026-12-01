@@ -341,7 +341,7 @@ Offers.basis('land', {
 });
 // Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),
 // or at `due`, the round's time, from its asking day (sim/asking, VB-823)
-function askLand(st: State, id: number, vid: number, wants, due = null) {
+function askLand(st: State, id: number, vid: number, wants, due: number | null = null) {
   const sp = wants.farm !== undefined ? askedFor(st, wants) : speakerOf(st, vid);
   return issue(st, {
     actor: id,

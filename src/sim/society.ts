@@ -361,7 +361,7 @@ function debtOf(st: State, id: number) {
 // Self-interest follows position: what would this option do for me, or for my children? For `people` (pawn records; all the living when
 // left out): a village's meeting refreshes its own (VB-278). Each household's first heir is ranked once a call (a memo by household);
 // the dead's interest is cleared at the death (sim/lifecycle, killPawn), so no walk of every pawn ever is made.
-function refreshInterests(st: State, people = null) {
+function refreshInterests(st: State, people: Pawn[] | null = null) {
   const I = Customs.IDX,
     O = Customs.OFF,
     first = new Map();

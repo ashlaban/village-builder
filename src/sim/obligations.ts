@@ -330,7 +330,7 @@ function strike(st: State, id: number, n: number | null | undefined) {
   return true;
 }
 // The creditor's pawn `by` lets go of what is left of obligation id, or of n of it (VB-1769: a day of a levy released).
-function forgive(st: State, id: number, by: number, n = null) {
+function forgive(st: State, id: number, by: number, n: number | null = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to forgive';
@@ -349,7 +349,7 @@ function forgive(st: State, id: number, by: number, n = null) {
 }
 // What is left of obligation id, or n of it (VB-1769: a day of a levy breached), can no longer be paid or claimed (why: 'the one owed
 // has died'). A part is struck without a line of the record: its caller tells it.
-function lapse(st: State, id: number, why: string, n = null) {
+function lapse(st: State, id: number, why: string, n: null | number = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to lapse';

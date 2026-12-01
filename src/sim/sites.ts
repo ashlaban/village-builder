@@ -402,7 +402,7 @@ function follow(st: State, s) {
 // Site s ends (moved into, or given up): out of st.sites and the index, the leader's stake dropped; given up (`why`), nothing built is
 // removed (VB-789): its tiles stand as they are, unmarked, with the hours done on them kept (st.given) for the next search to count,
 // and a cottage whose roof is on is a farm with no household, an empty farm for anyone the claims' custom allows (Empty farms).
-function end(st: State, s, why = null) {
+function end(st: State, s, why: string | null = null) {
   if (staked(s)) for (const t of [s.house, s.field]) CL.dropClaim(st, t, leaderClaim(s));
   st.sites.splice(st.sites.indexOf(s), 1);
   IX.delete(st);

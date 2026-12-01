@@ -58,7 +58,7 @@ function place(rank, r: string, how: string) {
 }
 // The wish, kept as null when it is the default (and left absent on a pawn that never held another: the save stays small), unless
 // authored (`by` 'pawn').
-function write(p: Pawn, rank, farm, partner, by = null) {
+function write(p: Pawn, rank, farm, partner, by: string | null = null) {
   const plain = farm === null && partner === null && rank.every((r: string, i: number) => r === RUNGS[i]);
   if (by) p.wish = { rank, farm, partner, by };
   else if (!plain) p.wish = { rank, farm, partner };

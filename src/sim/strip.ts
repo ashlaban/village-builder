@@ -322,7 +322,7 @@ function householdRow(st: State, hh: Household, vid: number, zoom, d0) {
 // day {made, edited}; ahead, the steps given to nobody in particular; season, a household's targets (each with its hours left, the
 // head's estimate: sim/estimate setLeft) and their sum against its labour budget (plan.budget, as last reckoned), its fit, and the
 // outer levies it bears and lays; year, a village's routines and the levies it lays, a household's year steps and levies}. Read only.
-const strip = (st: State, body, zoom = 'today', looker = null) =>
+const strip = (st: State, body, zoom = 'today', looker: number | null = null) =>
   !body || mayRead(st, looker, body) ? stripOf(st, body, zoom, looker) : null;
 // The strip with no actor view: for the facades, which read what the page read before the strip (VB-1765 draws the strip in their place).
 function stripOf(st: State, body, zoom, looker) {

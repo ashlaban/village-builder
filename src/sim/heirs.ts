@@ -568,7 +568,7 @@ function comeOfAge(st: State) {
 // the first adult in line, if there is one (stability review): a child does not keep a farm alone. One who lives over the sea from the
 // farm is passed over, as nobody is sent there (VB-436; the move command refuses it): it could not take the farm up, and the farm stood
 // empty with a holder who never came (the extended tier's invariants, 27 Nov 2026: heirs seed 42, year 12).
-function heirFor(st: State, hh: Household, ranking: number[], leaving = null, companion = null) {
+function heirFor(st: State, hh: Household, ranking: number[], leaving: number | null = null, companion = null) {
   ranking = ranking.filter((id: number) => {
     if (away.has(id)) return false;
     const h = st.pawns[id].household;

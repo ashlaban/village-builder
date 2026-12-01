@@ -85,7 +85,7 @@ const at = (st: State, t: number) => {
 };
 const ofOwner = (st: State, ref) => idx(st).owner.get(ownerKey(ref)) || NONE;
 // A new facility of `kind` on `tile` for owner ref, at its first stage (`built`: standing since that hour, whole).
-function make(st: State, kind: string, tile: number, ref, built = null) {
+function make(st: State, kind: string, tile: number, ref, built: number | null = null) {
   st.facilities ||= [];
   const fac = { id: st.facilities.length, kind, tile, owner: { type: ref.type, id: ref.id }, stage: 0, done: 0 };
   Object.assign(fac, { condition: 1, condAt: st.t, built: null });
