@@ -147,7 +147,7 @@ function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk
 // What household hh's things standing at the landing are, for the farmstead goal's steps (moveSteps) and the page's drawing:
 // {herds (ids standing at a tile, herd.tile), carts (the lying leftCart loads), loads (the other lying loads marked moving)}.
 function leftAt(st: State, hh: Household) {
-  const out = { herds: [], carts: [], loads: [] };
+  const out = { herds: [] as number[], carts: [], loads: [] };
   for (const id of st.herdsAway || []) {
     const hd = st.herds[id];
     if (hd.household === hh.id && hd.tile !== undefined) out.herds.push(id);

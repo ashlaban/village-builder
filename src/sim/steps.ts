@@ -233,7 +233,15 @@ function pawnPlan(st: State, id: number) {
   const plan = planFor(st, 'pawn', id);
   if (!plan || plan.lastTask === undefined) return null;
   const d = today(st),
-    v = { routine: [], sleep: null, tasks: [], steps: [], day: d, done: [], last: plan.lastTask };
+    v = {
+      routine: [] as string[],
+      sleep: null,
+      tasks: [],
+      steps: [],
+      day: d,
+      done: [] as string[],
+      last: plan.lastTask,
+    };
   for (const s of plan.ahead) {
     const w = s.what;
     if (w.routine !== undefined) {
