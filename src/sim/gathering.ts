@@ -48,12 +48,12 @@ M_sim_eventkinds.eventKinds('sim/gathering', {
 
 const G = GATHERING;
 
-const choiceOf = (st, vid) => st.villages[vid].gathering || null;
-const farmsOf = (st, v) => Green.houses(st, v).length; // occupied farms: a household each
+const choiceOf = (st: State, vid) => st.villages[vid].gathering || null;
+const farmsOf = (st: State, v) => Green.houses(st, v).length; // occupied farms: a household each
 // A village that can host: one with a green and people on its farms.
 const canHost = (st: State, v) => !!v.green && farmsOf(st, v) > 0;
 // The host village h's gathering last winter: was it held (h attended its own), and the ale poured at it.
-function lastOf(st, h, year) {
+function lastOf(st: State, h, year) {
   const g = choiceOf(st, h);
   return g && g.year === year - 1 && g.host === h ? g : null;
 }
@@ -65,7 +65,7 @@ VB.counter(
 // The pull of each other village on village v's holders, read from what they hold now (design.md, The gathering, Disposition between
 // villages; never stored): each holder's opinion of the holders of another village among those it knows (its ties, the memories it holds,
 // its goodwill balances: each capped), summed by village and divided by v's holders, so -1 to 1. A Map of village id to it.
-function dispositions(st, v, holders) {
+function dispositions(st: State, v, holders) {
   const sum = new Map(),
     seen = new Set();
   for (const a of holders) {
@@ -96,7 +96,7 @@ VB.counter(
 );
 // The households of kin of v's households (sim/exchange's kinHouseholds: parents, children, siblings) in other villages, counted by the
 // host those villages went to last winter. A Map of host id to the count.
-function kinByHost(st, v, households, year) {
+function kinByHost(st: State, v, households, year) {
   const out = new Map(),
     seen = new Set();
   for (const hh of households)
@@ -275,7 +275,7 @@ function settleGatherings(st: State) {
 // Deferred acceptance: each village of `lists` asks its first host left; each host takes those that ask, nearest first, those within
 // homeHours free and the others while their goers fit its room; a village turned away asks its next. Ends when none is turned away.
 // A Map of village id to the host that took it (villages turned away by all are left out).
-function assign(st, lists, room, goers) {
+function assign(st: State, lists, room, goers) {
   const next = new Map();
   for (const v of lists.keys()) next.set(v, 0);
   for (;;) {
@@ -347,9 +347,9 @@ function ahead(st: State, vid) {
   const [start, end] = whenHeld(st, g.host, year);
   return st.t < end ? { host: g.host, year, start, end, pack: start - DAY + WORK[0], days: (end - start) / DAY } : null;
 }
-const villageOf = (st, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
+const villageOf = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
 // Goers of village v sleep at home when it is the host or within GATHERING.homeHours' walk of it.
-const sleepsHome = (st, v, h) => v === h || hoursBetween(st, v, h) <= G.homeHours;
+const sleepsHome = (st: State, v, h) => v === h || hoursBetween(st, v, h) <= G.homeHours;
 const planFor = (hh, year) => (hh.gathering && hh.gathering.year === year ? hh.gathering : null);
 // The household's plan for the winter's gathering, begun empty if it has none for that year (written only here).
 function planOf(hh, year) {
@@ -358,7 +358,7 @@ function planOf(hh, year) {
 }
 // Whether one of household hh's adults (GATHERING.adult or more) stays at home, with `go` going and pawn `also` with them: the animals
 // are tended and the fire kept (design.md, Who goes: never everyone).
-function adultStays(st, hh, go, also) {
+function adultStays(st: State, hh, go, also) {
   for (const m of hh.members) {
     if (m === also || go.includes(m)) continue;
     const q = st.pawns[m];
@@ -387,7 +387,7 @@ function goWhy(st: State, id) {
   return null;
 }
 // Why pawn id may not choose to stay home, or null: it means to go, and its household has not packed yet.
-function stayWhy(st, id) {
+function stayWhy(st: State, id) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     at = hh ? ahead(st, villageOf(st, hh)) : null,
@@ -396,7 +396,7 @@ function stayWhy(st, id) {
   return plan.packed ? `${fullName(p)}'s household has packed for the gathering` : null;
 }
 // Pawn id goes (or stays home): its household's plan names it among the goers, or no more (the verbs' act).
-function setGoing(st, id, go) {
+function setGoing(st: State, id, go) {
   const hh = st.households[st.pawns[id].household],
     plan = planOf(hh, ahead(st, villageOf(st, hh)).year),
     i = plan.go.indexOf(id);
@@ -411,7 +411,7 @@ VB.counter(
 // of marrying age (the eldest first), and by wish the others of GATHERING.wishAge or more, at `wish` times (0.5 + sociability), each
 // through the verb, whose check keeps an adult at home and the lodged to `goers`. A party to a border case goes too once such a case
 // waits for the gathering (VB-297). The played pawn chooses for itself. Members of the household once.
-function planGoing(st, hh, at) {
+function planGoing(st: State, hh, at) {
   const plan = planOf(hh, at.year);
   if (plan.planned) return;
   plan.planned = true;
@@ -430,14 +430,14 @@ function planGoing(st, hh, at) {
   const ids = hh.holder !== null && st.pawns[hh.holder].alive ? [hh.holder, ...unwed, ...wish] : [...unwed, ...wish];
   for (const id of ids) if (!unplanned(st, id)) issue(st, { actor: id, verb: 'goGathering', source: 'planner' });
 }
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id],
     at = hh.dissolved ? null : ahead(st, villageOf(st, hh));
   if (at && st.t < at.pack) planGoing(st, hh, at);
 });
 // The households of village v with a farm.
-function householdsOf(st, v) {
+function householdsOf(st: State, v) {
   const out = [];
   for (const fid of st.villages[v].farmsteads) {
     const f = st.farmsteads[fid];
@@ -446,7 +446,7 @@ function householdsOf(st, v) {
   return out;
 }
 // Its goers still to go: living members of the household, in the order they chose.
-const goersOf = (st, hh, plan) => plan.go.filter((id) => st.pawns[id].alive && st.pawns[id].household === hh.id);
+const goersOf = (st: State, hh, plan) => plan.go.filter((id) => st.pawns[id].alive && st.pawns[id].household === hh.id);
 VB.counter('gatherLodge', 'Beds tried for the goers lodged at a gathering, once a year (sim/gathering, VB-295)');
 // The lodging for host h's gathering (design.md, Lodging; Agreed, 10 Nov): each goer of a village beyond homeHours, the nearest villages
 // first, gets a bed at a farm of the host village whose head will have it: with kin (its household's, sim/exchange kinHouseholds), else
@@ -454,7 +454,7 @@ VB.counter('gatherLodge', 'Beds tried for the goers lodged at a gathering, once 
 // else in a barn the host village gives (GATHERING.barn a farm), the farms in turn, and once the barns are full in the house beds kin left;
 // the farm's GATHERING.lodge in all, the room the settling counted. One with no bed stays home: nobody sleeps outdoors.
 // Writes each household's beds. Work: the goers, their kin households and counterparts (each capped), and the farms passed over.
-function lodging(st, h, at) {
+function lodging(st: State, h, at) {
   const room = new Map();
   for (const hh of householdsOf(st, h)) room.set(hh.id, [G.house, G.barn]);
   const guests = [];
@@ -536,7 +536,7 @@ function packStep(st: State, n) {
 }
 // Village v's lodged goers pack and set out for their beds (the verb lodge, sim/away: a guest in the host's house or barn until the
 // morning after the last day, on a pack for the nights away and the day home).
-function pack(st, v, at) {
+function pack(st: State, v, at) {
   for (const hh of householdsOf(st, v)) {
     const plan = planFor(hh, at.year);
     if (!plan) continue;
@@ -568,7 +568,7 @@ function pack(st, v, at) {
 }
 // Host h's days, one occasion a day on its green: each goer is asked, from home (the host's own and those within homeHours, their walk
 // by the table of walking hours) or from its bed in the host village (an hour's walk at most).
-function callDays(st, h, at) {
+function callDays(st: State, h, at) {
   const ids = [],
     hours = [];
   for (const v of district(st, h)) {
@@ -600,7 +600,7 @@ function callDays(st, h, at) {
 VB.counter('borderBallots', "Judges' ballots cast at the gathering on border cases (sim/gathering, VB-297)");
 Decisions.defineKind('border', {
   procedure: 'vote',
-  evaluate: (st, q) => {
+  evaluate: (st: State, q) => {
     const S = q.claims.map(() => 0),
       pick = q.claims.indexOf(Disputes.settle(st, q.claims, q.rule, {}));
     for (const id of q.judges) {
@@ -621,7 +621,7 @@ Decisions.defineKind('border', {
   fallback: () => 0, // the oldest claim
 });
 // How much pawn id thinks of the holders of village vid's farms (their mean, 0 for none)
-function esteem(st, id, vid) {
+function esteem(st: State, id, vid) {
   let sum = 0,
     n = 0;
   for (const hh of householdsOf(st, vid)) {
@@ -632,7 +632,7 @@ function esteem(st, id, vid) {
   return n ? sum / n : 0;
 }
 // The custom most of the district's villages hold for Disputed claims (the first of the custom's options between equals)
-function districtRule(st, villages) {
+function districtRule(st: State, villages) {
   const count = new Map();
   for (const v of villages) count.set(practice(st, v).dispute, (count.get(practice(st, v).dispute) || 0) + 1);
   let best = null;
@@ -674,7 +674,7 @@ function hearBorders(st: State, h, present) {
 // those with most first, a barrel for each BREW.guests (sim/feast's pourAle: each guest remembers the pourer, the pourer's standing
 // counts it); after the last day, each lodged guest who is not kin of its host books a gift of a ration a night to the host's holder
 // (the start of a partnership), and the log tells who came.
-function dayEnd(st, o, present) {
+function dayEnd(st: State, o, present) {
   const h = o.village,
     g = choiceOf(st, h),
     farms = [];
@@ -715,7 +715,7 @@ function dayEnd(st, o, present) {
 //   round's pool and their score gains MARRIAGE.gathered (sim/matching metAt; VB-298). Kept by the married and the dead: it is a past.
 // The last day's end (VB-298): who is there is on the pawn's record, and the matches are made by the round's acts (sim/asking, on this
 // event, whose matches are the unions that it adds): the gathering's second purpose, design.md, The gathering, Marriages between villages.
-function matches(st, h, present) {
+function matches(st: State, h, present) {
   const year = cal(st.t).year,
     d = { host: h, present },
     unions = st.unions.length;
@@ -732,7 +732,7 @@ function matches(st, h, present) {
 // (when there are any: VB-297 and VB-298 count them),
 // who dealt at its fair and what changed hands (sim/fair's count of the fair, st.fair: read, never written here; the fair has no line of
 // its own), what failed for want of change, the hard bargains, and the ale poured. Reads only.
-function report(st, h, n, from) {
+function report(st: State, h, n, from) {
   const g = choiceOf(st, h),
     year = cal(st.t).year,
     list = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`),
@@ -764,10 +764,10 @@ function report(st, h, n, from) {
     `${heard ? `; ${heard}` : ''}${deals}${ale}.`
   );
 }
-onEnd('gathering', { end: (st, o, pre, present) => dayEnd(st, o, present) });
+onEnd('gathering', { end: (st: State, o, pre, present) => dayEnd(st, o, present) });
 // A goer's stay at the gathering opens (sim/away's lodge, at its house: VB-1175): its dealer loads there (sim/fair, VB-302), until the
 // gathering's end (its stay's until is the morning after).
-on('lodged', (st, s) => {
+on('lodged', (st: State, s) => {
   if (s.why !== 'gathering') return;
   emit(st, 'gatheringSetOut', { pawn: s.pawn, household: st.pawns[s.pawn].household, until: s.until - WORK[0] });
   // one who packed at home after its household planned (sent home to pack, sim/away packed) may find that the adult who was to stay
@@ -778,7 +778,7 @@ on('lodged', (st, s) => {
 // A death at home, or an adult gone to another household (sim/heirs' move: 'rehoused'), while household hh's goers lodge at the
 // gathering: if no adult is left at home, the first adult lodged there turns for home (the news is known at once: knowledge moves
 // without a carrier). `gone`: the pawn who is no longer at home.
-function homeLeft(st, hh, gone) {
+function homeLeft(st: State, hh, gone) {
   const plan = planFor(hh, cal(st.t).year);
   if (!plan || !plan.go.length) return;
   let home = false,
@@ -792,29 +792,29 @@ function homeLeft(st, hh, gone) {
   }
   if (!home && back !== null) issue(st, { actor: back, verb: 'comeHome', source: 'pawn' });
 }
-on('died', (st, d) => {
+on('died', (st: State, d) => {
   if (st.answers) delete st.answers[d.pawn]; // an answer put for a pawn who has died (sim/decisions, VB-297)
   const p = st.pawns[d.pawn];
   if (p.household !== null) homeLeft(st, st.households[p.household], d.pawn);
 });
-on('rehoused', (st, d) => {
+on('rehoused', (st: State, d) => {
   if (d.old && !d.old.dissolved && d.old !== d.hh) homeLeft(st, d.old, d.a ? d.a.id : null);
 });
 // goGathering: go to the village's gathering this winter (VB-295): named among the household's goers, who pack the day before
 register('goGathering', {
-  check: (st, c) => living(st, c.actor) || goWhy(st, c.actor),
-  run: (st, c) => setGoing(st, c.actor, true),
+  check: (st: State, c) => living(st, c.actor) || goWhy(st, c.actor),
+  run: (st: State, c) => setGoing(st, c.actor, true),
 });
 // stayHome: stay at home from the village's gathering this winter (VB-295), until the household packs
 register('stayHome', {
-  check: (st, c) => living(st, c.actor) || stayWhy(st, c.actor),
-  run: (st, c) => setGoing(st, c.actor, false),
+  check: (st: State, c) => living(st, c.actor) || stayWhy(st, c.actor),
+  run: (st: State, c) => setGoing(st, c.actor, false),
 });
 // gathering({offer, prefs, by}): the village's choice of gathering this year (VB-294): whether it offers to host, and the hosts it
 // would go to, best first; made by its meeting (by 'meeting') or, when it did not decide, by its culture's practice (sim/gathering)
 register('gathering', {
-  check: (st, c) => settlement(st, c) || choiceWhy(st, c.actor.settlement, c.args),
-  run: (st, c) => setGathering(st, c.actor.settlement, c.args),
+  check: (st: State, c) => settlement(st, c) || choiceWhy(st, c.actor.settlement, c.args),
+  run: (st: State, c) => setGathering(st, c.actor.settlement, c.args),
 });
 export {
   chooseGathering,

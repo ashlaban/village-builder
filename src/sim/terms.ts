@@ -29,7 +29,7 @@ const TERMS = Object.freeze({
   slack: 1,
 });
 const KEYS = ['dowry', 'gift'];
-const live = (st, id) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
+const live = (st: State, id) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
 VB.counter(
   'termsValued',
   'Households valued for a match offered, its dowry and its morning gift: two an offer (sim/terms, VB-276)',
@@ -56,7 +56,7 @@ function movableWorth(st: State, hh: Household) {
 }
 // The household pawn id lives in as a son or daughter of the house (a child of its holder, the holder's spouse or the holder's parent;
 // not in service, not its holder), or null: the house that gives her dowry (sim/records spokesmanOf's rule, whoever makes the match)
-function houseOf(st, id) {
+function houseOf(st: State, id) {
   const p = st.pawns[id];
   if (p.household === null || p.servant || !live(st, p.household)) return null;
   const hh = st.households[p.household],
@@ -69,7 +69,7 @@ function houseOf(st, id) {
 }
 // Pawn id's share of household hh's estate as its inheritance custom would divide it today (sim/heirs transfer: estateWorth, shareWeight)
 // among the holder's living children (and id), nothing where one heir takes all
-function shareOf(st, hh, id) {
+function shareOf(st: State, hh, id) {
   const cu = farmPractice(st, st.farmsteads[hh.farmstead]);
   if (cu.heirCount === 'one') return 0;
   const kids = new Set(childrenOf(st, hh.holder).filter((q) => st.pawns[q].alive));
@@ -126,7 +126,7 @@ function fair(o) {
 // cow and its winter's hay); then grain above its reserve (SHARES: the seed corn and the winter's food), laid at `from`'s house and
 // borne or fetched (sim/gifts layStart, VB-675) unless the two share a farmstead; then ewes. Returns the rations given. id: the woman
 // it is hers by (the stores' reason, a share)
-function pay(st, from, to, n, id) {
+function pay(st: State, from, to, n, id) {
   let paid = 0;
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
   const reserve = SHARES.reserveBase + from.members.length * SHARES.reservePerMember,
@@ -182,7 +182,7 @@ const dowerOf = (st: State, id, hh: Household) => {
 };
 // A husband's death: his widow's morning gift is hers, owed by the household she is widowed in (before the union ends and the farm is
 // divided). A widow's death ends her dower and a wife's her gift: what was hers lies in her household, which is her estate.
-on('died', (st, e) => {
+on('died', (st: State, e) => {
   const p = st.pawns[e.pawn];
   delete p.dower;
   delete p.morningGift;
@@ -218,7 +218,7 @@ function dissolving(st: State, hh: Household) {
 }
 // A widow who moves to another household takes her dower with her, paid by the one she leaves (after its journey is set out, so that
 // she bears what is laid: sim/journeys subscribes first)
-on('rehoused', (st, e) => {
+on('rehoused', (st: State, e) => {
   const p = st.pawns[e.a.id],
     n = e.old ? dowerOf(st, p.id, e.old) : 0;
   if (!(n > 0) || e.old.dissolved || e.old === e.hh || e.hh.dissolved) return;

@@ -71,14 +71,14 @@ const KINDS = {
     type: 'household',
     vital: true,
     // by the curb of a well, else at the water's edge
-    spot: (st, a, j) => {
+    spot: (st: State, a, j) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL
         ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
         : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
     },
     // the pawn has drunk; what it does next (its household's fetch, from there) is sim/drinking's, told by 'drank'
-    done: (st, j) => {
+    done: (st: State, j) => {
       drank(st, st.pawns[j.pawn], st.t, !!j.poor);
       emit(st, 'drank', j);
     },

@@ -28,36 +28,36 @@ import { headSkill, goodTargets } from './seasonal.ts';
 //   review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
 const ASKS = Object.freeze({ cap: 4, hears: 0.5, season: 2 });
 const TOLERANCE = 1e-9;
-const farmOf = (st, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
-const villageOf = (st, hh) => {
+const farmOf = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
+const villageOf = (st: State, hh) => {
   const f = farmOf(st, hh);
   return f ? f.village : null;
 };
-const live = (st, id) => !!st.households[id] && !st.households[id].dissolved;
+const live = (st: State, id) => !!st.households[id] && !st.households[id].dissolved;
 // A made good is asked for only where it is carried to the fair (where an ask is met): a good of FAIR.goods with a finite need.
 const traded = (good) => FAIR.goods.includes(good);
-const asksOf = (st) => st.asks || (st.asks = { open: {}, tally: {} });
-const tally = (st, good) => {
+const asksOf = (st: State) => st.asks || (st.asks = { open: {}, tally: {} });
+const tally = (st: State, good) => {
   const T = asksOf(st).tally;
   return T[good] || (T[good] = { asked: 0, met: 0, lapsed: 0 });
 };
-const listOf = (st, good) => {
+const listOf = (st: State, good) => {
   const O = asksOf(st).open;
   return O[good] || (O[good] = []);
 };
 // What the household holds of a good, and what it needs (sim/targets' rule); whether it can make the good where it lives (the place's
 // bound beyond the need: 0 where there is no shore, no pit or no pine in reach).
-const heldOf = (st, hh, good) => Targets.MADE.get(good).held(st, hh);
-const needOf = (st, hh, good) => Targets.need(st, hh, good);
-const canMake = (st, hh, good) =>
+const heldOf = (st: State, hh, good) => Targets.MADE.get(good).held(st, hh);
+const needOf = (st: State, hh, good) => Targets.need(st, hh, good);
+const canMake = (st: State, hh, good) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
 // The ask at index i of a good's list closes: met or lapsed.
-function close(st, good, i, how) {
+function close(st: State, good, i, how) {
   listOf(st, good).splice(i, 1);
   tally(st, good)[how]++;
 }
 // An ask still open: its household live, not a year old
-const stale = (st, a) => !live(st, a.household) || a.made + YEAR <= st.t;
+const stale = (st: State, a) => !live(st, a.household) || a.made + YEAR <= st.t;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
 function review(st: State, hh: Household) {
@@ -88,7 +88,7 @@ function review(st: State, hh: Household) {
   }
 }
 // The basis an ask is met on: a swap where the household has something to carry to the fair, else a gift.
-function basisOf(st, hh) {
+function basisOf(st: State, hh) {
   if ((hh.grain || 0) > 0 || (hh.tar || 0) > 0 || (hh.hides || 0) > 0) return 'swap';
   for (const x of hh.larder || []) if (x.n > TOLERANCE) return 'swap';
   return 'gift';
@@ -151,7 +151,7 @@ function read(st: State, plan, hh: Household, c) {
 }
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan, good) => (plan && plan.placed && plan.placed.goods[good]) || 0;
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   const plan = d.plan;
   if (plan.holder.type !== 'household') return;
   const hh = st.households[plan.holder.id];

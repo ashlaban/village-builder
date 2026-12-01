@@ -61,15 +61,15 @@ const KIND_LIST = ['mill', 'windmill'];
 const isMill = (fac) => fac.kind === 'mill' || fac.kind === 'windmill';
 const LOADS = () => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
-const free = (st, hh, good) => Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
+const free = (st: State, hh, good) => Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
 // What the village's households hold free of good, together.
-const freeOf = (st, hhs, good) => hhs.reduce((n, hh) => n + free(st, hh, good), 0);
+const freeOf = (st: State, hhs, good) => hhs.reduce((n, hh) => n + free(st, hh, good), 0);
 // The loads still wanting at the mill's site: MILL's less those carried there (village.mill.held).
 const wanting = (m, g) => Math.max(0, LOADS()[g] - ((m.held && m.held[g]) || 0));
 // The first load the mill's site still wants, or null.
 const lackOf = (m) => Object.keys(LOADS()).find((g) => wanting(m, g) > 1e-9) || null;
 // The household of hhs whose store holds the most of good free (one load at least), the first in the farms' order on a tie; or null.
-function fullest(st, hhs, good) {
+function fullest(st: State, hhs, good) {
   let best = null,
     n = 1 - 1e-9;
   for (const hh of hhs) if (free(st, hh, good) > n) ((n = free(st, hh, good)), (best = hh));
@@ -78,7 +78,7 @@ function fullest(st, hhs, good) {
 // The rock a pair of millstones can be hewn of from the loads laid at the green (village.mill.rock) and the households' heaps together
 // (the quern's kinds, the best grit first), or null.
 const laid = (m, rock) => (m && m.rock && m.rock[rock]) || 0;
-function stonesRock(st, hhs, m) {
+function stonesRock(st: State, hhs, m) {
   for (const rock of Goods.kindsOf('quern'))
     if (laid(m, rock) + freeOf(st, hhs, 'stone/' + rock) + 1e-9 >= MILL.stones) return rock;
   return null;
@@ -106,7 +106,7 @@ function speedOf(st: State, fac) {
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.
-function mayStand(st, t, ref) {
+function mayStand(st: State, t, ref) {
   if (ref.type !== 'village') return 'a mill is built by a village';
   const v = st.villages[ref.id],
     w = st.w;
@@ -119,9 +119,9 @@ function mayStand(st, t, ref) {
   return null;
 }
 const OPEN = new Set([B.MEADOW, B.HEATH, B.HILLS, B.BEACH]);
-const mayWater = (st, t, ref) =>
+const mayWater = (st: State, t, ref) =>
   mayStand(st, t, ref) || (st.w.river[t] ? null : 'a water mill stands on running water');
-const mayWind = (st, t, ref) =>
+const mayWind = (st: State, t, ref) =>
   mayStand(st, t, ref) ||
   (st.w.river[t] || !OPEN.has(st.w.biome[t]) || (st.w.trees && st.w.trees[t] > 0)
     ? 'a windmill stands on open land'
@@ -228,7 +228,7 @@ M_sim_registry.contribute({
   key: 'mill',
   label: 'A mill in reach',
   tunables: ['MILL.use'],
-  value: (st, c) => (inReach(st, c.hh) ? 1 : 0),
+  value: (st: State, c) => (inReach(st, c.hh) ? 1 : 0),
 });
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried
@@ -249,7 +249,7 @@ function hewn(st: State, v, by) {
 // the mill's site for its stone, timber and iron; the mill itself for a household's grain) ----
 // job: {village, from (the household), good ('stone/<rock>' for the millstones, 'stone', 'timber', 'iron', 'grain'), dest, use ('hew',
 // 'build' or 'grind'), n (a load's amount: 1, or the grain the household grinds a trip)}.
-function stillWanted(st, j) {
+function stillWanted(st: State, j) {
   const v = st.villages[j.village],
     m = v && v.mill;
   if (!m || v.dissolved) return false;
@@ -257,7 +257,7 @@ function stillWanted(st, j) {
   if (j.use === 'build') return !ownMill(st, v) && m.site === j.dest && wanting(m, j.good) >= 1 - 1e-9;
   return !!ownMill(st, v) && !((m.grist && m.grist[j.from]) > 1e-9);
 }
-function loadFree(st, j) {
+function loadFree(st: State, j) {
   const hh = st.households[j.from];
   if (!hh || hh.dissolved || !stillWanted(st, j)) return false;
   return j.use === 'grind'
@@ -304,21 +304,21 @@ function ground(st: State, hh: Household, fac) {
   if (n > 0) delete m.grist[hh.id];
   return n;
 }
-const flourLow = (st, hh) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
+const flourLow = (st: State, hh) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
 const carried = (K, key, words, look) =>
   M_sim_methods.carry(K, key, {
     look,
     words,
-    deliver: (st, j, hh, f, a) => loadLaid(st, j, a.load),
+    deliver: (st: State, j, hh, f, a) => loadLaid(st, j, a.load),
     name: 'to the mill',
     op: 'take',
     source: true,
     why: 'nothing free to carry',
     to: 'dest',
-    run: (st, j, g, at, a) => {
+    run: (st: State, j, g, at, a) => {
       a.load = loadTaken(st, j);
     },
-    met: (st, g) => (g.job.made || 0) > 0,
+    met: (st: State, g) => (g.job.made || 0) > 0,
   });
 const KINDS = {
   hewMillstones: {
@@ -336,7 +336,7 @@ const KINDS = {
     craft: 'stonework',
     spot: onTile('millstones'),
     urgency: () => MILL.urgency.hew,
-    done: (st, j, hh, c, by) => {
+    done: (st: State, j, hh, c, by) => {
       hewn(st, st.villages[j.village], by);
     },
   },
@@ -369,7 +369,7 @@ const KINDS = {
     urgency: () => MILL.urgency.grind,
     // while the household has a mill in reach, grain above its seed reserve, none lying at the mill and flour for less than MILL.low
     // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       const fac = millFor(st, hh, f);
       if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
       const m = st.villages[fac.owner.id].mill;
@@ -402,12 +402,12 @@ const KINDS = {
     spot: onTile('mill'),
     urgency: () => MILL.urgency.grind,
     // the grain carried there ground: the flour in the hand, carried home
-    make: (st, a, j, n, hh) => {
+    make: (st: State, a, j, n, hh) => {
       const fac = st.facilities[j.mill];
       a.load = fac && hh ? ground(st, hh, fac) : 0;
     },
     // while the household's grain lies at its mill
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       const fac = millFor(st, hh, f),
         m = fac && st.villages[fac.owner.id].mill;
       if (m && m.grist && m.grist[hh.id] > 1e-9) post(`grindAtMill:h${hh.id}`, fac.tile, { farm: f, mill: fac.id });
@@ -417,11 +417,14 @@ const KINDS = {
 carried(KINDS.millstuff, 'millstuff', 'Carrying loads for the mill', 'basket');
 carried(KINDS.millgrain, 'millgrain', 'Carrying grain to the mill', 'sack');
 for (const K of [KINDS.millstuff, KINDS.millgrain])
-  Object.assign(K, { places: { dest: (st, g) => g.job.dest }, can: { source: (st, g) => loadFree(st, g.job) } });
+  Object.assign(K, {
+    places: { dest: (st: State, g) => g.job.dest },
+    can: { source: (st: State, g) => loadFree(st, g.job) },
+  });
 M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   look: 'sack',
   words: 'Carrying the flour home',
-  deliver: (st, j, hh, f, a) => Stores.put(st, hh, 'flour', a.load, 'grind'),
+  deliver: (st: State, j, hh, f, a) => Stores.put(st, hh, 'flour', a.load, 'grind'),
 });
 // A village's work (asked at the village, sim/kinds ASK) while it wants a mill and has none: before its millstones, a load of their
 // rock carried to the green from the fullest heap, and the hewing there once both loads lie; after, a load the site still wants carried

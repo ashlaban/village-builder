@@ -45,7 +45,7 @@ M_sim_eventkinds.eventKinds('sim/expansion', {
 
 const homeSiteOf = M_sim_cottageplan.homeSite;
 // The site of household hh's farm's own cottage under way (sim/sites farmSite, VB-1937), or null.
-const homeSite = (st, hh) => (hh.farmstead === null ? null : homeSiteOf(st, hh.farmstead));
+const homeSite = (st: State, hh) => (hh.farmstead === null ? null : homeSiteOf(st, hh.farmstead));
 
 const MAX_PLOTS = 2,
   REACH = 6,
@@ -282,7 +282,7 @@ function startPlot(st: State, v, intended, by = null, site = findSite(st, v)) {
 }
 // The next plot's number in village v: one past the highest of its plots built and under way, so no two live plots share one (a
 // household's plot given up leaves no gap to be numbered twice while it stands).
-function plotNumber(st, v) {
+function plotNumber(st: State, v) {
   let n = -1;
   for (const p of v.plots) n = Math.max(n, p.id);
   for (const p of livePlots(st, v)) n = Math.max(n, p.plot);
@@ -305,18 +305,18 @@ function handToVillage(st: State, plot, why) {
 }
 // The verb plotToVillage (sim/commands, below this module, tells it by an event): household d.household's plot d.plan passes to its
 // village (the head gives it up, the household dissolves, its heir cannot take it).
-on('plotToVillage', (st, d) => {
+on('plotToVillage', (st: State, d) => {
   const plot = Projects.projectsOf(st, 'household', d.household).find((p) => p.id === d.plan);
   if (plot) handToVillage(st, plot, d.why);
 });
 // A head's farm for its heir (VB-255): the verb heirFarm (sim/commands, below this module, tells it by an event) begins the plot as
 // the household's project.
-on('heirFarm', (st, d) => {
+on('heirFarm', (st: State, d) => {
   startPlot(st, st.villages[d.village], d.heir, d.by);
 });
 // A plot asked for at the moving round and granted (the basis `land`, sim/farmclaims; VB-692): begun for the asker at the site the
 // round found, or, with none named, at one found now.
-on('plotGranted', (st, d) => {
+on('plotGranted', (st: State, d) => {
   const v = st.villages[d.village];
   startPlot(st, v, d.pawn, null, d.site || findSite(st, v));
 });
@@ -413,14 +413,14 @@ const plotted = (KINDS) =>
       const own = KINDS[k].done;
       return [
         k,
-        { ...KINDS[k], done: (st, j, hh, c, by) => (j.plot ? finishStep(st, j) : own && own(st, j, hh, c, by)) },
+        { ...KINDS[k], done: (st: State, j, hh, c, by) => (j.plot ? finishStep(st, j) : own && own(st, j, hh, c, by)) },
       ];
     }),
   );
 // A household's own step of felling or grubbing is done (VB-786: a settler's first field and its house on a forest site, sim/fieldplans
 // fellSteps): felling takes the trees, as a plot's does, its timber to the household's cottage walls while it lives in a booth (3 loads a
 // tree, VB-328), else to its woodpile; grubbing turns the wood into meadow. The plan's next step opens.
-function finishOwnClearing(st, j, hh) {
+function finishOwnClearing(st: State, j, hh) {
   const plan = Projects.onProject(st, j);
   if (!plan || !hh) return;
   const w = st.w,
@@ -464,8 +464,8 @@ const KINDS = {
     // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
     // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
     project: true,
-    worked: (st, j) => j.farm && workStake(st, j),
-    done: (st, j, hh) => {
+    worked: (st: State, j) => j.farm && workStake(st, j),
+    done: (st: State, j, hh) => {
       const plan = Projects.onProject(st, j);
       if (!plan) return;
       if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishFell(st, j.farm, hh, plan);
@@ -490,8 +490,8 @@ const KINDS = {
     // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
     // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
     project: true,
-    worked: (st, j) => j.farm && workStake(st, j),
-    done: (st, j, hh) => {
+    worked: (st: State, j) => j.farm && workStake(st, j),
+    done: (st: State, j, hh) => {
       const plan = Projects.onProject(st, j);
       if (!plan) return;
       if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishGrub(st, j.farm, hh, plan);

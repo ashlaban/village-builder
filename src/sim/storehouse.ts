@@ -22,9 +22,9 @@ import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 // timber in, none under way; beside any other project (VB-1668), as the byre.
 const storehouseWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'storehouse');
 declare('storehouse', {
-  why: (st, hh) => storehouseWhy(st, hh),
-  begin: (st, hh, f) => Fac.stepsOn(st, 'storehouse', f),
-  made: (st, hh, f, plan) => Fac.foundOn(st, 'storehouse', f, plan),
+  why: (st: State, hh) => storehouseWhy(st, hh),
+  begin: (st: State, hh, f) => Fac.stepsOn(st, 'storehouse', f),
+  made: (st: State, hh, f, plan) => Fac.foundOn(st, 'storehouse', f, plan),
 });
 const KINDS = stageKinds(
   { go: 'Going to build the storehouse', label: 'Storehouse', spot: 'storehouse', hours: BUILD.storehouse.hours },
@@ -58,7 +58,7 @@ const noStorehouse = (st: State, f) => Fac.raze(st, f, 'storehouse');
 const storehouseHad = (f) => f.camp === undefined;
 // On load (sim/saves, VB-1945; VB-1911): an older save's farmstead.barn, .byre and .storehouse as facilities of their farms; one with no
 // record of its storehouse reads as having it unless landed by hand (VB-1898), of its barn as having none
-const outbuildingsLoaded = (st) =>
+const outbuildingsLoaded = (st: State) =>
   M_sim_facilityrecords.outbuildingsLoaded(st, (f, kind) => kind === 'storehouse' && storehouseHad(f));
 VB.migration(80, outbuildingsLoaded);
 export { KINDS, storehouseWhy, grainLoss, storeLoss, seedStorehouses, noStorehouse, storehouseHad };

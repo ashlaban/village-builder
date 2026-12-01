@@ -13,9 +13,9 @@ import * as Stores from './stores.ts';
 // save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
 const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
 const held = (hh) => hh.pots || 0;
-const freeWood = (st, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
+const freeWood = (st: State, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
 const wants = (hh: Household) => held(hh) < POTS.want;
-const canFire = (st, hh) => (hh.clay || 0) >= 1 && freeWood(st, hh) >= 1;
+const canFire = (st: State, hh) => (hh.clay || 0) >= 1 && freeWood(st, hh) >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
   const n = held(hh);
@@ -68,11 +68,11 @@ const KINDS = {
     craft: 'pottery',
     spot: onTile('kiln'),
     urgency: () => POTS.urgency,
-    done: (st, j, hh) => {
+    done: (st: State, j, hh) => {
       fired(st, hh);
     },
     // while the household holds a load of clay and one of wood and fewer than POTS.want pots
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (wants(hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
     },
   },

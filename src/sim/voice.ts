@@ -35,11 +35,11 @@ import * as Levies from './levies.ts';
 // @state pawn.voiced: absent, or the game day the pawn last asked its head for leave of its own accord (VOICE.days). Written only here.
 
 const { VOICE } = Grants;
-const today = (st) => Math.floor(st.t / DAY);
-const endOfWork = (st) => today(st) * DAY + WORK[1];
+const today = (st: State) => Math.floor(st.t / DAY);
+const endOfWork = (st: State) => today(st) * DAY + WORK[1];
 const { grantOf, startOf } = Grants;
 // The household pawn id is a member of with a head other than itself, or null
-function homeOf(st, id) {
+function homeOf(st: State, id) {
   const p = st.pawns[id],
     hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
   return hh && !hh.dissolved && hh.farmstead !== null && hh.holder !== null && hh.holder !== id ? hh : null;
@@ -71,7 +71,7 @@ function wanted(st: State, hh: Household, id, c) {
 }
 // Does the head's estimate want pawn id's hours on a day ahead, `day`: a task of the household whose window closes within VOICE.closing
 // days of it (its day for that day is not made yet). One pass over the household's tasks.
-function wantedAhead(st, hh, day, c) {
+function wantedAhead(st: State, hh, day, c) {
   const at = cal(day * DAY + WORK[0]),
     then = at.season * SEASON_DAYS + at.sday;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -82,10 +82,10 @@ function wantedAhead(st, hh, day, c) {
   return null;
 }
 // The head's own leaning toward member id, by its opinion of the member and its own diligence (no draw)
-const leaning = (st, h, id) =>
+const leaning = (st: State, h, id) =>
   VOICE.base + opinionOf(st, h, id) - VOICE.diligence * (traitOf(st, h, 'diligence') - 0.5) * 2 > 0;
 // Would head h give member id leave on game day `day` (default today): by its day, else by its leaning.
-function willing(st, h, id, c, day = today(st)) {
+function willing(st: State, h, id, c, day = today(st)) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   if (day === today(st) ? wanted(st, hh, id, c) : wantedAhead(st, hh, day, c)) return false;
@@ -93,7 +93,7 @@ function willing(st, h, id, c, day = today(st)) {
 }
 // Would head h lighten member id's levy by `hours` a day for the rest of the season: no where its season, from today, would not fit
 // by its weekly comparison less them (sim/levies fitsLess), else by its leaning.
-function lightens(st, h, id, hours, c) {
+function lightens(st: State, h, id, hours, c) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   return Levies.fitsLess(st, hh, id, hours, c) && leaning(st, h, id);
@@ -101,7 +101,7 @@ function lightens(st, h, id, hours, c) {
 
 // ---- the head's grant (VB-1763; design.md, The levy and own hours: Grant and ask) ----
 // Grants of household hh's plan of a season or a day past, or of a pawn no longer its member, dropped.
-function prune(st, hh, G) {
+function prune(st: State, hh, G) {
   const today = Math.floor(st.t / DAY),
     key = Grants.seasonKey(cal(st.t)),
     member = (id) => st.pawns[id] && st.pawns[id].died === null && st.pawns[id].household === hh.id;
@@ -110,7 +110,7 @@ function prune(st, hh, G) {
 }
 // At every review of a household's plan, after its budget (sim/levies, whose listener comes first; a grant past counts in no
 // budget): its grants past dropped.
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.plan.holder.type !== 'household' || !d.plan.grants) return;
   const hh = st.households[d.plan.holder.id];
   if (!hh.dissolved) prune(st, hh, d.plan.grants);
@@ -203,20 +203,20 @@ function grant(st: State, head, id, terms, contract = false) {
 }
 // grant: the verb (3.6): the head lowers a member's levy, a standing grant or a dated one (grantWhy's terms as args).
 register('grant', {
-  check: (st, c) => grantWhy(st, c.actor, c.target, c.args),
-  run: (st, c) => {
+  check: (st: State, c) => grantWhy(st, c.actor, c.target, c.args),
+  run: (st: State, c) => {
     grant(st, c.actor, c.target, c.args, c.args.term === true);
   },
 });
 // ---- the basis `leave` ----
 // The day and the grant's terms an ask of leave o names: {day, days, from, with}; from now when its hour has passed.
-function termsOf(st, o) {
+function termsOf(st: State, o) {
   const w = o.wants,
     from = Math.max(st.t, w.from),
     day = Math.floor(from / DAY);
   return { day, days: w.days === undefined ? 1 : w.days, from, with: Number.isInteger(w.with) ? w.with : null };
 }
-const words = (st, o) =>
+const words = (st: State, o) =>
   `an ask of leave by ${fullName(st.pawns[o.from])}${
     o.wants.days > 1
       ? ` for ${o.wants.days} days`
@@ -227,7 +227,7 @@ const words = (st, o) =>
 // Why the ask o may not be made, or its own fields: the asker is a member of working age of the asked's household, not its head, at
 // home for leave today; within a working day, from now, an hour named or a day ahead's start, of the terms its head could grant
 // (sim/levies grantWhy: of one levied, whole days for several, overlapping no leave of its).
-function check(st, o) {
+function check(st: State, o) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${o.from}'s household`;
   const p = st.pawns[o.from];
@@ -247,7 +247,7 @@ function check(st, o) {
 }
 VB.counter('leaveGiven', 'Leaves given by a head (sim/voice, VB-1555)');
 // A yes: the head's dated grant (sim/levies grant), begun at once when its hour is now
-function settle(st, o) {
+function settle(st: State, o) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return 'the head has changed';
   const r = grant(st, o.to, o.from, termsOf(st, o));
@@ -258,7 +258,7 @@ function settle(st, o) {
 }
 VB.counter('leaveRefused', 'Asks of leave refused by a head (sim/voice, VB-1555)');
 // A no: the member remembers it (design.md: a no is a memory of the member's); told only where the player is one of the two
-function refused(st, o, no) {
+function refused(st: State, o, no) {
   VB.count.leaveRefused++;
   if (living(st, o.from) === null && living(st, no.by) === null) remember(st, o.from, no.by, 'refusedUs');
   const me = st.player ? st.player.pawn : null;
@@ -275,16 +275,16 @@ Offers.basis('leave', {
   books: 'nothing',
   wait: () => VOICE.wait,
   check,
-  answers: (st, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st, o) => willing(st, o.to, o.from, cal(st.t), termsOf(st, o).day),
+  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
+  weigh: (st: State, o) => willing(st, o.to, o.from, cal(st.t), termsOf(st, o).day),
   settle,
   refused,
   what: words,
 });
 // ---- the basis `lighter` (VB-1763): a standing grant of wants.hours a day off the member's levy for the rest of this season ----
-const lighterWords = (st, o) => `an ask of a lighter levy by ${fullName(st.pawns[o.from])}`;
+const lighterWords = (st: State, o) => `an ask of a lighter levy by ${fullName(st.pawns[o.from])}`;
 const BASES_WORDS = { leave: words, lighter: lighterWords };
-function lighterCheck(st, o) {
+function lighterCheck(st: State, o) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${o.from}'s household`;
   const w = o.wants;
@@ -298,9 +298,9 @@ Offers.basis('lighter', {
   books: 'nothing',
   wait: () => VOICE.wait,
   check: lighterCheck,
-  answers: (st, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st, o) => lightens(st, o.to, o.from, o.wants.hours, cal(st.t)),
-  settle: (st, o) => {
+  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
+  weigh: (st: State, o) => lightens(st, o.to, o.from, o.wants.hours, cal(st.t)),
+  settle: (st: State, o) => {
     const hh = homeOf(st, o.from);
     if (!hh || hh.holder !== o.to) return 'the head has changed';
     const r = grant(st, o.to, o.from, { hours: o.wants.hours });
@@ -344,7 +344,7 @@ function begin(st: State, id) {
 // A pawn's own reason to ask, and whom it means to visit: it courts (the one it courts), or it has not visited near kin or a close friend
 // for VOICE.days (pawn.sat, sim/pastimes) and has someone in its village to visit (sim/pastimes someoneToVisit); and it has not asked
 // of its own accord in VOICE.days. [true, the one it means or null], or null for no reason.
-function reason(st, p, day) {
+function reason(st: State, p, day) {
   if (Number.isInteger(p.voiced) && day - p.voiced < VOICE.days) return null;
   if (Number.isInteger(p.courting)) return p.courting;
   if (Number.isInteger(p.sat) && day - p.sat < VOICE.days) return null;
@@ -356,7 +356,7 @@ VB.counter(
 );
 // After the morning's allotment: each member of working age, not the head nor the played pawn on its own commands, whom the day gave
 // work and who has a reason, asks its head for the afternoon (VOICE.from). A pass over the living a day (members x 1 a day, a few lookups each).
-function morning(st) {
+function morning(st: State) {
   const day = today(st),
     from = day * DAY + VOICE.from;
   for (const id of st.liveHouseholds) {
@@ -427,7 +427,7 @@ function lighter(st: State, hh: Household, c) {
     askLighter(st, pid, VOICE.lighter);
   }
 }
-on('seasonJudged', (st, d) => lighter(st, d.hh, d.c));
+on('seasonJudged', (st: State, d) => lighter(st, d.hh, d.c));
 VB.counter('lighterAsked', 'Asks of a lighter levy made by a member of its head (sim/voice, VB-1763)');
 // Pawn id asks its head a lighter levy of `hours` a day for the rest of the season: the verb ask, by its own rule (source 'pawn').
 function askLighter(st: State, id, hours) {
@@ -445,9 +445,9 @@ function askLighter(st: State, id, hours) {
 // ---- the basis `duty` (VB-1556): a member asks its head for a type of recurring work without a window as its own ----
 // @state pawn.dutied: absent, or the game day the pawn was last seen holding a duty (the morning's look); pawn.dutyAsked: absent, or the
 //   game day it last asked for a duty of its own accord (once a season, VOICE.dutyDays). Written only here.
-const dutyWords = (st, o) => `an ask of the ${o.wants.duty} duty by ${fullName(st.pawns[o.from])}`;
+const dutyWords = (st: State, o) => `an ask of the ${o.wants.duty} duty by ${fullName(st.pawns[o.from])}`;
 BASES_WORDS.duty = dutyWords;
-function dutyCheck(st, o) {
+function dutyCheck(st: State, o) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${o.from}'s household`;
   if (age(st, st.pawns[o.from]) < CHILD.from) return `${fullName(st.pawns[o.from])} is too young for a duty`;
@@ -474,9 +474,9 @@ Offers.basis('duty', {
   books: 'nothing',
   wait: () => VOICE.wait,
   check: dutyCheck,
-  answers: (st, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st, o) => dutyWilling(st, o.to, o.from, o.wants.duty),
-  settle: (st, o) => {
+  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
+  weigh: (st: State, o) => dutyWilling(st, o.to, o.from, o.wants.duty),
+  settle: (st: State, o) => {
     const hh = homeOf(st, o.from);
     if (!hh || hh.holder !== o.to) return 'the head has changed';
     if (!dutyTypes().has(o.wants.duty)) return 'no such duty';
@@ -485,7 +485,7 @@ Offers.basis('duty', {
     return true;
   },
   // a no is a memory of the member's; no line in the village's log (a duty asked is a small matter, a leave a larger)
-  refused: (st, o, no) => {
+  refused: (st: State, o, no) => {
     VB.count.dutyRefused++;
     if (living(st, o.from) === null && living(st, no.by) === null) remember(st, o.from, no.by, 'refusedUs');
   },
@@ -507,7 +507,7 @@ function askDuty(st: State, id, type) {
 // The morning's look at household hh: those holding a duty are marked (pawn.dutied); each member of working age, not the head nor on
 // its own commands, that holds none and has held none for a season (VOICE.dutyDays) and has not asked for one in that time, asks for the type
 // it is most skilled at, where its head would give it (the lower type on a tie). A pass over the members and the duties.
-function dutyLook(st, hh, day) {
+function dutyLook(st: State, hh, day) {
   if (!VOICE.duties) return; // off until Kim's answer on duties (sim/day SWITCH.duties, VB-1771): given, they raised the hunger of a populous run
   const plan = planOf(st, 'household', hh.id);
   if (!plan || !plan.ahead) return;

@@ -36,7 +36,7 @@ M_sim_eventkinds.eventKinds('sim/green', {
 // A lone farm's village follows its house (VB-1667): in a village of one farm and no green, its centre is that farm's house (sim/layout
 // seeds it so); when the house moves (sim/camp's placing), the centre moves with it, the old tile free to graze and farm again, the
 // village's wood reckoned again from the new centre, and its next meeting claims outland round it (sim/territory claimOutland).
-on('houseMoved', (st, { f, from }) => {
+on('houseMoved', (st: State, { f, from }) => {
   const v = st.villages[f.village];
   if (v.green || v.farmsteads.length !== 1 || v.center !== from) return;
   v.center = f.house;
@@ -61,7 +61,7 @@ const wanted = (st: State, v) => !v.green && (!!greenOf(st, v) || houses(st, v).
 // Ground a green may lie on: open meadow or heath, not water or a river's course, not in use (a house, field, meadow, plot), not in the
 // village's wood, and land the village may take in (its outland, or wilderness nobody claims; sim/territory).
 const OPEN = new Set([B.MEADOW, B.HEATH]);
-const open = (st, v, t, wood) => {
+const open = (st: State, v, t, wood) => {
   const w = st.w;
   return (
     OPEN.has(w.biome[t]) &&
@@ -144,9 +144,9 @@ function laidOut(st: State, v, plan) {
   );
 }
 // The open step done: told to the village's plan (sim/plans advances it).
-const stepDone = (st, v, plan) => emit(st, 'stepDone', { type: 'village', id: v.id, plan });
+const stepDone = (st: State, v, plan) => emit(st, 'stepDone', { type: 'village', id: v.id, plan });
 // The green cleared: open ground that the ways cross (sim/paths: no path wears on it; sim/routes walk it as meadow).
-function cleared(st, j) {
+function cleared(st: State, j) {
   const v = st.villages[j.village],
     plan = greenOf(st, v);
   if (!plan || plan.steps[plan.open] !== j.step) return;
@@ -164,7 +164,7 @@ function cleared(st, j) {
 }
 // A load of stone laid at the green: the well's, or, once it has all it takes, left lying on the green (stones in the ground, which a
 // meadow keeps; never more than a tile holds).
-function stoneLaid(st, j) {
+function stoneLaid(st: State, j) {
   const s = j.step;
   if (s.brought < stoneOf(s)) s.brought++;
   else {
@@ -173,7 +173,7 @@ function stoneLaid(st, j) {
   }
 }
 // A load taken off a household's heap for the well, at its house: 1, or 0 when the heap no longer holds one free, or the well has its stone.
-const stoneFree = (st, j) => {
+const stoneFree = (st: State, j) => {
   const hh = st.households[j.from],
     s = j.step;
   return (
@@ -183,13 +183,13 @@ const stoneFree = (st, j) => {
     Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= 1
   );
 };
-function stoneTaken(st, j) {
+function stoneTaken(st: State, j) {
   if (!stoneFree(st, j)) return 0;
   Stores.take(st, st.households[j.from], 'stone', 1, 'well');
   return 1;
 }
 // The well dug and lined with its stone.
-function dug(st, j) {
+function dug(st: State, j) {
   const v = st.villages[j.village],
     plan = greenOf(st, v);
   if (!plan || plan.steps[plan.open] !== j.step) return;
@@ -197,7 +197,7 @@ function dug(st, j) {
 }
 // The sweep raised: the village has its green and well from now, its centre on the green (its farms may draw there, sim/water; the map
 // draws the green, the sweep and the village's name there).
-function raised(st, j) {
+function raised(st: State, j) {
   const v = st.villages[j.village],
     plan = greenOf(st, v);
   if (!plan || plan.steps[plan.open] !== j.step) return;
@@ -213,7 +213,7 @@ function raised(st, j) {
   stepDone(st, v, plan);
 }
 // The households whose heaps hold stone the well may take, most first, then by id.
-function heaps(st, v) {
+function heaps(st: State, v) {
   const out = [];
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id],
@@ -247,7 +247,7 @@ function greenWork(st: State, v, at, c, post) {
   post(`${s.kind}:v${v.id}`, s.place, { village: v.id, step: s, hours: s.hours }, s.kind, own);
 }
 // Where the pawn stands at the green's work: round the tile's middle, the well a little below it (where the page draws the sweep).
-const spot = (dy) => (st, a, j) => [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + dy + a.oy * 0.3];
+const spot = (dy) => (st: State, a, j) => [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + dy + a.oy * 0.3];
 // The job kinds (sim/kinds takes them in), a village duty (ROLES' `duty`, sim/roles).
 const KINDS = {
   green: {
@@ -319,19 +319,19 @@ const KINDS = {
 M_sim_methods.carry(KINDS.wellstone, 'wellstone', {
   look: 'basket',
   words: 'Carrying stone to the well',
-  deliver: (st, j) => stoneLaid(st, j),
+  deliver: (st: State, j) => stoneLaid(st, j),
   name: 'to the well',
   op: 'take',
   source: true,
   why: 'no stone free on the heap',
   to: 'well',
-  run: (st, j, g, at, a) => {
+  run: (st: State, j, g, at, a) => {
     a.load = stoneTaken(st, j);
   },
-  met: (st, g) => (g.job.made || 0) > 0,
+  met: (st: State, g) => (g.job.made || 0) > 0,
 });
 Object.assign(KINDS.wellstone, {
-  places: { well: (st, g) => g.job.dest },
-  can: { source: (st, g) => stoneFree(st, g.job) },
+  places: { well: (st: State, g) => g.job.dest },
+  can: { source: (st: State, g) => stoneFree(st, g.job) },
 });
 export { KINDS, greenWork, greenOf, greenSite, greenProject, laidOut, wanted, houses };

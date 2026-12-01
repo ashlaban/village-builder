@@ -191,7 +191,7 @@ function twoVillages(w, rand, comp, center, minLand) {
 // the tile its head would pick (sim/fieldplans pickField). With `hand` (a
 // player who plans by hand; Kim, 24 Nov 2026: "begin with nothing under way") nothing is: no field, no shelter, no cottage; the farm is
 // a camp (sim/camp, VB-1655) until its head places the farmstead by its plan.
-function landAlone(st, hand = false) {
+function landAlone(st: State, hand = false) {
   const hh = st.households[0],
     f = st.farmsteads[hh.farmstead],
     field = hand ? -1 : pickField(st, f, hh);
@@ -828,7 +828,7 @@ function makeState(
 // rye course was sown last autumn (day 3) and stands; each other crop's seed is what its household's fields sow with it next
 // (sim/hunger, seedNeed), and a crop of the rotation no field sows keeps a field's seed. `keyFor(farm)`: its rotation, or null to leave
 // the farm as it is. `trim`: barley is a year's food and the seed its own fields sow, no more (a populous farm's fields are all barley's before).
-function giveCrops(st, keyFor, trim = false) {
+function giveCrops(st: State, keyFor, trim = false) {
   const c = cal(st.t),
     sownDoy = 2 * SEASON_DAYS + 2, // autumn day 3, the last before the start (this year's at a winter start, VB-2120)
     sown = c.day - c.doy + sownDoy - (c.doy >= sownDoy ? 0 : 4 * SEASON_DAYS);
@@ -881,7 +881,7 @@ function drawRotation(w, rand, centre, farms) {
   return u > 0.65 ? 'oats' : 'every';
 }
 // The test switch (VB-350; tools/sim.js and tools/balance.js --rye): every village is given rye and farms in three courses.
-const giveRye = (st) => giveCrops(st, () => 'three');
+const giveRye = (st: State) => giveCrops(st, () => 'three');
 // places: what was placed by hand, for the 'manual' scenario (seedManual). opts: {rye} (giveRye), {site} (solo: the tile chosen), {hand}
 // (solo: no field begun at the landing, VB-1651).
 function seed(w: World, seedNum, scenario = 'founders', places = null, opts = null) {
@@ -914,7 +914,7 @@ function seedAt(w, seedNum, scenario, opts) {
 // START_DAYS game days of winter to spring besides, so that what it carries to the harvest stands as it did. Its hay has the days of
 // winter left already (sim/herds startHay); its wood is as it was (measured 29 Nov, seed 7: no household cold or short of wood over
 // the 8 days).
-function winterStores(st) {
+function winterStores(st: State) {
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
     if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + START_DAYS * dailyNeed(st, hh);

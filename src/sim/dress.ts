@@ -39,7 +39,7 @@ function mend(st: State, p, hh: Household) {
   return true;
 }
 // The household's planning day (sim/plans' planReviewed, why 'day'): the head first, then the grown, then the children.
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id];
   if (hh.dissolved || !hh.cloth || Stores.heldOf(hh, 'cloth') < 1) return;

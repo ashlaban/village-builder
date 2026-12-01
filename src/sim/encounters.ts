@@ -17,7 +17,7 @@ const fit = (n) => {
 };
 // Up to `sample` of the n pawns in the cell lists `lists` (indexes into `out`), drawn on the talk stream; all of them when there are at
 // most sample + 1. Each drawn pawn not yet seen, not talking this hour (busy[id] === round) and passing ok(near, a, b, lim) goes into `found`.
-function draw(st, a, near, sample, n, busy, round, found, ok, lim) {
+function draw(st: State, a, near, sample, n, busy, round, found, ok, lim) {
   const out = near.out;
   const draws = n <= sample + 1 ? n : sample;
   for (let d = 0; d < draws; d++) {
@@ -75,8 +75,8 @@ const callerRule = (fn) => {
   callerAt = fn;
 };
 const atOccasion = (a) => a.occasion !== null && a.path === null;
-const standing = (st, a, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
-const occasionOf = (st, id) => {
+const standing = (st: State, a, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
+const occasionOf = (st: State, id) => {
   for (const o of st.occasions) if (o.id === id) return o;
   return null;
 };
@@ -88,11 +88,11 @@ const ENCOUNTERS = {
   // the members inside a house, and its callers at the door (VB-1559): a pawn inside draws from its housemates inside and those who
   // sit at its door on a visit (one standing at an occasion is there, not at home); a caller draws from the members inside
   house: {
-    present: (st, hh, near) =>
+    present: (st: State, hh, near) =>
       hh.members
         .filter((m) => atHome(st, st.agents[m]))
         .concat(near ? (near.calls.get(hh.id) || []).map((c) => c.id) : []),
-    sample(st, a, near, busy, round, found) {
+    sample(st: State, a, near, busy, round, found) {
       const hh = st.households[st.pawns[a.id].household];
       if (hh) {
         inside(st, hh, a.id, busy, round, found);
@@ -107,8 +107,8 @@ const ENCOUNTERS = {
   // those outdoors within `size` (30) map units in x and y, in cells of that size: up to T.sample drawn from the cells about the pawn
   outdoors: {
     size: 30,
-    present: (st, near) => near.out,
-    sample(st, a, near, busy, round, found) {
+    present: (st: State, near) => near.out,
+    sample(st: State, a, near, busy, round, found) {
       const S = near.size;
       look++;
       seen[a.id] = look;
@@ -123,8 +123,8 @@ const ENCOUNTERS = {
   pasture: {
     reach: 120,
     draws: 8,
-    present: (st, near) => near.herders.list.map((n) => near.out[n]),
-    sample(st, a, near, busy, round, found) {
+    present: (st: State, near) => near.herders.list.map((n) => near.out[n]),
+    sample(st: State, a, near, busy, round, found) {
       const P = ENCOUNTERS.pasture;
       draw(st, a, near, P.draws, around(near.herders, near, a), busy, round, found, calling, P.reach);
       return P.mix;
@@ -139,8 +139,8 @@ const ENCOUNTERS = {
     draws: 8,
     mix: 0.2,
     kinds: { ale: ALE_EVENING, rite: RITE, gathering: GATHERING }, // their mix: 0.5 at an ale evening, 0.2 at the rite (VB-522)
-    present: (st, id) => present(st, id),
-    sample(st, a, near, busy, round, found) {
+    present: (st: State, id) => present(st, id),
+    sample(st: State, a, near, busy, round, found) {
       const O = ENCOUNTERS.occasion,
         o = occasionOf(st, a.occasion);
       if (!o) return O.mix;
@@ -159,7 +159,7 @@ const ENCOUNTERS = {
       const k = O.kinds[o.kind];
       return k && k.mix !== undefined ? k.mix : O.mix;
     },
-    said: (st, id, by) => said(st, id, by),
+    said: (st: State, id, by) => said(st, id, by),
   },
 };
 
@@ -171,7 +171,7 @@ VB.counter(
 // GATHERING.contacts it had no tie with, a day of the gathering (o.fresh[id], saved with the occasion, the day's count). `capped` takes out of
 // `found` the strangers to pawn id once it or they have met their share (sim/occasions counts the contacts, at each 'talked').
 // Reads and counts only the pawns present, at most O.draws a talk (rule 2).
-function capped(st, id, o, found) {
+function capped(st: State, id, o, found) {
   const f = o.fresh,
     mine = f ? f[id] || 0 : 0,
     ties = st.pawns[id].ties;
@@ -184,7 +184,7 @@ function capped(st, id, o, found) {
   found.length = k;
 }
 // The members of household hh at home, but pawn `but`, into `found`: not one standing at an occasion, nor one talking this hour.
-function inside(st, hh, but, busy, round, found) {
+function inside(st: State, hh, but, busy, round, found) {
   for (const m of hh.members)
     if (m !== but && atHome(st, st.agents[m]) && !atOccasion(st.agents[m]) && busy[m] !== round)
       found.push(st.agents[m]);

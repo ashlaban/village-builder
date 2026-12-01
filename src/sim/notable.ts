@@ -60,7 +60,7 @@ const NOTABLE = {
 const HUNGER = new Set(['hunger', 'starvation', 'thirst', 'cold']);
 // Did the dead pawn of a `died` event hold the household it died in. Read from the kin index, which keeps a household under every holder
 // it has had since the run was seeded or loaded: right for a death of this session, false for one a loaded save had already passed on.
-function heldAtDeath(st, ev) {
+function heldAtDeath(st: State, ev) {
   if (ev.household === undefined || st.pawns[ev.pawn].retired) return false;
   return (index(st).holds.get(ev.pawn) || []).includes(ev.household);
 }
@@ -98,7 +98,7 @@ const CHRONICLE = {
 // the record, read from either end: no second record is made for the farm left.
 const movedAt = (e, farm) =>
   e.kind === 'joined' && e.fromFarm !== undefined && (e.farm === farm || e.fromFarm === farm);
-function moveLine(st, e, farm) {
+function moveLine(st: State, e, farm) {
   const who = fullName(st.pawns[e.pawn]),
     to = st.farmsteads[e.farm].name,
     from = st.farmsteads[e.fromFarm].name,
@@ -138,7 +138,7 @@ const foldKind = (ev) => (helpIn(ev) ? 'received' : ev.kind);
 const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
 // Fold the rows of a chronicle (newest first), from the newest, until `limit` lines are made: a row {ev (the newest it holds), text, note,
 // fold (the rows it holds, newest first, when it folds two or more)}. Rows left over are counted in `rest`. The view's: the record is as it was.
-function foldRows(st, rows, limit) {
+function foldRows(st: State, rows, limit) {
   const out = [];
   let i = 0;
   for (; i < rows.length && out.length < limit; i++) {
@@ -183,7 +183,7 @@ function foldRows(st, rows, limit) {
   return out;
 }
 // A birth or a death of a child of pawn `id`, read from the child's father: the birth names the mother (`other`), not the father.
-const childOf = (st, e, id) =>
+const childOf = (st: State, e, id) =>
   (e.kind === 'born' || e.kind === 'died') && e.pawn !== id && st.pawns[e.pawn].father === id;
 function chronicle(st: State, q, group = null, limit = 0) {
   const kinds = group ? new Set(Object.keys(EVENTS).filter((k) => EVENTS[k].group === group)) : null,

@@ -238,7 +238,7 @@ const siteFetch = (w: World, i, people) =>
   );
 // The village a house on tile i would join: the one whose centre is the nearest within SETTLE.centreApart steps, as close farms are
 // one village in play (sim/byhand farmAt); null where it would be a village of its own.
-function joins(st, i) {
+function joins(st: State, i) {
   let v = null,
     vd = SETTLE.centreApart;
   for (const u of st.villages) {
@@ -358,7 +358,7 @@ function startWells(w: World, villages, farmsteads, stood) {
     if (s.tile < 0 || s.walk > WELL.startWalk) w.fresh[f.house] = FRESH.WELL;
   }
 }
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
   const hh = st.households[d.plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];

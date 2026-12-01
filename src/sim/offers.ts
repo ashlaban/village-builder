@@ -40,8 +40,8 @@ const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at 
 const { remember } = Relations,
   { SOCIAL } = Ties;
 
-const home = (st, id) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
-const alive = (st, id) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
+const home = (st: State, id) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
+const alive = (st: State, id) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
 const onRoad = (a) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
 const partyOf = (st: State, ref) =>
@@ -51,7 +51,7 @@ const partyOf = (st: State, ref) =>
       ? st.villages[ref.village] || null
       : null;
 const refOf = (x) => ('farmstead' in x ? { household: x.id } : { village: x.id });
-const nameOf = (st, x) => (x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one');
+const nameOf = (st: State, x) => (x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one');
 
 // ---- the table of bases (VB-690): a row a basis, contributed by the module whose rules weigh it, before the first seed. A row:
 // books ('goodwill', 'an obligation' or 'nothing': what a yes books), wait (st => days the played pawn has to answer), check ((st, o, c)
@@ -81,7 +81,7 @@ function what(st: State, o) {
 }
 // A refusal (the default): both remember it (SOCIAL.memories refusedUs and refusedThem; not for a row with memory false), and opinion
 // follows; nothing else
-function refused(st, o, no) {
+function refused(st: State, o, no) {
   if (BASES[o.basis].memory !== false && alive(st, o.from) && alive(st, no.by) && o.from !== no.by) {
     remember(st, o.from, no.by, 'refusedUs');
     remember(st, no.by, o.from, 'refusedThem');
@@ -94,7 +94,7 @@ function refused(st, o, no) {
     ...(at && 'farmstead' in at ? atHousehold(st, at) : {}),
   });
 }
-function lapsed(st, o, why) {
+function lapsed(st: State, o, why) {
   const at = partyOf(st, o.parties && o.parties.to),
     w = what(st, o);
   log(st, `${w.charAt(0).toUpperCase() + w.slice(1)} lapsed: ${why}.`, {
@@ -107,7 +107,7 @@ function lapsed(st, o, why) {
 
 // ---- goods: what a gift or an ask names ----
 // The store of village vid, given by `actor`, or why he may not give from it: he is its alderman, at home (VB-673).
-function storeOf(st, actor, vid) {
+function storeOf(st: State, actor, vid) {
   if (!st.villages[vid]) return `there is no village ${vid}`;
   return agentWhy(st, vid, actor) || st.villages[vid];
 }
@@ -170,7 +170,7 @@ function delivery(st: State, c) {
 // ---- offers ----
 // The offer a command `offer` describes (actor from, target to; args {basis, gives, wants, due}), or why there is none. The basis's
 // check may add its own fields (the parties of goods, a match's village).
-function offerOf(st, c) {
+function offerOf(st: State, c) {
   const a = c.args || {},
     B = BASES[a.basis];
   if (!B) return `there is no basis ${JSON.stringify(a.basis)}`;
@@ -194,7 +194,7 @@ function offerOf(st, c) {
   return held !== null && held !== undefined ? `pawn ${s} holds an open offer about its future already` : o;
 }
 // The pawn whose own future offer o is (its basis's subject), or null
-const subjectOf = (st, o) => {
+const subjectOf = (st: State, o) => {
   const B = BASES[o.basis],
     s = B && B.subject ? B.subject(st, o) : null;
   return Number.isInteger(s) && st.pawns[s] ? s : null;
@@ -210,7 +210,7 @@ VB.counter('answerYesStanding', 'Answers given yes, by the basis `standing` of t
 VB.counter('answerNoTie', 'Answers given no, by the basis `tie` of the opinion (sim/offers, VB-706)');
 VB.counter('answerNoStanding', 'Answers given no, by the basis `standing` of the opinion (sim/offers, VB-706)');
 // The answer `a` of offer o by its pawn's own judgement: the basis's rule (one evaluation; VB.count.offerWeighed)
-function judge(st, o, a) {
+function judge(st: State, o, a) {
   VB.count.offerWeighed++;
   seen.clear();
   const yes = !!BASES[o.basis].weigh(st, o, a);
@@ -238,7 +238,7 @@ VB.counter(
   'Answers whose opinion of the asker rests on its standing, no tie (sim/offers answerOpinion, VB-706)',
 );
 const answerOpinion = Object.assign(
-  (st, a, b) => {
+  (st: State, a, b) => {
     const pa = st.pawns[a];
     if (Ties.tieOf(st, a, b) > 0 || pa.rel.has(b) || Relations.bond(st, a, b)) {
       VB.count.answerOpinionTie++;
@@ -295,7 +295,7 @@ function warning(st: State, o, id) {
     : null;
 }
 // Keep offer o in the queue, in order of due time (after those due at the same time)
-function keep(st, o) {
+function keep(st: State, o) {
   o.id = st.offerSeq++;
   Due.append(st.offers, o, o.due, dueKey);
   const s = subjectOf(st, o);
@@ -320,7 +320,7 @@ function make(st: State, c, given = []) {
   return close(st, o);
 }
 // Offer o closes: at a no, the basis's refusal; else its settling, or, if that is refused (one has died, the goods are gone), it lapses.
-function close(st, o) {
+function close(st: State, o) {
   const at = st.offers.indexOf(o);
   if (at >= 0) st.offers.splice(at, 1);
   const s = o.id === undefined ? null : subjectOf(st, o);
@@ -336,7 +336,7 @@ function close(st, o) {
   (B.lapsed || lapsed)(st, o, r);
   return 'lapsed';
 }
-const openOffer = (st, id) => st.offers.find((o) => o.id === id) || null;
+const openOffer = (st: State, id) => st.offers.find((o) => o.id === id) || null;
 // Why pawn id may not answer offer `offerId`, or null: the offer is open and the pawn has an answer in it still to give.
 function cannotAnswer(st: State, id, offerId) {
   const o = openOffer(st, offerId);
@@ -366,7 +366,7 @@ function dueOffers(st: State) {
 // The open offer o is answered now, out of its time (a courting pair's offer of the round, their child on the way: VB-555): due now
 // and no longer at the round, each unanswered answer given by its pawn's judgement but an unplanned pawn's, as when it is made due at
 // once; one an unplanned pawn has still to give keeps it open for the basis's wait. 'open', 'yes', 'no' or 'lapsed'.
-function answerNow(st, o) {
+function answerNow(st: State, o) {
   const at = st.offers.indexOf(o);
   if (at >= 0) st.offers.splice(at, 1);
   delete o.round;
@@ -404,14 +404,14 @@ const heldBy = (st: State, id, basis) =>
 // offer(target, {basis, gives, wants, due, given}): the actor offers pawn `target` the terms of `basis`; due at args.due (game hours,
 // within a year; at once when absent); `given` (the round only) the answer keys the played pawn's own wish has said yes to
 register('offer', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) ||
     (c.args && c.args.given && c.args.given.length && c.source !== 'round'
       ? 'only the round makes an offer with answers given'
       : c.args && BASES[c.args.basis] && BASES[c.args.basis].asked
         ? `${BASES[c.args.basis].asked} is asked, by the verb ask`
         : cannotOffer(st, c)),
-  run: (st, c) => make(st, c, (c.args && c.args.given) || []),
+  run: (st: State, c) => make(st, c, (c.args && c.args.given) || []),
 });
 // ask(target, {basis, wants, due}) (VB-1756; docs/plans/four-scales/README.md, 3.6): the actor asks pawn `target` for what `basis`
 // names, a word a row of the table is asked for (`asked`: leave, hands); an offer on that row, made and answered as any, under its
@@ -423,7 +423,7 @@ const asOffer = (c) => ({
   args: { basis: askedOf(c.args.basis), wants: c.args.wants, due: c.args.due },
 });
 register('ask', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) ||
     (!c.args || typeof c.args.basis !== 'string' || askedOf(c.args.basis) === null
       ? `one asks for ${Object.values(BASES)
@@ -431,17 +431,17 @@ register('ask', {
           .map((B) => B.asked)
           .join(' or ')}, not ${JSON.stringify(c.args && c.args.basis)}`
       : cannotOffer(st, asOffer(c))),
-  run: (st, c) => make(st, asOffer(c)),
+  run: (st: State, c) => make(st, asOffer(c)),
 });
 // answer(target, {yes}): the actor answers the open offer `target`, all its answers in it at once; the offer closes at a no, or when
 // all have said yes (an unplayed pawn answers by its own judgement when the offer falls due: sim/offers)
 register('answer', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     living(st, c.actor) ||
     (!(c.args && typeof c.args.yes === 'boolean')
       ? `cannot answer ${JSON.stringify(c.args && c.args.yes)}`
       : cannotAnswer(st, c.actor, c.target)),
-  run: (st, c) => answer(st, c.actor, c.target, c.args.yes),
+  run: (st: State, c) => answer(st, c.actor, c.target, c.args.yes),
 });
 export {
   BASES,

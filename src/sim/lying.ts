@@ -26,18 +26,18 @@ import { log, atHousehold } from './records.ts';
 // @state st.lyingBy @cache: a cache owned here, derived and not saved (sim/saves DERIVED, built at its first use): the loads lying by owner,
 //   `type:id` to the entries of st.lying it owns, in their order; so a pile of an owner's is found without a scan (VB-1775).
 const keyOf = (o) => `${o.type}:${o.id}`;
-function index(st) {
+function index(st: State) {
   if (st.lyingBy) return st.lyingBy;
   st.lyingBy = new Map();
   for (const l of st.lying || []) mine(st, keyOf(l.owner)).push(l);
   return st.lyingBy;
 }
-function mine(st, k) {
+function mine(st: State, k) {
   let a = st.lyingBy.get(k);
   if (!a) st.lyingBy.set(k, (a = []));
   return a;
 }
-function add(st, l) {
+function add(st: State, l) {
   index(st); // built before the entry joins the list, so that it is not counted twice
   if (!st.lying) st.lying = [];
   st.lying.push(l);
@@ -94,8 +94,8 @@ function leave(st: State, kind, n, tile, owner, at = {}) {
     of: { src: tile, ...at.of },
   });
 }
-const byId = (st, id) => (st.lying ? st.lying.find((l) => l.id === id) || null : null);
-const drop = (st, l) => {
+const byId = (st: State, id) => (st.lying ? st.lying.find((l) => l.id === id) || null : null);
+const drop = (st: State, l) => {
   st.lying.splice(st.lying.indexOf(l), 1);
   const o = index(st).get(keyOf(l.owner)),
     i = o ? o.indexOf(l) : -1;
@@ -124,7 +124,7 @@ const amountAt = (st: State, tile, kind, owner) => {
 // domains give (keep(fn), fn(st, l) true for a pile kept), read only for a pile otherwise taken up.
 const KEPT = [];
 const keep = (fn) => KEPT.push(fn);
-const kept = (st, l) => KEPT.some((fn) => fn(st, l));
+const kept = (st: State, l) => KEPT.some((fn) => fn(st, l));
 function strayOf(st: State, owner, kind, a, b) {
   const o = ownedBy(st, owner);
   if (o)
@@ -277,7 +277,7 @@ function estateSize(goods) {
 // sum. Never the sum's quantum (one quantity, one reckoning: LYING.quantum is argued in rations of weight). The pile goes with its
 // last good, told as the frost's.
 const ESTATE_LEAST = 1;
-function wearEstate(st, l, days) {
+function wearEstate(st: State, l, days) {
   const q = (1 - LYING.frostLoss) ** days,
     keep = (n) => (n * q < ESTATE_LEAST ? 0 : n * q),
     out = {};
@@ -300,7 +300,7 @@ function wearEstate(st, l, days) {
   lostTold(st, l);
 }
 // The line for a load the frost has taken: named by its owner's farm, by the farm its household held, or by its village.
-function lostTold(st, l) {
+function lostTold(st: State, l) {
   const o = l.owner,
     hh = o.type === 'household' ? st.households[o.id] : null,
     what = whatOf(l.kind);

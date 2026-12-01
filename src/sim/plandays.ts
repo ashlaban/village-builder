@@ -57,7 +57,7 @@ function closing(st: State, c, plan) {
     (!!plan && cropClosing(st, c, plan))
   );
 }
-function cropClosing(st, c, plan) {
+function cropClosing(st: State, c, plan) {
   if (plan.holder.type !== 'household' || !SOWN.some((k) => closes(k, c))) return false;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -71,7 +71,7 @@ function cropClosing(st, c, plan) {
 // A household whose field is ripe, or that has a field still to hoe or sow while the sowing window is open, at the first review hour:
 // its fields' window is closing on it (a crop that waits for a planning day meets the frost; VB-322). Walks its own fields and those of a
 // farm it holds in trust (VB-309).
-function fieldsDue(st, plan, c) {
+function fieldsDue(st: State, plan, c) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -89,7 +89,7 @@ const workdayDue = (plan, c) =>
   plan.holder.type === 'village' && c.hour === FIRST && !!Workdays.dayOf(c) && plan.routines.includes('workdays');
 // A household with a member on its own plan, one of whose open steps has its `by` today or yesterday, at the first review hour: its
 // authored step is weighed on its `by` day and the day after, whatever its head's cadence (VB-1892). Walks planners only.
-function byDue(st, plan, c) {
+function byDue(st: State, plan, c) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const Steps = M_sim_steps;
   for (const id of Steps.plannersIn(st, plan.holder.id))

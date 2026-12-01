@@ -8,7 +8,7 @@ import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine,
 // siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
 // marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those born in marriage (before sex and birth
 // order), or not at all, nor its line.
-function bloodLine(st, line, cu, homeId, nested) {
+function bloodLine(st: State, line, cu, homeId, nested) {
   const after = cu.outside === 'after',
     barred = (id) => cu.outside === 'none' && st.pawns[id].outside === true;
   const sexRank = (p) =>

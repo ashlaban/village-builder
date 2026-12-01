@@ -130,11 +130,11 @@ const KINDS = {
     craft: 'stonework',
     spot: onTile('memorial'),
     urgency: () => MEMORIAL.urgency,
-    done: (st, j, hh, c, by) => {
+    done: (st: State, j, hh, c, by) => {
       raise(st, hh, by);
     },
     // while an heir within MEMORIAL.within years of taking over holds a free load of stone on the heap (the kind sets the hours)
-    available: (st, hh, f, c, post) => {
+    available: (st: State, hh, f, c, post) => {
       if (hh.dissolved || hh.stone === undefined || heirOf(st, hh, f) === null) return;
       const kind = loadOf(st, hh);
       if (kind !== null) post(`raiseStone:h${hh.id}`, f.house, { farm: f, hours: MEMORIAL.hours[kind] });

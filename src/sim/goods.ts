@@ -34,7 +34,7 @@ for (const id of Object.keys(FOODS))
         return FOODS[id].keeps; // the one number of a food's shelf life (sim/rules), read when asked
       },
     });
-KEEPING.grain = Object.freeze({ tiers: (st) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
+KEEPING.grain = Object.freeze({ tiers: (st: State) => st.ECON.storeLoss }); // pulses are grain of their crop (sim/stores)
 KEEPING.hay = Object.freeze({ tiers: () => HERD.hayLoss });
 KEEPING.ale = Object.freeze({ keepsDays: SEASON_DAYS }); // a barrel keeps its season (VB-305)
 KEEPING.meals = Object.freeze({ never: 'cooked for the coming day and eaten within it' });
@@ -328,14 +328,14 @@ Rules.declare({
   id: 'worth',
   owner: 'culture',
   combine: 'sum',
-  base: (st, c) => Norms.norm('worth', c.good.id) * (c.grade == null ? 1 : Norms.norm('workmanship', c.grade)),
+  base: (st: State, c) => Norms.norm('worth', c.good.id) * (c.grade == null ? 1 : Norms.norm('workmanship', c.grade)),
   clamp: [0, 1e9],
 });
 Rules.declare({
   id: 'proper',
   owner: 'culture',
   combine: 'sum',
-  base: (st, c) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
+  base: (st: State, c) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
   clamp: [0, Norms.PROPER.length - 1],
 });
 export {

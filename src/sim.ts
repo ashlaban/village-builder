@@ -1,4 +1,5 @@
 // @sys sim: the public Sim object, joined from what each sim/* module gives the page, and what it composes itself
+import type { State } from './types.ts';
 import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
@@ -182,10 +183,10 @@ for (const [key, ns] of PAGE_MODULES) {
 
 // What a pawn is doing, for its card: at or on its way to an occasion (VB-126), else as sim/agents tells it.
 // its pastime and with whom (sim/pastimes, VB-1552),
-const describe = (st, id) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
+const describe = (st: State, id) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
 
 // The outer levies body ({kind, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
-const levies = (st, body) => leviesOf(actorView(st), body);
+const levies = (st: State, body) => leviesOf(actorView(st), body);
 
 // Sim.command(st, cmd): the one door a controller issues through (VB-1757), keyed by the pawn it acts as (cmd.actor), each command
 // recorded with its game time (sim/controller, st.commanded); Sim.decisions(st, pawn), the points open to its controller (sim/points)
@@ -193,20 +194,20 @@ const levies = (st, body) => leviesOf(actorView(st), body);
 // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
 const skipAids = {
   choice: roundChoice,
-  brief(st, vid) {
+  brief(st: State, vid) {
     if (vid === null) return '';
     const s = villageSummary(st, vid);
     return `the last harvest ${Math.round(s.harvest.rations)} rations, the village's food lasts ${Math.round(s.food.days)} days`;
   },
 };
-const skipStop = (st, from) => skipStopWith(st, from, skipAids);
+const skipStop = (st: State, from) => skipStopWith(st, from, skipAids);
 // What a pawn may do here (and at tile `near`), read through its actor view (sim/opportunities).
-const opportunities = (st, id, near = null) => forPawn(st, actorView(st, id), id, near);
+const opportunities = (st: State, id, near = null) => forPawn(st, actorView(st, id), id, near);
 // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
 // opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
 
-const why = (st, j) => Steps.chain(actorView(st), j);
-function plans(st, body) {
+const why = (st: State, j) => Steps.chain(actorView(st), j);
+function plans(st: State, body) {
   const view = actorView(st),
     r = Steps.recordOf(view, body);
   if (r)
@@ -226,7 +227,7 @@ function plans(st, body) {
 }
 // Who of household hh may carry a gift of its holder's to household `to` (VB-1111): its members the verb `give` takes as the carrier,
 // by the verb's own check (sim/offers giftOf), the holder first, then the others by id; none within one farmstead, where nothing is carried.
-const giftCarriers = (st, hh, to) =>
+const giftCarriers = (st: State, hh, to) =>
   [hh.holder, ...hh.members.filter((id) => id !== hh.holder)].filter(
     (id) =>
       id !== null &&
@@ -252,7 +253,7 @@ const DEBUG = [
 // saved state's had), given again on st, the save loaded, each at its game time, the clock advanced to it (VB-1757). The run then goes
 // on as it went, its record again the same. The frame (which pawn is played: Sim.inhabit, uninhabit, succeed), the debug drawer's
 // direct mutators and the page's flags are not commands and are not recorded: a run that changed them since the save is not replayed.
-function replay(st, entries) {
+function replay(st: State, entries) {
   for (const e of entries) {
     if (e.tick < st.tick) throw new Error(`replay: a command at tick ${e.tick}, the run at ${st.tick}`);
     advance(st, (e.tick - st.tick) / TICKS);
@@ -269,7 +270,7 @@ const composed = {
   opportunities,
   describe,
   // (st, pawn, op, args): pawn's verb `plan` on its own plan (VB-1754; sim/plans, its ops sim/controller's PLAN_OPS), a facade
-  plan: (st, id, op, args) =>
+  plan: (st: State, id, op, args) =>
     Number.isInteger(id) && st.pawns[id]
       ? command(st, {
           actor: id,
@@ -284,13 +285,13 @@ const composed = {
   plans,
   // VB-1172: the tiles of the booths staked and not yet raised (each its maker's plan), for the page's ring of stakes; and (VB-1666)
   // the house tiles of the farms whose shelter is being raised (farmstead.shelter, built null), after them
-  stakedBooths: (st) => {
+  stakedBooths: (st: State) => {
     const out = [];
     stakedEach(st, (plan) => out.push(plan.tile));
     for (const f of st.farmsteads) if (f.shelter && f.shelter.built === null) out.push(f.house);
     return out;
   },
-  moveCost: (st, pawn, tile) => M_sim_camp.moveCost(st, pawn, tile, M_sim_weather.frostExpected(st)), // VB-1667
+  moveCost: (st: State, pawn, tile) => M_sim_camp.moveCost(st, pawn, tile, M_sim_weather.frostExpected(st)), // VB-1667
   giftCarriers,
   skipStop,
 };

@@ -17,17 +17,17 @@ function outbuildingWhy(st: State, hh: Household, kind: string) {
 }
 // A stage done of an outbuilding's project: the next opens (sim/plans), the facility raised by it (raiseOn); with the roof on, the farm
 // has it. The holder is the farm's household (j.owner).
-const raised = (st, j) =>
+const raised = (st: State, j) =>
   Projects.stepEnds(
     st,
     j,
     j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
-    (st, j, hh, plan) => Fac.raiseOn(st, plan),
+    (st: State, j, hh, plan) => Fac.raiseOn(st, plan),
   );
 // The job kinds of a building's stages, raised at the farm by all hands (sim/kinds registers them): `stages`, [key, verb, name, anim,
 // gives] for each in order, the first needing the timber; their hours, BUILD's for that building; `done`, raised unless given.
 function stageKinds(
-  o: { go: string; label: string; spot: Spot; hours: readonly number[]; done?: (st, j) => unknown },
+  o: { go: string; label: string; spot: Spot; hours: readonly number[]; done?: (st: State, j) => unknown },
   stages,
 ) {
   const out = {};

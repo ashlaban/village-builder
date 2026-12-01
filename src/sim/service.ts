@@ -50,13 +50,13 @@ const before = (a, b) => {
   for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k];
   return false;
 };
-const farmOf = (st, hh) => st.farmsteads[hh.farmstead];
+const farmOf = (st: State, hh) => st.farmsteads[hh.farmstead];
 // a farm by name, with its village's name when it lies in another village than `here` (farm names repeat between villages)
-const farmIn = (st, hh, here = null) => {
+const farmIn = (st: State, hh, here = null) => {
   const f = farmOf(st, hh);
   return f.village === here ? f.name : `${f.name} in ${st.villages[f.village].name}`;
 };
-const isGuardian = (st, id) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
+const isGuardian = (st: State, id) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
 // Working hands of a household: members of 14 to 59 who have not retired (as VB-090 counts them).
 const hands = (st: State, hh: Household) =>
   hh.members.filter((id) => {
@@ -64,7 +64,7 @@ const hands = (st: State, hh: Household) =>
     return p.alive && p.age >= AGES.hands[0] && p.age < AGES.hands[1] && !p.retired;
   }).length;
 // An adult who wants land (st.demand, refreshed at each moving round) and can move: alive, landless still, with no plot coming, not a guardian.
-const free = (st, p) =>
+const free = (st: State, p) =>
   adult(p) &&
   !p.retired &&
   p.household !== null &&
@@ -79,7 +79,7 @@ const free = (st, p) =>
 // within walking reach of the farm's village first, VB-290), with
 // their spouse and the minor children who live with them, and that relative becomes the guardian. With no such relative, the children go to
 // their nearest kin (or into service in the village) and the farm stands empty, as one that dies out.
-function familyOf(st, id) {
+function familyOf(st: State, id) {
   const p = st.pawns[id],
     out = [id],
     sp = spouseOf(st, id);
@@ -92,7 +92,7 @@ function familyOf(st, id) {
   return out;
 }
 // The family of id moves to household target (the move command, VB-822): id first, then the spouse with the minor children who follow.
-function moveFamily(st, id, target, reason) {
+function moveFamily(st: State, id, target, reason) {
   const fam = familyOf(st, id),
     sp = fam.length > 1 && fam[1] === spouseOf(st, id) ? fam[1] : null,
     kids = fam.slice(sp === null ? 1 : 2),
@@ -137,7 +137,7 @@ function careForOrphans(st: State) {
 // holder's village first, then from the nearest village within SERVICE.hours walking hours; among them, the one whose household
 // keeps the most hands, then the oldest. The servant still wants land, as VB-090 has it, and may marry the holder.
 // A landless adult goes into service with the holder of household hh (VB-171): the move command's terms, its reason and its words.
-function serving(st, id, hhId) {
+function serving(st: State, id, hhId) {
   const p = st.pawns[id],
     hh = st.households[hhId];
   if (!p || !hh || p.household === null || hh.holder === null) return { reason: 'service' };
@@ -154,14 +154,14 @@ function serving(st, id, hhId) {
   };
 }
 // The game day of the moving round (autumn's ASK.day) after today: a servant's term.
-function termDay(st) {
+function termDay(st: State) {
   const c = cal(st.t),
     round = (y) => y * YEAR_DAYS + 2 * SEASON_DAYS + ASK.day;
   return round(c.year) > c.day ? round(c.year) : round(c.year + 1);
 }
 // A servant's contract, made or renewed, gives it a free game day at its term (design.md, Children, lodgers, elders and servants): a
 // dated grant of the moving round's whole day on its household's plan (sim/levies grant, by the contract: no goodwill booked).
-function freeDay(st, id) {
+function freeDay(st: State, id) {
   const p = st.pawns[id];
   if (!p || !p.alive || !p.servant || p.household === null) return;
   const day = termDay(st);
@@ -183,7 +183,7 @@ function serve(st: State, id, hhId, source) {
 }
 // Head `from` offers pawn id a place in household hhId (the basis `place` of sim/places, VB-694), due at once, as help (o.help): true
 // when it moved in (takeIn, VB-695)
-function offerPlace(st, from, id, hhId) {
+function offerPlace(st: State, from, id, hhId) {
   const args = { basis: 'place', gives: { household: hhId }, due: st.t, help: true };
   issue(st, { actor: from, verb: 'offer', target: id, args, source: 'help' });
   return st.pawns[id].household === hhId;
@@ -200,37 +200,37 @@ function offerPlace(st, from, id, hhId) {
 // SOCIAL.memories.refusedKin, a yes tookUsIn, held of the one asked by each grown member of the household in need and by its child
 // holder (a ward) of SOCIAL.account (12) or more. ----
 const CARE_KINDS = ['guardian', 'join', 'trust', 'home'];
-const careHome = (st, o) => {
+const careHome = (st: State, o) => {
   const h = o.gives && st.households[o.gives.household];
   return h && !h.dissolved ? h : null;
 };
 // Relative q fit to come for `kind`, as its chooser finds it (careForOrphans: free; takeIn: unfit null, its home keeping two grown
 // members, or holding no fields)
-const fitToCome = (st, q, kind) => {
+const fitToCome = (st: State, q, kind) => {
   if (kind === 'guardian') return free(st, q);
   if (unfit(st, q) !== null) return false;
   const from = st.households[q.household];
   return !from.dissolved && (grown(st, from) - 1 >= 2 || !farmOf(st, from).fields.length);
 };
-const meanHunger = (st, hh) => {
+const meanHunger = (st: State, hh) => {
   const ps = hh.members.map((id) => st.pawns[id]).filter((p) => p.alive);
   return ps.length ? ps.reduce((s, p) => s + p.hunger, 0) / ps.length : 0;
 };
-const enemies = (st, a, b) => opinionOf(st, a, b) <= SOCIAL.enemy;
+const enemies = (st: State, a, b) => opinionOf(st, a, b) <= SOCIAL.enemy;
 // Why kin head `head` would refuse pawn `asker`, or null: 'hungry' or 'enemy'
-function kinRefusal(st, head, asker) {
+function kinRefusal(st: State, head, asker) {
   const hh = st.pawns[head].household;
   if (hh !== null && meanHunger(st, st.households[hh]) >= HUNGER.marryBelow) return 'hungry';
   if (enemies(st, head, asker) && kinDegree(st, head, asker) > 2) return 'enemy';
   return null;
 }
 // Why relative q would refuse to come to household hh for `kind`, or null: 'not free' or 'enemy'
-function relativeRefusal(st, q, hh, kind) {
+function relativeRefusal(st: State, q, hh, kind) {
   if (!fitToCome(st, q, kind)) return 'not free';
   return hh.members.some((id) => adult(st.pawns[id]) && enemies(st, q.id, id)) ? 'enemy' : null;
 }
 // Those who hold the memory of the answer to care offer o
-function careHolders(st, o) {
+function careHolders(st: State, o) {
   if (o.gives.kind === 'home') return st.pawns[o.from].age >= SOCIAL.account ? [o.from] : [];
   const hh = careHome(st, o);
   if (!hh) return [];
@@ -239,12 +239,12 @@ function careHolders(st, o) {
     return p.alive && (p.age >= 18 || (id === hh.holder && p.age >= SOCIAL.account));
   });
 }
-const careMemory = (st, o, key, holders = careHolders(st, o)) => {
+const careMemory = (st: State, o, key, holders = careHolders(st, o)) => {
   if (!st.pawns[o.to].alive) return;
   for (const id of holders) if (id !== o.to) remember(st, id, o.to, key);
 };
 VB.counter('careRefused', 'Kin care offers answered no (sim/service, the basis care; VB-695)');
-function careWhy(st, o) {
+function careWhy(st: State, o) {
   const g = o.gives || {},
     hh = careHome(st, o),
     q = Number.isInteger(o.to) ? st.pawns[o.to] : null;
@@ -261,7 +261,7 @@ function careWhy(st, o) {
   if (g.kind === 'guardian' && !(hh.holder !== null && st.pawns[hh.holder].age < 18)) return 'its holder is grown';
   return {};
 }
-function careWhat(st, o) {
+function careWhat(st: State, o) {
   const hh = careHome(st, o),
     at = hh ? farmOf(st, hh).name : 'a farm gone',
     by = fullName(st.pawns[o.from]);
@@ -274,9 +274,9 @@ function careWhat(st, o) {
         : `the ask of ${by} for a home at ${at}`;
 }
 // The minors pawn id keeps in its own household: its children and its spouse's under 18 who live with it, holding nothing
-const keptMinors = (st, id) => familyOf(st, id).filter((m) => m !== id && st.pawns[m].age < 18);
+const keptMinors = (st: State, id) => familyOf(st, id).filter((m) => m !== id && st.pawns[m].age < 18);
 // A yes: the moves, by verbs (move, reasons guardian and care; goToKin). True, or why it did not hold.
-function careSettle(st, o, hh) {
+function careSettle(st: State, o, hh) {
   const k = o.gives.kind,
     q = st.pawns[o.to];
   if (k === 'trust') {
@@ -325,12 +325,12 @@ Offers.basis('care', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
   check: careWhy,
-  answers: (st, o) => [{ key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: o.to, yes: null }],
-  weigh: (st, o) =>
+  answers: (st: State, o) => [{ key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: o.to, yes: null }],
+  weigh: (st: State, o) =>
     ['home', 'trust'].includes(o.gives.kind)
       ? kinRefusal(st, o.to, o.from) === null
       : relativeRefusal(st, st.pawns[o.to], careHome(st, o), o.gives.kind) === null,
-  refused: (st, o, no) => {
+  refused: (st: State, o, no) => {
     VB.count.careRefused++;
     careMemory(st, o, 'refusedKin');
     const hh = careHome(st, o);
@@ -341,7 +341,7 @@ Offers.basis('care', {
       ...(hh ? atHousehold(st, hh) : {}),
     });
   },
-  settle: (st, o) => {
+  settle: (st: State, o) => {
     const hh = careHome(st, o);
     if (!hh) return 'the household is gone';
     const holders = careHolders(st, o), // before the people move
@@ -349,12 +349,12 @@ Offers.basis('care', {
     if (r === true) careMemory(st, o, 'tookUsIn', holders);
     return r;
   },
-  subject: (st, o) => (o.gives.kind === 'home' ? o.from : o.gives.kind === 'trust' ? null : o.to),
+  subject: (st: State, o) => (o.gives.kind === 'home' ? o.from : o.gives.kind === 'trust' ? null : o.to),
   what: careWhat,
 });
 // Pawn `from` makes the care offer of `kind` to pawn `to`, due at once: 'yes', 'no' (or it could not be made) or 'open' (a played pawn
 // has yet to answer), read from the state it left
-function askCare(st, from, to, kind, household, why = null) {
+function askCare(st: State, from, to, kind, household, why = null) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',
@@ -369,7 +369,7 @@ function askCare(st, from, to, kind, household, why = null) {
 }
 // Household hh's holder goes to kin who hold its farm in trust (goToKin, sim/trust: it asks each kin head in turn, the basis care, kind
 // trust): 'yes', 'no' or 'open' (a played head has still to answer)
-function askTrust(st, hh, why, ward = null) {
+function askTrust(st: State, hh, why, ward = null) {
   const args = { why, ...(ward !== null ? { ward } : {}) };
   if (issue(st, { actor: hh.holder, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true) return 'no';
   if (trustOf(st, hh.id)) return 'yes';
@@ -405,7 +405,7 @@ function handsLeft(st: State, q) {
 }
 // Those who would serve now, in demand order: fit (unfit null), and not declining by the player's wish (VB-212).
 // One who holds an open offer about its future takes part only in that offer's step (VB-692).
-const willServe = (st) =>
+const willServe = (st: State) =>
   st.demand.filter(
     (id) =>
       unfit(st, st.pawns[id]) === null &&
@@ -421,11 +421,11 @@ const reachHours = (st: State, a, b) => {
   return withinDay(st, u, v, SERVICE.hours) ? hoursBetween(st, u, v) : null;
 };
 // The whole rations head owes pawn id in goodwill (sim/relations balance), 0 if none: a worker's credit for hours it gave (VB-704)
-const owedTo = (st, head, id) => Math.max(0, Math.floor(-balance(st, head, id)));
+const owedTo = (st: State, head, id) => Math.max(0, Math.floor(-balance(st, head, id)));
 // The servant for household hh among `available`, or null: one whose household keeps SERVICE.keepHands working hands without it, from
 // hh's village first, then the nearest village within SERVICE.hours walking hours; then the one its head owes most in goodwill, whose
 // asking for a place is answered by its credit (VB-704); then the household that keeps the most hands, then the oldest.
-function servantFor(st, hh, available) {
+function servantFor(st: State, hh, available) {
   let best = null,
     bs = null;
   for (const id of available) {
@@ -445,11 +445,11 @@ function servantFor(st, hh, available) {
 }
 // Hands per field: working hands (members of 14 to 59, not retired) over the farm's fields, at least 1 (VB-090).
 // A household under SERVICE.short of them is short of hands (sim/places shortOf, VB-694).
-const fieldsOf = (st, hh) => Math.max(1, farmOf(st, hh).fields.length);
+const fieldsOf = (st: State, hh) => Math.max(1, farmOf(st, hh).fields.length);
 const handsPerField = (st: State, hh: Household) => hands(st, hh) / fieldsOf(st, hh);
 // ---- the servant's wage (VB-637; design.md, Marriage, nursing and growth: The portion; Exchange, Obligations) ----
 // A household below its floor (its seed and HELP.floorDays of food: what it keeps back from any gift) could not pay a wage.
-const belowFloor = (st, hh) => Stores.grainOf(hh) < floorOf(st, hh);
+const belowFloor = (st: State, hh) => Stores.grainOf(hh) < floorOf(st, hh);
 const party = (kind, id) => ({ kind, id });
 VB.counter(
   'wagesWeighed',
@@ -575,7 +575,7 @@ function unpaidLeave(st: State, ids) {
 // household, through the `serve` command. People come to the farm: its owner, holder and fields are unchanged. With nobody to come, its
 // people go to kin who hold the farm in trust (trusteeFor, sim/trust; VB-309), else nothing happens. Only a household named searches:
 // st.demand once with a kinship memo, then the servants' list, then its kin households.
-const grown = (st, hh) => hh.members.filter((id) => adult(st.pawns[id])).length;
+const grown = (st: State, hh) => hh.members.filter((id) => adult(st.pawns[id])).length;
 VB.counter(
   'takeInWeighed',
   'Pawns of st.demand weighed for a household short of people whose ask for food fell short, as kin and then as servants ' +

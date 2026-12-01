@@ -7,7 +7,7 @@ import type { Field, State } from '../types.ts';
 const party = (n) => (n === 0 ? null : n > 0 ? { type: 'household', id: n - 1 } : { type: 'village', id: -n - 1 });
 // a pawn owns land only under a title (VB-034: fields split off to an heir with no household yet), and has no code: 0, nobody's
 const code = (p) => (!p || p.type === 'pawn' ? 0 : p.type === 'household' ? p.id + 1 : -p.id - 1);
-const userOf = (st, tile) => party(st.owner[tile]);
+const userOf = (st: State, tile) => party(st.owner[tile]);
 // owner is {type: 'household'|'village', id} or null; the tile is marked for the Land overlay (st.landDirty, sim/claims)
 const setOwner = (st: State, tile, owner) => {
   st.owner[tile] = code(owner);
@@ -77,9 +77,9 @@ function heldFarms(st: State, hhId) {
 //   meadow by its own. A title: {kind 'farm'|'field'|'meadow', farm (farmstead id), owner, user ({type, id}; the owner may be a pawn,
 //   type 'pawn': an heir's fields before its household, VB-034), since (hour), basis, rent (the share of each harvest owed the owner),
 //   why}. st.owner[t] is the title's user on each of its holding's tiles.
-const titlesOf = (st) => (st.titles && st.titles.size ? st.titles : null);
+const titlesOf = (st: State) => (st.titles && st.titles.size ? st.titles : null);
 // The tiles of holding `key` under title t: a field or meadow its own; a farm its house and the fields and meadows not split off.
-function tilesOf(st, key, t) {
+function tilesOf(st: State, key, t) {
   if (t.kind !== 'farm') return [key];
   const f = st.farmsteads[t.farm],
     out = [f.house];
@@ -133,11 +133,11 @@ function fieldsOwned(st: State, hhId) {
   for (const id of farms) for (const fd of st.farmsteads[id].fields) if (code(ownerOf(st, fd.tile)) === hhId + 1) n++;
   return n;
 }
-const mark = (st, key, t) => {
+const mark = (st: State, key, t) => {
   if (st.landDirty) for (const tile of tilesOf(st, key, t)) st.landDirty.add(tile);
 };
 // The title of holding `key`, made (own and use with today's holders) if it has none: a farm by its house, or a holding split off.
-function titleFor(st, key, why) {
+function titleFor(st: State, key, why) {
   if (!st.titles) st.titles = new Map();
   let t = st.titles.get(key);
   if (t) return t;

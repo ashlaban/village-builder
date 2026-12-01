@@ -35,7 +35,7 @@ function daysOfFood(st: State, hh: Household) {
   return need > 0 ? foodHeld(hh, st) / need : Infinity;
 }
 // The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
-function sourceHeld(st, hh, source) {
+function sourceHeld(st: State, hh, source) {
   let s = source === 'grain' ? grainOf(hh) + hh.flour : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
@@ -61,7 +61,7 @@ Rules.contribute({
   key: 'food',
   label: 'Food against the year ahead',
   tunables: ['TRAITS.acts.generosity.reserve', 'HELP.floorDays', 'NEED.empty', 'NEED.beyond', 'NEED.lacking'],
-  value: (st, c) => {
+  value: (st: State, c) => {
     const r = c.n * c.good.quantum * c.good.rations;
     if (r === 0) return 0;
     const hh = c.hh,

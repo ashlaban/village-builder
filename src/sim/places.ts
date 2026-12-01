@@ -26,10 +26,10 @@ M_sim_eventkinds.eventKinds('sim/places', {
 const { answerOpinion } = Offers;
 
 const adult = (p) => p.alive && p.age >= 18;
-const farmOf = (st, hh) => st.farmsteads[hh.farmstead];
-const fieldsOf = (st, hh) => Math.max(1, farmOf(st, hh).fields.length);
+const farmOf = (st: State, hh) => st.farmsteads[hh.farmstead];
+const fieldsOf = (st: State, hh) => Math.max(1, farmOf(st, hh).fields.length);
 // A household below its floor (its seed and HELP.floorDays of food) could not pay a wage (VB-637).
-const belowFloor = (st, hh) => Stores.grainOf(hh) < floorOf(st, hh);
+const belowFloor = (st: State, hh) => Stores.grainOf(hh) < floorOf(st, hh);
 // a before b, comparing arrays of numbers element by element
 const before = (a, b) => {
   for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k];
@@ -45,13 +45,13 @@ const before = (a, b) => {
 // The adult weighs placeNo, the head that he is still short and not at enmity. A yes is the move, reason service (which sets the
 // servant's flag and servedSince, VB-634); a no is SOCIAL.memories.refusedPlace of the one who made it of the one who refused. Due
 // at the moving round, answered at the master's village's step, each adult's best first by its order (placeKey).
-const placeHome = (st, o) => {
+const placeHome = (st: State, o) => {
   const h = o.gives && st.households[o.gives.household];
   return h && !h.dissolved ? h : null;
 };
 // the adult of a place offer (one saved before VB-694 was the head's, to the adult)
 const servantOf = (o) => (Number.isInteger(o.servant) ? o.servant : o.to);
-function placeWhy(st, o, c) {
+function placeWhy(st: State, o, c) {
   const hh = placeHome(st, o);
   if (!hh || hh.holder === null) return `there is no household ${o.gives && o.gives.household} with a head`;
   const id = o.from === hh.holder ? o.to : o.to === hh.holder ? o.from : null;
@@ -69,7 +69,7 @@ function placeWhy(st, o, c) {
   return out;
 }
 // The mean hunger of household hh's living members (0 with none), read when the adult answers.
-const meanHunger = (st, hh) => {
+const meanHunger = (st: State, hh) => {
   let n = 0,
     s = 0;
   for (const id of hh.members)
@@ -82,7 +82,7 @@ const meanHunger = (st, hh) => {
 // Why the adult of place offer o says no, or null (plan, 4.2): it is not fit or wishes no service ('unfit'); a parent lives there
 // ('parent'); it is at enmity with the head ('enemy'); its home would be left short of hands without it ('home', its own judgement
 // that it is needed; not for o.anyHands); the master's household is hungrier than its own ('hunger').
-function placeNo(st, o) {
+function placeNo(st: State, o) {
   const q = st.pawns[servantOf(o)],
     hh = placeHome(st, o);
   if (!hh || !q.alive || q.household === null || unfit(st, q) !== null || wishOf(st, q.id, 'serve') === false)
@@ -102,20 +102,20 @@ VB.counter(
 );
 VB.counter('placeNoHunger', 'Place offers the adult refused, the master hungrier than its home (sim/places, VB-694)');
 VB.counter('placeSettled', 'Place offers said yes to: a move into service (sim/places, VB-694)');
-const placeWhat = (st, o) =>
+const placeWhat = (st: State, o) =>
   `a place in service at ${farmOf(st, st.households[o.gives.household]).name} for ${fullName(st.pawns[servantOf(o)])}`;
 Offers.basis('place', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
   check: placeWhy,
-  answers: (st, o) =>
+  answers: (st: State, o) =>
     moveWhy(st, servantOf(o), o.gives.household, 'service').map((a) => ({ key: a.key, by: a.by, yes: null })),
-  weigh: (st, o, a) => {
+  weigh: (st: State, o, a) => {
     if (a.key === 'self') return placeNo(st, o) === null;
     const hh = placeHome(st, o);
     return !!hh && (o.help || shortOf(st, hh)) && answerOpinion(st, a.by, servantOf(o)) > SOCIAL.enemy;
   },
-  settle: (st, o) => {
+  settle: (st: State, o) => {
     const hh = placeHome(st, o);
     if (!hh) return 'the household is gone';
     // a grown heir whose farm kin hold in trust goes back to it with the servant (VB-309)
@@ -148,7 +148,7 @@ Offers.basis('place', {
     }
     return r;
   },
-  refused: (st, o, no) => {
+  refused: (st: State, o, no) => {
     VB.count.placeRefused++;
     if (no.key === 'self') {
       const why = placeNo(st, o);
@@ -170,8 +170,8 @@ Offers.basis('place', {
       ...(hh ? atHousehold(st, hh) : {}),
     });
   },
-  subject: (st, o) => (o.from === servantOf(o) ? o.from : null),
-  where: (st, o) => farmOf(st, st.households[o.gives.household]).village,
+  subject: (st: State, o) => (o.from === servantOf(o) ? o.from : null),
+  where: (st: State, o) => farmOf(st, st.households[o.gives.household]).village,
   what: placeWhat,
 });
 // The adult's order of the place offers it holds (plan, 4.2, from its side): kin first, then its opinion of the head, then the
@@ -198,11 +198,11 @@ function placeKey(st: State, o) {
 // counts as one who lives alone (VB-309), whatever its store. One rule for the lone holder and the short household (plan, 4.2).
 // Whether household hh would take a servant at this year's moving round, a season of its year not fitting its labour budget (sim/levies
 // fit, VB-1778: plan.fit's servant, the year of the round it wants one at).
-const wantsServant = (st, hh) => {
+const wantsServant = (st: State, hh) => {
   const plan = st.plans && st.plans.households.get(hh.id);
   return !!plan && !!plan.fit && plan.fit.servant === cal(st.t).year;
 };
-const parentIn = (st, q, hh) =>
+const parentIn = (st: State, q, hh) =>
   [q.father, q.mother].some((id) => id !== null && st.pawns[id].alive && st.pawns[id].household === hh.id);
 function shortOf(st: State, hh: Household) {
   if (!hh || hh.dissolved || hh.holder === null || !adult(st.pawns[hh.holder])) return false;
@@ -213,7 +213,7 @@ function shortOf(st: State, hh: Household) {
 }
 // Whether q's home would be left short of hands without it: its holder alone, or under SERVICE.short hands a field; one alone in its
 // household has none to leave.
-function leavesShort(st, q) {
+function leavesShort(st: State, q) {
   const from = st.households[q.household],
     left = handsLeft(st, q);
   if (left < 0) return true;
@@ -227,7 +227,7 @@ const serviceShut = (st: State, q) =>
   (wishOf(st, q.id, 'serve') === false ? 'it wishes to take no service' : null) ||
   (leavesShort(st, q) ? 'its household cannot spare its hands' : null);
 // The open place offer household hh's head holds, or null (a head holds one). The queue is short: a head's and a seeker's a year.
-const heldPlace = (st, hh) =>
+const heldPlace = (st: State, hh) =>
   st.offers.find((o) => o.basis === 'place' && o.gives.household === hh.id && o.from === hh.holder) || null;
 VB.counter(
   'placeWeighed',
@@ -235,7 +235,7 @@ VB.counter(
 );
 VB.counter('placeMade', 'Place offers made: by a short head, or asked by an adult (sim/places, VB-694)');
 // The villages within SERVICE.hours of village v, v first: [{w, h}]
-function placeReach(st, v) {
+function placeReach(st: State, v) {
   const out = [{ w: v, h: 0 }];
   for (let w = 0; w < st.villages.length; w++)
     if (w !== v && withinDay(st, v, w, SERVICE.hours)) out.push({ w, h: hoursBetween(st, v, w) });
@@ -310,7 +310,7 @@ function askPlace(st: State, id, due, { not = null, anyHands = false } = {}) {
   return makePlace(st, id, best.holder, best.id, due, anyHands);
 }
 // Pawn `from` makes the place offer in household hhId to pawn `to`, due at `due` (at the round, or at once).
-function makePlace(st, from, to, hhId, due, anyHands = false) {
+function makePlace(st: State, from, to, hhId, due, anyHands = false) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',

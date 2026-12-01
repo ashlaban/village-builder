@@ -216,7 +216,7 @@ function compile(kinds) {
 //   stray(st, goal, good, a, b) the place of a pile of the goal's owner's good lying at neither place a nor b (indexed by owner, never a
 //   scan of all piles), or null.
 // Places are compared with ===; a place of the view's (a tile) is a number or a name, never a fresh object.
-function where(st, name, g, p, v, stray) {
+function where(st: State, name, g, p, v, stray) {
   switch (name) {
     case 'site':
       return g.at;
@@ -234,8 +234,9 @@ function where(st, name, g, p, v, stray) {
       return v.place(st, g, p, name);
   }
 }
-const least = (st, min, g, p, v, good) => (min === 'load' ? v.cap(st, p, good) : min === 'goal' ? g.amount : min);
-function holds(st, f, g, p, v, K, stray) {
+const least = (st: State, min, g, p, v, good) =>
+  min === 'load' ? v.cap(st, p, good) : min === 'goal' ? g.amount : min;
+function holds(st: State, f, g, p, v, K, stray) {
   switch (f.code) {
     case AT:
       return v.at(st, p) === where(st, f.place, g, p, v, stray);
@@ -264,13 +265,13 @@ function holds(st, f, g, p, v, K, stray) {
       return false;
   }
 }
-function all(st, fs, g, p, v, K, stray) {
+function all(st: State, fs, g, p, v, K, stray) {
   for (let i = 0; i < fs.length; i++) if (!holds(st, fs[i], g, p, v, K, stray)) return false;
   return true;
 }
 // A row read backwards (a triangle table): the step nearest the goal whose precondition holds and whose effect does not; every
 // effect holding, DONE; else the first step not done, blocked by its first precondition that does not hold.
-function scan(st, steps, g, p, v, K, stray) {
+function scan(st: State, steps, g, p, v, K, stray) {
   for (let i = steps.length - 1; i >= 0; i--) {
     const s = steps[i];
     if (!all(st, s.eff, g, p, v, K, stray) && all(st, s.pre, g, p, v, K, stray)) return s;
@@ -284,7 +285,7 @@ function scan(st, steps, g, p, v, K, stray) {
 }
 // The rule for a load in hand (A load in hand): carried to its owner's store and set down there; set down where the pawn stands only
 // when that store is gone. A pawn that cannot walk on (death, illness) sets its load down by its caller's act, never asked here.
-function carryHome(st, p, v, h) {
+function carryHome(st: State, p, v, h) {
   const to = v.storeOf(st, h.owner);
   if (to === null || to === undefined) return RULE.drop;
   return v.at(st, p) === to ? RULE.unload : RULE.haul;
@@ -375,10 +376,13 @@ const tripRow = (good, o) => [
 ];
 function trip(K, good, o = {}) {
   // a kind's record, given its methods at load (no state)
-  Object.assign(K, { methods: [{ name: 'a trip', steps: tripRow(good, o) }], met: (st, g) => (g.job.made || 0) > 0 });
+  Object.assign(K, {
+    methods: [{ name: 'a trip', steps: tripRow(good, o) }],
+    met: (st: State, g) => (g.job.made || 0) > 0,
+  });
   K.ops = {
     make: {
-      run: (st, j, g, at, a) => {
+      run: (st: State, j, g, at, a) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         K.make(st, a, j, 1, st.households[g.owner]);
         j.made = (j.made || 0) + 1;
@@ -451,13 +455,13 @@ function carry(K, key, o) {
   ];
   Object.assign(K, {
     methods: [{ name: o.name || 'carried', steps }],
-    met: (st, g, v) => !!o.met(st, g) && !v.carrying(st, g),
+    met: (st: State, g, v) => !!o.met(st, g) && !v.carrying(st, g),
   });
   if (o.led) K.led = true; // animals led: set down off the door, nothing lies and the goal is unmet (sim/doing unload)
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st, j, g, at, a, cap) => {
+      run: (st: State, j, g, at, a, cap) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         o.run(st, j, g, at, a, cap);
         if (a.load > 0) {
@@ -486,11 +490,11 @@ function tend(K, o) {
       eff: [{ met: true }],
     },
   ];
-  Object.assign(K, { methods: [{ name: o.name || 'tended', steps }], met: (st, g) => (g.job.made || 0) > 0 });
+  Object.assign(K, { methods: [{ name: o.name || 'tended', steps }], met: (st: State, g) => (g.job.made || 0) > 0 });
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st, j, g, at, a) => {
+      run: (st: State, j, g, at, a) => {
         o.run(st, j, g, at, a);
         j.made = (j.made || 0) + 1;
       },
@@ -506,17 +510,17 @@ function tend(K, o) {
 // no hand of it carries a load. o: {cart (a cart fetched first where one is free and the pile is more than `back`), back, look, words,
 // deliver (what a load is: the steps' of `trip`)}.
 function bring(K, good, o = {}) {
-  const lies = (st, g, v) => v.stray(st, g, good, null, null);
+  const lies = (st: State, g, v) => v.stray(st, g, good, null, null);
   Object.assign(K, {
     methods: [],
     strays: [{ good, look: o.look, words: o.words, deliver: o.deliver }],
     strayCart: !!o.cart,
-    met: (st, g, v) => {
+    met: (st: State, g, v) => {
       const at = lies(st, g, v);
       return (at === null || at === undefined) && !v.carrying(st, g);
     },
     can: {
-      cartPays: (st, g, p, v) => {
+      cartPays: (st: State, g, p, v) => {
         const at = lies(st, g, v);
         return at !== null && at !== undefined && v.pile(st, at, good, g) > o.back;
       },
@@ -542,11 +546,11 @@ function labour(K, o = {}) {
       eff: [{ met: true }],
     },
   ];
-  Object.assign(K, { methods: [{ name: 'worked', steps }], met: (st, g) => (g.job.made || 0) > 0 });
+  Object.assign(K, { methods: [{ name: 'worked', steps }], met: (st: State, g) => (g.job.made || 0) > 0 });
   K.ops = {
     labour: {
       ends: true,
-      run: (st, j) => {
+      run: (st: State, j) => {
         j.made = (j.made || 0) + 1;
       },
     },
@@ -562,7 +566,7 @@ function mind(K) {
     { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
     { prim: 'mind', at: 'site', pre: [{ at: 'site' }], eff: [{ met: true }] },
   ];
-  Object.assign(K, { methods: [{ name: 'minded', steps }], mind: true, met: (st, g) => (g.job.made || 0) > 0 });
+  Object.assign(K, { methods: [{ name: 'minded', steps }], mind: true, met: (st: State, g) => (g.job.made || 0) > 0 });
   return K;
 }
 

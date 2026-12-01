@@ -92,7 +92,7 @@ function partyOf(st: State, p, waiting, taken) {
 }
 // A home that took in a spouse at this round gives none (Kim, 10 November, VB-330): a member whose union started on this day, since the
 // villages' rounds marry on earlier steps of the day than settlement's (VB-277).
-const wedThisRound = (st, hh) =>
+const wedThisRound = (st: State, hh) =>
   hh.members.some((m) => {
     const u = unionOf(st, m);
     return u && Math.floor(u.start / DAY) === Math.floor(st.t / DAY);
@@ -102,7 +102,7 @@ const wedThisRound = (st, hh) =>
 // (HELP) or until the harvest, whichever is longer, as kin keep theirs before giving (sim/help). {grain, gifts: [[household, grain]]}, or
 // null when it is not enough (and nothing is taken).
 
-const rationsOf = (st, ids) =>
+const rationsOf = (st: State, ids) =>
   ids.reduce((s, id) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
 function provisions(st: State, all) {
   const need = Math.ceil(SETTLE.provisionDays * rationsOf(st, all)) + CROPS.barley.seed,
@@ -163,7 +163,7 @@ function markUsed(w, use, t) {
   use.taken.add(t);
   for (const [j] of bfs(w, t, SETTLE.apart - 1, () => true).dist) use.near.add(j);
 }
-const meanFertility = (st, v) => {
+const meanFertility = (st: State, v) => {
   let n = 0,
     s = 0;
   for (const id of v.farmsteads)
@@ -207,7 +207,7 @@ function candidates(st: State, v, use, reach, people = 1) {
 // SETTLE.fields fields (placeFields, none near other farms) at least SETTLE.fertility times as fertile on average as v's fields, and a
 // wood within reach; scored by the site's score plus SETTLE.fieldWeight times the block's fertility. Wooded land is read as the meadow it
 // becomes when grubbed (VB-786). [{house, field, hours, score}], none where there is no land.
-function bestSites(st, v, use, cands, n) {
+function bestSites(st: State, v, use, cands, n) {
   const w = st.w,
     minFert = SETTLE.fertility * meanFertility(st, v);
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
@@ -365,7 +365,7 @@ function found(st: State, home, p, party, site, prov) {
 // one of the party after it, else itself), gives {from (the village left), all (the party, the caller first), followers, house, field,
 // village (a small village joined, or absent to found one)}}. The grown of the party answer, and say yes by today's rule, as the round
 // drew them (partyOf); its minor children are not asked, and the caller leaves without leave (moveWhy). A yes is the leave verb. ----
-function partyWhy(st, o) {
+function partyWhy(st: State, o) {
   const g = o.gives || {},
     p = Number.isInteger(o.from) ? st.pawns[o.from] : null;
   if (!p || !p.alive) return `pawn ${o.from} is not a living pawn`;
@@ -374,7 +374,7 @@ function partyWhy(st, o) {
   const whose = moveWhy(st, p.id, null, 'settle');
   return typeof whose === 'string' ? whose : {};
 }
-const partyAnswers = (st, o) => [
+const partyAnswers = (st: State, o) => [
   ...moveWhy(st, o.from, null, 'settle')
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null })),
@@ -390,7 +390,7 @@ Offers.basis('party', {
   check: partyWhy,
   answers: partyAnswers,
   weigh: () => true,
-  settle: (st, o) => {
+  settle: (st: State, o) => {
     const g = o.gives,
       { from, all, followers, house, field, village } = g;
     return issue(st, {
@@ -400,9 +400,9 @@ Offers.basis('party', {
       source: 'round',
     });
   },
-  subject: (st, o) => o.from,
-  where: (st, o) => o.gives.from,
-  what: (st, o) => `the party of ${fullName(st.pawns[o.from])} for new land`,
+  subject: (st: State, o) => o.from,
+  where: (st: State, o) => o.gives.from,
+  what: (st: State, o) => `the party of ${fullName(st.pawns[o.from])} for new land`,
 });
 // The chance to leave after `felt` rounds of waiting: SETTLE.chance[k] at k + 1 rounds, the last from then on, in a line between them
 // and from none at 0. The rounds felt are those waited over the pressure the pawn needs (TRAITS.acts.ambition.settle, 1 at ambition 0.5,
@@ -512,7 +512,7 @@ function settleRound(st: State) {
   }
 }
 // Why the party `party` of village `from` cannot stake a site at `house` with its first `field` (args as stakeSite's), or null.
-function stakeWhy(st, c) {
+function stakeWhy(st: State, c) {
   const a = c.args || {};
   if (!st.villages[a.from]) return `there is no village ${a.from}`;
   if (!a.party || !Array.isArray(a.party.all) || a.party.all[0] !== c.actor)
@@ -533,12 +533,12 @@ function stakeWhy(st, c) {
 // village is made (sim/sites: the site, its stake and its trail).
 register('stakeSite', {
   check: stakeWhy,
-  run: (st, c) => {
+  run: (st: State, c) => {
     Sites.stakeSite(st, c.args);
   },
 });
 // Why the leader of site `sid` cannot move its party there, or null: its cottage has its roof, and the provisions are there.
-function leaveWhy(st, c) {
+function leaveWhy(st: State, c) {
   const s = Sites.byId(st, c.target);
   if (!s) return `there is no site ${c.target}`;
   if (s.leader !== c.actor) return 'the party must be led by the actor';
@@ -553,7 +553,7 @@ function leaveWhy(st, c) {
 // founded with it as head, and the village where the site is a new one; provisions to the harvest and seed, as the round reckoned them.
 register('leave', {
   check: leaveWhy,
-  run: (st, c) => {
+  run: (st: State, c) => {
     const s = Sites.byId(st, c.target),
       home = st.villages[s.from],
       party = { all: s.party.all, followers: s.party.followers },

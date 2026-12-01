@@ -266,7 +266,7 @@ function routeCost(w: World, p) {
 VB.counter('routeEvict', 'Cached routes evicted to enforce the bound (including legacy loads)');
 // ---- the cache: bounded, first in first out in Map order (oldest first), emptied each day a tile changed; the way back is the way there, reversed ----
 // Also used on load: pre-VB-198 saves may hold more entries than the current bound.
-function trimRoutes(st) {
+function trimRoutes(st: State) {
   while (st.pathCache.size > ROUTE.cacheMax) {
     const k = st.pathCache.keys().next().value;
     st.pathCache.delete(k);
@@ -286,8 +286,8 @@ function trimRoutes(st) {
 // at each emptying cost what it saved. A route from the way back reversed, a fallback, and a route from before a load (its cost not
 // known) are not set aside. st.routeKept and st.routeCosts are derived, not saved (sim/saves DERIVED): a run loaded searches again, and
 // finds the same routes.
-const costs = (st) => st.routeCosts || (st.routeCosts = new Map());
-const kept = (st) => st.routeKept || (st.routeKept = { routes: new Map(), log: [], today: new Map(), epoch: 0 });
+const costs = (st: State) => st.routeCosts || (st.routeCosts = new Map());
+const kept = (st: State) => st.routeKept || (st.routeKept = { routes: new Map(), log: [], today: new Map(), epoch: 0 });
 // The changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
 // so that a route is tested only against the tiles changed near it, and the test grows with the routes, not with the island's changes.
 const CELL = 16;
@@ -366,7 +366,7 @@ VB.counter(
 // The route under key k set aside at an emptying, taken into the cache if untouched since, or null. Its entry: [path, cost, epoch],
 // the epoch the emptying's number; the log holds the emptyings from epoch - log.length + 1 to epoch, and `today` the tiles changed
 // since the last (st.routeDirty, by cell).
-function takeKept(st, k) {
+function takeKept(st: State, k) {
   const K = st.routeKept,
     e = K && K.routes.get(k);
   if (!e) return null;
@@ -381,7 +381,7 @@ function takeKept(st, k) {
   return e[0];
 }
 // A route just searched for: its cost noted, so that it can be set aside.
-function searched(st, k, p) {
+function searched(st: State, k, p) {
   if (p.length > 1) costs(st).set(k, buffers(st.w).found);
 }
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),

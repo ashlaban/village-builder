@@ -36,7 +36,7 @@ const OVERVIEW = Object.freeze({
 const AUTUMN = 2; // the season the harvest comes in (as sim/foodneed's toHarvest)
 const bandOf = (a) => (a < OVERVIEW.bands[0] ? 0 : a < OVERVIEW.bands[1] ? 1 : 2);
 // A living pawn of marrying age (the custom's: MARRIAGE.menFrom, womenFrom).
-const adultOf = (st, p) => p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+const adultOf = (st: State, p) => p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // Whose estimate the warnings that foretell are (principle "The future is someone's estimate"): the viewer, a living pawn (the page passes the
 // played pawn); else the village's eldest living holder, who speaks for it until it has an alderman; null in a village with no holder.
 function viewerOf(st: State, v, viewer) {
@@ -67,7 +67,7 @@ function estimateOf(st: State, id) {
 }
 // A household's food in rations: what it may eat (sim/foodneed's foodHeld: grain, flour, larder, fresh food) less the seed held back, its
 // meals, and the sheaves in its barn, which are grain once threshed.
-function foodOf(st, hh) {
+function foodOf(st: State, hh) {
   let sheaves = 0;
   for (const x of hh.unthreshed) sheaves += +x || 0;
   return Math.max(0, foodHeld(hh, st) - Stores.reserved(st, hh, 'grain')) + hh.meals + sheaves;
@@ -81,7 +81,7 @@ function harvestOf(holder, year, good) {
 }
 // The days of the window on which someone of the household ate short: the last `window` entries of each member's hunger log (a day's
 // meal each, the newest last), a day counted once whoever went short.
-function hungryDaysOf(st, hh) {
+function hungryDaysOf(st: State, hh) {
   const W = OVERVIEW.window,
     day = new Uint8Array(W);
   for (const id of hh.members) {
@@ -94,7 +94,7 @@ function hungryDaysOf(st, hh) {
 }
 // The hours its hands worked in the last SEASON_DAYS days, from sim/agents' count (this season's hours, and the season before's taken
 // for the part of it still in the window, as if spread evenly over it), and the hours its hands had: each work day's WORK hours.
-function hoursOf(st, hh, c, hands) {
+function hoursOf(st: State, hh, c, hands) {
   const key = c.year * 4 + c.season,
     W = hh.workHours,
     span = WORK[1] - WORK[0],
@@ -109,7 +109,7 @@ VB.counter(
 );
 // The grain each household received as help in the last year (VB-1114), read from the record back to a year ago: Map household id to
 // {n, from: [[giver's name, rations]] most first}. Written nowhere; one pass over the year's events, made when the panel is drawn.
-function helpReceived(st) {
+function helpReceived(st: State) {
   const out = new Map(),
     since = st.t - YEAR,
     { helpIn } = M_sim_eventline;

@@ -346,7 +346,7 @@ const DERIVED = {
   followers: null, // sim/followers, the followers by lord, built at its first use (VB-708)
 };
 // st.jobsBy from st.jobs: each owner's open jobs, in the order they were posted (sim/jobs post adds a job to both together)
-function rebuildJobsBy(st) {
+function rebuildJobsBy(st: State) {
   st.jobsBy = new Map();
   for (const j of st.jobs.values()) {
     const k = `${j.owner.type}:${j.owner.id}`;

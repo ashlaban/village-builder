@@ -28,9 +28,9 @@ const CRAFT = Object.freeze(Object.fromEntries(SKILLS.crafts.map((k) => [k, true
 // @state pawn.hours (VB-365): absent until the pawn first works at full attention, then {y: [3 years], w: [3 hours], c: {[craft]: [3
 //   hours]}, occ}: a ring of 3 calendar years (slot = year mod 3, y the year each slot holds), the work hours of each, and those at each
 //   craft (a ring of 3 a craft, capped by SKILLS.crafts); occ the craft it was last called by or absent. Written only here (worked).
-const yearOf = (st) => Math.floor(st.t / YEAR);
+const yearOf = (st: State) => Math.floor(st.t / YEAR);
 // Work hours of the last 3 years: {all, by: {[craft]: hours}}.
-function window(st, p) {
+function window(st: State, p) {
   const h = p.hours,
     now = yearOf(st),
     by = {};

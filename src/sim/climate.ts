@@ -225,7 +225,7 @@ function normalGround(w: World) {
   return rows;
 }
 // Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached are emptied now (sim/routes).
-function groundOfBand(st, b) {
+function groundOfBand(st: State, b) {
   if (!st.w.ground) return;
   const [lo, hi] = bandRows(st.w, b);
   if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st);

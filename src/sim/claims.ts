@@ -13,7 +13,7 @@ import * as Projects from './projects.ts';
 // @state st.landDirty: Set of tiles whose owner or claims changed; the page redraws its Land overlay there and clears it (VB-004)
 const NONE = [];
 const same = (a, b) => a.type === b.type && a.id === b.id;
-const dirty = (st, tile) => {
+const dirty = (st: State, tile) => {
   if (st.landDirty) st.landDirty.add(tile);
 };
 const claimsOn = (st: State, tile) => st.claims.get(tile) || NONE;

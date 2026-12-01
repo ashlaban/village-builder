@@ -25,9 +25,9 @@ const none = new Set();
 // author's controller, and taken back by the default author once its `by` is past unanswered, unless it is kept. The estimate is the
 // head's (The future is someone's estimate), of a task by key, or of a task at a tile by the steps its chain has left.
 const SPAN = WORK[1] - WORK[0];
-const today = (st) => Math.floor(st.t / DAY);
+const today = (st: State) => Math.floor(st.t / DAY);
 // Whether pawn id plans for itself and its plan, not its household's day, has its hours (its own logic off).
-const onOwn = (st, id) => {
+const onOwn = (st: State, id) => {
   const c = st.pawns[id].control;
   return !!c && !c.auto && !!Steps.pawnPlan(st, id);
 };
@@ -66,7 +66,7 @@ function ownHours(st: State, hh: Household, id, H = Estimate.headOf(st, hh)) {
   return Math.max(0, SPAN - Math.max(0, reserveOf(st, hh, H) - others) / Math.max(1, own) - routine);
 }
 // The hours a pawn with `per` own hours a day has from now to the end of day `by`.
-function until(st, by, per) {
+function until(st: State, by, per) {
   const h = st.t % DAY,
     rest = Math.min(1, Math.max(0, (WORK[1] - h) / SPAN));
   return Math.max(0, (by - today(st) + rest) * per);
@@ -74,7 +74,7 @@ function until(st, by, per) {
 const roundH = (h) => (Number.isFinite(h) ? Math.round(h * 10) / 10 : 9999);
 // The hours by the head H's estimate of task t of pawn id's plan: a task by key's job, a task at a tile's steps left (the chain of its
 // goal kind); null for a task gone.
-function costOf(st, H, id, t) {
+function costOf(st: State, H, id, t) {
   if (t.key !== undefined) {
     const j = st.jobs.get(t.key);
     return j ? Estimate.estimate(st, H.id, j, [id]).mid : null;
@@ -82,19 +82,19 @@ function costOf(st, H, id, t) {
   const e = goalEst(st, H, id, t);
   return e ? e.mid : null;
 }
-const goalEst = (st, H, id, t) => {
+const goalEst = (st: State, H, id, t) => {
   const hid = st.pawns[id].household;
   return GOALS[t.kind] && hid !== null ? Estimate.goalEstimate(st, H.id, hid, t, [id]) : null;
 };
 // The hours of work by the head's estimate of pawn id's tasks, from the first up to the i-th (exclusive).
-function needOf(st, head, id, tasks, i) {
+function needOf(st: State, head, id, tasks, i) {
   let need = 0;
   for (let k = 0; k < i && k < tasks.length; k++) need += costOf(st, head, id, tasks[k]) || 0;
   return need;
 }
 // Pawn c.target's household, and the work by its head's estimate of its plan's tasks before place `at` and of task t (a task by key
 // {key} or a goal at a tile), with the pawn's own hours a day; null for a pawn of no household or a task gone.
-function weighed(st, c, at, t) {
+function weighed(st: State, c, at, t) {
   const id = c.target,
     p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
@@ -112,7 +112,7 @@ function weighed(st, c, at, t) {
 }
 // The check of the ops add and date of the verb `plan` on a pawn's own plan, after their own: a task by key dated `by` whose work, with
 // its plan's tasks before it, does not fit in the pawn's own hours to then, the household's daily work reserved, is refused.
-function reserveWhy(st, c, at, t) {
+function reserveWhy(st: State, c, at, t) {
   const by = c.args.by,
     w = by === undefined || by === null ? null : weighed(st, c, at, t);
   if (!w) return null;
@@ -123,7 +123,7 @@ function reserveWhy(st, c, at, t) {
     : null;
 }
 // The `by` a task by key added undated is given: the day its work, with the plan's tasks before it, is done in the pawn's own hours.
-function byOf(st, c, at, t) {
+function byOf(st: State, c, at, t) {
   const w = weighed(st, c, at, t);
   if (!w || !(w.per > 0) || !Number.isFinite(w.need)) return undefined;
   const d = today(st),
@@ -133,12 +133,12 @@ function byOf(st, c, at, t) {
   if (open > d) return open + Math.max(0, Math.ceil(w.need / w.per) - 1);
   return Math.max(from, d + (w.need <= first ? 0 : Math.ceil((w.need - first) / w.per)));
 }
-const atOf = (st, c) => {
+const atOf = (st: State, c) => {
   const pp = Steps.pawnPlan(st, c.target);
   return Number.isInteger(c.args.at) ? c.args.at : pp ? pp.tasks.length : 0;
 };
 // The task the op add names: a goal at a tile ({kind, site, ...}, as sim/controller's add makes it) or a task by key; null if neither.
-function addedOf(st, c) {
+function addedOf(st: State, c) {
   const g = c.args,
     name = Object.keys(GOALS).find((k) => g[k] !== undefined);
   if (name) return { kind: name, site: g[name], ...(GOALS[name].args ? GOALS[name].args(g, st, c.target) : null) };
@@ -146,20 +146,21 @@ function addedOf(st, c) {
 }
 const nameOf = (t) => (t.key !== undefined ? `job ${t.key}` : `${t.kind} at ${t.site}`);
 planOp('pawn', 'add', {
-  check: (st, c) => PLAN_OPS.add.check(st, c) || reserveWhy(st, c, atOf(st, c), addedOf(st, c)),
-  run: (st, c) => {
+  check: (st: State, c) => PLAN_OPS.add.check(st, c) || reserveWhy(st, c, atOf(st, c), addedOf(st, c)),
+  run: (st: State, c) => {
     const t = addedOf(st, c),
       by = c.args.by ?? (t ? byOf(st, c, atOf(st, c), t) : undefined);
     PLAN_OPS.add.run(st, by === undefined ? c : { ...c, args: { ...c.args, by } });
   },
 });
 planOp('pawn', 'date', {
-  check: (st, c) =>
+  check: (st: State, c) =>
     PLAN_OPS.date.check(st, c) || reserveWhy(st, c, c.args.i, Steps.pawnPlan(st, c.target).tasks[c.args.i]),
   run: PLAN_OPS.date.run,
 });
 // Whether the task of step s a household took back is done or gone.
-const over = (st, hid, g) => (g.key !== undefined ? !st.jobs.has(g.key) : !!goalGone(st, hid, g.kind, g.site, g));
+const over = (st: State, hid, g) =>
+  g.key !== undefined ? !st.jobs.has(g.key) : !!goalGone(st, hid, g.kind, g.site, g);
 VB.counter(
   'riskCheck',
   "Authored task steps weighed for their `by` at the household's review: none in a run with nothing authored (sim/day, VB-1755)",
@@ -169,7 +170,7 @@ VB.counter(
 // the head's estimate against its `by`: short, it is at risk (its `risk` the hours short and the hour first found); no longer short,
 // planned again; still open at the first review past its `by` and not kept, the default author takes it back (takeBack). Its
 // members' own task steps only: no work in a run where none plans for itself.
-function reviewAuthored(st, plan, c) {
+function reviewAuthored(st: State, plan, c) {
   const hid = plan.holder.id,
     hh = st.households[hid];
   if (!hh || hh.dissolved) return;
@@ -206,7 +207,7 @@ function reviewAuthored(st, plan, c) {
 // that it is given hands now (the day weighs it at its next allotment if the slot cannot); a task at a tile is the day's to take up.
 // Returns false, the step left on the pawn's plan, when no hand of the household's day could work it (a played pawn with auto off works its
 // own plan only: the household's plan has no one to do it).
-function takeBack(st, hh, id, s, g, H, c, why) {
+function takeBack(st: State, hh, id, s, g, H, c, why) {
   const j = g.key !== undefined ? st.jobs.get(g.key) : null,
     hands = hh.members.filter((m) => {
       const p = st.pawns[m];
@@ -224,7 +225,7 @@ function takeBack(st, hh, id, s, g, H, c, why) {
 // once): its open steps are taken back now, by the default author, with the card's reason `why`, unless kept (at an illness or leave:
 // it stays, at risk, with the reason). With no other hand in the household's day it keeps them; at a death `dead`, a step kept or
 // with no hand is dropped with the plan (sim/steps).
-function giveBack(st, id, why, dead) {
+function giveBack(st: State, id, why, dead) {
   const p = st.pawns[id],
     hh = p && p.household != null ? st.households[p.household] : null;
   if (!hh || hh.dissolved || !Steps.plannersIn(st, hh.id).includes(id)) return;
@@ -240,10 +241,10 @@ function giveBack(st, id, why, dead) {
     if (!dead) Steps.atRisk(st, s, { short: 0, since: s.risk ? s.risk.since : hour, why });
   }
 }
-on('fellIll', (st, d) => giveBack(st, d.pawn, 'fell ill', false));
-on('leftDay', (st, d) => giveBack(st, d.pawn, 'was called away', false));
-Steps.onGone((st, id) => giveBack(st, id, 'died', true));
-on('planReviewed', (st, d) => {
+on('fellIll', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
+on('leftDay', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
+Steps.onGone((st: State, id) => giveBack(st, id, 'died', true));
+on('planReviewed', (st: State, d) => {
   if (d.plan.holder.type === 'household') reviewAuthored(st, d.plan, d.c);
 });
 export { reserveOf, ownHours };

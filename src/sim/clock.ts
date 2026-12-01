@@ -97,40 +97,40 @@ M_sim_eventkinds.eventKinds('sim/clock', {
 // To add an entry: insert it below where it should run, add a focused test for any new scheduling relationship.
 const STEPS_A_DAY = DAY * TICKS,
   mod = (x, m) => ((x % m) + m) % m;
-const cenv = (st) => !!st.cenv;
+const cenv = (st: State) => !!st.cenv;
 // The autumn frost falls on the year's own day (sim/weather frostDay, VB-354), at its first step.
 const AUTUMN = 2,
-  frosty = (st, c) => c.season === AUTUMN && c.sday === frostDay(st);
+  frosty = (st: State, c) => c.season === AUTUMN && c.sday === frostDay(st);
 const CALENDAR = [
   // ---- the season's weather, first of all that runs on a season's first step (VB-354) ----
   {
     every: 'season',
     owner: 'sim/weather',
     note: "a season begins: its warmth and wetness drawn (on spring's, the year's thaw and frost first)",
-    run: (st, c) => seasonBegins(st, c),
+    run: (st: State, c) => seasonBegins(st, c),
   },
   // ---- the winter's dates (VB-807): reckoned on autumn's first step, after its weather; each falls at 4:00 of its day (VB-808) ----
   {
     every: 'season',
-    when: (st, c) => c.season === AUTUMN,
+    when: (st: State, c) => c.season === AUTUMN,
     owner: 'sim/climate',
     note: "the winter's dates reckoned for each band, from the curve and the winter's warmth (drawn ahead)",
-    run: (st, c) => reckonWinter(st, c.year, winterAhead(st)),
+    run: (st: State, c) => reckonWinter(st, c.year, winterAhead(st)),
   },
   {
     every: 'day',
     at: { hour: 4 }, // sim/climate's DATE_HOUR: when nobody is out (VB-808)
-    when: (st) => !!st.climate && st.climate.due.length > 0 && st.climate.due[0].at <= st.t,
+    when: (st: State) => !!st.climate && st.climate.due.length > 0 && st.climate.due[0].at <= st.t,
     owner: 'sim/climate',
     note: "a winter's date falls due: its band's state, and a line",
-    run: (st) => climateDue(st, st.t),
+    run: (st: State) => climateDue(st, st.t),
   },
   // ---- each hour, at its first step ----
   {
     every: 'hour',
     owner: 'sim/sleepers',
     note: "each pawn's sleep owed reckoned, and in the working day one that owes a night sleeps (VB-1645)",
-    run: (st, c) => M_sim_sleepers.hour(st, c),
+    run: (st: State, c) => M_sim_sleepers.hour(st, c),
   },
   {
     every: 'hour',
@@ -138,14 +138,14 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/relations',
     note: 'talk at its turns, and the hours at home',
-    run: (st, c) => talkHour(st, c.hour, outdoors(st, placeOf)),
+    run: (st: State, c) => talkHour(st, c.hour, outdoors(st, placeOf)),
   },
   {
     every: 'hour',
-    when: (st, c) => c.hour === Math.ceil(dark(c)[1]),
+    when: (st: State, c) => c.hour === Math.ceil(dark(c)[1]),
     owner: 'sim/agents',
     note: 'the dark ends: everyone indoors is by their door',
-    run: (st) => {
+    run: (st: State) => {
       for (const id of st.living) {
         const a = st.agents[id];
         if (a.inside && !a.job) placeByDoor(st, a);
@@ -154,38 +154,38 @@ const CALENDAR = [
   },
   {
     every: 'hour',
-    when: (st) => !!st.fair && st.fair.loads.length > 0,
+    when: (st: State) => !!st.fair && st.fair.loads.length > 0,
     owner: 'sim/fair',
     note: 'the fair: the dealers at a gathering swap, and those home again unload (VB-302)',
-    run: (st, c) => fairHour(st, c),
+    run: (st: State, c) => fairHour(st, c),
   },
   {
     every: 'hour',
     at: { hour: [WORK[0] - 1, WORK[1] + 1] },
     owner: 'sim/jobs',
     note: 'the review of the standing plans (sim/plandays reviewHour)',
-    run: (st, c) => refreshJobs(st, c),
+    run: (st: State, c) => refreshJobs(st, c),
   },
   {
     every: 'hour',
     at: { hour: [WORK[0], WORK[1]] },
     owner: 'sim/upgrade',
     note: 'a camp left to itself: its head places the farmstead, and begins the cottage once the booth stands (VB-1658)',
-    run: (st) => ownRung(st),
+    run: (st: State) => ownRung(st),
   },
   {
     every: 'hour',
     at: { hour: [WORK[0] - 1, WORK[1]] },
     owner: 'sim/voice',
     note: "a member's leave (its head's dated grant) begins at its hour; after the morning's allotment, the members' own asks of leave (VB-1555, VB-1763)",
-    run: (st, c) => M_sim_voice.hour(st, c),
+    run: (st: State, c) => M_sim_voice.hour(st, c),
   },
   {
     every: 'hour',
     at: { hour: WORK[1] },
     owner: 'sim/agents',
     note: 'the work day ends: the tasks under work are reckoned (VB-472), tasks at the side let go, and everyone free goes home',
-    run: (st) => {
+    run: (st: State) => {
       reckonAll(st);
       for (const liveId of st.living) {
         const a = st.agents[liveId];
@@ -205,10 +205,10 @@ const CALENDAR = [
   {
     every: 'hour',
     at: { hour: WORK[1] },
-    when: (st, c) => Workdays.isDay(st, c),
+    when: (st: State, c) => Workdays.isDay(st, c),
     owner: 'sim/workdays',
     note: "a village's work day ends: who turned out and who stayed away (VB-120); its jobs left free are taken down",
-    run: (st, c) => {
+    run: (st: State, c) => {
       for (const v of st.villages) Workdays.judge(st, v, c);
       for (const j of [...st.jobs.values()]) if (Workdays.isWorkdayJob(j) && !j.claims.length) dropJob(st, j);
     },
@@ -218,14 +218,14 @@ const CALENDAR = [
     at: { hour: [WORK[1], MATCH.day.evening] },
     owner: 'sim/day',
     note: 'the evening: a task that may be begun after work (the water), open and unmanned, calls a hand at home (VB-1547)',
-    run: (st, c) => eveningCall(st, c),
+    run: (st: State, c) => eveningCall(st, c),
   },
   // ---- each day, at midnight: the households, the land ----
   {
     every: 'day',
     owner: 'sim/hunger',
     note: 'the fire burns wood (a house without is cold), meals, grain and ale spoil',
-    run: (st, c) => {
+    run: (st: State, c) => {
       for (const liveId of st.liveHouseholds) {
         const hh = st.households[liveId];
         if (hh.dissolved) continue;
@@ -241,31 +241,36 @@ const CALENDAR = [
   },
   {
     every: 'day',
-    when: (st) => !!(st.workDue && st.workDue.length),
+    when: (st: State) => !!(st.workDue && st.workDue.length),
     owner: 'sim/agents',
     note: "after the meal a hand's rate may differ: the tasks under work are reckoned (VB-472)",
-    run: (st) => reckonAll(st),
+    run: (st: State) => reckonAll(st),
   },
   {
     every: 'day',
-    when: (st) => st.away.length > 0,
+    when: (st: State) => st.away.length > 0,
     owner: 'sim/away',
     note: 'those away from home eat what they carry (VB-287, VB-783), and a lodger whose stay is over comes home',
-    run: (st) => feedAway(st),
+    run: (st: State) => feedAway(st),
   },
-  { every: 'day', owner: 'sim/stores', note: 'the village store spoils too', run: (st) => Stores.villageDay(st) },
-  { every: 'day', owner: 'sim/forest', note: 'trees grow', run: (st) => growTrees(st) },
+  {
+    every: 'day',
+    owner: 'sim/stores',
+    note: 'the village store spoils too',
+    run: (st: State) => Stores.villageDay(st),
+  },
+  { every: 'day', owner: 'sim/forest', note: 'trees grow', run: (st: State) => growTrees(st) },
   {
     every: 'day',
     owner: 'sim/spread',
     note: 'the forest spreads into open land it borders, unless kept open (VB-091)',
-    run: (st) => spreadForest(st),
+    run: (st: State) => spreadForest(st),
   },
   {
     every: 'day',
     owner: 'sim/claims',
     note: 'unworked claims lapse, and the stakes and farm claims on them',
-    run: (st) => {
+    run: (st: State) => {
       const lapsed = lapseClaims(st);
       lapsedStakes(st, lapsed);
       M_sim_sites.lapsedSites(st, lapsed);
@@ -276,33 +281,33 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/paths',
     note: 'paths fade; a changed stage changes the cost of walking it',
-    run: (st) => fadeWear(st, (tile) => costChanged(st, tile)),
+    run: (st: State) => fadeWear(st, (tile) => costChanged(st, tile)),
   },
   {
     every: 'day',
     owner: 'sim/passage',
     note: 'fields in crop, and meadows in grass where the custom says so, are closed to routes through them (VB-816)',
-    run: (st, c) => passageDay(st, c),
+    run: (st: State, c) => passageDay(st, c),
   },
-  { every: 'day', owner: 'sim/routes', note: 'cached routes refreshed', run: (st) => refreshRoutes(st) },
+  { every: 'day', owner: 'sim/routes', note: 'cached routes refreshed', run: (st: State) => refreshRoutes(st) },
   {
     every: 'day',
     owner: 'sim/fields',
     note: 'crops grow, untended fields go wild',
-    run: (st, c) => fieldsDay(st, c),
+    run: (st: State, c) => fieldsDay(st, c),
   },
   {
     every: 'day',
     when: frosty,
     owner: 'sim/fields',
     note: 'the autumn frost takes the crops still out',
-    run: (st) => fieldsFrost(st),
+    run: (st: State) => fieldsFrost(st),
   },
   {
     every: 'day',
     owner: 'sim/clock',
     note: 'empty farms decay, about 8% a year',
-    run: (st) => {
+    run: (st: State) => {
       // not while a claimant mends the farm (VB-033); a house held in trust stands empty and decays as an empty farm's (VB-309)
       for (const f of st.farmsteads)
         if ((f.household === null || trustOf(st, f.household)) && !M_sim_projects.onFarm(st, f.id)) {
@@ -319,13 +324,13 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/building',
     note: 'booths unkept rot away (VB-784)',
-    run: (st) => M_sim_building.rotBooths(st),
+    run: (st: State) => M_sim_building.rotBooths(st),
   },
   {
     every: 'day',
     owner: 'sim/clock',
     note: 'fences decay',
-    run: (st, c) => {
+    run: (st: State, c) => {
       const decay = st.ECON.fenceDecay[c.season];
       for (const v of st.villages) for (const s of v.fence) decayFence(st, s, decay);
       for (const f of st.farmsteads) for (const s of f.fence || []) decayFence(st, s, decay);
@@ -336,128 +341,133 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/herds',
     note: 'a new grazing spot for a herd whose old one was built on',
-    run: (st, c) => herdsDay(st, c),
+    run: (st: State, c) => herdsDay(st, c),
   },
   {
     every: 'year',
     at: { doy: HERD.springDay },
     owner: 'sim/herds',
     note: 'spring: the animals age, die, calve and lamb',
-    run: (st) => spring(st),
+    run: (st: State) => spring(st),
   },
   {
     every: 'year',
     at: { doy: HERD.shear },
     owner: 'sim/byre',
     note: 'summer day 1: the sheep are shorn',
-    run: (st) => shearing(st),
+    run: (st: State) => shearing(st),
   },
   {
     every: 'year',
     owner: 'sim/pottery',
     note: 'a quarter of the pots break (VB-366)',
-    run: (st) => M_sim_pottery.breakAll(st),
+    run: (st: State) => M_sim_pottery.breakAll(st),
   },
-  { every: 'year', owner: 'sim/meadows', note: 'the meadows are grass again', run: (st) => meadowsSpring(st) },
+  { every: 'year', owner: 'sim/meadows', note: 'the meadows are grass again', run: (st: State) => meadowsSpring(st) },
   {
     every: 'day',
-    when: (st) => frostSeen(st) !== null,
+    when: (st: State) => frostSeen(st) !== null,
     owner: 'sim/fields',
     note: 'once the frost has come, stooks still out lose a share of themselves a day (VB-2001)',
-    run: (st) => stooksDecay(st),
+    run: (st: State) => stooksDecay(st),
   },
   {
     every: 'day',
-    when: (st) => frostSeen(st) !== null,
+    when: (st: State) => frostSeen(st) !== null,
     owner: 'sim/meadows',
     note: 'once the frost has come, mown hay still lying loses a share of itself a day (VB-2001)',
-    run: (st) => hayDecay(st),
+    run: (st: State) => hayDecay(st),
   },
   {
     every: 'day',
     when: frosty,
     owner: 'sim/lying',
     note: 'the autumn frost takes the carts left standing from the loads lying (VB-611, VB-649)',
-    run: (st) => lyingFrost(st),
+    run: (st: State) => lyingFrost(st),
   },
   {
     every: 'day',
-    when: (st) => st.lying !== undefined && frostSeen(st) !== null,
+    when: (st: State) => st.lying !== undefined && frostSeen(st) !== null,
     owner: 'sim/lying',
     note: 'once the frost has come, what lies out loses a share of itself a day (VB-1910)',
-    run: (st) => lyingDecay(st),
+    run: (st: State) => lyingDecay(st),
   },
   {
     every: 'day',
     when: frosty,
     owner: 'sim/droving',
     note: 'a herd left at a farm with nobody to keep it is taken in by the farm or lost (VB-674)',
-    run: (st) => droveFrost(st),
+    run: (st: State) => droveFrost(st),
   },
   {
     every: 'day',
     when: frosty,
     owner: 'sim/carts',
     note: 'a cart left standing that nobody fetched is lost with the loads lying (VB-649)',
-    run: (st) => cartsFrost(st),
+    run: (st: State) => cartsFrost(st),
   },
   {
     every: 'day',
     owner: 'sim/byre',
     note: 'food spoils, manure rots, the stalled herds eat their hay',
-    run: (st, c) => byreDay(st, c),
+    run: (st: State, c) => byreDay(st, c),
   },
   {
     every: 'year',
     at: { season: 0, sday: FISH.from },
     owner: 'sim/drying',
     note: 'the ice is gone: a boat untarred too long has rotted (VB-301); heads weigh a boat at their look (VB-678)',
-    run: (st) => boatsRot(st),
+    run: (st: State) => boatsRot(st),
   },
   {
     every: 'year',
     at: { doy: HERD.countDay },
     owner: 'sim/byre',
     note: 'the autumn count: what goes to slaughter',
-    run: (st) => autumnCounts(st),
+    run: (st: State) => autumnCounts(st),
   },
   {
     every: 'day',
     owner: 'sim/byre',
     note: 'cattle left unherded yesterday may stray into a crop (VB-136)',
-    run: (st, c) => strays(st, c),
+    run: (st: State, c) => strays(st, c),
   },
   {
     every: 'day',
     owner: 'sim/grazing',
     note: 'every herd back by its farm for the night (VB-136)',
-    run: (st) => herdsBack(st),
+    run: (st: State) => herdsBack(st),
   },
-  { every: 'year', owner: 'sim/grazing', note: 'the grazing pressure halves (VB-136)', run: (st) => halveGraze(st) },
+  {
+    every: 'year',
+    owner: 'sim/grazing',
+    note: 'the grazing pressure halves (VB-136)',
+    run: (st: State) => halveGraze(st),
+  },
   {
     every: 'year',
     owner: 'sim/deer',
     note: "the forest edges counted again: each region's capacity for roe deer (VB-139)",
-    run: (st) => recount(st),
+    run: (st: State) => recount(st),
   },
   {
     every: 'day',
     owner: 'sim/deer',
     note: 'the roe deer graze the forest edges (VB-139)',
-    run: (st, c) => deerGraze(st, c),
+    run: (st: State, c) => deerGraze(st, c),
   },
   {
     every: 'day',
-    when: (st, c) => c.season === 1,
+    when: (st: State, c) => c.season === 1,
     owner: 'sim/deer',
     note: 'in summer, roe deer may get into a crop by a wood through a broken fence (VB-139)',
-    run: (st) => browseCrops(st),
+    run: (st: State) => browseCrops(st),
   },
   {
     every: 'day',
     owner: 'sim/leather',
     note: "a day's wear of each household's shoes, and of its team's harness (VB-911)",
-    run: (st) => leatherWear(st),
+    run: (st: State) => leatherWear(st),
   },
   // ---- the people ----
   {
@@ -465,29 +475,29 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/lifecycle',
     note: "ages, coming of age, orphans, the day's ties",
-    run: (st) => dailyLife(st),
+    run: (st: State) => dailyLife(st),
   },
   {
     every: 'season',
     when: cenv,
     owner: 'sim/relations',
     note: 'faded memories forgotten, ties to the dead dropped',
-    run: (st) => fadeRelations(st),
+    run: (st: State) => fadeRelations(st),
   },
   {
     every: 'day',
-    when: (st) => !!st.cenv && !!st.naturalDeaths,
+    when: (st: State) => !!st.cenv && !!st.naturalDeaths,
     owner: 'sim/lifecycle',
     note: 'the death rolls',
-    run: (st) => dailyDeaths(st),
+    run: (st: State) => dailyDeaths(st),
   },
-  { every: 'day', when: cenv, owner: 'sim/births', note: 'births', run: (st) => dailyBirths(st) },
+  { every: 'day', when: cenv, owner: 'sim/births', note: 'births', run: (st: State) => dailyBirths(st) },
   {
     every: 'day',
     when: cenv,
     owner: 'sim/offers',
     note: 'offers due close, the unanswered answered by their pawns (VB-293, VB-690)',
-    run: (st) => dueOffers(st),
+    run: (st: State) => dueOffers(st),
   },
   {
     every: 'day',
@@ -495,22 +505,22 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/asking',
     note: 'the askings due: each who seeks reviews its wish and makes its offer, due at the moving round (VB-823)',
-    run: (st) => askingDay(st),
+    run: (st: State) => askingDay(st),
   },
   {
     every: 'day',
     at: { hour: WORK[0] },
-    when: (st) => st.visits.length > 0,
+    when: (st: State) => st.visits.length > 0,
     owner: 'sim/visits',
     note: "the visits due set out: a suitor's winter journey to a village beyond a day's walk (VB-289)",
-    run: (st) => visitsDue(st),
+    run: (st: State) => visitsDue(st),
   },
   {
     every: 'day',
     when: cenv,
     owner: 'sim/service',
     note: 'the short of people whose ask for food fell short yesterday taken in (VB-308, VB-691: sim/help fellShort)',
-    run: (st) => {
+    run: (st: State) => {
       const short = fellShort(st);
       if (short.length) takeIn(st, short);
     },
@@ -521,7 +531,7 @@ const CALENDAR = [
     at: { season: AUTUMN, sday: 8, hour: 12, tick: [0, ROW_STEPS] },
     owner: 'sim/villagehours',
     note: 'the walking hours between villages, a row a step (VB-286)',
-    run: (st, c, n) => refreshHoursStep(st, n - 12 * TICKS),
+    run: (st: State, c, n) => refreshHoursStep(st, n - 12 * TICKS),
   },
   // the day lake ice first bears in the middle band, from 5:00: the winter table, a village a step (VB-808)
   {
@@ -530,7 +540,7 @@ const CALENDAR = [
     when: winterDay,
     owner: 'sim/villagehours',
     note: "the walking hours between villages over a normal winter's ground, a row a step (VB-808)",
-    run: (st, c, n) => winterStep(st, n - WINTER_AT * TICKS),
+    run: (st: State, c, n) => winterStep(st, n - WINTER_AT * TICKS),
   },
   {
     every: 'year',
@@ -538,7 +548,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/occasions',
     note: "the meeting's people called to the green (VB-126)",
-    run: (st) => callMeetings(st),
+    run: (st: State) => callMeetings(st),
   },
   // the day before the gathering (winter day 1), from the start of work: the goers lodged, then a village a step packs and walks to its
   // beds, then the gathering's days are called (VB-295)
@@ -548,69 +558,69 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/gathering',
     note: 'the goers to the gathering lodged, packed and asked to its days (VB-295)',
-    run: (st, c, n) => packStep(st, n - WORK[0] * TICKS),
+    run: (st: State, c, n) => packStep(st, n - WORK[0] * TICKS),
   },
   {
     every: 'day',
-    when: (st, c) => riteDay(c),
+    when: (st: State, c) => riteDay(c),
     owner: 'sim/venues',
     note: "the season's rite called on each village green (VB-522)",
-    run: (st) => callRites(st),
+    run: (st: State) => callRites(st),
   },
   // ---- the year ----
-  { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st, c) => newYear(st, c) },
+  { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st: State, c) => newYear(st, c) },
   {
     every: 'year',
     owner: 'sim/stores',
     note: 'ledgers of dissolved households expire',
-    run: (st) => Stores.prune(st),
+    run: (st: State) => Stores.prune(st),
   },
   {
     every: 'year',
     owner: 'sim/records',
     note: "the record's fold of past years begins (VB-199)",
-    run: (st) => startFold(st),
+    run: (st: State) => startFold(st),
   },
   {
     every: 'day',
     owner: 'sim/records',
     note: 'the fold goes on, a slice a day (VB-199)',
-    run: (st) => foldHistory(st),
+    run: (st: State) => foldHistory(st),
   },
   // ---- each step ----
   {
     every: 'step',
     owner: 'sim/occasions',
     note: 'those asked set out, and occasions end (VB-126)',
-    run: (st) => occasionsDue(st),
+    run: (st: State) => occasionsDue(st),
   },
   {
     every: 'step',
-    when: (st) => !!st.daysToday || !!st.obligationsDue,
+    when: (st: State) => !!st.daysToday || !!st.obligationsDue,
     owner: 'sim/levies',
     note: "a day's calls come on duty and those who gave their hours go home (VB-462)",
-    run: (st) => M_sim_levies.step(st),
+    run: (st: State) => M_sim_levies.step(st),
   },
   {
     every: 'step',
-    when: (st) => !!st.handsToday,
+    when: (st: State) => !!st.handsToday,
     owner: 'sim/hands',
     note: "the hands lent today who have given their hours go home, and a day's help closes with it (VB-470)",
-    run: (st) => M_sim_hands.step(st),
+    run: (st: State) => M_sim_hands.step(st),
   },
   {
     every: 'step',
-    when: (st) => !!st.obligationsDue && st.obligationsDue.length > 0,
+    when: (st: State) => !!st.obligationsDue && st.obligationsDue.length > 0,
     owner: 'sim/obligations',
     note: 'the obligations whose term has ended go on to their next term, or are overdue (VB-310)',
-    run: (st) => M_sim_obligations.step(st),
+    run: (st: State) => M_sim_obligations.step(st),
   },
   {
     every: 'step',
-    when: (st) => !!st.thirstDue && st.thirstDue.length > 0,
+    when: (st: State) => !!st.thirstDue && st.thirstDue.length > 0,
     owner: 'sim/drinking',
     note: 'a pawn 36 hours without a drink leaves what it does and goes to drink (VB-1585); only those that ended a day thirsty are held',
-    run: (st) => M_sim_drinking.step(st),
+    run: (st: State) => M_sim_drinking.step(st),
   },
   {
     every: 'step',
@@ -618,7 +628,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/meetings',
     note: "the night's culture, a settlement a step (VB-201)",
-    run: (st, c, n) => nightCulture(st, n),
+    run: (st: State, c, n) => nightCulture(st, n),
   },
   // ---- autumn: the meetings from noon of day 10, a village a step, then the cultures' years at 18:00 and the land meeting (VB-278);
   // the moving round's from noon of day 11: a village's round a step, then its three island-wide phases from 18:00 (VB-201, VB-277) ----
@@ -628,7 +638,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/meetings',
     note: "the meetings: a village's meeting a step, then the cultures' years and the land meeting (VB-278)",
-    run: (st, c, n) => meetingStage(st, n - 12 * TICKS),
+    run: (st: State, c, n) => meetingStage(st, n - 12 * TICKS),
   },
   // the moving round lasts ASK.passes days (VB-692): on each, a village a step answers the offers due to its people; on the first, its
   // matches are offered, then demand, settlement and service from 18:00
@@ -643,16 +653,16 @@ const CALENDAR = [
           '(VB-277, VB-692)'
         : `the moving round, day ${d + 1}: a village's step a step, its due offers answered` +
           `${d === ASK.passes - 1 ? '; then what is open lapses' : ''} (VB-692)`,
-    run: (st, c, n) => roundPhase(st, n - 12 * TICKS, d),
+    run: (st: State, c, n) => roundPhase(st, n - 12 * TICKS, d),
   })),
 ];
-function decayFence(st, s, decay) {
+function decayFence(st: State, s, decay) {
   const before = s.cond;
   s.cond = Math.max(0, s.cond - decay * (0.5 + rnd(st.rng.fences)));
   if (before >= 0.45 !== s.cond >= 0.45) s.dirty = true;
 }
 // The year begins; the spring's forecast is gone (Kim, 11 Nov): its weather is named as each season begins (sim/weather).
-function newYear(st, c) {
+function newYear(st: State, c) {
   log(st, `Year ${c.year} begins.`, { kind: 'year', n: c.year });
 }
 // Compiled once: each entry's steps of the day as a mask, and its date. A malformed entry fails here, at load.
@@ -725,7 +735,7 @@ const calendarRows = () =>
 // @state st.t @open is st.tick / TICKS, written here only.
 // Each 6-minute step that ends here runs the calendar's entries the step reached, in the table's order. The step of the day says what is
 // due, so a save between two steps goes on. Nothing is allocated but the step's date, once, when an entry reads it.
-function stepEnds(st) {
+function stepEnds(st: State) {
   const k = st.tick,
     hour = Math.floor(k / TICKS),
     n = mod(k, STEPS_A_DAY);
@@ -767,7 +777,7 @@ function ticking(st: State, hours, each) {
     each(st);
   }
 }
-function step(st) {
+function step(st: State) {
   if (!st.w.ground) layGround(st); // the ground compiled at a run's first step (VB-808; a load compiles it at once)
   stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
@@ -804,13 +814,13 @@ const advance = (st: State, hours) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
   sources: ['debug'], // the world goes on: no pawn's act (VB-681)
-  check: (st, c) => {
+  check: (st: State, c) => {
     const h = c.args && c.args.hours;
     if (!(h > 0 && Number.isFinite(h))) return `cannot skip ${h} hours`;
     const x = h * TICKS;
     return Math.abs(x - Math.round(x)) < 1e-6 ? null : `cannot skip ${h} hours: not a whole number of 6-minute steps`;
   },
-  run: (st, c) => advance(st, c.args.hours),
+  run: (st: State, c) => advance(st, c.args.hours),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['advance'];

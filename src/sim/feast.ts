@@ -41,14 +41,14 @@ function pourAle(st: State, f, present, most = Infinity) {
 // ---- the feast (VB-458; design.md, The gift: The feast, What a feast books) ----
 // The rule 'feast', with the context {hh}: the grain the household holds beyond its seed and FEAST.above years of its need, which it
 // feasts from when above 0; the household's panel explains it (Sim.explainFeast). Allocates nothing.
-Rules.declare({ id: 'feast', owner: 'sim/feast', combine: 'sum', base: (st, c) => Stores.grainOf(c.hh) });
+Rules.declare({ id: 'feast', owner: 'sim/feast', combine: 'sum', base: (st: State, c) => Stores.grainOf(c.hh) });
 Rules.contribute({
   rule: 'feast',
   source: 'sim/feast',
   key: 'seed',
   label: 'Seed for its fields',
   tunables: [],
-  value: (st, c) => -Stores.reserved(st, c.hh, 'grain'),
+  value: (st: State, c) => -Stores.reserved(st, c.hh, 'grain'),
 });
 Rules.contribute({
   rule: 'feast',
@@ -56,7 +56,7 @@ Rules.contribute({
   key: 'keep',
   label: 'Years of food kept',
   tunables: ['FEAST.above'],
-  value: (st, c) => -FEAST.above * YEAR_DAYS * dailyNeed(st, c.hh),
+  value: (st: State, c) => -FEAST.above * YEAR_DAYS * dailyNeed(st, c.hh),
 });
 const fctx = { hh: null }; // reused, so the rule's value allocates nothing
 function surplus(st: State, hh: Household) {
@@ -81,7 +81,7 @@ function bookAll(st: State, hh: Household, owed) {
   }
   return booked;
 }
-const ration = (st, p) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child); // as sim/hunger's day's need
+const ration = (st: State, p) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child); // as sim/hunger's day's need
 VB.counter(
   'feastServed',
   'Pawns served at a feast, each eating its portion and its household booked at most once (sim/occasions, VB-458)',

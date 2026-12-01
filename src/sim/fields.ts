@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/fields', {
 
 // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against
 // the truth): told before the field moves on, while the task stands. A village's common field has no head to have misjudged it.
-const missed = (st, f, fd: Field, kind, why) => {
+const missed = (st: State, f, fd: Field, kind, why) => {
   if (!isVillage(f)) emit(st, 'windowMissed', { farm: f, field: fd, kind, why });
 };
 // The days after the crops' sowing windows close: [season, day, crop].
@@ -38,7 +38,7 @@ const CLOSED = Object.keys(CROPS)
   });
 // A crop's course whose sowing window closed with its field unsown is a year lost: the field goes on to its next step, so that the farm's
 // fields stay staggered. Walked on those days only.
-function unsown(st, c) {
+function unsown(st: State, c) {
   for (const [s, d, k] of CLOSED) {
     if (c.season !== s || c.sday !== d) continue;
     for (const f of st.farmsteads)
@@ -243,7 +243,7 @@ function lapseFields(st: State, c) {
 }
 const LIES = new Set(['stubble', 'fallow', 'scrub']);
 // A ripe field still standing on its crop's `lost` day is lost (rye by the autumn's first day; VB-348).
-function lostRipe(st, f, fd: Field, c) {
+function lostRipe(st: State, f, fd: Field, c) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
@@ -256,7 +256,7 @@ const isVillage = (x) => 'center' in x;
 const placeName = (x) => (isVillage(x) ? `the common field of ${x.name}` : x.name);
 const placeOf = (x) => (isVillage(x) ? { village: x.id } : atFarm(x));
 // The fields being worked: each occupied farm's, then each village's common fields (VB-100), as fn(holder, field).
-function eachWorked(st, fn) {
+function eachWorked(st: State, fn) {
   for (const f of st.farmsteads) if (f.household !== null) for (const fd of f.fields) fn(f, fd);
   for (const v of st.villages) if (v.commonFields) for (const fd of v.commonFields) fn(v, fd);
 }
@@ -264,7 +264,7 @@ function eachWorked(st, fn) {
 // year's last day: CROPS.fallow.mend times the mark, to at most SOIL.start (a field manured above it keeps its soil).
 // A fallow course whose field stood the summer (its rest marked) ends on the autumn's first day, and the field goes on to its next step:
 // in three courses, rye sown that autumn (VB-350).
-function rest(st, c) {
+function rest(st: State, c) {
   const summer = c.season === 1 && c.sday === 0,
     autumn = c.season === 2 && c.sday === 0,
     end = c.season === 3 && c.sday === SEASON_DAYS - 1;

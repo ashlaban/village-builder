@@ -40,7 +40,7 @@ function lakeSizes(w: World) {
 const isWater = (w: World, i) => i >= 0 && (w.water[i] === 1 || w.river[i] > 0);
 // Its stock runs down with fishing: a river tile, or a lake of fewer than FISH.bigLake tiles.
 const runsDown = (w: World, i) => w.river[i] > 0 || (w.water[i] === 1 && !w.ocean[i] && lakeSizes(w)[i] < FISH.bigLake);
-const today = (st) => Math.floor(st.t / DAY);
+const today = (st: State) => Math.floor(st.t / DAY);
 // The stock of water tile i now, from 0 to 1.
 function stock(st: State, i) {
   const w = st.w;

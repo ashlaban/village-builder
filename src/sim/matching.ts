@@ -35,7 +35,7 @@ const askedOf = (o) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
 const askedBy = (st: State, id) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
 const asksMatch = (st: State, id) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
 
-const opinionOf = (st, a, b) => M_sim_offers.answerOpinion(st, a, b);
+const opinionOf = (st: State, a, b) => M_sim_offers.answerOpinion(st, a, b);
 
 const NONE = [];
 
@@ -75,7 +75,7 @@ const kinOk = (st: State, a, b, cu, opt = cu.kinLimit) => {
 // Affinity (VB-1107): b is barred to a when b is blood kin of a spouse of a, within the option's civil degree (0 the direct line:
 // a step-parent and stepchild, a parent-in-law and child-in-law), and the same the other way. A spouse's death does not end it. Reads
 // the two pawns' spouses, each through kinDegree; no pass over pairs.
-const affinityOk = (st, a, b, opt = 'line') => {
+const affinityOk = (st: State, a, b, opt = 'line') => {
   const lim = MARRIAGE.affinityDegree[opt];
   if (lim < 0) return true;
   for (const [x, y] of [
@@ -92,7 +92,7 @@ const roundYear = (t) => {
   return t >= y * YEAR + (2 * SEASON_DAYS + ASK.day + ASK.passes) * DAY ? y : y - 1;
 };
 // The village pawn p visited since the last round (pawn.visited, sim/visits), or null.
-const visitOf = (st, p) => (p.visited && p.visited.year === roundYear(st.t) ? p.visited.village : null);
+const visitOf = (st: State, p) => (p.visited && p.visited.year === roundYear(st.t) ? p.visited.village : null);
 // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
 // (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
 // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).
@@ -118,7 +118,7 @@ VB.counter(
 // is in no village's pool. One table read a village, and a member read a pawn of the pool (counted as `roundWalk` by sim/lifecycle);
 // and the asking queue read once for the women who came as guests (`guestWalk`).
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
-const gathers = (st, u, met) =>
+const gathers = (st: State, u, met) =>
   met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
 function poolFor(st: State, v) {
   const out = [],
@@ -161,7 +161,7 @@ function poolFor(st: State, v) {
 }
 // The villages' term of the score for two villages (ids): MARRIAGE.sameVillage within one, falling as exp(-hours / nearHours) with the
 // walking hours between their greens (the tie's own scale), 0 beyond reach or over the sea; one table read.
-const nearTerm = (st, a, b) =>
+const nearTerm = (st: State, a, b) =>
   a === null || b === null ? 0 : MARRIAGE.sameVillage * Math.exp(-hoursBetween(st, a, b) / MARRIAGE.nearHours);
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.

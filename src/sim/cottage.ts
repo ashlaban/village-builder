@@ -37,7 +37,7 @@ function farmName(st: State, v, f, owner = null) {
   );
 }
 // Whether pawn id can move into a new farm: alive, and neither it nor its spouse holds one (VB-153; sim/holding's bar `landed`).
-const canMoveIn = (st, id) => id !== null && st.pawns[id].alive && !landed(st, id);
+const canMoveIn = (st: State, id) => id !== null && st.pawns[id].alive && !landed(st, id);
 // The roof is on: the plot's holder and spouse (and their minor children) move into a new farmstead of the plot's house and field.
 // Their stakes (shares already paid out, VB-032) become the household's grain; shares still owed stay a debt of the farm they came from.
 // `plot`: the plot's project plan (sim/plans), finished here and kept as the village's record of the plot (village.plots, sim/expansion).
@@ -136,7 +136,7 @@ function payOwed(st: State) {
     for (const [debtor, list] of byFarm) payShares(st, p, st.households[debtor], list, why(id));
   }
 }
-function payShares(st, p, hh, list, why) {
+function payShares(st: State, p, hh, list, why) {
   if (!hh) return;
   if (hh.dissolved) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
@@ -181,12 +181,12 @@ function payShares(st, p, hh, list, why) {
   });
 }
 register('finishCottage', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const v = st.villages[c.args && c.args.village],
       plot = v && livePlots(st, v).find((p) => p.plot === c.target);
     return plot && cottageAt(plot) >= 3 ? null : 'there is no finished cottage';
   },
-  run: (st, c) =>
+  run: (st: State, c) =>
     finishCottage(
       st,
       livePlots(st, st.villages[c.args.village]).find((p) => p.plot === c.target),

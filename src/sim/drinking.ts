@@ -33,13 +33,13 @@ const { boothFetch } = Building;
 const { THIRST } = Thirst;
 const NONE = { tile: -1, cls: FRESH.NONE, walk: 0 };
 // The farm pawn p lives on, when it is at home there: its household's own farm; else null (away, or of no farm).
-function homeFarm(st, p) {
+function homeFarm(st: State, p) {
   const hh = p.household === null ? null : st.households[p.household],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return f && f.household === hh.id && st.agents[p.id].away === undefined ? f : null;
 }
 // The booth pawn p sleeps in, away from home (its stay's roof, sim/away), or null.
-function boothOf(st, p) {
+function boothOf(st: State, p) {
   const s = st.agents[p.id].away === undefined ? null : stayOf(st, p.id);
   return s && s.roof === 'booth' && s.bed !== null ? Building.boothAt(st, s.bed) : null;
 }
@@ -62,7 +62,7 @@ function sourceFor(st: State, p) {
 // under 7 or one ill in bed (given their drink at home), and where no source is in reach. Pending while the pawn holds the drink.
 const keyOf = (id) => `drink:p${id}`;
 register('drink', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     const why = free(st, c.actor);
     if (why) return why;
     const p = st.pawns[c.actor];
@@ -74,7 +74,7 @@ register('drink', {
       ? `no source of fresh water within ${Water.WATER.search} hours' walk of pawn ${c.actor}`
       : null;
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const a = st.agents[c.actor],
       s = sourceFor(st, st.pawns[c.actor]),
       key = keyOf(c.actor);
@@ -94,7 +94,7 @@ register('drink', {
     if (a.mind) reachAfter(st, a);
     return { slot: 'full', key, n: a.assigned.full };
   },
-  active: (st, c, ref) => holds(st.agents[c.actor], ref),
+  active: (st: State, c, ref) => holds(st.agents[c.actor], ref),
 });
 // ---- the thirsty pawn: due at THIRST.leave ----
 // @state st.thirstDue: absent until a pawn first ends a day without a drink, then [{pawn, at}, ...] in the order of `at`: the pawns
@@ -102,8 +102,8 @@ register('drink', {
 //   when that is past), and {pawn, at, home: true}: one that drank outside the working day and goes in at the next step. An entry is
 //   taken when due, and none is made again before the pawn's next dry day's end (sim/drinking)
 const atOf = (e) => e.at;
-const hold = (st, e) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
-on('thirsty', (st, id) => {
+const hold = (st: State, e) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
+on('thirsty', (st: State, id) => {
   if (st.thirstDue && st.thirstDue.some((e) => e.pawn === id && !e.home)) return;
   hold(st, { pawn: id, at: Math.max(st.t, st.pawns[id].drank + THIRST.leave) });
 });
@@ -112,7 +112,7 @@ on('thirsty', (st, id) => {
 // rule posts it), the pawn takes the fetch from there: the walk it made is the fetch's first half; and so the fetch of the booth it
 // sleeps in, to the booth. Else, outside the working day,
 // it goes in at the next step.
-on('drank', (st, j) => {
+on('drank', (st: State, j) => {
   const p = st.pawns[j.pawn],
     f = homeFarm(st, p),
     c = cal(st.t);

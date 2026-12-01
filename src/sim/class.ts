@@ -43,7 +43,7 @@ const incomeOf = (hh: Household) => (hh.livelihood ? partsOf(hh.livelihood) : { 
 // The measure behind what elite stood for: the household's income from others last year in shares of its need (0 before the first year).
 const measureOf = (hh: Household) => (hh.livelihood && hh.livelihood.last ? Math.max(0, hh.livelihood.last.m) : 0);
 // The class by land: fields worked (those of its farm whose user it is, and of farms it holds a use of) against fields owned.
-function byLand(st, hh) {
+function byLand(st: State, hh) {
   if (hh.dissolved || hh.farmstead === null) return null;
   const farms = new Set([hh.farmstead]);
   if (st.titles)
@@ -74,10 +74,10 @@ function classOf(st: State, hh: Household) {
   };
 }
 // ---- the year's income, booked as it comes (events: the payments, the sheaves, the keep) ----
-const hhOf = (st, party) =>
+const hhOf = (st: State, party) =>
   party.kind === 'household' && !st.households[party.id].dissolved ? st.households[party.id] : null;
 // A rent paid, the interest of a loan repaid, and a wage paid: the part of a payment that is income (the loan's grain lent is not).
-on('paid', (st, { o, part }) => {
+on('paid', (st: State, { o, part }) => {
   if (o.kind === 'rent' || o.kind === 'loan') {
     const hh = hhOf(st, o.creditor);
     if (!hh) return;
@@ -89,12 +89,12 @@ on('paid', (st, { o, part }) => {
   }
 });
 // The alderman's household was given its keep in grain (sim/keep).
-on('keepGrain', (st, { hh, n }) => {
+on('keepGrain', (st: State, { hh, n }) => {
   if (!hh.dissolved) lv(hh).keep += n;
 });
 // A load of sheaves into a barn: on a field the household owns and works, the share of the year's work hours that hands not of its own gave
 // (sim/fields' hoursOther against hoursOwn) is income from others, and from land.
-on('sheavesIn', (st, { hh, field, n }) => {
+on('sheavesIn', (st: State, { hh, field, n }) => {
   const total = (field.hoursOwn || 0) + (field.hoursOther || 0);
   if (!(field.hoursOther > 0) || !(total > 0)) return;
   const o = Own.ownerOf(st, field.tile);
@@ -136,7 +136,7 @@ Rules.contribute({
   label: 'Others work its land and pay it',
   tunables: ['CLASS.eliteIn', 'CLASS.prio'],
   range: [0, 1],
-  value: (st, c) => {
+  value: (st: State, c) => {
     const m = measureOf(c.hh);
     if (!(m > 0) || !(c.pr > CLASS.prio)) return 1;
     return (c.pr + (CLASS.prio - c.pr) * Math.min(1, m / CLASS.eliteIn)) / c.pr;
@@ -149,6 +149,6 @@ Rules.contribute({
   key: 'others',
   label: 'Lives on others',
   tunables: ['CLASS.eliteIn', 'CLASS.standing'],
-  value: (st, c) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
+  value: (st: State, c) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
 });
 export { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, meeting, reckon };

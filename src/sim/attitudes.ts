@@ -1,4 +1,5 @@
 // @sys sim/attitudes [social]: a person's attitude to each custom, its leanings, and its day-by-day drift towards company, cause and upbringing
+import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_customs from './customs.ts';
 import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
@@ -258,7 +259,7 @@ function driftPerson(p, hooks, dt, rand, mul, means, tgt, press, sq) {
 // culture held then, with no draw: the cultures' customs and the villages' practice the archetype's option; an attitude, its anchor and
 // its interest the block of a pawn that holds that option at 0.7, the rest shared; a meeting's last support the same. The cultures'
 // arrays grow here with the pawns' (culture.js and sim/society hold them), since how short they are tells how short the pawns' are.
-function grownCustoms(st) {
+function grownCustoms(st: State) {
   const C = M_sim_customs;
   if (!st.cenv || !st.cenv.cultures.length) return;
   const old = st.cenv.cultures[0].customs.length;
@@ -289,7 +290,7 @@ function grownCustoms(st) {
 }
 // On load (VB-520): the leans compiled from the attitude, as it was saved or made
 VB.migration(120, grownCustoms);
-function leansLoaded(st) {
+function leansLoaded(st: State) {
   for (const p of st.pawns) if (p.att) compileLeans(p);
 }
 VB.migration(140, leansLoaded);

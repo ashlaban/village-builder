@@ -50,7 +50,7 @@ function dueRound(st: State) {
   return first + YEAR;
 }
 // Under the custom `matchBy` 'heads' (VB-826) a spokesman asks for a member whatever its wish or courtship: the member's no is its own
-const headsOf = (st, p) => matchByOf(st, p) === 'heads';
+const headsOf = (st: State, p) => matchByOf(st, p) === 'heads';
 
 // Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
 // the asker has taken a place.
@@ -78,7 +78,7 @@ function staleWhy(st: State, o) {
 // The unmarried of 18 or more are read from the queue's part of each village within reach (askingIn; askWalk). `not`: one it may not ask
 // (who has just refused it); `only`: the one it wishes. 'made', or what stood in the way: 'nobody', or why the offer was refused.
 // The villages by land from v (ids), the nearest first, v itself first, the ties by id: [{w, h}].
-function villagesByReach(st, v) {
+function villagesByReach(st: State, v) {
   const out = [{ w: v, h: 0 }];
   for (let w = 0; w < st.villages.length; w++) {
     const h = w === v ? Infinity : hoursBetween(st, v, w);
@@ -166,7 +166,7 @@ function askMatch(st: State, id, due, { not = null, only = null, among = null } 
 // Whether a woman's side asks a match now (VB-693; plan, section 4.1): one who holds a farm and speaks for herself asks as a man
 // does; another, asked by nobody, from the asking day of season ASK.womenFrom until the round is over.
 // `late`: as on the last asking day before the round, whatever the season (the round run at once: sim/round movingRound).
-function herSideAsks(st, id, late) {
+function herSideAsks(st: State, id, late) {
   if (matchByOf(st, st.pawns[id]) === 'couple') return true; // the couple: she asks as he does, from the first day (VB-826)
   if (holdingOf(st, id) !== null && spokesmanOf(st, id) === id) return true;
   const c = cal(st.t),
@@ -203,7 +203,7 @@ function askCourted(st: State, id, due = dueRound(st), round = true) {
 }
 VB.counter('asksMade', 'Offers made at an asking (sim/asking, VB-823)');
 // The courtship begins (sim/courting): their offer is made at once, if the gate allows them
-on('courting', (st, d) => {
+on('courting', (st: State, d) => {
   if (askCourted(st, d.man) === 'made') {
     VB.count.asksMade++;
   }
@@ -213,7 +213,7 @@ on('courting', (st, d) => {
 //   hours: when the pregnancy is known and their offer made), until (the last time hunger may put it off)}, sorted by t. An entry a
 //   pregnancy while courting; written here only. Plain data, saved.
 const tOf = (e) => e.t;
-on('conceivedCourting', (st, d) => {
+on('conceivedCourting', (st: State, d) => {
   const t = st.t + COURT.known * DAY;
   Due.append(st.courtDue || (st.courtDue = []), { woman: d.woman, man: d.man, t, until: t + COURT.wait * DAY }, t, tOf);
 });
@@ -242,7 +242,7 @@ function offerKnown(st: State, e) {
   return 'open';
 }
 // At ASK.hour, before the askings: the couples whose pregnancy is known by now (the head of the queue only; Rules for cost, 4).
-function courtDay(st) {
+function courtDay(st: State) {
   const q = st.courtDue;
   while (q && q.length && q[0].t <= st.t) offerKnown(st, q.shift());
 }
@@ -331,7 +331,7 @@ VB.counter(
 // another village within a day's walk that holds one it does not know yet and might marry; not while it is unplanned (its controller's to order).
 // One look over the asking queue for a pawn whose asking found nobody (at most once a season, a pawn's asking day), the verb allows one
 // call a week; counted in callWalk.
-function callAround(st, id) {
+function callAround(st: State, id) {
   const p = st.pawns[id];
   if (unplanned(st, id) || spouseOf(st, id) !== null || p.household === null) return;
   const v = settlementIdOf(st, p),
@@ -373,7 +373,7 @@ VB.counter(
 // among those present asks a woman of another village there by the round's acts (askMatch, with the round's rules and score, of those
 // present only), and the offer is answered there and then (sim/offers conclude, early), since the round is past. The men by id. The
 // matches made are marriages of st.unions, which the gathering counts.
-on('gatheringEnds', (st, d) => {
+on('gatheringEnds', (st: State, d) => {
   const among = new Map(),
     men = [];
   for (const id of d.present) {
@@ -398,7 +398,7 @@ on('gatheringEnds', (st, d) => {
 });
 // A holder's own day, its birthday (sim/lifecycle): it considers handing the farm on (sim/marriage's rule), by an offer due at the
 // moving round (VB-824). One call a holder a year.
-on('holderYear', (st, d) => {
+on('holderYear', (st: State, d) => {
   const hh = holdingOf(st, d.pawn);
   if (hh === null) return;
   handover(st, hh, (h) => heirRanking(st, st.households[h]), dueRound(st));

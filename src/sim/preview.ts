@@ -31,14 +31,14 @@ function foodDays(st: State, hh: Household) {
 // at (a match's home, a handover's holding, else the one asked's household)
 const peopleOf = (o) =>
   o.basis === 'match' ? [o.gives.man, o.wants.woman] : [o.from, o.to].filter((id) => Number.isInteger(id));
-function homeOf(st, o) {
+function homeOf(st: State, o) {
   if (o.gives && Number.isInteger(o.gives.home)) return o.gives.home;
   if (o.gives && Number.isInteger(o.gives.household)) return o.gives.household;
   const to = Number.isInteger(o.to) ? st.pawns[o.to] : null;
   return to ? to.household : null;
 }
 // A copy of st to settle on: the world is shared (play does not change it, and the route caches key on it), all else copied.
-function copyOf(st) {
+function copyOf(st: State) {
   const { w, ...rest } = st;
   return { ...structuredClone(rest), w };
 }

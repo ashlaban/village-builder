@@ -49,7 +49,7 @@ function register(verb: Verb, V) {
   VERBS[verb] = V;
 }
 // Why cmd is refused, or null: no such verb or source, not its source's to do, or its verb's check. Changes nothing.
-function refusal(st, cmd: Command) {
+function refusal(st: State, cmd: Command) {
   const V = VERBS[cmd.verb];
   if (!V) return `there is no verb ${cmd.verb}`;
   if (!SOURCES.includes(cmd.source)) return `there is no source ${cmd.source}`;
@@ -58,7 +58,7 @@ function refusal(st, cmd: Command) {
   return V.check(st, cmd) || null;
 }
 // The one execution path, after the check: the verb carries cmd out; a lasting verb's reference, else null.
-function carry(st, cmd: Command) {
+function carry(st: State, cmd: Command) {
   const V = VERBS[cmd.verb],
     ref = V.run(st, cmd);
   if (!V.active) return null;

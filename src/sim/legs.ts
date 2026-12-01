@@ -31,9 +31,9 @@ import { unbound, tileAt, along, poseAt } from './pose.ts';
 //   walks, waits and the legs of journeys (Rules for cost 4), bounded by the living; plain data, saved; built from the pawns' state when
 //   absent (a fresh run, an older save). A step takes what is due (stepAgents) and nothing else.
 // A walk begun before or while the step's legs are taken moves this step (its start is the step before); one begun after, from the next.
-const walkTick = (st) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick : st.tick - 1);
+const walkTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick : st.tick - 1);
 // The first step a pawn freed now may look for work at: this one while its legs are being taken (or before), else the next.
-const pollTick = (st) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick + 1 : st.tick);
+const pollTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick + 1 : st.tick);
 // The first step at or after game time u (a pause ends when st.t reaches it).
 function tickOf(u) {
   let k = Math.ceil(u * TICKS);
@@ -47,9 +47,9 @@ const working = (k) => {
 };
 // The pace of a walking pawn in map units of meadow a game hour.
 // (one on its way out with a cart taken at the house, the water's barrel, goes at the cart's pace too: VB-1586)
-const paceOf = (st, a) => SPEED * st.w.HW * Carts.pace(st, a);
+const paceOf = (st: State, a) => SPEED * st.w.HW * Carts.pace(st, a);
 // st.legDue's order (sim/due): by the pawn's leg's due, then its id.
-const legAt = (id, st) => st.agents[id].leg.due,
+const legAt = (id, st: State) => st.agents[id].leg.due,
   pawnId = (id) => id;
 // The queue, built from the pawns' state the first time it is needed (a fresh run, an older save).
 function legsOf(st: State) {
@@ -75,7 +75,7 @@ function legsOf(st: State) {
   }
   return st.legDue;
 }
-const workLeg = (st, a) => stamp(a, { kind: 'work', t: st.tick, x: a.x, y: a.y, seg: 0 });
+const workLeg = (st: State, a) => stamp(a, { kind: 'work', t: st.tick, x: a.x, y: a.y, seg: 0 });
 // Who opened the leg of pawn a's task (agent.leg's `by`), or undefined: the pawn's own.
 function whose(a) {
   const j = a.job,
@@ -94,7 +94,7 @@ function stamp(a, l) {
 function restamp(st: State, a) {
   if (a.leg && a.leg.kind !== 'wait') stamp(a, a.leg);
 }
-function enqueue(st, a) {
+function enqueue(st: State, a) {
   const q = st.legDue;
   if (!Number.isFinite(a.leg.due)) throw new Error(`pawn ${a.id}'s ${a.leg.kind} leg is due at no step`); // a NaN jams the queue (VB-255)
   Due.insert(q, a.id, a.leg.due, a.id, legAt, pawnId, st);
@@ -162,7 +162,7 @@ function begin(st: State, a) {
 // Nobody sleeps on the ice (VB-808; design.md, The ground by season): a journey's leg that would stop for the night on ice, or on the
 // way onto it, stops instead at the end of the last stretch of its walk wholly on land, the shore, to cross in the morning. Segment k
 // of the walk runs from point k - 1 (the start for k = 0) to point k, reached at h[k] hours; a point's tile is the one it entered.
-function ashore(st, a, h, t, due) {
+function ashore(st: State, a, h, t, due) {
   const w = st.w,
     P = a.path,
     tiles = [tileAt(st, a.x, a.y)];
@@ -185,7 +185,7 @@ VB.counter(
 );
 // The tiles entered from point `from` to point `to` are trodden; the herds a herder drives wear the way too (VB-136): only a herder out
 // with them, or bringing them home, can drive any.
-function treadTo(st, a, from, to) {
+function treadTo(st: State, a, from, to) {
   for (let i = from + 1; i <= to; i++) {
     VB.count.walkPoint++;
     const t = a.path[i][3] ?? -1;
@@ -193,7 +193,7 @@ function treadTo(st, a, from, to) {
   }
 }
 // hours reach, facing the way it went (a.x, a.y, a.seg, and the page's face and stride: written at a leg's start and end only).
-function stopAt(st, a, l, e) {
+function stopAt(st: State, a, l, e) {
   const [i, x, y] = along(a, l, e);
   treadTo(st, a, l.seg, i);
   [a.x, a.y, a.face, a.stride] = poseAt(a, l, e, i, x, y);
@@ -220,7 +220,7 @@ function repace(st: State, a) {
 }
 // The load class a route is chosen for (sim/walking DISCOMFORT.load, VB-448): 0 unladen, 1 a load on the back, 2 with a cart.
 // As Carts.pace reads it: a load beyond the back's with a cart out for it goes by the cart.
-const loadClass = (st, a) => (!a.carry ? 0 : Carts.pace(st, a) < TRAVEL.pace.back ? 2 : 1);
+const loadClass = (st: State, a) => (!a.carry ? 0 : Carts.pace(st, a) < TRAVEL.pace.back ? 2 : 1);
 // The next 6:00 after game time t (t itself excluded at 6:00 sharp).
 function nextLeg(t) {
   const day = Math.floor(t / DAY);

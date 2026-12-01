@@ -11,8 +11,8 @@ Rules.declare({
   id: 'death.hazard',
   owner: 'sim/deaths',
   combine: 'product',
-  base: (st, p) => hazard((st.t - p.born) / YEAR) / YEAR_DAYS,
-  baseCause: (st, p) => baseCause((st.t - p.born) / YEAR),
+  base: (st: State, p) => hazard((st.t - p.born) / YEAR) / YEAR_DAYS,
+  baseCause: (st: State, p) => baseCause((st.t - p.born) / YEAR),
   order: ['hunger', 'frailty', 'crowding'],
 }); // the terms are contributed by sim/hunger, and crowding here
 Rules.contribute({
@@ -55,7 +55,7 @@ function deathRoll(st: State, p, u = rnd(st.rng.deaths)) {
 // The cause of a death at health 0 (VB-1541, VB-2030): the largest of the drains the household's days kept put on it (hh.dry and hh.cold,
 // the means of the days kept, at HEALTH.dry and HEALTH.cold a day, against hunger's drain now): thirst, cold (a house without wood, with
 // grain in the barn: the pawn froze, not starved), or starvation, which is also the cause when none of them stands out.
-function gaveOut(st, p) {
+function gaveOut(st: State, p) {
   const hh = p.household == null || !st.households ? null : st.households[p.household];
   if (!hh) return 'starvation';
   const hungry = HEALTH.drain * p.hunger * p.hunger,

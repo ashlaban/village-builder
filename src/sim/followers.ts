@@ -53,7 +53,7 @@ Rules.contribute({
   key: 'patron',
   label: 'Lord and follower',
   tunables: ['PATRON.duty', 'PATRON.yes'],
-  value: (st, c) => {
+  value: (st: State, c) => {
     if (c.giver === null || c.receiver === null) return 0;
     const days = lordOf(st, c.receiver) === c.giver ? PATRON.duty : lordOf(st, c.giver) === c.receiver ? PATRON.yes : 0;
     return days ? days * dailyNeed(st, c.to) : 0;
@@ -77,17 +77,17 @@ const lordOf = (st: State, id) => {
   const l = st.pawns[id].looksTo;
   return l === null || l === undefined ? null : l;
 };
-const followersOf = (st, id) => index(st).get(id) || EMPTY;
+const followersOf = (st: State, id) => index(st).get(id) || EMPTY;
 // in id order, so a loaded run (whose index is built in id order) walks them as a run that never stopped
-const byId = (st, id) => [...followersOf(st, id)].sort((x, y) => x - y);
+const byId = (st: State, id) => [...followersOf(st, id)].sort((x, y) => x - y);
 // whether id remembers that lord failed it in need (failedUs, not yet faded): it does not look to him again while it does
-const failedBy = (st, id, lord) => {
+const failedBy = (st: State, id, lord) => {
   const r = st.pawns[id].rel && st.pawns[id].rel.get(lord),
     m = r && r.mem.failedUs;
   return !!m && st.t - m.t < SOCIAL.memories.failedUs.days * DAY;
 };
 const EMPTY = new Set();
-const householdOf = (st, p) => (p.household === null ? null : st.households[p.household]);
+const householdOf = (st: State, p) => (p.household === null ? null : st.households[p.household]);
 VB.counter(
   'followerBonds',
   "A pawn's balances and followers read for its ties, at its lord's planning days after harvest (sim/followers, VB-708)",
@@ -97,7 +97,7 @@ VB.counter(
 const BONDS = [
   {
     kind: 'patron',
-    weight: (st, id, lord) => {
+    weight: (st: State, id, lord) => {
       const p = st.pawns[id],
         hh = householdOf(st, p),
         q = st.pawns[lord];
@@ -106,7 +106,7 @@ const BONDS = [
         mark = PATRON.above * dailyNeed(st, hh);
       return mark > 0 && owed > mark ? Math.min(PATRON.most, owed / mark) : 0;
     },
-    lords: (st, id) => {
+    lords: (st: State, id) => {
       const g = st.pawns[id].goodwill,
         out = [];
       if (g) for (const j of g.keys()) if (balance(st, id, j) < 0) out.push(j);
@@ -116,12 +116,12 @@ const BONDS = [
   },
   {
     kind: 'service',
-    weight: (st, id, lord) => {
+    weight: (st: State, id, lord) => {
       const p = st.pawns[id],
         hh = householdOf(st, p);
       return p.servant && hh && !hh.dissolved && hh.holder === lord && lord !== id ? PATRON.service : 0;
     },
-    lords: (st, id) => {
+    lords: (st: State, id) => {
       const hh = householdOf(st, st.pawns[id]);
       return st.pawns[id].servant && hh && hh.holder !== null ? [hh.holder] : [];
     },
@@ -157,12 +157,12 @@ function reaches(st: State, lord, id) {
   return false;
 }
 // the household's head, whose lord its members follow (a holder; else none)
-const headOf = (st, p) => {
+const headOf = (st: State, p) => {
   const hh = householdOf(st, p);
   return hh && !hh.dissolved && hh.holder !== null && hh.holder !== p.id ? hh.holder : null;
 };
 // id looks to lord (or to nobody, null): the index follows
-function setLord(st, id, lord) {
+function setLord(st: State, id, lord) {
   const p = st.pawns[id],
     was = lordOf(st, id),
     idx = index(st);
@@ -190,7 +190,7 @@ const WHY = {
 };
 VB.counter('followerTies', 'Ties of a follower to a lord begun (sim/followers, VB-708)');
 // A tie begun by a bond of id's own: told, and the lord's standing at once
-function begin(st, id, b) {
+function begin(st: State, id, b) {
   setLord(st, id, b.lord);
   const p = st.pawns[id],
     hh = householdOf(st, p);
@@ -204,7 +204,7 @@ function begin(st, id, b) {
   follow(st, id);
 }
 // A tie of id's own ended, `why` a key of WHY: told, and those of its household who followed it through their head go with it
-function end(st, id, why) {
+function end(st: State, id, why) {
   const lord = lordOf(st, id),
     p = st.pawns[id],
     hh = householdOf(st, p);
@@ -222,7 +222,7 @@ function end(st, id, why) {
     for (const m of hh.members) if (m !== id && lordOf(st, m) === lord && !bondTo(st, m, lord)) setLord(st, m, null);
 }
 // A household's members look where its head does unless they hold a bond of their own (a servant looks to its master).
-function follow(st, head) {
+function follow(st: State, head) {
   const hh = householdOf(st, st.pawns[head]);
   if (!hh || hh.holder !== head) return;
   const lord = lordOf(st, head);
@@ -237,7 +237,7 @@ function follow(st, head) {
   }
 }
 // Why id's tie to its lord no longer holds, or null while it holds: a bond of its own, or its head's tie it follows.
-function broken(st, id, lord) {
+function broken(st: State, id, lord) {
   const p = st.pawns[id],
     q = st.pawns[lord];
   if (!q.alive) return 'died';
@@ -276,7 +276,7 @@ const AUTUMN = 2;
 const nextAutumn = (t) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
 // A client: a holder whose own tie to lord is the patron's bond (goodwill owed above PATRON.above days of its household's need), lord a
 // holder of another household
-function isClient(st, f, lord) {
+function isClient(st: State, f, lord) {
   const hh = householdOf(st, st.pawns[f]),
     lh = holdingOf(st, lord);
   return (
@@ -349,14 +349,14 @@ function take(st: State, j) {
   if (l !== null) setLord(st, j, null);
   begin(st, j, b);
 }
-on('planReviewed', (st, d) => {
+on('planReviewed', (st: State, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household' || cal(st.t).season < 2) return; // after harvest: autumn and winter
   const hh = st.households[d.plan.holder.id];
   if (hh.dissolved || hh.holder === null || hh.holder === undefined || !st.pawns[hh.holder].alive) return;
   review(st, hh.holder);
 });
 // A death: its followers look to nobody, the dead to nobody.
-on('died', (st, d) => {
+on('died', (st: State, d) => {
   const id = d.pawn;
   for (const f of byId(st, id)) {
     const own = !!bondTo(st, f, id) || headOf(st, st.pawns[f]) === null;
@@ -372,14 +372,14 @@ on('died', (st, d) => {
   }
 });
 // Where a bond ends (VB-708): a follower that pays its lord back, at once, not at his next planning day.
-on('goodwillBooked', (st, d) => {
+on('goodwillBooked', (st: State, d) => {
   if (lordOf(st, d.creditor) !== d.debtor) return;
   const why = broken(st, d.creditor, d.debtor);
   if (why !== null) end(st, d.creditor, why);
 });
 VB.counter('followerFailed', 'Ties broken by a lord who refused his follower in need (sim/followers, VB-708)');
 // A lord who refuses his follower what he could give above his floor fails it: the tie breaks, and the follower remembers a breach.
-on('askRefused', (st, d) => {
+on('askRefused', (st: State, d) => {
   if (lordOf(st, d.asker) !== d.by) return;
   VB.count.followerFailed++;
   remember(st, d.asker, d.by, 'failedUs');

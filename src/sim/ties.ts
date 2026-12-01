@@ -128,7 +128,7 @@ VB.counter(
 );
 // p's tie to b is stored as w. A new tie at the cap takes the place of the weakest not to kin (the earlier on a tie in weight), unless it is
 // weaker still and not to kin either; then it is not kept.
-function put(st, p, b, w) {
+function put(st: State, p, b, w) {
   if (p.ties.size >= TIES.cap && !p.ties.has(b)) {
     const kin = kinNear(st, p.id),
       isKin = kin.includes(b);

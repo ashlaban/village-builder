@@ -12,7 +12,7 @@ import { normalGround, bandOfRow } from './climate.ts';
 //   Symmetric, as the costs are. Compiled a village a step by the calendar (autumn day 9), and at once for a village founded
 //   (villageAdded). Read by hoursBetween (sim/gathering, sim/society).
 // Village k's row, and column k of every other row, from one search of the villages' centres.
-function refreshHoursRow(st, k) {
+function refreshHoursRow(st: State, k) {
   const T = st.villageHours,
     vs = st.villages;
   if (!T || T.length !== vs.length || k >= vs.length) return;
@@ -54,7 +54,7 @@ function villageAdded(st: State) {
 const WINTER_HOURS = 24,
   WINTER_AT = 5;
 // Village k's row of the winter table (and column k of every other row), from one search over the normal winter's ground.
-function winterRow(st, k, rows) {
+function winterRow(st: State, k, rows) {
   const T = st.winterHours,
     vs = st.villages;
   if (!T || T.length !== vs.length || k >= vs.length) return;
@@ -68,7 +68,7 @@ function winterRow(st, k, rows) {
   }
 }
 // The band whose lake ice starts the table: the middle one, or, in a winter where it has none, the first that has.
-function iceDate(st) {
+function iceDate(st: State) {
   const cl = st.climate; // drawn-allow: the ice's date, compared with today only (winterDay): the table is built as the ice comes
   if (!cl) return null;
   const mid = cl.bands[Math.floor(cl.bands.length / 2)].dates.lakeBears;
@@ -96,7 +96,7 @@ function winterStep(st: State, j) {
   for (const k of rowsAt(n, j)) winterRow(st, k, rows);
 }
 // Whether ice bears in the band of village v's green now (sim/climate's states lakeBears, soundShut, soundBears).
-function iceBears(st, v) {
+function iceBears(st: State, v) {
   const cl = st.climate; // drawn-allow: the band's state now, not its dates
   if (!cl) return false;
   const c = st.villages[v].center,

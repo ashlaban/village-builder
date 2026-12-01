@@ -22,7 +22,7 @@ const HANDS = M_sim_rules.AGES.hands,
 // A gift of n grain from household `from` to household `to`, further than a day's walk (VB-291; Kim, 10 Nov: carried, not sent): the
 // grain leaves the giver's store as the carrier, one of its adults, sets out; the receiver books it when he arrives (delivered).
 // Only the verb `deliver` calls it.
-function carryGift(st, o) {
+function carryGift(st: State, o) {
   const a = st.agents[o.carrier],
     parts = {};
   Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
@@ -38,26 +38,26 @@ function carryGift(st, o) {
 // null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
 // The member of household hh who fetches its gift: the one already fetching, else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
-function fetcherOf(st, hh) {
+function fetcherOf(st: State, hh) {
   for (const j of st.away)
     if (j.why === 'fetch' && j.gift && j.gift.to === hh.id && st.pawns[j.pawn].household === hh.id) return j.pawn;
   return haulerOf(st, hh, worth(st, hh));
 }
 // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
 // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
-function worth(st, hh) {
+function worth(st: State, hh) {
   let w = 0;
   for (const id of hh.members) if (st.pawns[id].alive) w += hungerLoss(st, st.pawns[id]);
   return w;
 }
 // Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
-const heldFor = (st, id) => st.occasions.some((o) => o.for.includes(id));
+const heldFor = (st: State, id) => st.occasions.some((o) => o.for.includes(id));
 // The youngest member of household hh of 14 or more who is not away nor carrying a load home, or -1: who goes for a gift, or takes the
 // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
 // leaves), and a keeper who leaves none behind goes before it; nor one
 // an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding)
-function haulerOf(st, hh, worth = 0) {
+function haulerOf(st: State, hh, worth = 0) {
   let best = -1,
     bound = false;
   for (const id of hh.members) {
@@ -76,7 +76,7 @@ function haulerOf(st, hh, worth = 0) {
 }
 // The verb `give`'s gift o {from, to, n} set aside and fetched by o.fetcher (fetcherOf): its records at once (sim/exchange booked), its
 // grain taken from the giver to lie where it is, a stop of the fetcher's journey.
-function fetchGift(st, o) {
+function fetchGift(st: State, o) {
   const store = !('farmstead' in o.from),
     name = store ? o.from.name + "'s store" : st.farmsteads[o.from.farmstead].name,
     parts = {},
@@ -101,7 +101,7 @@ function fetchGift(st, o) {
   goFetch(st, o.fetcher, o.to, stop, store ? o.from.id : st.farmsteads[o.from.farmstead].village);
 }
 // Pawn `by` of household `to` fetches what lies at `stop` (in village v): a stop more of the fetch he is on, or a fetch of its own
-function goFetch(st, by, to, stop, v) {
+function goFetch(st: State, by, to, stop, v) {
   const a = st.agents[by];
   if (addFetchStop(st, a.id, stop)) return;
   setDown(st, a);
@@ -152,7 +152,7 @@ function setAside(st: State, from, to, n) {
 // A household's quarter for its village's store (VB-849: the yearly filling, carried): grain of o.from, o.n of it, is set aside at its
 // house, and o.hauler, one of its members (haulerOf), carries it to the green (`v.center`) TRAVEL.load a trip; it is in the store only as
 // each load arrives. The journey's gift is a fetch's, reversed: {to (the giving household), village, held, parts, stops: [its house]}.
-function haulGift(st, o) {
+function haulGift(st: State, o) {
   const parts = {},
     house = st.farmsteads[o.from.farmstead];
   Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: 'the village store' }, parts);
@@ -173,7 +173,7 @@ function haulGift(st, o) {
 // each pile is borne by the grown of hh on their way there from that farm, a share each (sim/journeys bear), else by any of them on the
 // way, else fetched by one of hh at home (fetcherOf); with none, it lies there for the farm's hands (sim/lying, leftGrain). None bears
 // it whose occasion is to come (heldFor: a bride walks to her wedding, and her dowry is fetched by another or lies).
-function layStart(st, hh, piles) {
+function layStart(st: State, hh, piles) {
   const total = piles.reduce((s, [, n]) => s + n, 0),
     n = Math.min(total, Stores.grainOf(hh));
   if (!(n > 1e-9)) return;
@@ -247,13 +247,13 @@ const fetched = (g) =>
 const hauled = (g) => !g.carrier && 'farmstead' in g.from && !('farmstead' in g.to);
 // Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
 // reason names that.
-function noneWhy(st, hh, other) {
+function noneWhy(st: State, hh, other) {
   for (const id of hh.members)
     if (leaveCost(st, id) > 0)
       return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;
   return other;
 }
-function fetchWhy(st, g) {
+function fetchWhy(st: State, g) {
   if (typeof g !== 'string' && hauled(g))
     return haulerOf(st, g.from) < 0 ? noneWhy(st, g.from, 'no one of the household can carry it') : null;
   // a store's grain goes to a household, never at once to another store (VB-1111: what is left for settleGift is within one farmstead)
@@ -264,7 +264,7 @@ function fetchWhy(st, g) {
 }
 // A `give` command as the offer of a gift (VB-690): to the receiving household's holder, or the household or village itself where no pawn
 // holds it; the terms are the command's args
-function giftOffer(st, c) {
+function giftOffer(st: State, c) {
   const t = c.target,
     hh = Number.isInteger(t) && home(st, t) ? st.households[t] : null,
     to = hh && hh.holder !== null ? hh.holder : Number.isInteger(t) ? { household: t } : t;
@@ -274,21 +274,23 @@ function giftOffer(st, c) {
 // store, to household `target` or the village store (target {village}); refused when it would take the giver below its floor or beyond
 // its allowance (sim/exchange). The receiver's holder answers it; a yes delivers it.
 register('give', {
-  check: (st, c) => cannotOffer(st, giftOffer(st, c)) || fetchWhy(st, giftOf(st, c.actor, c.target, c.args, c.source)),
+  check: (st: State, c) =>
+    cannotOffer(st, giftOffer(st, c)) || fetchWhy(st, giftOf(st, c.actor, c.target, c.args, c.source)),
   // help (source 'help') answers a hungry household's ask (sim/help): its receiver said yes in asking
-  run: (st, c) => make(st, giftOffer(st, c), c.source === 'help' || (c.args && c.args.keep === true) ? ['to'] : []),
+  run: (st: State, c) =>
+    make(st, giftOffer(st, c), c.source === 'help' || (c.args && c.args.keep === true) ? ['to'] : []),
 });
 // deliver(target, {good, n, carrier}) (source 'offer' only: what a yes settles): the actor's household, or village store, hands over n
 // of good to household `target` or the village store; with a carrier (a pawn of the giving household) it is carried to the receiver
 // and booked there when he arrives (VB-291); from another farmstead or a village store with none, it is set aside where it lies and
 // fetched by a member of the receiving household (VB-461: fetchWhy). Refused when the goods are no longer there.
 register('deliver', {
-  check: (st, c) => {
+  check: (st: State, c) => {
     if (c.source !== 'offer') return 'goods are delivered only as an offer settles';
     const g = delivery(st, c);
     return typeof g === 'string' ? g : fetchWhy(st, g);
   },
-  run: (st, c) => {
+  run: (st: State, c) => {
     const g = delivery(st, c);
     if (g.carrier !== undefined) carryGift(st, g);
     else if (hauled(g))
@@ -298,5 +300,5 @@ register('deliver', {
     else settleGift(st, g);
   },
 });
-on('startLaid', (st, e) => layStart(st, e.hh, e.piles));
+on('startLaid', (st: State, e) => layStart(st, e.hh, e.piles));
 export { setAside };

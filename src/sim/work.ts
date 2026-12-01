@@ -71,14 +71,14 @@ function teamFree(st: State, hh: Household) {
 //   (arrived); the level read then holds for the leg, the hours practised raising it as the task is reckoned (settle); read only while it is at
 //   work; absent until its first work leg (it reads 1). Written only here.
 const hoursOfJob = (j) => j.hours ?? KINDS[j.kind].hours;
-const atWork = (st, j, id) => {
+const atWork = (st: State, j, id) => {
   const b = st.agents[id];
   return b.job === j && inWork(b);
 };
 // A holder minds its background task while it stands free (where it last stood was in reach), stands at other work within reach, or
 // walks a leg that begins and ends within reach; one walking into reach keeps it, unworked (mindCheck lets go one walking out of reach).
 // Constant over a leg, so the task's rate is told again only as its holders' legs begin and end.
-function minding(st, b, j) {
+function minding(st: State, b, j) {
   if (!b.mind || !b.mind.includes(j)) return false;
   const l = b.leg;
   if (b.path && l && l.kind === 'walk') return inReach(st, j, tileAt(st, l.x, l.y)) && inReach(st, j, endTile(st, b));
@@ -151,7 +151,7 @@ function settle(st: State, j, t = workTick(st)) {
 //   pawn has worked today at full attention on tasks of its own household or village (a day owed or lent is booked by sim/days and
 //   sim/hands), against which its levy left today is reckoned (sim/levies); begun afresh with the day's first hour worked. Written only
 //   here, as a task's work is reckoned (settle): an addition a hand. VB-1761's booking of the hours takes it over.
-function countToday(st, id, dt, t) {
+function countToday(st: State, id, dt, t) {
   const day = Math.floor(t / TICKS / DAY);
   let w = st.workToday;
   if (!w || w.day !== day) w = st.workToday = { day, by: {} };
@@ -167,7 +167,7 @@ const workedToday = (st: State, id, day) => {
 //   when that season was not the one before); absent until its first hour of work. Counted as a task's work is reckoned (settle), so it
 //   costs an addition a hand; read by sim/aims (idleShare) at a head's review. Written only here.
 // @notstock household.workHours: ledgers and statistics of what moved (sim/stores, sim/hunger)
-function countWork(st, id, dt, t) {
+function countWork(st: State, id, dt, t) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || p.retired || p.age < HANDS[0] || p.age >= HANDS[1]) return;
@@ -186,7 +186,7 @@ const teamKind = (j) => j.owner && j.owner.type === 'household' && HERD.team.kin
 // The rate after the hands changed (settle first), and the end queued again; the household's other tasks under the ox team are
 // reckoned again too, as the team goes to its earliest task with hands (withOxen); but not one whose end falls due at this step
 // (unsettled): its work is finished as reckoned, and reckoning it again now queued its end a step on, past its hours (VB-1760).
-const unsettled = (st, q) => q.due !== null && q.due !== undefined && q.due <= st.tick;
+const unsettled = (st: State, q) => q.due !== null && q.due !== undefined && q.due <= st.tick;
 function rerate(st: State, j, others = true) {
   if (j.at === undefined || j.at === null) settle(st, j);
   j.rate = manning(st, j, true);
@@ -211,7 +211,7 @@ function retune(st: State, hh: Household) {
 // st.workDue's order (sim/due): by the job's due step, then its id.
 const jobDue = (j) => j.due,
   jobId = (j) => j.id;
-function unqueue(st, j) {
+function unqueue(st: State, j) {
   const q = st.workDue;
   if (!q || j.due === null || j.due === undefined) return;
   Due.remove(q, j, j.due, j.id, jobDue, jobId);
@@ -222,7 +222,7 @@ function dequeue(st: State, j) {
   j.due = null;
 }
 // The task's end from its progress and rate: the step whose work finishes it (whole steps: the clock stands), into the queue.
-function queue(st, j) {
+function queue(st: State, j) {
   unqueue(st, j);
   if (!(j.rate > 0)) {
     j.due = null;

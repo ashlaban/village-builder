@@ -450,7 +450,7 @@ function calls(view, p, out) {
 // by its own judgement: true, false; principle "The future is someone's estimate", that pawn's estimate)}, and for a match man, woman ({id, name, age,
 // farm}), home (a
 // household id), farm (its farm's name), terms ({dowry, gift} in rations of customary worth, or null). The player answers with Sim.answer.
-function offers(st, view, id, out) {
+function offers(st: State, view, id, out) {
   const who = (i) => ({
     id: i,
     name: fullName(view.pawns[i]),
@@ -565,10 +565,10 @@ const KIN_WORDS = {
   '2:1': ['uncle', 'aunt'],
   '2:2': ['cousin', 'cousin'],
 };
-const sexed = (st, id, pair) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
+const sexed = (st: State, id, pair) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
 // The blood kin of pawn id within civil degree `reach`, living or dead: Map of pawn id -> {deg, word}. Up to its ancestors and down from
 // each of them, so the walk is bounded by the family, not by the island.
-function bloodKin(st, id, reach) {
+function bloodKin(st: State, id, reach) {
   const out = new Map(),
     ups = new Map([[id, 0]]);
   for (let g = 1, gen = [id]; g <= reach && gen.length; g++) {

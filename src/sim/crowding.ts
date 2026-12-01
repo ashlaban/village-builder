@@ -17,13 +17,13 @@ const CROWD = { steps: 2, free: 36, per: 0.035, max: 2.5 };
 const factorOf = (n) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));
 VB.counter('crowdScan', 'Passes over the farms to find the households near a house, at a membership change (VB-766)');
 // The households of farms near the tile of house `house`: a pass over the farms, at a membership change (not a pair pass).
-function each(st, house, fn) {
+function each(st: State, house, fn) {
   VB.count.crowdScan++;
   for (const f of st.farmsteads) {
     if (f.household !== null && hexSteps(st.w, house, f.house) <= CROWD.steps) fn(f.household);
   }
 }
-const set = (st, id, n) => {
+const set = (st: State, id, n) => {
   st.crowdN[id] = n;
   st.crowd[id] = factorOf(n);
 };
@@ -37,12 +37,12 @@ function rebuild(st: State) {
     each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + hh.members.length));
   }
 }
-const apply = (st, hh, n) => each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + n));
+const apply = (st: State, hh, n) => each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + n));
 // A batch (VB-1380, rules 4 and 5): inside one, changes of membership are summed by household and applied once at its end, one scan for
 // each household whose count changed on the whole, not one for each pawn who came or went. It lives within one synchronous call.
 let pend = null,
   depth = 0;
-function flush(st) {
+function flush(st: State) {
   if (!pend) return;
   const p = pend;
   pend = null;

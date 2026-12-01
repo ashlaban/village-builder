@@ -31,7 +31,7 @@ const { PARTS } = Levies;
 // The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk.
 // A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is read; else one is searched and not kept, so that
 // looking at the page never changes the saved cache, nor what its bound would evict. None found: the walk's own fallback.
-function walkHours(st, from, to) {
+function walkHours(st: State, from, to) {
   if (from === to || from < 0 || to < 0) return 0;
   const N = st.w.N,
     back = st.pathCache.get(to * N + from),
@@ -41,20 +41,20 @@ function walkHours(st, from, to) {
   return routeCost(st.w, p) / SPEED;
 }
 // The tile pawn id stands on, or works at.
-function tileOf(st, id) {
+function tileOf(st: State, id) {
   const a = st.agents[id];
   if (a.job && atWork(a)) return a.job.site;
   const [x, y] = placeOf(st, a);
   return tileAt(st, x, y);
 }
 // The exact share done of task j, 0 to 1 (progress so far is seen, and exact).
-const shareDone = (st, j) => {
+const shareDone = (st: State, j) => {
   const h = j.hours ?? KINDS[j.kind].hours ?? 0;
   return h > 0 ? Math.min(1, doneOf(st, j) / h) : 0;
 };
 // Who made change `ed` of household hh's day, in words: 'the head' (its holder, or the household's own rule with none), else the member
 // that reordered its own list (VB-1756)
-const editor = (st, hh, ed) =>
+const editor = (st: State, hh, ed) =>
   ed.by === null || ed.by === hh.holder || !st.pawns[ed.by] ? 'the head' : fullName(st.pawns[ed.by]);
 VB.counter(
   'timetableEntry',
@@ -68,7 +68,7 @@ VB.counter(
 // hours from now, laid end to end), part (the member is given a part of it: its range is the share of the head's hours), side (a task
 // held beside its work: no hours of its own), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
 // with)}.
-function listOf(st, day, head, who, id) {
+function listOf(st: State, day, head, who, id) {
   const a = st.agents[id],
     list = day.lists[id],
     entries = [],
@@ -122,12 +122,12 @@ function listOf(st, day, head, who, id) {
 const ZOOMS = Object.freeze(['today', 'ahead', 'season', 'year']);
 const SPAN = 6; // the days ahead shown, and the days behind beside them (Sim.hours keeps six)
 VB.counter('stripRow', 'Rows of a strip worked out, a view the page asks of one body (sim/strip, VB-1764)');
-const alive = (st, id) => !!st.pawns[id] && st.pawns[id].died === null;
-const villageOfHh = (st, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
-const hhOf = (st, id) => (st.pawns[id].household === null ? null : st.households[st.pawns[id].household]);
+const alive = (st: State, id) => !!st.pawns[id] && st.pawns[id].died === null;
+const villageOfHh = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
+const hhOf = (st: State, id) => (st.pawns[id].household === null ? null : st.households[st.pawns[id].household]);
 const copy = (x) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
 // Whether party `of` bears an outer levy body {kind, id} lays.
-const bearsFrom = (st, of, body) =>
+const bearsFrom = (st: State, of, body) =>
   Obligations.due(st, of, 'debtor', 'days').some((o) => o.creditor.kind === body.kind && o.creditor.id === body.id);
 // May pawn `looker` read the strip of body {kind, id} (the actor view)? Any pawn its own; the body that levies it: its household, its
 // village, an outer levier its household or itself bears a levy of; the agent of a body its body's (the head its members', the alderman
@@ -145,7 +145,7 @@ function mayRead(st: State, looker, body) {
   );
 }
 // Who reckons the strip of body when no pawn looks: a pawn itself, a household's head, a village's alderman.
-function agentFor(st, body) {
+function agentFor(st: State, body) {
   if (body.kind === 'pawn') return body.id;
   if (body.kind === 'household') {
     const plan = planOf(st, 'household', body.id);
@@ -155,7 +155,7 @@ function agentFor(st, body) {
 }
 // The outer levy pawn id works today, with whom it is owed to: [{basis ('right': an outer levy's day, sim/days; 'agreement': a hand
 // lent or hired, sim/hands), to (the levier, a party), obligation (its id, by right), hire (by agreement), hours (worked so far)}].
-function owedNow(st, id, day) {
+function owedNow(st: State, id, day) {
   const out = [],
     D = st.daysToday,
     e = D && D.day === day ? D.by[id] : null,
@@ -170,7 +170,7 @@ function owedNow(st, id, day) {
 }
 // The days of outer levies household hh (or pawn id) bears named in [from, to] for pawn id (or any member, id null): [{day, pawn,
 // to (the levier), obligation}], by day.
-function namedIn(st, hh, id, from, to) {
+function namedIn(st: State, hh, id, from, to) {
   const out = [],
     parties = [hh && { kind: 'household', id: hh.id }, id !== null && { kind: 'pawn', id }].filter(Boolean);
   for (const P of parties)
@@ -218,7 +218,7 @@ function summed(days) {
 }
 // Member id's levy a day (hours times hands) in each season of the year of game day d0: this season's from its booking's reading
 // (Sim.hours, compiling nothing), another's worked out (sim/levies levyOf, which writes for this season only).
-function levyBySeason(st, id, d0) {
+function levyBySeason(st: State, id, d0) {
   const c = cal(d0 * DAY),
     y0 = d0 - (c.season * SEASON_DAYS + c.sday);
   return [0, 1, 2, 3].map((s) => {
@@ -230,7 +230,7 @@ function levyBySeason(st, id, d0) {
   });
 }
 // Pawn id's row at `zoom`, as pawn `who` reckons it (`own`: the pawn is the body looked at, so its own queue and plan are laid too).
-function pawnRow(st, id, zoom, who, d0, own) {
+function pawnRow(st: State, id, zoom, who, d0, own) {
   VB.count.stripRow++;
   const hh = hhOf(st, id),
     hplan = hh ? planOf(st, 'household', hh.id) : null,
@@ -275,7 +275,7 @@ function pawnRow(st, id, zoom, who, d0, own) {
 }
 // Household hh's row in its village's strip at `zoom`: its members' hours summed (the alderman is not shown the households' loads, only
 // their days); and the outer levies it bears of the village, by the days named, worked and breached.
-function householdRow(st, hh, vid, zoom, d0) {
+function householdRow(st: State, hh, vid, zoom, d0) {
   VB.count.stripRow++;
   const ids = hh.members.filter((id) => alive(st, id)),
     row = { kind: 'household', id: hh.id },
@@ -324,7 +324,7 @@ function householdRow(st, hh, vid, zoom, d0) {
 const strip = (st: State, body, zoom = 'today', looker = null) =>
   !body || mayRead(st, looker, body) ? stripOf(st, body, zoom, looker) : null;
 // The strip with no actor view: for the facades, which read what the page read before the strip (VB-1765 draws the strip in their place).
-function stripOf(st, body, zoom, looker) {
+function stripOf(st: State, body, zoom, looker) {
   if (!body || !ZOOMS.includes(zoom)) return null;
   const d0 = Math.floor(st.t / DAY),
     { kind, id } = body;
@@ -453,7 +453,7 @@ function taskLeft(st: State, id, viewer = null) {
 // A leg as the cursor keeps it: its kind and the step it began (a walk or work; a wait is no leg of a task), or null.
 const legOf = (a) => (a.leg && a.leg.kind !== 'wait' ? { kind: a.leg.kind, t: a.leg.t } : null);
 // Is household hh above its targets of hay (winters of the herds' need) and firewood (this season's loads): [hay, wood], or null.
-function aboveTargets(st, hh) {
+function aboveTargets(st: State, hh) {
   const plan = planOf(st, 'household', hh.id);
   const W = targetOf(plan, 'wood');
   if (!W) return null;

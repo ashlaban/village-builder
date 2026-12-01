@@ -59,16 +59,16 @@ function feel(st: State, id, key) {
   list.push({ key, until: st.t + MOOD[key].days * DAY });
   p.mods = list;
 }
-on('wed', (st, e) => {
+on('wed', (st: State, e) => {
   feel(st, e.a, 'married');
   feel(st, e.b, 'married');
 });
-on('born', (st, e) => {
+on('born', (st: State, e) => {
   feel(st, e.mother, 'child');
   if (e.father !== null) feel(st, e.father, 'child');
 });
 // the dead's spouse, children and parents grieve (read before the death ends the union)
-on('died', (st, e) => {
+on('died', (st: State, e) => {
   const p = st.pawns[e.pawn],
     sp = spouseOf(st, e.pawn);
   if (sp !== null) feel(st, sp, 'grieving');
@@ -83,7 +83,7 @@ function put(out, key, value) {
   if (out && v !== 0) out.push({ key, label: LABEL[key], value: v });
   return v;
 }
-function terms(st, id, p, out) {
+function terms(st: State, id, p, out) {
   const hh = p.household !== null ? st.households[p.household] : null;
   let sum = 0;
   if (p.hunger > MOOD.hungry.over) sum += put(out, 'hungry', MOOD.hungry.value * p.hunger);
@@ -111,7 +111,7 @@ function level(st: State, id) {
 }
 // Talked with a friend: its last talk with one it held at SOCIAL.friend or above (agent.talk.friendAt, kept by talk where it checks the
 // pair's band), MOOD.friend.days ago at most. The latest talk alone hid two in three of these (populous small, seed 7, a year).
-function friendTalk(st, id) {
+function friendTalk(st: State, id) {
   const t = st.agents[id] && st.agents[id].talk;
   return !!t && t.friendAt !== undefined && st.t < t.friendAt + MOOD.friend.days * DAY;
 }

@@ -21,7 +21,7 @@ function initForage(w: World) {
 }
 // Ground where wild food grows: forest (broadleaf or pine) and heath.
 const wild = (w: World, i) => w.biome[i] === B.FOREST || w.biome[i] === B.PINE || w.biome[i] === B.HEATH;
-const year = (st) => Math.floor(st.t / DAY / YEAR_DAYS);
+const year = (st: State) => Math.floor(st.t / DAY / YEAR_DAYS);
 // The stock of tile i now, from 0 to 1: what was left this year, or full in a new spring.
 const stock = (st: State, i) => (st.w.forageYear[i] === year(st) ? st.w.forage[i] : 1);
 // A trip's gathering at tile i, in rations: FORAGE.trip times its stock; the stock falls by FORAGE.take.

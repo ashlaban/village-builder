@@ -17,15 +17,15 @@ import * as M_sim_help from './help.ts';
 // @notstock village.keep: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state village.keepBy: the household id the keep's days are owed to, or null: whom a new alderman or a vacancy ends them for. Written only here.
 // @notstock village.keepBy: ledgers and statistics of what moved (sim/stores, sim/hunger)
-const optOf = (st, vid) => inForce(st, 'keep', vid);
-const bookOf = (st, v) => {
+const optOf = (st: State, vid) => inForce(st, 'keep', vid);
+const bookOf = (st: State, v) => {
   const y = cal(st.t).year;
   if (!v.keep || v.keep.year !== y) v.keep = { year: y, days: 0, grain: 0, payers: 0 };
   return v.keep;
 };
 // The live households of the village's farms other than the alderman's own.
 const payers = (st: State, v, hhA) => householdsIn(st, v).filter((hh) => hh.id !== hhA);
-const aldermanHousehold = (st, v) =>
+const aldermanHousehold = (st: State, v) =>
   v.alderman === undefined || v.alderman === null ? null : st.pawns[v.alderman].household;
 VB.counter(
   'keepGiven',
