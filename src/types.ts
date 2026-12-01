@@ -107,7 +107,7 @@ export interface State {
   /** @state src/sim/offers.ts:26 */
   offerSeq: number;
   /** @state src/sim/occasions.ts:20 */
-  occasions: any[];
+  occasions: Occasion[];
   /** @state src/sim/occasions.ts:28 */
   occasionSeq: number;
   /** @state src/sim/away.ts:30 */
@@ -1645,6 +1645,35 @@ export interface ObligationDraft {
   debt?: number;
 }
 
+/** The kinds of occasion (sim/occasions OCCASIONS). */
+export type OccasionKind = 'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'gathering';
+/** Where an occasion is held: its village, its farm (null on a green), its tile and spot (map units). */
+export interface OccasionPlace {
+  village: number;
+  farm: number | null;
+  tile: number;
+  x: number;
+  y: number;
+}
+/** One asked to an occasion: the game hour it sets out, and its walk there in hours. */
+export interface Asked {
+  id: number;
+  leave: number;
+  hours: number;
+}
+/** An occasion called and not yet over (sim/occasions, @state st.occasions[]). */
+export interface Occasion extends OccasionPlace {
+  id: number;
+  kind: OccasionKind;
+  for: number[];
+  start: number;
+  end: number;
+  overrides: boolean;
+  asked: Asked[];
+  come: number[];
+  due: number;
+  fresh?: Record<number, number>;
+}
 /** An answer an offer waits for (sim/offers): its key, the pawn who gives it, and yes, no or not yet (null). */
 export interface Answer {
   key: string;
