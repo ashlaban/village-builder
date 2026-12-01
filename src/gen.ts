@@ -131,7 +131,7 @@ function* generate(seed: number, opt = {}) {
       macro[k] = 0.5 + 0.9 * fbm(n4, u * 9 + 3, v * 9 + 8, 3);
     }
   }
-  const csample = (arr, x, y) => Grid.csample({ STEP, CW, CH }, arr, x, y);
+  const csample = (arr, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
   yield 0.75;
 
   // ---- tiles ----

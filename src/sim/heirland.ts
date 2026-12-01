@@ -39,7 +39,7 @@ function apportion(n: number, parts) {
     got = raw.map(Math.floor);
   let left = n - got.reduce((s: number, k: number) => s + k, 0);
   const order = raw
-    .map((r, i: number) => i)
+    .map((r: number, i: number) => i)
     .sort((a: number, b: number) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
   for (const i of order) if (left-- > 0) got[i]++;
   if (got[0] < 1) {

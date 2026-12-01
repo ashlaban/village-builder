@@ -207,7 +207,7 @@ function matchRules(st: State) {
   // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
   let tenants = null;
   const tenant = (id: number) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
-  const rank = (h) => {
+  const rank = (h: number) => {
     if (!ranks.has(h)) {
       const deps = new Set<number>();
       ranks.set(h, heirRanking(st, st.households[h], null, false, null, deps));
@@ -252,8 +252,8 @@ function matchRules(st: State) {
     }
     return places.get(id);
   };
-  const fieldsAt = (h) => st.farmsteads[st.households[h].farmstead].fields.length;
-  const handsOnWell = (h) => {
+  const fieldsAt = (h: number) => st.farmsteads[st.households[h].farmstead].fields.length;
+  const handsOnWell = (h: number) => {
     if (!handed.has(h)) {
       const hh = st.households[h],
         heir = heirFor(st, hh, rank(h), hh.holder),

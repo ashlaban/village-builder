@@ -472,7 +472,7 @@ const sited = (KINDS) =>
     }),
   );
 // Hours worked at site j.siteId by pawn id (sim/work), its record's.
-function worked(st: State, j, id, dt) {
+function worked(st: State, j, id, dt: number) {
   const s = byId(st, j.siteId);
   if (s) s.hours[id] = (s.hours[id] || 0) + dt;
 }

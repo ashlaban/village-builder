@@ -188,7 +188,7 @@ function recost(w: World, i: number) {
   return was !== c;
 }
 // Rows lo to hi (inclusive) come to season f: their tiles are costed again; the tiles whose cost changed are counted.
-function setRows(w: World, lo, hi, f) {
+function setRows(w: World, lo: number, hi: number, f) {
   const g = w.ground;
   if (!g) return 0;
   let n = 0;

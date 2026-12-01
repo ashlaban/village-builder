@@ -401,7 +401,7 @@ on('gatheringEnds', (st: State, d) => {
 on('holderYear', (st: State, d) => {
   const hh = holdingOf(st, d.pawn);
   if (hh === null) return;
-  handover(st, hh, (h) => heirRanking(st, st.households[h]), dueRound(st));
+  handover(st, hh, (h: number) => heirRanking(st, st.households[h]), dueRound(st));
   // a head short of hands offers a place, due at the round's second day: service last, for those nothing else took (VB-694)
   headPlace(st, hh, dueRound(st) + (ASK.passes > 1 ? DAY : 0));
 });

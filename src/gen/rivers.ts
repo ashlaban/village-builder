@@ -87,7 +87,7 @@ function drainage({ N, nb, he, ocean }) {
 }
 
 // Tiles within r steps of `from` (any terrain), by breadth-first search; calls f(tile) for each.
-function around(nb, from, r, f) {
+function around(nb, from, r: number, f) {
   const q = [from],
     d = new Map([[from, 0]]);
   for (let h = 0; h < q.length; h++) {

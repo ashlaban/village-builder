@@ -129,7 +129,13 @@ const stepHours = (st: State, tr) => {
 // (its outland or wilderness; vid null: wilderness only, for a new village; sim/territory), that `taken` does not exclude; counted up to
 // FIELDS.room. A farm needs FIELDS.room of them besides its first field for more fields, meadow and pasture.
 // cleared: a wooded tile counts as the meadow it becomes when grubbed (sim/crops clearable; a new village's site, VB-786).
-function roomAt(st: State, h, taken: (t: number) => boolean = () => false, vid: number | null = null, cleared = false) {
+function roomAt(
+  st: State,
+  h: number,
+  taken: (t: number) => boolean = () => false,
+  vid: number | null = null,
+  cleared = false,
+) {
   const w = st.w,
     may = cleared ? clearable : farmable;
   let n = 0;

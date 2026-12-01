@@ -289,7 +289,7 @@ function buildVillage(
   for (const t of near) yards.add(t); // the ring round the green stays open: houses may stand on it, fields may not
   const reach = bfs(w, center, HOUSE.reach, walkable(w)).dist;
   const fromGreen = bfs(w, center, HOUSE.reach + FIELD_REACH, walkable(w)).dist,
-    outward = (h) => (t) => (fromGreen.get(t) ?? Infinity) >= fromGreen.get(h);
+    outward = (h: number) => (t) => (fromGreen.get(t) ?? Infinity) >= fromGreen.get(h);
   // no route crosses a house: this village's so far (mine, but its green) and the other villages' (homes)
   const walk = walkable(w),
     house = (j) => j !== center && (mine.has(j) || homes.has(j)),

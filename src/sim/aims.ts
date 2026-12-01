@@ -135,7 +135,7 @@ function heirOf(st: State, hh: Household) {
 const keepWeight = (day: number, B) =>
   Math.min(
     AIMS.outbuilding,
-    (AIMS.base * day * YEAR_DAYS * (1 - B.loss)) / (AIMS.keep * B.hours.reduce((a, h) => a + h, 0)),
+    (AIMS.base * day * YEAR_DAYS * (1 - B.loss)) / (AIMS.keep * B.hours.reduce((a, h: number) => a + h, 0)),
   );
 VB.counter(
   'aimMenu',

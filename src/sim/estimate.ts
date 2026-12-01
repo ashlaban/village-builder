@@ -159,7 +159,7 @@ function estimate(st: State, id: number, j, hands?) {
     r = reckoned(J.skill),
     { work, f } = workLeft(st, j, r, J.lean);
   if (!hands) {
-    hands = (j.claims || []).filter((h) => st.agents[h].job === j && atWork(st.agents[h]));
+    hands = (j.claims || []).filter((h: number) => st.agents[h].job === j && atWork(st.agents[h]));
     if (!hands.length && id !== null && id !== undefined) hands = [id];
   }
   let rate = 0;

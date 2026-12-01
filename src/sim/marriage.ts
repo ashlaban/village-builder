@@ -559,7 +559,7 @@ function settleMatch(st: State, o: Offer) {
     });
   }
   // the heir has married: the home's holder considers handing on (the custom 'marriage')
-  const handed = handover(st, hh, (h) => heirRanking(st, st.households[h]));
+  const handed = handover(st, hh, (h: number) => heirRanking(st, st.households[h]));
   if (o.id !== undefined && handed === null) refreshRoles(st, membersOf(st, [hh.id, ...olds])); // the handover refreshes its own
   return true;
 }

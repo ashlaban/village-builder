@@ -30,7 +30,7 @@ import { cause } from './reasons.ts';
 const LEN = WORK[1] - WORK[0];
 // ---- time: work and walks are laid in working hours ----
 // The game hour at which h working hours begun at t are spent: the hours outside WORK[0]..WORK[1] are skipped. Closed form, no loop.
-function after(t, h) {
+function after(t, h: number) {
   if (!Number.isFinite(h)) return Infinity;
   let day = Math.floor(t / DAY),
     hr = t - day * DAY;
@@ -75,10 +75,10 @@ function deadlineOf(st: State, j, c: Cal) {
   return { t: closeOf(st.t, last - doyOf(c)), what };
 }
 // `late` when the middle of the range ends past the deadline, `tight` when its top does, else `in time`; null with no deadline.
-const verdict = (d, mid, hi) => (!d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time');
+const verdict = (d, mid, hi: number) => (!d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time');
 // ---- what a step leads to ----
 // A pseudo task of kind k and `hours`, for the pawn's estimate of a step whose job is not posted (nothing of it is done).
-const step = (kind: string, hours, hid: number) => ({
+const step = (kind: string, hours: number, hid: number) => ({
   key: `${kind}:agenda`,
   kind,
   hours,
@@ -102,7 +102,7 @@ function thenOf(st: State, id: number, j, hid: number, from, fromHi, who = id) {
     crop = ROTATIONS[key].courses[i],
     C = CROPS[crop];
   const steps = [],
-    lay = (s, mid, hi) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];
+    lay = (s, mid: number, hi: number) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];
   let [mid, hi] = [from, fromHi];
   for (const s of plan.steps.slice(plan.open + 1)) {
     const e = estimate(st, who, step(s.kind, s.hours, hid), [id]);
@@ -147,12 +147,12 @@ function entry(st: State, id: number, j, at, starts, c: Cal, who = id) {
 const NDAYS = 3, // today and the next two
   BEYOND = 30; // days a task's end is still sought past them, for its verdict
 // The next game hour from t (t itself included) at which the day's clock reads h.
-const nextAt = (t, h) => {
+const nextAt = (t, h: number) => {
   const u = Math.floor(t / DAY) * DAY + h;
   return u >= t ? u : u + DAY;
 };
 // The game hour h awake hours begun at t are spent, the sleeping hours s skipped (any 24 hours hold the same awake hours).
-function past(t, h, s) {
+function past(t, h: number, s) {
   if (!Number.isFinite(h) || !Number.isFinite(t)) return Infinity;
   if (!s) return t + h;
   const A = 24 - ((s.until - s.from + 24) % 24),

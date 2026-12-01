@@ -417,7 +417,7 @@ const propriety = (st: State, hh: Household, give, take) =>
 // asks them first (sim/help), and so does a household that wants a cow (VB-390)
 function kinHouseholds(st: State, hh: Household) {
   const rank = new Map();
-  const note = (id: number, r) => {
+  const note = (id: number, r: number) => {
     const q = st.pawns[id];
     if (!q.alive || q.household === null || q.household === hh.id || st.households[q.household].dissolved) return;
     rank.set(q.household, Math.min(rank.get(q.household) ?? 9, r));

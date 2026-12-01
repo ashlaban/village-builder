@@ -145,7 +145,7 @@ function placeBorn(st: State, a, mother, hh: Household) {
 // A journey starts: provisions from the household it leaves, its record, and the first leg now if a day's walking is left (6:00 to
 // 16:00), else at the next 6:00, from where it stands. A fetch (VB-461) sets out from its own home, for the first place its gift lies.
 // A lodger's stay becomes the journey, with what is left of its pack.
-function setOut(st: State, a, old, hh: Household, carry, hours, gift = null) {
+function setOut(st: State, a, old, hh: Household, carry, hours: number, gift = null) {
   const p = st.pawns[a.id],
     f = st.farmsteads[hh.farmstead],
     fetch = !!(gift && gift.stops),
@@ -185,7 +185,7 @@ function setOut(st: State, a, old, hh: Household, carry, hours, gift = null) {
 }
 // ---- the suitor's visit (VB-289; design.md, Between villages: The suitor's visit, Provisions and the season) ----
 // The days away on a visit to a village `hours` off: there and back at a day for each TRAVEL.dayWalk hours, and TRAVEL.stay as a guest.
-const visitDays = (hours) => 2 * Math.ceil(hours / TRAVEL.dayWalk) + TRAVEL.stay;
+const visitDays = (hours: number) => 2 * Math.ceil(hours / TRAVEL.dayWalk) + TRAVEL.stay;
 // Pawn a sets out on a visit to village v (sim/visits' due step, its only caller, carrying out the plan made by the verb `visit`): a
 // journey to its green and back, on a ration a day
 // away from its household's grain above the seed.
