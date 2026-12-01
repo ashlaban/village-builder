@@ -47,7 +47,8 @@ function why(w: World, i: number) {
   if (w.river[i]) return 'A river runs here';
   if (w.biome[i] !== B.MEADOW)
     return `A house needs open meadow to stand on: this is ${BIOMES[w.biome[i]].name.toLowerCase()}`;
-  const v = settlementGenerator(w, drawer(fromState(i + 1)), true).addVillage(i, 1);
+  // the house on the tile itself where it can stand there (Kim, 1 Dec: Land here lands there)
+  const v = settlementGenerator(w, drawer(fromState(i + 1)), true).addVillage(i, 1, i);
   return v.farmsteads.length ? null : 'No room here for a house and its first fields';
 }
 // What the settler sees of tile i as a site: {ok, why; soil: {band, best: the mean fertility of the LANDING.fields best tiles a field

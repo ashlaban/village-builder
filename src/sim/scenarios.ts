@@ -130,7 +130,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
   let gen, village, second;
   if (solo) {
     gen = settlementGenerator(w, rand, true);
-    village = gen.addVillage(center, 1);
+    village = gen.addVillage(center, 1, site >= 0 ? site : -1); // a landing chosen: the house on that very tile (Kim, 1 Dec)
     second = null;
   } else ({ gen, village, second } = twoVillages(w, rand, comp, center, minLand));
   const { used, farmsteads, villages } = gen.finish();
