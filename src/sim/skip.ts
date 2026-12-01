@@ -194,7 +194,7 @@ const STOPS = {
   // What moves a pawn between homes or brings one in, for the played household (VB-1109); each stops a skip, since the household's hands,
   // mouths or farm change: 'moved' (a child or holder goes to kin who hold its farm in trust, a ward comes back of age and the trust ends, a
   // pawn comes to help a short household, a farm is taken up again), 'service' (a servant joins), 'joined' (a pawn rehoused: a child taken in).
-  move(st: State, ev, about, hid: number) {
+  move(st: State, ev, about: number, hid: number) {
     if (ev.kind === 'joined' && JOINED_TOLD.has(ev.reason)) return null;
     const hh = hid !== null ? st.households[hid] : null;
     const mine = (id: number) => id !== undefined && (id === about || (hh !== null && hh.members.includes(id)));

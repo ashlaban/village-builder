@@ -265,7 +265,7 @@ const wageFor = (h: number) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.da
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
 // The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, with the
 // hours each can give (spareOf: its own day's free hours), most first.
-function hire(st: State, hh: Household, rest, d) {
+function hire(st: State, hh: Household, rest: number, d) {
   // a household below its floor does not hire; nor one that could not pay the wages it asks
   if (Stores.grainOf(hh) < floorOf(st, hh) + wageFor(rest)) return;
   const demand = new Set(st.demand || []),

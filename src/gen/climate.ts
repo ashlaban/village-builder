@@ -295,7 +295,7 @@ function climate(z: number[], CW: number, CH: number, dir: number[]) {
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
 // `wetness`, ties by tile, so the world is as moist as it was, tile for tile in number, and only where it is moist follows the weather:
 // each biome keeps its share of the land. Writes hm for the tiles listed.
-function moisture(tiles, wetness, was, hm) {
+function moisture(tiles, wetness, was, hm: number[]) {
   const byWet = tiles.slice().sort((a: number, b: number) => wetness[a] - wetness[b] || a - b),
     vals = Float32Array.from(tiles, (i) => was[i]).sort();
   byWet.forEach((i: number, r: number) => {

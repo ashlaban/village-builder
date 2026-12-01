@@ -233,7 +233,7 @@ const jobKeys = (s) => [
   `timber:s${s.id}b`,
 ];
 // Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3).
-const worksAt = (st: State, s, id) => {
+const worksAt = (st: State, s, id: number) => {
   const p = st.pawns[id];
   return p.alive && p.age >= 14 && !(p.nursingUntil > st.t);
 };
@@ -472,7 +472,7 @@ const sited = (KINDS) =>
     }),
   );
 // Hours worked at site j.siteId by pawn id (sim/work), its record's.
-function worked(st: State, j, id, dt: number) {
+function worked(st: State, j, id: string | number, dt: number) {
   const s = byId(st, j.siteId);
   if (s) s.hours[id] = (s.hours[id] || 0) + dt;
 }

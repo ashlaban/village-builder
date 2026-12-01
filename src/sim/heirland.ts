@@ -54,7 +54,7 @@ function apportion(n: number, parts) {
 // of the farm's fields not already split off, weighted by wt (daughterShare, sim/terms shareWeight), each part kept together (the field
 // furthest from the house, then those nearest it) and given a house site by them (sim/expansion splitSite); one for whom there is no
 // site, or whose part is no field, takes its share in goods. Returns a Map of sibling to the fields it was given.
-function divide(st: State, hh: Household, heir, sibs, wt) {
+function divide(st: State, hh: Household, heir: number, sibs, wt) {
   const f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village],
     given = new Map(),

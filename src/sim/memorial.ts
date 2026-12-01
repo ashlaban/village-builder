@@ -42,7 +42,7 @@ const MEMORIAL = {
 const NONE = Object.freeze([]);
 const memorialsOf = (f: Farmstead) => f.memorials || NONE;
 // An heir's claim: set when pawn heir takes over farm f at the death of pawn dead (sim/heirs, transfer).
-function inherit(st: State, heir, f: Farmstead, dead: number) {
+function inherit(st: State, heir: number, f: Farmstead, dead: number) {
   if (dead !== heir) st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
 }
 const claimOf = (st: State, p: Pawn) => {

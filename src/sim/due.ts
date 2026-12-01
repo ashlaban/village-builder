@@ -20,7 +20,7 @@ function at(q, due, id: number, key, tie, ctx) {
   return lo;
 }
 // Where an entry due at `due` goes in q, ordered by due alone: after those due by then.
-function after(q, due, key, ctx) {
+function after(q, due: number, key, ctx) {
   let lo = 0,
     hi = q.length;
   while (lo < hi) {

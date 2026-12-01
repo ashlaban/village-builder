@@ -202,7 +202,7 @@ const cut = {
 const OPS = {
   fell: {
     hours: WOOD_HOURS.fell,
-    run: (st: State, j: Job, g, at) => {
+    run: (st: State, j: Job, g, at: number) => {
       fellTree(st, at);
       Lying.put(st, 'wood', TRAVEL.load, at, titled(g), {
         x: st.w.hx[at] - 4,
@@ -385,7 +385,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
   hours: WOOD_HOURS.cut,
   look: 'logs',
   words: 'Carrying firewood home',
-  run: (st: State, j, g, at, a: Agent) => {
+  run: (st: State, j, g, at: number, a: Agent) => {
     let n = 0;
     for (const l of cuttableAt(st, g.owner, at).piles) {
       if (n >= TRAVEL.load - 1e-9) break;

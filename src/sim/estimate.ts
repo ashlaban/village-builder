@@ -100,7 +100,7 @@ const normOf = (st: State, j: Job) => (KINDS[j.kind].norm ? KINDS[j.kind].norm(s
 // The task's work left as the judgement r of lean l sees it, in hours of a hand at the norm, and the share of it seen done: its hours as
 // reckoned (the crop's size, or a normal crop's), times the lean, the centre moving to the truth as the work goes on in proportion to
 // the share done (progress so far is seen, and exact).
-function workLeft(st: State, j, r, l) {
+function workLeft(st: State, j: Job, r, l: number) {
   const done = doneOf(st, j),
     believed = (r.size ? hoursOf(j) : normOf(st, j)) * l,
     f = believed > 0 ? Math.min(1, done / believed) : 1,
@@ -109,7 +109,7 @@ function workLeft(st: State, j, r, l) {
 }
 // The rate a judgement r believes hand id works task j at, an hour: its role and age; its hunger and health, if reckoned; its skill at
 // the kind's type, if reckoned; and what every judgement knows (known).
-function rateBelieved(st: State, r, id: number, j, first: boolean) {
+function rateBelieved(st: State, r, id: number, j: Job, first: boolean) {
   const p = st.pawns[id];
   let rate = workRate(p.role, age(st, p));
   if (r.health) rate *= (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
@@ -230,16 +230,16 @@ const headOf = (st: State, hh: Household) => {
     J = judgement(st, id);
   return { id, lean: J.lean, r: reckoned(J.skill) };
 };
-const workFor = (st: State, H, j) => workLeft(st, j, H.r, H.lean).work;
-const rateFor = (st: State, H, id: number, j, first: boolean) => rateBelieved(st, H.r, id, j, first);
+const workFor = (st: State, H, j: Job) => workLeft(st, j, H.r, H.lean).work;
+const rateFor = (st: State, H, id: number, j: Job, first: boolean) => rateBelieved(st, H.r, id, j, first);
 // For the honesty measure (tools/estimates.js): whether a task is one the measure reads (full attention, not carted), pawn id's work
 // left of it now, and the range it gives on the person-hours the hands of `hours` (a Map of pawn id to hours worked) take for that work.
 const attended = (j) => attentionOf(j) === 'full' && !says(KINDS[j.kind], 'carted');
-const workOf = (st: State, id: number, j) => {
+const workOf = (st: State, id: number, j: Job) => {
   const J = judgement(st, id);
   return workLeft(st, j, reckoned(J.skill), J.lean).work;
 };
-function span(st: State, id: number, j, work, hours) {
+function span(st: State, id: number, j: Job, work: number, hours) {
   const J = judgement(st, id),
     r = reckoned(J.skill);
   let h = 0,

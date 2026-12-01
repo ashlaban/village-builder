@@ -403,7 +403,7 @@ function reviewTargets(st: State, plan, hh: Household, c: Cal) {
 // off the level of this season's fields and made goods once they are written of today's values (so it is never taken twice), at
 // least 0 and whole where the store is counted whole (a field, a whole good); none on a target the head chose (plan.chosen). The seed,
 // the woodpile and the hay are never lowered (sim/levies).
-function lowerTargets(plan, c) {
+function lowerTargets(plan, c: Cal) {
   const L = plan.fit && plan.fit.at === seasonKey(c) ? plan.fit.lowered : null;
   if (!L) return;
   const C = plan.chosen;

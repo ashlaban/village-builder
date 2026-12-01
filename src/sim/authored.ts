@@ -1,4 +1,5 @@
 // @sys sim/authored [agency]: an authored step and the default author (VB-1755; design.md section 7, Plans at four scales: Authors; A step at
+import type { Cal } from './rules.ts';
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
@@ -87,14 +88,14 @@ const goalEst = (st: State, H, id: number, t) => {
   return GOALS[t.kind] && hid !== null ? Estimate.goalEstimate(st, H.id, hid, t, [id]) : null;
 };
 // The hours of work by the head's estimate of pawn id's tasks, from the first up to the i-th (exclusive).
-function needOf(st: State, head, id: number, tasks, i) {
+function needOf(st: State, head, id: number, tasks, i: number) {
   let need = 0;
   for (let k = 0; k < i && k < tasks.length; k++) need += costOf(st, head, id, tasks[k]) || 0;
   return need;
 }
 // Pawn c.target's household, and the work by its head's estimate of its plan's tasks before place `at` and of task t (a task by key
 // {key} or a goal at a tile), with the pawn's own hours a day; null for a pawn of no household or a task gone.
-function weighed(st: State, c, at, t) {
+function weighed(st: State, c, at: number, t) {
   const id = c.target,
     p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
@@ -112,7 +113,7 @@ function weighed(st: State, c, at, t) {
 }
 // The check of the ops add and date of the verb `plan` on a pawn's own plan, after their own: a task by key dated `by` whose work, with
 // its plan's tasks before it, does not fit in the pawn's own hours to then, the household's daily work reserved, is refused.
-function reserveWhy(st: State, c, at, t) {
+function reserveWhy(st: State, c, at: number, t) {
   const by = c.args.by,
     w = by === undefined || by === null ? null : weighed(st, c, at, t);
   if (!w) return null;
@@ -123,7 +124,7 @@ function reserveWhy(st: State, c, at, t) {
     : null;
 }
 // The `by` a task by key added undated is given: the day its work, with the plan's tasks before it, is done in the pawn's own hours.
-function byOf(st: State, c, at, t) {
+function byOf(st: State, c, at: number, t) {
   const w = weighed(st, c, at, t);
   if (!w || !(w.per > 0) || !Number.isFinite(w.need)) return undefined;
   const d = today(st),
@@ -170,7 +171,7 @@ VB.counter(
 // the head's estimate against its `by`: short, it is at risk (its `risk` the hours short and the hour first found); no longer short,
 // planned again; still open at the first review past its `by` and not kept, the default author takes it back (takeBack). Its
 // members' own task steps only: no work in a run where none plans for itself.
-function reviewAuthored(st: State, plan, c) {
+function reviewAuthored(st: State, plan, c: Cal) {
   const hid = plan.holder.id,
     hh = st.households[hid];
   if (!hh || hh.dissolved) return;
@@ -207,7 +208,7 @@ function reviewAuthored(st: State, plan, c) {
 // that it is given hands now (the day weighs it at its next allotment if the slot cannot); a task at a tile is the day's to take up.
 // Returns false, the step left on the pawn's plan, when no hand of the household's day could work it (a played pawn with auto off works its
 // own plan only: the household's plan has no one to do it).
-function takeBack(st: State, hh: Household, id: number, s, g, H, c, why?: string) {
+function takeBack(st: State, hh: Household, id: number, s, g, H, c: Cal, why?: string) {
   const j = g.key !== undefined ? st.jobs.get(g.key) : null,
     hands = hh.members.filter((m) => {
       const p = st.pawns[m];

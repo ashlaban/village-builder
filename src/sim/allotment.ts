@@ -37,7 +37,11 @@ function hasPlot(st: State, id: number) {
 // At the moving round: the caller filters out farm claimants; two plots are cleared at a time per village. Each who waits, in turn,
 // asks for a plot at the site the village would clear next (`ask`: the round's, the basis `land` of sim/farmclaims, due at once;
 // VB-692; by default the plot is begun); none found, the village stops. One who holds an open offer about its future takes part only in that offer's step.
-function startPlots(st: State, mayStart = () => true, ask = (v, id: number, site) => startPlot(st, v, id, null, site)) {
+function startPlots(
+  st: State,
+  mayStart = () => true,
+  ask = (v: Village, id: number, site) => startPlot(st, v, id, null, site),
+) {
   for (const v of st.villages) {
     reallot(st, v);
     const waiting = st.demand.filter(

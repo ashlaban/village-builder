@@ -311,7 +311,7 @@ VB.counter(
   'routeCheck',
   'Changed tiles and cells read in testing a route set aside before it is taken back (sim/routes untouched, VB-1563)',
 );
-function untouched(cols: number, p, c, cells) {
+function untouched(cols: number, p, c: number, cells) {
   if (!cells.size) return true;
   const from = p[0],
     to = p[p.length - 1],

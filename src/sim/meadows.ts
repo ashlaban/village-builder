@@ -73,7 +73,7 @@ const meadowFert = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
-const meadowBar = (st: State, t: number, free, built, may) =>
+const meadowBar = (st: State, t: number, free, built: Set<number>, may) =>
   !SITE[st.w.biome[t]]
     ? 'only open meadow, marsh or heath makes a hay meadow'
     : st.w.river[t] || st.w.water[t]
@@ -488,7 +488,7 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   cart: true,
   reload: TRAVEL.hayReload,
   setDown: (st: State, j: Job, a: Agent) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
-  run: (st: State, j: Job, g, at, a: Agent, cap) => {
+  run: (st: State, j: Job, g, at, a: Agent, cap: number) => {
     a.load = hayLoad(j.meadow, cap);
   },
   met: (st: State, g: Goal) => g.job.meadow.stage !== 'mown',

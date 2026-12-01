@@ -282,7 +282,7 @@ function segments(w: World, i: number) {
 }
 // The trail curves of one chunk at level l (lv: draw/bake LV[l]), and its worn fields and meadows.
 // look: the rows' season looks (draw/season rowLooks), or none: the ways of a row under snow go in `snowy`, drawn as trodden snow.
-function chunkSegments(w: World, lv, cx: number, cy: number, l, look = null) {
+function chunkSegments(w: World, lv, cx: number, cy: number, l: number, look = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     x0 = cx * lv.size,
     y0 = cy * lv.size,
@@ -309,7 +309,7 @@ function chunkSegments(w: World, lv, cx: number, cy: number, l, look = null) {
   return { segs, snowy, sown };
 }
 // Strokes the curves in their layers; ctx is set to map units.
-function paint(ctx, segs, sc, layers = LOOK.layers) {
+function paint(ctx, segs, sc: number, layers = LOOK.layers) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const minW = 1.2 / sc; // at least a texel or so wide on the coarser levels
@@ -337,7 +337,7 @@ function paint(ctx, segs, sc, layers = LOOK.layers) {
 }
 // Paints the trails of one chunk onto ctx, over the rivers and under the decorations. lv: draw/bake LV[level]; l: the level.
 // look: as chunkSegments'; a lane under snow stays in sight as trodden snow (Worn paths, 6), on the ice too while it bears.
-function drawChunk(w: World, ctx, lv, cx: number, cy: number, l, look = null) {
+function drawChunk(w: World, ctx, lv, cx: number, cy: number, l: number, look = null) {
   if (!w.worn) return;
   const { segs, snowy } = chunkSegments(w, lv, cx, cy, l, look);
   if (!segs.length && !snowy.length) return;
@@ -353,7 +353,7 @@ function drawChunk(w: World, ctx, lv, cx: number, cy: number, l, look = null) {
 // size (from make(), asked for only if a field or meadow of the chunk is worn) and kept only inside those tiles' panes (FIELD_PANE of
 // the tile's radius, as the field art is cut), so the two paintings meet at the pane's edge with nothing painted twice. The canvas, or null.
 const FIELD_PANE = 0.92;
-function drawOver(w: World, lv, cx: number, cy: number, l, make, look = null) {
+function drawOver(w: World, lv, cx: number, cy: number, l: number, make, look = null) {
   if (!w.worn) return null;
   const { segs, snowy, sown } = chunkSegments(w, lv, cx, cy, l, look);
   if (!sown.length || (!segs.length && !snowy.length)) return null;

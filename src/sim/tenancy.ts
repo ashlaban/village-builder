@@ -107,7 +107,7 @@ VB.counter('tenanciesLet', 'Holdings let again to a new tenant after a tenancy e
 VB.counter('tenancyLetWeighed', 'Households weighed as a field tenant at the end of a tenancy (sim/tenancy, VB-317)');
 // Field `key` under tenancy t ends (`why`): it leaves its farm for its owner's, worked by the owner's household when its hands allow;
 // else let to the household of its village with the most hands to spare (at the rent it bore); else the owner's, beyond its hands.
-function endField(st: State, key, t, why: string) {
+function endField(st: State, key: number, t, why: string) {
   const from = st.farmsteads[t.farm],
     fd = from.fields.find((x) => x.tile === key),
     O = st.households[t.owner.id],

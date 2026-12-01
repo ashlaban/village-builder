@@ -25,7 +25,7 @@ function bfs(w: World, from, maxSteps: number, pass) {
 let mark = new Int32Array(0),
   stamp = 0,
   depth = new Int32Array(0);
-function stepsTo(w: World, from, to: number, maxSteps: number, pass) {
+function stepsTo(w: World, from: number, to: number, maxSteps: number, pass) {
   if (from === to) return 0;
   if (mark.length < w.N) {
     mark = new Int32Array(w.N);
