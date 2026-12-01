@@ -508,7 +508,7 @@ function holdersPropose(st: State, s) {
     if ((plan.proposed || []).some((x) => x.by === hh.holder && x.year === y)) continue;
     const adults = hh.members.filter((id: number) => st.pawns[id].died === null && st.pawns[id].age >= 18).length,
       fields = hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].fields.length;
-    let best = null;
+    let best: [number, string] | null = null;
     if (fields > 2 * adults)
       for (const k of Object.keys(VILLAGE_ROUTINES)) {
         const R = VILLAGE_ROUTINES[k];

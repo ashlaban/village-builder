@@ -32,7 +32,7 @@ const hazard = (a: number) => 0.006 + 0.0007 * Math.exp(0.07 * a) + 0.381 * Math
 
 // Cause keys: the base hazard by age (infancy, childhood, illness, oldAge), the share added by hunger, and the causes set elsewhere.
 // `event` is the text of the pawn's life event, `log` the text of the village log ("<name> of <farm> <log>, aged <n>").
-const CAUSES = {
+const CAUSES: Record<string, { event: string; log: string }> = {
   infancy: { event: 'Died in infancy', log: 'died in infancy' },
   childhood: { event: 'Died of a childhood illness', log: 'died of a childhood illness' },
   illness: { event: 'Died of illness', log: 'died of illness' },

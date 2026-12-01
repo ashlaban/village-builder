@@ -31,7 +31,17 @@ const SEED_CROP = 'barley',
 // the village's review, sim/jobs), whether the village has that work this year, and how much it weighs at the meeting (`need`, a
 // stand-in for the voices' support until slice 5's Decisions, VB-313). The fence's stretches are the first; the green and well (VB-058),
 // a common field (VB-100) and work days (VB-120) add theirs.
-const VILLAGE_ROUTINES = Object.freeze({
+// A village routine: its words, the kinds it is the source of, whether the village has that work this year, and its weight at the meeting.
+type VillageRoutine = {
+  label: string;
+  kinds: readonly string[];
+  available: (st: State, v: Village) => boolean;
+  need: (st: State, v: Village) => number;
+  meeting?: boolean;
+  together?: boolean;
+  common?: boolean;
+};
+const VILLAGE_ROUTINES: Readonly<Record<string, VillageRoutine>> = Object.freeze({
   fence: Object.freeze({
     label: 'Keeping the village fence',
     kinds: Object.freeze(['mend']),
