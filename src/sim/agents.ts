@@ -18,6 +18,7 @@ import * as M_sim_ironwork from './ironwork.ts';
 import { workTick } from './progress.ts';
 import * as Carts from './carts.ts';
 import { isOpen, KINDS, carriedOn } from './kinds.ts';
+import type { JobKind } from './kinds.ts';
 import * as Days from './days.ts';
 import { eligible } from './eligibility.ts';
 import {
@@ -68,11 +69,18 @@ import { minds, mindWhy, hold, unhold, dropMind, reachAfter, mindCheck, assign, 
 
 const { DONE } = Methods;
 
+// What pawn a has in hand (absent until its first load: a pawn born has none).
+const held = (a: Agent) => a.load ?? 0;
+// The household of pawn a, which every pawn with a home has: read where it is known to have one.
+function homeOf(st: State, a: Agent): Household {
+  const hid = st.pawns[a.id].household;
+  if (hid === null) throw new Error(`pawn ${a.id} has no household`);
+  return st.households[hid];
+}
 // the spot by the door of the house on tile `house`, where pawn a would stand
-const doorSpot = (st: State, a: Agent, house) => spotOn('door', st.w, a, house);
+const doorSpot = (st: State, a: Agent, house: number) => spotOn('door', st.w, a, house);
 // By the door of pawn a's household's house, wherever it sleeps: where an indoor task is done, and a load for the door is brought.
-const homeSpot = (st: State, a: Agent) =>
-  doorSpot(st, a, st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house);
+const homeSpot = (st: State, a: Agent) => doorSpot(st, a, st.farmsteads[homeOf(st, a).farmstead].house);
 // Where pawn a lies down: by the door of its bed (VB-783: its household's house, unless it is away).
 const bedSpot = (st: State, a: Agent) => doorSpot(st, a, bed(st, a));
 // @state agent.journey, anim, inside, idleUntil: described with st.agents[] (sim/scenarios); written here
@@ -104,7 +112,7 @@ function placeByDoor(st: State, a: Agent) {
   putAt(st, a, x, y);
 }
 // The pawn looks for nothing to do until game time `until`: a free pawn's wait is told again; one walking waits from its arrival.
-function idle(st: State, a: Agent, until) {
+function idle(st: State, a: Agent, until: number) {
   a.idleUntil = until;
   if (!a.path && unbound(a)) waitLeg(st, a);
 }
@@ -113,7 +121,7 @@ function idle(st: State, a: Agent, until) {
 // the talk is where it was going, and a walk let go of has nowhere left to go; a walk to a place the pawn chose is not broken off.
 // @state agent.errand: true from the verb `walkTo` to a place (not a stroll, `near`) until the pawn's next walk or its release, else
 //   absent: the walk is to somewhere of its own choosing. Written here only (walkTo, release); plain data, saved.
-function haltForTalk(st: State, g: Agent, until) {
+function haltForTalk(st: State, g: Agent, until: number) {
   if (g.path && g.errand) return;
   if (!g.inside && !g.job && unbound(g) && g.occasion === null) {
     if (g.path) halt(st, g);
@@ -138,12 +146,12 @@ function stillAtDeath(st: State, a: Agent) {
 // Whether the pawn has no way by land to tile `tile` (VB-329; the cache is asked, so a known pair costs a lookup): a stroll to a
 // neighbouring tile is not asked.
 // `keep`: the act itself, which keeps the route found in the cache; a verb's check does not (it changes no state).
-function noWay(st: State, a: Agent, tile: number, near?, keep?) {
+function noWay(st: State, a: Agent, tile: number, near?: boolean, keep?: boolean) {
   const from = tileAt(st, a.x, a.y),
     R = M_sim_routes;
   return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
 }
-function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?, errand?) {
+function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?: boolean, errand?: boolean) {
   if (noWay(st, a, tile, near, true)) {
     // no route: the pawn stays where it is, idle, and the walk is counted (never a fallback's straight line over the sea)
     M_sim_routes.refused(st);
@@ -158,10 +166,12 @@ function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?, 
   setOut(st, a, tile, x, y, near);
 }
 // Where on the site a pawn stands to do the job: as its kind says, else the middle of the tile.
-const workSpot = (st: State, a: Agent, j: Job) =>
-  KINDS[j.kind].spot ? KINDS[j.kind].spot(st, a, j) : [st.w.hx[j.site], st.w.hy[j.site]];
+const workSpot = (st: State, a: Agent, j: Job) => {
+  const spot = KINDS[j.kind].spot;
+  return spot ? spot(st, a, j) : [st.w.hx[j.site], st.w.hy[j.site]];
+};
 // The pawn joins the job's workers (j.claims) and sets out for it.
-function start(st: State, a: Agent, j) {
+function start(st: State, a: Agent, j: Job) {
   settle(st, j);
   j.claims.push(a.id);
   a.job = j;
@@ -185,8 +195,9 @@ function dropJob(st: State, j: Job) {
   if (teamKind(j) && st.households[j.owner.id]) retune(st, st.households[j.owner.id]); // the ox team goes to the next task
 }
 // The cart pawn `a` has out stands at (at, x, y), with a lying `leftCart` for its household's hands to fetch (VB-649).
-function standCart(st: State, a: Agent, at, x, y) {
-  const hh = st.pawns[a.id].household !== null ? st.households[st.pawns[a.id].household] : null,
+function standCart(st: State, a: Agent, at: number, x: number, y: number) {
+  const hid = st.pawns[a.id].household,
+    hh = hid !== null ? st.households[hid] : null,
     cart = hh && Carts.leave(st, hh, a.id, { tile: at, x, y });
   if (cart)
     Lying.leave(
@@ -208,7 +219,7 @@ function release(st: State, a: Agent, homeward = false) {
   // elsewhere (its death on the road, its household dissolving) it lies there for the task's owner to fetch (VB-611, sim/lying). A task
   // that has no more loads to give is done with. A load no kind fetches (a barrel's water, VB-1604) is spilt: nothing lies.
   let laid = null;
-  if (a.load > 0 && a.job) {
+  if (held(a) > 0 && a.job) {
     const [x, y] = placeOf(st, a),
       at = tileAt(st, x, y);
     // a pile with title where it stands (VB-1775: it cannot walk on), or at its site back where its method took it up (VB-1821)
@@ -218,10 +229,11 @@ function release(st: State, a: Agent, homeward = false) {
     laid = a.job;
   }
   // a pawn released at its work (dung carted, firewood cut beside the cart) leaves the cart there too, away from the farm (VB-993)
-  if (!laid && a.job && st.pawns[a.id].household !== null) {
+  const hid = st.pawns[a.id].household;
+  if (!laid && a.job && hid !== null) {
     const [x, y] = placeOf(st, a),
       at = tileAt(st, x, y),
-      hh = st.households[st.pawns[a.id].household];
+      hh = st.households[hid];
     if (hh.farmstead !== null && at !== st.farmsteads[hh.farmstead].house) standCart(st, a, at, x, y);
   }
   const left = a.job;
@@ -240,7 +252,6 @@ function release(st: State, a: Agent, homeward = false) {
   if (left) rerate(st, left); // a hand gone: the end is told again; the goal stays posted while it is wanted (VB-1812)
   a.basis = null;
   a.load = 0; // wood cut and stacked, not yet on its way, is left
-  const hid = st.pawns[a.id].household;
   if (hid !== null) {
     Carts.leave(st, st.households[hid], a.id); // and its cart is free
     retune(st, st.households[hid]);
@@ -257,10 +268,10 @@ function tripHome(st: State, a: Agent) {
   settle(st, j);
   const frac = Math.min(1, (j.done || 0) / (j.hours ?? K.hours));
   if (!(frac > 0)) return false;
-  K.make(st, a, j, frac, workFor(st, a, j));
+  makeOf(K)(st, a, j, frac, workFor(st, a, j));
   j.done = 0;
   a.loadOf = null; // made in the hand (sim/doing)
-  if (!(a.load > 0)) {
+  if (!(held(a) > 0)) {
     a.load = 0;
     return false; // nothing made: the trip is not done, and the next hand takes it from none (VB-1749 review, F1)
   }
@@ -273,6 +284,11 @@ function tripHome(st: State, a: Agent) {
   onward(st, a);
   return true;
 }
+// The make of a kind whose trip's yield accrues (KINDS accrues): every such kind has one.
+function makeOf(K: JobKind) {
+  if (!K.make) throw new Error('a kind whose yield accrues makes it');
+  return K.make;
+}
 // A trip whose yield accrues with the work (fishing, hunting, gathering; design.md section 7, The good is made where the work is done)
 // cut at its work otherwise (a death, a call): what its hours so far have yielded is made, and lies where the pawn stands as a pile
 // of the task's owner, fetched home by its fetch kind (sim/lying); the hours are the yield's, so the task begins again from none. Only
@@ -281,8 +297,8 @@ function cutTrip(st: State, a: Agent, j: Job) {
   const K = KINDS[j.kind],
     frac = Math.min(1, (j.done || 0) / (j.hours ?? K.hours));
   if (!(frac > 0)) return;
-  K.make(st, a, j, frac, workFor(st, a, j));
-  if (a.load > 0) {
+  makeOf(K)(st, a, j, frac, workFor(st, a, j));
+  if (held(a) > 0) {
     const [x, y] = placeOf(st, a);
     // a goal's pile lies at its site, where its method looks for it (sim/doing's view: a spot by the water counts as the site)
     const P = Doing.planOf(j.kind); // a goal's kind has its plan
@@ -296,19 +312,19 @@ function cutTrip(st: State, a: Agent, j: Job) {
 function sideEnded(st: State, j: Job, a: Agent) {
   const K = KINDS[j.kind];
   unhold(st, a, j);
-  if (K.done) K.done(st, j, st.households[st.pawns[a.id].household], cal(st.t), a.id);
+  if (K.done) K.done(st, j, homeOf(st, a), cal(st.t), a.id);
   prospected(st, a.id, tileHere(st, a), j.hours ?? K.hours);
   dropJob(st, j);
   if (!a.job && !a.path && !a.inside && unbound(a)) goHome(st, a);
 }
 // The work is done: everyone working the job but the one who finished it stops, and looks for other work; one that held it at the side
 // lets it go and keeps its task. (Over a copy: letting go takes the pawn out of j.claims, which skipped the next worker; VB-136.)
-function freeHands(st: State, j: Job, finisher) {
+function freeHands(st: State, j: Job, finisher: number) {
   settle(st, j);
   for (const id of [...j.claims]) {
     if (id === finisher) continue;
     const b = st.agents[id];
-    if (b.load > 0) continue; // a load on the road stays the job's (VB-335)
+    if (held(b) > 0) continue; // a load on the road stays the job's (VB-335)
     if (minds(b, j)) {
       unhold(st, b, j);
       continue;
@@ -320,7 +336,7 @@ function freeHands(st: State, j: Job, finisher) {
     b.anim = 'idle';
     waitLeg(st, b); // it looks for work at once
   }
-  j.claims = j.claims.filter((id: number) => id === finisher || st.agents[id].load > 0);
+  j.claims = j.claims.filter((id: number) => id === finisher || held(st.agents[id]) > 0);
   rerate(st, j);
 }
 // Household hh is going (sim/heirs' extinct): the jobs it posted and those on its farm f go, and those working them stop, as freeHands
@@ -333,7 +349,7 @@ function stopWorkFor(st: State, hh: Household, f: Farmstead) {
   for (const j of jobs) for (const id of j.claims) carriers.add(id);
   for (const id of carriers) {
     const a = st.agents[id];
-    if (!a || !(a.load > 0) || !a.job || !st.pawns[id].alive) continue;
+    if (!a || !(held(a) > 0) || !a.job || !st.pawns[id].alive) continue;
     release(st, a);
     if (a.moving)
       emit(st, 'moveOn', a); // the move it was told of (sim/journeys' moved)
@@ -377,7 +393,7 @@ function arrived(st: State, a: Agent) {
     a.inside = true;
     unbind(a);
     if (a.away === undefined) {
-      driveHome(st, st.households[st.pawns[a.id].household], a.id); // the herds it brought home are by the farm (VB-136)
+      driveHome(st, homeOf(st, a), a.id); // the herds it brought home are by the farm (VB-136)
       if (a.packing) emit(st, 'homeToPack', a); // home to pack for a stay (sim/away, VB-1175)
     } else emit(st, 'atBed', a); // at the bed of its stay, or home from it (sim/away)
   } else if (a.journey === 'walk') emit(st, 'legEnd', a); // a journey's leg has arrived (sim/journeys)
@@ -398,7 +414,7 @@ function ended(st: State, a: Agent) {
     K = KINDS[j.kind];
   const s = Doing.ask(st, a),
     work = s !== DONE && !s.blocked && s.prim === 'work',
-    ends = work && s.op !== undefined && !!K.ops[s.op].ends;
+    ends = work && s.op !== undefined && !!K.ops?.[s.op].ends;
   if (work) {
     Doing.work(st, a, s);
     if (ends) {
@@ -435,7 +451,7 @@ const mayWork = (st: State, a: Agent, j: Job) => {
 // A call answered (VB-1926; design.md, A load in hand): pawn a, called while it had a load in hand and the call not urgent, has brought
 // the load in and let its task go; it now sets out for the task it was called to, if that is still open to it and the hours allow. Whether
 // it did.
-function answer(st: State, a: Agent, call) {
+function answer(st: State, a: Agent, call: Agent['calledTo']) {
   if (!call || a.path || !st.pawns[a.id].alive || a.away !== undefined) return false;
   const j = st.jobs.get(call.key);
   if (!j || !mayWork(st, a, j)) return false;
@@ -507,8 +523,8 @@ function onward(st: State, a: Agent, depth = 0) {
     } else if (s.prim === 'fetch') {
       Doing.takeCart(st, a);
     } else {
-      Carts.home(st, st.households[st.pawns[a.id].household], a.id); // the cart is back where it is kept, and wears
-      retune(st, st.households[st.pawns[a.id].household]);
+      Carts.home(st, homeOf(st, a), a.id); // the cart is back where it is kept, and wears
+      retune(st, homeOf(st, a));
     }
     onward(st, a, depth + 1);
     return;
@@ -551,7 +567,7 @@ function standStill(st: State, a: Agent) {
 }
 // Walk leg l is due: the pawn arrives (every tile of the rest of the way trodden), or, on a journey, stops for the night where it has come
 // to and rests there until 6:00.
-function walkEnd(st: State, a: Agent, l) {
+function walkEnd(st: State, a: Agent, l: Agent['leg']) {
   if (walked(st, a, l)) {
     arrived(st, a);
     return;
@@ -569,8 +585,8 @@ VB.counter(
 //   tick whose legs have begun to be taken, and the tick whose legs have all been taken. Between steps both are the tick (a loaded run).
 // The working day's start (WORK[0]) is one event for those waiting for it: the free pawns with no leg look for work, or wait for their
 // pause to end. Once a day over the living, where the awake list walked them every hour.
-function dayStart(st: State, c: Cal, offer) {
-  for (const id of st.living) {
+function dayStart(st: State, c: Cal, offer: (a: Agent) => void) {
+  for (const id of st.living ?? []) {
     VB.count.walkAwake++;
     const a = st.agents[id];
     if (a.leg || a.path || !unbound(a)) continue;
@@ -585,8 +601,8 @@ function stepAgents(st: State, c: Cal) {
   if (!st.stepAt) st.stepAt = { moving: -1, walked: -1 };
   st.stepAt.moving = st.tick; // the step's work is done and its legs are being taken (workTick, walkTick)
   legsOf(st); // the queue, built at the first step
-  const out = [],
-    seen = new Set(),
+  const out: Agent[] = [],
+    seen = new Set<number>(),
     offer = (a: Agent) => {
       if (!seen.has(a.id)) {
         seen.add(a.id);
@@ -595,7 +611,7 @@ function stepAgents(st: State, c: Cal) {
     };
   dueWork(st, ended, sideEnded);
   if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) dayStart(st, c, offer);
-  dueLegs(st, (st: State, a: Agent, l) => {
+  dueLegs(st, (st: State, a: Agent, l: Agent['leg']) => {
     if (l.kind === 'walk') walkEnd(st, a, l);
     else if (a.journey === 'rest')
       emit(st, 'legDue', a); // a journey's rest on the road is over (sim/journeys)
@@ -607,7 +623,7 @@ function stepAgents(st: State, c: Cal) {
 }
 // After the planner (sim/clock): a pawn it was offered to and left free with nothing in hand (a side task taken up where it stands, a
 // command refused, the player's pawn) looks again at the next step, as the stepping did.
-function rest(st: State, all) {
+function rest(st: State, all: Agent[]) {
   for (const a of all) if (!a.leg && !a.path && unbound(a) && st.pawns[a.id].alive) waitLeg(st, a);
 }
 // A loaded run: a save is made between steps, so the step now has been worked and walked. A save made before VB-472 stepped its workers
@@ -634,7 +650,7 @@ function loaded(st: State) {
       const [x, y] = placeOf(st, b),
         lying = fetchedFor(j.kind);
       // what its delivery reads kept with it (the grain's crops, a move's mark: VB-1814)
-      if (b.load > 0 && lying && j.owner) Lying.lay(st, b, j, lying, tileAt(st, x, y), x, y);
+      if (held(b) > 0 && lying && j.owner) Lying.lay(st, b, j, lying, tileAt(st, x, y), x, y);
       if (b.path) halt(st, b);
       Object.assign(b, { job: null, basis: null, load: 0, carry: null, inside: false, anim: 'idle' });
       waitLeg(st, b);
@@ -648,7 +664,7 @@ function loaded(st: State) {
     delete j.cast;
     if ((j.at === undefined || j.at === null) && j.claims.length) rerate(st, j, false);
     // a background task minded in a save made before VB-473 had its due but was not queued: its end is queued now
-    else if (j.rate > 0 && attentionOf(j) === 'mind' && !(st.workDue || []).includes(j)) rerate(st, j, false);
+    else if ((j.rate ?? 0) > 0 && attentionOf(j) === 'mind' && !(st.workDue || []).includes(j)) rerate(st, j, false);
   }
 }
 // ---- away from home (VB-783; design.md, Sleeping away from home): the stays are sim/away's (st.away, agent.away); what is left here is
@@ -699,7 +715,7 @@ function stop(st: State, a: Agent) {
 }
 // A pawn moved at night, or in its own house (sim/journeys' moved), stays where it is and walks when its day starts; in its own house
 // (`same`) it is home already.
-function waitIndoors(st: State, a: Agent, same) {
+function waitIndoors(st: State, a: Agent, same: boolean) {
   if (a.path) halt(st, a);
   unbind(a);
   a.anim = 'idle';
@@ -707,7 +723,7 @@ function waitIndoors(st: State, a: Agent, same) {
   waitLeg(st, a);
 }
 // A child born to a mother away from home (VB-425; no teleporting) is where she is, outdoors.
-function standBy(st: State, a: Agent, m) {
+function standBy(st: State, a: Agent, m: Agent) {
   const [x, y] = placeOf(st, m);
   putAt(st, a, x, y);
   a.inside = false;
@@ -718,7 +734,7 @@ function describe(st: State, id: number) {
   if (a.job) {
     const J = KINDS[a.job.kind],
       K = J.words ? { ...J, ...J.words(st, a.job) } : J; // VB-1670: a kind whose words read the state (sim/byre fodder)
-    if (a.load > 0) return Doing.wordsOf(a.job.kind); // the haul leg's words, its method's
+    if (held(a) > 0) return Doing.wordsOf(a.job.kind); // the haul leg's words, its method's
     if (!atWork(a)) return K.go;
     return withOxen(st, a) ? 'Ploughing with the oxen' : K.verb;
   }
@@ -741,7 +757,7 @@ function describe(st: State, id: number) {
           ? `On the road to visit ${name}`
           : `Resting on the road to ${name}`;
     }
-    const f = st.farmsteads[st.households[st.pawns[a.id].household].farmstead];
+    const f = st.farmsteads[homeOf(st, a).farmstead];
     return a.journey === 'walk' ? `On the road to ${f.name}` : `Resting on the road to ${f.name}`;
   }
   if (a.inside) return s ? 'Away from home' : 'At home';
@@ -752,10 +768,10 @@ function describe(st: State, id: number) {
 // one free goes home. sim/days sends nobody home itself.
 on('dayGiven', (st: State, d) => {
   const a = st.agents[d.pawn];
-  if (!a || !st.pawns[a.id].alive || a.load > 0 || commanded(st, a.id) || travelling(a)) return;
+  if (!a || !st.pawns[a.id].alive || held(a) > 0 || commanded(st, a.id) || travelling(a)) return;
   if (a.occasion !== null || a.homeward || a.away !== undefined) return;
   if (a.job) release(st, a, true);
-  if (!a.inside && !(a.load > 0)) goHome(st, a);
+  if (!a.inside && !(held(a) > 0)) goHome(st, a);
 });
 // Field fd passes to another farm (VB-034: an heir's field, as its house stands; sim/heirland): the tasks on it go, and those working
 // them stop, a load in hand put down where its carrier stands, as at a household's end (stopWorkFor).
@@ -764,7 +780,7 @@ on('fieldPassing', (st: State, { field }) => {
     if (j.field !== field) continue;
     for (const id of [...j.claims]) {
       const a = st.agents[id];
-      if (a && a.load > 0 && a.job === j && st.pawns[id].alive) {
+      if (a && held(a) > 0 && a.job === j && st.pawns[id].alive) {
         release(st, a);
         standStill(st, a);
       }
@@ -775,7 +791,9 @@ on('fieldPassing', (st: State, { field }) => {
 });
 // A charge held out of reach, with no task in hand (sim/attention hold): the pawn sets out for it (the last taken up).
 on('mindAway', (st: State, a: Agent) => {
-  const j = a.mind[a.mind.length - 1],
+  const m = a.mind;
+  if (!m || !m.length) return; // held out of reach: it holds one
+  const j = m[m.length - 1],
     [x, y] = workSpot(st, a, j);
   walkTo(st, a, j.site, x, y);
 });
@@ -786,27 +804,30 @@ const free = (st: State, id: number) =>
 // slot of its attention. Pending while the pawn holds that assignment ({slot, key, n}, sim/attention): it ends when the pawn lets it go,
 // whoever else works on, even if the same key is posted again or the pawn takes the job afresh. A command begun before VB-1405 kept no
 // reference: it goes on while any slot of the pawn holds a job of that key.
+// Why pawn `actor` may not take up the job of `key`, or null: there is one, with room, its to take, and minded or reachable.
+function workWhy(st: State, actor: number, key: string) {
+  const j = st.jobs.get(key);
+  if (!j) return `there is no job ${key}`;
+  if (!isOpen(st, j)) return `job ${key} has no room`;
+  if (!eligible(st, j, st.pawns[actor])) return `job ${key} is not pawn ${actor}'s to take`;
+  if (attentionOf(j) !== 'full') return mindWhy(st, st.agents[actor], j);
+  return noWay(st, st.agents[actor], j.site) ? 'no way there' : null;
+}
+// The job of `key` a verb's check found.
+function jobAt(st: State, key: string): Job {
+  const j = st.jobs.get(key);
+  if (!j) throw new Error(`there is no job ${key}`);
+  return j;
+}
 register('work', {
-  check: (st, c) =>
-    free(st, c.actor) ||
-    (!st.jobs.has(c.target)
-      ? `there is no job ${c.target}`
-      : !isOpen(st, st.jobs.get(c.target))
-        ? `job ${c.target} has no room`
-        : !eligible(st, st.jobs.get(c.target), st.pawns[c.actor])
-          ? `job ${c.target} is not pawn ${c.actor}'s to take`
-          : attentionOf(st.jobs.get(c.target)) !== 'full'
-            ? mindWhy(st, st.agents[c.actor], st.jobs.get(c.target))
-            : noWay(st, st.agents[c.actor], st.jobs.get(c.target).site)
-              ? 'no way there'
-              : null),
+  check: (st, c) => free(st, c.actor) || workWhy(st, c.actor, c.target),
   run: (st, c) => {
     const a = st.agents[c.actor],
-      j = st.jobs.get(c.target),
+      j = jobAt(st, c.target),
       slot = attentionOf(j);
     if (slot !== 'full')
       hold(st, a, j); // a charge is minded beside the pawn's task (VB-251, VB-1750)
-    else if (c.args && c.args.call && !c.args.urgent && a.job && a.job !== j && a.load > 0 && !a.inside) {
+    else if (c.args && c.args.call && !c.args.urgent && a.job && a.job !== j && held(a) > 0 && !a.inside) {
       // a head's call that is not urgent, to a hand with a load of another task in hand (VB-1926; design.md, A load in hand): the load is
       // brought to its body's store first, by the rule, and the hand then sets out for the task called (answer), aiming to be there by
       // args.by. An urgent call, or one to a hand with nothing in hand, sends it now: a load is set down where it stands (release).
@@ -866,7 +887,7 @@ register('goHome', {
     // except a load in hand on a call that is not urgent (design.md section 7, a load in hand; VB-1893): it is brought to its owner's
     // store first, by the rule, and the pawn goes in when it is down (a.sentHome, read by onward). Urgent, or a pawn that cannot walk
     // on (its caller says so, urgent): the load is put down where it stands, as release does.
-    if (a.job && a.load > 0 && !(c.args && c.args.urgent) && !a.inside) {
+    if (a.job && held(a) > 0 && !(c.args && c.args.urgent) && !a.inside) {
       a.sentHome = true;
       delete a.calledTo; // a call home after a call to a task stands in its place (VB-1926 review, F1)
       return { home: 'after the load' };

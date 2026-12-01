@@ -990,6 +990,8 @@ export interface Job {
   id: number;
   key: string;
   kind: string;
+  /** a save's before VB-1750, deleted at load (sim/agents) */
+  cast?: unknown;
   owner: any;
   site: number;
   /** @state src/sim/work.ts:55 */

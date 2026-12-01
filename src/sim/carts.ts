@@ -97,7 +97,8 @@ const holds = (st: State, hh: Household, id: number) => {
 };
 // The pawn is released on the road with its load: the cart it has out stands where it is (tile, x, y), with the team that drew it (VB-649);
 // that cart, or null when it had none. Its fetching is the lying load the caller puts down.
-function strand(st: State, hh: Household, id: number, { tile, x, y }) {
+type Stand = { tile: number; x: number; y: number };
+function strand(st: State, hh: Household, id: number, { tile, x, y }: Stand) {
   const c = hh.carts.find((q) => q.by === id && !q.at && !q.fair && out(st, q));
   if (!c) return null;
   c.by = null;
@@ -147,7 +148,7 @@ function lost(st: State, hh: Household, c) {
       },
     );
 }
-function leave(st: State, hh: Household, id: number, at = null) {
+function leave(st: State, hh: Household, id: number, at: Stand | null = null) {
   if (at) return strand(st, hh, id, at);
   const i = hh.carts.findIndex((c) => c.by === id && !c.at && !c.fair); // a cart out at the fair is its dealer's until it is home
   if (i >= 0) {
