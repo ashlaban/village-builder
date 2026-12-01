@@ -1,5 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-import type { State, World } from '../types.ts';
+import type { Field, State, World } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
@@ -458,7 +458,7 @@ function addField(w, used, f, yards = new Set()) {
       used.has(t) ||
       yards.has(t) ||
       !farmable(w, t) ||
-      !f.fields.some((fd) => hexSteps(w, fd.tile, t) === 1)
+      !f.fields.some((fd: Field) => hexSteps(w, fd.tile, t) === 1)
     )
       continue;
     const s = FIELD_RULE.score(w, t, d);

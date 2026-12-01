@@ -1,4 +1,5 @@
 // @sys sim/landyear [kernel]: the land year's phases: each stage of a field's year (sim/fields) is of one phase; a rule asks the phase
+import type { FieldStage } from '../types.ts';
 // The phases of a field's year:
 //   open      in stubble or hoed: the ground lies ready for its crop (hoed and sown in its window)
 //   standing  sown, growing or ripe: the crop stands in the ground (cattle and deer get into it; walkers keep off it: sim/passage)
@@ -31,7 +32,7 @@ const TASKS = Object.freeze({
   reap: { at: ['ripe'], leaves: 'stooks' },
   haul: { at: ['stooks', 'stubble'], leaves: 'stubble' },
   reclaim: { at: ['fallow', 'scrub'], leaves: 'stubble' },
-});
+} satisfies Record<string, { at: string[]; leaves: FieldStage }>);
 // Whether land task `kind` is done at field fd's stage.
 const doneAt = (kind: keyof typeof TASKS, fd: { stage: string }) => TASKS[kind].at.includes(fd.stage);
 

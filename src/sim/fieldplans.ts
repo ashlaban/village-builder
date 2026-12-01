@@ -1,5 +1,5 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.ts';
@@ -82,7 +82,7 @@ VB.counter(
 );
 // Why field fd of farm f cannot be let go now, or null: it bears no crop and no sheaves (stubble, fallow or scrub, nothing held), and no
 // job of its household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
-function letGoWhy(st: State, f, fd) {
+function letGoWhy(st: State, f, fd: Field) {
   if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
   const t = st.titles && st.titles.get(fd.tile);
   if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
@@ -201,7 +201,7 @@ useFieldScore((w, t, d) => siteScore({ w }, t, d, TERMS));
 // `built`: builtTiles(st), when the caller has it (the review asks every farm in one hour, VB-227).
 function chooseTile(st: State, f, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
   const w = st.w,
-    own = new Set(f.fields.map((fd) => fd.tile)),
+    own = new Set(f.fields.map((fd: Field) => fd.tile)),
     may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
     k = siteTerms(),
     scored = [];

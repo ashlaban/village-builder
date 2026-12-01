@@ -1,5 +1,5 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
-import type { State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } from './rules.ts';
@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/fields', {
 
 // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against
 // the truth): told before the field moves on, while the task stands. A village's common field has no head to have misjudged it.
-const missed = (st, f, fd, kind, why) => {
+const missed = (st, f, fd: Field, kind, why) => {
   if (!isVillage(f)) emit(st, 'windowMissed', { farm: f, field: fd, kind, why });
 };
 // The days after the crops' sowing windows close: [season, day, crop].
@@ -61,11 +61,11 @@ function unsown(st, c) {
 //   to the soil at the year's end, whatever the field bears by then (rye is sown on it in autumn)
 // A stubble field hoed for its crop; a fallow field (the course, not the stage) is tilled and stays in stubble.
 //   browsed: absent, or the times roe deer got into it since it was sown (VB-139; each takes DEER.crop.loss of its yield)
-const hoed = (fd) => {
+const hoed = (fd: Field) => {
   if (CROPS[fd.crop].fallow) fd.rest = 1;
   else fd.stage = TASKS.plow.leaves;
 };
-function sown(fd, c) {
+function sown(fd: Field, c) {
   fd.stage = TASKS.sow.leaves;
   fd.sown = c.day;
   fd.used = c.day;
@@ -76,7 +76,7 @@ function sown(fd, c) {
 // hoursOther: those given by others (owed days, later the hired: VB-319); absent until the first; zeroed after the class is reckoned (VB-318).
 //   Written only here, as work is reckoned (sim/agents).
 // `own` null: the year is reckoned (sim/class, at its village's meeting: VB-318) and both hours are cleared.
-const book = (fd, own, dt) => {
+const book = (fd: Field, own, dt) => {
   if (own === null) {
     delete fd.hoursOwn;
     delete fd.hoursOther;
@@ -86,14 +86,14 @@ const book = (fd, own, dt) => {
   fd[k] = (fd[k] || 0) + dt;
 };
 // Cattle got into the standing crop (sim/byre, VB-136), or roe deer (`deer`; sim/deer, VB-139).
-const trample = (fd, deer = false) => {
+const trample = (fd: Field, deer = false) => {
   if (deer) fd.browsed = (fd.browsed || 0) + 1;
   else fd.trampled = (fd.trampled || 0) + 1;
 };
 // The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
 // crop's yield by the field's fertility, wetness (VB-721), soil and tilth, its crop's reading of the seasons (sim/weather, VB-354), the
 // strays' trampling and the deer's browsing. Read by the reaping's hours (sim/fieldwork) and by the reaping.
-function standing(st: State, fd) {
+function standing(st: State, fd: Field) {
   return (
     CROPS[fd.crop].yield *
     fd.fert *
@@ -108,7 +108,7 @@ function standing(st: State, fd) {
 // A reaping ends on a field still ripe; one whose crop was lost meanwhile, to the frost or left standing (fieldsFrost, lostRipe: in
 // stubble, gone on to its next course), is reaped of nothing (VB-356: a lost crop was reaped all the same, and a next course of fallow
 // gave a NaN load).
-function reaped(st: State, fd, c) {
+function reaped(st: State, fd: Field, c) {
   if (!doneAt('reap', fd)) return;
   fd.stage = TASKS.reap.leaves;
   fd.reaped = c.day;
@@ -123,7 +123,7 @@ function reaped(st: State, fd, c) {
 // The crop on field fd ends, carried in, lost (to the frost, left standing too long, rotted in stooks; its holder's failed crop, sim/courses
 // failed, is booked before) or left with its farm (`next` false): the field lies in stubble with nothing on it, its strays' and deer's
 // marks gone, and goes on to its next course unless left (VB-350).
-function cropEnds(fd, next = true) {
+function cropEnds(fd: Field, next = true) {
   fd.stage = 'stubble';
   fd.sown = null;
   fd.held = 0;
@@ -133,21 +133,21 @@ function cropEnds(fd, next = true) {
 }
 // A load of at most `cap` rations is taken from the stooks (VB-335); the field is hauled when the last is gone. `bin` is the barn entry
 // (sim/stores sheaf) holding the field's loads so far.
-function carried(fd, cap) {
+function carried(fd: Field, cap) {
   const n = Math.min(cap, fd.held);
   fd.held -= n;
   if (fd.held <= 0) cropEnds(fd); // the crop is in
   return n;
 }
 // A load set down by a carrier released on the road (VB-581) lies with the stooks for the next hand: the field is not hauled after all.
-function laidDown(fd, n) {
+function laidDown(fd: Field, n) {
   fd.held += n;
   fd.stage = 'stooks';
 }
-const binned = (fd, seq) => {
+const binned = (fd: Field, seq) => {
   fd.bin = seq;
 };
-function reclaimed(st: State, fd) {
+function reclaimed(st: State, fd: Field) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
   if (doneAt('reclaim', fd)) fd.stage = TASKS.reclaim.leaves; // its picture follows the stage (page/animate)
@@ -161,7 +161,7 @@ function abandoned(f) {
 // A field let go (the head's verb letField, sim/plans; VB-768): it leaves the farm's list and its tile passes back to the village, in
 // stubble or fallow as it lay: developed ground, outland any household of the village may take in again (sim/territory's freeFor). Only
 // an idle field is let go (the verb checks it: no crop, no sheaves, no job on it), so no work and no store is touched.
-function letGo(st: State, f, fd, c) {
+function letGo(st: State, f, fd: Field, c) {
   const i = f.fields.indexOf(fd);
   if (i < 0) return;
   f.fields.splice(i, 1);
@@ -182,7 +182,7 @@ function letGo(st: State, f, fd, c) {
 // Field fd of farm `from` becomes farm f's (VB-034: an heir's field, as its house stands; sim/heirland settle): it leaves the list of the
 // farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; its
 // sheaves' barn entry was the old household's. Work on it was stopped by the caller.
-function passField(st: State, fromId, fd, toId, c) {
+function passField(st: State, fromId, fd: Field, toId, c) {
   const f = st.farmsteads[fromId],
     g = st.farmsteads[toId],
     i = f.fields.indexOf(fd);
@@ -243,7 +243,7 @@ function lapseFields(st: State, c) {
 }
 const LIES = new Set(['stubble', 'fallow', 'scrub']);
 // A ripe field still standing on its crop's `lost` day is lost (rye by the autumn's first day; VB-348).
-function lostRipe(st, f, fd, c) {
+function lostRipe(st, f, fd: Field, c) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
@@ -286,7 +286,7 @@ function rest(st, c) {
 function fieldsDay(st: State, c) {
   const E = st.ECON;
   const day = Math.floor(st.t / DAY);
-  eachWorked(st, (f, fd) => {
+  eachWorked(st, (f, fd: Field) => {
     if (fd.sown === null || fd.stage === 'stooks') return;
     const g = day - fd.sown;
     if (g >= CROPS[fd.crop].ripe + ripeShift(st, fd.crop)) fd.stage = 'ripe';
@@ -313,7 +313,7 @@ function fieldsDay(st: State, c) {
 // today (stooksDecay, VB-2001).
 function fieldsFrost(st: State) {
   const lost = new Map(); // one line a holder, not one a field: holder -> {stage: count}
-  eachWorked(st, (f, fd) => {
+  eachWorked(st, (f, fd: Field) => {
     if (CROPS[fd.crop].winter && fd.stage === 'growing') return;
     if (['ripe', 'growing'].includes(fd.stage)) {
       const k = fd.crop + ' ' + (STOOD[fd.stage] || fd.stage);
@@ -346,7 +346,7 @@ VB.counter(
 // is left is lost, the field goes on to its next course, and the frost is told. `days` over one: so many days at once (a test).
 function stooksDecay(st: State, days = 1) {
   const gone = new Map(); // holder -> [crop]
-  eachWorked(st, (f, fd) => {
+  eachWorked(st, (f, fd: Field) => {
     VB.count.outDecay++;
     if (fd.stage !== 'stooks' || !(fd.held > 0)) return;
     const n = lossOver(fd.held, days);

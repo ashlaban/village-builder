@@ -1,5 +1,5 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
-import type { State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
@@ -63,7 +63,9 @@ function cropClosing(st, c, plan) {
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return (
     !!f &&
-    f.fields.some((fd) => ROTATIONS[fd.rotation || 'every'].courses.some((k) => SOWN.includes(k) && closes(k, c)))
+    f.fields.some((fd: Field) =>
+      ROTATIONS[fd.rotation || 'every'].courses.some((k) => SOWN.includes(k) && closes(k, c)),
+    )
   );
 }
 // A household whose field is ripe, or that has a field still to hoe or sow while the sowing window is open, at the first review hour:
@@ -75,7 +77,7 @@ function fieldsDue(st, plan, c) {
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return false;
   const due = (g) =>
-    g.fields.some((fd) => {
+    g.fields.some((fd: Field) => {
       const sow = sowOpen(st, fd.crop, c);
       const idle = fd.stage === 'plowed' || (fd.stage === 'stubble' && !(CROPS[fd.crop].fallow && fd.rest === 1)); // fallow: tilled once
       return fd.stage === 'ripe' || (sow && idle);

@@ -1,6 +1,6 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
-import type { State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 
 // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
 //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
@@ -157,7 +157,7 @@ function titleFor(st, key, why) {
   return t;
 }
 // Field (or meadow) record fd of farm f becomes a holding of its own, held as its farm was; returns its key (its tile).
-function split(st: State, f, fd, why) {
+function split(st: State, f, fd: Field, why) {
   const kind = f.fields.includes(fd) ? 'field' : (f.meadows || []).includes(fd) ? 'meadow' : null;
   if (!kind) throw new Error(`split: tile ${fd.tile} is not a field or meadow of ${f.name}`);
   if (!st.titles) st.titles = new Map();

@@ -1,5 +1,5 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -67,7 +67,7 @@ function kept(fields, k) {
   return false;
 }
 // The crop a field is sown with next (VB-350): its course's, or after a fallow course the next sown course of its rotation; null for none.
-function sownNext(fd) {
+function sownNext(fd: Field) {
   if (CROPS[fd.crop].seed > 0) return fd.crop;
   const R = fd.rotation === undefined ? null : ROTATIONS[fd.rotation].courses;
   if (!R) return null;

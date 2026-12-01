@@ -1,5 +1,5 @@
 // @sys sim/rotations [material]: crop courses, sowing choices and village rotation customs; the head's foresight on what to sow (VB-351)
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FIELDS, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, SOIL } from './crops.ts';
@@ -40,7 +40,7 @@ function rotationOf(st: State, hh: Household) {
 }
 // Has household hh crop k: a field's seed of it in store, or a field of its farm f bearing it now (its seed is in the ground).
 const hasCrop = (st, f, hh, k) =>
-  Stores.grainOf(hh, k) >= CROPS[k].seed || f.fields.some((fd) => fd.crop === k && underCrop(fd));
+  Stores.grainOf(hh, k) >= CROPS[k].seed || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
 const hasSeed = (st, f, hh, key) => ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
@@ -186,7 +186,7 @@ function bestRotation(st, f, hh, head, from) {
   }
   return best;
 }
-const free = (fd) => isOpen(fd) && !fd.turn;
+const free = (fd: Field) => isOpen(fd) && !fd.turn;
 const inWindow = (k, c) => {
   const W = CROPS[k].sow;
   return !!CROPS[k].seed && c.season === W[0] && c.sday >= W[1] && c.sday <= W[2];
@@ -233,7 +233,7 @@ function failedChoice(st, f, hh, c) {
   if (!F || F.year !== c.year - 1) return null;
   const R = ROTATIONS[f.fields[0].rotation].courses,
     k = R.find((x) => x !== F.crop && inWindow(x, c) && Stores.grainOf(hh, x) >= CROPS[x].seed);
-  if (!k || f.fields.some((fd) => fd.turn && fd.crop === k)) return null;
+  if (!k || f.fields.some((fd: Field) => fd.turn && fd.crop === k)) return null;
   const fd =
     f.fields.find((q) => free(q) && q.crop === F.crop) || f.fields.find((q) => free(q) && CROPS[q.crop].fallow);
   return fd ? { verb: 'sowOutOfTurn', args: { tile: fd.tile, crop: k } } : null;
@@ -249,7 +249,7 @@ function swapWhy(f, a, b) {
   return x.rest !== undefined || y.rest !== undefined ? 'a fallow field tilled this year keeps its course' : null;
 }
 // The field of farm f under a crop that rotation `key` has not, for which a change to it waits; undefined for none.
-const waitsFor = (f, key) => f.fields.find((fd) => underCrop(fd) && !ROTATIONS[key].courses.includes(fd.crop));
+const waitsFor = (f, key) => f.fields.find((fd: Field) => underCrop(fd) && !ROTATIONS[key].courses.includes(fd.crop));
 // ---- the head's choice (VB-355; design.md, How the head chooses what to sow, The player as head): the checks and the acts of the verbs
 // `rotation` and `sowOutOfTurn` (sim/commands), which bind any holder alike: the seed, the window, a free field ----
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -269,7 +269,7 @@ function rotationWhy(st: State, f, hh: Household, key) {
     ? `a field stands under ${fd.crop}, which ${ROTATIONS[key].label} has not: the change waits for its harvest`
     : null;
 }
-const fieldAt = (f, tile) => f.fields.find((fd) => fd.tile === tile);
+const fieldAt = (f, tile) => f.fields.find((fd: Field) => fd.tile === tile);
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
 // the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
 // course is a choice too, while it stands out of turn: back to its turn.
