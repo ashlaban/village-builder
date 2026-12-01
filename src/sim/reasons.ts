@@ -98,7 +98,7 @@ function reasonWith(st: State, id: number) {
   if (!f || !(f.s.tookBack || f.s.state === 'at-risk')) return r;
   const step = f.s.tookBack
     ? { tookBack: { ...f.s.tookBack }, by: f.s.by }
-    : { atRisk: true, by: f.s.by, short: f.s.risk.short, why: f.s.risk.why, kept: !!f.s.kept, pawn: f.pawn };
+    : { atRisk: true, by: f.s.by, short: f.s.risk?.short, why: f.s.risk?.why, kept: !!f.s.kept, pawn: f.pawn };
   return { ...r, step };
 }
 // The words of a task's step at risk or taken back (VB-1755; design.md section 7, A step at risk, and the take-back): the card says so.

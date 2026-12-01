@@ -267,7 +267,12 @@ const stepView = (s: RecordStep) => ({
 });
 // Of a plan's days-ahead steps, those of pawn id (any given to it; id null: those given to nobody in particular): its duties (their
 // types) and its dated steps lying in [from, to], from their from to their by.
-function aheadOf(plan: PlanBase | null | undefined, id: number | null, from: number, to: number) {
+function aheadOf(
+  plan: Pick<PlanBase, 'ahead' | 'body'> | null | undefined,
+  id: number | null,
+  from: number,
+  to: number,
+) {
   const duties: unknown[] = [],
     steps: ReturnType<typeof stepView>[] = [];
   if (!plan) return { duties, steps };

@@ -5,7 +5,6 @@
  "src/gen.ts": 9,
  "src/gen/climate.ts": 1,
  "src/gen/cover.ts": 1,
- "src/sim.ts": 3,
  "src/sim/advice.ts": 2,
  "src/sim/agents.ts": 1,
  "src/sim/allotment.ts": 2,

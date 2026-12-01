@@ -1098,6 +1098,21 @@ export interface PlanStep {
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
 // A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
 // timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
+// The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
+// t, which}.
+export type LastTask = { kind: string; t: number; key?: string; site?: number; which?: any };
+// A pawn's plan record (sim/steps, st.plans.pawns; VB-1752, VB-1754): its body, its steps by horizon, and its last task once it plans
+// for itself (absent before).
+export interface PawnPlanRecord {
+  reviewed: number | null;
+  body: { kind: string; id: number };
+  year: RecordStep[];
+  ahead: RecordStep[];
+  season?: RecordStep[] | null;
+  lastTask?: LastTask | null;
+}
+// A plan record of any body (sim/steps planFor).
+export type PlanRecord = HouseholdPlan | VillagePlan | PawnPlanRecord;
 // A task of a pawn's own plan (sim/steps pawnPlan): by key {key (a job's key), kind, site (its tile or -1)}, or at a tile {kind (a goal
 // kind), site, and a fell task's n and got, an upgrade's or outbuilding's what}; from, by: game days, a dated task's.
 export interface PawnTask {
@@ -1122,7 +1137,7 @@ export interface RecordStep {
   by?: number;
   risk?: { short: number; since: number; why?: string }; // sim/steps atRisk: @state step.risk, step.kept, step.tookBack
   kept?: boolean;
-  tookBack?: { from: number; t: number; by?: number };
+  tookBack?: { from: number; t: number; by?: number; why?: string };
   begun?: number;
 }
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
@@ -1251,6 +1266,8 @@ export interface Fit {
 }
 // A village's standing plan: its routines this year (sim/routines) and their lots (sim/levies), the proposals before its meeting.
 export interface VillagePlan extends PlanBase {
+  /** none until one is planned (sim/steps record) */
+  season?: RecordStep[] | null;
   routines: string[];
   routinesBy: string;
   routinesYear: number;
@@ -1266,7 +1283,7 @@ export interface VillagePlan extends PlanBase {
 export interface Plans {
   households: Map<number, HouseholdPlan>;
   villages: Map<number, VillagePlan>;
-  pawns: Map<number, any>;
+  pawns: Map<number, PawnPlanRecord>;
   due: [number, number, number][];
   projects: any;
   projectSeq: number;
