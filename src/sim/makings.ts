@@ -37,4 +37,4 @@ const makingOf = (what) => (typeof what === 'string' && Object.hasOwn(MAKINGS, w
 // after load.
 let LOOKS = null;
 const looks = () => LOOKS || (LOOKS = Object.values(MAKINGS).filter((M) => M.look));
-export { declare, makingOf, looks };
+export { MAKINGS, declare, makingOf, looks };
