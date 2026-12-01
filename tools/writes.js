@@ -166,6 +166,7 @@ const HINTS = {
     day: 'plan.day', // dayIn's: the household's day a verb's check found
   }, // VB-470: today's lent hands; the morning's asks
   'sim/territory': { o: 'local' },
+  'sim/obligations': { o: 'st.obligations[]' }, // an obligation found by its id (at, made)
   'sim/stores': { x: 'household.totals[]|village.totals[]' }, // a dispute tally of one pass; a year's total (VB-1910)
   'sim/lying': { l: 'st.lying[]' }, // a lying load, found by its owner's index (VB-1775) or in a copy of the list (decay, VB-1910)
   'sim/voice': { G: 'plan.grants', g: 'plan.grants' },
