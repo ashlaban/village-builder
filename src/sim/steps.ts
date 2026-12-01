@@ -1,5 +1,5 @@
 // @sys sim/steps [material]: the plan record (design.md section 7, Plans at four scales: The plan record, Authors, How a step becomes work; VB-1752):
-import type { State, Job } from '../types.ts';
+import type { State, Job, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
@@ -81,7 +81,7 @@ function find(st: State, plan, id: number) {
 }
 // The hours still to do of project p's steps from its open one: their own hours less those worked on a stage kept (the planner's
 // estimate is the step's hours as laid out, so its range is that one figure).
-function rest(p) {
+function rest(p: ProjectPlan) {
   let h = 0;
   for (let i = p.open; i < p.steps.length; i++) h += Math.max(0, (p.steps[i].hours || 0) - (p.steps[i].done || 0));
   return { lo: h, mid: h, hi: h };
@@ -92,7 +92,7 @@ const yearOf = (plan, p) => {
 }; // ---- the projects' steps (sim/projectplans calls these) ----
 // Project plan p linked into its holder's plan: a year step {project} by the default author, and each of p's steps under it. A
 // household's plan not yet made (a settler's cottage) is linked when it is (sim/plans makePlan); a pawn's is made now.
-function link(st: State, p) {
+function link(st: State, p: ProjectPlan) {
   const { type, id } = p.holder;
   let plan = planFor(st, type, id);
   if (!plan && type === 'pawn') st.plans.pawns.set(id, (plan = record({ reviewed: null }, 'pawn', id)));
@@ -110,7 +110,7 @@ function link(st: State, p) {
   }
 }
 // Project plan p's open step `done` is done and the next open (sim/projectplans advance): its year step's hours left with them.
-function advanced(st: State, p, s) {
+function advanced(st: State, p: ProjectPlan, s) {
   s.state = 'done';
   s = p.steps[p.open];
   if (s) s.state = 'open';
@@ -119,7 +119,7 @@ function advanced(st: State, p, s) {
   if (y) y.left = rest(p);
 }
 // Project plan p's year step leaves its holder's plan (p finished, dropped or handed on); a pawn's plan with no step left goes.
-function unlink(st: State, p) {
+function unlink(st: State, p: ProjectPlan) {
   const plan = planFor(st, p.holder.type, p.holder.id);
   if (!plan) return;
   const i = plan.year.findIndex((s) => s.what.project === p.id);

@@ -1,6 +1,6 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Agent, Farmstead, Village } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -208,7 +208,7 @@ declare('boat', {
   },
 });
 // The boat built: the household's, at the plan's shore; the plan is finished (sim/plans).
-function boatBuilt(st: State, j: Job, hh: Household, plan, s) {
+function boatBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan, s) {
   const f = st.farmsteads[hh.farmstead];
   hh.boat = { tile: s.place, water: plan.water, house: f.house, built: st.t, tarred: st.t };
 }

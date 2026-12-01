@@ -1,5 +1,5 @@
 // @sys sim/ladder [agency]: the main building's rungs (a camp, a shelter, a cottage, a timber house: VB-1664), its stone foundation (a property
-import type { State, Household, Farmstead } from '../types.ts';
+import type { State, Household, Farmstead, ProjectPlan } from '../types.ts';
 import { BOOTH, BUILD, HERD } from './rules.ts';
 import { HOUSE, ROOM } from './house.ts';
 import { plansIn } from './steps.ts';
@@ -163,7 +163,7 @@ function stoneBuilding(st: State, hh: Household, f: Farmstead) {
 // Outbuilding `what` under way at farm f (its household's project of that making; the timber house's, the making `timberhouse`, as
 // the rung `timber`): {what, step (its open stage's kind), hoursLeft}, or null.
 function outBuilding(st: State, hh: Household, f: Farmstead, what: string, making = what) {
-  const p = hh ? Projects.projectsOf(st, 'household', hh.id).find((q) => q.what === making) : null;
+  const p = hh ? Projects.projectsOf(st, 'household', hh.id).find((q: ProjectPlan) => q.what === making) : null;
   if (!p) return null;
   const s = p.steps[p.open];
   return { what, step: s.kind, hoursLeft: hoursLeft(st, p, `${s.kind}:f${f.id}`) };

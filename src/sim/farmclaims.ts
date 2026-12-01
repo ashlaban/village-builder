@@ -1,5 +1,5 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
-import type { State, Farmstead, Offer, Job, Pawn } from '../types.ts';
+import type { State, Farmstead, Offer, Job, Pawn, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
@@ -97,7 +97,8 @@ const claimable = (st: State, f: Farmstead) => f.household === null && f.state =
 const barred = (st: State, id: number) => barredWhy(st, id, 'claim');
 const free = (st: State, id: number) => barred(st, id) === null;
 // Pawn id's restoration under way (its project plan 'restore'), or null.
-const restoring = (st: State, id: number) => projectsOf(st, 'pawn', id).find((p) => p.what === 'restore') || null;
+const restoring = (st: State, id: number) =>
+  projectsOf(st, 'pawn', id).find((p: ProjectPlan) => p.what === 'restore') || null;
 // The farm whose claim pawn id, or their spouse, has under way, or null.
 function claimOf(st: State, id: number) {
   const sp = spouseOf(st, id);
@@ -293,7 +294,7 @@ const landWhat = (st: State, o: Offer) =>
     ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[o.from])}`
     : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[o.from])}`;
 const plotFull = (st: State, vid: number) =>
-  activePlots(st, st.villages[vid]).filter((p) => p.holder.type === 'village').length >= MAX_PLOTS;
+  activePlots(st, st.villages[vid]).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS;
 const landYesPlot = (st: State, o: Offer) => !hasPlot(st, o.from) && !plotFull(st, o.wants.plot);
 // The line of the custom that stood in the way of a no, for the log and the asker's record (no memory is booked against the alderman).
 function landNo(st: State, o: Offer) {

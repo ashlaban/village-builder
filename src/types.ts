@@ -1014,6 +1014,50 @@ export interface Job {
   chosen?: boolean;
 }
 
+/** The holder of a plan: a household, a village or a pawn (sim/plans). */
+export interface HolderRef {
+  type: string;
+  id: number;
+}
+/** A step of a project plan (sim/steps, sim/projects). */
+export interface PlanStep {
+  id: number;
+  kind: string;
+  place?: number;
+  hours?: number;
+  stake?: string;
+  why?: any;
+  who?: number[];
+  author?: string;
+  state?: string;
+  wood?: number;
+  timber?: number;
+  spends?: Record<string, number>;
+  places?: number[];
+  done?: number;
+}
+/** A project plan (sim/projects, VB-123): what a holder is making, and its steps. */
+export interface ProjectPlan {
+  id: number;
+  holder: HolderRef;
+  kind: string;
+  what: string;
+  ground?: string;
+  started?: number;
+  steps: PlanStep[];
+  open: number;
+  reserved: Record<string, any>;
+  reasons: Record<string, string>;
+  water?: number;
+  small?: boolean;
+  cart?: string;
+  field?: number;
+  village?: number;
+  plot?: number;
+  intended?: number;
+  to?: number | null;
+  hours?: any;
+}
 /** A party to an obligation: a household, a village or a pawn (sim/obligations). */
 export interface PartyRef {
   kind: string;

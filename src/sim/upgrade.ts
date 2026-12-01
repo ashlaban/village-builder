@@ -1,5 +1,5 @@
 // @sys sim/upgrade [agency]: the main building built up a rung as a task of the player's plan (VB-1660; Kim, 24 Nov 2026: "It should then be
-import type { Household, State } from '../types.ts';
+import type { Household, State, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
@@ -282,7 +282,7 @@ function openOut(st: State, hid: number, what: string) {
 }
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
-function makingSteps(st: State, f, hh: Household, what, p) {
+function makingSteps(st: State, f, hh: Household, what, p: ProjectPlan) {
   const list = p ? p.steps.slice(p.open) : makingOf(what).begin(st, hh, f).steps,
     out = [];
   let home = Stores.heldOf(hh, 'timber');

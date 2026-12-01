@@ -1,5 +1,5 @@
 // @sys sim/drain [material]: draining a wet field (VB-721): the head's estimate of a ditch's gain against its hours, the making `drain` it begins
-import type { Field, State, Household, Job, Farmstead } from '../types.ts';
+import type { Field, State, Household, Job, Farmstead, ProjectPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, SPEED } from './rules.ts';
@@ -99,7 +99,7 @@ declare('drain', {
     const id = fieldFor(st, f, args);
     if (id < 0 && !(args && Number.isInteger(args.field))) return `${f.name} has no wet field to ditch`;
     // one ditching a field: a second on another goes beside it (VB-1668)
-    if (Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'drain' && p.field === id))
+    if (Projects.projectsOf(st, 'household', hh.id).some((p: ProjectPlan) => p.what === 'drain' && p.field === id))
       return `the field ${id} is being ditched`;
     return fieldWhy(st, f, id);
   },

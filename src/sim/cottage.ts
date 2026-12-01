@@ -1,5 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-import type { State, Household, Farmstead, Village } from '../types.ts';
+import type { State, Household, Farmstead, Village, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -183,13 +183,13 @@ function payShares(st: State, p, hh: Household, list, why) {
 register('finishCottage', {
   check: (st: State, c) => {
     const v = st.villages[c.args && c.args.village],
-      plot = v && livePlots(st, v).find((p) => p.plot === c.target);
+      plot = v && livePlots(st, v).find((p: ProjectPlan) => p.plot === c.target);
     return plot && cottageAt(plot) >= 3 ? null : 'there is no finished cottage';
   },
   run: (st: State, c) =>
     finishCottage(
       st,
-      livePlots(st, st.villages[c.args.village]).find((p) => p.plot === c.target),
+      livePlots(st, st.villages[c.args.village]).find((p: ProjectPlan) => p.plot === c.target),
     ),
 });
 export { farmName, finishCottage, payOwed };

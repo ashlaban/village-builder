@@ -1,5 +1,5 @@
 // @sys sim/allotment [social]: who gets a plot (VB-032, VB-142, VB-646): the village's pick by its custom `newLand`, a household's heir's, the
-import type { State, Village } from '../types.ts';
+import type { State, Village, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on } from './events.ts';
@@ -30,7 +30,7 @@ const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to hav
 // A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot.
 function hasPlot(st: State, id: number) {
   const sp = spouseOf(st, id);
-  const mine = (p) => (p.open < 1 ? p.intended === id : p.to === id || (sp !== null && p.to === sp));
+  const mine = (p: ProjectPlan) => (p.open < 1 ? p.intended === id : p.to === id || (sp !== null && p.to === sp));
   const built = (p) => p.holder === id || (sp !== null && p.holder === sp);
   return st.villages.some((v) => v.plots.some(built) || livePlots(st, v).some(mine));
 }
@@ -49,7 +49,7 @@ function startPlots(st: State, mayStart = () => true, ask = (v, id: number, site
         (st.pawns[id].ask === undefined || st.pawns[id].ask === null),
     );
     for (const id of waiting) {
-      if (activePlots(st, v).filter((p) => p.holder.type === 'village').length >= MAX_PLOTS) break;
+      if (activePlots(st, v).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS) break;
       if (hasPlot(st, id)) continue;
       const site = findSite(st, v);
       if (!site) break;
