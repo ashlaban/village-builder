@@ -189,7 +189,7 @@ function findSite(st: State, v: Village, water = true) {
       fs = -Infinity;
     for (const t of fieldCandidates) {
       const steps = out.get(t);
-      if (!(steps >= 1) || fields.has(t) || !may(t)) continue;
+      if (steps === undefined || !(steps >= 1) || fields.has(t) || !may(t)) continue;
       const sc = FIELD_RULE.score(w, t, steps);
       if (sc > fs) {
         fs = sc;
