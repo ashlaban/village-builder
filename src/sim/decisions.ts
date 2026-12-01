@@ -7,8 +7,24 @@ import { atLoad } from './registry.ts';
 // Code, never saved state: kind -> {procedure, evaluate(st, q) -> {support[], need[]}, choose?(st, q, pawn), fallback(st, q)}. The module
 // that poses a kind of question registers it at load. A question is plain data: {kind, body (a village id), current (the option in
 // force, or null), options (their number), and what its kind's evaluation reads}; `dim` names a custom's question.
-const KINDS: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
-function defineKind(kind: string, K) {
+// A question: plain data, with what its kind's evaluation reads besides.
+export type Question = {
+  kind: string;
+  body: number;
+  current: number | null;
+  options: number;
+  dim?: string;
+  [k: string]: any;
+};
+export type QuestionKind = {
+  procedure: string;
+  procedureOf?(st: State, body: number | null): string;
+  evaluate(st: State, q: Question): { support: number[]; need: number[] } | any;
+  choose?(st: State, q: Question, pawn: number): number | null;
+  fallback(st: State, q: Question): number | null;
+};
+const KINDS: Record<string, QuestionKind> = {}; // a row a key, declared at load
+function defineKind(kind: string, K: QuestionKind) {
   atLoad();
   if (KINDS[kind]) throw new Error('Duplicate kind of question: ' + kind);
   if (!K || !PROCEDURES[K.procedure] || typeof K.evaluate !== 'function' || typeof K.fallback !== 'function')
