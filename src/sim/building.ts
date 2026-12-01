@@ -69,7 +69,7 @@ export type TimberSite = {
   shelter?: boolean;
 };
 // A booth staked and not yet raised: its maker's project plan (below).
-type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: number[] };
+export type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: number[] };
 const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a

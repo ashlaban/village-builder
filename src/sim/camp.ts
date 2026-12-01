@@ -1,6 +1,7 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
 import type { GoalKind } from './kinds.ts';
 import type { Household, State, Farmstead } from '../types.ts';
+import type { BoothPlan } from './building.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
 import { pawnPlan as planOf } from './steps.ts';
@@ -46,11 +47,12 @@ const reach = () => LANDING.soilSteps;
 // The booth plan staked by a member of household hh within one step of its house, or null (few plans: a pawn's are its booths). A save
 // before VB-1666 only: a farm's first roof is now its shelter (farmstead.shelter, sim/building).
 function stakedHome(st: State, hh: Household, f: Farmstead) {
-  let out = null;
+  const found: BoothPlan[] = [];
   stakedEach(st, (p) => {
-    if (out === null && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1) out = p;
+    if (!found.length && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1)
+      found.push(p);
   });
-  return out;
+  return found[0] ?? null;
 }
 const raisedHome = (st: State, hh: Household, f: Farmstead) =>
   st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
