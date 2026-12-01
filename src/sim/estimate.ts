@@ -230,16 +230,16 @@ const headOf = (st: State, hh: Household) => {
     J = judgement(st, id);
   return { id, lean: J.lean, r: reckoned(J.skill) };
 };
-const workFor = (st: State, H, j) => workLeft(st, j, H.r, H.lean).work;
-const rateFor = (st: State, H, id: number, j, first: boolean) => rateBelieved(st, H.r, id, j, first);
+const workFor = (st: State, H, j: Job) => workLeft(st, j, H.r, H.lean).work;
+const rateFor = (st: State, H, id: number, j: Job, first: boolean) => rateBelieved(st, H.r, id, j, first);
 // For the honesty measure (tools/estimates.js): whether a task is one the measure reads (full attention, not carted), pawn id's work
 // left of it now, and the range it gives on the person-hours the hands of `hours` (a Map of pawn id to hours worked) take for that work.
 const attended = (j) => attentionOf(j) === 'full' && !says(KINDS[j.kind], 'carted');
-const workOf = (st: State, id: number, j) => {
+const workOf = (st: State, id: number, j: Job) => {
   const J = judgement(st, id);
   return workLeft(st, j, reckoned(J.skill), J.lean).work;
 };
-function span(st: State, id: number, j, work: number, hours) {
+function span(st: State, id: number, j: Job, work: number, hours) {
   const J = judgement(st, id),
     r = reckoned(J.skill);
   let h = 0,

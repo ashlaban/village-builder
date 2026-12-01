@@ -17,7 +17,7 @@ const fit = (n: number) => {
 };
 // Up to `sample` of the n pawns in the cell lists `lists` (indexes into `out`), drawn on the talk stream; all of them when there are at
 // most sample + 1. Each drawn pawn not yet seen, not talking this hour (busy[id] === round) and passing ok(near, a, b, lim) goes into `found`.
-function draw(st: State, a: Agent, near, sample: number, n: number, busy, round, found, ok, lim: number) {
+function draw(st: State, a: Agent, near, sample: number, n: number, busy, round: number, found, ok, lim: number) {
   const out = near.out;
   const draws = n <= sample + 1 ? n : sample;
   for (let d = 0; d < draws; d++) {
@@ -142,7 +142,7 @@ const ENCOUNTERS = {
     mix: 0.2,
     kinds: { ale: ALE_EVENING, rite: RITE, gathering: GATHERING }, // their mix: 0.5 at an ale evening, 0.2 at the rite (VB-522)
     present: (st: State, id: number) => present(st, id),
-    sample(st: State, a: Agent, near, busy, round: number, found: Agent[]) {
+    sample(st: State, a: Agent, near, busy: number[], round: number, found: Agent[]) {
       const O = ENCOUNTERS.occasion,
         o = occasionOf(st, a.occasion);
       if (!o) return O.mix;
@@ -173,7 +173,7 @@ VB.counter(
 // GATHERING.contacts it had no tie with, a day of the gathering (o.fresh[id], saved with the occasion, the day's count). `capped` takes out of
 // `found` the strangers to pawn id once it or they have met their share (sim/occasions counts the contacts, at each 'talked').
 // Reads and counts only the pawns present, at most O.draws a talk (rule 2).
-function capped(st: State, id: number, o, found) {
+function capped(st: State, id: number, o, found: Agent[]) {
   const f = o.fresh,
     mine = f ? f[id] || 0 : 0,
     ties = st.pawns[id].ties;

@@ -438,7 +438,7 @@ on('planReviewed', (st: State, d) => {
 const standIn = (hh: Household, members: Pawn[]) =>
   hh.holder !== null && members.some((p: Pawn) => p.id === hh.holder) ? absentMask(hh.holder, members) : 0;
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
-function weigh(st: State, hh: Household, members: Pawn[], j: Job, c, memo, stand: number, pairs) {
+function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo, stand: number, pairs) {
   if (attentionOf(j) === 'full' && hoursLeft(st, j) <= 0) return; // only its load is on the road
   // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
   const only = makesGraded(j.kind)
@@ -713,7 +713,7 @@ VB.counter(
 // against the best it was given at (a task in no list, at 0), risen by more than the switch test's margin
 // (MATCH.switchMargin; VB-107). A task at the head of a list (a fetch, a task due today) keeps its place; those `came` (slotted by this
 // review) are passed over. False where a slot found nobody: its caller has the day allotted whole.
-function reweigh(st: State, hh: Household, c, came) {
+function reweigh(st: State, hh: Household, c: Cal, came) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day,
     mine = st.jobsBy.get(`household:${hh.id}`);

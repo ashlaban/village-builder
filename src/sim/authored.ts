@@ -95,7 +95,7 @@ function needOf(st: State, head, id: number, tasks, i: number) {
 }
 // Pawn c.target's household, and the work by its head's estimate of its plan's tasks before place `at` and of task t (a task by key
 // {key} or a goal at a tile), with the pawn's own hours a day; null for a pawn of no household or a task gone.
-function weighed(st: State, c, at, t) {
+function weighed(st: State, c, at: number, t) {
   const id = c.target,
     p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
@@ -113,7 +113,7 @@ function weighed(st: State, c, at, t) {
 }
 // The check of the ops add and date of the verb `plan` on a pawn's own plan, after their own: a task by key dated `by` whose work, with
 // its plan's tasks before it, does not fit in the pawn's own hours to then, the household's daily work reserved, is refused.
-function reserveWhy(st: State, c, at, t) {
+function reserveWhy(st: State, c, at: number, t) {
   const by = c.args.by,
     w = by === undefined || by === null ? null : weighed(st, c, at, t);
   if (!w) return null;
@@ -124,7 +124,7 @@ function reserveWhy(st: State, c, at, t) {
     : null;
 }
 // The `by` a task by key added undated is given: the day its work, with the plan's tasks before it, is done in the pawn's own hours.
-function byOf(st: State, c, at, t) {
+function byOf(st: State, c, at: number, t) {
   const w = weighed(st, c, at, t);
   if (!w || !(w.per > 0) || !Number.isFinite(w.need)) return undefined;
   const d = today(st),
