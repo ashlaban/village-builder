@@ -306,7 +306,7 @@ function matchRules(st: State) {
 // a household id). The round's rules: both alive, single, of age, fed, not retired, the man in no open offer and the woman asked by
 // fewer than ASK.held (VB-823); the woman's village within a day's walk of the man's, or visited (VB-288, VB-289); the kin degree the man's village's
 // custom allows; a home that affords it; and a score, with the noise at its mean, that reaches the lowest accepted score.
-function matchBar(st: State, a: number, b, rules = matchRules(st), occasion = 'round') {
+function matchBar(st: State, a: number, b: number, rules = matchRules(st), occasion = 'round') {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (!pa || !pb) return { why: 'there is no such pawn' };

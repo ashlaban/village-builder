@@ -105,7 +105,7 @@ function offerPreview(st: State, offerId: number, viewer = null) {
   refreshRoles(c);
   const kids = new Set(people.flatMap((id) => childrenOf(st, id))),
     wards = new Set([...homes].map((h) => st.households[h].ward));
-  const as = (id) => (people.includes(id) ? 'spouse' : kids.has(id) ? 'child' : wards.has(id) ? 'ward' : 'kin');
+  const as = (id: number) => (people.includes(id) ? 'spouse' : kids.has(id) ? 'child' : wards.has(id) ? 'ward' : 'kin');
   const moves = [];
   for (const id of watch) {
     const a = st.pawns[id],

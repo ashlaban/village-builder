@@ -1,6 +1,6 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
 import type { Goal } from './methods.ts';
-import type { State, Agent, Village, ProjectPlan } from '../types.ts';
+import type { State, Agent, Village, ProjectPlan, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
@@ -229,7 +229,7 @@ function heaps(st: State, v: Village) {
 // Asked at the village's review while its meeting chose the routine (sim/jobs): the open step of its green, owned by the village; while
 // the well lacks stone, a trip to carry a load to the green from each of the two fullest heaps (one when one load is lacking), in place
 // of the digging. Nothing while no heap holds stone: the well waits for it.
-function greenWork(st: State, v: Village, at, c: Cal, post) {
+function greenWork(st: State, v: Village, at: number, c: Cal, post) {
   const plan = greenOf(st, v);
   if (!plan) return;
   const s = plan.steps[plan.open],
@@ -250,7 +250,7 @@ function greenWork(st: State, v: Village, at, c: Cal, post) {
   post(`${s.kind}:v${v.id}`, s.place, { village: v.id, step: s, hours: s.hours }, s.kind, own);
 }
 // Where the pawn stands at the green's work: round the tile's middle, the well a little below it (where the page draws the sweep).
-const spot = (dy: number) => (st: State, a: Agent, j) => [
+const spot = (dy: number) => (st: State, a: Agent, j: Job) => [
   st.w.hx[j.site] + a.ox * 0.5,
   st.w.hy[j.site] + dy + a.oy * 0.3,
 ];
@@ -325,13 +325,13 @@ const KINDS = {
 M_sim_methods.carry(KINDS.wellstone, 'wellstone', {
   look: 'basket',
   words: 'Carrying stone to the well',
-  deliver: (st: State, j) => stoneLaid(st, j),
+  deliver: (st: State, j: Job) => stoneLaid(st, j),
   name: 'to the well',
   op: 'take',
   source: true,
   why: 'no stone free on the heap',
   to: 'well',
-  run: (st: State, j, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     a.load = stoneTaken(st, j);
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,

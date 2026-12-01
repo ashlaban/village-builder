@@ -162,7 +162,8 @@ function gatherings(st: State, id: number, seen) {
         end: o.end,
       });
   }
-  if (seen.length > 64) seen.splice(0, seen.length, ...seen.filter((k) => st.occasions.some((o) => o.id === k)));
+  if (seen.length > 64)
+    seen.splice(0, seen.length, ...seen.filter((k: string) => st.occasions.some((o) => o.id === k)));
   return out;
 }
 // Does the open offer o wait for pawn id's answer.

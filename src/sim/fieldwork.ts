@@ -421,7 +421,7 @@ Methods.carry(KINDS.haul, 'haul', {
   cart: true,
   to: 'barn',
   setDown: (st: State, j: Job, a: Agent) => laidDown(j.field, a.load), // a load cut at the field goes back with the stooks
-  run: (st: State, j: Job, g, at, a: Agent, cap: number) => {
+  run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => {
     a.load = carried(j.field, cap);
   },
   met: (st: State, g: Goal) =>
@@ -467,14 +467,14 @@ function plantCrop(st: State, hid: number | null, where) {
 const sowable = (k: string | number) => !CROPS[k].fallow && !!CROPS[k].sow && CROPS[k].seed > 0;
 // Crop k's sowing window this year, or next year's once this year's has shut: {opens, close (game hours; its first day's start of work,
 // the thaw not reckoned, and its last day's end of work), next (whether next year's)}; null for a crop not sown.
-function sowWindow(st: State, k) {
+function sowWindow(st: State, k: string) {
   if (!CROPS[k] || !sowable(k)) return null;
   return hoursOf(st, sowSpan(k));
 }
 // Whether this year's sowing window of crop k has shut: its last day is past (sim/windows sowSpan). The year is the one the
 // page shows (from winter II, SHOWN_DOY): in the winter before the spring, the spring's sowing is still to come, not over (a field
 // cleared in winter waits for it, its plant task kept).
-const shut = (st: State, k) => {
+const shut = (st: State, k: string) => {
   const c = cal(st.t),
     shown = (doy: number) => (doy - SHOWN_DOY + YEAR_DAYS) % YEAR_DAYS;
   return shown(c.doy) > shown(sowSpan(k)[1]);

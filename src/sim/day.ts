@@ -1,5 +1,5 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
-import type { Agent, CommandOf, Household, Job, Pawn, State, Offer, HouseholdPlan } from '../types.ts';
+import type { Agent, CommandOf, Household, Job, Pawn, State, Offer, HouseholdPlan, Command } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, cal } from './rules.ts';
@@ -208,7 +208,7 @@ function demandAtRisk(st: State, hh: Household, H, pairs, ctx, c: Cal, plan: Hou
         if (ctx.cap.get(id) > 1e-9 || !Levies.levied(st, hh, p) || (day.off && day.off.includes(id))) continue;
         if (ctx.lists[id].includes(j.key) && ctx.fits[id][ctx.lists[id].indexOf(j.key)] > 0) continue;
         const r = Estimate.rateFor(st, H, id, j, true),
-          had = ctx.hours[id].reduce((x, y) => x + y, 0),
+          had = ctx.hours[id].reduce((x: number, y: number) => x + y, 0),
           h = r > 0 ? Math.min(u / r, dayLeft - had) : 0;
         if (h < 1 || !Levies.demands(st, hh, p, h, (R * h * r) / u0)) continue;
         VB.count.demandMade++;
@@ -969,7 +969,7 @@ function dutyRound(st: State, idle, busy, c: Cal) {
 // check (sim/plans heads). The change stands until the day is next allotted (allot: the morning, 14:00, or when the household's tasks
 // change), and the day says so (plan.day.edited). Each refuses with its reason; none draws a random number.
 // Why household c.target's day cannot be changed, or null; `member` a living member with a list in it, when named.
-function dayWhy(st: State, c, member) {
+function dayWhy(st: State, c: Command, member) {
   const why = heads(st, c);
   if (why) return why;
   const day = Steps.householdPlan(st, c.target).day;
@@ -979,8 +979,9 @@ function dayWhy(st: State, c, member) {
     return `pawn ${member} is not a living member of household ${c.target}`;
   return day.lists[member] ? null : `pawn ${member} has no list in the day`;
 }
-const edited = (st: State, day, c) => (day.edited = { t: st.t, by: Number.isInteger(c.actor) ? c.actor : null });
-const index = (n, len: number) => Number.isInteger(n) && n >= 0 && n < len;
+const edited = (st: State, day, c: Command) =>
+  (day.edited = { t: st.t, by: Number.isInteger(c.actor) ? c.actor : null });
+const index = (n: number, len: number) => Number.isInteger(n) && n >= 0 && n < len;
 // dayOrder({member, from, to}): the entry at `from` of the member's list goes to `to`, its fit and hours with it: an op of the verb
 // `plan` on the household's plan (sim/plans), the verb dayOrder its facade (VB-1754). A pawn's own day's order (VB-1756): the op
 // dayOrder({from, to}) on its own plan (target {kind: 'pawn', id}) reorders its own list of its household's day, for any member with
@@ -1145,7 +1146,7 @@ register('call', {
     if (day.hours) day.hours[id] = [];
     // off for the rest of the day: no task slotted in, none taken, none in the evening, its hours not lent (free 0)
     if (day.free && id in day.free) day.free[id] = 0;
-    day.off = (day.off || []).filter((x) => x !== id).concat(id);
+    day.off = (day.off || []).filter((x: number) => x !== id).concat(id);
     edited(st, day, c);
     const ag = st.agents[id];
     if (ag.job || !ag.inside)

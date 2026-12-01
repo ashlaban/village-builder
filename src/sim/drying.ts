@@ -85,7 +85,7 @@ function villageFishes(st: State, v: Village) {
 // Years since the boat was last tarred (read in closed form: no pass ages it).
 const untarred = (st: State, b) => (st.t - (b.tarred ?? b.built)) / YEAR;
 // The boat is past saving: untarred BOAT.lostYears (the yearly round takes it away; until then nobody fishes from it).
-const boatGone = (st: State, b) => untarred(st, b) >= BOAT.lostYears;
+const boatGone = (st: State, b: number) => untarred(st, b) >= BOAT.lostYears;
 // The household's boat is due a barrel of tar: untarred for BOAT.tarYears less `lead` years (tarred in the season before it leaks).
 const boatDue = (st: State, hh: Household, f: Farmstead, lead = 0) =>
   !!hh.boat && hh.boat.house === f.house && !boatGone(st, hh.boat) && untarred(st, hh.boat) >= BOAT.tarYears - lead;

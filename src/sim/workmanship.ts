@@ -64,7 +64,7 @@ const worthOf = (g) => Norms.norm('workmanship', g);
 const expectedWorth = (st: State, id: number, craft: string) => meanAt(skillFor(st, id, craft), worthOf);
 // Who of a household takes a making: of the pawns `ids` that may take it, the most skilled at the craft (by the skill its odds read),
 // the first in the order given on a tie (plan, 13.5: a target is on a good, never on a grade; what a head chooses is who makes it).
-function maker(st: State, ids, craft) {
+function maker(st: State, ids: number[], craft) {
   let best = null,
     top = -1;
   for (const id of ids) {

@@ -1,5 +1,5 @@
 // @sys sim/aims [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
-import type { Household, State, Farmstead, HouseholdPlan } from '../types.ts';
+import type { Household, State, Farmstead, HouseholdPlan, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -271,7 +271,7 @@ function aimOf(plan: HouseholdPlan) {
 }
 // The head's project under way, by its id, or null.
 const underWay = (st: State, hh: Household, A) =>
-  Projects.projectsOf(st, 'household', hh.id).find((p) => p.id === A.project) || null;
+  Projects.projectsOf(st, 'household', hh.id).find((p: ProjectPlan) => p.id === A.project) || null;
 // The project given up: its surplus gone a whole season. Its stakes go with it (sim/claims), as when a head gives one up (sim/plans).
 // A plot for the heir is not dropped but passes to the village, its tiles and work with it (the verb plotToVillage, VB-255).
 function giveUp(st: State, hh: Household, f: Farmstead, A, p) {

@@ -13,7 +13,7 @@ import { dailyNeed, seedReserve } from './hunger.ts';
 const LEVELS = Object.freeze(['pawn', 'family', 'household', 'village', 'culture']);
 const DIMS = Object.freeze(['owns', 'claims', 'uses', 'works', 'kin']);
 // A family: its heads and all their descendants, living and dead (a pawn's children by sim/records' index).
-function descent(st: State, ids) {
+function descent(st: State, ids: number[]) {
   const out = new Set(ids),
     todo = [...ids];
   while (todo.length)

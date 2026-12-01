@@ -107,7 +107,7 @@ function fact(d, where: string) {
   else if (code === STAGE) f.name = d.stage;
   else if (code === CAN) f.name = d.can;
   else if (code === NOT) f.sub = fact(d.not, where);
-  else if (code === ANY) f.sub = d.any.map((x) => fact(x, where));
+  else if (code === ANY) f.sub = d.any.map((x: number) => fact(x, where));
   f.why = d.why || describe(f);
   return f;
 }
@@ -119,8 +119,8 @@ function step(d, where: string) {
   const s = {
     ...d,
     at: d.at || null,
-    pre: (d.pre || []).map((x) => fact(x, where)),
-    eff: (d.eff || []).map((x) => fact(x, where)),
+    pre: (d.pre || []).map((x: number) => fact(x, where)),
+    eff: (d.eff || []).map((x: number) => fact(x, where)),
   };
   // what `next` returns when this step is the first not done and its precondition j does not hold, made once
   s.stops = s.pre.map((f) => ({ blocked: f.why, step: s, fact: f }));
@@ -162,7 +162,7 @@ function plan(key: string, K) {
     if (!m.steps || !m.steps.length || m.steps.length > MAX.steps)
       throw new Error(`sim/methods: ${where}: one to ${MAX.steps} steps`);
     // `when`: facts (data), or the kind's own reading, (st, goal, pawn, view) => boolean; none: it always applies
-    const facts = Array.isArray(m.when) ? m.when.map((x) => fact(x, where)) : null;
+    const facts = Array.isArray(m.when) ? m.when.map((x: number) => fact(x, where)) : null;
     return {
       name: m.name || String(i),
       when: facts ? null : m.when || null,
@@ -181,7 +181,7 @@ function plan(key: string, K) {
   const stray = uses.map((g) => strayRow(g, toOf(g), !!K.strayCart).map((s) => step(s, `${key}, stray ${g}`)));
   const none = { blocked: 'no method applies', step: null, fact: null };
   const goods = {};
-  for (const d of [...steps, ...(K.strays || []).filter((x) => typeof x !== 'string')])
+  for (const d of [...steps, ...(K.strays || []).filter((x: number) => typeof x !== 'string')])
     if (d.good && SAID.some((k) => d[k] !== undefined))
       for (const k of SAID)
         if (d[k] !== undefined) (goods[d.good] ||= { look: null, words: null, deliver: null, setDown: null })[k] = d[k];
@@ -384,7 +384,7 @@ function trip(K, good: string, o = {}) {
   });
   K.ops = {
     make: {
-      run: (st: State, j: Job, g, at, a: Agent) => {
+      run: (st: State, j: Job, g, at: number, a: Agent) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         K.make(st, a, j, 1, st.households[g.owner]);
         j.made = (j.made || 0) + 1;
@@ -463,7 +463,7 @@ function carry(K, key: string, o) {
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st: State, j: Job, g, at, a: Agent, cap) => {
+      run: (st: State, j: Job, g, at: number, a: Agent, cap) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         o.run(st, j, g, at, a, cap);
         if (a.load > 0) {
@@ -496,7 +496,7 @@ function tend(K, o) {
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st: State, j: Job, g, at, a: Agent) => {
+      run: (st: State, j: Job, g, at: number, a: Agent) => {
         o.run(st, j, g, at, a);
         j.made = (j.made || 0) + 1;
       },

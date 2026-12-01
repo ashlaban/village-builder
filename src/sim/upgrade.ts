@@ -173,7 +173,7 @@ const upgrade = {
       tr = p ? p.plot.places[0] : { tile: f.house, kind: 'house', steps: Sites.houseSteps(st, f.house), i: 0 },
       clearing = tr.steps
         .slice(tr.i)
-        .map((k, n: number) => ({ kind: k, hours: M_sim_expansion.stepHours(st, { ...tr, i: tr.i + n }) })),
+        .map((k: string, n: number) => ({ kind: k, hours: M_sim_expansion.stepHours(st, { ...tr, i: tr.i + n }) })),
       list = [...clearing, ...(p ? p.plot.steps.slice(p.plot.open) : cottageSteps(f.house))],
       lack = p
         ? p.plot.open > WALLS

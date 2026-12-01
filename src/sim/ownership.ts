@@ -1,6 +1,6 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
-import type { Farmstead, Field, State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 
 // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
 //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
@@ -54,7 +54,7 @@ function trustOf(st: State, hhId) {
   return null;
 }
 // The live trust whose farm pawn `id` holds (it lives with the trustee), or null.
-function trustOfHolder(st: State, id) {
+function trustOfHolder(st: State, id: number) {
   const live = st.liveTrusts || NONE;
   for (let i = 0; i < live.length; i++)
     if (st.households[st.trusts[live[i]].household].holder === id) return st.trusts[live[i]];
@@ -138,7 +138,7 @@ const mark = (st: State, key, t) => {
   if (st.landDirty) for (const tile of tilesOf(st, key, t)) st.landDirty.add(tile);
 };
 // The title of holding `key`, made (own and use with today's holders) if it has none: a farm by its house, or a holding split off.
-function titleFor(st: State, key, why) {
+function titleFor(st: State, key, why: string) {
   if (!st.titles) st.titles = new Map();
   let t = st.titles.get(key);
   if (t) return t;
@@ -158,7 +158,7 @@ function titleFor(st: State, key, why) {
   return t;
 }
 // Field (or meadow) record fd of farm f becomes a holding of its own, held as its farm was; returns its key (its tile).
-function split(st: State, f, fd: Field, why) {
+function split(st: State, f, fd: Field, why: string) {
   const kind = f.fields.includes(fd) ? 'field' : (f.meadows || []).includes(fd) ? 'meadow' : null;
   if (!kind) throw new Error(`split: tile ${fd.tile} is not a field or meadow of ${f.name}`);
   if (!st.titles) st.titles = new Map();
@@ -196,7 +196,7 @@ function grant(st: State, key, right, to, rent, why) {
 }
 // The title ends: the holding is one with its farm again, owned and worked as the farm is (a farm: by its household, or its village when it
 // stands empty). Returns whether there was one.
-function end(st: State, key, why) {
+function end(st: State, key, why: string) {
   const t = st.titles && st.titles.get(key);
   if (!t) return false;
   const tiles = tilesOf(st, key, t);

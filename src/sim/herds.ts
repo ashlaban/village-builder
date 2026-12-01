@@ -421,7 +421,7 @@ function describeHerds(st: State, hh: Household) {
   const out = [];
   for (const herd of herdsOf(st, hh)) {
     if (herd.species === 'cattle') {
-      const by = (k) => herd.head.filter((h) => h.kind === k),
+      const by = (k: string) => herd.head.filter((h) => h.kind === k),
         parts = [];
       const cows = by('cow'),
         bulls = by('bull'),

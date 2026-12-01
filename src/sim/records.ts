@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State, Village, Pawn, Farmstead, Agent } from '../types.ts';
+import type { Household, State, Village, Pawn, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -66,7 +66,7 @@ function startFold(st: State) {
     R = st.record;
   if (F.pass) return;
   const start = Math.floor(st.t / YEAR) * YEAR,
-    upTo = (i, limit: number) => {
+    upTo = (i: number, limit: number) => {
       for (; i < R.length; i++) {
         VB.count.recordFold++;
         if (typeof R[i] === 'object' && R[i].t >= limit) break;
@@ -83,7 +83,7 @@ function foldHistory(st: State) {
     R = st.record,
     P = F.pass;
   if (!P) return;
-  const fold = (from, to: number, short: boolean) => {
+  const fold = (from: number, to: number, short: boolean) => {
     for (let i = from; i < to; i++) {
       const e = R[i];
       VB.count.recordFold++;
@@ -105,7 +105,7 @@ function foldHistory(st: State) {
       R[i] = k;
     }
   };
-  const slice = (at, end, next) => Math.min(end, next + Math.ceil((end - at) / FOLD_DAYS));
+  const slice = (at: number, end, next) => Math.min(end, next + Math.ceil((end - at) / FOLD_DAYS));
   const s = slice(F.shortAt, P.shortEnd, P.shortNext),
     l = slice(F.longAt, P.longEnd, P.longNext);
   fold(P.shortNext, s, true);
@@ -119,7 +119,7 @@ function foldHistory(st: State) {
   }
 }
 // Pawn id's own events gain the event at position `at` of the record (a birth or a death, which the log's line records).
-function lifeEvent(st: State, id, at) {
+function lifeEvent(st: State, id: number, at: number) {
   st.pawns[id].events.push(at);
 }
 // where an event of household hh or farm f happened
@@ -159,7 +159,7 @@ function takePeopleCheck(st: State) {
   st.peopleCheck = [];
   return q;
 }
-function noteDeath(st: State, id) {
+function noteDeath(st: State, id: number) {
   Graph.died(st, id);
   const i = st.living.indexOf(id);
   if (i >= 0) st.living.splice(i, 1);
@@ -217,7 +217,7 @@ function person(R, o) {
   if (R.living && p.died === null) R.living.push(p.id);
   return p.id;
 }
-function marry(R, a: Agent, b, yearsAgo, endYearsAgo?) {
+function marry(R, a: number, b: number, yearsAgo, endYearsAgo?) {
   R.unions.push({
     id: R.unions.length,
     a,
@@ -244,7 +244,7 @@ function nameKit(rand: () => number) {
     pickFather: () => take(MALE, usedFather),
   };
 }
-function makeHousehold(R, id, f: Farmstead, members, holder) {
+function makeHousehold(R, id: number, f: Farmstead, members, holder) {
   const hh = {
     id,
     farmstead: f.id,
@@ -311,10 +311,10 @@ function makeHousehold(R, id, f: Farmstead, members, holder) {
 // The pawns whose role a handover may have changed (VB-1369): joins, leaves, service, holder changes and retirement note them while a
 // tracking runs (trackRoles), so that a death or retirement refreshes those and no others.
 let roleTouched = null;
-function noteRoles(id) {
+function noteRoles(id: number) {
   if (roleTouched !== null && id !== null && id !== undefined) roleTouched.add(id);
 }
-function trackRoles(st: State, ids, fn) {
+function trackRoles(st: State, ids: number[], fn) {
   if (roleTouched !== null) return fn(); // nested: the outer one refreshes
   roleTouched = new Set(ids);
   try {
@@ -324,7 +324,7 @@ function trackRoles(st: State, ids, fn) {
     roleTouched = null;
   }
 }
-function joinHousehold(R, hh: Household, id, servant = R.pawns[id].servant) {
+function joinHousehold(R, hh: Household, id: number, servant = R.pawns[id].servant) {
   noteRoles(id);
   if (!hh.members.includes(id)) {
     hh.members.push(id);
@@ -337,7 +337,7 @@ function joinHousehold(R, hh: Household, id, servant = R.pawns[id].servant) {
   if (R.agents && R.living) nameMinder(R, id); // a dependant joining a household is in the charge of its keeper (VB-1693)
 }
 // Death keeps the last household and service on the historical person record.
-function leaveHousehold(st: State, id, historical = false) {
+function leaveHousehold(st: State, id: number, historical = false) {
   noteRoles(id);
   const p = st.pawns[id],
     hh = p.household !== null ? st.households[p.household] : null;
@@ -358,7 +358,7 @@ function clearMembers(st: State, hh: Household) {
   hh.members = [];
 } // an empty household is skipped by the check, so it is not noted
 // @state pawn.servedSince: the game hour a pawn entered service (null outside it), kept with pawn.servant (VB-634).
-function setServant(st: State, id, servant) {
+function setServant(st: State, id: number, servant) {
   noteRoles(id);
   const p = st.pawns[id];
   if (servant && !p.servant) Graph.link(st, id, p.household, 'service');
@@ -476,7 +476,7 @@ function addLine(x, f: Farmstead) {
 }
 // The ids of the live households whose farm's line is pawn `id`, or, on a farm with no line, whose holder it is: those whose direct
 // heirs are its descendants (heirRanking's lineOf), in farmstead order, then holdings.
-function householdsOfLine(st: State, id) {
+function householdsOfLine(st: State, id: number) {
   const x = index(st),
     out = [];
   for (const k of x.lines.get(id) || []) {
@@ -506,21 +506,21 @@ function noteUnionEnd(st: State, u) {
     x.union.delete(u.b);
   }
 }
-const unionOf = (st: State, id) => {
+const unionOf = (st: State, id: number) => {
   const uid = index(st).union.get(id);
   return uid === undefined ? null : st.unions[uid];
 };
 // Everyone pawn id has been married to, in order of marriage (an ended union too: affinity outlives death).
-const spousesOf = (st: State, id) => index(st).spouses.get(id) || [];
-const wasWidowed = (st: State, id) => index(st).widowed.has(id);
-const holdingOf = (st: State, id) => {
+const spousesOf = (st: State, id: number) => index(st).spouses.get(id) || [];
+const wasWidowed = (st: State, id: number) => index(st).widowed.has(id);
+const holdingOf = (st: State, id: number) => {
   for (const k of index(st).holds.get(id) || []) {
     const h = st.households[k];
     if (!h.dissolved && h.holder === id) return h;
   }
   return null;
 };
-const isHolder = (st: State, id) => holdingOf(st, id) !== null;
+const isHolder = (st: State, id: number) => holdingOf(st, id) !== null;
 // Who speaks for pawn id in a match (design.md, Marriage as a negotiation: Who negotiates; VB-293): the holder of its household when it
 // lives there as a son or daughter of the house (a child of the holder, of the holder's spouse or of the holder's parent, not in service,
 // and not the holder); otherwise the pawn itself. O(1): the holder, its spouse and its two parents.
@@ -584,7 +584,7 @@ const thirstLoss = (st: State, p: Pawn) => HEALTH.dry * frailOf(st, p);
 const dependant = (st: State, p: Pawn) =>
   p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
 const keeps = (st: State, q: Pawn) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
-function minderFor(st: State, id) {
+function minderFor(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     ok = (q) => q !== null && q !== undefined && q !== id && keeps(st, st.pawns[q]);
@@ -616,13 +616,13 @@ function minderFor(st: State, id) {
 //   joining a household: joinHousehold; falling ill: on 'fellIll'), and passed at once when its minder dies, falls ill or leaves its
 //   household (passCharges); null with no keeper on the island. Read only while the pawn is a dependant: one grown or recovered keeps
 //   the last it had. The invariant: every dependant has a living minder (tests/lib/invariants.js).
-function nameMinder(st: State, id) {
+function nameMinder(st: State, id: number) {
   const p = st.pawns[id];
   if (dependant(st, p)) p.minder = minderFor(st, id);
 }
 // The charges of pawn id pass (Nothing is left to no one): each dependant whose minder it is gets a new one by custom, if id no longer
 // keeps, or has left the dependant's household while that household has a keeper.
-function passCharges(st: State, id) {
+function passCharges(st: State, id: number) {
   const m = st.pawns[id];
   for (const d of st.living) {
     VB.count.chargePassed++;
@@ -644,7 +644,7 @@ M_sim_events.on('fellIll', (st: State, d) => {
 // The health a day that pawn id's going away from home costs the dependants of its household it would leave at home with no keeper
 // there (a day without water each, sim/hunger thirstLoss), 0 when another keeper stays or it is away already. A minder may leave: the
 // one who goes weighs this against what its going brings them (leaves), never a verb's check (VB-1693, replacing VB-1602's ban).
-function leaveCost(st: State, id) {
+function leaveCost(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || !p.alive || !st.agents[id] || st.agents[id].away !== undefined || !keeps(st, p)) return 0;
@@ -659,14 +659,14 @@ function leaveCost(st: State, id) {
 }
 // Whether pawn id, weighing its going, goes: what it costs the dependants it would leave (leaveCost, health a day) is no more than
 // `worth`, what its going brings them (health a day, reckoned the same way; 0 for a going that brings them nothing).
-function leaves(st: State, id, worth = 0) {
+function leaves(st: State, id: number, worth = 0) {
   if (leaveCost(st, id) <= worth) return true;
   VB.count.childMinded++;
   return false;
 }
 const birthYear = (p: Pawn) => Math.floor(p.born / YEAR) + 1;
 const fullName = (p: Pawn) => `${p.given} ${p.patronym}`;
-function spouseOf(st: State, id, t = st.t) {
+function spouseOf(st: State, id: number, t = st.t) {
   if (t === st.t) {
     const sp = index(st).spouse.get(id);
     return sp === undefined ? null : sp;
@@ -676,7 +676,7 @@ function spouseOf(st: State, id, t = st.t) {
 }
 const childrenOf = (st: State, id) => [...(index(st).children.get(id) || [])];
 // The ancestors of `ids`, one to `generations` up (VB-224); each is reached first at its nearest generation, and walked from there.
-function ancestorsOf(st: State, ids, generations) {
+function ancestorsOf(st: State, ids: number[], generations) {
   const out = new Set<number>();
   for (let up = 0, gen = ids; up < generations && gen.length; up++) {
     const next = [];
@@ -690,7 +690,7 @@ function ancestorsOf(st: State, ids, generations) {
   }
   return out;
 }
-const siblingsOf = (st: State, id) => {
+const siblingsOf = (st: State, id: number) => {
   const p = st.pawns[id];
   if (p.father === null && p.mother === null) return [];
   const ids = new Set([
@@ -724,7 +724,7 @@ function kinship(st: State, a: number | null, b, memo = new Map()) {
 // 0 for a direct line, Infinity when no common ancestor is on record.
 function kinDegree(st: State, a, b) {
   if (a === b) return 0;
-  const up = (id) => {
+  const up = (id: number) => {
     // ancestor id -> fewest generations up from id, id itself 0
     const m = new Map([[id, 0]]);
     let front = [id];
@@ -789,17 +789,17 @@ function voiceOf(st: State, p: Pawn, s) {
   return 0;
 }
 // Guards of the commands' checks (VB-228), lookups on the register: why id is not a living pawn, or null; whether id is a live household.
-const living = (st: State, id) =>
+const living = (st: State, id: number) =>
   st.pawns[id] && st.pawns[id].died === null && st.agents[id] ? null : `pawn ${id} is not a living pawn`;
-const home = (st: State, id) => Number.isInteger(id) && st.households[id] && !st.households[id].dissolved;
+const home = (st: State, id: number) => Number.isInteger(id) && st.households[id] && !st.households[id].dissolved;
 // Lookups on a pawn against its controller (pawn.control; sim/controller writes it, VB-1745): the planner's sites ask these two
 // (docs/review-life.md, section 2). commanded: a command of its controller's is queued or under way for the pawn, so nothing else moves
 // it. unplanned: that, or its automatic behaviour is off, so the planner gives it no work.
-const commanded = (st: State, id) => {
+const commanded = (st: State, id: number) => {
   const c = st.pawns[id] && st.pawns[id].control; // its controller (sim/controller, VB-1745), any pawn's
   return !!c && c.queue.length > 0;
 };
-const unplanned = (st: State, id) => {
+const unplanned = (st: State, id: number) => {
   const c = st.pawns[id] && st.pawns[id].control;
   return !!c && (c.queue.length > 0 || !c.auto);
 };

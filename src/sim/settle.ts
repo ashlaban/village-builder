@@ -103,7 +103,7 @@ const wedThisRound = (st: State, hh: Household) =>
 // (HELP) or until the harvest, whichever is longer, as kin keep theirs before giving (sim/help). {grain, gifts: [[household, grain]]}, or
 // null when it is not enough (and nothing is taken).
 
-const rationsOf = (st: State, ids) =>
+const rationsOf = (st: State, ids: number[]) =>
   ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
 function provisions(st: State, all) {
   const need = Math.ceil(SETTLE.provisionDays * rationsOf(st, all)) + CROPS.barley.seed,

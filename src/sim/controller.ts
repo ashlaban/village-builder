@@ -249,10 +249,10 @@ const ownPlan = (st: State, id: number) => planOf(st, id) || NO_PLAN;
 // `by` (game days, either absent); remove {i}; move {from, to};
 // routine {kinds}; sleep {from, until} (hours; neither: no sleeping hours).
 const hourOf = (h: number) => typeof h === 'number' && h >= 0 && h < 24;
-const index = (i, n: number) => Number.isInteger(i) && i >= 0 && i < n;
+const index = (i: number, n: number) => Number.isInteger(i) && i >= 0 && i < n;
 const given = (v) => v !== undefined && v !== null;
 const goalName = (g) => Object.keys(GOALS).find((k) => g[k] !== undefined);
-function placeWhy(g, n) {
+function placeWhy(g, n: number) {
   if (n >= PLAN_MAX) return `the plan is full (${PLAN_MAX} tasks)`;
   const at = given(g.at) ? g.at : n;
   if (!(Number.isInteger(at) && at >= 0 && at <= n)) return `there is no place ${g.at} in the plan`;
@@ -430,7 +430,7 @@ const WAITS = {
   routine: (kind) => ({ why: 'routine', kind }),
   vital: (kind) => ({ why: 'vital', kind }),
   sleep: (until) => ({ why: 'sleep', until }),
-  opens: (t, what) => ({ why: 'opens', t, what }),
+  opens: (t: number, what) => ({ why: 'opens', t, what }),
   unposted: (kind, h) => ({ why: 'unposted', kind, rule: h.rule, text: h.text }),
   refused: (text) => ({ why: 'refused', text }),
 };
@@ -522,7 +522,7 @@ function taskCmd(st: State, id: number, t) {
 // ---- what comes next ----
 const handOf = (st: State, id: number) => controlOf(st, id).queue.find((c) => !c.plan) || null;
 // The first job of kind k of the pawn's household that its `work` verb would let it take now, or null.
-function routineJob(st: State, id: number, k) {
+function routineJob(st: State, id: number, k: string) {
   const hid = st.pawns[id].household,
     js = hid === null ? null : st.jobsBy.get(`household:${hid}`);
   if (js) for (const j of js) if (j.kind === k && VERBS.work.check(st, workCmd(id, j.key)) === null) return j;

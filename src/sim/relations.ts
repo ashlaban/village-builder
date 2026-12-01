@@ -58,7 +58,7 @@ VB.counter(
   'tiePairs',
   'Pairs given familiarity for waking hours at home (daily) or a job finished together (sim/relations, VB-127)',
 );
-function workedTogether(st: State, ids) {
+function workedTogether(st: State, ids: number[]) {
   // the pawns `ids` finished one job together (sim/agents): each pair grows by TIES.work
   VB.count.tiePairs += (ids.length * (ids.length - 1)) / 2;
   for (let x = 0; x < ids.length; x++)

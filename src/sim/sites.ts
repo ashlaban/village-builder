@@ -69,7 +69,7 @@ function index(st: State) {
   }
   return x;
 }
-const siteOf = (st: State, id) => (st.sites && st.sites.length ? index(st).by.get(id) || null : null);
+const siteOf = (st: State, id: number) => (st.sites && st.sites.length ? index(st).by.get(id) || null : null);
 // The site of farm fid's own cottage (farmSite), or null.
 const ofFarm = (st: State, fid: number) => (st.sites && st.sites.length ? index(st).farms.get(fid) || null : null);
 const staked = (s) => s.farm === undefined;
@@ -246,7 +246,7 @@ function woodFor(st: State, s) {
 // trail, the open step of each of its tiles (side by side), then, once the house tile is cleared, the cottage's open stage, its walls
 // waiting for their timber (felled on the site, else fetched from the nearest wood). Owned by the leader's household, whose members of the
 // party take them (j.party, sim/fit). A site whose leader is dead passes to the party's next adult, or is given up.
-function siteWork(st: State, holder, at, c: Cal, post) {
+function siteWork(st: State, holder, at: number, c: Cal, post) {
   if (!st.sites || !st.sites.length) return;
   for (const s of [...st.sites]) {
     if (!staked(s) || !prune(st, s)) continue;
@@ -357,7 +357,7 @@ on('planReviewed', (st: State, d) => {
 // Whether pawn id stays in a site's party: alive, holding no household, nor married to one who holds one (a member who has taken a
 // farm since the stake, or married into one, stays there; VB-787's gate, populous 11: a holder who left with a party left its household
 // without its head).
-const stays = (st: State, id) => {
+const stays = (st: State, id: number) => {
   if (!st.pawns[id].alive || isHolder(st, id)) return false;
   const sp = spouseOf(st, id);
   return sp === null || !isHolder(st, sp);
@@ -365,28 +365,28 @@ const stays = (st: State, id) => {
 // Site s's party without those who no longer stay, and their children under 18 with them; its leader gone, the next adult leads
 // (follow). Whether the site goes on.
 function prune(st: State, s) {
-  if (s.party.all.every((id) => stays(st, id))) return true;
-  const gone = new Set(s.party.all.filter((id) => !stays(st, id)));
+  if (s.party.all.every((id: number) => stays(st, id))) return true;
+  const gone = new Set(s.party.all.filter((id: number) => !stays(st, id)));
   for (const id of [...gone]) for (const c of childrenOf(st, id)) if (st.pawns[c].age < 18) gone.add(c);
-  s.party.followers = s.party.followers.filter((id) => !gone.has(id));
+  s.party.followers = s.party.followers.filter((id: number) => !gone.has(id));
   const leaderGone = gone.has(s.leader);
-  s.party.all = s.party.all.filter((id) => !gone.has(id) || (leaderGone && id === s.leader));
+  s.party.all = s.party.all.filter((id: number) => !gone.has(id) || (leaderGone && id === s.leader));
   IX.delete(st);
   return !leaderGone || follow(st, s);
 }
 // The leader of site s has died, or no longer stays: the party's next adult living leads, the stake passing to it; with none, the site is given up.
 function follow(st: State, s) {
-  s.party.all = s.party.all.filter((id) => id !== s.leader && stays(st, id));
-  s.party.followers = s.party.followers.filter((id) => stays(st, id));
-  const next = s.party.all.find((id) => st.pawns[id].age >= 18 && st.pawns[id].household !== null);
+  s.party.all = s.party.all.filter((id: number) => id !== s.leader && stays(st, id));
+  s.party.followers = s.party.followers.filter((id: number) => stays(st, id));
+  const next = s.party.all.find((id: number) => st.pawns[id].age >= 18 && st.pawns[id].household !== null);
   const old = leaderClaim(s);
   if (next === undefined) {
     end(st, s, 'nobody of the party is left to lead it');
     return false;
   }
   s.leader = next;
-  s.party.all = [next, ...s.party.all.filter((id) => id !== next)];
-  s.party.followers = s.party.followers.filter((id) => id !== next);
+  s.party.all = [next, ...s.party.all.filter((id: number) => id !== next)];
+  s.party.followers = s.party.followers.filter((id: number) => id !== next);
   for (const t of [s.house, s.field]) {
     CL.dropClaim(st, t, old);
     CL.addClaim(st, t, leaderClaim(s), 'site');

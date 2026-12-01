@@ -101,7 +101,7 @@ function work(view, p: Pawn, c, out) {
   let kind: string | null = null,
     own = owners[0];
   const put = (key: string, site, extra, k = kind, owner = own) => add(key, k, owner, view.jobs.get(key) || null, site);
-  const ask = (rules, holder, at, farm?) => {
+  const ask = (rules, holder, at: number, farm?) => {
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];
       rules[i][1](view, holder, at, c, put, farm);

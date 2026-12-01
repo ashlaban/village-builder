@@ -110,7 +110,7 @@ function enqueue(st: State, o) {
 }
 // Calls an occasion of `kind` at a tile and spot, on the day that begins at `day`, for the pawns `ids` with their walking hours; the
 // asked set out, each, `hours` before the start (not before the day's work begins), so that the far arrive in time.
-function call(st: State, kind: string, day: number, place, ids, hours, forIds, later = 0) {
+function call(st: State, kind: string, day: number, place, ids: number[], hours, forIds, later = 0) {
   const K = OCCASIONS[kind],
     start = day + K.from + later,
     asked = [];
@@ -166,7 +166,7 @@ VB.counter(
     '(sim/occasions, VB-126), the adults asked to an ale evening and to the rite (VB-522)',
 );
 // The guests of a farm's occasion: the living of `ids` (in order, each once), old enough, with a home within a day's walk of the farm.
-function guests(st: State, f: Farmstead, ids, skip: number | null = null) {
+function guests(st: State, f: Farmstead, ids: number[], skip: number | null = null) {
   const out = [],
     hours = [],
     seen = new Set(),
@@ -249,7 +249,7 @@ function harvestGuests(st: State, hh: Household, day: number) {
       for (const g of o.asked) bound.add(g.id);
       for (const id of o.come) bound.add(id);
     }
-  const near = (ids) => {
+  const near = (ids: number[]) => {
     const mates = [];
     for (const id of ids) {
       const p = st.pawns[id];

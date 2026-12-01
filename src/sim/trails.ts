@@ -38,7 +38,7 @@ function trailOf(st: State, id: number) {
 // The steps of a trail from tile `from` to `to`: the route the trail would make (sim/routes findRoute by sim/walking trailStep, a wooded
 // tile at a path's cost, within ROUTE.reach), and a blaze step for each of its tiles still to blaze (unblazed: wood with no path), in
 // order from `from`; open ground is not blazed (it wears its own way). Null when there is no route by land; [] when no wood lies between.
-function trailSteps(st: State, from, to) {
+function trailSteps(st: State, from: number, to: number) {
   const w = st.w,
     route = findRoute(w, from, to, undefined, 0, trailStep);
   if (!route) return null;
@@ -52,7 +52,7 @@ const tileWhy = (st: State, t: number, what: string) =>
   Number.isInteger(t) && t >= 0 && t < st.w.N ? null : `there is no tile ${t} to blaze ${what}`;
 // Why pawn `id` cannot blaze a trail from `from` to `to`, or null: it is grown, of a household with a farm to go out from (whose
 // hands do the work), has no trail under way, and wood with no path lies on the way the trail would take.
-function blazeWhy(st: State, id: number, from, to) {
+function blazeWhy(st: State, id: number, from: number, to: number) {
   const p = st.pawns[id];
   if (p.age < 16) return `${fullName(p)} is not grown`;
   const hh = p.household === null ? null : st.households[p.household];
@@ -82,7 +82,7 @@ register('blaze', {
 });
 // The trails' work, asked once for the island (Rules for cost, 1: the live plans only): for each, its open tile, owned by the blazer's
 // household. A trail whose blazer has died or has no farm to go out from is given up (nothing is left: the tiles blazed are paths).
-function trailWork(st: State, holder, at, c: Cal, post: Post) {
+function trailWork(st: State, holder, at: number, c: Cal, post: Post) {
   trailsEach(st, (plan: ProjectPlan) => {
     const p = st.pawns[plan.holder.id],
       hh = p.household === null ? null : st.households[p.household];

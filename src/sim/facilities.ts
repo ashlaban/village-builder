@@ -51,7 +51,7 @@ function buildPlan(st: State, fac: Facility) {
   return null;
 }
 // The loads of each good the stages from fac's open one on still take (fac null: the whole kind's).
-function loadsLeft(F, from) {
+function loadsLeft(F, from: number) {
   const need: Record<string, number> = {};
   for (let i = from; i < F.stages.length; i++)
     for (const g in F.stages[i].loads || {}) need[g] = (need[g] || 0) + F.stages[i].loads[g];
@@ -226,7 +226,7 @@ function worked(st: State, j: Job) {
 }
 // A village's facility steps (asked at the village, sim/kinds ASK): the open step of each of its plans that names a facility, owned by
 // the village. A household's are posted with its other project steps (sim/projects landProject).
-function villageWork(st: State, v: Village, at, c: Cal, post: Post) {
+function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) {
     const s = p.facility !== undefined ? p.steps[p.open] : null;
     if (s)

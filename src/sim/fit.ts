@@ -26,7 +26,7 @@ const PLOT_PRIO = { waiting: 9, farmhand: 7, maid: 7, son: 5, daughter: 5, farme
 // A job's weight in a bid, as its kind says (sim/kinds).
 // `memo`, a Map the caller makes for one allotment or one round of help, holds the urgencies worked out in it (VB-453): a job's urgency
 // takes no pawn, so each is worked out once and read for every bid; the caller drops it with the call.
-const urgency = (st: State, j, c, memo) => {
+const urgency = (st: State, j: Job, c, memo) => {
   if (!memo) return urgencyOf(st, j, c);
   let u = memo.get(j);
   if (u === undefined) memo.set(j, (u = urgencyOf(st, j, c)));
@@ -43,7 +43,7 @@ const urgencyOf = (st: State, j, c) =>
 // contributions to `fieldPrio`, a product: sim/class), read for a holder only, whose household is the rule's context. Allocates nothing.
 Rules.declare({ id: 'fieldPrio', owner: 'sim/fit', combine: 'product', base: (st: State, c) => c.pr, clamp: [0, 10] });
 const FIELD_CTX = { pr: 0, hh: null };
-function holderField(st: State, p: Pawn, j, pr: number) {
+function holderField(st: State, p: Pawn, j: Job, pr: number) {
   if (!j.field || !(pr > 0) || p.household === null) return pr;
   const hh = st.households[p.household];
   if (hh.holder !== p.id || !hh.livelihood) return pr; // none until it first takes in or pays something that counts
@@ -97,7 +97,7 @@ const joined = (j: Job, n: number) => (KINDS[j.kind].together ? 1 : MATCH.join *
 const floored = (pr, v: number) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
 // A pawn's score for a job, before the join factor; null when the pawn will not take it: a child under 7, younger than the kind's
 // minAge (VB-136: herding from 8), or not its work.
-const tooYoung = (st: State, p: Pawn, j) =>
+const tooYoung = (st: State, p: Pawn, j: Job) =>
   (p.role === 'child' && age(st, p) < CHILD.from) || (KINDS[j.kind].minAge && age(st, p) < KINDS[j.kind].minAge);
 function score(st: State, p: Pawn, j: Job, c, memo, stand = 0) {
   if (tooYoung(st, p, j)) return null;

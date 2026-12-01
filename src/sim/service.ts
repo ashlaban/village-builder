@@ -183,7 +183,7 @@ function serve(st: State, id: number, hhId: number, source) {
 }
 // Head `from` offers pawn id a place in household hhId (the basis `place` of sim/places, VB-694), due at once, as help (o.help): true
 // when it moved in (takeIn, VB-695)
-function offerPlace(st: State, from, id: number, hhId: number) {
+function offerPlace(st: State, from: number, id: number, hhId: number) {
   const args = { basis: 'place', gives: { household: hhId }, due: st.t, help: true };
   issue(st, { actor: from, verb: 'offer', target: id, args, source: 'help' });
   return st.pawns[id].household === hhId;
@@ -356,7 +356,7 @@ Offers.basis('care', {
 });
 // Pawn `from` makes the care offer of `kind` to pawn `to`, due at once: 'yes', 'no' (or it could not be made) or 'open' (a played pawn
 // has yet to answer), read from the state it left
-function askCare(st: State, from, to, kind: string, household, why = null) {
+function askCare(st: State, from: number, to: number, kind: string, household, why = null) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',
@@ -504,13 +504,13 @@ function payWages(st: State) {
         continue;
       }
       if (p.household !== hh.id) continue;
-      const owed = os.reduce((n: number, o) => n + Obligations.left(o), 0),
+      const owed = os.reduce((n: number, o: Obligation) => n + Obligations.left(o), 0),
         reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
         pay = Math.min(owed, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
       if (pay <= 0) continue;
       Obligations.fulfil(
         st,
-        os.map((o) => o.id),
+        os.map((o: Obligation) => o.id),
         pay,
         { kind: 'wage', pawn: id },
         { from: hh, to: p, good: 'grain' },
@@ -527,7 +527,7 @@ function payWages(st: State) {
 const wagesOwed = (st: State, id: number, hh: number = null) =>
   Obligations.due(st, party('pawn', id), 'creditor', 'wage')
     .filter((o: Obligation) => hh === null || o.debtor.id === hh)
-    .reduce((n: number, o) => n + Obligations.left(o), 0);
+    .reduce((n: number, o: Obligation) => n + Obligations.left(o), 0);
 // The servants whose master owes them more than SERVICE.unpaid years' wages, by id: they leave at the round (they ask for a place
 // at it, askPlace; first they go home, unpaidLeave).
 function unpaid(st: State) {
@@ -541,7 +541,7 @@ function unpaid(st: State) {
 }
 // The servants of `ids` (unpaid) go home: to the household of a living parent, if it will have them (the move's yes), the reason
 // 'home'. Returns those with no home to go to, who ask for a place with another master (askPlace, at the round).
-function unpaidLeave(st: State, ids) {
+function unpaidLeave(st: State, ids: number[]) {
   const left = [];
   for (const id of ids) {
     const p = st.pawns[id],
@@ -583,7 +583,7 @@ VB.counter(
   'Pawns of st.demand weighed for a household short of people whose ask for food fell short, as kin and then as servants ' +
     '(sim/service, takeIn; VB-308)',
 );
-function takeIn(st: State, ids) {
+function takeIn(st: State, ids: number[]) {
   let available = null;
   for (const id of ids) {
     const hh = st.households[id];

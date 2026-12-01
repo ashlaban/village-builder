@@ -200,7 +200,7 @@ on('alePoured', (st: State, e) => witness(st, 'ale', e.host, null, e.present));
 
 // ---- telling (design.md, Stories: Telling, Saturation, Sharpening, Belief) ----
 // a's zeal for an audience of pawn b: 0 for its own village, 1 for another
-const audience = (st: State, a: number, b) =>
+const audience = (st: State, a: number, b: number) =>
   settlementIdOf(st, st.pawns[a]) === settlementIdOf(st, st.pawns[b]) ? 0 : 1;
 // In a talk of a and b (sim/relations), each side may tell once.
 on('talked', (st: State, e) => {
@@ -212,7 +212,7 @@ const wts: number[] = [];
 VB.counter('storyWeighed', 'Held stories weighed by a teller at its telling in a talk (sim/stories, VB-523)');
 // a may tell b one of the stories it holds: at STORY.tell × (0.5 + sociability), the one drawn by salience against other talk, or none.
 // Nobody tells a pawn of itself but its close friend, and nobody tells of itself. Forgotten entries are dropped as they are weighed.
-function tellMaybe(st: State, a: number, b) {
+function tellMaybe(st: State, a: number, b: number) {
   const pa = st.pawns[a];
   if (!pa.known || !pa.known.length || !holds(pa) || !holds(st.pawns[b])) return;
   if (rnd(st.rng.stories) >= STORY.tell * (0.5 + Traits.of(st, a, 'sociability'))) return;
@@ -311,7 +311,7 @@ const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t
 // Does hearer b know better than lie s: it is the subject; or it holds a first-hand memory of the subject in the lie's domain (STORY.
 // domains) and of the other sign, or a first-hand true story of the subject so; or, for a kin lie, is the subject's kin or housemate.
 // One lookup of b's memories of the subject, and its few held stories.
-function knowsBetter(st: State, b, s) {
+function knowsBetter(st: State, b: number, s) {
   if (b === s.subject) return true;
   const pb = st.pawns[b],
     domain = STORY.kinds[s.kind].domain,
@@ -448,7 +448,7 @@ function lieMaybe(st: State, a: number) {
 // ---- what the player hears (design.md, Stories: What the player hears) ----
 // A story about the played pawn's household (or itself) that the played pawn comes to hold is an event of its life, notable
 // (sim/skip: it stops a skip). Told as it was heard, from `from`: its belief, never whether it is true.
-function notice(st: State, id: number, s, from) {
+function notice(st: State, id: number, s, from: number) {
   const pl = st.player;
   if (!pl || pl.pawn !== id) return;
   const p = st.pawns[id],

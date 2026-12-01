@@ -1,5 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State, Pawn, Agent, Village } from '../types.ts';
+import type { Household, State, Pawn, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -40,12 +40,12 @@ function index(st) {
   VB.count.graphBuild += st.edges.length;
   return g;
 }
-const put = (m, k, id: number) => {
+const put = (m, k: string, id: number) => {
   const l = m.get(k);
   if (l) l.push(id);
   else m.set(k, [id]);
 };
-const drop = (m, k, id: number) => {
+const drop = (m, k: string, id: number) => {
   const l = m.get(k);
   if (!l) return;
   const i = l.indexOf(id);
@@ -82,7 +82,7 @@ function close(st, id: number, left = false, until = st.t || 0) {
   if (left) e.left = true;
 }
 // The edges ids end (a copy is read: ids may be a list of the index).
-const end = (st: State, ids, left = false) => {
+const end = (st: State, ids: number[], left = false) => {
   for (const id of ids.slice()) close(st, id, left);
 };
 VB.counter(
@@ -141,11 +141,11 @@ function dissolved(st: State, hh: Household) {
   end(st, liveTo(st, 'holder', hh.id));
 }
 // A union begins or ends (sim/marriage, sim/lifecycle by sim/records noteUnionEnd).
-function wed(st: State, a: Agent, b, since = st.t || 0) {
+function wed(st: State, a: number, b: number, since = st.t || 0) {
   link(st, a, b, 'spouse', since);
   link(st, b, a, 'spouse', since);
 }
-function unwed(st: State, a: Agent, b) {
+function unwed(st: State, a: number, b: number) {
   if (!st.edges) return;
   end(
     st,

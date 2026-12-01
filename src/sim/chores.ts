@@ -278,7 +278,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   },
   name: 'drawn at the source',
   op: 'draw',
-  run: (st: State, j: Job, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at: number, a: Agent) => {
     a.load = j.cart ? TRAVEL.hand : TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,

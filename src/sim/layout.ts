@@ -29,7 +29,7 @@ const FIELD_RULE = { score: (w: World, t: number, d) => fertility(w, t) - FIELD_
 const useFieldScore = (fn) => {
   FIELD_RULE.score = fn;
 };
-const nextTo = (w: World, t, set) => anyNeighbour(w, t, (j) => set.has(j));
+const nextTo = (w: World, t: number, set) => anyNeighbour(w, t, (j) => set.has(j));
 // n free farmable tiles in one connected block (each touching another, by hex neighbour) within FIELD_REACH walking steps of the house
 // out by its gate (sim/entrances gateSteps; a site with no house yet, by the gate it would have, facing `toward`, VB-1951),
 // none in `avoid` (the ground kept open: a street's tiles and the tiles round a green). A field may touch a house, its own or
@@ -84,7 +84,7 @@ function placeFields(
 }
 // The score of a house site in a village (VB-688: the generator's and a plot's, sim/expansion findSite, alike): near the green (d walking
 // steps from it), not crowded (touch: houses beside it), on a tile neither stony, wet nor wooded; the land it farms is scored beside it.
-function houseScore(w: World, t, d: number, touch: number) {
+function houseScore(w: World, t: number, d: number, touch: number) {
   const b = w.biome[t];
   return (
     -HOUSE.far * d -
@@ -298,7 +298,7 @@ function buildVillage(
   for (const t of near) yards.add(t); // the ring round the green stays open: houses may stand on it, fields may not
   const reach = bfs(w, center, HOUSE.reach, walkable(w)).dist;
   const fromGreen = bfs(w, center, HOUSE.reach + FIELD_REACH, walkable(w)).dist,
-    outward = (h: number) => (t) => (fromGreen.get(t) ?? Infinity) >= fromGreen.get(h);
+    outward = (h: number) => (t: number) => (fromGreen.get(t) ?? Infinity) >= fromGreen.get(h);
   // no route crosses a house: this village's so far (mine, but its green) and the other villages' (homes)
   const walk = walkable(w),
     house = (j) => j !== center && (mine.has(j) || homes.has(j)),
@@ -357,7 +357,7 @@ function buildVillage(
   return village;
 }
 // Up to n wooded tiles within WOOD.reach walking steps of `from`, nearest first, none a house or field (`used`) or in `taken`.
-function woodNear(w: World, used, from, n: number, taken = null) {
+function woodNear(w: World, used, from: number, n: number, taken = null) {
   const out = [];
   for (const [j, d] of bfs(w, from, WOOD.reach, walkable(w)).dist) {
     if ((w.biome[j] === B.FOREST || w.biome[j] === B.PINE) && !used.has(j) && !(taken && taken.has(j)))
@@ -562,7 +562,7 @@ function farmedLand(w: World, villages: Village[], v: Village | null, house: num
   }
   const c = v && v.green ? v.center : -1,
     dh = c >= 0 ? hexSteps(w, c, house) : 0;
-  return (t) => !ring.has(t) && (c < 0 || hexSteps(w, c, t) >= dh);
+  return (t: number) => !ring.has(t) && (c < 0 || hexSteps(w, c, t) >= dh);
 }
 export {
   settlementGenerator,

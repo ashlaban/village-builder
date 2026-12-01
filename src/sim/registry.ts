@@ -1,5 +1,5 @@
 // @sys sim/registry [kernel]: load-time rules and ordered contributions; hot values and checked explanations
-import type { Pawn, Household, State, Agent } from '../types.ts';
+import type { Pawn, State, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 
 // Code, never saved state. Nothing may register once a simulation has been seeded or loaded.

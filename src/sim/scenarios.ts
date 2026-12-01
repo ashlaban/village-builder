@@ -1,5 +1,5 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
-import type { State, World } from '../types.ts';
+import type { State, World, Pawn } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -554,7 +554,7 @@ const START_DAYS = 8,
 let springStart = false; // set by seed() for one seeding: makeState reads it
 // The times before the start were drawn as before a start at SPRING: moved by `by` hours, so each pawn's age, each union's years and
 // each empty farm's years stand at the start as they did.
-function moveBefore(R, farmsteads, by) {
+function moveBefore(R, farmsteads, by: number) {
   if (!by) return;
   for (const p of R.pawns) {
     p.born += by;
@@ -762,7 +762,7 @@ function makeState(
     meetingLog: [],
     herds: [],
     headSeq: 0,
-    agents: R.pawns.map((p) => ({
+    agents: R.pawns.map((p: Pawn) => ({
       id: p.id,
       x: 0,
       y: 0,
