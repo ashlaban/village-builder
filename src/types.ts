@@ -111,7 +111,7 @@ export interface State {
   /** @state src/sim/occasions.ts:28 */
   occasionSeq: number;
   /** @state src/sim/away.ts:30 */
-  away: any[];
+  away: Stay[];
   /** @state src/sim/away.ts:47 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
@@ -1101,6 +1101,64 @@ export interface PlanStep {
 // The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
 // t, which}.
 export type LastTask = { kind: string; t: number; key?: string; site?: number; which?: any };
+// A place where a fetched gift lies (sim/gifts, sim/journeys; VB-461): its tile, the household it lies at (or null) and the store's
+// village (or null), the place's name, the grain still lying there by crop; a loan's, a keep's or a start in life's.
+export interface GiftStop {
+  at: number;
+  from: number | null;
+  village: number | null;
+  name: string;
+  left: number;
+  parts: Record<string, number>;
+  loan?: boolean;
+  keep?: boolean;
+  start?: boolean;
+}
+// A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
+export interface CarriedGift {
+  to: number;
+  n: number;
+  parts: Record<string, number>;
+}
+// A gift fetched for household `to`, or hauled from it to village `village`'s store (sim/gifts; VB-461, VB-849): the grain on the
+// bearer's back (held) by crop, the places still to fetch from, and what the load in hand was (from, keep, start, loan).
+export interface FetchedGift {
+  to: number;
+  held: number;
+  parts: Record<string, number>;
+  stops: GiftStop[];
+  village?: number;
+  haul?: boolean;
+  from?: string;
+  keep?: boolean;
+  start?: boolean;
+  loan?: boolean;
+}
+export type Gift = CarriedGift | FetchedGift;
+// A pawn's stay away from home (sim/away, @state st.away[]): a journey (sim/journeys) or a lodging; the fields sim/away describes.
+export interface Stay {
+  id: number;
+  pawn: number;
+  why: string;
+  bed: number | null;
+  roof: string;
+  food: number;
+  parts?: Record<string, number>;
+  from: number | null;
+  to: number;
+  back?: boolean;
+  gift?: Gift | null;
+  village?: number;
+  stay?: number;
+  guest?: boolean;
+  host?: number;
+  jobs?: string[];
+  walk?: number;
+  noWater?: number;
+  until?: number;
+  /** a save's before VB-473, deleted at load (sim/agents) */
+  due?: unknown;
+}
 // A pawn's plan record (sim/steps, st.plans.pawns; VB-1752, VB-1754): its body, its steps by horizon, and its last task once it plans
 // for itself (absent before).
 export interface PawnPlanRecord {

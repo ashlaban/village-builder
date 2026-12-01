@@ -1,5 +1,5 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
-import type { Household, State, Pawn, Agent, Job } from '../types.ts';
+import type { Household, State, Pawn, Agent, Job, Stay } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
@@ -15,7 +15,7 @@ import * as M_sim_thirst from './thirst.ts';
 import { ate, rationOf, nightCost } from './hunger.ts';
 import * as M_sim_building from './building.ts';
 import * as Sites from './sites.ts';
-import { stayOf, travelling, tileAt, placeOf } from './pose.ts';
+import { stayOf, stayIn, travelling, tileAt, placeOf } from './pose.ts';
 import { release, goHome, free, setDown } from './agents.ts';
 import { hostWhy } from './hosting.ts';
 // ends, and a lodger's, a bed at a place or a guest's in another house), their packs and meals; a lodger's stay by the verbs lodge and
@@ -59,22 +59,26 @@ function open(st: State, s) {
 // A new stay's id (st.awaySeq): ids are never reused.
 const nextStay = (st: State) => st.awaySeq++;
 // Stay `stay`'s bed is tile `bed` (null: on the road) under `roof`, a guest of household `host` (absent: no one's guest).
-function bedAt(stay, bed: null | number, roof: string, host?: number) {
+function bedAt(stay: Stay, bed: null | number, roof: string, host?: number) {
   if (host !== undefined) stay.host = host;
   stay.bed = bed;
   stay.roof = roof;
   if (host === undefined) delete stay.host;
 }
 // Stay `stay` has turned for home (`back` true), or not yet.
-const turn = (stay, back: boolean) => {
+const turn = (stay: Stay, back: boolean) => {
   stay.back = back;
 };
 // A lodger's stay becomes a journey: what was the lodger's goes (its tasks, walk, host, turn and occasion).
-function unlodge(stay) {
-  for (const k of ['jobs', 'walk', 'host', 'back', 'until']) delete stay[k];
+function unlodge(stay: Stay) {
+  delete stay.jobs;
+  delete stay.walk;
+  delete stay.host;
+  delete stay.back;
+  delete stay.until;
 }
 // Stay s ends: out of st.away and the index.
-function close(st: State, s) {
+function close(st: State, s: Stay) {
   st.away.splice(st.away.indexOf(s), 1);
   delete st.agents[s.pawn].away;
 }
@@ -93,7 +97,7 @@ function provide(st: State, j, from, want: number) {
 }
 // What is left of stay j's pack as grain, by crop (VB-962): the crops it was taken as, in the same mix, for the rations left (each cost
 // 1 / ECON.uncooked of grain). Null when none is left (or an old save's pack, which has no crops).
-function packLeft(st: State, j) {
+function packLeft(st: State, j: Stay) {
   const n = j.food / st.ECON.uncooked,
     parts: Record<string, number> = {};
   let sum = 0;
@@ -104,7 +108,7 @@ function packLeft(st: State, j) {
 }
 // What is left of the pack goes into the store of the household it came from, as the grain it was (home: the household's barn; with the
 // household gone, its village's), not into meals: no grain becomes meals without a cook.
-function packHome(st: State, j: Job, hh: Household) {
+function packHome(st: State, j: Stay, hh: Household) {
   const g = packLeft(st, j);
   if (!g) return;
   const at = hh.dissolved ? st.villages[st.farmsteads[hh.farmstead].village] : hh;
@@ -215,7 +219,8 @@ function roofOver(st: State, b) {
 // commanded or its automatic behaviour is off (unplanned).
 function stakeIfRough(st: State, a: Agent, days: number) {
   const s = stayOf(st, a.id);
-  if (!s || s.roof !== 'none' || s.host !== undefined || s.bed === null || !(days > BOOTH.worth)) return;
+  // a lodger's (a journey's bed is no bed under the open sky)
+  if (!s || !s.jobs || s.roof !== 'none' || s.host !== undefined || s.bed === null || !(days > BOOTH.worth)) return;
   if (Kin.unplanned(st, a.id) || M_sim_building.stakedAt(st, s.bed)) return;
   const bid = st.boothSeq;
   if (issue(st, { actor: a.id, verb: 'raiseBooth', target: s.bed, source: 'pawn' }) === true)
@@ -275,7 +280,7 @@ function comeHomeWhy(st: State, id: number) {
 // Pawn a turns for home (the verb `comeHome`, its only caller): its bed is its household's house again; the verb walks it there, now in
 // the working hours, else when its day starts (dayAway). Its stay ends when it is home (atBed).
 function comeHome(st: State, a: Agent) {
-  stayOf(st, a.id).back = true;
+  stayIn(st, a.id).back = true;
 }
 // Whether lodger s's stay is over at its meal: its household changed (it wed, its head died: from is no longer its farm), it went hungry
 // (`hungry`: its pack fell short) or is ill (health below HEALTH.riskBelow), or its pack is down to the walk home's ration (none for a walk
@@ -314,7 +319,7 @@ function dayAway(st: State, idle) {
       if (rest) rest.push(a);
       continue;
     }
-    const s = stayOf(st, a.id);
+    const s = stayIn(st, a.id);
     if (!s.jobs && s.until === undefined) {
       // a journey's stay (a carrier's, a fetcher's: no tasks named) between its legs, as one opened this very step: its course is the
       // journey's (sim/journeys), not a lodger's day (the extended tier's bands, 27 Nov 2026: market tiny seed 7 threw here)
@@ -333,7 +338,7 @@ function dayAway(st: State, idle) {
     }
     if (waterFirst(st, a, s)) continue;
     let got = false;
-    for (const key of s.jobs) {
+    for (const key of s.jobs ?? []) {
       const j = st.jobs.get(key);
       if (j && issue(st, { actor: a.id, verb: 'work', target: key, source: 'planner' }) === true) {
         got = true;

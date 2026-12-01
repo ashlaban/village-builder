@@ -201,7 +201,8 @@ function finishShelter(st: State, j: Job) {
 // A booth staked and not yet raised is its maker's project plan (VB-1172; sim/projects, holder {type: 'pawn', id: the maker}): {...,
 //   what: 'booth', booth (the id it will stand under), tile, guests, steps: [{kind: 'timber', place: tile, hours: 0, timber: BOOTH.wood, wood (loads
 //   brought)}, {kind: 'booth', place: tile, hours: BOOTH.hours}]}: the wood, then the raising; the record is made when it is raised.
-const boothAt = (st: State, tile: number) => (st.booths.length ? st.booths.find((b) => b.tile === tile) || null : null);
+const boothAt = (st: State, tile: number | null) =>
+  st.booths.length ? st.booths.find((b) => b.tile === tile) || null : null;
 // The booths staked and not yet raised: each a pawn's plan (few: a pawn's plans are its booths and a restoration). Allocates nothing.
 function stakedEach(st: State, fn: (plan: BoothPlan) => void) {
   const P = st.plans && st.plans.projects;
@@ -216,7 +217,7 @@ function stakedBy(st: State, test: (plan: BoothPlan) => boolean) {
     for (const plan of list as ProjectPlan[]) if (isBooth(plan) && test(plan)) return plan;
   return null;
 }
-const stakedAt = (st: State, tile: number) => stakedBy(st, (p) => p.tile === tile);
+const stakedAt = (st: State, tile: number | null) => stakedBy(st, (p) => p.tile === tile);
 const stakedId = (st: State, bid: number | undefined) => stakedBy(st, (p) => p.booth === bid);
 // A booth's condition now: it wears by closed form from condAt, whoever sleeps in it (a stay renews nothing).
 const boothCondition = (st: State, b: { cond: number; condAt: number }) =>
