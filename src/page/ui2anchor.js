@@ -7,6 +7,7 @@
 // and leaves the screen with its anchor.
 // What a tap on the map opens here, or null: the stores' gauges (a mark), the farmstead's hex, a village green's hex.
 function anchorTarget(pin, i, f) {
+  if (ui.bmode) return null; // in the build mode a tap on the farmstead opens its construction ring (page/ui2bmode)
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
   if (pin) return null; // another mark: its tile's callout, as before
   if (i === f.house) return { kind: 'farm', tile: i, over: null };

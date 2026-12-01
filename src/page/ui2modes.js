@@ -45,7 +45,7 @@ const U2_LENSES = [
 ];
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
-  if (ui.place || ui.tab === 'build') return 'build';
+  if (ui.place || ui.bmode || ui.tab === 'build') return 'build';
   if (ui.tab === 'culture' || ui.tab === 'population') return 'isles';
   if (ui.tab === 'info') return 'info';
   if (['me', 'stores', 'village'].includes(ui.tab)) return 'social';
@@ -90,6 +90,7 @@ function renderModes() {
   u2.lensbtn.innerHTML = ICON[L.icon];
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
+  renderMsets();
   u2.lenses.innerHTML = U2_LENSES.map(
     (l) =>
       `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${ICON[l.icon]}</b></button>`,
@@ -98,10 +99,10 @@ function renderModes() {
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
   if (ui.place) buildPick(null);
+  ui.bmode = false;
   if (panelTab(tab)) return;
-  if (tab === 'build') {
-    if (ui.tab !== 'build') openTab('build');
-  } else {
+  if (tab === 'build') buildMode();
+  else {
     ui.tab = tab;
     ui.msg = ui.binfo = ui.yard = null;
     redraw('sheet');

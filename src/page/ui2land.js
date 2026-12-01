@@ -243,6 +243,7 @@ const CHAIN_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place) return placingView(i);
+  if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
     fi = f.fields.findIndex((q) => q.tile === i),

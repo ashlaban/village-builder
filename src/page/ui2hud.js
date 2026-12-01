@@ -284,6 +284,7 @@ function panelTab(tab) {
 }
 function openTab(tab) {
   if (panelTab(tab)) return;
+  if (tab === 'build') return buildMode(); // Build is a mode of the map, with no sheet (Kim, 1 Dec; page/ui2bmode)
   const open = ui.tab === tab ? null : tab;
   if (tab === 'build') buildPick(null); // the menu again: what was being placed is let go
   ui.tab = open;
