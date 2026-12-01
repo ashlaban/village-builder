@@ -151,6 +151,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2127](backlog/VB-2127.md)<a id="VB-2127"></a> | Merge the remaining small duplicates from the clones report | yardstick | 3 | S | VB-2125's clusters left after Kim's first six decisions (30 Nov): journey stops haulStop/fetchStop (look closer first), records addHolder/addLine (a sorted multimap add), names farmName/villageName (pickName), draw bend in paths and rivers (one drawing helper). |
 | [VB-2130](backlog/VB-2130.md)<a id="VB-2130"></a> | Actors act through their head: investigate the household and settlement actors | yardstick | 3 | S | Commands are issued with a household ({household}, when it has no holder) or a settlement's meeting ({settlement}) as actor; Kim (30 Nov): a village or household acts through its head. Investigate each site and propose the change; no behaviour change until Kim decides. |
 | [VB-2142](backlog/VB-2142.md)<a id="VB-2142"></a> | Tar pits and clay pits belong to the village commons | - | 3 | S | Kim 1 Dec: tar and clay pits belong to the village commons, not to a household. |
+| [VB-2146](backlog/VB-2146.md)<a id="VB-2146"></a> | Offers name a pawn on each side: review the household and village parties of a gift | yardstick | 3 | S | An offer's from and to are typed as pawn ids, but a gift from or to a household with no holder, or to a village store, names {household} or {village}: review whether each acts through a head |
 
 </details>
 
