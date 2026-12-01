@@ -5,12 +5,12 @@ import { B, BIOMES, setBiome } from '../world/biomes.ts';
 import { mulberry32 } from './noise.ts';
 
 // A wood's trees at full cover: +-20% around 60 (broadleaf) or 80 (pine), by the seed and the tile; none on other ground.
-const fullTrees = (seed, i, b) =>
+const fullTrees = (seed, i: number, b) =>
   b !== B.FOREST && b !== B.PINE
     ? 0
     : Math.round((b === B.PINE ? 80 : 60) * (0.8 + 0.4 * mulberry32((seed * 31 + i * 2654435761 + 0x7ee5) >>> 0)()));
 // A meadow tile's stones: at least 30; up to +100 more next to hills (hillDist: steps to the nearest, 9 if far), nothing beyond 2 tiles.
-function meadowStones(seed, i, macroAt, hillDist) {
+function meadowStones(seed, i: number, macroAt, hillDist) {
   const mc = Math.max(0, Math.min(1, macroAt)),
     rn = mulberry32((seed * 31 + i * 2654435761 + 0x5707e) >>> 0)();
   const near = hillDist <= 2 ? Math.round((100 * (3 - hillDist)) / 2) : 0;
@@ -18,7 +18,7 @@ function meadowStones(seed, i, macroAt, hillDist) {
 }
 // A land tile given another cover by hand (the editor; before a run is seeded on the world): its biome (the page recolours it), a wood's trees at
 // full cover and a meadow's stones, as generate lays them. Its height, rain and rivers stay; water, and a cover of water, are refused.
-function set(w: World, i, b) {
+function set(w: World, i: number, b) {
   if (w.water[i] || BIOMES[b].water) return false;
   setBiome(w, i, b);
   w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);

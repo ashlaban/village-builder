@@ -23,7 +23,7 @@ import { barnWhy } from './aims.ts';
 // The site of farm f's own cottage under way (sim/sites farmSite, VB-1937), or null.
 const homeSite = (st: State, f: Farmstead) => M_sim_sites.ofFarm(st, f.id);
 
-const sum = (a) => a.reduce((s, x) => s + x, 0);
+const sum = (a) => a.reduce((s, x: number) => s + x, 0);
 // ---- the tables: later rungs (a timber house) and outbuildings (a byre) are added here, with the rules that build them ----
 // Each rung: `from` the rung it is built from (null: the first), `needs` {timber (loads), stone (loads), hours (of work, its stages'
 // sum)}, `gives` in the sim's own terms: `roof` (sim/hunger's: 'none' the open sky, 'booth' a booth's roof, 'house'), `sleeps` (the

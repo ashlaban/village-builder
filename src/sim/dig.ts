@@ -110,7 +110,7 @@ VB.counter(
 //   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead) {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, (j: Job) => passable(w, j)),
+    { dist } = bfs(w, f.house, DIG.reach, (j: number) => passable(w, j)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS) };
   VB.count.digGround += dist.size;
   for (const good of DUG) at[good] = -1;

@@ -249,7 +249,7 @@ function check(st: State) {
   const bad = [],
     d = derive(st),
     one = (l) => (l.length === 1 ? st.edges[l[0]] : null),
-    eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    eq = (a, b) => a.length === b.length && a.every((x: number, i: number) => x === b[i]);
   for (const p of st.pawns) {
     if (p.household !== d.household[p.id])
       bad.push(`pawns[${p.id}].household ${p.household}, the edges ${d.household[p.id]}`);

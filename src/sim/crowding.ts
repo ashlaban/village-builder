@@ -14,7 +14,7 @@ const CROWD = { steps: 2, free: 36, per: 0.035, max: 2.5 };
 // @state st.crowd @cache: the death.hazard factor of each household by id, 1 + CROWD.per * max(0, n - CROWD.free), at most CROWD.max; a cache
 //   owned here (the same writer), read by the death roll; a house stands where it was founded, so only a household's members and its
 //   founding or ending change it, and they change it at once, never by a daily pass.
-const factorOf = (n) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));
+const factorOf = (n: number) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));
 VB.counter('crowdScan', 'Passes over the farms to find the households near a house, at a membership change (VB-766)');
 // The households of farms near the tile of house `house`: a pass over the farms, at a membership change (not a pair pass).
 function each(st: State, house, fn) {
@@ -23,7 +23,7 @@ function each(st: State, house, fn) {
     if (f.household !== null && hexSteps(st.w, house, f.house) <= CROWD.steps) fn(f.household);
   }
 }
-const set = (st: State, id: number, n) => {
+const set = (st: State, id: number, n: number) => {
   st.crowdN[id] = n;
   st.crowd[id] = factorOf(n);
 };
@@ -37,7 +37,7 @@ function rebuild(st: State) {
     each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, st.crowdN[id] + hh.members.length));
   }
 }
-const apply = (st: State, hh: Household, n) =>
+const apply = (st: State, hh: Household, n: number) =>
   each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, st.crowdN[id] + n));
 // A batch (VB-1380, rules 4 and 5): inside one, changes of membership are summed by household and applied once at its end, one scan for
 // each household whose count changed on the whole, not one for each pawn who came or went. It lives within one synchronous call.
@@ -58,7 +58,7 @@ function batch(st: State, fn) {
   }
 }
 // Members came (n > 0) or went (n < 0) at household hh.
-function moved(st: State, hh: Household, n) {
+function moved(st: State, hh: Household, n: number) {
   if (!st.crowdN || n === 0) return;
   if (depth > 0) {
     (pend || (pend = new Map())).set(hh.id, (pend.get(hh.id) || 0) + n);

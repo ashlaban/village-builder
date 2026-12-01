@@ -241,7 +241,7 @@ function nextCall(st: State, v: Village) {
 // OUTER.notice days ahead: the work day standing for the custom's day `of` (default: `day`, a custom's day). Its levy's lots are laid
 // for that one date (sim/levies layLots, terms `together`): the day's work over OUTER.hours, rounded up, so many adult-days. The
 // day's jobs are posted on it until the end of work, and it is judged then.
-const seasonOf = (d) => Math.floor(d / SEASON_DAYS);
+const seasonOf = (d: number) => Math.floor(d / SEASON_DAYS);
 function callWhy(st: State, c) {
   const vid = c.target,
     plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,

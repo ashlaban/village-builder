@@ -6,7 +6,7 @@ import { findRoute, costChanged } from './routes.ts';
 
 // The stage of a count n on a tile now at stage s: up to stage k once n reaches PATHS.at[k], down only below PATHS.keep of it,
 // so a count that hovers about a threshold does not flicker between stages.
-function stageOf(n, s) {
+function stageOf(n: number, s) {
   let k = s;
   while (k < 3 && n >= PATHS.at[k + 1]) k++;
   while (k > 0 && n < PATHS.at[k] * PATHS.keep) k--;
@@ -14,7 +14,7 @@ function stageOf(n, s) {
 }
 // Where no path wears: water, a house and the green (w.dev 3 and 2). Fields and meadows (w.dev 1) wear as open land does: the ways
 // to the fields, the wood and the pastures go over them (Kim, 12 November).
-const bars = (w: World, i) => w.dev[i] > 1 || w.water[i];
+const bars = (w: World, i: number) => w.dev[i] > 1 || w.water[i];
 // Fresh wear for a world; the settlement generator calls it.
 function initWear(w: World) {
   // @state w.wear: Float32Array per tile; crossings by walking pawns, fading by half each game year (sim/paths)
@@ -39,12 +39,12 @@ function layWay(w: World, tiles, stage) {
 }
 // A walking pawn enters tile i, with n crossings: 1, and more for the herds it drives (VB-136). Houses and the green wear no path;
 // water is not walked.
-function tread(w: World, i, n = 1) {
+function tread(w: World, i: number, n = 1) {
   if (i >= 0 && !bars(w, i)) w.wear[i] += n;
 }
 // A trail blazed on tile i (VB-447, sim/trails): its count is raised to a path's (PATHS.at[2]) and its stage with it, as if walked so;
 // from then on it is a worn way like any other, halving a year and kept only by being walked. Its walking cost changes (sim/routes).
-function blazeTile(st: State, i) {
+function blazeTile(st: State, i: number) {
   const w = st.w;
   if (bars(w, i)) return;
   w.wear[i] = Math.max(w.wear[i], PATHS.at[2]);
@@ -81,7 +81,7 @@ function wearIn(w: World, villages, farmsteads, years) {
     touched = new Set();
   for (let season = 0; season < years * 4; season++) {
     const per = new Map(),
-      add = (t, n) => {
+      add = (t, n: number) => {
         if (!bars(w, t)) per.set(t, (per.get(t) || 0) + n);
       };
     for (const fm of farmsteads) {

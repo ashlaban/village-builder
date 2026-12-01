@@ -126,7 +126,7 @@ function hexLocator(w: World) {
 }
 
 // Bilinear sample of a coarse-cell array arr (w.CW by w.CH cells, w.STEP map units apart) at map position x, y.
-function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x, y) {
+function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr, x: number, y: number) {
   const { STEP, CW, CH } = w;
   let gx = x / STEP,
     gy = y / STEP;

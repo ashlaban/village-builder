@@ -10,7 +10,7 @@ import { P, WEIGH } from './attitudes.ts';
 // it with most weight), interest (their own) and own (they argue it themselves). A view for the page (page/customs, VB-398): it writes
 // nothing and draws no randomness. open and pious: what the person's openness and piety do to its malleability and to the pull of what
 // it learned young (Traits.act; VB-520), as the drift reads them through its hooks.
-function pulls(p: Pawn, d, j, byId, mean = null, kind = 'village', open = 1, pious = 1) {
+function pulls(p: Pawn, d: number, j, byId, mean = null, kind = 'village', open = 1, pious = 1) {
   const o = OFF[d],
     n = NOPT[d],
     k = o + j,

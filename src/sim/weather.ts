@@ -38,7 +38,7 @@ const pick = (r, weights) => {
   for (let i = 0; i < weights.length; i++) if ((x -= weights[i]) < 0) return i;
   return weights.length - 1;
 };
-const round2 = (x) => Math.round(x * 100) / 100;
+const round2 = (x: number) => Math.round(x * 100) / 100;
 const tri = (r) => round2(rnd(r) + rnd(r) - 1);
 // @state st.weather: [{year, seasons: [[warmth, wetness] for each season drawn so far], thaw, frost}]: this year's weather, and last
 //   year's (rye stands across two), oldest first, nothing older; warmth and wetness from -1 to 1, thaw a spring sday, frost an autumn
@@ -94,7 +94,7 @@ function seedWeather(st: State, c) {
 }
 const WARM = ['cold', '', 'warm'],
   WET = ['dry', '', 'wet'],
-  band = (x) => (x < -1 / 3 ? 0 : x > 1 / 3 ? 2 : 1);
+  band = (x: number) => (x < -1 / 3 ? 0 : x > 1 / 3 ? 2 : 1);
 function words(season, [w, r]) {
   const name = SEASONS[season][0].toUpperCase() + SEASONS[season].slice(1),
     said = [WARM[band(w)], WET[band(r)]].filter(Boolean);
@@ -134,7 +134,7 @@ function ripeShift(st: State, crop) {
 // middle world's, moved by the days a colder or a warmer world's curve lies from it (sim/climate shiftOf, VB-807; none on the middle
 // world), within the season.
 const year = (st: State) => st.weather[st.weather.length - 1];
-const inSeason = (d) => Math.max(0, Math.min(SEASON_DAYS - 1, d));
+const inSeason = (d: number) => Math.max(0, Math.min(SEASON_DAYS - 1, d));
 const thawDay = (st: State) => inSeason(year(st).thaw + shiftOf(st.w).thaw);
 const frostDay = (st: State) => inSeason(year(st).frost + shiftOf(st.w).frost);
 // The first frost a head expects: the draw's most usual day on its world's climate, never this year's drawn day, which nobody knows

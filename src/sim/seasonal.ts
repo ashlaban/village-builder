@@ -138,7 +138,7 @@ function templateOf(st: State, culture, c: Cal) {
   T.hayWinters = rule(st, 'hayWinters');
   T.seed = rule(st, 'seed');
   T.perHand = rule(st, 'perHand');
-  const ranked = [];
+  const ranked: [number, string][] = [];
   for (const k of ROUTINE_KINDS) {
     CTX.routine = k;
     const n = rule(st, 'order');

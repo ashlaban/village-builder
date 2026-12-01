@@ -24,9 +24,9 @@ const herdRoute = (st: State, from, to, cls = 0) => findRoute(st.w, from, to, RO
 //   pass over the tiles (Rules for cost, 3); written against the scale, and put back on the new year's scale (halved) once a year, at the
 //   year's first step (halveGraze). Written here only.
 const yearScale = (st: State) => 2 ** ((st.t - YEAR * Math.floor(st.t / YEAR)) / YEAR);
-const grazeOf = (st: State, i) => st.w.graze[i] / yearScale(st);
+const grazeOf = (st: State, i: number) => st.w.graze[i] / yearScale(st);
 // n units of pressure on the tile, and HERD.herding.nb of them on each neighbour.
-function graze(st: State, tile: number, n) {
+function graze(st: State, tile: number, n: number) {
   const w = st.w,
     g = w.graze,
     k = n * yearScale(st),

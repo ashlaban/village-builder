@@ -134,7 +134,7 @@ function rimFull(w: World, center, t, house) {
     else if (j >= 0 && house(j)) n++;
   }
   if (at < 0) return false;
-  const side = (d) => {
+  const side = (d: number) => {
     const j = w.nb[center * 6 + ((at + d) % 6)];
     return j >= 0 && house(j);
   };

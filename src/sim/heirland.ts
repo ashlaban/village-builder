@@ -33,12 +33,12 @@ function wantsLand(st: State, q, f: Farmstead) {
 }
 // The fields each of `parts` ([[pawn id, weight]], the heir first) gets of n, in proportion to the weights by the largest remainders
 // (ties to the earlier); the heir keeps at least 1. A part of 0 gets no land.
-function apportion(n, parts) {
+function apportion(n: number, parts) {
   const W = parts.reduce((s, [, w]) => s + w, 0),
     raw = parts.map(([, w]) => (n * w) / W),
     got = raw.map(Math.floor);
   let left = n - got.reduce((s, k) => s + k, 0);
-  const order = raw.map((r, i) => i).sort((a, b) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
+  const order = raw.map((r, i: number) => i).sort((a, b) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
   for (const i of order) if (left-- > 0) got[i]++;
   if (got[0] < 1) {
     let most = 1;

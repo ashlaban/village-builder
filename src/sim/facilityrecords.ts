@@ -108,7 +108,7 @@ function mend(st: State, fac) {
 // The project plan's steps for fac from its open stage: each stage a step of the job kind raisestage, the open one less the hours done.
 // A stage that waits for its timber (a farm's outbuilding's walls) has it brought to the step (`wood`, sim/plans).
 const stepsFor = (F, fac) =>
-  F.stages.slice(fac.stage).map((s, i) => ({
+  F.stages.slice(fac.stage).map((s, i: number) => ({
     kind: s.job || 'raisestage',
     place: fac.tile,
     hours: s.hours - (i === 0 ? fac.done : 0),

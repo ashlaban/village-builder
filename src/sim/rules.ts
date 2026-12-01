@@ -46,7 +46,7 @@ function reviewAfter(t: number) {
 const DARK_CENTRE = 1;
 const dark = (c) => {
   const len = 6 - 2 * Math.cos((2 * Math.PI * (c.doy - 15)) / 48),
-    h = (x) => ((x % 24) + 24) % 24;
+    h = (x: number) => ((x % 24) + 24) % 24;
   return [h(DARK_CENTRE - len / 2), h(DARK_CENTRE + len / 2)];
 };
 

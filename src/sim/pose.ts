@@ -6,7 +6,7 @@ import { workTick } from './progress.ts';
 // (sim/legs) at any moment between its start and its end, and its bed; split from sim/agents (VB-422)
 
 // The tile at map point (x, y), or -1 off the map.
-function tileAt(st: State, x, y) {
+function tileAt(st: State, x: number, y: number) {
   const w = st.w,
     R = w.R,
     HW = w.HW,
@@ -74,7 +74,7 @@ function placeOf(st: State, a: Agent) {
   return [x, y];
 }
 // The way the pawn faces and the stride it has come to, e hours into walk leg l, standing at point i, (x, y) (the page's pose).
-function poseAt(a, l, e, i, x, y) {
+function poseAt(a, l, e, i: number, x: number, y: number) {
   const P = a.path,
     dx = i + 1 < P.length ? P[i + 1][0] - x : x - (i > l.seg ? P[i - 1][0] : l.x);
   return [x, y, Math.abs(dx) > 0.3 ? Math.sign(dx) : a.face, (a.stride || 0) + (e * l.pace) / 3.4];

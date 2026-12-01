@@ -163,7 +163,7 @@ function payInAnimals(st: State, from, to, due, kinds = ['ewe', 'heifer', 'steer
   return paid;
 }
 
-const plural = (n, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
+const plural = (n: number, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
 const what = (hd) =>
   hd.species === 'cattle'
     ? plural(hd.head.length, 'head of cattle', 'head of cattle')

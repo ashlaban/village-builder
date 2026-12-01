@@ -156,7 +156,7 @@ function serving(st: State, id: number, hhId: number) {
 // The game day of the moving round (autumn's ASK.day) after today: a servant's term.
 function termDay(st: State) {
   const c = cal(st.t),
-    round = (y) => y * YEAR_DAYS + 2 * SEASON_DAYS + ASK.day;
+    round = (y: number) => y * YEAR_DAYS + 2 * SEASON_DAYS + ASK.day;
   return round(c.year) > c.day ? round(c.year) : round(c.year + 1);
 }
 // A servant's contract, made or renewed, gives it a free game day at its term (design.md, Children, lodgers, elders and servants): a
@@ -502,7 +502,7 @@ function payWages(st: State) {
         continue;
       }
       if (p.household !== hh.id) continue;
-      const owed = os.reduce((n, o) => n + Obligations.left(o), 0),
+      const owed = os.reduce((n: number, o) => n + Obligations.left(o), 0),
         reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
         pay = Math.min(owed, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
       if (pay <= 0) continue;
@@ -525,7 +525,7 @@ function payWages(st: State) {
 const wagesOwed = (st: State, id: number, hh: number = null) =>
   Obligations.due(st, party('pawn', id), 'creditor', 'wage')
     .filter((o) => hh === null || o.debtor.id === hh)
-    .reduce((n, o) => n + Obligations.left(o), 0);
+    .reduce((n: number, o) => n + Obligations.left(o), 0);
 // The servants whose master owes them more than SERVICE.unpaid years' wages, by id: they leave at the round (they ask for a place
 // at it, askPlace; first they go home, unpaidLeave).
 function unpaid(st: State) {

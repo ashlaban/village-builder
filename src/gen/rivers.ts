@@ -15,12 +15,12 @@ const FORDS = { every: 10, least: 3, drop: 0.03, narrow: 10, noise: 1 };
 // A binary min-heap of tile indexes by key[i], ties broken by the lower index, so the order is the same on every run.
 function minHeap(key) {
   const a = [];
-  const less = (i, j) => key[i] < key[j] || (key[i] === key[j] && i < j);
+  const less = (i: number, j) => key[i] < key[j] || (key[i] === key[j] && i < j);
   return {
     get size() {
       return a.length;
     },
-    push(i) {
+    push(i: number) {
       let c = a.push(i) - 1;
       while (c > 0) {
         const p = (c - 1) >> 1;
@@ -208,13 +208,13 @@ function trace(t, rand) {
   return { river, riverTo, crossing };
 }
 // A river tile whose dry neighbours lie on two sides or more, none of them water: crossing it joins two banks.
-function joinsBanks({ nb, water }, river, i) {
+function joinsBanks({ nb, water }, river, i: number) {
   let arcs = 0;
   for (let k = 0; k < 6; k++) {
     const j = nb[i * 6 + k],
       p = nb[i * 6 + ((k + 5) % 6)];
     if (j >= 0 && water[j]) return false;
-    const dry = (x) => x >= 0 && !water[x] && !river[x];
+    const dry = (x: number) => x >= 0 && !water[x] && !river[x];
     if (dry(j) && !dry(p)) arcs++;
   }
   return arcs >= 2;
@@ -227,7 +227,7 @@ function fords(t, rand, river, riverTo, starts) {
     seen = new Uint8Array(N),
     into = new Uint8Array(N);
   for (let i = 0; i < N; i++) if (riverTo[i] >= 0) into[riverTo[i]]++;
-  const score = (i) =>
+  const score = (i: number) =>
     Math.max(0, he[i] - he[riverTo[i]]) / FORDS.drop + Math.sqrt(river[i]) / FORDS.narrow + FORDS.noise * rand();
   const place = (stretch) => {
     const parts = [];

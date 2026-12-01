@@ -126,7 +126,7 @@ const alive = (st: State, id: number) => !!st.pawns[id] && st.pawns[id].died ===
 const villageOfHh = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
 const hhOf = (st: State, id: number) =>
   st.pawns[id].household === null ? null : st.households[st.pawns[id].household];
-const copy = (x) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
+const copy = (x: number) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
 // Whether party `of` bears an outer levy body {kind, id} lays.
 const bearsFrom = (st: State, of, body) =>
   Obligations.due(st, of, 'debtor', 'days').some((o) => o.creditor.kind === body.kind && o.creditor.id === body.id);
@@ -295,7 +295,7 @@ function householdRow(st: State, hh: Household, vid: number, zoom, d0) {
     const c = cal(d0 * DAY),
       y0 = d0 - (c.season * SEASON_DAYS + c.sday),
       seasons = [0, 1, 2, 3].map(() => ({ levied: 0, named: 0, worked: 0, lapsed: 0, breached: 0 })),
-      at = (d) => Math.floor((d - y0) / SEASON_DAYS);
+      at = (d: number) => Math.floor((d - y0) / SEASON_DAYS);
     for (const o of Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'days')) {
       if (o.creditor.kind !== 'village' || o.creditor.id !== vid) continue;
       // a levy's days by the season of its window (the record keeps no date of a day worked): levied, worked, lapsed; named and

@@ -30,7 +30,7 @@ function gauss(rand: () => number) {
   v = rand();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
-function normBlock(a, o, n) {
+function normBlock(a, o, n: number) {
   let s = 0;
   for (let k = 0; k < n; k++) {
     if (a[o + k] < 0) a[o + k] = 0;
@@ -62,7 +62,7 @@ function seedAttitude(customs, rand: () => number, strength = 0.55, lean = null)
 // @state pawn.leans (VB-520): Uint8Array, one byte a custom (in the order of DIMS): the option the pawn's attitude favours most (the first
 //   of equals), compiled wherever its attitude is written (initPerson, advocate, the daily drift), for chemistry's customs between two
 //   pawns (sim/relations; design.md, Chemistry), which reads a byte a custom (Rules for cost, 6). Written only here.
-function leanOn(p: Pawn, d) {
+function leanOn(p: Pawn, d: number) {
   const o = OFF[d],
     n = NOPT[d];
   let top = 0;
@@ -106,7 +106,7 @@ function pull(p: Pawn, dim, opt, share) {
   leanOn(p, dim);
 }
 // The anchor on custom d moved share of the way towards the attitude (a change carried in public holds, culture's meeting).
-function hold(p: Pawn, d, share) {
+function hold(p: Pawn, d: number, share) {
   const o = OFF[d],
     n = NOPT[d];
   for (let j = 0; j < n; j++) p.anc[o + j] += share * (p.att[o + j] - p.anc[o + j]);

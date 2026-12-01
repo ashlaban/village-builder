@@ -97,7 +97,7 @@ M_sim_eventkinds.eventKinds('sim/clock', {
 // It is code, never saved: compiled and frozen as this module loads (the last module before Sim, so nothing can register later).
 // To add an entry: insert it below where it should run, add a focused test for any new scheduling relationship.
 const STEPS_A_DAY = DAY * TICKS,
-  mod = (x, m) => ((x % m) + m) % m;
+  mod = (x: number, m) => ((x % m) + m) % m;
 const cenv = (st: State) => !!st.cenv;
 // The autumn frost falls on the year's own day (sim/weather frostDay, VB-354), at its first step.
 const AUTUMN = 2,
@@ -532,7 +532,7 @@ const CALENDAR = [
     at: { season: AUTUMN, sday: 8, hour: 12, tick: [0, ROW_STEPS] },
     owner: 'sim/villagehours',
     note: 'the walking hours between villages, a row a step (VB-286)',
-    run: (st: State, c: Cal, n) => refreshHoursStep(st, n - 12 * TICKS),
+    run: (st: State, c: Cal, n: number) => refreshHoursStep(st, n - 12 * TICKS),
   },
   // the day lake ice first bears in the middle band, from 5:00: the winter table, a village a step (VB-808)
   {
@@ -541,7 +541,7 @@ const CALENDAR = [
     when: winterDay,
     owner: 'sim/villagehours',
     note: "the walking hours between villages over a normal winter's ground, a row a step (VB-808)",
-    run: (st: State, c: Cal, n) => winterStep(st, n - WINTER_AT * TICKS),
+    run: (st: State, c: Cal, n: number) => winterStep(st, n - WINTER_AT * TICKS),
   },
   {
     every: 'year',
@@ -559,7 +559,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/gathering',
     note: 'the goers to the gathering lodged, packed and asked to its days (VB-295)',
-    run: (st: State, c: Cal, n) => packStep(st, n - WORK[0] * TICKS),
+    run: (st: State, c: Cal, n: number) => packStep(st, n - WORK[0] * TICKS),
   },
   {
     every: 'day',
@@ -629,7 +629,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/meetings',
     note: "the night's culture, a settlement a step (VB-201)",
-    run: (st: State, c: Cal, n) => nightCulture(st, n),
+    run: (st: State, c: Cal, n: number) => nightCulture(st, n),
   },
   // ---- autumn: the meetings from noon of day 10, a village a step, then the cultures' years at 18:00 and the land meeting (VB-278);
   // the moving round's from noon of day 11: a village's round a step, then its three island-wide phases from 18:00 (VB-201, VB-277) ----
@@ -639,7 +639,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/meetings',
     note: "the meetings: a village's meeting a step, then the cultures' years and the land meeting (VB-278)",
-    run: (st: State, c: Cal, n) => meetingStage(st, n - 12 * TICKS),
+    run: (st: State, c: Cal, n: number) => meetingStage(st, n - 12 * TICKS),
   },
   // the moving round lasts ASK.passes days (VB-692): on each, a village a step answers the offers due to its people; on the first, its
   // matches are offered, then demand, settlement and service from 18:00
@@ -654,7 +654,7 @@ const CALENDAR = [
           '(VB-277, VB-692)'
         : `the moving round, day ${d + 1}: a village's step a step, its due offers answered` +
           `${d === ASK.passes - 1 ? '; then what is open lapses' : ''} (VB-692)`,
-    run: (st: State, c: Cal, n) => roundPhase(st, n - 12 * TICKS, d),
+    run: (st: State, c: Cal, n: number) => roundPhase(st, n - 12 * TICKS, d),
   })),
 ];
 function decayFence(st: State, s, decay) {
@@ -669,7 +669,7 @@ function newYear(st: State, c: Cal) {
 // Compiled once: each entry's steps of the day as a mask, and its date. A malformed entry fails here, at load.
 const CADENCES = ['step', 'hour', 'day', 'season', 'year'],
   AT = ['hour', 'tick', 'season', 'sday', 'doy'];
-function span(x, hi, what, note) {
+function span(x: number, hi, what, note) {
   const r = Array.isArray(x) ? x : [x, x + 1];
   if (!(r.length === 2 && Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[0] >= 0 && r[0] < r[1] && r[1] <= hi)) {
     throw new Error(`calendar: ${note}: ${what} ${JSON.stringify(x)} is not in 0 to ${hi - 1}`);

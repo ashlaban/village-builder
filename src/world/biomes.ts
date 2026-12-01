@@ -36,7 +36,7 @@ const BIOMES = [
 ];
 
 // Density stage of a tile's trees: 4 (more than 75% of max left) down to 1 (25% or less), 0 when none are left.
-function treeStage(w: World, i) {
+function treeStage(w: World, i: number) {
   const t = w.trees[i],
     m = w.treesMax[i];
   return t <= 0 || m === 0 ? 0 : t > 0.75 * m ? 4 : t > 0.5 * m ? 3 : t > 0.25 * m ? 2 : 1;
@@ -46,7 +46,7 @@ function treeStage(w: World, i) {
 const wooded = (w: World, t: number) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 
 // A tile's biome changed (the editor's brush, a wood cleared or grown, a save loaded): the page recolours it (page/chunks).
-function setBiome(w: World, i, b) {
+function setBiome(w: World, i: number, b) {
   w.biome[i] = b;
 }
 

@@ -42,7 +42,7 @@ VB.counter(
 //   again only for a new house, a new year with none found, or a spring no longer the household's to use.
 function search(st: State, hh: Household, f: Farmstead) {
   const w = st.w,
-    { dist } = bfs(w, f.house, SALT.reach, (j: Job) => passable(w, j)),
+    { dist } = bfs(w, f.house, SALT.reach, (j: number) => passable(w, j)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS), tile: -1 };
   VB.count.saltGround += dist.size;
   for (const t of dist.keys())

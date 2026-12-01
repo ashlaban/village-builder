@@ -267,7 +267,7 @@ function dueWork(st: State, end, sideEnd) {
       if (q[0] === j && j.due <= st.tick) unqueue(st, j); // a guard: an end never waits on itself
       continue;
     }
-    const id = j.claims.find((x) => atWork(st, j, x));
+    const id = j.claims.find((x: number) => atWork(st, j, x));
     if (id === undefined) {
       q.shift();
       j.rate = 0;

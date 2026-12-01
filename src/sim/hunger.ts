@@ -346,7 +346,7 @@ function ate(st: State, p: Pawn, eaten, need, cold = 0, dry = 0, poor = false) {
 const rationOf = (st: State, p: Pawn) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child);
 // The seed a meal eats (VB-282): taken through the stores with its own reason, and the fields it leaves unsown told once a season at most
 // (sim/pot, which the cook's seed tells too, VB-388).
-function eatSeed(st: State, hh: Household, n) {
+function eatSeed(st: State, hh: Household, n: number) {
   Stores.take(st, hh, 'grain', n, 'seedMeal', undefined, 'seedLast'); // the crop with most seed first, each crop's last field last (VB-352)
   Pot.seedTold(st, hh);
 }

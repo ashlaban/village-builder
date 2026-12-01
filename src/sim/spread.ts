@@ -182,7 +182,7 @@ function kept(st: State, t, day: number, ctx) {
   return ctx.restoring.has(t);
 }
 // The trees of front tile t set to n (0 to its full cover); a tile that becomes thick scrub opens the front to its neighbours (`join`).
-function setTrees(st: State, t, n, join) {
+function setTrees(st: State, t, n: number, join) {
   const w = st.w,
     was = treeStage(w, t),
     wasThick = thick(w, t),

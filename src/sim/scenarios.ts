@@ -95,7 +95,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
   const comp = landComponents(w),
     minLand = Math.round((1500 * w.N) / (280 * 200)); // the required land mass scales with the map
   // site: the tile the player chose for the settler's farm (solo; sim/landing reads it), in place of the search's
-  const center = site >= 0 ? site : findSite(w, rand, comp, (i) => comp.size[comp.id[i]] >= minLand);
+  const center = site >= 0 ? site : findSite(w, rand, comp, (i: number) => comp.size[comp.id[i]] >= minLand);
   if (center < 0) throw new Error('No village site found');
   let gen, village, second;
   if (solo) {
@@ -168,7 +168,7 @@ function twoVillages(w: World, rand: () => number, comp, center, minLand) {
         w,
         rand,
         comp,
-        (i) => dist.has(i) && !skipB.has(i) && !gen.used.has(i) && hexSteps(w, a, i) >= VILLAGE_SPACING,
+        (i: number) => dist.has(i) && !skipB.has(i) && !gen.used.has(i) && hexSteps(w, a, i) >= VILLAGE_SPACING,
       );
     const second = b >= 0 ? gen.addVillage(b, nB) : null,
       got = [village.farmsteads.length, second ? second.farmsteads.length : 0],
@@ -178,7 +178,7 @@ function twoVillages(w: World, rand: () => number, comp, center, minLand) {
     if (got[0] >= FOUNDERS.farmsMin && got[1] >= FOUNDERS.farmsMin) break;
     if (got[0] < FOUNDERS.farmsMin || b < 0) {
       skipA.add(a);
-      a = findSite(w, rand, comp, (i) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
+      a = findSite(w, rand, comp, (i: number) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
     } else skipB.add(b);
   }
   if (!best) throw new Error('No village site found');
@@ -243,7 +243,7 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
     }
     if (lo >= POPULATION.big[0] && centres.length < 2) band = BANDS[2 - centres.length]; // a big map has a large and a medium village
     const farms = Math.min(band[1] + ((rand() * (band[2] - band[1] + 1)) | 0), Math.floor((hi - pop) / 9));
-    const free = (i) =>
+    const free = (i: number) =>
       comp.size[comp.id[i]] >= 60 && !gen.used.has(i) && centres.every((x) => hexSteps(w, x, i) >= VILLAGE_SPACING);
     const c = findSite(w, rand, comp, free, scores);
     if (c < 0) break;
@@ -407,20 +407,20 @@ function seedHeirs(w: World, seedNum: number) {
     skipB = new Set();
   let a, b, gen, vA, vB, A, Bf;
   for (let k = 0; ; k++) {
-    a = findSite(w, rand, comp, (i) => !skipA.has(i) && comp.size[comp.id[i]] >= 1500);
-    if (a < 0) a = findSite(w, rand, comp, (i) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
+    a = findSite(w, rand, comp, (i: number) => !skipA.has(i) && comp.size[comp.id[i]] >= 1500);
+    if (a < 0) a = findSite(w, rand, comp, (i: number) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
     if (a < 0) throw new Error('No village site found');
     // village B as remote as possible: another island if there is a decent one, otherwise far along the same land
     const { dist: far } = bfs(w, a, 200, walkable(w)),
-      okB = (i) => !skipB.has(i) && i !== a;
+      okB = (i: number) => !skipB.has(i) && i !== a;
     b = findSite(
       w,
       rand,
       comp,
-      (i) => okB(i) && comp.id[i] !== comp.id[a] && comp.size[comp.id[i]] >= 350 && hexSteps(w, a, i) >= 30,
+      (i: number) => okB(i) && comp.id[i] !== comp.id[a] && comp.size[comp.id[i]] >= 350 && hexSteps(w, a, i) >= 30,
     );
-    if (b < 0) b = findSite(w, rand, comp, (i) => okB(i) && (far.get(i) || 0) >= 45);
-    if (b < 0) b = findSite(w, rand, comp, (i) => okB(i) && hexSteps(w, a, i) >= 20);
+    if (b < 0) b = findSite(w, rand, comp, (i: number) => okB(i) && (far.get(i) || 0) >= 45);
+    if (b < 0) b = findSite(w, rand, comp, (i: number) => okB(i) && hexSteps(w, a, i) >= 20);
     gen = settlementGenerator(w, rand);
     vA = gen.addVillage(a, 4);
     vB = gen.addVillage(b, 3);
@@ -875,7 +875,7 @@ function giveCrops(st: State, keyFor, trim = false) {
 const CROP_DRAW = { reach: 8, forest: 0.25, meadow: 0.3, both: 12, alone: 0.33 };
 function drawRotation(w: World, rand: () => number, centre, farms) {
   const u = rand(),
-    { dist } = bfs(w, centre, CROP_DRAW.reach, (i) => !w.water[i]);
+    { dist } = bfs(w, centre, CROP_DRAW.reach, (i: number) => !w.water[i]);
   let land = 0,
     forest = 0,
     meadow = 0;

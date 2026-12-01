@@ -57,7 +57,7 @@ VB.counter(
 // @notstock village.fishing: land, buildings and their records (fields, meadows, a site's timber)
 function nearWater(st: State, house) {
   const w = st.w,
-    { dist } = bfs(w, house, FISH.reach, (j: Job) => passable(w, j));
+    { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j));
   VB.count.fishReach += dist.size;
   for (const t of dist.keys()) {
     if (w.river[t]) continue;
@@ -128,7 +128,7 @@ function toRack(st: State, hh: Household) {
 // The bank nearest the house within FISH.reach walking steps by the sea or a lake of FISH.bigLake tiles or more: {shore, water}, or null.
 function boatShore(st: State, house) {
   const w = st.w,
-    { dist } = bfs(w, house, FISH.reach, (j: Job) => passable(w, j)),
+    { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j)),
     size = lakeSizes(w);
   VB.count.fishReach += dist.size;
   for (const t of dist.keys()) {

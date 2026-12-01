@@ -187,14 +187,14 @@ function siteTerms() {
 // timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
-const siteScore = (st: Pick<State, 'w'>, t, d, k = siteTerms()) =>
+const siteScore = (st: Pick<State, 'w'>, t, d: number, k = siteTerms()) =>
   (k.grain * fertility(st.w, t) * (1 - wetLoss(st.w, t)) * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
   (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED);
 // The one rule for a field's site (Kim, 27 Nov: no difference between a farm head and the village generator): the generator, the
 // editor and a new plot score a field as a head does, d steps from the house out by its gate (sim/layout FIELD_RULE, VB-1951). It reads
 // the world alone (siteScore reads st.w), so a world being generated, with no run yet, is scored the same.
 const TERMS = siteTerms();
-useFieldScore((w: World, t, d) => siteScore({ w }, t, d, TERMS));
+useFieldScore((w: World, t, d: number) => siteScore({ w }, t, d, TERMS));
 // The best farmable tile within reach of the house that the household may take in (its village's outland or wilderness, sim/territory),
 // not on a river, and where farmed land may lie (sim/layout, farmedLand: beside a house, but off the ring round a green and no nearer
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the

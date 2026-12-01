@@ -4,7 +4,8 @@ import type { Field, State } from '../types.ts';
 
 // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
 //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
-const party = (n) => (n === 0 ? null : n > 0 ? { type: 'household', id: n - 1 } : { type: 'village', id: -n - 1 });
+const party = (n: number) =>
+  n === 0 ? null : n > 0 ? { type: 'household', id: n - 1 } : { type: 'village', id: -n - 1 };
 // a pawn owns land only under a title (VB-034: fields split off to an heir with no household yet), and has no code: 0, nobody's
 const code = (p) => (!p || p.type === 'pawn' ? 0 : p.type === 'household' ? p.id + 1 : -p.id - 1);
 const userOf = (st: State, tile) => party(st.owner[tile]);

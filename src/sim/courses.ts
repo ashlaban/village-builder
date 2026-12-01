@@ -1,5 +1,5 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
-import type { Field, Household, State, Job, Farmstead } from '../types.ts';
+import type { Field, Household, State, Farmstead } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
@@ -35,10 +35,10 @@ function restagger(f, key: string) {
     fd.rotation = key;
     fd.step = underCrop(fd) ? R.indexOf(fd.crop) : -1; // -1: placed below
   }
-  const at = (j: Job) => f.fields.filter((q) => q.step === j).length;
+  const at = (j: number) => f.fields.filter((q) => q.step === j).length;
   for (const fd of f.fields) {
     if (fd.step >= 0) continue;
-    const n = R.map((k, j: Job) => at(j)),
+    const n = R.map((k, j: number) => at(j)),
       least = Math.min(...n);
     let i = -1;
     for (let j = 0; j < R.length; j++)
@@ -135,7 +135,7 @@ function joinField(f, fd: Field) {
     if (i < 0) fd.turn = true;
     return;
   }
-  const n = R.map((k, j: Job) => others.filter((q) => q.step === j).length),
+  const n = R.map((k, j: number) => others.filter((q) => q.step === j).length),
     least = Math.min(...n);
   let i = -1;
   for (let j = 0; j < R.length; j++)

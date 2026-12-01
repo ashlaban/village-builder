@@ -78,7 +78,7 @@ const mix = (h) => {
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   return (h ^ (h >>> 16)) >>> 0;
 };
-const unit = (s, i, j) =>
+const unit = (s, i: number, j) =>
   mix(Math.imul(s, 0x9e3779b1) ^ Math.imul(i + 1, 73856093) ^ Math.imul(j + 1, 19349663)) / 4294967296;
 // Likeness, friction and the customs between them (SOCIAL.chemistry): the traits read by index, the customs a byte each (culture's
 // pawn.leans), each custom weighed by 1 − its malleability (LEAN_W, over its sum).
@@ -446,7 +446,7 @@ function talk(st: State, a, b) {
 // Cross words become a quarrel (VB-520; design.md, The twelve traits: temper) at T.quarrel × the two tempers' sum, one draw of the talk
 // stream: both remember it (SOCIAL.memories.quarrel) and it is an event of the record, of i with j where i lives, for the stories to come.
 // Not with a child below the age of account (SOCIAL.account, VB-1106): cross words with one stay cross words, remembered by neither.
-function quarrelMaybe(st: State, i, j) {
+function quarrelMaybe(st: State, i: number, j) {
   if (small(st.pawns[i], st.pawns[j])) return; // no draw
   if (rnd(st.rng.talk) >= T.quarrel * (Traits.of(st, i, 'temper') + Traits.of(st, j, 'temper'))) return;
   remember(st, i, j, 'quarrel');
@@ -565,7 +565,7 @@ function makeRoom(st: State, a) {
   dropPair(st, a, worst);
 }
 // b owes a x rations more (x < 0: a owes b)
-function addGoodwill(st: State, a, b, x) {
+function addGoodwill(st: State, a, b, x: number) {
   if (!Number.isFinite(x) || a === b || !st.pawns[a].alive || !st.pawns[b].alive)
     throw new Error(`goodwill: cannot add ${x} between ${a} and ${b}`);
   if (x === 0) return;

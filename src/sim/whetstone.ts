@@ -140,7 +140,7 @@ const wantsCut = (st: State, hh: Household) => cutWanted(st, hh) && loadOf(hh, W
 const wantsHew = (st: State, hh: Household) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
 // The need of the fair: what a whetstone lacks of the target is worth the kind's customary worth, as iron's (sim/ironwork).
 const worthCtx = { good: null };
-const lack = (due, n) => (due > n ? due - n : 0);
+const lack = (due, n: number) => (due > n ? due - n : 0);
 Rules.contribute({
   rule: 'need',
   source: 'sim/whetstone',

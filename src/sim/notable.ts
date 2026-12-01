@@ -111,7 +111,7 @@ function moveLine(st: State, e, farm) {
 }
 // The events that tell a farm is lived in again, which end a spell of standing empty.
 const SETTLES = new Set(['holds', 'inherited', 'moved', 'cottage', 'left']);
-const whole = (n) => `${n} ${n === 1 ? 'year' : 'years'}`;
+const whole = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`;
 // The history of q = {pawn}, {farm} or {village}, of the kinds whose record names `group` (all kinds without one), newest first: rows
 // {ev, text, note}. A farm's history follows the farm across households: the record names the farm in every event that happened there.
 // A pawn's has what it did and what befell it, in its own words where it has them, and what it took part in as `other` (a child born

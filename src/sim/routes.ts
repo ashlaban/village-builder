@@ -128,7 +128,8 @@ function findRoute(w: World, from, to, maxCost = ROUTE.reach, cls = 0, step = st
     lx = flat ? w.hx[to] - fx : 0,
     ly = flat ? w.hy[to] - fy : 0;
   const off = flat ? STRAIGHT / ((Math.hypot(lx, ly) || 1) * w.HW) : 0; // a world with no tile centres (a test's bare grid) has no line
-  const h = (i) => hexSteps(w, i, to) * lo + (flat ? Math.abs((w.hx[i] - fx) * ly - (w.hy[i] - fy) * lx) * off : 0);
+  const h = (i: number) =>
+    hexSteps(w, i, to) * lo + (flat ? Math.abs((w.hx[i] - fx) * ly - (w.hy[i] - fy) * lx) * off : 0);
   g[from] = 0;
   time[from] = 0;
   prev[from] = -1;
@@ -291,7 +292,7 @@ const kept = (st: State) => st.routeKept || (st.routeKept = { routes: new Map(),
 // The changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
 // so that a route is tested only against the tiles changed near it, and the test grows with the routes, not with the island's changes.
 const CELL = 16;
-const qOf = (cols, i) => {
+const qOf = (cols, i: number) => {
   const y = (i / cols) | 0;
   return (i % cols) - ((y - (y & 1)) >> 1);
 };

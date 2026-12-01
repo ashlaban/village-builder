@@ -5,6 +5,6 @@ import type { World } from '../types.ts';
 // widths 8 and 16 gave at the default hex size R = 28 (Kim, 23 November: the name goes by the flow, not by how wide it is drawn).
 const KIND = { brook: 38, stream: 225 };
 // What the tile card calls the water through tile i, or null.
-const kind = (w: World, i) =>
+const kind = (w: World, i: number) =>
   !w.river[i] ? null : w.river[i] < KIND.brook ? 'Brook' : w.river[i] < KIND.stream ? 'Stream' : 'River';
 export { KIND, kind };

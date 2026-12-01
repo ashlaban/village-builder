@@ -27,7 +27,7 @@ const lv = (hh: Household) =>
   (hh.livelihood = { elite: 0, landed: 0, rent: 0, keep: 0, interest: 0, hours: 0, wages: 0, last: null });
 // A count's next value after a year's measure m: off, it counts the years at or above `in` and turns on at `years` running; on, it counts the
 // years under `out` and turns off at `years` running.
-function step(n, m) {
+function step(n: number, m) {
   const Y = CLASS.years;
   if (n >= Y) return m < CLASS.eliteOut ? (n + 1 >= 2 * Y ? 0 : n + 1) : Y;
   return m >= CLASS.eliteIn ? (n + 1 >= Y ? Y : n + 1) : 0;

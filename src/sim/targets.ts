@@ -105,7 +105,7 @@ made({
 // the target it is a keeping good only (sim/exchange). The term allocates nothing (one context, reused).
 function lackWorth(good: string, heldOf: (hh: Household) => number) {
   const ctx = { good: null },
-    lack = (due, n) => (due > n ? due - n : 0);
+    lack = (due, n: number) => (due > n ? due - n : 0);
   return (st: State, c) => {
     if (c.good.id !== good || !c.hh) return 0;
     const due = target(st, c.hh, good),

@@ -42,7 +42,7 @@ const bandOf = (rows, meets) => 3 - (rows.findIndex(meets) + 1 || rows.length + 
 // The land as it lies before anyone lands: the walk to water is laid (sim/water), nothing else is touched.
 const lay = (w: World) => layWalk(w);
 // Why a farm cannot stand round tile i, or null: the village's own placing, tried on nothing (it writes no world before its finish).
-function why(w: World, i) {
+function why(w: World, i: number) {
   if (!(i >= 0) || w.water[i]) return 'That is water';
   if (w.river[i]) return 'A river runs here';
   if (w.biome[i] !== B.MEADOW)
@@ -55,7 +55,7 @@ function why(w: World, i) {
 // walk: hours one way, name: the source's, well: the band's name of a well there or null, dig: its hours, byWell: whether the
 // fetch reckoned is a well's, the source lying further, srcHours: the day's fetch at the source alone}; wood: {band, n: wooded tiles within
 // woodSteps, steps: to the nearest}; stars: the three bands' sum, 0 to 9}. check: whether a farm's room is tried (why).
-function read(w: World, i, check = true) {
+function read(w: World, i: number, check = true) {
   lay(w);
   const no = check ? why(w, i) : null,
     pass = walkable(w),

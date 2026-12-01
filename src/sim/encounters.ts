@@ -12,12 +12,12 @@ const T = SOCIAL.talk;
 let seen = new Int32Array(1024),
   look = 0;
 const lists = [];
-const fit = (n) => {
+const fit = (n: number) => {
   if (seen.length < n) seen = new Int32Array(2 * n);
 };
 // Up to `sample` of the n pawns in the cell lists `lists` (indexes into `out`), drawn on the talk stream; all of them when there are at
 // most sample + 1. Each drawn pawn not yet seen, not talking this hour (busy[id] === round) and passing ok(near, a, b, lim) goes into `found`.
-function draw(st: State, a: Agent, near, sample, n, busy, round, found, ok, lim) {
+function draw(st: State, a: Agent, near, sample, n: number, busy, round, found, ok, lim) {
   const out = near.out;
   const draws = n <= sample + 1 ? n : sample;
   for (let d = 0; d < draws; d++) {
@@ -37,8 +37,8 @@ function draw(st: State, a: Agent, near, sample, n, busy, round, found, ok, lim)
 }
 // Two pawns i and j by their places in `near` (placeOf's, VB-473: a walker where it has come to along its leg): face to face, within S
 // in x and y; at calling distance, within R.
-const within = (near, i, j, S) => Math.abs(near.x[i] - near.x[j]) < S && Math.abs(near.y[i] - near.y[j]) < S,
-  calling = (near, i, j, R) => (near.x[i] - near.x[j]) ** 2 + (near.y[i] - near.y[j]) ** 2 < R * R;
+const within = (near, i: number, j, S) => Math.abs(near.x[i] - near.x[j]) < S && Math.abs(near.y[i] - near.y[j]) < S,
+  calling = (near, i: number, j, R) => (near.x[i] - near.x[j]) ** 2 + (near.y[i] - near.y[j]) ** 2 < R * R;
 // The cells of `grid` ({cells, size}) about a, into `lists`; their pawns counted.
 function around(grid, near, a) {
   const S = grid.size,
@@ -123,7 +123,7 @@ const ENCOUNTERS = {
   pasture: {
     reach: 120,
     draws: 8,
-    present: (st: State, near) => near.herders.list.map((n) => near.out[n]),
+    present: (st: State, near) => near.herders.list.map((n: number) => near.out[n]),
     sample(st: State, a: Agent, near, busy, round, found) {
       const P = ENCOUNTERS.pasture;
       draw(st, a, near, P.draws, around(near.herders, near, a), busy, round, found, calling, P.reach);
@@ -251,7 +251,7 @@ function outdoors(st: State, placeOf) {
   const cells = new Map(),
     far = new Map(),
     list = [];
-  const put = (m, k, n) => {
+  const put = (m, k, n: number) => {
     const l = m.get(k);
     if (l) l.push(n);
     else m.set(k, [n]);

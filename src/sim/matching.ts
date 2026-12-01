@@ -49,7 +49,7 @@ Rules.declare({ id: 'marriage.means', owner: 'sim/matching', combine: 'product',
 // years of food above the seed for its members and one more (grain, grain in sheaf, meals, the larder, less what is reserved); asked: the
 // rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would marry there (VB-637), whose stakes
 // (a servant's wages, shares paid out) come to the home with them and count as its food: the home holds 1.2 of 1.5 years, portions counted.
-const fig = (n) => (Math.round(Math.max(0, n) * 10) / 10).toString();
+const fig = (n: number) => (Math.round(Math.max(0, n) * 10) / 10).toString();
 function meansOf(st: State, h, ids = NONE) {
   const hh = st.households[h];
   let store = grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh),

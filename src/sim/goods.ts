@@ -182,7 +182,7 @@ function declareGood(spec) {
       cheapest: kinded
         ? Object.freeze(
             spec.kinds
-              .map((k, i) => [rows[k].worth, i, k])
+              .map((k, i: number) => [rows[k].worth, i, k])
               .sort((a, b) => a[0] - b[0] || a[1] - b[1])
               .map((e) => e[2]),
           )
