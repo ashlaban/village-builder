@@ -47,7 +47,6 @@
  "src/sim/hunger.ts": 1,
  "src/sim/ironwork.ts": 1,
  "src/sim/journeys.ts": 5,
- "src/sim/kinds.ts": 5,
  "src/sim/levies.ts": 1,
  "src/sim/lifecycle.ts": 1,
  "src/sim/loans.ts": 7,
