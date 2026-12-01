@@ -180,7 +180,7 @@ const unit = (x: number) => Math.max(-1, Math.min(1, x));
 const DAYWORK = GOODWILL.hour * 8; // a day's work in rations (the worth table's: 3)
 // The need member p of household hh sees in task j (n): 1 when j has a deadline today (`late`) or a window closing within
 // VOICE.closing days, or a member of its household went hungry yesterday; GIVE.open when j is merely open; 0 for no task.
-function needOf(st: State, hh: Household, j: Job, c = cal(st.t)) {
+function needOf(st: State, hh: Household, j: Job | undefined, c = cal(st.t)) {
   if (!j) return 0;
   if (KINDS[j.kind].late) return 1;
   const end = windowEnd(st, j, c);
@@ -236,7 +236,7 @@ function gives(st: State, hh: Household, p: Pawn, j: Job, view = false) {
   return true;
 }
 // Does member p comply with a demand of task j (J + GIVE.press > 0); and would it take a levied leg of task j (J < −GIVE.hold).
-const complies = (st: State, hh: Household, p: Pawn, j: Job) =>
+const complies = (st: State, hh: Household, p: Pawn, j: Job | undefined) =>
   (judgement(st, hh, p, needOf(st, hh, j)) ?? 0) + GIVE.press > 0;
 const takes = (st: State, hh: Household, p: Pawn, j: Job) =>
   (judgement(st, hh, p, needOf(st, hh, j)) ?? 0) < -GIVE.hold;

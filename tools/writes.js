@@ -163,6 +163,7 @@ const HINTS = {
     lists: 'plan.day',
     fits: 'plan.day',
     ctx: 'plan.day',
+    day: 'plan.day', // dayIn's: the household's day a verb's check found
   }, // VB-470: today's lent hands; the morning's asks
   'sim/territory': { o: 'local' },
   'sim/stores': { x: 'household.totals[]|village.totals[]' }, // a dispute tally of one pass; a year's total (VB-1910)

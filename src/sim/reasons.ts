@@ -148,7 +148,7 @@ function reasonOf(st: State, id: number) {
     }
     const list = plan && plan.day && plan.day.lists[id],
       i = list ? list.indexOf(j.key) : -1,
-      place = i >= 0 ? { at: i, of: list.length } : undefined;
+      place = list && i >= 0 ? { at: i, of: list.length } : undefined;
     if (owner.type === 'village')
       return { by: 'village', ...(head !== null && place ? { head, place } : {}), why: why || null };
     if (!place) return { by: played && unplanned(st, id) ? 'player' : 'self', why: why || 'taken without the plan' };

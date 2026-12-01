@@ -174,7 +174,7 @@ function pastLevy(st: State, hh: Household, p: Pawn, levied: boolean) {
     day = plan && plan.day,
     list = day && day.lists[p.id],
     fits = day && day.fits && day.fits[p.id];
-  if (list && fits) for (let i = 0; i < list.length; i++) if (fits[i] !== null && fits[i] < 0) out.add(list[i]);
+  if (list && fits) for (let i = 0; i < list.length; i++) if ((fits[i] ?? 0) < 0) out.add(list[i]);
   return out;
 }
 function explainIdle(st: State, id: number) {
