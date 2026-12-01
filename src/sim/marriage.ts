@@ -449,8 +449,11 @@ function meansShort(st: State, o: Offer) {
 // answers as that one's spokesman: a `Side` answer, or the one to marry where no other speaks for it.
 const sideOf = (a) => (a.key.startsWith('man') ? 'man' : a.key.startsWith('woman') ? 'woman' : null);
 const speaks = (o: Offer, a) => a.key.endsWith('Side') || !o.answers.some((b) => b.key === a.key + 'Side');
-const speakerOf = (o: Offer, side) =>
-  (o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side)).by;
+const speakerOf = (o: Offer, side) => {
+  const a = o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side);
+  if (!a) throw new Error(`sim/marriage: offer ${o.id} has no answer for the ${side}`);
+  return a.by;
+};
 // The score of offer o as the spokesman of `side` reads it (plan VB-682, 4.1): the same terms, his own opinion of the other side's
 // spokesman, and the fancy drawn at the asking for the side that asked, the noise at its mean for the side that answers.
 function readBy(st: State, o: Offer, side: string | null) {

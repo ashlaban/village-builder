@@ -267,7 +267,7 @@ function askFor(st: State, id: number, at: number | null = null) {
   if (Number.isInteger(p.ask)) {
     const o = st.offers.find((x) => x.id === p.ask),
       why = o ? staleWhy(st, o) : null;
-    if (why) conclude(st, o, why);
+    if (o && why) conclude(st, o, why);
     return 'held';
   }
   if (!authored(st, id)) chooseWish(st, id);
