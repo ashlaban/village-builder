@@ -47,7 +47,7 @@ function planView(st: State, id: number) {
     hid = st.pawns[id].household,
     js = hid === null ? null : st.jobsBy.get(`household:${hid}`),
     done = pp.day === today(st) ? pp.done : [];
-  const posted = (k) => {
+  const posted = (k: string) => {
     if (js) for (const j of js) if (j.kind === k) return true;
     return false;
   };

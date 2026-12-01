@@ -51,7 +51,7 @@ function agentWhy(st: State, body: number, actor: number) {
 }
 // The procedure a body settles a kind of question by: its practice of deciding where the kind reads one (procedureOf(st, body): a case,
 // by "Who judges a case", VB-315), else the kind's default.
-const procedureFor = (st: State, body, kind: string) =>
+const procedureFor = (st: State, body: number | null, kind: string) =>
   KINDS[kind].procedureOf ? KINDS[kind].procedureOf(st, body) : KINDS[kind].procedure;
 // A tie (two options with equal support where one must be chosen) goes to the presiding pawn, else the question's fallback.
 function escalate(st: State, q, K) {
