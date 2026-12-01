@@ -72,7 +72,7 @@ const fieldJob = (f: Farmstead, fd: Field, k) => {
 // normal crop is the crop's yield (CROPS yield) times SIZE.normal, what a field of middling fertility, soil and tilth gives in an
 // ordinary year. The carrying goes by loads already (haul).
 const SIZE = Object.freeze({ normal: 1, range: Object.freeze([0.5, 1.5]) });
-const sized = (crop, k, n: number) =>
+const sized = (crop: string, k, n: number) =>
   Math.round(
     (CROPS[crop].hours[k] ?? HOURS[k]) *
       Math.min(SIZE.range[1], Math.max(SIZE.range[0], n / (CROPS[crop].yield * SIZE.normal))) *

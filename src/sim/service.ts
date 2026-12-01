@@ -92,7 +92,7 @@ function familyOf(st: State, id: number) {
   return out;
 }
 // The family of id moves to household target (the move command, VB-822): id first, then the spouse with the minor children who follow.
-function moveFamily(st: State, id: number, target, reason) {
+function moveFamily(st: State, id: number, target, reason: string) {
   const fam = familyOf(st, id),
     sp = fam.length > 1 && fam[1] === spouseOf(st, id) ? fam[1] : null,
     kids = fam.slice(sp === null ? 1 : 2),
@@ -206,7 +206,7 @@ const careHome = (st: State, o: Offer) => {
 };
 // Relative q fit to come for `kind`, as its chooser finds it (careForOrphans: free; takeIn: unfit null, its home keeping two grown
 // members, or holding no fields)
-const fitToCome = (st: State, q, kind) => {
+const fitToCome = (st: State, q, kind: string) => {
   if (kind === 'guardian') return free(st, q);
   if (unfit(st, q) !== null) return false;
   const from = st.households[q.household];
@@ -225,7 +225,7 @@ function kinRefusal(st: State, head, asker) {
   return null;
 }
 // Why relative q would refuse to come to household hh for `kind`, or null: 'not free' or 'enemy'
-function relativeRefusal(st: State, q, hh: Household, kind) {
+function relativeRefusal(st: State, q, hh: Household, kind: string) {
   if (!fitToCome(st, q, kind)) return 'not free';
   return hh.members.some((id) => adult(st.pawns[id]) && enemies(st, q.id, id)) ? 'enemy' : null;
 }
@@ -239,7 +239,7 @@ function careHolders(st: State, o: Offer) {
     return p.alive && (p.age >= 18 || (id === hh.holder && p.age >= SOCIAL.account));
   });
 }
-const careMemory = (st: State, o, key, holders = careHolders(st, o)) => {
+const careMemory = (st: State, o, key: string, holders = careHolders(st, o)) => {
   if (!st.pawns[o.to].alive) return;
   for (const id of holders) if (id !== o.to) remember(st, id, o.to, key);
 };
@@ -356,7 +356,7 @@ Offers.basis('care', {
 });
 // Pawn `from` makes the care offer of `kind` to pawn `to`, due at once: 'yes', 'no' (or it could not be made) or 'open' (a played pawn
 // has yet to answer), read from the state it left
-function askCare(st: State, from, to, kind, household, why = null) {
+function askCare(st: State, from, to, kind: string, household, why = null) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',
@@ -371,7 +371,7 @@ function askCare(st: State, from, to, kind, household, why = null) {
 }
 // Household hh's holder goes to kin who hold its farm in trust (goToKin, sim/trust: it asks each kin head in turn, the basis care, kind
 // trust): 'yes', 'no' or 'open' (a played head has still to answer)
-function askTrust(st: State, hh: Household, why, ward = null) {
+function askTrust(st: State, hh: Household, why: string, ward = null) {
   const args = { why, ...(ward !== null ? { ward } : {}) };
   if (issue(st, { actor: hh.holder, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true) return 'no';
   if (trustOf(st, hh.id)) return 'yes';
@@ -452,7 +452,7 @@ const handsPerField = (st: State, hh: Household) => hands(st, hh) / fieldsOf(st,
 // ---- the servant's wage (VB-637; design.md, Marriage, nursing and growth: The portion; Exchange, Obligations) ----
 // A household below its floor (its seed and HELP.floorDays of food: what it keeps back from any gift) could not pay a wage.
 const belowFloor = (st: State, hh: Household) => Stores.grainOf(hh) < floorOf(st, hh);
-const party = (kind, id: number) => ({ kind, id });
+const party = (kind: string, id: number) => ({ kind, id });
 VB.counter(
   'wagesWeighed',
   'Members of the households weighed for a servant who has served a year, owed its wage at the moving round (sim/service, ' +

@@ -202,7 +202,7 @@ function landStep(st: State, plan, f: Farmstead, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st: State, plan, f: Farmstead, hh: Household, what, built) {
+function landBy(st: State, plan, f: Farmstead, hh: Household, what: string, built) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
@@ -251,7 +251,7 @@ function setTarget(st: State, id: number, store, n: number) {
   chosenTargets(plan);
 }
 // The tile of the next field or meadow (`what`) becomes `tile`, or none (-1): the land step takes it when the household wants one.
-function nameTile(st: State, id: number, what, tile: number) {
+function nameTile(st: State, id: number, what: string, tile: number) {
   st.plans.households.get(id).tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
@@ -271,7 +271,7 @@ function holdProject(st: State, id: number, on) {
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
 // the tile, and the tile's check (fieldWhy, meadowWhy: claims, reach, the farm's block). For every head, beside any other project
 // (VB-1651, VB-1668): whether a head begins one beside another is its own rule's (the land step).
-function landWhy(st: State, hh: Household, what, tile: number) {
+function landWhy(st: State, hh: Household, what: string, tile: number) {
   if (what !== 'field' && what !== 'meadow') return `there is no land project ${what}`;
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
@@ -282,7 +282,7 @@ function landWhy(st: State, hh: Household, what, tile: number) {
 // The new field or meadow begun on `tile` (sim/fields' beginField, sim/meadows' beginMeadow: staked, or a stake contested), its project
 // plan made (marked `side` by makeProject when begun beside another of its kinds, VB-1668); the plan's named tile used. Nothing is
 // begun when a contest is lost.
-function beginLand(st: State, hh: Household, what, tile: number) {
+function beginLand(st: State, hh: Household, what: string, tile: number) {
   const f = st.farmsteads[hh.farmstead],
     p = what === 'field' ? beginField(st, f, hh, tile) : beginMeadow(st, f, hh, tile);
   if (!p) return;
@@ -377,7 +377,7 @@ const farmOf = (st: State, c) => {
     ? null
     : `the household has no farm of its own`;
 };
-const landWhat = (what) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
+const landWhat = (what: string) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
 // The tile a land project `what` is begun on: args.tile, else the tile the plan names, else the holder's own pick (-1: none).
 function landTile(st: State, hh: Household, args) {
   if (Number.isInteger(args.tile)) return args.tile;

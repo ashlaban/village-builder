@@ -35,7 +35,7 @@ function remove(st: State, plan) {
 // landProject (not a plot's nor a cottage's) has: then it is marked `side` and its jobs are keyed apart by its id (VB-1651, VB-1668).
 // A household with one such plan at a time, or plans of kinds of their own, keeps its keys. A few plans of a few steps.
 const posted = (what: string) => what !== 'plot' && what !== 'cottage';
-function besideKind(st: State, id: number, what, steps) {
+function besideKind(st: State, id: number, what: string, steps) {
   if (!posted(what)) return false;
   for (const p of projectsOf(st, 'household', id))
     if (posted(p.what) && p.steps.some((x) => steps.some((s) => s.kind === x.kind))) return true;

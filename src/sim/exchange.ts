@@ -395,7 +395,7 @@ const needCtx = { hh: null, good: null, n: 0, kept: 0 }; // reused, so needValue
 // What n quanta of a good are worth to household hh now, in rations of its welfare (n below 0: what giving them up costs it, as a negative);
 // kept: the customary worth of the keeping goods it already holds to pass on. The greater of its need and, taking a keeping good, its
 // worth as one.
-function needValue(st: State, hh: Household, good, n: number, kept = 0) {
+function needValue(st: State, hh: Household, good: string, n: number, kept = 0) {
   const g = Goods.goodOf(good);
   needCtx.hh = hh;
   needCtx.good = g;
@@ -478,7 +478,7 @@ function spares(st: State, hh: Household, kind) {
     has && (kind === 'cow' ? cows - 1 : cows) >= 1 && hh.hay >= winterNeed(st, hh) - HERD.hay[kind] * HERD.stallDays
   );
 }
-const worthOf = (kind) => Norms.norm('worth', 'cattle/' + kind); // the one table of customary worth (VB-299)
+const worthOf = (kind: string) => Norms.norm('worth', 'cattle/' + kind); // the one table of customary worth (VB-299)
 VB.counter(
   'cowSeek',
   "Households of its village weighed by a household's open want of a cow, on its planning day (sim/exchange; VB-390)",
@@ -515,7 +515,7 @@ const open = (w) => {
 };
 // At each review of the household's standing plan (sim/plans): the want made or dropped by cowWanted; a giver that can no longer spare its
 // animal let go; on its planning day (why 'day'), an open want looks for a deal.
-function reviewWant(st: State, plan, hh: Household, why) {
+function reviewWant(st: State, plan, hh: Household, why: string) {
   if (!cowWanted(st, hh)) {
     if (plan.want) plan.want = null;
     return;

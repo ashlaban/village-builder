@@ -361,7 +361,7 @@ function standing(
   rand: () => number,
   gen,
   sizes,
-  scenario,
+  scenario: string,
   seedNum: number,
   byHand = null,
   people = null,
@@ -578,7 +578,7 @@ function makeState(
   farmsteads,
   villages,
   used,
-  scenario,
+  scenario: string,
   t0 = springStart ? SPRING : START,
 ): State {
   seal();
@@ -903,7 +903,7 @@ function seed(w: World, seedNum: number, scenario = 'founders', places = null, o
     springStart = false;
   }
 }
-function seedAt(w: World, seedNum: number, scenario, opts) {
+function seedAt(w: World, seedNum: number, scenario: string, opts) {
   const st =
     scenario === 'heirs'
       ? seedHeirs(w, seedNum)

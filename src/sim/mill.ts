@@ -308,7 +308,7 @@ function ground(st: State, hh: Household, fac) {
   return n;
 }
 const flourLow = (st: State, hh: Household) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
-const carried = (K, key: string, words, look) =>
+const carried = (K, key: string, words: string, look) =>
   M_sim_methods.carry(K, key, {
     look,
     words,

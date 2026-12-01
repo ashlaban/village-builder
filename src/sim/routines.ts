@@ -173,7 +173,7 @@ const LAYOUTS = {
   },
 };
 // Why the actor may not act for village `vid` on routine `what`, or null: he is its alderman, at home, and its meeting chose the routine.
-function routineWhy(st: State, c, what) {
+function routineWhy(st: State, c, what: string) {
   const vid = c.target,
     plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined;
   if (!plan) return `village ${vid} has no plan`;

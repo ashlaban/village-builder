@@ -163,7 +163,7 @@ function close(st: State, o: Obligation, status: string) {
   unindex(st, 'creditor', o.creditor, o.id);
 }
 // Told once in the record, at the pawn who is a party to it (the creditor first), at the household that is.
-function tell(st: State, o: Obligation, text) {
+function tell(st: State, o: Obligation, text: string) {
   const pawn = o.creditor.kind === 'pawn' ? o.creditor.id : o.debtor.kind === 'pawn' ? o.debtor.id : null,
     body = [o.debtor, o.creditor].find((x) => x.kind === 'household'),
     place = body ? atHousehold(st, st.households[body.id]) : {};
@@ -265,13 +265,13 @@ function fulfil(st: State, id: number, n: number, why, goods = null) {
 // What follows a part delivered of a kind's obligation, contributed at load by the module whose rule it is: f(st, o, n, why), after the
 // part is booked (sim/enforcement: a debt's day worked is booked against its loan). Code, never saved state.
 const PAID: Record<string, ((st: State, o: any, n: number, why?: any) => void)[]> = {};
-function onPaid(kind, f) {
+function onPaid(kind: string, f) {
   (PAID[kind] || (PAID[kind] = [])).push(f);
 }
 // What follows a lapse of a kind's obligation, contributed at load by the module whose rule it is: f(st, o), after it is closed
 // (sim/enforcement: a loan's case is dropped, its days owed lapse). Code, never saved state.
 const LAPSED: Record<string, ((st: State, o: any) => void)[]> = {};
-function onLapsed(kind, f) {
+function onLapsed(kind: string, f) {
   (LAPSED[kind] || (LAPSED[kind] = [])).push(f);
 }
 // A loan defaulted is extended (VB-315, sim/enforcement): overdue again, falling due once more at `due`, and defaulted if unpaid there.
@@ -341,7 +341,7 @@ function forgive(st: State, id: number, by, n = null) {
 }
 // What is left of obligation id, or n of it (VB-1769: a day of a levy breached), can no longer be paid or claimed (why: 'the one owed
 // has died'). A part is struck without a line of the record: its caller tells it.
-function lapse(st: State, id: number, why, n = null) {
+function lapse(st: State, id: number, why: string, n = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to lapse';

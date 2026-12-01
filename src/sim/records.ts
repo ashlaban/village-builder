@@ -132,7 +132,7 @@ const atFarm = (f) => ({ household: f.household, farm: f.id, village: f.village 
 // A line of the village log: its event goes on the record, and the log is a view of the record (sim/notable, villageLog; VB-099).
 // Every line names its event (tests/record.js checks each call), or false when another call records the same happening. It gives the
 // event's position on the record, or -1.
-const log = (st: State, text, ev) => {
+const log = (st: State, text: string, ev) => {
   if (ev === undefined) throw new Error(`log without an event: ${text}`);
   if (!ev) return -1;
   record(st, { ...ev, text: ev.text !== undefined ? ev.text : text });
@@ -547,7 +547,7 @@ const practice = (st: State, settlementId) => {
 const farmPractice = (st: State, f: Farmstead) => practice(st, f.village);
 // An event of pawn id in its own words: one event on the record, and its position on the pawn (VB-199). With `false` for ev another
 // call records the happening, and this is the pawn's own telling of it (`self`), which only the pawn's life reads.
-function personEvent(st: State, id, kind: string, text, ev = {}) {
+function personEvent(st: State, id, kind: string, text: string, ev = {}) {
   record(
     st,
     ev
