@@ -1109,6 +1109,31 @@ export interface PlanBase {
   year: RecordStep[];
   ahead: RecordStep[];
 }
+// What sim/outlook reckons (@state plan.outlook): its intakes summed by what and frame season, and what a plan by hand leaves out.
+export type IntakeRow = { what: string; season: number; n: number };
+export type LeftOut = { good: string; what: string; tile?: number; crop?: string; n: number };
+// A supply as plan.outlook holds it (sim/outlook, @state plan.outlook).
+export type Supply = {
+  own: number;
+  with: number;
+  lo?: number;
+  mid?: number;
+  hi?: number;
+  state: string;
+  season: number | null;
+  seasons: number[];
+  parts: {
+    store: number;
+    need: number[];
+    intakes: IntakeRow[];
+    spoilt: number;
+    share?: number;
+    target?: number;
+    lying?: { n: number; lost: number };
+    left?: LeftOut[];
+  };
+};
+export type Outlook = { year: number; season: number; day: number; food: Supply; fuel: Supply; hay: Supply };
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
 export interface HouseholdPlan extends PlanBase {
@@ -1122,7 +1147,7 @@ export interface HouseholdPlan extends PlanBase {
   build: { tile: number; kind: string | null } | null;
   budget: Budget | null;
   fit: Fit | null;
-  outlook: any;
+  outlook: Outlook | null;
   weighed: Record<string, number> | null;
   grants: any;
   placed: any;
