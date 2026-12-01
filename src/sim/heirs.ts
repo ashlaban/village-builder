@@ -258,7 +258,7 @@ function transfer(st: State, hh: Household, heir, reason, from = null) {
   st.visualDirty = true;
 }
 // Whether households a's and b's villages lie within walking reach of each other (VB-290).
-const reachable = (st: State, a, b) =>
+const reachable = (st: State, a: Household, b) =>
   byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
 // The smallest undissolved household of the village, or of the nearest village by walking hours when it has none (VB-290); with none
 // within walking reach, null: nobody is sent over the sea (VB-436), until slice 10's boats.

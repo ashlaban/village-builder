@@ -423,7 +423,7 @@ function talk(st: State, a, b) {
     oj = touch(st, j, i);
   if (kind === 'crossWords') quarrelMaybe(st, i, j);
   else if (kind === 'goodTalk') emit(st, 'goodTalk', { a: i, b: j, oa: oi, ob: oj }); // two who like each other may court (sim/courting)
-  const show = (g, other, o) => {
+  const show = (g: Agent, other, o) => {
     const s = g.talk || (g.talk = {});
     s.with = other;
     s.kind = kind;

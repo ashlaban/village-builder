@@ -81,7 +81,7 @@ function feature(ctx) {
 function age(ctx) {
   if (ctx.fresh) return ['Nygården', 'Nybygget'];
   const n = ctx.f.fields.length,
-    others = (ctx.farms || []).filter((g) => g !== ctx.f).map((g) => g.fields.length);
+    others = (ctx.farms || []).filter((g: Farmstead) => g !== ctx.f).map((g: Farmstead) => g.fields.length);
   const most = others.length && others.every((k) => k < n),
     least = others.length && others.every((k) => k > n);
   return [...(most ? ['Storgården'] : []), ...(least ? ['Lillgården'] : []), 'Gammelgården'];

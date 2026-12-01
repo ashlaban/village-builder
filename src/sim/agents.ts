@@ -101,7 +101,7 @@ function idle(st: State, a: Agent, until) {
 // the talk is where it was going, and a walk let go of has nowhere left to go; a walk to a place the pawn chose is not broken off.
 // @state agent.errand: true from the verb `walkTo` to a place (not a stroll, `near`) until the pawn's next walk or its release, else
 //   absent: the walk is to somewhere of its own choosing. Written here only (walkTo, release); plain data, saved.
-function haltForTalk(st: State, g, until) {
+function haltForTalk(st: State, g: Agent, until) {
   if (g.path && g.errand) return;
   if (!g.inside && !g.job && unbound(g) && g.occasion === null) {
     if (g.path) halt(st, g);

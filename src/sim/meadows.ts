@@ -302,7 +302,7 @@ const HAY_WEATHER = [
   [1, 'wet', 0.15],
 ];
 // Mown: the meadow holds its year's hay, by site and its reading of the seasons.
-function mowDone(st: State, m, c: Cal) {
+function mowDone(st: State, m: Meadow, c: Cal) {
   m.stage = 'mown';
   m.mown = c.day;
   m.held = Math.round(HAY * m.fert * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
@@ -310,7 +310,7 @@ function mowDone(st: State, m, c: Cal) {
 // Carried home: the hay goes into the household's barn; once the farm's hay is in, the log says how it stands for the winter.
 // Hay is carried by the load (sim/carts): what a pawn takes of the meadow's lying hay, as a load in rations (TRAVEL.hay units of hay a
 // ration: `cap` is the back's or a cart's); the meadow is aftermath once its last hay is taken.
-function hayLoad(m, cap) {
+function hayLoad(m: Meadow, cap) {
   const take = Math.min(m.held, cap * TRAVEL.hay, TRAVEL.hayCart);
   m.held -= take;
   if (m.held <= 1e-9) {
@@ -320,7 +320,7 @@ function hayLoad(m, cap) {
   return take / TRAVEL.hay;
 }
 // A load of hay set down by a carrier released on the road (VB-581) lies in the mown meadow for the next hand.
-function hayLaid(m, n) {
+function hayLaid(m: Meadow, n) {
   m.held += n * TRAVEL.hay;
   m.stage = 'mown';
 }

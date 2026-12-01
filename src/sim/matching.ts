@@ -165,7 +165,7 @@ const nearTerm = (st: State, a: number | null, b: number | null) =>
   a === null || b === null ? 0 : MARRIAGE.sameVillage * Math.exp(-hoursBetween(st, a, b) / MARRIAGE.nearHours);
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.
-function matchScore(st: State, m: Pawn, f, noise, widowed) {
+function matchScore(st: State, m: Pawn, f: Pawn, noise, widowed) {
   const gw = widowed ? MARRIAGE.widowedGapWeight : MARRIAGE.gapWeight;
   return (
     -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw +
@@ -286,7 +286,7 @@ function matchRules(st: State) {
     return cu.residence === 'husband' ? m.household : f.household;
   };
   // The master's house is no home for a couple (VB-634): where the home would be one a spouse serves in, there is none.
-  const homeFor = (m: Pawn, f, cu, pm?, pf?) => {
+  const homeFor = (m: Pawn, f: Pawn, cu, pm?, pf?) => {
     const h = homeBy(m, f, cu, pm, pf);
     return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
   };

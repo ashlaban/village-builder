@@ -74,7 +74,7 @@ function merge(st: State, herd: Herd, hh: Household) {
   herd.herder = null;
 }
 const count = (hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs);
-const sameFarm = (a, b) => a.farmstead !== null && a.farmstead === b.farmstead;
+const sameFarm = (a: Household, b) => a.farmstead !== null && a.farmstead === b.farmstead;
 // Hay that goes with animals from `from` to `to`: in the barn it was in, a load lying there for `to` to fetch (sim/lying, the kind
 // fetchHay), or straight into `to`'s barn when both live on one farm.
 function leaveHay(st: State, from, to, hay) {
