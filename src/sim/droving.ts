@@ -48,10 +48,10 @@ function unlist(st: State, herd: Herd) {
   if (!st.herdsAway.length) delete st.herdsAway;
 }
 // A herd of `to`'s of the species standing at farm `at`, made when there is none.
-function awayHerd(st: State, to, species: string, at: number) {
+function awayHerd<S extends Herd['species']>(st: State, to: Household, species: S, at: number) {
   for (const id of away(st)) {
     const hd = st.herds[id];
-    if (hd.household === to.id && hd.species === species && hd.at === at) return hd;
+    if (hd.household === to.id && hd.species === species && hd.at === at) return hd as Extract<Herd, { species: S }>;
   }
   const herd = makeHerd(st, to, species);
   to.herds.splice(to.herds.indexOf(herd.id), 1); // not by its farm: listed away, not by the household
@@ -60,11 +60,12 @@ function awayHerd(st: State, to, species: string, at: number) {
 }
 // The animals of `herd` join `hh`'s own herd of the species (made when it has none), and `herd` is emptied (kept with household null).
 function merge(st: State, herd: Herd, hh: Household) {
-  const dest = herdOf(st, hh, herd.species) || makeHerd(st, hh, herd.species);
   if (herd.species === 'cattle') {
+    const dest = herdOf(st, hh, 'cattle') || makeHerd(st, hh, 'cattle');
     dest.head.push(...herd.head);
     herd.head = [];
   } else {
+    const dest = herdOf(st, hh, 'sheep') || makeHerd(st, hh, 'sheep');
     dest.ewes += herd.ewes;
     dest.rams += herd.rams;
     dest.lambs += herd.lambs;
@@ -114,31 +115,35 @@ function passHerds(st: State, from: Household, to) {
 // (Norms.norm). The old household is left a cow and its winter's hay (what the herd that stays eats over the stall period); the hay it
 // holds above that goes with the animal, up to the animal's own winter need, left lying in its barn for the new household to fetch.
 const cowsOf = (st: State, hh: Household) =>
-  herdsOf(st, hh).reduce((n, hd) => n + (hd.head ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
+  herdsOf(st, hh).reduce((n, hd) => n + ('head' in hd ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
 // Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps a cow and its winter hay; true when moved.
 // It is `to`'s at once and stands at `hh`'s farm until led home; `led`: a member of `to` has led it home already (the kind `lead`).
-function giveAnimal(st: State, hh: Household, to, kind: string, led?) {
+function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?: boolean) {
   const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
   if (!src) return false;
-  const idx = kind === 'ewe' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
+  const idx = src.species === 'sheep' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
   if (idx < 0) return false;
   const need = HERD.hay[kind] * HERD.stallDays;
   if ((kind === 'cow' ? cowsOf(st, hh) - 1 : cowsOf(st, hh)) < 1 || hh.hay < winterNeed(st, hh) - need) return false;
-  const species = kind === 'ewe' ? 'sheep' : 'cattle',
-    home = led || sameFarm(hh, to) || hh.farmstead === null;
-  const dest = home ? herdOf(st, to, species) || makeHerd(st, to, species) : awayHerd(st, to, species, hh.farmstead);
-  if (kind === 'ewe') {
+  const home = led || sameFarm(hh, to) || hh.farmstead === null,
+    destOf = <S extends Herd['species']>(species: S) =>
+      home ? herdOf(st, to, species) || makeHerd(st, to, species) : awayHerd(st, to, species, hh.farmstead);
+  // an animal marked for slaughter may be the one that went: the cull list names only animals still there (as sim/byre's tidy)
+  if (src.species === 'sheep') {
+    const dest = destOf('sheep');
     src.ewes--;
     dest.ewes++;
-  } else dest.head.push(...src.head.splice(idx, 1));
-  // an animal marked for slaughter may be the one that went: the cull list names only animals still there (as sim/byre's tidy)
-  const left = { ewe: src.ewes, ram: src.rams, lamb: src.lambs };
-  if (kind === 'ewe')
+    const left = { ewe: src.ewes, ram: src.rams, lamb: src.lambs };
     for (const e of src.cull) {
       e.lot = Math.min(e.lot, left[e.sheep]);
       left[e.sheep] -= e.lot;
     }
-  src.cull = src.cull.filter((e) => (kind === 'ewe' ? e.lot > 0 : src.head.some((h) => h.id === e.head)));
+    src.cull = src.cull.filter((e) => e.lot > 0);
+  } else {
+    const dest = destOf('cattle');
+    dest.head.push(...src.head.splice(idx, 1));
+    src.cull = src.cull.filter((e) => src.head.some((h) => h.id === e.head));
+  }
   const hay = Math.min(Math.round(need), Math.floor(hh.hay - winterNeed(st, hh))); // winterNeed is now the herd that stays
   if (hay > 0) {
     hh.hay -= hay;

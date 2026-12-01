@@ -310,7 +310,10 @@ const WINTER = { ice: 1, marsh: 1.5, snow: 1.3, soft: 1.3, near: 3 };
 const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2 };
 const HERD = {
   hayLoss: [0.05, 0.25, 0.5], // annual barn losses by winters of need held (VB-159)
-  hay: { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 },
+  hay: { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 } as Record<
+    string,
+    number
+  >,
   stall: [32, 5],
   stallDays: 21,
   springDay: 2,
@@ -339,12 +342,15 @@ const HERD = {
   countDay: 31,
   // margins by the village's custom `stocking` (VB-711): the count keeps the animals whose winter's need times the margin the hay covers;
   // over 1 keeps a reserve, under 1 expects the hay stretched (the cost falls on the lean days and starvation, as built)
-  margins: { hay: 1.1, herd: 0.8 },
-  old: { cow: 12, ox: 12, bull: 10 },
+  margins: { hay: 1.1, herd: 0.8 } as Record<string, number>,
+  old: { cow: 12, ox: 12, bull: 10 } as Record<string, number>,
   oldEwe: 1 / 7,
-  meat: { cow: 15, ox: 18, bull: 18, heifer: 10, steer: 10, calf: 5, ewe: 3, ram: 3, lamb: 1.5 },
+  meat: { cow: 15, ox: 18, bull: 18, heifer: 10, steer: 10, calf: 5, ewe: 3, ram: 3, lamb: 1.5 } as Record<
+    string,
+    number
+  >,
   fodder: [0.5, 0.15, 0.03],
-  slaughter: { cattle: 3, sheep: 1 },
+  slaughter: { cattle: 3, sheep: 1 } as Record<string, number>,
   freshDays: 3,
   saltDays: 48,
   smokeDays: 24,

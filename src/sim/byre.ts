@@ -1,6 +1,19 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
 import type { JobKind, Post } from './kinds.ts';
-import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
+import type {
+  Household,
+  State,
+  Job,
+  Agent,
+  Farmstead,
+  Herd,
+  CattleHerd,
+  SheepHerd,
+  Beast,
+  Sheep,
+  CattleCull,
+  SheepCull,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -48,7 +61,12 @@ const stallLeft = (c: Cal) =>
 const ANIMAL = { none: 1.5 };
 // A lot of sheep marked for slaughter stands as at most this many slaughter jobs at once, each of one animal (VB-1682).
 const SLAUGHTER = { atOnce: 6 };
-function headsOf(st: State, hh: Household, good) {
+// An entry of `animals`: a head of cattle, or the sheep of a kind (n of them); its hay a stall day and room in the byre, of one, and
+// its value to the household.
+type AnimalRef =
+  { herd: CattleHerd; head: Beast; sheep?: undefined } | { herd: SheepHerd; sheep: Sheep; head?: undefined };
+type Animal = AnimalRef & { n: number; hay: number; room: number; value: number };
+function headsOf(st: State, hh: Household, good: { kind: string; subtype?: string }) {
   let n = 0;
   for (const id of hh.herds) {
     const hd = st.herds[id];
@@ -91,14 +109,14 @@ Rules.contribute({
   },
 });
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
-const marked = (herd, head) => (herd.cull || []).some((e) => e.head === head.id);
+const marked = (herd: CattleHerd, head: Beast) => (herd.cull || []).some((e) => e.head === head.id);
 // The breeding male a farm relies on: the youngest bull of a year or more within reach not already marked for slaughter (an older one
 // goes once a young one can follow it), and whether another farm's ram, or a second ram of the herd, is within reach.
-function keptBull(st: State, house) {
+function keptBull(st: State, house: number) {
   const live = bullsNear(st, house, 1).filter((b) => !marked(b.herd, b.head));
   return live.sort((a, b) => b.head.born - a.head.born || a.head.id - b.head.id)[0] || null;
 }
-const otherRam = (st: State, herd, house) =>
+const otherRam = (st: State, herd: Herd, house: number) =>
   st.herds.some(
     (hd) =>
       hd !== herd &&
@@ -113,7 +131,7 @@ const otherRam = (st: State, herd, house) =>
 // ewes, heifer calves, bull calves, heifers, steers, cows (oldest first), the bull the farms rely on, the only ram in reach, oxen last.
 function animals(st: State, hh: Household, all = false) {
   // all: those marked for slaughter too
-  const out = [],
+  const out: Animal[] = [],
     house = houseOf(st, hh),
     H = HERD.hay,
     bull = keptBull(st, house);
@@ -121,13 +139,15 @@ function animals(st: State, hh: Household, all = false) {
     if (herd.species === 'cattle') {
       for (const h of herd.head) {
         if (!all && marked(herd, h)) continue;
-        let v = {
-          calf: h.sex === 'f' ? 3 : 3.5,
-          heifer: 4,
-          steer: 4.5,
-          cow: 5 + Math.max(0, 12 - years(st, h)) / 20,
-          ox: 7,
-        }[h.kind];
+        let v = (
+          {
+            calf: h.sex === 'f' ? 3 : 3.5,
+            heifer: 4,
+            steer: 4.5,
+            cow: 5 + Math.max(0, 12 - years(st, h)) / 20,
+            ox: 7,
+          } as Record<string, number>
+        )[h.kind];
         if (h.kind === 'bull') v = bull && bull.head === h ? 6 : 0.5;
         out.push({ herd, head: h, n: 1, hay: H[h.kind], room: h.kind === 'calf' ? 0.5 : 1, value: v });
       }
@@ -135,7 +155,7 @@ function animals(st: State, hh: Household, all = false) {
       const n = { ewe: herd.ewes, ram: herd.rams, lamb: herd.lambs };
       if (!all) for (const e of herd.cull || []) n[e.sheep] -= e.lot;
       const only = !otherRam(st, herd, house) && n.ram > 0 ? 1 : 0;
-      const lot = (sheep, k, value) => {
+      const lot = (sheep: Sheep, k: number, value: number) => {
         if (k > 0) out.push({ herd, sheep, n: k, hay: H[sheep], room: 0, value });
       };
       lot('lamb', n.lamb, 1);
@@ -147,23 +167,23 @@ function animals(st: State, hh: Household, all = false) {
   return out.sort((x, y) => x.value - y.value);
 }
 // Marks a head of cattle, or n sheep of a kind, for slaughter: one entry.
-function cullOne(a, lean, n = 1) {
-  const herd = a.herd;
-  herd.cull.push(
-    a.head ? { id: herd.cullSeq++, head: a.head.id, lean } : { id: herd.cullSeq++, sheep: a.sheep, lot: n, lean },
-  );
+function cullOne(a: AnimalRef, lean: boolean, n = 1) {
+  if (a.herd.species === 'cattle' && a.head) a.herd.cull.push({ id: a.herd.cullSeq++, head: a.head.id, lean });
+  else if (a.herd.species === 'sheep' && a.sheep)
+    a.herd.cull.push({ id: a.herd.cullSeq++, sheep: a.sheep, lot: n, lean });
 }
 // How many of a lot of animals (an entry of `animals`) bring `need` down to `have`, each taking `unit` off it: at least 1, at most the lot.
-const enough = (a, need, have, unit) => Math.max(1, Math.min(a.n, Math.ceil((need - have) / unit)));
+const enough = (a: Animal, need: number, have: number, unit: number) =>
+  Math.max(1, Math.min(a.n, Math.ceil((need - have) / unit)));
 // Words for the log: "Rosa, an old ewe and 3 ram lambs", from a Map of words to how many.
-const PLURAL = {
+const PLURAL: Record<string, string> = {
   'a lamb': 'lambs',
   'a ram lamb': 'ram lambs',
   'an old ewe': 'old ewes',
   'a ewe': 'ewes',
   'a ram': 'rams',
 };
-function listWords(n) {
+function listWords(n: Map<string, number>) {
   const parts = [...n].map(([x, k]) => (k === 1 ? x : `${k} ${PLURAL[x] || x}`));
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }
@@ -175,13 +195,13 @@ const marginOf = (st: State, hh: Household) => inForce(st, 'stocking', st.farmst
 function autumnCount(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead],
     house = houseOf(st, hh),
-    names = new Map();
+    names = new Map<string, number>();
   let gone = 0;
   for (const herd of herdsOf(st, hh)) {
     herd.cull = [];
     herd.lean = 0;
   }
-  const go = (a, word?, k = a.n) => {
+  const go = (a: AnimalRef & { n?: number }, word?: string, k = a.n ?? 0) => {
     cullOne(a, false, k);
     const w = a.head ? a.head.name : word || `a ${a.sheep}`;
     names.set(w, (names.get(w) || 0) + k);
@@ -239,7 +259,7 @@ function autumnCount(st: State, hh: Household) {
     });
 }
 // When the hay left will not last the stall days to come, the household slaughters at once what it must; that meat is lean.
-function emergency(st: State, hh: Household, c) {
+function emergency(st: State, hh: Household, c: Cal) {
   const left = stallLeft(c);
   if (!left) return;
   const list = animals(st, hh);
@@ -264,7 +284,7 @@ function emergency(st: State, hh: Household, c) {
     );
 }
 // The cull lists hold only animals that are still there.
-function tidy(herd) {
+function tidy(herd: Herd) {
   if (herd.species === 'cattle') {
     const ids = new Set(herd.head.map((h) => h.id));
     herd.cull = herd.cull.filter((e) => ids.has(e.head));
@@ -278,24 +298,27 @@ function tidy(herd) {
   herd.cull = herd.cull.filter((e) => e.lot > 0);
 }
 // An animal of the herd dies or is slaughtered: it leaves the herd. Returns its kind, or null when it is no longer there.
-function remove(herd, e) {
+function remove(herd: Herd, e: { head?: number; sheep?: Sheep }) {
   if (e.head !== undefined) {
+    if (herd.species !== 'cattle') return null; // never: a head is of the cattle
     const i = herd.head.findIndex((h) => h.id === e.head);
     if (i < 0) return null;
     return herd.head.splice(i, 1)[0].kind;
   }
-  const k = e.sheep + 's';
+  if (herd.species !== 'sheep' || e.sheep === undefined) return null; // never: the sheep of a flock
+  const k = `${e.sheep}s` as const;
   if (!(herd[k] > 0)) return null;
   herd[k]--;
   return e.sheep;
 }
 // The slaughter is done: the animal (one of a lot of sheep) leaves the herd, its meat goes into the larder fresh; a beast of the cattle
 // gives its hide too, for leather (VB-911, sim/leather: the kind declared it, and nothing took it).
-function slaughterDone(st: State, herd, entry, hh: Household) {
-  const i = herd.cull.indexOf(entry);
+function slaughterDone(st: State, herd: Herd, entry: CattleCull | SheepCull, hh: Household) {
+  const cull: (CattleCull | SheepCull)[] = herd.cull,
+    i = cull.indexOf(entry);
   if (i < 0) return;
-  const e = herd.cull[i];
-  if (e.sheep === undefined || --e.lot <= 0) herd.cull.splice(i, 1);
+  const e = cull[i];
+  if (!('sheep' in e) || --e.lot <= 0) cull.splice(i, 1);
   const kind = remove(herd, e),
     n = kind ? HERD.meat[kind] * (e.lean ? HERD.lean : 1) : 0;
   if (kind) {
@@ -339,7 +362,7 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
 // Butter and salt meat as made goods (VB-698): what the milk and the meat give, with no cap by default (Infinity); a head's target caps
 // the churning, the rest drunk fresh, and the salting, the fresh meat left to be eaten or spoil. Their top bound: what is held, and
 // what the cows give over the butter's keeping days, or the fresh meat and the herds' carcasses.
-const cattleOf = (hd) => (hd.species === 'cattle' ? hd.head : []);
+const cattleOf = (hd: Herd) => (hd.species === 'cattle' ? hd.head : []);
 Targets.made({
   good: 'butter',
   unit: 'ration',
@@ -407,7 +430,7 @@ function spoilHay(st: State, hh: Household) {
 // HERD.stray.loss of its yield (sim/fields), and its holder remembers "Cattle in our crop" about the holder of the household that keeps
 // the stretch: the farm of the village whose house is nearest it, as the village fence was shared out among the farms (the Westgöta law
 // made its keeper liable).
-function stray(st: State, hh: Household, herd) {
+function stray(st: State, hh: Household, herd: CattleHerd) {
   const w = st.w,
     v = st.villages[st.farmsteads[hh.farmstead].village];
   let best = null;
@@ -417,7 +440,7 @@ function stray(st: State, hh: Household, herd) {
       const g = st.farmsteads[fid];
       if (g.household === null) continue;
       for (const fd of g.fields) {
-        if (!isStanding(fd) || !s.edges.some((e) => hexSteps(w, e.tile, fd.tile) <= 1)) continue;
+        if (!isStanding(fd) || !s.edges.some((e: { tile: number }) => hexSteps(w, e.tile, fd.tile) <= 1)) continue;
         const d = hexSteps(w, herd.home, fd.tile);
         if (!best || d < best.d) best = { s, g, fd, d };
       }
@@ -442,13 +465,13 @@ function stray(st: State, hh: Household, herd) {
       keeper = k;
     }
   }
-  const holder = st.households[g.household].holder,
-    kept = keeper && st.households[keeper.household].holder;
+  const holder = g.household === null ? null : st.households[g.household].holder, // never null: a farm with a household
+    kept = keeper && keeper.household !== null ? st.households[keeper.household].holder : null;
   if (st.cenv && holder !== null && kept !== null && kept !== undefined && holder !== kept)
     emit(st, 'cattleInCrop', { holder, keeper: kept });
 }
 function byreDay(st: State, c: Cal) {
-  for (const liveId of st.liveHouseholds) {
+  for (const liveId of st.liveHouseholds || []) {
     const hh = st.households[liveId];
     if (hh.dissolved) continue;
     const spoilt = spoilFood(st, hh);
@@ -508,7 +531,7 @@ function byreDay(st: State, c: Cal) {
 // day it goes unfed, and from starveDays running its least valuable lot dies each day (the sheep of one kind, young first, or a head of
 // cattle), as there is no hay there to carry any of it. This bounds a herd left away by the hay, as the autumn count bounds one at home.
 const WEAK = ['calf', 'heifer', 'steer', 'cow', 'bull', 'ox'];
-function starveAway(st: State, herd) {
+function starveAway(st: State, herd: Herd) {
   herd.unfed = (herd.unfed || 0) + 1;
   if (herd.unfed < HERD.starveDays) return;
   let what = null,
@@ -528,6 +551,7 @@ function starveAway(st: State, herd) {
     n = 1;
   }
   tidy(herd);
+  if (herd.at === undefined) return; // never: a herd away stands at a farm
   const f = st.farmsteads[herd.at];
   log(st, `Hunger at ${f.name}: ${what} left standing there with no hay died.`, {
     kind: 'herdDeath',
@@ -537,9 +561,9 @@ function starveAway(st: State, herd) {
   M_sim_droving.emptied(st, herd); // its last animal gone, it no longer stands there (VB-1709)
 }
 // Ewes in milk now (VB-144): those that lambed this spring, from turn-out to the end of summer.
-const inMilkEwes = (st: State, herd, c: Cal) =>
+const inMilkEwes = (st: State, herd: Herd, c: Cal) =>
   herd.species !== 'sheep' || stalled(c) || c.doy >= HERD.eweEnd ? 0 : Math.min(herd.lambed || 0, herd.ewes);
-const milkEwes = (st: State, hh: Household, c) => herdsOf(st, hh).reduce((s, hd) => s + inMilkEwes(st, hd, c), 0);
+const milkEwes = (st: State, hh: Household, c: Cal) => herdsOf(st, hh).reduce((s, hd) => s + inMilkEwes(st, hd, c), 0);
 // Summer day 1 (VB-144): each sheep of a year or more has grown a fleece, to be shorn at the fold (the job `shear`, VB-679): the flock is
 // kept in until it is (sim/grazing's driveOut), and a fleece still on the sheep at the end of summer is shed and lost (sim/herds, unshorn).
 // The wool is spun at home (sim/textile, VB-362).
@@ -552,18 +576,18 @@ function shearing(st: State) {
 }
 // The flock is shorn (the job `shear`): a fleece for each sheep of a year or more still in it (one sold or dead meanwhile gives none).
 // Only the flocks at the fold are shorn (VB-1175, from VB-674): one out with a herder or standing at another farm keeps its fleece.
-function shearDone(st: State, hh: Household, c) {
+function shearDone(st: State, hh: Household, c: Cal) {
   for (const herd of herdsOf(st, hh)) {
-    if (!byFold(herd)) continue;
+    if (herd.species !== 'sheep' || !byFold(herd)) continue; // cattle have no fleece
     const n = Math.min(unshorn(herd, c), herd.ewes + herd.rams);
     if (herd.fleece !== undefined) delete herd.fleece;
     if (n > 0) Stores.put(st, hh, 'wool', n, 'shear'); // spun at home (sim/textile, VB-362)
   }
 }
 // Whether the herd waits at its household's fold: not out with a herder, nor standing at another farm (sim/droving).
-const byFold = (herd) => herd.herder == null && herd.at === undefined;
+const byFold = (herd: Herd) => herd.herder == null && herd.at === undefined;
 // The fleeces of the household's flocks waiting at its fold on day c.
-const atFold = (st: State, hh: Household, c) => {
+const atFold = (st: State, hh: Household, c: Cal) => {
   let n = 0;
   for (const herd of herdsOf(st, hh)) if (byFold(herd)) n += unshorn(herd, c);
   return n;
@@ -587,7 +611,7 @@ const fodderHours = (st: State, hh: Household) =>
 const hasAnimals = (st: State, hh: Household) =>
   herdsOf(st, hh).some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0);
 // The hours of a milking of household hh's animals in milk on the day of c (0 with none in milk, or the herds in the byre): the job's.
-function milkHours(st: State, hh: Household, c) {
+function milkHours(st: State, hh: Household, c: Cal) {
   if (stalled(c)) return 0;
   const cows = milkCows(st, hh, c),
     ewes = milkEwes(st, hh, c);
@@ -595,7 +619,7 @@ function milkHours(st: State, hh: Household, c) {
 }
 // The hours of household hh's daily byre work of `kind` (fodder, milk) on the day of c, as its job would be posted then; 0 where none
 // would be (VB-1906: read by the head's estimate of the season's daily routines, sim/estimate setLeft).
-const dayHours = (st: State, hh: Household, kind, c: Cal) =>
+const dayHours = (st: State, hh: Household, kind: string, c: Cal) =>
   kind === 'fodder'
     ? stalled(c) && hasAnimals(st, hh)
       ? fodderHours(st, hh)
@@ -612,7 +636,7 @@ function byreJobs(st: State, hh: Household, c: Cal) {
     const herd = st.herds[id];
     // a lot of sheep stands as up to SLAUGHTER.atOnce jobs, each the slaughter of one (VB-1682)
     for (const e of herd.cull)
-      for (let k = 0; k < (e.sheep === undefined ? 1 : Math.min(e.lot, SLAUGHTER.atOnce)); k++)
+      for (let k = 0; k < ('sheep' in e ? Math.min(e.lot, SLAUGHTER.atOnce) : 1); k++)
         out.push([
           `slaughter:h${hh.id}:${herd.id}.${e.id}${k ? `/${k}` : ''}`,
           'slaughter',
@@ -638,11 +662,11 @@ function milkSite(st: State, hh: Household) {
   return null;
 }
 // Whether the herd is where the milking job j is (VB-679): out with its herder for a job at the pasture, by the farm for one at the byre.
-const milkedAt = (herd, j: Job) => (j && j.site !== j.farm.house ? herd.herder != null : herd.herder == null);
+const milkedAt = (herd: Herd, j: Job) => (j && j.site !== j.farm.house ? herd.herder != null : herd.herder == null);
 // The autumn count of every household with herds (sim/clock, CALENDAR, on HERD.countDay): its head's act, the verb `cull` (VB-679) with
 // no list, so that the count's rule chooses (autumnCount), as every head's default; a played head may then choose otherwise by the verb.
 function autumnCounts(st: State) {
-  for (const liveId of st.liveHouseholds) {
+  for (const liveId of st.liveHouseholds || []) {
     const hh = st.households[liveId];
     if (hh.dissolved || !hh.herds.length) continue;
     const actor = hh.holder === null ? { household: hh.id } : hh.holder;
@@ -653,10 +677,11 @@ function autumnCounts(st: State) {
 // Why `actor` cannot choose household id's cull now (args.animals the list, or none for the count's rule), or null: it is the head (a
 // household with none, its own act), the household lives with herds, it is autumn from the count day, and each animal named is one of its
 // herds' (cattle by head, sheep by kind, no more of a kind than the flock holds).
-function cullWhy(st: State, actor, id: number, args) {
+function cullWhy(st: State, actor: number | { household: number }, id: number, args: { animals?: any } | undefined) {
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
-  if (Number.isInteger(actor)) {
+  if (typeof actor === 'number') {
+    if (!Number.isInteger(actor)) return `only the head of the household chooses the cull`;
     const why = living(st, actor);
     if (why) return why;
     if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
@@ -681,24 +706,28 @@ function cullWhy(st: State, actor, id: number, args) {
       if (!['ewe', 'ram', 'lamb'].includes(e.sheep)) return 'a sheep culled is a ewe, a ram or a lamb';
       const k = `${herd.id}.${e.sheep}`;
       sheep.set(k, (sheep.get(k) || 0) + 1);
-      if (sheep.get(k) > herd[e.sheep + 's']) return `herd ${herd.id} has no more ${e.sheep}s to cull`;
+      if ((sheep.get(k) ?? 0) > herd[`${e.sheep as Sheep}s` as const])
+        return `herd ${herd.id} has no more ${e.sheep}s to cull`;
     }
   }
   return null;
 }
 // The head's own list (the verb `cull` with args.animals): it replaces the count's, the slaughter forced by short hay (lean) kept.
-function chooseCull(st: State, hh: Household, list) {
+function chooseCull(st: State, hh: Household, list: { herd: number; head?: number; sheep?: Sheep }[]) {
   const f = st.farmsteads[hh.farmstead],
     names = new Map(),
-    word = (w) => names.set(w, (names.get(w) || 0) + 1);
-  for (const herd of herdsOf(st, hh)) herd.cull = herd.cull.filter((e) => e.lean);
+    word = (w: string) => names.set(w, (names.get(w) || 0) + 1);
+  for (const herd of herdsOf(st, hh))
+    if (herd.species === 'cattle') herd.cull = herd.cull.filter((e) => e.lean);
+    else herd.cull = herd.cull.filter((e) => e.lean);
   for (const e of list) {
     const herd = st.herds[e.herd];
     if (herd.species === 'cattle') {
       const head = herd.head.find((h) => h.id === e.head);
+      if (!head) continue; // never: the check found it
       cullOne({ herd, head }, false);
       word(head.name);
-    } else {
+    } else if (e.sheep) {
       cullOne({ herd, sheep: e.sheep }, false);
       word(`a ${e.sheep}`);
     }
@@ -723,8 +752,8 @@ register('cull', {
   },
 });
 // Each household's cattle left by the farm yesterday may stray into a crop (sim/clock, CALENDAR: strays; VB-136).
-function strays(st: State, c) {
-  for (const liveId of st.liveHouseholds) {
+function strays(st: State, c: Cal) {
+  for (const liveId of st.liveHouseholds || []) {
     const hh = st.households[liveId];
     if (hh.dissolved) continue;
     for (const id of hh.herds) {
@@ -739,7 +768,7 @@ const byreSpot = (st: State, a: Agent, j: Job) =>
     ? [st.w.hx[j.farm.house] - 20 + a.ox * 0.3, st.w.hy[j.farm.house] + 5 + a.oy * 0.2]
     : [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + a.oy * 0.4];
 // The byre's work at the cottage, for a household with herds or meat in its larder: fodder, slaughter, salting, milking (sim/byre).
-function byreWork(st: State, hh: Household, f: Farmstead, c, post: Post) {
+function byreWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
   if (hh.herds.length || hh.larder.length)
     for (const [key, kind, extra, site] of byreJobs(st, hh, c)) post(key, site ?? f.house, { farm: f, ...extra }, kind);
 }
@@ -848,7 +877,7 @@ const KINDS: Record<string, JobKind> = {
 M_sim_methods.labour(KINDS.salt, { inside: true });
 // On load (sim/saves, VB-1945): a save from before VB-1682 marks a sheep for the cull alone
 function cullLoaded(st: State) {
-  for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if (e.sheep) e.lot ??= 1;
+  for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if ('sheep' in e && e.sheep) e.lot ??= 1;
 }
 VB.migration(100, cullLoaded);
 export {
