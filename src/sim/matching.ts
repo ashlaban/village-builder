@@ -1,5 +1,5 @@
 // @sys sim/matching [social]: the rules of a marriage match: the pool within a day's walk or visited (VB-289), kin degree, a home and its means, the score;
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -29,8 +29,8 @@ import * as M_sim_tenancy from './tenancy.ts';
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 
 // Who asks in match offer o, and who is asked (VB-693): the man's side asks, unless the offer was made by the woman's (`asker`)
-const askerOf = (o) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
-const askedOf = (o) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
+const askerOf = (o: Offer) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
+const askedOf = (o: Offer) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
 // The open matches pawn id is asked by: up to ASK.held may stand at once (VB-823); and whether it asks in one itself
 const askedBy = (st: State, id: number) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
 const asksMatch = (st: State, id: number) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);

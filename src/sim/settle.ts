@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State, Household, Pawn, World, Village } from '../types.ts';
+import type { State, Household, Pawn, World, Village, Offer } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -365,7 +365,7 @@ function found(st: State, home, p: Pawn, party, site, prov) {
 // one of the party after it, else itself), gives {from (the village left), all (the party, the caller first), followers, house, field,
 // village (a small village joined, or absent to found one)}}. The grown of the party answer, and say yes by today's rule, as the round
 // drew them (partyOf); its minor children are not asked, and the caller leaves without leave (moveWhy). A yes is the leave verb. ----
-function partyWhy(st: State, o) {
+function partyWhy(st: State, o: Offer) {
   const g = o.gives || {},
     p = Number.isInteger(o.from) ? st.pawns[o.from] : null;
   if (!p || !p.alive) return `pawn ${o.from} is not a living pawn`;
@@ -374,7 +374,7 @@ function partyWhy(st: State, o) {
   const whose = moveWhy(st, p.id, null, 'settle');
   return typeof whose === 'string' ? whose : {};
 }
-const partyAnswers = (st: State, o) => [
+const partyAnswers = (st: State, o: Offer) => [
   ...moveWhy(st, o.from, null, 'settle')
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null })),
@@ -390,7 +390,7 @@ Offers.basis('party', {
   check: partyWhy,
   answers: partyAnswers,
   weigh: () => true,
-  settle: (st: State, o) => {
+  settle: (st: State, o: Offer) => {
     const g = o.gives,
       { from, all, followers, house, field, village } = g;
     return issue(st, {
@@ -400,9 +400,9 @@ Offers.basis('party', {
       source: 'round',
     });
   },
-  subject: (st: State, o) => o.from,
-  where: (st: State, o) => o.gives.from,
-  what: (st: State, o) => `the party of ${fullName(st.pawns[o.from])} for new land`,
+  subject: (st: State, o: Offer) => o.from,
+  where: (st: State, o: Offer) => o.gives.from,
+  what: (st: State, o: Offer) => `the party of ${fullName(st.pawns[o.from])} for new land`,
 });
 // The chance to leave after `felt` rounds of waiting: SETTLE.chance[k] at k + 1 rounds, the last from then on, in a line between them
 // and from none at 0. The rounds felt are those waited over the pressure the pawn needs (TRAITS.acts.ambition.settle, 1 at ambition 0.5,
