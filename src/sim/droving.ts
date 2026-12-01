@@ -1,4 +1,5 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
+import type { Goal } from './methods.ts';
 import type { Household, State, Job, Herd, Agent, Farmstead } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -299,7 +300,7 @@ M_sim_methods.carry(KIND, 'drove', {
   run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = 1;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 
 export { passHerds, startHerd, payInAnimals, leaveAt, frost, emptied, KIND };

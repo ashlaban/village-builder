@@ -1,4 +1,5 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
+import type { Goal } from './methods.ts';
 import type { Household, State, Job, Agent, Offer } from '../types.ts';
 import type { Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
@@ -608,7 +609,7 @@ M_sim_methods.carry(KIND, 'lead', {
   run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = 1;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 
 const X_PAGE = ['explainAllowance', 'giftWarning'];

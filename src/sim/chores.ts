@@ -1,4 +1,5 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
+import type { Goal } from './methods.ts';
 import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -280,7 +281,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = j.cart ? TRAVEL.hand : TRAVEL.load;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.water.spills = true;
 export { KINDS, cookWanted };

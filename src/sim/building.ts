@@ -1,4 +1,5 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
+import type { Goal } from './methods.ts';
 import type { JobKind } from './kinds.ts';
 import type { Farmstead, Household, Job, State, World, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -906,7 +907,7 @@ Methods.carry(KINDS.timber, 'timber', {
     fellTree(st, st.w.trees[j.site] > 0 ? j.site : drawWood(st, st.villages[j.village]));
     a.load = TRAVEL.load;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.timber.places = { dest: (st: State, g) => g.job.dest };
 Methods.carry(KINDS.boothwater, 'boothwater', {
@@ -919,7 +920,7 @@ Methods.carry(KINDS.boothwater, 'boothwater', {
   run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = TRAVEL.load;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.boothwater.places = { booth: (st: State, g) => g.job.dest };
 // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)

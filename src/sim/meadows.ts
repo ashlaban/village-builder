@@ -1,4 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
+import type { Goal } from './methods.ts';
 import type { JobKind, Post, GoalKind } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -475,7 +476,7 @@ M_sim_methods.bring(KINDS.leftHay, 'hay', {
 // The hay as a goal (VB-1812; design.md section 7, The task as a plan): the cocks raked onto the cart (fetched first while they are more
 // than a back load) or the back, by the rule of every load of hay (hayLoad), carried to the barn, and back for more while the meadow
 // holds hay; the stooks' rule (sim/fieldwork) for a load cut.
-const cocks = (g) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
+const cocks = (g: Goal) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
 M_sim_methods.carry(KINDS.hay, 'hay', {
   look: 'hay',
   words: 'Carrying hay to the barn',
@@ -490,7 +491,7 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   run: (st: State, j: Job, g, at, a: Agent, cap) => {
     a.load = hayLoad(j.meadow, cap);
   },
-  met: (st: State, g) => g.job.meadow.stage !== 'mown',
+  met: (st: State, g: Goal) => g.job.meadow.stage !== 'mown',
 });
 KINDS.hay.can = {
   source: (st: State, g) => cocks(g) > 1e-9,

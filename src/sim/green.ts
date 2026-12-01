@@ -1,4 +1,5 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
+import type { Goal } from './methods.ts';
 import type { State, Agent, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
@@ -329,10 +330,10 @@ M_sim_methods.carry(KINDS.wellstone, 'wellstone', {
   run: (st: State, j, g, at, a: Agent) => {
     a.load = stoneTaken(st, j);
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 Object.assign(KINDS.wellstone, {
-  places: { well: (st: State, g) => g.job.dest },
-  can: { source: (st: State, g) => stoneFree(st, g.job) },
+  places: { well: (st: State, g: Goal) => g.job.dest },
+  can: { source: (st: State, g: Goal) => stoneFree(st, g.job) },
 });
 export { KINDS, greenWork, greenOf, greenSite, greenProject, laidOut, wanted, houses };
