@@ -19,8 +19,26 @@ import * as Projects from './projects.ts';
 // the house tile)}. A stage may name its job kind (`job`, its module's; raisestage by default) and the timber it waits for at its site
 // (`timber`, felled in the village's wood, as a building step's). No kind is declared here: each craft's task declares its own, and
 // sim/ladder the farm's outbuildings (OUTBUILDINGS).
-const FACILITY = {};
-function declare(kind: string, F) {
+export type FacilityStage = {
+  hours: number;
+  loads?: Record<string, number>;
+  name?: string;
+  job?: string;
+  timber?: number;
+};
+export type FacilityKind = {
+  name: string;
+  stages: FacilityStage[];
+  may?: (st: State, tile: number, owner: any) => string | null;
+  can?: string[];
+  capacity?: number;
+  wear?: number;
+  upkeep?: number;
+  small?: boolean;
+  farm?: boolean;
+};
+const FACILITY: Record<string, FacilityKind> = {};
+function declare(kind: string, F: FacilityKind) {
   atLoad();
   if (FACILITY[kind]) throw new Error('Duplicate facility: ' + kind);
   if (!F || typeof F.name !== 'string' || !Array.isArray(F.stages) || !F.stages.length)
