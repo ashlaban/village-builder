@@ -268,7 +268,7 @@ function matchRules(st: State) {
     }
     return handed.get(h);
   };
-  const both = (m: Pawn, f: Pawn, pm, pf) => {
+  const both = (m: Pawn, f: Pawn, pm: number, pf: number) => {
     const hm = st.households[pm].holder === m.id,
       hf = st.households[pf].holder === f.id;
     if (hm !== hf) return hm ? pm : pf;

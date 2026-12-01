@@ -220,7 +220,7 @@ function queueStep(st: State) {
 // left for the sleeping hours: it goes on to its end, and the pawn sleeps after (VB-1670: on a way of 7 hours each way, the walk out left
 // at bedtime every evening had the move undone for 50 days, and the frost took the loads). The kinds, read from the goal kinds once.
 let WHOLE: Set<string> | null = null;
-const whole = (k) => (WHOLE || (WHOLE = new Set(Object.values(GOALS).flatMap((g) => g.whole || [])))).has(k);
+const whole = (k: string) => (WHOLE || (WHOLE = new Set(Object.values(GOALS).flatMap((g) => g.whole || [])))).has(k);
 const onTrip = (st: State, id: number, c) =>
   c.begun !== null && c.plan.from === 'task' && whole(c.plan.kind) && !!st.agents[id].job;
 function feed(st: State, id: number) {

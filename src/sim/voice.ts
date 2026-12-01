@@ -228,7 +228,7 @@ const words = (st: State, o) =>
 // Why the ask o may not be made, or its own fields: the asker is a member of working age of the asked's household, not its head, at
 // home for leave today; within a working day, from now, an hour named or a day ahead's start, of the terms its head could grant
 // (sim/levies grantWhy: of one levied, whole days for several, overlapping no leave of its).
-function check(st: State, o) {
+function check(st: State, o: Offer) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${o.from}'s household`;
   const p = st.pawns[o.from];
@@ -248,7 +248,7 @@ function check(st: State, o) {
 }
 VB.counter('leaveGiven', 'Leaves given by a head (sim/voice, VB-1555)');
 // A yes: the head's dated grant (sim/levies grant), begun at once when its hour is now
-function settle(st: State, o) {
+function settle(st: State, o: Offer) {
   const hh = homeOf(st, o.from);
   if (!hh || hh.holder !== o.to) return 'the head has changed';
   const r = grant(st, o.to, o.from, termsOf(st, o));

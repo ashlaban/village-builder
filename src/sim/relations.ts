@@ -522,7 +522,7 @@ function companyFor(st: State, a: Agent) {
 const GW = GOODWILL;
 const goodwillNow = (st: State, e) => e.v * Math.pow(0.5, (st.t - e.t) / (GW.halfLife * YEAR));
 // what b owes a now (negative: what a owes b); 0 once forgotten
-function balance(st: State, a, b) {
+function balance(st: State, a: number, b) {
   const g = st.pawns[a].goodwill,
     e = g && g.get(b);
   if (!e) return 0;

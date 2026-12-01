@@ -131,7 +131,7 @@ function phase(st: State, n: number, d: number, now: number) {
       review(st); // the courting couples are read: a courtship that has run out ends (sim/courting, VB-036)
       chooseWishes(st); // each pawn comes to the round with its wish (sim/wishes, VB-680)
     }
-    villagesOfStep(st, n, (v) => {
+    villagesOfStep(st, n, (v: number | null) => {
       const married = answerDue(st, v, d, now);
       if (d === 0) villageRound(st, v, married);
     });
