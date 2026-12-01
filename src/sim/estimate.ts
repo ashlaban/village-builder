@@ -153,7 +153,7 @@ const unseenOf = (r) => ESTIMATE.reckons.filter(([k]) => !r[k]).map(([k]) => k);
 // Pawn id's estimate of task j (principle "The future is someone's estimate": whose estimate it is): the hours its work left takes with `hands`
 // (pawn ids; by default its hands at work, else id alone), {lo, mid, hi, unseen (the causes not reckoned with, in the order of
 // ESTIMATE.reckons), work (the work left, in hours of a hand at the norm)}. Nothing written.
-function estimate(st: State, id: number, j, hands) {
+function estimate(st: State, id: number, j, hands?) {
   const J = judgement(st, id),
     r = reckoned(J.skill),
     { work, f } = workLeft(st, j, r, J.lean);

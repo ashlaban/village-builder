@@ -71,7 +71,7 @@ function wanted(st: State, hh: Household, id: number, c) {
 }
 // Does the head's estimate want pawn id's hours on a day ahead, `day`: a task of the household whose window closes within VOICE.closing
 // days of it (its day for that day is not made yet). One pass over the household's tasks.
-function wantedAhead(st: State, hh: Household, day, c) {
+function wantedAhead(st: State, hh: Household, day: number, c) {
   const at = cal(day * DAY + WORK[0]),
     then = at.season * SEASON_DAYS + at.sday;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -344,7 +344,7 @@ function begin(st: State, id: number) {
 // A pawn's own reason to ask, and whom it means to visit: it courts (the one it courts), or it has not visited near kin or a close friend
 // for VOICE.days (pawn.sat, sim/pastimes) and has someone in its village to visit (sim/pastimes someoneToVisit); and it has not asked
 // of its own accord in VOICE.days. [true, the one it means or null], or null for no reason.
-function reason(st: State, p, day) {
+function reason(st: State, p, day: number) {
   if (Number.isInteger(p.voiced) && day - p.voiced < VOICE.days) return null;
   if (Number.isInteger(p.courting)) return p.courting;
   if (Number.isInteger(p.sat) && day - p.sat < VOICE.days) return null;
@@ -507,7 +507,7 @@ function askDuty(st: State, id: number, type) {
 // The morning's look at household hh: those holding a duty are marked (pawn.dutied); each member of working age, not the head nor on
 // its own commands, that holds none and has held none for a season (VOICE.dutyDays) and has not asked for one in that time, asks for the type
 // it is most skilled at, where its head would give it (the lower type on a tie). A pass over the members and the duties.
-function dutyLook(st: State, hh: Household, day) {
+function dutyLook(st: State, hh: Household, day: number) {
   if (!VOICE.duties) return; // off until Kim's answer on duties (sim/day SWITCH.duties, VB-1771): given, they raised the hunger of a populous run
   const plan = planOf(st, 'household', hh.id);
   if (!plan || !plan.ahead) return;

@@ -204,7 +204,7 @@ function begin(st: State, id: number, b) {
   follow(st, id);
 }
 // A tie of id's own ended, `why` a key of WHY: told, and those of its household who followed it through their head go with it
-function end(st: State, id: number, why) {
+function end(st: State, id: number, why: string) {
   const lord = lordOf(st, id),
     p = st.pawns[id],
     hh = householdOf(st, p);

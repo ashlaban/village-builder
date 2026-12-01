@@ -21,8 +21,8 @@ M_sim_eventkinds.eventKinds('sim/stakes', {
 // kinds' `worked`, sim/kinds), so a stake weakens only while its project stands still.
 const HH = (id: number) => ({ type: 'household', id });
 const STAKE = new Set(['field', 'meadow']);
-const stake = (st: State, hh: Household, tile, why) => CL.addClaim(st, tile, HH(hh.id), why);
-const realiseStake = (st: State, hh: Household, tile) => CL.realise(st, tile, HH(hh.id));
+const stake = (st: State, hh: Household, tile: number, why: string) => CL.addClaim(st, tile, HH(hh.id), why);
+const realiseStake = (st: State, hh: Household, tile: number) => CL.realise(st, tile, HH(hh.id));
 // The stake on tile t that a household hid of village vid could contest, or null: t is wilderness or vid's outland, staked for a field or
 // meadow by one other household of vid, whose claim has fallen below CLAIMS.contestBelow (about 18 months unworked); no claim but vid's own
 // besides.
@@ -50,7 +50,7 @@ const RULE_WORD = {
 // tile before; under `strongest` hh's fresh claim wins; under `meeting` the better supported. If hh wins, the stake is dropped and its
 // project ends; its holder remembers hh's ("Took our claim"), its household leans to the rules that would have let it keep the tile, and
 // the log tells it. True when hh may stake the tile.
-function contest(st: State, f, hh: Household, tile, why) {
+function contest(st: State, f, hh: Household, tile: number, why: string) {
   const old = contestable(st, tile, f.village, hh.id);
   if (!old) return false;
   const mine = {

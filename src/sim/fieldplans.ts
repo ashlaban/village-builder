@@ -1,5 +1,5 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
-import type { Field, Household, State } from '../types.ts';
+import type { Field, Household, State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.ts';
@@ -120,15 +120,15 @@ function fieldToLetGo(st: State, plan, f, hh: Household, c) {
 }
 // Hours of clearing a tile: brush, plus its ground (GROUND.clear), the stones in proportion and the scrub grown on it (sim/spread, VB-091).
 // A wood's trees are no part of it: they are felled and grubbed as steps of their own, before the clearing (fieldProject, VB-1525).
-const clearHours = (st: State, tile) =>
+const clearHours = (st: State, tile: number) =>
   SCRUB_HOURS +
   (GROUND[st.w.biome[tile]]?.clear ?? 0) +
   (STONE_HOURS * st.w.stones[tile]) / 255 +
   (wooded(st.w, tile) ? 0 : scrubHours(st, tile));
 // Hours of felling and grubbing a tile before its clearing, as a plot's are (sim/expansion's stepHours): a wood's, none elsewhere.
-const woodHours = (w, tile) => (wooded(w, tile) ? FELL_HOURS + GRUB_HOURS : 0);
+const woodHours = (w: World, tile: number) => (wooded(w, tile) ? FELL_HOURS + GRUB_HOURS : 0);
 // The wood a tile yields when it is felled, in the woodpile's units: its whole trees, ECON.woodPerTrip each (sim/forest's fellAll).
-const woodOn = (w, tile) => (wooded(w, tile) ? Math.floor(w.trees[tile]) * ECON.woodPerTrip : 0);
+const woodOn = (w: World, tile: number) => (wooded(w, tile) ? Math.floor(w.trees[tile]) * ECON.woodPerTrip : 0);
 // Houses and greens, standing or planned (a plot's house): no field is made next to one (VB-113).
 function builtTiles(st: State) {
   const out = new Set(st.villages.map((v) => v.center));
@@ -193,7 +193,7 @@ const siteScore = (st: Pick<State, 'w'>, t, d, k = siteTerms()) =>
 // editor and a new plot score a field as a head does, d steps from the house out by its gate (sim/layout FIELD_RULE, VB-1951). It reads
 // the world alone (siteScore reads st.w), so a world being generated, with no run yet, is scored the same.
 const TERMS = siteTerms();
-useFieldScore((w, t, d) => siteScore({ w }, t, d, TERMS));
+useFieldScore((w: World, t, d) => siteScore({ w }, t, d, TERMS));
 // The best farmable tile within reach of the house that the household may take in (its village's outland or wilderness, sim/territory),
 // not on a river, and where farmed land may lie (sim/layout, farmedLand: beside a house, but off the ring round a green and no nearer
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the
@@ -241,14 +241,14 @@ function pickField(st: State, f, hh: Household, built = builtTiles(st)) {
 // The project plan of a new field on `tile`, as sim/plans makes it (makeProject; VB-123): on a wood, felling and grubbing first (VB-1525,
 // as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking, all under the household's stake; it holds back the
 // seed the field will want (released when the field is made, when the standing plan's seed counts it).
-const fellSteps = (st: State, tile, stake) =>
+const fellSteps = (st: State, tile: number, stake?) =>
   wooded(st.w, tile)
     ? [
         { kind: 'fell', place: tile, hours: FELL_HOURS, ...(stake ? { stake } : {}) },
         { kind: 'grub', place: tile, hours: GRUB_HOURS, ...(stake ? { stake } : {}) },
       ]
     : [];
-const fieldProject = (st: State, hh: Household, tile) => ({
+const fieldProject = (st: State, hh: Household, tile: number) => ({
   what: 'field',
   ground: groundKey(st.w, tile), // the biome it has now, before the clearing (VB-1520)
   steps: [
@@ -270,7 +270,7 @@ function newFieldSeed(st: State, hh: Household) {
 // The new field begun on `tile` (sim/plans' beginLand, the head's verb): a stake of another household is contested first (sim/stakes),
 // and nothing is begun when the contest is lost; else the tile is staked. Returns the project plan for sim/plans to make (fieldProject),
 // or null.
-function beginField(st: State, f, hh: Household, tile) {
+function beginField(st: State, f, hh: Household, tile: number) {
   if (!freeFor(st, tile, f.village) && !contest(st, f, hh, tile, 'field')) return null;
   stake(st, hh, tile, 'field');
   return fieldProject(st, hh, tile);

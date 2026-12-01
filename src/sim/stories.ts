@@ -165,7 +165,7 @@ const restore = (st: State, e) => {
 // A story of kind `kind` about pawn `subject` (the other party `other`, or null), known first-hand to the parties, the adults of their
 // households and those `present` (pawn ids) where it happened. The first-hand knowers keep no hearsay of it: the parties remember the
 // event itself, and the others saw it. Returns the story, or null when nobody could hold it.
-function make(st: State, kind, subject, other, v) {
+function make(st: State, kind: string, subject, other, v) {
   st.stories ||= new Map();
   st.storySeq ??= 0;
   const s = { id: st.storySeq++, kind, subject, other: other ?? null, t: st.t, v, by: null, held: 0 };
@@ -173,7 +173,7 @@ function make(st: State, kind, subject, other, v) {
   return s;
 }
 VB.counter('storyMade', 'Stories made, a witnessed event each (sim/stories, VB-523)');
-function witness(st: State, kind, subject, other, present) {
+function witness(st: State, kind: string, subject, other, present) {
   const K = STORY.kinds[kind],
     ps = st.pawns[subject];
   if (!K || !ps || !ps.alive) return null;
@@ -306,7 +306,7 @@ on('spoke', (st: State, e) => {
 });
 // ---- lies (VB-554; design.md, Stories: Lies, Exposure) ----
 // A first-hand memory as it is now (sim/relations' memories fade linearly over their days).
-const memNow = (st: State, kind, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (SOCIAL.memories[kind].days * DAY));
+const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (SOCIAL.memories[kind].days * DAY));
 // Does hearer b know better than lie s: it is the subject; or it holds a first-hand memory of the subject in the lie's domain (STORY.
 // domains) and of the other sign, or a first-hand true story of the subject so; or, for a kin lie, is the subject's kin or housemate.
 // One lookup of b's memories of the subject, and its few held stories.
@@ -385,7 +385,7 @@ function expose(st: State, a, b, s, v, e) {
 }
 // Why pawn `teller` may not make up a story of `kind` about `about`, or null: a kind of TALES; a living other pawn of 16 or more; one lie
 // about one pawn at a time (a lie it still holds about it).
-function slanderWhy(st: State, teller, about, kind) {
+function slanderWhy(st: State, teller, about, kind: string) {
   const p = Number.isInteger(about) ? st.pawns[about] : null;
   if (!TALES.includes(kind)) return 'there is no such tale to tell';
   if (!p || !p.alive) return 'there is no one living of that name';
@@ -403,7 +403,7 @@ function slanderWhy(st: State, teller, about, kind) {
 VB.counter('lieInvented', 'Lies made up, by pawns and the player (sim/stories, VB-554)');
 // Stories.invent: pawn `teller` makes up a story of `kind` about `about` (why: 'enemy' or 'player'), which it holds first-hand and tells
 // as any other. Checked by the verb slander; returns the story.
-function invent(st: State, teller, about, kind, why) {
+function invent(st: State, teller, about, kind: string, why: string) {
   const s = make(st, kind, about, null, STORY.kinds[kind].v);
   s.by = teller;
   s.lie = true;

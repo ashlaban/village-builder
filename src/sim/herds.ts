@@ -72,7 +72,7 @@ const BULLS = [
 // so an age of whole years is exact and compares with no tolerance.
 const years = (st: State, h) => (st.tick - Math.round(h.born * TICKS)) / (YEAR * TICKS);
 // A herd's daily hay in the byre, and a household's need for a whole stall period.
-function dailyHay(herd) {
+function dailyHay(herd: Herd) {
   if (herd.species === 'sheep') return (herd.ewes + herd.rams) * HERD.hay.ewe + herd.lambs * HERD.hay.lamb;
   let n = 0;
   for (const h of herd.head) n += HERD.hay[h.kind];
@@ -82,7 +82,7 @@ const herdsOf = (st: State, hh: Household) => hh.herds.map((id) => st.herds[id])
 const householdHay = (st: State, hh: Household) => herdsOf(st, hh).reduce((s, hd) => s + dailyHay(hd), 0);
 const winterNeed = (st: State, hh: Household) => householdHay(st, hh) * HERD.stallDays;
 // Room the cattle take in the byre: a calf half a place.
-const byreRoom = (herd) =>
+const byreRoom = (herd: Herd) =>
   herd.species === 'cattle' ? herd.head.reduce((s, h) => s + (h.kind === 'calf' ? 0.5 : 1), 0) : 0;
 const herdOf = (st: State, hh: Household, species) => {
   for (const id of hh.herds) if (st.herds[id].species === species) return st.herds[id];
@@ -90,7 +90,7 @@ const herdOf = (st: State, hh: Household, species) => {
 };
 // where a herd stands: by its household's farm, or at the farm it waits at to be led home (herd.at, sim/droving), or at the tile it was
 // left at when its farm's house moved (herd.tile, VB-1667: the landing)
-const houseOf = (st: State, herd) =>
+const houseOf = (st: State, herd: Herd) =>
   herd.tile ?? st.farmsteads[herd.at ?? st.households[herd.household].farmstead].house;
 // Where a farm's animals graze by day: the most open free tile within 2 steps of the house (or of `at`, where a herd stands away from
 // it), not built on, not water, not a green.
@@ -135,7 +135,7 @@ function makeHerd(st: State, hh: Household, species) {
 }
 const herdFor = (st: State, hh: Household, species) => herdOf(st, hh, species) || makeHerd(st, hh, species);
 // A new head of cattle, named for its sex with a name no other head of the village's herds has, while names last.
-function addHead(st: State, herd, sex, born, kind) {
+function addHead(st: State, herd: Herd, sex, born, kind: string) {
   const v = st.farmsteads[st.households[herd.household].farmstead].village,
     taken = new Set();
   const villageOf = (hd) => st.farmsteads[st.households[hd.household].farmstead].village;
@@ -177,7 +177,7 @@ const binom = (st: State, n, p) => {
 };
 
 // ---- spring: the animals age, the old and some others die, then cows calve and ewes lamb ----
-function ageCattle(st: State, herd) {
+function ageCattle(st: State, herd: Herd) {
   const house = houseOf(st, herd);
   for (const h of herd.head) {
     const a = years(st, h);
@@ -408,7 +408,7 @@ function team(st: State, hh: Household) {
     : null;
 }
 // Cows in milk now (VB-135): those that calved this spring, while the herds are out of the byre.
-const inMilk = (st: State, herd, c) =>
+const inMilk = (st: State, herd: Herd, c) =>
   herd.species !== 'cattle' || stalled(c)
     ? []
     : herd.head.filter((h) => h.kind === 'cow' && h.calved === Math.floor(st.t / YEAR) + 1);

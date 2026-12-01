@@ -13,7 +13,7 @@ const DIRNAME = ['Öster', 'Norr', 'Norr', 'Väster', 'Söder', 'Söder'];
 // the largest and the smallest, or none), fresh (a farm built in play)}. A generator offers nothing ([]) when it has no name.
 const FARMS = { near: 1, out: 3, rise: 0.08 };
 // The sixth of the compass tile `to` lies in, seen from `from`: an index of DIRNAME.
-function sixth(w, from, to) {
+function sixth(w: World, from, to) {
   const a = (Math.atan2(w.hy[from] - w.hy[to], w.hx[to] - w.hx[from]) + Math.PI * 2) % (Math.PI * 2);
   return Math.round(a / (Math.PI / 3)) % 6;
 }
@@ -25,7 +25,7 @@ function compass(ctx) {
 // position: by where the farm lies in the village: above or below its centre by FARMS.rise of height (Övergården, Uppgården;
 // Nedergården), within FARMS.near steps of it (Mellangården, Hemgården, Innergården) or FARMS.out steps and more from it (Yttergården,
 // Bortgården); height first or distance first, by one draw.
-function position(ctx, rand) {
+function position(ctx, rand: () => number) {
   const { w, f, village: v } = ctx,
     first = rand() < 0.5;
   if (!v || f.house === v.center) return [];
@@ -41,7 +41,7 @@ function position(ctx, rand) {
   return first ? [...height, ...dist] : [...dist, ...height];
 }
 // The ground of the house tile and its six neighbours, for feature; and the kind of ground within 2 steps, for landmark.
-function around(w, t, steps) {
+function around(w: World, t, steps) {
   const g = { coast: false, woods: 0, pine: 0, hills: 0, marsh: 0, beach: 0, open: 0 };
   for (const [j] of bfs(w, t, steps, () => true).dist) {
     if (w.water[j]) g.coast = true;
@@ -124,7 +124,7 @@ const PREFIX = {
   ],
 };
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
-function landmark(ctx, rand) {
+function landmark(ctx, rand: () => number) {
   const { w, f } = ctx,
     g = around(w, f.house, 2),
     kind = kindOf(g);
@@ -176,14 +176,14 @@ const tileRand = (t, salt = 0) => {
 };
 // The generators of a preference (a culture's namePrefs.farm, the preferred first) in a random order by weight: the first of n
 // weighs n, the last 1.
-const farmOrder = (prefs, rand) =>
+const farmOrder = (prefs, rand: () => number) =>
   weighed(
     prefs.map((g, k) => [g, prefs.length - k]),
     rand,
   );
 // The name of farm f by the generators in `order` (by default the first preference's, drawn by weight): the first name not in
 // `taken` (a Set); if every generator fails, the first name offered with the lowest number not taken ("Norrgården 2").
-function farmName(ctx, taken, rand, order = farmOrder(DEFAULT_PREFS.farm, rand)) {
+function farmName(ctx, taken, rand: () => number, order = farmOrder(DEFAULT_PREFS.farm, rand)) {
   let firstOffer = null;
   for (const g of order) {
     for (const nm of FARM[g](ctx, rand)) {
@@ -309,14 +309,14 @@ function join(a, e) {
 // enclosure; -vi, the holy place).
 const SACRED = { lunda: ['Fröslunda', 'Torslunda', 'Ullunda'], åker: ['Frösåker', 'Torsåker', 'Ulleråker'] };
 const CENTRAL = { tuna: ['Frötuna', 'Ultuna', 'Torstuna', 'Tuna'], vi: ['Frövi', 'Ullvi', 'Torsvi', 'Odensvi'] };
-const pick = (xs, rand) => xs[(rand() * xs.length) | 0];
-const turned = (xs, rand) => {
+const pick = (xs, rand: () => number) => xs[(rand() * xs.length) | 0];
+const turned = (xs, rand: () => number) => {
   const k = (rand() * xs.length) | 0;
   return [...xs.slice(k), ...xs.slice(0, k)];
 };
 // site: a first part from the ground and an ending that fits the site, VILLAGE.offers draws by weight; where the ground suits it, now
 // and then a god's name first.
-function site(ctx, rand) {
+function site(ctx, rand: () => number) {
   const g = ground(ctx.w, ctx.site),
     ends = [],
     out = [];
@@ -338,7 +338,7 @@ function site(ctx, rand) {
   return out;
 }
 // central: the old centre of a map: on a hill the holy place first, else the enclosure.
-function central(ctx, rand) {
+function central(ctx, rand: () => number) {
   const g = ground(ctx.w, ctx.site),
     tuna = turned(CENTRAL.tuna, rand),
     vi = turned(CENTRAL.vi, rand);
@@ -361,7 +361,7 @@ const NEW_END = [
   { e: 'ö', n: 3, fits: shoreFit('ö') },
 ];
 // xs ([[x, weight]...]) in a random order, the heavier sooner: drawn one by one by weight.
-function weighed(xs, rand) {
+function weighed(xs, rand: () => number) {
   const out = [];
   for (let rest = xs; rest.length;) {
     let r = rand() * rest.reduce((a, x) => a + x[1], 0),
@@ -375,7 +375,7 @@ function weighed(xs, rand) {
 const far = (ctx) => !!ctx.mother && hexSteps(ctx.w, ctx.mother.center, ctx.site) >= VILLAGE.far;
 // founder: the founder's given name with an ending of the colonisation layer that fits the site, the endings by weight (Erikstorp,
 // Olofsryd, Ingridböle): a man's name in the genitive, a woman's bare, as the medieval names have it (Gunnilbo).
-function founder(ctx, rand) {
+function founder(ctx, rand: () => number) {
   const p = ctx.founder;
   if (!p) return [];
   const g = ground(ctx.w, ctx.site),
@@ -401,11 +401,11 @@ function mother(ctx) {
 const PLACE = { site, central, founder, mother };
 // The order of the generators for the village of ctx: a daughter's by the weights of VILLAGE.prefs, at random, then its site; an old
 // village's by its site alone (and no draw).
-const placeOrder = (ctx, rand) =>
+const placeOrder = (ctx, rand: () => number) =>
   ctx.founder || ctx.mother ? [...weighed(Object.entries(VILLAGE.prefs), rand), 'site'] : ['site'];
 // The name of the village of ctx by the generators in `order`: the first name not in `taken` (a Set); if all are taken, the first
 // offered with the lowest number not taken.
-function villageName(ctx, taken, rand, order = placeOrder(ctx, rand)) {
+function villageName(ctx, taken, rand: () => number, order = placeOrder(ctx, rand)) {
   let firstOffer = null;
   for (const gname of order) {
     for (const nm of PLACE[gname](ctx, rand)) {
@@ -426,7 +426,7 @@ const DRAWN = [
   ['Hal', 'Skog', 'Ul', 'Bred', 'Lin', 'Sand', 'Hög', 'Ek', 'Vall', 'Rön', 'Al'],
   ['by', 'sta', 'vik', 'nes', 'inge', 'berga', 'tuna', 'säter'],
 ];
-function drawnName(rand, villages) {
+function drawnName(rand: () => number, villages) {
   const taken = new Set(villages.map((v) => v.name)),
     draw = () => DRAWN[0][(rand() * 11) | 0] + DRAWN[1][(rand() * 8) | 0];
   let name = draw();
@@ -458,7 +458,7 @@ function nameVillages(w: World, villages) {
 // of a village of two or more by those generators, their order drawn by weight; a lone farm (a one-farm village) by its surroundings,
 // with a name no other village has, and its village takes that name, so the farm's map label is unique on the island. Each farm's
 // name comes from a stream of its house tile's own; the layout's stream is drawn as it was when the names came from it (drawnFarm).
-function nameFarms(w: World, villages, farmsteads, rand) {
+function nameFarms(w: World, villages, farmsteads, rand: () => number) {
   const old = new Map();
   for (const f of farmsteads) {
     const v = villages[f.village],
@@ -478,7 +478,7 @@ function nameFarms(w: World, villages, farmsteads, rand) {
 // The draws VB-026's names took from the layout's stream, taken still, so every seed's land is finished as it was: one draw for a
 // farm named by its surroundings on open land, which a lone farm was, and a village's farm once its compass name, the middle farm
 // and the new farm were taken (`old`: those names by village).
-function drawnFarm(w, v, f, many, old, rand) {
+function drawnFarm(w: World, v, f, many, old, rand: () => number) {
   if (many && f.house !== v.center) {
     if (!old.has(v.id)) old.set(v.id, new Set());
     const had = old.get(v.id),
@@ -491,7 +491,7 @@ function drawnFarm(w, v, f, many, old, rand) {
   if (landKind(w, f.house) === 'open') rand();
 }
 // The name of a lone farm (a one-farm village) by its surroundings within 2 steps (sim/names landmark), not one in `taken`.
-const loneFarmName = (w: World, f, rand, taken = new Set()) =>
+const loneFarmName = (w: World, f, rand: () => number, taken = new Set()) =>
   farmName({ w, f, village: null, owner: null }, taken, rand, ['landmark']);
 export {
   FARM,

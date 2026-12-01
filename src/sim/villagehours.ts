@@ -126,7 +126,7 @@ function rowsAt(n, j) {
 // Walking hours between two villages' greens: 0 for the same village, Infinity beyond reach or by no land route. Allocates nothing.
 // season: 'land' the land table; 'winter' the winter table where it has the pair; else now: the winter table while ice bears in a's
 // band (VB-808), the land table otherwise and for a pair the winter table does not hold (beyond WINTER_HOURS, or not found yet).
-function hoursBetween(st: State, a, b, season) {
+function hoursBetween(st: State, a, b, season?) {
   if (a === b) return 0;
   const W = st.winterHours;
   if (W && season !== 'land' && (season === 'winter' || iceBears(st, a))) {

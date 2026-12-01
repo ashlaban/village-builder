@@ -33,8 +33,8 @@ const GOODS = {
 };
 // A good named by what it is is a trip's pile by default (VB-1813: stone, fish, game, not the kind that made it): `trip`, set down and
 // delivered by the kind of the task that carries it
-const goodOf = (good) => GOODS[good] || { lying: good, trip: true };
-const byKind = (good) => !!goodOf(good).trip || !!goodOf(good).kind;
+const goodOf = (good: string) => GOODS[good] || { lying: good, trip: true };
+const byKind = (good: string) => !!goodOf(good).trip || !!goodOf(good).kind;
 const plans = Methods.compile(KINDS);
 // A kind's plan, compiled on its first ask when the kind was added after load, or its record replaced (a test's kind, declared with its
 // methods as a module's are; VB-1750): the plan is the record's, never a stale one of the same name
@@ -55,7 +55,7 @@ const said = (k, good = loaded(k)) => {
   return P && good !== null ? P.goods[good] || null : null;
 };
 // the load drawn (agent.carry) and the haul leg's words of a load in hand for a task of kind k, or null
-const lookOf = (k, good) => (said(k, good) || {}).look ?? null;
+const lookOf = (k, good?: string) => (said(k, good) || {}).look ?? null;
 const wordsOf = (k) => (said(k) || {}).words ?? null;
 // where kind k's loads are set down (its method's first unload: 'store', a place of the kind's), or null for a kind that carries none
 const carriesTo = (k) => {
@@ -82,7 +82,7 @@ const cartHeld = (st: State, a) => {
   return hh ? Carts.holds(st, hh, a.id) : 0;
 };
 // The loads (TRAVEL's units) the pawn takes up at once: its cart's, no more than its task still wants; else a back load.
-function cap(st: State, a, good) {
+function cap(st: State, a, good: string) {
   const c = cartHeld(st, a),
     G = good ? goodOf(good) : null;
   if (G && G.loads) return G.hay ? Math.min(c || TRAVEL.load, TRAVEL.hayCart / TRAVEL.hay) : c || TRAVEL.load;
@@ -96,7 +96,7 @@ const canTake = (st: State, hh: Household) => {
   return hh.carts.some((c) => !Carts.out(st, c) && (c.kind === 'hand' || tf));
 };
 // a cart of household hh standing at `tile`: its lying cart lies there (sim/carts takeUp; one a hand has taken up is led away)
-const stands = (st: State, hh: Household, tile) => Lying.amountAt(st, tile, 'leftCart', titled(hh.id)) > 0;
+const stands = (st: State, hh: Household, tile: number) => Lying.amountAt(st, tile, 'leftCart', titled(hh.id)) > 0;
 const VIEW = {
   plans,
   // where the pawn stands: its tile (a spot never leaves its tile: the rule in world/grid)
@@ -124,7 +124,7 @@ const VIEW = {
       thing === 'cart' && !!hh && st.pawns[a.id].household === g.owner && (canTake(st, hh) || stands(st, hh, g.at))
     );
   },
-  place: (st: State, g, a, name) => {
+  place: (st: State, g, a, name: string) => {
     if (name === 'cart') {
       // a cart standing at the goal's site first (VB-1814), else a cart not out at its house
       const hh = hhOf(st, g.owner);
@@ -133,16 +133,16 @@ const VIEW = {
     const P = KINDS[g.kind].places;
     return P && P[name] ? P[name](st, g, VIEW) : null;
   },
-  pile: (st: State, at, good, g) => Lying.amountAt(st, at, goodOf(good).lying, titleOf(g.job, g.owner)),
-  store: (st: State, owner, good) => {
+  pile: (st: State, at, good: string, g) => Lying.amountAt(st, at, goodOf(good).lying, titleOf(g.job, g.owner)),
+  store: (st: State, owner, good: string) => {
     const hh = hhOf(st, owner),
       n = hh && GOODS[good] ? hh[GOODS[good].store] || 0 : 0;
     return n > 1e-9 ? n : 0;
   },
   storeOf,
-  cap: (st: State, a, good) => cap(st, a, good),
+  cap: (st: State, a, good: string) => cap(st, a, good),
   stage: () => false,
-  stray: (st: State, g, good, x, y) => Lying.strayOf(st, titleOf(g.job, g.owner), goodOf(good).lying, x, y),
+  stray: (st: State, g, good: string, x, y) => Lying.strayOf(st, titleOf(g.job, g.owner), goodOf(good).lying, x, y),
 };
 VB.counter(
   'methodAsk',
@@ -184,7 +184,7 @@ function load(st: State, a, s, g = goalOf(st, a)) {
   return n;
 }
 // The task a trip's load is delivered for: the task, as the pile it was taken from recorded it (sim/lying fetchKind's reading).
-const deliveredFor = (j: Job, of, kind) =>
+const deliveredFor = (j: Job, of, kind: string) =>
   of ? { ...j, ...of, kind, site: of.src ?? j.site } : j.kind === kind ? j : { ...j, kind };
 // The load in hand set down: in its owner's store (the store's units), or, its store gone or the pawn unable to walk on, as a pile with
 // title where the pawn stands (at x, y).

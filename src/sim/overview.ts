@@ -74,7 +74,7 @@ function foodOf(st: State, hh: Household) {
   return Math.max(0, foodHeld(hh, st) - Stores.reserved(st, hh, 'grain')) + hh.meals + sheaves;
 }
 // The rations a holder's harvest brought in calendar year `year` (0 the first): a household's sheaves, the village's grain (its ledger, kept three years).
-function harvestOf(holder, year: number, good) {
+function harvestOf(holder, year: number, good: string) {
   let n = 0;
   for (const e of holder.ledger || [])
     if (e.kind === 'harvest' && e.good === good && e.n > 0 && Math.floor(e.t / YEAR) === year) n += e.n;

@@ -179,7 +179,7 @@ function autumnCount(st: State, hh: Household) {
     herd.cull = [];
     herd.lean = 0;
   }
-  const go = (a, word, k = a.n) => {
+  const go = (a, word?, k = a.n) => {
     cullOne(a, false, k);
     const w = a.head ? a.head.name : word || `a ${a.sheep}`;
     names.set(w, (names.get(w) || 0) + k);

@@ -71,7 +71,7 @@ Records.declare('bloomery', {
   wear: BLOOM.wear,
   upkeep: BLOOM.upkeep,
 });
-const freeOf = (st: State, hh: Household, good) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
+const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
 // Why household hh, holding farm f, may not begin its bloomery now, or null: the farm has none standing, the household none under way,
 // and its stores hold the stone and the clay free (a half-built one is taken up again for what its stage still takes, the same loads).
 function bloomWhy(st: State, hh: Household, f) {

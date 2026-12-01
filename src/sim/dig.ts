@@ -31,7 +31,7 @@ const today = (st: State) => Math.floor(st.t / DAY);
 // @state w.depositFull: Uint16Array per tile; the loads the tile's deposit began with (gen/geology's amount), set at its first digging,
 //   0 on a tile never dug; made with w.dugDay at the first digging of the run (a world never dug has neither)
 // @state w.dugDay: Int32Array per tile; the game day of the tile's last digging plus 1, 0 on a tile never dug
-function marks(w) {
+function marks(w: World) {
   if (!w.dugDay) {
     w.dugDay = new Int32Array(w.N);
     w.depositFull = new Uint16Array(w.N);
@@ -64,7 +64,7 @@ const mayDig = (st: State, hh: Household, f, t) => {
   const o = st.owner[t];
   return o === 0 || o === hh.id + 1 || isOutland(st, t, f.village);
 };
-const diggable = (st: State, hh: Household, f, t, good) =>
+const diggable = (st: State, hh: Household, f, t, good: string) =>
   goodOf(st.w, t) === good && left(st, t) > 0 && mayDig(st, hh, f, t);
 // The trips of peat the household still wants (VB-367): in summer, the shortfall of its fuel pile (wood and peat at PEAT.worth, all
 // peat held, wet or dry) against the winter's goal, in the trips that would fill it; 0 otherwise.
@@ -79,7 +79,7 @@ function peatTrips(st: State, hh: Household) {
 // The goods the household still wants, below its head's target for each (VB-698): clay and bog iron while it holds fewer loads (by
 // default DIG.stock); peat while it holds less than the target and is short of fuel, or, in summer, while the head chose a target (by
 // default none of its own: the fuel pile's goal is the woodpile's, sim/plans).
-function wants(st: State, hh: Household, good) {
+function wants(st: State, hh: Household, good: string) {
   const T = Targets.target(st, hh, good),
     held = hh[good] || 0;
   if (good !== 'peat' || held >= T) return held < T;
@@ -88,7 +88,8 @@ function wants(st: State, hh: Household, good) {
 // The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare
 // hours dig (a trip of peat brings ECON.woodPerTrip units), where its digging ground has the good (as last searched: the view reads
 // no new search; a ground not yet searched is taken to have it).
-const inReach = (hh: Household, f, good) => !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt[good] >= 0;
+const inReach = (hh: Household, f, good: string) =>
+  !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt[good] >= 0;
 for (const good of DUG)
   Targets.made({
     good,

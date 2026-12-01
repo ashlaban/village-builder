@@ -6,13 +6,13 @@ import { atLoad } from './registry.ts';
 const subscribers = new Map();
 // A higher module subscribes at load: fn(st, data) runs where the lower module emits, and cannot veto (its return is not read). A command it
 // issues and sees refused changes nothing further (target-v2 4.1, Workflows, rule 4).
-function on(kind, fn) {
+function on(kind: string, fn) {
   atLoad();
   if (!subscribers.has(kind)) subscribers.set(kind, []);
   subscribers.get(kind).push(fn);
 }
 // Nothing allocated here beyond the caller's `data`.
-function emit(st: State, kind, data) {
+function emit(st: State, kind: string, data) {
   const list = subscribers.get(kind);
   if (list === undefined) return;
   for (let i = 0; i < list.length; i++) list[i](st, data);

@@ -60,7 +60,7 @@ const out = (st: State, c) => {
   // out with its pawn on a task (a cart set out with, or fetched for a method's trip and walked empty: VB-1775)
   return !!a && !!a.job; // a cart out is with its task's hand, walking or at work (VB-1751)
 };
-const free = (st: State, hh: Household, kind) => hh.carts.find((c) => c.kind === kind && !out(st, c)) || null;
+const free = (st: State, hh: Household, kind: string) => hh.carts.find((c) => c.kind === kind && !out(st, c)) || null;
 const cartOf = (st: State, hh: Household, id: number) =>
   hh.carts.find((c) => c.by === id && !c.at && out(st, c)) || null;
 // The load pawn `id` of household hh may take now, and the cart it takes for it: `teamFree` says whether the team could draw the ox cart
@@ -125,9 +125,9 @@ on('houseMoved', (st: State, { f, from, walk }) => {
     }
 });
 // The cart (kind, built) standing out is fetched home: it is free again, with its team; or it is lost, by the frost, and is gone.
-const standing = (hh: Household, kind, built) =>
+const standing = (hh: Household, kind: string, built) =>
   hh.carts.find((c) => c.at && c.kind === kind && c.built === built) || null;
-function fetched(st: State, hh: Household, kind, built) {
+function fetched(st: State, hh: Household, kind: string, built) {
   const c = standing(hh, kind, built);
   if (c) delete c.at;
   return c;
@@ -322,7 +322,7 @@ M_sim_methods.bring(KINDS.leftCart, 'leftCart', {
 // Pawn `id` takes up a cart of household hh standing at `tile` for its goal there (VB-993: its hand released at the work; VB-1814: the
 // goal's next hand, not a fetch home): out with it, its lying cart gone; its capacity, 0 when none stands there. A cart stands where its
 // lying cart lies: one whose lying cart a hand has taken up is led away, though it is free (c.at cleared) only once home (VB-1814 review).
-function takeUp(st: State, hh: Household, id: number, tile) {
+function takeUp(st: State, hh: Household, id: number, tile: number) {
   const l = Lying.pileAt(st, tile, 'leftCart', { type: 'household', id: hh.id }),
     w = l && l.of.cart;
   if (!w) return 0;

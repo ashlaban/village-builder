@@ -13,16 +13,16 @@ import * as Projects from './projects.ts';
 // @state st.landDirty: Set of tiles whose owner or claims changed; the page redraws its Land overlay there and clears it (VB-004)
 const NONE = [];
 const same = (a, b) => a.type === b.type && a.id === b.id;
-const dirty = (st: State, tile) => {
+const dirty = (st: State, tile: number) => {
   if (st.landDirty) st.landDirty.add(tile);
 };
-const claimsOn = (st: State, tile) => st.claims.get(tile) || NONE;
-const claimOf = (st: State, tile, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
+const claimsOn = (st: State, tile: number) => st.claims.get(tile) || NONE;
+const claimOf = (st: State, tile: number, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
 // Strength: 1 for a realised claim; an unrealised one falls from 1 to 0 over CLAIMS.years without work or renewal (Decided, 30 Oct).
 const strength = (st: State, c) =>
   c.state === 'realised' ? 1 : Math.max(0, Math.min(1, 1 - (st.t - c.renewed) / (CLAIMS.years * YEAR)));
 // A claim by `by` on tile, or the existing one renewed (and given the new why and state). opt: {state, until}.
-function addClaim(st: State, tile, by, why, opt = {}) {
+function addClaim(st: State, tile: number, by, why: string, opt = {}) {
   let c = claimOf(st, tile, by);
   if (c) {
     c.renewed = st.t;
@@ -48,12 +48,12 @@ function addClaim(st: State, tile, by, why, opt = {}) {
   return c;
 }
 // Work on the tile or a renewal by the claimant: the claim is at full strength again. The claim, or null.
-function renewClaim(st: State, tile, by) {
+function renewClaim(st: State, tile: number, by) {
   const c = claimOf(st, tile, by);
   if (c) c.renewed = st.t;
   return c;
 }
-function dropClaim(st: State, tile, by) {
+function dropClaim(st: State, tile: number, by) {
   const list = st.claims.get(tile);
   if (!list) return null;
   const i = list.findIndex((c) => same(c.by, by));
@@ -64,7 +64,7 @@ function dropClaim(st: State, tile, by) {
   return c;
 }
 // Every claim on the tile is dropped (it was taken, or the dispute is settled). The dropped claims.
-function clearClaims(st: State, tile) {
+function clearClaims(st: State, tile: number) {
   const list = st.claims.get(tile);
   if (!list) return NONE;
   st.claims.delete(tile);
@@ -79,7 +79,7 @@ function dropAllOf(st: State, by) {
   return tiles.length;
 }
 // The claim is realised as ownership: the claimant (a household or a village) owns the tile and the claim is dropped.
-function realise(st: State, tile, by) {
+function realise(st: State, tile: number, by) {
   if (by.type !== 'household' && by.type !== 'village') throw new Error(`realise: a ${by.type} cannot own land`);
   dropClaim(st, tile, by);
   setOwner(st, tile, by);

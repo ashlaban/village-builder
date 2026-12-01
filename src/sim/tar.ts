@@ -1,5 +1,5 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, World } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -50,7 +50,7 @@ const SUMMER = 1,
 // Burning draws only among the pine tiles of the village's wood: the firewood trips do not tell pine from broadleaf, so a tar village
 // burns its pine as firewood too (the task's note), and a village whose pine is felled has no tar until it grows back or the wood is
 // reckoned again (sim/territory).
-const pine = (w, t) => w.biome[t] === B.PINE && w.trees[t] > 0;
+const pine = (w: World, t) => w.biome[t] === B.PINE && w.trees[t] > 0;
 // The first pine tile of the village's wood with trees standing (the wood is held nearest the centre first), or -1. A walk of the
 // allotment (at most WOOD.cap tiles), on the yearly round and on the job's posting and finishing, never daily.
 function pineTile(st: State, v) {

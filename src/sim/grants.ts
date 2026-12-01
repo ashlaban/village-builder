@@ -44,12 +44,12 @@ const grantsOf = (st: State, hh: Household) => {
   return plan && plan.grants ? plan.grants : null;
 };
 // The standing grant of member id in season `key`, hours a day by the clock (0 for none).
-function standing(G, id: number, key) {
+function standing(G, id: number, key: string) {
   const e = G && G.season[id];
   return e && e[0] === key ? e[1] : 0;
 }
 // The dated grant of member id that covers game day `day`, or null: one lookup a grant on the plan (bounded by the pruning).
-function datedOn(G, id: number, day) {
+function datedOn(G, id: number, day: number) {
   if (!G) return null;
   for (const g of G.dated) {
     VB.count.grantLook++;
@@ -59,10 +59,10 @@ function datedOn(G, id: number, day) {
 }
 // The clock hours of the working day dated grant g gives on game day `day`: from its hour to the end of the working day on its first
 // day, the whole working day after.
-const grantHours = (g, day) =>
+const grantHours = (g, day: number) =>
   day > g[1] ? WORK[1] - WORK[0] : Math.max(0, WORK[1] - Math.max(WORK[0], Math.min(WORK[1], g[3] - day * DAY)));
 // A member's row hours (`row`, null when not levied) less what its head grants it on game day `day`: the levy in force, at least 0.
-function inForce(G, id: number, day, row) {
+function inForce(G, id: number, day: number, row) {
   if (row === null || !G) return row;
   const g = datedOn(G, id, day),
     less = standing(G, id, seasonKey(cal(day * DAY + WORK[0]))) + (g ? grantHours(g, day) : 0);

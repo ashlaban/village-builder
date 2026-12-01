@@ -250,7 +250,7 @@ function setTarget(st: State, id, store, n) {
   chosenTargets(plan);
 }
 // The tile of the next field or meadow (`what`) becomes `tile`, or none (-1): the land step takes it when the household wants one.
-function nameTile(st: State, id, what, tile) {
+function nameTile(st: State, id, what, tile: number) {
   st.plans.households.get(id).tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
@@ -270,7 +270,7 @@ function holdProject(st: State, id, on) {
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
 // the tile, and the tile's check (fieldWhy, meadowWhy: claims, reach, the farm's block). For every head, beside any other project
 // (VB-1651, VB-1668): whether a head begins one beside another is its own rule's (the land step).
-function landWhy(st: State, hh: Household, what, tile) {
+function landWhy(st: State, hh: Household, what, tile: number) {
   if (what !== 'field' && what !== 'meadow') return `there is no land project ${what}`;
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
@@ -281,7 +281,7 @@ function landWhy(st: State, hh: Household, what, tile) {
 // The new field or meadow begun on `tile` (sim/fields' beginField, sim/meadows' beginMeadow: staked, or a stake contested), its project
 // plan made (marked `side` by makeProject when begun beside another of its kinds, VB-1668); the plan's named tile used. Nothing is
 // begun when a contest is lost.
-function beginLand(st: State, hh: Household, what, tile) {
+function beginLand(st: State, hh: Household, what, tile: number) {
   const f = st.farmsteads[hh.farmstead],
     p = what === 'field' ? beginField(st, f, hh, tile) : beginMeadow(st, f, hh, tile);
   if (!p) return;
@@ -400,7 +400,7 @@ function landTile(st: State, hh: Household, args) {
 const OPS = { pawn: { ...PLAN_OPS }, household: {} };
 // Op `op` of the plans of bodies of `kind`: {check(st, c), run(st, c)}, c with the body's id as its target and the op's own args.
 // At load (sim/day's dayOrder).
-const planOp = (kind, op, spec) => (OPS[kind][op] = spec);
+const planOp = (kind: string, op, spec) => (OPS[kind][op] = spec);
 // The command an op is given: the body's id its target, its own args.
 const opCmd = (c) => {
   const { op, ...args } = c.args;

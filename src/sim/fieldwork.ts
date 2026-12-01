@@ -450,7 +450,7 @@ function farmsOf(st: State, hid: number | null) {
   return home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid);
 }
 // The field at `tile` of household hid's farms, as {f, fd}, or null.
-function fieldAt(st: State, hid: number | null, tile) {
+function fieldAt(st: State, hid: number | null, tile: number) {
   for (const f of farmsOf(st, hid)) for (const fd of f.fields) if (fd.tile === tile) return { f, fd };
   return null;
 }
@@ -486,9 +486,9 @@ const plant = {
   kinds: ['fell', 'grub', 'clear', 'break', 'plow', 'sow'],
   which: ['sown', 'closed', 'fallow', 'gone'],
   at: fieldAt,
-  none: (tile) => `there is no field of the household's nor a field project at ${tile}`,
+  none: (tile: number) => `there is no field of the household's nor a field project at ${tile}`,
   // a field not yet sown this year with its sowing window not shut
-  why: (st: State, { fd }, tile) => {
+  why: (st: State, { fd }, tile: number) => {
     if (!sowable(fd.crop)) return `the field at ${tile} lies ${fd.crop} this year`;
     if (!isOpen(fd))
       return SOWN.includes(fd.stage) ? `the field at ${tile} is sown` : `the field at ${tile} is ${fd.stage}`;
@@ -526,7 +526,7 @@ const plant = {
   },
   // the household's rule that holds a field's hoeing or sowing back: the field beyond what its hands till (the plan's
   // targets.workable), or its sowing refused (the seed, the thaw)
-  hold: (st: State, hid: number | null, where, y, tile) => {
+  hold: (st: State, hid: number | null, where, y, tile: number) => {
     if (!where.fd || (y.kind !== 'plow' && y.kind !== 'sow')) return null;
     const hh = st.households[hid],
       cap = beyondHands(st, hh, where.fd, where.f);
@@ -543,8 +543,8 @@ const harvest = {
   kinds: ['reap', 'haul'],
   which: ['in', 'lost', 'gone'],
   at: fieldAt,
-  none: (tile) => `there is no field of the household's at ${tile}`,
-  why: (st: State, { fd }, tile) => (SOWN.includes(fd.stage) ? null : `the field at ${tile} is not sown`),
+  none: (tile: number) => `there is no field of the household's at ${tile}`,
+  why: (st: State, { fd }, tile: number) => (SOWN.includes(fd.stage) ? null : `the field at ${tile} is not sown`),
   // the reaping once ripe (expected), then the carrying once the sheaves are dry, by its loads; in stooks, the carrying left
   steps: (st: State, hid: number | null, { fd }) => {
     const dry = st.ECON.dryDays,

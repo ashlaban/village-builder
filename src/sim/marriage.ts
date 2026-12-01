@@ -612,7 +612,7 @@ function refusedMatch(st: State, o, no) {
     ...at,
   });
 }
-function lapsedMatch(st: State, o, why) {
+function lapsedMatch(st: State, o, why: string) {
   const at = { pawn: o.gives.man, other: o.wants.woman, ...atHousehold(st, st.households[o.gives.home]) };
   log(st, `The match of ${names(st, o)} lapsed: ${why}.`, { kind: 'offerLapsed', ...at });
 }

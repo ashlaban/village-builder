@@ -37,7 +37,7 @@ function farmAt(w: World, gen, house) {
 }
 // A green with a well on this very tile: of the village with no green whose centre is the nearest within SETTLE.centreApart steps; the
 // green is its centre from then on. False where the tile is taken or water, or no such village is near.
-function greenAt(w: World, gen, tile) {
+function greenAt(w: World, gen, tile: number) {
   const { used, villages, yards } = gen;
   if (w.water[tile] || w.river[tile] || used.has(tile)) return false;
   let v = null,
@@ -62,7 +62,7 @@ function greenAt(w: World, gen, tile) {
 }
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
 // farmable, taken, a yard) or no farm is near enough.
-function fieldAt(w: World, gen, tile) {
+function fieldAt(w: World, gen, tile: number) {
   if (!farmable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
   let f = null,
     fd = HAND_REACH + 1;

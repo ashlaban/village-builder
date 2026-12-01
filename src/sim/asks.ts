@@ -35,24 +35,24 @@ const villageOf = (st: State, hh: Household) => {
 };
 const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // A made good is asked for only where it is carried to the fair (where an ask is met): a good of FAIR.goods with a finite need.
-const traded = (good) => FAIR.goods.includes(good);
+const traded = (good: string) => FAIR.goods.includes(good);
 const asksOf = (st: State) => st.asks || (st.asks = { open: {}, tally: {} });
-const tally = (st: State, good) => {
+const tally = (st: State, good: string) => {
   const T = asksOf(st).tally;
   return T[good] || (T[good] = { asked: 0, met: 0, lapsed: 0 });
 };
-const listOf = (st: State, good) => {
+const listOf = (st: State, good: string) => {
   const O = asksOf(st).open;
   return O[good] || (O[good] = []);
 };
 // What the household holds of a good, and what it needs (sim/targets' rule); whether it can make the good where it lives (the place's
 // bound beyond the need: 0 where there is no shore, no pit or no pine in reach).
-const heldOf = (st: State, hh: Household, good) => Targets.MADE.get(good).held(st, hh);
-const needOf = (st: State, hh: Household, good) => Targets.need(st, hh, good);
-const canMake = (st: State, hh: Household, good) =>
+const heldOf = (st: State, hh: Household, good: string) => Targets.MADE.get(good).held(st, hh);
+const needOf = (st: State, hh: Household, good: string) => Targets.need(st, hh, good);
+const canMake = (st: State, hh: Household, good: string) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
 // The ask at index i of a good's list closes: met or lapsed.
-function close(st: State, good, i, how) {
+function close(st: State, good: string, i, how) {
   listOf(st, good).splice(i, 1);
   tally(st, good)[how]++;
 }
@@ -104,7 +104,7 @@ function heardFrom(st: State, hh: Household, skill) {
   return d.includes(v) ? d : [v, ...d];
 }
 // What a back load holds of a good, in its units, less the room left for what the dealer takes (sim/fair's packing)
-function carried(good) {
+function carried(good: string) {
   const G = Goods.goodOf(good),
     per = FAIR.weight[G.lump];
   return per ? Math.floor((TRAVEL.load - FAIR.room + TOLERANCE) / per) * G.quantum : 0;
@@ -150,7 +150,7 @@ function read(st: State, plan, hh: Household, c) {
   goodTargets(st, plan, hh);
 }
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
-const placedOf = (plan, good) => (plan && plan.placed && plan.placed.goods[good]) || 0;
+const placedOf = (plan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
 on('planReviewed', (st: State, d) => {
   const plan = d.plan;
   if (plan.holder.type !== 'household') return;
@@ -160,5 +160,5 @@ on('planReviewed', (st: State, d) => {
   read(st, plan, hh, d.c);
 });
 // The open asks of a good, live ones (for the page and the measures); allocates.
-const openOf = (st: State, good) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
+const openOf = (st: State, good: string) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
 export { ASKS, review, read, placedOf, openOf, heardFrom, carried };

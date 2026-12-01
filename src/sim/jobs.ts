@@ -50,7 +50,7 @@ const carried = (k) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOA
 const carries = (g, k) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
-function planned(st: State, owner, key, k, site) {
+function planned(st: State, owner, key: string, k, site) {
   if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
   return taskStep(st, owner.id, key, k, site, carries);
 }
@@ -143,7 +143,7 @@ function refreshJobs(st: State, c, everyone = false) {
     only = null,
     gave = false,
     opened = null;
-  const put = (key, site, extra, k = kind, owner = own) => {
+  const put = (key: string, site, extra, k = kind, owner = own) => {
     if (only && k !== only) return;
     gave = true; // held back for the plan, the due-queue asks again the next hour: a task added in the window is posted then
     const s = planned(st, owner, key, k, site);
@@ -151,7 +151,7 @@ function refreshJobs(st: State, c, everyone = false) {
     if (opened && !st.jobs.has(key)) opened.push(handed(st, post(st, key, k, owner, site, extra), s));
     else handed(st, post(st, key, k, owner, site, extra), s);
   };
-  const ask = (rules, holder, at, f) => {
+  const ask = (rules, holder, at, f?) => {
     VB.count.oppAsk += rules.length;
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];
@@ -282,7 +282,7 @@ function lookForWork(st: State, idle, c) {
     own = null;
   changed = new Set();
   arrived = [];
-  const put = (key, site, extra, k = kind, owner = own) => {
+  const put = (key: string, site, extra, k = kind, owner = own) => {
     const s = planned(st, owner, key, k, site);
     if (s) handed(st, post(st, key, k, owner, site, extra), s);
   };

@@ -324,7 +324,7 @@ function dryHouse(st: State, hh: Household, people = 1) {
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
 // of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
 // sim/away reads for each who sleeps there.
-function nightCost(st: State, season, roof, host, fire) {
+function nightCost(st: State, season, roof, host?, fire?) {
   const use = st.ECON.woodUse;
   if (roof === 'house' && host && !host.dissolved) {
     const c = host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;

@@ -101,7 +101,7 @@ const plotTimber = (st: State, v) =>
       dest: wallsOf(plot).place,
       owner: plot.holder,
     }));
-const stepsFor = (w: World, tile, kind) => [
+const stepsFor = (w: World, tile: number, kind: string) => [
   ...(wooded(w, tile) || thick(w, tile) ? ['fell', 'grub'] : []), // thick scrub as forest (VB-091)
   'clear',
   ...(kind === 'field' ? ['break'] : []),
@@ -290,7 +290,7 @@ function plotNumber(st: State, v) {
 }
 // A household's plot passes to its village (VB-255): the village holds it as a plot of its own from now (sim/plans moves the record);
 // cleared, it goes to the pawn it was to go to while that one can still take it, else as the village allots its plots (sim/allotment).
-function handToVillage(st: State, plot, why) {
+function handToVillage(st: State, plot, why: string) {
   const v = st.villages[villageOf(plot)],
     by = plot.by;
   emit(st, 'projectHanded', { plan: plot, type: 'village', id: v.id });

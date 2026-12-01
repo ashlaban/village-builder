@@ -37,7 +37,8 @@ function bend(w: World, i) {
 // a river. Less worn ground is walked, counted and quicker (sim/paths, sim/routes) and is not drawn (Kim, VB-402): the small ways
 // everyone takes across the grass are too slight for the map, and drawn they hid the roads.
 // A land with nobody on it yet has no wear (w.worn is laid at the seeding): no trail.
-const trail = (w, i) => i >= 0 && !!w.worn && w.worn[i] >= LOOK.from && w.dev[i] < 2 && !w.water[i] && !w.river[i];
+const trail = (w: World, i) =>
+  i >= 0 && !!w.worn && w.worn[i] >= LOOK.from && w.dev[i] < 2 && !w.water[i] && !w.river[i];
 // ---- which ways a trail leaves its tile ----
 // Worn tiles lie in patches as well as in lines (round a house, where ways part), and a trail to every worn neighbour would draw a
 // mesh of triangles there. So of three worn tiles that all touch, the weakest link is not drawn: strength is the lower stage of the two
@@ -48,7 +49,7 @@ const pairHash = (i, j) => {
     b = Math.max(i, j);
   return (Math.imul(a ^ 0x9e3779b9, 2654435761) ^ Math.imul(b, 40503)) >>> 0;
 };
-const stronger = (w, a, b, c, d) => {
+const stronger = (w: World, a, b, c, d) => {
   // is the link a-b stronger than c-d?
   const s = Math.min(w.worn[a], w.worn[b]),
     t = Math.min(w.worn[c], w.worn[d]);
@@ -57,7 +58,7 @@ const stronger = (w, a, b, c, d) => {
 // Where a whole patch is worn (a village's middle, where everyone walks every way), a trail to every worn neighbour is a net, not a
 // road. A way runs where the most feet go: tile i keeps to its LOOK.ways most worn trail neighbours, by their count of crossings (a
 // fixed number by pair settles ties), and two tiles are tied when either keeps to the other, so a side way still joins the main one.
-function keeps(w, i, j) {
+function keeps(w: World, i, j) {
   let above = 0;
   for (let k = 0; k < 6; k++) {
     const m = w.nb[i * 6 + k];
@@ -67,7 +68,7 @@ function keeps(w, i, j) {
   return above < LOOK.ways;
 }
 // Trail tiles i and its neighbour j in direction k are joined unless a tile touching both has stronger links to each.
-function joined(w, i, j, k) {
+function joined(w: World, i, j, k) {
   if (!keeps(w, i, j) && !keeps(w, j, i)) return false;
   for (const d of [1, 5]) {
     const m = w.nb[i * 6 + ((k + d) % 6)];
@@ -78,7 +79,7 @@ function joined(w, i, j, k) {
 // That leaves rings of four (two rows of worn tiles side by side draw as a ladder): of four joined trail tiles in a ring, the weakest
 // side is not drawn either. i and j are linked when they are joined and their link is the weakest side of no such ring. The four
 // rings with i-j as a side have their other side one step away in direction k + 1, k + 2, k + 4 or k + 5.
-function linked(w, i, j, k) {
+function linked(w: World, i, j, k) {
   if (!joined(w, i, j, k)) return false;
   for (const d of [1, 2, 4, 5]) {
     const q = (k + d) % 6,
@@ -281,7 +282,7 @@ function segments(w: World, i) {
 }
 // The trail curves of one chunk at level l (lv: draw/bake LV[l]), and its worn fields and meadows.
 // look: the rows' season looks (draw/season rowLooks), or none: the ways of a row under snow go in `snowy`, drawn as trodden snow.
-function chunkSegments(w, lv, cx, cy, l, look = null) {
+function chunkSegments(w: World, lv, cx, cy, l, look = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     x0 = cx * lv.size,
     y0 = cy * lv.size,

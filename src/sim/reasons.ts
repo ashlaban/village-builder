@@ -214,7 +214,7 @@ function noWork(st: State, id: number, p: Pawn, a, c) {
 function reasonLine(st: State, id: number) {
   const r = reasonWith(st, id);
   if (!r) return null;
-  const name = (h, low) => (h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`),
+  const name = (h, low?) => (h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`),
     at = !r.place ? '' : r.place.of === 1 ? ', its one task' : `, ${ord(r.place.at)} of ${num(r.place.of)}`;
   const who = {
     day: () => `${name(r.head)} day${at}`,

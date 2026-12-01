@@ -66,7 +66,7 @@ const WORKMANSHIP = Object.freeze([0.6, 1, 1.25, 2, 4]);
 // norm('worth', good): rations a quantum (undefined for a good with no customary worth). norm('workmanship', grade): custom's
 // multiplier for a grade. norm('proper', fromClass, toClass, days): a word of
 // PROPER; days is the food the giving side's household holds, in days of its need. Pure: no state, no allocation.
-function norm(key, a, b, days) {
+function norm(key: string, a, b?, days?) {
   if (key === 'worth') return WORTH[a];
   if (key === 'workmanship') return WORKMANSHIP[a];
   if (key !== 'proper') throw new Error('Unknown norm: ' + key);

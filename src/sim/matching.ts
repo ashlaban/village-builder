@@ -286,7 +286,7 @@ function matchRules(st: State) {
     return cu.residence === 'husband' ? m.household : f.household;
   };
   // The master's house is no home for a couple (VB-634): where the home would be one a spouse serves in, there is none.
-  const homeFor = (m, f, cu, pm, pf) => {
+  const homeFor = (m, f, cu, pm?, pf?) => {
     const h = homeBy(m, f, cu, pm, pf);
     return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
   };

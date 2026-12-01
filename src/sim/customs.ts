@@ -403,13 +403,13 @@ const inForceAt = (st: State, k, at) => {
   const s = st.cenv && at !== null && at !== undefined ? st.cenv.settlements[at] : undefined;
   return s && s.practice[k] !== undefined ? s.practice[k] : BASE[k];
 };
-const inForce = (st: State, key, at) => {
+const inForce = (st: State, key: string, at) => {
   const k = IDX[key];
   return DIMS[k].opts[inForceAt(st, k, at)][0];
 };
 // The culture-wide option of custom key (a culture's customs, changed at its yearly reckoning): what villages of one culture that differ
 // in their practice fall back on (sim/territory, borderRule).
-const customOf = (st: State, key, culture) => {
+const customOf = (st: State, key: string, culture) => {
   const k = IDX[key];
   return DIMS[k].opts[st.cenv.cultures[culture].customs[k]][0];
 };
@@ -435,7 +435,7 @@ const LEVY = Object.freeze({
 const levyNorm = (st: State, row, season, at) => LEVY[row][season];
 
 // An archetype's customs, an option index a custom (in the order of DIMS).
-function fromArchetype(name) {
+function fromArchetype(name: string) {
   const a = ARCHETYPES[name];
   return DIMS.map((d) => optIndex(d.key, a[d.key]));
 }

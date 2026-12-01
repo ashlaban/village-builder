@@ -30,15 +30,15 @@ function after(q, due, key, ctx) {
   return lo;
 }
 // Entry e, due at `due` with tie `id`, into q ordered by due then tie.
-function insert(q, e, due, id: number, key, tie, ctx) {
+function insert(q, e, due, id: number, key, tie, ctx?) {
   q.splice(at(q, due, id, key, tie, ctx), 0, e);
 }
 // Entry e, due at `due`, into q ordered by due alone, after those due at the same time.
-function append(q, e, due, key, ctx) {
+function append(q, e, due, key, ctx?) {
   q.splice(after(q, due, key, ctx), 0, e);
 }
 // Entry e, due at `due` with tie `id`, out of q ordered by due then tie: true if it stood there.
-function remove(q, e, due, id: number, key, tie, ctx) {
+function remove(q, e, due, id: number, key, tie, ctx?) {
   const i = at(q, due, id, key, tie, ctx);
   if (q[i] !== e) return false;
   q.splice(i, 1);
@@ -51,7 +51,7 @@ function count(q, t, key, ctx) {
   return n;
 }
 // The entries due by time t, taken off the head of q (a new array; an empty one when none is due).
-function take(q, t, key, ctx) {
+function take(q, t, key, ctx?) {
   const n = count(q, t, key, ctx);
   return n ? q.splice(0, n) : [];
 }

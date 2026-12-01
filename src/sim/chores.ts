@@ -40,14 +40,14 @@ const gathering = (c) => (c.season === 1 && c.sday >= FORAGE.from) || c.season =
 //   the people the loads of day `waterDay` cover: WATER.hand a trip by hand, WATER.child a child's, WATER.cart a cart's barrel. The
 //   day's water does not keep: the first load of a day begins the count anew (sim/chores, the water's deliver; sim/hunger reads it)
 // The people today's loads cover.
-const waterIn = (hh: Household, day) => (hh.waterDay !== day ? 0 : (hh.waterFor ?? Infinity));
+const waterIn = (hh: Household, day: number) => (hh.waterDay !== day ? 0 : (hh.waterFor ?? Infinity));
 // The household's people at home, those its water is for: sim/water's atHome, which the panel and the well's test read too.
 // What a trip under way brings: its hand's load (`cover`, set as it sets out).
 const coverOf = (j) => j.cover ?? WATER.hand;
 // The head's choice (Above the first): for `need` people still without water a cart of `kind` is the cheaper in hours than the trips
 // by hand its barrel saves; never for those one trip by hand covers. The reckoning is sim/water's (dayFetch, VB-1604): the trip is
 // the cart's when the day's fetch of those people would begin with one.
-const cartPays = (walk, need, kind) => need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
+const cartPays = (walk, need, kind: string) => need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
 // The cart a barrel would go on now: a free hand cart, the faster with the same barrel, else the ox cart if its team is free
 // (design.md, Carts, Taking a cart; `team`: as sim/work's teamFree says when a hand sets out, and as the head reckons before: it
 // keeps a team and its ox cart is in); null with none. A cart goes where a walker does, until carts mind the ground (VB-810).

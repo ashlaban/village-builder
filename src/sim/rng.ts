@@ -14,7 +14,7 @@ function next(r) {
 // a stream from a raw state, as mulberry32(a) starts from a
 const fromState = (a) => ({ s: a | 0 });
 // a stream from a scenario's seed and a system's name (FNV-1a of the name, mixed with the seed)
-function makeStream(seed, name) {
+function makeStream(seed, name: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
   return fromState(Math.imul(seed | 0, 0x9e3779b1) ^ h);

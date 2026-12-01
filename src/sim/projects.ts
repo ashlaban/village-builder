@@ -44,7 +44,7 @@ const openOf = (st: State, id: number) => {
 };
 // The plan of the holder whose open step is of `kind`, at `place` unless place is undefined, or null: the plan a job belongs to (by its
 // kind and place). Allocates nothing.
-function planAt(st: State, type, id: number, kind, place) {
+function planAt(st: State, type, id: number, kind: string, place) {
   for (const plan of projectsOf(st, type, id)) {
     const s = plan.steps[plan.open];
     if (s && s.kind === kind && (place === undefined || s.place === place)) return plan;
@@ -52,7 +52,7 @@ function planAt(st: State, type, id: number, kind, place) {
   return null;
 }
 // A plan's step by its kind (the first of that kind), or undefined: a plot's walls are stepOf(plot, 'walls') (VB-1407). Allocates nothing.
-function stepOf(plan, kind) {
+function stepOf(plan, kind: string) {
   for (const s of plan.steps) if (s.kind === kind) return s;
   return undefined;
 }

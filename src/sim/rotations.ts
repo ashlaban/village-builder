@@ -42,7 +42,7 @@ function rotationOf(st: State, hh: Household) {
 const hasCrop = (st: State, f, hh: Household, k) =>
   Stores.grainOf(hh, k) >= CROPS[k].seed || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
-const hasSeed = (st: State, f, hh: Household, key) =>
+const hasSeed = (st: State, f, hh: Household, key: string) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
 function shortOf(f, hh: Household, c) {
@@ -154,7 +154,7 @@ VB.counter(
 // The good head's estimate of what rotation `key` gives its household a year: its fields under a crop (fallow ones do not count against
 // its hands, FIELDS.perHand a hand), each the mean of its courses' yield by the head's bias and the soil it keeps, at FIELDS.expect; worth
 // what serves the year's need, FIELDS.want times it, and a tenth of what is beyond.
-function rotationWorth(st: State, f, hh: Household, key, bias, need) {
+function rotationWorth(st: State, f, hh: Household, key: string, bias, need) {
   const R = ROTATIONS[key].courses,
     crops = R.filter((k) => !CROPS[k].fallow),
     plan = st.plans.households.get(hh.id),
@@ -250,7 +250,8 @@ function swapWhy(f, a, b) {
   return x.rest !== undefined || y.rest !== undefined ? 'a fallow field tilled this year keeps its course' : null;
 }
 // The field of farm f under a crop that rotation `key` has not, for which a change to it waits; undefined for none.
-const waitsFor = (f, key) => f.fields.find((fd: Field) => underCrop(fd) && !ROTATIONS[key].courses.includes(fd.crop));
+const waitsFor = (f, key: string) =>
+  f.fields.find((fd: Field) => underCrop(fd) && !ROTATIONS[key].courses.includes(fd.crop));
 // ---- the head's choice (VB-355; design.md, How the head chooses what to sow, The player as head): the checks and the acts of the verbs
 // `rotation` and `sowOutOfTurn` (sim/commands), which bind any holder alike: the seed, the window, a free field ----
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -258,7 +259,7 @@ const windowOf = (k) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] 
 const noSeed = (f, hh: Household, k) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.
-function rotationWhy(st: State, f, hh: Household, key) {
+function rotationWhy(st: State, f, hh: Household, key: string) {
   if (key === null) return null;
   if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(ROTATIONS, key))
     return `there is no rotation ${key}`;
@@ -270,11 +271,11 @@ function rotationWhy(st: State, f, hh: Household, key) {
     ? `a field stands under ${fd.crop}, which ${ROTATIONS[key].label} has not: the change waits for its harvest`
     : null;
 }
-const fieldAt = (f, tile) => f.fields.find((fd: Field) => fd.tile === tile);
+const fieldAt = (f, tile: number) => f.fields.find((fd: Field) => fd.tile === tile);
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
 // the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
 // course is a choice too, while it stands out of turn: back to its turn.
-function turnWhy(st: State, f, hh: Household, tile, crop, c) {
+function turnWhy(st: State, f, hh: Household, tile: number, crop, c) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;
@@ -291,7 +292,7 @@ function turnWhy(st: State, f, hh: Household, tile, crop, c) {
 // A farm's field as its tile's card shows it (the page; VB-355): its crop and whether it stands out of turn, its rotation and step, what
 // is sown on it next and when, the seed its household holds of each crop, and, for its head, each rotation and each crop out of turn
 // with why it cannot be chosen today (the verbs' own checks). Computed when asked, stored nowhere; null where no farm has a field.
-function fieldView(st: State, tile) {
+function fieldView(st: State, tile: number) {
   const f = st.farmsteads.find((q) => fieldAt(q, tile));
   if (!f) return null;
   const fd = fieldAt(f, tile),

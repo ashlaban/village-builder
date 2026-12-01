@@ -43,7 +43,7 @@ function edgeTile(w: World, i) {
   return false;
 }
 // A tile with a wood tile beside it.
-const byWood = (w, i) => anyNeighbour(w, i, (j) => wooded(w, j));
+const byWood = (w: World, i) => anyNeighbour(w, i, (j) => wooded(w, j));
 const today = (st) => Math.floor(st.t / DAY);
 // Region r's deer now: logistic growth from head towards cap since the day they were set, in years.
 function stock(st: State, r) {

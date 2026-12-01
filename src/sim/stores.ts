@@ -202,7 +202,7 @@ function field(holder: Holder, good: string, kind = type(holder)) {
 // @state household.grain, village.grain: {[crop]: rations >= 0}, crops of CROPS; their sum, grainOf, is the grain the readers see
 // The grain a household or a village holds, of every crop or of one (VB-347): the one reader of the store's grain. Allocates nothing; the
 // crops are added in CROPS' order, so that grain of one crop is its number itself.
-function grainOf(holder: Store, crop: string) {
+function grainOf(holder: Store, crop?: string) {
   const g = holder.grain;
   if (crop !== undefined) return g[crop] || 0;
   let n = 0;
@@ -419,7 +419,7 @@ function crossed(st: State, holder: Holder, kind, before) {
   if (before > r !== grainOf(holder) > r) wake(st, holder);
 }
 // Puts n of a good. Grain: 'grain/<crop>' into its crop; 'grain' by `parts` ({[crop]: n}, summing to n: a take's `into`); a stake: any crop.
-function put(st: State, holder: Holder, good: string, n: number, why, parts) {
+function put(st: State, holder: Holder, good: string, n: number, why, parts?) {
   amount(n);
   const kind = type(holder),
     k = field(holder, good, kind);
@@ -457,7 +457,7 @@ function put(st: State, holder: Holder, good: string, n: number, why, parts) {
 // held of it; `into`, when given, has the amounts by crop added (a pawn's stake gives STAKE_CROP).
 // `how` (a take of 'grain' only, VB-352): 'seedFirst' gives a field's seed of each crop above its reservation before the rest (a start in
 // life, settlers' provisions); 'seedLast' eats reserved seed the crop with most of it first, the last field's seed of each crop last of all.
-function take(st: State, holder: Holder, good: string, n: number, why, into, how) {
+function take(st: State, holder: Holder, good: string, n: number, why, into?, how?) {
   amount(n);
   const kind = type(holder),
     k = field(holder, good, kind);
@@ -486,12 +486,12 @@ function take(st: State, holder: Holder, good: string, n: number, why, into, how
 }
 // Takes up to n of a household's unreserved grain, whatever its crop (the cook, the meal, the brewer): by what each crop holds above its reservation.
 // `skip`: a crop left out (the pot's grain is not its pulses, VB-349).
-function takeSpare(st: State, hh: Household, n: number, why, into, skip) {
+function takeSpare(st: State, hh: Household, n: number, why, into?, skip?) {
   amount(n);
   if (type(hh) !== 'household') throw new Error("stores: spare grain is a household's");
   return takeGrain(st, hh, GRAIN, n, why, into, 'household', true, skip);
 }
-function takeGrain(st: State, holder: Store, good: string, n: number, why, into, kind, spare, skip, how) {
+function takeGrain(st: State, holder: Store, good: string, n: number, why, into, kind, spare, skip, how?) {
   const before = grainOf(holder);
   let got;
   if (good !== GRAIN) {
@@ -518,7 +518,7 @@ const weight = (st: State, holder: Store, c, spare, skip) => {
 };
 // Takes n (at most what is held) from the crops by their weights; the last crop with weight takes what is left, so that one crop gives
 // exactly n, and what the weights could not place is taken from the crops in order. Allocates nothing but `into`.
-function split(st: State, holder: Store, n: number, spare, into, skip) {
+function split(st: State, holder: Store, n: number, spare, into, skip?) {
   let total = 0,
     last = -1;
   for (let i = 0; i < CROP_LIST.length; i++) {

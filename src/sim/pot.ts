@@ -50,7 +50,7 @@ function settle(st: State, hh: Household) {
       hh.fresh.filter((b) => !stale(st, b)),
     );
 }
-function putFresh(st: State, hh: Household, food, n, why) {
+function putFresh(st: State, hh: Household, food, n, why: string) {
   check(st, hh, n);
   if (!FOODS[food] || FOODS[food].held !== 'fresh') throw new Error(`pot: ${food} is not fresh food`);
   settle(st, hh);
@@ -74,7 +74,7 @@ function freshHeld(st: State, hh: Household, food = null, raw = false) {
 }
 // Takes up to n units of fresh food, the oldest batches first (of one food, of any when food is null, of raw foods only when raw);
 // returns {food: n} taken, adding to `into` when given.
-function takeFresh(st: State, hh: Household, n, why, food = null, raw = false, into = {}) {
+function takeFresh(st: State, hh: Household, n, why: string, food = null, raw = false, into = {}) {
   check(st, hh, n);
   settle(st, hh);
   let left = n;

@@ -8,7 +8,7 @@ import { atLoad } from './registry.ts';
 // that poses a kind of question registers it at load. A question is plain data: {kind, body (a village id), current (the option in
 // force, or null), options (their number), and what its kind's evaluation reads}; `dim` names a custom's question.
 const KINDS = {};
-function defineKind(kind, K) {
+function defineKind(kind: string, K) {
   atLoad();
   if (KINDS[kind]) throw new Error('Duplicate kind of question: ' + kind);
   if (!K || !PROCEDURES[K.procedure] || typeof K.evaluate !== 'function' || typeof K.fallback !== 'function')
@@ -35,7 +35,7 @@ function agentWhy(st: State, body, actor) {
 }
 // The procedure a body settles a kind of question by: its practice of deciding where the kind reads one (procedureOf(st, body): a case,
 // by "Who judges a case", VB-315), else the kind's default.
-const procedureFor = (st: State, body, kind) =>
+const procedureFor = (st: State, body, kind: string) =>
   KINDS[kind].procedureOf ? KINDS[kind].procedureOf(st, body) : KINDS[kind].procedure;
 // A tie (two options with equal support where one must be chosen) goes to the presiding pawn, else the question's fallback.
 function escalate(st: State, q, K) {
@@ -92,14 +92,14 @@ const LOG = 30;
 // the question's key; the player answers for the played pawn (the page checks that). @state st.answers: absent, or {pawn id: {key: option}},
 // each kept until its question is put. `answer` returns true or why it cannot be taken; `answered` returns the option kept for the
 // pawn and key (and forgets it), or null.
-function answer(st: State, pawn, key, option) {
+function answer(st: State, pawn, key: string, option) {
   if (!st.pawns[pawn] || !st.pawns[pawn].alive) return `pawn ${pawn} is not living`;
   if (!Number.isInteger(option) || option < 0) return `${option} is not an option`;
   if (!st.answers) st.answers = {};
   (st.answers[pawn] || (st.answers[pawn] = {}))[key] = option;
   return true;
 }
-function answered(st: State, pawn, key) {
+function answered(st: State, pawn, key: string) {
   const a = st.answers && st.answers[pawn];
   if (!a || a[key] === undefined) return null;
   const o = a[key];

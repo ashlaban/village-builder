@@ -147,11 +147,11 @@ function planGaps(st: State, id: number) {
     farms = home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid),
     out = [];
   let frost = null;
-  const covered = (name, tile) =>
+  const covered = (name: string, tile: number) =>
     tasks.some((t) =>
       goalOf(t) ? t.kind === name && t.site === tile : t.site === tile && GOALS[name].kinds.includes(t.kind),
     );
-  const gap = (name, tile, where) => {
+  const gap = (name: string, tile: number, where) => {
     if (covered(name, tile)) return;
     if ((name === 'harvest' || name === 'farmstead') && frost === null) frost = frostExpected(st); // VB-1667: the move's loads
     const deadline = GOALS[name].deadline(st, hid, where, frost);

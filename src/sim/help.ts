@@ -45,7 +45,7 @@ const spare = (st: State, hh: Household) => Math.max(0, grainOf(hh) - reserved(s
 // for a village's store its alderman at home (VB-673; none, and the store gives nothing); true when it was given.
 const actorOf = (st: State, x) =>
   'farmstead' in x ? (x.holder !== null ? x.holder : { household: x.id }) : agentOf(st, x.id);
-function give(st: State, from, to, n, carrier) {
+function give(st: State, from, to, n, carrier?) {
   const actor = actorOf(st, from);
   if (actor === null) return false;
   const args = { good: 'grain', n };

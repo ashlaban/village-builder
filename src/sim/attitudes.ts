@@ -23,7 +23,7 @@ const P = {
   persuasion: 1.5, // direct pull from advocates, times the advocates' share of one's ties and sqrt(malleability)
 };
 
-function gauss(rand) {
+function gauss(rand: () => number) {
   let u = 0,
     v = 0;
   while (u === 0) u = rand();
@@ -44,7 +44,7 @@ function normBlock(a, o, n) {
 }
 
 // An attitude centred on a preferred option with some spread; `lean` adds weight to chosen alternatives.
-function seedAttitude(customs, rand, strength = 0.55, lean = null) {
+function seedAttitude(customs, rand: () => number, strength = 0.55, lean = null) {
   const a = new Float32Array(TOTAL);
   DIMS.forEach((d, k) => {
     const o = OFF[k],
@@ -116,7 +116,7 @@ function hold(p: Pawn, d, share) {
 // the people stepped: hooks.living's ids (the simulation's living, read by hooks.byId: st.pawns), or a test's env.people:
 // [{ id, alive, age, settlement, att, anc, ties: Map(id -> weight), standing, interest, advocate }]
 const XI = new Float64Array(Math.max(...NOPT)); // scratch for one dimension's noise draws
-function dailyStep(env, hooks, dt: number, rand) {
+function dailyStep(env, hooks, dt: number, rand: () => number) {
   const mul = env.driftMul || 1;
   let walked = 0;
   const means = new Map();
@@ -144,7 +144,7 @@ function dailyStep(env, hooks, dt: number, rand) {
 }
 // One settlement's part of the day's step (VB-201: the night's steps take a settlement each): its mean, then its people in id order, as
 // hooks.membersOf gives them. s null drifts the living of no settlement, against no local mean.
-function settlementStep(env, hooks, dt: number, rand, s) {
+function settlementStep(env, hooks, dt: number, rand: () => number, s) {
   const mul = env.driftMul || 1,
     means = new Map();
   let walked = 0,
@@ -189,10 +189,10 @@ const WEIGH = Object.freeze({
   cause: (m, rate, ageF) => P.persuasion * Math.pow(m, 0.75) * rate * ageF,
   interest: (m) => m * P.selfInterest,
   mixed: (t, mean) => (1 - P.oblique) * t + P.oblique * mean,
-  anchor: (kind) => P.anchor[kind] || P.anchor.village,
+  anchor: (kind: string) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
-function driftPerson(p: Pawn, hooks, dt: number, rand, mul, means, tgt, press, sq) {
+function driftPerson(p: Pawn, hooks, dt: number, rand: () => number, mul, means, tgt, press, sq) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
   const s = hooks.settlementOf(p),

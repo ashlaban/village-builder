@@ -12,7 +12,7 @@ function mulberry32(a) {
   };
 }
 
-function makeSimplex(rand) {
+function makeSimplex(rand: () => number) {
   const p = new Uint8Array(256),
     perm = new Uint8Array(512);
   for (let i = 0; i < 256; i++) p[i] = i;

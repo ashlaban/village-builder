@@ -131,7 +131,7 @@ function heirOf(st: State, hh: Household) {
 }
 // The weight of an outbuilding that keeps a store (VB-1898): what `day` (the store's loss today without it, by the doing's own
 // reckoning: sim/storehouse grainLoss, sim/byre hayLoss) comes to a year, times the share it saves (1 − B.loss), against B's hours (AIMS.keep).
-const keepWeight = (day, B) =>
+const keepWeight = (day: number, B) =>
   Math.min(
     AIMS.outbuilding,
     (AIMS.base * day * YEAR_DAYS * (1 - B.loss)) / (AIMS.keep * B.hours.reduce((a, h) => a + h, 0)),
@@ -259,7 +259,7 @@ const DONE = {
   barn: 'a new barn',
 };
 // A notable event of the head and its household: a project taken or finished.
-function tell(st: State, hh: Household, kind, text) {
+function tell(st: State, hh: Household, kind: string, text) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
 }

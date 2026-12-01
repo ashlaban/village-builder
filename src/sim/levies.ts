@@ -294,7 +294,7 @@ function tally(st: State, hh: Household, p: Pawn, k, h, day: number) {
   e[k] += h;
 }
 // The season's tally folded into the year's count, and the season `key` begun.
-function fold(T, key) {
+function fold(T, key: string) {
   const y = Math.floor(T.at / 4);
   if (T.year.at !== y) T.year = { at: y, of: {} };
   for (const [id, e] of Object.entries(T.of)) {
@@ -957,7 +957,7 @@ VB.counter(
 // ---- naming: the levied head's rule, or the verb name ----
 // What naming day d displaces of household hh's windowed work, by its head's reckoning: for each open task whose window (sim/windows
 // windowEnd) is still open on d, the hours of it left past what the household's hands can do from d to the window's end less the day's.
-function displaced(st: State, hh: Household, c, d, cap, by) {
+function displaced(st: State, hh: Household, c, d, cap, by?) {
   const dy = c.season * SEASON_DAYS + c.sday + (d - c.day);
   let n = 0;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -1520,7 +1520,7 @@ function relay(st: State, o) {
 // A household that did not work a day named of a routine (VB-1768; design.md, What a levier does) breaches it: the day's worth booked as
 // goodwill its head owes the levier's agent, opinion following, the day struck and told in the record with its reason (`why`). The
 // rule's own missing (sim/workdays judge, the day past below), beside the head's judgement before the day (keepDay, breach).
-function missedDay(st: State, o, day: number, why, n = 1) {
+function missedDay(st: State, o, day: number, why: string, n = 1) {
   const hh = st.households[o.debtor.id],
     head = hh ? hh.holder : null,
     agent = agentOf(st, o.creditor);

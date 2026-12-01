@@ -12,13 +12,13 @@ const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
 
-function stageChanged(st: State, tile, was) {
+function stageChanged(st: State, tile: number, was) {
   if (treeStage(st.w, tile) !== was) st.treeDirty.add(tile);
 }
 
 // A tile with no trees left becomes meadow, for good unless the forest spreads back into it (sim/spread, which hears cutBare); a village
 // whose wood held it reckons its wood again (sim/territory).
-function clearTile(st: State, tile) {
+function clearTile(st: State, tile: number) {
   const w = st.w;
   w.trees[tile] = 0;
   w.treesMax[tile] = 0;
@@ -67,7 +67,7 @@ function fellTree(st: State, tile) {
 
 // Every tree standing on `tile` felled at once (a plot's or a new field's felling step, VB-031, VB-1525): the stumps stay until grubbed
 // (clearTile), nothing grows back. Returns the trees felled, whole ones (ECON.woodPerTrip loads each: a plot's walls, a field's wood).
-function fellAll(st: State, tile) {
+function fellAll(st: State, tile: number) {
   const w = st.w,
     n = Math.floor(w.trees[tile]);
   w.trees[tile] = 0;

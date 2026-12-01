@@ -110,7 +110,7 @@ function enqueue(st: State, o) {
 }
 // Calls an occasion of `kind` at a tile and spot, on the day that begins at `day`, for the pawns `ids` with their walking hours; the
 // asked set out, each, `hours` before the start (not before the day's work begins), so that the far arrive in time.
-function call(st: State, kind, day, place, ids, hours, forIds, later = 0) {
+function call(st: State, kind: string, day: number, place, ids, hours, forIds, later = 0) {
   const K = OCCASIONS[kind],
     start = day + K.from + later,
     asked = [];
@@ -241,7 +241,7 @@ function grainIn(st: State, f) {
 // HARVEST_GUESTS outside the host's are asked; those within a day's walk by land (guests), and none already bound for an occasion
 // that day.
 const HARVEST_GUESTS = 20; // ale's number (BREW.guests)
-function harvestGuests(st: State, hh: Household, day) {
+function harvestGuests(st: State, hh: Household, day: number) {
   const f = st.farmsteads[hh.farmstead],
     bound = new Set();
   for (const o of st.occasions)
@@ -407,7 +407,7 @@ function visit(st: State) {
 // end(st, o, pre, present, far)}. The meeting's, the call's and the farm's occasions are declared here, the ale evening's and the rite's
 // by sim/venues at load; a new kind adds a row, not a branch. Not state.
 const ENDS = {};
-const onEnd = (kind, h) => {
+const onEnd = (kind: string, h) => {
   if (!OCCASIONS[kind]) throw new Error(`sim/occasions: no occasion kind ${kind}`);
   ENDS[kind] = h;
 };

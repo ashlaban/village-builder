@@ -291,7 +291,7 @@ const composed = {
     for (const f of st.farmsteads) if (f.shelter && f.shelter.built === null) out.push(f.house);
     return out;
   },
-  moveCost: (st: State, pawn, tile) => M_sim_camp.moveCost(st, pawn, tile, M_sim_weather.frostExpected(st)), // VB-1667
+  moveCost: (st: State, pawn, tile: number) => M_sim_camp.moveCost(st, pawn, tile, M_sim_weather.frostExpected(st)), // VB-1667
   giftCarriers,
   skipStop,
 };

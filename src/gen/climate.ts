@@ -50,7 +50,7 @@ function wind(rand) {
 // flood from the water, as gen/rivers does on tiles. order lists the land cells as the flood reached them, downstream first.
 // With `sea` (a mask of cells), the flood starts from those cells only and runs over everything else, lakes too; fill is then the level
 // water stands at in each cell.
-function drainage(z, CW, CH, sea) {
+function drainage(z, CW, CH, sea?) {
   const N = CW * CH,
     fill = new Float64Array(N),
     down = new Int32Array(N).fill(-1),
@@ -91,7 +91,7 @@ function drainage(z, CW, CH, sea) {
   return { down, order, fill };
 }
 // Catchment: each land cell's own water (1, or rain[k]) plus all that drains through it.
-function catchment({ down, order }, N, rain) {
+function catchment({ down, order }, N, rain?) {
   const acc = new Float32Array(N);
   for (const k of order) acc[k] = rain ? rain[k] : 1;
   for (let i = order.length - 1; i >= 0; i--) {

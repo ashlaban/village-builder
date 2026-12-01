@@ -108,7 +108,7 @@ function reviewWhy(st: State, plan, hour, c) {
   return plan.dirty && plan.woke !== c.day ? 'store' : null;
 }
 // A member without a task looks at the household's opportunities: true at most once a household a day (VB-249).
-function mayLook(plan, day) {
+function mayLook(plan, day: number) {
   if (plan.looked === day) return false;
   plan.looked = day;
   return true;

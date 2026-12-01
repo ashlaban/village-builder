@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State, Household, Job, Pawn } from '../types.ts';
+import type { State, Household, Job, Pawn, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -159,7 +159,7 @@ function landInUse(st: State) {
   }
   return use;
 }
-function markUsed(w, use, t) {
+function markUsed(w: World, use, t) {
   use.taken.add(t);
   for (const [j] of bfs(w, t, SETTLE.apart - 1, () => true).dist) use.near.add(j);
 }

@@ -77,7 +77,7 @@ function deadlineOf(st: State, j, c) {
 const verdict = (d, mid, hi) => (!d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time');
 // ---- what a step leads to ----
 // A pseudo task of kind k and `hours`, for the pawn's estimate of a step whose job is not posted (nothing of it is done).
-const step = (kind, hours, hid: number) => ({
+const step = (kind: string, hours, hid: number) => ({
   key: `${kind}:agenda`,
   kind,
   hours,
@@ -261,7 +261,7 @@ function layout(st: State, id: number, entries, who = id) {
     hourOf = (t) => t - Math.floor(t / DAY) * DAY;
   const days = Array.from({ length: NDAYS }, () => []);
   // a segment, cut at midnight, joined to the one before when it goes on
-  const put = (from, to, what, kind, key, site) => {
+  const put = (from, to, what, kind: string, key: string, site) => {
     to = Math.min(to, end);
     while (to > from + 1e-9) {
       const d = Math.floor(from / DAY),

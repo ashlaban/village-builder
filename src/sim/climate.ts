@@ -197,7 +197,7 @@ const GROUND_OF = Object.freeze({
   thaw: G.soft,
 });
 // The rows of band b, first and last.
-const bandRows = (w, b) => [Math.ceil((b * w.ROWS) / C.bands), Math.ceil(((b + 1) * w.ROWS) / C.bands) - 1];
+const bandRows = (w: World, b) => [Math.ceil((b * w.ROWS) / C.bands), Math.ceil(((b + 1) * w.ROWS) / C.bands) - 1];
 // The world's ground compiled on the bands' states (sim/walking compileGround): at a run's first step (sim/clock) and at a load.
 function layGround(st: State) {
   const w = st.w,
