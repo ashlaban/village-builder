@@ -1,5 +1,5 @@
 // @sys sim/controller [agency]: a controller per pawn (VB-1745): whether its own logic chooses its acts (`auto`), the commands queued for it,
-import type { State } from '../types.ts';
+import type { State, Source } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -321,7 +321,10 @@ function reviewNow(st: State, id: number) {
     plan = Steps.byHand(st, hid) && st.plans.households.get(hid);
   if (plan) plan.nextReview = Math.min(plan.nextReview, Math.floor(st.tick / TICKS));
 }
-const PLAN_OPS = {
+// An op of a body's plan (sim/plans' verb `plan`): the command it is given has the body's id as its target and the op's own args.
+export type OpCmd = { actor: any; verb: string; target: number; args: any; source: Source };
+export type PlanOp = { check(st: State, c: OpCmd): any; run(st: State, c: OpCmd): any };
+const PLAN_OPS: Record<string, PlanOp> = {
   add: { check: addWhy, run: add },
   remove: {
     check: (st: State, c) =>

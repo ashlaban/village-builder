@@ -1,6 +1,7 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
 import type { Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
+import type { PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
 import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
@@ -398,10 +399,10 @@ function landTile(st: State, hh: Household, args) {
 // 'pawn', id}: its routine, sleeping hours and ordered or dated tasks, the ops of sim/controller's PLAN_OPS), the head of a household
 // the household's ({kind: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
 // target, tile, order, project and dayOrder are its facades (planFacade), as Sim.plan(st, pawn, op, args) is (sim/player) ----
-const OPS = { pawn: { ...PLAN_OPS }, household: {} };
+const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: {} };
 // Op `op` of the plans of bodies of `kind`: {check(st, c), run(st, c)}, c with the body's id as its target and the op's own args.
 // At load (sim/day's dayOrder).
-const planOp = (kind: string, op, spec) => (OPS[kind][op] = spec);
+const planOp = (kind: string, op: string, spec: PlanOp) => (OPS[kind][op] = spec);
 // The command an op is given: the body's id its target, its own args.
 const opCmd = (c) => {
   const { op, ...args } = c.args;
@@ -415,7 +416,7 @@ function bodyWhy(st: State, c) {
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
   return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
 }
-const planVerb = (household) => {
+const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
   return {
     check: (st: State, c) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
