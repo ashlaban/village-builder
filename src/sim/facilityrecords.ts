@@ -1,5 +1,6 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
-import { belongingOf, wearOf } from './belongings.ts';
+import { belongingOf, wearOf, STRUCTURE } from './belongings.ts';
+import { tileRand } from './names.ts';
 import type { State, Farmstead, Facility } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
@@ -96,11 +97,15 @@ const at = (st: State, t: number) => {
   return id === undefined ? null : st.facilities[id];
 };
 const ofOwner = (st: State, ref) => idx(st).owner.get(ownerKey(ref)) || NONE;
-// A new facility of `kind` on `tile` for owner ref, at its first stage (`built`: standing since that hour, whole).
+// A new facility of `kind` on `tile` for owner ref, at its first stage (`built`: standing since that hour, whole; its structure of an age
+// of its own, between STRUCTURE.seed's bounds by its tile and id, no draw: VB-2137 part 2).
 function make(st: State, kind: string, tile: number, ref, built: number | null = null) {
   st.facilities ||= [];
-  const fac = { id: st.facilities.length, kind, tile, owner: { type: ref.type, id: ref.id }, stage: 0, done: 0 };
-  Object.assign(fac, { condition: 1, condAt: st.t, built: null });
+  const id = st.facilities.length,
+    [s0, s1] = STRUCTURE.seed;
+  const fac = { id, kind, tile, owner: { type: ref.type, id: ref.id }, stage: 0, done: 0 };
+  const structure = built === null ? 1 : s0 + (s1 - s0) * tileRand(tile, 0x2137 + id)();
+  Object.assign(fac, { condition: 1, condAt: st.t, structure, built: null });
   if (built !== null) Object.assign(fac, { stage: FACILITY[kind].stages.length, built });
   st.facilities.push(fac);
   index(idx(st), fac);
@@ -117,7 +122,7 @@ function raiseOn(st: State, plan) {
   const farm = fac.owner.type === 'farm';
   if (!farm) st.visualDirty = true;
   if (fac.stage < FACILITY[fac.kind].stages.length) return false;
-  Object.assign(fac, { built: st.t, condition: 1, condAt: st.t });
+  Object.assign(fac, { built: st.t, condition: 1, condAt: st.t, structure: 1 });
   if (farm) {
     const f = st.farmsteads[fac.owner.id];
     st.biomeDirty.add(f.house);
@@ -129,8 +134,9 @@ function raiseOn(st: State, plan) {
 function workedOn(fac: Facility, done: number) {
   fac.done = done;
 }
-// fac mended whole (sim/facilities' job kind mendfacility).
-function mend(st: State, fac: Facility) {
+// fac mended whole (sim/facilities' job kind mendfacility), its structure as it stands now.
+function mend(st: State, fac: Facility, structure: number) {
+  fac.structure = structure; // its long life carried to the mending's hour (sim/facilities structureOf)
   fac.condition = 1;
   fac.condAt = st.t;
   st.visualDirty = true;

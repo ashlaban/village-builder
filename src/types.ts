@@ -737,6 +737,7 @@ export interface Farmstead {
   water?: any;
   condition?: number;
   condAt?: number;
+  structure?: number; // the house's long life at condAt (sim/house houseStructure, VB-2137)
   /** @state src/sim/courses.ts:101 */
   failed?: any;
   emptySince?: number | null;
@@ -983,6 +984,7 @@ export interface Facility {
   done: number;
   condition?: number;
   condAt?: number;
+  structure?: number; // its long life at condAt (sim/facilityrecords structureOf, VB-2137)
   built?: number | null;
 }
 

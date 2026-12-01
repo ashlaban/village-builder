@@ -32,6 +32,7 @@ import * as Offers from './offers.ts';
 import { keptDone } from './progress.ts';
 import { activePlots, MAX_PLOTS } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
+import { keepHouse } from './house.ts';
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -477,8 +478,7 @@ function moveIn(st: State, f: Farmstead) {
   });
   const hh = st.households[f.household];
   emit(st, 'stepDone', { type: 'pawn', id: holder.id, plan: c.plan }); // mended: the plan is finished (sim/plans)
-  f.condition = 1;
-  f.condAt = st.t;
+  keepHouse(st, f, 1); // mended whole; its structure as it stood
   f.emptySince = null;
   CL.clearClaims(st, f.house);
   st.demand = st.demand.filter((id) => !members.includes(id));
