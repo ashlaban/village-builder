@@ -2,7 +2,7 @@
 import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { houseCondition } from './house.ts';
+import { keepHouse } from './house.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { trustOf } from './ownership.ts';
@@ -84,7 +84,7 @@ const trusteeFor = (st: State, hh: Household, ward = null) => {
 };
 // Household hh (at most one grown member, nobody to come, or an orphaned heir with no guardian, `ward`) goes to its trusteeFor, which
 // holds its farm in trust: its people move there with its grain and animals; its own tasks are taken down; the house stands empty, its
-// condition kept from now as an empty farm's (sim/house's houseCondition, the clock's decay); the trustee posts the farm's field work as its
+// condition worn from now as any house is (sim/house houseCondition); the trustee posts the farm's field work as its
 // own (sim/jobs), and its harvest comes to the trustee's barn as any of its work's does. `why`: the end of the log line.
 function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee = trusteeFor(st, hh, ward)) {
   // a farm hh itself holds in trust goes back to its holder first, as when a trustee dies out (sim/heirs' extinct: the goBack verb,
@@ -94,7 +94,7 @@ function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee
   const f = farmOf(st, hh),
     k = st.households[trustee],
     holder = st.pawns[hh.holder];
-  f.condition = houseCondition(st, f);
+  keepHouse(st, f);
   if (!st.trusts) st.trusts = [];
   if (!st.liveTrusts) st.liveTrusts = [];
   const t = {
@@ -134,7 +134,7 @@ function closeTrust(st: State, t, why: string) {
   t.end = st.t;
   t.why = why;
   st.liveTrusts = st.liveTrusts.filter((id) => id !== t.id);
-  f.condAt = st.t;
+  keepHouse(st, f);
   dropJobs(st, t.trustee, f);
   log(st, `${f.name} is no longer held in trust by kin at ${farmOf(st, st.households[t.trustee]).name} (${why}).`, {
     kind: 'moved',

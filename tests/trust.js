@@ -139,10 +139,10 @@ let report = '';
     'a member of the trustee may take them, as a member',
   );
   const cond = VB['sim/house'].houseCondition(st, f);
-  const decay = (0.08 * days) / VB['sim/rules'].YEAR_DAYS; // the clock's decay of an empty farm, 8% a year
+  const decay = (VB['sim/house'].HOUSE.wear * days) / VB['sim/rules'].YEAR_DAYS; // an empty house wears as a lived-in one (VB-2137)
   check(
     Math.abs(cond0 - decay - cond) < 0.005,
-    `the empty house decays as an empty farm's (${cond0.toFixed(3)} to ${cond.toFixed(3)})`,
+    `the empty house wears as a lived-in one (${cond0.toFixed(3)} to ${cond.toFixed(3)})`,
   );
   invariants(st, 'sixty days on');
   report = `${R.fullName(holder)} held at ${st.farmsteads[c.farmstead].name}, ${jobs.length} tasks on ${f.name}`;

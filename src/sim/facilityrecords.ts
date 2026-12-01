@@ -1,4 +1,5 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
+import { belongingOf, wearOf } from './belongings.ts';
 import type { State, Farmstead, Facility } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
@@ -51,7 +52,18 @@ function declare(kind: string, F: FacilityKind) {
     )
       throw new Error(`Facility ${kind}: a stage has hours, loads and timber above zero`);
   if (typeof F.may !== 'function') throw new Error(`Facility ${kind} needs may (where it may stand)`);
-  FACILITY[kind] = Object.freeze({ can: [], capacity: 0, wear: 0, upkeep: 0, small: false, farm: false, ...F, kind });
+  // a kind with no wear or upkeep of its own wears and is mended as its belongings row says (sim/belongings, VB-2137: everything wears)
+  const upkeep = belongingOf(kind)?.hours ?? 0;
+  FACILITY[kind] = Object.freeze({
+    can: [],
+    capacity: 0,
+    wear: wearOf(kind),
+    upkeep,
+    small: false,
+    farm: false,
+    ...F,
+    kind,
+  });
 }
 // @state st.facilities[]: the built things on sites (VB-361), ids their indexes, never reused: {id, kind (of FACILITY), tile, owner
 //   ({type: 'household' | 'village', id}; {type: 'farm', id} for a farm's outbuilding, VB-1911), stage (the index of the stage being

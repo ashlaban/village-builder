@@ -110,13 +110,21 @@ function actsFor(st, actor, ref) {
   if (!ref || !Number.isInteger(ref.id)) return 'the owner is not named';
   if (ref.type === 'village')
     return st.villages[ref.id] ? agentWhy(st, ref.id, actor) : `there is no village ${ref.id}`;
-  const hh = ref.type === 'household' ? st.households[ref.id] : null;
+  const by = byHolder(st, ref),
+    hh = by && by.type === 'household' ? st.households[by.id] : null;
   if (!hh || hh.dissolved) return `there is no household ${ref.id}`;
   if (Number.isInteger(actor))
     return hh.holder === actor ? null : `pawn ${actor} is not the head of the household: only its head builds for it`;
   return actor && actor.household === hh.id && hh.holder === null
     ? null
     : 'only the head of the household builds for it';
+}
+// Who keeps facilities of owner ref, as a project's holder: a farm's outbuildings its household on the farm (fixed property is kept by
+// whoever lives on the land; null on an empty farm), else the owner itself.
+function byHolder(st: State, ref: { type: string; id: number }): { type: string; id: number } | null {
+  if (ref.type !== 'farm') return ref;
+  const f = st.farmsteads[ref.id];
+  return f && f.household !== null ? { type: 'household', id: f.household } : null;
 }
 // found(tile, {kind, owner: {type, id}}): the owner's head (or alderman) founds a facility of `kind` on the tile, its stages the steps
 // of the owner's plan.
@@ -130,8 +138,10 @@ register('found', {
   },
 });
 // ---- upkeep (offered on the owner's planning day) ----
-const mending = (st: State, fac: Facility) =>
-  Projects.projectsOf(st, fac.owner.type, fac.owner.id).some((p) => p.what === 'upkeep' && p.facility === fac.id);
+function mending(st: State, fac: Facility) {
+  const by = byHolder(st, fac.owner);
+  return !!by && Projects.projectsOf(st, by.type, by.id).some((p) => p.what === 'upkeep' && p.facility === fac.id);
+}
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
 function upkeepWhy(st: State, id: number) {
   const fac = Number.isInteger(id) ? all(st)[id] : null;
@@ -150,8 +160,10 @@ register('upkeep', {
   },
   run: (st, c) => {
     const fac = st.facilities[c.target],
-      hours = FACILITY[fac.kind].upkeep * (1 - conditionOf(st, fac));
-    makeProject(st, fac.owner.type, fac.owner.id, {
+      hours = FACILITY[fac.kind].upkeep * (1 - conditionOf(st, fac)),
+      by = byHolder(st, fac.owner);
+    if (!by) return; // the check found its household
+    makeProject(st, by.type, by.id, {
       what: 'upkeep',
       facility: fac.id,
       small: true,
@@ -177,7 +189,10 @@ on('planReviewed', (st, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household' || !st.facilities || !st.facilities.length) return;
   const hh = st.households[d.plan.holder.id];
   if (Projects.heldOff(st, hh.id)) return;
-  offerUpkeep(st, d.plan.holder, hh.holder === null ? { household: hh.id } : hh.holder);
+  const actor = hh.holder === null ? { household: hh.id } : hh.holder;
+  offerUpkeep(st, d.plan.holder, actor);
+  // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended)
+  if (hh.farmstead !== null) offerUpkeep(st, { type: 'farm', id: hh.farmstead }, actor);
 });
 // A village's review (sim/routines villageSteps), its alderman acting: its facilities' upkeep.
 function villageUpkeep(st: State, v: Village, a: Agent) {
