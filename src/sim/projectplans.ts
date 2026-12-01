@@ -1,5 +1,7 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
-import type { State, ProjectPlan } from '../types.ts';
+import type { State, ProjectPlan, PlanStep } from '../types.ts';
+// What a project plan is made from: what it makes, its steps, the stock it keeps back for after it, and its own fields.
+type ProjectSpec = { what: string; steps: PlanStep[]; hold?: Record<string, number> | null; [own: string]: unknown };
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -43,7 +45,7 @@ function besideKind(st: State, id: number, what: string, steps) {
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
 // its steps spend is reserved from the holder's free stock (null, and no plan, when another plan holds it), `hold` kept back for after it.
-function makeProject(st: State, type: string, id: number, { what, steps, hold = null, ...own }) {
+function makeProject(st: State, type: string, id: number, { what, steps, hold = null, ...own }: ProjectSpec) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
     spend = {},

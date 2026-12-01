@@ -1,5 +1,5 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
-import type { State, World, Pawn } from '../types.ts';
+import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Village, FieldStage } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -64,6 +64,30 @@ import { initCulture } from './society.ts';
 import * as M_sim_settle from './settle.ts';
 import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.ts';
 
+// A scenario's kit while its people are made (sim/records person, marry, makeHousehold): the stream, the names drawn, the pawns and unions.
+type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] };
+const kitOf = (rand: () => number): Kit => ({ pawns: [], unions: [], ...nameKit(rand) });
+type Gen = ReturnType<typeof settlementGenerator>;
+type Comp = ReturnType<typeof landComponents>;
+type Stream = ReturnType<typeof fromState>;
+// What was placed by hand for the 'manual' scenario (seedManual).
+type Place = {
+  village?: number;
+  farms?: number;
+  farm?: number;
+  fill?: string;
+  green?: number;
+  field?: number;
+  meadow?: number;
+  pawn?: number;
+  sex?: string;
+  age?: number;
+  servant?: boolean;
+  way?: number[];
+  stage?: number;
+};
+// seed()'s options: a spring start, rye for every village, the solo settler's site and whether it plans by hand.
+type SeedOpts = { spring?: boolean; rye?: boolean; site?: number; hand?: boolean };
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/scenarios', {
   holds: { group: 'land' },
@@ -87,6 +111,12 @@ function startStreams(st: State, seedNum: number) {
   M_sim_skills.seedSkills(st); // each pawn's skill at each type of work (VB-475), after the heads' draws
 }
 
+// The rotation a founders' village is given (every village is given one).
+function rotationIn(rotations: Map<number, string>, vid: number) {
+  const r = rotations.get(vid);
+  if (r === undefined) throw new Error(`village ${vid} has no rotation`);
+  return r;
+}
 // Founders, or with `solo` one settler alone on a village of one farm, landed with what a founders household of the village brings.
 // hand (solo; VB-1651): the settler is planned by hand, and lands with no field or meadow under way.
 function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand = false) {
@@ -104,7 +134,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
     second = null;
   } else ({ gen, village, second } = twoVillages(w, rand, comp, center, minLand));
   const { used, farmsteads, villages } = gen.finish();
-  const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
+  const R = kitOf(rand);
   const households = solo ? soloHousehold(R, farmsteads) : foundersHouseholds(R, farmsteads);
   const st = makeState(w, S, R, households, farmsteads, villages, used, solo ? 'solo' : 'founders');
   initCulture(st, null, { kinLimit: 'close' });
@@ -114,13 +144,14 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
   // The crops (VB-353; VB-2093): the first village's farms bring barley and rye in three courses, the second's barley and peas by
   // turns; where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
   // carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
-  const farms = (v) => st.farmsteads.filter((f) => f.village === v.id);
-  const rotations = new Map<number, string>(villages.map((v) => [v.id, v === village ? 'three' : 'peas']));
+  const farms = (v: LaidVillage) => st.farmsteads.filter((f) => f.village === v.id);
+  const rotations = new Map<number, string>(villages.map((v) => [v.id, v === village ? 'three' : 'peas'])),
+    rotationOf = (vid: number) => rotationIn(rotations, vid);
   for (const f of farms(village)) if (!second && !solo && f === farms(village)[2]) f.firstRotation = 'peas';
-  const keyOf = (f) => f.firstRotation || rotations.get(f.village);
+  const keyOf = (f: Farmstead) => f.firstRotation || rotationOf(f.village);
   const backup = second ? farms(village).at(-1) : farms(village)[1];
   if (backup) st.farmsteads[backup.id].keeps = ['peas'];
-  for (const v of st.villages) v.rotation = rotations.get(v.id);
+  for (const v of st.villages) v.rotation = rotationOf(v.id);
   for (const hh of st.households) {
     const f = st.farmsteads[hh.farmstead],
       R = ROTATIONS[keyOf(f)].courses;
@@ -152,14 +183,14 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
 // site that held too few farms is set aside and the next tried, up to `tries` times; the best layout found is kept, so a map with too
 // little room starts with smaller villages (or one) rather than none. A generator writes nothing to the world until finish().
 const TWO = { reach: 40, tries: 12 };
-function twoVillages(w: World, rand: () => number, comp, center, minLand) {
+function twoVillages(w: World, rand: () => number, comp: Comp, center: number, minLand: number) {
   const n = () => FOUNDERS.farmsMin + ((rand() * FOUNDERS.farmsSpan) | 0),
     nA = n(),
     nB = n(),
-    skipA = new Set(),
-    skipB = new Set();
+    skipA = new Set<number>(),
+    skipB = new Set<number>();
   let a = center,
-    best = null;
+    best: { gen: Gen; village: LaidVillage; second: LaidVillage | null; score: number } | null = null;
   for (let k = 0; k < TWO.tries && a >= 0; k++) {
     const gen = settlementGenerator(w, rand, true),
       village = gen.addVillage(a, nA);
@@ -228,7 +259,7 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
     comp = landComponents(w);
   const gen = settlementGenerator(w, rand),
     centres: number[] = [],
-    sizes = [],
+    sizes: number[] = [],
     scores = new Float32Array(w.N).fill(NaN);
   let pop = 0;
   while (pop < lo) {
@@ -269,26 +300,40 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
 // servant}, one more of the house on that tile (sim/people, handHouseholds); {field: tile} and {meadow: tile}, of the farm nearest
 // (fieldAt; sim/meadows, meadowAt); or {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their
 // order, then the greens, the fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
-const EMPTY = { empty: [3, 'derelict', 'fallow'], ruin: [15, 'ruin', 'scrub'] }; // years empty, the farm's state, its fields' stage
-function seedManual(w: World, seedNum: number, places) {
+// Each place of `list` that names `key`, given to fn with its value: one fn refuses (no room) is no(its index).
+function eachPlace<K extends keyof Place>(
+  list: Place[],
+  key: K,
+  fn: (v: NonNullable<Place[K]>, p: Place, k: number) => unknown,
+  no: (k: number) => never,
+) {
+  list.forEach((p, k: number) => {
+    const v = p[key];
+    if (v !== undefined && !fn(v, p, k)) no(k);
+  });
+}
+const EMPTY: Record<string, [number, string, FieldStage]> = {
+  empty: [3, 'derelict', 'fallow'],
+  ruin: [15, 'ruin', 'scrub'],
+}; // years empty, the farm's state, its fields' stage
+function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
     gen = settlementGenerator(w, rand),
-    sizes = [],
-    fill = [];
+    sizes: number[] = [],
+    fill: string[] = [];
   const list = places || [],
-    no = (k) => {
+    no = (k: number): never => {
       throw Object.assign(new Error('No room for what was placed there'), { place: k });
     };
-  const each = (key: string, fn) =>
-    list.forEach((p, k: number) => {
-      if (p[key] !== undefined && !fn(p, k)) no(k);
-    });
+  const each = <K extends keyof Place>(key: K, fn: (v: NonNullable<Place[K]>, p: Place, k: number) => unknown) =>
+    eachPlace(list, key, fn, no);
   list.forEach((p, k: number) => {
     // villages and farms in the one order, as each takes its room from those after it
     if (p.village === undefined && p.farm === undefined) return;
-    const at = p.farm !== undefined ? p.farm : p.village,
-      f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at) : null;
+    const at = p.farm !== undefined ? p.farm : p.village;
+    if (at === undefined) return; // one of the two, as above
+    const f = p.farm !== undefined && !w.water[at] ? ByHand.farmAt(w, gen, at) : null;
     const made =
       p.farm !== undefined
         ? f
@@ -296,7 +341,7 @@ function seedManual(w: World, seedNum: number, places) {
           : []
         : w.water[at] || gen.used.has(at)
           ? []
-          : gen.addVillage(at, p.farms).farmsteads;
+          : gen.addVillage(at, p.farms ?? 0).farmsteads; // none asked: none laid
     if (!made.length) no(k);
     if (f && p.fill && p.fill !== 'full') {
       fill[f.id] = p.fill;
@@ -308,8 +353,8 @@ function seedManual(w: World, seedNum: number, places) {
     }
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
-  each('green', (p) => ByHand.greenAt(w, gen, p.green));
-  each('field', (p) => ByHand.fieldAt(w, gen, p.field));
+  each('green', (t) => ByHand.greenAt(w, gen, t));
+  each('field', (t) => ByHand.fieldAt(w, gen, t));
   const pawns = list
     .map((p, k: number) =>
       p.pawn === undefined
@@ -317,13 +362,13 @@ function seedManual(w: World, seedNum: number, places) {
         : {
             k,
             sex: p.sex,
-            age: p.age | 0,
+            age: (p.age ?? 0) | 0,
             servant: p.servant,
             farm: gen.farmsteads.findIndex((f) => f.house === p.pawn),
           },
     )
-    .filter(Boolean);
-  const people = (R, farmsteads) => {
+    .filter((x) => x !== null);
+  const people = (R: Kit, farmsteads: Farmstead[]) => {
     const made = handHouseholds(R, farmsteads, sizes, fill, pawns);
     if (made.refused >= 0) no(pawns[made.refused].k);
     for (const f of farmsteads) {
@@ -346,10 +391,10 @@ function seedManual(w: World, seedNum: number, places) {
     sizes,
     'manual',
     seedNum,
-    (run) => each('meadow', (p) => meadowAt(run, p.meadow)),
+    (run: State) => each('meadow', (t) => meadowAt(run, t)),
     people,
   );
-  each('way', (p) => layWay(w, p.way, p.stage || 3) > 0);
+  each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }
 // Villages that have stood a while, as the generator laid them: their households of the sizes drawn, a year's grain, herds and meadows.
@@ -357,17 +402,17 @@ function seedManual(w: World, seedNum: number, places) {
 // makes the households in place of a family on every farm.
 function standing(
   w: World,
-  S,
+  S: Stream,
   rand: () => number,
-  gen,
-  sizes,
+  gen: Gen,
+  sizes: number[],
   scenario: string,
   seedNum: number,
-  byHand = null,
-  people = null,
+  byHand: ((st: State) => void) | null = null,
+  people: ((R: Kit, farmsteads: Farmstead[]) => Household[]) | null = null,
 ) {
   const { used, farmsteads, villages } = gen.finish();
-  const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
+  const R = kitOf(rand);
   const households = people ? people(R, farmsteads) : populousHouseholds(R, farmsteads, sizes);
   const st = makeState(w, S, R, households, farmsteads, villages, used, scenario);
   initCulture(st, null);
@@ -403,9 +448,9 @@ function seedHeirs(w: World, seedNum: number) {
   // On the forested island (VB-780) meadow lies in small patches, and the first site found may hold too few farms: a site that held too
   // few is set aside and the next best tried, up to `tries` times; a generator's villages write nothing to the world until finish().
   const tries = 12,
-    skipA = new Set(),
-    skipB = new Set();
-  let a, b, gen, vA, vB, A, Bf;
+    skipA = new Set<number>(),
+    skipB = new Set<number>();
+  let a: number, b: number, gen: Gen, vA: LaidVillage, vB: LaidVillage, A: Farmstead[], Bf: Farmstead[];
   for (let k = 0; ; k++) {
     a = findSite(w, rand, comp, (i: number) => !skipA.has(i) && comp.size[comp.id[i]] >= 1500);
     if (a < 0) a = findSite(w, rand, comp, (i: number) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
@@ -434,9 +479,9 @@ function seedHeirs(w: World, seedNum: number) {
   const { used, farmsteads, villages } = gen.finish();
   const [A1, A2, A3, A4] = A,
     [B1, B2, B3] = Bf;
-  const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
-  const P = (o) => person(R, o),
-    dead = (sex, age, yearsAgo, o = {}) => P({ sex, age, diedYearsAgo: yearsAgo, ...o });
+  const R = kitOf(rand);
+  const P = (o: Record<string, unknown>) => person(R, o),
+    dead = (sex: string, age: number, yearsAgo: number, o = {}) => P({ sex, age, diedYearsAgo: yearsAgo, ...o });
   // --- village B's old line at B3: three children, who went three ways ---
   const g1m = dead('m', 74, 10),
     g1f = dead('f', 70, 8);
@@ -534,7 +579,7 @@ function seedHeirs(w: World, seedNum: number) {
   ]);
   placeMeadows(st);
   seedOutland(st, true);
-  for (const f of [A3, B2]) birthright(st, f, f.line, f.emptySince); // the old families' birthright, from when the farms emptied (VB-033)
+  for (const f of [A3, B2]) birthright(st, f, f.line, f.emptySince ?? undefined); // the old families' birthright, from when the farms emptied (VB-033)
   log(st, `Debug scenario: ${vA.name} and ${vB.name}, with heirs, younger siblings and two empty farms.`, {
     kind: 'settled',
     n: R.pawns.length,
@@ -554,7 +599,7 @@ const START_DAYS = 8,
 let springStart = false; // set by seed() for one seeding: makeState reads it
 // The times before the start were drawn as before a start at SPRING: moved by `by` hours, so each pawn's age, each union's years and
 // each empty farm's years stand at the start as they did.
-function moveBefore(R, farmsteads, by: number) {
+function moveBefore(R: Kit, farmsteads: Farmstead[], by: number) {
   if (!by) return;
   for (const p of R.pawns) {
     p.born += by;
@@ -571,7 +616,7 @@ function moveBefore(R, farmsteads, by: number) {
 }
 // The record's history before the start: births, deaths and marriages of the people on record, in time order.
 function recordBefore(st: State) {
-  const before = [];
+  const before: [number, object][] = [];
   for (const p of st.pawns) {
     const hh = p.household !== null && p.household !== undefined ? atHousehold(st, st.households[p.household]) : {};
     before.push([p.born, { kind: 'born', pawn: p.id, other: p.mother, ...(p.died === null ? hh : {}) }]);
@@ -583,23 +628,25 @@ function recordBefore(st: State) {
     if (hh.holder !== null && !hh.dissolved)
       before.push([st.t, { kind: 'holds', pawn: hh.holder, ...atHousehold(st, hh) }]);
   before
-    .map((e, i) => [...e, i])
+    .map(([t, ev], i): [number, object, number] => [t, ev, i])
     .sort((a, b) => a[0] - b[0] || a[2] - b[2])
     .forEach(([t, ev]) => record(st, ev, t));
 }
 // t0: the start hour, START unless seed() was asked for a spring start (or a test's own state, tests/lib/tiny.js, passes SPRING)
 function makeState(
   w: World,
-  S,
-  R,
-  households,
-  farmsteads,
-  villages,
-  used,
+  S: Stream,
+  R: Kit,
+  households: Household[],
+  farmsteads: Farmstead[],
+  laid: LaidVillage[],
+  used: Set<number>,
   scenario: string,
   t0 = springStart ? SPRING : START,
 ): State {
   seal();
+  // the villages as the state keeps them: no plot, no crowding, none founded yet
+  const villages: Village[] = laid.map((v) => Object.assign(v, { plots: [], crowded: 0, founded: null }));
   moveBefore(R, farmsteads, t0 - SPRING);
   M_sim_water.layWalk(w); // VB-1581: the walk to fresh water, from the land as generated
   // VB-1582: the wells the run starts with, as sources on the map (design.md, Water by the site, At the start)
@@ -814,11 +861,6 @@ function makeState(
   initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
   initFront(st); // the open land beside the forest, where it may spread (VB-091)
   seedPlans(st);
-  for (const v of villages) {
-    v.plots = [];
-    v.crowded = 0;
-    v.founded = null;
-  }
   seedOwners(st);
   refreshRoles(st);
   buildHours(st); // VB-286: the walking hours between the villages' greens
@@ -842,13 +884,13 @@ function makeState(
 // rye course was sown last autumn (day 3) and stands; each other crop's seed is what its household's fields sow with it next
 // (sim/hunger, seedNeed), and a crop of the rotation no field sows keeps a field's seed. `keyFor(farm)`: its rotation, or null to leave
 // the farm as it is. `trim`: barley is a year's food and the seed its own fields sow, no more (a populous farm's fields are all barley's before).
-function giveCrops(st: State, keyFor, trim = false) {
+function giveCrops(st: State, keyFor: (f: Farmstead) => string | null | undefined, trim = false) {
   const c = cal(st.t),
     sownDoy = 2 * SEASON_DAYS + 2, // autumn day 3, the last before the start (this year's at a winter start, VB-2120)
     sown = c.day - c.doy + sownDoy - (c.doy >= sownDoy ? 0 : 4 * SEASON_DAYS);
   for (const f of st.farmsteads) {
     const key = f.household === null ? null : keyFor(f);
-    if (!key) continue;
+    if (!key || f.household === null) continue;
     const hh = st.households[f.household];
     if (f.fields.length) {
       restagger(f, key);
@@ -866,7 +908,7 @@ function giveCrops(st: State, keyFor, trim = false) {
   for (const v of st.villages) {
     const keys = v.farmsteads
       .map((id) => st.farmsteads[id].fields[0]?.rotation || st.farmsteads[id].firstRotation)
-      .filter(Boolean);
+      .filter((k): k is string => !!k);
     if (keys.length) v.rotation = keys[0];
   }
 }
@@ -877,7 +919,7 @@ function giveCrops(st: State, keyFor, trim = false) {
 // Tried for `forest` on small and medium at seeds 3, 11 and 42, 92 villages: 0.5 gave rye to none, 0.35 to 3, 0.25 to 14 (the disc takes in
 // shore and heath, so forest is seldom half of it).
 const CROP_DRAW = { reach: 8, forest: 0.25, meadow: 0.3, both: 12, alone: 0.33 };
-function drawRotation(w: World, rand: () => number, centre, farms) {
+function drawRotation(w: World, rand: () => number, centre: number, farms: number) {
   const u = rand(),
     { dist } = bfs(w, centre, CROP_DRAW.reach, (i: number) => !w.water[i]);
   let land = 0,
@@ -898,7 +940,13 @@ function drawRotation(w: World, rand: () => number, centre, farms) {
 const giveRye = (st: State) => giveCrops(st, () => 'three');
 // places: what was placed by hand, for the 'manual' scenario (seedManual). opts: {rye} (giveRye), {site} (solo: the tile chosen), {hand}
 // (solo: no field begun at the landing, VB-1651).
-function seed(w: World, seedNum: number, scenario = 'founders', places = null, opts = null) {
+function seed(
+  w: World,
+  seedNum: number,
+  scenario = 'founders',
+  places: Place[] | null = null,
+  opts: SeedOpts | null = null,
+) {
   if (scenario === 'manual') return seedManual(w, seedNum, places);
   springStart = !!(opts && opts.spring);
   try {
@@ -907,7 +955,7 @@ function seed(w: World, seedNum: number, scenario = 'founders', places = null, o
     springStart = false;
   }
 }
-function seedAt(w: World, seedNum: number, scenario: string, opts) {
+function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | null) {
   const st =
     scenario === 'heirs'
       ? seedHeirs(w, seedNum)
@@ -917,7 +965,7 @@ function seedAt(w: World, seedNum: number, scenario: string, opts) {
             w,
             seedNum,
             scenario === 'solo',
-            scenario === 'solo' && opts && opts.site >= 0 ? opts.site : -1,
+            scenario === 'solo' && opts && opts.site !== undefined && opts.site >= 0 ? opts.site : -1,
             scenario === 'solo' && !!(opts && opts.hand),
           );
   if (opts && opts.rye) giveRye(st);
@@ -929,7 +977,7 @@ function seedAt(w: World, seedNum: number, scenario: string, opts) {
 // winter left already (sim/herds startHay); its wood is as it was (measured 29 Nov, seed 7: no household cold or short of wood over
 // the 8 days).
 function winterStores(st: State) {
-  for (const id of st.liveHouseholds) {
+  for (const id of st.liveHouseholds || []) {
     const hh = st.households[id];
     if (hh.grain) hh.grain.barley = (hh.grain.barley || 0) + START_DAYS * dailyNeed(st, hh);
   }
