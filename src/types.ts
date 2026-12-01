@@ -745,7 +745,7 @@ export interface Farmstead {
   /** @state src/sim/tar.ts:65 */
   tarredUntil?: number;
   /** @state src/sim/timberhouse.ts:10 */
-  rung?: string;
+  rung?: string | null;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/wells.ts:85 */
   wellMeant?: any;
@@ -986,6 +986,23 @@ export interface Facility {
   built?: number | null;
 }
 
+/** A site's step at one of its tiles (sim/sites plot.places): its kind, its steps, the step it is at, the hours kept on its open step. */
+export interface SitePlace {
+  tile: number;
+  kind: string;
+  steps: string[];
+  i: number;
+  fresh?: boolean;
+  done?: number;
+}
+/** A cottage's stage at a site (sim/sites plot.steps, sim/cottageplan): its hours, the hours done, the walls' wood. */
+export interface SiteStage {
+  kind: string;
+  place: number;
+  hours: number;
+  done: number;
+  wood?: number;
+}
 export interface Job {
   id: number;
   key: string;
@@ -1032,6 +1049,8 @@ export interface Job {
   shelter?: boolean;
   /** timber fetched to a site of felling (sim/building) */
   onSite?: boolean;
+  /** a site's job: the site it works (sim/sites), and the step's place there */
+  siteId?: number;
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
   moving?: boolean;
   parts?: Record<string, number>;
