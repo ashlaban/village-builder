@@ -237,7 +237,7 @@ function villageWork(st: State, v: Village, at, c: Cal, post: Post) {
   }
 }
 const spot = onTile('front');
-const kind = (verb, go, name: string, label, anim, gives, done, more = {}) => ({
+const kind = (verb: string, go, name: string, label: string, anim, gives, done, more = {}) => ({
   at: ['site'],
   needs: [],
   gives,

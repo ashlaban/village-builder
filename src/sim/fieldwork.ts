@@ -1,4 +1,5 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
+import type { Goal } from './methods.ts';
 import type { GoalKind } from './kinds.ts';
 import type { Farmstead, Field, Household, Job, State, Agent } from '../types.ts';
 import type { Post } from './kinds.ts';
@@ -71,7 +72,7 @@ const fieldJob = (f: Farmstead, fd: Field, k) => {
 // normal crop is the crop's yield (CROPS yield) times SIZE.normal, what a field of middling fertility, soil and tilth gives in an
 // ordinary year. The carrying goes by loads already (haul).
 const SIZE = Object.freeze({ normal: 1, range: Object.freeze([0.5, 1.5]) });
-const sized = (crop, k, n: number) =>
+const sized = (crop: string, k, n: number) =>
   Math.round(
     (CROPS[crop].hours[k] ?? HOURS[k]) *
       Math.min(SIZE.range[1], Math.max(SIZE.range[0], n / (CROPS[crop].yield * SIZE.normal))) *
@@ -396,7 +397,7 @@ const STAGES = Object.fromEntries(Object.entries(TASKS).map(([k, t]) => [k, t.at
 // The sheaves: the stooks pitched on the cart (fetched first while they are more than a back load) or the back, carried to the barn (a
 // common field's to the green, `j.dest`: VB-100), and back for more while stooks stand; a load cut at the field goes back with them,
 // one cut elsewhere lies as the household's pile, which the stray method of its sheaves' goal fetches.
-const stooks = (g) => (g.job.field.stage === 'stooks' ? g.job.field.held : 0);
+const stooks = (g: Goal) => (g.job.field.stage === 'stooks' ? g.job.field.held : 0);
 Methods.carry(KINDS.haul, 'haul', {
   look: 'sheaf',
   words: 'Carrying sheaves to the barn',
@@ -423,10 +424,11 @@ Methods.carry(KINDS.haul, 'haul', {
   run: (st: State, j: Job, g, at, a: Agent, cap) => {
     a.load = carried(j.field, cap);
   },
-  met: (st: State, g) => g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
+  met: (st: State, g: Goal) =>
+    g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
 });
 Object.assign(KINDS.haul, {
-  places: { barn: (st: State, g, v) => (g.job.common ? g.job.dest : v.storeOf(st, g.owner)) },
+  places: { barn: (st: State, g: Goal, v) => (g.job.common ? g.job.dest : v.storeOf(st, g.owner)) },
   can: { source: (st: State, g) => stooks(g) > 0, cartPays: (st: State, g) => stooks(g) > TRAVEL.load },
 });
 // The manure: carted from the heap to the field (the cart fetched first where one is free) and spread there; no load in hand.

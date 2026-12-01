@@ -95,7 +95,7 @@ function reserveSeed(st: State, hh: Household, plan) {
 }
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
-function makePlan(st: State, type, id) {
+function makePlan(st: State, type, id: number) {
   const plan = {
     holder: { type, id },
     kind: 'standing',
@@ -118,7 +118,7 @@ function makePlan(st: State, type, id) {
   return plan;
 }
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
-function dropPlan(st: State, type, id) {
+function dropPlan(st: State, type, id: number) {
   mapOf(st, type).delete(id);
   dropAll(st, type, id); // its project plans with it
   if (type === 'household') dequeue(st, id);
@@ -202,7 +202,7 @@ function landStep(st: State, plan, f: Farmstead, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st: State, plan, f: Farmstead, hh: Household, what, built) {
+function landBy(st: State, plan, f: Farmstead, hh: Household, what: string, built) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
@@ -226,7 +226,7 @@ function targetBounds(st: State, plan, store) {
   return null;
 }
 // Why n may not be the target of `store` in household id's plan, or null (n null: the choice cleared, the holder's rule again).
-function targetWhy(st: State, id, store, n) {
+function targetWhy(st: State, id: number, store, n: number) {
   const plan = st.plans.households.get(id),
     b = plan && targetBounds(st, plan, store);
   if (!b) return `there is no target ${store}`;
@@ -239,7 +239,7 @@ const choices = (plan) =>
   plan.chosen || (plan.chosen = { hay: null, fields: null, wood: null, cow: null, project: null });
 // The target of `store` becomes n (null: the template's and the holder's rule's again, from the next season's plan or review; a made
 // good's at once).
-function setTarget(st: State, id, store, n) {
+function setTarget(st: State, id: number, store, n: number) {
   const plan = st.plans.households.get(id),
     C = choices(plan);
   if (Targets.isMade(store)) {
@@ -251,11 +251,11 @@ function setTarget(st: State, id, store, n) {
   chosenTargets(plan);
 }
 // The tile of the next field or meadow (`what`) becomes `tile`, or none (-1): the land step takes it when the household wants one.
-function nameTile(st: State, id, what, tile: number) {
+function nameTile(st: State, id: number, what: string, tile: number) {
   st.plans.households.get(id).tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
-function orderWhy(st: State, id, steps) {
+function orderWhy(st: State, id: number, steps) {
   const plan = st.plans.households.get(id),
     R = plan && plan.season ? routinesOf(plan) : null;
   if (!R) return `the household has no seasonal plan`;
@@ -265,13 +265,13 @@ function orderWhy(st: State, id, steps) {
   return null;
 }
 // The head holds off projects (on true) or lets its rule take them again (false).
-function holdProject(st: State, id, on) {
+function holdProject(st: State, id: number, on) {
   choices(st.plans.households.get(id)).project = on ? 'none' : null;
 }
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
 // the tile, and the tile's check (fieldWhy, meadowWhy: claims, reach, the farm's block). For every head, beside any other project
 // (VB-1651, VB-1668): whether a head begins one beside another is its own rule's (the land step).
-function landWhy(st: State, hh: Household, what, tile: number) {
+function landWhy(st: State, hh: Household, what: string, tile: number) {
   if (what !== 'field' && what !== 'meadow') return `there is no land project ${what}`;
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
@@ -282,7 +282,7 @@ function landWhy(st: State, hh: Household, what, tile: number) {
 // The new field or meadow begun on `tile` (sim/fields' beginField, sim/meadows' beginMeadow: staked, or a stake contested), its project
 // plan made (marked `side` by makeProject when begun beside another of its kinds, VB-1668); the plan's named tile used. Nothing is
 // begun when a contest is lost.
-function beginLand(st: State, hh: Household, what, tile: number) {
+function beginLand(st: State, hh: Household, what: string, tile: number) {
   const f = st.farmsteads[hh.farmstead],
     p = what === 'field' ? beginField(st, f, hh, tile) : beginMeadow(st, f, hh, tile);
   if (!p) return;
@@ -302,7 +302,7 @@ function giveUp(st: State, hh: Household, plan) {
 // season's order and the project under way (the large one, ownOf; `projects` every large one, VB-1651, VB-1668: side by side, each
 // {id, what, step, tile}) and the small constructions beside it (VB-1414); the head's skill
 // and horizon; or null for a household with no plan. Plain data, a copy.
-function headView(st: State, id) {
+function headView(st: State, id: number) {
   const plan = st.plans.households.get(id);
   if (!plan || !plan.season) return null;
   const F = targetOf(plan, 'fields'),
@@ -377,7 +377,7 @@ const farmOf = (st: State, c) => {
     ? null
     : `the household has no farm of its own`;
 };
-const landWhat = (what) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
+const landWhat = (what: string) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
 // The tile a land project `what` is begun on: args.tile, else the tile the plan names, else the holder's own pick (-1: none).
 function landTile(st: State, hh: Household, args) {
   if (Number.isInteger(args.tile)) return args.tile;
@@ -525,7 +525,7 @@ function beginMaking(st: State, hh: Household, M, args) {
 }
 // The household's project of its own choosing that the verb dropProject gives up: the one of id when given (a field, a meadow, a barn, a
 // boat, a cart, a tar pit...; never a settler household's cottage), else its large project (ownOf), else the first small one under way.
-function droppable(st: State, hid, id) {
+function droppable(st: State, hid: number, id: number) {
   const mine = (p) => p.what !== 'cottage' && (id === undefined || p.id === id);
   return (id === undefined && Projects.ownOf(st, hid)) || Projects.projectsOf(st, 'household', hid).find(mine) || null;
 }

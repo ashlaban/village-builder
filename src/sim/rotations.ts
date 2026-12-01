@@ -276,7 +276,7 @@ const fieldAt = (f, tile: number) => f.fields.find((fd: Field) => fd.tile === ti
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
 // the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
 // course is a choice too, while it stands out of turn: back to its turn.
-function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop, c: Cal) {
+function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop: string, c: Cal) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;

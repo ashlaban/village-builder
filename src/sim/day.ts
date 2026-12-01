@@ -459,20 +459,20 @@ function weigh(st: State, hh: Household, members, j: Job, c, memo, stand, pairs)
 // deadline today), the fit a task was given hands at in the first pass (> 0, best first), less than 0 for the rest (minus the fit, best
 // first); the hours, those of the member's day the entry was given (0 for the rest). A task given hands goes after the first pass's
 // entries as good, a further one after the rest as good: in the allotment, the end of each; in the slot, its place.
-function given(ctx, id, key, s, h) {
+function given(ctx, id, key: string, s, h) {
   const fit = ctx.fits[id];
   let i = fit.length;
   while (i > 0 && fit[i - 1] !== null && fit[i - 1] < 0) i--;
   while (i > 0 && fit[i - 1] !== null && fit[i - 1] < s) i--;
   enter(ctx, id, i, key, s, h);
 }
-function further(ctx, id, key, s) {
+function further(ctx, id, key: string, s) {
   const fit = ctx.fits[id];
   let i = fit.length;
   while (i > 0 && fit[i - 1] !== null && fit[i - 1] < 0 && -fit[i - 1] < s) i--;
   enter(ctx, id, i, key, -s, 0);
 }
-function enter(ctx, id, i, key, fit, h) {
+function enter(ctx, id, i, key: string, fit, h) {
   ctx.lists[id].splice(i, 0, key);
   ctx.fits[id].splice(i, 0, fit);
   ctx.hours[id].splice(i, 0, h);

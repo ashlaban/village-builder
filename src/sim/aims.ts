@@ -396,7 +396,7 @@ function lookAt(st: State, hh: Household, f: Farmstead, M, c) {
 }
 // The look at making `what` of household hh's head now, out of its yearly turn, or with hh omitted of every head holding its farm, in
 // the order of the villages' farms (the tests' starter): the households that began one.
-function lookNow(st: State, what, hh: Household) {
+function lookNow(st: State, what: string, hh: Household) {
   const M = makingOf(what),
     c = cal(st.t),
     out = [];

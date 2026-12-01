@@ -159,7 +159,7 @@ function landInUse(st: State) {
   }
   return use;
 }
-function markUsed(w: World, use, t) {
+function markUsed(w: World, use, t: number) {
   use.taken.add(t);
   for (const [j] of bfs(w, t, SETTLE.apart - 1, () => true).dist) use.near.add(j);
 }
@@ -207,7 +207,7 @@ function candidates(st: State, v: Village, use, reach, people = 1) {
 // SETTLE.fields fields (placeFields, none near other farms) at least SETTLE.fertility times as fertile on average as v's fields, and a
 // wood within reach; scored by the site's score plus SETTLE.fieldWeight times the block's fertility. Wooded land is read as the meadow it
 // becomes when grubbed (VB-786). [{house, field, hours, score}], none where there is no land.
-function bestSites(st: State, v: Village, use, cands, n) {
+function bestSites(st: State, v: Village, use, cands, n: number) {
   const w = st.w,
     minFert = SETTLE.fertility * meanFertility(st, v);
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)

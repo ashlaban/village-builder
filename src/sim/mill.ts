@@ -1,5 +1,7 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
+import type { Goal } from './methods.ts';
 import type { Household, State, Agent, Village, Farmstead } from '../types.ts';
+import type { JobKind } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -306,7 +308,7 @@ function ground(st: State, hh: Household, fac) {
   return n;
 }
 const flourLow = (st: State, hh: Household) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
-const carried = (K, key: string, words, look) =>
+const carried = (K, key: string, words: string, look) =>
   M_sim_methods.carry(K, key, {
     look,
     words,
@@ -319,9 +321,9 @@ const carried = (K, key: string, words, look) =>
     run: (st: State, j, g, at, a: Agent) => {
       a.load = loadTaken(st, j);
     },
-    met: (st: State, g) => (g.job.made || 0) > 0,
+    met: (st: State, g: Goal) => (g.job.made || 0) > 0,
   });
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   hewMillstones: {
     verb: 'Hewing millstones',
     go: 'Going to hew the millstones',
@@ -419,8 +421,8 @@ carried(KINDS.millstuff, 'millstuff', 'Carrying loads for the mill', 'basket');
 carried(KINDS.millgrain, 'millgrain', 'Carrying grain to the mill', 'sack');
 for (const K of [KINDS.millstuff, KINDS.millgrain])
   Object.assign(K, {
-    places: { dest: (st: State, g) => g.job.dest },
-    can: { source: (st: State, g) => loadFree(st, g.job) },
+    places: { dest: (st: State, g: Goal) => g.job.dest },
+    can: { source: (st: State, g: Goal) => loadFree(st, g.job) },
   });
 M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   look: 'sack',

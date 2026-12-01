@@ -163,7 +163,7 @@ function close(st: State, o: Obligation, status: string) {
   unindex(st, 'creditor', o.creditor, o.id);
 }
 // Told once in the record, at the pawn who is a party to it (the creditor first), at the household that is.
-function tell(st: State, o: Obligation, text) {
+function tell(st: State, o: Obligation, text: string) {
   const pawn = o.creditor.kind === 'pawn' ? o.creditor.id : o.debtor.kind === 'pawn' ? o.debtor.id : null,
     body = [o.debtor, o.creditor].find((x) => x.kind === 'household'),
     place = body ? atHousehold(st, st.households[body.id]) : {};
@@ -237,7 +237,7 @@ const owed = (st: State, party, as = 'creditor', kind: string | null = null) =>
 // way (animals led, hours worked) and are only booked. A levy's days count as worked only for the reason 'days worked' (a day
 // commuted is paid, not worked: VB-1769). One met leaves the caches: the caller tells the payment, which knows its words.
 // Returns null, or why not.
-function fulfil(st: State, id: number, n, why, goods = null) {
+function fulfil(st: State, id: number, n: number, why, goods = null) {
   const list = (Array.isArray(id) ? id : [id]).map((k) => st.obligations[k]);
   if (!list.every((o) => o && isLive(o))) return 'the obligation is closed';
   if (!(n > 0) || n > list.reduce((s, o) => s + left(o), 0) + 1e-9) return 'more than is owed';
@@ -265,13 +265,13 @@ function fulfil(st: State, id: number, n, why, goods = null) {
 // What follows a part delivered of a kind's obligation, contributed at load by the module whose rule it is: f(st, o, n, why), after the
 // part is booked (sim/enforcement: a debt's day worked is booked against its loan). Code, never saved state.
 const PAID: Record<string, ((st: State, o: any, n: number, why?: any) => void)[]> = {};
-function onPaid(kind, f) {
+function onPaid(kind: string, f) {
   (PAID[kind] || (PAID[kind] = [])).push(f);
 }
 // What follows a lapse of a kind's obligation, contributed at load by the module whose rule it is: f(st, o), after it is closed
 // (sim/enforcement: a loan's case is dropped, its days owed lapse). Code, never saved state.
 const LAPSED: Record<string, ((st: State, o: any) => void)[]> = {};
-function onLapsed(kind, f) {
+function onLapsed(kind: string, f) {
   (LAPSED[kind] || (LAPSED[kind] = [])).push(f);
 }
 // A loan defaulted is extended (VB-315, sim/enforcement): overdue again, falling due once more at `due`, and defaulted if unpaid there.
@@ -341,7 +341,7 @@ function forgive(st: State, id: number, by, n = null) {
 }
 // What is left of obligation id, or n of it (VB-1769: a day of a levy breached), can no longer be paid or claimed (why: 'the one owed
 // has died'). A part is struck without a line of the record: its caller tells it.
-function lapse(st: State, id: number, why, n = null) {
+function lapse(st: State, id: number, why: string, n = null) {
   const o = st.obligations[id];
   if (!o || !isLive(o)) return 'the obligation is closed';
   if (!(n === null || n > 0)) return 'nothing to lapse';
@@ -433,7 +433,7 @@ function step(st: State) {
 // ---- the heirs' shares (design.md, Handover and shares: Shares still owed) ----
 // Household hh owes pawn id n rations of its share. As pawn.owedFrom did, the farm that owes last owes all: what earlier farms still
 // owe the pawn passes to hh (VB-1155 gives each farm its own debt).
-function oweShare(st: State, hh: Household, id: number, n) {
+function oweShare(st: State, hh: Household, id: number, n: number) {
   // each share keeps its debtor: a sibling owed by two farms is paid by each (VB-1155)
   return create(st, {
     kind: 'share',

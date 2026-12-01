@@ -59,7 +59,7 @@ function hooks(st: State) {
   const env = st.cenv;
   return {
     living: st.living,
-    byId: (id) => st.pawns[id],
+    byId: (id: number) => st.pawns[id],
     settlementOf: (p: Pawn) => {
       const s = settlementIdOf(st, p);
       return s === null ? null : env.settlements[s];

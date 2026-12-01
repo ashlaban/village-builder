@@ -79,7 +79,7 @@ function index(I, fac: Facility) {
 }
 // The facility on tile t, or null; the ids of the owner's facilities (an empty list, never written to, for none). Allocate nothing
 // once the index is built.
-const at = (st: State, t) => {
+const at = (st: State, t: number) => {
   const id = idx(st).tile.get(t);
   return id === undefined ? null : st.facilities[id];
 };

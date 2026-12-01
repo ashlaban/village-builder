@@ -48,7 +48,7 @@ function trailSteps(st: State, from, to) {
       steps.push({ kind: 'blaze', place: i, hours: w.worn[i] >= 1 ? PATHS.blaze.again : PATHS.blaze.hours });
   return steps;
 }
-const tileWhy = (st: State, t, what) =>
+const tileWhy = (st: State, t: number, what: string) =>
   Number.isInteger(t) && t >= 0 && t < st.w.N ? null : `there is no tile ${t} to blaze ${what}`;
 // Why pawn `id` cannot blaze a trail from `from` to `to`, or null: it is grown, of a household with a farm to go out from (whose
 // hands do the work), has no trail under way, and wood with no path lies on the way the trail would take.

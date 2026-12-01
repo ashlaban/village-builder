@@ -49,7 +49,7 @@ const actorView = (st: State) => st;
 //   'helper' or 'self'), fit (the planner's noise-free bid for work, else null), why (null when the command would be accepted now), kind (a job's
 //   kind, for work), site (the tile its work is done on, for work, else absent), when ('now', or 'round': an act the moving round carries
 //   out, by its rules, for a pawn that wishes it; 'winter': a visit, planned now and set out on its winter morning)}.
-const item = (verb, target, args, why, more = {}) => ({
+const item = (verb: string, target, args, why, more = {}) => ({
   verb,
   target,
   args,
@@ -62,7 +62,7 @@ const item = (verb, target, args, why, more = {}) => ({
   ...more,
 });
 // What the verb's own check says of the command, for pawn id.
-const check = (view, id: number, verb, target, args) =>
+const check = (view, id: number, verb: string, target, args) =>
   VERBS[verb].check(view, { actor: id, verb, target, args, source: 'player' });
 
 // ---- work: where each kind is available for its household and its village, matched to the posted job, with the planner's fit ----
@@ -77,7 +77,7 @@ function work(view, p: Pawn, c, out) {
     ],
     seen = new Set(),
     list = [];
-  const add = (key, kind, owner, j: Job, site) => {
+  const add = (key: string, kind, owner, j: Job, site) => {
     const basis = seen.has(key) ? null : eligible(view, j || { owner }, p);
     if (!basis) return;
     seen.add(key);
@@ -100,7 +100,7 @@ function work(view, p: Pawn, c, out) {
   // as refreshJobs asks the kinds (sim/jobs), for this farm and this village only; `put` posts nothing
   let kind: string | null = null,
     own = owners[0];
-  const put = (key, site, extra, k = kind, owner = own) => add(key, k, owner, view.jobs.get(key) || null, site);
+  const put = (key: string, site, extra, k = kind, owner = own) => add(key, k, owner, view.jobs.get(key) || null, site);
   const ask = (rules, holder, at, farm?) => {
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];

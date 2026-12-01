@@ -149,7 +149,7 @@ function builtTiles(st: State) {
 // Why tile t cannot be a field of farm f, beyond its reach (one of a few fixed words, so the search allocates nothing), or null:
 // farmable, `free` (the household may take it in), no house or green on or planned for it (`built`), not in use, and where farmed land
 // may lie (`may`, sim/layout's farmedLand). The one list of checks of chooseTile's search and of the head's verb (fieldWhy; VB-253).
-const fieldBar = (st: State, t, free, built, may) =>
+const fieldBar = (st: State, t: number, free, built, may) =>
   !farmable(st.w, t)
     ? 'the land there cannot be tilled'
     : !free(t)
@@ -187,20 +187,20 @@ function siteTerms() {
 // timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
-const siteScore = (st: Pick<State, 'w'>, t, d: number, k = siteTerms()) =>
+const siteScore = (st: Pick<State, 'w'>, t: number, d: number, k = siteTerms()) =>
   (k.grain * fertility(st.w, t) * (1 - wetLoss(st.w, t)) * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
   (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED);
 // The one rule for a field's site (Kim, 27 Nov: no difference between a farm head and the village generator): the generator, the
 // editor and a new plot score a field as a head does, d steps from the house out by its gate (sim/layout FIELD_RULE, VB-1951). It reads
 // the world alone (siteScore reads st.w), so a world being generated, with no run yet, is scored the same.
 const TERMS = siteTerms();
-useFieldScore((w: World, t, d: number) => siteScore({ w }, t, d, TERMS));
+useFieldScore((w: World, t: number, d: number) => siteScore({ w }, t, d, TERMS));
 // The best farmable tile within reach of the house that the household may take in (its village's outland or wilderness, sim/territory),
 // not on a river, and where farmed land may lie (sim/layout, farmedLand: beside a house, but off the ring round a green and no nearer
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the
 // farm's fields. -1 when there is none. `free`: whether the household may take a tile in (a stake it may contest, for sim/stakes).
 // `built`: builtTiles(st), when the caller has it (the review asks every farm in one hour, VB-227).
-function chooseTile(st: State, f: Farmstead, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
+function chooseTile(st: State, f: Farmstead, free = (t: number) => freeFor(st, t, f.village), built = builtTiles(st)) {
   const w = st.w,
     own = new Set(f.fields.map((fd: Field) => fd.tile)),
     may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
@@ -217,14 +217,14 @@ function chooseTile(st: State, f: Farmstead, free = (t) => freeFor(st, t, f.vill
 }
 // Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
 // byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
-const reachable = (st: State, f: Farmstead, t) =>
+const reachable = (st: State, f: Farmstead, t: number) =>
   !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
-const mayTake = (st: State, f: Farmstead, hh: Household) => (t) =>
+const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
 // steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).
-function fieldWhy(st: State, f: Farmstead, hh: Household, t, built = builtTiles(st)) {
+function fieldWhy(st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
   const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951)
   if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;

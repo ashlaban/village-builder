@@ -25,7 +25,7 @@ function nextStep(fd: Field) {
   lies(fd);
 }
 // How well a step's course suits a field when the farm changes rotation: its own crop first, then fallow.
-const suits = (course, crop) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
+const suits = (course, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
 // The farm's fields take rotation `key`, staggered: a field under a crop keeps it (the caller checks the rotation has it); each other
 // field, in order, takes a step fewest of the fields are at, the one that suits it best, else the first.
 function restagger(f, key: string) {
@@ -105,7 +105,7 @@ function failed(st: State, f: Farmstead, fd: Field) {
 }
 // The field on `tile` bears `crop` this year, out of turn (turnWhy holds): its step stays, and when the crop is in, or lost, or its
 // window closes, the field goes on to its next step as after any course. Nothing is sown here: the household's work does that.
-function outOfTurn(st: State, f: Farmstead, tile: number, crop) {
+function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
   const fd = fieldAt(f, tile);
   fd.crop = crop;
   if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;

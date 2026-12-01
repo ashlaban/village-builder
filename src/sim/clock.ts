@@ -669,7 +669,7 @@ function newYear(st: State, c: Cal) {
 // Compiled once: each entry's steps of the day as a mask, and its date. A malformed entry fails here, at load.
 const CADENCES = ['step', 'hour', 'day', 'season', 'year'],
   AT = ['hour', 'tick', 'season', 'sday', 'doy'];
-function span(x: number, hi, what, note) {
+function span(x: number, hi, what: string, note) {
   const r = Array.isArray(x) ? x : [x, x + 1];
   if (!(r.length === 2 && Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[0] >= 0 && r[0] < r[1] && r[1] <= hi)) {
     throw new Error(`calendar: ${note}: ${what} ${JSON.stringify(x)} is not in 0 to ${hi - 1}`);
@@ -771,7 +771,7 @@ function stepsIn(hours: number) {
     throw new Error(`advance: ${hours} hours is not a whole number of 6-minute steps`);
   return n;
 }
-function ticking(st: State, hours, each) {
+function ticking(st: State, hours: number, each) {
   for (let n = stepsIn(hours); n > 0; n--) {
     st.tick++;
     st.t = st.tick / TICKS;

@@ -86,7 +86,7 @@ function playerDied(st: State, id: number, next) {
 // nothing queued and no wishes. sim/opportunities' succeed checks who may be chosen; true, or why not.
 // With id null no one of the line lives (VB-1121): the game ends, the break is written, and the player keeps the dead pawn, so a save of
 // an ended game loads as ended.
-function goOnAs(st: State, id: number, text) {
+function goOnAs(st: State, id: number, text: string) {
   const pl = st.player;
   if (!pl || !pl.left) return 'the played pawn has not died';
   if (pl.ended !== null) return 'the line has ended';
@@ -116,7 +116,7 @@ function queue(st: State, id: number, cmd) {
     pawnWhy(st, id) || command(st, { actor: id, verb: 'queue', target: null, args: { cmd: what }, source: 'player' })
   );
 }
-function unqueue(st: State, id: number, i) {
+function unqueue(st: State, id: number, i: number) {
   return pawnWhy(st, id) || command(st, { actor: id, verb: 'unqueue', target: null, args: { i }, source: 'player' });
 }
 function setAuto(st: State, id: number, on) {
@@ -353,7 +353,7 @@ const HEAD_VERBS = [
   'assign',
   'call',
 ];
-function head(st: State, id: number, verb, args) {
+function head(st: State, id: number, verb: string, args) {
   const why = pawnWhy(st, id);
   if (why) return why;
   if (!HEAD_VERBS.includes(verb)) return `${verb} is not a choice of the plan`;

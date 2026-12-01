@@ -134,9 +134,9 @@ function storesOf(st: State, scope) {
   return { columns: STORE_COLUMNS, rows, total, villages };
 }
 // The bodies a pawn belongs to now, by role: its live edges (the multi-membership test: several roles at once, several of one role).
-const membershipsOf = (st: State, id) =>
+const membershipsOf = (st: State, id: number) =>
   ['resides', 'service', 'holder', 'alderman', 'family', 'line', 'spouse'].flatMap((role) =>
-    liveFrom(st, role, id).map((k) => ({ role, to: st.edges[k].to })),
+    liveFrom(st, role, id).map((k: number) => ({ role, to: st.edges[k].to })),
   );
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['inScope', 'storesOf'];

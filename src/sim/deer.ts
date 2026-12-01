@@ -136,7 +136,7 @@ VB.counter(
 // Whether household hh of farm f may hunt on tile t under its culture's rule of hunting (VB-713): under `landed` only a tile its household
 // or its village holds; under `leave` those, and only with the village's leave for the year (v.huntRights, given by its alderman at the
 // autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
-function mayHunt(st: State, f: Farmstead, hh: Household, t, rule) {
+function mayHunt(st: State, f: Farmstead, hh: Household, t: number, rule) {
   if (rule === 'free') return true;
   const o = M_sim_ownership.ownerOf(st, t);
   return !!o && ((o.type === 'household' && o.id === hh.id) || (o.type === 'village' && o.id === f.village));

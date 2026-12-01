@@ -86,7 +86,7 @@ const LAPSE = { years: 8 };
 //   Written here only.
 // Tile t was let go: it lapses from its last use (`day`, the game day of the last work on its field; today when that is not known
 // and no work on the tile is dated); open land a wood seeds joins the forest's front. Lapsing is the ground's, whoever held it.
-function lapse(st: State, t, day?) {
+function lapse(st: State, t: number, day?) {
   const w = st.w;
   if (Number.isInteger(day)) w.tended[t] = Math.max(w.tended[t], day + 1);
   else if (!w.tended[t]) tended(st, t);
@@ -158,7 +158,7 @@ function clearScrub(st: State, t: number) {
 }
 // Whether farming or work keeps tile t open today: work within SPREAD.tendedDays; a household's field (in use, or its to reclaim), its
 // meadow mown within the year, or other land it uses; an empty farm's field or meadow under restoration (`restoring`, made on first need).
-function kept(st: State, t, day: number, ctx) {
+function kept(st: State, t: number, day: number, ctx) {
   const w = st.w;
   if (w.tended[t] && day - (w.tended[t] - 1) < SPREAD.tendedDays) return true;
   if (!st.used.has(t)) return false;
@@ -183,7 +183,7 @@ function kept(st: State, t, day: number, ctx) {
   return ctx.restoring.has(t);
 }
 // The trees of front tile t set to n (0 to its full cover); a tile that becomes thick scrub opens the front to its neighbours (`join`).
-function setTrees(st: State, t, n: number, join) {
+function setTrees(st: State, t: number, n: number, join) {
   const w = st.w,
     was = treeStage(w, t),
     wasThick = thick(w, t),
@@ -194,7 +194,7 @@ function setTrees(st: State, t, n: number, join) {
   if (treeStage(w, t) !== was) st.treeDirty.add(t);
 }
 // Front tile t reaches full cover: it is forest (broadleaf, or pine by its neighbours), its trees at full cover as generated forest's.
-function becomeForest(st: State, t, join) {
+function becomeForest(st: State, t: number, join) {
   const w = st.w,
     b = kindAt(w, t);
   setBiome(w, t, b);

@@ -209,7 +209,7 @@ function aldermanMeeting(st: State, s, people) {
 const CULTURE_STEP = VILLAGE_STEPS,
   MEETING_STAGES = VILLAGE_STEPS + 2;
 // The villages whose turn is step n of the window (sim/occasions, villageTurn): f(k) for each, in order.
-function villagesOfStep(st: State, n, f) {
+function villagesOfStep(st: State, n: number, f) {
   const villages = st.villages.length,
     year = cal(st.t).year,
     at = (j: number) => (((j + year) % villages) + villages) % villages; // the village on slot j (villageSlot's inverse)

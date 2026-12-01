@@ -31,7 +31,7 @@ function setFresh(hh: Household, list) {
 const openFresh = (hh: Household) => {
   setFresh(hh, []);
 }; // an older save's household (sim/saves)
-function check(st: State, hh: Household, n) {
+function check(st: State, hh: Household, n: number) {
   if (!Number.isFinite(n) || n < 0) throw new Error(`pot: invalid amount ${n}`);
   if (!hh || hh.dissolved || !('farmstead' in hh)) throw new Error("pot: fresh food is a living household's");
 }

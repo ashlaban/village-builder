@@ -209,7 +209,7 @@ function startClaim(st: State, f: Farmstead, id: number) {
   );
 }
 // The claim ends unfulfilled (the claimant died or took land, or the claim lapsed): the farm stands empty, claimable again.
-function endClaim(st: State, f: Farmstead, text) {
+function endClaim(st: State, f: Farmstead, text: string) {
   const by = claimOn(st, f).by;
   CL.dropClaim(st, f.house, PAWN(by));
   emit(st, 'rightLost', { type: 'pawn', id: by, tile: f.house, told: true }); // its plan is dropped (sim/plans); told below

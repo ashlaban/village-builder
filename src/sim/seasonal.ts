@@ -420,7 +420,7 @@ on('targetsLowered', (st: State, d) => lowerTargets(d.plan, d.c));
 const seasonNow = (plan, c) => !!plan.season && plan.season.length > 0 && plan.season[0].by >= c.day;
 // The season's routines in the head's order, until the next season's steps are made (recorded; VB-023's enforcement was not merged):
 // each routine's step kept, its author the head's verb.
-function setOrder(st: State, id, steps) {
+function setOrder(st: State, id: number, steps) {
   const S = st.plans.households.get(id).season,
     n = targetsEnd(S),
     by = new Map();

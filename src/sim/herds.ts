@@ -416,7 +416,7 @@ const inMilk = (st: State, herd: Herd, c: Cal) =>
 const milkCows = (st: State, hh: Household, c: Cal) =>
   herdsOf(st, hh).reduce((s, hd) => s + inMilk(st, hd, c).length, 0);
 // ---- words, for the panels and the reports ----
-const plural = (n, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
+const plural = (n: number, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
 function describeHerds(st: State, hh: Household) {
   const out = [];
   for (const herd of herdsOf(st, hh)) {

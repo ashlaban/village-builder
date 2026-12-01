@@ -93,7 +93,7 @@ function standOf(st: State, p: Pawn) {
   );
 }
 // The join factor for n hands already at job j: MATCH.join ** n, or 1 for a kind worked all together (VB-120: a work day).
-const joined = (j, n) => (KINDS[j.kind].together ? 1 : MATCH.join ** n);
+const joined = (j, n: number) => (KINDS[j.kind].together ? 1 : MATCH.join ** n);
 const floored = (pr, v) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
 // A pawn's score for a job, before the join factor; null when the pawn will not take it: a child under 7, younger than the kind's
 // minAge (VB-136: herding from 8), or not its work.
@@ -132,7 +132,12 @@ function bid(st: State, a: Agent, j, c, memo) {
   return typeof r === 'number' ? r : -1;
 }
 // The command that sets pawn id to work at the job with key `key`, the same whoever chooses it.
-const workCommand = (id, key: string, source): CommandOf<'work'> => ({ actor: id, verb: 'work', target: key, source });
+const workCommand = (id: number, key: string, source): CommandOf<'work'> => ({
+  actor: id,
+  verb: 'work',
+  target: key,
+  source,
+});
 // The jobs a pawn may bid for: its household's and its village's, in increasing id.
 const none = new Set();
 // When one of the two is empty, the other as it stands (VB-227: most villages post nothing of their own); callers only read it.
@@ -172,7 +177,7 @@ function pastLevy(st: State, hh: Household, p: Pawn, levied) {
   if (list && fits) for (let i = 0; i < list.length; i++) if (fits[i] !== null && fits[i] < 0) out.add(list[i]);
   return out;
 }
-function explainIdle(st: State, id) {
+function explainIdle(st: State, id: number) {
   const p = st.pawns[id],
     c = cal(st.t),
     out = [],
@@ -194,7 +199,7 @@ function explainIdle(st: State, id) {
   return out.sort((x, y) => (y.bid ?? -Infinity) - (x.bid ?? -Infinity));
 }
 // One line for the pawn panel: the best reason an idle adult has no work; null when it has a job or it is not working time.
-function idleLine(st: State, id) {
+function idleLine(st: State, id: number) {
   const a = st.agents[id],
     p = st.pawns[id],
     c = cal(st.t);

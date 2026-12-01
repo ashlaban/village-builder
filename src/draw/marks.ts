@@ -12,7 +12,7 @@ const INK = 'rgb(44,32,28)',
   PETALS = ['rgb(250,246,232)', 'rgb(232,190,70)', 'rgb(190,64,46)'];
 const path = (ctx, pts) => {
   ctx.beginPath();
-  pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  pts.forEach(([x, y], k: number) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 };
 // a point of the tile round (x, y), within k tile radii
 const strew = (rnd, x: number, y: number, R, k) => {

@@ -45,13 +45,13 @@ function remove(q, e, due, id: number, key, tie, ctx?) {
   return true;
 }
 // How many of q's first entries are due by time t.
-function count(q, t, key, ctx) {
+function count(q, t: number, key, ctx) {
   let n = 0;
   while (n < q.length && key(q[n], ctx) <= t) n++;
   return n;
 }
 // The entries due by time t, taken off the head of q (a new array; an empty one when none is due).
-function take(q, t, key, ctx?) {
+function take(q, t: number, key, ctx?) {
   const n = count(q, t, key, ctx);
   return n ? q.splice(0, n) : [];
 }

@@ -15,7 +15,7 @@ function doneOf(st: State, j, hours) {
 }
 // The hours of an open stage to keep on its record while its job, posted under `key`, is dropped and posted again (VB-1407: a plot's
 // cottage, a booth's cottage, a restoration): the live job's progress now, else the record's own `done`. The record's module writes it.
-function keptDone(st: State, key: string, hours, done) {
+function keptDone(st: State, key: string, hours: number, done) {
   const live = st.jobs.get(key);
   return live ? doneOf(st, live, hours) : done;
 }

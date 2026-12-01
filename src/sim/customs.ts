@@ -432,7 +432,7 @@ const LEVY = Object.freeze({
 });
 // The door for a custom's norm (one table today): levyNorm(st, row, season, at), the hours a day a member of `row` owes in `season`
 // (0 to 3) in settlement `at` (the row lodgerDays: a lodger's adult-days of the season). Pure: allocates nothing.
-const levyNorm = (st: State, row, season, at) => LEVY[row][season];
+const levyNorm = (st: State, row, season: number, at) => LEVY[row][season];
 
 // An archetype's customs, an option index a custom (in the order of DIMS).
 function fromArchetype(name: string) {

@@ -2,6 +2,7 @@
 import type { State, Household, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL } from './rules.ts';
+import type { Goal } from './methods.ts';
 import * as Methods from './methods.ts';
 import { emit } from './events.ts';
 import * as Lying from './lying.ts';
@@ -70,7 +71,13 @@ const titleOf = (j: Job, owner) => (j && j.owner && j.owner.type !== 'household'
 // The goal of task j taken by pawn a: its kind, tile and owner (the household it is for: its own, or the pawn's for a village's).
 const ownerOf = (st: State, j: Job, a) =>
   j.owner && j.owner.type === 'household' ? j.owner.id : a ? st.pawns[a.id].household : null;
-const goalOf = (st: State, a, j = a.job) => ({ kind: j.kind, at: j.site, owner: ownerOf(st, j, a), amount: 0, job: j });
+const goalOf = (st: State, a, j = a.job): Goal => ({
+  kind: j.kind,
+  at: j.site,
+  owner: ownerOf(st, j, a),
+  amount: 0,
+  job: j,
+});
 const storeOf = (st: State, owner) => {
   const hh = hhOf(st, owner);
   return hh && !hh.dissolved && hh.farmstead !== null && st.farmsteads[hh.farmstead]
@@ -107,7 +114,7 @@ const VIEW = {
       : null,
   held: (st: State, a) => (cartHeld(st, a) ? 'cart' : null),
   // a hand of the goal holds a load of it (sim/methods carry: the goal is not met while one is on its way)
-  carrying: (st: State, g) => {
+  carrying: (st: State, g: Goal) => {
     const c = g.job.claims;
     for (let i = 0; i < c.length; i++) {
       const b = st.agents[c[i]];
@@ -133,7 +140,7 @@ const VIEW = {
     const P = KINDS[g.kind].places;
     return P && P[name] ? P[name](st, g, VIEW) : null;
   },
-  pile: (st: State, at, good: string, g) => Lying.amountAt(st, at, goodOf(good).lying, titleOf(g.job, g.owner)),
+  pile: (st: State, at, good: string, g: Goal) => Lying.amountAt(st, at, goodOf(good).lying, titleOf(g.job, g.owner)),
   store: (st: State, owner, good: string) => {
     const hh = hhOf(st, owner),
       n = hh && GOODS[good] ? hh[GOODS[good].store] || 0 : 0;
@@ -142,7 +149,8 @@ const VIEW = {
   storeOf,
   cap: (st: State, a, good: string) => cap(st, a, good),
   stage: () => false,
-  stray: (st: State, g, good: string, x, y) => Lying.strayOf(st, titleOf(g.job, g.owner), goodOf(good).lying, x, y),
+  stray: (st: State, g: Goal, good: string, x, y) =>
+    Lying.strayOf(st, titleOf(g.job, g.owner), goodOf(good).lying, x, y),
 };
 VB.counter(
   'methodAsk',

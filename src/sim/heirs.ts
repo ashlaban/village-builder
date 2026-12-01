@@ -121,7 +121,7 @@ function bookKeep(st: State, hh: Household, id: number, held = false) {
   });
   VB.count.keepsBooked++;
 }
-function transfer(st: State, hh: Household, heir, reason, from = null) {
+function transfer(st: State, hh: Household, heir, reason: string, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
     old = hh.holder,
@@ -375,14 +375,14 @@ function takeGoods(st: State, hh: Household) {
 }
 // The goods of an estate (takeGoods' form, as the frost has left them) put into household `to`'s stores, as handed on.
 function putGoods(st: State, to, goods) {
-  const whole = (good, n) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
+  const whole = (good: string, n: number) => (WHOLE.has(good) ? Math.floor(n + 1e-9) : n);
   for (const good in goods) {
     if (good === 'cloth' || good === 'larder' || good === 'ale') continue;
     const n = whole(good.split('/')[0], goods[good]);
     if (n > 1e-9) Stores.put(st, to, good, n, ESTATE);
   }
   if (goods.cloth)
-    goods.cloth.forEach((n, grade) => {
+    goods.cloth.forEach((n: number, grade) => {
       const m = whole('cloth', n);
       if (m > 0) Stores.put(st, to, 'cloth', m, { ...ESTATE, grade });
     });
@@ -582,7 +582,7 @@ function heirFor(st: State, hh: Household, ranking, leaving = null, companion = 
   const adultHeir = ranking.find((id: number) => st.pawns[id].age >= 18);
   return adultHeir !== undefined ? adultHeir : ranking[0];
 }
-function succession(st: State, hh: Household, reason) {
+function succession(st: State, hh: Household, reason: string) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
     dead = st.pawns[hh.holder];
@@ -694,7 +694,7 @@ function handOn(st: State, hh: Household, giver, home, reason = 'marriage') {
     for (const id of added) away.delete(id);
   }
 }
-function handOnNow(st: State, hh: Household, giver, home, reason, spouse, follows) {
+function handOnNow(st: State, hh: Household, giver, home, reason: string, spouse, follows) {
   const ranking = heirRanking(st, hh).filter((id) => !follows || id !== spouse),
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =

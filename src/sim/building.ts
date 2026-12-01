@@ -1,4 +1,5 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
+import type { Goal } from './methods.ts';
 import type { JobKind } from './kinds.ts';
 import type { Farmstead, Household, Job, State, World, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -171,7 +172,7 @@ function finishShelter(st: State, j: Job) {
 // A booth staked and not yet raised is its maker's project plan (VB-1172; sim/projects, holder {type: 'pawn', id: the maker}): {...,
 //   what: 'booth', booth (the id it will stand under), tile, guests, steps: [{kind: 'timber', place: tile, hours: 0, timber: BOOTH.wood, wood (loads
 //   brought)}, {kind: 'booth', place: tile, hours: BOOTH.hours}]}: the wood, then the raising; the record is made when it is raised.
-const boothAt = (st: State, tile) => (st.booths.length ? st.booths.find((b) => b.tile === tile) || null : null);
+const boothAt = (st: State, tile: number) => (st.booths.length ? st.booths.find((b) => b.tile === tile) || null : null);
 // The booths staked and not yet raised: each a pawn's plan (few: a pawn's plans are its booths and a restoration). Allocates nothing.
 function stakedEach(st: State, fn) {
   const P = st.plans && st.plans.projects;
@@ -186,7 +187,7 @@ function stakedBy(st: State, test) {
   });
   return out;
 }
-const stakedAt = (st: State, tile) => stakedBy(st, (p) => p.tile === tile);
+const stakedAt = (st: State, tile: number) => stakedBy(st, (p) => p.tile === tile);
 const stakedId = (st: State, bid: number | undefined) => stakedBy(st, (p) => p.booth === bid);
 // A booth's condition now: it wears by closed form from condAt, whoever sleeps in it (a stay renews nothing).
 const boothCondition = (st: State, b) => Math.max(0, b.cond - ((st.t - b.condAt) / YEAR) * BOOTH.wear);
@@ -209,7 +210,7 @@ function roofless(st: State, hh: Household) {
 const homeBooth = (st: State, hh: Household, f: Farmstead) =>
   st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
 // Why pawn id cannot raise a booth at `tile`, or null: ground nobody else owns or has staked, and no booth on it or staked there.
-function raiseBoothWhy(st: State, id: number, tile) {
+function raiseBoothWhy(st: State, id: number, tile: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead === null) return `pawn ${id} has no household to raise a booth for`;
@@ -221,7 +222,7 @@ function raiseBoothWhy(st: State, id: number, tile) {
 }
 // Pawn id stakes a booth at tile (the verb `raiseBooth`, its only caller), for its household and the pawns `guests` names: its project
 // plan, the wood and then the raising (sim/projectplans makes it on projectBegun). The booth's id.
-function raiseBooth(st: State, id: number, tile, guests = []) {
+function raiseBooth(st: State, id: number, tile: number, guests = []) {
   const bid = st.boothSeq++;
   st.visualDirty = true; // its ring of stakes
   emit(st, 'projectBegun', {
@@ -423,7 +424,7 @@ function rotBooths(st: State) {
 // slows its wear (HOUSE, sim/house). Stone is wanted only while the household means to raise its house: its plan's building step
 // (plan.build, opened at a review by sim/plans from buildStep), not a standing target, so heaps do not grow without use.
 const STONES_PER_LOAD = 25; // as clearing loads them (sim/fields, sim/meadows)
-const pickable = (w: World, t) => w.biome[t] === B.MEADOW && w.stones[t] > BUILD.keepStones;
+const pickable = (w: World, t: number) => w.biome[t] === B.MEADOW && w.stones[t] > BUILD.keepStones;
 // a tile stone is quarried on: a biome of BUILD.quarryOn, of a rock quarried there (VB-733: heath, where its rock is bedded)
 const quarry = (w: World, t: number) => {
   const rocks = BUILD.quarryOn[w.biome[t]];
@@ -906,7 +907,7 @@ Methods.carry(KINDS.timber, 'timber', {
     fellTree(st, st.w.trees[j.site] > 0 ? j.site : drawWood(st, st.villages[j.village]));
     a.load = TRAVEL.load;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.timber.places = { dest: (st: State, g) => g.job.dest };
 Methods.carry(KINDS.boothwater, 'boothwater', {
@@ -919,7 +920,7 @@ Methods.carry(KINDS.boothwater, 'boothwater', {
   run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = TRAVEL.load;
   },
-  met: (st: State, g) => (g.job.made || 0) > 0,
+  met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.boothwater.places = { booth: (st: State, g) => g.job.dest };
 // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)

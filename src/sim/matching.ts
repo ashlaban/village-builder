@@ -206,7 +206,7 @@ function matchRules(st: State) {
   const readers = new Map(); // pawn id -> the households whose cached ranking read that pawn
   // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
   let tenants = null;
-  const tenant = (id) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
+  const tenant = (id: number) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
   const rank = (h) => {
     if (!ranks.has(h)) {
       const deps = new Set<number>();
@@ -237,7 +237,7 @@ function matchRules(st: State) {
     means.clear();
     tenants = null;
   };
-  const place = (id) => {
+  const place = (id: number) => {
     if (!places.has(id)) {
       const hh = st.households[st.pawns[id].household],
         held = trustOfHolder(st, id); // a holder whose farm is held in trust lives there once married (VB-309)
@@ -396,7 +396,7 @@ function wishedMatches(st: State, wishers, v, rules, taken) {
 // What stands between an unmarried pawn of age and a marriage, as the home holds today (counted, no forecast; VB-631), the first that
 // holds: {kind: 'hungry'|'nohome'|'short'|'means'|'hands', held, asked}; null for a pawn that is not unmarried and of age. The home is
 // the place the pawn would live on (the land custom), else its own household, the partner not being known.
-function marryBar(st: State, id) {
+function marryBar(st: State, id: number) {
   const p = st.pawns[id];
   if (!p || !p.alive || spouseOf(st, id) !== null || p.household === null) return null;
   if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return null;

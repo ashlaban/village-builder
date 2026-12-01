@@ -432,7 +432,7 @@ const farmEnd = (tell) => ({
 });
 onEnd(
   'wedding',
-  farmEnd((st: State, o, f: Farmstead, n, came, at) =>
+  farmEnd((st: State, o, f: Farmstead, n: number, came, at) =>
     log(
       st,
       `The wedding of ${fullName(st.pawns[o.for[0]])} and ${fullName(st.pawns[o.for[1]])} at ${f.name}: ${came}.`,
@@ -442,14 +442,14 @@ onEnd(
 );
 onEnd(
   'funeral',
-  farmEnd((st: State, o, f: Farmstead, n, came, at) => {
+  farmEnd((st: State, o, f: Farmstead, n: number, came, at) => {
     const names = o.for.map((id: number) => fullName(st.pawns[id])).join(' and ');
     log(st, `The funeral ale for ${names} at ${f.name}: ${came}.`, { kind: 'funeralAle', pawn: o.for[0], n, ...at });
   }),
 );
 onEnd(
   'harvest',
-  farmEnd((st: State, o, f: Farmstead, n, came, at) =>
+  farmEnd((st: State, o, f: Farmstead, n: number, came, at) =>
     log(st, `The harvest home of ${fullName(st.pawns[o.for[0]])} at ${f.name}: ${came}.`, {
       kind: 'harvest',
       pawn: o.for[0],
@@ -497,7 +497,7 @@ function occasionLabel(st: State, a: Agent) {
 // Why pawn id may not call at farm fid now (the verb `call`, which holds for any pawn), or null: it is unmarried, of age to marry, not
 // retired, in no service, of a household; the farm is another household's, within a day's walk, and holds one of the other sex it
 // might marry; and it called no more than CALL.every ago.
-function cannotCall(st: State, id: number, fid) {
+function cannotCall(st: State, id: number, fid: number) {
   const p = st.pawns[id],
     f = st.farmsteads[fid],
     hh = p.household === null ? null : st.households[p.household];
@@ -524,7 +524,7 @@ function cannotCall(st: State, id: number, fid) {
 }
 // The call by pawn id at farm fid (the verb, its check passed): tomorrow evening, the caller and the farm's household are asked to its
 // yard, the caller from as far as it walks.
-function callAt(st: State, id: number, fid) {
+function callAt(st: State, id: number, fid: number) {
   const f = st.farmsteads[fid],
     hh = st.households[st.pawns[id].household],
     host = st.households[f.household],
