@@ -1,5 +1,5 @@
 // @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
-import type { State, Farmstead, ProjectPlan } from '../types.ts';
+import type { State, Farmstead, ProjectPlan, OwnerRef } from '../types.ts';
 import { BUILD } from './rules.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
@@ -58,7 +58,7 @@ const siteWalls = (s) => s.plot.steps[COTTAGE.indexOf('walls')];
 function farmTimber(st: State, f: Farmstead) {
   const s = homeSite(st, f.id);
   if (!s || f.household === null) return null;
-  const owner = { type: 'household', id: f.household };
+  const owner: OwnerRef = { type: 'household', id: f.household };
   return { key: `timber:s${s.id}`, site: siteWalls(s), need: timberNeed(s.plot.open), dest: f.house, owner };
 }
 export {

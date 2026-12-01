@@ -1,5 +1,5 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
-import type { Household, State, Job, Farmstead, HolderRef } from '../types.ts';
+import type { Household, State, Job, Farmstead, OwnerRef } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
@@ -69,7 +69,7 @@ const supplied = (s) => lacks(s, s.timber) === 0;
 // site, need, dest, owner}] for sim/building's timber trips, in the order of the plans; an empty list (not allocated) for none.
 function timberOf(st: State, f: Farmstead) {
   if (f.household === null) return NONE;
-  let out: { key: string; site: any; need: number; dest: number; owner: HolderRef }[] = NONE;
+  let out: { key: string; site: any; need: number; dest: number; owner: OwnerRef }[] = NONE;
   for (const plan of projectsOf(st, 'household', f.household)) {
     const s = plan.steps[plan.open];
     if (!s || !s.timber) continue;
@@ -124,9 +124,9 @@ function mayBegin(st: State, hh: Household, what: string) {
 // done (stepDone, naming that plan: sim/plans opens the next or finishes the plan). Whether it ended. hh is the step's holder, which the
 // caller names (the hand's household, or a barn's j.owner).
 const END = { place: true };
-function stepEnds(st: State, j: Job, hh: Household, effect, ask = END) {
+function stepEnds(st: State, j: Job, hh: Household | null, effect, ask = END) {
   const plan = hh ? planAt(st, 'household', hh.id, j.kind, ask.place ? j.site : undefined) : null;
-  if (!plan) return false;
+  if (!hh || !plan) return false;
   effect(st, j, hh, plan, plan.steps[plan.open]);
   emit(st, 'stepDone', { type: 'household', id: hh.id, plan });
   return true;

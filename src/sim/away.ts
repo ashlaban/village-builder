@@ -136,7 +136,7 @@ function feedAway(st: State) {
     // its drink is its roof's: a host's water (a host's part-dry day still gives its guest a drink); a booth's when its day's fetch
     // came in (VB-1601: walked for, sim/building; marsh water is poor); under the open sky none (water on a journey is Open). Read
     // back as the pawn's own thirst, so that one with no water where it stays goes to drink at the site's source (VB-1585)
-    const given = booth ? booth.waterDay >= ended : dry < 1;
+    const given = booth ? booth.waterDay !== undefined && booth.waterDay >= ended : dry < 1;
     ate(st, p, eat, need, cold, ...M_sim_thirst.dayEnd(st, p, given, !!booth && booth.marshDay === ended));
     if (j.bed !== null && !j.back && stayOver(st, j, eat < need - 1e-9))
       issue(st, { actor: j.pawn, verb: 'comeHome', source: 'pawn' });
