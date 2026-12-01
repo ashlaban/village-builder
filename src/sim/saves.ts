@@ -12,7 +12,12 @@ import * as M_sim_climate from './climate.ts';
 // after. Maps are {"$map": [[k, v], ...]}, Sets {"$set": [...]}, typed arrays {"$ta": type, "b64": bytes}, arrays shared or not plain
 // arrays; NaN, Infinity, -Infinity, -0 and undefined are {"$num": ...} and {"$undef": 1}; a key starting with "$" gets one more "$".
 // Any other kind of object (a function, a class instance) is an error: the state is plain data (VB-073).
-const TYPED = {
+// A typed array's constructor, as encode writes and decode makes one.
+type TypedCtor = {
+  new (buffer: ArrayBufferLike, offset: number, length: number): ArrayBufferView;
+  BYTES_PER_ELEMENT: number;
+};
+const TYPED: Record<string, TypedCtor> = {
   Float32Array,
   Float64Array,
   Int8Array,
@@ -23,15 +28,25 @@ const TYPED = {
   Uint32Array,
   Uint8ClampedArray,
 };
-const isPlain = (v) => {
+const isPlain = (v: object) => {
   const p = Object.getPrototypeOf(v);
   return p === Object.prototype || p === null;
 };
-function bytesToB64(bytes) {
+// Node's Buffer, where it runs (tools and tests); the browser has none and goes by btoa and atob.
+declare const Buffer:
+  | {
+      from(
+        a: ArrayBufferLike | string,
+        b?: number | string,
+        c?: number,
+      ): Uint8Array & { toString(enc: string): string };
+    }
+  | undefined;
+function bytesToB64(bytes: Uint8Array) {
   if (typeof Buffer !== 'undefined')
     return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
   let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
 function b64ToBytes(b64: string) {
@@ -51,15 +66,25 @@ const UNDEF = Object.freeze({ $undef: 1 });
 // pack: a Map of an object to {as, data}; the object is written as {"$as": as, "v": data} and decode(..., revive) makes it again with
 // revive[as](data). The object and what it holds are not walked: they must be reached from nowhere else.
 // A value JSON writes as it is: a string, a boolean or a finite number other than -0 (null is checked apart).
-const asIs = (x: number) =>
+const asIs = (x: unknown) =>
   typeof x === 'string' ||
   typeof x === 'boolean' ||
   (typeof x === 'number' && x === x && x !== Infinity && x !== -Infinity && (x !== 0 || 1 / x > 0));
-function encode(root, stop = null, pack = null) {
+// How encode's error spells a step of the path to a value: by its kind (an array index, a key, a Map's key or value, a Set's place).
+const SPELL = [
+  (x: unknown) => `[${x}]`,
+  (x: unknown) => `.${x}`,
+  (x: unknown) => `<key ${x}>`,
+  (x: unknown) => `.get(${x})`,
+  (x: unknown) => `{${x}}`,
+];
+// What pack holds for an object: its name to revive it by (REVIVE) and its data.
+type Packed = { as: string; data: unknown };
+function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unknown, Packed> | null = null): unknown {
   // pass 1: which objects are reached more than once. count holds 1, 2... for an object reached once, twice...; a packed object starts
   // at -1 and goes down (-2 reached once, -3 or less shared), so neither pass looks it up in pack.
-  const count = new Map(),
-    stack = [root];
+  const count = new Map<unknown, number>(),
+    stack: unknown[] = [root];
   if (pack) for (const o of pack.keys()) count.set(o, -1);
   while (stack.length) {
     const v = stack.pop(),
@@ -82,23 +107,19 @@ function encode(root, stop = null, pack = null) {
         const x = v[i];
         if (x !== null && typeof x === 'object') stack.push(x);
       }
-    } else
-      for (const k in v) {
-        const x = v[k];
-        if (x !== null && typeof x === 'object' && Object.hasOwn(v, k)) stack.push(x);
-      }
+    } else if (v !== null && typeof v === 'object')
+      for (const x of Object.values(v)) if (x !== null && typeof x === 'object') stack.push(x);
   }
   // pass 2: write it out; the path to the value being written is kept as (kind, key) pairs and spelled out only for an error
-  const ids = new Map(),
-    path = [];
-  const SPELL = [(x) => `[${x}]`, (x) => `.${x}`, (x) => `<key ${x}>`, (x) => `.get(${x})`, (x) => `{${x}}`];
+  const ids = new Map<unknown, number>(),
+    path: unknown[] = [];
   const where = () => {
     let s = 'st';
-    for (let i = 0; i < path.length; i += 2) s += SPELL[path[i]](path[i + 1]);
+    for (let i = 0; i < path.length; i += 2) s += SPELL[Number(path[i])](path[i + 1]);
     return s;
   };
-  const tagged = (id: number, o) => (id < 0 ? o : { $id: id, ...o });
-  const enc = (v) => {
+  const tagged = (id: number, o: object) => (id < 0 ? o : { $id: id, ...o });
+  const enc = (v: unknown): unknown => {
     if (v === null || asIs(v)) return v;
     if (typeof v === 'number')
       return Number.isNaN(v)
@@ -109,13 +130,14 @@ function encode(root, stop = null, pack = null) {
     if (v === undefined) return UNDEF;
     if (typeof v !== 'object') throw new Error(`save: a ${typeof v} at ${where()}`);
     if (stop && stop.has(v)) throw new Error(`save: ${where()} reaches an object that is not saved with the state`);
-    const c = count.get(v),
+    const c = count.get(v) ?? 0,
       shared = c > 1 || c < -2;
     if (shared && ids.has(v)) return { $ref: ids.get(v) };
     const id = shared ? ids.size : -1;
     if (shared) ids.set(v, id);
     if (c < 0) {
-      const p = pack.get(v);
+      const p = pack?.get(v);
+      if (p === undefined) throw new Error(`save: ${where()} is packed with nothing`);
       return tagged(id, { $as: p.as, v: enc(p.data) });
     }
     if (ArrayBuffer.isView(v)) {
@@ -124,7 +146,7 @@ function encode(root, stop = null, pack = null) {
       return tagged(id, { $ta: type, b64: bytesToB64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) });
     }
     if (v instanceof Map) {
-      const a = [];
+      const a: unknown[] = [];
       let i = 0;
       for (const [k, x] of v) {
         path.push(2, i++);
@@ -137,7 +159,7 @@ function encode(root, stop = null, pack = null) {
       return tagged(id, { $kv: a });
     }
     if (v instanceof Set) {
-      const a = [];
+      const a: unknown[] = [];
       let i = 0;
       for (const x of v) {
         path.push(4, i++);
@@ -147,7 +169,7 @@ function encode(root, stop = null, pack = null) {
       return tagged(id, { $set: a });
     }
     if (Array.isArray(v)) {
-      let a = null;
+      let a: unknown[] | null = null;
       for (let i = 0; i < v.length; i++) {
         const x = v[i];
         let e = x;
@@ -167,11 +189,10 @@ function encode(root, stop = null, pack = null) {
       return shared ? { $id: id, $arr: a || v } : a || v;
     }
     if (!isPlain(v)) throw new Error(`save: a ${v.constructor ? v.constructor.name : 'object'} at ${where()}`);
-    const keys = Object.keys(v);
-    let o = shared ? { $id: id } : null;
-    for (let j = 0; j < keys.length; j++) {
-      const k = keys[j],
-        x = v[k];
+    const entries = Object.entries(v);
+    let o: Record<string, unknown> | null = shared ? { $id: id } : null;
+    for (let j = 0; j < entries.length; j++) {
+      const [k, x] = entries[j];
       let e = x;
       if (!(x === null || asIs(x))) {
         path.push(1, k);
@@ -181,7 +202,7 @@ function encode(root, stop = null, pack = null) {
       if (o === null) {
         if (e === x && k.charCodeAt(0) !== 36) continue;
         o = {};
-        for (let q = 0; q < j; q++) o[keys[q]] = v[keys[q]];
+        for (let q = 0; q < j; q++) o[entries[q][0]] = entries[q][1];
       }
       o[k.charCodeAt(0) === 36 ? '$' + k : k] = e;
     }
@@ -189,15 +210,18 @@ function encode(root, stop = null, pack = null) {
   };
   return enc(root);
 }
-function decode(data, revive = {}) {
-  const byId = [];
-  const dec = (d) => {
+// A save's data as JSON reads it: plain values, arrays and objects (the tags above among them).
+type Data = { [key: string]: any };
+// Like JSON.parse, what it returns is whatever was saved: any, for the caller to know.
+function decode(data: Data | null, revive: Record<string, (data: unknown) => unknown> = {}): any {
+  const byId: unknown[] = [];
+  const dec = (d: Data | null): unknown => {
     if (d === null || typeof d !== 'object') return d;
     if (Array.isArray(d)) return d.map(dec);
     if ('$ref' in d) return byId[d.$ref];
     if ('$undef' in d) return undefined;
     if ('$num' in d) return d.$num === '-0' ? -0 : Number(d.$num);
-    const keep = (v) => {
+    const keep = <T>(v: T): T => {
       if ('$id' in d) byId[d.$id] = v;
       return v;
     };
@@ -212,7 +236,7 @@ function decode(data, revive = {}) {
       return keep(revive[d.$as](dec(d.v)));
     }
     if ('$kv' in d) {
-      const m = keep(new Map()),
+      const m = keep(new Map<unknown, unknown>()),
         a = d.$kv;
       for (let i = 0; i < a.length; i += 2) {
         const key = dec(a[i]);
@@ -221,7 +245,7 @@ function decode(data, revive = {}) {
       return m;
     }
     if ('$map' in d) {
-      const m = keep(new Map());
+      const m = keep(new Map<unknown, unknown>());
       for (const [k, x] of d.$map) {
         const key = dec(k);
         m.set(key, dec(x));
@@ -229,24 +253,24 @@ function decode(data, revive = {}) {
       return m;
     }
     if ('$set' in d) {
-      const s = keep(new Set());
+      const s = keep(new Set<unknown>());
       for (const x of d.$set) s.add(dec(x));
       return s;
     }
     if ('$arr' in d) {
-      const a = keep([]);
+      const a = keep<unknown[]>([]);
       for (const x of d.$arr) a.push(dec(x));
       return a;
     }
     const keys = Object.keys(d);
     if (!keys.some((k) => k[0] === '$')) {
-      const o = {};
+      const o: Record<string, unknown> = {};
       for (const k of keys) o[k] = dec(d[k]);
       return o;
     }
     const own = keys.filter((k) => k !== '$id'),
       name = (k: string) => (k[0] === '$' ? k.slice(1) : k);
-    const o = keep({});
+    const o = keep<Record<string, unknown>>({});
     for (const k of own) o[name(k)] = dec(d[k]);
     return o;
   };
@@ -304,15 +328,15 @@ WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save wi
 // of format 13 is another build's, and refused (no migration is written).
 const FORMAT = 14,
   READS = [14];
-function packRel(rel) {
-  const a = [];
+function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
+  const a: (number | string)[] = [];
   for (const [j, r] of rel) {
     a.push(j, 0, 0);
     const at = a.length - 1;
     for (const kind in r.mem) {
       const m = r.mem[kind];
       a.push(kind, m.v, m.t);
-      a[at]++;
+      a[at] = Number(a[at]) + 1;
     }
   }
   return a;
@@ -334,7 +358,7 @@ const REVIVE = { rel: unpackRel };
 // The fields of st a save leaves out, each with what rebuilds it on load (null: left null, built where it is next used). Two derivable
 // fields stay saved: st.idlers, since who is in it depends on when in the hour it was made (VB-074), and st.pathCache, since a route
 // searched again after a load may differ from the one cached, so a loaded run would leave the saved one.
-const DERIVED = {
+const DERIVED: Record<string, ((st: State) => void) | null> = {
   living: rebuildLiving, // and liveHouseholds with it (sim/records)
   liveHouseholds: null,
   idx: null, // sim/records index, built at its first use
@@ -361,11 +385,11 @@ function rebuildJobsBy(st: State) {
 // It shares parts with the state (encode): write it out before the state changes.
 function save(st: State) {
   const w = st.w,
-    state = {};
-  for (const k of Object.keys(st)) if (!(k in DERIVED)) state[k] = k === 'w' ? null : st[k];
-  const world = {};
+    state: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(st)) if (!(k in DERIVED)) state[k] = k === 'w' ? null : v;
+  const world: Record<string, unknown> = {};
   for (const k of WORLD) if (w[k]) world[k] = encode(w[k]);
-  const pack = new Map();
+  const pack = new Map<unknown, Packed>();
   for (const p of st.pawns) if (p.rel instanceof Map) pack.set(p.rel, { as: 'rel', data: packRel(p.rel) });
   return {
     format: FORMAT,
@@ -384,7 +408,7 @@ function save(st: State) {
 // are rebuilt, in the order of `at`, never in load order. sim/saves writes no field of another owner but the saved ones it puts back.
 const migrations = () => VB.MIGRATIONS.slice().sort((x, y) => x.at - y.at);
 // A state from a save, on w: a world freshly generated from the save's seed and size.
-function load(w: World, data) {
+function load(w: World, data: Data | null): State {
   if (!data || !READS.includes(data.format))
     throw new Error(`load: format ${data && data.format}, this build reads ${READS.join(' and ')}`);
   if (w.seed !== data.seed || w.COLS !== data.cols || w.ROWS !== data.rows) {
@@ -402,10 +426,10 @@ function load(w: World, data) {
       w[k].set(a); // lint-allow: owner the saved world put back
     else w[k] = a; // lint-allow: owner the saved world put back
   }
-  const st = decode(data.state, REVIVE);
+  const st: State = decode(data.state, REVIVE);
   st.w = w;
-  for (const k in DERIVED) st[k] = null;
-  for (const k in DERIVED) if (DERIVED[k]) DERIVED[k](st);
+  for (const k in DERIVED) Object.assign(st, { [k]: null });
+  for (const fn of Object.values(DERIVED)) if (fn) fn(st);
   for (const m of migrations()) m.fn(st, data);
   return st;
 }

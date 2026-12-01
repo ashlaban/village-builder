@@ -1,6 +1,7 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
 import type { Goal } from './methods.ts';
-import type { Household, State, Job, Agent, Offer, HouseholdPlan } from '../types.ts';
+import type { Household, State, Job, Agent, Offer, HouseholdPlan, Village, CowWant, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -37,14 +38,21 @@ M_sim_eventkinds.eventKinds('sim/exchange', {
 // allowance's goodwill term (design.md, The gift: Allowance), relations' quantity, contributed here because its limit needs the receiving
 // household's need: plus what the giver owes the receiver, minus what the receiver owes beyond GOODWILL.limitDays of its household's
 // need. Switched on by GOODWILL.acts (VB-220).
-const goodwillTerm = (st: State, c) => {
-  if (!GOODWILL.acts || c.giver === null || c.receiver === null) return 0;
+// A deal's context (allowance's and dealAllowance's): the two holders and their households (or a village's store).
+type DealCtx = {
+  giver: number | null;
+  receiver: number | null;
+  from: Household | null;
+  to: Household | Village | null;
+};
+const goodwillTerm = (st: State, c: DealCtx) => {
+  if (!GOODWILL.acts || c.giver === null || c.receiver === null || c.to === null || !isHousehold(c.to)) return 0;
   const owed = balance(st, c.giver, c.receiver); // > 0: the receiver owes the giver
   return owed < 0 ? -owed : -Math.max(0, owed - GOODWILL.limitDays * dailyNeed(st, c.to));
 };
 // allowance's opinion term (design.md, The gift: Allowance; Kim, 10 Nov): the giver's opinion of the receiver, -1 to 1, times
 // GOODWILL.opinionRations. Coupled with goodwill, which colours opinion (gratitude): a high opinion lets a deal through.
-const opinionTerm = (st: State, c) =>
+const opinionTerm = (st: State, c: DealCtx) =>
   !GOODWILL.acts || c.giver === null || c.receiver === null
     ? 0
     : GOODWILL.opinionRations * Offers.answerOpinion(st, c.giver, c.receiver);
@@ -74,9 +82,9 @@ for (const rule of ['allowance', 'dealAllowance']) {
 // allowance's mood term (VB-875; design.md, Traits, talk and stories: Mood): the giving holder's mood moves what it would give up, by
 // MOOD.gives.days of its household's need at the ends of the scale: a holder low in spirits holds on to what it has. Read when a gift,
 // an ask or help is weighed, so mood is read where an answer is given and nowhere else (no pass; sim/mood's level allocates nothing).
-function moodTerm(st: State, c) {
+function moodTerm(st: State, c: DealCtx) {
   const m = c.giver === null ? null : moodOf(st, c.giver);
-  return m === null ? 0 : (MOOD.gives.days * (m - MOOD.base) * dailyNeed(st, c.from)) / MOOD.base;
+  return m === null || c.from === null ? 0 : (MOOD.gives.days * (m - MOOD.base) * dailyNeed(st, c.from)) / MOOD.base;
 }
 Rules.contribute({
   rule: 'allowance',
@@ -91,14 +99,17 @@ Rules.contribute({
 const TOLERANCE = 1e-9;
 // Customary worth in rations a unit, until worth is a norm (slice 4; design.md, The gift: Unit and decay).
 const WORTH = { grain: 1 };
-const isHousehold = (x): x is Household => 'farmstead' in x;
-const nameOf = (st: State, x) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name);
-const ctx = { giver: null, receiver: null, from: null, to: null }; // reused, so allowance's value allocates nothing
+type Party = Household | Village;
+const isHousehold = (x: Party): x is Household => 'farmstead' in x;
+const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name);
+const ctx: DealCtx = { giver: null, receiver: null, from: null, to: null }; // reused, so allowance's value allocates nothing
+// A gift as sim/offers giftOf makes it (or a weighing's own: an ask's, a cow's deal).
+type GiftTerms = { from: Party; to: Party; n: number; source?: string; keep?: boolean; loan?: boolean };
 // Whether a gift goes ahead: a giving household keeps its floor and gives no more than its allowance toward the receiver; a village
 // store has neither and gives what it holds. The player's pawn passes both (The gift: the player's gift; the warning is VB-221's).
 // {floorOk, allowance, accept, why}: why is null when the gift is accepted, else the reason.
-function assessGift(st: State, o) {
-  let floorOk,
+function assessGift(st: State, o: GiftTerms) {
+  let floorOk: boolean,
     allowance = Infinity;
   if (isHousehold(o.from)) {
     floorOk = Stores.grainOf(o.from) - o.n >= floorOf(st, o.from) - TOLERANCE;
@@ -121,14 +132,20 @@ function assessGift(st: State, o) {
 // What the player is told before its pawn's household gives n below its floor (VB-221; The gift: the player's gift): null when the
 // gift leaves the floor whole, else {below (rations under the floor after it), days (the floor's days of need), hungry (the members
 // its feed order serves last, as pawn ids)}. Reads only; the gift itself is the verb's.
-function giftWarning(st: State, from: number, n: number) {
-  if (!isHousehold(from)) return null;
+function giftWarning(st: State, from: Household, n: number) {
   const below = floorOf(st, from) - (Stores.grainOf(from) - n);
   return below > TOLERANCE ? { below, days: HELP.floorDays, hungry: servedLast(st, from) } : null;
 }
 // The gift's moves and records, as help made them (help.js, VB-039): the receiver's grain (in the crops the giver's take gave, `parts`)
 // and its records (booked).
-function receive(st: State, from, to, n: number, fromName, parts) {
+function receive(
+  st: State,
+  from: Party | null,
+  to: Household,
+  n: number,
+  fromName: string,
+  parts?: Record<string, number>,
+) {
   Stores.put(st, to, 'grain', n, { kind: 'gift', from: fromName }, parts);
   booked(st, from, to, n, fromName);
 }
@@ -136,9 +153,9 @@ function receive(st: State, from, to, n: number, fromName, parts) {
 // them. Rights move at once (AGENTS.md, the hard rule): a gift that is fetched is booked at the ask, its grain at each arrival (VB-461).
 // A village's store gives through its alderman, the village's agent (VB-314): `from` is then the village, and he is the giver booked; with
 // no alderman (a village with no holder) nothing is booked, as before.
-const giverOf = (st: State, from) =>
+const giverOf = (st: State, from: Party) =>
   isHousehold(from) ? from.holder : from.alderman != null && st.pawns[from.alderman].alive ? from.alderman : null;
-function booked(st: State, from, to, n: number, fromName) {
+function booked(st: State, from: Party | null, to: Household, n: number, fromName: string) {
   const ht = to.holder !== null ? st.pawns[to.holder] : null,
     gid = from ? giverOf(st, from) : null;
   if (ht)
@@ -181,7 +198,7 @@ VB.counter(
 );
 // Settles an accepted gift between two households of one farmstead, which is one place (the hard rule): what goes between places is
 // carried, hauled or fetched (sim/away) and booked by `receive` as it arrives (VB-1111). Only the verb `deliver` calls it (tests/commands.js).
-function settleGift(st: State, o) {
+function settleGift(st: State, o: GiftTerms) {
   // grain that changes place at once between two farmsteads (VB-461, VB-849: the verb has it fetched or hauled; tests/lib/invariants.js holds this at 0)
   if (!isHousehold(o.to) ? isHousehold(o.from) : !isHousehold(o.from) || o.from.farmstead !== o.to.farmstead)
     VB.count.giftUncarried += o.n;
@@ -189,12 +206,13 @@ function settleGift(st: State, o) {
     Stores.move(st, o.from, o.to, 'grain', o.n, { kind: 'gift', to: 'the village store' }); // the yearly filling
   else if (o.loan) {
     // a loan within one farmstead (VB-312): it changes owner where it lies, and books an obligation (sim/loans), not goodwill
-    const parts = {};
+    if (!isHousehold(o.from)) throw new Error("settleGift: a loan within a farmstead is a household's");
+    const parts: Record<string, number> = {};
     Stores.take(st, o.from, 'grain', o.n, { kind: 'loan', to: st.farmsteads[o.to.farmstead].name }, parts);
     Stores.put(st, o.to, 'grain', o.n, { kind: 'loan', from: st.farmsteads[o.from.farmstead].name }, parts);
   } else {
     // the giver's grain goes in the proportion it holds its crops (VB-347): taken first, then received
-    const parts = {},
+    const parts: Record<string, number> = {},
       fromName = isHousehold(o.from) ? st.farmsteads[o.from.farmstead].name : o.from.name;
     Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
     receive(st, o.from, o.to, o.n, fromName, parts);
@@ -229,14 +247,17 @@ Offers.basis('gift', {
   },
   answers: (st: State, o) => (Number.isInteger(o.to) ? [{ key: 'to', by: o.to, yes: null }] : []),
   weigh: () => true,
-  settle: (st: State, o) =>
-    issue(st, {
+  settle: (st: State, o: Offer) => {
+    const to = o.parties?.to;
+    if (!to) throw new Error(`gift ${o.id} has no parties`);
+    return issue(st, {
       actor: o.from,
       verb: 'deliver',
-      target: o.parties.to.household !== undefined ? o.parties.to.household : o.parties.to,
+      target: 'household' in to ? to.household : to,
       args: o.gives,
       source: 'offer',
-    }),
+    });
+  },
 });
 // ask: {wants: {good, n, store?}}: a pawn asks a holder, or with wants.store a village's alderman for its store (VB-691), for grain for
 // its own household. The one asked answers by its floor and allowance (assessGift's; a store by its rule: its grain above the seed of
@@ -258,7 +279,7 @@ function carrierOf(st: State, hh: Household) {
   return best;
 }
 // Whether the asked party `from` lies beyond a day's walk of the asker's household `to` (its gift is carried), null when beyond reach by land
-function farOf(st: State, from, to) {
+function farOf(st: State, from: Party, to: Household) {
   if (!isHousehold(from)) return false;
   const a = st.farmsteads[from.farmstead].village,
     b = st.farmsteads[to.farmstead].village;
@@ -266,7 +287,7 @@ function farOf(st: State, from, to) {
 }
 // What `from` (a household or a village store) would give to an ask of n grain by household `to`: what its floor and allowance allow,
 // up to n; under ASK.least, 0
-function askGives(st: State, from, to, n: number, owed = false) {
+function askGives(st: State, from: Party, to: Household, n: number, owed = false) {
   const most = isHousehold(from)
     ? owed
       ? Stores.grainOf(from) - floorOf(st, from) // a debt met (VB-707): the allowance does not hold it back
@@ -277,7 +298,7 @@ function askGives(st: State, from, to, n: number, owed = false) {
 }
 // The party asked by offer o (an ask; a loan, sim/loans): village `store`'s store, which answers through its alderman, at home (VB-673),
 // or the household pawn o.to holds; else why there is none.
-function askedOf(st: State, o, store) {
+function askedOf(st: State, o: Offer, store: number | undefined) {
   if (store !== undefined) {
     if (!st.villages[store]) return `there is no village ${store}`;
     return agentWhy(st, store, o.to) || st.villages[store];
@@ -285,9 +306,16 @@ function askedOf(st: State, o, store) {
   const to = Number.isInteger(o.to) && st.pawns[o.to] && st.pawns[o.to].died === null ? holdingOf(st, o.to) : null;
   return !to || to.dissolved ? `pawn ${o.to} holds no household` : to;
 }
+// The two sides of ask o (its check set them): the party asked (a household, or a village's store) and the asker's household.
+function sidesOf(st: State, o: Offer) {
+  const asked = o.parties ? Offers.partyOf(st, o.parties.to) : null,
+    asker = o.parties ? Offers.partyOf(st, o.parties.from) : null;
+  if (asked === null || asker === null || !isHousehold(asker)) throw new Error(`sidesOf: offer ${o.id} has no parties`);
+  return { asked, asker };
+}
 // Would pawn id's no to the ask o break faith (VB-707): it owes the asker the ask's worth and holds that much above its floor
-function debt(st: State, o, id: number) {
-  const from = Offers.partyOf(st, o.parties.to);
+function debt(st: State, o: Offer, id: number) {
+  const from = sidesOf(st, o).asked;
   if (!isHousehold(from) || !st.pawns[id] || st.pawns[id].household !== from.id) return false;
   const n = o.wants.n;
   return Offers.breaks(st, o, id, n * WORTH.grain, Stores.grainOf(from) - floorOf(st, from) >= n - TOLERANCE);
@@ -314,16 +342,15 @@ Offers.basis('ask', {
   },
   answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
   // a debtor who could meet the ask above its floor (VB-707) and whose honour weighs the breach meets it, the allowance aside
-  weigh: (st: State, o) => {
-    const from = Offers.partyOf(st, o.parties.to),
-      to = Offers.partyOf(st, o.parties.from);
+  weigh: (st: State, o: Offer) => {
+    const { asked: from, asker: to } = sidesOf(st, o);
     if (from.dissolved || to.dissolved) return false;
     if (askGives(st, from, to, o.wants.n) > 0) return true;
     return debt(st, o, o.to) && Offers.keepsFaith(st, o.to);
   },
-  breach: (st: State, o, id) => debt(st, o, id),
-  refused: (st: State, o, no) => {
-    const from = Offers.partyOf(st, o.parties.to);
+  breach: (st: State, o: Offer, id: number) => debt(st, o, id),
+  refused: (st: State, o: Offer, no: { by: number }) => {
+    const { asked: from, asker } = sidesOf(st, o);
     const above = isHousehold(from)
       ? Stores.grainOf(from) - floorOf(st, from)
       : Stores.grainOf(from) - Stores.reserved(st, from, 'grain');
@@ -337,17 +364,16 @@ Offers.basis('ask', {
       kind: 'offerRefused',
       pawn: no.by,
       other: o.from,
-      ...atHousehold(st, Offers.partyOf(st, o.parties.from)),
+      ...atHousehold(st, asker),
     });
   },
-  settle: (st: State, o) => {
-    const from = Offers.partyOf(st, o.parties.to),
-      to = Offers.partyOf(st, o.parties.from),
+  settle: (st: State, o: Offer) => {
+    const { asked: from, asker: to } = sidesOf(st, o),
       far = farOf(st, from, to);
     const n = from.dissolved || to.dissolved ? 0 : askGives(st, from, to, o.wants.n, debt(st, o, o.to));
     if (!(n > 0)) return `${nameOf(st, from)} has nothing to spare now`;
-    const args = { good: o.wants.good, n };
-    if (far) {
+    const args: { good: string; n: number; carrier?: number; store?: number } = { good: o.wants.good, n };
+    if (far && isHousehold(from)) {
       const c = carrierOf(st, from);
       if (c < 0) return `no one of ${nameOf(st, from)} is free to carry it`;
       args.carrier = c;
@@ -366,7 +392,7 @@ Offers.basis('ask', {
 });
 // For the panel (VB-218): what giver would give up to receiver (pawn ids) in one deal toward receiver's household, and its parts, as
 // Rules.explain returns them; null unless giver holds a household and receiver lives in another. Reads only; its own context.
-function explainAllowance(st: State, giver, receiver) {
+function explainAllowance(st: State, giver: number, receiver: number) {
   const from = holdingOf(st, giver),
     h = st.pawns[receiver].household,
     to = h !== null ? st.households[h] : null;
@@ -392,7 +418,12 @@ Rules.contribute({
 // A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
 // KEEPING.cap rations' worth (one back load; design.md, The fair, Keeping goods).
 const KEEPING = { cap: 30 };
-const needCtx = { hh: null, good: null, n: 0, kept: 0 }; // reused, so needValue allocates nothing
+const needCtx: { hh: Household | null; good: ReturnType<typeof Goods.goodOf> | null; n: number; kept: number } = {
+  hh: null,
+  good: null,
+  n: 0,
+  kept: 0,
+}; // reused, so needValue allocates nothing
 // What n quanta of a good are worth to household hh now, in rations of its welfare (n below 0: what giving them up costs it, as a negative);
 // kept: the customary worth of the keeping goods it already holds to pass on. The greater of its need and, taking a keeping good, its
 // worth as one.
@@ -412,12 +443,12 @@ function needValue(st: State, hh: Household, good: string, n: number, kept = 0) 
 // What custom calls household hh giving a quantum of `give` for one of `take` (a word of Norms.PROPER): within a class ordinary, food
 // for an animal admired, an animal (a ware) given for food while hh holds fewer than Norms.NORMS.hardBelowDays of its need a hard
 // bargain, land in no deal. A deal is called by the worse of its two sides' words.
-const propriety = (st: State, hh: Household, give, take) =>
+const propriety = (st: State, hh: Household, give: string, take: string) =>
   Norms.norm('proper', Goods.goodOf(give).class, Goods.goodOf(take).class, daysOfFood(st, hh));
 // households holding a parent, child or sibling of a member, closest first (parents and children before siblings, then by id); food help
 // asks them first (sim/help), and so does a household that wants a cow (VB-390)
 function kinHouseholds(st: State, hh: Household) {
-  const rank = new Map();
+  const rank = new Map<number, number>();
   const note = (id: number, r: number) => {
     const q = st.pawns[id];
     if (!q.alive || q.household === null || q.household === hh.id || st.households[q.household].dissolved) return;
@@ -436,8 +467,8 @@ function kinHouseholds(st: State, hh: Household) {
 //   kind ('heifer' | 'cow', or null), by ('kin': a start in life at a marriage, 'deal', or null)} while the household has HERD.want.hands
 //   working hands or more, holds a meadow and has no cattle; null or absent otherwise. Written only here: at the plan's review (sim/plans
 //   calls reviewWant), at a marriage (startInLife) and when the animal is led home (the kind `lead`).
-const ASKED = ['heifer', 'cow']; // what a household asks for, the cheaper first
-const wantOf = (st: State, hh: Household) => {
+const ASKED: ('heifer' | 'cow')[] = ['heifer', 'cow']; // what a household asks for, the cheaper first
+const wantOf = (st: State, hh: Household): CowWant | null => {
   const plan = st.plans.households.get(hh.id);
   return plan && plan.want ? plan.want : null;
 };
@@ -453,7 +484,7 @@ const chosenCow = (st: State, hh: Household) => {
 function cowWanted(st: State, hh: Household) {
   const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     choice = f ? chosenCow(st, hh) : 0;
-  if (choice === 0 || !f.meadows.length || hasCattle(st, hh)) return false;
+  if (f === null || choice === 0 || !f.meadows.length || hasCattle(st, hh)) return false;
   if (choice === 1) return true;
   let hands = 0;
   for (const id of hh.members) {
@@ -465,7 +496,7 @@ function cowWanted(st: State, hh: Household) {
 }
 // Whether hh can spare an animal of `kind` above its own plan: sim/herds' giveAnimal's rule read ahead (it keeps a cow, so its own want
 // is met, and its winter's hay); giveAnimal checks it again when the animal is led away.
-function spares(st: State, hh: Household, kind) {
+function spares(st: State, hh: Household, kind: 'heifer' | 'cow') {
   if (hh.dissolved) return false;
   let has = false,
     cows = 0;
@@ -487,9 +518,9 @@ VB.counter(
 // A deal for the want: among the households of its village, kin first (kinHouseholds), then the others in the order of its farms, the first that spares a
 // heifer, or else a cow, and whose allowance toward the household covers its customary worth (the gift for now: the animal is given and
 // its worth booked as goodwill when it is home). Sets the want's giver, or leaves it open.
-function seek(st: State, hh: Household, w) {
+function seek(st: State, hh: Household, w: CowWant) {
   const v = st.villages[st.farmsteads[hh.farmstead].village],
-    mine = new Set();
+    mine = new Set<number>();
   for (const fid of v.farmsteads) {
     const id = st.farmsteads[fid].household;
     if (id !== null && id !== hh.id) mine.add(id);
@@ -509,7 +540,7 @@ function seek(st: State, hh: Household, w) {
     }
   }
 }
-const open = (w) => {
+const open = (w: CowWant) => {
   w.from = null;
   w.kind = null;
   w.by = null;
@@ -523,13 +554,13 @@ function reviewWant(st: State, plan: HouseholdPlan, hh: Household, why: string) 
   }
   if (!plan.want) plan.want = { what: 'cow', from: null, kind: null, by: null };
   const w = plan.want;
-  if (w.from !== null && !spares(st, st.households[w.from], w.kind)) open(w);
+  if (w.from !== null && (w.kind === null || !spares(st, st.households[w.from], w.kind))) open(w);
   if (w.from === null && why === 'day') seek(st, hh, w);
 }
 // A marriage (sim/lifecycle): the household `to` the couple lives in wants a cow, and `from`, the old household of the spouse who moved
 // in, of the same village, spares a heifer: she is its start in life, given and not booked (as a new household's start, sim/cottage). True
 // when promised; the household's own members lead her home.
-function startInLife(st: State, to, from) {
+function startInLife(st: State, to: Household, from: Household | null) {
   const plan = st.plans.households.get(to.id);
   if (!plan || !from || from === to || from.dissolved || !cowWanted(st, to)) return false;
   if (plan.want && plan.want.from !== null) return false;
@@ -542,7 +573,7 @@ function startInLife(st: State, to, from) {
 // booked as goodwill in a deal, the want met. The giver that can no longer spare it leaves the want open.
 function ledHome(st: State, j: Job, hh: Household) {
   const w = wantOf(st, hh);
-  if (!w || w.from !== j.from) return;
+  if (!w || w.from === null || w.kind === null || w.from !== j.from) return;
   const from = st.households[w.from],
     kind = w.kind,
     worth = worthOf(kind);
@@ -591,8 +622,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the giver's byre door
-  urgency: (st: State, j: Job, c, U: Record<string, number>) => U.other,
-  available: (st: State, hh: Household, f, c, post: Post) => {
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.other,
+  available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     const w = wantOf(st, hh);
     if (!w || w.from === null || stalled(c)) return;
     const from = st.households[w.from];

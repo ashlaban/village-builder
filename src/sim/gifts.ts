@@ -292,6 +292,7 @@ register('deliver', {
   },
   run: (st: State, c) => {
     const g = delivery(st, c);
+    if (typeof g === 'string') throw new Error(`deliver: ${g}`); // its check let it through
     if (g.carrier !== undefined) carryGift(st, g);
     else if (hauled(g))
       haulGift(st, Object.assign(g, { hauler: haulerOf(st, g.from) })); // set aside, carried to the green (VB-849)

@@ -60,7 +60,7 @@
  "src/sim/eventkinds.ts": 11,
  "src/sim/eventline.ts": 4,
  "src/sim/events.ts": 1,
- "src/sim/exchange.ts": 58,
+ "src/sim/exchange.ts": 1,
  "src/sim/expansion.ts": 12,
  "src/sim/facilities.ts": 31,
  "src/sim/facilityrecords.ts": 13,
@@ -121,7 +121,7 @@
  "src/sim/notable.ts": 47,
  "src/sim/occasions.ts": 47,
  "src/sim/occupations.ts": 11,
- "src/sim/offers.ts": 47,
+ "src/sim/offers.ts": 46,
  "src/sim/outbuildings.ts": 8,
  "src/sim/overview.ts": 7,
  "src/sim/ownership.ts": 39,
@@ -155,7 +155,7 @@
  "src/sim/routines.ts": 21,
  "src/sim/rules.ts": 2,
  "src/sim/saltpan.ts": 3,
- "src/sim/saves.ts": 57,
+ "src/sim/saves.ts": 10,
  "src/sim/scopes.ts": 32,
  "src/sim/seasonal.ts": 16,
  "src/sim/service.ts": 29,
@@ -196,6 +196,5 @@
  "src/sim/workdays.ts": 7,
  "src/sim/workmanship.ts": 3,
  "src/sim/yields.ts": 4,
- "src/vb.ts": 4,
  "src/world/grid.ts": 1
 }
