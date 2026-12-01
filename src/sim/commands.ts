@@ -1,5 +1,5 @@
 // @sys sim/commands [kernel]: commands, the one way an actor acts: plain data {actor, verb, target, args, source}, checked, then carried out; each
-import type { Command, State, Verb } from '../types.ts';
+import type { Command, CommandOf, State, Verb } from '../types.ts';
 import { atLoad } from './registry.ts';
 // module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 
@@ -34,12 +34,20 @@ const SOURCES = [
   'construction', // a project's own course: a cottage done, a plot whose household is no more (sim/cottage, sim/plans)
   'debug', // the world's hand: the page's debug drawer and the tests
 ];
-const VERBS = {};
+const VERBS: Record<string, any> = {};
 // A verb whose act lasts beyond its step (a walk, work) gives `active(st, cmd, ref)`: its `run` returns a reference to what it began
 // (plain data, never null), and `active` says, from the reference, whether that act still goes on. The verb is the one authority on
 // its own act: the player's queue asks it (sim/player), and keeps the reference with the command, in the save. `frees`: the pawn
 // leaves the job in hand before the act (a walk, going home, idling); the queue releases it first, only if the verb's check allows.
-function register(verb: Verb, V) {
+// A verb's definition: its check (why a command is refused, or null) and its run, each given the command of its own verb.
+type VerbDef<V extends Verb> = {
+  check: (st: State, c: CommandOf<V>) => any;
+  run: (st: State, c: CommandOf<V>) => any;
+  active?: (...a: any[]) => any;
+  sources?: readonly string[];
+  [more: string]: any;
+};
+function register<V extends Verb>(verb: V, V: VerbDef<V>) {
   atLoad();
   if (VERBS[verb]) throw new Error('Duplicate verb: ' + verb);
   if (!V || typeof V.check !== 'function' || typeof V.run !== 'function')

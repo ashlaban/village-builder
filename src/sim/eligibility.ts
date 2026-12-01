@@ -12,7 +12,7 @@ const helps = (st: State, t, p: Pawn) =>
   t.owner.type === 'household' && HELP.kinds.includes(t.kind) && Hands.on(st, p.id) === t.owner.id;
 // A basis is a check of (st, task, pawn); the first that holds is the answer, so later bases (debtor, hired) are added
 // here, in their place in the order. A task is {owner: {type, id}}: a job, or the owner of a work opportunity not yet posted.
-const BASES = [
+const BASES: [string, (st: State, t, p: Pawn) => boolean][] = [
   // a pawn called for a day of work owed (sim/days) takes the tasks of the household that is owed, and no other, for its hours (VB-462)
   // (a routine's day, VB-1768: the village's tasks)
   ['owed', (st: State, t, p: Pawn) => Days.on(st, p.id) === t.owner.id && Days.kindOn(st, p.id) === t.owner.type],
