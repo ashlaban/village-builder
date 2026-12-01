@@ -1,5 +1,5 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
-import type { State, Household, Job } from '../types.ts';
+import type { State, Household, Job, Pawn } from '../types.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.ts';
@@ -66,7 +66,7 @@ const check = (view, id, verb, target, args) =>
   VERBS[verb].check(view, { actor: id, verb, target, args, source: 'player' });
 
 // ---- work: where each kind is available for its household and its village, matched to the posted job, with the planner's fit ----
-function work(view, p, c, out) {
+function work(view, p: Pawn, c, out) {
   const hh = view.households[p.household],
     f = view.farmsteads[hh.farmstead],
     vid = villageOf(view, p),
@@ -131,7 +131,7 @@ function work(view, p, c, out) {
 }
 
 // ---- its own acts: go home, idle, and walk to the tile asked about, if the walking rule opens it ----
-function own(view, p, near, out) {
+function own(view, p: Pawn, near, out) {
   out.push(
     item('goHome', null, null, view.agents[p.id].inside ? 'at home already' : check(view, p.id, 'goHome', null, null)),
   );
@@ -175,7 +175,7 @@ function own(view, p, near, out) {
 // slander: {parties: [{id, name}] (the grown it knows best, by tie, at most SLANDER_PARTIES), kinds: [{kind, words}] (Stories' TALES)}};
 // the party and the kind are the form's, each checked by the verb when queued ----
 const SLANDER_PARTIES = 12;
-function slander(view, p, out) {
+function slander(view, p: Pawn, out) {
   if (p.age < SOCIAL.account) return;
   const { STORY, TALES } = M_sim_stories,
     parties = [];
@@ -195,7 +195,7 @@ function slander(view, p, out) {
 // An item {verb: 'offer', target: the first in line (null if none), args, why (the verb's check, or why not), handover: {first, next}}, each
 // of first and next {id, name, no}: the grown in the line asked, `no` why that pawn would not take it (its own estimate, principle "The future is
 // someone's estimate"). ----
-function handOn(view, p, hh: Household, out) {
+function handOn(view, p: Pawn, hh: Household, out) {
   const asked = [];
   heirRanking(view, hh, null, false, null, null, asked);
   const line = asked
@@ -221,7 +221,7 @@ function handOn(view, p, hh: Household, out) {
 
 // ---- an ale evening (VB-522): a holder may open its house, for its household; and the ale evenings and rites called within their reach
 // of its village, each an item {verb: 'attend', target: the occasion's id, occasion: {kind, place (the farm's or the village's name)}} ----
-function occasions(view, p, out) {
+function occasions(view, p: Pawn, out) {
   if (p.household === null) return;
   const hh = view.households[p.household],
     v = villageOf(view, p);
@@ -246,7 +246,7 @@ function occasions(view, p, out) {
 }
 // The gathering its village goes to this winter (VB-295), until its household has packed: an item {verb: 'goGathering' or 'stayHome' (as
 // it goes or not), gathering: {place (the host's name), home (it sleeps at home: its village within GATHERING.homeHours, or the host)}}.
-function gathering(view, p, hh: Household, out) {
+function gathering(view, p: Pawn, hh: Household, out) {
   const Gt = M_sim_gathering,
     v = villageOf(view, p),
     at = hh.farmstead === null ? null : Gt.ahead(view, v);
@@ -263,7 +263,7 @@ function gathering(view, p, hh: Household, out) {
 }
 
 // ---- a cause: each custom's options other than its village's practice, and dropping the cause it has ----
-function causes(view, p, out) {
+function causes(view, p: Pawn, out) {
   if (!view.cenv) return;
   const at = settlementIdOf(view, p),
     adv = p.advocate || null;
@@ -279,7 +279,7 @@ function causes(view, p, out) {
 }
 
 // ---- the moving round's acts: the pawn's wish stands in at the round, which decides by its rules (VB-212) ----
-function round(view, p, out) {
+function round(view, p: Pawn, out) {
   const vid = villageOf(view, p),
     v = view.villages[vid],
     atRound = { when: 'round' };
@@ -349,7 +349,7 @@ function round(view, p, out) {
 // the other sex, of age, whom it knows best by tie, at most MATCH_PARTNERS, and the wished partner whoever it is.
 const MATCH_PARTNERS = 8,
   yearsOld = (view, q) => Math.floor((view.t - q.born) / YEAR);
-function match(view, p, wishes, out) {
+function match(view, p: Pawn, wishes, out) {
   if (
     !wishes ||
     spouseOf(view, p.id) !== null ||
@@ -390,7 +390,7 @@ function match(view, p, wishes, out) {
 // of the house it speaks for, the villages that one might visit (sim/visits visitChoices), nearest first, each an item {verb: 'visit',
 // target: the village, when: 'winter', why: the verb's own check, visit: {who (the pawn who would go), name (null for the pawn itself),
 // place (the village's name), days, rations}}: the days and the pack are the visitor's reckoning (principle "The future is someone's estimate") ----
-function visits(view, p, out) {
+function visits(view, p: Pawn, out) {
   const hh = view.households[p.household],
     who = [p.id];
   if (hh.holder === p.id) for (const m of hh.members) if (m !== p.id && spokesmanOf(view, m) === p.id) who.push(m);
@@ -420,7 +420,7 @@ function visits(view, p, out) {
 // villages within a day's walk, nearest village first, at most CALL_FARMS, each an item {verb: 'callAt', target: the farm, call: {place
 // (the farm's name), village}}, why the verb's own check ----
 const CALL_FARMS = 8;
-function calls(view, p, out) {
+function calls(view, p: Pawn, out) {
   if (spouseOf(view, p.id) !== null || p.retired || p.servant || !view.villageHours) return;
   const { REACH } = M_sim_occasions,
     v = villageOf(view, p),

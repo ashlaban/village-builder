@@ -1,5 +1,5 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.ts';
 import { on } from './events.ts';
@@ -50,7 +50,7 @@ function dueRound(st: State) {
   return first + YEAR;
 }
 // Under the custom `matchBy` 'heads' (VB-826) a spokesman asks for a member whatever its wish or courtship: the member's no is its own
-const headsOf = (st: State, p) => matchByOf(st, p) === 'heads';
+const headsOf = (st: State, p: Pawn) => matchByOf(st, p) === 'heads';
 
 // Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
 // the asker has taken a place.

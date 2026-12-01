@@ -1,5 +1,5 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.ts';
@@ -35,7 +35,7 @@ const RUNGS = WISH.rungs,
   FROM = Math.min(MARRIAGE.menFrom, MARRIAGE.womenFrom),
   LAND_FIRST = RUNGS.filter((r) => r !== 'party'); // the ambitious pawn's ranking: New land just above A plot
 LAND_FIRST.splice(LAND_FIRST.indexOf('plot'), 0, 'party');
-const rankOf = (p) => (p.wish ? p.wish.rank : RUNGS);
+const rankOf = (p: Pawn) => (p.wish ? p.wish.rank : RUNGS);
 // Pawn id's wish was authored by its controller (the wish verb) and the controller is still there: the default author (its own
 // choosing) does not rewrite it (design.md section 7, Plans at four scales: Authors). Once the controller ends, the next choosing does.
 const authored = (st: State, id) => {
@@ -58,7 +58,7 @@ function place(rank, r, how) {
 }
 // The wish, kept as null when it is the default (and left absent on a pawn that never held another: the save stays small), unless
 // authored (`by` 'pawn').
-function write(p, rank, farm, partner, by = null) {
+function write(p: Pawn, rank, farm, partner, by = null) {
   const plain = farm === null && partner === null && rank.every((r, i) => r === RUNGS[i]);
   if (by) p.wish = { rank, farm, partner, by };
   else if (!plain) p.wish = { rank, farm, partner };
@@ -177,7 +177,7 @@ function endPartner(st: State, a, b) {
 // it) or for one under 18 (the holder of its household); an adult leaves for service or new land without leave. A minor whose keeper
 // (a parent, or its guardian) lives with it goes into service only with that keeper (it follows, `with`, and is not asked); one with
 // none left at home is placed, by its kin (`care`, its own yes not asked) or in service, as a dissolved household's people are.
-const kept = (st: State, p) =>
+const kept = (st: State, p: Pawn) =>
   p.household !== null &&
   !st.households[p.household].dissolved && // a dissolved household's people are each placed (sim/heirs' extinct)
   ([p.father, p.mother].some((q) => q !== null && st.pawns[q].alive && st.pawns[q].household === p.household) ||

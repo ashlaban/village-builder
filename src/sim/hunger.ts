@@ -1,5 +1,5 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
-import type { Field, Household, State, Job } from '../types.ts';
+import type { Field, Household, State, Job, Pawn } from '../types.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -107,7 +107,7 @@ Rules.contribute({
   cause: 'hunger',
   range: [1, 2.5],
   tunables: ['HUNGER.k'],
-  value: (st: State, p) => 1 + HUNGER.k(Math.floor((st.t - p.born) / YEAR)) * p.hunger,
+  value: (st: State, p: Pawn) => 1 + HUNGER.k(Math.floor((st.t - p.born) / YEAR)) * p.hunger,
 });
 Rules.contribute({
   rule: 'death.hazard',
@@ -117,7 +117,8 @@ Rules.contribute({
   cause: 'hunger',
   range: [1, 3],
   tunables: ['HEALTH.riskBelow', 'HEALTH.riskSlope'],
-  value: (st: State, p) => (p.health < HEALTH.riskBelow ? 1 + (HEALTH.riskBelow - p.health) / HEALTH.riskSlope : 1),
+  value: (st: State, p: Pawn) =>
+    p.health < HEALTH.riskBelow ? 1 + (HEALTH.riskBelow - p.health) / HEALTH.riskSlope : 1,
 });
 // allowance's first term: the giving household's grain above its floor (sim/relations, VB-216)
 Rules.contribute({
@@ -135,14 +136,14 @@ Rules.contribute({
 Rules.declare({ id: 'meal.first', owner: 'sim/hunger', combine: 'sum', base: () => 0 });
 function feedGroups(st: State, hh: Household, mem) {
   const order = st.cenv ? farmPractice(st, st.farmsteads[hh.farmstead]).feedOrder : 'equal';
-  const worker = (p) => {
+  const worker = (p: Pawn) => {
     const a = age(st, p);
     return a >= 14 && a < 60 && !p.retired;
   };
-  const by = order === 'children' ? (p) => age(st, p) < 14 : order === 'workers' ? worker : null,
+  const by = order === 'children' ? (p: Pawn) => age(st, p) < 14 : order === 'workers' ? worker : null,
     // a retired member whose keep a hearing ordered given is served with the first (VB-1315, contributed by sim/enforcement)
-    first = by && ((p) => by(p) || (p.retired && Rules.value(st, 'meal.first', p) > 0));
-  return first ? [mem.filter(first), mem.filter((p) => !first(p))] : [mem];
+    first = by && ((p: Pawn) => by(p) || (p.retired && Rules.value(st, 'meal.first', p) > 0));
+  return first ? [mem.filter(first), mem.filter((p: Pawn) => !first(p))] : [mem];
 }
 // The members a short meal reaches last, as pawn ids: the feed order's last group with anyone in it. Reads only.
 function servedLast(st: State, hh: Household) {
@@ -151,7 +152,7 @@ function servedLast(st: State, hh: Household) {
     hh,
     hh.members.map((id) => st.pawns[id]).filter((p) => p.died === null),
   ).filter((g) => g.length);
-  return groups.length ? groups[groups.length - 1].map((p) => p.id) : [];
+  return groups.length ? groups[groups.length - 1].map((p: Pawn) => p.id) : [];
 }
 // Feeds a household for the day: larder food about to spoil first, then meals (VB-119: people eat meals), and with no meals fresh food
 // eaten uncooked (FOODS raw), then flour (VB-009) and grain above the seed reserve eaten uncooked (a ration of either feeds
@@ -162,7 +163,7 @@ function servedLast(st: State, hh: Household) {
 // (warmHouse), and its cold reaches each member's health; without it (a meal alone, as tests feed one) the day is warm.
 // A pawn away from home (VB-287, VB-783: on the road or lodging; sim/away's agent.away) eats what it carries, not its household's meal.
 // A pawn who ate at a feast in the last day (VB-458; sim/occasions writes pawn.feast) has had the day's meal: it is not fed again.
-const feasted = (st: State, p) => p.feast !== undefined && st.t - p.feast.t < DAY;
+const feasted = (st: State, p: Pawn) => p.feast !== undefined && st.t - p.feast.t < DAY;
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
 function feedHousehold(st: State, hh: Household, season, roof) {
   const E = st.ECON;
@@ -211,7 +212,7 @@ function feedHousehold(st: State, hh: Household, season, roof) {
     let left = avail + early + late;
     had = left;
     for (const group of feedGroups(st, hh, mem)) {
-      const gneed = group.reduce((s, p) => s + need.get(p), 0),
+      const gneed = group.reduce((s, p: Pawn) => s + need.get(p), 0),
         give = Math.min(left, gneed);
       for (const p of group) eaten.set(p, gneed > 0 ? (need.get(p) * give) / gneed : 0);
       left -= give;
@@ -230,10 +231,10 @@ function feedHousehold(st: State, hh: Household, season, roof) {
   if (dry > 0 && dry < 1) {
     const all = fed ? [...mem, ...fed] : mem;
     given = new Set();
-    for (const first of [(p) => !Thirst.goes(st, p), (p) => Thirst.thirsty(st, p), () => true])
+    for (const first of [(p: Pawn) => !Thirst.goes(st, p), (p: Pawn) => Thirst.thirsty(st, p), () => true])
       for (const p of all) if (given.size < hh.waterFor && first(p)) given.add(p);
   }
-  const drink = (p) => {
+  const drink = (p: Pawn) => {
     const [d, m] = season === undefined ? [0, false] : Thirst.dayEnd(st, p, given ? given.has(p) : !dry);
     return [d, (poor && (!given || given.has(p))) || m];
   };
@@ -335,14 +336,14 @@ function nightCost(st: State, season, roof, host, fire) {
   return [use[season] / use[3], 1];
 }
 // The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.
-function ate(st: State, p, eaten, need, cold = 0, dry = 0, poor = false) {
+function ate(st: State, p: Pawn, eaten, need, cold = 0, dry = 0, poor = false) {
   p.hungerLog.push(1 - eaten / need);
   if (p.hungerLog.length > HUNGER.days) p.hungerLog.shift();
   p.hunger = p.hungerLog.reduce((s, x) => s + x, 0) / HUNGER.days;
   updateHealth(st, p, eaten >= need, cold, dry, poor);
 }
 // A pawn's day's need in rations.
-const rationOf = (st: State, p) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child);
+const rationOf = (st: State, p: Pawn) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child);
 // The seed a meal eats (VB-282): taken through the stores with its own reason, and the fields it leaves unsown told once a season at most
 // (sim/pot, which the cook's seed tells too, VB-388).
 function eatSeed(st: State, hh: Household, n) {
@@ -354,7 +355,7 @@ function eatSeed(st: State, hh: Household, n) {
 // (VB-1582). An illness running its course (pawn.ill, sim/deaths; VB-1118) takes ILLNESS.fall
 // over its days (ILLNESS.passing of it for one that passes, VB-1246), and nothing is restored while it runs. The played pawn's day is
 // told to sim/player (event 'health': what moved it); its sleep owed, a whole night or more, costs health too (VB-1643).
-function updateHealth(st: State, p, fed, cold = 0, dry = 0, poor = false) {
+function updateHealth(st: State, p: Pawn, fed, cold = 0, dry = 0, poor = false) {
   const frail = frailOf(st, p),
     before = p.health;
   const hungry = hungerLoss(st, p),

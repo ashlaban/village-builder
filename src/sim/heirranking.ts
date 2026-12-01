@@ -1,5 +1,5 @@
 // @sys sim/heirranking [social]: blood lines, succession customs and competing claims to a farm
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } from './records.ts';
 
@@ -11,7 +11,7 @@ import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine,
 function bloodLine(st: State, line, cu, homeId, nested) {
   const after = cu.outside === 'after',
     barred = (id) => cu.outside === 'none' && st.pawns[id].outside === true;
-  const sexRank = (p) =>
+  const sexRank = (p: Pawn) =>
     cu.heirSex === 'sonsFirst'
       ? p.sex === 'm'
         ? 0

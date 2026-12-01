@@ -1,5 +1,5 @@
 // @sys sim/service [social]: households short of people: a guardian for orphaned minor heirs, a servant for a holder who lives alone, kin or a
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } from './rules.ts';
@@ -36,7 +36,7 @@ M_sim_eventkinds.eventKinds('sim/service', {
   wage: {}, // a servant's wage paid, or what was still owed of it lapsed (VB-637)
 });
 
-const adult = (p) => p.alive && p.age >= 18;
+const adult = (p: Pawn) => p.alive && p.age >= 18;
 // @tunable SERVICE: service: who takes in a servant, and where labour is short
 // Service (sim/service; stability review, a slice of VB-090): a holder who lives alone takes in an unmarried adult of ages[0]..ages[1] who
 // wants land, if that adult's household keeps keepHands working hands (14 to 59) without them; from the holder's village, or one within
@@ -64,7 +64,7 @@ const hands = (st: State, hh: Household) =>
     return p.alive && p.age >= AGES.hands[0] && p.age < AGES.hands[1] && !p.retired;
   }).length;
 // An adult who wants land (st.demand, refreshed at each moving round) and can move: alive, landless still, with no plot coming, not a guardian.
-const free = (st: State, p) =>
+const free = (st: State, p: Pawn) =>
   adult(p) &&
   !p.retired &&
   p.household !== null &&

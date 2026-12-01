@@ -1,5 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -76,7 +76,7 @@ function kinPressure(st: State, v, men, women, others, taken, married, homeFor) 
     k = at(cu);
   let blocked = 0;
   if (k < kinOpts.length - 1) {
-    const local = women.filter((p) => settlementIdOf(st, p) === v),
+    const local = women.filter((p: Pawn) => settlementIdOf(st, p) === v),
       free = (o) => !taken.has(o.id) && !wed.has(o.id);
     for (const [mine, pool] of [
       [men, women],
@@ -275,7 +275,7 @@ function villageRound(st: State, v, married) {
   // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
   const wishers = [],
     proposers = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
-    fed = (p) => p.hunger < HUNGER.marryBelow;
+    fed = (p: Pawn) => p.hunger < HUNGER.marryBelow;
   // The pool, in one walk: the village's men who may marry, the women, the other villages' men (kin pressure).
   const men = [],
     women = [],

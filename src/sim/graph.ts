@@ -1,5 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -230,7 +230,7 @@ function derive(st) {
 // The role cache (pawn.role) as the edges say it, where they settle it: the holder of the household it lives in is its farmer, the spouse
 // of that holder its wife (or farmer), one in service its farmhand or maid (unless a child or retired, which age and retirement say);
 // null where the edges leave it to age (child, son, daughter) or retirement.
-function roleOf(st, p) {
+function roleOf(st, p: Pawn) {
   const hh = p.household;
   if (hh === null || st.households[hh].dissolved) return null;
   const holder = liveTo(st, 'holder', hh).map((k) => st.edges[k].from)[0];

@@ -1,5 +1,5 @@
 // @sys sim/stories [social]: stories (VB-523; design.md, Traits, talk and stories: Stories; Kim, 3 Nov, model B): an event worth telling, known first
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, TRAITS } from './rules.ts';
@@ -105,7 +105,7 @@ Object.assign(SOCIAL.memories, {
 //   (the pawn it last heard it from, VB-554; null or absent first-hand)}], at most STORY.keep; absent before the pawn's first story;
 //   none for the dead.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const holds = (p) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
+const holds = (p: Pawn) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
 // A held story's strength now, in closed form (rule 3): s halved every `half` days (`halfFirst` first-hand) / (0.5 + the pawn's wits).
 function strength(st: State, id, e) {
   const days = (st.t - e.t) / DAY,
@@ -117,17 +117,17 @@ function release(st: State, sid) {
   if (s && --s.held <= 0) st.stories.delete(sid);
 }
 // pawn id lets entry k go
-function drop(st: State, p, k) {
+function drop(st: State, p: Pawn, k) {
   const e = p.known[k];
   p.known.splice(k, 1);
   release(st, e.story);
 }
 // the entries pawn id has forgotten go (read when room is made, at renormalising, and as they are weighed)
-function dropForgotten(st: State, p) {
+function dropForgotten(st: State, p: Pawn) {
   if (!p.known) return;
   for (let k = p.known.length - 1; k >= 0; k--) if (strength(st, p.id, p.known[k]) < STORY.forget) drop(st, p, k);
 }
-const find = (p, sid) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
+const find = (p: Pawn, sid) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
 // Pawn id comes to hold story s, its valence as heard v, through `hops` mouths: room made by dropping the forgotten, then, at STORY.keep,
 // the entry of least |v| × strength. False if it held it already (then its strength is restored).
 function hold(st: State, id, s, v, hops, first, from = null) {

@@ -1,5 +1,5 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
-import type { State, Job } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -33,13 +33,13 @@ const { boothFetch } = Building;
 const { THIRST } = Thirst;
 const NONE = { tile: -1, cls: FRESH.NONE, walk: 0 };
 // The farm pawn p lives on, when it is at home there: its household's own farm; else null (away, or of no farm).
-function homeFarm(st: State, p) {
+function homeFarm(st: State, p: Pawn) {
   const hh = p.household === null ? null : st.households[p.household],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return f && f.household === hh.id && st.agents[p.id].away === undefined ? f : null;
 }
 // The booth pawn p sleeps in, away from home (its stay's roof, sim/away), or null.
-function boothOf(st: State, p) {
+function boothOf(st: State, p: Pawn) {
   const s = st.agents[p.id].away === undefined ? null : stayOf(st, p.id);
   return s && s.roof === 'booth' && s.bed !== null ? Building.boothAt(st, s.bed) : null;
 }
@@ -47,7 +47,7 @@ function boothOf(st: State, p) {
 // already, so nothing is searched); one that sleeps in a booth, the booth's source, found once (sim/building, VB-1601); away at a bed
 // under the open sky or of no farm, the nearest source it may draw at by one search outward from where it stands (the site's source;
 // a well only its own village's).
-function sourceFor(st: State, p) {
+function sourceFor(st: State, p: Pawn) {
   const f = homeFarm(st, p);
   if (f) return f.water || Water.source(st.w, f.house, st.villages[f.village]); // before its first morning: searched, not kept
   const b = boothOf(st, p);

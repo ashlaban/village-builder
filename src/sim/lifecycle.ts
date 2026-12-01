@@ -1,5 +1,5 @@
 // @sys sim/lifecycle [agency]: deaths (the day's death rolls, killPawn), retirement, and the daily life step (ages, a holder's birthday told as the
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAITS, DAY, YEAR } from './rules.ts';
@@ -46,7 +46,7 @@ M_sim_eventkinds.eventKinds('sim/lifecycle', {
 
 // VB-1476: a dead pawn's grain stake is title, and passes at once (design.md, Title moves at once): to the household it lived in, where the
 // grain lies, else to its heir's household (the line's successor by its village's customs), else to the first village's store.
-function leaveStake(st: State, p, hh, successorOf) {
+function leaveStake(st: State, p: Pawn, hh, successorOf) {
   const n = p.stake || 0;
   if (!(n > 0)) return;
   let to = hh;

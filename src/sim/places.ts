@@ -1,5 +1,5 @@
 // @sys sim/places [social]: service offered and taken (VB-694; plan VB-682, sections 3 and 4.2): the basis `place` of sim/offers; a head
-import type { Command, Household, State } from '../types.ts';
+import type { Command, Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, cal } from './rules.ts';
@@ -25,7 +25,7 @@ M_sim_eventkinds.eventKinds('sim/places', {
 
 const { answerOpinion } = Offers;
 
-const adult = (p) => p.alive && p.age >= 18;
+const adult = (p: Pawn) => p.alive && p.age >= 18;
 const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
 const fieldsOf = (st: State, hh: Household) => Math.max(1, farmOf(st, hh).fields.length);
 // A household below its floor (its seed and HELP.floorDays of food) could not pay a wage (VB-637).

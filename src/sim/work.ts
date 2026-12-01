@@ -1,5 +1,5 @@
 // @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_rules from './rules.ts';
 import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.ts';
@@ -33,7 +33,7 @@ const attentionOf = (j) => (KINDS[j.kind].mind ? 'mind' : 'full'); // a charge m
 // The held task a is within reach of from tile `at`, or beyond it (a background task only).
 const inReach = (st: State, j, at) => at >= 0 && hexSteps(st.w, at, j.site) <= KINDS[j.kind].reach;
 // Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
-const rateOf = (st: State, p) =>
+const rateOf = (st: State, p: Pawn) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
 // The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest hoeing or breaking job that has hands,
 // and the household has a team. Derived each time, so the team is never in two fields.

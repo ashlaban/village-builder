@@ -1,5 +1,5 @@
 // @sys sim/occupations [material]: what a pawn is called by the hours it works (VB-365): the craft with most of the last 3 years' work hours,
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { SKILLS } from './skills.ts';
 // over a third of them (a smith, a weaver, a miller), with hysteresis. A view: nothing in the simulation reads it. Design: design.md,
@@ -30,7 +30,7 @@ const CRAFT = Object.freeze(Object.fromEntries(SKILLS.crafts.map((k) => [k, true
 //   craft (a ring of 3 a craft, capped by SKILLS.crafts); occ the craft it was last called by or absent. Written only here (worked).
 const yearOf = (st: State) => Math.floor(st.t / YEAR);
 // Work hours of the last 3 years: {all, by: {[craft]: hours}}.
-function window(st: State, p) {
+function window(st: State, p: Pawn) {
   const h = p.hours,
     now = yearOf(st),
     by = {};
@@ -45,7 +45,7 @@ function window(st: State, p) {
 }
 // The craft the pawn is called by, or null: the craft with the most hours, over OCC.share of its work hours; one it was already called by
 // holds while over OCC.drop and still the most (a read: it writes nothing).
-function occupation(st: State, p) {
+function occupation(st: State, p: Pawn) {
   const { all, by } = window(st, p);
   if (!(all > 0)) return null;
   let best = null;
@@ -56,7 +56,7 @@ function occupation(st: State, p) {
     return prior;
   return by[best] / all > OCC.share ? best : null;
 }
-const occupationName = (st: State, p) => {
+const occupationName = (st: State, p: Pawn) => {
   const o = occupation(st, p);
   return o ? OCC.names[o] : '';
 };

@@ -1,5 +1,5 @@
 // @sys sim/advice [agency]: the retired's voice (VB-1316; design.md, Inheritance, The retired; docs/plans/VB-1122.md, section 3): the basis `advice`
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, MARRIAGE, ASK, cal } from './rules.ts';
@@ -202,7 +202,7 @@ VB.counter(
 );
 // Pawn p, retired in household hh, advises its head this spring: a store's target where the head's departs from the custom's, and a
 // match for the first grandchild of age it finds one for. Each an offer of basis `advice`, due at once.
-function advise(st: State, p, hh: Household) {
+function advise(st: State, p: Pawn, hh: Household) {
   p.advisedIn = yearOf(st.t);
   const offer = (gives) => {
     const ok = issue(st, {

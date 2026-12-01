@@ -1,5 +1,5 @@
 // @sys sim/traits [kernel]: the twelve traits (design.md, People, Traits, talk and stories; VB-519, on VB-254's stand-ins): four values, four of
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
@@ -134,7 +134,7 @@ function setAtAge(st: State, id) {
   p.leanDays = null;
 }
 // A child's day of hunger (sim/hunger, where its household's hunger is written for its members): one more day at TRAITS.lean.hunger.
-function hungryDay(p) {
+function hungryDay(p: Pawn) {
   if (typeof p.leanDays === 'number' && p.hunger >= TRAITS.lean.hunger) p.leanDays++;
 }
 // Every pawn without the twelve gets them, in id order: at seed, those a scenario places (the living and the dead on record); at the
@@ -207,7 +207,7 @@ function labelsOf(st: State, id) {
 }
 // A culture's reckoning (culture's yearly one, and a split; the hook its caller builds): adds pawn p's four values into `sum` (keyed by
 // the values' names) and returns true, if p is a living adult with its traits; else false.
-function addValues(p, sum) {
+function addValues(p: Pawn, sum) {
   if (!p.alive || p.age < TRAITS.setAge || !p.traits) return false;
   for (let i = 0; i < VALUES.length; i++) sum[VALUES[i]] += p.traits[i];
   return true;

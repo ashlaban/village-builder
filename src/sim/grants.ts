@@ -1,5 +1,5 @@
 // @sys sim/grants [agency]: the head's grants on a member's levy (VB-1763; design.md section 7, The levy and own hours: Grant and ask; Leave, and
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, HEALTH, SEASON_DAYS } from './rules.ts';
 import { workRate, MATCH } from './roles.ts';
@@ -31,7 +31,7 @@ const today = (st: State) => Math.floor(st.t / DAY);
 const endOfWork = (st: State) => today(st) * DAY + WORK[1];
 const seasonKey = (c) => c.year * 4 + c.season;
 // A pawn's hands: its rate by age (a child's, sim/roles workRate) by its health; hunger, which passes, is the rate's, not the levy's.
-const handsOf = (st: State, p) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
+const handsOf = (st: State, p: Pawn) => workRate(p.role, age(st, p)) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
 // @state plan.grants @of sim/voice (a household's plan's): absent until its head's first grant, then {season: {pawn id: [at (the season: year × 4 +
 //   season), hours a day by the clock]}, dated: [[pawn id, day (its first game day), days (whole days, at least 1), from (the game
 //   hour it begins on its first day: that day's start for a whole day), with (the pawn its leave means to visit, or null), begun (the

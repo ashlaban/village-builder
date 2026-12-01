@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State, Household, Job } from '../types.ts';
+import type { State, Household, Job, Pawn } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -78,7 +78,7 @@ function markCrowded(st: State) {
 // Who goes with settler p: their spouse, waiting unmarried siblings who choose to follow (each with SETTLE.follow, at most SETTLE.maxFollow,
 // in id order; one whose wish heads with new land follows without the draw, one who wishes never to settle stays: VB-392), and the
 // children under 18 of any of them who live with them, unless the child holds a farm or is a ward.
-function partyOf(st: State, p, waiting, taken) {
+function partyOf(st: State, p: Pawn, waiting, taken) {
   const followers = [];
   for (const id of siblingsOf(st, p.id)) {
     if (followers.length >= SETTLE.maxFollow) break;
@@ -244,7 +244,7 @@ const sites = (st: State, v, use, cands, people = 1) =>
   bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
-const foundedName = (st: State, p, home, site) =>
+const foundedName = (st: State, p: Pawn, home, site) =>
   names.villageName(
     { w: st.w, site, founder: p, mother: home },
     new Set(st.villages.map((v) => v.name)),
@@ -256,7 +256,7 @@ const foundedName = (st: State, p, home, site) =>
 // (waiting), fewer than MAX_PLOTS plots and booths are under way (plots not cleared or not built on, booths), and findSite finds room.
 // Villages with living near kin of the settler first, then the nearest, then the lowest id.
 // {village, house, field, hours}, or null.
-function smallVillage(st: State, home, p, waiting) {
+function smallVillage(st: State, home, p: Pawn, waiting) {
   const kin = new Set();
   for (const q of kinNear(st, p.id))
     if (st.pawns[q].alive && st.pawns[q].household !== null) kin.add(settlementIdOf(st, st.pawns[q]));
@@ -335,7 +335,7 @@ function settleFarm(st: State, v, home, party, house, field, prov, site = null) 
   return f;
 }
 // A new village of one farm on `site`, founded by settler p of village `home`: it keeps the mother village's culture and practice.
-function found(st: State, home, p, party, site, prov) {
+function found(st: State, home, p: Pawn, party, site, prov) {
   const hs = st.cenv.settlements[home.id];
   const v = {
     id: st.villages.length,

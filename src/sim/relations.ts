@@ -1,5 +1,5 @@
 // @sys sim/relations [social]: relationships between pawns: compatibility, opinion derived from kin, familiarity and memories, talk, company for the idle,
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DIMS } from './customs.ts';
@@ -43,7 +43,7 @@ Rules.declare({
 
 const { scaleOf, tieOf, addTie } = Ties;
 const TIES = SOCIAL.ties;
-function initRelations(st: State, p) {
+function initRelations(st: State, p: Pawn) {
   Ties.initTies(st, p);
   p.rel = new Map();
   p.bands = new Map();
@@ -310,7 +310,7 @@ function forget(st: State, id) {
 
 // ---- talk: at its turn in the waking hours a pawn may start one talk, with a partner sim/encounters finds for it (VB-061, VB-521) ----
 const T = SOCIAL.talk;
-const young = (st: State, p) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
+const young = (st: State, p: Pawn) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
 const able = (st: State, a) => {
   const p = st.pawns[a.id];
   return p.alive && p.age >= T.minAge && !a.carry;

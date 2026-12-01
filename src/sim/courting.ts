@@ -1,5 +1,5 @@
 // @sys sim/courting [social]: courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns who have come to like each
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
@@ -46,8 +46,8 @@ const COURT = Object.freeze({
 //   (game hours)}; only while it courts, cleared when the courtship ends and when the next moving round has read it (leavers).
 // @state st.courtships @cache[]: the man's id of each courting couple, the index of the live ones (a cache with one writer: Rules for cost,
 //   1), in the order they began. Plain data, saved.
-const courts = (p) => (Number.isInteger(p.courting) ? p.courting : null);
-const village = (st: State, p) => settlementIdOf(st, p);
+const courts = (p: Pawn) => (Number.isInteger(p.courting) ? p.courting : null);
+const village = (st: State, p: Pawn) => settlementIdOf(st, p);
 // Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two living, unmarried pawns of
 // opposite sex and COURT.minAge or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
 // holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
@@ -87,7 +87,7 @@ on('goodTalk', (st: State, d) => {
   st.courtships.push(m);
   emit(st, 'courting', { man: m, woman: f });
 });
-function clear(p) {
+function clear(p: Pawn) {
   p.courting = null;
   p.courtingSince = null;
   if (p.courtRefused) p.courtRefused = null;
@@ -122,10 +122,10 @@ function end(st: State, id, reason = null, why = WHY[reason]) {
       });
 }
 // Is the courtship of man m past COURT.years with no offer of theirs open (pawn.ask: the pair's offer is the man's)?
-const overdue = (st: State, p) =>
+const overdue = (st: State, p: Pawn) =>
   st.t - p.courtingSince > COURT.years * YEAR && (p.ask === undefined || p.ask === null);
 // Why the courtship of p and the one it courts has run out, or null: the liking of either has cooled, or its years are over.
-function ran(st: State, p, o = opinionOf(st, p.id, p.courting)) {
+function ran(st: State, p: Pawn, o = opinionOf(st, p.id, p.courting)) {
   if (o < COURT.end || opinionOf(st, p.courting, p.id) < COURT.end) return 'cooled';
   const m = p.sex === 'm' ? p : st.pawns[p.courting];
   return overdue(st, m) ? 'years' : null;

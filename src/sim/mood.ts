@@ -1,5 +1,5 @@
 // @sys sim/mood [social]: a pawn's mood (VB-062), 50 plus its modifiers, computed when asked and stored nowhere; the event modifiers (pawn.mods),
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import { DAY } from './rules.ts';
 import { crowded } from './house.ts';
 import { on } from './events.ts';
@@ -83,7 +83,7 @@ function put(out, key, value) {
   if (out && v !== 0) out.push({ key, label: LABEL[key], value: v });
   return v;
 }
-function terms(st: State, id, p, out) {
+function terms(st: State, id, p: Pawn, out) {
   const hh = p.household !== null ? st.households[p.household] : null;
   let sum = 0;
   if (p.hunger > MOOD.hungry.over) sum += put(out, 'hungry', MOOD.hungry.value * p.hunger);

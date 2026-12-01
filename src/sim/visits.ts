@@ -1,5 +1,5 @@
 // @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
-import type { State, Household } from '../types.ts';
+import type { State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } from './rules.ts';
@@ -98,7 +98,7 @@ function planVisit(st: State, id, v) {
   Due.append(st.visits, { pawn: id, village: v, due, household: hh.id }, due, dueKey);
 }
 // The log's line for a man kept home by his household's food (once a man a year: at the round, or on the morning he would have gone).
-function keptHome(st: State, p, hh: Household, v) {
+function keptHome(st: State, p: Pawn, hh: Household, v) {
   const farm = st.farmsteads[hh.farmstead].name;
   log(
     st,
@@ -114,7 +114,7 @@ VB.counter(
 // unmarried of the other sex, of age, fed, not retired, not wishing otherwise, each {f (the pawn), fv (its village), h (the hours)}.
 // Read from the queue's part of each village beyond a day's walk (askingIn), the nearest village first, the pawns of one by id, village
 // by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought at the round (visitWalk).
-function* farSingles(st: State, p, v, counted) {
+function* farSingles(st: State, p: Pawn, v, counted) {
   const far = [];
   for (let w = 0; w < st.villages.length; w++) {
     const h = w === v ? 0 : hoursBetween(st, v, w);
@@ -139,7 +139,7 @@ function* farSingles(st: State, p, v, counted) {
 }
 // Whether pawns p and q, a man and a woman, could be matched by the round's rules but for the way between them: the kin limit of the
 // man's village's custom; a home under the residence custom; the score, its noise at the mean, reaching MARRIAGE.minScore.
-function suits(st: State, p, q, rules) {
+function suits(st: State, p: Pawn, q, rules) {
   const [m, f] = p.sex === 'm' ? [p, q] : [q, p],
     cu = practice(st, settlementIdOf(st, m));
   if (!kinOk(st, m.id, f.id, cu) || rules.homeFor(m, f, cu, rules.place(m.id)) === null) return false;

@@ -1,5 +1,5 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -146,7 +146,7 @@ function feedAway(st: State) {
 const walkHours = (st: State, from, to) => (from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED);
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
-const packOf = (st: State, p, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
+const packOf = (st: State, p: Pawn, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).

@@ -1,4 +1,5 @@
 // @sys culture [social]: the cultures and their customs in force: a pawn's culture made, its causes, the villages' meetings, the yearly reckoning and the split
+import type { Pawn } from './types.ts';
 import * as VB from './vb.ts';
 import { DIMS, OFF, NOPT, TOTAL, PRACTICES } from './sim/customs.ts';
 import * as A from './sim/attitudes.ts';
@@ -70,7 +71,7 @@ function makeCulture(env, name, customs, centre, parent = null, values = null) {
 // @state pawn.lastCause (VB-1112): null, or the pawn's last cause that ended: { dim, opt, since, end (years), how: 'lapsed' | 'won',
 //   sup, vs, vsOpt, need } (the shares its village's last meeting gave it; null before one)
 // Initialize seeded and newborn pawns alike; the caller supplies the seeded or inherited attitude.
-function initPerson(p, att) {
+function initPerson(p: Pawn, att) {
   A.initAttitude(p, att);
   p.standing = 1;
   p.interest = null;
@@ -80,7 +81,7 @@ function initPerson(p, att) {
 }
 // A cause is a long agenda: taken up at year t it moves the pawn's own attitude a step towards it at once (P.advocacyJump), and the pawn
 // may take up no other until P.causeEvery years have passed (causeFree), though it may lay the cause down (dim null) at any time.
-function advocate(p, dim, opt, until, t, natural) {
+function advocate(p: Pawn, dim, opt, until, t, natural) {
   if (dim === null) {
     p.advocate = null;
     // laid down within its first season (t: the year now), the cause starts no wait (P.causeGrace)
@@ -95,7 +96,7 @@ function advocate(p, dim, opt, until, t, natural) {
 // A cause's end (VB-1112): `how` is 'lapsed' (its years ran out) or 'won' (its option became the practice). The pawn keeps the last
 // cause and what its village's last meeting gave it (lastCause), for the Agenda and the record: the support for the option, the
 // practice's (or, where the option is the practice, the best other's), and the share the option needed to pass the practice.
-function endCause(env, hooks, p, adv, how) {
+function endCause(env, hooks, p: Pawn, adv, how) {
   const s = hooks.settlementOf(p),
     o = OFF[adv.dim],
     n = NOPT[adv.dim],
@@ -127,7 +128,7 @@ function endCause(env, hooks, p, adv, how) {
   return lc;
 }
 // The year from which the pawn may take up a new cause (it is free when t has reached it).
-const causeFree = (p) =>
+const causeFree = (p: Pawn) =>
   p.causeSince === null || p.causeSince === undefined ? -Infinity : p.causeSince + P.causeEvery;
 
 // Norm entrepreneurs: now and then an adult takes up the cause of another option for some years. This is what
@@ -135,7 +136,7 @@ const causeFree = (p) =>
 function entrepreneurs(env, hooks, rand) {
   const out = [];
   out.lapsed = []; // the pawns whose cause ran out at this meeting (each has its lastCause)
-  for (const id of hooks.living || env.people.map((p) => p.id)) {
+  for (const id of hooks.living || env.people.map((p: Pawn) => p.id)) {
     const p = hooks.byId(id);
     if (!p.alive || p.age < 18) continue;
     if (p.advocate && p.advocate.until !== undefined && p.advocate.until <= env.t) {
@@ -212,11 +213,11 @@ function holdTo(hooks, s, d, x, y) {
 function meeting(env, hooks, s) {
   const c = env.cultures[s.culture],
     changes = [];
-  const { S, W } = support(env, hooks.membersOf(s), (p) => hooks.voiceOf(p, s), hooks.leanOf, hooks.lean);
+  const { S, W } = support(env, hooks.membersOf(s), (p: Pawn) => hooks.voiceOf(p, s), hooks.leanOf, hooks.lean);
   s.lastSupport = S;
   s.lastVoices = W;
   if (W <= 0) return changes;
-  const small = fewVoices(hooks.membersOf(s).filter((p) => hooks.voiceOf(p, s) > 0).length);
+  const small = fewVoices(hooks.membersOf(s).filter((p: Pawn) => hooks.voiceOf(p, s) > 0).length);
   for (let d = 0; d < DIMS.length; d++) {
     const o = OFF[d],
       n = NOPT[d],

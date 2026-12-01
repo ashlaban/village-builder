@@ -1,5 +1,5 @@
 // @sys sim/feast [agency]: what a host household lays out at an occasion at its farm (VB-458, VB-305; split from sim/occasions, VB-1270): the ale
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, BREW, YEAR_DAYS } from './rules.ts';
@@ -69,7 +69,7 @@ const explainFeast = (st: State, hh: Household) => Rules.explain(st, 'feast', { 
 // What a feast books (design.md, The gift): what pawn p ate and drank at household hh's is owed to the host's holder by p's household,
 // when it has a living holder not the host's (that household, else null). bookAll books each sum of `owed` (household to worth) by the
 // gift's booking between the two holders (relations' book) and returns the whole.
-function owing(st: State, hh: Household, p) {
+function owing(st: State, hh: Household, p: Pawn) {
   const g = p.household === null ? null : st.households[p.household];
   return !g || g === hh || g.holder === null || g.holder === hh.holder || !st.pawns[g.holder].alive ? null : g;
 }
@@ -81,7 +81,7 @@ function bookAll(st: State, hh: Household, owed) {
   }
   return booked;
 }
-const ration = (st: State, p) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child); // as sim/hunger's day's need
+const ration = (st: State, p: Pawn) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child); // as sim/hunger's day's need
 VB.counter(
   'feastServed',
   'Pawns served at a feast, each eating its portion and its household booked at most once (sim/occasions, VB-458)',

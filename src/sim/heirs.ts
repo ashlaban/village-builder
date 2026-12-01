@@ -1,5 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -793,7 +793,7 @@ function firstHeirs(st: State, own = ownFirstOf(st)) {
   return out;
 }
 // Why p does not want to move out, or null when it does. own: ownFirstOf(st), when the caller asks for many pawns while nothing changes.
-function staysWhy(st: State, p, heirs = null, own = null, wish = wishOf(st, p.id, 'out')) {
+function staysWhy(st: State, p: Pawn, heirs = null, own = null, wish = wishOf(st, p.id, 'out')) {
   if (!p.alive || p.age < 18 || p.retired) return p.retired ? 'retired' : 'under 18';
   if (landed(st, p.id)) return 'holds a farm, or is married to its holder'; // a bar of sim/holding's table
   if (wish !== true && placeIfMarried(st, p.id, own) !== null) return 'heir to the farm at home';
@@ -805,7 +805,7 @@ function staysWhy(st: State, p, heirs = null, own = null, wish = wishOf(st, p.id
   else for (const id of st.liveHouseholds) if (heirRanking(st, st.households[id])[0] === p.id) return 'heir to a farm';
   return null;
 }
-const wantsOut = (st: State, p, heirs = null, own = null) => staysWhy(st, p, heirs, own) === null;
+const wantsOut = (st: State, p: Pawn, heirs = null, own = null) => staysWhy(st, p, heirs, own) === null;
 // st.demand: the living pawns who want to move out (landless adults with no prospect of a farm), in id order
 function countDemand(st: State) {
   const own = ownFirstOf(st);

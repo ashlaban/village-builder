@@ -1,5 +1,5 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
-import type { State, Job } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD } from './roles.ts';
 import { targetOf, chain, stepOfKey } from './steps.ts';
@@ -197,7 +197,7 @@ function blockedOf(st: State, hid) {
   return hh && hh.blocked ? Object.values(hh.blocked).map((b) => ({ kind: b.kind, why: b.why, site: b.site })) : [];
 }
 // Why a pawn with no work has none: too young, the working day over, else the idle line (sim/jobs idleLine).
-function noWork(st: State, id, p, a, c) {
+function noWork(st: State, id, p: Pawn, a, c) {
   if (age(st, p) < CHILD.from) return 'too young to work';
   if (c.hour < WORK[0] || c.hour >= WORK[1]) return 'the working day is over';
   if (!!a.homeward) return 'going home';

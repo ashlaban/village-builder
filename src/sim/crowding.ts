@@ -1,5 +1,5 @@
 // @sys sim/crowding [kernel]: a household's crowding (VB-766), the people within CROWD.steps of its house, and the death.hazard factor it gives, kept as arrays
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { hexSteps } from './hex.ts';
 
@@ -86,8 +86,8 @@ function ended(st: State, hh: Household) {
   set(st, hh.id, 0);
 }
 // The factor the death roll reads for a pawn: no household, none.
-const factor = (st: State, p) => (p.household === null || p.household === undefined ? 1 : st.crowd[p.household]);
-const note = (st: State, p) =>
+const factor = (st: State, p: Pawn) => (p.household === null || p.household === undefined ? 1 : st.crowd[p.household]);
+const note = (st: State, p: Pawn) =>
   `crowded: ${p.household === null ? 0 : st.crowdN[p.household]} people within ${CROWD.steps} steps`;
 // A fresh count, for the invariant: the households of live farms, by their members.
 function fresh(st: State, id) {

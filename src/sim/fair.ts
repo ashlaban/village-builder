@@ -1,5 +1,5 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
-import type { State, Household } from '../types.ts';
+import type { State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -226,7 +226,7 @@ on('gatheringSetOut', loadUp);
 // The load goes home: its lots into the household's store (the one it was packed for, else the dealer's own), or lost with nobody to
 // take them; the dealer carries none. The swaps it offered or was offered that are still open lapse with the load they were to be
 // made from (VB-1598: the played pawn's answer was waited for; the question leaves its prompt with the offer), before the goods go.
-function unload(st: State, p, lost = false) {
+function unload(st: State, p: Pawn, lost = false) {
   const l = p.load,
     f = fairOf(st);
   for (const o of st.offers.filter((x) => x.basis === 'swap' && (x.from === p.id || x.to === p.id)))
@@ -243,7 +243,7 @@ function unload(st: State, p, lost = false) {
   f.loads.splice(f.loads.indexOf(p.id), 1);
 }
 // A dealer is home: in its house for the night, not away, at no occasion
-function atHome(st: State, p) {
+function atHome(st: State, p: Pawn) {
   const a = st.agents[p.id];
   if (!a || a.away !== undefined || a.occasion != null || !a.inside || p.household === null) return false;
   const hh = st.households[p.household];

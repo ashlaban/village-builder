@@ -1,5 +1,5 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
-import type { State, Job } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -153,8 +153,8 @@ function founded(st: State, plan) {
 // same verbs; while it is unplanned its own rule begins nothing ----
 // The project a routine lays out for village v now, or null: the green and well (sim/green, VB-058), a common field (sim/commons, VB-100).
 const LAYOUTS = {
-  green: { project: (st, v) => Green.greenProject(st, v), made: (st, v, p) => Green.laidOut(st, v, p) },
-  commons: { project: (st, v) => Commons.project(st, v), made: (st, v, p) => Commons.begun(st, v, p) },
+  green: { project: (st, v) => Green.greenProject(st, v), made: (st, v, p: Pawn) => Green.laidOut(st, v, p) },
+  commons: { project: (st, v) => Commons.project(st, v), made: (st, v, p: Pawn) => Commons.begun(st, v, p) },
 };
 // Why the actor may not act for village `vid` on routine `what`, or null: he is its alderman, at home, and its meeting chose the routine.
 function routineWhy(st: State, c, what) {

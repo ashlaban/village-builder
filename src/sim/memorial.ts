@@ -1,5 +1,5 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Pawn } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -43,7 +43,7 @@ const memorialsOf = (f) => f.memorials || NONE;
 function inherit(st: State, heir, f, dead) {
   if (dead !== heir) st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
 }
-const claimOf = (st: State, p) => {
+const claimOf = (st: State, p: Pawn) => {
   const c = p.inherited;
   return c && p.alive && st.t - c.t <= MEMORIAL.within * YEAR ? c : null;
 };
@@ -53,7 +53,7 @@ const stoneTerm = (st: State, m) =>
   MEMORIAL.term[m.kind] *
   Norms.norm('workmanship', m.grade);
 // The raw term pawn p has from the stones it raised on its household's farm (before the cap, read by sim/society), closed form.
-function termOf(st: State, p) {
+function termOf(st: State, p: Pawn) {
   if (p.household === null) return 0;
   const hh = st.households[p.household];
   if (hh.dissolved || hh.farmstead === null) return 0;

@@ -1,5 +1,5 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Pawn } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { DIMS, IDX, inForceAt } from './customs.ts';
 import { cal } from './rules.ts';
@@ -212,12 +212,12 @@ const PRIO = OPTS.map((k) =>
 // The option of the custom in force in village vid (its settlement's practice), an index of OPTS.
 const optionOf = (st: State, vid) => inForceAt(st, DIM, vid);
 // A pawn's priority for a common field's job (sim/fit).
-const commonPrio = (st: State, p, j: Job) => PRIO[optionOf(st, j.village)][p.role] || 0;
+const commonPrio = (st: State, p: Pawn, j: Job) => PRIO[optionOf(st, j.village)][p.role] || 0;
 // Help received leans a person towards the commons (Kim, 10 Nov): the days of its household's need it owes in goodwill (what its holder
 // was given and has not given back, fading as goodwill fades: sim/relations), up to COMMONS.fullDays, lean it by up to COMMONS.pull
 // towards the next higher option than the one in force. Read at the refresh of the interests (sim/society), from the balances as kept.
 // {to (an index of OPTS), w}, or null.
-function helpLean(st: State, p, vid) {
+function helpLean(st: State, p: Pawn, vid) {
   const hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.holder === null || vid === null) return null;
   let owed = 0;

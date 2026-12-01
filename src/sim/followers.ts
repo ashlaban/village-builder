@@ -1,5 +1,5 @@
 // @sys sim/followers [social]: whom a pawn looks to (VB-708; design.md, Patronage; Kim, 16 Nov: followers are dependants): pawn.looksTo over a table
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } from './rules.ts';
@@ -87,7 +87,7 @@ const failedBy = (st: State, id, lord) => {
   return !!m && st.t - m.t < SOCIAL.memories.failedUs.days * DAY;
 };
 const EMPTY = new Set();
-const householdOf = (st: State, p) => (p.household === null ? null : st.households[p.household]);
+const householdOf = (st: State, p: Pawn) => (p.household === null ? null : st.households[p.household]);
 VB.counter(
   'followerBonds',
   "A pawn's balances and followers read for its ties, at its lord's planning days after harvest (sim/followers, VB-708)",
@@ -157,7 +157,7 @@ function reaches(st: State, lord, id) {
   return false;
 }
 // the household's head, whose lord its members follow (a holder; else none)
-const headOf = (st: State, p) => {
+const headOf = (st: State, p: Pawn) => {
   const hh = householdOf(st, p);
   return hh && !hh.dissolved && hh.holder !== null && hh.holder !== p.id ? hh.holder : null;
 };

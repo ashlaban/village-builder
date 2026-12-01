@@ -123,7 +123,7 @@ on('planReviewed', (st: State, d) => {
 function grantWhy(st: State, head, id, terms, contract = false) {
   const p = Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
-  if (!hh || hh.dissolved || hh.holder !== head) return `pawn ${head} is not the head of pawn ${id}'s household`;
+  if (!p || !hh || hh.dissolved || hh.holder !== head) return `pawn ${head} is not the head of pawn ${id}'s household`;
   if (Levies.rowOf(st, hh, p) === null) return `${fullName(p)} owes its household no hours`;
   const T = terms || {},
     now = cal(st.t),

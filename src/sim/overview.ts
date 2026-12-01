@@ -1,5 +1,5 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
-import type { Field, State, Household } from '../types.ts';
+import type { Field, State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -36,7 +36,8 @@ const OVERVIEW = Object.freeze({
 const AUTUMN = 2; // the season the harvest comes in (as sim/foodneed's toHarvest)
 const bandOf = (a) => (a < OVERVIEW.bands[0] ? 0 : a < OVERVIEW.bands[1] ? 1 : 2);
 // A living pawn of marrying age (the custom's: MARRIAGE.menFrom, womenFrom).
-const adultOf = (st: State, p) => p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+const adultOf = (st: State, p: Pawn) =>
+  p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // Whose estimate the warnings that foretell are (principle "The future is someone's estimate"): the viewer, a living pawn (the page passes the
 // played pawn); else the village's eldest living holder, who speaks for it until it has an alderman; null in a village with no holder.
 function viewerOf(st: State, v, viewer) {

@@ -1,5 +1,5 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Pawn } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -53,7 +53,7 @@ function practice(st: State, hh: Household) {
 }
 // Pawn p's rank of spinning and weaving (sim/fit prioOf reads a kind's `rank`): by its role, its sex and the practice; a holder standing
 // in for an absent mistress (`stand`, sim/roles STAND) takes her rank (VB-1545).
-function rank(st: State, p, j: Job, stand) {
+function rank(st: State, p: Pawn, j: Job, stand) {
   if (p.role === 'child') return 0;
   const own = p.sex === 'f' ? SPINNERS.women[p.role] || 0 : 0,
     hh = p.household === null ? null : st.households[p.household],
