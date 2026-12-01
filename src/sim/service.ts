@@ -1,5 +1,5 @@
 // @sys sim/service [social]: households short of people: a guardian for orphaned minor heirs, a servant for a holder who lives alone, kin or a
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Obligation, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, AGES, SHARES, YEAR, DAY, cal, YEAR_DAYS, SEASON_DAYS, ASK, HUNGER } from './rules.ts';
@@ -200,7 +200,7 @@ function offerPlace(st: State, from, id: number, hhId: number) {
 // SOCIAL.memories.refusedKin, a yes tookUsIn, held of the one asked by each grown member of the household in need and by its child
 // holder (a ward) of SOCIAL.account (12) or more. ----
 const CARE_KINDS = ['guardian', 'join', 'trust', 'home'];
-const careHome = (st: State, o) => {
+const careHome = (st: State, o: Offer) => {
   const h = o.gives && st.households[o.gives.household];
   return h && !h.dissolved ? h : null;
 };
@@ -230,7 +230,7 @@ function relativeRefusal(st: State, q, hh: Household, kind) {
   return hh.members.some((id) => adult(st.pawns[id]) && enemies(st, q.id, id)) ? 'enemy' : null;
 }
 // Those who hold the memory of the answer to care offer o
-function careHolders(st: State, o) {
+function careHolders(st: State, o: Offer) {
   if (o.gives.kind === 'home') return st.pawns[o.from].age >= SOCIAL.account ? [o.from] : [];
   const hh = careHome(st, o);
   if (!hh) return [];
@@ -244,7 +244,7 @@ const careMemory = (st: State, o, key, holders = careHolders(st, o)) => {
   for (const id of holders) if (id !== o.to) remember(st, id, o.to, key);
 };
 VB.counter('careRefused', 'Kin care offers answered no (sim/service, the basis care; VB-695)');
-function careWhy(st: State, o) {
+function careWhy(st: State, o: Offer) {
   const g = o.gives || {},
     hh = careHome(st, o),
     q = Number.isInteger(o.to) ? st.pawns[o.to] : null;
@@ -261,7 +261,7 @@ function careWhy(st: State, o) {
   if (g.kind === 'guardian' && !(hh.holder !== null && st.pawns[hh.holder].age < 18)) return 'its holder is grown';
   return {};
 }
-function careWhat(st: State, o) {
+function careWhat(st: State, o: Offer) {
   const hh = careHome(st, o),
     at = hh ? farmOf(st, hh).name : 'a farm gone',
     by = fullName(st.pawns[o.from]);
@@ -276,7 +276,7 @@ function careWhat(st: State, o) {
 // The minors pawn id keeps in its own household: its children and its spouse's under 18 who live with it, holding nothing
 const keptMinors = (st: State, id: number) => familyOf(st, id).filter((m) => m !== id && st.pawns[m].age < 18);
 // A yes: the moves, by verbs (move, reasons guardian and care; goToKin). True, or why it did not hold.
-function careSettle(st: State, o, hh: Household) {
+function careSettle(st: State, o: Offer, hh: Household) {
   const k = o.gives.kind,
     q = st.pawns[o.to];
   if (k === 'trust') {
@@ -325,8 +325,10 @@ Offers.basis('care', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
   check: careWhy,
-  answers: (st: State, o) => [{ key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: o.to, yes: null }],
-  weigh: (st: State, o) =>
+  answers: (st: State, o: Offer) => [
+    { key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: o.to, yes: null },
+  ],
+  weigh: (st: State, o: Offer) =>
     ['home', 'trust'].includes(o.gives.kind)
       ? kinRefusal(st, o.to, o.from) === null
       : relativeRefusal(st, st.pawns[o.to], careHome(st, o), o.gives.kind) === null,
@@ -349,7 +351,7 @@ Offers.basis('care', {
     if (r === true) careMemory(st, o, 'tookUsIn', holders);
     return r;
   },
-  subject: (st: State, o) => (o.gives.kind === 'home' ? o.from : o.gives.kind === 'trust' ? null : o.to),
+  subject: (st: State, o: Offer) => (o.gives.kind === 'home' ? o.from : o.gives.kind === 'trust' ? null : o.to),
   what: careWhat,
 });
 // Pawn `from` makes the care offer of `kind` to pawn `to`, due at once: 'yes', 'no' (or it could not be made) or 'open' (a played pawn
@@ -524,7 +526,7 @@ function payWages(st: State) {
 // The rations of wages pawn id is owed by household hh (or by any household), still to deliver.
 const wagesOwed = (st: State, id: number, hh: number = null) =>
   Obligations.due(st, party('pawn', id), 'creditor', 'wage')
-    .filter((o) => hh === null || o.debtor.id === hh)
+    .filter((o: Obligation) => hh === null || o.debtor.id === hh)
     .reduce((n: number, o) => n + Obligations.left(o), 0);
 // The servants whose master owes them more than SERVICE.unpaid years' wages, by id: they leave at the round (they ask for a place
 // at it, askPlace; first they go home, unpaidLeave).

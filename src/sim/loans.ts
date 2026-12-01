@@ -1,5 +1,5 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
-import type { Household, State, Offer } from '../types.ts';
+import type { Household, State, Offer, Obligation } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -404,7 +404,7 @@ on('planReviewed', (st: State, d) => {
 // ---- repayment, overdue and default (design.md, Interest and due; Overdue and default) ----
 // The debtor's actor: its holder, or the household itself without one
 const actorOf = (hh: Household) => (hh.holder !== null ? hh.holder : { household: hh.id });
-const creditorOf = (st: State, o) =>
+const creditorOf = (st: State, o: Obligation) =>
   o.creditor.kind === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
 // What household hh can repay now of loan o: its grain above its floor, in whole rations, at most what is left
 const canPay = (st: State, hh, o) =>

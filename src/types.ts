@@ -191,7 +191,7 @@ export interface State {
   /** @state src/sim/stories.ts:96 */
   storySeq?: number;
   /** @state src/sim/obligations.ts:10 */
-  obligations?: any[];
+  obligations?: Obligation[];
   /** @state src/sim/obligations.ts:30 */
   obligationsDue?: number[];
   /** @state src/sim/obligations.ts:32 */
@@ -1013,6 +1013,66 @@ export interface Job {
   /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
   chosen?: boolean;
 }
+
+/** A party to an obligation: a household, a village or a pawn (sim/obligations). */
+export interface PartyRef {
+  kind: string;
+  id: number;
+}
+/** An obligation's common fields (sim/obligations, @state st.obligations); each kind adds its own below. */
+export interface ObligationBase {
+  id: number;
+  kind: string;
+  debtor: PartyRef;
+  creditor: PartyRef;
+  owes: { rations?: number; hours?: number; days?: number; wood?: number; milk?: number };
+  due: number;
+  every: number | null;
+  enforcer: PartyRef | null;
+  status: string;
+  delivered: number;
+  since: number;
+  /** an outer levy's ('debt', 'keep', 'patron', 'routine', 'due'); none on the other kinds */
+  source?: string;
+  /** dues missed, on a kind with dues (a loan, a rent: sim/obligations kind) */
+  missed?: number;
+  /** an outer levy's days named and breaches (DaysObligation), emptied as any obligation closes (sim/obligations close) */
+  named?: { day: number; pawn: number | null }[];
+  breaches?: { day: number; K: number; by: number }[];
+}
+/** An outer levy, kind `days` (sim/levies; VB-462, VB-1767). */
+export interface DaysObligation extends ObligationBase {
+  kind: 'days';
+  source: string;
+  terms: any;
+  window: [number, number] | null;
+  asked: number;
+  named: { day: number; pawn: number | null }[];
+  worked: number;
+  breaches: { day: number; K: number; by: number }[];
+  why?: { step: any; of: any };
+  debt?: number;
+}
+/** The retired's keep, kind `keep` (VB-1315, sim/keep). */
+export interface KeepObligation extends ObligationBase {
+  kind: 'keep';
+  short: { year: number; days: number };
+  pressed: number;
+  pressedIn: number | null;
+  ordered: number | null;
+  held: boolean;
+}
+/** A loan, kind `loan` (VB-312, sim/loans). */
+export interface LoanObligation extends ObligationBase {
+  kind: 'loan';
+  missed: number;
+  lent: number;
+}
+/** A sibling's share, a wage or a rent: the common fields only. */
+export interface PlainObligation extends ObligationBase {
+  kind: 'share' | 'wage' | 'rent';
+}
+export type Obligation = DaysObligation | KeepObligation | LoanObligation | PlainObligation;
 
 export interface Offer {
   from: number;

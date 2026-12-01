@@ -1,5 +1,5 @@
 // @sys sim/levies [agency]: the household's levy on its members (VB-1760; design.md section 7, The levy and own hours): the hours a day by season
-import type { Household, Job, Pawn, State, Village, Offer, Agent } from '../types.ts';
+import type { Household, Job, Pawn, State, Village, Offer, Agent, DaysObligation } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -792,7 +792,7 @@ function agentOf(st: State, party) {
 }
 // The days of levy o still to be named: those asked (whole days, a day part worked counted whole) less those named and those on
 // duty today.
-function unnamed(st: State, o) {
+function unnamed(st: State, o: DaysObligation) {
   const d = st.daysToday;
   let n = o.named.length;
   if (d && d.day === today(st)) for (const k in d.by) if (d.by[k][0] === o.id && d.by[k][1] < OUTER.hours - 1e-9) n++;
@@ -902,7 +902,7 @@ register('levy', {
         : [[a.debtor, a.days]];
     for (const [debtor, n] of parts) {
       const id = Obligations.create(st, draft(debtor, n)),
-        o = st.obligations[id];
+        o = st.obligations[id] as DaysObligation;
       // one date for all (a routine's work done together, VB-1768): a lot of n days is n adults on the window's one day
       if (o.terms.names === 'together' && o.window)
         Obligations.setLevy(st, id, { named: Array.from({ length: n }, () => ({ day: o.window[0], pawn: null })) });
@@ -919,20 +919,20 @@ VB.counter(
 // rounded up), a day at a time from the levy with most days left; a debt's a quarter of its days; at summer's turn, the year's last
 // season, whatever is still owed. The window: from today to the season's last day, within the levy's term.
 function ask(st: State, hh: Household, c: Cal) {
-  const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o) => ASKED.has(o.source));
+  const L = Obligations.due(st, hhRef(hh.id), 'creditor', 'days').filter((o: DaysObligation) => ASKED.has(o.source));
   if (!L.length) return;
   const last = c.day - c.sday + SEASON_DAYS - 1,
     summer = c.season === 1,
     plan = planOf(st, 'household', hh.id),
-    whole = (o) => Math.ceil(Obligations.left(o) - 1e-9),
-    n = new Map<number, number>(L.map((o) => [o.id, 0]));
+    whole = (o: DaysObligation) => Math.ceil(Obligations.left(o) - 1e-9),
+    n = new Map<number, number>(L.map((o: DaysObligation) => [o.id, 0]));
   let short = plan && plan.fit && plan.fit.short > 0 ? Math.ceil(plan.fit.short / OUTER.hours - 1e-9) : 0;
   for (const o of L) {
     VB.count.leviesAsked++;
     if (summer) n.set(o.id, whole(o));
     else if (o.source === 'debt') n.set(o.id, Math.min(whole(o), Math.ceil(o.owes.days / 4 - 1e-9)));
   }
-  const shared = L.filter((o) => o.source !== 'debt');
+  const shared = L.filter((o: DaysObligation) => o.source !== 'debt');
   while (!summer && short > 0) {
     let best = null;
     for (const o of shared)
@@ -992,7 +992,7 @@ function adultFor(st: State, hh: Household, d: number | undefined) {
 // SWITCH.calendar (tools/q10.js only, off by default): the levied's days are put on the calendar's days instead, the first days of the window
 // after the notice, nobody's choice (no pawn named: the one sent is picked on the day).
 const SWITCH = { calendar: false };
-function nameDays(st: State, o, D: number) {
+function nameDays(st: State, o: DaysObligation, D: number) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || o.terms.names === 'together') return; // one date for all: the alderman's (VB-1768)
   const byLevier = o.terms.names === 'levier',
@@ -1023,7 +1023,7 @@ function nameDays(st: State, o, D: number) {
 // Why `actor` cannot name day args.day of levy id (for args.pawn, or null: picked on the day), or null; with args.from, a day named
 // moved to another (the ladder's second rung, VB-1769).
 function nameWhy(st: State, actor: number, id: number, a) {
-  const o = st.obligations && st.obligations[id];
+  const o = st.obligations && (st.obligations[id] as DaysObligation);
   if (!o || o.kind !== 'days' || !Obligations.isLive(o)) return `there are no days owed under ${id}`;
   if (!o.window) return 'no day of it is asked yet';
   const hh = st.households[o.debtor.id];
@@ -1049,7 +1049,7 @@ VB.counter(
 register('name', {
   check: (st: State, c) => nameWhy(st, c.actor, c.target, c.args),
   run: (st: State, c) => {
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       day = c.args.day,
       rest = o.named.filter((e) => e.day !== c.args.from);
     Obligations.setLevy(st, o.id, {
@@ -1064,7 +1064,7 @@ register('name', {
 });
 // Whether the levied head of levy o names its own days now: its default author does, unless the head is on its own commands, whose
 // days are named by the default author only once the window has no more days left than the days unnamed and the notice.
-function namesNow(st: State, o, D: number) {
+function namesNow(st: State, o: DaysObligation, D: number) {
   if (o.terms.names !== 'levied' || SWITCH.calendar) return true;
   const hh = st.households[o.debtor.id],
     head = hh ? hh.holder : null;
@@ -1072,7 +1072,7 @@ function namesNow(st: State, o, D: number) {
 }
 // The pawn of household hh sent on day named e of levy o, once its head's ladder has answered (keepDay), or null: the one named, or
 // where it cannot come and the terms allow (or none was named), another adult; none where nobody can (the day stays owed).
-function sentOf(st: State, o, e, by) {
+function sentOf(st: State, o: DaysObligation, e, by) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved) return null;
   const ok = (id: number) => comes(st, hh, id, by);
@@ -1117,13 +1117,13 @@ function costOf(st: State, hh: Household, d, id: number = null) {
 // B: what levy o does to those who breach it, in rations, read from its terms' onBreach: the day's worth booked as goodwill to its
 // levier's agent, weighed by OUTER.breach (the goodwill, and the opinion that follows); a debt's day also stays owed, its worth again.
 // A fine, a case, an estate's penalty and eviction are named in the terms and not built: each reads as the memory for now.
-const breachCost = (o) => OUTER.worth * OUTER.breach + (o.source === 'debt' ? OUTER.worth : 0);
+const breachCost = (o: DaysObligation) => OUTER.worth * OUTER.breach + (o.source === 'debt' ? OUTER.worth : 0);
 // K where nobody can be sent: the day cannot be kept at any cost short of the levier's own answer.
 const CANNOT = 1e6;
 // W: the day's worth to the levier of o on day d, by its agent's reckoning: the keep's, the work at risk a day's hands would save his
 // household's own plan (costOf, on his household); a routine's, a debt's, a patron's, a due's, the day's worth (a routine's lots
 // weighed against its work left wait for VB-1768).
-function worthTo(st: State, o, d) {
+function worthTo(st: State, o: DaysObligation, d) {
   if (o.source === 'keep' && o.creditor.kind === 'household') {
     const cr = st.households[o.creditor.id];
     return cr && !cr.dissolved ? costOf(st, cr, d) : 0;
@@ -1132,7 +1132,7 @@ function worthTo(st: State, o, d) {
 }
 // The agent of levy o's levier grants an ask for a day (a release, or its transfer) by need and opinion: when K × (1 + its opinion of
 // the asker's head) > W + the goodwill that head already owes it; the same rule lets a breach be forgiven (the agent's planning day).
-function grants(st: State, o, agent, head: number, K, d) {
+function grants(st: State, o: DaysObligation, agent, head: number, K, d) {
   if (agent === null || agent === undefined || !st.pawns[agent] || !st.pawns[agent].alive) return false;
   const G = Math.max(0, balance(st, agent, head));
   return K * (1 + opinionOf(st, agent, head)) > worthTo(st, o, d) + G;
@@ -1154,7 +1154,7 @@ VB.counter(
 // whose K is least, where it is below the day's worth; (2) name another day of the window whose K is below it; (3) ask the levier's
 // agent for a release; (4) commute, where the terms give a rate, K passes it and the household holds it above its floor; (5) breach,
 // when K > B; else the day is kept as named. A head on its own commands had the decision point `keep` before the day.
-function keepDay(st: State, o, e, by) {
+function keepDay(st: State, o: DaysObligation, e, by) {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved) return;
   const D = e.day,
@@ -1215,11 +1215,11 @@ function keepDay(st: State, o, e, by) {
   if (K > breachCost(o)) act('breach', { levy: o.id, K });
 }
 // The day named `day` of levy o, or null; the days named without it.
-const namedOn = (o, day: number) => o.named.find((e) => e.day === day) || null;
-const without = (o, day: number) => o.named.filter((e) => e.day !== day);
+const namedOn = (o: DaysObligation, day: number) => o.named.find((e) => e.day === day) || null;
+const without = (o: DaysObligation, day: number) => o.named.filter((e) => e.day !== day);
 // Why `actor` may not act on day a.day of levy id on the levied side (substitute, commute, breach), or null: only its levied head.
 function leviedWhy(st: State, actor: number, id: number, a) {
-  const o = st.obligations && st.obligations[id];
+  const o = st.obligations && (st.obligations[id] as DaysObligation);
   if (!o || o.kind !== 'days' || !Obligations.isLive(o)) return `there are no days owed under ${id}`;
   const hh = o.debtor.kind === 'household' ? st.households[o.debtor.id] : null;
   if (!hh || hh.dissolved || hh.holder !== actor) return 'only the levied head acts on its days';
@@ -1235,13 +1235,13 @@ register('substitute', {
   check: (st: State, c) => {
     const why = leviedWhy(st, c.actor, c.target, c.args);
     if (why) return why;
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       hh = st.households[o.debtor.id];
     if (!o.terms.substitute) return 'its terms send the one named, and no other';
     return able(st, hh, c.args.pawn) ? null : 'no adult of that household can come';
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target];
+    const o = st.obligations[c.target] as DaysObligation;
     Obligations.setLevy(st, o.id, {
       named: o.named.map((e) => (e.day === c.args.day ? { day: e.day, pawn: c.args.pawn } : e)),
     });
@@ -1257,7 +1257,7 @@ register('commute', {
   check: (st: State, c) => {
     const why = leviedWhy(st, c.actor, c.target, c.args);
     if (why) return why;
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       rate = o.terms.commute;
     if (rate === null || rate === undefined) return 'its terms take the day, not goods for it';
     const cr = o.creditor.kind === 'household' ? st.households[o.creditor.id] : null;
@@ -1265,7 +1265,7 @@ register('commute', {
     return Stores.grainOf(st.households[o.debtor.id]) >= rate ? null : `the household does not hold ${rate} rations`;
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       hh = st.households[o.debtor.id],
       n = Math.min(1, Obligations.left(o));
     Obligations.setLevy(st, o.id, { named: without(o, c.args.day) });
@@ -1287,7 +1287,7 @@ function breachWhy(st: State, actor: number, a) {
 }
 VB.counter('dayBreached', 'Days of an outer levy breached by the levied head (sim/levies breach, VB-1769)');
 function breach(st: State, actor: number, a) {
-  const o = st.obligations[a.levy],
+  const o = st.obligations[a.levy] as DaysObligation,
     hh = st.households[o.debtor.id],
     agent = agentOf(st, o.creditor),
     K = Math.min(CANNOT, a.K ?? costOf(st, hh, a.day)),
@@ -1314,7 +1314,7 @@ function breach(st: State, actor: number, a) {
 }
 // Why `actor` may not act for the levier of levy id (release, transfer, forgive), or null: only its agent.
 function levierWhy(st: State, actor: number, id: number) {
-  const o = st.obligations && st.obligations[id];
+  const o = st.obligations && (st.obligations[id] as DaysObligation);
   if (!o || o.kind !== 'days' || !Obligations.isLive(o)) return `there are no days owed under ${id}`;
   return agentOf(st, o.creditor) === actor ? null : 'only the one who acts for the levier answers for its days';
 }
@@ -1327,13 +1327,13 @@ register('release', {
   check: (st: State, c) => {
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       a = c.args || {};
     if (Number.isInteger(a.day)) return namedOn(o, a.day) ? null : 'no adult is named for that day';
     return a.days > 0 && a.days <= Obligations.left(o) + 1e-9 ? null : 'a release names a day or the days let go';
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       a = c.args;
     if (Number.isInteger(a.day)) Obligations.setLevy(st, o.id, { named: without(o, a.day) });
     Obligations.forgive(st, o.id, c.actor, Number.isInteger(a.day) ? Math.min(1, Obligations.left(o)) : a.days);
@@ -1350,7 +1350,7 @@ register('transfer', {
   check: (st: State, c) => {
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       a = c.args || {},
       to = Number.isInteger(a.to) ? st.households[a.to] : null,
       from = st.households[o.debtor.id];
@@ -1370,7 +1370,7 @@ register('transfer', {
       : 'a day is lent within the village';
   },
   run: (st: State, c) => {
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       e = namedOn(o, c.args.day);
     Obligations.setLevy(st, o.id, { named: without(o, e.day) });
     Obligations.forgive(st, o.id, c.actor, Math.min(1, Obligations.left(o)));
@@ -1403,12 +1403,12 @@ register('forgive', {
     if (Enforcement.isDebt(st, c.target)) return Enforcement.forgiveWhy(st, c);
     const why = levierWhy(st, c.actor, c.target);
     if (why) return why;
-    const o = st.obligations[c.target];
+    const o = st.obligations[c.target] as DaysObligation;
     return o.breaches.some((b) => b.day === (c.args && c.args.day)) ? null : 'there is no breach of that day to answer';
   },
   run: (st: State, c) => {
     if (Enforcement.isDebt(st, c.target)) return Enforcement.forgiveDebt(st, c);
-    const o = st.obligations[c.target],
+    const o = st.obligations[c.target] as DaysObligation,
       b = o.breaches.find((x) => x.day === c.args.day);
     Obligations.setLevy(st, o.id, { breaches: o.breaches.filter((x) => x !== b) });
     if (st.pawns[b.by].alive && st.pawns[c.actor].alive) bookGoodwill(st, b.by, c.actor, OUTER.worth);
@@ -1451,7 +1451,7 @@ VB.counter('releaseGranted', "Asks for an outer levy's day granted, by release o
 // A grant: by transfer where the basis asks it, or where the agent holds an ask for hands from another household of the village
 // (sim/hands); else a release; either booked as the agent's goodwill.
 function askSettle(st: State, o: Offer) {
-  const L = st.obligations[o.wants.levy];
+  const L = st.obligations[o.wants.levy] as DaysObligation;
   if (!Obligations.isLive(L) || !namedOn(L, o.wants.day)) return 'the day is answered already';
   let to = o.basis === 'transfer' ? o.wants.to : null;
   if (to === null)
@@ -1469,7 +1469,7 @@ function askSettle(st: State, o: Offer) {
   return true;
 }
 const askWords = (st: State, o: Offer) => {
-  const L = st.obligations[o.wants.levy];
+  const L = st.obligations[o.wants.levy] as DaysObligation;
   return `an ask by ${fullName(st.pawns[o.from])} to be let off a day of ${L ? L.source : 'days'} owed`;
 };
 for (const name of ['release', 'transfer'])
@@ -1478,8 +1478,9 @@ for (const name of ['release', 'transfer'])
     books: 'nothing',
     wait: () => 1,
     check: askCheck,
-    answers: (st: State, o) => [{ key: 'agent', by: o.to, yes: null }],
-    weigh: (st: State, o: Offer) => grants(st, st.obligations[o.wants.levy], o.to, o.from, o.wants.K, o.wants.day),
+    answers: (st: State, o: Offer) => [{ key: 'agent', by: o.to, yes: null }],
+    weigh: (st: State, o: Offer) =>
+      grants(st, st.obligations[o.wants.levy] as DaysObligation, o.to, o.from, o.wants.K, o.wants.day),
     settle: askSettle,
     what: askWords,
   });
@@ -1488,7 +1489,7 @@ VB.counter('debtRelaid', "A debt's days left at its year's end laid again as a n
 // On the last day of a debt's year (its due before the next day's first step), its days left are not struck by a breach: what
 // remains is laid as a new year's `debt` levy by the creditor's agent, unless, under "labour, then land", the debt left is half a
 // field's worth: then its case is heard at the next meeting, where a field passes (sim/enforcement, VB-316).
-function relay(st: State, o) {
+function relay(st: State, o: DaysObligation) {
   const n = Obligations.left(o),
     agent = agentOf(st, o.creditor),
     debtor = o.debtor.kind === 'household' ? st.households[o.debtor.id] : null;
@@ -1521,7 +1522,7 @@ function relay(st: State, o) {
 // A household that did not work a day named of a routine (VB-1768; design.md, What a levier does) breaches it: the day's worth booked as
 // goodwill its head owes the levier's agent, opinion following, the day struck and told in the record with its reason (`why`). The
 // rule's own missing (sim/workdays judge, the day past below), beside the head's judgement before the day (keepDay, breach).
-function missedDay(st: State, o, day: number, why: string, n = 1) {
+function missedDay(st: State, o: DaysObligation, day: number, why: string, n = 1) {
   const hh = st.households[o.debtor.id],
     head = hh ? hh.holder : null,
     agent = agentOf(st, o.creditor);
@@ -1549,7 +1550,7 @@ VB.counter(
 // its hours while the village's tasks stood breached it; where the village had none to give, its day is released by the alderman.
 function dayPast(st: State, d) {
   for (const [id, e] of Object.entries(d.by)) {
-    const o = st.obligations[e[0]];
+    const o = st.obligations[e[0]] as DaysObligation;
     VB.count.routineMissed++;
     if (o.source !== 'routine' || e[1] > 1e-9 || !Obligations.isLive(o) || o.terms.names === 'together') continue;
     let work = false;
@@ -1724,7 +1725,7 @@ on('workdayCalled', (st: State, { v, actor, days, day }) => layLots(st, v, actor
 on('workdayMissed', (st: State, { o, day, why, n }) => missedDay(st, o, day, why, n));
 // The levies body party lays and bears (VB-1767), read through the actor view: {lays, bears}, each a copy with its terms.
 function leviesOf(st: State, party) {
-  const copy = (o) => ({
+  const copy = (o: DaysObligation) => ({
     id: o.id,
     source: o.source,
     debtor: { ...o.debtor },
