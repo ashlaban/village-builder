@@ -71,7 +71,7 @@ const hoursFrom = (st: State, hh: Household, v) => hoursBetween(st, st.farmstead
 // the village lies beyond a day's walk and within
 // walking reach; it is the moving round or later in the year; it has planned no visit and made none since the last round; and its
 // household can spare the visit's food above its seed and its means.
-function visitWhy(st: State, id, v) {
+function visitWhy(st: State, id: number, v) {
   const p = st.pawns[id],
     nm = fullName(p),
     hh = p.household === null ? null : st.households[p.household];
@@ -92,7 +92,7 @@ function visitWhy(st: State, id, v) {
   return null;
 }
 // Pawn id plans a visit to village v (the verb `visit`, its only caller): the plan waits in st.visits for its winter morning.
-function planVisit(st: State, id, v) {
+function planVisit(st: State, id: number, v) {
   const hh = st.households[st.pawns[id].household],
     due = dueOf(st, hh);
   Due.append(st.visits, { pawn: id, village: v, due, household: hh.id }, due, dueKey);
@@ -149,7 +149,7 @@ function suits(st: State, p: Pawn, q, rules) {
 // Man id found nobody he could ask at his village's round (sim/round): the nearest village beyond a day's walk and within walking reach
 // that holds a free woman he could marry (farSingles, suits), and his plan to visit it, by the verb. A man whose household cannot
 // spare the food stays, and the log says so. `rules`: the round's memos of homes and heirs (sim/matching matchRules).
-function seekVisit(st: State, id, rules = matchRules(st)) {
+function seekVisit(st: State, id: number, rules = matchRules(st)) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p);
@@ -170,7 +170,7 @@ function seekVisit(st: State, id, rules = matchRules(st)) {
 // estimate"). None for
 // one married, under age or of no household. Read-only, and not counted: it is asked for a view, never by a step.
 const VISIT_CHOICES = 5;
-function visitChoices(st: State, id) {
+function visitChoices(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p),
@@ -190,7 +190,7 @@ function visitChoices(st: State, id) {
 }
 // Pawn id's visit, as its sheet shows it (VB-292): null, or {village, state: 'planned', due (the game time it sets out)}, or {village,
 // state: 'away', daysLeft: the days its pack still feeds it, which is the visitor's own estimate of the days until it is home}.
-function visitState(st: State, id) {
+function visitState(st: State, id: number) {
   const e = st.visits.find((x) => x.pawn === id);
   if (e) return { village: e.village, state: 'planned', due: e.due };
   const a = st.agents[id],
@@ -204,7 +204,7 @@ function visitState(st: State, id) {
 }
 // Why head `actor` cannot send pawn id to village v (the verb `sendVisit`'s check, which holds for any pawn): it speaks for id, an
 // unmarried son or daughter of its house; another grown hand stays at home, home and not retired; and id's own visit is possible.
-function sendWhy(st: State, actor, id, v) {
+function sendWhy(st: State, actor, id: number, v) {
   const q = st.pawns[id],
     h = st.pawns[actor];
   if (!q) return `there is no pawn ${id}`;

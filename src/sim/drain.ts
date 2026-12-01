@@ -47,7 +47,7 @@ function drainScore(st: State, f, fd: Field, k) {
 // ditches when the hours win back more than tilling them would.
 const bar = (k) => (k.grain * k.start) / k.work;
 // Why field `id` of farm f may not be ditched now, or null: the farm's, on wet ground, its ditch silted below DRAIN.again.
-function fieldWhy(st: State, f, id) {
+function fieldWhy(st: State, f, id: number) {
   const fd = f.fields.find((x) => x.id === id);
   if (!fd) return `${f.name} has no field ${id}`;
   if (wetLoss(st.w, fd.tile) <= 0) return 'the field is not wet';

@@ -110,7 +110,7 @@ function routinesWhy(list) {
 // sim/commands, and the plan's making). They post from the village's next review on; those no longer chosen are taken down at it.
 // Each routine is a step of the village's year (VB-1768; author `custom`, its `why` the decision that set it, {custom: by}); the
 // work left that the meeting heard is cleared once it has chosen.
-function setRoutines(st: State, vid, list, by) {
+function setRoutines(st: State, vid: number, list, by) {
   const plan = st.plans.villages.get(vid);
   plan.routines = [...list];
   plan.routinesBy = by;

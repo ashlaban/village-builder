@@ -144,12 +144,12 @@ function again(st: State, entries, gave, hour) {
   }
 }
 // A household's entries, one per time-bound kind, at their next openings.
-function enqueue(st: State, id) {
+function enqueue(st: State, id: number) {
   const hour = Math.floor(st.tick / TICKS);
   for (let k = 0; k < WINDOWED.length; k++) insert(st.plans.due, [opens(k, hour), id, k]);
 }
 // A dissolved household's entries leave the due-queue.
-function dequeue(st: State, id) {
+function dequeue(st: State, id: number) {
   st.plans.due = st.plans.due.filter((e) => e[1] !== id);
 }
 export {

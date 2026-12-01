@@ -5,17 +5,17 @@ import { spouseOf, childrenOf, isHolder } from './records.ts';
 // module owns (a claim under way, a plot coming) are contributed by it at load
 
 // A pawn with a farm already: a holder, or married to one (who lives on the spouse's farm; VB-153).
-const landed = (st: State, id) => {
+const landed = (st: State, id: number) => {
   const sp = spouseOf(st, id);
   return isHolder(st, id) || (sp !== null && isHolder(st, sp));
 };
 // A pawn who is a household's guardian keeps its ward, and leaves it for no farm.
-const keepsWard = (st: State, id) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
+const keepsWard = (st: State, id: number) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
 // The bars to holding a farm, in the order a pawn is told why: [name, why, check (st, id) true when it bars]. `claim` (sim/farmclaims)
 // and `plot` (sim/expansion) are contributed by their owners.
 const BARS = [
-  ['grown', 'under 18', (st: State, id) => !st.pawns[id].alive || st.pawns[id].age < 18],
-  ['home', 'has no home', (st: State, id) => st.pawns[id].household === null],
+  ['grown', 'under 18', (st: State, id: number) => !st.pawns[id].alive || st.pawns[id].age < 18],
+  ['home', 'has no home', (st: State, id: number) => st.pawns[id].household === null],
   ['landed', 'holds a farm, or is married to its holder', landed],
   ['claim', 'restoring a farm it claimed', null],
   ['plot', 'has a plot coming', null],
@@ -41,12 +41,12 @@ function contribute(name, check) {
   bar[2] = check;
 }
 // Why pawn id may not hold a farm by way `way` (a key of WAYS), or null.
-function barredWhy(st: State, id, way) {
+function barredWhy(st: State, id: number, way) {
   const names = WAYS[way];
   for (const [name, why, check] of BARS) if (names.includes(name) && check(st, id)) return why;
   return null;
 }
-const mayHoldFarm = (st: State, id, way) => barredWhy(st, id, way) === null;
+const mayHoldFarm = (st: State, id: number, way) => barredWhy(st, id, way) === null;
 // Who goes with a new holder to its farm (the start in life every way shares): the holder, its living spouse, `followers` (settlers' kin),
 // then the children under 18 of any of them who live in one of their homes and hold no farm, nor are its ward (who stays with the farm it
 // is heir to), holder first.

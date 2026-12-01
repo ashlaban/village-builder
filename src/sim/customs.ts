@@ -387,7 +387,7 @@ const PRACTICES = Object.freeze({
 const practiceOf = (c, k) => (c && c.practices && c.practices[k] !== undefined ? c.practices[k] : PRACTICES[k].base);
 
 // A village's custom of lots (VB-1770): the option its meeting chose (plan.lotsRule), else its culture's practice.
-function lotsRule(st: State, vid) {
+function lotsRule(st: State, vid: number) {
   const plan = st.plans && st.plans.villages.get(vid),
     s = st.cenv && st.cenv.settlements[vid];
   return plan && plan.lotsRule ? plan.lotsRule : practiceOf(s && st.cenv.cultures[s.culture], 'lots');

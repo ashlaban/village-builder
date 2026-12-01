@@ -28,7 +28,7 @@ M_sim_eventkinds.eventKinds('sim/cottage', {
 // farm of the village has; owner is its first holder. Drawn from the house tile's own stream, not st.rng.
 function farmName(st: State, v, f, owner = null) {
   const rand = names.tileRand(f.house),
-    others = v.farmsteads.filter((id) => id !== f.id).map((id) => st.farmsteads[id]);
+    others = v.farmsteads.filter((id: number) => id !== f.id).map((id: number) => st.farmsteads[id]);
   return names.farmName(
     { w: st.w, f, village: v, owner, farms: [f, ...others], fresh: true },
     new Set(others.map((g) => g.name)),
@@ -37,7 +37,7 @@ function farmName(st: State, v, f, owner = null) {
   );
 }
 // Whether pawn id can move into a new farm: alive, and neither it nor its spouse holds one (VB-153; sim/holding's bar `landed`).
-const canMoveIn = (st: State, id) => id !== null && st.pawns[id].alive && !landed(st, id);
+const canMoveIn = (st: State, id: number) => id !== null && st.pawns[id].alive && !landed(st, id);
 // The roof is on: the plot's holder and spouse (and their minor children) move into a new farmstead of the plot's house and field.
 // Their stakes (shares already paid out, VB-032) become the household's grain; shares still owed stay a debt of the farm they came from.
 // `plot`: the plot's project plan (sim/plans), finished here and kept as the village's record of the plot (village.plots, sim/expansion).
@@ -121,7 +121,7 @@ function finishCottage(st: State, plot) {
 // debtor household dissolved: its farm pays (design.md, Shares still owed), so the shares pass to the household that took the farm, and
 // lapse when the farm was abandoned.
 function payOwed(st: State) {
-  const why = (id) => ({ kind: 'share', pawn: id });
+  const why = (id: number) => ({ kind: 'share', pawn: id });
   for (const [id, shares] of Obligations.openShares(st)) {
     const p = st.pawns[id];
     if (!p.alive) {

@@ -52,7 +52,7 @@ function viewerOf(st: State, v, viewer) {
 // The pawn's estimate: how far ahead it looks, by its skill as head (sim/plans' foresight: a head that reacts sees a shortage only when it
 // is on it, a day ahead; one that looks a season ahead, to the season's end; two, a season further), capped at the next harvest; and the
 // fields a working hand can till by its own household's plan (its head's), FIELDS.perHand without one.
-function estimateOf(st: State, id) {
+function estimateOf(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     plan = hh && st.plans ? st.plans.households.get(hh.id) : null,
@@ -74,7 +74,7 @@ function foodOf(st: State, hh: Household) {
   return Math.max(0, foodHeld(hh, st) - Stores.reserved(st, hh, 'grain')) + hh.meals + sheaves;
 }
 // The rations a holder's harvest brought in calendar year `year` (0 the first): a household's sheaves, the village's grain (its ledger, kept three years).
-function harvestOf(holder, year, good) {
+function harvestOf(holder, year: number, good) {
   let n = 0;
   for (const e of holder.ledger || [])
     if (e.kind === 'harvest' && e.good === good && e.n > 0 && Math.floor(e.t / YEAR) === year) n += e.n;
@@ -142,7 +142,7 @@ function helpReceived(st: State) {
 //    `match`: those of the village with an unmarried of the sex `marry.by`}.
 // People a year ago are those then alive whose household (their last, for the dead) is of the village: who moved in during the year
 // counts as of it then. A walk of every pawn, made when the panel is drawn and never by a step (VB.count.overviewWalk).
-function villageSummary(st: State, vid, viewer = null) {
+function villageSummary(st: State, vid: number, viewer = null) {
   const v = st.villages[vid],
     c = cal(st.t),
     year = c.year - 1 - (c.season < AUTUMN ? 1 : 0), // the latest harvest's (VB-162: in spring this year's is not in)
@@ -234,7 +234,7 @@ function villageSummary(st: State, vid, viewer = null) {
   return out;
 }
 // The village store's supply outlook (VB-966) as pawn `viewer` (null: the village's eldest holder) would reckon it; computed when asked.
-const villageOutlookOf = (st: State, vid, viewer = null) =>
+const villageOutlookOf = (st: State, vid: number, viewer = null) =>
   M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']];

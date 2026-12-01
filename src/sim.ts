@@ -183,7 +183,7 @@ for (const [key, ns] of PAGE_MODULES) {
 
 // What a pawn is doing, for its card: at or on its way to an occasion (VB-126), else as sim/agents tells it.
 // its pastime and with whom (sim/pastimes, VB-1552),
-const describe = (st: State, id) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
+const describe = (st: State, id: number) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
 
 // The outer levies body ({kind, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
 const levies = (st: State, body) => leviesOf(actorView(st), body);
@@ -194,7 +194,7 @@ const levies = (st: State, body) => leviesOf(actorView(st), body);
 // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
 const skipAids = {
   choice: roundChoice,
-  brief(st: State, vid) {
+  brief(st: State, vid: number) {
     if (vid === null) return '';
     const s = villageSummary(st, vid);
     return `the last harvest ${Math.round(s.harvest.rations)} rations, the village's food lasts ${Math.round(s.food.days)} days`;
@@ -202,7 +202,7 @@ const skipAids = {
 };
 const skipStop = (st: State, from) => skipStopWith(st, from, skipAids);
 // What a pawn may do here (and at tile `near`), read through its actor view (sim/opportunities).
-const opportunities = (st: State, id, near = null) => forPawn(st, actorView(st, id), id, near);
+const opportunities = (st: State, id: number, near = null) => forPawn(st, actorView(st, id), id, near);
 // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
 // opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
 
@@ -270,7 +270,7 @@ const composed = {
   opportunities,
   describe,
   // (st, pawn, op, args): pawn's verb `plan` on its own plan (VB-1754; sim/plans, its ops sim/controller's PLAN_OPS), a facade
-  plan: (st: State, id, op, args) =>
+  plan: (st: State, id: number, op, args) =>
     Number.isInteger(id) && st.pawns[id]
       ? command(st, {
           actor: id,

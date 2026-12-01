@@ -148,12 +148,12 @@ function endTrust(st: State, t, why) {
     k = st.households[t.trustee],
     holder = hh.holder,
     sp = spouseOf(st, holder);
-  const minor = (id) => st.pawns[id].age < 18 && !isHolder(st, id);
+  const minor = (id: number) => st.pawns[id].age < 18 && !isHolder(st, id);
   const going = [
     holder,
     ...(sp !== null ? [sp] : []),
     ...childrenOf(st, holder).filter(minor),
-    ...t.people.filter((id) => id !== holder && spouseOf(st, id) === null && !isHolder(st, id)),
+    ...t.people.filter((id: number) => id !== holder && spouseOf(st, id) === null && !isHolder(st, id)),
   ].filter((id, i, a) => a.indexOf(id) === i && st.pawns[id].alive && st.pawns[id].household === k.id);
   const n = (Stores.grainOf(k) * going.length) / Math.max(1, k.members.length);
   closeTrust(st, t, why);

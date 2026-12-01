@@ -245,7 +245,7 @@ function todaysPasture(st: State, hh: Household, c) {
 // summer, when an unshorn fleece is shed on the pasture (0 after it, though the field stays until the next shearing day). Allocates nothing.
 const unshorn = (hd, c) => (hd.fleece > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? hd.fleece : 0);
 // The herds are out with the herder: taken to pasture by pawn `id` today; a flock waiting at the fold to be shorn stays in (VB-679).
-function driveOut(st: State, hh: Household, id, c) {
+function driveOut(st: State, hh: Household, id: number, c) {
   for (const hid of hh.herds) {
     const hd = st.herds[hid];
     if (unshorn(hd, c) > 0) continue;
@@ -254,11 +254,11 @@ function driveOut(st: State, hh: Household, id, c) {
   }
 }
 // The herder is home: its household's herds with it are back by the farm.
-function driveHome(st: State, hh: Household, id) {
+function driveHome(st: State, hh: Household, id: number) {
   for (const hid of hh.herds) if (st.herds[hid].herder === id) st.herds[hid].herder = null;
 }
 // Head the pawn drives (its household's herds out with it), 0 for none: on the move they wear the tiles it crosses (sim/agents).
-function driven(st: State, id) {
+function driven(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || !hh.herds.length) return 0;
@@ -305,7 +305,7 @@ const KIND = {
   held: (st: State, j: Job, a, c) => driveOut(st, st.households[j.owner.id], a.id, c),
   // the pressure is added by whole hours on the pasture, as each is completed (a part hour left when the herder leaves is not counted);
   // reckoned with the hours since (sim/agents, VB-472), from the hours done before
-  worked: (st: State, j: Job, dt, a, from) => {
+  worked: (st: State, j: Job, dt: number, a, from) => {
     for (let n = Math.floor(j.done + 1e-9) - Math.floor(from + 1e-9); n > 0; n--)
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },

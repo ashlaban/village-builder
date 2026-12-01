@@ -94,7 +94,7 @@ function leave(st: State, kind, n, tile, owner, at = {}) {
     of: { src: tile, ...at.of },
   });
 }
-const byId = (st: State, id) => (st.lying ? st.lying.find((l) => l.id === id) || null : null);
+const byId = (st: State, id: number) => (st.lying ? st.lying.find((l) => l.id === id) || null : null);
 const drop = (st: State, l) => {
   st.lying.splice(st.lying.indexOf(l), 1);
   const o = index(st).get(keyOf(l.owner)),
@@ -159,7 +159,7 @@ function takeAt(st: State, tile, kind, owner, cap) {
   return l ? takeFrom(st, l, cap) : 0;
 }
 // A load of at most `cap` is taken up from lying load `id`: what was taken (0 when it is gone); the load leaves the list with its last.
-function take(st: State, id, cap) {
+function take(st: State, id: number, cap) {
   const l = byId(st, id);
   return l ? takeFrom(st, l, cap) : 0;
 }
@@ -170,7 +170,7 @@ function takeFrom(st: State, l, cap) {
   if (l.n <= 1e-9) drop(st, l);
   return n;
 }
-const left = (st: State, id) => {
+const left = (st: State, id: number) => {
   const l = byId(st, id);
   return l ? l.n : 0;
 };

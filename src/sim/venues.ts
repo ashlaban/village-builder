@@ -48,7 +48,7 @@ function aleToday(st: State, v) {
 }
 // Why pawn id may not open its house for an ale evening now (the verb callAle), or null: it holds its household's farm, its
 // household holds a barrel no occasion at its farm needs, the working day is not over, and no other farm of its village has one tonight.
-function cannotCallAle(st: State, id) {
+function cannotCallAle(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.holder !== id) return "only a household's holder opens its house";
@@ -68,7 +68,7 @@ VB.counter('aleCalled', 'Ale evenings called, each one pass over the live househ
 // until ALE_EVENING.guests have said yes; the household's own come. One pass over the live households, and a draw for each adult asked.
 // A pawn on a journey or hungry at 0.5 or more stays at home; one at work when it should set out stays too (canGo). Called only when
 // someone said yes; returns the occasion or null.
-function callAle(st: State, id) {
+function callAle(st: State, id: number) {
   const E = ALE_EVENING,
     host = st.households[st.pawns[id].household],
     f = st.farmsteads[host.farmstead],
@@ -141,7 +141,7 @@ function aleEnds(st: State, o, present, far) {
   const f = st.farmsteads[o.farm],
     host = f.household === null ? null : st.households[f.household];
   if (!host) return;
-  const guests = present.filter((id) => st.pawns[id].household !== host.id);
+  const guests = present.filter((id: number) => st.pawns[id].household !== host.id);
   if (!guests.length) return;
   const barrels = pourAle(st, f, present, 1);
   if (!barrels) return;

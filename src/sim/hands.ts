@@ -50,18 +50,18 @@ function todays(st: State) {
   return d;
 }
 // The household pawn id is lent to now, or null: one lookup, for the check of every task.
-function on(st: State, id) {
+function on(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
   return e && !e[3] ? e[0] : null;
 }
 // Whether the pawn id lent today is a hired hand (its entry's fifth place), not a gift
-function hired(st: State, id) {
+function hired(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
   return !!(e && !e[3] && e[4]);
 }
-const holderOf = (st: State, id) => {
+const holderOf = (st: State, id: number) => {
   const p = Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
   return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
@@ -187,7 +187,7 @@ function refused(st: State, o, no) {
 }
 // Would the head `id`'s no to the ask o of hands break faith (VB-707): it owes the asker the hours' worth (the levy's day rate) and has
 // the hands to spare
-function debt(st: State, o, id) {
+function debt(st: State, o, id: number) {
   const w = o.wants,
     B = st.pawns[id] && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null;
   if (!B || o.to !== id) return false;
@@ -203,13 +203,13 @@ Offers.basis('help', {
   weigh: (st: State, o) =>
     spareOf(st, st.households[st.pawns[o.to].household]).length > 0 &&
     (willing(st, o.to, o.from) || (debt(st, o, o.to) && Offers.keepsFaith(st, o.to))),
-  breach: (st: State, o, id) => debt(st, o, id),
+  breach: (st: State, o, id: number) => debt(st, o, id),
   settle,
   refused,
   what: askWords,
 });
 // The hours lent to household id today
-const lentTo = (d, id) => Object.values(d.by).reduce((s, e) => s + (e[0] === id ? e[1] : 0), 0);
+const lentTo = (d, id: number) => Object.values(d.by).reduce((s, e) => s + (e[0] === id ? e[1] : 0), 0);
 VB.counter(
   'handsAsked',
   'Asks for hands made by a head short of hands, at the morning allotment (sim/hands askFor, VB-470)',
@@ -296,7 +296,7 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // The wage of hired pawn id for the h hours it worked for household hh, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st: State, id, hh: Household, h) {
+function pay(st: State, id: number, hh: Household, h) {
   const n = wageFor(h);
   if (!n) return;
   const p = st.pawns[id],
@@ -341,20 +341,20 @@ function plannedHelp(st: State, hh: Household, c) {
 }
 // ---- the hands' day ----
 // Lent pawn id worked dt hours on a task of the household it helps (sim/work)
-function worked(st: State, id, dt) {
+function worked(st: State, id: number, dt: number) {
   const d = loans(st),
     e = d && d.by[id];
   if (e && !e[3]) e[2] += dt;
 }
 // The help of pawn id, entry e, ends: its tie with the adults helped grows by the hours it worked (sim/relations, VB-106)
-function ended(st: State, id, e) {
+function ended(st: State, id: number, e) {
   e[3] = 1;
   if (e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved) pay(st, id, st.households[e[0]], e[2]);
   if (!e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
     emit(st, 'helped', { helpers: [id], household: e[0], farm: null, hours: e[2] });
 }
 // Lent pawn id has nothing of the household's it can take (sim/day dutyRound): it goes back to its own day
-function release(st: State, id) {
+function release(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
   if (e && !e[3]) ended(st, id, e);

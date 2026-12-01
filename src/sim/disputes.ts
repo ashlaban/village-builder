@@ -13,7 +13,7 @@ const speaker = (st: State, by) =>
   by.type === 'pawn' ? by.id : by.type === 'household' ? st.households[by.id].holder : null;
 // Voice-weighted support for each claim at the meeting of village vid: a village's claim has its own voices (meetings of two villages);
 // a pawn's or household's has the voices of vid, each weighted by its tie to the speaker (the speaker's own voice counts in full).
-function support(st: State, claims, vid) {
+function support(st: State, claims, vid: number) {
   const env = st.cenv,
     voiced = (sid) =>
       membersOf(st, sid)

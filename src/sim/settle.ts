@@ -103,12 +103,12 @@ const wedThisRound = (st: State, hh: Household) =>
 // null when it is not enough (and nothing is taken).
 
 const rationsOf = (st: State, ids) =>
-  ids.reduce((s, id) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
+  ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? ECON.ration.adult : ECON.ration.child), 0);
 function provisions(st: State, all) {
   const need = Math.ceil(SETTLE.provisionDays * rationsOf(st, all)) + CROPS.barley.seed,
     gifts = [];
-  let have = all.reduce((s, id) => s + (st.pawns[id].stake || 0), 0);
-  for (const h of new Set(all.map((id) => st.pawns[id].household))) {
+  let have = all.reduce((s, id: number) => s + (st.pawns[id].stake || 0), 0);
+  for (const h of new Set(all.map((id: number) => st.pawns[id].household))) {
     if (have >= need) break;
     const hh = st.households[h];
     if (wedThisRound(st, hh)) continue;
@@ -380,8 +380,8 @@ const partyAnswers = (st: State, o) => [
     .map((a) => ({ key: a.key, by: a.by, yes: null })),
   ...o.gives.all
     .slice(1)
-    .filter((id) => st.pawns[id].age >= 18)
-    .map((id) => ({ key: `with${id}`, by: id, yes: null })),
+    .filter((id: number) => st.pawns[id].age >= 18)
+    .map((id: number) => ({ key: `with${id}`, by: id, yes: null })),
 ];
 Offers.basis('party', {
   books: 'nothing',
@@ -424,7 +424,7 @@ function settleRound(st: State) {
     if (!v.crowded) continue;
     const ids = [...waiting.get(v.id)],
       taken = new Set(ids.filter((id) => Sites.siteOf(st, id))), // a site's party waits for its move, and stakes no other
-      at = (id) => st.pawns[id];
+      at = (id: number) => st.pawns[id];
     ids.sort((a, b) => at(b).landWait - at(a).landWait || at(a).born - at(b).born || a - b);
     let reach = null,
       cands = null,

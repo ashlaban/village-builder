@@ -466,7 +466,7 @@ function nameFarms(w: World, villages, farmsteads, rand) {
       own = tileRand(f.house);
     drawnFarm(w, v, f, many, old, rand);
     if (many) {
-      const farms = v.farmsteads.map((id) => farmsteads[id]),
+      const farms = v.farmsteads.map((id: number) => farmsteads[id]),
         taken = new Set(farms.filter((g) => g !== f && g.name).map((g) => g.name));
       f.name = farmName({ w, f, village: v, owner: null, farms }, taken, own);
     } else {

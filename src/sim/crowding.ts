@@ -23,7 +23,7 @@ function each(st: State, house, fn) {
     if (f.household !== null && hexSteps(st.w, house, f.house) <= CROWD.steps) fn(f.household);
   }
 }
-const set = (st: State, id, n) => {
+const set = (st: State, id: number, n) => {
   st.crowdN[id] = n;
   st.crowd[id] = factorOf(n);
 };
@@ -34,11 +34,11 @@ function rebuild(st: State) {
   for (const hh of st.households) set(st, hh.id, 0);
   for (const hh of st.households) {
     if (hh.dissolved || !hh.members.length) continue;
-    each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + hh.members.length));
+    each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, st.crowdN[id] + hh.members.length));
   }
 }
 const apply = (st: State, hh: Household, n) =>
-  each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + n));
+  each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, st.crowdN[id] + n));
 // A batch (VB-1380, rules 4 and 5): inside one, changes of membership are summed by household and applied once at its end, one scan for
 // each household whose count changed on the whole, not one for each pawn who came or went. It lives within one synchronous call.
 let pend = null,
@@ -73,11 +73,12 @@ function founded(st: State, hh: Household) {
   set(st, hh.id, 0);
   const house = st.farmsteads[hh.farmstead].house;
   let n = 0;
-  each(st, house, (id) => {
+  each(st, house, (id: number) => {
     if (id !== hh.id) n += st.households[id].members.length;
   });
   set(st, hh.id, n + hh.members.length);
-  if (hh.members.length) each(st, house, (id) => id !== hh.id && set(st, id, st.crowdN[id] + hh.members.length));
+  if (hh.members.length)
+    each(st, house, (id: number) => id !== hh.id && set(st, id, st.crowdN[id] + hh.members.length));
 }
 // A household dissolved: it counts no one, and no one counts it.
 function ended(st: State, hh: Household) {
@@ -90,7 +91,7 @@ const factor = (st: State, p: Pawn) => (p.household === null || p.household === 
 const note = (st: State, p: Pawn) =>
   `crowded: ${p.household === null ? 0 : st.crowdN[p.household]} people within ${CROWD.steps} steps`;
 // A fresh count, for the invariant: the households of live farms, by their members.
-function fresh(st: State, id) {
+function fresh(st: State, id: number) {
   const hh = st.households[id],
     house = st.farmsteads[hh.farmstead].house;
   let n = 0;

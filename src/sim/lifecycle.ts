@@ -59,14 +59,14 @@ function leaveStake(st: State, p: Pawn, hh, successorOf) {
   Stores.move(st, p, to, 'grain', n, { kind: 'handingOn', estate: true, pawn: p.id });
 }
 // The death hands its farm on and refreshes the roles of the pawns the handover touched only (VB-1369; sim/records trackRoles).
-function killPawn(st: State, id, cause = 'killed') {
+function killPawn(st: State, id: number, cause = 'killed') {
   if (!st.pawns[id].alive) return;
   const sp = spouseOf(st, id),
     touched = trackRoles(st, sp !== null ? [sp] : [], () => killNow(st, id, cause));
   if (touched) refreshRoles(st, touched);
   refreshStanding(st);
 }
-function killNow(st: State, id, cause) {
+function killNow(st: State, id: number, cause) {
   const p = st.pawns[id];
   p.died = st.t;
   p.alive = false;
@@ -131,7 +131,7 @@ function killNow(st: State, id, cause) {
   endGoodwill(st, id); // after succession, which passes a holder's share on
   if (u) st.rigDirty.add(u.a === id ? u.b : u.a); // the widowed's rig (VB-442); a farm left empty or inherited asks for its own redraw (sim/heirs)
 }
-function retireHolder(st: State, hhId) {
+function retireHolder(st: State, hhId: number) {
   const hh = st.households[hhId];
   if (!hh || hh.dissolved) return false;
   const r = heirRanking(st, hh);

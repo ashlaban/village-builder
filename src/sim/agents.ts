@@ -306,7 +306,7 @@ function freeHands(st: State, j, finisher) {
     b.anim = 'idle';
     waitLeg(st, b); // it looks for work at once
   }
-  j.claims = j.claims.filter((id) => id === finisher || st.agents[id].load > 0);
+  j.claims = j.claims.filter((id: number) => id === finisher || st.agents[id].load > 0);
   rerate(st, j);
 }
 // Household hh is going (sim/heirs' extinct): the jobs it posted and those on its farm f go, and those working them stop, as freeHands
@@ -699,7 +699,7 @@ function standBy(st: State, a, m) {
   a.inside = false;
   a.anim = 'idle';
 }
-function describe(st: State, id) {
+function describe(st: State, id: number) {
   const a = st.agents[id];
   if (a.job) {
     const J = KINDS[a.job.kind],
@@ -766,7 +766,8 @@ on('mindAway', (st, a) => {
   walkTo(st, a, j.site, x, y);
 });
 // A living pawn not on a journey (VB-287): on the road it takes no work, walks nowhere else and goes to no occasion.
-const free = (st: State, id) => living(st, id) || (travelling(st.agents[id]) ? `pawn ${id} is on the road` : null);
+const free = (st: State, id: number) =>
+  living(st, id) || (travelling(st.agents[id]) ? `pawn ${id} is on the road` : null);
 // work(job): leave the job in hand, if any (it keeps its progress), and set out for the job with key `target`; it holds it in the
 // slot of its attention. Pending while the pawn holds that assignment ({slot, key, n}, sim/attention): it ends when the pawn lets it go,
 // whoever else works on, even if the same key is posted again or the pawn takes the job afresh. A command begun before VB-1405 kept no

@@ -147,7 +147,7 @@ function phase(st: State, n, d, now) {
     claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
     startPlots(
       st,
-      (id) => claimableFarm(st, id) === null,
+      (id: number) => claimableFarm(st, id) === null,
       (v, id, site) => askLand(st, id, v.id, { plot: v.id, house: site.house }),
     );
   } else if (n === VILLAGE_STEPS + 1)
@@ -249,7 +249,7 @@ function lapseRound(st: State) {
 // asking's rule for one pawn (sim/asking's askMatch), the one who refused excepted. Not on the last day (no next day), and not for
 // an unplanned pawn or where an unplanned one speaks for the one refused, nor for one whose controller authored the partner it
 // wishes (its controller asks by the offer verb; VB-1776).
-function askAgain(st: State, id, not, d, now) {
+function askAgain(st: State, id: number, not, d, now) {
   const p = st.pawns[id];
   if (d >= ASK.passes - 1 || !p.alive || spouseOf(st, id) !== null || heldBy(st, id, 'match')) return;
   if (unplanned(st, id) || unplanned(st, spokesmanOf(st, id)) || (authored(st, id) && p.wish.partner !== null)) return;
@@ -339,7 +339,7 @@ function villageRound(st: State, v, married) {
 // two are no longer free, or whom `by` no longer speaks for, is dropped.
 function proposed(st: State, by, v, rules, taken, married) {
   const pr = st.pawns[by].proposal,
-    free = (id) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
+    free = (id: number) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
   if (!free(pr.for) || !free(pr.partner) || spokesmanOf(st, pr.for) !== by) {
     delete st.pawns[by].proposal; // lint-allow: owner a proposal its two can no longer take is dropped where it is read
     return;

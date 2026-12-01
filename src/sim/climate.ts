@@ -136,9 +136,9 @@ function shiftOf(w: World) {
 const atOf = (e) => e.at;
 // A date falls at DATE_HOUR of its day, when nobody is out (VB-808: no pawn is on the ice when it stops bearing).
 const DATE_HOUR = 4;
-const dayStart = (year, k) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
+const dayStart = (year: number, k) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
 // The winter that begins this autumn (`year`, in a winter of warmth `warmth`), reckoned for every band: its dates go into the queue.
-function reckon(st: State, year, warmth) {
+function reckon(st: State, year: number, warmth) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
   const w = st.w,
     bands = [],

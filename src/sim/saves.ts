@@ -97,7 +97,7 @@ function encode(root, stop = null, pack = null) {
     for (let i = 0; i < path.length; i += 2) s += SPELL[path[i]](path[i + 1]);
     return s;
   };
-  const tagged = (id, o) => (id < 0 ? o : { $id: id, ...o });
+  const tagged = (id: number, o) => (id < 0 ? o : { $id: id, ...o });
   const enc = (v) => {
     if (v === null || asIs(v)) return v;
     if (typeof v === 'number')

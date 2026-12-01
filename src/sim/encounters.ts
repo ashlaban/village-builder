@@ -76,7 +76,7 @@ const callerRule = (fn) => {
 };
 const atOccasion = (a) => a.occasion !== null && a.path === null;
 const standing = (st: State, a, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
-const occasionOf = (st: State, id) => {
+const occasionOf = (st: State, id: number) => {
   for (const o of st.occasions) if (o.id === id) return o;
   return null;
 };
@@ -139,7 +139,7 @@ const ENCOUNTERS = {
     draws: 8,
     mix: 0.2,
     kinds: { ale: ALE_EVENING, rite: RITE, gathering: GATHERING }, // their mix: 0.5 at an ale evening, 0.2 at the rite (VB-522)
-    present: (st: State, id) => present(st, id),
+    present: (st: State, id: number) => present(st, id),
     sample(st: State, a, near, busy, round, found) {
       const O = ENCOUNTERS.occasion,
         o = occasionOf(st, a.occasion);
@@ -159,7 +159,7 @@ const ENCOUNTERS = {
       const k = O.kinds[o.kind];
       return k && k.mix !== undefined ? k.mix : O.mix;
     },
-    said: (st: State, id, by) => said(st, id, by),
+    said: (st: State, id: number, by) => said(st, id, by),
   },
 };
 
@@ -171,7 +171,7 @@ VB.counter(
 // GATHERING.contacts it had no tie with, a day of the gathering (o.fresh[id], saved with the occasion, the day's count). `capped` takes out of
 // `found` the strangers to pawn id once it or they have met their share (sim/occasions counts the contacts, at each 'talked').
 // Reads and counts only the pawns present, at most O.draws a talk (rule 2).
-function capped(st: State, id, o, found) {
+function capped(st: State, id: number, o, found) {
   const f = o.fresh,
     mine = f ? f[id] || 0 : 0,
     ties = st.pawns[id].ties;
@@ -190,13 +190,13 @@ function inside(st: State, hh: Household, but, busy, round, found) {
       found.push(st.agents[m]);
 }
 // Those who came to occasion `id` and stand there now, in the order they set out; empty when it is over or unknown.
-function present(st: State, id) {
+function present(st: State, id: number) {
   const o = occasionOf(st, id);
   return o ? o.come.filter((p) => standing(st, st.agents[p], o)) : [];
 }
 // The one door by which something is made known to all present at occasion `id` (VB-522's rite, VB-523's stories): those who hear what
 // pawn `by` says there, everyone present but the speaker. It changes nothing itself; the caller makes it known to them.
-function said(st: State, id, by) {
+function said(st: State, id: number, by) {
   return present(st, id).filter((p) => p !== by);
 }
 

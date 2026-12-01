@@ -131,7 +131,7 @@ register('found', {
 const mending = (st, fac) =>
   Projects.projectsOf(st, fac.owner.type, fac.owner.id).some((p) => p.what === 'upkeep' && p.facility === fac.id);
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
-function upkeepWhy(st: State, id) {
+function upkeepWhy(st: State, id: number) {
   const fac = Number.isInteger(id) ? all(st)[id] : null;
   if (!fac) return `there is no facility ${id}`;
   if (fac.built === null) return 'it is still being built';

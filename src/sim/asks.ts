@@ -33,7 +33,7 @@ const villageOf = (st: State, hh: Household) => {
   const f = farmOf(st, hh);
   return f ? f.village : null;
 };
-const live = (st: State, id) => !!st.households[id] && !st.households[id].dissolved;
+const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // A made good is asked for only where it is carried to the fair (where an ask is met): a good of FAIR.goods with a finite need.
 const traded = (good) => FAIR.goods.includes(good);
 const asksOf = (st: State) => st.asks || (st.asks = { open: {}, tally: {} });

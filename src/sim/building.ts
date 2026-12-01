@@ -190,7 +190,7 @@ const stakedId = (st: State, bid) => stakedBy(st, (p) => p.booth === bid);
 // A booth's condition now: it wears by closed form from condAt, whoever sleeps in it (a stay renews nothing).
 const boothCondition = (st: State, b) => Math.max(0, b.cond - ((st.t - b.condAt) / YEAR) * BOOTH.wear);
 // Whether pawn id may sleep in booth b: its household's own, or whom its maker let in.
-const boothOpenTo = (st: State, b, id) => st.pawns[id].household === b.by || b.guests.includes(id);
+const boothOpenTo = (st: State, b, id: number) => st.pawns[id].household === b.by || b.guests.includes(id);
 // Whether household hh sleeps under the open sky (VB-1544; sim/hunger warmHouse): its farm has no cottage yet (f.rung === 'shelter') and the booth one
 // of its members staked is not yet raised. Once it stands they sleep under it, its fire their hearth's, the household's pile (the
 // booth's rule, VB-785, as a heated house); a booth farm's household that staked none (sim/settle's settlers, until VB-787 has them
@@ -208,7 +208,7 @@ function roofless(st: State, hh: Household) {
 const homeBooth = (st: State, hh: Household, f: Farmstead) =>
   st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
 // Why pawn id cannot raise a booth at `tile`, or null: ground nobody else owns or has staked, and no booth on it or staked there.
-function raiseBoothWhy(st: State, id, tile) {
+function raiseBoothWhy(st: State, id: number, tile) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead === null) return `pawn ${id} has no household to raise a booth for`;
@@ -220,7 +220,7 @@ function raiseBoothWhy(st: State, id, tile) {
 }
 // Pawn id stakes a booth at tile (the verb `raiseBooth`, its only caller), for its household and the pawns `guests` names: its project
 // plan, the wood and then the raising (sim/projectplans makes it on projectBegun). The booth's id.
-function raiseBooth(st: State, id, tile, guests = []) {
+function raiseBooth(st: State, id: number, tile, guests = []) {
   const bid = st.boothSeq++;
   st.visualDirty = true; // its ring of stakes
   emit(st, 'projectBegun', {
@@ -270,7 +270,7 @@ function stakedWork(st: State, holder, at, c: Cal, post) {
 }
 // Why the maker of booth `bid` cannot let pawn `id` in, or null (VB-984): only the pawn who staked it says whom it sleeps, before it is
 // built (its plan's guests) and after (the booth's); its own household needs no leave.
-function letInWhy(st: State, actor, bid, id) {
+function letInWhy(st: State, actor, bid, id: number) {
   const b = st.booths.find((x) => x.id === bid) || null,
     plan = b ? null : stakedId(st, bid);
   if (!b && !plan) return `there is no booth ${bid}`;

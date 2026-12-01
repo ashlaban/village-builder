@@ -60,7 +60,7 @@ function sourceFor(st: State, p: Pawn) {
 // drink: the pawn leaves what it has in hand, walks to its source and drinks (the job kind `drink`, sim/thirst, posted for it alone
 // on the tile it draws at); any pawn's, and the played pawn's. Refused for one on the road (water on a journey is Open), a child
 // under 7 or one ill in bed (given their drink at home), and where no source is in reach. Pending while the pawn holds the drink.
-const keyOf = (id) => `drink:p${id}`;
+const keyOf = (id: number) => `drink:p${id}`;
 register('drink', {
   check: (st: State, c) => {
     const why = free(st, c.actor);
@@ -103,7 +103,7 @@ register('drink', {
 //   taken when due, and none is made again before the pawn's next dry day's end (sim/drinking)
 const atOf = (e) => e.at;
 const hold = (st: State, e) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
-on('thirsty', (st: State, id) => {
+on('thirsty', (st: State, id: number) => {
   if (st.thirstDue && st.thirstDue.some((e) => e.pawn === id && !e.home)) return;
   hold(st, { pawn: id, at: Math.max(st.t, st.pawns[id].drank + THIRST.leave) });
 });

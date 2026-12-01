@@ -65,7 +65,7 @@ function choice(st: State, hh: Household, plan) {
 }
 // The points of pawn id, living, as agent of household hid's plan (its head): the year's review (the meeting's agenda closing), the
 // season's (its first review), the days ahead (its planning day), and the next of the day's two allotments (a household on a farm).
-function headPoints(st: State, hid, out) {
+function headPoints(st: State, hid: number, out) {
   const hh = st.households[hid],
     plan = st.plans && st.plans.households.get(hid);
   if (!plan || hh.dissolved) return;
@@ -96,7 +96,7 @@ VB.counter(
 // its worth; until the day's first step, where the ladder is tried); as the agent of a levier (a household it heads, a village it is
 // alderman of), a breach to answer (`breach`, until the levier's next planning day) and a levy whose terms carry about to end with
 // days unworked (`lapse`, until its due: it carries, unless released). An ask for release is the point `ask` (sim/offers).
-function levyPoints(st: State, id, hh: Household, out) {
+function levyPoints(st: State, id: number, hh: Household, out) {
   const Ob = M_sim_obligations,
     D = Math.floor(st.t / DAY);
   if (!st.obligationsBy) return;
@@ -142,7 +142,7 @@ function levyPoints(st: State, id, hh: Household, out) {
     }
   }
 }
-const unplannedHead = (st: State, id) => M_sim_records.unplanned(st, id);
+const unplannedHead = (st: State, id: number) => M_sim_records.unplanned(st, id);
 VB.counter(
   'pointOffer',
   'Open offers looked at by Sim.decisions: each offer, a call a controller makes for its pawn (sim/points decisions, VB-1757)',
@@ -164,7 +164,7 @@ VB.counter(
 //   name (levy, days), keep (levy, day, pawn, K), breach (levy, days), lapse (levy, left): the outer levies' (levyPoints, VB-1769);
 //   workday (body: a village it is the alderman of, day, what): its next work day to call, by the day it is called by rule (the verb
 //     callWorkday, at least OUTER.notice days ahead; VB-1768).
-function decisions(st: State, id) {
+function decisions(st: State, id: number) {
   const p = Number.isInteger(id) ? st.pawns[id] : null;
   if (!p || p.died !== null) return [];
   const out = [],

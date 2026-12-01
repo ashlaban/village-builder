@@ -51,7 +51,7 @@ function worth(st: State, hh: Household) {
   return w;
 }
 // Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
-const heldFor = (st: State, id) => st.occasions.some((o) => o.for.includes(id));
+const heldFor = (st: State, id: number) => st.occasions.some((o) => o.for.includes(id));
 // The youngest member of household hh of 14 or more who is not away nor carrying a load home, or -1: who goes for a gift, or takes the
 // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records

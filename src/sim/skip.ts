@@ -123,7 +123,7 @@ function gatheringLine(st: State, o) {
 }
 // Does occasion o concern pawn id: it is asked to it or has set out for it; it is held for one of its household or line (a wedding,
 // a funeral ale, its own house's ale evening); or it is the meeting or the rite of its village, or a day of its village's gathering.
-function gatheringConcerns(st: State, o, id) {
+function gatheringConcerns(st: State, o, id: number) {
   const p = st.pawns[id];
   if (st.agents[id].occasion === o.id || o.come.includes(id) || o.asked.some((a) => a.id === id)) return true;
   if (
@@ -141,7 +141,7 @@ function gatheringConcerns(st: State, o, id) {
 // The occasions that have begun, are not over and concern living pawn id, each once: `seen` is the caller's own list of occasion ids
 // already judged (plain data, never st's), which this adds to and trims to the occasions that still stand, so an occasion costs one
 // judgement however often it is asked. [{id, kind, rare (a wedding or a funeral ale), text, x, y, farm (or null), village, end}]
-function gatherings(st: State, id, seen) {
+function gatherings(st: State, id: number, seen) {
   const out = [];
   if (id === null || id === undefined || id < 0 || st.pawns[id].died !== null) return out;
   for (const o of st.occasions) {
@@ -164,9 +164,9 @@ function gatherings(st: State, id, seen) {
   return out;
 }
 // Does the open offer o wait for pawn id's answer.
-const waitsFor = (o, id) => o.answers.some((a) => a.by === id && a.yes === null);
+const waitsFor = (o, id: number) => o.answers.some((a) => a.by === id && a.yes === null);
 // Is gift event ev the household's first help received in its year (VB-1114): no earlier one of that year is on the record.
-function firstHelp(st: State, ev, hid) {
+function firstHelp(st: State, ev, hid: number) {
   const from = Math.floor(ev.t / YEAR) * YEAR;
   for (let i = st.record.lastIndexOf(ev) - 1; i >= 0; i--) {
     const e = st.record[i];
@@ -181,7 +181,7 @@ function firstHelp(st: State, ev, hid) {
 const STOPS = {
   family: (st: State, ev, about) => (concerns(st, ev, about) ? 'family' : null),
   inherited: (st: State, ev, about) => (concerns(st, ev, about) ? 'farm' : null),
-  help: (st: State, ev, about, hid) =>
+  help: (st: State, ev, about, hid: number) =>
     helpIn(ev) && (ev.pawn === about || (hid !== null && ev.household === hid)) && firstHelp(st, ev, hid)
       ? 'help'
       : null,
@@ -192,22 +192,22 @@ const STOPS = {
   // What moves a pawn between homes or brings one in, for the played household (VB-1109); each stops a skip, since the household's hands,
   // mouths or farm change: 'moved' (a child or holder goes to kin who hold its farm in trust, a ward comes back of age and the trust ends, a
   // pawn comes to help a short household, a farm is taken up again), 'service' (a servant joins), 'joined' (a pawn rehoused: a child taken in).
-  move(st: State, ev, about, hid) {
+  move(st: State, ev, about, hid: number) {
     if (ev.kind === 'joined' && JOINED_TOLD.has(ev.reason)) return null;
     const hh = hid !== null ? st.households[hid] : null;
-    const mine = (id) => id !== undefined && (id === about || (hh !== null && hh.members.includes(id)));
+    const mine = (id: number) => id !== undefined && (id === about || (hh !== null && hh.members.includes(id)));
     return ev.household === hid || mine(ev.pawn) || mine(ev.other) ? 'farm' : null;
   },
-  farm(st: State, ev, about, hid, vid) {
+  farm(st: State, ev, about, hid: number, vid: number) {
     if (ev.kind === 'cottage' && !ev.pawn && ev.pawn !== 0) return null; // a house raised onto stone asks nothing (VB-1101); a settling names its pawn
     return (vid !== null && ev.village === vid) || (hid !== null && ev.household === hid) || concerns(st, ev, about)
       ? 'farm'
       : null;
   },
-  custom: (st: State, ev, about, hid, vid) => (vid !== null && ev.village === vid ? 'custom' : null),
+  custom: (st: State, ev, about, hid: number, vid: number) => (vid !== null && ev.village === vid ? 'custom' : null),
 };
 // Which reason of SKIP a record event is for the played pawn `about`, of household hid and village vid, or null.
-function stopsFor(st: State, ev, about, hid, vid) {
+function stopsFor(st: State, ev, about, hid: number, vid: number) {
   if (!told(ev)) return null;
   const rule = eventOf(ev.kind, 'skip');
   return rule ? STOPS[rule](st, ev, about, hid, vid) : null;
@@ -294,7 +294,7 @@ function skipStop(st: State, from, aids = {}) {
 const SKIP_QUIET = (YEAR * 3) / 4;
 // The year in brief for the village vid, since game hour from.t: births, deaths (its own village's), and, from `aids.brief`, the harvest
 // and the food. Reads the record from its end back to from.t, and writes nothing.
-function yearInBrief(st: State, from, vid, aids) {
+function yearInBrief(st: State, from, vid: number, aids) {
   let born = 0,
     died = 0;
   for (let i = st.record.length - 1; i >= 0 && st.record[i].t >= from.t; i--) {

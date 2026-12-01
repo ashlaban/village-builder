@@ -62,7 +62,7 @@ const item = (verb, target, args, why, more = {}) => ({
   ...more,
 });
 // What the verb's own check says of the command, for pawn id.
-const check = (view, id, verb, target, args) =>
+const check = (view, id: number, verb, target, args) =>
   VERBS[verb].check(view, { actor: id, verb, target, args, source: 'player' });
 
 // ---- work: where each kind is available for its household and its village, matched to the posted job, with the planner's fit ----
@@ -299,7 +299,7 @@ function round(view, p: Pawn, out) {
     }
     return ranked;
   };
-  const heirs = { has: (id) => !view.demand.includes(id) && (ranked || firsts()).has(id) };
+  const heirs = { has: (id: number) => !view.demand.includes(id) && (ranked || firsts()).has(id) };
   // The pawn's wish (pawn.wish, sim/wishes; the player's for the played pawn, VB-680): each act's `why` is as the round would decide with
   // it, and for the played pawn `own` says what the pawn would do about moving out with no wish about it.
   const pl = view.player,
@@ -450,7 +450,7 @@ function calls(view, p: Pawn, out) {
 // by its own judgement: true, false; principle "The future is someone's estimate", that pawn's estimate)}, and for a match man, woman ({id, name, age,
 // farm}), home (a
 // household id), farm (its farm's name), terms ({dowry, gift} in rations of customary worth, or null). The player answers with Sim.answer.
-function offers(st: State, view, id, out) {
+function offers(st: State, view, id: number, out) {
   const who = (i) => ({
     id: i,
     name: fullName(view.pawns[i]),
@@ -498,7 +498,7 @@ function offers(st: State, view, id, out) {
 
 // What pawn `id` may do here (and at tile `near`, if given): its work, its own acts, a cause, and the round's acts; nothing for marriage
 // (Decided, 8 Nov). Read-only: it writes nothing and draws no random number. `view` is actorView's; every read of the world goes through it.
-function forPawn(st: State, view, id, near = null) {
+function forPawn(st: State, view, id: number, near = null) {
   const p = view.pawns[id],
     out = [];
   if (!p || p.died !== null || !view.agents[id]) return out;
@@ -515,7 +515,7 @@ function forPawn(st: State, view, id, near = null) {
 
 // Only the work pawn id may take, as forPawn lists it (VB-1644: the agenda's open work, over its household's and village's jobs); [] for
 // a pawn with no household. Read-only, as forPawn.
-function workFor(st: State, id) {
+function workFor(st: State, id: number) {
   const view = actorView(st, id),
     p = view.pawns[id],
     out = [];
@@ -528,7 +528,7 @@ function workFor(st: State, id) {
 // ---- a choice the moving round will read (VB-1101), for the skip's stop at the round's eve ----
 // The first thing the played pawn, or a member of its household it answers for as head, may do at the round with its wish or custom
 // letting it: {text, spot (a farm's house tile)} or null. Offers it holds are the skip's own stop. Reads only; writes nothing.
-function roundChoice(st: State, id) {
+function roundChoice(st: State, id: number) {
   const view = actorView(st),
     p = view.pawns[id],
     hh = p && p.household !== null ? view.households[p.household] : null;
@@ -565,10 +565,10 @@ const KIN_WORDS = {
   '2:1': ['uncle', 'aunt'],
   '2:2': ['cousin', 'cousin'],
 };
-const sexed = (st: State, id, pair) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
+const sexed = (st: State, id: number, pair) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
 // The blood kin of pawn id within civil degree `reach`, living or dead: Map of pawn id -> {deg, word}. Up to its ancestors and down from
 // each of them, so the walk is bounded by the family, not by the island.
-function bloodKin(st: State, id, reach) {
+function bloodKin(st: State, id: number, reach) {
   const out = new Map(),
     ups = new Map([[id, 0]]);
   for (let g = 1, gen = [id]; g <= reach && gen.length; g++) {
@@ -600,7 +600,7 @@ function bloodKin(st: State, id, reach) {
 }
 // The successor of pawn id (VB-1121), {id, why: its link to the pawn ('son', 'niece', ...)}, or null: the first of its line by its
 // village's inheritance customs (successorOf, sim/heirranking), read for the played pawn after its death by the customs it died under.
-function successor(st: State, id) {
+function successor(st: State, id: number) {
   const left = st.player && st.player.pawn === id ? st.player.left : null,
     q = successorOf(st, id, left ? left.village : null);
   if (q === null) return null;
@@ -609,7 +609,7 @@ function successor(st: State, id) {
 }
 // The player goes on as its successor, after its pawn's death: id must be the one successor names; with none alive the line has ended
 // (goOnAs, sim/player). Written to the dead pawn's events. True, or why not.
-function succeed(st: State, id) {
+function succeed(st: State, id: number) {
   const pl = st.player;
   if (!pl || !pl.left) return 'the played pawn has not died';
   const s = successor(st, pl.pawn);

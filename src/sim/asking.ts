@@ -95,7 +95,7 @@ VB.counter(
   'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
 );
 // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
-function askMatch(st: State, id, due, { not = null, only = null, among = null } = {}) {
+function askMatch(st: State, id: number, due, { not = null, only = null, among = null } = {}) {
   const p = st.pawns[id],
     v = settlementIdOf(st, p),
     man = p.sex === 'm';
@@ -166,7 +166,7 @@ function askMatch(st: State, id, due, { not = null, only = null, among = null } 
 // Whether a woman's side asks a match now (VB-693; plan, section 4.1): one who holds a farm and speaks for herself asks as a man
 // does; another, asked by nobody, from the asking day of season ASK.womenFrom until the round is over.
 // `late`: as on the last asking day before the round, whatever the season (the round run at once: sim/round movingRound).
-function herSideAsks(st: State, id, late) {
+function herSideAsks(st: State, id: number, late) {
   if (matchByOf(st, st.pawns[id]) === 'couple') return true; // the couple: she asks as he does, from the first day (VB-826)
   if (holdingOf(st, id) !== null && spokesmanOf(st, id) === id) return true;
   const c = cal(st.t),
@@ -180,7 +180,7 @@ function herSideAsks(st: State, id, late) {
 // speaks for herself and he does not; the two, and a spokesman of either, answer it at the round as any match (by opinion).
 // 'made', 'held' (an offer of theirs is open), or 'wait' (the gate does not yet allow them: they wait, courting). `round` false: an
 // offer out of the round (a child on the way, VB-555), due at `due`.
-function askCourted(st: State, id, due = dueRound(st), round = true) {
+function askCourted(st: State, id: number, due = dueRound(st), round = true) {
   const p = st.pawns[id],
     q = st.pawns[p.courting],
     [m, f] = p.sex === 'm' ? [p, q] : [q, p];
@@ -257,7 +257,7 @@ VB.counter('askings', 'Askings held: a pawn who seeks, on its asking day once a 
 // would, the one it names, or not this year: VB-693, the round's matcher having gone, which did this for it): the player answers
 // the offer. `at`: the asking is held as the last before the round, its offer due at that time (the round run
 // at once). What came of it: 'held', 'match', 'farm', 'place', 'round', 'nobody' (a rung it could ask found nobody) or 'stay'.
-function askFor(st: State, id, at = null) {
+function askFor(st: State, id: number, at = null) {
   const late = at !== null,
     due = late ? at : dueRound(st);
   VB.count.askings++;
@@ -331,7 +331,7 @@ VB.counter(
 // another village within a day's walk that holds one it does not know yet and might marry; not while it is unplanned (its controller's to order).
 // One look over the asking queue for a pawn whose asking found nobody (at most once a season, a pawn's asking day), the verb allows one
 // call a week; counted in callWalk.
-function callAround(st: State, id) {
+function callAround(st: State, id: number) {
   const p = st.pawns[id];
   if (unplanned(st, id) || spouseOf(st, id) !== null || p.household === null) return;
   const v = settlementIdOf(st, p),

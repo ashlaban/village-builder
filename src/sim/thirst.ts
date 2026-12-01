@@ -48,7 +48,7 @@ function loaded(st: State) {
   for (const p of st.pawns) if (typeof p.drank !== 'number') p.drank = st.t;
 }
 // One line for the pawn's panel: thirsty, and for how long; null below THIRST.thirsty.
-function line(st: State, id) {
+function line(st: State, id: number) {
   const p = st.pawns[id];
   if (p.died !== null || !thirsty(st, p)) return null;
   const h = Math.floor(thirst(st, p));

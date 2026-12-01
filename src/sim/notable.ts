@@ -32,7 +32,7 @@ function recordOf(st: State, q = {}) {
 // A pawn's life in its own words, in the order it was written: {t, kind, text, at (the position on the record)}, a death with its
 // `cause` and told as "Died of ...", a birth with no text; an event since folded is {t (its year's start), kind, at, folded (the count
 // of its kind, village and year)}, with no text.
-function lifeOf(st: State, id) {
+function lifeOf(st: State, id: number) {
   return st.pawns[id].events.map((at) => {
     const e = st.record[at];
     if (typeof e !== 'object') {
@@ -183,7 +183,7 @@ function foldRows(st: State, rows, limit) {
   return out;
 }
 // A birth or a death of a child of pawn `id`, read from the child's father: the birth names the mother (`other`), not the father.
-const childOf = (st: State, e, id) =>
+const childOf = (st: State, e, id: number) =>
   (e.kind === 'born' || e.kind === 'died') && e.pawn !== id && st.pawns[e.pawn].father === id;
 function chronicle(st: State, q, group = null, limit = 0) {
   const kinds = group ? new Set(Object.keys(EVENTS).filter((k) => EVENTS[k].group === group)) : null,

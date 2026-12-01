@@ -157,7 +157,7 @@ function raiseTie(st: State, a, b, v) {
 } // at least v
 // Keep the dead pawn's historical ties, but remove it from its contacts' ties (one who had dropped its own tie to them keeps theirs, read by
 // nobody, until they renormalise).
-function dropTies(st: State, id) {
+function dropTies(st: State, id: number) {
   for (const [j] of st.pawns[id].ties) {
     const q = st.pawns[j];
     if (q && q.ties) q.ties.delete(id);

@@ -116,7 +116,7 @@ function hold(p: Pawn, d, share) {
 // the people stepped: hooks.living's ids (the simulation's living, read by hooks.byId: st.pawns), or a test's env.people:
 // [{ id, alive, age, settlement, att, anc, ties: Map(id -> weight), standing, interest, advocate }]
 const XI = new Float64Array(Math.max(...NOPT)); // scratch for one dimension's noise draws
-function dailyStep(env, hooks, dt, rand) {
+function dailyStep(env, hooks, dt: number, rand) {
   const mul = env.driftMul || 1;
   let walked = 0;
   const means = new Map();
@@ -144,7 +144,7 @@ function dailyStep(env, hooks, dt, rand) {
 }
 // One settlement's part of the day's step (VB-201: the night's steps take a settlement each): its mean, then its people in id order, as
 // hooks.membersOf gives them. s null drifts the living of no settlement, against no local mean.
-function settlementStep(env, hooks, dt, rand, s) {
+function settlementStep(env, hooks, dt: number, rand, s) {
   const mul = env.driftMul || 1,
     means = new Map();
   let walked = 0,
@@ -192,7 +192,7 @@ const WEIGH = Object.freeze({
   anchor: (kind) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
-function driftPerson(p: Pawn, hooks, dt, rand, mul, means, tgt, press, sq) {
+function driftPerson(p: Pawn, hooks, dt: number, rand, mul, means, tgt, press, sq) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
   const s = hooks.settlementOf(p),

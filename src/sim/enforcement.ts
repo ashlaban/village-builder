@@ -64,8 +64,8 @@ const DEBTS = ['loan', 'rent'];
 //   by (the pawn who pressed it), since (the hour)}], one a loan, in the order pressed. Heard at the debtor's village's meeting and
 //   dropped there, or when the loan closes (forgiven, paid, lapsed). Written only here.
 const cases = (st: State) => st.cases || (st.cases = []);
-const caseOf = (st: State, id) => (st.cases ? st.cases.find((c) => c.loan === id) : undefined);
-function drop(st: State, id) {
+const caseOf = (st: State, id: number) => (st.cases ? st.cases.find((c) => c.loan === id) : undefined);
+function drop(st: State, id: number) {
   if (!st.cases) return;
   const at = st.cases.findIndex((c) => c.loan === id);
   if (at >= 0) st.cases.splice(at, 1);
@@ -97,7 +97,8 @@ const levies = (st: State, o) => Obligations.due(st, o.creditor, 'creditor', 'da
 // with days unworked, goes back to the choice: design.md, Remedies)
 const waiting = (st: State, o) =>
   o.status === 'defaulted' && !caseOf(st, o.id) && !levies(st, o).some((x) => x.status !== 'overdue');
-const isDebt = (st: State, id) => !!(st.obligations && st.obligations[id] && DEBTS.includes(st.obligations[id].kind));
+const isDebt = (st: State, id: number) =>
+  !!(st.obligations && st.obligations[id] && DEBTS.includes(st.obligations[id].kind));
 // Why pawn `actor` may not press keep o now, or null (VB-1315): it is the retired pawn kept, living in the house that keeps it, the keep
 // was short KEEP.shortDays this year, and its case is not on an agenda already
 function keepWhy(st: State, actor, o) {
@@ -109,7 +110,7 @@ function keepWhy(st: State, actor, o) {
   return null;
 }
 // Why pawn `actor` may not choose for loan id now (press, extend), or null
-function choiceWhy(st: State, actor, id) {
+function choiceWhy(st: State, actor, id: number) {
   const o = isDebt(st, id) ? st.obligations[id] : null;
   if (!o || o.status !== 'defaulted') return `there is no loan ${id} defaulted`;
   if (agentFor(st, o.creditor) !== actor) return 'only the one who acts for the creditor chooses';
@@ -130,7 +131,8 @@ VB.counter(
 );
 // An event's detail: the debt left, at the debtor's household
 const at = (st: State, o) => ({ n: Math.round(Obligations.left(o)), ...atHousehold(st, st.households[o.debtor.id]) });
-const isKeep = (st: State, id) => !!(st.obligations && st.obligations[id] && st.obligations[id].kind === 'keep');
+const isKeep = (st: State, id: number) =>
+  !!(st.obligations && st.obligations[id] && st.obligations[id].kind === 'keep');
 VB.counter('keepsPressed', 'Keeps pressed by their retired pawn, kept short, a case each (sim/enforcement, VB-1315)');
 // A keep pressed: the years running it has been, and its case on the agenda of its village's next meeting
 function pressKeep(st: State, c) {
@@ -244,7 +246,7 @@ VB.counter(
 );
 // Pawn id's leaning on case q: above 0 it upholds
 // (a keep's case, q.keep: by the voice's opinions alone, VB-1315; it owes no debt of the kind, and the debt's remedy is not at stake)
-function lean(st: State, id, q) {
+function lean(st: State, id: number, q) {
   const p = st.pawns[id],
     k = OFF[IDX.debtsPaid];
   let x = CASE.base + (q.keep ? 0 : CASE.leaning * (p.att[k + 2] - p.att[k]));

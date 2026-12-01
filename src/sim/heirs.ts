@@ -70,7 +70,7 @@ const { oweShare, dissolving: settleObligations } = Obligations;
 // The act of moving (the move command, VB-822, its only caller): pawn id changes to household hhId, for `reason`; text: the 'moved' life
 // event, when the caller says more than the farm's name (sim/settle). The pawn walks to its new home, on a journey when it lies in another
 // village (sim/journeys' moved, VB-287, by sim/events); carry false: its provisions come from the new household (settlers).
-function moveTo(st: State, id, hhId, text = null, carry = true, reason = null) {
+function moveTo(st: State, id: number, hhId: number, text = null, carry = true, reason = null) {
   const p = st.pawns[id],
     old = p.household !== null ? st.households[p.household] : null;
   const hh = st.households[hhId];
@@ -94,10 +94,10 @@ function moveTo(st: State, id, hhId, text = null, carry = true, reason = null) {
 // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
 // hands that place on first (heirsPlace; VB-1141).
 // Pawn id moves to household target (the move command), for this module's acts.
-const move = (st: State, id, target, args) =>
+const move = (st: State, id: number, target, args) =>
   issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
 // Pawn id asks the head of household k for a home there (the basis care, kind home: sim/service, VB-695), due at once: whether it moved in
-const askHome = (st: State, id, k) =>
+const askHome = (st: State, id: number, k) =>
   issue(st, {
     actor: id,
     verb: 'offer',
@@ -109,7 +109,7 @@ const askHome = (st: State, id, k) =>
 // its death, of one adult's rations a year, KEEP.wood loads of firewood a winter and, where the farm has a cow, one cow's milk. Met
 // at the table (the farmstead is one place): nothing moves. One a pawn: a keep it has already is kept.
 VB.counter('keepsBooked', 'Keeps booked for a retired pawn at a handover (sim/heirs, VB-1315)');
-function bookKeep(st: State, hh: Household, id, held = false) {
+function bookKeep(st: State, hh: Household, id: number, held = false) {
   if (Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep').length) return;
   const cow = hh.herds.some((k) => (st.herds[k].head || []).some((h) => h.kind === 'cow'));
   Obligations.create(st, {
@@ -286,7 +286,7 @@ function serviceHome(st: State, hh: Household) {
 }
 // A child's nearest grown kin with a household other than hh, by kinship (the oldest on a tie), or null (stability review: an orphan goes to
 // an aunt or a grandparent before going into service). Among the kin within walking reach of hh's village only (VB-290, VB-436).
-function kinHomeFor(st: State, id, hh: Household) {
+function kinHomeFor(st: State, id: number, hh: Household) {
   const memo = new Map();
   let best = null,
     bk = 0;
@@ -569,7 +569,7 @@ function comeOfAge(st: State) {
 // farm is passed over, as nobody is sent there (VB-436; the move command refuses it): it could not take the farm up, and the farm stood
 // empty with a holder who never came (the extended tier's invariants, 27 Nov 2026: heirs seed 42, year 12).
 function heirFor(st: State, hh: Household, ranking, leaving = null, companion = null) {
-  ranking = ranking.filter((id) => {
+  ranking = ranking.filter((id: number) => {
     if (away.has(id)) return false;
     const h = st.pawns[id].household;
     return h === null || h === hh.id || reachable(st, st.households[h], hh);
@@ -579,7 +579,7 @@ function heirFor(st: State, hh: Household, ranking, leaving = null, companion = 
     (id) => id !== leaving && id !== companion && id !== hh.holder && st.pawns[id].alive && st.pawns[id].age >= 18,
   );
   if (grown || st.pawns[ranking[0]].age >= 18) return ranking[0];
-  const adultHeir = ranking.find((id) => st.pawns[id].age >= 18);
+  const adultHeir = ranking.find((id: number) => st.pawns[id].age >= 18);
   return adultHeir !== undefined ? adultHeir : ranking[0];
 }
 function succession(st: State, hh: Household, reason) {
@@ -704,7 +704,7 @@ function handOnNow(st: State, hh: Household, giver, home, reason, spouse, follow
         (id) => id !== giver && (!follows || id !== spouse) && st.pawns[id].alive && st.pawns[id].age >= 18,
       ));
   const v = st.farmsteads[hh.farmstead].village,
-    at = (id) => st.pawns[id];
+    at = (id: number) => st.pawns[id];
   const claim = keeps
     ? undefined
     : st.demand
@@ -776,7 +776,7 @@ function membersOf(st: State, hs) {
   for (const h of hs) if (h !== null && h !== undefined) for (const id of st.households[h].members) out.add(id);
   return out;
 }
-function placeIfMarried(st: State, id, own = null) {
+function placeIfMarried(st: State, id: number, own = null) {
   const p = st.pawns[id],
     hh = p.household !== null ? st.households[p.household] : null;
   if (!hh || hh.dissolved) return null;
@@ -815,7 +815,7 @@ function countDemand(st: State) {
 // Why a pawn changes household (VB-822; docs/plans/VB-682.md, section 5); whether pawn id keeps the minor m: its child, its spouse's
 // child or its ward, under 18.
 const MOVE_REASONS = ['marriage', 'heir', 'service', 'guardian', 'care', 'home', 'settle', 'found'];
-const keeps = (st: State, id, m) => {
+const keeps = (st: State, id: number, m) => {
   if (m === id || !(st.pawns[m].age < 18)) return false;
   const sp = spouseOf(st, id);
   return (

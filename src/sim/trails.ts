@@ -26,7 +26,7 @@ function trailsEach(st: State, fn) {
   if (!P || !P.pawn.size) return;
   for (const list of P.pawn.values()) for (const plan of list) if (plan.what === 'trail') fn(plan);
 }
-function trailOf(st: State, id) {
+function trailOf(st: State, id: number) {
   let out = null;
   trailsEach(st, (plan) => {
     if (out === null && plan.holder.id === id) out = plan;
@@ -50,7 +50,7 @@ const tileWhy = (st: State, t, what) =>
   Number.isInteger(t) && t >= 0 && t < st.w.N ? null : `there is no tile ${t} to blaze ${what}`;
 // Why pawn `id` cannot blaze a trail from `from` to `to`, or null: it is grown, of a household with a farm to go out from (whose
 // hands do the work), has no trail under way, and wood with no path lies on the way the trail would take.
-function blazeWhy(st: State, id, from, to) {
+function blazeWhy(st: State, id: number, from, to) {
   const p = st.pawns[id];
   if (p.age < 16) return `${fullName(p)} is not grown`;
   const hh = p.household === null ? null : st.households[p.household];

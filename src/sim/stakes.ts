@@ -19,14 +19,14 @@ M_sim_eventkinds.eventKinds('sim/stakes', {
 // Claims review, Decided 1 Nov: a project stakes an unrealised claim on its tile instead of owning it; breaking the ground (or finishing the
 // meadow) makes it the household's. Other households take in no staked tile (sim/territory, freeFor). The work renews the claim (the job
 // kinds' `worked`, sim/kinds), so a stake weakens only while its project stands still.
-const HH = (id) => ({ type: 'household', id });
+const HH = (id: number) => ({ type: 'household', id });
 const STAKE = new Set(['field', 'meadow']);
 const stake = (st: State, hh: Household, tile, why) => CL.addClaim(st, tile, HH(hh.id), why);
 const realiseStake = (st: State, hh: Household, tile) => CL.realise(st, tile, HH(hh.id));
 // The stake on tile t that a household hid of village vid could contest, or null: t is wilderness or vid's outland, staked for a field or
 // meadow by one other household of vid, whose claim has fallen below CLAIMS.contestBelow (about 18 months unworked); no claim but vid's own
 // besides.
-function contestable(st: State, t, vid, hid) {
+function contestable(st: State, t, vid: number, hid: number) {
   if (st.owner[t] !== 0 && !isOutland(st, t, vid)) return null;
   let found = null;
   for (const c of CL.claimsOn(st, t)) {

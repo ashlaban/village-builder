@@ -68,7 +68,7 @@ function pass(st: State, mean, b, a = null, c = null, of = 2) {
   return keep(mean + bb * pull + chance);
 }
 // The four means of the culture pawn `id` belongs to (its village's), or of culture 0, or of the archetype's (before any culture).
-function cultureValues(st: State, id) {
+function cultureValues(st: State, id: number) {
   const env = st.cenv;
   if (!env || !env.cultures.length) return TRAITS.culture.oldNordic;
   const s = settlementIdOf(st, st.pawns[id]),
@@ -77,11 +77,11 @@ function cultureValues(st: State, id) {
   return (c && c.values) || TRAITS.culture.oldNordic;
 }
 const meanOf = (cv, i) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
-const traitOf = (st: State, id, i) =>
+const traitOf = (st: State, id: number, i) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
 // ---- written at birth, at seed and at 15 ----
 // A pawn a scenario places (or one of a save without the traits): each trait drawn from its culture's distribution, in order.
-function place(st: State, id) {
+function place(st: State, id: number) {
   const cv = cultureValues(st, id),
     t = new Array(N);
   for (let i = 0; i < N; i++) t[i] = pass(st, meanOf(cv, i), 0);
@@ -90,7 +90,7 @@ function place(st: State, id) {
 }
 // A child born: temperament and aptitudes from its father and mother by birth around 0.5, for good; its values from them around its
 // culture's means, as a child's, until they set at 15. Twelve draws, in order.
-function born(st: State, id) {
+function born(st: State, id: number) {
   const p = st.pawns[id],
     cv = cultureValues(st, id),
     t = new Array(N);
@@ -101,7 +101,7 @@ function born(st: State, id) {
   return t;
 }
 // Those who raise pawn `id` now: the holder and the mistress (the holder's spouse) of the household it lives in, living, not itself.
-function raisers(st: State, id) {
+function raisers(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household !== null ? st.households[p.household] : null,
     out = [];
@@ -115,7 +115,7 @@ function raisers(st: State, id) {
 // At TRAITS.setAge, once (sim/lifecycle's daily walk, where the age rolls over): the values drawn again, for good, from those who raised
 // it (one of them alone if there is one, its culture's means if none), around its culture's means (four draws, in order); and a hungry
 // childhood takes from body and wits (no draw). The hungry days are dropped.
-function setAtAge(st: State, id) {
+function setAtAge(st: State, id: number) {
   const p = st.pawns[id],
     t = p.traits;
   if (!t) return void (p.leanDays = null);
@@ -155,7 +155,7 @@ function seedTraits(st: State) {
 }
 // ---- read ----
 // The pawn's trait `name`: the one read of a trait. A pawn without traits reads the middle.
-function of(st: State, id, name) {
+function of(st: State, id: number, name) {
   const t = st.pawns[id].traits;
   return t ? t[IDX[name]] : 0.5;
 }
@@ -163,13 +163,13 @@ function of(st: State, id, name) {
 // 0.5. Reads one trait; allocates nothing.
 const ACTS = TRAITS.acts,
   MOST = Math.max(ACTS.generosity.reserve[0], ACTS.generosity.reserve[1]);
-function act(st: State, id, name, rule) {
+function act(st: State, id: number, name, rule) {
   const r = ACTS[name][rule];
   return r[0] + (r[1] - r[0]) * of(st, id, name);
 }
 // The days of its household's need a holder keeps before it gives or lets go of grain (sim/help, sim/hunger, sim/farmclaims, sim/settle):
 // the floor and its own reserve, by its generosity; a household without a holder (id null) keeps the most (VB-520, after VB-484).
-const bufferOf = (st: State, id) =>
+const bufferOf = (st: State, id: number) =>
   HELP.floorDays + (id === null || id === undefined ? MOST : act(st, id, 'generosity', 'reserve'));
 // The words of a pawn's traits beyond the reference's 15th and 85th percentiles (TRAITS.label; design.md, The twelve traits), in the
 // order of TRAITS.names: the low word, or the high one. Nothing of a trait between.
@@ -188,13 +188,13 @@ const WORDS = Object.freeze({
   wits: ['slow', 'sharp'],
 });
 // The word of one trait of pawn id, or null between the labels: for a rule explained to the player ("own reserve: open-handed").
-function wordOf(st: State, id, name) {
+function wordOf(st: State, id: number, name) {
   const p = st.pawns[id],
     x = of(st, id, name),
     w = x < TRAITS.label.low ? WORDS[name][0] : x > TRAITS.label.high ? WORDS[name][1] : null;
   return w === null || typeof w === 'string' ? w : w[p.sex];
 }
-function labelsOf(st: State, id) {
+function labelsOf(st: State, id: number) {
   const p = st.pawns[id],
     t = p.traits,
     out = [];
@@ -213,7 +213,7 @@ function addValues(p: Pawn, sum) {
   return true;
 }
 // Skill as head of a pawn head since `since` (game hours): the mean of wits and husbandry, plus HEAD.growth a year as head up to HEAD.most.
-const skill = (st: State, id, since) =>
+const skill = (st: State, id: number, since) =>
   Math.min(
     1,
     (of(st, id, 'wits') + of(st, id, 'husbandry')) / 2 +

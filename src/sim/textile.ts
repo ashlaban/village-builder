@@ -140,7 +140,7 @@ const KINDS = {
     spot: onTile('spinning'),
     urgency: () => TEXTILE.urgency,
     // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
-    worked: (st: State, j: Job, dt) => {
+    worked: (st: State, j: Job, dt: number) => {
       for (const id of j.claims) Skills.practise(st, id, 'spinning', dt * TEXTILE.rate);
     },
     done: (st: State, j: Job, hh: Household) => {

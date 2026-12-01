@@ -105,7 +105,7 @@ const travelling = (a) => a.journey === 'walk' || a.journey === 'rest';
 const atWork = (a) => !!a.job && !!a.leg && a.leg.kind === 'work';
 const unbound = (a) => !a.job && !a.homeward && !travelling(a);
 // The open stay of pawn id (st.away, by the index agent.away), or null.
-function stayOf(st: State, id) {
+function stayOf(st: State, id: number) {
   const k = st.agents[id].away;
   if (k === undefined) return null;
   for (const s of st.away) if (s.id === k) return s;

@@ -20,7 +20,7 @@ const SLEEP = {
 // what an hour awake owes
 const AWAKE = SLEEP.need / (24 - SLEEP.need);
 // The hours of sleep pawn id owes, as last reckoned (sim/sleepers; 0 before its first reckoning).
-const owedBy = (st: State, id) => {
+const owedBy = (st: State, id: number) => {
   const s = st.pawns[id].sleep;
   return s ? s.owed : 0;
 };

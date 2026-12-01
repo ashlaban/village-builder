@@ -228,7 +228,7 @@ function handoverWhy(st: State, o, c) {
   return typeof whose === 'string' ? whose : {};
 }
 // Why the one asked would not take hh, or null
-const heirNo = (st: State, hh: Household, id) =>
+const heirNo = (st: State, hh: Household, id: number) =>
   (lineOf(st, hh).find((e) => e.id === id) || { no: 'is not in line' }).no;
 function refusedHandover(st: State, o) {
   const hh = st.households[o.gives.household],
@@ -392,7 +392,7 @@ function matchWhy(st: State, o, c) {
     if (!courted && Number.isInteger(st.pawns[id].courting) && matchByOf(st, st.pawns[id]) !== 'heads')
       return `${fullName(st.pawns[id])} is courting another`;
   const [a, b] = hers ? [woman, man] : [man, woman],
-    she = (id) => (id === woman ? 'she' : 'he');
+    she = (id: number) => (id === woman ? 'she' : 'he');
   if (heldBy(st, a, 'match') || asksMatch(st, b)) return `${she(heldBy(st, a, 'match') ? a : b)} is in an open offer`;
   if (askedBy(st, b) >= ASK.held) return `${she(b)} is asked by ${ASK.held} open offers already`;
   const fancy = c && c.args ? c.args.fancy : undefined,

@@ -31,7 +31,7 @@ function setEnd(st: State, key, how) {
   else if (st.tenancyEnds) st.tenancyEnds.delete(key);
 }
 const hhName = (st: State, hh: Household) => `the household of ${st.farmsteads[hh.farmstead].name}`;
-const live = (st: State, id) => !!st.households[id] && !st.households[id].dissolved;
+const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).
 const isTenancy = (st: State, t) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
 // Title t is a field foreclosed off a farm that is itself foreclosed to the same owner: it is part of that farm's tenancy, passing, ending
@@ -42,7 +42,7 @@ function followsFarm(st: State, t) {
   return !!ht && ht.basis === BASIS && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
 }
 // The live holder of household id, or null.
-const holderOf = (st: State, id) => {
+const holderOf = (st: State, id: number) => {
   const h = st.households[id].holder;
   return h !== null && h !== undefined && st.pawns[h].alive ? h : null;
 };

@@ -281,7 +281,7 @@ function headPlace(st: State, hh: Household, due, { not = null, pool = null } = 
 // `due`: kin first, then its opinion of the head, then the nearer, then the fewest hands a field. `anyHands`: it leaves whatever the
 // hands at home (one a head refused, VB-036, or whose master did not pay, VB-637). `not`: a head who has just refused it. 'made', or
 // why not.
-function askPlace(st: State, id, due, { not = null, anyHands = false } = {}) {
+function askPlace(st: State, id: number, due, { not = null, anyHands = false } = {}) {
   const q = st.pawns[id];
   if (!q.alive || q.household === null) return 'gone';
   if (Number.isInteger(q.ask)) return 'held';
@@ -310,7 +310,7 @@ function askPlace(st: State, id, due, { not = null, anyHands = false } = {}) {
   return makePlace(st, id, best.holder, best.id, due, anyHands);
 }
 // Pawn `from` makes the place offer in household hhId to pawn `to`, due at `due` (at the round, or at once).
-function makePlace(st: State, from, to, hhId, due, anyHands = false) {
+function makePlace(st: State, from, to, hhId: number, due, anyHands = false) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',

@@ -30,7 +30,7 @@ const timberOf = (hh: Household) => (hh.timber > 1e-9 ? hh.timber : 0);
 // The timber lying as felled ('wood') or left ('leftTimber'); a building's timber on its way to its site is the building's, not cut.
 const CUTTABLE = ['wood', 'leftTimber'];
 // Whose a lying load is for household hid: its own, nobody's (its household gone), or another's (another household's, a village's).
-const titleFor = (st: State, l, hid) => {
+const titleFor = (st: State, l, hid: number) => {
   const o = l.owner;
   if (o.type !== 'household') return 'other';
   if (o.id === hid) return 'own';
@@ -39,7 +39,7 @@ const titleFor = (st: State, l, hid) => {
 };
 // The timber lying at `tile` that household hid may cut, its own first, then nobody's ({piles, n} in TRAVEL's loads), and the loads of
 // another's there.
-function cuttableAt(st: State, hid, tile) {
+function cuttableAt(st: State, hid: number, tile) {
   const own = [],
     nobody = [];
   let n = 0,
@@ -56,7 +56,7 @@ function cuttableAt(st: State, hid, tile) {
   return { piles: [...own, ...nobody], n: n > 1e-9 ? n : 0, other };
 }
 // The loads a fell task at `tile` of a plan of household hid's members has still to bring home (0 when there is none; the fell goal).
-const plannedLeft = (st: State, hid, tile) => {
+const plannedLeft = (st: State, hid: number, tile) => {
   for (const pp of plansIn(st, hid)) {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
     if (t) return (t.n || 1) - (t.got || 0);
@@ -409,7 +409,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
 // centre; a lone farm's village is its own, so the same rule); the household's farm takes the timber. Its trips home are counted on the
 // task by sim/steps (the event timberHome).
 const FELL_MAX = 20;
-const homeOf = (st: State, hid) => {
+const homeOf = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
@@ -424,7 +424,7 @@ const fell = {
       ? { n, got: 0 }
       : `cannot plan ${g.n} loads to fell (1 to ${FELL_MAX})`;
   },
-  at: (st: State, hid, tile) => {
+  at: (st: State, hid: number, tile) => {
     const f = homeOf(st, hid);
     if (!f || st.households[hid].dissolved || !st.villages[f.village]) return null;
     const t = taskAt(st, hid, 'fell', tile);
@@ -433,7 +433,7 @@ const fell = {
   none: () => 'the household has no farm to carry timber home to',
   why: (st: State, { f }, tile) => woodWhy(st, st.villages[f.village], tile),
   // the trips left, each a tree felled and its timber home, while trees stand there
-  steps: (st: State, hid, { tile, n, got }) =>
+  steps: (st: State, hid: number, { tile, n, got }) =>
     st.w.trees[tile] > 0 && got < n ? [{ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity }] : [],
   gone: (st: State, { tile, n, got }) => (got >= n ? 'home' : st.w.trees[tile] > 0 ? null : 'bare'),
   deadline: () => null,
@@ -448,7 +448,7 @@ const pileOf = (st: State, hh: Household) => {
   return { free, goal, short: free < goal };
 };
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
-const fellPlanned = (st: State, hid) =>
+const fellPlanned = (st: State, hid: number) =>
   plansIn(st, hid).some((pp) => pp.tasks.some((t) => t.key === undefined && t.kind === 'fell' && t.got < t.n));
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
@@ -478,7 +478,7 @@ const firewood = {
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
   // at the house; or at a tile where timber lies (`away`, VB-1931) that the household may cut, its own or nobody's (`others`: only
   // another's lies there), and at a tile planned so while the plan holds the task
-  at: (st: State, hid, tile, task) => {
+  at: (st: State, hid: number, tile, task) => {
     const f = homeOf(st, hid),
       hh = st.households[hid];
     if (!f || hh.dissolved) return null;
@@ -500,7 +500,7 @@ const firewood = {
     return null;
   },
   // the loads left to cut: the timber home that no building holds back (off the house, the timber lying there), ECON.woodPerTrip a load
-  steps: (st: State, hid, { hh, away }) => {
+  steps: (st: State, hid: number, { hh, away }) => {
     if (away !== undefined)
       return away > 0
         ? [{ kind: 'cutpile', hours: WOOD_HOURS.cut, n: Math.ceil(away / TRAVEL.load - 1e-9), from: -Infinity }]
@@ -517,10 +517,10 @@ const firewood = {
   },
   deadline: () => null,
   // what holds the cutting back: at the house, no timber home that no building holds back (its job is posted whatever the pile)
-  hold: (st: State, hid, where, y) => (y.kind === 'firewood' && !timberFree(st, where.hh) ? ['timber'] : null),
+  hold: (st: State, hid: number, where, y) => (y.kind === 'firewood' && !timberFree(st, where.hh) ? ['timber'] : null),
   // the plan asks its head at once for a cutting it would post but has not (timber to cut there; VB-1661: it waited up to three days
   // for the household's planning day, by its head's diligence, sim/plandays)
-  ask: (st: State, hid, task) => {
+  ask: (st: State, hid: number, task) => {
     const hh = st.households[hid],
       f = homeOf(st, hid);
     if (task && f && task.site !== f.house)
