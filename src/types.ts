@@ -181,9 +181,9 @@ export interface State {
   /** @state src/sim/lying.ts:24 */
   lyingSeq?: number;
   /** @state src/sim/lying.ts:25 */
-  lyingBy?: Map<any, any>;
+  lyingBy?: Map<string, LyingLoad[]>;
   /** @state src/sim/lying.ts:14 */
-  lying?: any[];
+  lying?: LyingLoad[];
   /** @state src/sim/relations.ts:459 */
   idlers?: any;
   /** @state src/sim/stories.ts:96 */
@@ -1920,3 +1920,48 @@ export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 
 // Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
 export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth'; id: number };
+// A load lying where it was put down (sim/lying, @state st.lying): its kind, amount, place and what its delivery reads of its task.
+export interface LyingLoad {
+  id: number;
+  kind: string;
+  n: number;
+  tile: number;
+  x: number;
+  y: number;
+  t: number;
+  owner: LyingOwner;
+  of: LyingOf;
+}
+// The owner of a lying load: the household or village it was carried for (a pile's title).
+export interface LyingOwner {
+  type: string;
+  id: number;
+}
+// What a lying load's delivery reads of its task (sim/lying): each key only where the task has it.
+export interface LyingOf {
+  src?: number;
+  cart?: string | { kind: string; built: number };
+  field?: { crop?: string; bin?: number };
+  meadow?: unknown;
+  farm?: number;
+  village?: number;
+  common?: boolean;
+  dest?: number;
+  step?: number | null;
+  from?: number;
+  parts?: Record<string, number>;
+  moving?: boolean;
+  good?: string;
+  kept?: boolean;
+  walk?: unknown;
+  crop?: string;
+  bin?: number;
+  goods?: EstateGoods;
+}
+// An estate's goods (sim/lying, sim/heirs): a good's amount, the cloth's grades by grade, or a good's lots.
+export type EstateGoods = Record<string, number | number[] | EstateLot[] | undefined>;
+export interface EstateLot {
+  n: number;
+  kind?: string;
+  until?: number;
+}
