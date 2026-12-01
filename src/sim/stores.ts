@@ -1,5 +1,5 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
-import type { Holder, Household, State, Store, Village } from '../types.ts';
+import type { Holder, Household, Pawn, State, Store, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -111,8 +111,35 @@ KINDS.push('dress'); // VB-363: a length of cloth taken for a person's dress (si
 KINDS.push('shear', 'spin', 'weave'); // VB-362: fleeces shorn at the fold (sim/byre), spun to yarn and woven to cloth (sim/textile)
 // The calendar year (as cal(hour).year) of the hour the clock is working through (sim/clock, st.tick): midnight's work belongs to the day it starts.
 const yearNow = (st: State) => Math.floor(st.tick / (YEAR * TICKS)) + 1;
+// What a holder is, as type tells it.
+type HolderKind = 'household' | 'village' | 'pawn';
+// Why a store moves: a reason of KINDS, or {kind, ...} with the reason's detail (a harvest's crop, cloth's grade).
+type Why = string | { kind: string; [detail: string]: any };
+// Grain by crop: {[crop]: rations}, a take's `into` or a put's parts.
+type Parts = Record<string, number>;
+// A plan that holds back goods (a standing plan or a project plan): its reservations and their reasons, by good.
+type Reserving = { reserved: Record<string, number>; reasons: Record<string, string> };
+// The fields of a household's store that hold one count of a good (field's answer, beside grain, the stores by kind and cloth).
+type CountField =
+  | 'meals'
+  | 'flour'
+  | 'wood'
+  | 'timber'
+  | 'peat'
+  | 'tar'
+  | 'shoes'
+  | 'hides'
+  | 'pots'
+  | 'salt'
+  | 'wool'
+  | 'yarn'
+  | 'iron'
+  | 'clay'
+  | 'bogOre'
+  | 'poles'
+  | 'rack';
 // Adds to the year's total; this year's totals are the last ones, so the search stops at the first earlier year.
-function fold(holder: Store, year: number, kind, good: string, n: number) {
+function fold(holder: Store, year: number, kind: string, good: string, n: number) {
   const T = holder.totals;
   for (let i = T.length - 1; i >= 0 && T[i].year === year; i--) {
     const x = T[i];
@@ -127,7 +154,7 @@ function fold(holder: Store, year: number, kind, good: string, n: number) {
 function amount(n: number) {
   if (!Number.isFinite(n) || n < 0) throw new Error(`stores: invalid amount ${n}`);
 }
-function type(holder: Holder) {
+function type(holder: Holder): HolderKind {
   if (!holder || ('dissolved' in holder && holder.dissolved)) throw new Error('stores: missing or dissolved holder');
   // A pawn is told by `given` (a person on record has it, no other holder does); anything else is refused.
   if ('farmstead' in holder) return 'household';
@@ -145,12 +172,19 @@ function householdOf(holder: Holder): Household {
   if (!('farmstead' in holder)) throw new Error('stores: only a household keeps ' + holder.id);
   return holder;
 }
-function villageEntry(v, entry) {
+function pawnOf(holder: Holder): Pawn {
+  if (!('given' in holder)) throw new Error('stores: only a pawn holds a stake');
+  return holder;
+}
+// What a count field holds (a pawn's stake, a household's store of a good), undefined where nothing was ever put.
+const countOf = (holder: Holder, k: CountField | 'stake') =>
+  k === 'stake' ? ('given' in holder ? holder.stake : undefined) : 'farmstead' in holder ? holder[k] : undefined;
+function villageEntry(v: Village, entry: Record<string, any>) {
   if (!v.ledger) v.ledger = [];
   v.ledger.push(entry);
 }
 // A movement of nothing is not recorded (VB-239): no ledger entry or yearly total moves 0.
-function record(st: State, holder: Holder, good: string, n: number, why, kind = type(holder)) {
+function record(st: State, holder: Holder, good: string, n: number, why: Why, kind = type(holder)) {
   amount(Math.abs(n));
   if (n === 0) return;
   if (good !== GRAIN && GOOD_CROP[good] !== undefined)
@@ -158,22 +192,25 @@ function record(st: State, holder: Holder, good: string, n: number, why, kind = 
   else if (good.indexOf('/') > 0) good = baseOf(good); // and a good of kinds whatever its kind (VB-733)
   const detail = typeof why === 'string' ? { kind: why } : why;
   if (!detail || !KINDS.includes(detail.kind)) throw new Error('stores: unknown reason');
-  const hh = 'given' in holder ? st.households[holder.household] : holder; // kind === 'pawn'
+  const hh = 'given' in holder ? (holder.household === null ? null : st.households[holder.household]) : holder; // kind === 'pawn'
   if ('farmstead' in holder) Yields.book(holder, good, n, detail); // kind === 'household' // the head's remembered yield of each source (VB-767)
   if (hh && kind !== 'pawn' && ROUTINE.includes(detail.kind)) fold(hh, yearNow(st), detail.kind, good, n);
   else if (hh) {
     const entry = { ...detail, t: st.t, n, good, ...(kind === 'pawn' ? { pawn: holder.id, stake: true } : {}) };
-    if (kind === 'village') villageEntry(holder, entry);
+    if (kind === 'village' && 'center' in holder) villageEntry(holder, entry);
     else {
       if (!hh.ledger) hh.ledger = [];
       hh.ledger.push(entry);
     }
   }
 }
-function field(holder: Holder, good: string, kind = type(holder)) {
-  if (isGrain(good)) return kind === 'pawn' ? 'stake' : GRAIN;
-  if (kind === 'household' && good === 'meals') return good;
-  if (kind === 'household' && good === 'flour') return good; // ground on the quern (VB-009, sim/quern)
+function field(
+  holder: Holder,
+  good: string,
+  kind = type(holder),
+): CountField | 'stake' | 'grain' | 'stone' | 'whetstones' | 'cloth' {
+  if (isGrain(good)) return kind === 'pawn' ? 'stake' : 'grain';
+  if (kind === 'household' && (good === 'meals' || good === 'flour')) return good; // flour ground on the quern (VB-009, sim/quern)
   if (kind === 'household' && good === 'wood') return good; // the woodpile (VB-328)
   if (kind === 'household' && good === 'timber') return good; // timber felled and carried home, not yet cut (VB-1653)
   if (kind === 'household' && (good === 'stone' || baseOf(good) === 'stone')) return 'stone'; // the stone heap (VB-332), by rock (VB-733)
@@ -213,37 +250,37 @@ function grainOf(holder: Store, crop?: string) {
   return n;
 }
 // Grain by crop as a take's `into` gave it, or as a constructor names it: an object of crops of CROPS, each a number >= 0.
-const partsOk = (parts) =>
+const partsOk = (parts: unknown): parts is Parts =>
   !!parts &&
   typeof parts === 'object' &&
-  Object.keys(parts).every((c) => CROP_GOOD[c] && parts[c] >= 0 && parts[c] < Infinity);
-const partsSum = (parts) => {
+  Object.entries(parts).every(([c, x]) => CROP_GOOD[c] && x >= 0 && x < Infinity);
+const partsSum = (parts: Parts) => {
   let n = 0;
   for (const c of CROP_LIST) if (parts[c] !== undefined) n += parts[c];
   return n;
 };
 // Explicit writes keep the ownership scan aware of every stored quantity.
-const setStake = (p, n: number) => {
+const setStake = (p: Pawn, n: number) => {
   p.stake = n;
 };
-const setHouseholdGrain = (hh, crop: string, n: number) => {
+const setHouseholdGrain = (hh: Household, crop: string, n: number) => {
   hh.grain[crop] = n;
 };
 const setVillageGrain = (v: Village, crop: string, n: number) => {
   v.grain[crop] = n;
 };
-const setGrain = (holder: Holder, crop: string, n: number) =>
+const setGrain = (holder: Store, crop: string, n: number) =>
   'center' in holder ? setVillageGrain(holder, crop, n) : setHouseholdGrain(holder, crop, n);
-const setPeat = (hh, n: number) => {
+const setPeat = (hh: Household, n: number) => {
   hh.peat = n;
 };
-const setWood = (hh, n: number) => {
+const setWood = (hh: Household, n: number) => {
   hh.wood = n;
 };
 // @state household.timber: loads of timber felled in the woods and carried home, not yet cut into firewood (VB-1653; sim/wood: put
 //   by the wood kind's trip, taken by the firewood kind's cutting at the house, ECON.woodPerTrip a trip, the woodpile's units);
 //   absent (none) until the household's first timber is home, and in a save from before
-const setTimber = (hh, n: number) => {
+const setTimber = (hh: Household, n: number) => {
   hh.timber = n;
 };
 // ---- a good by kind (VB-733; design.md, The metals and the stones: Kind in state; design.md, "A good, its material and its kind"): a store of a good
@@ -253,7 +290,7 @@ const setTimber = (hh, n: number) => {
 // and keeps the one with a use of its own). The ledger counts the good whatever its kind. Today the household's stone heap alone.
 // @state household.stone: {[rock]: loads >= 0}, rocks of the good 'stone' (sim/goods): the stone heap, a load of 25 stones (VB-332) by
 //   the rock it is of (VB-733); its sum, heldOf(hh, 'stone'), is what the foundation and the well read
-const setStone = (hh, kind, n: number, k = 'stone') => {
+const setStone = (hh: Household, kind: string, n: number, k = 'stone') => {
   if (k === 'stone') hh.stone[kind] = n;
   else hh.whetstones[kind] = n;
 };
@@ -261,7 +298,7 @@ const setStone = (hh, kind, n: number, k = 'stone') => {
 // @state household.whetstones: {[kind]: whole pieces >= 0}, the household's spare whetstones by kind (slate, sandstone); the one in use is
 //   household.whetstone (sim/whetstone)
 const NONE = Object.freeze({});
-const setWhet = (hh) => {
+const setWhet = (hh: Household) => {
   hh.whetstones = {};
 };
 const BY_KIND: Record<string, string> = { stone: 'stone', whetstones: 'whetstone' };
@@ -274,17 +311,18 @@ function heapsLoaded(st: State) {
 // grainOf. Allocates nothing.
 function heldOf(holder: Holder, good: string) {
   const k = field(holder, good);
-  if (k === 'cloth') return clothHeld(holder);
-  if (!BY_KIND[k]) return holder[k] || 0;
-  const store = holder[k] || NONE;
+  if (k === 'cloth') return clothHeld(householdOf(holder));
+  if (k === 'grain') return storeOf(holder).grain || 0; // read by grainOf, not here
+  if (k !== 'stone' && k !== 'whetstones') return countOf(holder, k) || 0;
+  const store: Record<string, number> = householdOf(holder)[k] || NONE;
   if (good !== BY_KIND[k]) return store[kindIn(good)] || 0;
   let n = 0;
   for (const kind in store) n += store[kind];
   return n;
 }
 // Takes up to n of a good with kinds: of its kind, or of any, the least worth first.
-function takeKinds(holder: Holder, good: string, n: number, k = 'stone') {
-  const store = holder[k] || NONE; // the one store by kind (field: 'stone' or 'whetstones')
+function takeKinds(holder: Household, good: string, n: number, k: 'stone' | 'whetstones' = 'stone') {
+  const store: Record<string, number> = holder[k] || NONE; // the one store by kind (field: 'stone' or 'whetstones')
   if (good !== BY_KIND[k]) {
     const kind = kindIn(good),
       got = Math.min(store[kind] || 0, n);
@@ -300,19 +338,19 @@ function takeKinds(holder: Holder, good: string, n: number, k = 'stone') {
   }
   return got;
 }
-const setMeals = (hh, n: number) => {
+const setMeals = (hh: Household, n: number) => {
   hh.meals = n;
 };
 // @state household.flour: rations of flour ground on the household's quern and not yet cooked (VB-009; sim/quern grinds, sim/pot cooks), 0 at the start
-const setFlour = (hh, n: number) => {
+const setFlour = (hh: Household, n: number) => {
   hh.flour = n;
 };
 // @state household.rack: rations of fresh fish laid by the drying rack, waiting to be split and hung (VB-300; sim/drying), 0 at the start
-const setRack = (hh, n: number) => {
+const setRack = (hh: Household, n: number) => {
   hh.rack = n;
 };
 // @state household.tar: barrels of tar held (VB-301; burnt at the household's pit and laid on its house or boat, sim/tar), whole numbers, 0 at the start
-const setTar = (hh, n: number) => {
+const setTar = (hh: Household, n: number) => {
   hh.tar = n;
 };
 // @state household.hides: hides held, whole numbers (VB-424; a kill gives one, sim/deer, and a slaughtered beast of the cattle one,
@@ -320,50 +358,51 @@ const setTar = (hh, n: number) => {
 // @state household.shoes: pairs of shoes by the wear left, in sim/leather's count (VB-911): put when cut (reason leather) and taken by wear
 //   (wear), moved with their wearers (carried; VB-1620); undefined for a household placed at the start until its first day's wear; 0 for one
 //   formed later (start)
-const setShoes = (hh, n: number) => {
+const setShoes = (hh: Household, n: number) => {
   hh.shoes = n;
 };
-const setHides = (hh, n: number) => {
+const setHides = (hh: Household, n: number) => {
   hh.hides = n;
 };
 // @state household.salt: measures of salt held (VB-700; boiled at a spring, sim/saltpan, and used up by the salting, sim/byre; a measure
 //   weighs a ration of load), undefined (none) until its first boiling
-const setSalt = (hh, n: number) => {
+const setSalt = (hh: Household, n: number) => {
   hh.salt = n;
 };
 // @state household.pots: pots held (VB-366; fired at the pit, sim/pottery; a quarter break a year), whole, undefined (none) until the first firing
-const setPots = (hh, n: number) => {
+const setPots = (hh: Household, n: number) => {
   hh.pots = n;
 };
 // @state household.iron: blooms of iron held (VB-701; smelted at the pit, sim/smelting, and used up a tenth at a time by the mending of
 //   the household's tools), undefined (none) until its first smelting
-const setIron = (hh, n: number) => {
+const setIron = (hh: Household, n: number) => {
   hh.iron = n;
 };
 // @state household.poles: fence poles held, whole numbers (VB-121: cut in the village's wood in winter and carried home, one used by a
 //   mending of the fence, sim/ironwork), undefined (none) until its first trip
-const setPoles = (hh, n: number) => {
+const setPoles = (hh: Household, n: number) => {
   hh.poles = n;
 };
 // @state household.wool: fleeces shorn and not yet spun, whole numbers (VB-144: shorn at the fold, sim/byre; spun, sim/textile), 0 at the start
-const setWool = (hh, n: number) => {
+const setWool = (hh: Household, n: number) => {
   hh.wool = n;
 };
 // @state household.yarn: skeins of yarn spun and not yet woven, whole numbers (VB-362, sim/textile), undefined (none) until the first spun
-const setYarn = (hh, n: number) => {
+const setYarn = (hh: Household, n: number) => {
   hh.yarn = n;
 };
 // @state household.cloth: lengths of woollen cloth by grade of workmanship, five whole counts in the order of sim/workmanship's grades
 //   (shoddy to masterwork; VB-362, VB-761: a length draws its grade at the weaving), undefined (none) until the first woven. A put names
 //   the grade in its reason ({kind, grade}; sound when none); a take spends the least worth first (custom's worth rises with the grade).
-const clothHeld = (hh) => (hh.cloth ? hh.cloth[0] + hh.cloth[1] + hh.cloth[2] + hh.cloth[3] + hh.cloth[4] : 0);
-function putCloth(hh, n: number, why) {
+const clothHeld = (hh: Household) =>
+  hh.cloth ? hh.cloth[0] + hh.cloth[1] + hh.cloth[2] + hh.cloth[3] + hh.cloth[4] : 0;
+function putCloth(hh: Household, n: number, why: Why) {
   const g = typeof why === 'object' && why.grade != null ? why.grade : 1;
   if (!(Number.isInteger(g) && g >= 0 && g < 5)) throw new Error('stores: cloth of no grade ' + g);
   if (!hh.cloth) hh.cloth = [0, 0, 0, 0, 0];
   hh.cloth[g] += n;
 }
-function takeCloth(hh, n: number) {
+function takeCloth(hh: Household, n: number) {
   let got = 0;
   for (let g = 0; g < 5 && got < n && hh.cloth; g++) {
     const x = Math.min(hh.cloth[g], n - got);
@@ -372,24 +411,25 @@ function takeCloth(hh, n: number) {
   }
   return got;
 }
-function set(holder: Holder, good: string, n: number, kind) {
-  if (kind === 'pawn') setStake(holder, n);
-  else if (good === 'wood') setWood(holder, n);
-  else if (good === 'timber') setTimber(holder, n);
-  else if (good === 'peat') setPeat(holder, n);
-  else if (good === 'fish') setRack(holder, n);
-  else if (good === 'tar') setTar(holder, n);
-  else if (good === 'shoes') setShoes(holder, n);
-  else if (good === 'hide') setHides(holder, n);
-  else if (good === 'wool') setWool(holder, n);
-  else if (good === 'yarn') setYarn(holder, n);
-  else if (good === 'salt') setSalt(holder, n);
-  else if (good === 'iron') setIron(holder, n);
-  else if (good === 'pot') setPots(holder, n);
-  else if (good === 'poles') setPoles(holder, n);
-  else if (DUG.includes(good)) setDug(holder, good, n);
-  else if (good === 'flour') setFlour(holder, n);
-  else setMeals(holder, n);
+function set(holder: Holder, good: string, n: number, kind: string) {
+  if (kind === 'pawn') return setStake(pawnOf(holder), n);
+  const hh = householdOf(holder); // field holds no other good of a village's
+  if (good === 'wood') setWood(hh, n);
+  else if (good === 'timber') setTimber(hh, n);
+  else if (good === 'peat') setPeat(hh, n);
+  else if (good === 'fish') setRack(hh, n);
+  else if (good === 'tar') setTar(hh, n);
+  else if (good === 'shoes') setShoes(hh, n);
+  else if (good === 'hide') setHides(hh, n);
+  else if (good === 'wool') setWool(hh, n);
+  else if (good === 'yarn') setYarn(hh, n);
+  else if (good === 'salt') setSalt(hh, n);
+  else if (good === 'iron') setIron(hh, n);
+  else if (good === 'pot') setPots(hh, n);
+  else if (good === 'poles') setPoles(hh, n);
+  else if (DUG.includes(good)) setDug(hh, good, n);
+  else if (good === 'flour') setFlour(hh, n);
+  else setMeals(hh, n);
 }
 // VB-249: a store crossing a target wakes its household's plan for a review (sim/plans reads and clears the flag, at most one such review
 // a day): the grain above the seed reserve running out or coming back, sheaves coming into an empty barn. The one call from the stores
@@ -413,13 +453,13 @@ on('planAsks', (st: State, { household }) => {
   const hh = household === null ? null : st.households[household];
   if (hh && !hh.dissolved) wake(st, hh);
 });
-function crossed(st: State, holder: Holder, kind, before) {
+function crossed(st: State, holder: Store, kind: HolderKind, before: number) {
   if (kind !== 'household' || !st.plans) return;
   const r = reserved(st, holder, GRAIN);
   if (before > r !== grainOf(holder) > r) wake(st, holder);
 }
 // Puts n of a good. Grain: 'grain/<crop>' into its crop; 'grain' by `parts` ({[crop]: n}, summing to n: a take's `into`); a stake: any crop.
-function put(st: State, holder: Holder, good: string, n: number, why, parts?) {
+function put(st: State, holder: Holder, good: string, n: number, why: Why, parts?: Parts) {
   amount(n);
   const kind = type(holder),
     k = field(holder, good, kind);
@@ -431,24 +471,25 @@ function put(st: State, holder: Holder, good: string, n: number, why, parts?) {
       before = grainOf(store);
     record(st, holder, good, n, why, kind);
     if (good !== GRAIN) setGrain(store, GOOD_CROP[good], (store.grain[GOOD_CROP[good]] || 0) + n);
-    else for (const c of CROP_LIST) if (parts[c] > 0) setGrain(store, c, (store.grain[c] || 0) + parts[c]);
-    crossed(st, holder, kind, before);
+    else if (parts) for (const c of CROP_LIST) if (parts[c] > 0) setGrain(store, c, (store.grain[c] || 0) + parts[c]);
+    crossed(st, store, kind, before);
     return n;
   }
-  if (BY_KIND[k]) {
-    const row = kindRow(BY_KIND[k], kindIn(good) || '');
+  if (k === 'stone' || k === 'whetstones') {
+    const row = kindRow(BY_KIND[k], kindIn(good) || ''),
+      hh = householdOf(holder);
     if (!row) throw new Error('stores: ' + BY_KIND[k] + ' is put by its ' + (k === 'stone' ? 'rock' : 'kind'));
     record(st, holder, good, n, why, kind);
-    if (k === 'whetstones' && !householdOf(holder).whetstones) setWhet(holder);
-    setStone(holder, row.kind, (holder[k][row.kind] || 0) + n, k);
+    if (k === 'whetstones' && !hh.whetstones) setWhet(hh);
+    setStone(hh, row.kind, (hh[k][row.kind] || 0) + n, k);
     return n;
   }
   if (k === 'cloth') {
     record(st, holder, good, n, why, kind);
-    putCloth(holder, n, why);
+    putCloth(householdOf(holder), n, why);
     return n;
   }
-  const before = holder[k] || 0;
+  const before = countOf(holder, k) || 0;
   record(st, holder, good, n, why, kind);
   set(holder, good, before + n, kind);
   return n;
@@ -457,41 +498,53 @@ function put(st: State, holder: Holder, good: string, n: number, why, parts?) {
 // held of it; `into`, when given, has the amounts by crop added (a pawn's stake gives STAKE_CROP).
 // `how` (a take of 'grain' only, VB-352): 'seedFirst' gives a field's seed of each crop above its reservation before the rest (a start in
 // life, settlers' provisions); 'seedLast' eats reserved seed the crop with most of it first, the last field's seed of each crop last of all.
-function take(st: State, holder: Holder, good: string, n: number, why, into?, how?) {
+function take(st: State, holder: Holder, good: string, n: number, why: Why, into?: Parts, how?: string) {
   amount(n);
   const kind = type(holder),
     k = field(holder, good, kind);
   if (k === GRAIN) return takeGrain(st, storeOf(holder), good, n, why, into, kind, false, undefined, how);
-  if (BY_KIND[k]) {
+  if (k === 'stone' || k === 'whetstones') {
     if (good !== BY_KIND[k] && !kindRow(BY_KIND[k], kindIn(good))) throw new Error('stores: unknown kind ' + good);
-    const got = takeKinds(holder, good, n, k);
+    const got = takeKinds(householdOf(holder), good, n, k);
     record(st, holder, good, -got, why, kind);
     if (got > 0) short(st, holder, kind, BY_KIND[k], heldOf(holder, BY_KIND[k]));
     return got;
   }
   if (k === 'cloth') {
-    const got = takeCloth(holder, n);
+    const got = takeCloth(householdOf(holder), n);
     record(st, holder, good, -got, why, kind);
     return got;
   }
-  const before = holder[k] || 0,
+  const before = countOf(holder, k) || 0,
     got = Math.min(before, n);
   record(st, holder, good, -got, why, kind);
   set(holder, good, before - got, kind);
-  if (got > 0) short(st, holder, kind, good, holder[k]);
+  const after = countOf(holder, k);
+  if (got > 0) short(st, holder, kind, good, after);
   // a woodpile that falls under the low mark wakes the head (VB-466: the day is allotted anew, and a hand may be called to the woods)
-  if (kind === 'household' && good === 'wood' && before >= WOOD_LOW && holder[k] < WOOD_LOW) wake(st, holder);
+  if (kind === 'household' && good === 'wood' && before >= WOOD_LOW && (after ?? Infinity) < WOOD_LOW) wake(st, holder);
   if (into && k === 'stake') into[STAKE_CROP] = (into[STAKE_CROP] || 0) + got;
   return got;
 }
 // Takes up to n of a household's unreserved grain, whatever its crop (the cook, the meal, the brewer): by what each crop holds above its reservation.
 // `skip`: a crop left out (the pot's grain is not its pulses, VB-349).
-function takeSpare(st: State, hh: Household, n: number, why, into?, skip?) {
+function takeSpare(st: State, hh: Household, n: number, why: Why, into?: Parts, skip?: string) {
   amount(n);
   if (type(hh) !== 'household') throw new Error("stores: spare grain is a household's");
   return takeGrain(st, hh, GRAIN, n, why, into, 'household', true, skip);
 }
-function takeGrain(st: State, holder: Store, good: string, n: number, why: string, into, kind, spare, skip, how?) {
+function takeGrain(
+  st: State,
+  holder: Store,
+  good: string,
+  n: number,
+  why: Why,
+  into: Parts | undefined,
+  kind: HolderKind,
+  spare: boolean,
+  skip?: string,
+  how?: string,
+) {
   const before = grainOf(holder);
   let got;
   if (good !== GRAIN) {
@@ -512,13 +565,13 @@ function takeGrain(st: State, holder: Store, good: string, n: number, why: strin
   return got;
 }
 // A crop's weight in a take of 'grain': what is held of it, or what is held above its reservation.
-const weight = (st: State, holder: Store, c, spare, skip) => {
+const weight = (st: State, holder: Store, c: string, spare: boolean, skip?: string) => {
   const x = c === skip ? 0 : holder.grain[c] || 0; // a crop not held is not asked for its reservation
   return spare && x > 0 ? Math.max(0, x - reserved(st, holder, CROP_GOOD[c])) : x;
 };
 // Takes n (at most what is held) from the crops by their weights; the last crop with weight takes what is left, so that one crop gives
 // exactly n, and what the weights could not place is taken from the crops in order. Allocates nothing but `into`.
-function split(st: State, holder: Store, n: number, spare, into, skip?) {
+function split(st: State, holder: Store, n: number, spare: boolean, into?: Parts, skip?: string) {
   let total = 0,
     last = -1;
   for (let i = 0; i < CROP_LIST.length; i++) {
@@ -545,7 +598,7 @@ function split(st: State, holder: Store, n: number, spare, into, skip?) {
   }
 }
 // A field's seed of each crop held above its reservation, in the order of CROP_LIST, up to n; the rest by the crops' weights.
-function seedFirst(st: State, holder: Store, n: number, into) {
+function seedFirst(st: State, holder: Store, n: number, into?: Parts) {
   let left = n;
   for (const c of CROP_LIST) {
     const x = holder.grain[c] || 0;
@@ -553,7 +606,7 @@ function seedFirst(st: State, holder: Store, n: number, into) {
       left -= takeCrop(
         holder,
         c,
-        Math.min(left, CROPS[c].seed, Math.max(0, x - reserved(st, holder, CROP_GOOD[c]))),
+        Math.min(left, CROPS[c].seed ?? 0, Math.max(0, x - reserved(st, holder, CROP_GOOD[c]))), // a grain's crop has seed
         into,
       );
   }
@@ -561,7 +614,7 @@ function seedFirst(st: State, holder: Store, n: number, into) {
 }
 // Seed eaten in hunger: first what each crop holds above its last field's seed, the crop with most of it first, then the last fields' seed,
 // the crop with most first.
-function seedLast(holder: Store, n: number, into) {
+function seedLast(holder: Store, n: number, into?: Parts) {
   let left = n;
   for (const keep of [true, false]) {
     const order = CROP_LIST.filter((c) => holder.grain[c] > 0).sort(
@@ -570,9 +623,9 @@ function seedLast(holder: Store, n: number, into) {
     for (const c of order) if (left > 0) left -= takeCrop(holder, c, Math.min(left, over(holder, c, keep)), into);
   }
 }
-const over = (holder: Store, c, keep) =>
-  (holder.grain[c] || 0) - (keep ? Math.min(holder.grain[c] || 0, CROPS[c].seed) : 0);
-function takeCrop(holder: Store, c, k, into) {
+const over = (holder: Store, c: string, keep: boolean) =>
+  (holder.grain[c] || 0) - (keep ? Math.min(holder.grain[c] || 0, CROPS[c].seed ?? 0) : 0);
+function takeCrop(holder: Store, c: string, k: number, into?: Parts) {
   if (k > 0) {
     setGrain(holder, c, holder.grain[c] - k);
     if (into) into[c] = (into[c] || 0) + k;
@@ -580,7 +633,7 @@ function takeCrop(holder: Store, c, k, into) {
   return k;
 }
 // Moves up to n of a good between holders; grain keeps its crops (in the proportion the giver holds them, for 'grain').
-function move(st: State, from: Holder, to: Holder, good: string, n: number, why) {
+function move(st: State, from: Holder, to: Holder, good: string, n: number, why: Why) {
   amount(n);
   field(from, good);
   field(to, good);
@@ -590,9 +643,9 @@ function move(st: State, from: Holder, to: Holder, good: string, n: number, why)
   return got;
 }
 // Meals, in rations, from n units of a food (VB-259): its worth in FOODS. The one place a food becomes meals.
-const mealsFrom = (food, n: number) => n * FOODS[food].worth;
+const mealsFrom = (food: string, n: number) => n * FOODS[food].worth;
 // The cook takes up to n of a food from the household's store and makes meals of what it got (today: grain, 1 to 1).
-function cook(st: State, hh: Household, food, n: number) {
+function cook(st: State, hh: Household, food: string, n: number) {
   const got = food === GRAIN ? takeSpare(st, hh, n, 'cooking') : take(st, hh, food, n, 'cooking');
   put(st, hh, 'meals', mealsFrom(food, got), 'cooking');
 }
@@ -607,7 +660,7 @@ function dry(st: State, hh: Household) {
   return n;
 }
 // The cook takes up to n rations of a larder food (dried fish), the lots that spoil first first, and makes meals of it, 1 to 1.
-function cookLarder(st: State, hh: Household, kind, n: number) {
+function cookLarder(st: State, hh: Household, kind: string | undefined, n: number) {
   amount(n);
   if (kind === undefined) return 0;
   const got = takeFood(st, hh, n, Infinity, kind);
@@ -654,7 +707,7 @@ function thresh(st: State, hh: Household) {
 // ---- dug goods (VB-359; sim/dig): whole loads of clay and bog iron ore in a household's store, nothing using them until slice 6 ----
 // @state household.clay, household.bogOre: loads of clay and of bog iron ore dug and held (sim/dig), whole numbers, 0 at the start
 const DUG = ['clay', 'bogOre'];
-function setDug(hh, good: string, n: number) {
+function setDug(hh: Household, good: string, n: number) {
   if (good === 'clay') hh.clay = n;
   else hh.bogOre = n;
 }
@@ -676,17 +729,17 @@ function dug(st: State, hh: Household, good: string, n: number) {
   if (good === 'peat') {
     hh.peatCut = { key: seasonKey(st), n: peatCut(st, hh) + n };
     hh.peat = (hh.peat || 0) + n;
-  } else setDug(hh, good, (hh[good] || 0) + n);
+  } else setDug(hh, good, ((good === 'clay' ? hh.clay : hh.bogOre) || 0) + n); // DUG
   return n;
 }
 // Only a newly constructed household, before its members move in. Constructor supplies are replaced, not consumed. grain: by crop (a
 // take's `into`).
 // The shoes of a dissolved household pass to another by hand: its ledger is shut, no movement can reach it (VB-1620).
-function passShoes(from, hh: Household, n: number) {
+function passShoes(from: Household, hh: Household, n: number) {
   setShoes(from, (from.shoes || 0) - n);
   setShoes(hh, (hh.shoes || 0) + n);
 }
-function start(st: State, hh: Household, grain, meals = 0) {
+function start(st: State, hh: Household, grain: Parts, meals = 0) {
   if (!partsOk(grain)) throw new Error("stores: a start's grain is by crop");
   amount(meals);
   type(hh);
@@ -714,10 +767,11 @@ function villageDay(st: State) {
 // ledger was emptied when it dissolved (close).
 function prune(st: State) {
   const keep = yearNow(st) - 3,
-    recent = (e) => st.t - e.t < YEAR * 3,
-    kept = (x) => x.year >= keep;
-  VB.count.storeWalk += st.liveHouseholds.length + st.villages.length;
-  for (const id of st.liveHouseholds) {
+    recent = (e: { t: number }) => st.t - e.t < YEAR * 3,
+    kept = (x: { year: number }) => x.year >= keep,
+    live = st.liveHouseholds || []; // rebuilt at seed and load
+  VB.count.storeWalk += live.length + st.villages.length;
+  for (const id of live) {
     const hh = st.households[id];
     VB.count.storeWalk += hh.ledger.length + hh.totals.length;
     hh.ledger = hh.ledger.filter(recent);
@@ -739,7 +793,7 @@ function close(st: State, hh: Household) {
   hh.poured = [];
 }
 // The sum of a holder's totals of one routine kind in a calendar year (its entries are read from the ledger as before).
-function yearSum(holder: Store, kind, year: number) {
+function yearSum(holder: Store, kind: string, year: number) {
   let n = 0;
   for (const x of holder.totals) if (x.year === year && x.kind === kind) n += x.n;
   return n;
@@ -777,7 +831,7 @@ function spoilAle(st: State, hh: Household) {
 // ---- the lots of a household that dies out (VB-1697, sim/heirs): its larder's and its ale's, taken out whole and put into the farm's
 // next household as they are, each keeping its date ----
 // Takes every lot out, booked with `why`: {larder: [{kind, n, until}], ale: [{n, until}]}, empty lists when it holds none.
-function estateLots(st: State, hh: Household, why) {
+function estateLots(st: State, hh: Household, why: Why) {
   const larder = hh.larder.filter((l) => l.n > 1e-9).map((l) => ({ ...l })),
     ale = hh.ale.filter((l) => l.n > 0).map((l) => ({ ...l }));
   for (const kind of new Set(larder.map((l) => l.kind))) record(st, hh, kind, -takeAll(hh, kind), why);
@@ -787,7 +841,7 @@ function estateLots(st: State, hh: Household, why) {
 }
 // Puts the lots of estateLots into household hh, booked with `why`: a lot already past its date is put in to spoil at the day's turn.
 // Barrels are whole: a lot the frost has worn keeps its whole barrels.
-function putLots(st: State, hh: Household, { larder, ale }, why) {
+function putLots(st: State, hh: Household, { larder, ale }: ReturnType<typeof estateLots>, why: Why) {
   for (const l of larder || []) {
     if (!(l.n > 1e-9)) continue;
     record(st, hh, l.kind, l.n, why);
@@ -840,7 +894,7 @@ const RESERVE = ['seed', 'field', 'build'],
 // fields as they are sown (sim/hunger). Stored counts lag a sowing or a stage change by up to an hour, and the readers of the seed
 // (the cook, the meal, help, deals, provisions, the means to marry) read it within the hour, so the count is read where it is wanted.
 const FOLLOWS: Record<string, (...a: any[]) => number> = {};
-function follow(why: string, count) {
+function follow(why: string, count: (typeof FOLLOWS)[string]) {
   if (!RESERVE.includes(why) || FOLLOWS[why]) throw new Error(`stores: cannot follow ${why}`);
   FOLLOWS[why] = count;
 }
@@ -849,18 +903,19 @@ function reason(why: string) {
 }
 // The plans of a holder's that a reservation is kept on: its standing plan (sim/plans; a pawn has none) and its project plans (sim/projects,
 // st.plans.projects: a list per holder, none for most).
-const planFor = (st: State, holder, kind = type(holder)) =>
+const planFor = (st: State, holder: Holder, kind = type(holder)): Reserving | undefined =>
   kind === 'household'
     ? st.plans.households.get(holder.id)
     : kind === 'village'
       ? st.plans.villages.get(holder.id)
       : undefined;
-const projectsFor = (st: State, holder, kind = type(holder)) => Projects.projectsOf(st, kind, holder.id);
-const isPlanOf = (st: State, holder: Holder, plan) =>
+const projectsFor = (st: State, holder: Holder, kind = type(holder)): Reserving[] =>
+  Projects.projectsOf(st, kind, holder.id);
+const isPlanOf = (st: State, holder: Holder, plan: Reserving) =>
   plan === planFor(st, holder) || projectsFor(st, holder).includes(plan);
 // A plan holds back n of a good. A `build` reservation is refused (false) beyond the holder's free stock, so that two plans do not count
 // on the same timber; the others are not checked. True when made.
-function reserve(st: State, holder: Holder, plan, good: string, n: number, why: string) {
+function reserve(st: State, holder: Holder, plan: Reserving, good: string, n: number, why: string) {
   amount(n);
   reason(why);
   const k = field(holder, good);
@@ -876,14 +931,14 @@ function reserve(st: State, holder: Holder, plan, good: string, n: number, why: 
   plan.reasons[good] = why;
   return true;
 }
-function release(st: State, holder: Holder, plan, good: string, why: string) {
+function release(st: State, holder: Holder, plan: Reserving, good: string, why: string) {
   reason(why);
   if (!isPlanOf(st, holder, plan) || plan.reasons[good] !== why) throw new Error('stores: no such reservation');
   delete plan.reserved[good];
   delete plan.reasons[good];
 }
 // Every reservation of a plan that ends (sim/projects: done, or dropped; its holder may be gone, so it is not asked).
-function releaseAll(plan) {
+function releaseAll(plan: Reserving) {
   for (const good of Object.keys(plan.reasons)) {
     delete plan.reserved[good];
     delete plan.reasons[good];
@@ -891,7 +946,7 @@ function releaseAll(plan) {
 }
 // What the holder's plans hold back of a good; a following reservation counted now. Grain is reserved by crop ('grain/<crop>', VB-347):
 // 'grain' reads the sum of its crops'. Allocates nothing (the review reads it hourly).
-const counts = (key, good: string) => key === good || (good === GRAIN && GOOD_CROP[key] !== undefined);
+const counts = (key: string, good: string) => key === good || (good === GRAIN && GOOD_CROP[key] !== undefined);
 function reserved(st: State, holder: Holder, good: string) {
   if (!st.plans) return 0;
   const kind = type(holder),
@@ -910,12 +965,12 @@ function reserved(st: State, holder: Holder, good: string) {
 }
 // After a take: a holder whose stock of a good fell below what its project plans' steps will spend has those plans reviewed at once
 // (design.md section 7, Reservations): sim/plans hears it. The one call from the stores to the project plans is this event.
-function short(st: State, holder: Holder, kind, good: string, left) {
+function short(st: State, holder: Holder, kind: HolderKind, good: string, left: number | undefined) {
   const list = projectsFor(st, holder, kind);
   if (!list.length) return;
   let n = 0;
   for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
-  if (left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
+  if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
 const X_PAGE = ['grainOf'];
