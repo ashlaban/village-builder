@@ -1300,7 +1300,7 @@ export interface HouseholdPlan extends PlanBase {
   weighed: Record<string, number> | null;
   grants: any;
   placed: any;
-  want: any;
+  want: CowWant | null;
   aim: any;
   chosen: any;
 }
@@ -1424,6 +1424,15 @@ export interface ProjectPlan {
   booth?: number; // a staked booth's (sim/building): the id it will stand under, its tile, whom its maker lets in
   tile?: number;
   guests?: number[];
+}
+/** A side of a goods offer (sim/offers refOf): a household, or a village's store. */
+export type OfferSide = { household: number } | { village: number };
+/** A household's want of a cow (sim/exchange, VB-390): the household that gives it, the animal and how, each null while none is found. */
+export interface CowWant {
+  what: 'cow';
+  from: number | null;
+  kind: 'heifer' | 'cow' | null;
+  by: 'kin' | 'deal' | null;
 }
 /** A party to an obligation: a household, a village or a pawn (sim/obligations). */
 export interface PartyRef {
@@ -1578,7 +1587,7 @@ export interface Offer {
   // a help offer's household (sim/help), read by sim/levies
   household?: number;
   /** a gift's or a loan's parties, {from, to} as refs (sim/exchange, sim/loans: their basis's check) */
-  parties?: { from: any; to: any };
+  parties?: { from: OfferSide; to: OfferSide };
   /** a place's (sim/places): one who leaves whatever the hands at home; one for help */
   anyHands?: boolean;
   help?: boolean;
