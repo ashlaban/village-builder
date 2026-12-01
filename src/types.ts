@@ -1139,6 +1139,11 @@ export interface Offer {
   courted?: any;
   // a help offer's household (sim/help), read by sim/levies
   household?: number;
+  /** a gift's or a loan's parties, {from, to} as refs (sim/exchange, sim/loans: their basis's check) */
+  parties?: { from: any; to: any };
+  /** a place's (sim/places): one who leaves whatever the hands at home; one for help */
+  anyHands?: boolean;
+  help?: boolean;
 }
 
 // A holder of stores (sim/stores; VB-237, VB-383): a pawn, a household or a village. sim/stores tells them apart by a field only

@@ -42,7 +42,7 @@ const isHousehold = (x): x is Household => 'farmstead' in x;
 const nameOf = (st: State, x) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
 const villageOf = (st: State, hh) => st.farmsteads[hh.farmstead].village;
 // The end of autumn after hour t, when the harvest is threshed: a loan's due
-const harvestAfter = (t) => {
+const harvestAfter = (t: number) => {
   const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY;
   return end > t ? end : end + YEAR;
 };
@@ -95,7 +95,7 @@ function lends(st: State, from, by, to, n, seed = false) {
 // ---- a seed loan (VB-1973; design.md, Loans of seed; Kim, 28 Nov: borrowed as a grain loan, kept for the sowing, repaid in grain at
 // the end of autumn) ----
 // The hour a crop's sowing window [season, first, last] next closes after hour t, and its asking from the start of the season before
-function windowOf(t, sow) {
+function windowOf(t: number, sow) {
   const [s, , last] = sow,
     close = (Math.floor(t / YEAR) * YEAR_DAYS + s * SEASON_DAYS + last + 1) * DAY,
     end = close > t ? close : close + YEAR;
