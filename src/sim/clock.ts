@@ -5,7 +5,6 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { issue, register } from './commands.ts';
-import { next as rnd } from './rng.ts';
 import { refreshRoutes, costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
 import { trustOf } from './ownership.ts';
@@ -327,16 +326,6 @@ const CALENDAR = [
     note: 'booths unkept rot away (VB-784)',
     run: (st: State) => M_sim_building.rotBooths(st),
   },
-  {
-    every: 'day',
-    owner: 'sim/clock',
-    note: 'fences decay',
-    run: (st: State, c: Cal) => {
-      const decay = st.ECON.fenceDecay[c.season];
-      for (const v of st.villages) for (const s of v.fence) decayFence(st, s, decay);
-      for (const f of st.farmsteads) for (const s of f.fence || []) decayFence(st, s, decay);
-    },
-  },
   // ---- the animals ----
   {
     every: 'day',
@@ -657,11 +646,6 @@ const CALENDAR = [
     run: (st: State, c: Cal, n: number) => roundPhase(st, n - 12 * TICKS, d),
   })),
 ];
-function decayFence(st: State, s, decay: number) {
-  const before = s.cond;
-  s.cond = Math.max(0, s.cond - decay * (0.5 + rnd(st.rng.fences)));
-  if (before >= 0.45 !== s.cond >= 0.45) s.dirty = true;
-}
 // The year begins; the spring's forecast is gone (Kim, 11 Nov): its weather is named as each season begins (sim/weather).
 function newYear(st: State, c: Cal) {
   log(st, `Year ${c.year} begins.`, { kind: 'year', n: c.year });

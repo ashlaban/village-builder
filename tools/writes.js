@@ -135,7 +135,7 @@ const HINTS = {
   'sim/claims': { c: 'claim', r: 'local' },
   'sim/trust': { t: 'st.trusts' },
   'sim/offers': { o: 'st.offers' },
-  'sim/clock': { s: 'fence' },
+  'sim/belongings': { s: 'fence' }, // a fence stretch (VB-2137: its wear and mending)
   'sim/meadows': { m: 'farmstead.meadows[]' },
   'sim/births': { m: 'pawn' },
   'sim/commands': { q: 'pawn' },

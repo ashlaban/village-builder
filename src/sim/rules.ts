@@ -60,7 +60,6 @@ const ECON = {
   woodUse: [0.35, 0.3, 0.5, 1.6],
   startGrain: 180,
   startWood: 16,
-  fenceDecay: [0.012, 0.01, 0.014, 0.03],
   fenceMendBelow: 0.65,
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
   // the rest; the FAO puts losses in traditional stores at about 5% a year, and up to 20% where rats are many

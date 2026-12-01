@@ -63,6 +63,7 @@ import * as M_sim_courting from './courting.ts';
 import { initCulture } from './society.ts';
 import * as M_sim_settle from './settle.ts';
 import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.ts';
+import { seedFences } from './belongings.ts';
 
 // A scenario's kit while its people are made (sim/records person, marry, makeHousehold): the stream, the names drawn, the pawns and unions.
 type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] };
@@ -873,10 +874,15 @@ function makeState(
     if (e.kind === 'born' && st.pawns[e.pawn].died === null) st.pawns[e.pawn].events.unshift(i);
   });
   M_sim_records.nameAll(st); // VB-1693: every dependant in the charge of a named minder
-  seedByres(st); // VB-1665: every farm that stands at seeding has its byre
-  seedStorehouses(st); // VB-1898: and its storehouse and its barn
-  seedBarns(st);
+  seedBuilt(st);
   return st;
+}
+// What stands at seeding: every farm's byre (VB-1665), storehouse and barn (VB-1898); the fences wear from the start (VB-2137).
+function seedBuilt(st: State) {
+  seedByres(st);
+  seedStorehouses(st);
+  seedBarns(st);
+  seedFences(st);
 }
 
 // The scenarios' crops (VB-353; design.md, Crops and rotations, The scenarios' crops): each village is given the rotation its preset names,

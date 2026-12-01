@@ -47,7 +47,7 @@
  "src/sim/strip.ts:taskStop": 65,
  "src/sim/scenarios.ts:seedManual": 81,
  "src/sim/scenarios.ts:seedHeirs": 150,
- "src/sim/scenarios.ts:makeState": 245,
+ "src/sim/scenarios.ts:makeState": 243,
  "src/sim/saves.ts:encode": 130,
  "src/sim/saves.ts:encode.enc": 89,
  "src/sim/saves.ts:decode": 63,

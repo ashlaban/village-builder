@@ -177,7 +177,9 @@ function showVillage(id) {
     lived = farms.filter((f) => f.household !== null);
   const people = lived.reduce((n, f) => n + st.households[f.household].members.length, 0),
     empty = farms.length - lived.length;
-  const worst = v.fence.length ? Math.min(...v.fence.map((fence) => fence.cond)) : 1;
+  const worst = v.fence.length
+    ? Math.min(...v.fence.map((fence) => VB['sim/belongings'].fenceCondition(st, fence)))
+    : 1;
   const mother = v.founded ? st.villages[v.founded.from] : null;
   // what the People sheet's fold of the commons told (VB-664: a village is told of on its card): who waits to move out, the plots
   // cleared for them, its daughters, and the village's own work

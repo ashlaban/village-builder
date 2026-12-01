@@ -16,6 +16,7 @@ import { tieOf } from './ties.ts';
 import { remember } from './relations.ts';
 import * as Ob from './obligations.ts';
 import * as M_sim_ironwork from './ironwork.ts';
+import { fenceCondition, keepFence } from './belongings.ts';
 // by its alderman (callWorkday, VB-673) at least OUTER.notice days ahead, its levy's lots laid for that one date (VB-1768); on spring's
 // first day the village closes its fence together and on summer's second clears scrub at its wood's edge, every adult at one priority;
 // at the day's end those who turned out gain standing for the year, a household levied that stayed away breaches (goodwill its head owes
@@ -94,7 +95,7 @@ function edgeOf(st: State, v: Village) {
   return best;
 }
 // The fence's stretches the day mends.
-const worn = (v: Village) => v.fence.filter((s) => s.cond < WORKDAY.fenceBelow);
+const worn = (st: State, v: Village) => v.fence.filter((s) => fenceCondition(st, s) < WORKDAY.fenceBelow);
 // Whether the work day of date c was called (callWorkday).
 const called = (v: Village, c) => !!v.workday && v.workday.day === c.day;
 // The work day of village v called (sim/routines callWorkday): game day `day`, standing for the custom's day `of`.
@@ -106,7 +107,7 @@ const isDay = (st: State, c: Cal) => st.villages.some((v) => called(v, c));
 // The work of a work day of `what` in village v, in hours: the fence's worn stretches (WORKDAY.fenceHours each), or the commons'
 // clearing (WORKDAY.clearHours an adult of the village; none with no wood's edge).
 function workOf(st: State, v: Village, what: string | number) {
-  if (what === 'fence') return worn(v).length * WORKDAY.fenceHours;
+  if (what === 'fence') return worn(st, v).length * WORKDAY.fenceHours;
   if (edgeOf(st, v) < 0) return 0;
   let n = 0;
   for (const x of households(st, v)) n += x.adults.length;
@@ -121,7 +122,7 @@ function workdayWork(st: State, v: Village, at: number, c: Cal, post) {
   const what = v.workday.what;
   const own = VILLAGE(v);
   if (what === 'fence') {
-    for (const s of worn(v))
+    for (const s of worn(st, v))
       post(`workfence:v${v.id}.${s.id}`, s.tile, { stretch: s, village: v.id }, 'workfence', own);
     return;
   }
@@ -165,7 +166,7 @@ function judge(st: State, v: Village, c: Cal) {
   let total = 0;
   for (const id in rec.hoursOf) total += rec.hoursOf[id];
   const share = Math.min(WORKDAY.hours, total / Math.max(1, adults)),
-    done = rec.what === 'fence' ? worn(v).length === 0 : rec.cleared,
+    done = rec.what === 'fence' ? worn(st, v).length === 0 : rec.cleared,
     lots = new Map();
   for (const o of Ob.due(st, { kind: 'village', id: v.id }, 'creditor', 'days'))
     if (o.source === 'routine' && o.terms.names === 'together' && o.window && o.window[0] === c.day)
@@ -248,8 +249,7 @@ const KINDS: Record<string, JobKind> = {
     worked,
     // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
     done: (st: State, j: Job, hh: Household, c: Cal, aid) => {
-      j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
-      j.stretch.dirty = true;
+      keepFence(st, j.stretch, M_sim_ironwork.mendTo(st, st.agents[aid], fenceCondition(st, j.stretch)));
     },
     available: workdayWork,
   },

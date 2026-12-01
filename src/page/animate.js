@@ -368,11 +368,14 @@ function updateSettlement(dt) {
     }
   }
   refreshSeason();
-  for (const f of fences)
-    if (f.s.dirty) {
-      drawFence(f.g, f.s);
-      f.s.dirty = false;
+  // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it)
+  for (const f of fences) {
+    const broken = VB['sim/belongings'].fenceCondition(st, f.s) < 0.45;
+    if (broken !== f.broken) {
+      f.broken = broken;
+      drawFence(f.g, f.s, broken);
     }
+  }
   const c = Sim.cal(st.t),
     show = cam.z > 0.28,
     winter = c.season === 3;

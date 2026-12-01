@@ -1,4 +1,6 @@
 // @sys sim/belongings [kernel]: the belongings' table (VB-2136; design.md, Goods, production and animals: Belongings): every kind of
+import type { State } from '../types.ts';
+import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
 // thing a pawn or a body owns, apart from food, materials, land and animals, as one row: its group, its owner's tier, whether it is fixed
 // (goes with the land) or movable (goes with the people), where the state keeps it, and how it wears and is mended; and the one wear
@@ -119,11 +121,11 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     owner: 'body',
     fixed: true,
     at: ['farmstead.fence', 'village.fence'],
-    years: null,
+    years: 1.25,
     uses: null,
     mend: 0.65,
     graded: false,
-    from: 'sim/clock decayFence (a random daily loss, faster in winter), sim/rules fenceMendBelow',
+    from: "read by fenceCondition here: a stretch's cond at condAt, worn in a line (the old daily random loss's mean); sim/rules fenceMendBelow",
   }),
   drain: row({
     group: 'way',
@@ -337,4 +339,24 @@ function wearOf(kind: string, variant?: string) {
 // The row of belonging `kind`, or null.
 const belongingOf = (kind: string) => (Object.hasOwn(BELONGINGS, kind) ? BELONGINGS[kind] : null);
 
-export { BELONGINGS, belongingOf, worn, wearOf };
+// A fence stretch's condition now (VB-2137, part 1b: the one wear model; no daily pass): its `cond` at game hour `condAt`, worn in a line
+// over the fence row's years. Its mender writes both (keepFence).
+const fenceCondition = (st: State, s: { cond: number; condAt: number }) =>
+  worn(s.cond, s.condAt, st.t, 1 / wearOf('fence'));
+// A stretch's condition set to `cond` now: by its mender (sim/building, sim/workdays) or its layer (sim/layout).
+function keepFence(st: State, s: { cond: number; condAt: number }, cond: number) {
+  s.cond = cond;
+  s.condAt = st.t;
+}
+// At seeding: each stretch keeps the condition it was laid with (sim/layout, before there was a clock), from the start on.
+function seedFences(st: State) {
+  for (const v of st.villages) for (const s of v.fence) s.condAt = st.t;
+  for (const f of st.farmsteads) for (const s of f.fence || []) s.condAt = st.t;
+}
+// A save from before VB-2137 part 1b: each stretch's condition as saved, from the load on.
+VB.migration(145, (st: State) => {
+  for (const v of st.villages) for (const s of v.fence) if (s.condAt === undefined) s.condAt = st.t;
+  for (const f of st.farmsteads) for (const s of f.fence || []) if (s.condAt === undefined) s.condAt = st.t;
+});
+
+export { BELONGINGS, belongingOf, worn, wearOf, fenceCondition, keepFence, seedFences };
