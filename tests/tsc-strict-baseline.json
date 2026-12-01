@@ -57,7 +57,6 @@
  "src/sim/drinking.ts": 7,
  "src/sim/droving.ts": 40,
  "src/sim/drying.ts": 10,
- "src/sim/due.ts": 29,
  "src/sim/eligibility.ts": 3,
  "src/sim/encounters.ts": 43,
  "src/sim/enforcement.ts": 43,

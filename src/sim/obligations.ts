@@ -122,6 +122,7 @@ const NONE: never[] = [];
 const dueOf = (id: number, st: State) => st.obligations[id].due,
   idOf = (id: number) => id;
 function enqueue(st: State, o: Obligation) {
+  if (!st.obligationsDue) throw new Error('obligation queued before the first was made'); // create makes it
   Due.insert(st.obligationsDue, o.id, o.due, o.id, dueOf, idOf, st);
 }
 function dequeue(st: State, o: Obligation) {

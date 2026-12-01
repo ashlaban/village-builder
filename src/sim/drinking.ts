@@ -149,6 +149,7 @@ VB.counter(
 // whatever it does, a task rank never interrupts as well, and goes to drink (the verb, which names why not: then it waits for its
 // next day's end). One carrying a load home, at an occasion or under the player's command is asked again in an hour.
 function step(st: State) {
+  if (!st.thirstDue) return; // sim/clock asks only when some pawn is held due
   for (const e of Due.take(st.thirstDue, st.t, atOf, st)) {
     VB.count.thirstDue++;
     const p = st.pawns[e.pawn],
