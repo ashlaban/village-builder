@@ -1,5 +1,5 @@
 // @sys sim/levies [agency]: the household's levy on its members (VB-1760; design.md section 7, The levy and own hours): the hours a day by season
-import type { Household, Job, Pawn, State } from '../types.ts';
+import type { Household, Job, Pawn, State, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -1621,7 +1621,7 @@ VB.counter(
   'routineWeighed',
   "Village tasks weighed for a routine's hours left, at its lots and at its work done (sim/routines, VB-1768)",
 );
-function hoursLeft(st: State, v, k, a) {
+function hoursLeft(st: State, v: Village, k, a) {
   const R = Routines.VILLAGE_ROUTINES[k];
   let h = 0;
   for (const j of st.jobsBy.get(`village:${v.id}`) || []) {
@@ -1639,7 +1639,7 @@ function hadIn(plan, at) {
 // The alderman `a` lays routine k's D days on village v's households, by its custom of lots, at most OUTER.lotMax a household in the
 // season of the window ([first, last] game day); `together`: one date for all, the window's one day. Each lot is a levy (the verb
 // levy) whose `why` is the routine's year step. Returns the days no household could take.
-function layLots(st: State, v, a, k, D: number, window, together) {
+function layLots(st: State, v: Village, a, k, D: number, window, together) {
   const plan = st.plans.villages.get(v.id),
     at = Math.floor(window[0] / SEASON_DAYS),
     had = hadIn(plan, at),
@@ -1666,7 +1666,7 @@ function layLots(st: State, v, a, k, D: number, window, together) {
 // the meeting, and each routine not done together is sized and laid in lots for the season: the hours left of its tasks over
 // OUTER.hours, rounded up (design.md, Lots). A routine whose tasks are not yet posted at the season's turn (they are posted at the same
 // review, after this) is sized at the first review of the season that finds them, its window from that day.
-function seasonLots(st: State, plan, v, a) {
+function seasonLots(st: State, plan, v: Village, a) {
   const c = cal(st.t),
     at = Math.floor(c.day / SEASON_DAYS);
   if (plan.lotsAt !== at) turnLots(st, plan, v, a, at);
@@ -1681,7 +1681,7 @@ function seasonLots(st: State, plan, v, a) {
   }
 }
 // The season's turn of a village's lots: the work left by last season's routines kept for the meeting, the season's record begun.
-function turnLots(st: State, plan, v, a, at) {
+function turnLots(st: State, plan, v: Village, a, at) {
   if (plan.lotsAt !== undefined) {
     const by = plan.routinesBy + plan.routinesYear;
     if (!plan.routineLeft || plan.routineLeft.by !== by) plan.routineLeft = { by, days: {} };
@@ -1696,7 +1696,7 @@ function turnLots(st: State, plan, v, a, at) {
 }
 // At a village's review: a routine whose work is done (no hours of its tasks left) has its lots' days left released by the alderman,
 // and those of its households on duty today go home (design.md, Lots).
-function releaseDone(st: State, plan, v, a) {
+function releaseDone(st: State, plan, v: Village, a) {
   const L = Obligations.due(st, { kind: 'village', id: v.id }, 'creditor', 'days');
   if (!L.length) return;
   const done = new Map();

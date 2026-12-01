@@ -1,5 +1,5 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
-import type { Field, Household, State, Job, Pawn, Store } from '../types.ts';
+import type { Field, Household, State, Job, Pawn, Store, Village } from '../types.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -392,7 +392,7 @@ function spoilGrain(st: State, hh: Household) {
   if (lost > 0) Stores.spoil(st, hh, lost * Storehouse.storeLoss(st, hh) * (1 - Pottery.saved(st, hh)));
 }
 // The grain the village store lacks of its target (VB-457; HELP.storeTarget years of its members' need), 0 at or above it.
-function storeRoom(st: State, v) {
+function storeRoom(st: State, v: Village) {
   let need = 0;
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id];

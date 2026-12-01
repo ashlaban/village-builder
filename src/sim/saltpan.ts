@@ -1,5 +1,5 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
-import type { Household, State, World, Job, Agent } from '../types.ts';
+import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT } from '../world/geology.ts';
@@ -39,7 +39,7 @@ VB.counter(
 // @state household.saltAt: {house, year, tile} or undefined: the household's salt spring, searched from its house in the game year named,
 //   the nearest spring tile it may use within SALT.reach walking steps (-1 with none). Searched when the want opens and kept (rule 4):
 //   again only for a new house, a new year with none found, or a spring no longer the household's to use.
-function search(st: State, hh: Household, f) {
+function search(st: State, hh: Household, f: Farmstead) {
   const w = st.w,
     { dist } = bfs(w, f.house, SALT.reach, (j: Job) => passable(w, j)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS), tile: -1 };
@@ -53,7 +53,7 @@ function search(st: State, hh: Household, f) {
   return at;
 }
 // The spring household hh boils at, or -1: as last searched, searched again when stale.
-function springOf(st: State, hh: Household, f) {
+function springOf(st: State, hh: Household, f: Farmstead) {
   let at = hh.saltAt;
   const year = Math.floor(today(st) / YEAR_DAYS);
   if (!at || at.house !== f.house || (at.tile < 0 ? at.year !== year : !mayDig(st, hh, f, at.tile)))
@@ -62,7 +62,7 @@ function springOf(st: State, hh: Household, f) {
 }
 // The tile whose tree a boiling at spring s burns: the spring's, else the first neighbour's (in the grid's order) with trees standing
 // that the household may cut on; -1 with none (the spring is not boiled at until the wood grows back).
-function fuelTile(st: State, hh: Household, f, s) {
+function fuelTile(st: State, hh: Household, f: Farmstead, s) {
   const w = st.w;
   if (w.trees[s] > 0) return s;
   for (let k = 0; k < 6; k++) {
@@ -81,7 +81,7 @@ Targets.made({
   unit: 'measure',
   whole: false,
   need: (st: State, hh: Household) => (hh.herds.length ? SALT.stock : 0),
-  most: (st: State, hh: Household, f, spare) =>
+  most: (st: State, hh: Household, f: Farmstead, spare) =>
     !hh.saltAt || !f || hh.saltAt.house !== f.house || hh.saltAt.tile >= 0
       ? Math.floor(spare / SALT.hours) * SALT.yield
       : 0,
@@ -135,7 +135,7 @@ const KINDS = {
       a.load = SALT.yield;
     },
     // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       if (!SALT.seasons.includes(c.season) || !wants(st, hh)) return;
       const s = springOf(st, hh, f);
       if (s < 0) return;
@@ -149,6 +149,6 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
   look: 'basket',
   words: 'Carrying the salt home',
   // home with the salt: into the store
-  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => Stores.put(st, hh, 'salt', a.load, 'saltboil'),
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => Stores.put(st, hh, 'salt', a.load, 'saltboil'),
 });
 export { SALT, KINDS, isSpring, springOf, wants };

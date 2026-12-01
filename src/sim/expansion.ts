@@ -1,5 +1,5 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
-import type { State, World, Household, Job } from '../types.ts';
+import type { State, World, Household, Job, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -71,7 +71,7 @@ VB.counter(
 //   work and its timber where they lie.
 // The plots under way in village v: its own (not its green, VB-058), then those its households build for their heirs (VB-255), from the
 // index of the latter (st.plans.projects.heirPlots: VB.count.plotWalk, an entry each).
-function livePlots(st: State, v) {
+function livePlots(st: State, v: Village) {
   const out = Projects.projectsOf(st, 'village', v.id).filter((p) => p.what === 'plot'),
     H = st.plans && st.plans.projects && st.plans.projects.heirPlots;
   if (H)
@@ -82,7 +82,7 @@ function livePlots(st: State, v) {
   return out;
 }
 const tilesOf = (p) => (p.steps ? p.steps[0].places : p.tiles);
-const activePlots = (st: State, v) => livePlots(st, v).filter((p) => p.open < 1);
+const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p) => p.open < 1);
 const building = (p) => p.open >= 1 && p.to !== null;
 // The cottage's stage the plot stands at (as COTTAGE's index; 3 once the roof is on), or -1 while it is cleared.
 const cottageAt = (p) =>
@@ -91,7 +91,7 @@ const cottageAt = (p) =>
     : p.open - 1 + (p.steps[p.open].done >= p.steps[p.open].hours && p.open === p.steps.length - 1 ? 1 : 0);
 // The cottages being built in village v that need timber, for sim/building's trips (VB-328, VB-1407): {key, site, need, dest, owner}, each
 // plot's (the village's, or a household's for its heir, VB-255), its wood on its walls step.
-const plotTimber = (st: State, v) =>
+const plotTimber = (st: State, v: Village) =>
   livePlots(st, v)
     .filter(building)
     .map((plot) => ({
@@ -136,7 +136,7 @@ function roomAt(st: State, h, taken = () => false, vid = null, cleared = false) 
   }
   return n;
 }
-function findSite(st: State, v, water = true) {
+function findSite(st: State, v: Village, water = true) {
   const w = st.w,
     vreg = w.region[v.center],
     cand = [],
@@ -209,7 +209,7 @@ function findSite(st: State, v, water = true) {
 // next to them): a tile of village v's land within FIELD_REACH steps of every one of `fields` (tiles), free and buildable as findSite's,
 // not closing a way or the green in, the best by the generator's house score (sim/layout houseScore). {house, fields}, or null. Cost:
 // one walk of FIELD_REACH steps from the first field.
-function splitSite(st: State, v, fields) {
+function splitSite(st: State, v: Village, fields) {
   const w = st.w,
     built = builtTiles(st),
     { shut, end: house } = cutTests(w);
@@ -232,7 +232,7 @@ function splitSite(st: State, v, fields) {
 }
 // A plot begun in village v for pawn `intended`: the village's, or (by, a household id) that household's project for its heir (VB-255).
 // A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`.
-function startPlot(st: State, v, intended, by = null, site = findSite(st, v)) {
+function startPlot(st: State, v: Village, intended, by = null, site = findSite(st, v)) {
   if (!site) return false;
   const w = st.w,
     // the house alone: a new plot places no field (Kim, 27 Nov); its household makes its fields as any head does (sim/fieldplans)
@@ -282,7 +282,7 @@ function startPlot(st: State, v, intended, by = null, site = findSite(st, v)) {
 }
 // The next plot's number in village v: one past the highest of its plots built and under way, so no two live plots share one (a
 // household's plot given up leaves no gap to be numbered twice while it stands).
-function plotNumber(st: State, v) {
+function plotNumber(st: State, v: Village) {
   let n = -1;
   for (const p of v.plots) n = Math.max(n, p.id);
   for (const p of livePlots(st, v)) n = Math.max(n, p.plot);
@@ -322,7 +322,7 @@ on('plotGranted', (st: State, d) => {
 });
 // The village gives a plot up: its tiles go back to the common ground (owner, st.used, w.dev), the plan is dropped, and what was built on
 // it, its cleared ground, its walls' timber and the cottage's stages, is left to the weather: told.
-function releasePlot(st: State, v, plot) {
+function releasePlot(st: State, v: Village, plot) {
   for (const tr of tilesOf(plot)) {
     setOwner(st, tr.tile, null);
     st.used.delete(tr.tile);

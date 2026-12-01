@@ -1,5 +1,5 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
-import type { Household, State, World, Job, Agent } from '../types.ts';
+import type { Household, State, World, Job, Agent, Farmstead, Village } from '../types.ts';
 import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { wooded } from '../world/biomes.ts';
@@ -134,18 +134,18 @@ VB.counter(
 // Whether household hh of farm f may hunt on tile t under its culture's rule of hunting (VB-713): under `landed` only a tile its household
 // or its village holds; under `leave` those, and only with the village's leave for the year (v.huntRights, given by its alderman at the
 // autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
-function mayHunt(st: State, f, hh: Household, t, rule) {
+function mayHunt(st: State, f: Farmstead, hh: Household, t, rule) {
   if (rule === 'free') return true;
   const o = M_sim_ownership.ownerOf(st, t);
   return !!o && ((o.type === 'household' && o.id === hh.id) || (o.type === 'village' && o.id === f.village));
 }
 // Household hh holds a `hunt` right this year: its village's alderman has given leave (sim/meetings grantHunt).
-function holdsLeave(st: State, v, hh: Household) {
+function holdsLeave(st: State, v: Village, hh: Household) {
   const g = v.huntRights;
   return !!g && g.year === M_sim_rules.cal(st.t).year && g.hh.includes(hh.id);
 }
 // The hunting rule in force for hh of farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`, once told).
-function ruleFor(st: State, f) {
+function ruleFor(st: State, f: Farmstead) {
   const v = st.villages[f.village],
     s = st.cenv && st.cenv.settlements[f.village],
     rule = s ? M_sim_customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
@@ -224,7 +224,7 @@ const KIND = {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
-  available: (st: State, hh: Household, f, c, post) => {
+  available: (st: State, hh: Household, f: Farmstead, c, post) => {
     if (c.season < 2) return;
     const t = ground(st, f.house, hh, f);
     if (t >= 0) post(`hunt:h${hh.id}:${t}`, t, { farm: f });
@@ -234,6 +234,6 @@ const KIND = {
 M_sim_methods.trip(KIND, 'game', {
   look: 'game',
   words: 'Coming home from the hunt',
-  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => game(st, hh, a.load),
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => game(st, hh, a.load),
 });
 export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };

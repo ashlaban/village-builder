@@ -1,5 +1,5 @@
 // @sys sim/outlook [agency]: the supply outlook (VB-666): how long a household's food, fuel and hay last, on one scale (seasons of need) over the
-import type { Field, Household, State } from '../types.ts';
+import type { Field, Household, State, Farmstead } from '../types.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -235,7 +235,7 @@ function cropDays(fd: Field, c, end, fn) {
 }
 // Food: grain above the seed (it spoils), and the meals, flour, sheaves, larder and fresh food (kept), over the household's daily need.
 // Its intakes: each field's crop, FIELDS.expect of its full yield less the seed it takes back (stooks: what lies in them, less the seed).
-function food(st: State, hh: Household, f, c, F, end, less = 0, dz = null) {
+function food(st: State, hh: Household, f: Farmstead, c, F, end, less = 0, dz = null) {
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
     rot = Math.max(0, Stores.grainOf(hh) - seed - less),
@@ -291,7 +291,7 @@ function food(st: State, hh: Household, f, c, F, end, less = 0, dz = null) {
 // (automatic behaviour off) only while a `firewood` task of the plan covers it (sim/steps, VB-1754).
 // For a household planned by hand (VB-1661; Kim, 24 Nov: "Stores count what is in the plan"), the head's own cutting to the goal is
 // left out, and a fell task's loads still to come home are counted, today, only with a `firewood` task to cut them.
-function fuel(st: State, hh: Household, f, plan, c, F, end, dz = null) {
+function fuel(st: State, hh: Household, f: Farmstead, plan, c, F, end, dz = null) {
   const fire = fireOf(st, hh),
     use = st.ECON.woodUse.map((u) => u * fire),
     hand = handOf(st, hh),
@@ -356,7 +356,7 @@ function fuel(st: State, hh: Household, f, plan, c, F, end, dz = null) {
 // it). Its intakes: hay lying mown in the meadows, and the meadows still to mow this year at HAY × their fertility (expectedHay), at
 // the middle of the haymaking window (today, inside it), the mowing stopping at the plan's target (targets.hayWinters winters' need).
 // Hay spoils by HERD.hayLoss.
-function hay(st: State, hh: Household, f, plan, c, F, dz = null) {
+function hay(st: State, hh: Household, f: Farmstead, plan, c, F, dz = null) {
   const H = householdHay(st, hh),
     W = H * HERD.stallDays,
     k = (3 - c.season + 4) % 4,

@@ -1,5 +1,5 @@
 // @sys sim/forest [kernel]: felling, regrowth and clearing of forest tiles
-import type { State, World } from '../types.ts';
+import type { State, World, Village } from '../types.ts';
 import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
@@ -33,7 +33,7 @@ function clearTile(st: State, tile: number) {
 
 // The tile a firewood trip of village v cuts on (VB-326), drawn when its job is posted from the stream rng.forest: evenly among the tiles
 // of the village's wood that keep more than WOOD.thin of their trees, else among those with any; -1 when it has none.
-function drawWood(st: State, v) {
+function drawWood(st: State, v: Village) {
   const w = st.w,
     wood = v.wood,
     thick = (t) => w.trees[t] > WOOD.thin * w.treesMax[t];

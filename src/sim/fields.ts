@@ -1,5 +1,5 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
-import type { Field, State } from '../types.ts';
+import type { Field, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } from './rules.ts';
@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/fields', {
 
 // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against
 // the truth): told before the field moves on, while the task stands. A village's common field has no head to have misjudged it.
-const missed = (st: State, f, fd: Field, kind, why) => {
+const missed = (st: State, f: Farmstead, fd: Field, kind, why) => {
   if (!isVillage(f)) emit(st, 'windowMissed', { farm: f, field: fd, kind, why });
 };
 // The days after the crops' sowing windows close: [season, day, crop].
@@ -161,7 +161,7 @@ function abandoned(f) {
 // A field let go (the head's verb letField, sim/plans; VB-768): it leaves the farm's list and its tile passes back to the village, in
 // stubble or fallow as it lay: developed ground, outland any household of the village may take in again (sim/territory's freeFor). Only
 // an idle field is let go (the verb checks it: no crop, no sheaves, no job on it), so no work and no store is touched.
-function letGo(st: State, f, fd: Field, c) {
+function letGo(st: State, f: Farmstead, fd: Field, c) {
   const i = f.fields.indexOf(fd);
   if (i < 0) return;
   f.fields.splice(i, 1);
@@ -243,7 +243,7 @@ function lapseFields(st: State, c) {
 }
 const LIES = new Set(['stubble', 'fallow', 'scrub']);
 // A ripe field still standing on its crop's `lost` day is lost (rye by the autumn's first day; VB-348).
-function lostRipe(st: State, f, fd: Field, c) {
+function lostRipe(st: State, f: Farmstead, fd: Field, c) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);

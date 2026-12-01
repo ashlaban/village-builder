@@ -1,5 +1,5 @@
 // @sys sim/feast [agency]: what a host household lays out at an occasion at its farm (VB-458, VB-305; split from sim/occasions, VB-1270): the ale
-import type { Household, State, Pawn } from '../types.ts';
+import type { Household, State, Pawn, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, BREW, YEAR_DAYS } from './rules.ts';
@@ -27,7 +27,7 @@ const FEAST = { above: 2, share: 0.25, perGuest: 3, notice: 3 };
 // The host household pours its ale for those who came (VB-305; a barrel serves BREW.guests): as many barrels as it has for them, used up through
 // sim/stores with the reason 'pour', at most `most` (an ale evening's one). Each guest of another household remembers the host's holder
 // for it (SOCIAL.memories.ale), and the host's standing is told to sim/society ('alePoured'). Returns the barrels poured.
-function pourAle(st: State, f, present, most = Infinity) {
+function pourAle(st: State, f: Farmstead, present, most = Infinity) {
   if (f.household === null) return 0;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return 0;
@@ -94,7 +94,7 @@ VB.counter(
 // book, the gift's rule). Returns {eaten, rations} or null.
 // @state pawn.feast: absent, or {t (game hour), n (rations it ate), host (the household that laid it out)}: the last feast the pawn ate
 //   at; written only here, read by sim/hunger (the day's meal) and the invariants.
-function feast(st: State, f, present, barrels) {
+function feast(st: State, f: Farmstead, present, barrels) {
   if (f.household === null) return null;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return null;

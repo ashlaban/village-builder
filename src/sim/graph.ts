@@ -1,5 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State, Pawn, Agent } from '../types.ts';
+import type { Household, State, Pawn, Agent, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -118,7 +118,7 @@ function single(st: State, role, to, from) {
   if (!has && from !== null && from !== undefined) link(st, from, to, role);
 }
 // A village's one live culture edge is to `culture`.
-function cultureOf(st: State, v, culture) {
+function cultureOf(st: State, v: Village, culture) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveFrom(st, 'culture', v).slice()) {

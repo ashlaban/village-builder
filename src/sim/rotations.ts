@@ -1,5 +1,5 @@
 // @sys sim/rotations [material]: crop courses, sowing choices and village rotation customs; the head's foresight on what to sow (VB-351)
-import type { Field, Household, State } from '../types.ts';
+import type { Field, Household, State, Village, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FIELDS, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, SOIL } from './crops.ts';
@@ -39,10 +39,10 @@ function rotationOf(st: State, hh: Household) {
   return v && v.rotation && hasSeed(st, f, hh, v.rotation) ? v.rotation : 'every';
 }
 // Has household hh crop k: a field's seed of it in store, or a field of its farm f bearing it now (its seed is in the ground).
-const hasCrop = (st: State, f, hh: Household, k) =>
+const hasCrop = (st: State, f: Farmstead, hh: Household, k) =>
   Stores.grainOf(hh, k) >= CROPS[k].seed || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
-const hasSeed = (st: State, f, hh: Household, key: string) =>
+const hasSeed = (st: State, f: Farmstead, hh: Household, key: string) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
 function shortOf(f, hh: Household, c) {
@@ -57,7 +57,7 @@ function shortOf(f, hh: Household, c) {
 // The rotation a holder short of crop `short` falls back on: of those without it that it has seed for, the one that keeps most of its
 // sown crops, then one with a fallow course (the field it cannot sow lies fallow), then the first in ROTATIONS; null for none (it keeps
 // what it holds, and the field waits unsown: barley is in every rotation).
-function fallback(st: State, f, hh: Household, from, short) {
+function fallback(st: State, f: Farmstead, hh: Household, from, short) {
   const was = ROTATIONS[from].courses;
   let best = null,
     bs = -1;
@@ -96,7 +96,7 @@ function courseFor(st: State, others, hh: Household) {
 // By the head's foresight (VB-351; `head` {skill, pawn}, sim/plans' headSkill; null: an ordinary head): a poor head keeps the rotation it
 // took over; an ordinary one takes the village's usual one; a good one holding seed of a crop besides barley chooses its own at the
 // year's turn (bestRotation). Each falls back when short of a crop's seed at its sowing.
-function rotationChoice(st: State, f, hh: Household, c, head = null) {
+function rotationChoice(st: State, f: Farmstead, hh: Household, c, head = null) {
   if (!f.fields.length || f.rotationBy === hh.id) return null;
   const from = f.fields[0].rotation,
     v = f.village === null ? null : st.villages[f.village],
@@ -125,7 +125,7 @@ const tierOf = (s) => (s < SOWING.poor ? 'poor' : s >= SOWING.good ? 'good' : 'o
 const SEEDED = Object.keys(CROPS).filter((k) => CROPS[k].seed > 0);
 // Does household hh hold a crop besides barley (its store or its fields): only then has its head crops to weigh against each other, so a
 // village with barley alone farms as it did (design.md, Seed bounds them).
-const mixed = (st: State, f, hh: Household) => SEEDED.some((k) => k !== 'barley' && hasCrop(st, f, hh, k));
+const mixed = (st: State, f: Farmstead, hh: Household) => SEEDED.some((k) => k !== 'barley' && hasCrop(st, f, hh, k));
 // @state pawn.cropBias: absent, or {crop: multiplier} for each crop with seed: the head's bias on what a crop yields, drawn once from the
 //   stream `traits` the first time it weighs crops against each other (a head of a household holding barley alone draws none, so its
 //   runs are as they were). Written only here.
@@ -154,7 +154,7 @@ VB.counter(
 // The good head's estimate of what rotation `key` gives its household a year: its fields under a crop (fallow ones do not count against
 // its hands, FIELDS.perHand a hand), each the mean of its courses' yield by the head's bias and the soil it keeps, at FIELDS.expect; worth
 // what serves the year's need, FIELDS.want times it, and a tenth of what is beyond.
-function rotationWorth(st: State, f, hh: Household, key: string, bias, need) {
+function rotationWorth(st: State, f: Farmstead, hh: Household, key: string, bias, need) {
   const R = ROTATIONS[key].courses,
     crops = R.filter((k) => !CROPS[k].fallow),
     plan = st.plans.households.get(hh.id),
@@ -171,7 +171,7 @@ function rotationWorth(st: State, f, hh: Household, key: string, bias, need) {
 }
 // The rotation a good head takes at the year's turn: of those it has seed for, the one its estimate says serves the household best,
 // unless the one it holds serves within SOWING.gain of it (at most five rotations, a walk of its fields each).
-function bestRotation(st: State, f, hh: Household, head, from) {
+function bestRotation(st: State, f: Farmstead, hh: Household, head, from) {
   const bias = cropBias(st, head),
     need = FIELDS.want * YEAR_DAYS * dailyNeed(st, hh),
     held = rotationWorth(st, f, hh, from, bias, need);
@@ -202,7 +202,7 @@ const hungryYear = (st: State, hh: Household, c) =>
 // place of a free resting one (fallow or peas) with better soil, and a good head the poorest in place of the richest, so fresh land takes
 // the crop (rye in autumn); after a crop failed last year, an ordinary or good head sows a field of another crop of its rotation out of
 // turn. A farm with one course (barley every year) has none of these.
-function fieldsChoice(st: State, f, hh: Household, c, head) {
+function fieldsChoice(st: State, f: Farmstead, hh: Household, c, head) {
   if (!f.fields.length || ROTATIONS[f.fields[0].rotation].courses.length < 2) return null;
   const tier = head ? tierOf(head.skill) : 'ordinary';
   if (tier === 'poor') {
@@ -229,7 +229,7 @@ function fieldsChoice(st: State, f, hh: Household, c, head) {
 // After a failed crop (farmstead.failed, sim/fields), the year after: a free field of the failed crop's course, else a fallow one, sown
 // out of turn with another crop of the rotation whose window is open and whose seed the store holds, unless a field already stands out
 // of turn with it.
-function failedChoice(st: State, f, hh: Household, c) {
+function failedChoice(st: State, f: Farmstead, hh: Household, c) {
   const F = f.failed;
   if (!F || F.year !== c.year - 1) return null;
   const R = ROTATIONS[f.fields[0].rotation].courses,
@@ -259,7 +259,7 @@ const windowOf = (k) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] 
 const noSeed = (f, hh: Household, k) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.
-function rotationWhy(st: State, f, hh: Household, key: string) {
+function rotationWhy(st: State, f: Farmstead, hh: Household, key: string) {
   if (key === null) return null;
   if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(ROTATIONS, key))
     return `there is no rotation ${key}`;
@@ -275,7 +275,7 @@ const fieldAt = (f, tile: number) => f.fields.find((fd: Field) => fd.tile === ti
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
 // the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
 // course is a choice too, while it stands out of turn: back to its turn.
-function turnWhy(st: State, f, hh: Household, tile: number, crop, c) {
+function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop, c) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;
@@ -335,7 +335,7 @@ function fieldView(st: State, tile: number) {
 }
 // The village's usual rotation, a step of its autumn meeting (sim/meetings): the one most of its occupied farms hold; a tie keeps the
 // one it has, else the first in ROTATIONS.
-function usualRotation(st: State, v) {
+function usualRotation(st: State, v: Village) {
   const n = {};
   VB.count.rotationWalk += v.farmsteads.length;
   for (const id of v.farmsteads) {

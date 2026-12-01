@@ -1,5 +1,5 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
-import type { Household, State, Agent } from '../types.ts';
+import type { Household, State, Agent, Village, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -94,7 +94,7 @@ function stonesRock(st: State, hhs, m) {
 //   are hewn), grist ({[household id]: grain}: the grain a household carried to the standing mill, ground there by it), toll (the grain
 //   other villages' households left at the mill, the owning village's, lying there)} or absent: the village's want of a mill (VB-093).
 //   Written only here.
-const ownMill = (st: State, v) => {
+const ownMill = (st: State, v: Village) => {
   for (const id of Records.ofOwner(st, { type: 'village', id: v.id }))
     if (isMill(st.facilities[id])) return st.facilities[id];
   return null;
@@ -143,7 +143,7 @@ Records.declare('windmill', {
 });
 // The tile and kind of village v's mill: the nearest river tile within MILL.reach where it may stand, else the nearest open tile, a hill
 // first; null with none.
-function siteFor(st: State, v) {
+function siteFor(st: State, v: Village) {
   const w = st.w,
     ref = { type: 'village', id: v.id },
     { dist } = bfs(w, v.center, MILL.reach, (j) => !w.water[j]);
@@ -197,7 +197,7 @@ function round(st: State, vi) {
 }
 // ---- a household's mill in reach: its own village's where it is within MILL.use steps of the house, else the nearest other ----
 const CACHE = new WeakMap(); // st -> Map of a household id to {house, day, id}: derived, rebuilt after a load
-function millFor(st: State, hh: Household, f) {
+function millFor(st: State, hh: Household, f: Farmstead) {
   if (!st.facilities || !st.facilities.length || !f) return null;
   let C = CACHE.get(st);
   if (!C) CACHE.set(st, (C = new Map()));
@@ -234,7 +234,7 @@ M_sim_registry.contribute({
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried
 // there (village.mill.rock), the best grit first; none if they do not lie there or the village has its pair.
-function hewn(st: State, v, by) {
+function hewn(st: State, v: Village, by) {
   const m = v.mill;
   if (!m || v.millstones) return false;
   const rock = Goods.kindsOf('quern').find((r) => laid(m, r) + 1e-9 >= MILL.stones);
@@ -310,7 +310,7 @@ const carried = (K, key: string, words, look) =>
   M_sim_methods.carry(K, key, {
     look,
     words,
-    deliver: (st: State, j, hh: Household, f, a: Agent) => loadLaid(st, j, a.load),
+    deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => loadLaid(st, j, a.load),
     name: 'to the mill',
     op: 'take',
     source: true,
@@ -370,7 +370,7 @@ const KINDS = {
     urgency: () => MILL.urgency.grind,
     // while the household has a mill in reach, grain above its seed reserve, none lying at the mill and flour for less than MILL.low
     // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       const fac = millFor(st, hh, f);
       if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
       const m = st.villages[fac.owner.id].mill;
@@ -408,7 +408,7 @@ const KINDS = {
       a.load = fac && hh ? ground(st, hh, fac) : 0;
     },
     // while the household's grain lies at its mill
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       const fac = millFor(st, hh, f),
         m = fac && st.villages[fac.owner.id].mill;
       if (m && m.grist && m.grist[hh.id] > 1e-9) post(`grindAtMill:h${hh.id}`, fac.tile, { farm: f, mill: fac.id });
@@ -425,12 +425,12 @@ for (const K of [KINDS.millstuff, KINDS.millgrain])
 M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   look: 'sack',
   words: 'Carrying the flour home',
-  deliver: (st: State, j, hh: Household, f, a: Agent) => Stores.put(st, hh, 'flour', a.load, 'grind'),
+  deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => Stores.put(st, hh, 'flour', a.load, 'grind'),
 });
 // A village's work (asked at the village, sim/kinds ASK) while it wants a mill and has none: before its millstones, a load of their
 // rock carried to the green from the fullest heap, and the hewing there once both loads lie; after, a load the site still wants carried
 // to it from the store that holds most of it.
-function villageWork(st: State, v, at, c, post) {
+function villageWork(st: State, v: Village, at, c, post) {
   const m = v.mill;
   if (!m || v.dissolved || ownMill(st, v)) return;
   const hhs = householdsIn(st, v),

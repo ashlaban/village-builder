@@ -1,5 +1,5 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
 import { pawnPlan as planOf } from './steps.ts';
@@ -34,7 +34,7 @@ import { LANDING } from './landing.ts';
 // The landing (VB-1658): the farm is a camp, and the village fence the generator laid round its tile (sim/layout finishLand: the solo
 // village encloses its one house) is taken down before anything reads it, its stretches numbered again: nothing of the farm stands
 // until it is placed, and a farm placed in play gets no fence by itself, as a settler's (sim/cottage) gets none.
-const makeCamp = (st: State, f) => {
+const makeCamp = (st: State, f: Farmstead) => {
   f.camp = true;
   const v = st.villages[f.village],
     kept = v.fence.filter((s) => !s.edges.some((e) => e.tile === f.house)).map((s, i) => ({ ...s, id: i }));
@@ -44,14 +44,14 @@ const makeCamp = (st: State, f) => {
 const reach = () => LANDING.soilSteps;
 // The booth plan staked by a member of household hh within one step of its house, or null (few plans: a pawn's are its booths). A save
 // before VB-1666 only: a farm's first roof is now its shelter (farmstead.shelter, sim/building).
-function stakedHome(st: State, hh: Household, f) {
+function stakedHome(st: State, hh: Household, f: Farmstead) {
   let out = null;
   stakedEach(st, (p) => {
     if (out === null && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1) out = p;
   });
   return out;
 }
-const raisedHome = (st: State, hh: Household, f) =>
+const raisedHome = (st: State, hh: Household, f: Farmstead) =>
   st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
 // The household and farm of pawn id, or a reason.
 function homeOf(st: State, id: number) {
@@ -87,7 +87,7 @@ function tileWhy(st: State, id: number, tile: number) {
 }
 // The house of household hh's farm f is moved to `tile`, and what follows the house with it: the tile in use and its owner (the landing
 // given back to nobody), the ground's mark, the travel cost, the herds' home tile, the farm's water (found again where found already).
-function moveHouse(st: State, hh: Household, f, tile: number) {
+function moveHouse(st: State, hh: Household, f: Farmstead, tile: number) {
   const old = f.house,
     walk = wayHours(st, old, tile);
   leaveLanding(st, hh, f, old, walk);
@@ -124,7 +124,7 @@ function wayHours(st: State, a, b) {
   const p = sansGate(st.w, a, () => findRoute(st.w, a, b, Infinity));
   return p ? routeCost(st.w, p) / SPEED : stepsTo(st.w, a, b, st.w.N, walkable(st.w)) / SPEED;
 }
-function leaveLanding(st: State, hh: Household, f, tile: number, walk) {
+function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk) {
   const owner = { type: 'household', id: hh.id },
     grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
     moving = { moving: true, walk };
@@ -232,7 +232,7 @@ register('placeFarmstead', {
   },
 });
 // The shelter on a camp's house tile is raised (VB-1666): the camp is over, its household sleeps under it.
-on('shelterRaised', (st: State, f) => {
+on('shelterRaised', (st: State, f: Farmstead) => {
   if (f.camp === true) f.camp = false;
 });
 // A save before VB-1666: the booth beside a camp's house is raised: the camp is over, its household sleeps under the booth.
@@ -258,7 +258,7 @@ function campAt(st: State, hid: number, tile: number) {
 // ---- the head's own rule (VB-1658): a camp left to itself places its farmstead ----
 // The tile the head of household hh places its camp's farmstead on by its own rule, or -1: the tile of the played head's farmstead task
 // if it has one that takes it, else the landing, else the nearest that takes it within reach() steps' walk (bfs order).
-function ownTile(st: State, hh: Household, f) {
+function ownTile(st: State, hh: Household, f: Farmstead) {
   const id = hh.holder,
     pp = id === null ? null : planOf(st, id),
     t = pp ? pp.tasks.find((k) => k.key === undefined && k.kind === 'farmstead') : null;
@@ -269,7 +269,7 @@ function ownTile(st: State, hh: Household, f) {
 }
 // The head of household hh, whose farm f is a camp with no shelter begun, places the farmstead by its own rule (the verb, as a player
 // would): with automatic behaviour on, or a head not played (the caller asks sim/projects heldOff). Whether it was placed.
-function placeOwn(st: State, hh: Household, f) {
+function placeOwn(st: State, hh: Household, f: Farmstead) {
   if (hh.holder === null || campWhy(st, hh.holder) !== null) return false;
   const tile = ownTile(st, hh, f);
   return tile >= 0 && issue(st, { actor: hh.holder, verb: 'placeFarmstead', target: tile, source: 'pawn' }) === true;

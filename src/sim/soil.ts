@@ -1,5 +1,5 @@
 // @sys sim/soil [material]: a field's soil and tilth: worn by a crop, mended by manure, the heap's loads carted to the field that wants them (VB-137, VB-717,
-import type { Field, Household, State } from '../types.ts';
+import type { Field, Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
 import { CROPS, SOIL, wetLoss } from './crops.ts';
@@ -27,7 +27,7 @@ const rested = (fd: Field) => {
 const surplusOf = (st: State, fd: Field) => (fd.surplusYear === Math.floor(st.t / YEAR) ? fd.surplus : 0);
 // In spring, while the heap holds a load, manure goes to the field with the poorest soil that is not yet sown: [field, loads, surplus] or null.
 // When no field wants dung for its soil, the heap's loads go for tilth to the field with the least, up to TILTH.surplus a field-year.
-function manureWanted(st: State, f, hh: Household, c) {
+function manureWanted(st: State, f: Farmstead, hh: Household, c): [Field, number, boolean] | null {
   if (c.season !== 0 || c.sday < SOIL.window[0] || c.sday > SOIL.window[1] || !(hh.manure >= 1)) return null;
   let best = null;
   for (const fd of f.fields) {

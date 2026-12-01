@@ -27,7 +27,7 @@ const RENT = 0.5;
 const BASIS = 'inherited';
 // A sibling of the heir wants land of farm f: alive, grown (a child founds no household), without a farm or a plot of its own or its
 // spouse's, and living in the farm's village.
-function wantsLand(st: State, q, f) {
+function wantsLand(st: State, q, f: Farmstead) {
   const p = st.pawns[q];
   return p.alive && p.age >= 18 && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
 }
@@ -157,7 +157,7 @@ function heldOf(st: State, plot) {
 // The house by an heir's fields stands (sim/cottage finishCottage): the fields its holder owns leave the farm they were split from for
 // farm f, before its household is founded (which then takes their use, sim/membership): their titles end, the old household's work on
 // them stops (a load in hand put down, as at a household's end), and they are f's fields, numbered from 0. Returns how many.
-function settle(st: State, plot, f) {
+function settle(st: State, plot, f: Farmstead) {
   const moved = heldOf(st, plot);
   for (const [from, fd] of moved) {
     emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)

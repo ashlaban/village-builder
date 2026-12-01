@@ -1,5 +1,5 @@
 // @sys sim/storehouse [material]: the storehouse on posts (*härbre*) as a building (VB-1898; design.md, Settlements and look, Farmstead, 27 Nov):
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { BUILD } from './rules.ts';
 import { declare } from './makings.ts';
@@ -23,8 +23,8 @@ import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 const storehouseWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'storehouse');
 declare('storehouse', {
   why: (st: State, hh: Household) => storehouseWhy(st, hh),
-  begin: (st: State, hh: Household, f) => Fac.stepsOn(st, 'storehouse', f),
-  made: (st: State, hh: Household, f, plan) => Fac.foundOn(st, 'storehouse', f, plan),
+  begin: (st: State, hh: Household, f: Farmstead) => Fac.stepsOn(st, 'storehouse', f),
+  made: (st: State, hh: Household, f: Farmstead, plan) => Fac.foundOn(st, 'storehouse', f, plan),
 });
 const KINDS = stageKinds(
   { go: 'Going to build the storehouse', label: 'Storehouse', spot: 'storehouse', hours: BUILD.storehouse.hours },
@@ -51,7 +51,7 @@ function seedStorehouses(st: State) {
   for (const f of st.farmsteads) Fac.seedOn(st, f, 'storehouse');
 }
 // A camp landed by hand (sim/scenarios landAlone): nothing stands on it, a storehouse neither.
-const noStorehouse = (st: State, f) => Fac.raze(st, f, 'storehouse');
+const noStorehouse = (st: State, f: Farmstead) => Fac.raze(st, f, 'storehouse');
 // A save from before VB-1898 (no farmstead.storehouse): its farm reads as having its storehouse, as the grain's keeping assumed then;
 // but a farm landed by hand (f.camp defined, sim/camp) none, as none was drawn on it: only what it built stands (sim/facilities
 // outbuildingsLoaded asks).

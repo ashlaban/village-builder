@@ -1,5 +1,5 @@
 // @sys sim/stakes [material]: a household's stake on the tile of its new field or meadow (VB-158): staked when the project starts, renewed by its work,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { CLAIMS } from './rules.ts';
 import { emit } from './events.ts';
@@ -50,7 +50,7 @@ const RULE_WORD = {
 // tile before; under `strongest` hh's fresh claim wins; under `meeting` the better supported. If hh wins, the stake is dropped and its
 // project ends; its holder remembers hh's ("Took our claim"), its household leans to the rules that would have let it keep the tile, and
 // the log tells it. True when hh may stake the tile.
-function contest(st: State, f, hh: Household, tile: number, why: string) {
+function contest(st: State, f: Farmstead, hh: Household, tile: number, why: string) {
   const old = contestable(st, tile, f.village, hh.id);
   if (!old) return false;
   const mine = {

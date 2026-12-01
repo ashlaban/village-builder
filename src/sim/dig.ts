@@ -1,5 +1,5 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
-import type { Household, State, World, Job, Agent } from '../types.ts';
+import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
@@ -60,11 +60,11 @@ function digLoad(st: State, i) {
   return 1;
 }
 // Whether the household may dig on tile t: its own land, its village's outland, or wilderness.
-const mayDig = (st: State, hh: Household, f, t) => {
+const mayDig = (st: State, hh: Household, f: Farmstead, t) => {
   const o = st.owner[t];
   return o === 0 || o === hh.id + 1 || isOutland(st, t, f.village);
 };
-const diggable = (st: State, hh: Household, f, t, good: string) =>
+const diggable = (st: State, hh: Household, f: Farmstead, t, good: string) =>
   goodOf(st.w, t) === good && left(st, t) > 0 && mayDig(st, hh, f, t);
 // The trips of peat the household still wants (VB-367): in summer, the shortfall of its fuel pile (wood and peat at PEAT.worth, all
 // peat held, wet or dry) against the winter's goal, in the trips that would fill it; 0 otherwise.
@@ -96,7 +96,7 @@ for (const good of DUG)
     unit: good === 'peat' ? 'unit' : 'load',
     whole: good !== 'peat',
     need: (st: State, hh: Household) => (good === 'peat' ? Infinity : DIG.stock),
-    most: (st: State, hh: Household, f, spare) =>
+    most: (st: State, hh: Household, f: Farmstead, spare) =>
       inReach(hh, f, good) ? Math.floor(spare / DIG.hours) * (good === 'peat' ? st.ECON.woodPerTrip : 1) : 0,
     held: (st: State, hh: Household) => hh[good] || 0,
   });
@@ -107,7 +107,7 @@ VB.counter(
 // @state household.digAt: {house, year, clay, bogOre} or undefined: the household's digging ground, searched from its house in the game
 //   year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched when the want opens and
 //   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
-function search(st: State, hh: Household, f) {
+function search(st: State, hh: Household, f: Farmstead) {
   const w = st.w,
     { dist } = bfs(w, f.house, DIG.reach, (j: Job) => passable(w, j)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS) };
@@ -124,7 +124,7 @@ function search(st: State, hh: Household, f) {
   return at;
 }
 // The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach.
-function digSite(st: State, hh: Household, f) {
+function digSite(st: State, hh: Household, f: Farmstead) {
   const want = DUG.filter((g) => wants(st, hh, g));
   if (!want.length) return null;
   let at = hh.digAt;
@@ -170,7 +170,7 @@ const KIND = {
     a.load = wants(st, hh, j.good) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
-  available: (st: State, hh: Household, f, c, post) => {
+  available: (st: State, hh: Household, f: Farmstead, c, post) => {
     const at = digSite(st, hh, f);
     if (at) post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good });
   },
@@ -180,7 +180,7 @@ M_sim_methods.trip(KIND, 'earth', {
   look: 'basket',
   words: 'Carrying the load home',
   // home with the basket: its load into the store
-  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (a.load > 0) Stores.dug(st, hh, j.good, a.load);
   },
 });

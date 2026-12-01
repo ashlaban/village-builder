@@ -1,5 +1,5 @@
 // @sys sim/agents [agency]: what a pawn does with its legs: a task's next leg read from the world (set out, arrive, a load home, done, released;
-import type { Household, State, Agent } from '../types.ts';
+import type { Household, State, Agent, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, TICKS, WORK } from './rules.ts';
 import * as Methods from './methods.ts';
@@ -312,7 +312,7 @@ function freeHands(st: State, j, finisher) {
 // Household hh is going (sim/heirs' extinct): the jobs it posted and those on its farm f go, and those working them stop, as freeHands
 // stops them (a neighbour helping, VB-106, would finish a job of no household); a load on its way home, its own people's or a helper's,
 // is put down first where its carrier stands (release), for the task's owner to fetch (VB-611; one of the household going rots at the frost).
-function stopWorkFor(st: State, hh: Household, f) {
+function stopWorkFor(st: State, hh: Household, f: Farmstead) {
   const jobs = new Set(st.jobsBy.get(`household:${hh.id}`));
   for (const j of st.jobs.values()) if (j.farm === f) jobs.add(j);
   const carriers = new Set(hh.members);

@@ -1,5 +1,5 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
-import type { State } from '../types.ts';
+import type { State, Farmstead } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
 //   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
@@ -118,31 +118,36 @@ const stepsFor = (F, fac) =>
 // ---- a farm's outbuildings (VB-1911): kinds declared `farm`, at its house, begun as its household's making ----
 // Farm f's facility of `kind`, standing or half-built, or null; `standing`: the one that stands (how sim/byre, sim/storehouse, sim/aims,
 // sim/ladder and the page read a farm's barn, byre and storehouse). A farm's few facilities, by the index.
-function ofFarm(st: State, f, kind: string) {
+function ofFarm(st: State, f: Farmstead, kind: string) {
   for (const id of ofOwner(st, { type: 'farm', id: f.id }))
     if (st.facilities[id].kind === kind) return st.facilities[id];
   return null;
 }
-const standing = (st: State, f, kind: string) => {
+const standing = (st: State, f: Farmstead, kind: string) => {
   const fac = ofFarm(st, f, kind);
   return fac && fac.built !== null ? fac : null;
 };
 // The steps of a plan building `kind` from the open stage of fac: by default farm f's (sim/makings begin, also asked for what is left to
 // build, sim/upgrade), the half-built one there or a new one at its house; sim/facilities found's own. Writes nothing.
-function stepsOn(st: State, kind: string, f, fac = ofFarm(st, f, kind) || { tile: f.house, stage: 0, done: 0 }) {
+function stepsOn(
+  st: State,
+  kind: string,
+  f: Farmstead,
+  fac = ofFarm(st, f, kind) || { tile: f.house, stage: 0, done: 0 },
+) {
   return { steps: stepsFor(FACILITY[kind], fac) };
 }
 // The making's plan made (sim/makings made): farm f's `kind` founded at its house, or the half-built one taken up again, and the plan
 // names it.
-function foundOn(st: State, kind: string, f, plan) {
+function foundOn(st: State, kind: string, f: Farmstead, plan) {
   plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id })).id;
 }
 // Farm f's `kind` standing since hour `built` (the farms at seeding, sim/scenarios; an older save's, outbuildingsLoaded).
-const seedOn = (st: State, f, kind: string, built = st.t) =>
+const seedOn = (st: State, f: Farmstead, kind: string, built = st.t) =>
   ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id }, built);
 // Farm f's `kind` gone (a camp landed by hand, sim/scenarios landAlone: nothing stands on it): the record taken out, the ids after it
 // moved down, the index built again. Rare: at the landing, before any plan names a facility.
-function raze(st: State, f, kind: string) {
+function raze(st: State, f: Farmstead, kind: string) {
   const fac = ofFarm(st, f, kind);
   if (!fac) return;
   st.facilities.splice(fac.id, 1);

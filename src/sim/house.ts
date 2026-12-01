@@ -1,5 +1,5 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
@@ -24,8 +24,8 @@ const HOUSE = {
   termStone: 0.2,
 };
 const onStone = (f) => f.grade === 'stone';
-const houseTarred = (st: State, f) => (f.tarredUntil || 0) > st.t;
-function houseCondition(st: State, f) {
+const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
+function houseCondition(st: State, f: Farmstead) {
   const c = f.condition ?? 1;
   if (f.household === null || st.liveTrusts?.some((i) => st.trusts[i].household === f.household)) return c; // empty, or in trust
   const t0 = f.condAt ?? 0,
@@ -36,7 +36,7 @@ function houseCondition(st: State, f) {
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   return Math.max(0, c - (plain * wear + tarred * wearTarred) / YEAR);
 }
-const houseTerm = (st: State, f) =>
+const houseTerm = (st: State, f: Farmstead) =>
   ((onStone(f) ? HOUSE.termStone : HOUSE.term) + (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
   houseCondition(st, f);
 // @tunable ROOM: the room of the main building (VB-1664; Kim, 24 Nov 2026: "If a household is over housing capacity tenants will

@@ -1,5 +1,5 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
-import type { Household, State, Job, Agent } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -74,7 +74,7 @@ Records.declare('bloomery', {
 const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
 // Why household hh, holding farm f, may not begin its bloomery now, or null: the farm has none standing, the household none under way,
 // and its stores hold the stone and the clay free (a half-built one is taken up again for what its stage still takes, the same loads).
-function bloomWhy(st: State, hh: Household, f) {
+function bloomWhy(st: State, hh: Household, f: Farmstead) {
   if (Records.standing(st, f, 'bloomery')) return `${f.name} has a bloomery`;
   if (Projects.underWay(st, hh.id, 'bloomery')) return 'the household has a bloomery under way';
   if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
@@ -85,8 +85,8 @@ function bloomWhy(st: State, hh: Household, f) {
 declare('bloomery', {
   small: true,
   why: bloomWhy,
-  begin: (st: State, hh: Household, f) => Records.stepsOn(st, 'bloomery', f),
-  made: (st: State, hh: Household, f, plan) => Records.foundOn(st, 'bloomery', f, plan),
+  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'bloomery', f),
+  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'bloomery', f, plan),
 });
 // The household's planning day (sim/plans' planReviewed, why 'day'): a household on a farm of its own with no bloomery, holding the ore
 // of a bloom and wanting iron (its tools worn by half a mending, as the mending's own test, or a target above their need: the side
@@ -140,7 +140,7 @@ Targets.made({
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => mendingNeed(hh),
-  most: (st: State, hh: Household, f, spare) =>
+  most: (st: State, hh: Household, f: Farmstead, spare) =>
     !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
 });
@@ -252,7 +252,7 @@ const KINDS = {
     },
     // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
     // bloom
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
         post(`smelt:h${hh.id}`, f.house, { farm: f });
     },
@@ -277,7 +277,7 @@ const KINDS = {
     },
     // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
     // only while they are below TOOLS.autumnBelow too
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       if (!needsMending(hh, c.season)) return;
       const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
       post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
@@ -306,7 +306,7 @@ const KINDS = {
       if (a.load) M_sim_forest.fellTree(st, t);
     },
     // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       const wood = st.villages[f.village].wood;
       if (POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep && wood.length)
         post(`poles:h${hh.id}`, wood[0], { farm: f });
@@ -317,7 +317,7 @@ const KINDS = {
 M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
-  deliver: (st: State, j: Job, hh: Household, f, a: Agent) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (a.load > 0) Stores.put(st, hh, 'poles', a.load, 'poles');
   },
 });

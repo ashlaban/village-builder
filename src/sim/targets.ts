@@ -1,5 +1,5 @@
 // @sys sim/targets [material]: the head's target on each stored good a household makes (VB-698): the goods with a maker, declared at load by the
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import { BREW, AGES } from './rules.ts';
 import * as Rules from './registry.ts';
 import { targetOf } from './steps.ts';
@@ -97,7 +97,7 @@ made({
   unit: 'barrel',
   whole: true,
   need: () => BREW.stock,
-  most: (st: State, hh: Household, f, spare) => Math.floor(spare / BREW.hours),
+  most: (st: State, hh: Household, f: Farmstead, spare) => Math.floor(spare / BREW.hours),
   held: (st: State, hh: Household) => Stores.aleOf(st, hh),
 });
 // The need term (the rule sim/foodneed declares) of a good a household keeps a target of, bought at the fair or given when it has none

@@ -1,5 +1,5 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
-import type { Household, State, Agent } from '../types.ts';
+import type { Household, State, Agent, Farmstead } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -208,14 +208,14 @@ const kindOf = (st: State, hh: Household, args) =>
   (args && args.kind) || (hasTeam(st, hh) && !hh.carts.some((c) => c.kind === 'ox') ? 'ox' : 'hand');
 declare('cart', {
   small: true,
-  why: (st: State, hh: Household, f, args) => {
+  why: (st: State, hh: Household, f: Farmstead, args) => {
     const v = st.villages[f.village];
     if (args && args.kind !== undefined && !Object.hasOwn(CART.hours, args.kind))
       return `there is no cart ${args.kind}`;
     if (Projects.underWay(st, hh.id, 'cart')) return `the household has a cart under way`;
     return v.wood.length ? null : `${v.name} has no wood to fell its timber in`;
   },
-  begin: (st: State, hh: Household, f, args) => {
+  begin: (st: State, hh: Household, f: Farmstead, args) => {
     const kind = kindOf(st, hh, args);
     hh.cartMiss = 0;
     return {
@@ -311,7 +311,7 @@ const KINDS = {
         c = hh.carts[i];
       if (c && c.cond < CART.mendAt) c.cond = 1;
     },
-    available: (st: State, hh: Household, f, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c, post) => {
       const w = f.household === hh.id ? worst(st, hh) : null;
       if (w && w.cond < CART.mendAt) post(`mendcart:f${f.id}`, f.house, { farm: f });
     },

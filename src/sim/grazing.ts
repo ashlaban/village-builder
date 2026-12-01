@@ -1,5 +1,5 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
-import type { Household, State, Job, Herd, World, Agent } from '../types.ts';
+import type { Household, State, Job, Herd, World, Agent, Farmstead, Village } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
@@ -76,7 +76,7 @@ function grazable(st: State, hh: Household, t, greens = null) {
 // the infield to the outland pastures; Infield, outland and wilderness: the outland is the village's common pasture) ----
 // A tile of village v's outland: its own land (its green, farms and plots are turned away by `open`, none grazable), or free land it
 // claims as outland.
-function ofOutland(st: State, v, t) {
+function ofOutland(st: State, v: Village, t) {
   const n = st.owner[t];
   if (n === -v.id - 1) return true;
   return n === 0 && claimsOn(st, t).some((c) => c.by.type === 'village' && c.by.id === v.id && c.why === 'outland');
@@ -99,7 +99,7 @@ VB.counter(
 //   (VB-446). Chosen at the first herding of a season, by one search over the outland and one route search, and kept for the season
 //   (Rules for cost: one search a village a season). Plain data; written here only.
 // @notstock village.droveway: land, buildings and their records (fields, meadows, a site's timber)
-function wayOf(st: State, v, c) {
+function wayOf(st: State, v: Village, c) {
   const season = Math.floor(c.day / SEASON_DAYS);
   if (v.droveway && v.droveway.season === season) return v.droveway;
   const w = st.w,
@@ -310,7 +310,7 @@ const KIND = {
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },
   // each grazing day, from HERD.herding.from until HERD.herding.by, for a household with animals whose herds are not out today already
-  available: (st: State, hh: Household, f, c, post) => {
+  available: (st: State, hh: Household, f: Farmstead, c, post) => {
     if (
       stalled(c) ||
       c.hour < HERD.herding.from ||

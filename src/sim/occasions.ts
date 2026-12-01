@@ -1,5 +1,5 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
-import type { Household, State, Agent } from '../types.ts';
+import type { Household, State, Agent, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -166,7 +166,7 @@ VB.counter(
     '(sim/occasions, VB-126), the adults asked to an ale evening and to the rite (VB-522)',
 );
 // The guests of a farm's occasion: the living of `ids` (in order, each once), old enough, with a home within a day's walk of the farm.
-function guests(st: State, f, ids, skip = null) {
+function guests(st: State, f: Farmstead, ids, skip = null) {
   const out = [],
     hours = [],
     seen = new Set(),
@@ -187,7 +187,7 @@ function guests(st: State, f, ids, skip = null) {
   return { ids: out, hours };
 }
 // A farm's occasion is held in its yard, before the house.
-const yard = (st: State, f) => ({
+const yard = (st: State, f: Farmstead) => ({
   village: f.village,
   farm: f.id,
   tile: f.house,
@@ -195,7 +195,7 @@ const yard = (st: State, f) => ({
   y: st.w.hy[f.house] + 20,
 });
 // A wedding (sim/lifecycle, wed): the day after, at the couple's farm, the couple, their household and the near kin of both.
-function wedding(st: State, m, f, home) {
+function wedding(st: State, m, f: Farmstead, home) {
   const hh = st.households[home],
     farm = st.farmsteads[hh.farmstead];
   const g = guests(st, farm, [m, f, ...hh.members, ...kinNear(st, m), ...kinNear(st, f)]);
@@ -224,7 +224,7 @@ function funeral(st: State, id: number) {
 const HARVEST_TIES = 30;
 // Whether farm f's grain is in: it has a field reaped this year, none still ripe, and none of a spring sowing still growing (a field sown
 // since the autumn began is next year's).
-function grainIn(st: State, f) {
+function grainIn(st: State, f: Farmstead) {
   const c = cal(st.t);
   if (c.season < 2) return false;
   const year0 = c.day - c.doy,
@@ -432,7 +432,7 @@ const farmEnd = (tell) => ({
 });
 onEnd(
   'wedding',
-  farmEnd((st: State, o, f, n, came, at) =>
+  farmEnd((st: State, o, f: Farmstead, n, came, at) =>
     log(
       st,
       `The wedding of ${fullName(st.pawns[o.for[0]])} and ${fullName(st.pawns[o.for[1]])} at ${f.name}: ${came}.`,
@@ -442,14 +442,14 @@ onEnd(
 );
 onEnd(
   'funeral',
-  farmEnd((st: State, o, f, n, came, at) => {
+  farmEnd((st: State, o, f: Farmstead, n, came, at) => {
     const names = o.for.map((id: number) => fullName(st.pawns[id])).join(' and ');
     log(st, `The funeral ale for ${names} at ${f.name}: ${came}.`, { kind: 'funeralAle', pawn: o.for[0], n, ...at });
   }),
 );
 onEnd(
   'harvest',
-  farmEnd((st: State, o, f, n, came, at) =>
+  farmEnd((st: State, o, f: Farmstead, n, came, at) =>
     log(st, `The harvest home of ${fullName(st.pawns[o.for[0]])} at ${f.name}: ${came}.`, {
       kind: 'harvest',
       pawn: o.for[0],

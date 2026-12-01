@@ -1,5 +1,5 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
-import type { Field, Household, State, Job } from '../types.ts';
+import type { Field, Household, State, Job, Farmstead } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
@@ -50,7 +50,7 @@ function restagger(f, key: string) {
 }
 // A new field takes the farm's rotation (with no field yet, the household's: rotationOf) and the step fewest of the farm's fields are
 // at; of those, the course sown soonest from today (fallow last), then the first.
-function placeField(st: State, f, hh: Household, fd: Field) {
+function placeField(st: State, f: Farmstead, hh: Household, fd: Field) {
   const { key, i } = courseFor(
     st,
     f.fields.filter((q) => q !== fd),
@@ -63,7 +63,7 @@ function placeField(st: State, f, hh: Household, fd: Field) {
 // Farm f takes rotation `key` (rotationWhy holds), its fields staggered anew when it changes. hold: its head keeps it against the
 // village's usual one, until it chooses again; key null, or a choice without hold, gives the choosing back to the rule. short: the crop
 // whose seed ran out, when the rule falls back (logged once, at the change).
-function takeRotation(st: State, f, hh: Household, key: string, { hold = false, short = null } = {}) {
+function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hold = false, short = null } = {}) {
   const changed = key !== null && f.fields[0].rotation !== key;
   if (changed) restagger(f, key);
   // a farm that now sows one crop has no other to turn to after a failure (failed's own rule): what it remembers of one goes
@@ -81,7 +81,7 @@ function takeRotation(st: State, f, hh: Household, key: string, { hold = false, 
 }
 // The fields of farm f on tiles a and b exchange their courses (swapWhy holds; the verb courses, VB-351): each takes the other's step and
 // crop, so the farm's fields stay staggered and the worn one rests first. A hoed field going fallow lies in stubble.
-function swapSteps(st: State, f, a, b) {
+function swapSteps(st: State, f: Farmstead, a, b) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
   [x.step, y.step] = [y.step, x.step];
@@ -99,13 +99,13 @@ function swapSteps(st: State, f, a, b) {
 //   of cal it was lost in (VB-351): the year after, an ordinary or good head sows more of another crop (sim/rotations' fieldsChoice).
 //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.
 // @notstock farmstead.failed: land, buildings and their records (fields, meadows, a site's timber)
-function failed(st: State, f, fd: Field) {
+function failed(st: State, f: Farmstead, fd: Field) {
   if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => CROPS[k].seed > 0).length < 2) return;
   f.failed = { crop: fd.crop, year: cal(st.t).year };
 }
 // The field on `tile` bears `crop` this year, out of turn (turnWhy holds): its step stays, and when the crop is in, or lost, or its
 // window closes, the field goes on to its next step as after any course. Nothing is sown here: the household's work does that.
-function outOfTurn(st: State, f, tile: number, crop) {
+function outOfTurn(st: State, f: Farmstead, tile: number, crop) {
   const fd = fieldAt(f, tile);
   fd.crop = crop;
   if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;

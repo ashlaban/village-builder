@@ -1,5 +1,5 @@
 // @sys sim/herds [material]: households' cattle and sheep: the herds and their hay, breeding and ageing each spring, each scenario's herds (handing on:
-import type { Herd, Household, State } from '../types.ts';
+import type { Herd, Household, State, Farmstead } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } from './rules.ts';
@@ -94,7 +94,7 @@ const houseOf = (st: State, herd: Herd) =>
   herd.tile ?? st.farmsteads[herd.at ?? st.households[herd.household].farmstead].house;
 // Where a farm's animals graze by day: the most open free tile within 2 steps of the house (or of `at`, where a herd stands away from
 // it), not built on, not water, not a green.
-function homeTile(st: State, f, at = f.house) {
+function homeTile(st: State, f: Farmstead, at = f.house) {
   const w = st.w,
     greens = new Set(st.villages.map((v) => v.center));
   let best = at,

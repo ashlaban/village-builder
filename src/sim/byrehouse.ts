@@ -1,5 +1,5 @@
 // @sys sim/byrehouse [material]: the byre as a building (VB-1665): the making `byre` (a project of the household at its house, its stages the
-import type { Household, State } from '../types.ts';
+import type { Household, State, Farmstead } from '../types.ts';
 import { BUILD } from './rules.ts';
 import { declare } from './makings.ts';
 import * as Fac from './facilityrecords.ts';
@@ -17,8 +17,8 @@ import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 const byreWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'byre');
 declare('byre', {
   why: (st: State, hh: Household) => byreWhy(st, hh),
-  begin: (st: State, hh: Household, f) => Fac.stepsOn(st, 'byre', f),
-  made: (st: State, hh: Household, f, plan) => Fac.foundOn(st, 'byre', f, plan),
+  begin: (st: State, hh: Household, f: Farmstead) => Fac.stepsOn(st, 'byre', f),
+  made: (st: State, hh: Household, f: Farmstead, plan) => Fac.foundOn(st, 'byre', f, plan),
 });
 const KINDS = stageKinds({ go: 'Going to build the byre', label: 'Byre', spot: 'byre', hours: BUILD.byre.hours }, [
   ['byrewalls', "Raising the byre's walls", 'Raise the byre', 'chop', []],
@@ -30,5 +30,5 @@ function seedByres(st: State) {
   for (const f of st.farmsteads) Fac.seedOn(st, f, 'byre');
 }
 // A camp landed by hand (sim/scenarios landAlone): nothing stands on it, a byre neither.
-const noByre = (st: State, f) => Fac.raze(st, f, 'byre');
+const noByre = (st: State, f: Farmstead) => Fac.raze(st, f, 'byre');
 export { KINDS, byreWhy, seedByres, noByre };

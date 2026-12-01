@@ -1,5 +1,5 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
-import type { Field, Household, State, World } from '../types.ts';
+import type { Field, Household, State, World, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.ts';
@@ -82,7 +82,7 @@ VB.counter(
 );
 // Why field fd of farm f cannot be let go now, or null: it bears no crop and no sheaves (stubble, fallow or scrub, nothing held), and no
 // job of its household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
-function letGoWhy(st: State, f, fd: Field) {
+function letGoWhy(st: State, f: Farmstead, fd: Field) {
   if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
   const t = st.titles && st.titles.get(fd.tile);
   if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
@@ -107,7 +107,7 @@ const freesFields = (st: State, plan, hh: Household) => alone(st, plan, hh) > ta
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps
 // its fields, as before), over those it wants now; none while its head has chosen its fields (the head's own target governs, VB-253), and
 // at most FIELDS.letGo a year. Of the idle fields, the poorest (fertility by soil), the last made first on a tie.
-function fieldToLetGo(st: State, plan, f, hh: Household, c) {
+function fieldToLetGo(st: State, plan, f: Farmstead, hh: Household, c) {
   const T = targetOf(plan, 'fields'),
     L = f.left;
   if (plan.chosen && plan.chosen.fields !== null && plan.chosen.fields !== undefined) return null;
@@ -199,7 +199,7 @@ useFieldScore((w: World, t, d) => siteScore({ w }, t, d, TERMS));
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the
 // farm's fields. -1 when there is none. `free`: whether the household may take a tile in (a stake it may contest, for sim/stakes).
 // `built`: builtTiles(st), when the caller has it (the review asks every farm in one hour, VB-227).
-function chooseTile(st: State, f, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
+function chooseTile(st: State, f: Farmstead, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
   const w = st.w,
     own = new Set(f.fields.map((fd: Field) => fd.tile)),
     may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
@@ -216,14 +216,14 @@ function chooseTile(st: State, f, free = (t) => freeFor(st, t, f.village), built
 }
 // Whether tile t is reached by land all year from farm f's village green, the open ground its makers come from (sim/routes
 // byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
-const reachable = (st: State, f, t) =>
+const reachable = (st: State, f: Farmstead, t) =>
   !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
-const mayTake = (st: State, f, hh: Household) => (t) =>
+const mayTake = (st: State, f: Farmstead, hh: Household) => (t) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
 // steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).
-function fieldWhy(st: State, f, hh: Household, t, built = builtTiles(st)) {
+function fieldWhy(st: State, f: Farmstead, hh: Household, t, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
   const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951)
   if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
@@ -235,7 +235,7 @@ function fieldWhy(st: State, f, hh: Household, t, built = builtTiles(st)) {
 }
 // The holder's own choice of its next field's tile (VB-248's land step): the best free tile, or with none, the best stake it may contest;
 // -1 for none.
-function pickField(st: State, f, hh: Household, built = builtTiles(st)) {
+function pickField(st: State, f: Farmstead, hh: Household, built = builtTiles(st)) {
   const tile = chooseTile(st, f, undefined, built);
   return tile >= 0 ? tile : chooseTile(st, f, (t) => contestable(st, t, f.village, hh.id) !== null, built);
 }
@@ -271,7 +271,7 @@ function newFieldSeed(st: State, hh: Household) {
 // The new field begun on `tile` (sim/plans' beginLand, the head's verb): a stake of another household is contested first (sim/stakes),
 // and nothing is begun when the contest is lost; else the tile is staked. Returns the project plan for sim/plans to make (fieldProject),
 // or null.
-function beginField(st: State, f, hh: Household, tile: number) {
+function beginField(st: State, f: Farmstead, hh: Household, tile: number) {
   if (!freeFor(st, tile, f.village) && !contest(st, f, hh, tile, 'field')) return null;
   stake(st, hh, tile, 'field');
   return fieldProject(st, hh, tile);
