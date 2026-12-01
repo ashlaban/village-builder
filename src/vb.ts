@@ -8,9 +8,9 @@
 // the loop it counts: VB.counter(name, meaning) (VB-1934; `grep -rn "VB.counter('" src`). VB.COUNTERS is the joined list, name to
 // meaning, in the order declared: the modules' load order (src/manifest.json), then each module's own order. Loading the modules
 // again (tools/q5.js) starts from this file, so the list is made anew.
-export const COUNTERS = {};
-export const count = {};
-export const counter = (name: string, meaning) => {
+export const COUNTERS: Record<string, string> = {};
+export const count: Record<string, number> = {};
+export const counter = (name: string, meaning: string) => {
   if (Object.hasOwn(COUNTERS, name)) throw new Error(`counter ${name} declared twice`);
   COUNTERS[name] = meaning;
   count[name] = 0;
