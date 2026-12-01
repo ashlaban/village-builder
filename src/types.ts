@@ -1772,7 +1772,7 @@ export interface VerbArgs {
   slander: { kind?: any };
   sleep: { hours?: any; until?: any };
   sowOutOfTurn: { crop?: any; tile?: any };
-  stakeSite: { field?: any; from?: any; house?: any; party?: any };
+  stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
   stayHome: Record<string, any>;
   substitute: { day?: any; pawn?: any };
   swap: { gives?: Quanta; wants?: Quanta };
