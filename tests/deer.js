@@ -12,6 +12,7 @@ const VB = require('../src/load.js'),
   Z = VB['sim/grazing'],
   Fd = VB['sim/fields'],
   { B } = VB['world/biomes'];
+const { keepFence } = VB['sim/belongings'];
 const { KINDS } = VB['sim/kinds'],
   { DEER, HERD, DAY, YEAR_DAYS } = VB['sim/rules'],
   { ROLES, MATCH } = VB['sim/roles'],
@@ -103,12 +104,12 @@ if (fd) {
   fd.stage = 'growing';
   fd.sown = 3;
   delete fd.browsed;
-  for (const s of fence) s.cond = 1;
+  for (const s of fence) keepFence(st, s, 1);
   const events = st.record.length;
   st.rng.deer.fix = 0;
   D.browseCrops(st);
   check(!fd.browsed && st.record.length === events, 'deer in a crop through a mended fence');
-  for (const s of fence) s.cond = 0.2;
+  for (const s of fence) keepFence(st, s, 0.2);
   st.rng.deer.fix = 0.999;
   D.browseCrops(st);
   check(!fd.browsed, 'deer in the crop against the chance');
@@ -145,7 +146,7 @@ if (fd) {
   st.deer.head[0] = st.deer.cap[0];
   delete st.rng.deer.fix;
   w.biome[wood] = was;
-  for (const s of fence) s.cond = 1;
+  for (const s of fence) keepFence(st, s, 1);
 }
 
 // --- hunting: the kind, who hunts, when and where, and the kill

@@ -38,6 +38,7 @@ import * as Targets from './targets.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
+import { fenceCondition } from './belongings.ts';
 // is, shearing at the fold, and hunger in the byre
 // @state household.haySpoilt: written here
 
@@ -435,7 +436,7 @@ function stray(st: State, hh: Household, herd: CattleHerd) {
     v = st.villages[st.farmsteads[hh.farmstead].village];
   let best = null;
   for (const s of v.fence) {
-    if (s.cond >= HERD.stray.below) continue;
+    if (fenceCondition(st, s) >= HERD.stray.below) continue;
     for (const fid of v.farmsteads) {
       const g = st.farmsteads[fid];
       if (g.household === null) continue;

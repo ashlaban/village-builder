@@ -102,3 +102,18 @@ for (const f of things)
 for (const f of Object.keys(NOT_BELONGINGS))
   assert.ok(things.has(f), `${f} is no longer read as a thing: take it out of NOT_BELONGINGS`);
 console.log(`belongings: ${Object.keys(BELONGINGS).length} kinds, ${things.size} thing-like fields checked`);
+
+// 5. The fence wears in a line (VB-2137 part 1b): mended whole, half its years later it is at half, after them at nothing
+{
+  const { fenceCondition, keepFence } = VB['sim/belongings'],
+    { YEAR } = VB['sim/rules'],
+    years = BELONGINGS.fence.years,
+    st = { t: 100 },
+    s = { cond: 0, condAt: 0 };
+  keepFence(st, s, 1);
+  assert.strictEqual(fenceCondition(st, s), 1, 'mended whole');
+  st.t = 100 + (years * YEAR) / 2;
+  assert.ok(Math.abs(fenceCondition(st, s) - 0.5) < 1e-9, `half its years: half (${fenceCondition(st, s)})`);
+  st.t = 100 + years * YEAR * 2;
+  assert.strictEqual(fenceCondition(st, s), 0, 'never below nothing');
+}

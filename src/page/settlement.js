@@ -475,7 +475,7 @@ function drawYard(wd, f, empty) {
   }
   if (edges.length) {
     const g = new PIXI.Graphics();
-    drawFence(g, { id: 7000 + f.id, edges, cond: empty ? 0.4 : 0.9 });
+    drawFence(g, { id: 7000 + f.id, edges }, empty);
     L.fences.addChild(g);
   }
   drawGate(wd, house, empty);
@@ -715,10 +715,10 @@ function drawVillage(wd, v) {
 }
 function addFence(s) {
   const g = new PIXI.Graphics();
-  drawFence(g, s);
+  const broken = VB['sim/belongings'].fenceCondition(st, s) < 0.45;
+  drawFence(g, s, broken);
   L.fences.addChild(g);
-  fences.push({ g, s });
-  s.dirty = false;
+  fences.push({ g, s, broken });
 }
 
 function cropStage(fd) {

@@ -138,9 +138,8 @@ function sheepCanvas(look) {
 }
 // Roundpole fence along a stretch of hex edges: paired posts with slanted rails; a neglected stretch sags and loses rails. Each is drawn
 // twice, a dark contour under the wood's own colour.
-function drawFence(g, s) {
+function drawFence(g, s, broken) {
   g.clear();
-  const broken = s.cond < 0.45;
   for (const pass of [0, 1]) {
     const r = Noise.mulberry32(s.id * 97 + (s.edges[0].tile | 0));
     for (const e of s.edges) {

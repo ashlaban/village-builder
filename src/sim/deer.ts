@@ -21,6 +21,7 @@ import * as Stores from './stores.ts';
 import { spareUrgency } from './hunger.ts';
 import { trample } from './fields.ts';
 import { isStanding } from './landyear.ts';
+import { fenceCondition } from './belongings.ts';
 // forest-edge tiles; their grazing at the edges, their browsing of crops through a broken fence, and hunting them in autumn and winter
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -106,7 +107,7 @@ VB.counter(
 function browseCrops(st: State) {
   const w = st.w;
   for (const v of st.villages) {
-    const broken = v.fence.filter((s) => s.cond < DEER.crop.below);
+    const broken = v.fence.filter((s) => fenceCondition(st, s) < DEER.crop.below);
     if (!broken.length) continue;
     for (const fid of v.farmsteads) {
       const g = st.farmsteads[fid];

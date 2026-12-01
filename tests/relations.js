@@ -148,7 +148,7 @@ check(checkState(st).length === 0, 'invariants after a death: ' + checkState(st)
 const S = VB['sim/encounters'],
   T = SOCIAL.talk,
   TIES = SOCIAL.ties,
-  free = adults.filter((x) => x.alive && x !== b && x !== c),
+  free = adults.filter((x) => x.alive && x !== b && x !== c && st.agents[x.id].away === undefined), // not away on a road (sim/away)
   // two with no memories of each other, so that a memory after the talk is the talk's (VB-446, VB-312: the first two came to have one)
   pair = (() => {
     for (const x of free) for (const y of free) if (x !== y && !x.rel.has(y.id) && !y.rel.has(x.id)) return [x, y];
@@ -221,9 +221,10 @@ const A = VB['sim/agents'],
   vill = (p) => Sim.settlementIdOf(st, p);
 SOCIAL.seek = 4; // past the sociability trait's 0.25 to 0.75 (VB-520): it always seeks, whatever the run before drew
 const [x, fr, foe] = (() => {
+  const home = (q) => q.alive && st.agents[q.id].away === undefined; // not away on a road (sim/away)
   for (const p of adults) {
-    if (!p.alive) continue;
-    const same = adults.filter((q) => q.alive && q !== p && vill(q) === vill(p) && R.bond(st, p.id, q.id) === null);
+    if (!home(p)) continue;
+    const same = adults.filter((q) => home(q) && q !== p && vill(q) === vill(p) && R.bond(st, p.id, q.id) === null);
     const liked = same.find((q) => R.compat(st, p.id, q.id) > 0.2),
       other = same.find((q) => q !== liked);
     if (liked && other) return [p, liked, other];

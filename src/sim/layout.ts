@@ -198,6 +198,7 @@ function makeFence(
       id: out.length,
       edges: es,
       cond: 0.75 + rand() * 0.25,
+      condAt: 0, // stamped at seeding (sim/belongings seedFences)
       owner: owner && { ...owner }, // a stretch's own: records sets each one's id when its farm is taken (VB-247)
       tile: m.tile,
       mx: (m.x1 + m.x2) / 2,

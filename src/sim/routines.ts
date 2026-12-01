@@ -15,6 +15,7 @@ import * as Commons from './commons.ts';
 import { makeProject } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
 import * as Days from './days.ts';
+import { fenceCondition } from './belongings.ts';
 // it chooses, the founders' first choice, the meeting's verb that sets them, and the steps the village's review takes for them, each
 // by its alderman at home (VB-673: the green's project and a common field's, verb layOut; the work day's call; the tar pit's charge), and
 // the common fields' seed
@@ -48,7 +49,7 @@ const VILLAGE_ROUTINES: Readonly<Record<string, VillageRoutine>> = Object.freeze
     available: (st: State, v: Village) => v.fence.length > 0,
     need: (st: State, v: Village) => {
       let n = 0;
-      for (const s of v.fence) n += 1 - s.cond;
+      for (const s of v.fence) n += 1 - fenceCondition(st, s);
       return n;
     },
   }),
