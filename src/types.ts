@@ -229,9 +229,9 @@ export interface State {
   /** @state src/sim/territory.ts:216 */
   borderCases?: any;
   /** @state src/sim/controller.ts:22 */
-  queued?: any;
+  queued?: number[];
   /** @state src/sim/controller.ts:22 */
-  controlled?: any;
+  controlled?: number[];
   /** @state src/sim/controller.ts:631 */
   commanded?: any;
 }
@@ -489,7 +489,7 @@ export interface Pawn {
   /** @state src/sim/voice.ts:444 */
   dutyAsked?: any;
   /** @state src/sim/steps.ts:24 */
-  control?: any;
+  control?: Control;
   /** @state src/sim/terms.ts:16 */
   dower?: any;
   /** @state src/sim/fair.ts:25 */
@@ -1540,11 +1540,29 @@ export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull';
 // may come without.
 export type Command = {
   [V in Verb]: { actor: ActorOf<V>; verb: V; target?: any; source: Source } & (V extends BareVerb
-    ? { args?: VerbArgs[V] }
+    ? { args?: VerbArgs[V] | null } // a bare verb's args may be null (sim/controller's work commands)
     : {} extends Required<VerbArgs[V]>
       ? { args?: VerbArgs[V] }
       : { args: VerbArgs[V] });
 }[Verb];
+// The mark of a command a pawn's own plan fed (sim/controller nextOf): what fed it, its kind and job key, and a task at a tile's goal
+// kind and tile.
+export type PlanMark = {
+  from: 'routine' | 'vital' | 'task' | 'sleep';
+  kind: string | null;
+  key: string | null;
+  goal?: string;
+  site?: number;
+};
+// A command in a pawn's queue (sim/controller, @state pawn.control): begun (null, or the game time), ref (the act's reference, or null),
+// and plan, its plan's mark when the plan fed it.
+export type QueuedCommand = Command & { begun: number | null; ref: any; plan?: PlanMark }; // ref: its verb's own (sim/commands perform)
+// A pawn's controller (sim/controller, @state pawn.control).
+export interface Control {
+  auto: boolean;
+  queue: QueuedCommand[];
+  refused: { verb: string; why: string; t: number } | null;
+}
 // One verb's command, e.g. CommandOf<'work'>.
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 

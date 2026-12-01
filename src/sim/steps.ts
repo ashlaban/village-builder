@@ -334,7 +334,7 @@ function addTask(st: State, id: number, goal, at: number, when, hand = null) {
 // Whether household hid's work is planned by hand: its head's controller has automatic behaviour off (the played head's, or any
 // controller's: the controller is read, never st.player, sim/projects heldOff's rule). Then only the plans of its members post the
 // work their tasks carry (sim/jobs). A head with no controller, every unplayed one, is untouched.
-function byHand(st: State, hid: number) {
+function byHand(st: State, hid: number | null) {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   if (!hh || hh.holder === null) return false;
   const c = st.pawns[hh.holder].control;

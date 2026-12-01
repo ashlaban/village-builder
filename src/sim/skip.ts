@@ -90,7 +90,7 @@ function skipFrom(st: State, last) {
 // The played pawn's last refused command, as plain data for a cursor; two are the same refusal when all three agree.
 // Its controller's (pawn.control, sim/controller, VB-1745), read where it stands: sim/controller loads later.
 const controlled = (st: State, pl) => st.pawns[pl.pawn].control || null;
-const refusedOf = (st: State, pl) => (controlled(st, pl) ? controlled(st, pl).refused : null);
+const refusedOf = (st: State, pl) => controlled(st, pl)?.refused ?? null;
 const refusalOf = (st: State, pl) => {
   const r = refusedOf(st, pl);
   return r ? { verb: r.verb, why: r.why, t: r.t } : null;
