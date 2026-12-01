@@ -5,6 +5,31 @@ import { B } from '../world/biomes.ts';
 import { SEASON_DAYS } from './rules.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
 
+// A crop's row: sown for a yield, with its seed, ripening and wear. Fallow's row is a course, not a crop: tilled, never sown.
+type Weather = [season: number, kind: 'w' | 'r' | 'dry' | 'wet' | 'bare', k: number];
+export type Sown = {
+  yield: number;
+  seed: number;
+  sow: [season: number, from: number, to: number];
+  ripe: number;
+  wear: number;
+  weather: Weather[];
+  ripens?: boolean;
+  winter?: boolean;
+  lost?: [season: number, day: number];
+  gain?: number;
+  fallow?: undefined;
+  mend?: undefined;
+  hours: { plow: number; sow: number; reap: number; thresh: number };
+};
+export type Fallow = {
+  fallow: true;
+  sow: [season: number, from: number, to: number];
+  mend: number;
+  hours: { plow: number; sow?: undefined; reap?: undefined; thresh?: undefined };
+} & { [k in 'yield' | 'seed' | 'ripe' | 'wear' | 'weather' | 'ripens' | 'winter' | 'lost' | 'gain']?: undefined };
+export type Crop = Sown | Fallow;
+type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown; fallow: Fallow; [crop: string]: Crop };
 // @tunable CROPS: crops (VB-346; design.md, Crops and rotations): one row each, and a field holds the key of its crop (`fd.crop`). A plain table here,
 // not the registry's: nothing yet changes a row at run time, so it is no rule with contributions; it never enters saved state. Days are game days.
 // yield: rations a field gives at fertility and soil 1; seed: rations sown on a field; sow: the window
@@ -20,7 +45,7 @@ import { SEASON_DAYS } from './rules.ts';
 // At equal harvest fractions oats lead below 8/18, barley between 8/18 and 23/44, wheat above 23/44. Weather can shift these crossings.
 // For 2 adults and 2 children eating three rations daily, sowing one spring field and eating until ripeness takes 80 rations for oats,
 // 103 for barley or 135 for wheat, before harvest and processing time. These are household budgets; rotationChoice uses its own score.
-const CROPS = {
+const CROPS: CropTable = {
   // The spring staple: moderate seed cost and return when a farm cannot afford the larger wheat sowing.
   barley: {
     yield: 100,
