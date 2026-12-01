@@ -1,5 +1,5 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
-import type { Household, Agent, State, Village, Offer, Command } from '../types.ts';
+import type { Household, Agent, State, Village, Offer, Command, OfferSide } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -44,13 +44,13 @@ const home = (st: State, id: number) => Number.isInteger(id) && !!st.households[
 const alive = (st: State, id: number) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
 const onRoad = (a: Agent) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
-const partyOf = (st: State, ref) =>
-  ref && ref.household !== undefined
+const partyOf = (st: State, ref: OfferSide | undefined): Household | Village | null =>
+  ref && 'household' in ref
     ? st.households[ref.household] || null
-    : ref && ref.village !== undefined
+    : ref && 'village' in ref
       ? st.villages[ref.village] || null
       : null;
-const refOf = (x: Household | Village) => ('farmstead' in x ? { household: x.id } : { village: x.id });
+const refOf = (x: Household | Village): OfferSide => ('farmstead' in x ? { household: x.id } : { village: x.id });
 const nameOf = (st: State, x: Household | Village | null) =>
   x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one';
 
