@@ -61,7 +61,7 @@ const courtChance = (a) => (conceiveChance(a) * COURT.conceive) / (BIRTH.peak * 
 //   since (legitimation by the later marriage). Written at its birth and at its parents' wedding (sim/births). Plain data, saved.
 // @state pawn.pregnantCourting (VB-555): absent or false, else true while a pregnancy conceived while courting, unmarried, lasts.
 // births to one woman who is married from age `from` to age `to`, for calibration: no deaths, no hunger
-function expectedBirths(rand, from, to) {
+function expectedBirths(rand: () => number, from, to) {
   let births = 0,
     freeAt = 0,
     bornAt = -1;

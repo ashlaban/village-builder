@@ -35,7 +35,7 @@ const WAYS = {
   ask: ['landed'],
 };
 // sim/farmclaims and sim/expansion give the check of their bar, at load.
-function contribute(name, check) {
+function contribute(name: string, check) {
   const bar = BARS.find((b) => b[0] === name);
   if (!bar || bar[2] !== null) throw new Error(`sim/holding: no open bar ${name}`);
   bar[2] = check;

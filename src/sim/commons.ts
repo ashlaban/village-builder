@@ -119,7 +119,7 @@ function begun(st: State, v, plan) {
   log(st, `${v.name} sets out to clear a common field for the village store.`, { kind: 'field', village: v.id });
 }
 // The open step of the village's common field, on its tile, is the job's.
-const onStep = (st: State, j: Job, kind) => {
+const onStep = (st: State, j: Job, kind: string) => {
   const plan = underWay(st, st.villages[j.village]),
     s = plan && plan.steps[plan.open];
   return s && s.kind === kind && s.place === j.site ? plan : null;
@@ -189,7 +189,7 @@ function work(st: State, v, c, post, fieldAt) {
         v,
         fd,
         c,
-        (key, site, extra) => {
+        (key: string, site, extra) => {
           const x = { field: fd, village: v.id, common: true };
           if (extra.hours !== undefined) x.hours = extra.hours;
           if (k === 'haul') x.dest = v.center;

@@ -158,7 +158,7 @@ function countToday(st: State, id: number, dt: number, t) {
   w.by[id] = (w.by[id] || 0) + Math.min(dt, t / TICKS - day * DAY); // only today's part of a span reckoned late
 }
 // The clock hours pawn id has worked today on its own household's or village's tasks, as last reckoned (one lookup).
-const workedToday = (st: State, id: number, day) => {
+const workedToday = (st: State, id: number, day: number) => {
   const w = st.workToday;
   return w && w.day === day ? w.by[id] || 0 : 0;
 };

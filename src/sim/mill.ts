@@ -61,15 +61,16 @@ const KIND_LIST = ['mill', 'windmill'];
 const isMill = (fac) => fac.kind === 'mill' || fac.kind === 'windmill';
 const LOADS = () => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
-const free = (st: State, hh: Household, good) => Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
+const free = (st: State, hh: Household, good: string) =>
+  Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
 // What the village's households hold free of good, together.
-const freeOf = (st: State, hhs, good) => hhs.reduce((n, hh: Household) => n + free(st, hh, good), 0);
+const freeOf = (st: State, hhs, good: string) => hhs.reduce((n, hh: Household) => n + free(st, hh, good), 0);
 // The loads still wanting at the mill's site: MILL's less those carried there (village.mill.held).
 const wanting = (m, g) => Math.max(0, LOADS()[g] - ((m.held && m.held[g]) || 0));
 // The first load the mill's site still wants, or null.
 const lackOf = (m) => Object.keys(LOADS()).find((g) => wanting(m, g) > 1e-9) || null;
 // The household of hhs whose store holds the most of good free (one load at least), the first in the farms' order on a tie; or null.
-function fullest(st: State, hhs, good) {
+function fullest(st: State, hhs, good: string) {
   let best = null,
     n = 1 - 1e-9;
   for (const hh of hhs) if (free(st, hh, good) > n) ((n = free(st, hh, good)), (best = hh));
@@ -305,7 +306,7 @@ function ground(st: State, hh: Household, fac) {
   return n;
 }
 const flourLow = (st: State, hh: Household) => hh.flour < MILL.low * MILL.flourDays * dailyNeed(st, hh);
-const carried = (K, key, words, look) =>
+const carried = (K, key: string, words, look) =>
   M_sim_methods.carry(K, key, {
     look,
     words,

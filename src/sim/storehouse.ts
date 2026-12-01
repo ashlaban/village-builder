@@ -59,6 +59,6 @@ const storehouseHad = (f) => f.camp === undefined;
 // On load (sim/saves, VB-1945; VB-1911): an older save's farmstead.barn, .byre and .storehouse as facilities of their farms; one with no
 // record of its storehouse reads as having it unless landed by hand (VB-1898), of its barn as having none
 const outbuildingsLoaded = (st: State) =>
-  M_sim_facilityrecords.outbuildingsLoaded(st, (f, kind) => kind === 'storehouse' && storehouseHad(f));
+  M_sim_facilityrecords.outbuildingsLoaded(st, (f, kind: string) => kind === 'storehouse' && storehouseHad(f));
 VB.migration(80, outbuildingsLoaded);
 export { KINDS, storehouseWhy, grainLoss, storeLoss, seedStorehouses, noStorehouse, storehouseHad };

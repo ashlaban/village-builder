@@ -74,11 +74,11 @@ function turnGate(w: World, house, side) {
   w.gate[house] = side;
 }
 // A house moved or gone: its old tile has no gate.
-function clearGate(w: World, tile) {
+function clearGate(w: World, tile: number) {
   if (w.gate) w.gate[tile] = -1;
 }
 // fn() read as if the house on `tile` had no gate (its farm moving off it: the way from the landing once the house is gone).
-function sansGate(w: World, tile, fn) {
+function sansGate(w: World, tile: number, fn) {
   const s = w.gate ? w.gate[tile] : -1;
   if (s >= 0) w.gate[tile] = -1;
   try {

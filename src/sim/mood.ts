@@ -52,7 +52,7 @@ const LABEL = {
 // @state pawn.mods: list of {key (a key of MOOD for an event: married, child, grieving), until (game hour)}, at most one entry a key,
 //   or absent until its first; written by sim/mood at the event, an entry past its until ignored where it is read and dropped when the
 //   list is next written (no daily pass: Rules for cost, 3 and 4).
-function feel(st: State, id: number, key) {
+function feel(st: State, id: number, key: string) {
   const p = st.pawns[id];
   if (!p || !p.alive) return;
   const list = p.mods ? p.mods.filter((m) => m.key !== key && m.until > st.t) : [];
@@ -78,7 +78,7 @@ on('died', (st: State, e) => {
 });
 // The modifiers in force for living pawn p, each value rounded: their sum, and each one not 0 pushed to `out` as {key, label, value}
 // when `out` is a list (the card's), nothing made when it is null (the rule's read: the registry's value allocates nothing)
-function put(out, key, value) {
+function put(out, key: string, value) {
   const v = Math.round(value);
   if (out && v !== 0) out.push({ key, label: LABEL[key], value: v });
   return v;

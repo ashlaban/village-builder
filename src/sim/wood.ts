@@ -39,7 +39,7 @@ const titleFor = (st: State, l, hid: number) => {
 };
 // The timber lying at `tile` that household hid may cut, its own first, then nobody's ({piles, n} in TRAVEL's loads), and the loads of
 // another's there.
-function cuttableAt(st: State, hid: number, tile) {
+function cuttableAt(st: State, hid: number, tile: number) {
   const own = [],
     nobody = [];
   let n = 0,
@@ -56,7 +56,7 @@ function cuttableAt(st: State, hid: number, tile) {
   return { piles: [...own, ...nobody], n: n > 1e-9 ? n : 0, other };
 }
 // The loads a fell task at `tile` of a plan of household hid's members has still to bring home (0 when there is none; the fell goal).
-const plannedLeft = (st: State, hid: number, tile) => {
+const plannedLeft = (st: State, hid: number, tile: number) => {
   for (const pp of plansIn(st, hid)) {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'fell' && x.site === tile);
     if (t) return (t.n || 1) - (t.got || 0);
@@ -277,7 +277,7 @@ const KINDS = {
     available: (st: State, hh: Household, f, c, post0) => {
       const wood = st.villages[f.village].wood;
       // a task that blocked for want of trees is not posted again until a tree stands in the wood (VB-1809)
-      const post = (key, ...rest) => {
+      const post = (key: string, ...rest) => {
         const b = hh.blocked && hh.blocked[key];
         if (b && b.why === 'no trees standing' && !wood.some((t) => st.w.trees[t] > 0)) return;
         if (b) delete hh.blocked[key];
@@ -424,14 +424,14 @@ const fell = {
       ? { n, got: 0 }
       : `cannot plan ${g.n} loads to fell (1 to ${FELL_MAX})`;
   },
-  at: (st: State, hid: number, tile) => {
+  at: (st: State, hid: number, tile: number) => {
     const f = homeOf(st, hid);
     if (!f || st.households[hid].dissolved || !st.villages[f.village]) return null;
     const t = taskAt(st, hid, 'fell', tile);
     return { f, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
   },
   none: () => 'the household has no farm to carry timber home to',
-  why: (st: State, { f }, tile) => woodWhy(st, st.villages[f.village], tile),
+  why: (st: State, { f }, tile: number) => woodWhy(st, st.villages[f.village], tile),
   // the trips left, each a tree felled and its timber home, while trees stand there
   steps: (st: State, hid: number, { tile, n, got }) =>
     st.w.trees[tile] > 0 && got < n ? [{ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity }] : [],
@@ -478,7 +478,7 @@ const firewood = {
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
   // at the house; or at a tile where timber lies (`away`, VB-1931) that the household may cut, its own or nobody's (`others`: only
   // another's lies there), and at a tile planned so while the plan holds the task
-  at: (st: State, hid: number, tile, task) => {
+  at: (st: State, hid: number, tile: number, task) => {
     const f = homeOf(st, hid),
       hh = st.households[hid];
     if (!f || hh.dissolved) return null;
@@ -487,7 +487,7 @@ const firewood = {
     if (c.n > 0 || task) return { f, hh, tile, away: c.n };
     return c.other > 0 ? { f, hh, tile, away: 0, others: true } : null;
   },
-  none: (tile) => `the household's house is not at ${tile}, and no timber of its own or of nobody's lies there`,
+  none: (tile: number) => `the household's house is not at ${tile}, and no timber of its own or of nobody's lies there`,
   // at the house, timber home that no building holds back, or a felling planned to bring it; off the house, timber of its own or of
   // nobody's lying there: another household's is not the household's to cut. Never the pile against the season's goal (VB-1932;
   // design.md, Principles for decisions: acts are on offer, goals are the planner's)

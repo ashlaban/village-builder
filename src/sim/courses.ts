@@ -28,7 +28,7 @@ function nextStep(fd: Field) {
 const suits = (course, crop) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
 // The farm's fields take rotation `key`, staggered: a field under a crop keeps it (the caller checks the rotation has it); each other
 // field, in order, takes a step fewest of the fields are at, the one that suits it best, else the first.
-function restagger(f, key) {
+function restagger(f, key: string) {
   const R = ROTATIONS[key].courses;
   for (const fd of f.fields) {
     delete fd.turn;
@@ -63,7 +63,7 @@ function placeField(st: State, f, hh: Household, fd: Field) {
 // Farm f takes rotation `key` (rotationWhy holds), its fields staggered anew when it changes. hold: its head keeps it against the
 // village's usual one, until it chooses again; key null, or a choice without hold, gives the choosing back to the rule. short: the crop
 // whose seed ran out, when the rule falls back (logged once, at the change).
-function takeRotation(st: State, f, hh: Household, key, { hold = false, short = null } = {}) {
+function takeRotation(st: State, f, hh: Household, key: string, { hold = false, short = null } = {}) {
   const changed = key !== null && f.fields[0].rotation !== key;
   if (changed) restagger(f, key);
   // a farm that now sows one crop has no other to turn to after a failure (failed's own rule): what it remembers of one goes
@@ -105,7 +105,7 @@ function failed(st: State, f, fd: Field) {
 }
 // The field on `tile` bears `crop` this year, out of turn (turnWhy holds): its step stays, and when the crop is in, or lost, or its
 // window closes, the field goes on to its next step as after any course. Nothing is sown here: the household's work does that.
-function outOfTurn(st: State, f, tile, crop) {
+function outOfTurn(st: State, f, tile: number, crop) {
   const fd = fieldAt(f, tile);
   fd.crop = crop;
   if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;

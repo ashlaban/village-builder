@@ -152,7 +152,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
 // site that held too few farms is set aside and the next tried, up to `tries` times; the best layout found is kept, so a map with too
 // little room starts with smaller villages (or one) rather than none. A generator writes nothing to the world until finish().
 const TWO = { reach: 40, tries: 12 };
-function twoVillages(w, rand, comp, center, minLand) {
+function twoVillages(w: World, rand: () => number, comp, center, minLand) {
   const n = () => FOUNDERS.farmsMin + ((rand() * FOUNDERS.farmsSpan) | 0),
     nA = n(),
     nB = n(),
@@ -270,7 +270,7 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
 // (fieldAt; sim/meadows, meadowAt); or {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their
 // order, then the greens, the fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
 const EMPTY = { empty: [3, 'derelict', 'fallow'], ruin: [15, 'ruin', 'scrub'] }; // years empty, the farm's state, its fields' stage
-function seedManual(w, seedNum: number, places) {
+function seedManual(w: World, seedNum: number, places) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
     gen = settlementGenerator(w, rand),
@@ -280,7 +280,7 @@ function seedManual(w, seedNum: number, places) {
     no = (k) => {
       throw Object.assign(new Error('No room for what was placed there'), { place: k });
     };
-  const each = (key, fn) =>
+  const each = (key: string, fn) =>
     list.forEach((p, k) => {
       if (p[key] !== undefined && !fn(p, k)) no(k);
     });
@@ -355,7 +355,17 @@ function seedManual(w, seedNum: number, places) {
 // Villages that have stood a while, as the generator laid them: their households of the sizes drawn, a year's grain, herds and meadows.
 // byHand(st), if given: what is placed on the run before its farms take the meadows they still want. people(R, farmsteads), if given,
 // makes the households in place of a family on every farm.
-function standing(w, S, rand, gen, sizes, scenario, seedNum: number, byHand = null, people = null) {
+function standing(
+  w: World,
+  S,
+  rand: () => number,
+  gen,
+  sizes,
+  scenario,
+  seedNum: number,
+  byHand = null,
+  people = null,
+) {
   const { used, farmsteads, villages } = gen.finish();
   const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
   const households = people ? people(R, farmsteads) : populousHouseholds(R, farmsteads, sizes);
@@ -863,7 +873,7 @@ function giveCrops(st: State, keyFor, trim = false) {
 // Tried for `forest` on small and medium at seeds 3, 11 and 42, 92 villages: 0.5 gave rye to none, 0.35 to 3, 0.25 to 14 (the disc takes in
 // shore and heath, so forest is seldom half of it).
 const CROP_DRAW = { reach: 8, forest: 0.25, meadow: 0.3, both: 12, alone: 0.33 };
-function drawRotation(w, rand, centre, farms) {
+function drawRotation(w: World, rand: () => number, centre, farms) {
   const u = rand(),
     { dist } = bfs(w, centre, CROP_DRAW.reach, (i) => !w.water[i]);
   let land = 0,
@@ -893,7 +903,7 @@ function seed(w: World, seedNum: number, scenario = 'founders', places = null, o
     springStart = false;
   }
 }
-function seedAt(w, seedNum: number, scenario, opts) {
+function seedAt(w: World, seedNum: number, scenario, opts) {
   const st =
     scenario === 'heirs'
       ? seedHeirs(w, seedNum)

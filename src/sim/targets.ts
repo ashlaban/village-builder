@@ -38,7 +38,7 @@ function made(spec) {
   if (!ok) throw new Error('sim/targets: invalid or duplicate made good ' + (spec && spec.good));
   MADE.set(spec.good, Object.freeze({ ...spec }));
 }
-const isMade = (good) => MADE.has(good);
+const isMade = (good: string) => MADE.has(good);
 const madeGoods = () => [...MADE.keys()];
 const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 // The working hands of household hh: its living members from 14 to 59 who are not retired.
@@ -52,10 +52,10 @@ function hands(st: State, hh: Household) {
   return n;
 }
 // The household's rule's target for a good now: its need (the default target).
-const need = (st: State, hh: Household, good) => MADE.get(good).need(st, hh, farmOf(st, hh));
+const need = (st: State, hh: Household, good: string) => MADE.get(good).need(st, hh, farmOf(st, hh));
 // The target household hh holds for a good: the one its plan compiled at its head's last review (sim/plans), else, before a first
 // review or with no plan, its need now. One read; allocates nothing.
-function target(st: State, hh: Household, good) {
+function target(st: State, hh: Household, good: string) {
   const P = st.plans && st.plans.households,
     plan = P && P.get && P.get(hh.id),
     G = targetOf(plan, good);
@@ -64,7 +64,7 @@ function target(st: State, hh: Household, good) {
 }
 // The bounds of a good's target for household hh, [least, most]: 0 to its need (where finite) and what the place and the hands allow
 // beyond it; null for a good no household makes. Read by the head's verb and the page's view, never in a step.
-function bounds(st: State, hh: Household, good) {
+function bounds(st: State, hh: Household, good: string) {
   const M = MADE.get(good);
   if (!M) return null;
   const f = farmOf(st, hh),

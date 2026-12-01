@@ -127,7 +127,7 @@ function impossible(st: State, plan) {
   return null;
 }
 // How a plan dropped for `why` is told: [text, the event's place].
-function dropWords(st: State, plan, why) {
+function dropWords(st: State, plan, why: string) {
   const h = holderOf(st, plan.holder),
     house = plan.holder.type === 'household',
     f = house ? st.farmsteads[h.farmstead] : null;

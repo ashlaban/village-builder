@@ -131,7 +131,7 @@ const ANY_N = 1e-9;
 // fetched to the owner's store, or to the place the kind's own rows set the good down (`to`: the building site of timber, VB-1812).
 // Tried before a kind's own; one row a good.
 // A kind that brings its strays on a cart (`strayCart`, the goods left lying, VB-1814) fetches one first where one is free and it pays.
-const strayRow = (good, to = 'store', cart = false) => [
+const strayRow = (good: string, to = 'store', cart = false) => [
   ...(cart ? [cartStep] : []),
   { prim: 'go', at: 'stray', good, pre: cart ? [cartOrNone] : [], eff: [{ at: 'stray' }] },
   {
@@ -150,7 +150,7 @@ const SAID = ['look', 'words', 'deliver', 'setDown'];
 // lie stray, VB-1814, each `{good, look, words, deliver}` as a step says them), where it makes or wants them, its stray rows, what its
 // rows say of each good's load, and where its loads are set down (`to`: its first unload's place; a kind of strays only, its owner's
 // store; null for a kind that carries nothing, VB-1820: sim/ahead's walk home, sim/reasons' woodpile).
-function plan(key, K) {
+function plan(key: string, K) {
   const M = K.methods,
     S = (K.strays || []).map((x) => (typeof x === 'string' ? x : x.good));
   if (!Array.isArray(M) || (!M.length && !S.length) || M.length > MAX.methods)
@@ -191,7 +191,7 @@ function plan(key, K) {
 // step's `setOut` and `trip`, a work step's `carted`), or null where none says it. Read from the record's methods at its first ask and
 // kept with the record: a cache of the rules, not state (a record replaced is read anew).
 const SAYS = new WeakMap();
-function says(K, key) {
+function says(K, key: string) {
   if (!K || !K.methods) return null;
   let m = SAYS.get(K);
   if (!m) SAYS.set(K, (m = {}));
@@ -216,7 +216,7 @@ function compile(kinds) {
 //   stray(st, goal, good, a, b) the place of a pile of the goal's owner's good lying at neither place a nor b (indexed by owner, never a
 //   scan of all piles), or null.
 // Places are compared with ===; a place of the view's (a tile) is a number or a name, never a fresh object.
-function where(st: State, name, g, p: Pawn, v, stray) {
+function where(st: State, name: string, g, p: Pawn, v, stray) {
   switch (name) {
     case 'site':
       return g.at;
@@ -234,7 +234,7 @@ function where(st: State, name, g, p: Pawn, v, stray) {
       return v.place(st, g, p, name);
   }
 }
-const least = (st: State, min, g, p: Pawn, v, good) =>
+const least = (st: State, min, g, p: Pawn, v, good: string) =>
   min === 'load' ? v.cap(st, p, good) : min === 'goal' ? g.amount : min;
 function holds(st: State, f, g, p: Pawn, v, K, stray) {
   switch (f.code) {
@@ -290,7 +290,7 @@ function carryHome(st: State, p: Pawn, v, h) {
   if (to === null || to === undefined) return RULE.drop;
   return v.at(st, p) === to ? RULE.unload : RULE.haul;
 }
-const uses = (P, good) => P.uses.indexOf(good) >= 0;
+const uses = (P, good: string) => P.uses.indexOf(good) >= 0;
 // The pawn's next leg toward goal g (null: no goal, the pawn free): a step of a method or of a rule, DONE, or {blocked, step, fact}.
 // Reads only; allocates nothing (the steps and their reasons are made at compile).
 function next(st: State, g, p: Pawn, v) {
@@ -354,7 +354,7 @@ function placeOf(st: State, s, g, p: Pawn, v) {
 // the work leg and by a trip cut by the day's end that carries its yield home, sim/agents tripHome); the load in hand then goes home by
 // the rule for a load in hand. The kind record K is given its methods, `met` and its work's op; o says the load (look, words, deliver).
 // @state job.made @open: absent until a trip's work is done (VB-1749), then the trips worked for the task (a kind of `trip`'s goal is met at one)
-const tripRow = (good, o) => [
+const tripRow = (good: string, o) => [
   { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
   { prim: 'work', op: 'make', at: 'site', pre: [{ at: 'site' }, { carries: null }], eff: [{ carries: good }] },
   {
@@ -374,7 +374,7 @@ const tripRow = (good, o) => [
     eff: [{ not: { carries: good } }],
   },
 ];
-function trip(K, good, o = {}) {
+function trip(K, good: string, o = {}) {
   // a kind's record, given its methods at load (no state)
   Object.assign(K, {
     methods: [{ name: 'a trip', steps: tripRow(good, o) }],
@@ -414,7 +414,7 @@ const cartStep = {
 // A load that goes home on a cart says so at its cart's step (`miss`, VB-1810): a hand of it that sets out with none free while one
 // would pay carries on its back while more waits, a miss the head counts (sim/doing wanted).
 const loadCart = { ...cartStep, miss: true };
-function carry(K, key, o) {
+function carry(K, key: string, o) {
   const good = o.good || key,
     to = o.to || 'store',
     src = o.source ? [{ can: 'source', why: o.why || 'nothing to take up' }] : [];
@@ -509,7 +509,7 @@ function tend(K, o) {
 // is the stray of a goal of its own, the owner's to bring home: no method but the stray one, met when none of the good lies stray and
 // no hand of it carries a load. o: {cart (a cart fetched first where one is free and the pile is more than `back`), back, look, words,
 // deliver (what a load is: the steps' of `trip`)}.
-function bring(K, good, o = {}) {
+function bring(K, good: string, o = {}) {
   const lies = (st: State, g, v) => v.stray(st, g, good, null, null);
   Object.assign(K, {
     methods: [],

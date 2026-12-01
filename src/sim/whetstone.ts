@@ -70,12 +70,12 @@ for (const k of Goods.kindsOf('whetstone'))
   });
 const WH = 'whetstone',
   GR = 'grindstone';
-const rowOf = (good, q) => Goods.kindRow(good, q.kind).grades[q.grade];
-const endOf = (good, q) => q.made + rowOf(good, q).years * rowOf(good, q).life * YEAR;
+const rowOf = (good: string, q) => Goods.kindRow(good, q.kind).grades[q.grade];
+const endOf = (good: string, q) => q.made + rowOf(good, q).years * rowOf(good, q).life * YEAR;
 // @state household.whetstone: {kind, grade (0 to 4), made (game hours)} or null: the whetstone in use; worn out rowOf.years times its
 //   grade's life after `made`, read in closed form, and replaced from the spares when one is wanted. Written only here.
 // @state household.grindstone: the same, the household's grindstone, or null; written only here
-const live = (st: State, q, good) => (q && st.t < endOf(good, q) ? q : null);
+const live = (st: State, q, good: string) => (q && st.t < endOf(good, q) ? q : null);
 // The whetstone in use now: the one set, or, when it is worn out and a spare is held, the spare set in its place (the first kind in the
 // registry's order); null with none.
 function inUse(st: State, hh: Household) {
@@ -101,7 +101,7 @@ function mendFactor(st: State, hh: Household) {
 }
 const farmed = (hh: Household) => hh.farmstead !== null;
 // The first kind of a good that the heap holds a load of (the registry's order), or null.
-function loadOf(hh: Household, good) {
+function loadOf(hh: Household, good: string) {
   for (const k of Goods.kindsOf(good)) if ((hh.stone[k] || 0) >= 1) return k;
   return null;
 }
@@ -109,7 +109,7 @@ const cuttable = (rock) => Goods.kindRow(WH, rock) !== undefined;
 const hewable = (rock) => Goods.kindRow(GR, rock) !== undefined;
 const rockOf = (st: State, hh: Household) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
 // Whether the household has the rock: its heap holds a load, or its village's ground is of it.
-const hasRock = (st: State, hh: Household, good) =>
+const hasRock = (st: State, hh: Household, good: string) =>
   farmed(hh) && (loadOf(hh, good) !== null || Goods.kindRow(good, rockOf(st, hh)) !== undefined);
 // ---- the targets (VB-698): whetstones one in use and one spare where the household has the rock, else the one (got by the fair);
 // a grindstone one where it has the rock ----

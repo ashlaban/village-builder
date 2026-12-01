@@ -1,5 +1,5 @@
 // @sys sim/territory [material]: the village's outland (utmark), claimed by need at the meetings and its own a year and a day later; borders settled by
-import type { State } from '../types.ts';
+import type { State, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { customOf } from './customs.ts';
@@ -23,9 +23,9 @@ M_sim_eventkinds.eventKinds('sim/territory', {
 // st.used, or a green); the outland, village land not in use, held in common (its pasture, wood and land to take in); and wilderness, held by
 // nobody. A village claims outland by need at its autumn meeting (landMeeting); a claim unopposed until the next meeting becomes its own.
 // A tile a village may cut firewood on: forest, or open land the forest has grown into at half cover or more (VB-091, sim/spread's thick).
-const woodland = (w, t) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
+const woodland = (w: World, t) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
 // Land a village may hold as outland: not water, snow or a river's course.
-const holdable = (w, t) => !w.water[t] && !w.river[t] && w.biome[t] !== B.SNOW;
+const holdable = (w: World, t) => !w.water[t] && !w.river[t] && w.biome[t] !== B.SNOW;
 const occupied = (st: State, v) =>
   v.farmsteads.reduce((n, id) => n + (st.farmsteads[id].household !== null ? 1 : 0), 0);
 const VILLAGE = (id) => ({ type: 'village', id });

@@ -47,7 +47,7 @@ function finishClear(st: State, f, hh: Household, plan) {
 }
 // The stones cleared off `tile` go to household hh's heap (VB-332: through the stores; a common field's to the household of the one who
 // finished the clearing, VB-100), and the tile is bare ground.
-function clearStones(st: State, tile, hh: Household) {
+function clearStones(st: State, tile: number, hh: Household) {
   const w = st.w,
     loads = Math.round(w.stones[tile] / STONES_PER_LOAD);
   if (loads > 0 && hh) Stores.put(st, hh, 'stone/granite', loads, 'clear'); // cleared stone is granite (VB-733)
@@ -70,7 +70,7 @@ function finishBreak(st: State, f, plan) {
 // A new field in stubble on `tile`, its ground broken: farmed land from now. A farm's (finishBreak) or a village's common field (VB-100,
 // sim/commons), whose holder adds it to its list. `ground`: the plan's, the biome the tile had when the project began (a plan from an older
 // save has none: the tile's now).
-function broken(st: State, tile, id: number, ground) {
+function broken(st: State, tile: number, id: number, ground) {
   const w = st.w,
     fd = newField(w, id, tile, w.dev[tile] ? SOIL.start : SOIL.fresh, st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)

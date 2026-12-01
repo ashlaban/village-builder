@@ -1,5 +1,5 @@
 // @sys sim/weather [kernel]: the seasons' weather a crop asks for (VB-354; design.md, Crops and the weather): for the archipelago, each season's
-import type { State } from '../types.ts';
+import type { State, World } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -34,7 +34,7 @@ const WEATHER = Object.freeze({
   ripen: Object.freeze({ late: 2, early: 1 }),
 });
 const pick = (r, weights) => {
-  let x = rnd(r) * weights.reduce((s, w) => s + w, 0);
+  let x = rnd(r) * weights.reduce((s, w: World) => s + w, 0);
   for (let i = 0; i < weights.length; i++) if ((x -= weights[i]) < 0) return i;
   return weights.length - 1;
 };

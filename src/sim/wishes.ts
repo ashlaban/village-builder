@@ -90,7 +90,7 @@ function chooseWish(st: State, id: number) {
 // land, new land or service; null: as its rungs fall), 'claim' (a farm id, only that one; false, none; null, any), 'serve' (false, it
 // declines service; null, it would serve), 'match' (a pawn id, that partner; false, not this year; null, whoever the asking finds),
 // 'settle' (true: New land heads its ranking, so it leads or follows a party without the draws; false: never; null: the draws decide).
-function wishOf(st: State, id: number, kind) {
+function wishOf(st: State, id: number, kind: string) {
   const p = st.pawns[id],
     w = p.wish,
     rank = rankOf(p);
@@ -115,7 +115,7 @@ const wishesOf = (st: State, id: number) => ({
 // Pawn id's wish of `kind` set to `value`, the shape already checked: 'rank' takes a whole ranking of WISH.rungs; the others as wishOf
 // reads them. Staying (out false) declines every rung that leaves home; moving out (out true) declines the heir's, and either way back
 // (out null) wants the heir's; out true or null wants every rung that leaves again when it had declined them all. True, or why not.
-function setWish(st: State, id: number, kind, value) {
+function setWish(st: State, id: number, kind: string, value) {
   const p = st.pawns[id],
     w = p.wish;
   let rank = rankOf(p),

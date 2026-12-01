@@ -24,9 +24,9 @@ function eventKinds(owner, table) {
   }
 }
 // The years kind stays on the record in full: 0 for good (and for a kind not declared, which tests/record.js forbids).
-const keepOf = (kind) => (Object.hasOwn(EVENTS, kind) && EVENTS[kind].keep ? KEEP[EVENTS[kind].keep] : 0);
+const keepOf = (kind: string) => (Object.hasOwn(EVENTS, kind) && EVENTS[kind].keep ? KEEP[EVENTS[kind].keep] : 0);
 // The field `field` of kind's record, or undefined.
-const eventOf = (kind, field) => (Object.hasOwn(EVENTS, kind) ? EVENTS[kind][field] : undefined);
+const eventOf = (kind: string, field) => (Object.hasOwn(EVENTS, kind) ? EVENTS[kind][field] : undefined);
 // what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944): each kind's record, read by page/notices
 const X_PAGE = ['EVENTS'];
 export { X_PAGE as PAGE, KEEP, EVENTS, eventKinds, keepOf, eventOf };

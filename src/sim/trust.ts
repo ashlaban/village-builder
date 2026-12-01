@@ -85,7 +85,7 @@ const trusteeFor = (st: State, hh: Household, ward = null) => {
 // holds its farm in trust: its people move there with its grain and animals; its own tasks are taken down; the house stands empty, its
 // condition kept from now as an empty farm's (sim/house's houseCondition, the clock's decay); the trustee posts the farm's field work as its
 // own (sim/jobs), and its harvest comes to the trustee's barn as any of its work's does. `why`: the end of the log line.
-function holdInTrust(st: State, hh: Household, why, ward = null, trustee = trusteeFor(st, hh, ward)) {
+function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee = trusteeFor(st, hh, ward)) {
   // a farm hh itself holds in trust goes back to its holder first, as when a trustee dies out (sim/heirs' extinct: the goBack verb,
   // 'trustee gone'); its people leave hh before hh's own go to kin
   for (const id of st.liveTrusts ? st.liveTrusts.slice() : [])
@@ -127,7 +127,7 @@ function holdInTrust(st: State, hh: Household, why, ward = null, trustee = trust
 }
 // The trust ends, its people where they are: the record closed, the house wearing again from the condition it kept, the trustee's tasks
 // on the farm taken down. Its own act at the holder's death (succession then as today); the return's first step.
-function closeTrust(st: State, t, why) {
+function closeTrust(st: State, t, why: string) {
   const hh = st.households[t.household],
     f = farmOf(st, hh);
   t.end = st.t;
@@ -143,7 +143,7 @@ function closeTrust(st: State, t, why) {
 }
 // The holder goes back to the farm held in trust (the goBack command): with a spouse and minor children living with the trustee, and those
 // of its people who went with it and still live there unmarried; with them, their part of the trustee's grain (its store by mouths).
-function endTrust(st: State, t, why) {
+function endTrust(st: State, t, why: string) {
   const hh = st.households[t.household],
     k = st.households[t.trustee],
     holder = hh.holder,
@@ -170,7 +170,7 @@ function endTrust(st: State, t, why) {
   refreshRoles(st);
   st.visualDirty = true;
 }
-const goBack = (st: State, t, why, src) =>
+const goBack = (st: State, t, why: string, src) =>
   issue(st, {
     actor: st.households[t.household].holder,
     verb: 'goBack',

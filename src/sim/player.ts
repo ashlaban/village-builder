@@ -199,7 +199,7 @@ register('match', {
   },
 });
 // Sim.wish(st, id, kind, value, opts): pawn id's wish (VB-212; a match for a member, opts {for, terms}, is the head's). True, or why not.
-function wish(st: State, id: number, kind, value, opts = null) {
+function wish(st: State, id: number, kind: string, value, opts = null) {
   const why = pawnWhy(st, id);
   if (why) return why;
   if (kind === 'match' && opts && opts.for !== undefined && opts.for !== id)

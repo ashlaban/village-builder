@@ -72,7 +72,7 @@ function campWhy(st: State, id: number) {
 // Why the house of pawn id's camp cannot stand on `tile`, or null: ground, not water or a river, not in use, no trees, nobody else's,
 // reachable on foot from the camp (one walkable component, sim/walking partOf: one lookup a tile; VB-1667, Kim, 24 Nov 2026: "They
 // should be unrestricted (but it will be more difficult to survive of course)"); the shelter stands on the tile itself (VB-1666).
-function tileWhy(st: State, id: number, tile) {
+function tileWhy(st: State, id: number, tile: number) {
   const w = st.w,
     { f } = homeOf(st, id);
   if (!(Number.isInteger(tile) && tile >= 0 && tile < w.N)) return `there is no tile ${tile}`;
@@ -87,7 +87,7 @@ function tileWhy(st: State, id: number, tile) {
 }
 // The house of household hh's farm f is moved to `tile`, and what follows the house with it: the tile in use and its owner (the landing
 // given back to nobody), the ground's mark, the travel cost, the herds' home tile, the farm's water (found again where found already).
-function moveHouse(st: State, hh: Household, f, tile) {
+function moveHouse(st: State, hh: Household, f, tile: number) {
   const old = f.house,
     walk = wayHours(st, old, tile);
   leaveLanding(st, hh, f, old, walk);
@@ -124,7 +124,7 @@ function wayHours(st: State, a, b) {
   const p = sansGate(st.w, a, () => findRoute(st.w, a, b, Infinity));
   return p ? routeCost(st.w, p) / SPEED : stepsTo(st.w, a, b, st.w.N, walkable(st.w)) / SPEED;
 }
-function leaveLanding(st: State, hh: Household, f, tile, walk) {
+function leaveLanding(st: State, hh: Household, f, tile: number, walk) {
   const owner = { type: 'household', id: hh.id },
     grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
     moving = { moving: true, walk };
@@ -176,7 +176,7 @@ function moveTrips(walk, herds, carts, loads, carrier) {
   const cap = capOfCarrier(carrier),
     pace = TRAVEL.pace[carrier],
     out = [],
-    add = (kind, n, lift, p, o) => {
+    add = (kind: string, n, lift, p, o) => {
       if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => tripOf(walk, lift, p, o)) });
     };
   add('drove', herds, HERD_LIFT, 1);
@@ -192,7 +192,7 @@ const hoursOf = (steps) => steps.reduce((s, x) => s + x.trips.reduce((u, t) => u
 // working days from now, ends after the frost the head expects (`frost`, its autumn day, sim/reasons frostExpected: the caller's),
 // when the loads left lying are lost)}; null where it cannot be placed by that pawn. Plain data; writes nothing (one route search,
 // findRoute, outside the route cache).
-function moveCost(st: State, id: number, tile, frost) {
+function moveCost(st: State, id: number, tile: number, frost) {
   if (placeWhy(st, id, 'farmstead', tile) !== null) return null;
   const { hh, f } = homeOf(st, id),
     steps = tile === f.house ? 0 : stepsTo(st.w, f.house, tile, st.w.N, walkable(st.w));
@@ -244,7 +244,7 @@ on('boothRaised', (st: State, b) => {
 // What stands for the farmstead goal of household hid at `tile` (GOALS.farmstead), or null: {f, camp: true} while its
 // camp has no shelter begun (any tile, its placing to come); at its house's tile {f, shelter} (farmstead.shelter being raised) or {f,
 // raised: true} once it stands; in a save before VB-1666, {f, staked} (the booth plan) or {f, raised: true} beside it.
-function campAt(st: State, hid: number, tile) {
+function campAt(st: State, hid: number, tile: number) {
   const hh = st.households[hid],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.camp === undefined || f.household !== hid) return null;
@@ -302,7 +302,7 @@ function buildMenu(st: State, id: number) {
 }
 // Sim.placeWhy(st, pawn, what, tile): null, or why `tile` will not take `what` for pawn id now (the page asks for the played pawn;
 // VB-1753: keyed by pawn, as the farmstead task's check of any controller is). Reads only.
-function placeWhy(st: State, id: number, what, tile) {
+function placeWhy(st: State, id: number, what, tile: number) {
   const B = BUILDS[what];
   if (!B) return `there is nothing called ${what} to build`;
   if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
@@ -365,9 +365,9 @@ const farmstead = {
   kinds: ['timber', 'shelter', 'booth', ...MOVE_KINDS],
   which: ['raised', 'gone'],
   whole: MOVE_KINDS,
-  at: (st: State, hid: number, tile) => campAt(st, hid, tile),
-  none: (tile) => `there is no camp to place a farmstead from, nor a farmstead under way at ${tile}`,
-  why: (st: State, where, tile, id: number) =>
+  at: (st: State, hid: number, tile: number) => campAt(st, hid, tile),
+  none: (tile: number) => `there is no camp to place a farmstead from, nor a farmstead under way at ${tile}`,
+  why: (st: State, where, tile: number, id: number) =>
     where.camp ? placeWhy(st, id, 'farmstead', tile) : where.raised ? `the farmstead at ${tile} stands` : null,
   // the timber trips (their hours the kind's: sim/kinds goalSteps) and the raising
   steps: (st: State, hid: number, { f, camp, staked, shelter, raised }) => {
@@ -403,7 +403,7 @@ const farmstead = {
       t = frostAt(y, frost);
     return { t: t >= st.t ? t : frostAt(y + YEAR, frost), what: 'the frost' };
   },
-  act: (st: State, id: number, where, tile) =>
+  act: (st: State, id: number, where, tile: number) =>
     where.camp ? { actor: id, verb: 'placeFarmstead', target: tile, args: null, source: 'player' } : null,
   // the household's rule that holds a step back: the shelter's (or a staked booth's) timber not all fetched, or no wood to fetch it from
   hold: (st: State, hid: number, where, y) => {

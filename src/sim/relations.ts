@@ -157,7 +157,7 @@ const bondWord = (st: State, a, b) => {
 // A pair with one below the age of account (SOCIAL.account; VB-1106): chemistry counts between them only where it is liking, and
 // cross words with the child are a scolding or a squabble, no quarrel. What happened between them is remembered as between any two.
 const small = (pa, pb) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
-const memNow = (st: State, kind, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
+const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
   affinity = (st: State, a, b, tie) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
@@ -225,7 +225,7 @@ function touch(st: State, a, b) {
 // a's honour, its v and cap 0.5 to 1.5 times (TRAITS.acts.honour.breach; VB-520). `gain`, if given, in place of the kind's v (a story's
 // hearsay, sim/stories: its value set by the telling).
 const BREACH = new Set(TRAITS.breach);
-function remember(st: State, a, b, kind, gain) {
+function remember(st: State, a, b, kind: string, gain) {
   const rel = st.pawns[a].rel,
     r = rel.get(b) || rel.set(b, { mem: {} }).get(b),
     K = M[kind],

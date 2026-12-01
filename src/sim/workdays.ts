@@ -96,7 +96,7 @@ const worn = (v) => v.fence.filter((s) => s.cond < WORKDAY.fenceBelow);
 // Whether the work day of date c was called (callWorkday).
 const called = (v, c) => !!v.workday && v.workday.day === c.day;
 // The work day of village v called (sim/routines callWorkday): game day `day`, standing for the custom's day `of`.
-function begin(v, day, what, of) {
+function begin(v, day: number, what, of) {
   v.workday = { day, what, of, hoursOf: {}, cleared: false, judged: false };
 }
 // Whether some village holds its work day called for date c (sim/clock judges it at the end of work).
@@ -137,7 +137,7 @@ function worked(st: State, j: Job, dt: number, a) {
   if (rec && !rec.judged) rec.hoursOf[a.id] = (rec.hoursOf[a.id] || 0) + dt;
 }
 // The pawn's year of work days, begun afresh in a new year.
-function mark(st: State, id: number, c, key) {
+function mark(st: State, id: number, c, key: string) {
   const p = st.pawns[id];
   if (!p.workdays || p.workdays.year !== c.year) p.workdays = { year: c.year, came: 0, missed: 0 };
   p.workdays[key]++;

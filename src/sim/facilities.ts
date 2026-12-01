@@ -59,7 +59,7 @@ function loadsLeft(F, from) {
 // project's steps are posted at its farm); a village is one. The tile has no facility, but a half-built one of the kind and owner whose
 // plan was dropped, which is taken up again. The owner's stores hold, free of other plans, the loads its stages still take. The kind's
 // own test of the tile.
-function foundWhy(st: State, kind, tile, ref) {
+function foundWhy(st: State, kind: string, tile: number, ref) {
   const F = Object.hasOwn(FACILITY, kind) ? FACILITY[kind] : null;
   if (!F) return `there is no facility ${kind}`;
   if (F.farm) return `a ${F.name} is begun as its farm's own project`;
@@ -88,7 +88,7 @@ function foundWhy(st: State, kind, tile, ref) {
 }
 // `kind` founded on `tile` for owner {type, id}: the facility (or the half-built one there, taken up again) and its owner's project
 // plan of its stages, whose loads are reserved now. The facility, or why not (foundWhy; the plan refused by the stores).
-function found(st: State, kind, tile, ref) {
+function found(st: State, kind: string, tile: number, ref) {
   const why = foundWhy(st, kind, tile, ref);
   if (why) return why;
   const F = FACILITY[kind];
@@ -235,7 +235,7 @@ function villageWork(st: State, v, at, c, post) {
   }
 }
 const spot = onTile('front');
-const kind = (verb, go, name, label, anim, gives, done, more = {}) => ({
+const kind = (verb, go, name: string, label, anim, gives, done, more = {}) => ({
   at: ['site'],
   needs: [],
   gives,

@@ -15,7 +15,7 @@ for (const c of CROP_LIST) {
   CROP_GOOD[c] = GRAIN + '/' + c;
   GOOD_CROP[GRAIN + '/' + c] = c;
 }
-const isGrain = (good) => good === GRAIN || GOOD_CROP[good] !== undefined;
+const isGrain = (good: string) => good === GRAIN || GOOD_CROP[good] !== undefined;
 function grainGood(crop) {
   const g = CROP_GOOD[crop];
   if (!g) throw new Error(`stores: unknown crop ${crop}`);
@@ -194,12 +194,12 @@ function declareGood(spec) {
   );
 }
 // The row of a good's kind ('quern', 'granite'), or undefined for a kind the good has not. Allocates nothing.
-const kindRow = (good, kind) => {
+const kindRow = (good: string, kind: string) => {
   const rows = ROWS[good];
   return rows ? rows[kind] : undefined;
 };
 // A good's kinds, in the order declared (an empty list for a good of no kinds).
-const kindsOf = (good) => goodOf(good).kinds;
+const kindsOf = (good: string) => goodOf(good).kinds;
 // A good's id split at its kind: 'stone/granite' -> 'stone' and 'granite'; a good of no kinds, or the good itself, has kind null.
 const baseOf = (id) => {
   const i = id.indexOf('/');

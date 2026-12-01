@@ -207,7 +207,7 @@ function reviewAuthored(st: State, plan, c) {
 // that it is given hands now (the day weighs it at its next allotment if the slot cannot); a task at a tile is the day's to take up.
 // Returns false, the step left on the pawn's plan, when no hand of the household's day could work it (a played pawn with auto off works its
 // own plan only: the household's plan has no one to do it).
-function takeBack(st: State, hh: Household, id: number, s, g, H, c, why) {
+function takeBack(st: State, hh: Household, id: number, s, g, H, c, why: string) {
   const j = g.key !== undefined ? st.jobs.get(g.key) : null,
     hands = hh.members.filter((m) => {
       const p = st.pawns[m];
@@ -225,7 +225,7 @@ function takeBack(st: State, hh: Household, id: number, s, g, H, c, why) {
 // once): its open steps are taken back now, by the default author, with the card's reason `why`, unless kept (at an illness or leave:
 // it stays, at risk, with the reason). With no other hand in the household's day it keeps them; at a death `dead`, a step kept or
 // with no hand is dropped with the plan (sim/steps).
-function giveBack(st: State, id: number, why, dead) {
+function giveBack(st: State, id: number, why: string, dead) {
   const p = st.pawns[id],
     hh = p && p.household != null ? st.households[p.household] : null;
   if (!hh || hh.dissolved || !Steps.plannersIn(st, hh.id).includes(id)) return;

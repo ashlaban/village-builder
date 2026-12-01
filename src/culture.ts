@@ -41,7 +41,7 @@ const basePractices = () => Object.fromEntries(Object.entries(PRACTICES).map(([k
 // (cultures, settlements, people, driftMul) is plain data.
 // `values`: the means of its people's four values (VB-519; Customs and culture, A culture's values), as given (an archetype's) or else
 // its parent's, until its people's are reckoned.
-function makeCulture(env, name, customs, centre, parent = null, values = null) {
+function makeCulture(env, name: string, customs, centre, parent = null, values = null) {
   const from = parent !== null ? env.cultures[parent] : null;
   const prefs =
     parent !== null && env.cultures[parent] && env.cultures[parent].namePrefs
@@ -133,7 +133,7 @@ const causeFree = (p: Pawn) =>
 
 // Norm entrepreneurs: now and then an adult takes up the cause of another option for some years. This is what
 // breaks the symmetry of drift; concentrated effort (events, influential pawns, later perhaps the player) uses the same slot.
-function entrepreneurs(env, hooks, rand) {
+function entrepreneurs(env, hooks, rand: () => number) {
   const out = [];
   out.lapsed = []; // the pawns whose cause ran out at this meeting (each has its lastCause)
   for (const id of hooks.living || env.people.map((p: Pawn) => p.id)) {
@@ -334,7 +334,7 @@ function cultureYear(env, hooks, c) {
   return { changes, splits: made };
 }
 // The one way a culture divides: drift calls it automatically; events can call it later with their own cause.
-function split(env, hooks, settlementIds, cause, name) {
+function split(env, hooks, settlementIds, cause, name: string) {
   const first = env.settlements.find((s) => s.id === settlementIds[0]),
     from = env.cultures[first.culture];
   const nc = makeCulture(env, name || hooks.nameCulture(first, from), first.practice, first.id, from.id);

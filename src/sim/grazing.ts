@@ -1,5 +1,5 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Herd, World } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
@@ -25,7 +25,7 @@ const herdRoute = (st: State, from, to, cls = 0) => findRoute(st.w, from, to, RO
 const yearScale = (st: State) => 2 ** ((st.t - YEAR * Math.floor(st.t / YEAR)) / YEAR);
 const grazeOf = (st: State, i) => st.w.graze[i] / yearScale(st);
 // n units of pressure on the tile, and HERD.herding.nb of them on each neighbour.
-function graze(st: State, tile, n) {
+function graze(st: State, tile: number, n) {
   const w = st.w,
     g = w.graze,
     k = n * yearScale(st),
@@ -140,7 +140,7 @@ function wayFor(st: State, hh: Household, c) {
 }
 // The few steps from the way's end to a pasture by it, each to the walkable neighbour nearest the pasture, with no search; null where
 // that is blocked (water between), for the cheapest route instead.
-function straight(w, from, to) {
+function straight(w: World, from, to) {
   const p = [from],
     pass = walkable(w);
   for (let i = from, n = 0; i !== to; n++) {
@@ -271,7 +271,7 @@ function driven(st: State, id: number) {
 }
 // The day before c's was a grazing day on which the herd stayed by the farm (no herder took it out by HERD.herding.by): its cows give
 // half their milk, and its cattle may stray into a crop (sim/byre).
-const unherded = (st: State, herd, c) =>
+const unherded = (st: State, herd: Herd, c) =>
   !stalled(cal((c.day - 1) * DAY)) && herd.herded !== c.day && herd.herded !== c.day - 1;
 // A crowded pasture lowers the milk (VB-709): the factor on a household's herds' milk of the day, 1 - bite * (pressure - downAt) / downAt
 // of the pressure of the tile they grazed lately (hh.pasture), between `floor` and 1; derived each day, no state. 1 with no pasture.

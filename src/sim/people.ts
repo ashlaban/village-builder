@@ -59,7 +59,7 @@ const SIZES = [
   [8, 0.12],
   [9, 0.08],
 ];
-function drawSize(rand) {
+function drawSize(rand: () => number) {
   let u = rand();
   for (const [n, p] of SIZES) {
     if (u < p) return n;

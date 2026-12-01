@@ -125,12 +125,12 @@ function stillAtDeath(st: State, a) {
 // Whether the pawn has no way by land to tile `tile` (VB-329; the cache is asked, so a known pair costs a lookup): a stroll to a
 // neighbouring tile is not asked.
 // `keep`: the act itself, which keeps the route found in the cache; a verb's check does not (it changes no state).
-function noWay(st, a, tile, near, keep) {
+function noWay(st, a, tile: number, near, keep) {
   const from = tileAt(st, a.x, a.y),
     R = M_sim_routes;
   return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
 }
-function walkTo(st: State, a, tile, x, y, near, errand) {
+function walkTo(st: State, a, tile: number, x, y, near, errand) {
   if (noWay(st, a, tile, near, true)) {
     // no route: the pawn stays where it is, idle, and the walk is counted (never a fallback's straight line over the sea)
     M_sim_routes.refused(st);
@@ -600,7 +600,7 @@ function rest(st: State, all) {
 // (agent.work, the rows; job.cast, VB-471): its tasks under work are reckoned from now. One made before VB-473 has no legs (an awake list,
 // journeys with a due time): each pawn's leg is built from where it is and what it does.
 // The kind an older save's fetch kind fetched for (until VB-1814: 'fetch' and the kind's name, its first letter raised), or undefined.
-const fetchedFor = (kind) => {
+const fetchedFor = (kind: string) => {
   const k = kind.startsWith('fetch') && kind.length > 5 ? kind[5].toLowerCase() + kind.slice(6) : null;
   return k && KINDS[k] ? k : undefined;
 };

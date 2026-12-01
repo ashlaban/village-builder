@@ -10,7 +10,7 @@
 // again (tools/q5.js) starts from this file, so the list is made anew.
 export const COUNTERS = {};
 export const count = {};
-export const counter = (name, meaning) => {
+export const counter = (name: string, meaning) => {
   if (Object.hasOwn(COUNTERS, name)) throw new Error(`counter ${name} declared twice`);
   COUNTERS[name] = meaning;
   count[name] = 0;

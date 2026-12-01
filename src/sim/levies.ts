@@ -294,7 +294,7 @@ function tally(st: State, hh: Household, p: Pawn, k, h, day: number) {
   e[k] += h;
 }
 // The season's tally folded into the year's count, and the season `key` begun.
-function fold(T, key) {
+function fold(T, key: string) {
   const y = Math.floor(T.at / 4);
   if (T.year.at !== y) T.year = { at: y, of: {} };
   for (const [id, e] of Object.entries(T.of)) {
@@ -1520,7 +1520,7 @@ function relay(st: State, o) {
 // A household that did not work a day named of a routine (VB-1768; design.md, What a levier does) breaches it: the day's worth booked as
 // goodwill its head owes the levier's agent, opinion following, the day struck and told in the record with its reason (`why`). The
 // rule's own missing (sim/workdays judge, the day past below), beside the head's judgement before the day (keepDay, breach).
-function missedDay(st: State, o, day: number, why, n = 1) {
+function missedDay(st: State, o, day: number, why: string, n = 1) {
   const hh = st.households[o.debtor.id],
     head = hh ? hh.holder : null,
     agent = agentOf(st, o.creditor);

@@ -1,5 +1,5 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Herd } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -26,7 +26,7 @@ M_sim_eventkinds.eventKinds('sim/droving', {
 // @state herd.tile @open: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
 //   house moved from (VB-1667; herd.at its own farm), its `home` the grazing tile by it. Written only here, with herd.at.
 const away = (st: State) => st.herdsAway || [];
-function standAway(st: State, herd, owner, at, tile) {
+function standAway(st: State, herd: Herd, owner, at, tile: number) {
   herd.household = owner === null ? null : owner.id;
   herd.at = at;
   if (tile === undefined) delete herd.tile;
@@ -37,7 +37,7 @@ function standAway(st: State, herd, owner, at, tile) {
   if (!st.herdsAway) st.herdsAway = [];
   if (!st.herdsAway.includes(herd.id)) st.herdsAway.push(herd.id);
 }
-function unlist(st: State, herd) {
+function unlist(st: State, herd: Herd) {
   delete herd.at;
   delete herd.tile;
   if (!st.herdsAway) return;
@@ -56,7 +56,7 @@ function awayHerd(st: State, to, species, at) {
   return herd;
 }
 // The animals of `herd` join `hh`'s own herd of the species (made when it has none), and `herd` is emptied (kept with household null).
-function merge(st: State, herd, hh: Household) {
+function merge(st: State, herd: Herd, hh: Household) {
   const dest = herdOf(st, hh, herd.species) || makeHerd(st, hh, herd.species);
   if (herd.species === 'cattle') {
     dest.head.push(...herd.head);
@@ -114,7 +114,7 @@ const cowsOf = (st: State, hh: Household) =>
   herdsOf(st, hh).reduce((n, hd) => n + (hd.head ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
 // Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps a cow and its winter hay; true when moved.
 // It is `to`'s at once and stands at `hh`'s farm until led home; `led`: a member of `to` has led it home already (the kind `lead`).
-function giveAnimal(st: State, hh: Household, to, kind, led) {
+function giveAnimal(st: State, hh: Household, to, kind: string, led) {
   const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
   if (!src) return false;
   const idx = kind === 'ewe' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
@@ -169,7 +169,7 @@ const what = (hd) =>
     : plural(count(hd), 'sheep', 'sheep');
 // A household's house moved (sim/camp, VB-1667): each of its herds stands at the tile the house left, the landing, its own farm's still,
 // until one of its members drives it to the new house (the kind `drove`). Not lost at the frost: its owner has a farm.
-function leaveAt(st: State, hh: Household, tile) {
+function leaveAt(st: State, hh: Household, tile: number) {
   for (const id of hh.herds) standAway(st, st.herds[id], hh, hh.farmstead, tile);
   hh.herds = [];
 }
@@ -202,7 +202,7 @@ function ledHome(st: State, j: Job, hh: Household) {
 }
 // A herd standing away that has no animal left (it starved there, sim/byre starveAway): nothing is left to lead home, and it leaves
 // the list, its record kept with household null as a herd emptied by a merge (VB-1709).
-function emptied(st: State, herd) {
+function emptied(st: State, herd: Herd) {
   if (herd.at === undefined || count(herd)) return;
   unlist(st, herd);
   herd.household = null;
@@ -212,7 +212,7 @@ function emptied(st: State, herd) {
 // Whether the herd's household can lead it home in a working day (VB-1709): there from its house, the haltering and back within the
 // working hours. One farther is never led: its `drove` is taken up in the morning and the hand is called back to the day's work before it
 // is there (populous small seed 7: a 20-hour walk, taken and dropped every day for years).
-function reachable(st: State, herd, owner) {
+function reachable(st: State, herd: Herd, owner) {
   const from = st.farmsteads[owner.farmstead].house,
     to = herd.tile ?? st.farmsteads[herd.at].house;
   // a herd at the landing of its own farm (leaveAt) is its own farm's, which no other household takes in: it waits for its own drove

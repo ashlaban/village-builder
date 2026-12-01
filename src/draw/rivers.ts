@@ -9,7 +9,7 @@ import * as M_draw_season from './season.ts';
 // Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
 const width = (w: World, i) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
-function bend(w, i) {
+function bend(w: World, i) {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
   const h = Math.imul(i ^ 0x5bd1e995, 2654435761) >>> 0,
     a = ((h & 1023) / 1024) * 2 * Math.PI,
@@ -17,7 +17,7 @@ function bend(w, i) {
   return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
 }
 // Smooth value noise in [-1, 1] on a unit lattice, seeded by the world and s; it bends the courses and roughens the banks.
-function noise(w, x, y, s) {
+function noise(w: World, x, y, s) {
   const ix = Math.floor(x),
     iy = Math.floor(y),
     fx = x - ix,
@@ -36,14 +36,14 @@ function noise(w, x, y, s) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 // A fixed random number in [0, 1) for a point of the map (to a quarter unit) and a purpose s: places springs, reeds and glints.
-function dot(w, x, y, s) {
+function dot(w: World, x, y, s) {
   let k =
     Math.imul(Math.round(x * 4), 73856093) ^ Math.imul(Math.round(y * 4), 19349663) ^ Math.imul(s + w.seed, 83492791);
   k = Math.imul(k ^ (k >>> 13), 1274126177);
   return ((k ^ (k >>> 16)) >>> 0) / 4294967296;
 }
 // The tiles that flow into tile i, and the one that carries most water (a lake always does): the river's own course; the rest join it.
-function inflows(w, i) {
+function inflows(w: World, i) {
   const r = [];
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
@@ -51,22 +51,23 @@ function inflows(w, i) {
   }
   return r;
 }
-const carries = (w, k) => (w.water[k] ? Infinity : w.river[k]);
-const mainInflow = (w, i) => inflows(w, i).reduce((m, k) => (m < 0 || carries(w, k) > carries(w, m) ? k : m), -1);
+const carries = (w: World, k) => (w.water[k] ? Infinity : w.river[k]);
+const mainInflow = (w: World, i) =>
+  inflows(w, i).reduce((m, k) => (m < 0 || carries(w, k) > carries(w, m) ? k : m), -1);
 // The joint where water passes from tile a to tile b, halfway between their bends (so on their shared edge), and the river's width
 // there: a mouth or lake outlet opens to 1.6 times the river; the main course takes the mean of the two tiles, a tributary its own.
-const joint = (w, a, b) => {
+const joint = (w: World, a, b) => {
   const p = bend(w, a),
     q = bend(w, b);
   return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
 };
-function jointWidth(w, a, b) {
+function jointWidth(w: World, a, b) {
   if (w.water[a]) return 1.6 * width(w, b);
   if (w.water[b]) return 1.6 * width(w, a);
   return mainInflow(w, b) === a ? (width(w, a) + width(w, b)) / 2 : width(w, a);
 }
 // Meanders: a smooth warp of the plane at two scales, weaker for wide rivers. Lines that meet at a point of one width move alike there.
-function meander(w, x, y, wd) {
+function meander(w: World, x, y, wd) {
   const a = 0.4 * w.R * Math.max(0.3, 1 - wd / (0.75 * w.HW));
   return [
     x + a * (noise(w, x / 70, y / 70, 1) + 0.45 * noise(w, x / 24, y / 24, 3)),
@@ -151,7 +152,7 @@ function outline(ctx, pts, h) {
   ctx.closePath();
 }
 // Adds to the current path an uneven round pool of radius r at (x, y), wound like the outlines.
-function pool(w, ctx, x, y, r) {
+function pool(w: World, ctx, x, y, r) {
   for (let j = 0; j < 14; j++) {
     const a = (-2 * Math.PI * j) / 14,
       rr = r * (1 + 0.2 * noise(w, x / 3 + Math.cos(a), y / 3 + Math.sin(a), 21));
@@ -161,7 +162,7 @@ function pool(w, ctx, x, y, r) {
   ctx.closePath();
 }
 // Close-zoom life on the water: glints along the current of streams and rivers and, at full detail, reeds on lowland banks.
-function details(w, ctx, all, full) {
+function details(w: World, ctx, all, full) {
   ctx.lineCap = 'round';
   for (const pts of all)
     for (let s = 1; s < pts.length - 1; s++) {
@@ -208,7 +209,7 @@ function details(w, ctx, all, full) {
     }
 }
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
-function crossings(w, ctx, all) {
+function crossings(w: World, ctx, all) {
   for (const pts of all) {
     if (pts.trib || w.crossing[pts.tile] !== 1) continue;
     const p = pts[5],

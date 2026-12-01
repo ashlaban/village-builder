@@ -281,7 +281,7 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/paths',
     note: 'paths fade; a changed stage changes the cost of walking it',
-    run: (st: State) => fadeWear(st, (tile) => costChanged(st, tile)),
+    run: (st: State) => fadeWear(st, (tile: number) => costChanged(st, tile)),
   },
   {
     every: 'day',
@@ -679,7 +679,7 @@ function compile(e) {
   const at = e.at || {},
     every = e.every,
     no = (k) => at[k] === undefined,
-    bad = (why) => new Error(`calendar: ${e.note}: ${why}`);
+    bad = (why: string) => new Error(`calendar: ${e.note}: ${why}`);
   if (!CADENCES.includes(every)) throw bad(`no cadence ${every}`);
   if (typeof e.run !== 'function' || typeof e.owner !== 'string' || typeof e.note !== 'string')
     throw bad('an entry needs run, owner and note');

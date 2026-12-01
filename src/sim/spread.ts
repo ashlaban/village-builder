@@ -25,11 +25,11 @@ const GRAZE = { keepsOpen: 20, thins: 200 };
 const SPREAD = { years: 30, thin: 0.2, scrub: 0.25, half: 0.5, tendedDays: YEAR_DAYS, scrubHours: 10 };
 const RATE = 1 / (SPREAD.years * YEAR_DAYS); // of full cover, a game day
 // Open land the forest may take: meadow or heath (an empty farm's field lies on it), not water, a green or a house.
-const open = (w, t) => (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
+const open = (w: World, t) => (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
 // Scrub at half cover or more: it seeds its neighbours, is cut for firewood (sim/territory), and is felled and grubbed when cleared.
 const thick = (w: World, t) => !wooded(w, t) && w.treesMax[t] > 0 && w.trees[t] >= SPREAD.half * w.treesMax[t];
 // Whether a neighbour of t seeds it: a forest tile, or thick scrub.
-function seeded(w, t) {
+function seeded(w: World, t) {
   for (let d = 0; d < 6; d++) {
     const j = w.nb[t * 6 + d];
     if (j >= 0 && (wooded(w, j) || thick(w, j))) return true;
@@ -37,7 +37,7 @@ function seeded(w, t) {
   return false;
 }
 // The forest t grows into: pine where most of its forest neighbours are pine, else broadleaf.
-function kindAt(w, t) {
+function kindAt(w: World, t) {
   let pine = 0,
     broad = 0;
   for (let d = 0; d < 6; d++) {
@@ -106,7 +106,7 @@ VB.counter(
 );
 // Once a game day: lapsed ground taken into use again is no longer lapsed; LAPSE.years untended, it is wild ground of its terrain,
 // walked and drawn as its biome, and never farmed to whoever breaks it next (its stones do not come back).
-function revert(st: State, day) {
+function revert(st: State, day: number) {
   const w = st.w,
     lapsed = lapsedOf(st);
   for (const t of lapsed) {
@@ -157,7 +157,7 @@ function clearScrub(st: State, t) {
 }
 // Whether farming or work keeps tile t open today: work within SPREAD.tendedDays; a household's field (in use, or its to reclaim), its
 // meadow mown within the year, or other land it uses; an empty farm's field or meadow under restoration (`restoring`, made on first need).
-function kept(st: State, t, day, ctx) {
+function kept(st: State, t, day: number, ctx) {
   const w = st.w;
   if (w.tended[t] && day - (w.tended[t] - 1) < SPREAD.tendedDays) return true;
   if (!st.used.has(t)) return false;

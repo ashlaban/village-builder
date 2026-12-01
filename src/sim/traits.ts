@@ -155,7 +155,7 @@ function seedTraits(st: State) {
 }
 // ---- read ----
 // The pawn's trait `name`: the one read of a trait. A pawn without traits reads the middle.
-function of(st: State, id: number, name) {
+function of(st: State, id: number, name: string) {
   const t = st.pawns[id].traits;
   return t ? t[IDX[name]] : 0.5;
 }
@@ -163,7 +163,7 @@ function of(st: State, id: number, name) {
 // 0.5. Reads one trait; allocates nothing.
 const ACTS = TRAITS.acts,
   MOST = Math.max(ACTS.generosity.reserve[0], ACTS.generosity.reserve[1]);
-function act(st: State, id: number, name, rule) {
+function act(st: State, id: number, name: string, rule) {
   const r = ACTS[name][rule];
   return r[0] + (r[1] - r[0]) * of(st, id, name);
 }
@@ -188,7 +188,7 @@ const WORDS = Object.freeze({
   wits: ['slow', 'sharp'],
 });
 // The word of one trait of pawn id, or null between the labels: for a rule explained to the player ("own reserve: open-handed").
-function wordOf(st: State, id: number, name) {
+function wordOf(st: State, id: number, name: string) {
   const p = st.pawns[id],
     x = of(st, id, name),
     w = x < TRAITS.label.low ? WORDS[name][0] : x > TRAITS.label.high ? WORDS[name][1] : null;

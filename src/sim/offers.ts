@@ -65,7 +65,7 @@ const nameOf = (st: State, x) => (x ? ('farmstead' in x ? st.farmsteads[x.farmst
 // made with args.round is due at the moving round: sim/round answers it there, or it lapses when the round ends. A row may name the
 // word it is asked for (`asked`: 'leave', sim/voice; 'hands', sim/hands' help): an offer on it is made by the verb ask, never offer. ----
 const BASES = {};
-function basis(name, row) {
+function basis(name: string, row) {
   if (BASES[name]) throw new Error(`basis ${name} is declared twice`);
   BASES[name] = row;
 }
@@ -94,7 +94,7 @@ function refused(st: State, o, no) {
     ...(at && 'farmstead' in at ? atHousehold(st, at) : {}),
   });
 }
-function lapsed(st: State, o, why) {
+function lapsed(st: State, o, why: string) {
   const at = partyOf(st, o.parties && o.parties.to),
     w = what(st, o);
   log(st, `${w.charAt(0).toUpperCase() + w.slice(1)} lapsed: ${why}.`, {

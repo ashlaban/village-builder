@@ -105,7 +105,7 @@ const DISCOMFORT = {
 // The ground by season (VB-808; design.md, Climate and travel beyond walking, The ground by season; WINTER): ice that bears is crossed at
 // WINTER.ice whatever lies under it (a lake, every river tile, the sea near land); snow, and the soft ground of the thaw, multiply what a
 // tile with no lane trodden on it costs; frozen marsh is ground of WINTER.marsh in place of TERRAIN's.
-function groundCost(w, i, f) {
+function groundCost(w: World, i, f) {
   if (f && onIce(w, i, f)) return WINTER.ice;
   if (w.water[i]) return Infinity;
   const s = w.worn ? w.worn[i] : 0;
@@ -129,7 +129,7 @@ function groundCost(w, i, f) {
 }
 // Whether ice bears tile i on the ground of season f: lake water and every river tile once lake ice bears, the sea within WINTER.near
 // tiles of land once sound ice bears.
-function onIce(w, i, f) {
+function onIce(w: World, i, f) {
   if (w.water[i]) {
     if (w.ocean && w.ocean[i]) return !!(f & GROUND.sea) && seaNear(w)[i] === 1;
     return !!(f & GROUND.lake);
@@ -236,7 +236,7 @@ const through = (w: World, i) => i >= 0 && tileCost(w, i) < Infinity;
 // side. gateMiss: the sides of the step between tiles i and j that miss a house's gate, 0, 1 or 2 (a house to a house); a step that
 // misses one is barred. A gate that opens on land no route may cross (a field closed for its crop, water) is missed by nobody: the
 // house is entered from any side until the gate's way is open again.
-const gateOff = (w, h, o) => {
+const gateOff = (w: World, h, o) => {
   const s = w.gate[h];
   if (s < 0) return 0;
   const n = w.nb[h * 6 + s];
@@ -324,7 +324,7 @@ function unblazed(w: World, i) {
     !(w.worn && w.worn[i] >= TRAIL)
   );
 }
-function trailCost(w, i) {
+function trailCost(w: World, i) {
   if (!unblazed(w, i)) return tileCost(w, i);
   return (1 + (TERRAIN[w.biome[i]] - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
 }
@@ -365,7 +365,7 @@ function standingCost(w: World, a, b, cls = 0) {
   return n ? (n / 2) * DISCOMFORT.crop * TERRAIN[B.MEADOW] * DISCOMFORT.load[cls] : 0;
 }
 
-function invalidateReach(w: World, tile) {
+function invalidateReach(w: World, tile: number) {
   const r = REACH.get(w),
     stands = passable(w, tile) ? 1 : 0;
   if (r && r.stood && r.stood[tile] !== stands) {
@@ -377,7 +377,7 @@ function invalidateReach(w: World, tile) {
 // The walkable component of `tile` (VB-1667): tiles a pawn walks between on foot share one number, -1 for a tile it cannot stand on.
 // Labelled once for a world, the whole map in one sweep, and kept beside its reach lists (never in `st`, the same after a load); a
 // tile whose standing changes labels it again. What a page asks of every tile (sim/camp's placing) is one lookup.
-function partOf(w: World, tile) {
+function partOf(w: World, tile: number) {
   let r = REACH.get(w);
   if (!r) REACH.set(w, (r = { lists: new Map(), stood: null, parts: null }));
   if (!r.stood) {

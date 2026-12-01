@@ -121,7 +121,7 @@ function rungOf(st: State, f) {
 }
 // ---- what is being built now ----
 // The hours left of plan p from its open step on, the open step's done hours read from its live job (posted under `key`) or its record.
-function hoursLeft(st: State, p, key) {
+function hoursLeft(st: State, p, key: string) {
   let left = 0;
   for (let i = p.open || 0; i < p.steps.length; i++) left += p.steps[i].hours;
   const s = p.steps[p.open || 0],

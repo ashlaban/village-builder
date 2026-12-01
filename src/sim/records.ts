@@ -228,7 +228,7 @@ function marry(R, a, b, yearsAgo, endYearsAgo) {
   });
   Graph.wed(R, a, b, -yearsAgo * YEAR); // a scenario's kit, before the graph: nothing (migrate reads the unions)
 }
-function nameKit(rand) {
+function nameKit(rand: () => number) {
   const usedM = new Set(),
     usedF = new Set(),
     usedFather = new Set();
@@ -547,7 +547,7 @@ const practice = (st: State, settlementId) => {
 const farmPractice = (st: State, f) => practice(st, f.village);
 // An event of pawn id in its own words: one event on the record, and its position on the pawn (VB-199). With `false` for ev another
 // call records the happening, and this is the pawn's own telling of it (`self`), which only the pawn's life reads.
-function personEvent(st: State, id, kind, text, ev = {}) {
+function personEvent(st: State, id, kind: string, text, ev = {}) {
   record(
     st,
     ev

@@ -57,7 +57,7 @@ const HAY = 30,
   KEEP_STONES = 80,
   STONES_PER_LOAD = 25;
 const SITE = { [B.MEADOW]: 1, [B.MARSH]: 0.8, [B.HEATH]: 0.6 };
-function wetBank(w, i) {
+function wetBank(w: World, i) {
   if (byRiver(w, i)) return true;
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
@@ -147,7 +147,7 @@ function wantsFirstMeadow(st: State, f, hh: Household) {
   return false;
 }
 // The tile becomes the household's meadow: owned, in use, developed (no path wears on it, the settlement layer draws it).
-function addMeadow(st: State, f, hh: Household, tile) {
+function addMeadow(st: State, f, hh: Household, tile: number) {
   setOwner(st, tile, { type: 'household', id: hh.id });
   f.meadows.push({
     id: f.meadows.length,
@@ -170,7 +170,7 @@ function addMeadow(st: State, f, hh: Household, tile) {
 // The project plan of a new meadow on `tile`, as sim/plans makes it (makeProject; VB-123): one step of clearing, under the household's
 // stake. It holds back a field's seed, as the seed reserve counted any land project before project plans (kept so the run is the same;
 // VB-123's notes).
-function meadowProject(st: State, hh: Household, tile) {
+function meadowProject(st: State, hh: Household, tile: number) {
   const hours =
     CLEAR_HOURS +
     (STONE_HOURS * Math.max(0, st.w.stones[tile] - KEEP_STONES)) / (255 - KEEP_STONES) +
@@ -183,7 +183,7 @@ function meadowProject(st: State, hh: Household, tile) {
 }
 // The new meadow begun on `tile` (sim/plans' beginLand, the head's verb): a stake of another household contested first, nothing begun when
 // the contest is lost; else the tile staked. The project plan for sim/plans to make (meadowProject), or null.
-function beginMeadow(st: State, f, hh: Household, tile) {
+function beginMeadow(st: State, f, hh: Household, tile: number) {
   if (!freeFor(st, tile, f.village) && !contest(st, f, hh, tile, 'meadow')) return null;
   stake(st, hh, tile, 'meadow');
   return meadowProject(st, hh, tile);
@@ -207,7 +207,7 @@ function finishMeadow(st: State, f, hh: Household, plan) {
 // A hay meadow on this very tile, placed by hand (the archipelago editor) on a run just seeded: of the live household whose house is
 // nearest within HAND_REACH steps, with fewer than MAX meadows. False where the tile cannot be a meadow (as for chooseMeadow) or no such
 // farm is near enough.
-function meadowAt(st: State, tile, built = builtTiles(st)) {
+function meadowAt(st: State, tile: number, built = builtTiles(st)) {
   const w = st.w;
   if (
     !SITE[w.biome[tile]] ||
@@ -502,12 +502,12 @@ const hay = {
   project: meadowProject,
   kinds: ['meadow', 'mow', 'hay'],
   which: ['home', 'closed', 'rotted', 'gone'],
-  at: (st: State, hid, tile) => {
+  at: (st: State, hid, tile: number) => {
     for (const f of farmsOf(st, hid)) for (const m of f.meadows) if (m.tile === tile) return { f, m };
     return null;
   },
-  none: (tile) => `there is no meadow of the household's nor a meadow project at ${tile}`,
-  why: (st: State, { m }, tile) =>
+  none: (tile: number) => `there is no meadow of the household's nor a meadow project at ${tile}`,
+  why: (st: State, { m }, tile: number) =>
     m.stage === 'aftermath'
       ? `the hay of the meadow at ${tile} is in`
       : m.stage === 'grass' && hayOver(cal(st.t))

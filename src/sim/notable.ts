@@ -7,7 +7,7 @@ import { CAUSES, COLD } from './deaths.ts';
 import { told, concerns, eventLine, helpIn } from './eventline.ts';
 // queries of the record and a pawn's life (VB-199); read-only views, no state
 
-const personal = (kind) => !!eventOf(kind, 'personal');
+const personal = (kind: string) => !!eventOf(kind, 'personal');
 // The events about a pawn (as pawn or other), household, farm or village, of the given kinds, with from <= t < to, in time order.
 // With {pawn, life: true}: the pawn's own events, read through its positions on the record (lifeOf).
 function recordOf(st: State, q = {}) {
