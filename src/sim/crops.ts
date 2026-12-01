@@ -29,6 +29,8 @@ export type Fallow = {
   hours: { plow: number; sow?: undefined; reap?: undefined; thresh?: undefined };
 } & { [k in 'yield' | 'seed' | 'ripe' | 'wear' | 'weather' | 'ripens' | 'winter' | 'lost' | 'gain']?: undefined };
 export type Crop = Sown | Fallow;
+// A rotation: the courses a field keeps, a crop key each (fallow among them), turn by turn, and its name in words.
+export type Rotation = { courses: string[]; label: string };
 type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown; fallow: Fallow; [crop: string]: Crop };
 // @tunable CROPS: crops (VB-346; design.md, Crops and rotations): one row each, and a field holds the key of its crop (`fd.crop`). A plain table here,
 // not the registry's: nothing yet changes a row at run time, so it is no rule with contributions; it never enters saved state. Days are game days.
@@ -133,7 +135,7 @@ const CROPS: CropTable = {
 // @tunable ROTATIONS: rotations (VB-350; design.md, Crops and rotations, The rotation): a field holds one (`fd.rotation`, a key) and the step it is at
 // (`fd.step`); its crop is the step's course (a key of CROPS, fallow among them). A plain table, as CROPS. Barley every year is today's
 // farming; in three courses a field is fallow a year, then rye sown that autumn, then barley the spring after its rye is in. ----
-const ROTATIONS = {
+const ROTATIONS: Record<string, Rotation> = {
   every: { courses: ['barley'], label: 'barley every year' },
   two: { courses: ['barley', 'fallow'], label: 'two courses' },
   three: { courses: ['fallow', 'rye', 'barley'], label: 'three courses' },
