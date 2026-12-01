@@ -1,5 +1,5 @@
 // @sys sim/points [derived]: the decision points open to a pawn's controller (VB-1757; design.md section 15, Decision points;
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -57,7 +57,7 @@ function moved(would, standing) {
 // Whether the head has a choice in its next allotment (VB-1884): the day the rule would allot (sim/day weighDay, as of the hour of the
 // allotment) moves work to a member the day standing did not give it (who does what); else the rule's day is the day standing, and
 // there is nothing to choose. A household with no day standing yet: its allotted members, if any.
-function choice(st: State, hh, plan) {
+function choice(st: State, hh: Household, plan) {
   let n = 0;
   for (const id of hh.members) if (st.pawns[id].died === null && allotted(st, st.pawns[id])) n++;
   if (!plan.day) return n > 0;
@@ -96,7 +96,7 @@ VB.counter(
 // its worth; until the day's first step, where the ladder is tried); as the agent of a levier (a household it heads, a village it is
 // alderman of), a breach to answer (`breach`, until the levier's next planning day) and a levy whose terms carry about to end with
 // days unworked (`lapse`, until its due: it carries, unless released). An ask for release is the point `ask` (sim/offers).
-function levyPoints(st: State, id, hh, out) {
+function levyPoints(st: State, id, hh: Household, out) {
   const Ob = M_sim_obligations,
     D = Math.floor(st.t / DAY);
   if (!st.obligationsBy) return;

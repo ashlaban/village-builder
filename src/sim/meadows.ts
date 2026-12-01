@@ -109,7 +109,8 @@ function chooseMeadow(st: State, f, free = (t) => freeFor(st, t, f.village), bui
   }
   return best;
 }
-const mayTake = (st: State, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
+const mayTake = (st: State, f, hh: Household) => (t) =>
+  freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within REACH steps' walk of
 // the house, and fewer than MAX meadows. The check of the head's verb (sim/commands, VB-253).
 function meadowWhy(st: State, f, hh: Household, t, built = builtTiles(st)) {
@@ -189,7 +190,7 @@ function beginMeadow(st: State, f, hh: Household, tile) {
 }
 // Cleared: the worst stones go to the household's store, and the stake is its own land, a meadow from now on; the project is finished.
 // `plan` is the household's meadow plan whose step the job was (sim/projects' onProject).
-function finishMeadow(st: State, f, hh, plan) {
+function finishMeadow(st: State, f, hh: Household, plan) {
   const w = st.w,
     tile = plan.steps[plan.open].place,
     gone = Math.max(0, w.stones[tile] - KEEP_STONES);
@@ -317,7 +318,7 @@ function hayLaid(m, n) {
   m.stage = 'mown';
 }
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
-function hayIn(st: State, m, hh, f, a) {
+function hayIn(st: State, m, hh: Household, f, a) {
   hh.hay += a.load * TRAVEL.hay;
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
@@ -400,7 +401,7 @@ const KINDS = {
     spot: onField,
     project: true,
     worked: workStake,
-    done: (st: State, j, hh) => {
+    done: (st: State, j, hh: Household) => {
       const plan = onProject(st, j);
       if (plan) finishMeadow(st, j.farm, hh, plan);
     },
@@ -421,7 +422,7 @@ const KINDS = {
     field: true,
     spot: onField,
     urgency: (st: State, j, c, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
-    done: (st: State, j, hh, c) => mowDone(st, j.meadow, c),
+    done: (st: State, j, hh: Household, c) => mowDone(st, j.meadow, c),
     available: meadowWork,
   },
   hay: {
@@ -471,7 +472,7 @@ const cocks = (g) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
 M_sim_methods.carry(KINDS.hay, 'hay', {
   look: 'hay',
   words: 'Carrying hay to the barn',
-  deliver: (st: State, j, hh, f, a) => hayIn(st, j.meadow, hh, f, a),
+  deliver: (st: State, j, hh: Household, f, a) => hayIn(st, j.meadow, hh, f, a),
   name: 'from the cocks',
   op: 'rake',
   source: true,

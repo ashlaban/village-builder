@@ -42,7 +42,7 @@ const TEXTILE = {
 const SPINNERS = { women: { wife: 7, maid: 7, daughter: 6, retired: 5, farmer: 7 }, men: 4 };
 // @state household.loom: absent until the household has built its loom, then {built (game hour)}; written only here
 const hasLoom = (hh: Household) => !!hh.loom;
-const woolOf = (hh) => hh.wool || 0;
+const woolOf = (hh: Household) => hh.wool || 0;
 const yarnOf = (hh: Household) => Stores.heldOf(hh, 'yarn');
 const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
 // The practice of household hh's village: 'women' (the default) or 'everyone'.
@@ -80,19 +80,19 @@ function woven(st: State, hh: Household, maker) {
 // construction, beside any other project (VB-1414).
 declare('loom', {
   small: true,
-  why: (st: State, hh, f) => {
+  why: (st: State, hh: Household, f) => {
     if (hasLoom(hh)) return `the household has a loom`;
     if (Projects.underWay(st, hh.id, 'loom')) return `the household has a loom under way`;
     return st.villages[f.village].wood.length
       ? null
       : `${st.villages[f.village].name} has no wood to fell its timber in`;
   },
-  begin: (st: State, hh, f) => ({
+  begin: (st: State, hh: Household, f) => ({
     steps: [{ kind: 'loom', place: f.house, hours: TEXTILE.loomHours, wood: 0, timber: TEXTILE.loomTimber }],
   }),
   look: {
     from: 3 * SEASON_DAYS,
-    want: (st: State, hh, f) =>
+    want: (st: State, hh: Household, f) =>
       !hasLoom(hh) && st.villages[f.village].wood.length && yarnOf(hh) >= TEXTILE.skeins ? {} : null,
   },
 });
@@ -113,7 +113,7 @@ function seedFleeces(st: State) {
   }
   st.t = now;
 }
-function loomBuilt(st: State, j, hh) {
+function loomBuilt(st: State, j, hh: Household) {
   const f = st.farmsteads[hh.farmstead];
   hh.loom = { built: st.t };
   log(st, `${f.name} has built a loom.`, { kind: 'loomBuilt', ...atFarm(f) });
@@ -143,11 +143,11 @@ const KINDS = {
     worked: (st: State, j, dt) => {
       for (const id of j.claims) Skills.practise(st, id, 'spinning', dt * TEXTILE.rate);
     },
-    done: (st: State, j, hh) => {
+    done: (st: State, j, hh: Household) => {
       spun(st, hh);
     },
     // while the household holds a fleece and fewer skeins than its stock
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (woolOf(hh) >= 1 && yarnOf(hh) < TEXTILE.yarnStock) post(`spin:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -167,11 +167,11 @@ const KINDS = {
     rank,
     spot: onTile('loom'),
     urgency: () => TEXTILE.urgency,
-    done: (st: State, j, hh, c, maker) => {
+    done: (st: State, j, hh: Household, c, maker) => {
       woven(st, hh, maker);
     },
     // while the household has its loom and the skeins of a length
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (hasLoom(hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -190,7 +190,7 @@ const KINDS = {
     craft: 'building',
     project: true,
     spot: onTile('loom'),
-    done: (st: State, j, hh) => Projects.stepEnds(st, j, hh, loomBuilt),
+    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, loomBuilt),
   },
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)

@@ -263,7 +263,7 @@ const wageFor = (h) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.day - 1e-9
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
 // The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, with the
 // hours each can give (spareOf: its own day's free hours), most first.
-function hire(st: State, hh, rest, d) {
+function hire(st: State, hh: Household, rest, d) {
   // a household below its floor does not hire; nor one that could not pay the wages it asks
   if (Stores.grainOf(hh) < floorOf(st, hh) + wageFor(rest)) return;
   const demand = new Set(st.demand || []),
@@ -296,7 +296,7 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // The wage of hired pawn id for the h hours it worked for household hh, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st: State, id, hh, h) {
+function pay(st: State, id, hh: Household, h) {
   const n = wageFor(h);
   if (!n) return;
   const p = st.pawns[id],

@@ -380,7 +380,7 @@ VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
 );
-function dailyLeft(st: State, hh, c, s, id, open) {
+function dailyLeft(st: State, hh: Household, c, s, id, open) {
   const k = s.what.routine,
     K = KINDS[k];
   if (!K || !K.daily) return null;
@@ -416,7 +416,7 @@ function dailyLeft(st: State, hh, c, s, id, open) {
   const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
   return { lo: E.lo + walk, mid: E.mid + walk, hi: E.hi + walk };
 }
-function setLeft(st: State, plan, hh, c) {
+function setLeft(st: State, plan, hh: Household, c) {
   const id = plan.head ? plan.head.pawn : null,
     mine = st.jobsBy.get(`household:${hh.id}`);
   for (const s of plan.season) {

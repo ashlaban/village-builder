@@ -28,14 +28,14 @@ function gateWhy(st: State, hh: Household, f, side) {
 }
 declare('gate', {
   small: true,
-  why: (st: State, hh, f, args) => gateWhy(st, hh, f, args && args.side),
-  begin: (st: State, hh, f, args) => ({
+  why: (st: State, hh: Household, f, args) => gateWhy(st, hh, f, args && args.side),
+  begin: (st: State, hh: Household, f, args) => ({
     side: args.side,
     steps: [{ kind: 'turngate', place: f.house, hours: GATE.turnHours }],
   }),
 });
 // The step done: the gate stands on its new side, and routes are reckoned from it (sim/routes costChanged).
-function turned(st: State, j, hh, plan) {
+function turned(st: State, j, hh: Household, plan) {
   const f = j.farm;
   if (!f || !Number.isInteger(plan.side)) return;
   turnGate(st.w, f.house, plan.side);

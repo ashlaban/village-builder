@@ -52,7 +52,7 @@ const grandchildOf = (st: State, r, g) =>
   [g.father, g.mother].some((q) => q !== null && (st.pawns[q].father === r || st.pawns[q].mother === r));
 // Why the head (pawn head of household hh) may not ask the match args {pawn, partner} as advised, or null: the custom gives the match to
 // the heads, the head speaks for the grandchild, both unmarried and of age, the grandchild holds no open offer about its future.
-function matchWhy(st: State, head, hh, args) {
+function matchWhy(st: State, head, hh: Household, args) {
   const g = args && st.pawns[args.pawn],
     q = args && st.pawns[args.partner];
   if (!g || !q || !g.alive || !q.alive) return 'a match names two living pawns';
@@ -186,7 +186,7 @@ function matchAdvice(st: State, r, g, hh: Household) {
   return best === null ? null : { pawn: g.id, partner: best };
 }
 // The grandchildren of r in household hh whose match it may wish: unmarried, of age, holding no open offer, not the played pawn
-function grandchildren(st: State, r, hh) {
+function grandchildren(st: State, r, hh: Household) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];

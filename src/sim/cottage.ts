@@ -1,5 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -136,7 +136,7 @@ function payOwed(st: State) {
     for (const [debtor, list] of byFarm) payShares(st, p, st.households[debtor], list, why(id));
   }
 }
-function payShares(st: State, p, hh, list, why) {
+function payShares(st: State, p, hh: Household, list, why) {
   if (!hh) return;
   if (hh.dissolved) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],

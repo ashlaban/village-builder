@@ -1,5 +1,5 @@
 // @sys sim/ladder [agency]: the main building's rungs (a camp, a shelter, a cottage, a timber house: VB-1664), its stone foundation (a property
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import { BOOTH, BUILD, HERD } from './rules.ts';
 import { HOUSE, ROOM } from './house.ts';
 import { plansIn } from './steps.ts';
@@ -145,14 +145,14 @@ function plannedIn(pp, f, what) {
 }
 // the stone foundation under way: the building step of the household's plan (sim/building buildStep), which a head holding off projects
 // has none of (VB-1661: read at once, not at its next review, once the player takes the plan by hand) but for its foundation task
-const stoneUnderWay = (st: State, hh, f) =>
+const stoneUnderWay = (st: State, hh: Household, f) =>
   f.rung !== 'shelter' &&
   f.grade === 'ground' &&
   !!st.plans.households.get(hh.id)?.build &&
   (!Projects.heldOff(st, hh.id) || planned(st, f, 'foundation'));
 // The stone foundation under way at farm f: {what: 'foundation', step (its building step's kind, 'raise' once the heap holds the
 // stone), hoursLeft (the raising's)}, or null.
-function stoneBuilding(st: State, hh, f) {
+function stoneBuilding(st: State, hh: Household, f) {
   if (!hh || !stoneUnderWay(st, hh, f)) return null;
   const step = st.plans.households.get(hh.id).build,
     heap = Stores.heldOf(hh, 'stone') >= BUILD.foundationStone,
@@ -162,7 +162,7 @@ function stoneBuilding(st: State, hh, f) {
 }
 // Outbuilding `what` under way at farm f (its household's project of that making; the timber house's, the making `timberhouse`, as
 // the rung `timber`): {what, step (its open stage's kind), hoursLeft}, or null.
-function outBuilding(st: State, hh, f, what, making = what) {
+function outBuilding(st: State, hh: Household, f, what, making = what) {
   const p = hh ? Projects.projectsOf(st, 'household', hh.id).find((q) => q.what === making) : null;
   if (!p) return null;
   const s = p.steps[p.open];
@@ -170,7 +170,7 @@ function outBuilding(st: State, hh, f, what, making = what) {
 }
 // What farm f's household is building now, the main building first, then its foundation, then an outbuilding: {what, step (the open
 // step's kind), hoursLeft}, or null.
-function building(st: State, hh, f) {
+function building(st: State, hh: Household, f) {
   if (!hh) return null;
   const s = f.rung === 'shelter' ? f.shelter : null;
   if (s && s.built === null) {
@@ -201,19 +201,20 @@ function building(st: State, hh, f) {
   return null;
 }
 // ---- why a rung cannot be begun now, in its own checks' words (null: it can) ----
-const own = (st: State, hh, f) => (!hh || f.household !== hh.id ? `farm ${f.id} has no household of its own` : null);
+const own = (st: State, hh: Household, f) =>
+  !hh || f.household !== hh.id ? `farm ${f.id} has no household of its own` : null;
 const WHY = {
   camp: () => 'a camp is not built',
   // the camp's head places the farmstead (sim/camp, the build menu's farmstead), which begins the shelter on the house tile; one begun
   // (or worn to nothing, and raised again) is raised by its household's work (sim/building), not begun again
-  shelter: (st: State, hh, f) => {
+  shelter: (st: State, hh: Household, f) => {
     if (own(st, hh, f)) return own(st, hh, f);
     if (f.camp === true && !f.shelter) return BUILDS.farmstead.why(st, hh.holder); // the farmstead task's check: planned already
     if (f.shelter || stakedHome(st, hh, f)) return `the shelter at ${f.name} is being raised`;
     return null;
   },
   // a cottage is begun on a farm at its shelter whose household has none under way (sim/sites farmSite)
-  cottage: (st: State, hh, f) =>
+  cottage: (st: State, hh: Household, f) =>
     own(st, hh, f) ||
     (f.rung !== 'shelter'
       ? `${f.name} has a cottage`
@@ -221,13 +222,13 @@ const WHY = {
         ? `the household has a cottage under way`
         : null),
   // a timber house is begun from a cottage by its making (sim/timberhouse timberWhy), one at a time
-  timber: (st: State, hh, f) => own(st, hh, f) || timberRule(st, hh),
+  timber: (st: State, hh: Household, f) => own(st, hh, f) || timberRule(st, hh),
 };
-const timberRule = (st: State, hh) =>
+const timberRule = (st: State, hh: Household) =>
   Projects.underWay(st, hh.id, 'timberhouse') ? `the household has a farmhouse under way` : timberWhy(st, hh);
 // the stone foundation's step (sim/building buildStep): a house from the cottage up on the ground, none begun; beside any other project
 // (VB-1668)
-const stoneWhy = (st: State, hh, f) =>
+const stoneWhy = (st: State, hh: Household, f) =>
   own(st, hh, f) ||
   (f.rung === 'shelter'
     ? `${f.name} has no cottage yet`
@@ -238,11 +239,11 @@ const stoneWhy = (st: State, hh, f) =>
         : null);
 // an outbuilding: none built, none under way, and its making's own check (a barn: sim/aims barnWhy)
 const OUT_WHY = {
-  storehouse: (st: State, hh, f) => own(st, hh, f) || storehouseWhy(st, hh),
-  barn: (st: State, hh, f) => own(st, hh, f) || barnWhy(st, hh),
-  byre: (st: State, hh, f) => own(st, hh, f) || byreWhy(st, hh),
+  storehouse: (st: State, hh: Household, f) => own(st, hh, f) || storehouseWhy(st, hh),
+  barn: (st: State, hh: Household, f) => own(st, hh, f) || barnWhy(st, hh),
+  byre: (st: State, hh: Household, f) => own(st, hh, f) || byreWhy(st, hh),
 };
-const outRule = (st: State, hh, f, what) =>
+const outRule = (st: State, hh: Household, f, what) =>
   Facilities.standing(st, f, what)
     ? `${f.name} has a ${what}`
     : hh && Projects.underWay(st, hh.id, what)

@@ -1,5 +1,5 @@
 // @sys sim/drain [material]: draining a wet field (VB-721): the head's estimate of a ditch's gain against its hours, the making `drain` it begins
-import type { Field, State } from '../types.ts';
+import type { Field, State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, SPEED } from './rules.ts';
@@ -95,7 +95,7 @@ function fieldFor(st: State, f, args) {
 // pick, fieldFor): a large project, on its own farm's wet field, beside any other (VB-1668); the head's own look begins one only with
 // no large project under way, its prudence.
 declare('drain', {
-  why: (st: State, hh, f, args) => {
+  why: (st: State, hh: Household, f, args) => {
     const id = fieldFor(st, f, args);
     if (id < 0 && !(args && Number.isInteger(args.field))) return `${f.name} has no wet field to ditch`;
     // one ditching a field: a second on another goes beside it (VB-1668)
@@ -103,14 +103,14 @@ declare('drain', {
       return `the field ${id} is being ditched`;
     return fieldWhy(st, f, id);
   },
-  begin: (st: State, hh, f, args) => {
+  begin: (st: State, hh: Household, f, args) => {
     const id = fieldFor(st, f, args),
       fd = f.fields.find((x) => x.id === id);
     return { field: fd.id, steps: [{ kind: 'ditch', place: fd.tile, hours: ditchHours(st, fd) }] };
   },
   look: {
     from: DRAIN.from,
-    want: (st: State, hh, f) => {
+    want: (st: State, hh: Household, f) => {
       if (Projects.ownOf(st, hh.id)) return null; // the head's prudence: its own look waits for no large project under way
       const fd = bestField(st, f);
       return fd ? { field: fd.id } : null;
@@ -118,7 +118,7 @@ declare('drain', {
   },
 });
 // The ditches dug: the field's ditch is new; the plan is finished (sim/plans).
-function dug(st: State, j, hh, plan) {
+function dug(st: State, j, hh: Household, plan) {
   const f = st.farmsteads[hh.farmstead],
     fd = f && f.fields.find((x) => x.id === plan.field);
   if (!fd) return;
@@ -143,7 +143,7 @@ const KINDS = {
     field: true,
     project: true,
     spot: onField,
-    done: (st: State, j, hh) => Projects.stepEnds(st, j, hh, dug),
+    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, dug),
   },
 };
 export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };

@@ -44,14 +44,15 @@ const makeCamp = (st: State, f) => {
 const reach = () => LANDING.soilSteps;
 // The booth plan staked by a member of household hh within one step of its house, or null (few plans: a pawn's are its booths). A save
 // before VB-1666 only: a farm's first roof is now its shelter (farmstead.shelter, sim/building).
-function stakedHome(st: State, hh, f) {
+function stakedHome(st: State, hh: Household, f) {
   let out = null;
   stakedEach(st, (p) => {
     if (out === null && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1) out = p;
   });
   return out;
 }
-const raisedHome = (st: State, hh, f) => st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
+const raisedHome = (st: State, hh: Household, f) =>
+  st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
 // The household and farm of pawn id, or a reason.
 function homeOf(st: State, id) {
   const p = st.pawns[id],
@@ -86,7 +87,7 @@ function tileWhy(st: State, id, tile) {
 }
 // The house of household hh's farm f is moved to `tile`, and what follows the house with it: the tile in use and its owner (the landing
 // given back to nobody), the ground's mark, the travel cost, the herds' home tile, the farm's water (found again where found already).
-function moveHouse(st: State, hh, f, tile) {
+function moveHouse(st: State, hh: Household, f, tile) {
   const old = f.house,
     walk = wayHours(st, old, tile);
   leaveLanding(st, hh, f, old, walk);
@@ -123,7 +124,7 @@ function wayHours(st: State, a, b) {
   const p = sansGate(st.w, a, () => findRoute(st.w, a, b, Infinity));
   return p ? routeCost(st.w, p) / SPEED : stepsTo(st.w, a, b, st.w.N, walkable(st.w)) / SPEED;
 }
-function leaveLanding(st: State, hh, f, tile, walk) {
+function leaveLanding(st: State, hh: Household, f, tile, walk) {
   const owner = { type: 'household', id: hh.id },
     grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
     moving = { moving: true, walk };
@@ -257,7 +258,7 @@ function campAt(st: State, hid, tile) {
 // ---- the head's own rule (VB-1658): a camp left to itself places its farmstead ----
 // The tile the head of household hh places its camp's farmstead on by its own rule, or -1: the tile of the played head's farmstead task
 // if it has one that takes it, else the landing, else the nearest that takes it within reach() steps' walk (bfs order).
-function ownTile(st: State, hh, f) {
+function ownTile(st: State, hh: Household, f) {
   const id = hh.holder,
     pp = id === null ? null : planOf(st, id),
     t = pp ? pp.tasks.find((k) => k.key === undefined && k.kind === 'farmstead') : null;
@@ -352,7 +353,7 @@ function moveSteps(st: State, hid) {
   return out;
 }
 // The walking hours from the landing to the house for a move whose loads keep no `walk` (a save before VB-1670): its steps at SPEED.
-function moveWalk(st: State, hh, herds, l) {
+function moveWalk(st: State, hh: Household, herds, l) {
   const from = l ? l.tile : st.herds[herds[0]].tile,
     to = st.farmsteads[hh.farmstead].house;
   return hexSteps(st.w, from, to) / SPEED;

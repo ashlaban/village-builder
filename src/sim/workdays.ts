@@ -1,5 +1,5 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -245,7 +245,7 @@ const KINDS = {
     spot: fenceSpot,
     worked,
     // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
-    done: (st: State, j, hh, c, aid) => {
+    done: (st: State, j, hh: Household, c, aid) => {
       j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
       j.stretch.dirty = true;
     },

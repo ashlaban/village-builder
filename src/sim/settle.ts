@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -92,7 +92,7 @@ function partyOf(st: State, p, waiting, taken) {
 }
 // A home that took in a spouse at this round gives none (Kim, 10 November, VB-330): a member whose union started on this day, since the
 // villages' rounds marry on earlier steps of the day than settlement's (VB-277).
-const wedThisRound = (st: State, hh) =>
+const wedThisRound = (st: State, hh: Household) =>
   hh.members.some((m) => {
     const u = unionOf(st, m);
     return u && Math.floor(u.start / DAY) === Math.floor(st.t / DAY);

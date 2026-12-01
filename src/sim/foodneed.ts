@@ -35,7 +35,7 @@ function daysOfFood(st: State, hh: Household) {
   return need > 0 ? foodHeld(hh, st) / need : Infinity;
 }
 // The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
-function sourceHeld(st: State, hh, source) {
+function sourceHeld(st: State, hh: Household, source) {
   let s = source === 'grain' ? grainOf(hh) + hh.flour : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],

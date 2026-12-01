@@ -1,5 +1,5 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -125,7 +125,7 @@ function takeOut(l, good, n) {
   return out;
 }
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
-function spare(st: State, hh, good) {
+function spare(st: State, hh: Household, good) {
   if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
   if (isAnimal(good)) return hh.farmstead !== null && spares(st, hh, Goods.goodOf(good).subtype) ? 1 : 0;
   if (good === 'tar') return hh.tar || 0;
@@ -140,12 +140,12 @@ VB.counter(
   "A good weighed for a dealer's load as it sets out for the gathering, once a year (sim/fair, VB-302)",
 );
 // What giving up a quantum of `good` costs household hh by need, against its customary worth; null when it has none to spare
-function cost(st: State, hh, good) {
+function cost(st: State, hh: Household, good) {
   VB.count.fairPack++;
   return spare(st, hh, good) + TOLERANCE < quantum(good) ? null : -needValue(st, hh, good, -1) / worth(good);
 }
 // A quantum of `good` taken from household hh's store into a lot, through sim/stores with the reason 'fair'
-function packLot(st: State, hh, good) {
+function packLot(st: State, hh: Household, good) {
   const n = quantum(good),
     why = { kind: 'fair', to: 'the fair' };
   if (isAnimal(good)) {
@@ -170,7 +170,7 @@ function packLot(st: State, hh, good) {
   return { good, n: got, until };
 }
 // Lot x goes into household hh's store (a larder good spoils by its own date)
-function unpackLot(st: State, hh, x) {
+function unpackLot(st: State, hh: Household, x) {
   const why = { kind: 'fair', from: 'the fair' };
   const herd = x.head ? herdOf(st, hh, 'cattle') || makeHerd(st, hh, 'cattle') : null;
   if (herd)

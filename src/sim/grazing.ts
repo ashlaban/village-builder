@@ -132,7 +132,7 @@ function wayOf(st: State, v, c) {
   return v.droveway;
 }
 // The household's way out this season, or null: its village's, while it leads anywhere.
-function wayFor(st: State, hh, c) {
+function wayFor(st: State, hh: Household, c) {
   const v = st.villages[st.farmsteads[hh.farmstead].village];
   if (!v || !(v.center >= 0)) return null;
   const way = wayOf(st, v, c);
@@ -310,7 +310,7 @@ const KIND = {
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },
   // each grazing day, from HERD.herding.from until HERD.herding.by, for a household with animals whose herds are not out today already
-  available: (st: State, hh, f, c, post) => {
+  available: (st: State, hh: Household, f, c, post) => {
     if (
       stalled(c) ||
       c.hour < HERD.herding.from ||

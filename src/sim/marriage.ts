@@ -104,7 +104,7 @@ function wed(st: State, mId, fId, home) {
 // ---- the handover in life (VB-824; design.md, Succession: Handed on, and taken up; plan VB-682, section 4.6) ----
 // Household hh's line as its holder would ask it: [{id, no}] (heirRanking's `asked`), the grown only (a minor is not asked), those in
 // `passed` (who have said no to this offer) left out.
-function lineOf(st: State, hh, passed = null) {
+function lineOf(st: State, hh: Household, passed = null) {
   const asked = [];
   heirRanking(st, hh, null, false, null, null, asked);
   return asked.filter((e) => st.pawns[e.id].age >= 18 && !(passed && passed.includes(e.id)));
@@ -115,7 +115,7 @@ function lineOf(st: State, hh, passed = null) {
 //   farm outlives its households, and a holding out ends with the household that holds. The heir's grudge is derived from it
 //   (sim/relations, opinionAt). Written only here.
 // @notstock household.expected: identity, links and membership
-const expect = (st: State, hh, heir) => {
+const expect = (st: State, hh: Household, heir) => {
   if (!hh.expected || hh.expected.heir !== heir) hh.expected = { heir, since: st.t };
 };
 on('newHead', (st: State, d) => {
@@ -124,7 +124,7 @@ on('newHead', (st: State, d) => {
 });
 // What farm hh made last calendar year, in rations: its sheaves (the ledger) and its milk and butter (the year's totals); null when it
 // has no year behind it on record (its first year, or a constructed state).
-function madeLastYear(st: State, hh) {
+function madeLastYear(st: State, hh: Household) {
   const y = Math.floor(st.t / YEAR) - 1;
   let n = 0,
     seen = false;
@@ -141,7 +141,7 @@ function madeLastYear(st: State, hh) {
 }
 // The keep's share of what the farm made last year (HANDOVER.keep's keepShare): a ration a day for the holder and its spouse living
 // there, over last year's yield, at most 1; 0 with no year on record (nothing to weigh).
-function keepShare(st: State, hh) {
+function keepShare(st: State, hh: Household) {
   const made = madeLastYear(st, hh);
   if (made === null) return 0;
   const sp = spouseOf(st, hh.holder),
@@ -228,7 +228,8 @@ function handoverWhy(st: State, o, c) {
   return typeof whose === 'string' ? whose : {};
 }
 // Why the one asked would not take hh, or null
-const heirNo = (st: State, hh, id) => (lineOf(st, hh).find((e) => e.id === id) || { no: 'is not in line' }).no;
+const heirNo = (st: State, hh: Household, id) =>
+  (lineOf(st, hh).find((e) => e.id === id) || { no: 'is not in line' }).no;
 function refusedHandover(st: State, o) {
   const hh = st.households[o.gives.household],
     why = hh.dissolved ? null : heirNo(st, hh, o.to);

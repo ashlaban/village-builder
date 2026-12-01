@@ -1,5 +1,5 @@
 // @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } from './rules.ts';
@@ -51,7 +51,7 @@ const WINTER = 3,
 const roundStart = (t) => Math.floor(t / YEAR) * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY;
 // When a visit planned now by a pawn of household hh sets out: 6:00 of winter day 1 + (the household's id mod SPREAD), or the next 6:00
 // if that is past.
-function dueOf(st: State, hh) {
+function dueOf(st: State, hh: Household) {
   const d = Math.floor(st.t / YEAR) * YEAR + (WINTER * SEASON_DAYS + (hh.id % SPREAD)) * DAY + WORK[0];
   if (d >= st.t) return d;
   const day = Math.floor(st.t / DAY) * DAY + WORK[0];
@@ -59,13 +59,13 @@ function dueOf(st: State, hh) {
 }
 // Whether household hh can give `rations` for a visit: from its grain above its seed (the pack is taken there, sim/away provide), and
 // keeping the means to marry (sim/matching meansOf: a home of fewer than two adults is asked for none).
-function spares(st: State, hh, rations) {
+function spares(st: State, hh: Household, rations) {
   const grain = rations / st.ECON.uncooked;
   if (Math.max(0, Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain')) + 1e-9 < grain) return false;
   const m = meansOf(st, hh.id);
   return m.exempt || m.held - grain / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)) >= m.asked;
 }
-const hoursFrom = (st: State, hh, v) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
+const hoursFrom = (st: State, hh: Household, v) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
 // Why pawn id cannot plan a visit to village v now (the verb `visit`'s check, which holds for any pawn), or null: it is unmarried, of
 // age to marry, not retired, in no service, of a household that has a farm (it may be out on an errand now: the plan is for winter);
 // the village lies beyond a day's walk and within
@@ -98,7 +98,7 @@ function planVisit(st: State, id, v) {
   Due.append(st.visits, { pawn: id, village: v, due, household: hh.id }, due, dueKey);
 }
 // The log's line for a man kept home by his household's food (once a man a year: at the round, or on the morning he would have gone).
-function keptHome(st: State, p, hh, v) {
+function keptHome(st: State, p, hh: Household, v) {
   const farm = st.farmsteads[hh.farmstead].name;
   log(
     st,

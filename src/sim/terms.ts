@@ -69,7 +69,7 @@ function houseOf(st: State, id) {
 }
 // Pawn id's share of household hh's estate as its inheritance custom would divide it today (sim/heirs transfer: estateWorth, shareWeight)
 // among the holder's living children (and id), nothing where one heir takes all
-function shareOf(st: State, hh, id) {
+function shareOf(st: State, hh: Household, id) {
   const cu = farmPractice(st, st.farmsteads[hh.farmstead]);
   if (cu.heirCount === 'one') return 0;
   const kids = new Set(childrenOf(st, hh.holder).filter((q) => st.pawns[q].alive));

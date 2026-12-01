@@ -464,7 +464,8 @@ const sited = (KINDS) =>
         k,
         {
           ...KINDS[k],
-          done: (st: State, j, hh, c, by) => (j.siteId !== undefined ? finish(st, j) : own && own(st, j, hh, c, by)),
+          done: (st: State, j, hh: Household, c, by) =>
+            j.siteId !== undefined ? finish(st, j) : own && own(st, j, hh, c, by),
         },
       ];
     }),

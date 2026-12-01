@@ -1,5 +1,5 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.ts';
@@ -195,7 +195,7 @@ function slander(view, p, out) {
 // An item {verb: 'offer', target: the first in line (null if none), args, why (the verb's check, or why not), handover: {first, next}}, each
 // of first and next {id, name, no}: the grown in the line asked, `no` why that pawn would not take it (its own estimate, principle "The future is
 // someone's estimate"). ----
-function handOn(view, p, hh, out) {
+function handOn(view, p, hh: Household, out) {
   const asked = [];
   heirRanking(view, hh, null, false, null, null, asked);
   const line = asked
@@ -246,7 +246,7 @@ function occasions(view, p, out) {
 }
 // The gathering its village goes to this winter (VB-295), until its household has packed: an item {verb: 'goGathering' or 'stayHome' (as
 // it goes or not), gathering: {place (the host's name), home (it sleeps at home: its village within GATHERING.homeHours, or the host)}}.
-function gathering(view, p, hh, out) {
+function gathering(view, p, hh: Household, out) {
   const Gt = M_sim_gathering,
     v = villageOf(view, p),
     at = hh.farmstead === null ? null : Gt.ahead(view, v);

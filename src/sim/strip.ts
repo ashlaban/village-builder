@@ -54,7 +54,7 @@ const shareDone = (st: State, j) => {
 };
 // Who made change `ed` of household hh's day, in words: 'the head' (its holder, or the household's own rule with none), else the member
 // that reordered its own list (VB-1756)
-const editor = (st: State, hh, ed) =>
+const editor = (st: State, hh: Household, ed) =>
   ed.by === null || ed.by === hh.holder || !st.pawns[ed.by] ? 'the head' : fullName(st.pawns[ed.by]);
 VB.counter(
   'timetableEntry',
@@ -123,7 +123,7 @@ const ZOOMS = Object.freeze(['today', 'ahead', 'season', 'year']);
 const SPAN = 6; // the days ahead shown, and the days behind beside them (Sim.hours keeps six)
 VB.counter('stripRow', 'Rows of a strip worked out, a view the page asks of one body (sim/strip, VB-1764)');
 const alive = (st: State, id) => !!st.pawns[id] && st.pawns[id].died === null;
-const villageOfHh = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
+const villageOfHh = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
 const hhOf = (st: State, id) => (st.pawns[id].household === null ? null : st.households[st.pawns[id].household]);
 const copy = (x) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
 // Whether party `of` bears an outer levy body {kind, id} lays.
@@ -170,7 +170,7 @@ function owedNow(st: State, id, day) {
 }
 // The days of outer levies household hh (or pawn id) bears named in [from, to] for pawn id (or any member, id null): [{day, pawn,
 // to (the levier), obligation}], by day.
-function namedIn(st: State, hh, id, from, to) {
+function namedIn(st: State, hh: Household, id, from, to) {
   const out = [],
     parties = [hh && { kind: 'household', id: hh.id }, id !== null && { kind: 'pawn', id }].filter(Boolean);
   for (const P of parties)
@@ -275,7 +275,7 @@ function pawnRow(st: State, id, zoom, who, d0, own) {
 }
 // Household hh's row in its village's strip at `zoom`: its members' hours summed (the alderman is not shown the households' loads, only
 // their days); and the outer levies it bears of the village, by the days named, worked and breached.
-function householdRow(st: State, hh, vid, zoom, d0) {
+function householdRow(st: State, hh: Household, vid, zoom, d0) {
   VB.count.stripRow++;
   const ids = hh.members.filter((id) => alive(st, id)),
     row = { kind: 'household', id: hh.id },
@@ -453,7 +453,7 @@ function taskLeft(st: State, id, viewer = null) {
 // A leg as the cursor keeps it: its kind and the step it began (a walk or work; a wait is no leg of a task), or null.
 const legOf = (a) => (a.leg && a.leg.kind !== 'wait' ? { kind: a.leg.kind, t: a.leg.t } : null);
 // Is household hh above its targets of hay (winters of the herds' need) and firewood (this season's loads): [hay, wood], or null.
-function aboveTargets(st: State, hh) {
+function aboveTargets(st: State, hh: Household) {
   const plan = planOf(st, 'household', hh.id);
   const W = targetOf(plan, 'wood');
   if (!W) return null;

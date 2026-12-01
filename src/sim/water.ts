@@ -195,7 +195,7 @@ const atHome = (st: State, hh: Household) => {
 };
 // The cart a household reckons its water with: its hand cart, the faster with the same barrel, else its ox cart (sim/chores'
 // barrelCart, less what the day decides: whether the cart is in and the team free); null with none.
-const cartOf = (hh) =>
+const cartOf = (hh: Household) =>
   hh.carts.some((c) => c.kind === 'hand') ? 'hand' : hh.carts.some((c) => c.kind === 'ox') ? 'ox' : null;
 // Farm f's water as the page tells it and its head weighs it (sim/wells): its household's day's fetch as it is made. {people (at
 // home, whom it is for), kind (the cart reckoned with, or null)} and, with no source in reach, {none: true, search}; else {name (the

@@ -81,7 +81,7 @@ function household(st: State, plan) {
 }
 // The seed a household's plan holds back (VB-350; design.md, Seed, The reserve): of each crop of its farm's rotation, for the fields
 // that sow it next (sim/hunger's seedNeed, which the stores follow between reviews); a crop it no longer sows is no longer held back.
-function reserveSeed(st: State, hh, plan) {
+function reserveSeed(st: State, hh: Household, plan) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     R = f && f.fields.length ? ROTATIONS[f.fields[0].rotation].courses : [];
   Stores.reserve(st, hh, plan, SEED, f ? seedNeed(st, hh, SEED_CROP) : 0, 'seed');
@@ -201,7 +201,7 @@ function landStep(st: State, plan, f, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st: State, plan, f, hh, what, built) {
+function landBy(st: State, plan, f, hh: Household, what, built) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
@@ -346,7 +346,7 @@ function headView(st: State, id) {
   };
 }
 // The rations a year the head counts on from each source besides its fields, the largest first, those of a ration or more (VB-768).
-function countsOn(st: State, hh) {
+function countsOn(st: State, hh: Household) {
   const by = trusted(st, hh).by;
   return Object.keys(by)
     .filter((s) => by[s] >= 1)
@@ -378,7 +378,7 @@ const farmOf = (st: State, c) => {
 };
 const landWhat = (what) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
 // The tile a land project `what` is begun on: args.tile, else the tile the plan names, else the holder's own pick (-1: none).
-function landTile(st: State, hh, args) {
+function landTile(st: State, hh: Household, args) {
   if (Number.isInteger(args.tile)) return args.tile;
   const named = st.plans.households.get(hh.id).tiles[args.what];
   if (named >= 0) return named;
@@ -516,7 +516,7 @@ register('letField', {
 });
 // A making begun (the verb project): the plan its module gives, made for the household (a small construction marked so), or begun by
 // its module itself (heirFarm's plot, sim/expansion).
-function beginMaking(st: State, hh, M, args) {
+function beginMaking(st: State, hh: Household, M, args) {
   const p = M.begin(st, hh, st.farmsteads[hh.farmstead], args);
   const plan =
     p && makeProject(st, 'household', hh.id, M.small ? { ...p, what: M.what, small: true } : { ...p, what: M.what });

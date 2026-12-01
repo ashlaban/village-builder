@@ -35,8 +35,8 @@ function timberWhy(st: State, hh: Household) {
   return null;
 }
 declare('timberhouse', {
-  why: (st: State, hh) => timberWhy(st, hh),
-  begin: (st: State, hh, f) => ({ steps: timberSteps(f.house) }),
+  why: (st: State, hh: Household) => timberWhy(st, hh),
+  begin: (st: State, hh: Household, f) => ({ steps: timberSteps(f.house) }),
 });
 // A stage done: the next opens (sim/plans); with its last stage done, the house is finished: the farm's main building is a timber
 // house. The holder is the farm's household (j.owner).

@@ -42,12 +42,12 @@ function villageRock(st: State, v) {
 }
 // A rock a quern can be hewn of: a kind of the good 'quern' (sim/goods: sandstone and granite, the best grit first).
 const hewable = (rock) => Goods.kindRow('quern', rock) !== undefined;
-const rockOf = (st: State, hh) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
+const rockOf = (st: State, hh: Household) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
 // @state household.quern: {kind ('sandstone' | 'granite', a kind of the good 'quern'), grade (0 to 4, its workmanship: VB-761), made
 //   (game hours)} or null: the household's hand quern, of the rock it was hewn from (VB-733), of the grade drawn at its hewing by the
 //   hewer's skill at stonework (sim/workmanship); worn out QUERN.years times its grade's life after `made`, read in closed form (Rules for
 //   cost, 3), and left in place until a new one replaces it. Written only here.
-function setQuern(hh, q) {
+function setQuern(hh: Household, q) {
   hh.quern = q;
 }
 // A save from before VB-733 named the quern's stone `rock`: it is its kind; one from before VB-761 has no grade: it is sound.
@@ -89,13 +89,13 @@ function hewLoad(hh: Household) {
 // The quern as a made good (VB-698): its head's target the working querns the household keeps, 1 by default; one it holds is counted
 // while it is not yet due for renewal, so a new one is hewn while the target is above that (a target of 0 lets the quern wear out,
 // to be got elsewhere). None beyond its own: a quern hewn is set in the house, and no store holds a loose one yet (VB-699 reads the asks).
-const held = (st: State, hh) => (wanted(st, hh) ? 0 : 1);
+const held = (st: State, hh: Household) => (wanted(st, hh) ? 0 : 1);
 // A household with a mill in reach makes no new quern (VB-093: it grinds there). The rule millNear: above 0 while a mill is in reach
 // of the household (ctx {hh}); sim/mill contributes it, none else.
 Rules.declare({ id: 'millNear', owner: 'sim/quern', combine: 'sum', base: () => 0 });
 const nearCtx = { hh: null }; // reused: the read allocates nothing
-const millNear = (st: State, hh) => ((nearCtx.hh = hh), Rules.value(st, 'millNear', nearCtx) > 0);
-const hewWanted = (st: State, hh) => held(st, hh) < Targets.target(st, hh, 'quern') && !millNear(st, hh);
+const millNear = (st: State, hh: Household) => ((nearCtx.hh = hh), Rules.value(st, 'millNear', nearCtx) > 0);
+const hewWanted = (st: State, hh: Household) => held(st, hh) < Targets.target(st, hh, 'quern') && !millNear(st, hh);
 Targets.made({ good: 'quern', unit: 'stone', whole: true, need: () => 1, most: () => 0, held });
 // The heap lacks a load a wanted quern can be hewn of (sim/building's building step fetches one, of a rock that can be hewn).
 const wantsStone = (st: State, hh: Household) => hewWanted(st, hh) && canHew(st, hh) && hewLoad(hh) === null;
@@ -139,12 +139,12 @@ const KINDS = {
     craft: 'milling', // VB-360
     spot: onTile('quern'),
     urgency: () => QUERN.urgency.grind,
-    done: (st: State, j, hh) => {
+    done: (st: State, j, hh: Household) => {
       ground(st, hh);
     },
     // while the household has a working quern and no mill in reach, grain above its seed reserve and too little flour; on granite the
     // job takes longer
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       const q = quernOf(st, hh);
       if (!q || !flourWanted(st, hh) || millNear(st, hh)) return; // with a mill in reach it grinds there (VB-093)
       const s = speed(q);
@@ -166,11 +166,11 @@ const KINDS = {
     craft: 'stonework', // VB-360
     spot: onTile('quernHewing'),
     urgency: () => QUERN.urgency.hew,
-    done: (st: State, j, hh, c, by) => {
+    done: (st: State, j, hh: Household, c, by) => {
       hewn(st, hh, by);
     },
     // while a new quern is wanted and the heap holds a load it can be hewn of: in winter, or at once with none working
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (hewLoad(hh) === null || !hewWanted(st, hh) || !canHew(st, hh)) return;
       if (c.season === 3 || !quernOf(st, hh)) post(`hewQuern:h${hh.id}`, f.house, { farm: f });
     },

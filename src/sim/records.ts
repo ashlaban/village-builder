@@ -451,7 +451,7 @@ function noteHolder(st: State, hh: Household) {
   Graph.single(st, 'holder', hh.id, hh.holder);
   if (st.idx && hh.id < st.idx.nh) addHolder(st.idx, hh);
 } // households not yet indexed are added by index()
-function addHolder(x, hh) {
+function addHolder(x, hh: Household) {
   if (hh.holder === null || hh.holder === undefined) return;
   const l = x.holds.get(hh.holder);
   if (!l) x.holds.set(hh.holder, [hh.id]);

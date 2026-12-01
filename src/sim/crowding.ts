@@ -37,7 +37,8 @@ function rebuild(st: State) {
     each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + hh.members.length));
   }
 }
-const apply = (st: State, hh, n) => each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + n));
+const apply = (st: State, hh: Household, n) =>
+  each(st, st.farmsteads[hh.farmstead].house, (id) => set(st, id, st.crowdN[id] + n));
 // A batch (VB-1380, rules 4 and 5): inside one, changes of membership are summed by household and applied once at its end, one scan for
 // each household whose count changed on the whole, not one for each pawn who came or went. It lives within one synchronous call.
 let pend = null,

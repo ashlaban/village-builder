@@ -1,5 +1,5 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
-import type { CommandOf, State } from '../types.ts';
+import type { CommandOf, State, Household } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
@@ -163,7 +163,7 @@ function fit(st: State, p, j, c, stand = 0) {
 const KEPT = 'its own hours: it gives none';
 // The keys of levied member p's list the allotment gave no hours (fit < 0): past its levy even with levy left, as sim/day takeDay
 // reads them (review of VB-1762, F1).
-function pastLevy(st: State, hh, p, levied) {
+function pastLevy(st: State, hh: Household, p, levied) {
   const out = new Set(),
     plan = levied ? planOf(st, 'household', hh.id) : null,
     day = plan && plan.day,

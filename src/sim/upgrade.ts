@@ -110,7 +110,7 @@ function ownRung(st: State) {
 // The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, animals and no byre
 // begins one (the making `byre`, sim/byrehouse, under byreWhy) as soon as its hands are free of any other large project (its prudence,
 // its own choice and not a refusal, VB-1668), before its first winter if it can: its animals winter in the open until it stands.
-function ownByre(st: State, hh) {
+function ownByre(st: State, hh: Household) {
   if (!hh.herds.length || hh.holder === null || Projects.heldOff(st, hh.id) || Projects.ownOf(st, hh.id)) return;
   if (byreWhy(st, hh) !== null) return;
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'byre' }, source: 'pawn' });
@@ -121,7 +121,7 @@ function ownByre(st: State, hh) {
 // BUILD.timberHouse.hands working hands or more, and the making's check (timberWhy). The head's own choice, not the check's: it
 // waits while another of its large projects is under way (Projects.ownOf); a played head's plan does not (the check has no such
 // refusal). The crowding read first: one comparison a household an hour.
-function ownTimber(st: State, hh) {
+function ownTimber(st: State, hh: Household) {
   if (hh.holder === null || !crowded(st, hh) || Projects.heldOff(st, hh.id) || cal(st.t).season !== 3) return;
   if (hands(st, hh) < BUILD.timberHouse.hands || Projects.ownOf(st, hh.id)) return;
   if (timberWhy(st, hh) !== null) return;
@@ -281,7 +281,7 @@ function openOut(st: State, hid, what) {
 }
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
-function makingSteps(st: State, f, hh, what, p) {
+function makingSteps(st: State, f, hh: Household, what, p) {
   const list = p ? p.steps.slice(p.open) : makingOf(what).begin(st, hh, f).steps,
     out = [];
   let home = Stores.heldOf(hh, 'timber');

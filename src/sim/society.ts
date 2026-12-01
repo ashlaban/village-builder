@@ -1,5 +1,5 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
@@ -364,7 +364,7 @@ function refreshInterests(st: State, people = null) {
   const I = Customs.IDX,
     O = Customs.OFF,
     first = new Map();
-  const firstHeir = (hh) => {
+  const firstHeir = (hh: Household) => {
     if (!first.has(hh.id)) first.set(hh.id, heirRanking(st, hh)[0]);
     return first.get(hh.id);
   };

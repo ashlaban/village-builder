@@ -24,7 +24,7 @@ function worth(st: State, p) {
 }
 const rags = (st: State, p) => worth(st, p) < DRESS.rags;
 // The grade a take of cloth hands over (the least worth first, sim/stores takeCloth).
-function gradeAtHand(hh) {
+function gradeAtHand(hh: Household) {
   for (let g = 0; g < 5; g++) if (hh.cloth && hh.cloth[g] > 0) return g;
   return -1;
 }

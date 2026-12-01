@@ -46,7 +46,7 @@ const walkers = (st: State, hh: Household) => {
 };
 const shoesOf = (hh: Household) => hh.shoes || 0;
 const harnessOf = (hh: Household) => (hh.harness === undefined ? 1 : hh.harness);
-const hidesOf = (hh) => hh.hides || 0;
+const hidesOf = (hh: Household) => hh.hides || 0;
 const shoeTarget = (st: State, hh: Household) => walkers(st, hh) * LEATHER.keep;
 VB.counter('leatherWear', 'Households whose shoes and harness wear a day, once a day (sim/leather wearDay; VB-911)');
 // A day's wear: each walker wears 1 / shoeDays of a pair; a team's harness 1 / harnessYears of a year. Once a day for every household
@@ -66,7 +66,7 @@ function wearDay(st: State) {
 // The shoes a member takes with them (VB-1620): a walker leaving household `old` for `hh` takes their share of its pairs, the pairs
 // divided by its walkers; a child below shodAge takes none. Once the old household is dissolved (sim/heirs extinct) its ledger is shut
 // and the pairs pass by hand; none leave the world but by wear. Called before the member leaves.
-const counted = (st: State, hh) => {
+const counted = (st: State, hh: Household) => {
   // a household placed at the start is shod as placed
   if (hh.shoes === undefined && !hh.dissolved) Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
 };
@@ -92,9 +92,9 @@ function passShoes(st: State, from, hh: Household) {
 // The work wanted: shoes below the target, or the harness worn by more than half a hide's mending while the household keeps a team;
 // `pressing` when below LEATHER.low of it, when the work is done in any season.
 const shoesWanted = (st: State, hh: Household) => hh.shoes !== undefined && shoesOf(hh) < shoeTarget(st, hh) - 1e-9;
-const shoesPressing = (st: State, hh) => shoesOf(hh) < LEATHER.low * shoeTarget(st, hh);
+const shoesPressing = (st: State, hh: Household) => shoesOf(hh) < LEATHER.low * shoeTarget(st, hh);
 const harnessWanted = (st: State, hh: Household) => hasTeam(st, hh) && harnessOf(hh) < 1 - LEATHER.harnessMend / 2;
-const harnessPressing = (st: State, hh) => harnessWanted(st, hh) && harnessOf(hh) < LEATHER.low;
+const harnessPressing = (st: State, hh: Household) => harnessWanted(st, hh) && harnessOf(hh) < LEATHER.low;
 // A hide cut into shoes: one hide taken, LEATHER.pairs pairs to the household's; nothing without a hide.
 function cobbled(st: State, hh: Household) {
   if (hidesOf(hh) < 1) return 0;
@@ -149,11 +149,11 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('cobbling'),
     urgency: () => LEATHER.urgency,
-    done: (st: State, j, hh) => {
+    done: (st: State, j, hh: Household) => {
       cobbled(st, hh);
     },
     // while the household holds a hide and fewer shoes than its target: in winter, or in any season when they are nearly worn out
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (hidesOf(hh) < 1 || !shoesWanted(st, hh)) return;
       if (LEATHER.seasons.includes(c.season) || shoesPressing(st, hh)) post(`cobble:h${hh.id}`, f.house, { farm: f });
     },
@@ -172,11 +172,11 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('harness'),
     urgency: () => LEATHER.urgency,
-    done: (st: State, j, hh) => {
+    done: (st: State, j, hh: Household) => {
       harnessed(st, hh);
     },
     // while the household keeps a team, its harness is worn and it holds a hide: in winter, or in any season when nearly worn out
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (hidesOf(hh) < 1 || !harnessWanted(st, hh)) return;
       if (LEATHER.seasons.includes(c.season) || harnessPressing(st, hh))
         post(`harness:h${hh.id}`, f.house, { farm: f });

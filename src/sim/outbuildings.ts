@@ -22,7 +22,7 @@ const raised = (st: State, j) =>
     st,
     j,
     j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
-    (st: State, j, hh, plan) => Fac.raiseOn(st, plan),
+    (st: State, j, hh: Household, plan) => Fac.raiseOn(st, plan),
   );
 // The job kinds of a building's stages, raised at the farm by all hands (sim/kinds registers them): `stages`, [key, verb, name, anim,
 // gives] for each in order, the first needing the timber; their hours, BUILD's for that building; `done`, raised unless given.

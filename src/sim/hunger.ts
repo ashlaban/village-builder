@@ -83,7 +83,7 @@ const { reserved, grainOf } = Stores;
 const seedReserve = (st: State, hh: Household) => reserved(st, hh, 'grain');
 // The seed lent for the sowing (household.seedLent, sim/loans; VB-1973) the meal keeps of `held`, the seed household hh holds now:
 // what was lent and not sown, until its window closes
-const seedKept = (st: State, hh, held) =>
+const seedKept = (st: State, hh: Household, held) =>
   hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, held)) : 0;
 // What the household's living members eat in a day, in rations.
 function dailyNeed(st: State, hh: Household) {
@@ -271,7 +271,7 @@ function feedHousehold(st: State, hh: Household, season, roof) {
 // ranks the wood).
 // A timber house's hearth burns ROOM.timberFire of a cottage's (sim/house fireOf, VB-1664); its cold is still the wood lacked over
 // a cottage's winter use.
-function warmHouse(st: State, hh, season, roof) {
+function warmHouse(st: State, hh: Household, season, roof) {
   if (roof === 'none') return nightCost(st, season, 'none')[0];
   const use = st.ECON.woodUse,
     want = use[season] * fireOf(st, hh),
@@ -299,7 +299,7 @@ function warmHouse(st: State, hh, season, roof) {
 // (hh.waterFor, the people the day's loads covered: VB-1586) the day is dry by the part not covered.
 // hh.dry is the mean of the last HUNGER.days days (hh.dryLog, 1 a dry day, a part-dry day its part) as hh.cold is. Returns the day's
 // part: 1 on a dry day. One comparison a live household a day.
-function dryHouse(st: State, hh, people = 1) {
+function dryHouse(st: State, hh: Household, people = 1) {
   const ended = Math.floor(st.t / DAY) - 1,
     day =
       people <= 0 || hh.waterDay > ended
@@ -345,7 +345,7 @@ function ate(st: State, p, eaten, need, cold = 0, dry = 0, poor = false) {
 const rationOf = (st: State, p) => (age(st, p) >= 14 ? st.ECON.ration.adult : st.ECON.ration.child);
 // The seed a meal eats (VB-282): taken through the stores with its own reason, and the fields it leaves unsown told once a season at most
 // (sim/pot, which the cook's seed tells too, VB-388).
-function eatSeed(st: State, hh, n) {
+function eatSeed(st: State, hh: Household, n) {
   Stores.take(st, hh, 'grain', n, 'seedMeal', undefined, 'seedLast'); // the crop with most seed first, each crop's last field last (VB-352)
   Pot.seedTold(st, hh);
 }

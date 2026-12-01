@@ -465,7 +465,7 @@ const young = (st: State, a) => age(st, st.pawns[a.id]) < CHILD.from;
 const tileOf = (st: State, a) => tileAt(st, ...placeOf(st, a));
 // Who of household hh fetches child k: of CHILD.from or over, alive, at home in the village (on no road, away at no bed, at no
 // occasion), not leading another child home; one where the child is first, else the nearest. Null when none can.
-function fetcherFor(st: State, k, hh) {
+function fetcherFor(st: State, k, hh: Household) {
   const at = tileOf(st, k);
   let best = null,
     d = Infinity;
@@ -479,7 +479,7 @@ function fetcherFor(st: State, k, hh) {
   return best;
 }
 // Child k, moved to household hh, is fetched: true when one of its household takes it (the verb fetchChild), else false (it goes alone).
-function fetch(st: State, k, hh) {
+function fetch(st: State, k, hh: Household) {
   const m = fetcherFor(st, k, hh);
   return m !== null && issue(st, { actor: m, verb: 'fetchChild', target: k.id, source: 'pawn' }) === true;
 }

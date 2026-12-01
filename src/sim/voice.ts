@@ -71,7 +71,7 @@ function wanted(st: State, hh: Household, id, c) {
 }
 // Does the head's estimate want pawn id's hours on a day ahead, `day`: a task of the household whose window closes within VOICE.closing
 // days of it (its day for that day is not made yet). One pass over the household's tasks.
-function wantedAhead(st: State, hh, day, c) {
+function wantedAhead(st: State, hh: Household, day, c) {
   const at = cal(day * DAY + WORK[0]),
     then = at.season * SEASON_DAYS + at.sday;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -101,7 +101,7 @@ function lightens(st: State, h, id, hours, c) {
 
 // ---- the head's grant (VB-1763; design.md, The levy and own hours: Grant and ask) ----
 // Grants of household hh's plan of a season or a day past, or of a pawn no longer its member, dropped.
-function prune(st: State, hh, G) {
+function prune(st: State, hh: Household, G) {
   const today = Math.floor(st.t / DAY),
     key = Grants.seasonKey(cal(st.t)),
     member = (id) => st.pawns[id] && st.pawns[id].died === null && st.pawns[id].household === hh.id;
@@ -507,7 +507,7 @@ function askDuty(st: State, id, type) {
 // The morning's look at household hh: those holding a duty are marked (pawn.dutied); each member of working age, not the head nor on
 // its own commands, that holds none and has held none for a season (VOICE.dutyDays) and has not asked for one in that time, asks for the type
 // it is most skilled at, where its head would give it (the lower type on a tie). A pass over the members and the duties.
-function dutyLook(st: State, hh, day) {
+function dutyLook(st: State, hh: Household, day) {
   if (!VOICE.duties) return; // off until Kim's answer on duties (sim/day SWITCH.duties, VB-1771): given, they raised the hunger of a populous run
   const plan = planOf(st, 'household', hh.id);
   if (!plan || !plan.ahead) return;

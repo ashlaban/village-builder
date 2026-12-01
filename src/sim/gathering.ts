@@ -1,5 +1,5 @@
 // @sys sim/gathering [agency]: the gathering (VB-294; design.md, The gathering): at its autumn meeting a village with a green offers to host and every
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -347,18 +347,18 @@ function ahead(st: State, vid) {
   const [start, end] = whenHeld(st, g.host, year);
   return st.t < end ? { host: g.host, year, start, end, pack: start - DAY + WORK[0], days: (end - start) / DAY } : null;
 }
-const villageOf = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
+const villageOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
 // Goers of village v sleep at home when it is the host or within GATHERING.homeHours' walk of it.
 const sleepsHome = (st: State, v, h) => v === h || hoursBetween(st, v, h) <= G.homeHours;
-const planFor = (hh, year) => (hh.gathering && hh.gathering.year === year ? hh.gathering : null);
+const planFor = (hh: Household, year) => (hh.gathering && hh.gathering.year === year ? hh.gathering : null);
 // The household's plan for the winter's gathering, begun empty if it has none for that year (written only here).
-function planOf(hh, year) {
+function planOf(hh: Household, year) {
   if (!planFor(hh, year)) hh.gathering = { year, planned: false, packed: false, go: [], beds: [] };
   return hh.gathering;
 }
 // Whether one of household hh's adults (GATHERING.adult or more) stays at home, with `go` going and pawn `also` with them: the animals
 // are tended and the fire kept (design.md, Who goes: never everyone).
-function adultStays(st: State, hh, go, also) {
+function adultStays(st: State, hh: Household, go, also) {
   for (const m of hh.members) {
     if (m === also || go.includes(m)) continue;
     const q = st.pawns[m];
@@ -411,7 +411,7 @@ VB.counter(
 // of marrying age (the eldest first), and by wish the others of GATHERING.wishAge or more, at `wish` times (0.5 + sociability), each
 // through the verb, whose check keeps an adult at home and the lodged to `goers`. A party to a border case goes too once such a case
 // waits for the gathering (VB-297). The played pawn chooses for itself. Members of the household once.
-function planGoing(st: State, hh, at) {
+function planGoing(st: State, hh: Household, at) {
   const plan = planOf(hh, at.year);
   if (plan.planned) return;
   plan.planned = true;
@@ -446,7 +446,8 @@ function householdsOf(st: State, v) {
   return out;
 }
 // Its goers still to go: living members of the household, in the order they chose.
-const goersOf = (st: State, hh, plan) => plan.go.filter((id) => st.pawns[id].alive && st.pawns[id].household === hh.id);
+const goersOf = (st: State, hh: Household, plan) =>
+  plan.go.filter((id) => st.pawns[id].alive && st.pawns[id].household === hh.id);
 VB.counter('gatherLodge', 'Beds tried for the goers lodged at a gathering, once a year (sim/gathering, VB-295)');
 // The lodging for host h's gathering (design.md, Lodging; Agreed, 10 Nov): each goer of a village beyond homeHours, the nearest villages
 // first, gets a bed at a farm of the host village whose head will have it: with kin (its household's, sim/exchange kinHouseholds), else
@@ -778,7 +779,7 @@ on('lodged', (st: State, s) => {
 // A death at home, or an adult gone to another household (sim/heirs' move: 'rehoused'), while household hh's goers lodge at the
 // gathering: if no adult is left at home, the first adult lodged there turns for home (the news is known at once: knowledge moves
 // without a carrier). `gone`: the pawn who is no longer at home.
-function homeLeft(st: State, hh, gone) {
+function homeLeft(st: State, hh: Household, gone) {
   const plan = planFor(hh, cal(st.t).year);
   if (!plan || !plan.go.length) return;
   let home = false,

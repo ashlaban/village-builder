@@ -109,7 +109,7 @@ const askHome = (st: State, id, k) =>
 // its death, of one adult's rations a year, KEEP.wood loads of firewood a winter and, where the farm has a cow, one cow's milk. Met
 // at the table (the farmstead is one place): nothing moves. One a pawn: a keep it has already is kept.
 VB.counter('keepsBooked', 'Keeps booked for a retired pawn at a handover (sim/heirs, VB-1315)');
-function bookKeep(st: State, hh, id, held = false) {
+function bookKeep(st: State, hh: Household, id, held = false) {
   if (Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep').length) return;
   const cow = hh.herds.some((k) => (st.herds[k].head || []).some((h) => h.kind === 'cow'));
   Obligations.create(st, {
@@ -262,7 +262,7 @@ const reachable = (st: State, a, b) =>
   byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
 // The smallest undissolved household of the village, or of the nearest village by walking hours when it has none (VB-290); with none
 // within walking reach, null: nobody is sent over the sea (VB-436), until slice 10's boats.
-function serviceHome(st: State, hh) {
+function serviceHome(st: State, hh: Household) {
   const village = st.farmsteads[hh.farmstead].village,
     vOf = (h) => st.farmsteads[h.farmstead].village;
   const open = st.liveHouseholds
@@ -286,7 +286,7 @@ function serviceHome(st: State, hh) {
 }
 // A child's nearest grown kin with a household other than hh, by kinship (the oldest on a tie), or null (stability review: an orphan goes to
 // an aunt or a grandparent before going into service). Among the kin within walking reach of hh's village only (VB-290, VB-436).
-function kinHomeFor(st: State, id, hh) {
+function kinHomeFor(st: State, id, hh: Household) {
   const memo = new Map();
   let best = null,
     bk = 0;
@@ -343,7 +343,7 @@ const GOODS = [
 const WHOLE = new Set(['tar', 'hide', 'poles', 'wool', 'yarn', 'pot', 'clay', 'bogOre', 'cloth']);
 // Everything else a household's stores hold, taken out as handed on: {[good]: n, cloth: [by grade], larder: [lots], ale: [lots]}, only
 // what it holds; null when it holds none of them.
-function takeGoods(st: State, hh) {
+function takeGoods(st: State, hh: Household) {
   const goods = {};
   let any = false;
   for (const [k, good] of GOODS)
@@ -403,7 +403,7 @@ function passEstate(st: State, f, hh: Household) {
     }
 }
 const ESTATE = { kind: 'handingOn', estate: true };
-function layEstate(st: State, hh, f, { grain, parts, trips, goods }, to) {
+function layEstate(st: State, hh: Household, f, { grain, parts, trips, goods }, to) {
   const heir = to === null ? null : st.households[to],
     here = heir && heir.farmstead === hh.farmstead;
   if (goods) {
@@ -530,7 +530,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   st.visualDirty = true;
 }
 // The guardian of a minor: the surviving parent in the house, else the nearest adult relative there (the oldest on a tie), else the oldest adult.
-function guardianOf(st: State, hh, ward) {
+function guardianOf(st: State, hh: Household, ward) {
   const w = st.pawns[ward],
     adults = hh.members.map((q) => st.pawns[q]).filter((q) => q.alive && q.age >= 18 && q.id !== ward);
   const parent = adults.filter((q) => q.id === w.father || q.id === w.mother).sort((x, y) => x.born - y.born)[0];
@@ -694,7 +694,7 @@ function handOn(st: State, hh: Household, giver, home, reason = 'marriage') {
     for (const id of added) away.delete(id);
   }
 }
-function handOnNow(st: State, hh, giver, home, reason, spouse, follows) {
+function handOnNow(st: State, hh: Household, giver, home, reason, spouse, follows) {
   const ranking = heirRanking(st, hh).filter((id) => !follows || id !== spouse),
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =
@@ -890,7 +890,7 @@ register('move', {
   },
 });
 // The actor of move c goes into service at household hh: a servant, told so.
-function serve(st: State, c, hh) {
+function serve(st: State, c, hh: Household) {
   const a = c.args;
   const at = st.farmsteads[hh.farmstead].name;
   setServant(st, c.actor, true);

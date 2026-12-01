@@ -133,7 +133,7 @@ function makeHerd(st: State, hh: Household, species) {
   hh.herds.push(herd.id);
   return herd;
 }
-const herdFor = (st: State, hh, species) => herdOf(st, hh, species) || makeHerd(st, hh, species);
+const herdFor = (st: State, hh: Household, species) => herdOf(st, hh, species) || makeHerd(st, hh, species);
 // A new head of cattle, named for its sex with a name no other head of the village's herds has, while names last.
 function addHead(st: State, herd, sex, born, kind) {
   const v = st.farmsteads[st.households[herd.household].farmstead].village,

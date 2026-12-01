@@ -37,7 +37,7 @@ M_sim_eventkinds.eventKinds('sim/trust', {
 //   it), ward (its holder while a minor, else null), people (the members who went to the trustee), start, end (null while it holds), why
 //   (how it ended: 'married', 'servant', 'of age', 'trustee gone', 'death', 'inherited')}; written only here; absent until the first.
 // @state st.liveTrusts @cache: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
-const farmOf = (st: State, hh) => st.farmsteads[hh.farmstead];
+const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
 // The jobs household ownerId has posted, on farm f only when f is given: dropped, their hands freed.
 function dropJobs(st: State, ownerId, f = null) {
   const mine = st.jobsBy.get(`household:${ownerId}`);
@@ -50,14 +50,15 @@ function dropJobs(st: State, ownerId, f = null) {
 }
 // Whether household g lies within a day's walk of household hh (sim/villagehours withinDay: one village, or village greens TRAVEL.dayWalk
 // walking hours apart or less; VB-685, it had read SERVICE.reach, which does not exist, so only one village was in reach).
-const inReach = (st: State, g, hh) => withinDay(st, farmOf(st, g).village, farmOf(st, hh).village);
+const inReach = (st: State, g, hh: Household) => withinDay(st, farmOf(st, g).village, farmOf(st, hh).village);
 // The kin households that could hold hh's farm in trust, in the order they are asked (VB-695: each one's head answers the `care` ask,
 // sim/service): its kin households (sim/help's kinHouseholds: parents and children before siblings, then by id) within reach that are
 // not themselves short of people nor held in trust. For an orphaned heir (`ward`) with none, the households of its grown kin within
 // reach that are not short of people, by their nearest member's kinship, then that member the oldest, as the children of a farm that
 // empties go to kin (sim/heirs, kinHomeFor).
-const fit = (st: State, g, hh) => !g.dissolved && !trustOf(st, g.id) && !shortOfPeople(st, g) && inReach(st, g, hh);
-function trusteesFor(st: State, hh, ward = null) {
+const fit = (st: State, g, hh: Household) =>
+  !g.dissolved && !trustOf(st, g.id) && !shortOfPeople(st, g) && inReach(st, g, hh);
+function trusteesFor(st: State, hh: Household, ward = null) {
   const out = kinHouseholds(st, hh).filter((k) => fit(st, st.households[k], hh));
   if (out.length || ward === null) return out;
   const memo = new Map(),

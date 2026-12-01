@@ -1,5 +1,5 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
-import type { Field, State } from '../types.ts';
+import type { Field, State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -67,7 +67,7 @@ function estimateOf(st: State, id) {
 }
 // A household's food in rations: what it may eat (sim/foodneed's foodHeld: grain, flour, larder, fresh food) less the seed held back, its
 // meals, and the sheaves in its barn, which are grain once threshed.
-function foodOf(st: State, hh) {
+function foodOf(st: State, hh: Household) {
   let sheaves = 0;
   for (const x of hh.unthreshed) sheaves += +x || 0;
   return Math.max(0, foodHeld(hh, st) - Stores.reserved(st, hh, 'grain')) + hh.meals + sheaves;
@@ -81,7 +81,7 @@ function harvestOf(holder, year, good) {
 }
 // The days of the window on which someone of the household ate short: the last `window` entries of each member's hunger log (a day's
 // meal each, the newest last), a day counted once whoever went short.
-function hungryDaysOf(st: State, hh) {
+function hungryDaysOf(st: State, hh: Household) {
   const W = OVERVIEW.window,
     day = new Uint8Array(W);
   for (const id of hh.members) {
@@ -94,7 +94,7 @@ function hungryDaysOf(st: State, hh) {
 }
 // The hours its hands worked in the last SEASON_DAYS days, from sim/agents' count (this season's hours, and the season before's taken
 // for the part of it still in the window, as if spread evenly over it), and the hours its hands had: each work day's WORK hours.
-function hoursOf(st: State, hh, c, hands) {
+function hoursOf(st: State, hh: Household, c, hands) {
   const key = c.year * 4 + c.season,
     W = hh.workHours,
     span = WORK[1] - WORK[0],

@@ -1,5 +1,5 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as M_sim_rules from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { on } from './events.ts';
@@ -38,14 +38,14 @@ function carryGift(st: State, o) {
 // null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
 // The member of household hh who fetches its gift: the one already fetching, else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
-function fetcherOf(st: State, hh) {
+function fetcherOf(st: State, hh: Household) {
   for (const j of st.away)
     if (j.why === 'fetch' && j.gift && j.gift.to === hh.id && st.pawns[j.pawn].household === hh.id) return j.pawn;
   return haulerOf(st, hh, worth(st, hh));
 }
 // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
 // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
-function worth(st: State, hh) {
+function worth(st: State, hh: Household) {
   let w = 0;
   for (const id of hh.members) if (st.pawns[id].alive) w += hungerLoss(st, st.pawns[id]);
   return w;
@@ -57,7 +57,7 @@ const heldFor = (st: State, id) => st.occasions.some((o) => o.for.includes(id));
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
 // leaves), and a keeper who leaves none behind goes before it; nor one
 // an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding)
-function haulerOf(st: State, hh, worth = 0) {
+function haulerOf(st: State, hh: Household, worth = 0) {
   let best = -1,
     bound = false;
   for (const id of hh.members) {
@@ -173,7 +173,7 @@ function haulGift(st: State, o) {
 // each pile is borne by the grown of hh on their way there from that farm, a share each (sim/journeys bear), else by any of them on the
 // way, else fetched by one of hh at home (fetcherOf); with none, it lies there for the farm's hands (sim/lying, leftGrain). None bears
 // it whose occasion is to come (heldFor: a bride walks to her wedding, and her dowry is fetched by another or lies).
-function layStart(st: State, hh, piles) {
+function layStart(st: State, hh: Household, piles) {
   const total = piles.reduce((s, [, n]) => s + n, 0),
     n = Math.min(total, Stores.grainOf(hh));
   if (!(n > 1e-9)) return;
@@ -247,7 +247,7 @@ const fetched = (g) =>
 const hauled = (g) => !g.carrier && 'farmstead' in g.from && !('farmstead' in g.to);
 // Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
 // reason names that.
-function noneWhy(st: State, hh, other) {
+function noneWhy(st: State, hh: Household, other) {
   for (const id of hh.members)
     if (leaveCost(st, id) > 0)
       return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;

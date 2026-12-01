@@ -1,5 +1,5 @@
 // @sys sim/enforcement [agency]: a loan defaulted ends somewhere (VB-315; design.md, Loans, obligations and cases: Pressing; Cases at the
-import type { Field, State } from '../types.ts';
+import type { Field, State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce, IDX, OFF } from './customs.ts';
@@ -70,8 +70,8 @@ function drop(st: State, id) {
   const at = st.cases.findIndex((c) => c.loan === id);
   if (at >= 0) st.cases.splice(at, 1);
 }
-const hhName = (st: State, hh) => st.farmsteads[hh.farmstead].name;
-const villageOfHh = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
+const hhName = (st: State, hh: Household) => st.farmsteads[hh.farmstead].name;
+const villageOfHh = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
 // The pawn who acts for a party: a household's holder, a village's alderman; null for none living
 function agentFor(st: State, party) {
   const id =
@@ -493,7 +493,7 @@ function hearKeep(st: State, s, people, o) {
   return txt;
 }
 // Who of keep o's pawn and its spouse held the farm, alive and retired in household hh: the one it goes back to, or null
-function reclaimer(st: State, hh, o) {
+function reclaimer(st: State, hh: Household, o) {
   const id = o.held ? o.creditor.id : spouseOf(st, o.creditor.id);
   if (id === null || id === undefined) return null;
   const p = st.pawns[id];
@@ -591,7 +591,7 @@ VB.counter(
 // At its planning day, the holder `by` of household hh lays on each household that is its tenant under a foreclosure the rent's
 // TENANCY.days days at this year's harvest, once a year (an outer levy of source `due`, named by the levier: design.md's terms), while
 // the harvest is still to come at the notice. A walk over the titles, tens at most.
-function rentDays(st: State, hh, by) {
+function rentDays(st: State, hh: Household, by) {
   if (!st.titles || !st.titles.size) return;
   const D = Math.floor(st.t / DAY),
     y = Math.floor(D / YEAR_DAYS),

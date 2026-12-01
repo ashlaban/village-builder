@@ -26,10 +26,10 @@ M_sim_eventkinds.eventKinds('sim/places', {
 const { answerOpinion } = Offers;
 
 const adult = (p) => p.alive && p.age >= 18;
-const farmOf = (st: State, hh) => st.farmsteads[hh.farmstead];
-const fieldsOf = (st: State, hh) => Math.max(1, farmOf(st, hh).fields.length);
+const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
+const fieldsOf = (st: State, hh: Household) => Math.max(1, farmOf(st, hh).fields.length);
 // A household below its floor (its seed and HELP.floorDays of food) could not pay a wage (VB-637).
-const belowFloor = (st: State, hh) => Stores.grainOf(hh) < floorOf(st, hh);
+const belowFloor = (st: State, hh: Household) => Stores.grainOf(hh) < floorOf(st, hh);
 // a before b, comparing arrays of numbers element by element
 const before = (a, b) => {
   for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k];
@@ -69,7 +69,7 @@ function placeWhy(st: State, o, c) {
   return out;
 }
 // The mean hunger of household hh's living members (0 with none), read when the adult answers.
-const meanHunger = (st: State, hh) => {
+const meanHunger = (st: State, hh: Household) => {
   let n = 0,
     s = 0;
   for (const id of hh.members)
@@ -198,11 +198,11 @@ function placeKey(st: State, o) {
 // counts as one who lives alone (VB-309), whatever its store. One rule for the lone holder and the short household (plan, 4.2).
 // Whether household hh would take a servant at this year's moving round, a season of its year not fitting its labour budget (sim/levies
 // fit, VB-1778: plan.fit's servant, the year of the round it wants one at).
-const wantsServant = (st: State, hh) => {
+const wantsServant = (st: State, hh: Household) => {
   const plan = st.plans && st.plans.households.get(hh.id);
   return !!plan && !!plan.fit && plan.fit.servant === cal(st.t).year;
 };
-const parentIn = (st: State, q, hh) =>
+const parentIn = (st: State, q, hh: Household) =>
   [q.father, q.mother].some((id) => id !== null && st.pawns[id].alive && st.pawns[id].household === hh.id);
 function shortOf(st: State, hh: Household) {
   if (!hh || hh.dissolved || hh.holder === null || !adult(st.pawns[hh.holder])) return false;
@@ -227,7 +227,7 @@ const serviceShut = (st: State, q) =>
   (wishOf(st, q.id, 'serve') === false ? 'it wishes to take no service' : null) ||
   (leavesShort(st, q) ? 'its household cannot spare its hands' : null);
 // The open place offer household hh's head holds, or null (a head holds one). The queue is short: a head's and a seeker's a year.
-const heldPlace = (st: State, hh) =>
+const heldPlace = (st: State, hh: Household) =>
   st.offers.find((o) => o.basis === 'place' && o.gives.household === hh.id && o.from === hh.holder) || null;
 VB.counter(
   'placeWeighed',

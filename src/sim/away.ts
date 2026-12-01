@@ -144,7 +144,7 @@ function feedAway(st: State) {
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
 const walkHours = (st: State, from, to) => (from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED);
-const houseOf = (st: State, hh) => st.farmsteads[hh.farmstead].house;
+const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
 const packOf = (st: State, p, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the

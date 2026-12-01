@@ -1,5 +1,5 @@
 // @sys sim: the public Sim object, joined from what each sim/* module gives the page, and what it composes itself
-import type { State } from './types.ts';
+import type { State, Household } from './types.ts';
 import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
@@ -227,7 +227,7 @@ function plans(st: State, body) {
 }
 // Who of household hh may carry a gift of its holder's to household `to` (VB-1111): its members the verb `give` takes as the carrier,
 // by the verb's own check (sim/offers giftOf), the holder first, then the others by id; none within one farmstead, where nothing is carried.
-const giftCarriers = (st: State, hh, to) =>
+const giftCarriers = (st: State, hh: Household, to) =>
   [hh.holder, ...hh.members.filter((id) => id !== hh.holder)].filter(
     (id) =>
       id !== null &&

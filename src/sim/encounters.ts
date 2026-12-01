@@ -1,5 +1,5 @@
 // @sys sim/encounters [social]: who meets whom (VB-521; design.md, Where pawns meet; target-v2, section 4.4): a table of encounter kinds, each saying
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ALE_EVENING, RITE, GATHERING } from './rules.ts';
 import { next as rnd } from './rng.ts';
@@ -88,7 +88,7 @@ const ENCOUNTERS = {
   // the members inside a house, and its callers at the door (VB-1559): a pawn inside draws from its housemates inside and those who
   // sit at its door on a visit (one standing at an occasion is there, not at home); a caller draws from the members inside
   house: {
-    present: (st: State, hh, near) =>
+    present: (st: State, hh: Household, near) =>
       hh.members
         .filter((m) => atHome(st, st.agents[m]))
         .concat(near ? (near.calls.get(hh.id) || []).map((c) => c.id) : []),
@@ -184,7 +184,7 @@ function capped(st: State, id, o, found) {
   found.length = k;
 }
 // The members of household hh at home, but pawn `but`, into `found`: not one standing at an occasion, nor one talking this hour.
-function inside(st: State, hh, but, busy, round, found) {
+function inside(st: State, hh: Household, but, busy, round, found) {
   for (const m of hh.members)
     if (m !== but && atHome(st, st.agents[m]) && !atOccasion(st.agents[m]) && busy[m] !== round)
       found.push(st.agents[m]);
