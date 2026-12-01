@@ -101,7 +101,7 @@ export interface State {
   /** @state src/sim/claims.ts:12 */
   landDirty: Set<number>;
   /** @state src/sim/scenarios.ts:643 */
-  cairns: Map<any, any>;
+  cairns: Map<number, { a: number; b: number; t: number }>;
   /** @state src/sim/offers.ts:17 */
   offers: Offer[];
   /** @state src/sim/offers.ts:26 */
@@ -129,7 +129,7 @@ export interface State {
   /** @state src/sim/facilityrecords.ts:37 */
   facilities: Facility[];
   /** @state src/sim/prospect.ts:42 */
-  finds: Map<any, any>;
+  finds: Map<number, number[]>;
   /** @state src/sim/deer.ts:30 */
   deer: any;
   /** @state src/sim/records.ts:140 */
@@ -161,7 +161,7 @@ export interface State {
   /** @state src/sim/scenarios.ts:683 */
   cenv?: any;
   /** @state src/sim/followers.ts:62 */
-  followers?: Map<any, any>;
+  followers?: Map<number, Set<number>>;
   /** @state src/sim/climate.ts:129 */
   climate?: any;
   /** @state src/sim/wishes.ts:207 */
