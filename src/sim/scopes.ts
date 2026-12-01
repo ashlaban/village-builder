@@ -60,7 +60,7 @@ function inScope(st: State, { level, ids, dim }) {
       if ((n > 0 && hhs.has(n - 1)) || (n < 0 && vs.has(-n - 1))) tiles.add(t);
     }
   if (dim === 'claims') {
-    const by = { pawn: pawns, household: hhs, village: vs };
+    const by: Record<string, Set<unknown>> = { pawn: pawns, household: hhs, village: vs };
     for (const [t, list] of st.claims) if (list.some((c) => by[c.by.type] && by[c.by.type].has(c.by.id))) tiles.add(t);
   }
   if (dim === 'works') {

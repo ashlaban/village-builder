@@ -209,8 +209,8 @@ function retune(st: State, hh: Household) {
     }
 }
 // st.workDue's order (sim/due): by the job's due step, then its id.
-const jobDue = (j) => j.due,
-  jobId = (j) => j.id;
+const jobDue = (j: Job) => j.due,
+  jobId = (j: Job) => j.id;
 function unqueue(st: State, j: Job) {
   const q = st.workDue;
   if (!q || j.due === null || j.due === undefined) return;

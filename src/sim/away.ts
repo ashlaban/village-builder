@@ -1,5 +1,5 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
-import type { Household, State, Pawn, Agent } from '../types.ts';
+import type { Household, State, Pawn, Agent, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
@@ -95,7 +95,7 @@ function provide(st: State, j, from, want: number) {
 // 1 / ECON.uncooked of grain). Null when none is left (or an old save's pack, which has no crops).
 function packLeft(st: State, j) {
   const n = j.food / st.ECON.uncooked,
-    parts = {};
+    parts: Record<string, number> = {};
   let sum = 0;
   for (const c in j.parts || {}) sum += j.parts[c];
   if (!(n > 1e-9) || !(sum > 0)) return null;
@@ -104,7 +104,7 @@ function packLeft(st: State, j) {
 }
 // What is left of the pack goes into the store of the household it came from, as the grain it was (home: the household's barn; with the
 // household gone, its village's), not into meals: no grain becomes meals without a cook.
-function packHome(st: State, j, hh: Household) {
+function packHome(st: State, j: Job, hh: Household) {
   const g = packLeft(st, j);
   if (!g) return;
   const at = hh.dissolved ? st.villages[st.farmsteads[hh.farmstead].village] : hh;

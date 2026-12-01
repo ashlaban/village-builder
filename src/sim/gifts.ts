@@ -209,7 +209,7 @@ function layStart(st: State, hh: Household, piles) {
       by = mine.length ? mine : going,
       k = (share / n) * (1 / (by.length || 1));
     const stop = (frac: number) => {
-      const p = {};
+      const p: Record<string, number> = {};
       for (const c in parts) p[c] = parts[c] * frac;
       return { at: f.house, from: h, village: null, name: f.name, start: true, left: n * frac, parts: p };
     };

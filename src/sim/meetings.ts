@@ -1,5 +1,5 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
-import type { Pawn, State, Village } from '../types.ts';
+import type { Pawn, State, Village, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -323,7 +323,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const NEAR = 0.95;
 const ballotsOf = (st: State, v) =>
   (st.decisionLog || []).filter((b) => b.t === st.t && b.kind === 'custom' && b.body === v && b.dim !== null);
-const leader = (S) => S.reduce((y: string | number, v: number, j) => (v > S[y] ? j : y), 0);
+const leader = (S) => S.reduce((y: string | number, v: number, j: Job) => (v > S[y] ? j : y), 0);
 // "“Any child” 46% against “Sons first” 31%; needed 25% more": way y against the practice the ballot was put to; without the ways'
 // names where the line has named them
 function tally(d, b, y: string | number, named = true) {

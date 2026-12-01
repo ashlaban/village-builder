@@ -220,7 +220,7 @@ M_sim_methods.labour(KINDS.brew, { inside: true });
 M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
-  deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (a.load > 0) Pot.putFresh(st, hh, 'gathered', a.load, 'gathering');
   },
 });

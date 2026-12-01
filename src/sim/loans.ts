@@ -52,7 +52,7 @@ VB.counter(
 );
 // Grain on its way to household hh: what its members fetch and have not yet brought in (a gift set aside, a loan), and a gift a giver's
 // man carries to it from beyond a day (sim/gifts carryGift)
-function coming(st: State, hh) {
+function coming(st: State, hh: Household) {
   let n = 0;
   for (const j of st.away) {
     VB.count.loanComing++;
@@ -77,7 +77,8 @@ const spareOf = (st: State, x) =>
       ? Stores.grainOf(x) - floorOf(st, x) - askDaysAt(st) * dailyNeed(st, x)
       : Stores.grainOf(x) - Stores.reserved(st, x, 'grain'),
   );
-const unpaid = (st: State, hh) => Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'loan').length > 0;
+const unpaid = (st: State, hh: Household) =>
+  Obligations.due(st, { kind: 'household', id: hh.id }, 'debtor', 'loan').length > 0;
 // Why lender `from` (answered for by pawn `by`) lends nothing to household `to`, or null
 function refuses(st: State, from, by, to) {
   if (from.dissolved || to.dissolved) return 'the household is gone';
@@ -112,7 +113,7 @@ function seedShort(st: State, hh: Household) {
     cap = F ? Math.max(1, F.workable) : Infinity;
   let n = 0,
     until = 0;
-  const by = {}; // the short of each crop (VB-2045): a seed loan names them
+  const by: Record<string, number> = {}; // the short of each crop (VB-2045): a seed loan names them
   for (const k of CROP_LIST) {
     const C = CROPS[k];
     if (!(C.seed > 0) || !C.sow) continue;
@@ -133,7 +134,7 @@ function seedShort(st: State, hh: Household) {
 // Of n lent as seed, what each crop short is asked for, in whole rations, at most its short: {crop: rations}; the rest of n is the
 // lender's proportion (sim/gifts fetchGift). VB-2045
 function cropsFor(by, n: number) {
-  const out = {};
+  const out: Record<string, number> = {};
   let left = n;
   for (const k of CROP_LIST) {
     const x = Math.min(left, Math.ceil(by[k] || 0));
@@ -281,7 +282,7 @@ VB.counter(
 //   absent; written only here. It asks at most once a season.
 // @notstock household.borrowedIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // The households of village v with a farm, in order of what they spare (most first, then by id), each with it
-function lenders(st: State, v, hh) {
+function lenders(st: State, v, hh: Household) {
   const out = [];
   for (const fid of st.villages[v].farmsteads) {
     const f = st.farmsteads[fid];
@@ -296,7 +297,7 @@ function lenders(st: State, v, hh) {
 }
 // The households of the holder's trade partners (those it has a balance of goodwill with, met at a gathering or its fair: sim/relations;
 // at most GOODWILL.cap) of another village within a day's walk by land, in order of what they spare
-function partners(st: State, by, hh) {
+function partners(st: State, by, hh: Household) {
   const g = st.pawns[by].goodwill,
     v = villageOf(st, hh),
     out = [];
@@ -407,7 +408,7 @@ const actorOf = (hh: Household) => (hh.holder !== null ? hh.holder : { household
 const creditorOf = (st: State, o: Obligation) =>
   o.creditor.kind === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
 // What household hh can repay now of loan o: its grain above its floor, in whole rations, at most what is left
-const canPay = (st: State, hh, o) =>
+const canPay = (st: State, hh: Household, o) =>
   Math.min(Obligations.left(o), Math.max(0, Math.floor(Stores.grainOf(hh) - floorOf(st, hh) + 1e-9)));
 // repay(target: a loan's id, {n}): the debtor household's actor pays n of it from its grain above its floor, set aside at its house as
 // the creditor's and carried back (sim/gifts setAside); booked against the loan at once (a right moves at once)

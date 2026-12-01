@@ -30,7 +30,7 @@ function gauss(rand: () => number) {
   v = rand();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
-function normBlock(a, o, n: number) {
+function normBlock(a, o: number, n: number) {
   let s = 0;
   for (let k = 0; k < n; k++) {
     if (a[o + k] < 0) a[o + k] = 0;
@@ -183,7 +183,7 @@ function settlementStep(env, hooks, dt: number, rand: () => number, s) {
 // read the same ones. tie: the weight of a tie of stored weight w0 to q; age: the young are moved more; social, cause and interest: the
 // rates of a custom of weight m; mixed: the company's share mixed with the settlement's mean; anchor: the pull back to what was learned young.
 const WEIGH = Object.freeze({
-  tie: (w0, q: Pawn) => w0 * q.standing * (q.advocate ? P.advocacyWeight : 1),
+  tie: (w0: number, q: Pawn) => w0 * q.standing * (q.advocate ? P.advocacyWeight : 1),
   age: (age: number) => (age < 25 ? 1.5 : age < 50 ? 1 : 0.6),
   social: (m: number, rate: number, ageF: number) => m * P.social * rate * ageF,
   cause: (m: number, rate: number, ageF: number) => P.persuasion * Math.pow(m, 0.75) * rate * ageF,
@@ -192,7 +192,7 @@ const WEIGH = Object.freeze({
   anchor: (kind: string) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
-function driftPerson(p: Pawn, hooks, dt: number, rand: () => number, mul, means, tgt, press, sq: number) {
+function driftPerson(p: Pawn, hooks, dt: number, rand: () => number, mul: number, means, tgt, press, sq: number) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
   const s = hooks.settlementOf(p),

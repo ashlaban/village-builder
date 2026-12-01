@@ -1,5 +1,5 @@
 // @sys sim/claims [material]: claims on tiles, realised and unrealised: strength, renewal and lapse, and the land each holds (disputes: sim/disputes)
-import type { State, Job } from '../types.ts';
+import type { Claim, State, Job } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { setOwner, ownedCodes } from './ownership.ts';
 import * as Projects from './projects.ts';
@@ -11,7 +11,7 @@ import * as Projects from './projects.ts';
 //   a tile with none has no entry. sim/claims
 // @state st.claimSeq: number; counter for the claims' seq
 // @state st.landDirty: Set of tiles whose owner or claims changed; the page redraws its Land overlay there and clears it (VB-004)
-const NONE = [];
+const NONE: never[] = [];
 const same = (a, b) => a.type === b.type && a.id === b.id;
 const dirty = (st: State, tile: number) => {
   if (st.landDirty) st.landDirty.add(tile);
@@ -19,7 +19,7 @@ const dirty = (st: State, tile: number) => {
 const claimsOn = (st: State, tile: number) => st.claims.get(tile) || NONE;
 const claimOf = (st: State, tile: number, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
 // Strength: 1 for a realised claim; an unrealised one falls from 1 to 0 over CLAIMS.years without work or renewal (Decided, 30 Oct).
-const strength = (st: State, c) =>
+const strength = (st: State, c: Claim) =>
   c.state === 'realised' ? 1 : Math.max(0, Math.min(1, 1 - (st.t - c.renewed) / (CLAIMS.years * YEAR)));
 // A claim by `by` on tile, or the existing one renewed (and given the new why and state). opt: {state, until}.
 function addClaim(st: State, tile: number, by, why: string, opt = {}) {
@@ -86,7 +86,7 @@ function realise(st: State, tile: number, by) {
 }
 // Once a day: unrealised claims at no strength and realised claims past their end lapse. [[tile, claim]] dropped, for their owners to see.
 function lapseClaims(st: State) {
-  const out = [];
+  const out: [number, Claim][] = [];
   for (const [tile, list] of st.claims) {
     for (const c of list)
       if (c.state === 'unrealised' ? strength(st, c) <= 0 : c.until !== null && st.t >= c.until) out.push([tile, c]);

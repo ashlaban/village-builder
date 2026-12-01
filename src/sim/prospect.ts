@@ -18,7 +18,7 @@ const PROSPECT = { hours: 60 };
 const hidden = (w: World, tile: number) => !!Geo.DEPOSITS[w.deposit[tile]].hidden;
 // Does the village know the deposit on this tile? Every village knows what shows at the surface. A village's finds are at most the
 // map's hidden veins, some tens (the declared cap of this list).
-function knows(st: State, village, tile: number) {
+function knows(st: State, village: number, tile: number) {
   const w = st.w;
   if (!w.deposit[tile] || !hidden(w, tile)) return true;
   const found = st.finds.get(village);

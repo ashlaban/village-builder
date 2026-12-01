@@ -133,7 +133,7 @@ const mixed = (st: State, f: Farmstead, hh: Household) => SEEDED.some((k) => k !
 function cropBias(st: State, head) {
   const p = st.pawns[head.pawn];
   if (!p.cropBias) {
-    const b = {};
+    const b: Record<string, number> = {};
     for (const k of SEEDED)
       b[k] = Math.round((1 + SOWING.bias * (1 - head.skill) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000;
     p.cropBias = b;

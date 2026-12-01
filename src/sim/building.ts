@@ -953,7 +953,7 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   words: 'Carrying grain home from where it was left',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     const sum = Object.values(j.parts).reduce((x, y) => x + y, 0),
-      parts = {};
+      parts: Record<string, number> = {};
     for (const c in j.parts) parts[c] = (j.parts[c] * a.load) / sum;
     const at = j.owner.type === 'village' ? st.villages[j.owner.id] : hh;
     Stores.put(st, at, 'grain', a.load, j.moving ? 'moving' : { kind: 'gift', from: 'where it lay' }, parts);

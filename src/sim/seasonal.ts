@@ -219,7 +219,7 @@ function newHead(st: State, plan) {
     return;
   }
   const s = Traits.skill(st, id, st.t),
-    bias = {};
+    bias: Record<string, number> = {};
   for (const k of Object.keys(UNBIASED)) bias[k] = Traits.biasOf(st, s);
   plan.head = { pawn: id, since: st.t, bias };
 }

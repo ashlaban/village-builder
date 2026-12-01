@@ -1,5 +1,5 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
-import type { State, World, Pawn, Farmstead, Village } from '../types.ts';
+import type { State, World, Pawn, Farmstead, Village, Job, Agent } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -364,7 +364,7 @@ const NEW_END = [
 function weighed(xs, rand: () => number) {
   const out = [];
   for (let rest = xs; rest.length;) {
-    let r = rand() * rest.reduce((a, x) => a + x[1], 0),
+    let r = rand() * rest.reduce((a: Agent, x) => a + x[1], 0),
       k = 0;
     while (k < rest.length - 1 && r >= rest[k][1]) r -= rest[k++][1];
     out.push(rest[k][0]);

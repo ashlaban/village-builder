@@ -59,7 +59,7 @@ function declare(kind: string, F: FacilityKind) {
 //   at condAt, worn in closed form by its kind's wear; 1 while
 //   it is being built), condAt, built (the game hour it was finished, null while it is being built)}. Absent in a save from before it
 //   (read as none). Written only here.
-const NONE = [];
+const NONE: never[] = [];
 const all = (st: State) => st.facilities || NONE;
 // @state st.facilityIdx @cache: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
 //   outbuildings'), owner: Map of 'type:id' to its facilities' ids in the order founded}; left out of a save and built again at its

@@ -1,6 +1,6 @@
 // @sys sim/ownership [material]: who holds each tile: its user (st.owner, the household or village that works it, which every rule of work reads) and,
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
-import type { Field, State } from '../types.ts';
+import type { Farmstead, Field, State } from '../types.ts';
 
 // @state st.owner @cache: Int32Array, one per tile, its user (who works it); 0 = nobody, n > 0 = household n - 1, n < 0 = village -n - 1. The
 //   user's cache: a farm's tiles are its household's (its village's when it stands empty) unless a title gives a holding another user.
@@ -46,7 +46,7 @@ function farmTo(st: State, f, o) {
 // ---- farms held in trust (VB-309; st.trusts and st.liveTrusts, written by sim/trust) ----
 // A farm held in trust is worked by a kin household that does not own it: the owner stays the household that holds it. Read here, by the
 // systems loaded before sim/trust (the job board, the plans, the clock); a few live trusts at most, so a walk over them allocates nothing.
-const NONE = [];
+const NONE: never[] = [];
 // The live trust of the farm of household hhId, or null.
 function trustOf(st: State, hhId) {
   const live = st.liveTrusts || NONE;
@@ -63,7 +63,7 @@ function trustOfHolder(st: State, id) {
 // The farms household hhId holds in trust for kin, in the order of the trusts (none: a shared empty list).
 function heldFarms(st: State, hhId) {
   const live = st.liveTrusts || NONE;
-  let out = NONE;
+  let out: any[] = NONE;
   for (let i = 0; i < live.length; i++) {
     const t = st.trusts[live[i]];
     if (t.trustee !== hhId) continue;
