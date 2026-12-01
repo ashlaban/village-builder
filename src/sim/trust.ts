@@ -2,10 +2,12 @@
 import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { houseCondition } from './house.ts';
+import { HOUSE, keepHouse, houseCondition } from './house.ts';
+import { FACILITIES, conditionOf, offerUpkeep } from './facilities.ts';
+import { ofOwner } from './facilityrecords.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { trustOf } from './ownership.ts';
+import { trustOf, heldFarms } from './ownership.ts';
 import {
   living,
   home,
@@ -30,11 +32,13 @@ import { refreshRoles, handOn } from './heirs.ts';
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/trust', {
   moved: { group: 'land', skip: 'move' },
+  heldWorn: { keep: 'short', group: 'land', notice: 'family' }, // a trustee told that a thing of the farm it holds needs mending (VB-2137)
 });
 
 // @state st.trusts: every farm ever held in trust (design.md, Households short of people: Held by kin when nobody can come), by id, never
 //   reused: {id, household (the household whose farm is held; its holder, owner and line unchanged), trustee (the kin household that works
-//   it), ward (its holder while a minor, else null), people (the members who went to the trustee), start, end (null while it holds), why
+//   it), ward (its holder while a minor, else null), people (the members who went to the trustee), told (the things of the farm worn below
+//   their upkeep mark that the trustee has been told of: 'house', or a facility's id as text; VB-2137), start, end (null while it holds), why
 //   (how it ended: 'married', 'servant', 'of age', 'trustee gone', 'death', 'inherited')}; written only here; absent until the first.
 // @state st.liveTrusts @cache: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
 const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
@@ -84,7 +88,7 @@ const trusteeFor = (st: State, hh: Household, ward = null) => {
 };
 // Household hh (at most one grown member, nobody to come, or an orphaned heir with no guardian, `ward`) goes to its trusteeFor, which
 // holds its farm in trust: its people move there with its grain and animals; its own tasks are taken down; the house stands empty, its
-// condition kept from now as an empty farm's (sim/house's houseCondition, the clock's decay); the trustee posts the farm's field work as its
+// condition worn from now as any house is (sim/house houseCondition); the trustee posts the farm's field work as its
 // own (sim/jobs), and its harvest comes to the trustee's barn as any of its work's does. `why`: the end of the log line.
 function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee = trusteeFor(st, hh, ward)) {
   // a farm hh itself holds in trust goes back to its holder first, as when a trustee dies out (sim/heirs' extinct: the goBack verb,
@@ -94,7 +98,7 @@ function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee
   const f = farmOf(st, hh),
     k = st.households[trustee],
     holder = st.pawns[hh.holder];
-  f.condition = houseCondition(st, f);
+  keepHouse(st, f);
   if (!st.trusts) st.trusts = [];
   if (!st.liveTrusts) st.liveTrusts = [];
   const t = {
@@ -103,6 +107,7 @@ function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee
     trustee,
     ward: holder.age < 18 ? holder.id : null,
     people: hh.members.filter((id) => st.pawns[id].alive),
+    told: [] as string[],
     start: st.t,
     end: null,
     why: null,
@@ -134,7 +139,7 @@ function closeTrust(st: State, t, why: string) {
   t.end = st.t;
   t.why = why;
   st.liveTrusts = st.liveTrusts.filter((id) => id !== t.id);
-  f.condAt = st.t;
+  keepHouse(st, f);
   dropJobs(st, t.trustee, f);
   log(st, `${f.name} is no longer held in trust by kin at ${farmOf(st, st.households[t.trustee]).name} (${why}).`, {
     kind: 'moved',
@@ -259,4 +264,32 @@ register('goToKin', {
       ? askKin(st, c)
       : holdInTrust(st, st.households[c.target], c.args.why, c.args.ward ?? null, trusteeOf(st, c)),
 });
+// ---- the trustee keeps the farm (VB-2137; Kim, 1 Dec) ----
+// On its planning day a trustee is told, once, of each thing of a farm it holds in trust that has worn below its upkeep mark (the house
+// under HOUSE.mendBelow, an outbuilding under FACILITIES.mend), and it mends them only once they get really bad: the house's mending is
+// posted under HOUSE.heldMendBelow (sim/building), the outbuildings' upkeep offered under FACILITIES.held.
+on('planReviewed', (st: State, d) => {
+  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
+  const k = st.households[d.plan.holder.id];
+  for (const g of heldFarms(st, k.id)) {
+    const t = trustOf(st, g.household);
+    if (!t) continue;
+    const worn: string[] = [];
+    if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.mendBelow) worn.push('house');
+    for (const id of st.facilities ? ofOwner(st, { type: 'farm', id: g.id }) : [])
+      if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < FACILITIES.mend)
+        worn.push(String(id));
+    for (const w of worn)
+      if (!(t.told || []).includes(w)) {
+        const what = w === 'house' ? 'house' : st.facilities[+w].kind;
+        log(st, `The ${what} at ${g.name}, held in trust by ${farmOf(st, k).name}, wants mending.`, {
+          kind: 'heldWorn',
+          ...atHousehold(st, k),
+        });
+      }
+    t.told = worn; // a thing mended above its mark is forgotten, told of again when it wears below
+    offerUpkeep(st, { type: 'farm', id: g.id }, k.holder === null ? { household: k.id } : k.holder, FACILITIES.held);
+  }
+});
+
 export { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };

@@ -36,7 +36,7 @@ w.hm[a.tile] = (1 + WET.from) / 2;
 check(near(wetLoss(w, a.tile), WET.most / 2, 1e-6), 'half way, half the loss');
 w.hm[b.tile] = 0.1;
 check(Soil.wetFactor(st, b) === 1 && Soil.ditchOf(st, b) === 0, 'a dry field keeps its fertility, and has no ditch');
-// a ditch takes DITCH.share of the loss away, and silts with the time constant DITCH.years
+// a ditch takes DITCH.share of the loss away, and silts in a line over DITCH.years (VB-2137: the one wear model)
 const loss = wetLoss(w, a.tile);
 check(near(Soil.wetFactor(st, a), 1 - loss), 'an undrained wet field loses its whole loss');
 st.t = 5 * YEAR;
@@ -45,8 +45,14 @@ check(
   near(Soil.wetFactor(st, a), 1 - loss * (1 - DITCH.share)),
   `a new ditch takes its share away (${Soil.wetFactor(st, a)})`,
 );
+st.t = (5 + DITCH.years / 2) * YEAR;
+check(
+  near(Soil.ditchOf(st, a), 0.5, 1e-9),
+  `half way through DITCH.years the ditch is half silted (${Soil.ditchOf(st, a)})`,
+);
 st.t = (5 + DITCH.years) * YEAR;
-check(near(Soil.ditchOf(st, a), Math.exp(-1), 1e-9), `after DITCH.years the ditch is at e^-1 (${Soil.ditchOf(st, a)})`);
+check(Soil.ditchOf(st, a) === 0, `after DITCH.years the ditch is silted full (${Soil.ditchOf(st, a)})`);
+st.t = (5 + DITCH.years / 2) * YEAR;
 // the standing crop reads it: the same field, ditched new and undrained
 const crop = (fd) => {
   Object.assign(fd, { crop: 'barley', stage: 'ripe', soil: 1, fert: 1, tilth: 0, weedMiss: 0, weedOpen: false });

@@ -39,6 +39,7 @@ import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
 import * as M_sim_building from './building.ts';
+import { houseCondition } from './house.ts';
 import { boatsRot } from './drying.ts';
 import { cartsFrost } from './carts.ts';
 import * as Workdays from './workdays.ts';
@@ -307,14 +308,13 @@ const CALENDAR = [
   {
     every: 'day',
     owner: 'sim/clock',
-    note: 'empty farms decay, about 8% a year',
+    note: "an empty farm whose house has worn below a ruin's mark becomes a ruin",
     run: (st: State) => {
-      // not while a claimant mends the farm (VB-033); a house held in trust stands empty and decays as an empty farm's (VB-309)
+      // the house wears in closed form, empty or not (sim/house houseCondition, VB-2137); not while a claimant mends the farm (VB-033,
+      // its restoration VB-123); a house held in trust stands empty (VB-309)
       for (const f of st.farmsteads)
         if ((f.household === null || trustOf(st, f.household)) && !M_sim_projects.onFarm(st, f.id)) {
-          // its restoration (VB-123)
-          f.condition = Math.max(0, (f.condition ?? 1) - 0.08 / YEAR_DAYS);
-          if (f.state === 'derelict' && f.condition < 0.15) {
+          if (f.state === 'derelict' && houseCondition(st, f) < 0.15) {
             f.state = 'ruin';
             st.farmDirty.add(f.id);
           }

@@ -3,7 +3,7 @@ import type { Household, State, Pawn, Farmstead, VerbArgs } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
-import { houseCondition } from './house.ts';
+import { keepHouse } from './house.ts';
 import { emit, on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { farmTo, heldFarms, trustOf, holdingsOf, transfer as passOwn } from './ownership.ts';
@@ -504,7 +504,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
       args: { why: 'trustee gone' },
       source: 'trust',
     });
-  f.condition = houseCondition(st, f);
+  keepHouse(st, f);
   f.household = null;
   f.state = 'derelict';
   f.emptySince = st.t; // the house as it was kept (VB-306)

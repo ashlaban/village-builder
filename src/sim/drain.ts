@@ -25,13 +25,13 @@ M_sim_eventkinds.eventKinds('sim/drain', {
 });
 
 // @tunable DRAIN: the head's reckoning of a ditch (VB-721). `again`: a ditch is dug again only once it has silted below this share of
-// its work (at DITCH.years 10, after some five years: "cleared every few years"); `day`: a day's work at the ditch, in hours, for the
+// its work (a ditch silting over DITCH.years 12.5, after some five years: "cleared every few years"); `day`: a day's work at the ditch, in hours, for the
 // walks out and back the head counts; `from`: the day of the year from which a head weighs it, after the harvest is in (autumn's middle).
 const DRAIN = { again: 0.6, day: 8, from: 2 * SEASON_DAYS + SEASON_DAYS / 2 };
 // Hours of ditching field fd now: the share of a new ditch's work its ditch has silted.
 const ditchHours = (st: State, fd: Field) => DITCH.hours * (1 - ditchOf(st, fd));
-// The head's estimate for field fd of farm f (principle "The future is someone's estimate"): rations a year the ditch would win back, over the
-// DITCH.years the head
+// The head's estimate for field fd of farm f (principle "The future is someone's estimate"): rations a year the ditch would win back, over half
+// the DITCH.years it silts over (the mean of its silting line), as the head
 // reckons it lasts, for each hour it costs (its digging, and the walks out and back a day's work), in the unit of siteScore (rations for
 // an hour). The crop is the reference crop (barley) on the field's fertility and soil; the head knows its ground's wetness. Allocates
 // nothing.
@@ -39,7 +39,7 @@ function drainScore(st: State, f: Farmstead, fd: Field, k) {
   const loss = wetLoss(st.w, fd.tile),
     d = ditchOf(st, fd);
   if (loss <= 0) return 0;
-  const gain = k.grain * fd.fert * fd.soil * loss * DITCH.share * (1 - d) * DITCH.years,
+  const gain = k.grain * fd.fert * fd.soil * loss * DITCH.share * (1 - d) * (DITCH.years / 2),
     hours = ditchHours(st, fd);
   return gain / (hours + (hours / DRAIN.day) * ((2 * hexSteps(st.w, f.house, fd.tile)) / SPEED));
 }

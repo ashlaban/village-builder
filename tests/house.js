@@ -29,7 +29,7 @@ f.condAt = 0;
 st.t = 2 * YEAR;
 check(near(houseCondition(st, f), 0.8), `two years of wear: ${houseCondition(st, f)}`);
 f.tarredUntil = YEAR; // tarred for the first year only
-check(near(houseCondition(st, f), 1 - 0.067 - 0.1), `a year tarred, a year not: ${houseCondition(st, f)}`);
+check(near(houseCondition(st, f), 1 - 1 / 15 - 0.1), `a year tarred, a year not: ${houseCondition(st, f)}`);
 f.tarredUntil = 0;
 f.condition = 1;
 f.condAt = st.t;
