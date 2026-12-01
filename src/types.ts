@@ -35,7 +35,7 @@ export interface State {
   /** @state src/sim/attention.ts:12 */
   jobs: Map<string, Job>;
   /** @state src/sim/scenarios.ts:651 */
-  jobsBy: Map<any, any>;
+  jobsBy: Map<string, Set<Job>>;
   /** @state src/sim/records.ts:387 */
   idx: any;
   /** @state src/sim/agents.ts:549 */

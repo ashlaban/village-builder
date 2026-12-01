@@ -92,8 +92,9 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
       if (t >= 0) j.site = t;
     }
     const ok = ownerKey(owner);
-    if (!st.jobsBy.has(ok)) st.jobsBy.set(ok, new Set());
-    st.jobsBy.get(ok).add(j);
+    let set = st.jobsBy.get(ok);
+    if (!set) st.jobsBy.set(ok, (set = new Set()));
+    set.add(j);
     if (arrived && owner) arrived.push(j);
   }
   j.live = true;

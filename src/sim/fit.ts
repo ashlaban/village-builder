@@ -139,7 +139,7 @@ const workCommand = (id: number, key: string, source): CommandOf<'work'> => ({
   source,
 });
 // The jobs a pawn may bid for: its household's and its village's, in increasing id.
-const none = new Set();
+const none: ReadonlySet<Job> = new Set();
 // When one of the two is empty, the other as it stands (VB-227: most villages post nothing of their own); callers only read it.
 function jobsFor(st: State, p: Pawn) {
   const x = st.jobsBy.get(`household:${p.household}`) || none,
@@ -147,10 +147,10 @@ function jobsFor(st: State, p: Pawn) {
   return y.size === 0 ? x : x.size === 0 ? y : mergeById(x, y);
 }
 // Two sets of jobs, each in increasing id, as one list in increasing id: the order st.jobs iterates in.
-function mergeById(x, y) {
+function mergeById(x: ReadonlySet<Job>, y: ReadonlySet<Job>) {
   const a = [...x],
     b = [...y],
-    out = [];
+    out: Job[] = [];
   let i = 0,
     k = 0;
   while (i < a.length || k < b.length) out.push(k >= b.length || (i < a.length && a[i].id < b[k].id) ? a[i++] : b[k++]);

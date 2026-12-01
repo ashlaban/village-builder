@@ -193,7 +193,7 @@ function rerate(st: State, j: Job, others = true) {
   queue(st, j);
   if (!others || !teamKind(j)) return;
   for (const q of st.jobsBy.get(ownerKey(j.owner)) || [])
-    if (q !== j && q.rate > 0 && teamKind(q) && !unsettled(st, q)) {
+    if (q !== j && (q.rate || 0) > 0 && teamKind(q) && !unsettled(st, q)) {
       settle(st, q);
       rerate(st, q, false);
     }
@@ -203,7 +203,7 @@ function rerate(st: State, j: Job, others = true) {
 function retune(st: State, hh: Household) {
   if (!hh || hh.dissolved) return;
   for (const q of [...(st.jobsBy.get(`household:${hh.id}`) || [])])
-    if (q.rate > 0 && (teamKind(q) || carted(KINDS[q.kind])) && !unsettled(st, q)) {
+    if ((q.rate || 0) > 0 && (teamKind(q) || carted(KINDS[q.kind])) && !unsettled(st, q)) {
       settle(st, q);
       rerate(st, q, false);
     }

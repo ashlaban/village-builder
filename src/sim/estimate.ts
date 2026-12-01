@@ -172,7 +172,7 @@ function estimate(st: State, id: number, j, hands?) {
 // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
 // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few
 // tens of keys; nothing written.
-function handsFor(st: State, j: Job, id: number) {
+function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number) {
   const p = id === null || id === undefined ? null : st.pawns[id],
     plan = p && p.household !== null && st.plans ? st.plans.households.get(p.household) : null,
     day = plan && plan.day,
