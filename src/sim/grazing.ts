@@ -66,7 +66,7 @@ const herdLoad = (st: State, hh: Household) => {
 };
 // A tile the household's herds may graze: open land or wood (by its grass), not a field, a house, a green or a meadow but the farm's own
 // mown and carried (its aftermath), not another household's. `greens`: the villages' centres, when the caller has them.
-function grazable(st: State, hh: Household, t: number, greens = null) {
+function grazable(st: State, hh: Household, t: number, greens: Set<number> | null = null) {
   const w = st.w,
     f = st.farmsteads[hh.farmstead];
   if (!HERD.herding.grass[w.biome[t]] || w.water[t] || w.river[t] || (st.owner[t] > 0 && st.owner[t] !== hh.id + 1))
