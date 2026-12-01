@@ -273,7 +273,8 @@ function cutTrip(st: State, a: Agent, j: Job) {
   if (a.load > 0) {
     const [x, y] = placeOf(st, a);
     // a goal's pile lies at its site, where its method looks for it (sim/doing's view: a spot by the water counts as the site)
-    Lying.lay(st, a, j, Doing.planOf(j.kind).uses[0], Doing.VIEW.at(st, a), x, y);
+    const P = Doing.planOf(j.kind); // a goal's kind has its plan
+    if (P) Lying.lay(st, a, j, P.uses[0], Doing.VIEW.at(st, a), x, y);
   }
   a.load = 0;
   j.done = 0;
@@ -385,7 +386,7 @@ function ended(st: State, a: Agent) {
     K = KINDS[j.kind];
   const s = Doing.ask(st, a),
     work = s !== DONE && !s.blocked && s.prim === 'work',
-    ends = work && !!K.ops[s.op].ends;
+    ends = work && s.op !== undefined && !!K.ops[s.op].ends;
   if (work) {
     Doing.work(st, a, s);
     if (ends) {

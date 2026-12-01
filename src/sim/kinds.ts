@@ -1,7 +1,7 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
 import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef, Household } from '../types.ts';
 import type { Cal } from './rules.ts';
-import type { Goal } from './methods.ts';
+import type { Goal, MethodDecl } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
@@ -128,7 +128,7 @@ export type JobKind = {
   craft?: string;
   field?: boolean;
   pace?: number;
-  methods?: any[]; // methods and met are joined to the record at load (sim/methods)
+  methods?: MethodDecl[]; // methods and met are joined to the record at load (sim/methods)
   met?(st: State, g: Goal, v?: any): boolean;
   ops?: Record<
     string,
@@ -138,7 +138,7 @@ export type JobKind = {
   places?: Record<string, (st: State, g: Goal, v?: any) => any>;
   can?: Record<string, (st: State, g: Goal, p: any, v: any) => any>;
   stages?: string[];
-  strays?: { good: string; look: string; words: string }[];
+  strays?: (string | { good: string; look?: string; words?: string; deliver?: (...a: any[]) => unknown })[];
   spot?: (st: State, a: Agent, j: Job) => number[];
   urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
   done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
@@ -241,7 +241,7 @@ Object.assign(KINDS, M_sim_sites.sited(KINDS)); // a site's step ends in its fin
 // indoor kind's work stands by the door of its house (as sim/agents' doorSpot)
 for (const k in KINDS) {
   const K = KINDS[k].methods ? KINDS[k] : M_sim_methods.labour(KINDS[k]);
-  if (!K.spot && K.methods.some((m) => m.steps.some((s) => s.inside))) K.spot = onTile('door');
+  if (!K.spot && (K.methods || []).some((m) => m.steps.some((s) => s.inside))) K.spot = onTile('door');
 }
 // ---- where a kind is worked, what it takes and what it gives (VB-1124): each kind's record declares `at` (the places of PLACES where its
 // work is done), `needs` (the things of THINGS it takes or must find there: a good used up, a tool or a facility) and `gives` (the
