@@ -240,11 +240,19 @@ function splitSite(st: State, v: Village, fields) {
 }
 // A plot begun in village v for pawn `intended`: the village's, or (by, a household id) that household's project for its heir (VB-255).
 // A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`.
-function startPlot(st: State, v: Village, intended: number, by = null, site = findSite(st, v)) {
+function startPlot(
+  st: State,
+  v: Village,
+  intended: number,
+  by: number | null = null,
+  site: { house: number; land?: number; fields?: number[] } | null = findSite(st, v),
+) {
   if (!site) return false;
   const w = st.w,
     // the house alone: a new plot places no field (Kim, 27 Nov); its household makes its fields as any head does (sim/fieldplans)
-    tiles = [{ tile: site.house, kind: 'house' }];
+    tiles: { tile: number; kind: string; steps?: ReturnType<typeof stepsFor>; i?: number }[] = [
+      { tile: site.house, kind: 'house' },
+    ];
   for (const tr of tiles) {
     tr.steps = stepsFor(w, tr.tile, tr.kind);
     tr.i = 0;

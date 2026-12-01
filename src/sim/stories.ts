@@ -130,7 +130,7 @@ function dropForgotten(st: State, p: Pawn) {
 const find = (p: Pawn, sid) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
 // Pawn id comes to hold story s, its valence as heard v, through `hops` mouths: room made by dropping the forgotten, then, at STORY.keep,
 // the entry of least |v| × strength. False if it held it already (then its strength is restored).
-function hold(st: State, id: number, s, v, hops, first, from = null) {
+function hold(st: State, id: number, s, v, hops, first, from: number | null = null) {
   const p = st.pawns[id];
   const k = find(p, s.id);
   if (k >= 0) {
@@ -173,7 +173,7 @@ function make(st: State, kind: string, subject, other, v) {
   return s;
 }
 VB.counter('storyMade', 'Stories made, a witnessed event each (sim/stories, VB-523)');
-function witness(st: State, kind: string, subject, other: null | undefined, present) {
+function witness(st: State, kind: string, subject, other: number | null, present) {
   const K = STORY.kinds[kind],
     ps = st.pawns[subject];
   if (!K || !ps || !ps.alive) return null;

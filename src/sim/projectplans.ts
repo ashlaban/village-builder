@@ -91,7 +91,7 @@ function advance(st: State, plan) {
   }
 }
 // The plan is given up: its reservations released, the plan removed, and `text` told as a notable event when given.
-function dropProject(st: State, plan, text = null, at = {}) {
+function dropProject(st: State, plan, text: string | null = null, at: Record<string, number> = {}) {
   Stores.releaseAll(plan);
   remove(st, plan);
   leftWood(st, plan);
@@ -127,7 +127,7 @@ function impossible(st: State, plan) {
   return null;
 }
 // How a plan dropped for `why` is told: [text, the event's place].
-function dropWords(st: State, plan, why: string) {
+function dropWords(st: State, plan, why: string): [string, Record<string, number>] {
   const h = holderOf(st, plan.holder),
     house = plan.holder.type === 'household',
     f = house ? st.farmsteads[h.farmstead] : null;
@@ -136,7 +136,7 @@ function dropWords(st: State, plan, why: string) {
 }
 // The plan reviewed at once when a store or a right of its holder changed: while its step is possible it stands; else it is dropped and
 // told, in its own words (dropWords), in `text` and `at` given by the change, or not at all when `told`. True when it stands.
-function review(st: State, plan, told = false, text = null, at = null) {
+function review(st: State, plan, told = false, text: string | null = null, at: Record<string, number> | null = null) {
   const why = impossible(st, plan);
   if (!why) return true;
   if (!told && !text) [text, at] = dropWords(st, plan, why);
