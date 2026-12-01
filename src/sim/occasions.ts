@@ -406,7 +406,10 @@ function visit(st: State) {
 // What each kind's end does (VB-1006), one row a kind: {before(st, o) (read before those present are freed; its value is passed on),
 // end(st, o, pre, present, far)}. The meeting's, the call's and the farm's occasions are declared here, the ale evening's and the rite's
 // by sim/venues at load; a new kind adds a row, not a branch. Not state.
-const ENDS = {};
+const ENDS: Record<
+  string,
+  { before?: (st: State, o: any) => any; end: (st: State, o: any, pre: any, present: any, far: any) => void }
+> = {};
 const onEnd = (kind: string, h) => {
   if (!OCCASIONS[kind]) throw new Error(`sim/occasions: no occasion kind ${kind}`);
   ENDS[kind] = h;

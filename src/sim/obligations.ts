@@ -255,13 +255,13 @@ function fulfil(st: State, id: number, n, why, goods = null) {
 }
 // What follows a part delivered of a kind's obligation, contributed at load by the module whose rule it is: f(st, o, n, why), after the
 // part is booked (sim/enforcement: a debt's day worked is booked against its loan). Code, never saved state.
-const PAID = {};
+const PAID: Record<string, ((st: State, o: any, n: number, why?: any) => void)[]> = {};
 function onPaid(kind, f) {
   (PAID[kind] || (PAID[kind] = [])).push(f);
 }
 // What follows a lapse of a kind's obligation, contributed at load by the module whose rule it is: f(st, o), after it is closed
 // (sim/enforcement: a loan's case is dropped, its days owed lapse). Code, never saved state.
-const LAPSED = {};
+const LAPSED: Record<string, ((st: State, o: any) => void)[]> = {};
 function onLapsed(kind, f) {
   (LAPSED[kind] || (LAPSED[kind] = [])).push(f);
 }

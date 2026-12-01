@@ -12,7 +12,10 @@ const KEEP = { short: 2, generation: 25 };
 //   word      the page's word for many of them, in a toast that gathers a day's ("3 births in ...")
 const FIELDS = new Set(['keep', 'group', 'personal', 'notice', 'skip', 'word']);
 // kind -> its record, with `owner` (the module that declared it); no kind is declared twice.
-const EVENTS = {};
+const EVENTS: Record<
+  string,
+  { keep?: string; group?: any; personal?: any; notice?: any; skip?: any; word?: any; owner: string }
+> = {};
 function eventKinds(owner, table) {
   for (const [kind, rec] of Object.entries(table)) {
     if (Object.hasOwn(EVENTS, kind))

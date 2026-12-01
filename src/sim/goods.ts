@@ -9,8 +9,8 @@ import * as Workmanship from './workmanship.ts';
 
 const GRAIN = 'grain',
   CROP_LIST = Object.freeze(Object.keys(CROPS).filter((c) => CROPS[c].seed > 0)),
-  CROP_GOOD = {},
-  GOOD_CROP = {};
+  CROP_GOOD: Record<string, string> = {},
+  GOOD_CROP: Record<string, string> = {};
 for (const c of CROP_LIST) {
   CROP_GOOD[c] = GRAIN + '/' + c;
   GOOD_CROP[GRAIN + '/' + c] = c;
@@ -26,7 +26,7 @@ function grainGood(crop) {
 // that many game days after it was put in (FOODS.keeps of a food); {tiers(st)}: a share a year of what is held, the first unit held at
 // tiers[0], the second at tiers[1], the rest at tiers[2], the unit given by the store (a household's year of need for grain, its herds'
 // winter for hay), so that a large store levels off (balance review; VB-159); {never}: it is not lost in store, the reason told. ----
-const KEEPING = {};
+const KEEPING: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
 for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null)
     KEEPING[id] = Object.freeze({

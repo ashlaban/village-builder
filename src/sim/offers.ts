@@ -64,7 +64,7 @@ const nameOf = (st: State, x) => (x ? ('farmstead' in x ? st.farmsteads[x.farmst
 // ask (sim/exchange), match and handover (sim/marriage), land (sim/farmclaims), party (sim/settle) and place (sim/service). An offer
 // made with args.round is due at the moving round: sim/round answers it there, or it lapses when the round ends. A row may name the
 // word it is asked for (`asked`: 'leave', sim/voice; 'hands', sim/hands' help): an offer on it is made by the verb ask, never offer. ----
-const BASES = {};
+const BASES: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
 function basis(name: string, row) {
   if (BASES[name]) throw new Error(`basis ${name} is declared twice`);
   BASES[name] = row;

@@ -197,7 +197,7 @@ for (const f of files) {
     if (!m) return;
     let j = i + 1;
     while (j < lines.length && /^\s*\/\//.test(lines[j])) j++;
-    if (!new RegExp(`^\\s*const ${m[1]} =`).test(lines[j] || ''))
+    if (!new RegExp(`^\\s*const ${m[1]}\\s*=`).test(lines[j] || ''))
       errors.push(`${f}:${i + 1} @tunable ${m[1]}: the comment is not followed by the table's definition`);
     tunables.add(m[1]);
   });

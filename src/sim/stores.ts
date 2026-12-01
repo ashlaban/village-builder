@@ -839,7 +839,7 @@ const RESERVE = ['seed', 'field', 'build'],
 // Rules that count a following reservation at read, by reason, given before the first seed (like sim/registry's): seed follows the
 // fields as they are sown (sim/hunger). Stored counts lag a sowing or a stage change by up to an hour, and the readers of the seed
 // (the cook, the meal, help, deals, provisions, the means to marry) read it within the hour, so the count is read where it is wanted.
-const FOLLOWS = {};
+const FOLLOWS: Record<string, (...a: any[]) => number> = {};
 function follow(why, count) {
   if (!RESERVE.includes(why) || FOLLOWS[why]) throw new Error(`stores: cannot follow ${why}`);
   FOLLOWS[why] = count;

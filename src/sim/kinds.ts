@@ -1,5 +1,5 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State, Job } from '../types.ts';
+import type { State, Job, Agent, Pawn } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
@@ -106,11 +106,68 @@ const { meadowWork } = Meadows,
 function commonWork(st: State, v, at, c, post) {
   if (st.plans.villages.get(v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
+// A kind's record, as the fields above say (one row of KINDS). Its hooks take the state first; `methods` are sim/methods' plans.
+export type JobKind = {
+  verb: string;
+  go: string;
+  back?: string;
+  name: string;
+  label: string;
+  anim?: string | null;
+  at: string[];
+  needs: string[];
+  gives: string[];
+  hours: number;
+  hands: number;
+  type: string;
+  craft?: string;
+  field?: boolean;
+  pace?: number;
+  methods?: any[]; // methods and met are joined to the record at load (sim/methods)
+  met?: (...a: any[]) => any;
+  ops?: Record<
+    string,
+    { hours?: number; ends?: boolean; run: (st: State, j: Job, g: any, at: any, a: Agent, cap: number) => any }
+  >;
+  window?: { from: number };
+  places?: Record<string, any>;
+  can?: Record<string, any>;
+  stages?: string[];
+  strays?: { good: string; look: string; words: string }[];
+  spot?: (st: State, a: Agent, j: Job) => number[];
+  urgency?: (st: State, j: Job, c?: any, U?: any) => number;
+  done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
+  available?: (st: State, holder: any, at: any, c: any, post: any, f?: any) => any;
+  norm?: (st: State, j: Job) => number;
+  need?: (...a: any[]) => any;
+  vital?: boolean | ((st: State, j: Job) => boolean);
+  evening?: boolean | ((st: State, j: Job) => boolean);
+  draw?: (st: State, j: Job) => any;
+  words?: (st: State, j: Job) => any;
+  worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
+  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
+  held?: (st: State, j: Job, a: Agent, c?: any) => any;
+  rank?: (st: State, p: Pawn, j: Job, stand?: any) => number;
+  daily?: boolean;
+  first?: boolean;
+  spills?: boolean;
+  late?: boolean;
+  project?: boolean;
+  strayCart?: boolean;
+  together?: boolean;
+  minAge?: number;
+  accrues?: boolean;
+  reach?: number;
+  rate?: number;
+  mind?: boolean;
+  led?: boolean;
+  yields?: boolean;
+};
 // Every kind, in a fixed order: the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of
 // the ranks' order, so a new kind is added at the end, whatever its module.
 // The field's kinds, and for a common field the three whose end is the village's (sim/commons).
 const F = Commons.common(Fieldwork.KINDS);
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   plow: F.plow,
   sow: F.sow,
   reap: F.reap,
