@@ -410,7 +410,7 @@ on('lyingSpoilt', (st: State, { owner, good, n }) => {
 // The player's plan asks its head for work the head's rule posts at a review (sim/controller, the event planAsks: a firewood task's
 // cutting, VB-1661): the plan is woken as by a store crossing a target, the stores it reads having changed since its review.
 on('planAsks', (st: State, { household }) => {
-  const hh = st.households[household];
+  const hh = household === null ? null : st.households[household];
   if (hh && !hh.dissolved) wake(st, hh);
 });
 function crossed(st: State, holder: Holder, kind, before) {
