@@ -126,7 +126,7 @@ const alive = (st: State, id: number) => !!st.pawns[id] && st.pawns[id].died ===
 const villageOfHh = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village);
 const hhOf = (st: State, id: number) =>
   st.pawns[id].household === null ? null : st.households[st.pawns[id].household];
-const copy = (x: number) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
+const copy = (x: unknown) => (x === undefined || x === null ? null : JSON.parse(JSON.stringify(x)));
 // Whether party `of` bears an outer levy body {kind, id} lays.
 const bearsFrom = (st: State, of, body) =>
   Obligations.due(st, of, 'debtor', 'days').some(
