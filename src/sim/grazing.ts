@@ -54,7 +54,7 @@ function heads(st: State, hh: Household) {
     sheep = 0;
   for (const id of hh.herds) {
     const hd = st.herds[id];
-    if (hd.head) cattle += hd.head.length;
+    if ('head' in hd) cattle += hd.head.length;
     else sheep += hd.ewes + hd.rams + hd.lambs;
   }
   return [cattle, sheep];
@@ -245,7 +245,10 @@ function todaysPasture(st: State, hh: Household, c: Cal) {
 }
 // The fleeces herd hd has still to give at the fold on day c (VB-679): those grown by the shearing day and not yet shorn, until the end of
 // summer, when an unshorn fleece is shed on the pasture (0 after it, though the field stays until the next shearing day). Allocates nothing.
-const unshorn = (hd, c: Cal) => (hd.fleece > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? hd.fleece : 0);
+const unshorn = (hd: Herd, c: Cal) => {
+  const n = hd.species === 'sheep' ? (hd.fleece ?? 0) : 0; // cattle grow none
+  return n > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? n : 0;
+};
 // The herds are out with the herder: taken to pasture by pawn `id` today; a flock waiting at the fold to be shorn stays in (VB-679).
 function driveOut(st: State, hh: Household, id: number, c: Cal) {
   for (const hid of hh.herds) {
@@ -267,7 +270,7 @@ function driven(st: State, id: number) {
   let n = 0;
   for (const hid of hh.herds) {
     const hd = st.herds[hid];
-    if (hd.herder === id) n += hd.head ? hd.head.length : hd.ewes + hd.rams + hd.lambs;
+    if (hd.herder === id) n += 'head' in hd ? hd.head.length : hd.ewes + hd.rams + hd.lambs;
   }
   return n;
 }

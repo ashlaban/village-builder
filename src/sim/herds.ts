@@ -1,5 +1,5 @@
 // @sys sim/herds [material]: households' cattle and sheep: the herds and their hay, breeding and ageing each spring, each scenario's herds (handing on:
-import type { Herd, Household, State, Farmstead } from '../types.ts';
+import type { Herd, CattleHerd, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -85,8 +85,10 @@ const winterNeed = (st: State, hh: Household) => householdHay(st, hh) * HERD.sta
 // Room the cattle take in the byre: a calf half a place.
 const byreRoom = (herd: Herd) =>
   herd.species === 'cattle' ? herd.head.reduce((s, h) => s + (h.kind === 'calf' ? 0.5 : 1), 0) : 0;
-const herdOf = (st: State, hh: Household, species) => {
-  for (const id of hh.herds) if (st.herds[id].species === species) return st.herds[id];
+// A herd of a species: a CattleHerd for 'cattle', a SheepHerd for 'sheep'.
+type HerdOf<S extends Herd['species']> = Extract<Herd, { species: S }>;
+const herdOf = <S extends Herd['species']>(st: State, hh: Household, species: S) => {
+  for (const id of hh.herds) if (st.herds[id].species === species) return st.herds[id] as HerdOf<S>;
   return null;
 };
 // where a herd stands: by its household's farm, or at the farm it waits at to be led home (herd.at, sim/droving), or at the tile it was
@@ -110,8 +112,8 @@ function homeTile(st: State, f: Farmstead, at = f.house) {
   }
   return best;
 }
-function makeHerd(st: State, hh: Household, species) {
-  const herd: Herd = {
+function makeHerd<S extends Herd['species']>(st: State, hh: Household, species: S) {
+  const base = {
     id: st.herds.length,
     species,
     household: hh.id,
@@ -123,25 +125,24 @@ function makeHerd(st: State, hh: Household, species) {
     herder: null,
     herded: -1,
   };
-  if (species === 'cattle') herd.head = [];
-  else {
-    herd.ewes = 0;
-    herd.rams = 0;
-    herd.lambs = 0;
-    herd.lambed = 0;
-  }
+  const herd = (
+    species === 'cattle'
+      ? Object.assign(base, { head: [] })
+      : Object.assign(base, { ewes: 0, rams: 0, lambs: 0, lambed: 0 })
+  ) as HerdOf<S>;
   st.herds.push(herd);
   hh.herds.push(herd.id);
   return herd;
 }
-const herdFor = (st: State, hh: Household, species) => herdOf(st, hh, species) || makeHerd(st, hh, species);
+const herdFor = <S extends Herd['species']>(st: State, hh: Household, species: S) =>
+  herdOf(st, hh, species) || makeHerd(st, hh, species);
 // A new head of cattle, named for its sex with a name no other head of the village's herds has, while names last.
-function addHead(st: State, herd: Herd, sex, born, kind: string) {
+function addHead(st: State, herd: CattleHerd, sex: 'f' | 'm', born: number, kind: string) {
   const v = st.farmsteads[st.households[herd.household].farmstead].village,
     taken = new Set();
   const villageOf = (hd) => st.farmsteads[st.households[hd.household].farmstead].village;
   for (const hd of st.herds)
-    if (hd.head && hd.household !== null && villageOf(hd) === v) for (const h of hd.head) taken.add(h.name);
+    if ('head' in hd && hd.household !== null && villageOf(hd) === v) for (const h of hd.head) taken.add(h.name);
   const list = sex === 'f' ? COWS : BULLS,
     free = list.filter((n) => !taken.has(n));
   const pool = free.length ? free : list,
@@ -178,7 +179,7 @@ const binom = (st: State, n, p) => {
 };
 
 // ---- spring: the animals age, the old and some others die, then cows calve and ewes lamb ----
-function ageCattle(st: State, herd: Herd) {
+function ageCattle(st: State, herd: CattleHerd) {
   const house = houseOf(st, herd);
   for (const h of herd.head) {
     const a = years(st, h);
@@ -339,12 +340,12 @@ function populousHerds(st: State) {
         sheep.ewes = 4 + ((rnd(st.rng.herds) * 5) | 0);
       }
     }
-    const most = (species, size) =>
+    const most = <S extends Herd['species']>(species: S, size: (hd: HerdOf<S>) => number) =>
       hhs
         .map((hh) => herdOf(st, hh, species))
-        .filter(Boolean)
+        .filter((hd): hd is HerdOf<S> => !!hd)
         .sort((a, b) => size(b) - size(a) || a.id - b.id)[0];
-    const cows = (hd) => hd.head.filter((h) => h.kind === 'cow').length;
+    const cows = (hd: CattleHerd) => hd.head.filter((h) => h.kind === 'cow').length;
     const bullHerd = most('cattle', cows);
     if (bullHerd) addHead(st, bullHerd, 'm', bornAgo(3 + ((rnd(st.rng.herds) * 5) | 0)), 'bull'); // at most 4 cows and a heifer: the byre has room
     const ramHerd = most('sheep', (hd) => hd.ewes);
@@ -472,7 +473,7 @@ function herdReport(st: State, hh: Household) {
       .reduce((s, x) => s + x.n, 0)
       .toFixed(1),
     text: describeHerds(st, hh),
-    cull: herdsOf(st, hh).reduce((s, hd) => s + hd.cull.reduce((m, e) => m + (e.sheep ? e.lot : 1), 0), 0),
+    cull: herdsOf(st, hh).reduce((s, hd) => s + hd.cull.reduce((m: number, e) => m + ('sheep' in e ? e.lot : 1), 0), 0),
     larder: Object.fromEntries(
       ['meat', 'salt meat', 'smoked meat', 'milk', 'butter', 'dried fish'].map((k) => [
         k,

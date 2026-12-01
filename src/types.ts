@@ -894,29 +894,60 @@ export interface Agent {
   side?: any;
 }
 
-export interface Herd {
+// A head of cattle (sim/herds, @state herd.head[]): its kind 'calf' | 'heifer' | 'cow' | 'bull' | 'steer' | 'ox'; calved, the game year a
+// cow last calved (absent before her first calf).
+export interface Beast {
   id: number;
-  species: string;
+  name: string;
+  sex: 'f' | 'm';
+  born: number;
+  kind: string;
+  calved?: number;
+}
+// An entry of a herd's cull (sim/byre): a head of cattle by id, or a lot of sheep of a kind; lean, a slaughter forced by short hay.
+export interface CattleCull {
+  id: number;
+  head: number;
+  lean: boolean;
+}
+export interface SheepCull {
+  id: number;
+  sheep: Sheep;
+  lot: number;
+  lean: boolean;
+}
+export type Sheep = 'ewe' | 'ram' | 'lamb';
+// What every herd has (sim/herds, @state st.herds[]); cattle and sheep add their own below.
+export interface HerdBase {
+  id: number;
   household: number | null;
   home: number;
-  cull: any[];
   cullSeq: number;
   lean: number;
   unfed: number;
   herder: number | null;
   herded: number;
-  head?: any[];
-  ewes?: number;
-  rams?: number;
-  lambs?: number;
-  lambed?: number;
-  fleece?: number;
   /** @state src/sim/droving.ts:19 */
   at?: number;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/droving.ts:24 */
   tile?: any;
 }
+export interface CattleHerd extends HerdBase {
+  species: 'cattle';
+  head: Beast[];
+  cull: CattleCull[];
+}
+export interface SheepHerd extends HerdBase {
+  species: 'sheep';
+  cull: SheepCull[];
+  ewes: number;
+  rams: number;
+  lambs: number;
+  lambed?: number;
+  fleece?: number;
+}
+export type Herd = CattleHerd | SheepHerd;
 
 export interface Union {
   id: number;

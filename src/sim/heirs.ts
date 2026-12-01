@@ -111,7 +111,10 @@ const askHome = (st: State, id: number, k: number) =>
 VB.counter('keepsBooked', 'Keeps booked for a retired pawn at a handover (sim/heirs, VB-1315)');
 function bookKeep(st: State, hh: Household, id: number, held = false) {
   if (Obligations.due(st, { kind: 'pawn', id }, 'creditor', 'keep').length) return;
-  const cow = hh.herds.some((k) => (st.herds[k].head || []).some((h) => h.kind === 'cow'));
+  const cow = hh.herds.some((k) => {
+    const hd = st.herds[k];
+    return 'head' in hd && hd.head.some((h) => h.kind === 'cow');
+  });
   Obligations.create(st, {
     kind: 'keep',
     debtor: { kind: 'household', id: hh.id },

@@ -10,7 +10,7 @@ const Sim = require('../src/load.js').sim;
 const { scenario } = require('./lib/probe.js');
 const text = fs.readFileSync(path.join(__dirname, '..', 'src', 'types.ts'), 'utf8');
 const declared = {};
-for (const m of text.matchAll(/^export interface (\w+) \{\n([\s\S]*?)^\}/gm))
+for (const m of text.matchAll(/^export interface (\w+)(?: extends [\w, ]+)? \{\n([\s\S]*?)^\}/gm))
   declared[m[1]] = new Set([...m[2].matchAll(/^ {2}("[^"]+"|[\w$]+)\??:/gm)].map((f) => f[1].replace(/"/g, '')));
 const LISTS = {
   pawns: 'Pawn',
@@ -18,16 +18,19 @@ const LISTS = {
   farmsteads: 'Farmstead',
   villages: 'Village',
   agents: 'Agent',
-  herds: 'Herd',
+  herds: (o) => [o.species === 'sheep' ? 'SheepHerd' : 'CattleHerd', 'HerdBase'], // a herd's species' fields and the common ones
   unions: 'Union',
   facilities: 'Facility',
   offers: 'Offer',
 };
 const missing = new Map();
+// o's keys declared in interface `name`, or in any of a list of names (an interface and the one it extends)
 const look = (name, o) => {
-  assert(declared[name], `src/types.ts has no interface ${name}`);
+  const names = [].concat(name);
+  for (const n of names) assert(declared[n], `src/types.ts has no interface ${n}`);
   for (const k of Object.keys(o))
-    if (!declared[name].has(k)) missing.set(`${name}.${k}`, (missing.get(`${name}.${k}`) || 0) + 1);
+    if (!names.some((n) => declared[n].has(k)))
+      missing.set(`${names[0]}.${k}`, (missing.get(`${names[0]}.${k}`) || 0) + 1);
 };
 let records = 0;
 for (const sc of ['founders', 'heirs']) {
@@ -38,7 +41,7 @@ for (const sc of ['founders', 'heirs']) {
     for (const [k, name] of Object.entries(LISTS))
       for (const o of st[k] || [])
         if (o) {
-          look(name, o);
+          look(typeof name === 'function' ? name(o) : name, o);
           records++;
         }
     for (const f of st.farmsteads)
