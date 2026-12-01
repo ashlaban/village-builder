@@ -63,12 +63,12 @@ const AUTUMN = 2 * SEASON_DAYS, // the day of the year (0-based) the dates are r
 // A world's latitude, the middle world's for one made before it had one.
 const latOf = (w: World) => (w && typeof w.lat === 'number' ? w.lat : C.worlds.middle);
 // The band of a row (0 the northmost), and a band's latitude, read at its middle row: row 0 is the map's north.
-const bandOfRow = (w: World, row) => Math.min(C.bands - 1, Math.floor((row * C.bands) / w.ROWS));
-const bandLat = (w: World, b) => latOf(w) + (w.ROWS / 2 - ((b + 0.5) * w.ROWS) / C.bands) * C.degPerRow;
+const bandOfRow = (w: World, row: number) => Math.min(C.bands - 1, Math.floor((row * C.bands) / w.ROWS));
+const bandLat = (w: World, b: number) => latOf(w) + (w.ROWS / 2 - ((b + 0.5) * w.ROWS) / C.bands) * C.degPerRow;
 const BAND_NAMES = ['the north', 'the middle', 'the south'];
-const bandName = (b) => (C.bands === 3 ? BAND_NAMES[b] : `band ${b + 1}`);
+const bandName = (b: number) => (C.bands === 3 ? BAND_NAMES[b] : `band ${b + 1}`);
 // The curve at a latitude: its yearly mean and half its range (the January and July means), in degrees.
-function curve(lat) {
+function curve(lat: number) {
   const jan = C.janAt56 + C.janPerDeg * (lat - 56),
     jul = C.julAt56 + C.julPerDeg * (lat - 56);
   return { mean: (jan + jul) / 2, amp: (jul - jan) / 2 };
@@ -83,7 +83,7 @@ function temp(lat, warmth, doy) {
 // The winter's dates at a latitude in a winter of warmth `warmth`, each as the days after autumn day 1 it falls on (0 to 47), or null:
 // the year walked once, a day at a time, from autumn day 1 (48 steps, once a year a band). No date where snow never lies; the dates fall
 // in the order of DATES.
-function datesOf(lat, warmth) {
+function datesOf(lat: number, warmth: number) {
   const d = { frost: null, lakeBears: null, soundShut: null, soundBears: null, thaw: null, open: null };
   let fdd = 0,
     tdd = 0;
@@ -107,7 +107,7 @@ function datesOf(lat, warmth) {
   return d;
 }
 // The day of the year (0-based, fractional) the normal curve rises through C.grow in spring, and falls through it in autumn.
-function growDays(lat) {
+function growDays(lat: number) {
   const { mean, amp } = curve(lat),
     x = Math.max(-1, Math.min(1, (mean - C.grow) / amp)),
     half = (Math.acos(x) * YEAR_DAYS) / (2 * Math.PI);
@@ -137,7 +137,7 @@ function shiftOf(w: World) {
 const atOf = (e) => e.at;
 // A date falls at DATE_HOUR of its day, when nobody is out (VB-808: no pawn is on the ice when it stops bearing).
 const DATE_HOUR = 4;
-const dayStart = (year: number, k) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
+const dayStart = (year: number, k: number) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
 // The winter that begins this autumn (`year`, in a winter of warmth `warmth`), reckoned for every band: its dates go into the queue.
 function reckon(st: State, year: number, warmth) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
@@ -159,7 +159,7 @@ function reckon(st: State, year: number, warmth) {
   st.climate = { year, bands, due };
 }
 // The dates due by hour t fall: each sets its band's state, and a line says so (none when `quiet`: a run's start).
-function fallDue(st: State, t, quiet = false) {
+function fallDue(st: State, t: number, quiet = false) {
   const cl = st.climate;
   if (!cl || !cl.due.length || cl.due[0].at > t) return;
   for (const e of Due.take(cl.due, t, atOf)) {
@@ -226,13 +226,13 @@ function normalGround(w: World) {
   return rows;
 }
 // Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached are emptied now (sim/routes).
-function groundOfBand(st: State, b) {
+function groundOfBand(st: State, b: string | number) {
   if (!st.w.ground) return;
   const [lo, hi] = bandRows(st.w, b);
   if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st);
 }
 // A band's state now (what VB-808 and on will read), by band or by a tile's row.
-const bandState = (st: State, b) => (st.climate ? st.climate.bands[b].state : 'open');
+const bandState = (st: State, b: number) => (st.climate ? st.climate.bands[b].state : 'open');
 VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
 export {
   CLIMATE,

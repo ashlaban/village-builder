@@ -119,12 +119,12 @@ function moveHouse(st: State, hh: Household, f: Farmstead, tile: number) {
 // The walking hours of the way from tile a to tile b, by the route a pawn takes (sim/routes findRoute at the costs in force, unladen;
 // VB-1670: the hex steps at a meadow's pace had reckoned a quarter of it on the tiny map's shore); the steps at SPEED with no route.
 // The way from the landing `a` to the site `b`, as it is once the house has left the landing: by no gate of the house there (VB-1951).
-function wayHours(st: State, a, b) {
+function wayHours(st: State, a: number, b: number) {
   if (a === b) return 0;
   const p = sansGate(st.w, a, () => findRoute(st.w, a, b, Infinity));
   return p ? routeCost(st.w, p) / SPEED : stepsTo(st.w, a, b, st.w.N, walkable(st.w)) / SPEED;
 }
-function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk) {
+function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk: number) {
   const owner = { type: 'household', id: hh.id },
     grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
     moving = { moving: true, walk };
@@ -160,10 +160,10 @@ function leftAt(st: State, hh: Household) {
 // A load of `n` (its kind's load units) on a carrier of `cap` load units takes ceil(n / cap) trips; hay by the rule of every load of hay
 // (sim/meadows hayLoad, sim/doing cap): TRAVEL.hay of hay a unit of load, at most TRAVEL.hayCart a trip.
 const capOf = (cap, hay) => (hay ? Math.min(cap, TRAVEL.hayCart / TRAVEL.hay) : cap);
-const tripsOf = (n, cap, hay) => Math.ceil(n / capOf(cap, hay) - 1e-9);
+const tripsOf = (n: number, cap: number, hay: boolean) => Math.ceil(n / capOf(cap, hay) - 1e-9);
 // The carrier a household's loads go on: its best cart ('ox', 'hand') or the back; its load (units) and its laden pace.
 const carrierOf = (hh: Household) => (hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back');
-const capOfCarrier = (k) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 'hand' : 'load'];
+const capOfCarrier = (k: string) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 'hand' : 'load'];
 // One trip of the move over `walk` hours of way: {go (the walk there, at `out`), lift (its hours at the landing), back (the walk home at
 // `pace`)}. A herd is haltered (HERD_LIFT, sim/droving's kind's hours) and led home at the pawn's own pace; a cart fetched comes home
 // unladen (VB-1667 brings no load on it), on the back's pace (it is led as a load is carried, sim/carts leftCart); a load is taken up at
@@ -176,7 +176,7 @@ function moveTrips(walk, herds, carts, loads, carrier) {
   const cap = capOfCarrier(carrier),
     pace = TRAVEL.pace[carrier],
     out = [],
-    add = (kind: string, n, lift, p, o?) => {
+    add = (kind: string, n: number, lift: number, p: number, o?: number) => {
       if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => tripOf(walk, lift, p, o)) });
     };
   add('drove', herds, HERD_LIFT, 1);
@@ -192,7 +192,7 @@ const hoursOf = (steps) => steps.reduce((s, x) => s + x.trips.reduce((u, t) => u
 // working days from now, ends after the frost the head expects (`frost`, its autumn day, sim/reasons frostExpected: the caller's),
 // when the loads left lying are lost)}; null where it cannot be placed by that pawn. Plain data; writes nothing (one route search,
 // findRoute, outside the route cache).
-function moveCost(st: State, id: number, tile: number, frost) {
+function moveCost(st: State, id: number, tile: number, frost: number) {
   if (placeWhy(st, id, 'farmstead', tile) !== null) return null;
   const { hh, f } = homeOf(st, id),
     steps = tile === f.house ? 0 : stepsTo(st.w, f.house, tile, st.w.N, walkable(st.w));
@@ -204,7 +204,7 @@ function moveCost(st: State, id: number, tile: number, frost) {
       { kind: 'leftTimber', n: (hh.wood / ECON.woodPerTrip) * TRAVEL.load, hay: false },
     ].filter((l) => l.n > 1e-9),
     carrier = carrierOf(hh),
-    count = (k) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),
+    count = (k: string) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),
     m = moveTrips(wayHours(st, f.house, tile), hh.herds.length, hh.carts.length, loads, carrier);
   if (m.length) m[0].trips[0].go = 0; // the head stands at the landing
   const hours = hoursOf(m),
@@ -220,7 +220,7 @@ function moveCost(st: State, id: number, tile: number, frost) {
 }
 // The game hour the frost on autumn day `frost` of the year that begins at `y` takes the loads left lying: that day's first step
 // (sim/clock runs sim/lying's frost then). VB-1670: the chain's deadline had read the end of that day's work, after they were lost.
-const frostAt = (y, frost) => y + (2 * SEASON_DAYS + frost) * DAY;
+const frostAt = (y: number, frost: number) => y + (2 * SEASON_DAYS + frost) * DAY;
 // placeFarmstead(tile) (VB-1655): the head of a household with a camp places its farmstead on `tile`: the house moved there if it is not
 // the landing's, and its shelter begun on that tile (VB-1666; sim/building stakeShelter), which its household then raises.
 register('placeFarmstead', {
@@ -278,7 +278,7 @@ function placeOwn(st: State, hh: Household, f: Farmstead) {
 // Each: why the played pawn cannot build it now whatever the tile (`why`), why not on `tile` (`tile`), its raising's hours and its timber
 // (loads).
 // Pawn id's own plan (sim/steps, VB-1754), or null.
-const planned = (st: State, id: number, what) =>
+const planned = (st: State, id: number, what: string) =>
   !!(planOf(st, id) && planOf(st, id).tasks.some((t) => t.kind === what));
 const BUILDS = {
   farmstead: {
@@ -314,7 +314,7 @@ function placeWhy(st: State, id: number, what, tile: number) {
 // there, VB-1666); then the shelter's timber trips, whose jobs stand at the wood (`keys`: found by their keys, not at the tile), and its
 // raising on the house tile. It leaves when the shelter stands ('raised'), or when nothing of the camp's stands for it ('gone'). A save
 // before VB-1666 may hold a booth staked beside the house instead (`staked`): its trips and raising, as before.
-const trips = (lack) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
+const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
 // VB-1667: placed off the landing, the move goes first, as steps found by their keys: each herd standing at the landing driven to the new
 // house (drove), each cart standing there fetched with its team, then each load left there fetched (its trips: on the household's best
 // cart once fetched, else on the back); a step's job is posted at the household's review (sim/droving, sim/lying bringWork: a goal of

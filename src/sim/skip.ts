@@ -38,7 +38,7 @@ const SKIP = {
   none: 'No pawn is played',
 };
 // The eve of the next moving round after game hour t: the start of work on the day before it (the round is at noon on day 11 of autumn).
-function roundEve(t) {
+function roundEve(t: number) {
   const eve = Math.floor(t / YEAR) * YEAR + (2 * SEASON_DAYS + 9) * DAY + WORK[0];
   return eve > t ? eve : eve + YEAR;
 }
@@ -127,7 +127,9 @@ function gatheringConcerns(st: State, o, id: number) {
   const p = st.pawns[id];
   if (st.agents[id].occasion === o.id || o.come.includes(id) || o.asked.some((a) => a.id === id)) return true;
   if (
-    o.for.some((q) => q === id || (p.household !== null && st.pawns[q].household === p.household) || inLine(st, id, q))
+    o.for.some(
+      (q: number) => q === id || (p.household !== null && st.pawns[q].household === p.household) || inLine(st, id, q),
+    )
   )
     return true;
   if (o.kind === 'gathering') {

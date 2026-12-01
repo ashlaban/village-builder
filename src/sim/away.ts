@@ -144,10 +144,11 @@ function feedAway(st: State) {
 }
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
-const walkHours = (st: State, from, to) => (from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED);
+const walkHours = (st: State, from: number, to: number) =>
+  from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED;
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
-const packOf = (st: State, p: Pawn, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
+const packOf = (st: State, p: Pawn, days: number) => Math.min(days, AWAY.pack) * rationOf(st, p);
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).
@@ -212,7 +213,7 @@ function roofOver(st: State, b) {
 // at its bed for more than BOOTH.worth nights, where no booth stands or is staked, stakes one there (the verb raiseBooth, as the played
 // pawn may), and works its wood and its raising before the tasks it came for. The played pawn's own rule is the player's while it is
 // commanded or its automatic behaviour is off (unplanned).
-function stakeIfRough(st: State, a: Agent, days) {
+function stakeIfRough(st: State, a: Agent, days: number) {
   const s = stayOf(st, a.id);
   if (!s || s.roof !== 'none' || s.host !== undefined || s.bed === null || !(days > BOOTH.worth)) return;
   if (Kin.unplanned(st, a.id) || M_sim_building.stakedAt(st, s.bed)) return;

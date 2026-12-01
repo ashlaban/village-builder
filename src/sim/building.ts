@@ -187,7 +187,7 @@ function stakedBy(st: State, test) {
   return out;
 }
 const stakedAt = (st: State, tile) => stakedBy(st, (p) => p.tile === tile);
-const stakedId = (st: State, bid) => stakedBy(st, (p) => p.booth === bid);
+const stakedId = (st: State, bid: number | undefined) => stakedBy(st, (p) => p.booth === bid);
 // A booth's condition now: it wears by closed form from condAt, whoever sleeps in it (a stay renews nothing).
 const boothCondition = (st: State, b) => Math.max(0, b.cond - ((st.t - b.condAt) / YEAR) * BOOTH.wear);
 // Whether pawn id may sleep in booth b: its household's own, or whom its maker let in.
@@ -425,7 +425,7 @@ function rotBooths(st: State) {
 const STONES_PER_LOAD = 25; // as clearing loads them (sim/fields, sim/meadows)
 const pickable = (w: World, t) => w.biome[t] === B.MEADOW && w.stones[t] > BUILD.keepStones;
 // a tile stone is quarried on: a biome of BUILD.quarryOn, of a rock quarried there (VB-733: heath, where its rock is bedded)
-const quarry = (w: World, t) => {
+const quarry = (w: World, t: number) => {
   const rocks = BUILD.quarryOn[w.biome[t]];
   return rocks === null || (rocks !== undefined && rocks.includes(rockKey(w, t)));
 };
@@ -434,13 +434,13 @@ const quarry = (w: World, t) => {
 // another's land, to quarry; {tile, kind ('pick' | 'quarry')}, or {tile: -1, kind: null} when there is none (its heap may still fill
 // from clearing). One search, when the step opens or its tile is picked down. `hew`: the load is for a quern, so a quarry is of a rock
 // one can be hewn of (VB-733; a picked load is granite, which can).
-const rockAt = (w: World, t) => rockKey(w, t) || 'granite';
+const rockAt = (w: World, t: number) => rockKey(w, t) || 'granite';
 function stoneSource(st: State, f: Farmstead, hew) {
   const w = st.w,
-    own = (t) => st.owner[t] === f.household + 1 || (st.owner[t] === -f.village - 1 && !st.used.has(t));
+    own = (t: number) => st.owner[t] === f.household + 1 || (st.owner[t] === -f.village - 1 && !st.used.has(t));
   // Proposed (merge of VB-332 with VB-359, 11 Nov): the tile is also within BUILD.stoneWalk hours' walk of the house, so that a trip up a
   // steep slope does not end in the dark (tests/daylight.js); the nearest few of each kind are tried, nearest first.
-  const near = (t) => findRoute(w, f.house, t, BUILD.stoneWalk * SPEED) !== null,
+  const near = (t: number) => findRoute(w, f.house, t, BUILD.stoneWalk * SPEED) !== null,
     picks = [],
     rocks = [];
   for (const [t, d] of bfs(w, f.house, BUILD.stoneReach, walkable(w)).dist) {
@@ -449,7 +449,7 @@ function stoneSource(st: State, f: Farmstead, hew) {
   }
   const first = (list) => {
     const c = list
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .sort((a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1])
       .slice(0, 6)
       .find((e) => near(e[1]));
     return c ? c[1] : -1;
@@ -572,7 +572,7 @@ function seedBarns(st: State) {
   for (const f of st.farmsteads) Fac.seedOn(st, f, 'barn');
 }
 const noBarn = (st: State, f: Farmstead) => Fac.raze(st, f, 'barn');
-const barnStage_ = (verb, go, name, label, anim, i) => ({
+const barnStage_ = (verb: string, go: string, name: string, label: string, anim: string, i: number) => ({
   verb,
   go,
   name,
@@ -587,7 +587,7 @@ const barnStage_ = (verb, go, name, label, anim, i) => ({
 });
 // The job kinds of building (sim/kinds takes them in). The cottage's stages: a plot's (j.plot) posted by sim/kinds' plotWork and
 // finished by sim/expansion's plotted, a site's (j.siteId) posted by sim/sites (siteWork, farmWork: a farm's own, VB-1937) and finished there.
-const stage = (verb, go, name, label, anim, hours) => ({
+const stage = (verb: string, go: string, name: string, label: string, anim: string, hours: number) => ({
   verb,
   go,
   name,

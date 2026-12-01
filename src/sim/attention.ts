@@ -36,7 +36,7 @@ function assign(a: Agent, slot: string, key?: string) {
   return n;
 }
 // Whether pawn a holds a job of key `key` in slot (full: its task in hand; mind: a charge).
-const inSlot = (a, slot, key: string) =>
+const inSlot = (a: Agent, slot: string, key: string) =>
   slot === 'full' ? !!a.job && a.job.key === key : charges(a).some((j: Job) => j.key === key);
 // Whether pawn a still holds the assignment {slot, key, n}: the slot holds that job, under the number it was given then. A reference
 // made before VB-1750 names its charge's slot `background` (or `partial`): it is the mind's.

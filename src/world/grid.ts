@@ -90,7 +90,7 @@ function spotOn(name: Spot, w: Pick<World, 'hx' | 'hy'>, a: Agent, t: number) {
 // the kind is made.
 function onTile(name: Spot) {
   if (!Object.hasOwn(WORK_SPOTS, name)) throw new Error(`no work spot ${name}`);
-  return (st: { w: Pick<World, 'hx' | 'hy'> }, a, j: Job) => spotOn(name, st.w, a, j.site);
+  return (st: { w: Pick<World, 'hx' | 'hy'> }, a: Agent, j: Job) => spotOn(name, st.w, a, j.site);
 }
 // Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
 function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {

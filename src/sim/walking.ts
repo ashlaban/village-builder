@@ -105,7 +105,7 @@ const DISCOMFORT = {
 // The ground by season (VB-808; design.md, Climate and travel beyond walking, The ground by season; WINTER): ice that bears is crossed at
 // WINTER.ice whatever lies under it (a lake, every river tile, the sea near land); snow, and the soft ground of the thaw, multiply what a
 // tile with no lane trodden on it costs; frozen marsh is ground of WINTER.marsh in place of TERRAIN's.
-function groundCost(w: World, i: number, f) {
+function groundCost(w: World, i: number, f: number) {
   if (f && onIce(w, i, f)) return WINTER.ice;
   if (w.water[i]) return Infinity;
   const s = w.worn ? w.worn[i] : 0;
@@ -129,7 +129,7 @@ function groundCost(w: World, i: number, f) {
 }
 // Whether ice bears tile i on the ground of season f: lake water and every river tile once lake ice bears, the sea within WINTER.near
 // tiles of land once sound ice bears.
-function onIce(w: World, i: number, f) {
+function onIce(w: World, i: number, f: number) {
   if (w.water[i]) {
     if (w.ocean && w.ocean[i]) return !!(f & GROUND.sea) && seaNear(w)[i] === 1;
     return !!(f & GROUND.lake);
@@ -236,30 +236,30 @@ const through = (w: World, i: number) => i >= 0 && tileCost(w, i) < Infinity;
 // side. gateMiss: the sides of the step between tiles i and j that miss a house's gate, 0, 1 or 2 (a house to a house); a step that
 // misses one is barred. A gate that opens on land no route may cross (a field closed for its crop, water) is missed by nobody: the
 // house is entered from any side until the gate's way is open again.
-const gateOff = (w: World, h, o) => {
+const gateOff = (w: World, h: number, o: number) => {
   const s = w.gate[h];
   if (s < 0) return 0;
   const n = w.nb[h * 6 + s];
   return n !== o && through(w, n) ? 1 : 0;
 };
-const gateMiss = (w: World, i: number, j) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
+const gateMiss = (w: World, i: number, j: number) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
 // A tile a route may end at but not cross: a house (fields and meadows are crossed, Kim 29 Nov).
 const ended = (w: World, i: number) => !!w.dev && w.dev[i] === 3;
 // The two tests of sim/hex cutsOff, on the ground as it stands (VB-402, VB-816): `shut`, no route crosses j; `end`, j is a place a
 // route must reach from an open tile beside it (a house).
 const cutTests = (w: World) => ({
-  shut: (j) => j < 0 || !through(w, j),
-  end: (j) => j >= 0 && ended(w, j),
+  shut: (j: number) => j < 0 || !through(w, j),
+  end: (j: number) => j >= 0 && ended(w, j),
 });
 // Whether `to` is within `steps` steps of `from` over tiles a walker crosses on the summer's ground (groundCost with no season: no ice,
 // no snow; houses, water and rivers away from their crossings bar it), the goal reached whatever it is. A breadth-first search, kept
 // nowhere (VB-329: a field's site reached all year).
 function summerReach(w: World, from, to, steps) {
   if (from === to) return true;
-  return bfs(w, from, steps, (j) => j === to || groundCost(w, j, 0) < Infinity).dist.has(to);
+  return bfs(w, from, steps, (j: number) => j === to || groundCost(w, j, 0) < Infinity).dist.has(to);
 }
 // The rule for breadth-first searches of what is in walking reach (sim/hex bfs): passable tiles only.
-const walkable = (w: World) => (j) => passable(w, j);
+const walkable = (w: World) => (j: number) => passable(w, j);
 // The tiles within `steps` walking steps of `from`, in the order the breadth-first search finds them (sim/hex bfs under `walkable`,
 // `from` first): what a house's ground searches scan for the nearest tile that will do (sim/fish, sim/forage, sim/deer), asked for
 // many times a day and the same each time. Where a pawn can stand is the generated world's (not water, not a river away from its
@@ -267,7 +267,7 @@ const walkable = (w: World) => (j) => passable(w, j);
 // own data: never in `st`, never saved, the same after a load. Should a tile's standing change after all, invalidateReach sees it
 // and the lists are searched again. One list a house and reach asked for, of at most 3 * steps * (steps + 1) + 1 tiles.
 const REACH = new WeakMap(); // lint-allow: closure derived from the world alone, as sim/fish's lakeSize; holds nothing of a run
-function reachTiles(w: World, from, steps) {
+function reachTiles(w: World, from: number, steps: number) {
   let r = REACH.get(w);
   if (!r) REACH.set(w, (r = { lists: new Map(), stood: null }));
   const key = from * 256 + steps;
@@ -296,7 +296,7 @@ const slopeFactor = (w: World, a, b) => {
 };
 // Cost of the step between neighbouring tiles a and b: the mean of their costs times the slope's factor (none from ice to ice: VB-808);
 // a closed end (where a route starts or ends) counts as meadow.
-const stepCost = (w: World, a, b) => {
+const stepCost = (w: World, a: number, b: number) => {
   const ca = tileCost(w, a),
     cb = tileCost(w, b);
   return (
@@ -328,7 +328,7 @@ function trailCost(w: World, i: number) {
   if (!unblazed(w, i)) return tileCost(w, i);
   return (1 + (TERRAIN[w.biome[i]] - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
 }
-const trailStep = (w: World, a, b) => {
+const trailStep = (w: World, a: number, b: number) => {
   const ca = trailCost(w, a),
     cb = trailCost(w, b);
   return (
@@ -347,7 +347,7 @@ function discomfort(w: World, i: number) {
 }
 // What a step from a to b costs a walker of load class `cls` to choose (sim/routes): its time (stepCost) weighed by the mean of its
 // tiles' discomfort; its time alone when the weight is 0.
-function choiceCost(w: World, a, b, cls = 0) {
+function choiceCost(w: World, a: number, b: number, cls = 0) {
   const t = stepCost(w, a, b),
     k = DISCOMFORT.weight * DISCOMFORT.load[cls];
   return (k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t) + standingCost(w, a, b, cls);
@@ -359,7 +359,7 @@ const standing = (w: World, i: number) => !!w.shut && w.shut[i] === 1 && (w.worn
 // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
 // standing in crop or hay off a way, for sim/routes findRoute's `step`.
 const herdStep = (w: World, a, b) => (standing(w, b) ? Infinity : stepCost(w, a, b));
-function standingCost(w: World, a, b, cls = 0) {
+function standingCost(w: World, a: number, b: number, cls = 0) {
   if (!w.shut) return 0;
   const n = (standing(w, a) ? 1 : 0) + (standing(w, b) ? 1 : 0);
   return n ? (n / 2) * DISCOMFORT.crop * TERRAIN[B.MEADOW] * DISCOMFORT.load[cls] : 0;

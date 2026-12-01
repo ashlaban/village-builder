@@ -1,5 +1,5 @@
 // @sys sim/relations [social]: relationships between pawns: compatibility, opinion derived from kin, familiarity and memories, talk, company for the idle,
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DIMS } from './customs.ts';
@@ -73,12 +73,12 @@ function dailyTies(st: State) {
 }
 // ---- compatibility (chemistry, VB-520; design.md, Chemistry): a function of the two pawns, nothing stored for the pair ----
 // The seeded personal term is fixed for a pair, from the world seed and the two ids, so it needs no memory.
-const mix = (h) => {
+const mix = (h: number) => {
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   return (h ^ (h >>> 16)) >>> 0;
 };
-const unit = (s, i: number, j) =>
+const unit = (s: number, i: number, j: number) =>
   mix(Math.imul(s, 0x9e3779b1) ^ Math.imul(i + 1, 73856093) ^ Math.imul(j + 1, 19349663)) / 4294967296;
 // Likeness, friction and the customs between them (SOCIAL.chemistry): the traits read by index, the customs a byte each (culture's
 // pawn.leans), each custom weighed by 1 − its malleability (LEAN_W, over its sum).
@@ -87,15 +87,15 @@ const CH = SOCIAL.chemistry,
   ALIKE = [TI.generosity, TI.piety, TI.ambition, TI.honour, TI.sociability],
   LEAN_W = Float64Array.from(DIMS, (d) => 1 - d.m),
   LEAN_SUM = LEAN_W.reduce((x, y) => x + y, 0);
-const traitAt = (t, k) => (t ? t[k] : 0.5);
+const traitAt = (t: number[], k: number) => (t ? t[k] : 0.5);
 // 1 for two alike in the four values and sociability, 0 at CH.span (two drawn at random), -1 at twice that
-function likeness(ta, tb) {
+function likeness(ta: number[], tb: number[]) {
   let d = 0;
   for (let k = 0; k < ALIKE.length; k++) d += Math.abs(traitAt(ta, ALIKE[k]) - traitAt(tb, ALIKE[k]));
   return Math.max(-1, Math.min(1, (CH.span - d / ALIKE.length) / CH.span));
 }
 // the share of customs on which the two lean to different options, each weighed by 1 − its malleability; 0 without leanings
-function customsBetween(pa, pb) {
+function customsBetween(pa: Pawn, pb: Pawn) {
   const la = pa.leans,
     lb = pb.leans;
   if (!la || !lb || LEAN_SUM <= 0) return 0;
@@ -105,7 +105,7 @@ function customsBetween(pa, pb) {
 }
 // personal × the seeded term (-1..1, a triangle around 0) + likeness × likeness − friction × (the two tempers' sum − 1) − customs × the
 // customs between them; less 0.02 a year of age gap beyond 5 years, at most 0.4, none between a parent and a child; within -1..1. Allocates nothing.
-function compat(st: State, a, b) {
+function compat(st: State, a: number, b: number) {
   const i = Math.min(a, b),
     j = Math.max(a, b),
     s = st.w.seed >>> 0,
@@ -156,13 +156,13 @@ const bondWord = (st: State, a, b) => {
 //   so reaching one is told once. Checked for the pair touched (touch), never by a pass over pairs; empty for the dead.
 // A pair with one below the age of account (SOCIAL.account; VB-1106): chemistry counts between them only where it is liking, and
 // cross words with the child are a scolding or a squabble, no quarrel. What happened between them is remembered as between any two.
-const small = (pa, pb) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
+const small = (pa: Pawn, pb: Pawn) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
 const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
   affinity = (st: State, a, b, tie) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
-function opinionAt(st: State, a, b, tie) {
+function opinionAt(st: State, a, b, tie: number) {
   const pa = st.pawns[a],
     k = bond(st, a, b),
     r = pa.rel.get(b);
@@ -193,7 +193,7 @@ const gratitude = (
 ) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));
 const opinionOf = (st: State, a, b) => opinionAt(st, a, b, tieOf(st, a, b));
 // close friend (1), enemy (-1) or neither (0): entered at SOCIAL.closeFriend and SOCIAL.enemy, left only SOCIAL.back past them
-const bandOf = (was, o) =>
+const bandOf = (was: number, o: number) =>
   o >= SOCIAL.closeFriend || (was === 1 && o >= SOCIAL.closeFriend - SOCIAL.back)
     ? 1
     : o <= SOCIAL.enemy || (was === -1 && o <= SOCIAL.enemy + SOCIAL.back)
@@ -202,7 +202,7 @@ const bandOf = (was, o) =>
 // a's opinion of b may have moved: its tie grew (a talk, a job done together, hours at home, the season's kin floor), a memory came, or
 // the season's pass. The band is checked for this pair only; reaching close friends or enemies is a life event of a. A line crossed
 // lazily, as a tie or a memory fades, is told when the pair is next touched, dated then. Returns a's opinion of b as read.
-function touch(st: State, a, b) {
+function touch(st: State, a: number, b) {
   const bands = st.pawns[a].bands,
     was = bands.get(b) || 0,
     o = opinionOf(st, a, b),
@@ -225,7 +225,7 @@ function touch(st: State, a, b) {
 // a's honour, its v and cap 0.5 to 1.5 times (TRAITS.acts.honour.breach; VB-520). `gain`, if given, in place of the kind's v (a story's
 // hearsay, sim/stories: its value set by the telling).
 const BREACH = new Set(TRAITS.breach);
-function remember(st: State, a, b, kind: string, gain?) {
+function remember(st: State, a: number, b: number, kind: string, gain?: number) {
   const rel = st.pawns[a].rel,
     r = rel.get(b) || rel.set(b, { mem: {} }).get(b),
     K = M[kind],
@@ -289,7 +289,7 @@ function fadeRelations(st: State) {
     const p = st.pawns[liveId];
     if (!p.alive) continue;
     for (const [j, r] of p.rel)
-      if (!st.pawns[j].alive || !sift(r, (k) => memNow(st, k, r.mem[k]) !== 0)) p.rel.delete(j);
+      if (!st.pawns[j].alive || !sift(r, (k: string) => memNow(st, k, r.mem[k]) !== 0)) p.rel.delete(j);
     for (const j of p.bands.keys())
       if (!st.pawns[j].alive) p.bands.delete(j);
       else touch(st, liveId, j);
@@ -311,7 +311,7 @@ function forget(st: State, id: number) {
 // ---- talk: at its turn in the waking hours a pawn may start one talk, with a partner sim/encounters finds for it (VB-061, VB-521) ----
 const T = SOCIAL.talk;
 const young = (st: State, p: Pawn) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
-const able = (st: State, a) => {
+const able = (st: State, a: Agent) => {
   const p = st.pawns[a.id];
   return p.alive && p.age >= T.minAge && !a.carry;
 };
@@ -321,7 +321,7 @@ let busy = new Int32Array(1024),
   round = 0;
 const found = [];
 // How much a would rather talk with b: more with the familiar and the liked, less with someone it dislikes. sa is a's tie scale (scaleOf).
-function talkWeight(st: State, a, b, ya, sa) {
+function talkWeight(st: State, a: number, b, ya: boolean, sa: number) {
   const tie = (st.pawns[a].ties.get(b) || 0) * sa;
   return (1 + Math.min(tie, 1)) * (1 + opinionAt(st, a, b, tie)) * (ya && young(st, st.pawns[b]) ? T.youngBonus : 1);
 }
@@ -446,7 +446,7 @@ function talk(st: State, a, b) {
 // Cross words become a quarrel (VB-520; design.md, The twelve traits: temper) at T.quarrel × the two tempers' sum, one draw of the talk
 // stream: both remember it (SOCIAL.memories.quarrel) and it is an event of the record, of i with j where i lives, for the stories to come.
 // Not with a child below the age of account (SOCIAL.account, VB-1106): cross words with one stay cross words, remembered by neither.
-function quarrelMaybe(st: State, i: number, j) {
+function quarrelMaybe(st: State, i: number, j: number) {
   if (small(st.pawns[i], st.pawns[j])) return; // no draw
   if (rnd(st.rng.talk) >= T.quarrel * (Traits.of(st, i, 'temper') + Traits.of(st, j, 'temper'))) return;
   remember(st, i, j, 'quarrel');
@@ -463,7 +463,7 @@ function quarrelMaybe(st: State, i: number, j) {
 // outdoors. It is kept in the state, not a cache aside, because who is in it depends on when in the hour it was built: a run loaded
 // mid-hour must draw from the same list as the run that was saved (VB-074).
 // @state st.idlers: {hour, by: Map(village id -> agent ids[])} or absent; the idle pawns outdoors by village, as of the first ask in that hour
-const idles = (st: State, b) => !b.inside && !b.job && !b.homeward && !b.journey && st.pawns[b.id].alive;
+const idles = (st: State, b: Agent) => !b.inside && !b.job && !b.homeward && !b.journey && st.pawns[b.id].alive;
 function idlersBy(st: State) {
   let c = st.idlers;
   const hour = Math.floor(st.tick / TICKS);
@@ -485,7 +485,7 @@ function idlersBy(st: State) {
 VB.counter('companyWeighed', 'Idle pawns drawn and weighed as company in companyFor (VB-205)');
 // Whom idle pawn a joins, at chance SOCIAL.seek: one of up to SOCIAL.seekSample idle pawns of its village, by liking (opinion + 0.05, so
 // never one it dislikes) and familiarity; null if none, and it strolls to the green or its yard as before.
-function companyFor(st: State, a) {
+function companyFor(st: State, a: Agent) {
   if (rnd(st.rng.talk) >= SOCIAL.seek * Traits.act(st, a.id, 'sociability', 'seek')) return null; // 0.25 to 0.75 (VB-520)
   const v = settlementIdOf(st, st.pawns[a.id]),
     list = v === null ? null : idlersBy(st).get(v);
@@ -529,7 +529,7 @@ function balance(st: State, a, b) {
   const v = goodwillNow(st, e);
   return Math.abs(v) < GW.forget ? 0 : v;
 }
-function setPair(st: State, a, b, v) {
+function setPair(st: State, a, b, v: number) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   pa.goodwill ||= new Map();
@@ -584,7 +584,7 @@ function addGoodwill(st: State, a, b, x: number) {
   else setPair(st, a, b, v);
 }
 // a gives b something worth `rations`: b owes a that much more
-function book(st: State, creditor, debtor, rations) {
+function book(st: State, creditor: number, debtor: number, rations: number) {
   if (!(rations > 0)) throw new Error(`goodwill: cannot book ${rations}`);
   addGoodwill(st, creditor, debtor, rations);
   emit(st, 'goodwillBooked', { creditor, debtor }); // a debt paid down may end a follower's tie at once (sim/followers, VB-708)
@@ -632,7 +632,7 @@ function goodwillOf(st: State, id: number) {
 }
 
 // ---- for the page and the tools ----
-const opinionWord = (o) =>
+const opinionWord = (o: number) =>
   o >= SOCIAL.closeFriend
     ? 'close friend'
     : o >= SOCIAL.friend

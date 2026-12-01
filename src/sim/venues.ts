@@ -1,5 +1,5 @@
 // @sys sim/venues [agency]: the village's gatherings by custom (VB-522; split from sim/occasions, VB-1270): the ale evening a holder opens its house
-import type { Household, State } from '../types.ts';
+import type { Household, State, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -42,7 +42,7 @@ function spareAle(st: State, hh: Household) {
   return Stores.aleOf(st, hh) - kept;
 }
 // The ale evening called today in village v, or null.
-function aleToday(st: State, v) {
+function aleToday(st: State, v: number) {
   const day = dayOf(st.t);
   for (const o of st.occasions) if (o.kind === 'ale' && o.village === v && dayOf(o.start) === day) return o;
   return null;
@@ -173,12 +173,12 @@ function riteDaysOf(st: State, v) {
   return v.riteDays;
 }
 // Does the culture of village v keep its own rite days (PRACTICES.riteDays), or the same days everywhere (VB-522 as built)?
-function keepsOwnDays(st: State, v) {
+function keepsOwnDays(st: State, v: Village) {
   const s = st.cenv && st.cenv.settlements && st.cenv.settlements[v.id];
   return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'riteDays') === 'own';
 }
 // Does village v hold its rite today (c = the calendar day)?
-function heldToday(st: State, v, c: Cal) {
+function heldToday(st: State, v: Village, c: Cal) {
   const i = RITE.days.findIndex((d) => d[0] === c.season);
   return i >= 0 && c.sday === (keepsOwnDays(st, v) ? riteDaysOf(st, v)[i] : RITE.days[i][1]);
 }

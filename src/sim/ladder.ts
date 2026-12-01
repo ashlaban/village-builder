@@ -23,7 +23,7 @@ import { barnWhy } from './aims.ts';
 // The site of farm f's own cottage under way (sim/sites farmSite, VB-1937), or null.
 const homeSite = (st: State, f: Farmstead) => M_sim_sites.ofFarm(st, f.id);
 
-const sum = (a) => a.reduce((s, x: number) => s + x, 0);
+const sum = (a) => a.reduce((s: number, x: number) => s + x, 0);
 // ---- the tables: later rungs (a timber house) and outbuildings (a byre) are added here, with the rules that build them ----
 // Each rung: `from` the rung it is built from (null: the first), `needs` {timber (loads), stone (loads), hours (of work, its stages'
 // sum)}, `gives` in the sim's own terms: `roof` (sim/hunger's: 'none' the open sky, 'booth' a booth's roof, 'house'), `sleeps` (the
@@ -133,7 +133,7 @@ function hoursLeft(st: State, p, key: string) {
 // shelter by the farmstead task, a later rung by an upgrade task
 // of the house's tile naming it; the stone foundation (`foundation`) by the foundation task of the house's tile, an outbuilding by an
 // outbuilding task there naming it (VB-1663).
-function planned(st: State, f: Farmstead, what) {
+function planned(st: State, f: Farmstead, what: string) {
   return plansIn(st, f.household).some((pp) => plannedIn(pp, f, what));
 }
 function plannedIn(pp, f, what) {
@@ -162,7 +162,7 @@ function stoneBuilding(st: State, hh: Household, f: Farmstead) {
 }
 // Outbuilding `what` under way at farm f (its household's project of that making; the timber house's, the making `timberhouse`, as
 // the rung `timber`): {what, step (its open stage's kind), hoursLeft}, or null.
-function outBuilding(st: State, hh: Household, f: Farmstead, what, making = what) {
+function outBuilding(st: State, hh: Household, f: Farmstead, what: string, making = what) {
   const p = hh ? Projects.projectsOf(st, 'household', hh.id).find((q) => q.what === making) : null;
   if (!p) return null;
   const s = p.steps[p.open];
@@ -273,7 +273,7 @@ function rungWhy(st: State, id: number, f: Farmstead | null, what) {
   return homeSite(st, f) ? `the household has a cottage under way` : null;
 }
 // Why the played pawn id cannot plan the upgrade of farm f to `what`, or null: rungWhy, and none planned already.
-const upgradeWhy = (st: State, id: number, f: Farmstead, what) =>
+const upgradeWhy = (st: State, id: number, f: Farmstead, what: string) =>
   rungWhy(st, id, f, what) || (planned(st, f, what) ? `the ${what} is planned already` : null);
 // Why the played pawn id cannot plan farm f's stone foundation, or null (VB-1663): the head, the step's own check (stoneWhy), none planned.
 const foundationWhy = (st: State, id: number, f: Farmstead) =>

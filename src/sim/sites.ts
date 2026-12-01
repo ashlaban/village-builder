@@ -71,9 +71,9 @@ function index(st: State) {
 }
 const siteOf = (st: State, id) => (st.sites && st.sites.length ? index(st).by.get(id) || null : null);
 // The site of farm fid's own cottage (farmSite), or null.
-const ofFarm = (st: State, fid) => (st.sites && st.sites.length ? index(st).farms.get(fid) || null : null);
+const ofFarm = (st: State, fid: number) => (st.sites && st.sites.length ? index(st).farms.get(fid) || null : null);
 const staked = (s) => s.farm === undefined;
-const byId = (st: State, id) => (st.sites || []).find((s) => s.id === id) || null;
+const byId = (st: State, id: number) => (st.sites || []).find((s) => s.id === id) || null;
 const leaderClaim = (s) => ({ type: 'pawn', id: s.leader });
 const ownerOf = (st: State, s) => {
   if (!staked(s)) {
@@ -161,7 +161,7 @@ function farmSite(st: State, f: Farmstead, at = null) {
 }
 // The steps of a farm's own house tile before its cottage: felled and grubbed where wooded, as the cottage plan's were (sim/fieldplans
 // fellSteps); not grubbed for thick scrub nor cleared of scrub and stones, the tile being its yard already.
-const houseSteps = (st: State, house) => fellSteps(st, house).map((k) => k.kind);
+const houseSteps = (st: State, house: number) => fellSteps(st, house).map((k) => k.kind);
 // A farm's own site's work, asked at each farm after its plans (sim/kinds): its house tile's open step, then the cottage's open stage,
 // the walls waiting for their timber (farmTimber, fetched by sim/building timberWork); none while the cottage waits (sim/building
 // cottageWaits: the household roofless, or outside the slack in its shelter unless its plan asks). Jobs of the household's own, ranked by
@@ -204,7 +204,7 @@ function roofOn(st: State, s) {
   );
 }
 // The booth's tile: the nearest open tile beside the house that is not the field, nobody's, unused. Null where there is none.
-function boothTile(st: State, house, field) {
+function boothTile(st: State, house: number, field: number) {
   const w = st.w;
   for (let k = 0; k < 6; k++) {
     const t = w.nb[house * 6 + k];

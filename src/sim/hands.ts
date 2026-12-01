@@ -69,7 +69,7 @@ const holderOf = (st: State, id: number) => {
 };
 // ---- the asker's window (sim/windows windowEnd) ----
 // The working hours from now to the end of day `end` of the year
-const hoursTo = (st: State, c: Cal, end) =>
+const hoursTo = (st: State, c: Cal, end: number) =>
   (end - (c.season * SEASON_DAYS + c.sday)) * (WORK[1] - WORK[0]) + hoursLeft(st);
 // The hours of help household hh lacks, as its head estimates (VB-476): its windowed tasks, in the order their windows close, against
 // the work the hands it has given them in this allotment do in a horizon, kept up to each window's end; the most it falls short by.
@@ -261,7 +261,7 @@ function askFor(st: State, hh: Household, short, c: Cal) {
   if (rest >= HANDS.least) hire(st, hh, rest, d);
 }
 // The wage for h hours worked: HANDS.wage rations a day of HANDS.day hours, whole rations rounded up
-const wageFor = (h) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.day - 1e-9) : 0);
+const wageFor = (h: number) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.day - 1e-9) : 0);
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
 // The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, with the
 // hours each can give (spareOf: its own day's free hours), most first.

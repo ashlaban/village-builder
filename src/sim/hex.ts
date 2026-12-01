@@ -61,7 +61,7 @@ const pathTo = (prev, from, to) => {
   return p;
 };
 const land = (w: World) => (j) => !w.water[j];
-function hexSteps(w: World, a, b) {
+function hexSteps(w: World, a: number, b: number) {
   const ax = a % w.COLS,
     ay = (a / w.COLS) | 0,
     bx = b % w.COLS,

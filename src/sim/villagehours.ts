@@ -12,7 +12,7 @@ import { normalGround, bandOfRow } from './climate.ts';
 //   Symmetric, as the costs are. Compiled a village a step by the calendar (autumn day 9), and at once for a village founded
 //   (villageAdded). Read by hoursBetween (sim/gathering, sim/society).
 // Village k's row, and column k of every other row, from one search of the villages' centres.
-function refreshHoursRow(st: State, k) {
+function refreshHoursRow(st: State, k: number) {
   const T = st.villageHours,
     vs = st.villages;
   if (!T || T.length !== vs.length || k >= vs.length) return;
@@ -85,7 +85,7 @@ const winterDay = (st: State) => {
 };
 // The calendar's entry: step j of the WINTER_STEPS from WINTER_AT on the winter's day; at step 0 the table starts afresh, empty (the land
 // table answers until a row is found). The rows as the land table's are spread (refreshHoursStep).
-function winterStep(st: State, j) {
+function winterStep(st: State, j: number) {
   const rows = normalGround(st.w);
   if (!rows) {
     st.winterHours = null;
@@ -106,12 +106,12 @@ function iceBears(st: State, v) {
 // The calendar's entry, autumn day 9 from noon (sim/clock): on step j of the 60 from noon, the rows of the villages k with
 // floor(k * 60 / villages) = j (village j itself while there are 60 or fewer).
 const ROW_STEPS = 60;
-function refreshHoursStep(st: State, j) {
+function refreshHoursStep(st: State, j: number) {
   for (const k of rowsAt(st.villages.length, j)) refreshHoursRow(st, k);
 }
 // The villages whose rows step j of ROW_STEPS finds: k with floor(k * ROW_STEPS / n) = j (village j itself while there are ROW_STEPS
 // or fewer).
-function rowsAt(n: number, j) {
+function rowsAt(n: number, j: number) {
   if (n <= ROW_STEPS) return j < n ? [j] : [];
   const out = [];
   for (
@@ -126,7 +126,7 @@ function rowsAt(n: number, j) {
 // Walking hours between two villages' greens: 0 for the same village, Infinity beyond reach or by no land route. Allocates nothing.
 // season: 'land' the land table; 'winter' the winter table where it has the pair; else now: the winter table while ice bears in a's
 // band (VB-808), the land table otherwise and for a pair the winter table does not hold (beyond WINTER_HOURS, or not found yet).
-function hoursBetween(st: State, a, b, season?) {
+function hoursBetween(st: State, a, b, season?: string) {
   if (a === b) return 0;
   const W = st.winterHours;
   if (W && season !== 'land' && (season === 'winter' || iceBears(st, a))) {
@@ -139,8 +139,8 @@ function hoursBetween(st: State, a, b, season?) {
 // The three reaches between two villages (ids), the only ones a rule may ask (VB-685): the same village; within a day's walk (at most
 // `hours` walking hours, TRAVEL.dayWalk unless a rule's own tunable is given: a farm's claim, CLAIMS.farmHours); any way by land.
 const sameVillage = (st: State, a, b) => a === b;
-const withinDay = (st: State, a, b, hours = TRAVEL.dayWalk) => hoursBetween(st, a, b) <= hours;
-const byLand = (st: State, a, b) => hoursBetween(st, a, b) < Infinity;
+const withinDay = (st: State, a: number | null, b, hours = TRAVEL.dayWalk) => hoursBetween(st, a, b) <= hours;
+const byLand = (st: State, a: number, b: number) => hoursBetween(st, a, b) < Infinity;
 export {
   sameVillage,
   withinDay,

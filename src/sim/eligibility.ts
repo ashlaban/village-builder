@@ -1,5 +1,5 @@
 // @sys sim/eligibility [agency]: who may take a task, and on what basis (design.md section 7; VB-250): one table of bases, each a check, in a fixed order
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Job } from '../types.ts';
 import * as M_sim_roles from './roles.ts';
 import { villageOf } from './records.ts';
 import * as Days from './days.ts';
@@ -23,7 +23,7 @@ const BASES: [string, (st: State, t, p: Pawn) => boolean][] = [
   ['self', (st: State, t) => t.owner.type !== 'household' && t.owner.type !== 'village'],
 ];
 // The basis on which the pawn may take the task, or null.
-function eligible(st: State, task, pawn) {
+function eligible(st: State, task, pawn: Pawn) {
   if (task.hand !== undefined && task.hand !== pawn.id) return null; // a task its household's plan names a member for (VB-2090)
   if (Days.on(st, pawn.id) !== null) return BASES[0][1](st, task, pawn) ? 'owed' : null; // on duty: this basis only
   if (Hands.on(st, pawn.id) !== null)

@@ -1,5 +1,5 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
-import type { Household, State } from '../types.ts';
+import type { Household, Job, State } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -94,9 +94,9 @@ function skillSeen(st: State, head, id: number, type) {
   return reckoned(judgement(st, head).skill).skill ? Skills.skillOf(st, id, type) : (Skills.SKILL.middle ?? 0.5);
 }
 // ---- the parts ----
-const hoursOf = (j) => j.hours ?? KINDS[j.kind].hours ?? 0;
+const hoursOf = (j: Job) => j.hours ?? KINDS[j.kind].hours ?? 0;
 // A task's hours for a normal crop: its kind's `norm` (sim/fieldwork: a reaping and a threshing go by the crop's size), else its hours.
-const normOf = (st: State, j) => (KINDS[j.kind].norm ? KINDS[j.kind].norm(st, j) : hoursOf(j));
+const normOf = (st: State, j: Job) => (KINDS[j.kind].norm ? KINDS[j.kind].norm(st, j) : hoursOf(j));
 // The task's work left as the judgement r of lean l sees it, in hours of a hand at the norm, and the share of it seen done: its hours as
 // reckoned (the crop's size, or a normal crop's), times the lean, the centre moving to the truth as the work goes on in proportion to
 // the share done (progress so far is seen, and exact).
@@ -128,7 +128,7 @@ function known(st: State, id: number, j, first) {
   return k * Iron.rate(st, j); // the household knows its tools (VB-701)
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
-function rateTrue(st: State, id: number, j, first) {
+function rateTrue(st: State, id: number, j: Job, first: boolean) {
   const p = st.pawns[id];
   let rate =
     workRate(p.role, age(st, p)) *
@@ -163,7 +163,7 @@ function estimate(st: State, id: number, j, hands?) {
     if (!hands.length && id !== null && id !== undefined) hands = [id];
   }
   let rate = 0;
-  hands.forEach((h, i) => (rate += rateBelieved(st, r, h, j, i === 0)));
+  hands.forEach((h: number, i: number) => (rate += rateBelieved(st, r, h, j, i === 0)));
   const mid = rate > 0 ? work / rate : Infinity,
     [dn, up] = reach(J.skill, r, f);
   return { lo: mid * (1 - dn), mid, hi: mid * (1 + up), unseen: unseenOf(r), work };
@@ -172,7 +172,7 @@ function estimate(st: State, id: number, j, hands?) {
 // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
 // among them (its own hands with theirs: VB-1764 review F6); else its hands at work, else id alone. Over one household's lists, a few
 // tens of keys; nothing written.
-function handsFor(st: State, j, id: number) {
+function handsFor(st: State, j: Job, id: number) {
   const p = id === null || id === undefined ? null : st.pawns[id],
     plan = p && p.household !== null && st.plans ? st.plans.households.get(p.household) : null,
     day = plan && plan.day,
@@ -332,7 +332,7 @@ const PER = {
 // The rations a field of crop yields in a year by a head's reckoning: FIELDS.expect of the crop's yield. The one reckoning of a field's
 // worth (VB-1778, review F1): read by the head's demand (sim/day atRisk, a field step's yield at risk) and by the labour budget's fit
 // (sim/levies, a field target's yield an hour), so that the bar for lowering a field and the weighing of a demand for it agree.
-const fieldYield = (crop) => FIELDS.expect * CROPS[crop].yield;
+const fieldYield = (crop: string) => FIELDS.expect * CROPS[crop].yield;
 // The work target step T still wants: {kind, lack (what its store lacks of its level, in the store's units), hours}, or null; read by
 // setLeft and by the labour budget's fit (sim/levies, VB-1778: a target lowered by the lack its hours buy).
 function workOfTarget(st: State, hh: Household, c: Cal, T) {

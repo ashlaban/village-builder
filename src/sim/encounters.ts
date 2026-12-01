@@ -57,7 +57,7 @@ function around(grid, near, a) {
   return n;
 }
 // A herder at its herds: a pawn outdoors holding a herding task at the side (VB-136; sim/agents' agent.side, sim/grazing's kind 'herd').
-const herding = (a) => !a.inside && !!a.mind && a.mind.some((c) => c.kind === 'herd');
+const herding = (a: Agent) => !a.inside && !!a.mind && a.mind.some((c) => c.kind === 'herd');
 // A pawn at an occasion it has arrived at, and one standing at occasion o: it set out for it and has arrived (no path left to walk).
 // A pawn inside its own household's house: indoors, and by that house's door (within a map radius of it; sim/agents' homeSpot, placeByDoor).
 // One indoors at another house (moved at night, waiting there for its journey's first leg; VB-287) is not at home (VB-561).
@@ -74,7 +74,7 @@ let callerAt = () => null;
 const callerRule = (fn) => {
   callerAt = fn;
 };
-const atOccasion = (a) => a.occasion !== null && a.path === null;
+const atOccasion = (a: Agent) => a.occasion !== null && a.path === null;
 const standing = (st: State, a: Agent, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
 const occasionOf = (st: State, id: number) => {
   for (const o of st.occasions) if (o.id === id) return o;
@@ -222,7 +222,7 @@ function partners(st: State, a: Agent, near, busy, round, found) {
 // id to that household), x, y (each one's place, by pawn id, from `placeOf` (sim/agents, passed in by the
 // clock: a walker is found along its leg; VB-473)}; derived, not state. x and y are scratch arrays reused by every call, read only
 // until the next. (Moved from sim/society's outdoors, VB-521.)
-const cellOf = (cx, cy) => cx * 65536 + cy;
+const cellOf = (cx: number, cy: number) => cx * 65536 + cy;
 let px = new Float64Array(0),
   py = new Float64Array(0);
 function outdoors(st: State, placeOf) {

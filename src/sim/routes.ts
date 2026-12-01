@@ -367,7 +367,7 @@ VB.counter(
 // The route under key k set aside at an emptying, taken into the cache if untouched since, or null. Its entry: [path, cost, epoch],
 // the epoch the emptying's number; the log holds the emptyings from epoch - log.length + 1 to epoch, and `today` the tiles changed
 // since the last (st.routeDirty, by cell).
-function takeKept(st: State, k) {
+function takeKept(st: State, k: number) {
   const K = st.routeKept,
     e = K && K.routes.get(k);
   if (!e) return null;

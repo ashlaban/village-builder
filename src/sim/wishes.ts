@@ -1,5 +1,5 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
-import type { Household, State, Pawn, Agent } from '../types.ts';
+import type { Household, State, Pawn, Agent, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.ts';
@@ -42,7 +42,7 @@ const authored = (st: State, id: number) => {
   const p = st.pawns[id];
   return !!(p.wish && p.wish.by === 'pawn' && p.control);
 };
-const wanted = (rank, r) => rank.indexOf(r) < rank.indexOf('stay');
+const wanted = (rank: string | string[], r: string) => rank.indexOf(r) < rank.indexOf('stay');
 // The ranking with rung r moved: to the head (`first`), among the wanted at its default place, or to be the first of those declined.
 function place(rank, r, how) {
   const rest = rank.filter((x) => x !== r),
@@ -51,7 +51,7 @@ function place(rank, r, how) {
   else if (how === 'decline') rest.splice(s + 1, 0, r);
   else {
     const d = RUNGS.indexOf(r),
-      i = rest.findIndex((x, k) => k < s && RUNGS.indexOf(x) > d);
+      i = rest.findIndex((x: string, k: number) => k < s && RUNGS.indexOf(x) > d);
     rest.splice(i === -1 ? s : i, 0, r);
   }
   return rest;
@@ -59,7 +59,7 @@ function place(rank, r, how) {
 // The wish, kept as null when it is the default (and left absent on a pawn that never held another: the save stays small), unless
 // authored (`by` 'pawn').
 function write(p: Pawn, rank, farm, partner, by = null) {
-  const plain = farm === null && partner === null && rank.every((r, i) => r === RUNGS[i]);
+  const plain = farm === null && partner === null && rank.every((r: string, i) => r === RUNGS[i]);
   if (by) p.wish = { rank, farm, partner, by };
   else if (!plain) p.wish = { rank, farm, partner };
   else if (p.wish) p.wish = null;
@@ -150,7 +150,7 @@ const resetWish = (st: State, id: number) => write(st.pawns[id], RUNGS, null, nu
 // none). A pawn whose controller has ended keeps its partner until its own choosing at the next round.
 // A controlled pawn's wish for a match told as lapsed (VB-1113): the wished partner `q` married the other of the pair (a, b) or died
 // (a is b). A personal event that stops a skip.
-function lapsed(st: State, id: number, q, a: Agent, b) {
+function lapsed(st: State, id: number, q, a, b) {
   const w = st.pawns[q],
     other = a === b ? null : st.pawns[q === a ? b : a],
     why = other ? `${w.sex === 'f' ? 'she' : 'he'} married ${fullName(other)}` : `${w.sex === 'f' ? 'she' : 'he'} died`;
@@ -182,7 +182,7 @@ const kept = (st: State, p: Pawn) =>
   !st.households[p.household].dissolved && // a dissolved household's people are each placed (sim/heirs' extinct)
   ([p.father, p.mother].some((q) => q !== null && st.pawns[q].alive && st.pawns[q].household === p.household) ||
     (st.households[p.household].ward === p.id && Number.isInteger(st.households[p.household].guardian)));
-function moveWhy(st: State, id: number, hh: number, reason) {
+function moveWhy(st: State, id: number, hh: number, reason: string) {
   const p = st.pawns[id],
     minor = !(p.age >= 18),
     out = [];
@@ -214,7 +214,7 @@ function moveWhy(st: State, id: number, hh: number, reason) {
 const SEASON = SEASON_DAYS * DAY,
   GROWN = 18;
 // Pawn id's first asking day after time t
-function askingAfter(id: number, t) {
+function askingAfter(id: number, t: number) {
   const s = Math.floor(t / SEASON) * SEASON + (id % SEASON_DAYS) * DAY + ASK.hour;
   return s > t ? s : s + SEASON;
 }
@@ -240,11 +240,11 @@ function unfile(st: State, e) {
   if (i >= 0) st.askingBy[e.v].splice(i, 1);
 }
 const askingIn = (st: State, village) => st.askingBy[village] || [];
-const dropAt = (st: State, i) => {
+const dropAt = (st: State, i: number) => {
   unfile(st, st.asking[i]);
   st.asking.splice(i, 1);
 };
-function enqueue(st: State, id: number, t) {
+function enqueue(st: State, id: number, t: number) {
   const e = { t, pawn: id, v: settlementIdOf(st, st.pawns[id]) };
   insertAt(st.asking, e);
   file(st, e);

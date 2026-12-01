@@ -215,7 +215,7 @@ function commonsStep(st: State, plan, a) {
 }
 // ---- work days called (VB-120, VB-673, VB-1768; sim/workdays holds the day, its work and its judging) ----
 // The custom's days of the year of game day D and the next, each {of (game day), what}.
-function customDays(D) {
+function customDays(D: number) {
   const y0 = D - (D % YEAR_DAYS),
     out = [];
   for (const y of [y0, y0 + YEAR_DAYS])

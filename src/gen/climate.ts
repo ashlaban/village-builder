@@ -136,7 +136,7 @@ function erode(z, CW, CH) {
 }
 
 // Lakes where basins pond (see CLIMATE): lowers the ponded land of z to a lake bed, in place; returns the number of cells made lake.
-function pond(z, CW, CH) {
+function pond(z: number[], CW: number, CH: number) {
   const C = CLIMATE,
     N = CW * CH,
     sea = new Uint8Array(N),
@@ -162,7 +162,7 @@ function pond(z, CW, CH) {
     }
   const { fill } = drainage(z, CW, CH, sea),
     seen = new Uint8Array(N);
-  const deep = (k) => !sea[k] && fill[k] - z[k] > C.pondDepth && fill[k] <= C.pondHigh;
+  const deep = (k: number) => !sea[k] && fill[k] - z[k] > C.pondDepth && fill[k] <= C.pondHigh;
   let made = 0;
   for (let s = 0; s < N; s++) {
     if (seen[s] || !deep(s)) continue;
@@ -272,7 +272,7 @@ function rainfall(z, CW, CH, dir) {
 
 // Rain and wetness of a world's coarse grid: rain 0..1 between its 2nd and 98th percentile on land (it may pass 1), and wet, what a
 // valley floor adds to its moisture (0..valley * valleyMost).
-function climate(z, CW, CH, dir) {
+function climate(z: number[], CW: number, CH: number, dir: number[]) {
   const C = CLIMATE,
     N = CW * CH,
     raw = rainfall(z, CW, CH, dir),
@@ -296,7 +296,7 @@ function climate(z, CW, CH, dir) {
 // `wetness`, ties by tile, so the world is as moist as it was, tile for tile in number, and only where it is moist follows the weather:
 // each biome keeps its share of the land. Writes hm for the tiles listed.
 function moisture(tiles, wetness, was, hm) {
-  const byWet = tiles.slice().sort((a, b) => wetness[a] - wetness[b] || a - b),
+  const byWet = tiles.slice().sort((a: number, b: number) => wetness[a] - wetness[b] || a - b),
     vals = Float32Array.from(tiles, (i) => was[i]).sort();
   byWet.forEach((i: number, r) => {
     hm[i] = vals[r];

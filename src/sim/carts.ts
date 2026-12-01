@@ -156,7 +156,7 @@ function leave(st: State, hh: Household, id: number, at = null) {
   }
 }
 // Carting dung (sim/agents, each step of the work): the rate with the cart the pawn has, or takes now; 1 with none.
-function carting(st: State, hh: Household, id: number, teamFree) {
+function carting(st: State, hh: Household, id: number, teamFree: boolean) {
   let c = cartOf(st, hh, id);
   if (!c && take(st, hh, id, teamFree) > TRAVEL.load) c = cartOf(st, hh, id);
   return c ? CART.manure[c.kind] : 1;

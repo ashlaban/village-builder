@@ -1,5 +1,5 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
-import type { State } from '../types.ts';
+import type { Pawn, State, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -89,7 +89,7 @@ defineKind('alderman', {
   evaluate: (st: State, q) => {
     const S = q.cands.map(() => 0);
     if (q.by === 'byTurns') {
-      const next = q.last === null ? -1 : q.farms.findIndex((f) => f > q.last); // the next farm founded after the last turn's
+      const next = q.last === null ? -1 : q.farms.findIndex((f: number) => f > q.last); // the next farm founded after the last turn's
       S[next < 0 ? 0 : next] = 1;
     } else
       for (const voice of q.voices) {
@@ -185,7 +185,7 @@ function aldermanMeeting(st: State, s, people) {
     }
   }
   if (!cands.length) return;
-  const voices = people.filter((p) => voiceOf(st, p, s) > 0).map((p) => p.id),
+  const voices = people.filter((p: Pawn) => voiceOf(st, p, s) > 0).map((p) => p.id),
     last = v.aldermanFarm === undefined ? null : v.aldermanFarm;
   const k = ask(st, {
     kind: 'alderman',
@@ -212,7 +212,7 @@ const CULTURE_STEP = VILLAGE_STEPS,
 function villagesOfStep(st: State, n, f) {
   const villages = st.villages.length,
     year = cal(st.t).year,
-    at = (j) => (((j + year) % villages) + villages) % villages; // the village on slot j (villageSlot's inverse)
+    at = (j: number) => (((j + year) % villages) + villages) % villages; // the village on slot j (villageSlot's inverse)
   if (villages <= VILLAGE_STEPS) {
     if (n < villages) f(at(n));
     return;
@@ -224,7 +224,7 @@ function villagesOfStep(st: State, n, f) {
   )
     f(at(j));
 }
-function meetingStage(st: State, n) {
+function meetingStage(st: State, n: number) {
   st.cenv.t = st.t / YEAR;
   if (n < VILLAGE_STEPS) villagesOfStep(st, n, (v) => villageMeeting(st, v));
   else if (n === CULTURE_STEP) {
@@ -239,7 +239,7 @@ VB.counter(
 // Village v's meeting: its living's interests, its tie to its culture's centre, the causes its adults take up, and its meeting, whose lines
 // go to the head of st.meetingLog. At the first village's step, the island's roles and standing (every meeting reads them), and the living
 // of no settlement have their interests and causes with that village's.
-function villageMeeting(st: State, v) {
+function villageMeeting(st: State, v: number) {
   const env = st.cenv,
     s = env.settlements[v],
     c = cal(st.t);
@@ -316,7 +316,7 @@ function villageMeeting(st: State, v) {
   toMeetingLog(st, out);
 }
 // A cause's end (VB-1112), told in the pawn's record with the last vote its village's meeting gave it (p.lastCause, Culture.endCause).
-const pct = (x) => `${Math.round(x * 100)}%`;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 // The votes on a custom at a meeting, as the log tells them (VB-082): read from the ballots sim/decisions keeps (st.decisionLog), those of
 // village v's meeting now (asked on this step, so at st.t), each {dim, current, chosen, support[], need: the share by which the leading
 // way had to pass the practice}. A custom whose leading way came within NEAR of the support it needed (95% of it) came close.
@@ -328,10 +328,10 @@ const leader = (S) => S.reduce((y, v, j) => (v > S[y] ? j : y), 0);
 // names where the line has named them
 function tally(d, b, y, named = true) {
   const x = b.current,
-    way = (j) => (named ? `“${d.opts[j][1]}” ` : '');
+    way = (j: string | number) => (named ? `“${d.opts[j][1]}” ` : '');
   return `${way(y)}${pct(b.support[y])} against ${way(x)}${pct(b.support[x])}; it needed ${pct(b.need)} more`;
 }
-function causeEnded(st: State, p) {
+function causeEnded(st: State, p: Pawn) {
   const lc = p.lastCause,
     d = Customs.DIMS[lc.dim],
     years = Math.max(0, Math.round(lc.end - lc.since)),
@@ -418,7 +418,7 @@ function attendance(st: State, s, o, people) {
 const quorumAt = (st: State, s, o, people) => attendance(st, s, o, people).quorum;
 // The meeting hears the work its routines left undone at their seasons' ends since the last (sim/routines plan.routineLeft), as a
 // neglected stretch is named: a line in the village's record; the choice weighs it (chooseRoutines).
-function neglected(st: State, v) {
+function neglected(st: State, v: Village) {
   const plan = st.plans.villages.get(v.id),
     R = plan.routineLeft,
     left = R && R.by === plan.routinesBy + plan.routinesYear ? R.days : {},
@@ -523,7 +523,7 @@ function holdersPropose(st: State, s) {
     }
     lots = lots || lotsUnder(st, s.id);
     const now = LOTS.indexOf(Customs.lotsRule(st, s.id)),
-      own = (j) => lots[j].get(hh.id) || 0;
+      own = (j: number) => lots[j].get(hh.id) || 0;
     let j = now;
     for (let i = 0; i < LOTS.length; i++) if (own(i) < own(j)) j = i;
     if (j !== now && own(now) - own(j) >= 1) issue(st, { ...cmd, args: { what: 'lots', rule: LOTS[j] } });
@@ -643,7 +643,7 @@ function holdMeetings(st: State) {
 // the day says what is due, so a run loaded between two steps does the rest.
 const NIGHT_STEPS = 40;
 // Called on steps 1 to NIGHT_STEPS of the day only (sim/clock, CALENDAR: nightCulture).
-function nightCulture(st: State, step) {
+function nightCulture(st: State, step: number) {
   const env = st.cenv,
     hk = hooks(st),
     rand = drawer(st.rng.culture);

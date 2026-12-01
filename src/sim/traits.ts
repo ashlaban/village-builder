@@ -38,7 +38,7 @@ const PA = [
     2.938163982698783,
   ],
   PD = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
-function probit(u) {
+function probit(u: number) {
   const p = Math.min(1 - 1e-9, Math.max(1e-9, u));
   if (p < 0.02425 || p > 1 - 0.02425) {
     const q = Math.sqrt(-2 * Math.log(p < 0.5 ? p : 1 - p)),
@@ -60,7 +60,7 @@ const keep = (x) => Math.round(Math.min(TRAITS.bounds[1], Math.max(TRAITS.bounds
 // raisers counted (one alone is the whole mean; none, b is 0: a draw from the culture's distribution, as a placed pawn's). The chance is
 // normal with spread TRAITS.sd × √(1 − b² × k / of²), k the parents known, so the spread stays TRAITS.sd from one generation to the next
 // however many are known (√(1 − b²/2) for two, the design's; VB-519's review).
-function pass(st: State, mean, b, a = null, c = null, of = 2) {
+function pass(st: State, mean: number, b: number, a = null, c = null, of = 2) {
   const k = (a === null ? 0 : 1) + (c === null ? 0 : 1),
     bb = of > 0 ? b : 0,
     pull = of > 0 ? ((a === null ? 0 : a - mean) + (c === null ? 0 : c - mean)) / of : 0,
@@ -77,7 +77,7 @@ function cultureValues(st: State, id: number) {
   return (c && c.values) || TRAITS.culture.oldNordic;
 }
 const meanOf = (cv, i) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
-const traitOf = (st: State, id: number, i) =>
+const traitOf = (st: State, id: number, i: number) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
 // ---- written at birth, at seed and at 15 ----
 // A pawn a scenario places (or one of a save without the traits): each trait drawn from its culture's distribution, in order.
@@ -163,7 +163,7 @@ function of(st: State, id: number, name: string) {
 // 0.5. Reads one trait; allocates nothing.
 const ACTS = TRAITS.acts,
   MOST = Math.max(ACTS.generosity.reserve[0], ACTS.generosity.reserve[1]);
-function act(st: State, id: number, name: string, rule) {
+function act(st: State, id: number, name: string, rule: string) {
   const r = ACTS[name][rule];
   return r[0] + (r[1] - r[0]) * of(st, id, name);
 }
@@ -213,14 +213,15 @@ function addValues(p: Pawn, sum) {
   return true;
 }
 // Skill as head of a pawn head since `since` (game hours): the mean of wits and husbandry, plus HEAD.growth a year as head up to HEAD.most.
-const skill = (st: State, id: number, since) =>
+const skill = (st: State, id: number, since: number) =>
   Math.min(
     1,
     (of(st, id, 'wits') + of(st, id, 'husbandry')) / 2 +
       Math.min(HEAD.most, (HEAD.growth * Math.max(0, st.t - since)) / YEAR),
   );
 // A head's multiplier on one target, of skill s: within HEAD.bias × (1 - s) either way of 1, uniform; drawn from the stream `traits`.
-const biasOf = (st: State, s) => Math.round((1 + HEAD.bias * (1 - s) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000; // to a thousandth
+const biasOf = (st: State, s: number) =>
+  Math.round((1 + HEAD.bias * (1 - s) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000; // to a thousandth
 const X_PAGE = [
   ['traitLabels', 'labelsOf'],
   ['traitAct', 'act'],

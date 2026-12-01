@@ -12,7 +12,7 @@ const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
 
-function stageChanged(st: State, tile: number, was) {
+function stageChanged(st: State, tile, was: number) {
   if (treeStage(st.w, tile) !== was) st.treeDirty.add(tile);
 }
 
@@ -36,7 +36,7 @@ function clearTile(st: State, tile: number) {
 function drawWood(st: State, v: Village) {
   const w = st.w,
     wood = v.wood,
-    thick = (t) => w.trees[t] > WOOD.thin * w.treesMax[t];
+    thick = (t: number) => w.trees[t] > WOOD.thin * w.treesMax[t];
   let n = 0;
   for (const t of wood) if (thick(t)) n++;
   const any = n === 0;

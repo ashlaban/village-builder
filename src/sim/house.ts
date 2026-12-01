@@ -23,7 +23,7 @@ const HOUSE = {
   wearStone: 0.08,
   termStone: 0.2,
 };
-const onStone = (f) => f.grade === 'stone';
+const onStone = (f: Farmstead) => f.grade === 'stone';
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
 function houseCondition(st: State, f: Farmstead) {
   const c = f.condition ?? 1;

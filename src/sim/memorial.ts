@@ -40,9 +40,9 @@ const MEMORIAL = {
 // @state pawn.inherited: absent until a pawn takes over a farm at its holder's death, then {t (game hours), farm, dead (the old holder)}; the
 //   claim to raise a stone for the dead for MEMORIAL.within years, ended when the stone is raised. Written by sim/heirs (inherit) and here.
 const NONE = Object.freeze([]);
-const memorialsOf = (f) => f.memorials || NONE;
+const memorialsOf = (f: Farmstead) => f.memorials || NONE;
 // An heir's claim: set when pawn heir takes over farm f at the death of pawn dead (sim/heirs, transfer).
-function inherit(st: State, heir, f: Farmstead, dead) {
+function inherit(st: State, heir, f: Farmstead, dead: number) {
   if (dead !== heir) st.pawns[heir].inherited = { t: st.t, farm: f.id, dead };
 }
 const claimOf = (st: State, p: Pawn) => {
@@ -65,7 +65,7 @@ function termOf(st: State, p: Pawn) {
   return sum;
 }
 // The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's.
-const capped = (term, house) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
+const capped = (term: number, house: number) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
 // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
 function loadOf(st: State, hh: Household) {
   let best = null;

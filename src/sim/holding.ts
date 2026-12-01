@@ -46,11 +46,11 @@ function barredWhy(st: State, id: number, way) {
   for (const [name, why, check] of BARS) if (names.includes(name) && check(st, id)) return why;
   return null;
 }
-const mayHoldFarm = (st: State, id: number, way) => barredWhy(st, id, way) === null;
+const mayHoldFarm = (st: State, id: number, way: string) => barredWhy(st, id, way) === null;
 // Who goes with a new holder to its farm (the start in life every way shares): the holder, its living spouse, `followers` (settlers' kin),
 // then the children under 18 of any of them who live in one of their homes and hold no farm, nor are its ward (who stays with the farm it
 // is heir to), holder first.
-function goesWith(st: State, holder, followers = []) {
+function goesWith(st: State, holder: number, followers = []) {
   const all = [holder],
     sp = spouseOf(st, holder);
   if (sp !== null && st.pawns[sp].alive) all.push(sp);

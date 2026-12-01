@@ -37,7 +37,7 @@ function lakeSizes(w: World) {
   return size;
 }
 // Water fish live in: a river tile, a lake or the sea.
-const isWater = (w: World, i) => i >= 0 && (w.water[i] === 1 || w.river[i] > 0);
+const isWater = (w: World, i: number) => i >= 0 && (w.water[i] === 1 || w.river[i] > 0);
 // Its stock runs down with fishing: a river tile, or a lake of fewer than FISH.bigLake tiles.
 const runsDown = (w: World, i) => w.river[i] > 0 || (w.water[i] === 1 && !w.ocean[i] && lakeSizes(w)[i] < FISH.bigLake);
 const today = (st: State) => Math.floor(st.t / DAY);
@@ -62,7 +62,7 @@ VB.counter(
 );
 // The fishing ground of a house: the nearest bank (walkable land, not a river, next to water) within FISH.reach walking steps whose
 // richest neighbouring water holds at least FISH.least; ties by the search's order. {shore, water}, or null.
-function ground(st: State, house) {
+function ground(st: State, house: number) {
   const w = st.w,
     tiles = reachTiles(w, house, FISH.reach);
   for (let n = 0; n < tiles.length; n++) {

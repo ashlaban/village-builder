@@ -26,7 +26,7 @@ const realiseStake = (st: State, hh: Household, tile: number) => CL.realise(st, 
 // The stake on tile t that a household hid of village vid could contest, or null: t is wilderness or vid's outland, staked for a field or
 // meadow by one other household of vid, whose claim has fallen below CLAIMS.contestBelow (about 18 months unworked); no claim but vid's own
 // besides.
-function contestable(st: State, t, vid: number, hid: number) {
+function contestable(st: State, t: number, vid: number, hid: number) {
   if (st.owner[t] !== 0 && !isOutland(st, t, vid)) return null;
   let found = null;
   for (const c of CL.claimsOn(st, t)) {

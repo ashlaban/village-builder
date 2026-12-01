@@ -51,7 +51,7 @@ const SUMMER = 1,
 // Burning draws only among the pine tiles of the village's wood: the firewood trips do not tell pine from broadleaf, so a tar village
 // burns its pine as firewood too (the task's note), and a village whose pine is felled has no tar until it grows back or the wood is
 // reckoned again (sim/territory).
-const pine = (w: World, t) => w.biome[t] === B.PINE && w.trees[t] > 0;
+const pine = (w: World, t: number) => w.biome[t] === B.PINE && w.trees[t] > 0;
 // The first pine tile of the village's wood with trees standing (the wood is held nearest the centre first), or -1. A walk of the
 // allotment (at most WOOD.cap tiles), on the yearly round and on the job's posting and finishing, never daily.
 function pineTile(st: State, v: Village) {
@@ -190,7 +190,7 @@ Targets.made({
   unit: 'barrel',
   whole: true,
   need: stock,
-  most: (st: State, hh: Household, f: Farmstead, spare) =>
+  most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     f && pitOf(st, hh, f) && villageTar(st, st.villages[f.village])
       ? Math.floor(spare / (TAR.barrelHours * TAR.hands))
       : 0,
@@ -224,7 +224,7 @@ function tarBoat(st: State, hh: Household) {
 // ---- tar's need term (sim/hunger declares the rule; VB-299 left it a stub): a barrel is worth its customary worth to a household
 // whose house or boat is due and that holds too few to tar them, and nothing beyond (it is then only a keeping good, sim/exchange) ----
 const worthCtx = { good: null }; // reused: the term allocates nothing
-const lack = (due, held) => (due > held ? due - held : 0);
+const lack = (due: number, held: number) => (due > held ? due - held : 0);
 Rules.contribute({
   rule: 'need',
   source: 'sim/tar',

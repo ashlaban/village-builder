@@ -34,7 +34,7 @@ const WEATHER = Object.freeze({
   ripen: Object.freeze({ late: 2, early: 1 }),
 });
 const pick = (r, weights) => {
-  let x = rnd(r) * weights.reduce((s, w: World) => s + w, 0);
+  let x = rnd(r) * weights.reduce((s, w) => s + w, 0);
   for (let i = 0; i < weights.length; i++) if ((x -= weights[i]) < 0) return i;
   return weights.length - 1;
 };
@@ -95,13 +95,13 @@ function seedWeather(st: State, c) {
 const WARM = ['cold', '', 'warm'],
   WET = ['dry', '', 'wet'],
   band = (x: number) => (x < -1 / 3 ? 0 : x > 1 / 3 ? 2 : 1);
-function words(season, [w, r]) {
+function words(season, [w, r]: number[]) {
   const name = SEASONS[season][0].toUpperCase() + SEASONS[season].slice(1),
     said = [WARM[band(w)], WET[band(r)]].filter(Boolean);
   return said.length ? `${name} comes in ${said.join(' and ')}` : `${name} comes in as most do`;
 }
 // The season `s` of the year `ago` years back (0: this year), [warmth, wetness], or the normal [0, 0] for one not drawn yet or forgotten.
-function season(st: State, s, ago = 0) {
+function season(st: State, s: number, ago = 0) {
   const y = st.weather[st.weather.length - 1 - ago];
   return (y && y.seasons[s]) || [0, 0];
 }
@@ -120,12 +120,12 @@ function reading(st: State, terms) {
   return sum;
 }
 // The harvest factor of a reading: what multiplies the yield at reaping or mowing in place of the yearly factor it replaces.
-const factorOf = (sum) =>
+const factorOf = (sum: number) =>
   Math.min(WEATHER.range[1], Math.max(WEATHER.range[0], WEATHER.base * (1 + WEATHER.scale * sum)));
 const factor = (st: State, terms) => factorOf(reading(st, terms));
-const cropFactor = (st: State, crop) => factor(st, CROPS[crop].weather || []);
+const cropFactor = (st: State, crop: string) => factor(st, CROPS[crop].weather || []);
 // Days the summer's warmth adds to a ripening crop's `ripe` (negative: takes off); 0 for a crop that does not read it, or before summer.
-function ripeShift(st: State, crop) {
+function ripeShift(st: State, crop: string) {
   if (!CROPS[crop].ripens) return 0;
   const w = season(st, 1)[0];
   return w < 0 ? Math.round(-w * WEATHER.ripen.late) : -Math.round(w * WEATHER.ripen.early);

@@ -106,8 +106,8 @@ function loadOf(hh: Household, good: string) {
   for (const k of Goods.kindsOf(good)) if ((hh.stone[k] || 0) >= 1) return k;
   return null;
 }
-const cuttable = (rock) => Goods.kindRow(WH, rock) !== undefined;
-const hewable = (rock) => Goods.kindRow(GR, rock) !== undefined;
+const cuttable = (rock: string) => Goods.kindRow(WH, rock) !== undefined;
+const hewable = (rock: string) => Goods.kindRow(GR, rock) !== undefined;
 const rockOf = (st: State, hh: Household) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
 // Whether the household has the rock: its heap holds a load, or its village's ground is of it.
 const hasRock = (st: State, hh: Household, good: string) =>
@@ -141,7 +141,7 @@ const wantsCut = (st: State, hh: Household) => cutWanted(st, hh) && loadOf(hh, W
 const wantsHew = (st: State, hh: Household) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
 // The need of the fair: what a whetstone lacks of the target is worth the kind's customary worth, as iron's (sim/ironwork).
 const worthCtx = { good: null };
-const lack = (due, n: number) => (due > n ? due - n : 0);
+const lack = (due: number, n: number) => (due > n ? due - n : 0);
 Rules.contribute({
   rule: 'need',
   source: 'sim/whetstone',

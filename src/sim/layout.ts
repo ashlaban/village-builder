@@ -1,5 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-import type { Field, State, World } from '../types.ts';
+import type { Field, State, Village, World } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
@@ -25,7 +25,7 @@ const FIELD_NEAR = 0.3;
 // the placing logic of a farm head and the village generator): the head's reckoning (sim/fieldplans siteScore, which sets it at load:
 // the grain a year for each hour a year the field costs, the walk out by the house's gate counted), (w, tile, steps) => score. Until it is
 // set (a module loaded alone), fertility less FIELD_NEAR a step.
-const FIELD_RULE = { score: (w: World, t, d) => fertility(w, t) - FIELD_NEAR * d };
+const FIELD_RULE = { score: (w: World, t: number, d) => fertility(w, t) - FIELD_NEAR * d };
 const useFieldScore = (fn) => {
   FIELD_RULE.score = fn;
 };
@@ -75,7 +75,7 @@ function placeFields(w: World, used, house, n, avoid, ok = null, cleared = false
 }
 // The score of a house site in a village (VB-688: the generator's and a plot's, sim/expansion findSite, alike): near the green (d walking
 // steps from it), not crowded (touch: houses beside it), on a tile neither stony, wet nor wooded; the land it farms is scored beside it.
-function houseScore(w: World, t, d, touch) {
+function houseScore(w: World, t, d: number, touch: number) {
   const b = w.biome[t];
   return (
     -HOUSE.far * d -
@@ -86,7 +86,7 @@ function houseScore(w: World, t, d, touch) {
   );
 }
 // cleared: a wooded site, and the wooded land round it, read as the meadow it becomes when grubbed (a new village's site, VB-786).
-function siteScore(w: World, c, cleared = false) {
+function siteScore(w: World, c: number, cleared = false) {
   const woodSite = w.biome[c] === B.FOREST || w.biome[c] === B.PINE;
   if (cleared ? !clearable(w, c) || (w.biome[c] !== B.MEADOW && !woodSite) : !farmable(w, c) || w.biome[c] !== B.MEADOW)
     return -1;
@@ -195,7 +195,7 @@ function makeFarmstead(w: World, id, house, fields, village, used) {
   return {
     id,
     house,
-    fields: fields.map((t, k) => newField(w, k, t)),
+    fields: fields.map((t: number, k: number) => newField(w, k, t)),
     village: village ? village.id : null,
     household: null,
     name: '',
@@ -278,7 +278,7 @@ function buildVillage(
   const mine = new Set([center]),
     near = new Set(),
     tilled = new Set();
-  const build = (t) => {
+  const build = (t: number) => {
     mine.add(t);
     for (let k = 0; k < 6; k++) {
       const j = w.nb[t * 6 + k];
@@ -293,7 +293,7 @@ function buildVillage(
   // no route crosses a house: this village's so far (mine, but its green) and the other villages' (homes)
   const walk = walkable(w),
     house = (j) => j !== center && (mine.has(j) || homes.has(j)),
-    shut = (j) => j < 0 || !walk(j) || house(j);
+    shut = (j: number) => j < 0 || !walk(j) || house(j);
   // the house sites still open, with their scores, best first
   const sites = () => {
     const out = [];
@@ -307,7 +307,7 @@ function buildVillage(
     }
     return out.sort((x, y) => y[1] - x[1] || x[0] - y[0]);
   };
-  const worth = (block) => block.reduce((sum, j) => sum + fertility(w, j), 0);
+  const worth = (block) => block.reduce((sum: number, j: number) => sum + fertility(w, j), 0);
   for (let n = 0; n < nFarms; n++) {
     let best = null,
       bs = -Infinity;
@@ -541,7 +541,7 @@ function settlementGenerator(w: World, rand: () => number, bare = false) {
 // on the ring of tiles round any village's green, which stays open, and no nearer the green of its own village v than its house, so
 // the green stays the centre; it may touch a house. Gives the test of a tile, for the farm whose house is `house`.
 // `st`, in play: the ring of a green under way too (its project's tile, sim/green), so that no field is laid beside it before it is built.
-function farmedLand(w: World, villages, v, house, st?: State) {
+function farmedLand(w: World, villages: Village[], v: Village | null, house: number, st?: State) {
   const ring = new Set();
   for (const u of villages) {
     const planned =

@@ -27,7 +27,7 @@ const RENT = 0.5;
 const BASIS = 'inherited';
 // A sibling of the heir wants land of farm f: alive, grown (a child founds no household), without a farm or a plot of its own or its
 // spouse's, and living in the farm's village.
-function wantsLand(st: State, q, f: Farmstead) {
+function wantsLand(st: State, q: number, f: Farmstead) {
   const p = st.pawns[q];
   return p.alive && p.age >= 18 && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
 }
@@ -38,7 +38,9 @@ function apportion(n: number, parts) {
     raw = parts.map(([, w]) => (n * w) / W),
     got = raw.map(Math.floor);
   let left = n - got.reduce((s, k) => s + k, 0);
-  const order = raw.map((r, i: number) => i).sort((a, b) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
+  const order = raw
+    .map((r, i: number) => i)
+    .sort((a: number, b: number) => raw[b] - got[b] - (raw[a] - got[a]) || a - b);
   for (const i of order) if (left-- > 0) got[i]++;
   if (got[0] < 1) {
     let most = 1;

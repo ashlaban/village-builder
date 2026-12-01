@@ -90,6 +90,5 @@
  "src/sim/upgrade.ts": 3,
  "src/sim/visits.ts": 1,
  "src/sim/voice.ts": 1,
- "src/sim/weather.ts": 1,
  "src/sim/wells.ts": 1
 }

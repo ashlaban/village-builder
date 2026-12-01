@@ -119,8 +119,8 @@ year('perHand', () => FIELDS.perHand);
 const compiled = new WeakMap(),
   CTX = { culture: -1, season: 0, routine: '' };
 const seasonKey = (c) => c.year * 4 + c.season;
-const rule = (st: State, id) => Rules.value(st, 'year.' + id, CTX);
-function templateOf(st: State, culture, c: Cal) {
+const rule = (st: State, id: string) => Rules.value(st, 'year.' + id, CTX);
+function templateOf(st: State, culture: number, c: Cal) {
   let cache = compiled.get(st);
   if (!cache || cache.key !== seasonKey(c)) compiled.set(st, (cache = { key: seasonKey(c), by: new Map() }));
   let T = cache.by.get(culture);
@@ -259,13 +259,13 @@ on('newHead', (st: State, d) => {
   retarget(st, plan);
 });
 // The skill of the head of household id's plan now; the middle for a household with no head.
-function headSkill(st: State, id) {
+function headSkill(st: State, id: number | null) {
   const plan = st.plans.households.get(id),
     H = plan && plan.head;
   return H ? Traits.skill(st, H.pawn, H.since) : 0.5;
 }
 // Seasons ahead the head looks: 0 (it reacts), 1 (to the season's end) or 2 (a season further).
-const horizonOf = (s) => (s < HORIZON[0] ? 0 : s < HORIZON[1] ? 1 : 2);
+const horizonOf = (s: number) => (s < HORIZON[0] ? 0 : s < HORIZON[1] ? 1 : 2);
 // The days from today to the end of the head's horizon (0 for a head that reacts).
 const daysAhead = (c, hz) => (hz ? SEASON_DAYS - c.sday + (hz - 1) * SEASON_DAYS : 0);
 // The head's targets from the template's T, at the making of its season's steps: each times the head's bias, and the fields a hand can
@@ -290,7 +290,7 @@ function biased(st: State, plan, T) {
 // What the household will burn and feed from today to the end of horizon hz (seasons ahead: 0 none, 1 to the season's end, 2 a season
 // further): the hearth's ECON.woodUse by season times the house's own fire (fire, sim/house fireOf), and the stall days within it over a
 // winter's (in winters' need of hay).
-function burnAhead(st: State, c: Cal, hz, fire) {
+function burnAhead(st: State, c: Cal, hz: number, fire: number) {
   const use = st.ECON.woodUse,
     days = daysAhead(c, hz);
   let stall = 0;

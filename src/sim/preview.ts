@@ -66,7 +66,7 @@ VB.counter(
 // (household ids, null for none), as ('spouse', 'child', 'ward' or 'kin')}], farms [{household, before (its holder now), holder,
 // trustee, guardian, empty}] (each farm the people hold or are first heir to, and the home), heir {before, after} (the home's first
 // heir, or null), food {before, after} (the home's food in days of need; foodDays)}. One copy of the state; reads st only.
-function offerPreview(st: State, offerId, viewer = null) {
+function offerPreview(st: State, offerId: number, viewer = null) {
   const o = st.offers.find((x) => x.id === offerId);
   if (!o) return null;
   const people = peopleOf(o),
@@ -113,9 +113,9 @@ function offerPreview(st: State, offerId, viewer = null) {
     if (a.died !== null || b.died !== null || a.household === b.household) continue;
     moves.push({ pawn: id, from: a.household, to: b.household, as: as(id) });
   }
-  const heirOf = (s, hid) =>
+  const heirOf = (s: State, hid) =>
     hid === null || s.households[hid].dissolved ? null : (heirRanking(s, s.households[hid])[0] ?? null);
-  const fed = (s, hid) => (hid === null || s.households[hid].dissolved ? null : foodDays(s, s.households[hid]));
+  const fed = (s: State, hid) => (hid === null || s.households[hid].dissolved ? null : foodDays(s, s.households[hid]));
   return {
     offer: o.id,
     by: viewer,

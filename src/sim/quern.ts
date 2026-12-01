@@ -43,7 +43,7 @@ function villageRock(st: State, v: Village) {
   return rockKey(st.w, v.center) || 'granite';
 }
 // A rock a quern can be hewn of: a kind of the good 'quern' (sim/goods: sandstone and granite, the best grit first).
-const hewable = (rock) => Goods.kindRow('quern', rock) !== undefined;
+const hewable = (rock: string) => Goods.kindRow('quern', rock) !== undefined;
 const rockOf = (st: State, hh: Household) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
 // @state household.quern: {kind ('sandstone' | 'granite', a kind of the good 'quern'), grade (0 to 4, its workmanship: VB-761), made
 //   (game hours)} or null: the household's hand quern, of the rock it was hewn from (VB-733), of the grade drawn at its hewing by the

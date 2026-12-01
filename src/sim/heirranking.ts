@@ -37,7 +37,7 @@ function bloodLine(st: State, line, cu, homeId, nested) {
     });
   const out = [],
     seen = new Set();
-  const lineOf = (id: number, depth) => {
+  const lineOf = (id: number, depth: number) => {
     if (depth > 3) return;
     for (const c of order(childrenOf(st, id))) {
       if (seen.has(c)) continue;
@@ -115,7 +115,7 @@ function heirRanking(
   }
   // Each one's answer: no, with why, when the place already held has at least as many fields.
   const no = asked ? new Map() : null,
-    nameOf = (o) => st.farmsteads[o.farmstead].name,
+    nameOf = (o: Household) => st.farmsteads[o.farmstead].name,
     says = (id: number, why) => (no ? !no.set(id, why(id)) : false);
   const inLine = out.filter((id) => {
     if (deps) deps.add(id);

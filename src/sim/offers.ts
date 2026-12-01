@@ -1,5 +1,5 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
-import type { State } from '../types.ts';
+import type { Household, Agent, State, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -42,7 +42,7 @@ const { remember } = Relations,
 
 const home = (st: State, id: number) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
 const alive = (st: State, id: number) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
-const onRoad = (a) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
+const onRoad = (a: Agent) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
 const partyOf = (st: State, ref) =>
   ref && ref.household !== undefined
@@ -50,8 +50,9 @@ const partyOf = (st: State, ref) =>
     : ref && ref.village !== undefined
       ? st.villages[ref.village] || null
       : null;
-const refOf = (x) => ('farmstead' in x ? { household: x.id } : { village: x.id });
-const nameOf = (st: State, x) => (x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one');
+const refOf = (x: Household | Village) => ('farmstead' in x ? { household: x.id } : { village: x.id });
+const nameOf = (st: State, x: Household | Village | null) =>
+  x ? ('farmstead' in x ? st.farmsteads[x.farmstead].name : x.name) : 'no one';
 
 // ---- the table of bases (VB-690): a row a basis, contributed by the module whose rules weigh it, before the first seed. A row:
 // books ('goodwill', 'an obligation' or 'nothing': what a yes books), wait (st => days the played pawn has to answer), check ((st, o, c)
@@ -107,7 +108,7 @@ function lapsed(st: State, o, why: string) {
 
 // ---- goods: what a gift or an ask names ----
 // The store of village vid, given by `actor`, or why he may not give from it: he is its alderman, at home (VB-673).
-function storeOf(st: State, actor, vid: number) {
+function storeOf(st: State, actor: number, vid: number) {
   if (!st.villages[vid]) return `there is no village ${vid}`;
   return agentWhy(st, vid, actor) || st.villages[vid];
 }
@@ -267,7 +268,7 @@ function breaks(st: State, o, by, worth, can) {
 }
 // Does pawn `by` meet a debt it could meet: its honour's weight of the breach (TRAITS.acts.honour.breach, 0.5 to 1.5) at least 1,
 // that is, an honour from half up
-const keepsFaith = (st: State, by) => M_sim_traits.act(st, by, 'honour', 'breach') >= 1;
+const keepsFaith = (st: State, by: number) => M_sim_traits.act(st, by, 'honour', 'breach') >= 1;
 VB.counter(
   'faithBroken',
   'Refusals of an ask by one who owed the asker its worth and could have met it (sim/offers, VB-707)',
@@ -338,7 +339,7 @@ function close(st: State, o) {
 }
 const openOffer = (st: State, id: number) => st.offers.find((o) => o.id === id) || null;
 // Why pawn id may not answer offer `offerId`, or null: the offer is open and the pawn has an answer in it still to give.
-function cannotAnswer(st: State, id: number, offerId) {
+function cannotAnswer(st: State, id: number, offerId: number) {
   const o = openOffer(st, offerId);
   if (!o) return `there is no open offer ${offerId}`;
   return o.answers.some((a) => a.by === id && a.yes === null)
@@ -396,7 +397,7 @@ function conclude(st: State, o, why = null, early = false) {
   return 'lapsed';
 }
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
-const heldBy = (st: State, id: number, basis) =>
+const heldBy = (st: State, id: number, basis: string) =>
   st.offers.some(
     (o) => o.basis === basis && (basis === 'match' ? o.gives.man === id || o.wants.woman === id : o.from === id),
   );
@@ -416,7 +417,7 @@ register('offer', {
 // ask(target, {basis, wants, due}) (VB-1756; docs/plans/four-scales/README.md, 3.6): the actor asks pawn `target` for what `basis`
 // names, a word a row of the table is asked for (`asked`: leave, hands); an offer on that row, made and answered as any, under its
 // check, the same for every pawn. The default authors: a member's own ask of leave (sim/voice), a head short of hands (sim/hands).
-const askedOf = (word) => Object.keys(BASES).find((b) => BASES[b].asked === word) || null;
+const askedOf = (word: string) => Object.keys(BASES).find((b) => BASES[b].asked === word) || null;
 const asOffer = (c) => ({
   ...c,
   verb: 'offer',

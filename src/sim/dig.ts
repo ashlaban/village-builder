@@ -50,7 +50,7 @@ function left(st: State, i) {
 }
 // One load is dug from tile i: its loads left fall by 1 (a tile at 0 keeps its deposit's kind: it is spent, not gone). Returns the
 // loads got, 1 or 0 when the tile was spent meanwhile. The only writer of w.depositLeft, w.depositFull and w.dugDay.
-function digLoad(st: State, i) {
+function digLoad(st: State, i: number) {
   const w = st.w,
     n = left(st, i);
   if (!goodOf(w, i) || n <= 0) return 0;
@@ -62,7 +62,7 @@ function digLoad(st: State, i) {
   return 1;
 }
 // Whether the household may dig on tile t: its own land, its village's outland, or wilderness.
-const mayDig = (st: State, hh: Household, f: Farmstead, t) => {
+const mayDig = (st: State, hh: Household, f: Farmstead, t: number) => {
   const o = st.owner[t];
   return o === 0 || o === hh.id + 1 || isOutland(st, t, f.village);
 };
@@ -90,7 +90,7 @@ function wants(st: State, hh: Household, good: string) {
 // The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare
 // hours dig (a trip of peat brings ECON.woodPerTrip units), where its digging ground has the good (as last searched: the view reads
 // no new search; a ground not yet searched is taken to have it).
-const inReach = (hh: Household, f, good: string) =>
+const inReach = (hh: Household, f: Farmstead, good: string) =>
   !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt[good] >= 0;
 for (const good of DUG)
   Targets.made({
@@ -98,7 +98,7 @@ for (const good of DUG)
     unit: good === 'peat' ? 'unit' : 'load',
     whole: good !== 'peat',
     need: (st: State, hh: Household) => (good === 'peat' ? Infinity : DIG.stock),
-    most: (st: State, hh: Household, f: Farmstead, spare) =>
+    most: (st: State, hh: Household, f: Farmstead, spare: number) =>
       inReach(hh, f, good) ? Math.floor(spare / DIG.hours) * (good === 'peat' ? st.ECON.woodPerTrip : 1) : 0,
     held: (st: State, hh: Household) => hh[good] || 0,
   });

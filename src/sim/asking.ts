@@ -78,7 +78,7 @@ function staleWhy(st: State, o) {
 // The unmarried of 18 or more are read from the queue's part of each village within reach (askingIn; askWalk). `not`: one it may not ask
 // (who has just refused it); `only`: the one it wishes. 'made', or what stood in the way: 'nobody', or why the offer was refused.
 // The villages by land from v (ids), the nearest first, v itself first, the ties by id: [{w, h}].
-function villagesByReach(st: State, v) {
+function villagesByReach(st: State, v: number) {
   const out = [{ w: v, h: 0 }];
   for (let w = 0; w < st.villages.length; w++) {
     const h = w === v ? Infinity : hoursBetween(st, v, w);
@@ -95,7 +95,7 @@ VB.counter(
   'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
 );
 // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
-function askMatch(st: State, id: number, due, { not = null, only = null, among = null } = {}) {
+function askMatch(st: State, id: number, due: number, { not = null, only = null, among = null } = {}) {
   const p = st.pawns[id],
     v = settlementIdOf(st, p),
     man = p.sex === 'm';
@@ -166,7 +166,7 @@ function askMatch(st: State, id: number, due, { not = null, only = null, among =
 // Whether a woman's side asks a match now (VB-693; plan, section 4.1): one who holds a farm and speaks for herself asks as a man
 // does; another, asked by nobody, from the asking day of season ASK.womenFrom until the round is over.
 // `late`: as on the last asking day before the round, whatever the season (the round run at once: sim/round movingRound).
-function herSideAsks(st: State, id: number, late) {
+function herSideAsks(st: State, id: number, late: boolean) {
   if (matchByOf(st, st.pawns[id]) === 'couple') return true; // the couple: she asks as he does, from the first day (VB-826)
   if (holdingOf(st, id) !== null && spokesmanOf(st, id) === id) return true;
   const c = cal(st.t),

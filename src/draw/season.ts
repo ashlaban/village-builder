@@ -35,7 +35,7 @@ function calendarTint(t: number) {
 // before they fall; the look reads the band's state now (bandState) and this normal. A pure function of the latitude, kept a latitude.
 const AUTUMN = 2 * SEASON_DAYS,
   normals = new Map(); // lint-allow: derived from the latitude alone, as sim/climate's shifts; holds nothing of a run
-function normalOf(lat) {
+function normalOf(lat: number) {
   let n = normals.get(lat);
   if (!n) {
     const d = Climate.datesOf(lat, 0),

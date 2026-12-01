@@ -68,7 +68,7 @@ function* bakeChunk(w: World, P, l, cx, cy, img, look = null) {
     o = [0, 0],
     pr = new Float32Array(6);
   // the ice on water tile i by its row's look: a lake's from the frost, the sea's within reach of land where the sound shuts
-  const near = look && look.some((c) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
+  const near = look && look.some((c: number) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
   const iceOf = (i: number) => {
     const c = look[(i / COLS) | 0];
     return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);

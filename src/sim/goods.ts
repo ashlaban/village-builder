@@ -16,7 +16,7 @@ for (const c of CROP_LIST) {
   GOOD_CROP[GRAIN + '/' + c] = c;
 }
 const isGrain = (good: string) => good === GRAIN || GOOD_CROP[good] !== undefined;
-function grainGood(crop) {
+function grainGood(crop: string) {
   const g = CROP_GOOD[crop];
   if (!g) throw new Error(`stores: unknown crop ${crop}`);
   return g;
@@ -47,28 +47,28 @@ KEEPING.stake = Object.freeze({
   never:
     "a stake is grain promised a party and kept with its household's until the move (sim/settle), lost there as that is",
 });
-function keepingOf(id) {
+function keepingOf(id: string) {
   const k = KEEPING[id];
   if (!k) throw new Error('goods: no keeping for ' + id);
   return k;
 }
 // The daily shares of a good kept by tiers (its tiers' yearly shares as a day's), reckoned once for a walk over many days (sim/outlook).
-const daily = (share) => 1 - Math.pow(1 - share, 1 / YEAR_DAYS);
-const shares = (st: State, id) => keepingOf(id).tiers(st).map(daily);
+const daily = (share: number) => 1 - Math.pow(1 - share, 1 / YEAR_DAYS);
+const shares = (st: State, id: string) => keepingOf(id).tiers(st).map(daily);
 // The day's loss of `held` by tiers of `unit`, at the daily shares q (shares).
-const tierLoss = (held, unit, q) =>
+const tierLoss = (held: number, unit: number, q: number[]) =>
   Math.min(held, unit) * q[0] + Math.min(Math.max(0, held - unit), unit) * q[1] + Math.max(0, held - 2 * unit) * q[2];
 // The day's loss of `held` units of a good kept by tiers, `unit` held a tier (Infinity: all at the first). `flat`: a tier's index, when
 // the whole store keeps at that tier's rate (the village's store, ECON.villageStoreTier).
-function dayLoss(st: State, id, held, unit = Infinity, flat = -1) {
+function dayLoss(st: State, id: string, held: number, unit = Infinity, flat = -1) {
   if (!(held > 0)) return 0;
   if (flat >= 0) return held * daily(keepingOf(id).tiers(st)[flat]);
   return tierLoss(held, unit, shares(st, id));
 }
 // The days a good kept by date keeps (FOODS.keeps of a food): a lot put in at hour t spoils at t + keepsDays * DAY.
-const keepsDays = (id) => keepingOf(id).keepsDays;
+const keepsDays = (id: string) => keepingOf(id).keepsDays;
 // A good's perish, as the registry declares it: its keeping row (a good of no row does not perish in store).
-const perishOf = (id) => {
+const perishOf = (id: string) => {
   const k = KEEPING[id];
   if (!k || k.never) return null;
   return k.keepsDays ? { keepsDays: k.keepsDays } : { tiers: true };
@@ -113,7 +113,7 @@ function compileKinds(spec) {
     const props = table[kind],
       id = spec.id + '/' + kind,
       worth = Norms.norm('worth', id);
-    if (!props || !(worth > 0) || reads.some((p) => typeof props[p] !== 'number')) return null;
+    if (!props || !(worth > 0) || reads.some((p: string | number) => typeof props[p] !== 'number')) return null;
     const row = { id, good: spec.id, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
     for (const p of reads) row[p] = props[p];
     if (spec.graded) row.grades = gradeRows(spec, row);
@@ -130,7 +130,7 @@ function compileKinds(spec) {
 function gradeRows(spec, row) {
   const W = Workmanship.WORKMANSHIP,
     scaled = spec.graded.work || NO_KINDS;
-  if (scaled.some((p) => typeof row[p] !== 'number'))
+  if (scaled.some((p: string | number) => typeof row[p] !== 'number'))
     throw new Error('stores: graded good scales a property it does not read ' + spec.id);
   return Object.freeze(
     W.grades.map((_, g) => {
@@ -183,7 +183,7 @@ function declareGood(spec) {
         ? Object.freeze(
             spec.kinds
               .map((k, i: number) => [rows[k].worth, i, k])
-              .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+              .sort((a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1])
               .map((e) => e[2]),
           )
         : NO_KINDS,
@@ -217,7 +217,7 @@ function goodOf(id) {
 const goods = () => [...GOODS.values()];
 // The goods the fair trades (design.md, Quanta and worth). Wool and cheese are not goods yet (slice 6; yarn and cloth are, VB-362);
 // labour days are promises (slice 5).
-const food = (id, lump, source, keeping) => ({
+const food = (id: string, lump: string, source: string, keeping: boolean) => ({
   id,
   kind: id,
   class: 'food',

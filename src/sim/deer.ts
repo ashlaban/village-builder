@@ -36,7 +36,7 @@ M_sim_eventkinds.eventKinds('sim/deer', {
 //   since, read in closed form as logistic growth towards cap at DEER.growth a year (stock; Rules for cost, 3); cap DEER.perEdge a forest-edge tile;
 //   edges the region's forest-edge tiles in tile order, the year's (recounted at the year's first step, recount). Written here only.
 // A forest-edge tile: a wood tile with open land (not wood, not water) beside it.
-function edgeTile(w: World, i) {
+function edgeTile(w: World, i: number) {
   if (!wooded(w, i)) return false;
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
@@ -45,10 +45,10 @@ function edgeTile(w: World, i) {
   return false;
 }
 // A tile with a wood tile beside it.
-const byWood = (w: World, i) => anyNeighbour(w, i, (j) => wooded(w, j));
+const byWood = (w: World, i: number) => anyNeighbour(w, i, (j) => wooded(w, j));
 const today = (st: State) => Math.floor(st.t / DAY);
 // Region r's deer now: logistic growth from head towards cap since the day they were set, in years.
-function stock(st: State, r) {
+function stock(st: State, r: number) {
   const D = st.deer,
     K = D.cap[r],
     n0 = D.head[r];
@@ -56,7 +56,7 @@ function stock(st: State, r) {
   return K / (1 + (K / n0 - 1) * Math.exp((-DEER.growth * (today(st) - D.since[r])) / YEAR_DAYS));
 }
 // Region r's deer against its capacity, from 0 to 1: how often they are met, in a crop or on a hunt.
-function density(st: State, r) {
+function density(st: State, r: number) {
   const K = st.deer.cap[r];
   return K > 0 ? Math.min(1, stock(st, r) / K) : 0;
 }
@@ -158,7 +158,7 @@ function ruleFor(st: State, f: Farmstead) {
   }
   return 'landed';
 }
-function ground(st: State, house, hh: Household = null, f = null) {
+function ground(st: State, house: number, hh: Household = null, f = null) {
   const rule = hh && f ? ruleFor(st, f) : 'free',
     leave = rule === 'leave' && holdsLeave(st, st.villages[f.village], hh);
   if (rule === 'leave' && !leave) return -1;
@@ -180,7 +180,7 @@ function ground(st: State, house, hh: Household = null, f = null) {
 // A hunt at tile `site`, as its work ends (VB-1748: the game is made where the work is done): a kill with DEER.hunt.chance times the
 // region's deer against its capacity (none below DEER.hunt.least), `frac` of it for a hunt cut at that share of its hours; one deer
 // fewer. The kills, 0 or 1.
-function kill(st: State, site, frac = 1) {
+function kill(st: State, site: number, frac = 1) {
   const D = st.deer,
     r = st.w.region[site],
     s = stock(st, r);
@@ -222,7 +222,7 @@ const KIND = {
   spot: onTile('roaming'),
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
-  make: (st: State, a: Agent, j: Job, frac) => {
+  make: (st: State, a: Agent, j: Job, frac: number | undefined) => {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review

@@ -41,7 +41,7 @@ function oddsAt(s: number, g: number) {
   );
 }
 // The skill a pawn's odds are read at for a craft: its level now (sim/skills), moved by its hands trait.
-const skillFor = (st: State, id: number, craft) =>
+const skillFor = (st: State, id: number, craft: string) =>
   clamp01(Skills.level(st, id, craft) + WORKMANSHIP.hands * (Traits.of(st, id, 'hands') - 0.5));
 // The mean of a row by grade (WORKMANSHIP.life, .work, or custom's worth) over the odds at skill s, in closed form; allocates nothing.
 function meanAt(s, row) {

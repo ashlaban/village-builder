@@ -24,7 +24,7 @@ import { emit } from './events.ts';
 //   Written only by sim/plans (which hears the lower modules' changes by events: a step done, a right lost, a store short); read here.
 // The plans a holder has (an empty list for none; never written to).
 const NONE = [];
-function projectsOf(st: State, type, id: number) {
+function projectsOf(st: State, type: string, id: number) {
   const P = st.plans && st.plans.projects,
     list = P && P[type].get(id);
   return list || NONE;
@@ -46,7 +46,7 @@ const openOf = (st: State, id: number) => {
 };
 // The plan of the holder whose open step is of `kind`, at `place` unless place is undefined, or null: the plan a job belongs to (by its
 // kind and place). Allocates nothing.
-function planAt(st: State, type, id: number, kind: string, place) {
+function planAt(st: State, type: string, id: number, kind: string, place: number | undefined) {
   for (const plan of projectsOf(st, type, id)) {
     const s = plan.steps[plan.open];
     if (s && s.kind === kind && (place === undefined || s.place === place)) return plan;
@@ -116,7 +116,7 @@ function heldOff(st: State, id: number) {
 // dissolved, its head does not hold off projects, and it has no plan of that making under way. Neither a booth nor another project
 // stops it (Kim, 21 Nov 2026: small constructions are built beside any other). The one read of it for the head's yearly look (sim/aims,
 // VB-678), which then asks the making's own `want` (a cart, a boat, a tar pit). Allocates nothing.
-function mayBegin(st: State, hh: Household, what) {
+function mayBegin(st: State, hh: Household, what: string) {
   return !!hh && !hh.dissolved && !heldOff(st, hh.id) && !underWay(st, hh.id, what);
 }
 // The one way the job j of household hh's project step ends (VB-1408): when an open step of hh's project plans is still j's (its kind,
@@ -132,7 +132,7 @@ function stepEnds(st: State, j: Job, hh: Household, effect, ask = END) {
   return true;
 }
 // Whether household id has a plan of the making `what` under way (one of a making at a time, VB-1414). Allocates nothing.
-function underWay(st: State, id: number, what) {
+function underWay(st: State, id: number, what: string) {
   for (const plan of projectsOf(st, 'household', id)) if (plan.what === what) return true;
   return false;
 }

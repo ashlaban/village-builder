@@ -137,7 +137,7 @@ function addSettlement(st: State, v, culture, practice, tie) {
 // hours (VB-290: it was unweighted steps), from the table of walking hours (sim/routes), or TIE.sea times the hex steps over SPEED over
 // the sea or beyond walking reach (a sea crossing costs more). `updateTies(st)` sets every settlement's; `updateTie(st, sid, people)` one
 // settlement's (by id), from its living people (a village's meeting, VB-278), counting the near kin of each who live in the centre.
-function updateTie(st: State, sid, people) {
+function updateTie(st: State, sid: string | number, people: Pawn[]) {
   const env = st.cenv,
     s = env.settlements[sid],
     c = env.cultures[s.culture],
@@ -206,13 +206,14 @@ function deedNow(st: State, p: Pawn, kind) {
 }
 // A position held now (a farm, the office) is read at full; one held before as it fades from when it was last seen held. `stamp` (only
 // in refreshStanding, at every death, retirement and moving round) records that hour, and drops a term faded under `forget`.
-const holdsOffice = (st: State, p: Pawn, holder) => holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
-function position(st: State, p: Pawn, kind, now, full) {
+const holdsOffice = (st: State, p: Pawn, holder: boolean) =>
+  holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
+function position(st: State, p: Pawn, kind: string, now: boolean, full: number) {
   if (now) return full;
   const v = deedNow(st, p, kind);
   return v >= DEED.forget ? v : 0;
 }
-function mark(st: State, p: Pawn, kind, now, full) {
+function mark(st: State, p: Pawn, kind: string, now: boolean, full: number) {
   if (now) {
     if (!p.deeds) p.deeds = {};
     p.deeds[kind] = [full, st.t];
@@ -337,7 +338,7 @@ on('workDay', (st: State, e) => {
 // What household id owes and is owed (VB-320), in rations: loans, rent and the days of a debt (3 rations a day's work, the worth table's),
 // net (positive: owed to it); keep: what it pays the alderman's keep (negative; days owed, or its share of its surplus a year), or what its
 // own alderman is paid (positive); need: its members' rations for a year, at least 1.
-function debtOf(st: State, id) {
+function debtOf(st: State, id: number) {
   const Ob = M_sim_obligations,
     hh = st.households[id],
     P = { kind: 'household', id },
@@ -478,7 +479,7 @@ function refreshInterests(st: State, people = null) {
         if (hhA === p.household) dh.keep += vil.keep ? vil.keep.grain : 0;
         else dh.keep -= dh.need * OFFICE.keepShare; // a proxy: the surplus is help's, above this layer
       }
-      const lean = (dim, opt, w) => {
+      const lean = (dim: string, opt: string, w: number) => {
         const k = I[dim],
           o = O[k],
           j = Customs.optIndex(dim, opt);

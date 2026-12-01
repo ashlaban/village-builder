@@ -53,7 +53,7 @@ const WORKDAY = {
 // @notstock village.workday: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state pawn.workdays: {year (of cal), came (work days the pawn turned out to), missed (work days its household stayed away from, as its
 //   holder)}, absent before its first; read by sim/society's standing while year is this year.
-const VILLAGE = (v) => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
 // The work day of calendar date c: 'fence', 'commons', or null.
 function dayOf(c) {
   for (const [season, sday, what] of WORKDAY.days) if (c.season === season && c.sday === sday) return what;
@@ -94,7 +94,7 @@ function edgeOf(st: State, v: Village) {
   return best;
 }
 // The fence's stretches the day mends.
-const worn = (v) => v.fence.filter((s) => s.cond < WORKDAY.fenceBelow);
+const worn = (v: Village) => v.fence.filter((s) => s.cond < WORKDAY.fenceBelow);
 // Whether the work day of date c was called (callWorkday).
 const called = (v, c) => !!v.workday && v.workday.day === c.day;
 // The work day of village v called (sim/routines callWorkday): game day `day`, standing for the custom's day `of`.

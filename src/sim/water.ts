@@ -13,7 +13,7 @@ import { TERRAIN, slopeFactor, stepCost, through } from './walking.ts';
 // plotFetch, a plot's site in a village: VB-1596); and the day's fetch by the people it is for (dayFetch: the trips by hand and with a
 // cart and their hours), the one reckoning the panel, the well's test and the site search read (VB-1604)
 
-const yearOf = (t) => Math.floor(t / YEAR);
+const yearOf = (t: number) => Math.floor(t / YEAR);
 
 // @tunable WATER: the fetch (design.md, Water by the site; Proposed, Kim's starting values of 23 November). search: the hours one way
 // beyond which a farm has no water in reach; marshShy: a household draws at a marsh only when no good source lies within this much
@@ -31,7 +31,7 @@ const bare = (w, i) =>
 // of the bank's ground from the water; a step costs what sim/walking's stepCost does on bare ground (the mean of its two tiles, a closed
 // end as meadow, times the slope), at SPEED tiles of meadow an hour. Infinity on water and where no source can be walked to (an islet).
 // Wells and worn ways are not in it: it is what a pawn would guess from the land; a farm's real walk is its route's (VB-1582).
-function walks(w) {
+function walks(w: World) {
   const { N, nb } = w,
     walk = new Float32Array(N).fill(Infinity),
     done = new Uint8Array(N),
@@ -85,7 +85,7 @@ function layWalk(w: World) {
   if (!w.freshWalk && w.fresh) w.freshWalk = walks(w);
 }
 // ---- a farm's source (VB-1582; design.md, Water by the site, A farm's source) ----
-const running = (c) => c === FRESH.BROOK || c === FRESH.STREAM || c === FRESH.RIVER;
+const running = (c: number) => c === FRESH.BROOK || c === FRESH.STREAM || c === FRESH.RIVER;
 // What a household of the farm with its house on `house`, of village v, may draw standing on tile i, a code of FRESH or 0: at a well
 // that is its own (on its house's tile) or its village's (v.well, its tile), at running water on the water's own tile, at a lake from
 // its bank, at marsh on it or at its edge. Good water before marsh where a tile has both.
@@ -114,7 +114,7 @@ VB.counter(
 // WATER.search hours. Marsh is a last resort: the first marsh found is kept and the search goes on WATER.marshShy hours further for
 // good water. A river's tile away from its fords is walked to, never through, as a route's end is. The tiles settled are counted
 // (sourceSettled): tens beside water, hundreds inland.
-function source(w: World, house, v) {
+function source(w: World, house: number, v: Village | null) {
   const { N, nb } = w,
     g = new Float32Array(N).fill(Infinity),
     done = new Uint8Array(N),
@@ -163,15 +163,15 @@ function find(st: State, f: Farmstead) {
 const sourceOf = (st: State, f: Farmstead) => f.water || find(st, f);
 // ---- the day's fetch (VB-1604; design.md, Water by the site, The fetch grows with the household, The daily cost at a site) ----
 // The hours of one trip by hand to a source `walk` hours off: out with empty buckets, the drawing, home laden (TRAVEL.pace.back).
-const tripHours = (walk) => walk * (1 + 1 / TRAVEL.pace.back) + WATER.draw;
+const tripHours = (walk: number) => walk * (1 + 1 / TRAVEL.pace.back) + WATER.draw;
 // A cart's trip: the walk both ways at the pace of a cart of `kind` ('hand' or 'ox'), and the barrel's filling.
-const cartHours = (walk, kind) => (2 * walk) / TRAVEL.pace[kind] + WATER.fill;
+const cartHours = (walk: number, kind) => (2 * walk) / TRAVEL.pace[kind] + WATER.fill;
 // The day's fetch of `people` at a source `walk` hours off, with a cart of kind `cart` to take or none (null): {hand, cart, hours},
 // the trips by hand and with the cart and their hours together. The one reckoning (the panel, the well's test, the site search; and
 // the choice a trip makes, sim/chores, asks it of those still without water as the trip sets out): a trip by hand covers WATER.hand
 // people and a cart's barrel WATER.cart; trip by trip the cart goes for those still uncovered where they are more than one trip by
 // hand covers and it is the cheaper in hours than the trips by hand its barrel saves (Above the first). One trip at the least.
-function dayFetch(walk, people, cart = null) {
+function dayFetch(walk: number, people: number, cart = null) {
   const by = tripHours(walk),
     barrel = cart ? cartHours(walk, cart) : Infinity;
   let hand = 0,
@@ -221,16 +221,16 @@ function waterOf(st: State, f: Farmstead) {
 // cart (design.md, Carts, At the start).
 // The daily hours a well of its own would cost a house on tile i: the drawing at the door, and the digging at the middle of the
 // ground's band (the head's estimate: never the depth) spread over WELL.payYears; Infinity where no well can be dug.
-const ownWell = (w, i, people) =>
+const ownWell = (w: World, i, people: number) =>
   w.waterDepth[i] < NO_WELL
     ? dayFetch(0, people).hours + bandMid(band(w.waterDepth[i])) / (WELL.payYears * YEAR_DAYS)
     : Infinity;
 // The daily fetch of a house on tile i with no source and no well: as far as a farm searches, which no site is refused for.
-const noWater = (people) => dayFetch(WATER.search, people).hours;
+const noWater = (people: number) => dayFetch(WATER.search, people).hours;
 // The daily fetch in hours the site search weighs for `people` settling on tile i, in a village of their own: the least of the walk
 // to fresh water as the land shows it (w.freshWalk) and a well of the site's own. Array reads, nothing searched (a candidate of
 // sim/settle, at most a searching village's reach a round).
-const siteFetch = (w: World, i, people) =>
+const siteFetch = (w: World, i: number, people: number) =>
   Math.min(
     w.freshWalk[i] < WATER.search ? dayFetch(w.freshWalk[i], people).hours : Infinity,
     ownWell(w, i, people),
@@ -293,9 +293,9 @@ function plotFetch(w: World, v, tiles, people) {
 // has none nearer than other water), by one search outward from the site over the ground as it is walked now; well: {band, name,
 // range ([least, most] hours of digging), dig (the estimate, the band's middle), hours (a day, the digging spread over
 // WELL.payYears)}, null where none can be dug. An estimate, never the depth: the band is all a pawn knows before it digs.
-function siteWater(st: State, i, people = WATER.hand, v = joins(st, i)) {
+function siteWater(st: State, i: number, people = WATER.hand, v = joins(st, i)) {
   const w = st.w,
-    fetch = (walk) => dayFetch(walk, people).hours,
+    fetch = (walk: number) => dayFetch(walk, people).hours,
     opts = [];
   let walk = w.freshWalk[i] < WATER.search ? w.freshWalk[i] : Infinity,
     village = null;

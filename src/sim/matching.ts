@@ -32,8 +32,8 @@ import * as M_sim_tenancy from './tenancy.ts';
 const askerOf = (o) => (o.asker === 'woman' ? o.wants.woman : o.gives.man);
 const askedOf = (o) => (o.asker === 'woman' ? o.gives.man : o.wants.woman);
 // The open matches pawn id is asked by: up to ASK.held may stand at once (VB-823); and whether it asks in one itself
-const askedBy = (st: State, id) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
-const asksMatch = (st: State, id) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
+const askedBy = (st: State, id: number) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
+const asksMatch = (st: State, id: number) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
 
 const opinionOf = (st: State, a, b) => M_sim_offers.answerOpinion(st, a, b);
 
@@ -50,7 +50,7 @@ Rules.declare({ id: 'marriage.means', owner: 'sim/matching', combine: 'product',
 // rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would marry there (VB-637), whose stakes
 // (a servant's wages, shares paid out) come to the home with them and count as its food: the home holds 1.2 of 1.5 years, portions counted.
 const fig = (n: number) => (Math.round(Math.max(0, n) * 10) / 10).toString();
-function meansOf(st: State, h, ids = NONE) {
+function meansOf(st: State, h: number, ids = NONE) {
   const hh = st.households[h];
   let store = grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh),
     portion = 0;
@@ -87,7 +87,7 @@ const affinityOk = (st: State, a, b, opt = 'line') => {
 };
 // ---- a day's walk and the visit (VB-289; design.md, Between villages: The suitor's visit) ----
 // The year (floor(t / YEAR)) of the last moving round over by time t: this year's once its last day has ended, else last year's.
-const roundYear = (t) => {
+const roundYear = (t: number) => {
   const y = Math.floor(t / YEAR);
   return t >= y * YEAR + (2 * SEASON_DAYS + ASK.day + ASK.passes) * DAY ? y : y - 1;
 };
@@ -102,7 +102,7 @@ const metAt = (st: State, a, b) => {
   return !!x && !!y && x.host === y.host && cal(st.t).year - Math.min(x.year, y.year) <= MARRIAGE.gatheredYears;
 };
 // ... or the two were at one gathering within the last 3 years, which counts as the visit (VB-298; design.md, The gathering)
-const courts = (st: State, m, f, vm, vf) =>
+const courts = (st: State, m: Pawn, f: Pawn, vm: number, vf: number) =>
   vm === vf ||
   hoursBetween(st, vm, vf) <= TRAVEL.dayWalk ||
   visitOf(st, m) === vf ||
@@ -120,7 +120,7 @@ VB.counter(
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
 const gathers = (st: State, u, met) =>
   met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
-function poolFor(st: State, v) {
+function poolFor(st: State, v: number) {
   const out = [],
     n = st.villages.length,
     seen = new Set(),
@@ -161,7 +161,7 @@ function poolFor(st: State, v) {
 }
 // The villages' term of the score for two villages (ids): MARRIAGE.sameVillage within one, falling as exp(-hours / nearHours) with the
 // walking hours between their greens (the tie's own scale), 0 beyond reach or over the sea; one table read.
-const nearTerm = (st: State, a, b) =>
+const nearTerm = (st: State, a: number | null, b: number | null) =>
   a === null || b === null ? 0 : MARRIAGE.sameVillage * Math.exp(-hoursBetween(st, a, b) / MARRIAGE.nearHours);
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.
@@ -306,7 +306,7 @@ function matchRules(st: State) {
 // a household id). The round's rules: both alive, single, of age, fed, not retired, the man in no open offer and the woman asked by
 // fewer than ASK.held (VB-823); the woman's village within a day's walk of the man's, or visited (VB-288, VB-289); the kin degree the man's village's
 // custom allows; a home that affords it; and a score, with the noise at its mean, that reaches the lowest accepted score.
-function matchBar(st: State, a, b, rules = matchRules(st), occasion = 'round') {
+function matchBar(st: State, a: number, b, rules = matchRules(st), occasion = 'round') {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (!pa || !pb) return { why: 'there is no such pawn' };

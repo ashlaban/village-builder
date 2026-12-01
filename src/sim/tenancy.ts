@@ -25,8 +25,8 @@ M_sim_eventkinds.eventKinds('sim/tenancy', {
 const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
 // @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover (it ends
 //   at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
-const endOf = (st: State, key) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
-function setEnd(st: State, key, how) {
+const endOf = (st: State, key: number) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
+function setEnd(st: State, key: number, how: string | null) {
   if (how) (st.tenancyEnds || (st.tenancyEnds = new Map())).set(key, how);
   else if (st.tenancyEnds) st.tenancyEnds.delete(key);
 }
