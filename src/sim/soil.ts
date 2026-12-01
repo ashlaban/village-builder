@@ -1,5 +1,5 @@
 // @sys sim/soil [material]: a field's soil and tilth: worn by a crop, mended by manure, the heap's loads carted to the field that wants them (VB-137, VB-717,
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
 import { CROPS, SOIL, wetLoss } from './crops.ts';
@@ -12,19 +12,19 @@ import { isOpen } from './landyear.ts';
 // A harvest is multiplied by 1 + tilth ----
 const TILTH = { perLoad: 0.0011, years: 70, max: 0.4, surplus: 2 };
 // A reaped crop wears the field's soil.
-const wearSoil = (fd) => {
+const wearSoil = (fd: Field) => {
   const C = CROPS[fd.crop];
   fd.soil = C.gain ? Math.max(fd.soil, Math.min(SOIL.start, fd.soil + C.gain)) : Math.max(SOIL.floor, fd.soil - C.wear); // peas mend it (VB-349)
 };
 // A fallow year's rest mends the soil (VB-348): CROPS.fallow.mend times the field's mark, to at most SOIL.start (a field manured above
 // it keeps its soil). Credited on the year's last day (sim/fields' rest).
-const rested = (fd) => {
+const rested = (fd: Field) => {
   fd.soil = Math.max(fd.soil, Math.min(SOIL.start, fd.soil + CROPS.fallow.mend * fd.rest));
 };
 // The loads a field has taken this year beyond its soil's need (VB-718): read as 0 when the year is not this one, so nothing resets it.
 // @state farmstead.fields[].soil, farmstead.fields[].tilthAt, farmstead.fields[].surplusYear, farmstead.fields[].ditchAt: see farmstead.fields[].tilth
 // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
-const surplusOf = (st: State, fd) => (fd.surplusYear === Math.floor(st.t / YEAR) ? fd.surplus : 0);
+const surplusOf = (st: State, fd: Field) => (fd.surplusYear === Math.floor(st.t / YEAR) ? fd.surplus : 0);
 // In spring, while the heap holds a load, manure goes to the field with the poorest soil that is not yet sown: [field, loads, surplus] or null.
 // When no field wants dung for its soil, the heap's loads go for tilth to the field with the least, up to TILTH.surplus a field-year.
 function manureWanted(st: State, f, hh: Household, c) {
@@ -52,7 +52,7 @@ function manureWanted(st: State, f, hh: Household, c) {
   return low ? [low, Math.min(Math.floor(hh.manure + 1e-9), Math.floor(room + 1e-9)), true] : null;
 }
 // The manure is spread: each load the job carried raises the soil, as far as the heap still holds it; never below a fresh field's soil.
-function manureDone(st: State, fd, hh: Household, loads) {
+function manureDone(st: State, fd: Field, hh: Household, loads) {
   const n = Math.max(0, Math.min(loads, hh.manure));
   if (!(n > 0)) return; // an empty heap spreads nothing, and reads no tilth
   hh.manure -= n;
@@ -68,7 +68,7 @@ function manureDone(st: State, fd, hh: Household, loads) {
 VB.counter('tilthRead', "Reads of a field's tilth, at manuring and reaping only (sim/fields tilthOf, VB-717)");
 // @state farmstead.fields[].tilth: the field's tilth when last set (0 or more); tilthAt: the tick it was set; it fades as e^-(t/TILTH.years),
 //   read in closed form by tilthOf, and written only at manuring (VB-717). A field starts at 0 in every scenario.
-function tilthOf(st: State, fd) {
+function tilthOf(st: State, fd: Field) {
   VB.count.tilthRead++;
   return fd.tilth * Math.exp(-(st.t - fd.tilthAt) / (TILTH.years * YEAR));
 }
@@ -81,15 +81,16 @@ function tilthOf(st: State, fd) {
 const DITCH = { share: 0.75, years: 10, hours: 60 };
 // @state farmstead.fields[].ditch: the ditch's state when last dug (0 to 1, absent: none); ditchAt: the tick it was dug. It silts as
 //   e^-(t/DITCH.years), read in closed form by ditchOf; written only when ditching is done (ditchDug, VB-721).
-const ditchOf = (st: State, fd) => (fd.ditch ? fd.ditch * Math.exp(-(st.t - fd.ditchAt) / (DITCH.years * YEAR)) : 0);
+const ditchOf = (st: State, fd: Field) =>
+  fd.ditch ? fd.ditch * Math.exp(-(st.t - fd.ditchAt) / (DITCH.years * YEAR)) : 0;
 // The share of field fd's fertility its wetness leaves now: 1 on dry ground; on wet ground the loss less the share its ditch takes away.
 // Read at the standing crop (sim/fields) and the field's card. Allocates nothing.
-const wetFactor = (st: State, fd) => {
+const wetFactor = (st: State, fd: Field) => {
   const loss = wetLoss(st.w, fd.tile);
   return loss > 0 ? 1 - loss * (1 - DITCH.share * ditchOf(st, fd)) : 1;
 };
 // The ditches of field fd dug (sim/drain): as new, from now.
-function ditchDug(st: State, fd) {
+function ditchDug(st: State, fd: Field) {
   fd.ditch = 1;
   fd.ditchAt = st.t;
 }

@@ -1,5 +1,5 @@
 // @sys sim/outlook [agency]: the supply outlook (VB-666): how long a household's food, fuel and hay last, on one scale (seasons of need) over the
-import type { Household, State } from '../types.ts';
+import type { Field, Household, State } from '../types.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -197,7 +197,7 @@ const farmOf = (st, hh) => {
 // from its present course (VB-350). A crop standing is in at its sowing day and the crop's days to ripe; stooks are in today; a course to
 // be sown is sown on the first day of its crop's next window from the day the course before it ends (today, inside it); a fallow course
 // ends on the autumn's first day after a summer it stood (sim/fields). `first`: the present course's crop.
-function cropDays(fd, c, end, fn) {
+function cropDays(fd: Field, c, end, fn) {
   if (isResting(fd)) return;
   const R = ROTATIONS[fd.rotation] ? ROTATIONS[fd.rotation].courses : [fd.crop],
     y0 = c.day - c.doy,
@@ -251,7 +251,7 @@ function food(st, hh, f, c, F, end, less = 0, dz = null) {
   if (f) {
     const per = seedPer(st, hh),
       days = frostDays(st, c),
-      stooks = (fd) => (fd.held || 0) - lossOver(fd.held || 0, days); // less what the frost's days wear of them (VB-2001)
+      stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, days); // less what the frost's days wear of them (VB-2001)
     for (const fd of f.fields)
       cropDays(fd, c, end, (day, k, first) => {
         const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * CROPS[k].yield,

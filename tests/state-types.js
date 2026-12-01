@@ -41,6 +41,12 @@ for (const sc of ['founders', 'heirs']) {
           look(name, o);
           records++;
         }
+    for (const f of st.farmsteads)
+      if (f) {
+        for (const fd of f.fields) look('Field', fd);
+        for (const m of f.meadows) look('Meadow', m);
+      }
+    for (const v of st.villages) for (const fd of v.commonFields || []) look('Field', fd);
     for (const j of st.jobs.values()) look('Job', j);
     Sim.advance(st, 24);
   }

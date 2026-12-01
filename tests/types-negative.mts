@@ -33,3 +33,12 @@ export function commands(st: State, pawn: Pawn): void {
   // @ts-expect-error there is no source 'plan'
   issue(st, { actor: pawn.id, verb: 'work', target: 'k', source: 'plan' });
 }
+
+// A field's stage is one of the land year's (sim/fields, sim/landyear), and its keys are declared
+export function fields(farm: Farmstead): number {
+  const fd = farm.fields[0];
+  // @ts-expect-error there is no stage 'plowd'
+  fd.stage = 'plowd';
+  // @ts-expect-error a field's sheaves are `held`
+  return fd.sheaves;
+}

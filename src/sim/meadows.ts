@@ -1,5 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
-import type { Household, State, World } from '../types.ts';
+import type { Field, Household, State, World } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -90,7 +90,7 @@ const meadowBar = (st, t, free, built, may) =>
 function chooseMeadow(st: State, f, free = (t) => freeFor(st, t, f.village), built = builtTiles(st)) {
   const w = st.w,
     own = new Set(f.meadows.map((m) => m.tile)),
-    fields = new Set(f.fields.map((fd) => fd.tile));
+    fields = new Set(f.fields.map((fd: Field) => fd.tile));
   const may = farmedLand(w, st.villages, st.villages[f.village], f.house, st);
   let best = -1,
     bs = -Infinity;

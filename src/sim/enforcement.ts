@@ -1,5 +1,5 @@
 // @sys sim/enforcement [agency]: a loan defaulted ends somewhere (VB-315; design.md, Loans, obligations and cases: Pressing; Cases at the
-import type { State } from '../types.ts';
+import type { Field, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce, IDX, OFF } from './customs.ts';
@@ -308,7 +308,7 @@ function fieldToTake(st: State, o) {
     farm = st.titles && st.titles.get(f.house);
   if (farm && !sameParty(farm.owner, o.debtor)) return null;
   const pool = f.fields.filter(
-    (fd) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
+    (fd: Field) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
   );
   if (!pool.length) return null;
   pool.sort((a, b) => a.soil - b.soil || a.id - b.id);

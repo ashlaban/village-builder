@@ -1,5 +1,5 @@
 // @sys sim/paths [kernel]: worn paths: each crossing of a tile counts, the count halves each game year, and its stage (trodden, path, lane) shows
-import type { State, World } from '../types.ts';
+import type { Field, State, World } from '../types.ts';
 import { SEASON_DAYS } from './rules.ts';
 import { PATHS, recost } from './walking.ts';
 import { findRoute, costChanged } from './routes.ts';
@@ -86,7 +86,7 @@ function wearIn(w: World, villages, farmsteads, years) {
       };
     for (const fm of farmsteads) {
       const v = villages[fm.village],
-        trips = fm.fields.map((fd) => [fd.tile, T.field]);
+        trips = fm.fields.map((fd: Field) => [fd.tile, T.field]);
       if (v.well !== null) trips.push([v.well, T.water + T.stroll]);
       if (v.wood.length) trips.push([v.wood[(season + fm.id) % v.wood.length], T.wood]); // a tile of the village's wood (VB-326)
       for (const [to, n] of trips) {
