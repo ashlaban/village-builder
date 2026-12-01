@@ -1,6 +1,6 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
 import type { Goal } from './methods.ts';
-import type { State, Agent, Village } from '../types.ts';
+import type { State, Agent, Village, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
@@ -130,8 +130,9 @@ function greenProject(st: State, v: Village) {
 // The loads of stone the well's step takes (a step of a save before VB-1584 has none named: the six a well took then).
 const stoneOf = (s) => s.stone ?? 6;
 // The plan made: its tile is the village's and in use from now, and the village's log tells it.
-function laidOut(st: State, v: Village, plan) {
+function laidOut(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
+  if (t === undefined) throw new Error(`village ${v.id}'s green is laid out with no tile`);
   setOwner(st, t, VILLAGE(v));
   st.used.add(t);
   st.visualDirty = true;

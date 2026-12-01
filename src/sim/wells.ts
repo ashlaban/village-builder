@@ -1,6 +1,6 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
 import type { Cal } from './rules.ts';
-import type { Household, State, Job, Agent, Farmstead, Village } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan } from '../types.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, SEASON_DAYS } from './rules.ts';
@@ -132,11 +132,13 @@ on('planReviewed', (st: State, d) => {
 });
 // Water is struck and the well lined: the lining takes the stone its depth asks, of what was set aside (the rest stays on the heap);
 // the well is a source on the map, on the house's tile, and the farm finds its source again.
-function struck(st: State, j: Job, hh: Household, plan, s) {
+function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s) {
   const f = j.farm,
     depth = st.w.waterDepth[s.place];
   // the depth met: what the lining takes of the stone set aside, which sim/projectplans spends as the step ends
-  plan.steps[plan.open].spends.stone = Math.min(s.spends.stone, wellStone(depth)); // lint-allow: owner the step's own module names its spend
+  const spends = plan.steps[plan.open].spends;
+  if (!spends) throw new Error(`well plan ${plan.id}'s lining step spends nothing`);
+  spends.stone = Math.min(s.spends.stone, wellStone(depth)); // lint-allow: owner the step's own module names its spend
   const site = !!f.wellMeant;
   delete f.wellMeant; // the well its site was chosen for is dug
   wellDug(st, s.place, null, f);

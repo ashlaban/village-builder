@@ -97,7 +97,13 @@ function courseFor(st: State, others, hh: Household) {
 // By the head's foresight (VB-351; `head` {skill, pawn}, sim/plans' headSkill; null: an ordinary head): a poor head keeps the rotation it
 // took over; an ordinary one takes the village's usual one; a good one holding seed of a crop besides barley chooses its own at the
 // year's turn (bestRotation). Each falls back when short of a crop's seed at its sowing.
-function rotationChoice(st: State, f: Farmstead, hh: Household, c: Cal, head = null) {
+function rotationChoice(
+  st: State,
+  f: Farmstead,
+  hh: Household,
+  c: Cal,
+  head: { skill: number; pawn: number } | null = null,
+) {
   if (!f.fields.length || f.rotationBy === hh.id) return null;
   const from = f.fields[0].rotation,
     v = f.village === null ? null : st.villages[f.village],

@@ -1,5 +1,5 @@
 // @sys sim/seasonal [agency]: a household's seasonal plan and its targets (design.md section 7, How a holder chooses: the year, foresight; VB-252,
-import type { Household, State } from '../types.ts';
+import type { Household, State, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -166,7 +166,7 @@ const routinesOf = (plan) => plan.season.slice(targetsEnd(plan.season)).map((s) 
 // The household's season steps for the season of c, from its culture's template, its targets copied from it; from then on the review
 // reads the plan, never the template, so a later change to one household's plan touches no other. The last season's steps are folded:
 // their fields' and made goods' targets carried into the new ones.
-function seasonal(st: State, plan, c: Cal) {
+function seasonal(st: State, plan: HouseholdPlan, c: Cal) {
   const id = plan.holder.id,
     T = templateOf(st, cultureOf(st, st.households[id]), c),
     F = targetOf(plan, 'fields'),
@@ -211,7 +211,7 @@ const HORIZON = Object.freeze([0.33, 0.67]),
   ORDER_LEAST = 0.1,
   UNBIASED = Object.freeze({ wood: 1, hay: 1, seed: 1, fields: 1, hours: 1 });
 // The household's plan has a new head (its making, a succession): its record and bias, drawn now from the stream `traits`.
-function newHead(st: State, plan) {
+function newHead(st: State, plan: HouseholdPlan) {
   if (st.rng.seed) return; // while a scenario is seeded (its one stream): startHeads draws them once the streams are split
   const id = st.households[plan.holder.id].holder;
   if (id === null || id === undefined) {
@@ -227,7 +227,7 @@ function newHead(st: State, plan) {
 // projection, and the fields it wants, so that none waits for the next season or review. The season's steps themselves are kept: the
 // order of its routines (the template's, or one set by the player or the old head) and their making day stand to the season's end, as
 // a target the head chose does (plan.chosen), since a succession changes who plans, not what the season's work was set to be.
-function retarget(st: State, plan) {
+function retarget(st: State, plan: HouseholdPlan) {
   const hh = st.households[plan.holder.id],
     c = cal(st.t);
   if (!plan.season) {
@@ -272,7 +272,7 @@ const daysAhead = (c: Cal, hz: number) => (hz ? SEASON_DAYS - c.sday + (hz - 1) 
 // till. The review reads them from the plan from then on (VB-252); only what it projects ahead (project, below) is added at each review.
 // The woodpile's are a cottage's times the house's own fire (sim/house fireOf: a timber house burns less, so its household cuts less;
 // VB-1669).
-function biased(st: State, plan, T) {
+function biased(st: State, plan: HouseholdPlan, T) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     S = targetOf(plan, 'seed'),
@@ -311,7 +311,7 @@ function burnAhead(st: State, c: Cal, hz: number, fire: number) {
 // sowing is the first), so the horizon does not move it; only the bias does. A few multiplications and a walk over the horizon's days;
 // draws nothing. (VB-485 had put the horizon in place of the template's look-ahead; withdrawn by the orchestrator, 16 Nov, as against
 // the Decided mechanism: backlog/VB-485.md.)
-function project(st: State, plan, c: Cal) {
+function project(st: State, plan: HouseholdPlan, c: Cal) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead,
@@ -335,9 +335,9 @@ function project(st: State, plan, c: Cal) {
 // The head's bias on the fields its household's food asks (sim/fields' fieldsWanted applies it to the sown fields, whole, before the
 // hands cap them and the fallow ones go on top: VB-485, so that a hands-limited household's head is not cut by a low bias more often
 // than it is raised by a high one; VB-350).
-const headBias = (plan) => (plan.head ? plan.head.bias.fields : 1);
+const headBias = (plan: HouseholdPlan) => (plan.head ? plan.head.bias.fields : 1);
 // The head's targets over the plan's (at its making each season, at each review and when one is set): the woodpile's goal in every season.
-function chosenTargets(plan) {
+function chosenTargets(plan: HouseholdPlan) {
   const C = plan.chosen;
   if (!C) return;
   const W = targetOf(plan, 'wood'),
@@ -377,7 +377,7 @@ function goodTargets(st: State, plan, hh: Household) {
   }
 }
 // A household's targets at its plan's making: its head, its season's steps and the fields it wants.
-function begin(st: State, plan, hh: Household) {
+function begin(st: State, plan: HouseholdPlan, hh: Household) {
   plan.season = null;
   if (plan.head === undefined) newHead(st, plan);
   seasonal(st, plan, cal(st.t));
@@ -403,7 +403,7 @@ function reviewTargets(st: State, plan, hh: Household, c: Cal) {
 // off the level of this season's fields and made goods once they are written of today's values (so it is never taken twice), at
 // least 0 and whole where the store is counted whole (a field, a whole good); none on a target the head chose (plan.chosen). The seed,
 // the woodpile and the hay are never lowered (sim/levies).
-function lowerTargets(plan, c: Cal) {
+function lowerTargets(plan: HouseholdPlan, c: Cal) {
   const L = plan.fit && plan.fit.at === seasonKey(c) ? plan.fit.lowered : null;
   if (!L) return;
   const C = plan.chosen;

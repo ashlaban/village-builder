@@ -1,5 +1,5 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
-import type { Household, State, Farmstead, Plans, HouseholdPlan, VillagePlan } from '../types.ts';
+import type { Household, State, Farmstead, Plans, HouseholdPlan, VillagePlan, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
@@ -74,7 +74,7 @@ const { targetOf } = Steps;
 const mapOf = (st: State, type: string) => (type === 'household' ? st.plans.households : st.plans.villages);
 // A household's targets, seasonal plan, tiles, cull record and reservation of seed, at its plan's making and at the load of a save
 // without them.
-function household(st: State, plan) {
+function household(st: State, plan: HouseholdPlan) {
   const hh = st.households[plan.holder.id];
   begin(st, plan, hh);
   plan.tiles = { field: -1, meadow: -1 };
@@ -240,7 +240,7 @@ function landStep(st: State, plan, f: Farmstead, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st: State, plan, f: Farmstead, hh: Household, what: string, built) {
+function landBy(st: State, plan: HouseholdPlan, f: Farmstead, hh: Household, what: string, built) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
@@ -273,12 +273,12 @@ function targetWhy(st: State, id: number, store, n: number) {
   const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.MADE.get(store).whole);
   return whole && !Number.isInteger(n) ? `${store} must be a whole number` : null;
 }
-const choices = (plan) =>
+const choices = (plan: HouseholdPlan) =>
   plan.chosen || (plan.chosen = { hay: null, fields: null, wood: null, cow: null, project: null });
 // The target of `store` becomes n (null: the template's and the holder's rule's again, from the next season's plan or review; a made
 // good's at once).
 function setTarget(st: State, id: number, store, n: number) {
-  const plan = st.plans.households.get(id),
+  const plan = Steps.householdPlan(st, id),
     C = choices(plan);
   if (Targets.isMade(store)) {
     (C.goods || (C.goods = {}))[store] = n;
@@ -305,7 +305,7 @@ function orderWhy(st: State, id: number, steps) {
 }
 // The head holds off projects (on true) or lets its rule take them again (false).
 function holdProject(st: State, id: number, on: boolean) {
-  choices(st.plans.households.get(id)).project = on ? 'none' : null;
+  choices(Steps.householdPlan(st, id)).project = on ? 'none' : null;
 }
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
 // the tile, and the tile's check (fieldWhy, meadowWhy: claims, reach, the farm's block). For every head, beside any other project
@@ -331,9 +331,9 @@ function beginLand(st: State, hh: Household, what: string, tile: number) {
 }
 // The household's project under way given up by its head, and told; the stake it worked under is dropped with it (sim/claims: a stake
 // is its household's project, sim/stakes), and the ground stays as the work left it.
-function giveUp(st: State, hh: Household, plan) {
+function giveUp(st: State, hh: Household, plan: ProjectPlan) {
   const [text, at] = dropWords(st, plan, 'its head chose to');
-  for (const s of plan.steps) if (s.stake) M_sim_claims.dropClaim(st, s.place, plan.holder);
+  for (const s of plan.steps) if (s.stake && s.place !== undefined) M_sim_claims.dropClaim(st, s.place, plan.holder);
   dropProject(st, plan, text, at);
 }
 // What the head may choose, for the page (VB-256): the targets now (the head's, by its foresight and bias: VB-254), the custom's (its

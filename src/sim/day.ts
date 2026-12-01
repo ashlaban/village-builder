@@ -1,5 +1,5 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
-import type { Agent, CommandOf, Household, Job, Pawn, State, Offer } from '../types.ts';
+import type { Agent, CommandOf, Household, Job, Pawn, State, Offer, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, cal } from './rules.ts';
@@ -191,7 +191,7 @@ VB.counter(
 // demand is an offer to the member on the basis `demand`, which it answers by its judgement (sim/levies complies); a yes puts the task
 // into its list among its tasks given hands, with those hours. A head with no levied member demands nothing; a head on its own
 // commands is asked instead (the decision point `demand`, sim/points): the tasks still at risk are kept on the day (day.risk).
-function demandAtRisk(st: State, hh: Household, H, pairs, ctx, c: Cal, plan) {
+function demandAtRisk(st: State, hh: Household, H, pairs, ctx, c: Cal, plan: HouseholdPlan) {
   const day = plan.day;
   if (hh.holder === null || !ctx.est.size) return;
   const risk = atRisk(st, hh, ctx, c);
@@ -389,7 +389,7 @@ VB.counter(
 // window that no member holds goes to the member the day standing put first for it, the one whose list gives a task of the type's kinds
 // earliest (the lower id on a tie), given hands or at its head; none where the day gives no such task. [[type, pawn id]], in the order
 // of the types; a pass over the members' lists.
-function dutiesToGive(st: State, hh: Household, plan) {
+function dutiesToGive(st: State, hh: Household, plan: HouseholdPlan) {
   const day = plan && plan.day;
   if (!day || !day.lists || hh.farmstead === null) return [];
   const best = new Map(); // type -> [position, pawn id]

@@ -1,6 +1,6 @@
 // @sys sim/trails [material]: blazing a trail (VB-447): the verb blaze, its route through the wood and its plan of a job a wooded tile, worked by the
 import type { JobKind, Post } from './kinds.ts';
-import type { State } from '../types.ts';
+import type { State, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -83,7 +83,7 @@ register('blaze', {
 // The trails' work, asked once for the island (Rules for cost, 1: the live plans only): for each, its open tile, owned by the blazer's
 // household. A trail whose blazer has died or has no farm to go out from is given up (nothing is left: the tiles blazed are paths).
 function trailWork(st: State, holder, at, c: Cal, post: Post) {
-  trailsEach(st, (plan) => {
+  trailsEach(st, (plan: ProjectPlan) => {
     const p = st.pawns[plan.holder.id],
       hh = p.household === null ? null : st.households[p.household];
     if (p.died !== null || !hh || hh.dissolved || hh.farmstead === null) {
@@ -91,6 +91,7 @@ function trailWork(st: State, holder, at, c: Cal, post: Post) {
       return;
     }
     const s = plan.steps[plan.open];
+    if (s.place === undefined) throw new Error(`trail plan ${plan.id}'s step has no tile`);
     post(`blaze:p${p.id}`, s.place, { trailOf: p.id, hours: s.hours }, 'blaze', { type: 'household', id: hh.id });
   });
 }
