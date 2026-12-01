@@ -1,5 +1,5 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
-import type { State, Household } from '../types.ts';
+import type { State, Household, Job } from '../types.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.ts';
@@ -77,7 +77,7 @@ function work(view, p, c, out) {
     ],
     seen = new Set(),
     list = [];
-  const add = (key, kind, owner, j, site) => {
+  const add = (key, kind, owner, j: Job, site) => {
     const basis = seen.has(key) ? null : eligible(view, j || { owner }, p);
     if (!basis) return;
     seen.add(key);

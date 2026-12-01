@@ -1,5 +1,5 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
-import type { Field, Household, State } from '../types.ts';
+import type { Field, Household, State, Job } from '../types.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -407,7 +407,7 @@ const spareDays = (st: State, hh: Household) => {
 // The urgency of the work that brings food in (fishing, gathering, hunting): fishCalm while spare food covers fishCalmDays of need or
 // more, rising in a line to fishLean at none; and under needDays, the household's need, rising in a line to `need` at none (VB-1549),
 // whichever is higher. A line in the days of food, so no threshold to hold with hysteresis.
-const spareUrgency = (st: State, j, U) => {
+const spareUrgency = (st: State, j: Job, U) => {
   const d = spareDays(st, st.households[j.farm.household]),
     lean = d >= U.fishCalmDays ? U.fishCalm : U.fishLean - ((U.fishLean - U.fishCalm) * d) / U.fishCalmDays;
   return d >= U.needDays ? lean : Math.max(lean, U.need * (1 - d / U.needDays));

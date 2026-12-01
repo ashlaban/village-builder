@@ -1,5 +1,5 @@
 // @sys sim: the public Sim object, joined from what each sim/* module gives the page, and what it composes itself
-import type { State, Household } from './types.ts';
+import type { State, Household, Job } from './types.ts';
 import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
@@ -206,7 +206,7 @@ const opportunities = (st: State, id, near = null) => forPawn(st, actorView(st, 
 // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
 // opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
 
-const why = (st: State, j) => Steps.chain(actorView(st), j);
+const why = (st: State, j: Job) => Steps.chain(actorView(st), j);
 function plans(st: State, body) {
   const view = actorView(st),
     r = Steps.recordOf(view, body);

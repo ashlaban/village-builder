@@ -1,5 +1,5 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -53,7 +53,7 @@ function practice(st: State, hh: Household) {
 }
 // Pawn p's rank of spinning and weaving (sim/fit prioOf reads a kind's `rank`): by its role, its sex and the practice; a holder standing
 // in for an absent mistress (`stand`, sim/roles STAND) takes her rank (VB-1545).
-function rank(st: State, p, j, stand) {
+function rank(st: State, p, j: Job, stand) {
   if (p.role === 'child') return 0;
   const own = p.sex === 'f' ? SPINNERS.women[p.role] || 0 : 0,
     hh = p.household === null ? null : st.households[p.household],
@@ -113,7 +113,7 @@ function seedFleeces(st: State) {
   }
   st.t = now;
 }
-function loomBuilt(st: State, j, hh: Household) {
+function loomBuilt(st: State, j: Job, hh: Household) {
   const f = st.farmsteads[hh.farmstead];
   hh.loom = { built: st.t };
   log(st, `${f.name} has built a loom.`, { kind: 'loomBuilt', ...atFarm(f) });
@@ -140,10 +140,10 @@ const KINDS = {
     spot: onTile('spinning'),
     urgency: () => TEXTILE.urgency,
     // the hours spun are practice at the craft for each holder minding it (a background task's hands are reckoned once, sim/work)
-    worked: (st: State, j, dt) => {
+    worked: (st: State, j: Job, dt) => {
       for (const id of j.claims) Skills.practise(st, id, 'spinning', dt * TEXTILE.rate);
     },
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       spun(st, hh);
     },
     // while the household holds a fleece and fewer skeins than its stock
@@ -167,7 +167,7 @@ const KINDS = {
     rank,
     spot: onTile('loom'),
     urgency: () => TEXTILE.urgency,
-    done: (st: State, j, hh: Household, c, maker) => {
+    done: (st: State, j: Job, hh: Household, c, maker) => {
       woven(st, hh, maker);
     },
     // while the household has its loom and the skeins of a length
@@ -190,7 +190,7 @@ const KINDS = {
     craft: 'building',
     project: true,
     spot: onTile('loom'),
-    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, loomBuilt),
+    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, loomBuilt),
   },
 };
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)

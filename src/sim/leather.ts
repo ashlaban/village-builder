@@ -1,5 +1,5 @@
 // @sys sim/leather [material]: leather, a first version (VB-911): a household's shoes, worn by its walkers day by day, and its team's harness, worn by
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
@@ -149,7 +149,7 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('cobbling'),
     urgency: () => LEATHER.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       cobbled(st, hh);
     },
     // while the household holds a hide and fewer shoes than its target: in winter, or in any season when they are nearly worn out
@@ -172,7 +172,7 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('harness'),
     urgency: () => LEATHER.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       harnessed(st, hh);
     },
     // while the household keeps a team, its harness is worn and it holds a hide: in winter, or in any season when nearly worn out

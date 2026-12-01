@@ -1,5 +1,5 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
-import type { State, Household } from '../types.ts';
+import type { State, Household, Job } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
@@ -221,7 +221,7 @@ function bestSites(st: State, v, use, cands, n) {
     const block = placeFields(w, use.taken, t, SETTLE.fields, use.near, null, true);
     if (!block) continue;
     // room besides the block for meadow and pasture, away from other farms (VB-154)
-    const taken = (j) => j === t || block.includes(j) || use.taken.has(j) || use.near.has(j);
+    const taken = (j: Job) => j === t || block.includes(j) || use.taken.has(j) || use.near.has(j);
     if (roomAt(st, t, taken, null, true) < FIELDS.room) continue;
     const fert = block.reduce((a, k) => a + clearedFertility(w, k), 0),
       s = s0 + SETTLE.fieldWeight * fert;

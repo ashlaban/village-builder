@@ -1,5 +1,5 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
-import type { Household, State, World } from '../types.ts';
+import type { Household, State, World, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
@@ -108,7 +108,7 @@ VB.counter(
 //   kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f) {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, (j) => passable(w, j)),
+    { dist } = bfs(w, f.house, DIG.reach, (j: Job) => passable(w, j)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS) };
   VB.count.digGround += dist.size;
   for (const good of DUG) at[good] = -1;
@@ -156,7 +156,7 @@ const KIND = {
   type: 'upkeep',
   spot: onTile('pit'),
   // peat weighs the pile's shortfall of its goal, as the firewood does, but never less than the upkeep's
-  urgency: (st: State, j) => {
+  urgency: (st: State, j: Job) => {
     if (j.good !== 'peat') return DIG.urgency;
     const hh = st.households[j.farm.household],
       goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
@@ -165,7 +165,7 @@ const KIND = {
   },
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
   // meanwhile, or the stock is full); a trip of peat brings ECON.woodPerTrip units, as a firewood trip does
-  make: (st: State, a, j, frac, hh: Household) => {
+  make: (st: State, a, j: Job, frac, hh: Household) => {
     a.load = wants(st, hh, j.good) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
@@ -179,7 +179,7 @@ M_sim_methods.trip(KIND, 'earth', {
   look: 'basket',
   words: 'Carrying the load home',
   // home with the basket: its load into the store
-  deliver: (st: State, j, hh: Household, f, a) => {
+  deliver: (st: State, j: Job, hh: Household, f, a) => {
     if (a.load > 0) Stores.dug(st, hh, j.good, a.load);
   },
 });

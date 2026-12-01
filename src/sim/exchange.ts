@@ -1,5 +1,5 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -537,7 +537,7 @@ function startInLife(st: State, to, from) {
 }
 // The animal is home: taken from the giver's herd into the household's (sim/herds; with hay above the giver's winter need), its worth
 // booked as goodwill in a deal, the want met. The giver that can no longer spare it leaves the want open.
-function ledHome(st: State, j, hh: Household) {
+function ledHome(st: State, j: Job, hh: Household) {
   const w = wantOf(st, hh);
   if (!w || w.from !== j.from) return;
   const from = st.households[w.from],
@@ -588,7 +588,7 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the giver's byre door
-  urgency: (st: State, j, c, U) => U.other,
+  urgency: (st: State, j: Job, c, U) => U.other,
   available: (st: State, hh: Household, f, c, post) => {
     const w = wantOf(st, hh);
     if (!w || w.from === null || stalled(c)) return;
@@ -600,11 +600,11 @@ const KIND = {
 M_sim_methods.carry(KIND, 'lead', {
   look: 'cow',
   words: 'Leading the cow home',
-  deliver: (st: State, j, hh: Household) => ledHome(st, j, hh), // left at the door (VB-1748): the animal led is paid at the door, not a load made
+  deliver: (st: State, j: Job, hh: Household) => ledHome(st, j, hh), // left at the door (VB-1748): the animal led is paid at the door, not a load made
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j, g, at, a) => {
+  run: (st: State, j: Job, g, at, a) => {
     a.load = 1;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

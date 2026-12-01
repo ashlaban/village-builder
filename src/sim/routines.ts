@@ -1,5 +1,5 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -125,7 +125,7 @@ function setRoutines(st: State, vid, list, by) {
 // The year step of routine k in a village's plan, or null (a routine's levy's `why`, VB-1768).
 const stepOf = (plan, k) => (plan.year || []).find((s) => s.what.kinds && s.what.routine === k) || null;
 // Whose tasks are routine R's: the village's of its kinds, or on its common fields.
-const owns = (R, j) => (R.common ? !!j.common : R.kinds.includes(j.kind));
+const owns = (R, j: Job) => (R.common ? !!j.common : R.kinds.includes(j.kind));
 // Does the village's plan ask kind k this year: is it a kind of one of its routines. Allocates nothing.
 function routineAsks(plan, k) {
   const list = plan.routines;

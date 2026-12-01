@@ -1,5 +1,5 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { rockKey } from '../world/geology.ts';
@@ -139,7 +139,7 @@ const KINDS = {
     craft: 'milling', // VB-360
     spot: onTile('quern'),
     urgency: () => QUERN.urgency.grind,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       ground(st, hh);
     },
     // while the household has a working quern and no mill in reach, grain above its seed reserve and too little flour; on granite the
@@ -166,7 +166,7 @@ const KINDS = {
     craft: 'stonework', // VB-360
     spot: onTile('quernHewing'),
     urgency: () => QUERN.urgency.hew,
-    done: (st: State, j, hh: Household, c, by) => {
+    done: (st: State, j: Job, hh: Household, c, by) => {
       hewn(st, hh, by);
     },
     // while a new quern is wanted and the heap holds a load it can be hewn of: in winter, or at once with none working

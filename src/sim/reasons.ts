@@ -1,5 +1,5 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD } from './roles.ts';
 import { targetOf, chain, stepOfKey } from './steps.ts';
@@ -31,13 +31,13 @@ const ord = (i) => ORD[i] || `${i + 1}th`,
 const planOf = (st: State, hid) => (hid === null || hid === undefined ? null : st.plans.households.get(hid) || null);
 // The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
 // windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
-function windowLeft(st: State, j, c) {
+function windowLeft(st: State, j: Job, c) {
   const end = windowEnd(st, j, c);
   return end === null ? null : end - doyOf(c);
 }
 // What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
 // a kind that falls due each day (`window`). Read from the kind's record and the head's own figures.
-function cause(st: State, j, c) {
+function cause(st: State, j: Job, c) {
   const K = KINDS[j.kind];
   if (K.late) return 'to be done before the day is out';
   const left = windowLeft(st, j, c);
@@ -182,7 +182,7 @@ function reasonOf(st: State, id) {
 }
 // The plan's step behind task j, in a few words, when nothing presses (VB-1752; design.md, Reasons shown: the chain of steps): the
 // project it is a step of, or its season's routine; null for a task no step opened.
-function planned(st: State, j) {
+function planned(st: State, j: Job) {
   const C = chain(st, j),
     top = C.length ? C[C.length - 1] : null;
   if (!top) return null;

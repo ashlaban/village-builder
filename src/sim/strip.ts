@@ -1,5 +1,5 @@
 // @sys sim/strip [derived]: the strip (VB-1764; design.md section 7, Plans at four scales: The page; The timetable): every body's plan, at every
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
@@ -48,7 +48,7 @@ function tileOf(st: State, id) {
   return tileAt(st, x, y);
 }
 // The exact share done of task j, 0 to 1 (progress so far is seen, and exact).
-const shareDone = (st: State, j) => {
+const shareDone = (st: State, j: Job) => {
   const h = j.hours ?? KINDS[j.kind].hours ?? 0;
   return h > 0 ? Math.min(1, doneOf(st, j) / h) : 0;
 };

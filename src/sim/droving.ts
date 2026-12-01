@@ -1,5 +1,5 @@
 // @sys sim/droving [material]: animals that change household (VB-674): handed on when a household ends or goes into trust, given as a start in life,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -175,7 +175,7 @@ function leaveAt(st: State, hh: Household, tile) {
 }
 // The herd is home: its animals join the household's herd (sim/kinds' `drove`, delivered at the barn); a herd driven from the landing
 // (herd.tile) is the household's herd again, as it was, unless it has one of the species already.
-function ledHome(st: State, j, hh: Household) {
+function ledHome(st: State, j: Job, hh: Household) {
   const herd = st.herds[j.herd];
   if (!herd || herd.at === undefined || herd.household !== hh.id) return;
   const from = st.farmsteads[herd.at],
@@ -277,7 +277,7 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st: State, j, c, U) => U.other,
+  urgency: (st: State, j: Job, c, U) => U.other,
   available: (st: State, hh: Household, f, c, post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
@@ -290,11 +290,11 @@ const KIND = {
 M_sim_methods.carry(KIND, 'drove', {
   look: 'cow',
   words: 'Leading the animals home',
-  deliver: (st: State, j, hh: Household) => ledHome(st, j, hh), // left at the door (VB-1748): a herd led is animals walking, not a load made
+  deliver: (st: State, j: Job, hh: Household) => ledHome(st, j, hh), // left at the door (VB-1748): a herd led is animals walking, not a load made
   name: 'led',
   op: 'halter',
   led: true,
-  run: (st: State, j, g, at, a) => {
+  run: (st: State, j: Job, g, at, a) => {
     a.load = 1;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

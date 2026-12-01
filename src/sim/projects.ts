@@ -1,5 +1,5 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { emit } from './events.ts';
 // plans of steps, each opening when the one before is done; sim/plans writes them; what a building site lacks (VB-1407); and who may
 // begin a project of its own and how a step's job ends (VB-1408)
@@ -122,7 +122,7 @@ function mayBegin(st: State, hh: Household, what) {
 // done (stepDone, naming that plan: sim/plans opens the next or finishes the plan). Whether it ended. hh is the step's holder, which the
 // caller names (the hand's household, or a barn's j.owner).
 const END = { place: true };
-function stepEnds(st: State, j, hh: Household, effect, ask = END) {
+function stepEnds(st: State, j: Job, hh: Household, effect, ask = END) {
   const plan = hh ? planAt(st, 'household', hh.id, j.kind, ask.place ? j.site : undefined) : null;
   if (!plan) return false;
   effect(st, j, hh, plan, plan.steps[plan.open]);
@@ -138,7 +138,7 @@ function underWay(st: State, id, what) {
 const emptyProjects = () => ({ household: new Map(), village: new Map(), pawn: new Map(), heirPlots: [] });
 // The plan of the job's household whose open step the job still is (not given up or contested away meanwhile; sim/plans, sim/stakes), or
 // null: the one read of it, for the land steps' finishers (which end that plan) and sim/jobs' hourly sweep of project tasks.
-const onProject = (st: State, j) => planAt(st, 'household', j.owner.id, j.kind, j.site);
+const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.kind, j.site);
 // The open steps of the household's project plans but a plot's and a cottage's (a new field's clear and break, a meadow, a boat...), each
 // posted once the step before it is done, and not while it waits for timber (VB-300). A plot the household clears for its heir (VB-255) is
 // posted as every plot is (plotWork). The key is the step's kind at the farm:

@@ -1,5 +1,5 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -68,7 +68,7 @@ const KINDS = {
     craft: 'pottery',
     spot: onTile('kiln'),
     urgency: () => POTS.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       fired(st, hh);
     },
     // while the household holds a load of clay and one of wood and fewer than POTS.want pots

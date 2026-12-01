@@ -1,5 +1,5 @@
 // @sys sim/steps [material]: the plan record (design.md section 7, Plans at four scales: The plan record, Authors, How a step becomes work; VB-1752):
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
 import { on } from './events.ts';
@@ -185,7 +185,7 @@ const shown = (s, body) => ({
 // The chain of steps above task j, the step that opened it first, each a copy (shown), up to the one whose `why` is a custom, a levy
 // or none; empty for a task no step opened. A task posted before its season's steps were folded serves this season's step of its kind.
 // A view's read: a few steps, each found in its plan.
-function chain(st: State, j) {
+function chain(st: State, j: Job) {
   const out = [];
   if (!j || !j.owner || !st.plans) return out;
   let plan = planFor(st, j.owner.type, j.owner.id),

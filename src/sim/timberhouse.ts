@@ -1,5 +1,5 @@
 // @sys sim/timberhouse [material]: the timber house (VB-1664), the rung of the main building above the cottage: farmstead.rung, the rung stored
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { stageKinds } from './outbuildings.ts';
 import { BUILD } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
@@ -40,7 +40,7 @@ declare('timberhouse', {
 });
 // A stage done: the next opens (sim/plans); with its last stage done, the house is finished: the farm's main building is a timber
 // house. The holder is the farm's household (j.owner).
-function built(st: State, j) {
+function built(st: State, j: Job) {
   if (j.kind !== 'timberroof') return;
   const f = j.farm,
     hh = st.households[f.household];
@@ -53,7 +53,7 @@ function built(st: State, j) {
     ...atFarm(f),
   });
 }
-const done = (st: State, j) =>
+const done = (st: State, j: Job) =>
   Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, built);
 const KINDS = stageKinds(
   { go: 'Going to build the farmhouse', label: 'Farmhouse', spot: 'farmhouse', hours: BUILD.timberHouse.hours, done },

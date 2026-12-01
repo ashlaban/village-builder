@@ -1,5 +1,5 @@
 // @sys sim/gateturn [material]: turning a farmstead's gate (VB-1951 batch 2; Kim, 27 Nov 2026: the player may turn a farmstead's gate, a building's
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { through } from './walking.ts';
 import { costChanged } from './routes.ts';
@@ -35,7 +35,7 @@ declare('gate', {
   }),
 });
 // The step done: the gate stands on its new side, and routes are reckoned from it (sim/routes costChanged).
-function turned(st: State, j, hh: Household, plan) {
+function turned(st: State, j: Job, hh: Household, plan) {
   const f = j.farm;
   if (!f || !Number.isInteger(plan.side)) return;
   turnGate(st.w, f.house, plan.side);
@@ -57,11 +57,11 @@ const KINDS = {
     hands: 2,
     type: 'wood',
     project: true,
-    spot: (st: State, a, j) => {
+    spot: (st: State, a, j: Job) => {
       const p = M_sim_entrances.gatePoint(st.w, j.site) || [st.w.hx[j.site], st.w.hy[j.site]];
       return [p[0] + a.ox * 0.3, p[1] + a.oy * 0.3];
     },
-    done: (st: State, j) =>
+    done: (st: State, j: Job) =>
       Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, turned),
   },
 };

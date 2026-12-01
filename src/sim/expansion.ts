@@ -1,5 +1,5 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
-import type { State, World, Household } from '../types.ts';
+import type { State, World, Household, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -374,7 +374,7 @@ function plotProgress(st: State, plot) {
 }
 // A tile's step is done: stumps stay after felling (its trees the plot's wood), grubbing turns the wood into meadow, clearing takes the
 // stones, breaking turns the soil.
-function finishStep(st: State, j) {
+function finishStep(st: State, j: Job) {
   if (j.cottage) return finishCottageStage(st, j.plot);
   const w = st.w,
     { plot, tr } = j,
@@ -415,7 +415,8 @@ const plotted = (KINDS) =>
         k,
         {
           ...KINDS[k],
-          done: (st: State, j, hh: Household, c, by) => (j.plot ? finishStep(st, j) : own && own(st, j, hh, c, by)),
+          done: (st: State, j: Job, hh: Household, c, by) =>
+            j.plot ? finishStep(st, j) : own && own(st, j, hh, c, by),
         },
       ];
     }),
@@ -423,7 +424,7 @@ const plotted = (KINDS) =>
 // A household's own step of felling or grubbing is done (VB-786: a settler's first field and its house on a forest site, sim/fieldplans
 // fellSteps): felling takes the trees, as a plot's does, its timber to the household's cottage walls while it lives in a booth (3 loads a
 // tree, VB-328), else to its woodpile; grubbing turns the wood into meadow. The plan's next step opens.
-function finishOwnClearing(st: State, j, hh: Household) {
+function finishOwnClearing(st: State, j: Job, hh: Household) {
   const plan = Projects.onProject(st, j);
   if (!plan || !hh) return;
   const w = st.w,
@@ -467,8 +468,8 @@ const KINDS = {
     // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
     // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
     project: true,
-    worked: (st: State, j) => j.farm && workStake(st, j),
-    done: (st: State, j, hh: Household) => {
+    worked: (st: State, j: Job) => j.farm && workStake(st, j),
+    done: (st: State, j: Job, hh: Household) => {
       const plan = Projects.onProject(st, j);
       if (!plan) return;
       if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishFell(st, j.farm, hh, plan);
@@ -493,8 +494,8 @@ const KINDS = {
     // also a household's step, on a wood broken to a field (VB-1525; sim/projects' landProject posts it, sim/newground ends it) or on a
     // settler's forest site while it lives in its booth (VB-786: finishOwnClearing); a plot's step ends in finishStep (plotted)
     project: true,
-    worked: (st: State, j) => j.farm && workStake(st, j),
-    done: (st: State, j, hh: Household) => {
+    worked: (st: State, j: Job) => j.farm && workStake(st, j),
+    done: (st: State, j: Job, hh: Household) => {
       const plan = Projects.onProject(st, j);
       if (!plan) return;
       if (plan.what === 'field' && j.farm && hh && !homeSite(st, hh)) finishGrub(st, j.farm, hh, plan);

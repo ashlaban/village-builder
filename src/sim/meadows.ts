@@ -1,5 +1,5 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
-import type { Field, Household, State, World } from '../types.ts';
+import type { Field, Household, State, World, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -401,7 +401,7 @@ const KINDS = {
     spot: onField,
     project: true,
     worked: workStake,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       const plan = onProject(st, j);
       if (plan) finishMeadow(st, j.farm, hh, plan);
     },
@@ -421,8 +421,8 @@ const KINDS = {
     type: 'harvest',
     field: true,
     spot: onField,
-    urgency: (st: State, j, c, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
-    done: (st: State, j, hh: Household, c) => mowDone(st, j.meadow, c),
+    urgency: (st: State, j: Job, c, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
+    done: (st: State, j: Job, hh: Household, c) => mowDone(st, j.meadow, c),
     available: meadowWork,
   },
   hay: {
@@ -438,7 +438,7 @@ const KINDS = {
     hands: Infinity,
     type: 'harvest',
     spot: onTile('field'),
-    urgency: (st: State, j, c, U) => U.haul,
+    urgency: (st: State, j: Job, c, U) => U.haul,
     available: meadowWork,
   },
   // The hay left lying (a carrier fallen on the road, a moving house's left at its landing, sim/camp; VB-1814): a goal of the household's
@@ -456,7 +456,7 @@ const KINDS = {
     hours: 0.5,
     hands: 1,
     type: 'harvest',
-    urgency: (st: State, j, c, U) => U.haul,
+    urgency: (st: State, j: Job, c, U) => U.haul,
   },
 };
 M_sim_methods.bring(KINDS.leftHay, 'hay', {
@@ -472,15 +472,15 @@ const cocks = (g) => (g.job.meadow.stage === 'mown' ? g.job.meadow.held : 0);
 M_sim_methods.carry(KINDS.hay, 'hay', {
   look: 'hay',
   words: 'Carrying hay to the barn',
-  deliver: (st: State, j, hh: Household, f, a) => hayIn(st, j.meadow, hh, f, a),
+  deliver: (st: State, j: Job, hh: Household, f, a) => hayIn(st, j.meadow, hh, f, a),
   name: 'from the cocks',
   op: 'rake',
   source: true,
   why: 'no hay in the meadow',
   cart: true,
   reload: TRAVEL.hayReload,
-  setDown: (st: State, j, a) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
-  run: (st: State, j, g, at, a, cap) => {
+  setDown: (st: State, j: Job, a) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
+  run: (st: State, j: Job, g, at, a, cap) => {
     a.load = hayLoad(j.meadow, cap);
   },
   met: (st: State, g) => g.job.meadow.stage !== 'mown',

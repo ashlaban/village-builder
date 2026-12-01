@@ -1,5 +1,5 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -636,7 +636,7 @@ function milkSite(st: State, hh: Household) {
   return null;
 }
 // Whether the herd is where the milking job j is (VB-679): out with its herder for a job at the pasture, by the farm for one at the byre.
-const milkedAt = (herd, j) => (j && j.site !== j.farm.house ? herd.herder != null : herd.herder == null);
+const milkedAt = (herd, j: Job) => (j && j.site !== j.farm.house ? herd.herder != null : herd.herder == null);
 // The autumn count of every household with herds (sim/clock, CALENDAR, on HERD.countDay): its head's act, the verb `cull` (VB-679) with
 // no list, so that the count's rule chooses (autumnCount), as every head's default; a played head may then choose otherwise by the verb.
 function autumnCounts(st: State) {
@@ -732,7 +732,7 @@ function strays(st: State, c) {
   }
 }
 // By the byre door, left of the cottage (the page draws the byre there); at the pasture, among the herd (a milking there, VB-679).
-const byreSpot = (st: State, a, j) =>
+const byreSpot = (st: State, a, j: Job) =>
   j.site === j.farm.house
     ? [st.w.hx[j.farm.house] - 20 + a.ox * 0.3, st.w.hy[j.farm.house] + 5 + a.oy * 0.2]
     : [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + a.oy * 0.4];
@@ -742,7 +742,7 @@ function byreWork(st: State, hh: Household, f, c, post) {
     for (const [key, kind, extra, site] of byreJobs(st, hh, c)) post(key, site ?? f.house, { farm: f, ...extra }, kind);
 }
 // Whether a byre stands on the farm of job j's household.
-const byreStands = (st: State, j) => {
+const byreStands = (st: State, j: Job) => {
   const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return !!(f && M_sim_facilityrecords.standing(st, f, 'byre'));
@@ -754,7 +754,8 @@ const KINDS = {
     verb: 'Feeding and mucking out in the byre',
     go: 'Going to the byre',
     // VB-1670: on a farm with no byre standing (farmstead.byre, sim/byrehouse) the animals are foddered where they stand
-    words: (st: State, j) => (byreStands(st, j) ? {} : { verb: 'Foddering the animals', go: 'Going to the animals' }),
+    words: (st: State, j: Job) =>
+      byreStands(st, j) ? {} : { verb: 'Foddering the animals', go: 'Going to the animals' },
     name: 'Fodder the animals',
     at: ['byre'],
     needs: ['hay'],
@@ -766,8 +767,8 @@ const KINDS = {
     type: 'husbandry',
     spot: byreSpot,
     window: { from: WORK[0] - 1 },
-    urgency: (st: State, j, c, U) => U.fodder,
-    done: (st: State, j, hh: Household, c) => fodderDone(st, hh, c),
+    urgency: (st: State, j: Job, c, U) => U.fodder,
+    done: (st: State, j: Job, hh: Household, c) => fodderDone(st, hh, c),
     available: byreWork,
   },
   milk: {
@@ -785,8 +786,8 @@ const KINDS = {
     type: 'husbandry',
     spot: byreSpot,
     window: { from: WORK[0] },
-    urgency: (st: State, j, c, U) => (c.hour < U.milkLateHour ? U.milk : U.milkLate),
-    done: (st: State, j, hh: Household, c) => milkDone(st, hh, c, j),
+    urgency: (st: State, j: Job, c, U) => (c.hour < U.milkLateHour ? U.milk : U.milkLate),
+    done: (st: State, j: Job, hh: Household, c) => milkDone(st, hh, c, j),
     available: byreWork,
   },
   shear: {
@@ -803,8 +804,8 @@ const KINDS = {
     type: 'husbandry',
     spot: byreSpot,
     window: { from: WORK[0] },
-    urgency: (st: State, j, c, U) => U.shear,
-    done: (st: State, j, hh: Household, c) => shearDone(st, hh, c),
+    urgency: (st: State, j: Job, c, U) => U.shear,
+    done: (st: State, j: Job, hh: Household, c) => shearDone(st, hh, c),
     available: byreWork,
   },
   slaughter: {
@@ -820,8 +821,8 @@ const KINDS = {
     hands: 2,
     type: 'husbandry',
     spot: byreSpot,
-    urgency: (st: State, j, c, U) => (j.entry.lean ? U.slaughterNow : U.slaughter),
-    done: (st: State, j, hh: Household) => slaughterDone(st, j.herd, j.entry, hh),
+    urgency: (st: State, j: Job, c, U) => (j.entry.lean ? U.slaughterNow : U.slaughter),
+    done: (st: State, j: Job, hh: Household) => slaughterDone(st, j.herd, j.entry, hh),
     available: byreWork,
   },
   salt: {
@@ -836,8 +837,8 @@ const KINDS = {
     hours: 1,
     hands: 1,
     type: 'household',
-    urgency: (st: State, j, c, U) => U.salt,
-    done: (st: State, j, hh: Household) => saltDone(st, hh),
+    urgency: (st: State, j: Job, c, U) => U.salt,
+    done: (st: State, j: Job, hh: Household) => saltDone(st, hh),
     available: byreWork,
   },
 };

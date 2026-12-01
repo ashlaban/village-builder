@@ -1,5 +1,5 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, SEASON_DAYS } from './rules.ts';
@@ -131,7 +131,7 @@ on('planReviewed', (st: State, d) => {
 });
 // Water is struck and the well lined: the lining takes the stone its depth asks, of what was set aside (the rest stays on the heap);
 // the well is a source on the map, on the house's tile, and the farm finds its source again.
-function struck(st: State, j, hh: Household, plan, s) {
+function struck(st: State, j: Job, hh: Household, plan, s) {
   const f = j.farm,
     depth = st.w.waterDepth[s.place];
   // the depth met: what the lining takes of the stone set aside, which sim/projectplans spends as the step ends
@@ -146,7 +146,10 @@ function struck(st: State, j, hh: Household, plan, s) {
     ...(site ? { site: true, hours: s.hours } : {}),
   });
 }
-const byHouse = (st: State, a, j) => [st.w.hx[j.farm.house] + 1 + a.ox * 0.3, st.w.hy[j.farm.house] + 19 + a.oy * 0.2];
+const byHouse = (st: State, a, j: Job) => [
+  st.w.hx[j.farm.house] + 1 + a.ox * 0.3,
+  st.w.hy[j.farm.house] + 19 + a.oy * 0.2,
+];
 // The job kind (sim/kinds registers it): the open step of the household's well, posted with its hours by sim/projects' landProject.
 const KINDS = {
   housewell: {
@@ -163,7 +166,7 @@ const KINDS = {
     type: 'wood', // as a cart's building and a tar pit's digging
     project: true,
     spot: byHouse,
-    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, struck),
+    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, struck),
   },
 };
 export { KINDS, pays, stoneLacking, siteWell, stoneIn };

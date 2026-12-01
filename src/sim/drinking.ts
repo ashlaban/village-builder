@@ -1,5 +1,5 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -112,7 +112,7 @@ on('thirsty', (st: State, id) => {
 // rule posts it), the pawn takes the fetch from there: the walk it made is the fetch's first half; and so the fetch of the booth it
 // sleeps in, to the booth. Else, outside the working day,
 // it goes in at the next step.
-on('drank', (st: State, j) => {
+on('drank', (st: State, j: Job) => {
   const p = st.pawns[j.pawn],
     f = homeFarm(st, p),
     c = cal(st.t);

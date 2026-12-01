@@ -1,5 +1,5 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { DIMS, IDX, inForceAt } from './customs.ts';
 import { cal } from './rules.ts';
@@ -119,20 +119,20 @@ function begun(st: State, v, plan) {
   log(st, `${v.name} sets out to clear a common field for the village store.`, { kind: 'field', village: v.id });
 }
 // The open step of the village's common field, on its tile, is the job's.
-const onStep = (st: State, j, kind) => {
+const onStep = (st: State, j: Job, kind) => {
   const plan = underWay(st, st.villages[j.village]),
     s = plan && plan.steps[plan.open];
   return s && s.kind === kind && s.place === j.site ? plan : null;
 };
 // The clearing done (the kind `clear`, sim/kinds): the stones to the heap of the household of the one who finished it; breaking opens.
-function cleared(st: State, j, hh: Household) {
+function cleared(st: State, j: Job, hh: Household) {
   const plan = onStep(st, j, 'clear');
   if (!plan) return;
   clearStones(st, j.site, hh);
   emit(st, 'stepDone', { type: 'village', id: j.village, plan });
 }
 // The ground broken (the kind `break`): the tile is the village's, a common field in stubble; the project is finished.
-function brokenUp(st: State, j) {
+function brokenUp(st: State, j: Job) {
   const plan = onStep(st, j, 'break');
   if (!plan) return;
   const v = st.villages[j.village];
@@ -148,7 +148,7 @@ function brokenUp(st: State, j) {
 }
 // A load of the common field's sheaves brought to the green (the kind `haul`): threshed there, its grain goes into the village store
 // (the village has no barn; the agent's reading). The last load is told in the village's log.
-function brought(st: State, j, a) {
+function brought(st: State, j: Job, a) {
   const v = st.villages[j.village],
     n = a.load || 0;
   if (n > 0) Stores.put(st, v, Stores.grainGood(j.field.crop), n, 'harvest');
@@ -212,7 +212,7 @@ const PRIO = OPTS.map((k) =>
 // The option of the custom in force in village vid (its settlement's practice), an index of OPTS.
 const optionOf = (st: State, vid) => inForceAt(st, DIM, vid);
 // A pawn's priority for a common field's job (sim/fit).
-const commonPrio = (st: State, p, j) => PRIO[optionOf(st, j.village)][p.role] || 0;
+const commonPrio = (st: State, p, j: Job) => PRIO[optionOf(st, j.village)][p.role] || 0;
 // Help received leans a person towards the commons (Kim, 10 Nov): the days of its household's need it owes in goodwill (what its holder
 // was given and has not given back, fading as goodwill fades: sim/relations), up to COMMONS.fullDays, lean it by up to COMMONS.pull
 // towards the next higher option than the one in force. Read at the refresh of the interests (sim/society), from the balances as kept.
@@ -232,7 +232,7 @@ function helpLean(st: State, p, vid) {
 // A common field shares the field's kinds (sim/fieldwork): three end otherwise for it. Its sheaves go into the village store, and its
 // clearing and breaking are the village's project, not a household's (VB-100). K: the field's kinds; sim/kinds joins what this gives.
 // The sheaves' delivery is said by the haul's method, on its unload step (VB-1820): a common field's goes to the village store.
-const toVillage = (deliver) => (st: State, j, hh: Household, f, a) =>
+const toVillage = (deliver) => (st: State, j: Job, hh: Household, f, a) =>
   j.common ? brought(st, j, a) : deliver(st, j, hh, f, a);
 const common = (K) => ({
   ...K,
@@ -245,9 +245,9 @@ const common = (K) => ({
   },
   clear: {
     ...K.clear,
-    done: (st: State, j, hh: Household) => (j.common ? cleared(st, j, hh) : K.clear.done(st, j, hh)),
+    done: (st: State, j: Job, hh: Household) => (j.common ? cleared(st, j, hh) : K.clear.done(st, j, hh)),
   },
-  break: { ...K.break, done: (st: State, j) => (j.common ? brokenUp(st, j) : K.break.done(st, j)) },
+  break: { ...K.break, done: (st: State, j: Job) => (j.common ? brokenUp(st, j) : K.break.done(st, j)) },
 });
 export {
   COMMONS,

@@ -1,5 +1,5 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
@@ -277,19 +277,19 @@ for (const [k, K] of Object.entries(KINDS)) {
   if (bad) throw new Error(`sim/kinds: kind ${k} declares no ${bad} of PLACES or THINGS`);
 }
 // A job is open while it has work left and fewer workers than hands; a carried job whose work is done waits for its carrier.
-const isOpen = (st: State, j) =>
+const isOpen = (st: State, j: Job) =>
   j.claims.length < KINDS[j.kind].hands &&
   doneOf(st, j, j.hours ?? KINDS[j.kind].hours) < (j.hours ?? KINDS[j.kind].hours);
 // The one rule of the work day's end for a task begun (VB-1547; design.md, The head calls): a task of a kind a household lives by (`vital`)
 // whose hand is walking to it or at work is carried to its end; any other is let go (sim/clock, at WORK[1]). A load on its way home is
 // brought in whatever its kind (sim/agents release).
-const carriedOn = (st: State, j) => {
+const carriedOn = (st: State, j: Job) => {
   const v = KINDS[j.kind].vital;
   return v === true || (!!v && v(st, j));
 };
 // Whether task j is daily work a household lives by now (VB-1755): a `daily` kind, while its `vital` rule, if it has one, holds (the
 // fire: while the house is cold or the pile short, not the woodpile's stocking).
-const dailyNow = (st: State, j) => {
+const dailyNow = (st: State, j: Job) => {
   const K = KINDS[j.kind];
   return !!K.daily && (typeof K.vital !== 'function' || !!K.vital(st, j));
 };

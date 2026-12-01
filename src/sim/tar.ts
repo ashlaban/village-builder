@@ -1,5 +1,5 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -163,7 +163,7 @@ declare('tarpit', {
   },
 });
 // The pit dug: the household's; the plan is finished (sim/plans).
-function pitDug(st: State, j, hh: Household, plan, s) {
+function pitDug(st: State, j: Job, hh: Household, plan, s) {
   const f = st.farmsteads[hh.farmstead];
   hh.tarPit = { tile: s.place, village: f.village, built: st.t };
   st.visualDirty = true;
@@ -254,7 +254,7 @@ const KINDS = {
     type: 'wood',
     project: true,
     spot: onTile('site'),
-    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, pitDug),
+    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, pitDug),
   },
   burntar: {
     verb: 'Burning tar',
@@ -270,7 +270,7 @@ const KINDS = {
     type: 'wood',
     spot: onTile('tarKiln'),
     urgency: () => TAR.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       burnt(st, hh);
     },
     // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
@@ -295,7 +295,7 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('tarring'),
     urgency: () => TAR.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       tarHouse(st, hh);
     },
     available: (st: State, hh: Household, f, c, post) => {
@@ -316,7 +316,7 @@ const KINDS = {
     type: 'upkeep',
     spot: onTile('site'),
     urgency: () => TAR.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       tarBoat(st, hh);
     },
     available: (st: State, hh: Household, f, c, post) => {

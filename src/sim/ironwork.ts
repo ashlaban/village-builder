@@ -1,5 +1,5 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -111,18 +111,18 @@ const wearOf = (st: State, hh: Household) => TOOLS.wear * Whet.wearFactor(st, hh
 const shareOf = () => TOOLS.share;
 // The household a job's tools are of: its owner's, where a household owns it; null for a village's work (its common fields: the tools
 // its households bring are not reckoned) and for any kind the tools do not touch.
-const toolsOf = (st: State, j) =>
+const toolsOf = (st: State, j: Job) =>
   TOOLED[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × condition at a tooled kind, 1 otherwise.
 // Allocates nothing.
-function rate(st: State, j) {
+function rate(st: State, j: Job) {
   const hh = toolsOf(st, j);
   if (!hh) return 1;
   const s = shareOf(st, hh);
   return 1 - s + s * condition(hh);
 }
 // `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear its household's tools.
-function wear(st: State, j, hours) {
+function wear(st: State, j: Job, hours) {
   const hh = toolsOf(st, j);
   if (!hh || !(hours > 0)) return;
   hh.tools = Math.max(0, condition(hh) - hours * wearOf(st, hh));
@@ -247,7 +247,7 @@ const KINDS = {
     craft: 'smelting',
     spot: onTile('smelter'),
     urgency: () => IRON.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       smelted(st, hh);
     },
     // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
@@ -272,7 +272,7 @@ const KINDS = {
     craft: 'smithing',
     spot: onTile('house'),
     urgency: () => IRON.urgency,
-    done: (st: State, j, hh: Household) => {
+    done: (st: State, j: Job, hh: Household) => {
       mended(st, hh);
     },
     // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
@@ -298,9 +298,9 @@ const KINDS = {
     spot: onTile('felling'),
     urgency: () => IRON.urgency,
     // a tile drawn from the village's wood, as a firewood trip's
-    draw: (st: State, j) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
+    draw: (st: State, j: Job) => M_sim_forest.drawWood(st, st.villages[j.farm.village]),
     // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
-    make: (st: State, a, j) => {
+    make: (st: State, a, j: Job) => {
       const t = j.site;
       a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
       if (a.load) M_sim_forest.fellTree(st, t);
@@ -317,7 +317,7 @@ const KINDS = {
 M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
-  deliver: (st: State, j, hh: Household, f, a) => {
+  deliver: (st: State, j: Job, hh: Household, f, a) => {
     if (a.load > 0) Stores.put(st, hh, 'poles', a.load, 'poles');
   },
 });

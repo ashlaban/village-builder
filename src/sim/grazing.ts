@@ -1,5 +1,5 @@
 // @sys sim/grazing [material]: herding and grazing pressure (VB-136): the pasture, the herder, the way out to the outland (VB-446), the pressure and the milk
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
@@ -300,12 +300,12 @@ const KIND = {
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },
   spot: onTile('roaming'),
-  urgency: (st: State, j, c, U) => U.herd,
-  draw: (st: State, j) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
-  held: (st: State, j, a, c) => driveOut(st, st.households[j.owner.id], a.id, c),
+  urgency: (st: State, j: Job, c, U) => U.herd,
+  draw: (st: State, j: Job) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
+  held: (st: State, j: Job, a, c) => driveOut(st, st.households[j.owner.id], a.id, c),
   // the pressure is added by whole hours on the pasture, as each is completed (a part hour left when the herder leaves is not counted);
   // reckoned with the hours since (sim/agents, VB-472), from the hours done before
-  worked: (st: State, j, dt, a, from) => {
+  worked: (st: State, j: Job, dt, a, from) => {
     for (let n = Math.floor(j.done + 1e-9) - Math.floor(from + 1e-9); n > 0; n--)
       graze(st, j.site, herdLoad(st, st.households[j.owner.id]));
   },

@@ -1,5 +1,5 @@
 // @sys sim/drain [material]: draining a wet field (VB-721): the head's estimate of a ditch's gain against its hours, the making `drain` it begins
-import type { Field, State, Household } from '../types.ts';
+import type { Field, State, Household, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, SPEED } from './rules.ts';
@@ -118,7 +118,7 @@ declare('drain', {
   },
 });
 // The ditches dug: the field's ditch is new; the plan is finished (sim/plans).
-function dug(st: State, j, hh: Household, plan) {
+function dug(st: State, j: Job, hh: Household, plan) {
   const f = st.farmsteads[hh.farmstead],
     fd = f && f.fields.find((x) => x.id === plan.field);
   if (!fd) return;
@@ -143,7 +143,7 @@ const KINDS = {
     field: true,
     project: true,
     spot: onField,
-    done: (st: State, j, hh: Household) => Projects.stepEnds(st, j, hh, dug),
+    done: (st: State, j: Job, hh: Household) => Projects.stepEnds(st, j, hh, dug),
   },
 };
 export { DRAIN, KINDS, drainScore, bestField, fieldWhy, ditchHours };

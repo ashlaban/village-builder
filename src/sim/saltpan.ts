@@ -1,5 +1,5 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
-import type { Household, State, World } from '../types.ts';
+import type { Household, State, World, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT } from '../world/geology.ts';
@@ -41,7 +41,7 @@ VB.counter(
 //   again only for a new house, a new year with none found, or a spring no longer the household's to use.
 function search(st: State, hh: Household, f) {
   const w = st.w,
-    { dist } = bfs(w, f.house, SALT.reach, (j) => passable(w, j)),
+    { dist } = bfs(w, f.house, SALT.reach, (j: Job) => passable(w, j)),
     at = { house: f.house, year: Math.floor(today(st) / YEAR_DAYS), tile: -1 };
   VB.count.saltGround += dist.size;
   for (const t of dist.keys())
@@ -130,7 +130,7 @@ const KINDS = {
     urgency: () => SALT.urgency,
     // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
     // was fed with brush), and its measures are the basket's
-    make: (st: State, a, j) => {
+    make: (st: State, a, j: Job) => {
       if (j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
       a.load = SALT.yield;
     },
@@ -149,6 +149,6 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
   look: 'basket',
   words: 'Carrying the salt home',
   // home with the salt: into the store
-  deliver: (st: State, j, hh: Household, f, a) => Stores.put(st, hh, 'salt', a.load, 'saltboil'),
+  deliver: (st: State, j: Job, hh: Household, f, a) => Stores.put(st, hh, 'salt', a.load, 'saltboil'),
 });
 export { SALT, KINDS, isSpring, springOf, wants };
