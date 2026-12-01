@@ -2,6 +2,7 @@
 import type { State, Household, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL } from './rules.ts';
+import type { Goal } from './methods.ts';
 import * as Methods from './methods.ts';
 import { emit } from './events.ts';
 import * as Lying from './lying.ts';
@@ -70,7 +71,13 @@ const titleOf = (j: Job, owner) => (j && j.owner && j.owner.type !== 'household'
 // The goal of task j taken by pawn a: its kind, tile and owner (the household it is for: its own, or the pawn's for a village's).
 const ownerOf = (st: State, j: Job, a) =>
   j.owner && j.owner.type === 'household' ? j.owner.id : a ? st.pawns[a.id].household : null;
-const goalOf = (st: State, a, j = a.job) => ({ kind: j.kind, at: j.site, owner: ownerOf(st, j, a), amount: 0, job: j });
+const goalOf = (st: State, a, j = a.job): Goal => ({
+  kind: j.kind,
+  at: j.site,
+  owner: ownerOf(st, j, a),
+  amount: 0,
+  job: j,
+});
 const storeOf = (st: State, owner) => {
   const hh = hhOf(st, owner);
   return hh && !hh.dissolved && hh.farmstead !== null && st.farmsteads[hh.farmstead]

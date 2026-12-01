@@ -1,5 +1,6 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
 import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
+import type { JobKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { FRESH } from '../world/water.ts';
 import { WORK, FISH, BREW, TRAVEL, cal } from './rules.ts';
@@ -64,7 +65,7 @@ const waterTrips = (st: State, hh: Household) => {
   if (mine) for (const j of mine) if (j.kind === 'water') out.push(j);
   return out;
 };
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   water: {
     daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Drawing water',

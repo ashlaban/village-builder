@@ -1,5 +1,6 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
 import type { Household, State, Agent, Village, Farmstead } from '../types.ts';
+import type { JobKind } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -321,7 +322,7 @@ const carried = (K, key: string, words, look) =>
     },
     met: (st: State, g) => (g.job.made || 0) > 0,
   });
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   hewMillstones: {
     verb: 'Hewing millstones',
     go: 'Going to hew the millstones',

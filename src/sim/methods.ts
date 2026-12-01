@@ -5,6 +5,8 @@
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
 import type { State, Job, Pawn, Agent } from '../types.ts';
 
+// A goal, the task a method leads to (sim/doing goalOf): the job's kind, its site, its owner and the job.
+export type Goal = { kind: string; at: number; owner: any; amount: number; job: Job };
 // ---- the vocabulary (docs/plans/four-scales/README.md, 3.2) ----
 // The primitives: what a step does; carrying it out is the caller's (sim/agents, from VB-1775).
 const PRIMS = ['go', 'fetch', 'work', 'load', 'haul', 'unload', 'return', 'wait', 'mind'];
@@ -293,7 +295,7 @@ function carryHome(st: State, p: Pawn, v, h) {
 const uses = (P, good: string) => P.uses.indexOf(good) >= 0;
 // The pawn's next leg toward goal g (null: no goal, the pawn free): a step of a method or of a rule, DONE, or {blocked, step, fact}.
 // Reads only; allocates nothing (the steps and their reasons are made at compile).
-function next(st: State, g, p: Pawn, v) {
+function next(st: State, g: Goal, p: Pawn, v) {
   const P = g ? v.plans[g.kind] : null,
     h = v.hands(st, p),
     K = P ? P.kind : null;

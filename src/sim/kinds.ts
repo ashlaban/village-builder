@@ -1,6 +1,7 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
 import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef, Household } from '../types.ts';
 import type { Cal } from './rules.ts';
+import type { Goal } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
@@ -128,14 +129,14 @@ export type JobKind = {
   field?: boolean;
   pace?: number;
   methods?: any[]; // methods and met are joined to the record at load (sim/methods)
-  met?: (...a: any[]) => any;
+  met?(st: State, g: Goal, v?: any): boolean;
   ops?: Record<
     string,
-    { hours?: number; ends?: boolean; run: (st: State, j: Job, g: any, at: any, a: Agent, cap: number) => any }
+    { hours?: number; ends?: boolean; run(st: State, j: Job, g: Goal, at: any, a: Agent, cap: number): any }
   >;
   window?: { from: number };
-  places?: Record<string, any>;
-  can?: Record<string, any>;
+  places?: Record<string, (st: State, g: Goal, v?: any) => any>;
+  can?: Record<string, (st: State, g: Goal, p: any, v: any) => any>;
   stages?: string[];
   strays?: { good: string; look: string; words: string }[];
   spot?: (st: State, a: Agent, j: Job) => number[];
