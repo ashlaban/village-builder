@@ -1,4 +1,6 @@
 // @sys sim/makings [material]: the makings (VB-678), the registry of what a head may begin through the verb `project` (sim/plans) beyond a field and
+import type { State, Household, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { atLoad } from './registry.ts';
 // a meadow: each declared at load by the module that carries it out (a boat by sim/drying, a cart by sim/carts, a tar pit by sim/tar, a
 // barn and a farm for the heir by sim/aims), as sim/kinds and sim/commands are; it holds no domain's rule and no state
@@ -10,8 +12,16 @@ import { atLoad } from './registry.ts';
 // small construction, VB-1414); look (absent for a large project, which sim/aims' menu offers): {from (the day of the year from
 // which the head weighs it, once a year at its first review on or after it), want(st, hh, f, c): the args the head's rule
 // begins it with, or null: what makes it possible and attractive to the head}}.
-const MAKINGS: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
-function declare(what: string, M) {
+export type Making = {
+  why(st: State, hh: Household, f: Farmstead, args?: any): string | null;
+  begin(st: State, hh: Household, f: Farmstead, args?: any): any;
+  made?(st: State, hh: Household, f: Farmstead, plan: any): void;
+  small?: boolean;
+  look?: { from: number; want(st: State, hh: Household, f: Farmstead, c: Cal): any };
+  what?: string;
+};
+const MAKINGS: Record<string, Making> = {}; // a row a key, declared at load
+function declare(what: string, M: Making) {
   atLoad();
   if (MAKINGS[what] || what === 'field' || what === 'meadow' || what === 'none')
     throw new Error('Duplicate making: ' + what);
