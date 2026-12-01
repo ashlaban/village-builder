@@ -1,5 +1,5 @@
 // @sys sim/events [kernel]: the channel by which a lower layer's act reaches a higher one (target-v2 3.2): `emit` calls the subscribers at once, in load order
-import type { State, Agent, Household } from '../types.ts';
+import type { State, Agent, Household, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { atLoad } from './registry.ts';
 
@@ -13,6 +13,47 @@ export type EventData = {
   stepDone: { type: string; id: number | null; plan: any }; // id: a farm's household, null never in practice
   rehoused: { a: Agent; old: any; hh: Household; carry: any };
   newHead: { household: number };
+  yielded: { pawn: number; kind: string; farm: number | null; good: string | null; n: number };
+  workdayCalled: { v: Village; actor: number; days: number; day: number };
+  windowMissed: { farm: Farmstead; field: any; kind: string; why: string };
+  stayedAway: { holder: number; came: any };
+  placeBorn: { a: Agent; mother: number; hh: Household };
+  memorialRaised: { heir: number; farm: number };
+  houseMoved: { f: Farmstead; from: number; walk: any };
+  helped: { helpers: number[]; household: number; farm: number | null; hours: number };
+  goodwillBooked: { creditor: any; debtor: any };
+  farmReclaimed: { household: number; pawn: number };
+  faithBroken: { by: number; creditor: number; worth: number };
+  bullLent: { borrower: number; lender: number };
+  borderLost: { loser: number; winner: number };
+  alePoured: { host: number; household: number; barrels: number; present: any };
+  tieChanged: { follower: number; lord: number | null | undefined };
+  lyingSpoilt: { owner: any; good: string; n: number };
+  storeShort: { type: string; id: number; good: string };
+  workDay: { pawns: number[] };
+  timberHome: { household: number; tile: number; loads: number };
+  targetsLowered: { plan: any; c: Cal };
+  seasonJudged: { hh: Household; c: Cal };
+  projectHanded: { plan: any; type: string; id: number };
+  planDropped: { plan: any; text?: string; at?: any };
+  plotReleased: { plan: any };
+  plotPassed: { plot: any };
+  plotCleared: { plot: any };
+  cutBare: { tile: number };
+  visited: { pawn: number; village: number };
+  askRefused: { asker: number; by: number };
+  conceivedCourting: { woman: number; man: number };
+  courting: { man: number; woman: number };
+  goodTalk: { a: number; b: number; oa: number; ob: number };
+  keepShort: { pawn: number; household: number };
+  heirLeaves: { household: number };
+  founded: { household: number };
+  tiesRenormalised: { pawn: number };
+  dayGiven: { pawn: number };
+  holderYear: { pawn: number };
+  leftDay: { pawn: number };
+  fellIll: { pawn: number };
+  born: { child: number; mother: number; father: number | null };
 };
 type DataOf<K extends string> = K extends keyof EventData ? EventData[K] : any;
 // A higher module subscribes at load: fn(st, data) runs where the lower module emits, and cannot veto (its return is not read). A command it
