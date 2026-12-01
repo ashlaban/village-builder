@@ -1,5 +1,6 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
-import type { State, Household, Job, Pawn } from '../types.ts';
+import type { State, Household, Job, Pawn, OwnerRef, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.ts';
@@ -43,13 +44,36 @@ const HELP_KINDS = MATCH.help.kinds;
 
 // What pawn `id` may read of the state. It filters nothing for now: every pawn knows everything (design.md, What a pawn knows). It is
 // the seam: forPawn reads the world only through its view, so what a pawn has not heard can later be left out here.
-const actorView = (st: State) => st;
+const actorView = (st: State, id?: number): View => st;
+type View = State;
 // An opportunity is a command the pawn could be given, with who it would be for and why it may not be taken now:
 //   {verb, target, args, holder ({type: 'household' | 'village', id}, or null for its own acts), basis ('member', 'servant', 'villager',
 //   'helper' or 'self'), fit (the planner's noise-free bid for work, else null), why (null when the command would be accepted now), kind (a job's
 //   kind, for work), site (the tile its work is done on, for work, else absent), when ('now', or 'round': an act the moving round carries
 //   out, by its rules, for a pawn that wishes it; 'winter': a visit, planned now and set out on its winter morning)}.
-const item = (verb: string, target, args, why, more = {}) => ({
+type Opportunity = {
+  verb: string;
+  target: number | string | null;
+  args: Record<string, unknown> | null;
+  holder: OwnerRef | null;
+  basis: string;
+  fit: number | null;
+  why: string | null;
+  kind: string | null;
+  when: string;
+  site?: number;
+  own?: string | null;
+  partner?: { name: string; age: number };
+  // what the page shows of the act, each its own (see where it is made)
+  [detail: string]: unknown;
+};
+const item = (
+  verb: string,
+  target: number | string | null,
+  args: Record<string, unknown> | null,
+  why: string | null,
+  more: Partial<Opportunity> = {},
+): Opportunity => ({
   verb,
   target,
   args,
@@ -62,22 +86,26 @@ const item = (verb: string, target, args, why, more = {}) => ({
   ...more,
 });
 // What the verb's own check says of the command, for pawn id.
-const check = (view, id: number, verb: string, target, args) =>
-  VERBS[verb].check(view, { actor: id, verb, target, args, source: 'player' });
+const check = (
+  view: View,
+  id: number,
+  verb: string,
+  target: number | string | null,
+  args: Record<string, unknown> | null,
+) => VERBS[verb].check(view, { actor: id, verb, target, args, source: 'player' });
 
 // ---- work: where each kind is available for its household and its village, matched to the posted job, with the planner's fit ----
-function work(view, p: Pawn, c, out) {
-  const hh = view.households[p.household],
-    f = view.farmsteads[hh.farmstead],
+function work(view: View, p: Pawn, hh: Household, c: Cal, out: Opportunity[]) {
+  const f = view.farmsteads[hh.farmstead],
     vid = villageOf(view, p),
     a = view.agents[p.id];
-  const owners = [
+  const owners: OwnerRef[] = [
       { type: 'household', id: hh.id },
       { type: 'village', id: vid },
     ],
-    seen = new Set(),
-    list = [];
-  const add = (key: string, kind, owner, j: Job, site) => {
+    seen = new Set<string>(),
+    list: Opportunity[] = [];
+  const add = (key: string, kind: string | null, owner: OwnerRef, j: Job | null, site: number) => {
     const basis = seen.has(key) ? null : eligible(view, j || { owner }, p);
     if (!basis) return;
     seen.add(key);
@@ -100,8 +128,9 @@ function work(view, p: Pawn, c, out) {
   // as refreshJobs asks the kinds (sim/jobs), for this farm and this village only; `put` posts nothing
   let kind: string | null = null,
     own = owners[0];
-  const put = (key: string, site, extra, k = kind, owner = own) => add(key, k, owner, view.jobs.get(key) || null, site);
-  const ask = (rules, holder, at: number, farm?) => {
+  const put = (key: string, site: number, extra?: unknown, k = kind, owner = own) =>
+    add(key, k, owner, view.jobs.get(key) || null, site);
+  const ask = (rules: typeof ASK.farm, holder: unknown, at: unknown, farm?: Farmstead) => {
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];
       rules[i][1](view, holder, at, c, put, farm);
@@ -131,7 +160,7 @@ function work(view, p: Pawn, c, out) {
 }
 
 // ---- its own acts: go home, idle, and walk to the tile asked about, if the walking rule opens it ----
-function own(view, p: Pawn, near, out) {
+function own(view: View, p: Pawn, near: number | null | undefined, out: Opportunity[]) {
   out.push(
     item('goHome', null, null, view.agents[p.id].inside ? 'at home already' : check(view, p.id, 'goHome', null, null)),
   );
@@ -175,15 +204,16 @@ function own(view, p: Pawn, near, out) {
 // slander: {parties: [{id, name}] (the grown it knows best, by tie, at most SLANDER_PARTIES), kinds: [{kind, words}] (Stories' TALES)}};
 // the party and the kind are the form's, each checked by the verb when queued ----
 const SLANDER_PARTIES = 12;
-function slander(view, p: Pawn, out) {
+function slander(view: View, p: Pawn, out: Opportunity[]) {
   if (p.age < SOCIAL.account) return;
   const { STORY, TALES } = M_sim_stories,
-    parties = [];
+    parties: { id: number; name: string }[] = [];
   for (const r of relationsOf(view, p.id)) {
     if (parties.length >= SLANDER_PARTIES) break;
     if (view.pawns[r.id].age >= 16) parties.push({ id: r.id, name: fullName(view.pawns[r.id]) });
   }
-  const kinds = TALES.map((k) => ({ kind: k, words: STORY.kinds[k].words.replace('%', 'someone') }));
+  const said: Record<string, { words: string }> = STORY.kinds, // the tales' words, by kind
+    kinds = TALES.map((k) => ({ kind: k, words: said[k].words.replace('%', 'someone') }));
   out.push(
     item('slander', null, null, parties.length ? null : 'you know nobody to speak ill of', {
       slander: { parties, kinds },
@@ -195,8 +225,8 @@ function slander(view, p: Pawn, out) {
 // An item {verb: 'offer', target: the first in line (null if none), args, why (the verb's check, or why not), handover: {first, next}}, each
 // of first and next {id, name, no}: the grown in the line asked, `no` why that pawn would not take it (its own estimate, principle "The future is
 // someone's estimate"). ----
-function handOn(view, p: Pawn, hh: Household, out) {
-  const asked = [];
+function handOn(view: View, p: Pawn, hh: Household, out: Opportunity[]) {
+  const asked: { id: number; no: string | null }[] = [];
   heirRanking(view, hh, null, false, null, null, asked);
   const line = asked
       .filter((e) => view.pawns[e.id].age >= 18)
@@ -221,7 +251,7 @@ function handOn(view, p: Pawn, hh: Household, out) {
 
 // ---- an ale evening (VB-522): a holder may open its house, for its household; and the ale evenings and rites called within their reach
 // of its village, each an item {verb: 'attend', target: the occasion's id, occasion: {kind, place (the farm's or the village's name)}} ----
-function occasions(view, p: Pawn, out) {
+function occasions(view: View, p: Pawn, out: Opportunity[]) {
   if (p.household === null) return;
   const hh = view.households[p.household],
     v = villageOf(view, p);
@@ -246,7 +276,7 @@ function occasions(view, p: Pawn, out) {
 }
 // The gathering its village goes to this winter (VB-295), until its household has packed: an item {verb: 'goGathering' or 'stayHome' (as
 // it goes or not), gathering: {place (the host's name), home (it sleeps at home: its village within GATHERING.homeHours, or the host)}}.
-function gathering(view, p: Pawn, hh: Household, out) {
+function gathering(view: View, p: Pawn, hh: Household, out: Opportunity[]) {
   const Gt = M_sim_gathering,
     v = villageOf(view, p),
     at = hh.farmstead === null ? null : Gt.ahead(view, v);
@@ -263,11 +293,11 @@ function gathering(view, p: Pawn, hh: Household, out) {
 }
 
 // ---- a cause: each custom's options other than its village's practice, and dropping the cause it has ----
-function causes(view, p: Pawn, out) {
+function causes(view: View, p: Pawn, out: Opportunity[]) {
   if (!view.cenv) return;
   const at = settlementIdOf(view, p),
     adv = p.advocate || null;
-  if (!view.cenv.settlements[at]) return;
+  if (at === null || !view.cenv.settlements[at]) return;
   for (let dim = 0; dim < Customs.DIMS.length; dim++)
     for (let option = 0; option < Customs.NOPT[dim]; option++) {
       if (inForceAt(view, dim, at) === option) continue;
@@ -279,16 +309,16 @@ function causes(view, p: Pawn, out) {
 }
 
 // ---- the moving round's acts: the pawn's wish stands in at the round, which decides by its rules (VB-212) ----
-function round(view, p: Pawn, out) {
+function round(view: View, p: Pawn, out: Opportunity[]) {
   const vid = villageOf(view, p),
     v = view.villages[vid],
     atRound = { when: 'round' };
   // Heir to a farm? One the round last counted as wanting out (st.demand) was not, and is not asked again: ranking a village's heirs is
   // the costly part (0.6 ms at small-y40). Else the first heirs of its own village's farms are ranked, once, and only if the cheaper
   // bars all pass; an heir to a farm elsewhere is found at the round, which ranks every household.
-  let ranked = null;
+  let ranked: Set<number> | null = null;
   const firsts = () => {
-    ranked = new Set();
+    ranked = new Set<number>();
     for (const k of v.farmsteads) {
       const f = view.farmsteads[k],
         hh = f.household === null ? null : view.households[f.household];
@@ -311,7 +341,6 @@ function round(view, p: Pawn, out) {
   );
   // an empty farm of its village: the round gives it to the first claimant among those who want out
   const bar = stays || claimBar(view, p.id) || (wishes.claim === false ? 'it wishes to claim no farm' : null);
-  const other = (f) => (wishes.claim !== null && wishes.claim !== f.id ? 'it wishes for another farm' : null);
   for (const k of v.farmsteads) {
     const f = view.farmsteads[k];
     if (f.household !== null) continue;
@@ -320,7 +349,7 @@ function round(view, p: Pawn, out) {
         ? `${fullName(view.pawns[pj.holder.id])} is restoring it`
         : !claimable(view, f)
           ? 'a ruin, past mending'
-          : bar || other(f);
+          : bar || (wishes.claim !== null && wishes.claim !== f.id ? 'it wishes for another farm' : null);
     out.push(item('claim', f.id, null, why || check(view, p.id, 'claim', f.id, null), atRound));
   }
   // service with a holder of its village who lives alone
@@ -348,8 +377,8 @@ function round(view, p: Pawn, out) {
 // bars the match now or null, partner: {name, age}}: the unmarried of
 // the other sex, of age, whom it knows best by tie, at most MATCH_PARTNERS, and the wished partner whoever it is.
 const MATCH_PARTNERS = 8,
-  yearsOld = (view, q: Pawn) => Math.floor((view.t - q.born) / YEAR);
-function match(view, p: Pawn, wishes, out) {
+  yearsOld = (view: View, q: Pawn) => Math.floor((view.t - q.born) / YEAR);
+function match(view: View, p: Pawn, wishes: ReturnType<typeof wishesOf> | null, out: Opportunity[]) {
   if (
     !wishes ||
     spouseOf(view, p.id) !== null ||
@@ -390,7 +419,8 @@ function match(view, p: Pawn, wishes, out) {
 // of the house it speaks for, the villages that one might visit (sim/visits visitChoices), nearest first, each an item {verb: 'visit',
 // target: the village, when: 'winter', why: the verb's own check, visit: {who (the pawn who would go), name (null for the pawn itself),
 // place (the village's name), days, rations}}: the days and the pack are the visitor's reckoning (principle "The future is someone's estimate") ----
-function visits(view, p: Pawn, out) {
+function visits(view: View, p: Pawn, out: Opportunity[]) {
+  if (p.household === null) return; // its caller asks for a housed pawn
   const hh = view.households[p.household],
     who = [p.id];
   if (hh.holder === p.id) for (const m of hh.members) if (m !== p.id && spokesmanOf(view, m) === p.id) who.push(m);
@@ -420,7 +450,7 @@ function visits(view, p: Pawn, out) {
 // villages within a day's walk, nearest village first, at most CALL_FARMS, each an item {verb: 'callAt', target: the farm, call: {place
 // (the farm's name), village}}, why the verb's own check ----
 const CALL_FARMS = 8;
-function calls(view, p: Pawn, out) {
+function calls(view: View, p: Pawn, out: Opportunity[]) {
   if (spouseOf(view, p.id) !== null || p.retired || p.servant || !view.villageHours) return;
   const { REACH } = M_sim_occasions,
     v = villageOf(view, p),
@@ -430,7 +460,7 @@ function calls(view, p: Pawn, out) {
       .sort((a: number[], b: number[]) => a[1] - b[1] || a[0] - b[0]);
   let n = 0;
   for (const [u] of near)
-    for (const k of view.liveHouseholds) {
+    for (const k of view.liveHouseholds || []) {
       const hh = view.households[k];
       if (n >= CALL_FARMS) return;
       if (hh.id === p.household || hh.farmstead === null || view.farmsteads[hh.farmstead].village !== u) continue;
@@ -450,8 +480,8 @@ function calls(view, p: Pawn, out) {
 // by its own judgement: true, false; principle "The future is someone's estimate", that pawn's estimate)}, and for a match man, woman ({id, name, age,
 // farm}), home (a
 // household id), farm (its farm's name), terms ({dowry, gift} in rations of customary worth, or null). The player answers with Sim.answer.
-function offers(st: State, view, id: number, out) {
-  const who = (i: string | number) => ({
+function offers(st: State, view: View, id: number, out: Opportunity[]) {
+  const who = (i: number) => ({
     id: i,
     name: fullName(view.pawns[i]),
     age: Math.floor((view.t - view.pawns[i].born) / YEAR),
@@ -498,12 +528,13 @@ function offers(st: State, view, id: number, out) {
 
 // What pawn `id` may do here (and at tile `near`, if given): its work, its own acts, a cause, and the round's acts; nothing for marriage
 // (Decided, 8 Nov). Read-only: it writes nothing and draws no random number. `view` is actorView's; every read of the world goes through it.
-function forPawn(st: State, view: State, id: number, near = null) {
+function forPawn(st: State, view: View, id: number, near: number | null = null) {
   const p = view.pawns[id],
-    out = [];
+    out: Opportunity[] = [];
   if (!p || p.died !== null || !view.agents[id]) return out;
-  const housed = p.household !== null && view.households[p.household] && !view.households[p.household].dissolved;
-  if (housed) work(view, p, cal(view.t), out);
+  const hh = p.household === null ? null : view.households[p.household],
+    housed = !!hh && !hh.dissolved;
+  if (housed) work(view, p, hh, cal(view.t), out);
   own(view, p, near, out);
   causes(view, p, out);
   offers(st, view, id, out);
@@ -518,10 +549,10 @@ function forPawn(st: State, view: State, id: number, near = null) {
 function workFor(st: State, id: number) {
   const view = actorView(st, id),
     p = view.pawns[id],
-    out = [];
+    out: Opportunity[] = [];
   if (!p || p.died !== null || !view.agents[id] || p.household === null) return out;
   const hh = view.households[p.household];
-  if (hh && !hh.dissolved) work(view, p, cal(view.t), out);
+  if (hh && !hh.dissolved) work(view, p, hh, cal(view.t), out);
   return out;
 }
 
@@ -536,15 +567,15 @@ function roundChoice(st: State, id: number) {
   const who = hh.holder === id ? hh.members.filter((m) => view.pawns[m].died === null) : [id];
   for (const m of who.slice(0, 8)) {
     const mine = m === id ? 'you' : fullName(view.pawns[m]),
-      out = [];
+      out: Opportunity[] = [];
     round(view, view.pawns[m], out);
     for (const o of out) {
       if (o.when !== 'round' || o.why !== null) continue;
-      const f = o.verb === 'claim' ? view.farmsteads[o.target] : null;
+      const f = o.verb === 'claim' && typeof o.target === 'number' ? view.farmsteads[o.target] : null;
       if (f) return { text: `${f.name} stands empty: ${mine} may claim it`, spot: null, farm: f.id };
       if (o.verb === 'serve' && o.target !== null)
         return { text: `${mine} may take service in a lone holder's house`, spot: null };
-      if (o.verb === 'match' && o.target !== null)
+      if (o.verb === 'match' && o.target !== null && o.partner)
         return { text: `${mine} may wish for a match with ${o.partner.name}`, spot: null };
       if (o.verb === 'leave') return { text: `${mine} may move out, as the custom allows`, spot: null };
     }
@@ -554,7 +585,7 @@ function roundChoice(st: State, id: number) {
 
 // ---- the player's succession (VB-213, VB-1121): whom it goes on as after its pawn's death ----
 const KIN = { reach: 6 };
-const KIN_WORDS = {
+const KIN_WORDS: Record<string, [string, string]> = {
   '0:1': ['son', 'daughter'],
   '0:2': ['grandson', 'granddaughter'],
   '0:3': ['great-grandson', 'great-granddaughter'],
@@ -565,14 +596,14 @@ const KIN_WORDS = {
   '2:1': ['uncle', 'aunt'],
   '2:2': ['cousin', 'cousin'],
 };
-const sexed = (st: State, id: number, pair) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
+const sexed = (st: State, id: number, pair: [string, string]) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
 // The blood kin of pawn id within civil degree `reach`, living or dead: Map of pawn id -> {deg, word}. Up to its ancestors and down from
 // each of them, so the walk is bounded by the family, not by the island.
 function bloodKin(st: State, id: number, reach: number) {
-  const out = new Map(),
+  const out = new Map<number, { deg: number; word: string }>(),
     ups = new Map([[id, 0]]);
   for (let g = 1, gen = [id]; g <= reach && gen.length; g++) {
-    const next = [];
+    const next: number[] = [];
     for (const x of gen)
       for (const q of [st.pawns[x].father, st.pawns[x].mother])
         if (q !== null && !ups.has(q)) {
@@ -581,7 +612,7 @@ function bloodKin(st: State, id: number, reach: number) {
         }
     gen = next;
   }
-  const note = (q: number, up, down) => {
+  const note = (q: number, up: number, down: number) => {
     if (q === id) return false;
     const was = out.get(q);
     if (was && was.deg <= up + down) return false;
@@ -591,7 +622,7 @@ function bloodKin(st: State, id: number, reach: number) {
   for (const [a, up] of ups) {
     if (up) note(a, up, 0);
     for (let down = 1, gen = [a]; up + down <= reach && gen.length; down++) {
-      const next = [];
+      const next: number[] = [];
       for (const x of gen) for (const c of childrenOf(st, x)) if (!ups.has(c) && note(c, up, down)) next.push(c);
       gen = next;
     }

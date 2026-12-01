@@ -86,7 +86,7 @@ function playerDied(st: State, id: number, next) {
 // nothing queued and no wishes. sim/opportunities' succeed checks who may be chosen; true, or why not.
 // With id null no one of the line lives (VB-1121): the game ends, the break is written, and the player keeps the dead pawn, so a save of
 // an ended game loads as ended.
-function goOnAs(st: State, id: number, text: string) {
+function goOnAs(st: State, id: number | null, text: string) {
   const pl = st.player;
   if (!pl || !pl.left) return 'the played pawn has not died';
   if (pl.ended !== null) return 'the line has ended';

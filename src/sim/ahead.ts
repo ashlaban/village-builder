@@ -555,7 +555,7 @@ function agenda(st: State, id: number, who = id) {
   }
   const open = [];
   for (const o of workFor(st, id)) {
-    const j = st.jobs.get(o.target);
+    const j = typeof o.target === 'string' ? st.jobs.get(o.target) : undefined; // work's target: the job's key
     if (!j || queued.has(j.key) || j === a.job) continue;
     open.push({ ...entry(st, id, j, now, st.t, c, who), why: cause(st, j, c), barred: o.why });
   }
