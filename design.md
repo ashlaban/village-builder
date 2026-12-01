@@ -1719,6 +1719,22 @@ are worth 1.47 sound ones, a novice at 0.6 and 0.77: an hour of the master's mak
 draws a village towards "the smith" and "the potter". The hands trait moves the odds as a tenth of skill either way (People,
 The twelve traits). A mishap (Work, The time taken) costs time, never a grade.
 
+### Belongings: what is owned and how it wears (Kim, 1 December 2026)
+
+A belonging is a single thing someone owns, apart from food, materials, land and animals. Every kind is in one of six groups,
+has one of three tiers of owner, and wears by one model.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Groups | **Buildings** stand on a tile, are built in stages and have a condition, not a grade (house, shelter, booth, barn, byre, storehouse, kiln-bathhouse, well, bloomery, mill, church, the fishing hut). **Ways** lie along tiles (fence, drain, droveway, track, causeway, bridge), kept apart from buildings until their shapes are compared. **Vehicles** are built, wear, move, carry and lie where they were left (hand cart, ox cart, boat, large boat, sledge). **Implements** are one of each a household keeps, graded, used in making other things (the tool set, harness, whetstone, grindstone, quern, kettle, loom, millstones); the loom is one, since it can be sold and moved. **Wares** are counted made goods in the stores, a share breaking or wearing a year (pots, shoes, cloth, dress). **Worth** never wears and leaves play by a way out (silver, gold, amber, the bronze pot, the bell, memorial stones) | Decided, 1 Dec |
+| Fixed and movable | Buildings and ways are fixed: they go with the land, owned by whoever holds its title (a tenant uses the landlord's barn). Everything else is movable (lösöre) and goes with the people: movables go with the pawns. Tar pits and clay pits belong to the village commons | Decided, 1 Dec |
+| Tiers of owner | A pawn, or a body: a household, village, town or estate, the bodies one model. A pawn's ownership and control are one and end with it, its things passing by inheritance. A body owns on paper and never dies; whoever speaks for it (the head, the village's alderman or meeting) controls its things, so a new head changes who decides and nothing moves. When a head dies the household's things stay with the household; the title of head may be inherited apart from the dead head's personal belongings, by the culture | Decided, 1 Dec |
+| One wear model | Wear is deterministic and linear, read in closed form with no daily pass: worn by age, by use or both, a kind's life in years and in uses, a made good's life times its grade's. A kind names where its owner is offered upkeep and where it works worse; its working falls gradually with its condition (a worn quern grinds slower, a worn whetstone saves less) | Decided, 1 Dec |
+| Two conditions | Every building and vehicle has an upkeep condition and a structure. Upkeep falls at a steady rate; below a point upkeep is offered, and lower still those who live or sleep there take a mood malus. Structure falls at its base rate times 1 + 2 × (1 − upkeep), so a thing never kept up lasts a third as long, and at nothing it must be built anew | Decided, 1 Dec (the two conditions, the coupling); Agreed, 1 Dec (the factor 2, to tune) |
+| Lifespans | A structure's life well kept, in real years: timber on the ground 30 (about a generation), on a stone foundation 100 or more, a mill 50 to 60, a boat 30 (50 heavily repaired, tarred every 2 years as upkeep), a well and a loom 30 (no source); millstones are dressed (about 2 days a pair) as their upkeep. The quern, whetstone and grindstone keep their lives above. Everything wears: the loom, well, millstones, drain, barn, byre, storehouse and mill too. Sources are thin (early English post mills, earth-fast timber, Norwegian boats) | Agreed, 1 Dec (starting values) |
+| Raising onto stone | Raising a standing house onto a stone foundation is the work of moving it (taken down and raised again, no new timber) plus laying the foundation: today it costs 12 loads of stone and 40 hours, against the cottage's 120 hours of building | Decided, 1 Dec (the work as moving plus the foundation); Proposed (hours, with the moving of a log building) |
+| The fishing hut | A fiskestuga on a shore or river tile, a building of the household's: it keeps the fishing boat and holds the catch for a while | Decided, 1 Dec |
+
 ### Goods of place and side crafts (slice 4, 10 November)
 
 Villages must differ before they need each other: where neighbours make the same things, a market has little to move
