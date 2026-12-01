@@ -649,8 +649,8 @@ export interface Household {
   expected?: any;
   /** @state src/sim/stores.ts:649 */
   peatCut?: any;
-  guardian?: number;
-  ward?: number;
+  guardian?: number | null;
+  ward?: number | null;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/disputes.ts:8 */
   grievance?: any;

@@ -99,7 +99,7 @@ VB.counter('heirRank', 'All heirRanking calls, including nested rankings and ind
 function heirRanking(
   st: State,
   hh: Household,
-  cust = null, // the village's practice (sim/records practice), untyped yet
+  cust: ReturnType<typeof practice> | null = null, // the village's practice (sim/records practice)
   nested = false,
   ownFirstSet: OwnFirst | null = null,
   deps: Set<number> | null = null,

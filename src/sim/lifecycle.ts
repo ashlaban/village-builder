@@ -125,7 +125,7 @@ function killNow(st: State, id: number, cause: string) {
     // a ward's dead guardian is replaced by the next one in the house, or none (VB-1983)
     const g = st.households[hid];
     if (g.guardian !== id) continue;
-    if (st.pawns[g.ward]?.alive && st.pawns[g.ward].age < 18) setGuardian(st, g, g.ward);
+    if (g.ward != null && st.pawns[g.ward]?.alive && st.pawns[g.ward].age < 18) setGuardian(st, g, g.ward);
     else g.guardian = null;
   }
   endGoodwill(st, id); // after succession, which passes a holder's share on
