@@ -154,7 +154,7 @@ function giveLeave(st: State, s) {
 }
 // Village s's office at its autumn meeting: vacated when its holder has died, retired, left the village or, by turns, served his year;
 // when vacant, filled from the village's holders, in the order of their farms' founding (village.farmsteads). One question, a vacancy.
-function aldermanMeeting(st: State, s, people) {
+function aldermanMeeting(st: State, s, people: Pawn[]) {
   const v = st.villages[s.id],
     by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman'),
     a = v.alderman === undefined ? null : v.alderman;
@@ -415,7 +415,7 @@ function attendance(st: State, s, o, people) {
   if (o) for (const id of o.come) if (st.pawns[id].alive && st.agents[id].occasion === o.id) came++;
   return { voices, came, quorum: voices > 0 && came >= voices * QUORUM };
 }
-const quorumAt = (st: State, s, o, people) => attendance(st, s, o, people).quorum;
+const quorumAt = (st: State, s, o, people: Pawn[]) => attendance(st, s, o, people).quorum;
 // The meeting hears the work its routines left undone at their seasons' ends since the last (sim/routines plan.routineLeft), as a
 // neglected stretch is named: a line in the village's record; the choice weighs it (chooseRoutines).
 function neglected(st: State, v: Village) {
@@ -531,13 +531,13 @@ function holdersPropose(st: State, s) {
 }
 // The agenda's proposals of this year weighed at the meeting of village s (`decides`: it has a quorum), each told in the record with its
 // fate; returns {routine: holders who proposed it} of those taken up, for the choice's weighing. The agenda is cleared.
-function weighProposals(st: State, s, decides) {
+function weighProposals(st: State, s, decides: boolean) {
   const v = st.villages[s.id],
     plan = st.plans.villages.get(s.id),
     y = cal(st.t).year,
     list = (plan.proposed || []).filter((x) => x.year === y),
     taken = {},
-    said = (x, fate) =>
+    said = (x, fate: string) =>
       log(
         st,
         `${fullName(st.pawns[x.by])} proposed to the ${s.name} meeting ${

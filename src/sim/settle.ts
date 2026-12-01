@@ -42,7 +42,8 @@ M_sim_eventkinds.eventKinds('sim/settle', {
 });
 
 const MAX_PLOTS = 2; // plots and booths under way in a village, as sim/expansion's projects at a time
-const listed = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const listed = (xs: string[]) =>
+  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
 // ---- who waits, and which villages are crowded ----
 // The adults of each village who want out (st.demand) and have no plot coming: village id -> pawn ids, in demand order.
@@ -270,8 +271,8 @@ function smallVillage(st: State, home, p: Pawn, waiting) {
       !(waiting.get(u.id) || []).length
     );
   });
-  const rank = (u) => (kin.has(u.id) ? 0 : 1);
-  const hours = (u) => hoursBetween(st, home.id, u.id);
+  const rank = (u: Village) => (kin.has(u.id) ? 0 : 1);
+  const hours = (u: Village) => hoursBetween(st, home.id, u.id);
   near.sort((a, b) => rank(a) - rank(b) || hours(a) - hours(b) || a.id - b.id);
   for (const u of near) {
     const under =
@@ -335,7 +336,7 @@ function settleFarm(st: State, v: Village, home, party, house, field, prov, site
   return f;
 }
 // A new village of one farm on `site`, founded by settler p of village `home`: it keeps the mother village's culture and practice.
-function found(st: State, home, p: Pawn, party, site, prov) {
+function found(st: State, home: Village, p: Pawn, party, site, prov) {
   const hs = st.cenv.settlements[home.id];
   const v = {
     id: st.villages.length,
@@ -407,7 +408,7 @@ Offers.basis('party', {
 // The chance to leave after `felt` rounds of waiting: SETTLE.chance[k] at k + 1 rounds, the last from then on, in a line between them
 // and from none at 0. The rounds felt are those waited over the pressure the pawn needs (TRAITS.acts.ambition.settle, 1 at ambition 0.5,
 // where it is SETTLE.chance by rounds waited; VB-520).
-function leaveChance(felt) {
+function leaveChance(felt: number) {
   const C = SETTLE.chance;
   if (felt >= C.length) return C[C.length - 1];
   if (felt <= 1) return C[0] * Math.max(0, felt);

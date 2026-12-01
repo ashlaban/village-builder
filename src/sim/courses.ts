@@ -7,7 +7,7 @@ import { fieldAt, courseFor } from './rotations.ts';
 import { underCrop } from './landyear.ts';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
-const isVillage = (x) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
+const isVillage = (x: Farmstead) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
 // The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
 // in stubble.
 function lies(fd: Field) {
@@ -25,10 +25,10 @@ function nextStep(fd: Field) {
   lies(fd);
 }
 // How well a step's course suits a field when the farm changes rotation: its own crop first, then fallow.
-const suits = (course, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
+const suits = (course: string, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
 // The farm's fields take rotation `key`, staggered: a field under a crop keeps it (the caller checks the rotation has it); each other
 // field, in order, takes a step fewest of the fields are at, the one that suits it best, else the first.
-function restagger(f, key: string) {
+function restagger(f: Farmstead, key: string) {
   const R = ROTATIONS[key].courses;
   for (const fd of f.fields) {
     delete fd.turn;

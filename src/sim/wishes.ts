@@ -44,7 +44,7 @@ const authored = (st: State, id: number) => {
 };
 const wanted = (rank: string | string[], r: string) => rank.indexOf(r) < rank.indexOf('stay');
 // The ranking with rung r moved: to the head (`first`), among the wanted at its default place, or to be the first of those declined.
-function place(rank, r, how) {
+function place(rank, r: string, how: string) {
   const rest = rank.filter((x) => x !== r),
     s = rest.indexOf('stay');
   if (how === 'first') rest.unshift(r);
@@ -150,7 +150,7 @@ const resetWish = (st: State, id: number) => write(st.pawns[id], RUNGS, null, nu
 // none). A pawn whose controller has ended keeps its partner until its own choosing at the next round.
 // A controlled pawn's wish for a match told as lapsed (VB-1113): the wished partner `q` married the other of the pair (a, b) or died
 // (a is b). A personal event that stops a skip.
-function lapsed(st: State, id: number, q, a, b) {
+function lapsed(st: State, id: number, q, a: Agent, b) {
   const w = st.pawns[q],
     other = a === b ? null : st.pawns[q === a ? b : a],
     why = other ? `${w.sex === 'f' ? 'she' : 'he'} married ${fullName(other)}` : `${w.sex === 'f' ? 'she' : 'he'} died`;

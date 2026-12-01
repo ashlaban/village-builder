@@ -37,7 +37,7 @@ const nextTo = (w: World, t, set) => anyNeighbour(w, t, (j) => set.has(j));
 // neighbouring candidate each time; of these blocks, the one with the highest summed score (FIELD_RULE, the head's).
 // Null when no block of n exists. ok (optional): a test every tile of the block passes (a village's fields lie outward of their house).
 // cleared: a wooded tile is read as the meadow it becomes when grubbed (sim/crops clearable; a new village's site, VB-786).
-function placeFields(w: World, used, house, n, avoid, ok = null, cleared = false, toward = -1) {
+function placeFields(w: World, used, house, n: number, avoid, ok = null, cleared = false, toward = -1) {
   const score = new Map(),
     may = cleared ? clearable : farmable;
   for (const [t, d] of gateSteps(w, house, FIELD_REACH, gateSide(w, house, toward))) {
@@ -144,7 +144,7 @@ function enclose(w: World, inner, centre) {
 }
 // Fence (gärdesgård) around an infield: hex edges between enclosed land and open land, split into stretches.
 // open: the centre is a green, open ground that ways cross from every side (VB-402): no fence runs along it.
-function makeFence(w: World, infield, centre, owner, stretches, rand: () => number, open = false) {
+function makeFence(w: World, infield, centre, owner, stretches: number, rand: () => number, open = false) {
   const NA = [0, -60, -120, 180, 120, 60],
     edges = [];
   for (const i of infield)
@@ -252,7 +252,7 @@ function buildVillage(
   rand: () => number,
   center,
   nFarms,
-  id,
+  id: number,
   farmsteads,
   villages = [],
   fieldsAt = new Set(),
@@ -348,7 +348,7 @@ function buildVillage(
   return village;
 }
 // Up to n wooded tiles within WOOD.reach walking steps of `from`, nearest first, none a house or field (`used`) or in `taken`.
-function woodNear(w: World, used, from, n, taken = null) {
+function woodNear(w: World, used, from, n: number, taken = null) {
   const out = [];
   for (const [j, d] of bfs(w, from, WOOD.reach, walkable(w)).dist) {
     if ((w.biome[j] === B.FOREST || w.biome[j] === B.PINE) && !used.has(j) && !(taken && taken.has(j)))

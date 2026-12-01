@@ -114,7 +114,7 @@ function holdings(st: State) {
     for (const p of st.plans.projects.heirPlots) for (const tr of p.steps[0].places) kind.set(tr.tile, 'plots');
   const households = new Map(),
     villages = new Map();
-  const row = (m, id: number, keys) => {
+  const row = (m, id: number, keys: string[]) => {
     if (!m.has(id)) m.set(id, Object.fromEntries([...keys, 'claims'].map((k) => [k, 0])));
     return m.get(id);
   };

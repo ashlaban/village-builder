@@ -76,7 +76,7 @@ function layGift(st: State, a, n, parts, to) {
 }
 // Walking hours from village `from` (null: the village whose centre is nearest tile `at`) to village v, by the table of walking hours
 // (sim/routes); with no table, or no route by land within reach, the straight line from `at` at SPEED.
-function hoursTo(st: State, from, at, v) {
+function hoursTo(st: State, from, at: number, v: number) {
   if (from === null && at >= 0)
     for (const u of st.villages)
       if (from === null || hexSteps(st.w, at, u.center) < hexSteps(st.w, at, st.villages[from].center)) from = u.id;
@@ -145,7 +145,7 @@ function placeBorn(st: State, a, mother, hh: Household) {
 // A journey starts: provisions from the household it leaves, its record, and the first leg now if a day's walking is left (6:00 to
 // 16:00), else at the next 6:00, from where it stands. A fetch (VB-461) sets out from its own home, for the first place its gift lies.
 // A lodger's stay becomes the journey, with what is left of its pack.
-function setOut(st: State, a, old, hh: Household, carry, hours: number, gift = null) {
+function setOut(st: State, a, old, hh: Household, carry: boolean, hours: number, gift = null) {
   const p = st.pawns[a.id],
     f = st.farmsteads[hh.farmstead],
     fetch = !!(gift && gift.stops),
@@ -363,7 +363,7 @@ function fetchStop(st: State, a, j) {
   startLeg(st, a, j);
 }
 // A pawn's household changed again on the road (a death at home, a handover): it walks to the new home, turning back if need be.
-function retarget(st: State, a, to) {
+function retarget(st: State, a, to: number) {
   const j = stayOf(st, a.id),
     k = kindOf(j);
   if (k.rehome && k.rehome(st, a, j)) return;
@@ -484,13 +484,13 @@ function fetch(st: State, k, hh: Household) {
   return m !== null && issue(st, { actor: m, verb: 'fetchChild', target: k.id, source: 'pawn' }) === true;
 }
 // Child a waits where it is for `by`, the one of its household fetching it, or -1: the first of 7 or over to join its household.
-function wait(st: State, a: Agent, by) {
+function wait(st: State, a: Agent, by: number) {
   stop(st, a);
   a.awaits = by;
   issue(st, { actor: a.id, verb: 'idle', args: { until: st.t + DAY }, source: 'pawn' });
 }
 // The fetcher b has the children who await it (it stands where they are): it walks home, and they with it.
-function lead(st: State, b) {
+function lead(st: State, b: Agent) {
   b.fetching.led = true;
   issue(st, { actor: b.id, verb: 'goHome', source: 'pawn' });
   for (const id of st.households[st.pawns[b.id].household].members) {

@@ -134,7 +134,16 @@ function driedHeld(hh: Household) {
 // Fills `units` with a pot of `target` rations: fresh food oldest first, then dried fish (`lean`: only up to WINTER_FISH of the pot with
 // the fresh fish in it), then flour, then grain (spare at most: the grain above the seed reserve, and the seed the cook may take). Returns
 // the rations it could not fill. Reads only.
-function fill(st: State, hh: Household, target, spare, dried, lean, units, pulses) {
+function fill(
+  st: State,
+  hh: Household,
+  target: number,
+  spare: number,
+  dried: number,
+  lean: boolean,
+  units,
+  pulses: number,
+) {
   for (const k in units) delete units[k];
   let left = target;
   for (const b of hh.fresh) {

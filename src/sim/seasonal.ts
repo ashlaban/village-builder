@@ -104,7 +104,7 @@ const ROUTINES = [
 ];
 const ROUTINE_KINDS = [...new Set(ROUTINES.flat())];
 for (const k of ROUTINE_KINDS) if (!KINDS[k]) throw new Error('The template names an unknown kind: ' + k);
-const year = (id, base) => Rules.declare({ id: 'year.' + id, owner: 'sim/seasonal', combine: 'sum', base });
+const year = (id: string, base) => Rules.declare({ id: 'year.' + id, owner: 'sim/seasonal', combine: 'sum', base });
 year('order', (st: State, x) => ROUTINES[x.season].indexOf(x.routine));
 year('wood', (st: State, x) => (x.season === 1 || x.season === 2 ? st.ECON.woodWinter : st.ECON.woodTarget));
 year('woodSecond', (st: State) => st.ECON.woodTarget * 0.4);

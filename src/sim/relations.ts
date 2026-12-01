@@ -191,7 +191,7 @@ const gratitude = (
   e = pa.goodwill && pa.goodwill.get(b),
   s = e && e.v < 0 ? -goodwillNow(st, e) : 0,
 ) => (s < GOODWILL.forget ? 0 : (GOODWILL.gratitude * s) / (s + GOODWILL.scale));
-const opinionOf = (st: State, a, b: number) => opinionAt(st, a, b, tieOf(st, a, b));
+const opinionOf = (st: State, a: number, b: number) => opinionAt(st, a, b, tieOf(st, a, b));
 // close friend (1), enemy (-1) or neither (0): entered at SOCIAL.closeFriend and SOCIAL.enemy, left only SOCIAL.back past them
 const bandOf = (was: number, o: number) =>
   o >= SOCIAL.closeFriend || (was === 1 && o >= SOCIAL.closeFriend - SOCIAL.back)
@@ -423,7 +423,7 @@ function talk(st: State, a: Agent, b: Agent) {
     oj = touch(st, j, i);
   if (kind === 'crossWords') quarrelMaybe(st, i, j);
   else if (kind === 'goodTalk') emit(st, 'goodTalk', { a: i, b: j, oa: oi, ob: oj }); // two who like each other may court (sim/courting)
-  const show = (g: Agent, other, o) => {
+  const show = (g: Agent, other: number, o: number) => {
     const s = g.talk || (g.talk = {});
     s.with = other;
     s.kind = kind;
@@ -434,7 +434,7 @@ function talk(st: State, a: Agent, b: Agent) {
   show(a, j, oi);
   show(b, i, oj);
   // an idle pawn outdoors stops where it is until the talk is over
-  const halt = (g) => issue(st, { actor: g.id, verb: 'haltForTalk', args: { until }, source: 'talk' });
+  const halt = (g: Agent) => issue(st, { actor: g.id, verb: 'haltForTalk', args: { until }, source: 'talk' });
   halt(a);
   halt(b);
   st.talks++;

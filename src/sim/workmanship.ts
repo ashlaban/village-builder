@@ -44,7 +44,7 @@ function oddsAt(s: number, g: number) {
 const skillFor = (st: State, id: number, craft: string) =>
   clamp01(Skills.level(st, id, craft) + WORKMANSHIP.hands * (Traits.of(st, id, 'hands') - 0.5));
 // The mean of a row by grade (WORKMANSHIP.life, .work, or custom's worth) over the odds at skill s, in closed form; allocates nothing.
-function meanAt(s, row) {
+function meanAt(s: number, row) {
   let m = 0;
   for (let g = 0; g < N; g++) m += oddsAt(s, g) * row(g);
   return m;

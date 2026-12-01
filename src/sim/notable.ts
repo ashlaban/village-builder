@@ -138,7 +138,7 @@ const foldKind = (ev) => (helpIn(ev) ? 'received' : ev.kind);
 const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
 // Fold the rows of a chronicle (newest first), from the newest, until `limit` lines are made: a row {ev (the newest it holds), text, note,
 // fold (the rows it holds, newest first, when it folds two or more)}. Rows left over are counted in `rest`. The view's: the record is as it was.
-function foldRows(st: State, rows, limit) {
+function foldRows(st: State, rows, limit: number) {
   const out = [];
   let i = 0;
   for (; i < rows.length && out.length < limit; i++) {

@@ -138,7 +138,7 @@ function rateTrue(st: State, id: number, j: Job, first: boolean) {
   return rate * known(st, id, j, first);
 }
 // The range's reach either way, as shares of the centre, for judgement skill s and the causes r it reckons with, shrunk by the share seen f.
-function reach(s, r, f) {
+function reach(s: number, r, f: number) {
   const lean = Traits.HEAD.bias * (1 - s);
   let dn = MISHAP[0] ** 2 + lean ** 2,
     up = MISHAP[1] ** 2 + lean ** 2;
@@ -381,7 +381,7 @@ VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
 );
-function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open) {
+function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open: boolean) {
   const k = s.what.routine,
     K = KINDS[k];
   if (!K || !K.daily) return null;

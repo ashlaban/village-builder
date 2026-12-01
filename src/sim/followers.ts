@@ -252,7 +252,7 @@ function broken(st: State, id: number, lord) {
 // The lord's planning day after harvest (and where a bond ends): its followers' ties looked at, each broken whose bond has ended; then
 // those bound to it with no lord take the lord of their weightiest bond, unless that closes a cycle; the heads' members follow them.
 // Over its followers, its balances (at most GOODWILL.cap) and its household's members.
-function review(st: State, lord) {
+function review(st: State, lord: number) {
   for (const f of byId(st, lord)) {
     VB.count.followerBonds++;
     if (lordOf(st, f) !== lord) continue; // gone with its head's tie

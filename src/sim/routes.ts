@@ -296,7 +296,7 @@ const qOf = (cols: number, i: number) => {
   const y = (i / cols) | 0;
   return (i % cols) - ((y - (y & 1)) >> 1);
 };
-function note(cells, cols, t: number) {
+function note(cells, cols: number, t: number) {
   const y = (t / cols) | 0,
     c = (y >> 4) * ((cols + CELL - 1) >> 4) + ((t % cols) >> 4),
     a = cells.get(c);
@@ -311,7 +311,7 @@ VB.counter(
   'routeCheck',
   'Changed tiles and cells read in testing a route set aside before it is taken back (sim/routes untouched, VB-1563)',
 );
-function untouched(cols, p, c, cells) {
+function untouched(cols: number, p, c, cells) {
   if (!cells.size) return true;
   const from = p[0],
     to = p[p.length - 1],
@@ -382,7 +382,7 @@ function takeKept(st: State, k: number) {
   return e[0];
 }
 // A route just searched for: its cost noted, so that it can be set aside.
-function searched(st: State, k, p) {
+function searched(st: State, k: number, p) {
   if (p.length > 1) costs(st).set(k, buffers(st.w).found);
 }
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),

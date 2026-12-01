@@ -172,7 +172,7 @@ const SITE = { years: 5, trips: 10, together: 2, wood: 0.5 };
 // on ground farmed before (SOIL.start) and on ground never farmed (SOIL.fresh), each crop wearing it to SOIL.floor. Once a search.
 function siteTerms() {
   const c = CROPS.barley,
-    mean = (s0) => {
+    mean = (s0: number) => {
       let n = 0;
       for (let k = 0; k < SITE.years; k++) n += Math.max(SOIL.floor, s0 - k * c.wear);
       return n / SITE.years;

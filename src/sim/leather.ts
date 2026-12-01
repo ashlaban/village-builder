@@ -119,7 +119,7 @@ function hidesWanted(st: State, hh: Household) {
 // The hide's need term (the rule sim/foodneed declares): what a household lacks of a year's hides is worth the good's customary worth
 // each, so a household short of leather takes a hide at the fair or as a gift (VB-424's term, now read from the wear).
 const worthCtx = { good: null }; // reused: the term allocates nothing
-const lack = (due, held) => (due > held ? due - held : 0);
+const lack = (due: number, held: number) => (due > held ? due - held : 0);
 Rules.contribute({
   rule: 'need',
   source: 'sim/leather',

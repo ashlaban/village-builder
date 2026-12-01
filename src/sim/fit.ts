@@ -43,7 +43,7 @@ const urgencyOf = (st: State, j, c) =>
 // contributions to `fieldPrio`, a product: sim/class), read for a holder only, whose household is the rule's context. Allocates nothing.
 Rules.declare({ id: 'fieldPrio', owner: 'sim/fit', combine: 'product', base: (st: State, c) => c.pr, clamp: [0, 10] });
 const FIELD_CTX = { pr: 0, hh: null };
-function holderField(st: State, p: Pawn, j, pr) {
+function holderField(st: State, p: Pawn, j, pr: number) {
   if (!j.field || !(pr > 0) || p.household === null) return pr;
   const hh = st.households[p.household];
   if (hh.holder !== p.id || !hh.livelihood) return pr; // none until it first takes in or pays something that counts
@@ -93,13 +93,13 @@ function standOf(st: State, p: Pawn) {
   );
 }
 // The join factor for n hands already at job j: MATCH.join ** n, or 1 for a kind worked all together (VB-120: a work day).
-const joined = (j, n: number) => (KINDS[j.kind].together ? 1 : MATCH.join ** n);
-const floored = (pr, v) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
+const joined = (j: Job, n: number) => (KINDS[j.kind].together ? 1 : MATCH.join ** n);
+const floored = (pr, v: number) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
 // A pawn's score for a job, before the join factor; null when the pawn will not take it: a child under 7, younger than the kind's
 // minAge (VB-136: herding from 8), or not its work.
 const tooYoung = (st: State, p: Pawn, j) =>
   (p.role === 'child' && age(st, p) < CHILD.from) || (KINDS[j.kind].minAge && age(st, p) < KINDS[j.kind].minAge);
-function score(st: State, p: Pawn, j, c, memo, stand = 0) {
+function score(st: State, p: Pawn, j: Job, c, memo, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
@@ -158,7 +158,7 @@ function mergeById(x, y) {
 }
 // Pawn p's fit for a job it may take, its appraisal as a row: {bid (null when it would not bid), reason (why not, or null)}; `stand`,
 // the holder's mask (standOf).
-function fit(st: State, p: Pawn, j, c, stand = 0) {
+function fit(st: State, p: Pawn, j: Job, c, stand = 0) {
   const r = appraise(st, st.agents[p.id], j, c, undefined, takeBar, stand);
   return typeof r === 'number' ? { bid: r, reason: null } : { bid: null, reason: r };
 }
@@ -168,7 +168,7 @@ function fit(st: State, p: Pawn, j, c, stand = 0) {
 const KEPT = 'its own hours: it gives none';
 // The keys of levied member p's list the allotment gave no hours (fit < 0): past its levy even with levy left, as sim/day takeDay
 // reads them (review of VB-1762, F1).
-function pastLevy(st: State, hh: Household, p: Pawn, levied) {
+function pastLevy(st: State, hh: Household, p: Pawn, levied: boolean) {
   const out = new Set(),
     plan = levied ? planOf(st, 'household', hh.id) : null,
     day = plan && plan.day,

@@ -54,7 +54,7 @@ function villageAdded(st: State) {
 const WINTER_HOURS = 24,
   WINTER_AT = 5;
 // Village k's row of the winter table (and column k of every other row), from one search over the normal winter's ground.
-function winterRow(st: State, k, rows) {
+function winterRow(st: State, k: number, rows) {
   const T = st.winterHours,
     vs = st.villages;
   if (!T || T.length !== vs.length || k >= vs.length) return;

@@ -64,7 +64,8 @@ function houseOf(st: State, id: number) {
   if (h === null || h === id) return null;
   const hp = st.pawns[h],
     sp = spouseOf(st, h),
-    of = (q) => q !== null && q !== undefined && (q === h || q === sp || q === hp.father || q === hp.mother);
+    of = (q: number | null) =>
+      q !== null && q !== undefined && (q === h || q === sp || q === hp.father || q === hp.mother);
   return of(p.father) || of(p.mother) ? hh : null;
 }
 // Pawn id's share of household hh's estate as its inheritance custom would divide it today (sim/heirs transfer: estateWorth, shareWeight)

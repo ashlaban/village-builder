@@ -91,7 +91,7 @@ function drainage(z, CW, CH, sea?) {
   return { down, order, fill };
 }
 // Catchment: each land cell's own water (1, or rain[k]) plus all that drains through it.
-function catchment({ down, order }, N, rain?) {
+function catchment({ down, order }, N: number, rain?) {
   const acc = new Float32Array(N);
   for (const k of order) acc[k] = rain ? rain[k] : 1;
   for (let i = order.length - 1; i >= 0; i--) {
@@ -190,7 +190,7 @@ function pond(z: number[], CW: number, CH: number) {
 }
 
 // `times` passes of a 3 by 3 mean over a coarse-cell array; returns a new array.
-function blur(a, CW, CH, times) {
+function blur(a, CW, CH, times: number) {
   let s = a;
   for (let p = 0; p < times; p++) {
     const t = new Float32Array(s.length);
@@ -216,7 +216,7 @@ function blur(a, CW, CH, times) {
 
 // Rain per coarse cell for a wind (see CLIMATE), on a scale of its own. Cells are walked with the wind, along its longer axis first, so
 // the cells a cell's air comes from (the neighbours against the wind) are always done before it.
-function rainfall(z, CW, CH, dir) {
+function rainfall(z: number[], CW: number, CH: number, dir: number[]) {
   const C = CLIMATE,
     N = CW * CH,
     [wx, wy] = dir;

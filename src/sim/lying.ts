@@ -278,7 +278,7 @@ function estateSize(goods) {
 // sum. Never the sum's quantum (one quantity, one reckoning: LYING.quantum is argued in rations of weight). The pile goes with its
 // last good, told as the frost's.
 const ESTATE_LEAST = 1;
-function wearEstate(st: State, l, days) {
+function wearEstate(st: State, l, days: number) {
   const q = (1 - LYING.frostLoss) ** days,
     keep = (n: number) => (n * q < ESTATE_LEAST ? 0 : n * q),
     out = {};

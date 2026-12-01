@@ -46,7 +46,7 @@ on('houseMoved', (st: State, { f, from }) => {
   st.visualDirty = true;
 });
 const STONES_PER_LOAD = 25; // as clearing and picking load them (sim/fields, sim/building)
-const VILLAGE = (v) => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
 // The village's green under way, or null.
 function greenOf(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'green') return p;

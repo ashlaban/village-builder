@@ -80,7 +80,7 @@ function close(st: State, s) {
 }
 // Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (eaten uncooked: a ration
 // away costs 1 / ECON.uncooked of grain).
-function provide(st: State, j, from, want) {
+function provide(st: State, j, from, want: number) {
   const R = 1 / st.ECON.uncooked;
   for (const src of from) {
     const n = Math.min(want - j.food, Math.max(0, Stores.grainOf(src) - Stores.reserved(st, src, 'grain')) / R);
@@ -280,7 +280,7 @@ function comeHome(st: State, a: Agent) {
 // Whether lodger s's stay is over at its meal: its household changed (it wed, its head died: from is no longer its farm), it went hungry
 // (`hungry`: its pack fell short) or is ill (health below HEALTH.riskBelow), or its pack is down to the walk home's ration (none for a walk
 // home within the day: it eats at home that night).
-function stayOver(st: State, s, hungry) {
+function stayOver(st: State, s, hungry: boolean) {
   const p = st.pawns[s.pawn],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead !== s.from) return true;

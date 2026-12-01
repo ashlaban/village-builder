@@ -86,7 +86,7 @@ function rowLooks(w: World, bands: number[]) {
 // ---- the colours ----
 // The tint mixes a land tile's own colour towards a colour by an amount, by biome: [r, g, b, amount]. Pine stays green; snow lies thinner
 // on the eye where trees stand. By TINT, then biome code (world/biomes B).
-const toward = (c, k) => [c[0], c[1], c[2], k];
+const toward = (c: number[], k: number) => [c[0], c[1], c[2], k];
 const FRESH = [168, 204, 112],
   OCHRE = [204, 170, 92],
   RUSSET = [178, 110, 62],

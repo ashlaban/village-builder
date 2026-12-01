@@ -68,7 +68,7 @@ function meansOf(st: State, h: number, ids = NONE) {
 
 // ---- the rules of a match (the moving round's marriages, and what the player's wish for a match is checked against, VB-274) ----
 // The closest degree each kinLimit option allows; siblings, half-siblings and direct lines (degree 2 or less) never marry.
-const kinOk = (st: State, a, b, cu, opt = cu.kinLimit) => {
+const kinOk = (st: State, a: number, b: number, cu, opt = cu.kinLimit) => {
   const d = kinDegree(st, a, b);
   return d > 2 && d >= MARRIAGE.kinDegree[opt] && affinityOk(st, a, b, cu.affinity);
 };
@@ -118,7 +118,7 @@ VB.counter(
 // is in no village's pool. One table read a village, and a member read a pawn of the pool (counted as `roundWalk` by sim/lifecycle);
 // and the asking queue read once for the women who came as guests (`guestWalk`).
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
-const gathers = (st: State, u, met) =>
+const gathers = (st: State, u: number, met) =>
   met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
 function poolFor(st: State, v: number) {
   const out = [],
@@ -276,7 +276,7 @@ function matchRules(st: State) {
     return fieldsAt(pf) > fieldsAt(pm) ? pf : pm;
   };
   // A place that is only a vacant tenancy in prospect yields to the other's farm.
-  const homeBy = (m, f, cu, pm = place(m.id), pf = place(f.id)) => {
+  const homeBy = (m: Pawn, f: Pawn, cu, pm = place(m.id), pf = place(f.id)) => {
     if (cu.residence === 'land' && pm !== null && pf !== null) {
       const lm = tenant(m.id) && st.households[pm].holder !== m.id && rank(pm)[0] !== m.id,
         lf = tenant(f.id) && st.households[pf].holder !== f.id && rank(pf)[0] !== f.id;

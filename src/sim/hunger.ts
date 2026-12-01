@@ -134,7 +134,7 @@ Rules.contribute({
 // Who is served with the first at a short meal besides the feed order's first: a retired member for whom the rule `meal.first` is above
 // 0, its terms contributed by the modules whose rules they are (sim/enforcement: a keep a hearing ordered given, VB-1315)
 Rules.declare({ id: 'meal.first', owner: 'sim/hunger', combine: 'sum', base: () => 0 });
-function feedGroups(st: State, hh: Household, mem) {
+function feedGroups(st: State, hh: Household, mem: Pawn[]) {
   const order = st.cenv ? farmPractice(st, st.farmsteads[hh.farmstead]).feedOrder : 'equal';
   const worker = (p: Pawn) => {
     const a = age(st, p);
@@ -324,7 +324,7 @@ function dryHouse(st: State, hh: Household, people = 1) {
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
 // of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
 // sim/away reads for each who sleeps there.
-function nightCost(st: State, season, roof: string, host?: Household | null | undefined, fire?) {
+function nightCost(st: State, season: string | number, roof: string, host?: Household | null | undefined, fire?) {
   const use = st.ECON.woodUse;
   if (roof === 'house' && host && !host.dissolved) {
     const c = host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;

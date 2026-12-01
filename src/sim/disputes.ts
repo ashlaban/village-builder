@@ -43,7 +43,7 @@ function scores(st: State, claims, rule, ctx = {}) {
   return claims.map(() => 0); // first: only the order counts
 }
 // The winning claim of `claims` under the rule (a key of the dispute custom).
-function settle(st: State, claims, rule, ctx = {}) {
+function settle(st: State, claims, rule: string, ctx = {}) {
   const s = scores(st, claims, rule, ctx);
   let best = 0;
   for (let i = 1; i < claims.length; i++)

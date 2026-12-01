@@ -120,7 +120,7 @@ function dequeue(st: State, o: Obligation) {
   const at = st.obligationsDue.indexOf(o.id);
   if (at >= 0) st.obligationsDue.splice(at, 1);
 }
-function index(st: State, as, party, id: number) {
+function index(st: State, as: string, party, id: number) {
   const by = st.obligationsBy[as],
     k = keyOf(party),
     ids = by[k] || (by[k] = []);
@@ -128,7 +128,7 @@ function index(st: State, as, party, id: number) {
   while (at > 0 && ids[at - 1] > id) at--;
   ids.splice(at, 0, id);
 }
-function unindex(st: State, as, party, id: number) {
+function unindex(st: State, as: string, party, id: number) {
   const by = st.obligationsBy[as],
     k = keyOf(party),
     ids = by[k];

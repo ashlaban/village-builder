@@ -84,7 +84,7 @@ function whose(a: Agent) {
   if (a.basis === 'owed' || a.basis === 'helper' || a.basis === 'hired') return 'owed';
   return a.opener === 'head' ? 'head' : 'pawn';
 }
-function stamp(a, l) {
+function stamp(a: Agent, l) {
   const by = whose(a);
   if (by) l.by = by;
   else delete l.by;
@@ -162,7 +162,7 @@ function begin(st: State, a: Agent) {
 // Nobody sleeps on the ice (VB-808; design.md, The ground by season): a journey's leg that would stop for the night on ice, or on the
 // way onto it, stops instead at the end of the last stretch of its walk wholly on land, the shore, to cross in the morning. Segment k
 // of the walk runs from point k - 1 (the start for k = 0) to point k, reached at h[k] hours; a point's tile is the one it entered.
-function ashore(st: State, a: Agent, h, t: number, due) {
+function ashore(st: State, a: Agent, h: number[], t: number, due: number) {
   const w = st.w,
     P = a.path,
     tiles = [tileAt(st, a.x, a.y)];

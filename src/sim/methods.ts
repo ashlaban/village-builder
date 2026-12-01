@@ -114,7 +114,7 @@ function fact(d, where) {
 // Each pile a fact reads, [good, place]: the places where the kind makes or wants a good (a pile elsewhere is a stray).
 const piles = (f) =>
   f.code === PILE ? [[f.good, f.place]] : f.code === NOT ? piles(f.sub) : f.code === ANY ? f.sub.flatMap(piles) : [];
-function step(d, where) {
+function step(d, where: string) {
   if (!PRIMS.includes(d.prim)) throw new Error(`sim/methods: ${where}: no primitive ${d.prim}`);
   const s = {
     ...d,

@@ -274,7 +274,7 @@ function hayWanted(st: State, f: Farmstead, hh: Household) {
 }
 // What a stack of `target` hay loses from today to the winter's first day: the stall days before it, fed at the herds' daily hay (a
 // winter's need over its stall days), and its days of spoilage. In the winter itself nothing is reckoned.
-function hayLostToWinter(st: State, f: Farmstead, target: number, need) {
+function hayLostToWinter(st: State, f: Farmstead, target: number, need: number) {
   const doy = cal(st.t).doy,
     winter = 3 * SEASON_DAYS;
   if (doy >= winter) return 0;
@@ -285,7 +285,7 @@ function hayLostToWinter(st: State, f: Farmstead, target: number, need) {
 }
 // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
 // wanted (`want`: a boolean, or a function asked only when a mowing could be posted, VB-227); hay already mown is always carried in.
-function meadowJobs(f, m, c, want: boolean | (() => boolean) = true) {
+function meadowJobs(f: Farmstead, m, c, want: boolean | (() => boolean) = true) {
   const out = [],
     mow = m.stage === 'grass' && hayDay(c) >= 0;
   const hay = m.stage === 'mown' && c.day >= m.mown + DRY_DAYS;

@@ -1,5 +1,5 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.ts';
 import { on } from './events.ts';
@@ -54,7 +54,7 @@ const headsOf = (st: State, p: Pawn) => matchByOf(st, p) === 'heads';
 
 // Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
 // the asker has taken a place.
-function staleWhy(st: State, o) {
+function staleWhy(st: State, o: Offer) {
   const ids = o.basis === 'match' ? [o.gives.man, o.wants.woman] : [o.from, o.to].filter(Number.isInteger);
   for (const id of ids) {
     const p = st.pawns[id];

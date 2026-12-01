@@ -192,7 +192,7 @@ const WEIGH = Object.freeze({
   anchor: (kind: string) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
-function driftPerson(p: Pawn, hooks, dt: number, rand: () => number, mul, means, tgt, press, sq) {
+function driftPerson(p: Pawn, hooks, dt: number, rand: () => number, mul, means, tgt, press, sq: number) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
   const s = hooks.settlementOf(p),

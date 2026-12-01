@@ -17,14 +17,14 @@ function bend(w: World, i: number) {
   return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
 }
 // Smooth value noise in [-1, 1] on a unit lattice, seeded by the world and s; it bends the courses and roughens the banks.
-function noise(w: World, x, y, s) {
+function noise(w: World, x: number, y: number, s: number) {
   const ix = Math.floor(x),
     iy = Math.floor(y),
     fx = x - ix,
     fy = y - iy,
     u = fx * fx * (3 - 2 * fx),
     v = fy * fy * (3 - 2 * fy);
-  const h = (a, b) => {
+  const h = (a: number, b: number) => {
     let k = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(s + w.seed, 2246822519);
     k = Math.imul(k ^ (k >>> 13), 1274126177);
     return ((k ^ (k >>> 16)) >>> 0) / 2147483648 - 1;
@@ -36,7 +36,7 @@ function noise(w: World, x, y, s) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 // A fixed random number in [0, 1) for a point of the map (to a quarter unit) and a purpose s: places springs, reeds and glints.
-function dot(w: World, x, y, s) {
+function dot(w: World, x, y, s: number) {
   let k =
     Math.imul(Math.round(x * 4), 73856093) ^ Math.imul(Math.round(y * 4), 19349663) ^ Math.imul(s + w.seed, 83492791);
   k = Math.imul(k ^ (k >>> 13), 1274126177);
@@ -56,18 +56,18 @@ const mainInflow = (w: World, i: number) =>
   inflows(w, i).reduce((m, k) => (m < 0 || carries(w, k) > carries(w, m) ? k : m), -1);
 // The joint where water passes from tile a to tile b, halfway between their bends (so on their shared edge), and the river's width
 // there: a mouth or lake outlet opens to 1.6 times the river; the main course takes the mean of the two tiles, a tributary its own.
-const joint = (w: World, a, b) => {
+const joint = (w: World, a: number, b: number) => {
   const p = bend(w, a),
     q = bend(w, b);
   return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
 };
-function jointWidth(w: World, a, b) {
+function jointWidth(w: World, a: number, b: number) {
   if (w.water[a]) return 1.6 * width(w, b);
   if (w.water[b]) return 1.6 * width(w, a);
   return mainInflow(w, b) === a ? (width(w, a) + width(w, b)) / 2 : width(w, a);
 }
 // Meanders: a smooth warp of the plane at two scales, weaker for wide rivers. Lines that meet at a point of one width move alike there.
-function meander(w: World, x, y, wd) {
+function meander(w: World, x, y, wd: number) {
   const a = 0.4 * w.R * Math.max(0.3, 1 - wd / (0.75 * w.HW));
   return [
     x + a * (noise(w, x / 70, y / 70, 1) + 0.45 * noise(w, x / 24, y / 24, 3)),
@@ -85,8 +85,8 @@ function lines(w: World, i: number) {
     c = joint(w, i, to),
     wc = jointWidth(w, i, to),
     main = mainInflow(w, i);
-  const q = (u, v, z, t: number) => (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * z;
-  const into = (pts, p, wd, before) => {
+  const q = (u: number, v: number, z: number, t: number) => (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * z;
+  const into = (pts, p: number[], wd: number, before: boolean) => {
     // three points on from p, away from the bend, into the water
     const l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1,
       dx = (p[0] - b[0]) / l,
@@ -138,7 +138,7 @@ function outline(ctx, pts, h) {
     left.push([pts[k][0] - ty * r, pts[k][1] + tx * r]);
     right.push([pts[k][0] + ty * r, pts[k][1] - tx * r]);
   }
-  const cap = (p, [tx, ty, r], sgn) => {
+  const cap = (p, [tx, ty, r], sgn: number) => {
     // half a circle from one side round the end to the other
     const a0 = Math.atan2(sgn * tx, -sgn * ty),
       out = [];

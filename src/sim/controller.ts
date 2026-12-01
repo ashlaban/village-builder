@@ -40,7 +40,7 @@ const VERBS_OWN = ['auto', 'queue', 'unqueue'];
 const NONE = Object.freeze({ auto: true, queue: Object.freeze([]), refused: null });
 const controlOf = (st: State, id: number) => (st.pawns[id] && st.pawns[id].control) || NONE;
 // id added to (in) or taken from a sorted index of pawn ids
-function mark(list, id: number, inside) {
+function mark(list, id: number, inside: boolean) {
   let i = 0;
   while (i < list.length && list[i] < id) i++;
   const has = list[i] === id;
@@ -240,7 +240,7 @@ function feed(st: State, id: number) {
 // ---- a pawn's own plan (VB-1646; any pawn's since VB-1746; steps of its plan record since VB-1754, sim/steps) ----
 const today = (st: State) => Math.floor(st.t / DAY);
 // Whether hour h is within the sleeping hours s (from `from` up to `until`, across midnight when from > until).
-const asleepAt = (s, h) => !!s && (s.from < s.until ? h >= s.from && h < s.until : h >= s.from || h < s.until);
+const asleepAt = (s, h: number) => !!s && (s.from < s.until ? h >= s.from && h < s.until : h >= s.from || h < s.until);
 const NO_PLAN = Object.freeze({ routine: [], sleep: null, tasks: [], steps: [], day: 0, done: [], last: null });
 const ownPlan = (st: State, id: number) => planOf(st, id) || NO_PLAN;
 // The ops of the verb `plan` on a pawn's own plan (sim/plans registers the verb and checks the actor is the pawn): each {check (why
@@ -249,7 +249,7 @@ const ownPlan = (st: State, id: number) => planOf(st, id) || NO_PLAN;
 // `by` (game days, either absent); remove {i}; move {from, to};
 // routine {kinds}; sleep {from, until} (hours; neither: no sleeping hours).
 const hourOf = (h: number) => typeof h === 'number' && h >= 0 && h < 24;
-const index = (i, n) => Number.isInteger(i) && i >= 0 && i < n;
+const index = (i, n: number) => Number.isInteger(i) && i >= 0 && i < n;
 const given = (v) => v !== undefined && v !== null;
 const goalName = (g) => Object.keys(GOALS).find((k) => g[k] !== undefined);
 function placeWhy(g, n) {
@@ -502,7 +502,7 @@ function goalCmd(st: State, id: number, tk) {
 // What the pawn may do now for task i of its plan pp: before the day its step is dated from (`from`), nothing (it opens that day);
 // else taskCmd.
 // A task the plan names another member for (VB-2090) is that member's: the pawn passes it.
-const ownCmd = (st: State, id: number, pp, i) => {
+const ownCmd = (st: State, id: number, pp, i: number) => {
   const s = pp.steps[i];
   if (s && s.who.length && s.who[0] !== id) return WAITS.refused(`it is ${fullName(st.pawns[s.who[0]])}'s to do`);
   return s && s.from !== undefined && s.from > today(st)

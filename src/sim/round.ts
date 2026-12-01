@@ -233,7 +233,7 @@ function leaveForService(st: State, ids) {
 }
 // A place refused or lapsed on day d of the round, its maker offers or asks anew that evening, due the next day (plan, section 2):
 // the head to his next adult, the adult to its next head, the one who refused it excepted. Not on the last day.
-function placeAgain(st: State, o, d, now) {
+function placeAgain(st: State, o, d: number, now: number) {
   if (d >= ASK.passes - 1 || !st.pawns[o.from].alive || unplanned(st, o.from)) return;
   const hh = st.households[o.gives.household],
     next = Math.floor(now / DAY) * DAY + DAY + 12,
@@ -249,7 +249,7 @@ function lapseRound(st: State) {
 // asking's rule for one pawn (sim/asking's askMatch), the one who refused excepted. Not on the last day (no next day), and not for
 // an unplanned pawn or where an unplanned one speaks for the one refused, nor for one whose controller authored the partner it
 // wishes (its controller asks by the offer verb; VB-1776).
-function askAgain(st: State, id: number, not, d, now) {
+function askAgain(st: State, id: number, not, d: number, now: number) {
   const p = st.pawns[id];
   if (d >= ASK.passes - 1 || !p.alive || spouseOf(st, id) !== null || heldBy(st, id, 'match')) return;
   if (unplanned(st, id) || unplanned(st, spokesmanOf(st, id)) || (authored(st, id) && p.wish.partner !== null)) return;

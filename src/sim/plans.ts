@@ -96,7 +96,7 @@ function reserveSeed(st: State, hh: Household, plan) {
 }
 // A holder's standing plan, made when the household is founded or the village is (and for every holder at seed and load). Its first
 // review is at the next review hour, whatever its planning day.
-function makePlan(st: State, type, id: number) {
+function makePlan(st: State, type: string, id: number) {
   const plan = {
     holder: { type, id },
     kind: 'standing',
@@ -266,7 +266,7 @@ function orderWhy(st: State, id: number, steps) {
   return null;
 }
 // The head holds off projects (on true) or lets its rule take them again (false).
-function holdProject(st: State, id: number, on) {
+function holdProject(st: State, id: number, on: boolean) {
   choices(st.plans.households.get(id)).project = on ? 'none' : null;
 }
 // Why household hh may not begin the land project `what` on `tile` now, or null: a farm of its own, no project of the household's at
@@ -313,7 +313,7 @@ function headView(st: State, id: number) {
     hh = st.households[id],
     M = templateOf(st, cultureOf(st, hh), c),
     skill = headSkill(st, id);
-  const target = (store, now, custom) => ({
+  const target = (store: string, now, custom) => ({
     now,
     custom,
     chosen: C[store] ?? null,
@@ -430,7 +430,7 @@ const asPlan = (c, op) => ({
   target: { kind: 'household', id: c.target },
   args: { ...(c.args || {}), op },
 });
-const planFacade = (op) => ({
+const planFacade = (op: string) => ({
   check: (st: State, c) => VERBS.plan.check(st, asPlan(c, op)),
   run: (st: State, c) => VERBS.plan.run(st, asPlan(c, op)),
 });

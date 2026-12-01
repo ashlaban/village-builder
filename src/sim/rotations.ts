@@ -40,13 +40,13 @@ function rotationOf(st: State, hh: Household) {
   return v && v.rotation && hasSeed(st, f, hh, v.rotation) ? v.rotation : 'every';
 }
 // Has household hh crop k: a field's seed of it in store, or a field of its farm f bearing it now (its seed is in the ground).
-const hasCrop = (st: State, f: Farmstead, hh: Household, k) =>
+const hasCrop = (st: State, f: Farmstead, hh: Household, k: string) =>
   Stores.grainOf(hh, k) >= CROPS[k].seed || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
 const hasSeed = (st: State, f: Farmstead, hh: Household, key: string) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
-function shortOf(f, hh: Household, c: Cal) {
+function shortOf(f: Farmstead, hh: Household, c: Cal) {
   for (const fd of f.fields) {
     const C = CROPS[fd.crop];
     if (!(C.seed > 0) || fd.turn || !isOpen(fd)) continue; // a field out of turn waits (VB-355)
@@ -58,7 +58,7 @@ function shortOf(f, hh: Household, c: Cal) {
 // The rotation a holder short of crop `short` falls back on: of those without it that it has seed for, the one that keeps most of its
 // sown crops, then one with a fallow course (the field it cannot sow lies fallow), then the first in ROTATIONS; null for none (it keeps
 // what it holds, and the field waits unsown: barley is in every rotation).
-function fallback(st: State, f: Farmstead, hh: Household, from, short) {
+function fallback(st: State, f: Farmstead, hh: Household, from: string, short) {
   const was = ROTATIONS[from].courses;
   let best = null,
     bs = -1;
@@ -81,7 +81,7 @@ function courseFor(st: State, others, hh: Household) {
     at = R.map((k, i) => others.filter((q) => q.step === i).length),
     least = Math.min(...at),
     c = cal(st.t),
-    wait = (k) => {
+    wait = (k: string) => {
       if (CROPS[k].fallow) return Infinity;
       const [first, last] = sowSpan(k);
       return c.doy >= first && c.doy <= last ? 0 : (first - c.doy + YEAR_DAYS) % YEAR_DAYS;
@@ -141,7 +141,7 @@ function cropBias(st: State, head) {
   return p.cropBias;
 }
 // The soil a field of soil s keeps on the mean over SOWING.ahead years of rotation R's courses: each crop's wear, peas' gain, fallow's mend.
-function soilAhead(R, s) {
+function soilAhead(R: string[], s: number) {
   let d = 0;
   for (const k of R) d += CROPS[k].fallow ? CROPS[k].mend : CROPS[k].gain || -CROPS[k].wear;
   const to = s + (d / R.length) * SOWING.ahead,
@@ -155,7 +155,7 @@ VB.counter(
 // The good head's estimate of what rotation `key` gives its household a year: its fields under a crop (fallow ones do not count against
 // its hands, FIELDS.perHand a hand), each the mean of its courses' yield by the head's bias and the soil it keeps, at FIELDS.expect; worth
 // what serves the year's need, FIELDS.want times it, and a tenth of what is beyond.
-function rotationWorth(st: State, f: Farmstead, hh: Household, key: string, bias, need) {
+function rotationWorth(st: State, f: Farmstead, hh: Household, key: string, bias, need: number) {
   const R = ROTATIONS[key].courses,
     crops = R.filter((k) => !CROPS[k].fallow),
     plan = st.plans.households.get(hh.id),
@@ -172,7 +172,7 @@ function rotationWorth(st: State, f: Farmstead, hh: Household, key: string, bias
 }
 // The rotation a good head takes at the year's turn: of those it has seed for, the one its estimate says serves the household best,
 // unless the one it holds serves within SOWING.gain of it (at most five rotations, a walk of its fields each).
-function bestRotation(st: State, f: Farmstead, hh: Household, head, from) {
+function bestRotation(st: State, f: Farmstead, hh: Household, head, from: string) {
   const bias = cropBias(st, head),
     need = FIELDS.want * YEAR_DAYS * dailyNeed(st, hh),
     held = rotationWorth(st, f, hh, from, bias, need);
@@ -189,11 +189,11 @@ function bestRotation(st: State, f: Farmstead, hh: Household, head, from) {
   return best;
 }
 const free = (fd: Field) => isOpen(fd) && !fd.turn;
-const inWindow = (k, c) => {
+const inWindow = (k: string, c) => {
   const W = CROPS[k].sow;
   return !!CROPS[k].seed && c.season === W[0] && c.sday >= W[1] && c.sday <= W[2];
 };
-const resting = (k) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
+const resting = (k: string) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
 // The household's grain beyond its seed will not feed it to the year's end: a hungry year, as a poor head sees it.
 const hungryYear = (st: State, hh: Household, c: Cal) =>
   Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') < (YEAR_DAYS - c.doy) * dailyNeed(st, hh);
@@ -251,13 +251,13 @@ function swapWhy(f, a, b) {
   return x.rest !== undefined || y.rest !== undefined ? 'a fallow field tilled this year keeps its course' : null;
 }
 // The field of farm f under a crop that rotation `key` has not, for which a change to it waits; undefined for none.
-const waitsFor = (f, key: string) =>
+const waitsFor = (f: Farmstead, key: string) =>
   f.fields.find((fd: Field) => underCrop(fd) && !ROTATIONS[key].courses.includes(fd.crop));
 // ---- the head's choice (VB-355; design.md, How the head chooses what to sow, The player as head): the checks and the acts of the verbs
 // `rotation` and `sowOutOfTurn` (sim/commands), which bind any holder alike: the seed, the window, a free field ----
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const windowOf = (k) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] + 1} to ${CROPS[k].sow[2] + 1}`;
-const noSeed = (f, hh: Household, k) =>
+const noSeed = (f: Farmstead, hh: Household, k: string) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.
 function rotationWhy(st: State, f: Farmstead, hh: Household, key: string) {

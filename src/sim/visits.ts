@@ -139,7 +139,7 @@ function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
 }
 // Whether pawns p and q, a man and a woman, could be matched by the round's rules but for the way between them: the kin limit of the
 // man's village's custom; a home under the residence custom; the score, its noise at the mean, reaching MARRIAGE.minScore.
-function suits(st: State, p: Pawn, q, rules) {
+function suits(st: State, p: Pawn, q: Pawn, rules) {
   const [m, f] = p.sex === 'm' ? [p, q] : [q, p],
     cu = practice(st, settlementIdOf(st, m));
   if (!kinOk(st, m.id, f.id, cu) || rules.homeFor(m, f, cu, rules.place(m.id)) === null) return false;
@@ -204,7 +204,7 @@ function visitState(st: State, id: number) {
 }
 // Why head `actor` cannot send pawn id to village v (the verb `sendVisit`'s check, which holds for any pawn): it speaks for id, an
 // unmarried son or daughter of its house; another grown hand stays at home, home and not retired; and id's own visit is possible.
-function sendWhy(st: State, actor, id: number, v) {
+function sendWhy(st: State, actor: number, id: number, v) {
   const q = st.pawns[id],
     h = st.pawns[actor];
   if (!q) return `there is no pawn ${id}`;

@@ -146,7 +146,7 @@ const VEINS = [
 // seeded random source: the bedrock (0) and each kind of VEINS draw from one of their own, so a kind added later leaves the others' draws as they were.
 // Returns the three layers.
 function lay(g) {
-  const stream = (k) => rng(g.seed ^ 0x6e0106 ^ Math.imul(k, 0x9e3779b1));
+  const stream = (k: number) => rng(g.seed ^ 0x6e0106 ^ Math.imul(k, 0x9e3779b1));
   const { N, nb, hx, hy, hp, hm, water, biome, river } = g,
     rnd = stream(0);
   // @state w.rock: Uint8Array per tile; bedrock, a ROCK code of gen/geology (granite..soapstone on land, 0 on water)
@@ -335,7 +335,7 @@ function lay(g) {
     if (!land.length) continue;
     let at = land.filter((i) => host(i) && !deposit[i]);
     if (!at.length) {
-      const score = (i) => (deposit[i] ? 0 : 8) + saltFit(i);
+      const score = (i: number) => (deposit[i] ? 0 : 8) + saltFit(i);
       let best = -1;
       for (const i of land) best = Math.max(best, score(i));
       at = land.filter((i) => score(i) === best);

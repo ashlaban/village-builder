@@ -87,7 +87,7 @@ function drainage({ N, nb, he, ocean }) {
 }
 
 // Tiles within r steps of `from` (any terrain), by breadth-first search; calls f(tile) for each.
-function around(nb, from, r: number, f) {
+function around(nb, from: number, r: number, f) {
   const q = [from],
     d = new Map([[from, 0]]);
   for (let h = 0; h < q.length; h++) {
@@ -221,7 +221,7 @@ function joinsBanks({ nb, water }, river, i: number) {
 }
 // Fords along every course, in reaches that run from a source or a confluence down to the next confluence, a lake or the sea;
 // returns w.crossing.
-function fords(t, rand, river, riverTo, starts) {
+function fords(t, rand, river, riverTo, starts: number[]) {
   const { N, he, water } = t,
     crossing = new Uint8Array(N),
     seen = new Uint8Array(N),
