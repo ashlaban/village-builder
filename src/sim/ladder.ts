@@ -86,7 +86,13 @@ const ROWS = {
   // the byre (VB-1665): the animals' places through the stall winter (HERD.byre, sim/byre); a farm without one winters them in the open
   byre: { from: 'cottage', name: 'byre', stages: ['byrewalls', 'byreroof'], gives: { places: HERD.byre } },
 };
-const OUTBUILDINGS: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
+export type Outbuilding = {
+  from: string;
+  needs: { timber: number; stone: number; hours: number };
+  gives: { store?: string; loss?: number; places?: number };
+  kinds: string[];
+};
+const OUTBUILDINGS: Record<string, Outbuilding> = {}; // a row an outbuilding
 for (const [what, R] of Object.entries(ROWS)) {
   const B = BUILD[what],
     walls = R.stages.findIndex((job) => job.endsWith('walls'));
