@@ -11,7 +11,7 @@ import * as Projects from './projects.ts';
 //   a tile with none has no entry. sim/claims
 // @state st.claimSeq: number; counter for the claims' seq
 // @state st.landDirty: Set of tiles whose owner or claims changed; the page redraws its Land overlay there and clears it (VB-004)
-const NONE = [];
+const NONE: never[] = [];
 const same = (a, b) => a.type === b.type && a.id === b.id;
 const dirty = (st: State, tile: number) => {
   if (st.landDirty) st.landDirty.add(tile);

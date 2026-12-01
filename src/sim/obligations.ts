@@ -116,7 +116,7 @@ const keyOf = (party) => `${party.kind}:${party.id}`;
 const amount = (o: Obligation) =>
   o.owes.rations !== undefined ? o.owes.rations : o.owes.days !== undefined ? o.owes.days : o.owes.hours;
 const left = (o: Obligation) => amount(o) - o.delivered;
-const NONE = [];
+const NONE: never[] = [];
 // ---- the caches: the due-queue and the parties' live obligations ----
 // st.obligationsDue's order (sim/due): by the obligation's due, then its id.
 const dueOf = (id: number, st: State) => st.obligations[id].due,

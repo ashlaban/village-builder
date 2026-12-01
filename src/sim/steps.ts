@@ -52,7 +52,7 @@ function planByKey(st: State, key: string | string[]) {
   const i = key.indexOf(':');
   return planFor(st, key.slice(0, i), Number(key.slice(i + 1)));
 }
-const NONE = [];
+const NONE: never[] = [];
 // The record's lists on a plan made for body {kind, id} (its agent and review are its maker's, sim/plans; a household's season list
 // sim/seasonal's: a village's and a pawn's plan has none until one is planned).
 function record(plan, kind: string, id: number) {

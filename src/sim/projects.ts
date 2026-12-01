@@ -1,5 +1,5 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
-import type { Household, State, Job, Farmstead } from '../types.ts';
+import type { Household, State, Job, Farmstead, HolderRef } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
@@ -23,7 +23,7 @@ import { emit } from './events.ts';
 //   of the live ones so that a village's plots are found without walking its households; written with the record, by sim/plans.
 //   Written only by sim/plans (which hears the lower modules' changes by events: a step done, a right lost, a store short); read here.
 // The plans a holder has (an empty list for none; never written to).
-const NONE = [];
+const NONE: never[] = [];
 function projectsOf(st: State, type: string, id: number) {
   const P = st.plans && st.plans.projects,
     list = P && P[type].get(id);
@@ -69,7 +69,7 @@ const supplied = (s) => lacks(s, s.timber) === 0;
 // site, need, dest, owner}] for sim/building's timber trips, in the order of the plans; an empty list (not allocated) for none.
 function timberOf(st: State, f: Farmstead) {
   if (f.household === null) return NONE;
-  let out = NONE;
+  let out: { key: string; site: any; need: number; dest: number; owner: HolderRef }[] = NONE;
   for (const plan of projectsOf(st, 'household', f.household)) {
     const s = plan.steps[plan.open];
     if (!s || !s.timber) continue;
