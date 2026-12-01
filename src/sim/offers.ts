@@ -65,8 +65,25 @@ const nameOf = (st: State, x: Household | Village | null) =>
 // ask (sim/exchange), match and handover (sim/marriage), land (sim/farmclaims), party (sim/settle) and place (sim/service). An offer
 // made with args.round is due at the moving round: sim/round answers it there, or it lapses when the round ends. A row may name the
 // word it is asked for (`asked`: 'leave', sim/voice; 'hands', sim/hands' help): an offer on it is made by the verb ask, never offer. ----
-const BASES: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
-function basis(name: string, row) {
+export type OfferBasis = {
+  books: string;
+  wait: (st: State) => number;
+  asked?: string;
+  check(st: State, o: any, c?: any): any; // o: the offer as drafted, before it is made
+  answers(st: State, o: any): { key: string; by: number; yes: boolean | null }[]; // o: as offerOf returns it (make)
+  weigh(st: State, o: Offer, a?: any): any;
+  settle(st: State, o: Offer): any;
+  refused?(st: State, o: Offer, no: any): void;
+  lapsed?(st: State, o: Offer, why: string): void;
+  opened?(st: State, o: any): void;
+  subject?(st: State, o: any): any;
+  where?(st: State, o: Offer): number | null;
+  what?(st: State, o: Offer): string;
+  memory?: boolean;
+  breach?(st: State, o: Offer, id: number): boolean;
+};
+const BASES: Record<string, OfferBasis> = {}; // a row a key, declared at load
+function basis(name: string, row: OfferBasis) {
   if (BASES[name]) throw new Error(`basis ${name} is declared twice`);
   BASES[name] = row;
 }

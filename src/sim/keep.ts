@@ -1,5 +1,5 @@
 // @sys sim/keep [agency]: what the alderman is kept with (VB-463; design.md, Households and other bodies: The alderman's keep): under the village's
-import type { State, Village } from '../types.ts';
+import type { State, Village, Obligation } from '../types.ts';
 import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { OFFICE, YEAR, DAY, cal } from './rules.ts';
@@ -50,7 +50,7 @@ function meeting(st: State, s) {
   const b = bookOf(st, v);
   for (const hh of payers(st, v, hhA)) {
     const live = Obligations.due(st, { kind: 'household', id: hhA }, 'creditor', 'days').some(
-      (o) => o.source === 'keep' && o.debtor.id === hh.id,
+      (o: Obligation) => o.source === 'keep' && o.debtor.id === hh.id,
     );
     if (live) continue;
     // laid by the alderman's household's holder through the verb levy, its days asked season by season (sim/levies, VB-1767)

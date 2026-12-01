@@ -1,5 +1,5 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
-import type { State, World, Household, Job, Village } from '../types.ts';
+import type { State, World, Household, Job, Village, ProjectPlan } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -74,7 +74,7 @@ VB.counter(
 // The plots under way in village v: its own (not its green, VB-058), then those its households build for their heirs (VB-255), from the
 // index of the latter (st.plans.projects.heirPlots: VB.count.plotWalk, an entry each).
 function livePlots(st: State, v: Village) {
-  const out = Projects.projectsOf(st, 'village', v.id).filter((p) => p.what === 'plot'),
+  const out = Projects.projectsOf(st, 'village', v.id).filter((p: ProjectPlan) => p.what === 'plot'),
     H = st.plans && st.plans.projects && st.plans.projects.heirPlots;
   if (H)
     for (const p of H) {
@@ -84,8 +84,8 @@ function livePlots(st: State, v: Village) {
   return out;
 }
 const tilesOf = (p) => (p.steps ? p.steps[0].places : p.tiles);
-const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p) => p.open < 1);
-const building = (p) => p.open >= 1 && p.to !== null;
+const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
+const building = (p: ProjectPlan) => p.open >= 1 && p.to !== null;
 // The cottage's stage the plot stands at (as COTTAGE's index; 3 once the roof is on), or -1 while it is cleared.
 const cottageAt = (p) =>
   p.open < 1

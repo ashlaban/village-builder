@@ -1,5 +1,5 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
-import type { State, Job } from '../types.ts';
+import type { State, Job, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { DAY, WORK, SPEED, cal } from './rules.ts';
@@ -91,7 +91,7 @@ const step = (kind: string, hours, hid: number) => ({
 // close of its next sowing window), verdict (of the whole chain, from j's end)}; else null.
 function thenOf(st: State, id: number, j, hid: number, from, fromHi, who = id) {
   if (!j.owner || j.owner.type !== 'household') return null;
-  const plan = projectsOf(st, 'household', hid).find((p) => {
+  const plan = projectsOf(st, 'household', hid).find((p: ProjectPlan) => {
     const s = p.steps[p.open];
     return p.what === 'field' && s && s.kind === j.kind && s.place === j.site;
   });

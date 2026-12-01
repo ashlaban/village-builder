@@ -1,5 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-import type { Field, State, Village, World, Farmstead } from '../types.ts';
+import type { Field, State, Village, World, Farmstead, ProjectPlan } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
@@ -546,7 +546,7 @@ function farmedLand(w: World, villages: Village[], v: Village | null, house: num
   for (const u of villages) {
     const planned =
       st && st.plans && st.plans.projects
-        ? (st.plans.projects.village.get(u.id) || []).find((p) => p.what === 'green')
+        ? (st.plans.projects.village.get(u.id) || []).find((p: ProjectPlan) => p.what === 'green')
         : null;
     const c = u.green ? u.center : planned ? planned.steps[0].place : -1;
     if (c >= 0) for (let k = 0; k < 6; k++) ring.add(w.nb[c * 6 + k]);

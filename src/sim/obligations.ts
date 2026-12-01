@@ -1,5 +1,5 @@
 // @sys sim/obligations [social]: every explicit claim of one party on another (VB-310; target-v2, 4.4): what is owed, by whom, to whom and by when,
-import type { Household, State } from '../types.ts';
+import type { Household, State, Obligation, DaysObligation, KeepObligation, LoanObligation } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, ASK } from './rules.ts';
 import { emit } from './events.ts';
@@ -34,7 +34,15 @@ import * as Stores from './stores.ts';
 //   part or overdue); a party with none has no key (Rules for cost, 1). A cache owned here, read through `due`.
 const AUTUMN = 2; // the season of the moving round (sim/clock)
 // A kind: every (its terms' length, null for one term), term(t) (the hour the term running at t ends).
-const KINDS = {
+export type ObligationKind = {
+  every: number | null;
+  term: (t: number) => number;
+  dues?: number;
+  ended?(st: State, o: Obligation): string;
+  defaulted?(st: State, o: Obligation): void;
+  lapsed?(st: State, o: Obligation): void;
+};
+const KINDS: Record<string, ObligationKind> = {
   // a sibling's share still owed is paid at each moving round (sim/cottage payOwed): its term ends with the round's first day
   share: {
     every: YEAR,
@@ -69,7 +77,8 @@ const KINDS = {
     every: null,
     term: (t) => (Math.floor(t / YEAR) + 1) * YEAR,
     // a day of a debt lent to another household (sim/levies transfer: terms.lent) is not a debt to it, and lapses unworked
-    ended: (st: State, o) => ((o.source === 'debt' && !o.terms.lent) || o.terms.carry ? 'overdue' : 'lapsed'),
+    ended: (st: State, o: DaysObligation) =>
+      (o.source === 'debt' && !o.terms.lent) || o.terms.carry ? 'overdue' : 'lapsed',
   },
   // the retired's keep (VB-1315; sim/heirs transfer books it, sim/enforcement presses it): met at the table, its term a year, rolled on
   // at each year's end; ended at the retired pawn's death
@@ -83,31 +92,31 @@ const KINDS = {
 // single-term obligation falls due: one still unpaid at a due before the last is overdue and due again at its next term, `missed`
 // counting them; at the last it is defaulted) and defaulted ((st, o): told as it is), and lapsed ((st, o): what follows its lapse).
 // kind(name) alone reads its row, or null.
-function kind(name, row) {
+function kind(name: string, row?: ObligationKind) {
   if (row === undefined) return KINDS[name] || null;
   if (KINDS[name]) throw new Error(`obligation kind ${name} is declared twice`);
   KINDS[name] = row;
 }
 const LIVE = ['open', 'part', 'overdue', 'defaulted'];
-const isLive = (o) => LIVE.includes(o.status);
+const isLive = (o: Obligation) => LIVE.includes(o.status);
 // In the due-queue: a term running, or overdue with a due still to come (missed under its kind's dues)
-const running = (o) =>
+const running = (o: Obligation) =>
   o.status === 'open' ||
   o.status === 'part' ||
   (o.status === 'overdue' && o.missed !== undefined && o.missed < (KINDS[o.kind].dues || 0));
 const keyOf = (party) => `${party.kind}:${party.id}`;
-const amount = (o) =>
+const amount = (o: Obligation) =>
   o.owes.rations !== undefined ? o.owes.rations : o.owes.days !== undefined ? o.owes.days : o.owes.hours;
-const left = (o) => amount(o) - o.delivered;
+const left = (o: Obligation) => amount(o) - o.delivered;
 const NONE = [];
 // ---- the caches: the due-queue and the parties' live obligations ----
 // st.obligationsDue's order (sim/due): by the obligation's due, then its id.
 const dueOf = (id: number, st: State) => st.obligations[id].due,
   idOf = (id: number) => id;
-function enqueue(st: State, o) {
+function enqueue(st: State, o: Obligation) {
   Due.insert(st.obligationsDue, o.id, o.due, o.id, dueOf, idOf, st);
 }
-function dequeue(st: State, o) {
+function dequeue(st: State, o: Obligation) {
   const at = st.obligationsDue.indexOf(o.id);
   if (at >= 0) st.obligationsDue.splice(at, 1);
 }
@@ -143,7 +152,7 @@ function rebuilt(st: State) {
   return { due, by };
 }
 // A closed obligation leaves the queue and both parties' lists; its record stays.
-function close(st: State, o, status) {
+function close(st: State, o: Obligation, status: string) {
   st.obligations[o.id].status = status;
   if (o.kind === 'days') {
     st.obligations[o.id].named = []; // its days named are over with it (Rules for cost, 9)
@@ -154,14 +163,14 @@ function close(st: State, o, status) {
   unindex(st, 'creditor', o.creditor, o.id);
 }
 // Told once in the record, at the pawn who is a party to it (the creditor first), at the household that is.
-function tell(st: State, o, text) {
+function tell(st: State, o: Obligation, text) {
   const pawn = o.creditor.kind === 'pawn' ? o.creditor.id : o.debtor.kind === 'pawn' ? o.debtor.id : null,
     body = [o.debtor, o.creditor].find((x) => x.kind === 'household'),
     place = body ? atHousehold(st, st.households[body.id]) : {};
   if (pawn !== null) personEvent(st, pawn, o.kind, text, { n: 0, ...place });
   else log(st, `${text}.`, { kind: o.kind, pawn: null, ...place });
 }
-const unit = (o) =>
+const unit = (o: Obligation) =>
   o.owes.rations !== undefined ? 'rations' : o.owes.days !== undefined ? 'days of work' : 'hours of work';
 // ---- the operations ----
 // A new obligation of draft {kind, debtor, creditor, owes, due?, every?, enforcer?}: its term is its kind's unless the draft names one.
@@ -214,15 +223,15 @@ function create(st: State, draft) {
   return o.id;
 }
 // The live obligations party has as `as` ('creditor': what it is owed; 'debtor': what it owes), of one kind when given, oldest first.
-function due(st: State, party, as = 'creditor', kind = null) {
+function due(st: State, party, as = 'creditor', kind: string | null = null) {
   const ids = st.obligationsBy ? st.obligationsBy[as][keyOf(party)] : null;
   if (!ids) return NONE;
   const out = ids.map((id: number) => st.obligations[id]);
-  return kind === null ? out : out.filter((o) => o.kind === kind);
+  return kind === null ? out : out.filter((o: Obligation) => o.kind === kind);
 }
 // What is left to deliver of the live obligations party has as `as`, of one kind when given.
-const owed = (st: State, party, as = 'creditor', kind = null) =>
-  due(st, party, as, kind).reduce((s, o) => s + left(o), 0);
+const owed = (st: State, party, as = 'creditor', kind: string | null = null) =>
+  due(st, party, as, kind).reduce((s, o: Obligation) => s + left(o), 0);
 // n of what is owed is delivered against obligation id, or against several of one debtor and creditor (ids, the oldest first): part or
 // whole. `goods` ({from, to, good}): the n are moved by sim/stores, in one movement, for the reason `why`; without it they came another
 // way (animals led, hours worked) and are only booked. A levy's days count as worked only for the reason 'days worked' (a day
@@ -267,7 +276,7 @@ function onLapsed(kind, f) {
 }
 // A loan defaulted is extended (VB-315, sim/enforcement): overdue again, falling due once more at `due`, and defaulted if unpaid there.
 function extend(st: State, id: number, due) {
-  const o = st.obligations[id];
+  const o = st.obligations[id] as LoanObligation;
   if (!o || o.status !== 'defaulted') return 'only a debt defaulted is extended';
   o.status = 'overdue';
   o.due = due;
@@ -278,7 +287,7 @@ function extend(st: State, id: number, due) {
 // An outer levy's working fields, written by sim/levies through this one door (VB-1767): any of {window, asked, named} (its days
 // asked in a window by its levier, named by whoever its terms say), breaches (those its levier's agent has still to answer).
 function setLevy(st: State, id: number, fields) {
-  const o = st.obligations[id];
+  const o = st.obligations[id] as DaysObligation;
   if (fields.window !== undefined) o.window = fields.window && [fields.window[0], fields.window[1]];
   if (fields.asked !== undefined) o.asked = fields.asked;
   if (fields.named !== undefined) o.named = fields.named.map((e) => ({ day: e.day, pawn: e.pawn }));
@@ -286,7 +295,7 @@ function setLevy(st: State, id: number, fields) {
 }
 // A keep's working fields (VB-1315), written by sim/enforcement through this one door: any of {short, pressed, pressedIn, ordered}.
 function setKeep(st: State, id: number, fields) {
-  const o = st.obligations[id];
+  const o = st.obligations[id] as KeepObligation;
   if (fields.short !== undefined) o.short = { year: fields.short.year, days: fields.short.days };
   for (const k of ['pressed', 'pressedIn', 'ordered']) if (fields[k] !== undefined) o[k] = fields[k];
 }

@@ -1,6 +1,6 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -234,7 +234,7 @@ declare('cart', {
   },
 });
 // The cart built: the household's.
-function cartBuilt(st: State, j, hh: Household, plan) {
+function cartBuilt(st: State, j, hh: Household, plan: ProjectPlan) {
   const f = st.farmsteads[hh.farmstead];
   hh.carts.push({ kind: plan.cart, cond: 1, built: st.t, by: null });
   log(st, `${f.name} has built ${plan.cart === 'ox' ? 'an ox cart' : 'a hand cart'}.`, {

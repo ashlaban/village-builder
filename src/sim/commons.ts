@@ -49,7 +49,7 @@ const COMMONS = {
 //   village.commonSow: absent, or {year, sow}: the year's decision to sow the common fields (VB-457), taken on the first review of the village
 //   in the crop's sowing window: sow only while its store lacks of its target (HELP.storeTarget); written only here.
 const NONE = [];
-const VILLAGE = (v) => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
 const fieldsOf = (v: Village) => v.commonFields || NONE;
 // The village's common field under way, or null.
 function underWay(st: State, v: Village) {
@@ -211,7 +211,7 @@ const PRIO = OPTS.map((k) =>
   ),
 );
 // The option of the custom in force in village vid (its settlement's practice), an index of OPTS.
-const optionOf = (st: State, vid) => inForceAt(st, DIM, vid);
+const optionOf = (st: State, vid: number) => inForceAt(st, DIM, vid);
 // A pawn's priority for a common field's job (sim/fit).
 const commonPrio = (st: State, p: Pawn, j: Job) => PRIO[optionOf(st, j.village)][p.role] || 0;
 // Help received leans a person towards the commons (Kim, 10 Nov): the days of its household's need it owes in goodwill (what its holder
