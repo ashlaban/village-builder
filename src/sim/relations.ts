@@ -590,7 +590,7 @@ function book(st: State, creditor: number, debtor: number, rations: number) {
   emit(st, 'goodwillBooked', { creditor, debtor }); // a debt paid down may end a follower's tie at once (sim/followers, VB-708)
 }
 // At a handover, `share` of each of from's balances passes to `to`; from keeps the rest (one with `to` itself is only reduced).
-function passGoodwill(st: State, from: number, to, share: number) {
+function passGoodwill(st: State, from: number, to: number, share: number) {
   const g = st.pawns[from].goodwill;
   if (!g || from === to) return;
   for (const j of [...g.keys()]) {
