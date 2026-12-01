@@ -96,7 +96,7 @@ function packPlots(w: World, gen, TESTBED, sizes) {
     }
   }
   if (!hub) return [];
-  const free = (t) => farmable(w, t) && !used.has(t);
+  const free = (t: number) => farmable(w, t) && !used.has(t);
   const room = (c) => [...bfs(w, c, 2, walkable(w)).dist.keys()].filter(free).length;
   // the anchor: the free tile within 6 steps of the village's centre with the most free ground within 2 steps of it
   let anchor = -1,

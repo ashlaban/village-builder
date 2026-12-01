@@ -1,5 +1,5 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
-import type { Field, State } from '../types.ts';
+import type { Farmstead, Field, State } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -17,7 +17,7 @@ import { KINDS } from './kinds.ts';
 //   time-bound kind, the hour its kind is next asked for the household (VB-249; Rules for cost, 4). Written only here.
 // The hours at which plans may be reviewed and the due-queue is asked: every hour from one before work starts to the end of work
 // (sim/clock calls refreshJobs then).
-const reviewHour = (h) => h >= WORK[0] - 1 && h <= WORK[1];
+const reviewHour = (h: number) => h >= WORK[0] - 1 && h <= WORK[1];
 // ---- planning days (design.md section 7, Planning days; VB-249) ----
 const FIRST = WORK[0] - 1,
   HOURS = WORK[1] - FIRST + 1; // the review hours, 5:00 to 18:00
@@ -65,7 +65,7 @@ function cropClosing(st: State, c: Cal, plan) {
   return (
     !!f &&
     f.fields.some((fd: Field) =>
-      ROTATIONS[fd.rotation || 'every'].courses.some((k) => SOWN.includes(k) && closes(k, c)),
+      ROTATIONS[fd.rotation || 'every'].courses.some((k: string) => SOWN.includes(k) && closes(k, c)),
     )
   );
 }
@@ -77,7 +77,7 @@ function fieldsDue(st: State, plan, c: Cal) {
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return false;
-  const due = (g) =>
+  const due = (g: Farmstead) =>
     g.fields.some((fd: Field) => {
       const sow = sowOpen(st, fd.crop, c);
       const idle = fd.stage === 'plowed' || (fd.stage === 'stubble' && !(CROPS[fd.crop].fallow && fd.rest === 1)); // fallow: tilled once
@@ -119,17 +119,17 @@ function mayLook(plan, day: number) {
 const WINDOWED = Object.keys(KINDS).filter((k) => KINDS[k].window);
 // Its order (sim/due): by hour, then household id, then index (an index is below WINDOWED.length, so the two make one tie).
 const entryHour = (e) => e[0],
-  entryTie = (e) => e[1] * WINDOWED.length + e[2];
+  entryTie = (e: number[]) => e[1] * WINDOWED.length + e[2];
 const insert = (q, e) => Due.insert(q, e, e[0], entryTie(e), entryHour, entryTie);
 // The first hour after `hour` at which the window of WINDOWED[k] opens.
-function opens(k, hour) {
+function opens(k: number, hour: number) {
   const from = KINDS[WINDOWED[k]].window.from;
   let day = Math.floor(hour / DAY);
   if (day * DAY + from <= hour) day++;
   return day * DAY + from;
 }
 // The entries due by this hour, taken off the queue (they are its first).
-function dueNow(st: State, hour) {
+function dueNow(st: State, hour: number) {
   return Due.take(st.plans.due, hour, entryHour);
 }
 // The entries asked at this hour, back on the queue: the next hour while the kind gave work (gave[i]) and the day's work goes on, else at
@@ -151,7 +151,7 @@ function enqueue(st: State, id: number) {
 }
 // A dissolved household's entries leave the due-queue.
 function dequeue(st: State, id: number) {
-  st.plans.due = st.plans.due.filter((e) => e[1] !== id);
+  st.plans.due = st.plans.due.filter((e: number[]) => e[1] !== id);
 }
 export {
   reviewHour,

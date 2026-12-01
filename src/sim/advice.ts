@@ -45,10 +45,10 @@ const ADVICE = Object.freeze({ heed: 0.2, gap: 0.1, wait: 3, fancy: 0.1 });
 // The head's verbs a retired member may advise (plan VB-1122, section 3); `order` is the season's routines; `match` the head's match
 // offer for a grandchild (args {pawn, partner}), which sim/asking's askMatch makes.
 const ADVISED = Object.freeze(['target', 'rotation', 'order', 'sowOutOfTurn', 'match']);
-const yearOf = (t) => Math.floor(t / YEAR);
+const yearOf = (t: number) => Math.floor(t / YEAR);
 const HEADS = ['heads', 'consent'];
 // Is pawn g a grandchild of pawn r
-const grandchildOf = (st: State, r, g) =>
+const grandchildOf = (st: State, r: number | null, g: Pawn) =>
   [g.father, g.mother].some((q) => q !== null && (st.pawns[q].father === r || st.pawns[q].mother === r));
 // Why the head (pawn head of household hh) may not ask the match args {pawn, partner} as advised, or null: the custom gives the match to
 // the heads, the head speaks for the grandchild, both unmarried and of age, the grandchild holds no open offer about its future.
@@ -162,7 +162,7 @@ VB.counter(
 );
 // The match a retired grandparent wishes for grandchild g, args {pawn, partner}, or null: of those who seek in its village (the asking
 // queue's part, at most ASK.pool read, `adviceMatchWalk`), of the other sex and of age, the one it thinks best of, at ADVICE.fancy or more.
-function matchAdvice(st: State, r, g, hh: Household) {
+function matchAdvice(st: State, r: Pawn, g: Pawn, hh: Household) {
   const v = settlementIdOf(st, r);
   if (v === null) return null;
   const cu = practice(st, v);
@@ -186,7 +186,7 @@ function matchAdvice(st: State, r, g, hh: Household) {
   return best === null ? null : { pawn: g.id, partner: best };
 }
 // The grandchildren of r in household hh whose match it may wish: unmarried, of age, holding no open offer, not the played pawn
-function grandchildren(st: State, r, hh: Household) {
+function grandchildren(st: State, r: Pawn, hh: Household) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];

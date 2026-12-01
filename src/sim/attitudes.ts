@@ -98,7 +98,7 @@ function inherit(mother, father, members) {
   return out;
 }
 // A step of share of the way towards option opt of custom dim, at once (a cause taken up, culture's advocate).
-function pull(p: Pawn, dim, opt, share) {
+function pull(p: Pawn, dim: number, opt: number, share: number) {
   const o = OFF[dim],
     n = NOPT[dim];
   for (let j = 0; j < n; j++) p.att[o + j] += share * ((j === opt ? 1 : 0) - p.att[o + j]);
@@ -106,7 +106,7 @@ function pull(p: Pawn, dim, opt, share) {
   leanOn(p, dim);
 }
 // The anchor on custom d moved share of the way towards the attitude (a change carried in public holds, culture's meeting).
-function hold(p: Pawn, d: number, share) {
+function hold(p: Pawn, d: number, share: number) {
   const o = OFF[d],
     n = NOPT[d];
   for (let j = 0; j < n; j++) p.anc[o + j] += share * (p.att[o + j] - p.anc[o + j]);
@@ -184,11 +184,11 @@ function settlementStep(env, hooks, dt: number, rand: () => number, s) {
 // rates of a custom of weight m; mixed: the company's share mixed with the settlement's mean; anchor: the pull back to what was learned young.
 const WEIGH = Object.freeze({
   tie: (w0, q) => w0 * q.standing * (q.advocate ? P.advocacyWeight : 1),
-  age: (age) => (age < 25 ? 1.5 : age < 50 ? 1 : 0.6),
-  social: (m, rate, ageF) => m * P.social * rate * ageF,
-  cause: (m, rate, ageF) => P.persuasion * Math.pow(m, 0.75) * rate * ageF,
-  interest: (m) => m * P.selfInterest,
-  mixed: (t, mean) => (1 - P.oblique) * t + P.oblique * mean,
+  age: (age: number) => (age < 25 ? 1.5 : age < 50 ? 1 : 0.6),
+  social: (m: number, rate: number, ageF: number) => m * P.social * rate * ageF,
+  cause: (m: number, rate: number, ageF: number) => P.persuasion * Math.pow(m, 0.75) * rate * ageF,
+  interest: (m: number) => m * P.selfInterest,
+  mixed: (t: number, mean: number) => (1 - P.oblique) * t + P.oblique * mean,
   anchor: (kind: string) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).

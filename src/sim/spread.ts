@@ -25,11 +25,12 @@ const GRAZE = { keepsOpen: 20, thins: 200 };
 const SPREAD = { years: 30, thin: 0.2, scrub: 0.25, half: 0.5, tendedDays: YEAR_DAYS, scrubHours: 10 };
 const RATE = 1 / (SPREAD.years * YEAR_DAYS); // of full cover, a game day
 // Open land the forest may take: meadow or heath (an empty farm's field lies on it), not water, a green or a house.
-const open = (w: World, t) => (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
+const open = (w: World, t: number) =>
+  (w.biome[t] === B.MEADOW || w.biome[t] === B.HEATH) && !w.water[t] && w.dev[t] < 2;
 // Scrub at half cover or more: it seeds its neighbours, is cut for firewood (sim/territory), and is felled and grubbed when cleared.
-const thick = (w: World, t) => !wooded(w, t) && w.treesMax[t] > 0 && w.trees[t] >= SPREAD.half * w.treesMax[t];
+const thick = (w: World, t: number) => !wooded(w, t) && w.treesMax[t] > 0 && w.trees[t] >= SPREAD.half * w.treesMax[t];
 // Whether a neighbour of t seeds it: a forest tile, or thick scrub.
-function seeded(w: World, t) {
+function seeded(w: World, t: number) {
   for (let d = 0; d < 6; d++) {
     const j = w.nb[t * 6 + d];
     if (j >= 0 && (wooded(w, j) || thick(w, j))) return true;
@@ -37,7 +38,7 @@ function seeded(w: World, t) {
   return false;
 }
 // The forest t grows into: pine where most of its forest neighbours are pine, else broadleaf.
-function kindAt(w: World, t) {
+function kindAt(w: World, t: number) {
   let pine = 0,
     broad = 0;
   for (let d = 0; d < 6; d++) {
@@ -73,7 +74,7 @@ on('cutBare', (st: State, e) => {
   if (st.front && open(st.w, e.tile) && seeded(st.w, e.tile)) st.front.add(e.tile);
 });
 // Work on tile t today keeps it open (a clearing step, a field or meadow made, a field reclaimed).
-function tended(st: State, t) {
+function tended(st: State, t: number) {
   st.w.tended[t] = Math.floor(st.t / DAY) + 1;
 }
 // @tunable LAPSE: abandoned fields (VB-1527; Kim, 23 Nov): a field let go is developed ground `years` game years untended, then wild
@@ -121,7 +122,7 @@ function revert(st: State, day: number) {
   }
 }
 // Tile t, developed ground (a field's) in nobody's use, is wild ground of its terrain again: walked and drawn as its biome.
-function wild(st: State, t) {
+function wild(st: State, t: number) {
   const w = st.w;
   if (w.dev[t] !== 1) return;
   w.dev[t] = 0;
@@ -139,7 +140,7 @@ const scrubHours = (st: Pick<State, 'w'>, t: number) => {
 };
 // Tile t is cleared of its scrub (a clearing step done, a field reclaimed): its trees are gone, and it is tended today. A field of an
 // empty farm that went to forest is meadow again.
-function clearScrub(st: State, t) {
+function clearScrub(st: State, t: number) {
   const w = st.w;
   tended(st, t);
   if (!(w.trees[t] > 0) && !wooded(w, t)) return;

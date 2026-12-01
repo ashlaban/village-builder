@@ -29,8 +29,8 @@ type Cal = ReturnType<typeof cal>;
 // (winter I is December), while the sim's own year turns in spring. A run starts there, so the year shown is 1 from the start to the next
 // winter II. shownYear(t) of a time, shownYearOf(year, doy) of a date of the sim's calendar.
 const SHOWN_DOY = 40,
-  shownYear = (t) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
-  shownYearOf = (year: number, doy) => year - (doy >= SHOWN_DOY ? 0 : 1);
+  shownYear = (t: number) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
+  shownYearOf = (year: number, doy: number) => year - (doy >= SHOWN_DOY ? 0 : 1);
 const WORK = [6, 18];
 // The first hour after the hour of time t at which plans are reviewed (sim/plandays reviewHour: one before work starts to the end of
 // work), as a game hour: the plans' next review, and the hour a raising whose timber is all in is asked (sim/controller).
@@ -165,9 +165,15 @@ const FEMALE = [
   'Gertrud',
   'Cecilia',
 ];
-const patronym = (father, sex) => father + (father.endsWith('s') ? '' : 's') + (sex === 'm' ? 'son' : 'dotter');
+const patronym = (father: string, sex: string) =>
+  father + (father.endsWith('s') ? '' : 's') + (sex === 'm' ? 'son' : 'dotter');
 // ---- hunger: a member's hunger h (0..1) multiplies the death hazard by 1 + k(age) * h, and slows work by HUNGER.slow * h ----
-const HUNGER = { days: 12, slow: 0.4, marryBelow: 0.5, k: (a) => (a < 5 || a >= 60 ? 1.5 : a < 15 ? 0.6 : 0.3) };
+const HUNGER = {
+  days: 12,
+  slow: 0.4,
+  marryBelow: 0.5,
+  k: (a: number) => (a < 5 || a >= 60 ? 1.5 : a < 15 ? 0.6 : 0.3),
+};
 
 // ---- health: a pawn's health (0..100) is drained daily by hunger (h squared) and by a cold house (VB-327: `cold` times the day's cold,
 // 0..1), and restored by a full meal on a warm day; at 0 the pawn dies of starvation ----

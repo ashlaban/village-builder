@@ -25,9 +25,9 @@ const owedBy = (st: State, id: number) => {
   return s ? s.owed : 0;
 };
 // The mood modifier `tired` for hours owed (0 under the allowance), and the day's health cost.
-const tiredMood = (owed) =>
+const tiredMood = (owed: number) =>
   owed > SLEEP.mood.over ? Math.max(SLEEP.mood.cap, SLEEP.mood.per * (owed - SLEEP.mood.over)) : 0;
-const tiredHealth = (owed) => (owed >= SLEEP.health.over ? (SLEEP.health.value * owed) / SLEEP.need : 0);
+const tiredHealth = (owed: number) => (owed >= SLEEP.health.over ? (SLEEP.health.value * owed) / SLEEP.need : 0);
 // The page's read (the Sim facade): the played pawn's hours owed, whether it sleeps now, and the mood and health terms now (mood as
 // its card shows it, rounded; health what the day's reckoning would take); null with no pawn played.
 function sleepOf(st: State) {

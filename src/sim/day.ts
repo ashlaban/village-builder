@@ -1,5 +1,5 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
-import type { CommandOf, Household, Job, Pawn, State } from '../types.ts';
+import type { Agent, CommandOf, Household, Job, Pawn, State } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, cal } from './rules.ts';
@@ -34,7 +34,7 @@ import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './
 // A kind whose work makes a graded good at a craft (VB-761: the hewing of a quern): the household's most skilled hand at the craft
 // takes it (sim/workmanship maker). Kinds are fixed at load: worked out once a kind, never saved.
 const MAKES = new Map();
-const makesGraded = (kind) => {
+const makesGraded = (kind: string) => {
   let m = MAKES.get(kind);
   if (m === undefined) {
     const K = KINDS[kind];
@@ -435,7 +435,7 @@ on('planReviewed', (st: State, d) => {
   if (SWITCH.duties) for (const [type, id] of dutiesToGive(st, hh, plan)) Steps.giveDuty(st, plan, type, id);
 });
 // The roles the household lacks today, whose ranks its holder takes (VB-1545): one pass over the members allotted.
-const standIn = (hh: Household, members) =>
+const standIn = (hh: Household, members: Pawn[]) =>
   hh.holder !== null && members.some((p: Pawn) => p.id === hh.holder) ? absentMask(hh.holder, members) : 0;
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
 function weigh(st: State, hh: Household, members, j: Job, c, memo, stand, pairs) {
@@ -551,7 +551,7 @@ function call(st: State, hh: Household, p: Pawn, dj, top, c, memo, stand) {
 }
 // The head's call of member id to task `key`: the work command, marked a call (urgent or not) for the load in hand (sim/agents work).
 // Not urgent, the member aims to be at it within MATCH.day.within hours (args.by).
-const calling = (st: State, id: number, key, urgent): CommandOf<'work'> => ({
+const calling = (st: State, id: number, key: string, urgent: boolean): CommandOf<'work'> => ({
   ...workCommand(id, key, 'planner'),
   args: { call: true, urgent: !!urgent, by: st.t + MATCH.day.within },
 });
@@ -597,7 +597,7 @@ function slotIn(st: State, hh: Household, j: Job, c) {
   // a member's hours for the task: those left, and those of its tasks given hands at a lesser fit, which it would give up for it as
   // the allotment would have (the hours of the lesser ones taken, the least first, below)
   const fitOf = new Map(pairs.map(([s, id]) => [id, s])),
-    lesser = (id: number, s) => {
+    lesser = (id: number, s: number) => {
       let h = 0;
       for (let i = 0; i < day.fits[id].length; i++)
         if (day.fits[id][i] > 0 && day.fits[id][i] < s) h += day.hours[id][i];
@@ -651,7 +651,7 @@ function slotIn(st: State, hh: Household, j: Job, c) {
     }
     const dj = ctx.due.get(p.id),
       fit = day.fits[p.id],
-      at = fit.findIndex((x) => x !== null && x > 0);
+      at = fit.findIndex((x: number | null) => x !== null && x > 0);
     // the member called is one the task changed for: its hand when due today, or the one it now comes first for
     if (dj === j) call(st, hh, p, j, null, c, memo, stand);
     else if (at >= 0 && day.lists[p.id][at] === j.key && attentionOf(j) === 'full')
@@ -873,7 +873,7 @@ function eveningCall(st: State, c) {
   }
 }
 // Whether pawn a can take job j of its list now: there is room, it still may, and a task held at the side is in reach.
-const canTake = (st: State, a, j: Job) => !matchBar(st, a, j);
+const canTake = (st: State, a: Agent, j: Job) => !matchBar(st, a, j);
 VB.counter('dayNoRoute', 'Tasks refused for want of a route by land to the site (sim/day; VB-329)');
 // Whether pawn a has a way by land to job j's site (the route cache is asked). A task refused is left out of the household's lists until
 // its day is next allotted (plan.day.noway, the keys; the day is replaced then): no polling (rule 4).

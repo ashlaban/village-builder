@@ -34,19 +34,20 @@ const BANDS = [
 ];
 // The band of a depth in metres, an index into BANDS: 0 shallow, 1 middling, 2 deep, 3 no well. What is shown of a depth is its band,
 // the pawn's estimate, never the metres (design.md, What is shown).
-const band = (depth) => (depth <= WELL.shallow ? 0 : depth <= WELL.middling ? 1 : depth <= WELL.deepest ? 2 : 3);
+const band = (depth: number) =>
+  depth <= WELL.shallow ? 0 : depth <= WELL.middling ? 1 : depth <= WELL.deepest ? 2 : 3;
 // The hours of digging and lining a well of `depth` metres, and the loads of stone its lining takes: one, and one more for every 2 m
 // begun. The one rule of a well's cost, a household's (sim/wells) and a village's (sim/green): 2 m is 24 hours and 2 loads, 10 m 56 and 6.
-const wellHours = (depth) => WELL.flat + WELL.perMetre * depth;
-const wellStone = (depth) => 1 + Math.ceil(depth / 2);
+const wellHours = (depth: number) => WELL.flat + WELL.perMetre * depth;
+const wellStone = (depth: number) => 1 + Math.ceil(depth / 2);
 // The range of hours of a well in band k, [least, most], or null for no well.
-const bandHours = (k) =>
+const bandHours = (k: number) =>
   k > 2 ? null : [wellHours(k ? BANDS[k - 1].to : WELL.least), wellHours(BANDS[k].to)].map(Math.round);
 // The hours of a well at the middle of band k, the head's estimate before it digs (design.md, Wells): 26, 44 and 76.
-const bandMid = (k) => wellHours(((k ? BANDS[k - 1].to : WELL.least) + BANDS[k].to) / 2);
+const bandMid = (k: number) => wellHours(((k ? BANDS[k - 1].to : WELL.least) + BANDS[k].to) / 2);
 // The most stone a well in band k may take, its deepest's: what is set aside before the digging, since the depth is met only in it
 // (3, 6 and 11 loads).
-const bandStone = (k) => wellStone(BANDS[k].to);
+const bandStone = (k: number) => wellStone(BANDS[k].to);
 // Whether tile i is a source of good water: any but marsh.
 const good = (w: World, i: number) => w.fresh[i] !== FRESH.NONE && w.fresh[i] !== FRESH.MARSH;
 // The source the walk to water of tile i leads to: the tile itself where it is a source of good water, else down w.freshWalk from

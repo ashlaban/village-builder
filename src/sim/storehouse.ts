@@ -36,7 +36,7 @@ const KINDS = stageKinds(
 // ---- the grain it keeps ----
 // The grain household hh's store would lose today with no storehouse: by grain's keeping (sim/goods), its tiers `yearNeed` (a year of
 // the household's need) held each.
-function grainLoss(st: State, hh: Household, yearNeed) {
+function grainLoss(st: State, hh: Household, yearNeed: number | undefined) {
   const g = grainOf(hh);
   return g > 0 ? dayLoss(st, GRAIN, g, yearNeed) : 0;
 }

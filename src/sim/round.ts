@@ -123,8 +123,8 @@ function movingRound(st: State) {
   for (let d = 0; d < ASK.passes; d++) for (let n = 0; n < ROUND_STEPS; n++) roundPhase(st, n, d, from + d * DAY);
 }
 // A step's changes of membership are counted into the crowding once, at its end (VB-1380).
-const roundPhase = (st: State, n, d = 0, now = st.t) => Crowding.batch(st, () => phase(st, n, d, now));
-function phase(st: State, n, d, now) {
+const roundPhase = (st: State, n: number, d = 0, now = st.t) => Crowding.batch(st, () => phase(st, n, d, now));
+function phase(st: State, n: number, d: number, now: number) {
   if (n < VILLAGE_STEPS) {
     if (n === 0 && d === 0) {
       oweWages(st); // a year served is owed its wage, and wages owed are paid, before any servant marries (sim/service, VB-637)

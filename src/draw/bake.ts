@@ -235,7 +235,7 @@ function decorateChunk(w: World, ctx, l, cx, cy, S, look = null) {
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
         tint = look ? Season.tintOf(look[row]) : 0;
-      const spot = (rr) => {
+      const spot = (rr: number) => {
         const a = rnd() * Math.PI * 2,
           d = Math.sqrt(rnd()) * rr * R;
         return [hx[i] + Math.cos(a) * d, hy[i] + Math.sin(a) * d * 0.9];

@@ -140,7 +140,7 @@ const titled = (g) => ({ type: 'household', id: g.owner });
 // wood to be had there, standing or felled (else the pawn walks out to learn there is none; VB-1747); felled at the work leg, the
 // timber lying at the tile a pile with title (sim/lying) until it is loaded; carried home and set down in the household's store.
 const cartOrNone = { any: [{ has: 'cart' }, { not: { free: 'cart' } }, { not: { can: 'cartPays' } }] };
-const fromWoods = (wood) => {
+const fromWoods = (wood: string) => {
   const at = wood === 'site' ? 'site' : wood,
     had = { any: [{ can: 'trees' }, { pile: 'timber', at }], why: 'no trees standing' };
   return [
@@ -222,10 +222,10 @@ const OPS = {
 };
 const forestOf = (st: State, j) =>
   st.villages[j.farm.village].wood.length ? st.villages[j.farm.village].wood[0] : null;
-const treesAt = (st: State, t) => t !== null && t >= 0 && st.w.trees[t] > 0;
+const treesAt = (st: State, t: number | null) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The pile's urgency below the season's goal, `have` what counts towards it (VB-327): 2.2 when nearly out; else its shortfall of the
 // goal, and more in autumn.
-const pileUrgency = (st: State, hh: Household, c: Cal, U: Record<string, number>, have) => {
+const pileUrgency = (st: State, hh: Household, c: Cal, U: Record<string, number>, have: number) => {
   if (have < U.woodLow) return U.woodLowUrgency;
   const goal = woodTargets(st, hh).seasons[c.season];
   return (goal - have) / goal + (c.season === 2 ? U.woodSummer : 0);

@@ -16,7 +16,7 @@ const SYL_A = ['Ska', 'Ul', 'Ve', 'Ar', 'Tor', 'Mal', 'Sig', 'Bre', 'Hal', 'Ost'
 const SYL_B = ['ra', 'vi', 'no', 'sa', 'ke', 'li', '', '', 'de'];
 const SYL_C = ['holm', 'ö', 'skär', 'nes', 'vik', 'sund', 'ey', 'land', 'by'];
 
-function* generate(seed, opt = {}) {
+function* generate(seed: number, opt = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
   const Cover = M_gen_cover;

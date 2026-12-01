@@ -82,7 +82,7 @@ const means = (st: State, hh: Household, f: Farmstead) =>
 // The farm f just founded on its site in village v by `people` settlers: where the site's water, as its leader reckoned it before
 // placing the house (sim/water siteWater: the site search's least), is the well it means to dig, the farm is marked so. Array reads,
 // and one bounded search from the site where the village it joins has a well.
-function siteWell(st: State, f: Farmstead, v: Village, people) {
+function siteWell(st: State, f: Farmstead, v: Village, people: number | undefined) {
   // @state farmstead.wellMeant: true while the farm's site, chosen for the well its settlers mean to dig (sim/settle settleFarm), has
   //   no well yet: its household gathers the lining's stone and digs with the booth and the clearing, whatever the season and its
   //   land; absent otherwise, and once water is struck (VB-1587)

@@ -12,9 +12,9 @@ function next(r) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 // a stream from a raw state, as mulberry32(a) starts from a
-const fromState = (a) => ({ s: a | 0 });
+const fromState = (a: number) => ({ s: a | 0 });
 // a stream from a scenario's seed and a system's name (FNV-1a of the name, mixed with the seed)
-function makeStream(seed, name: string) {
+function makeStream(seed: number, name: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
   return fromState(Math.imul(seed | 0, 0x9e3779b1) ^ h);
@@ -49,7 +49,7 @@ const SYSTEMS = [
 const seeding = (S) => Object.fromEntries([['seed', S], ...SYSTEMS.map((k) => [k, S])]);
 // Once seeding is over: a stream of its own for each system, from the scenario's seed and the system's name, so a change to one system's
 // draws does not reshuffle the others. The seeding stream is dropped.
-function splitStreams(st: State, seed) {
+function splitStreams(st: State, seed: number) {
   st.rng = Object.fromEntries(SYSTEMS.map((k) => [k, makeStream(seed, k)]));
 }
 // a draw function over a stream, for code that takes one (Culture, the generators)

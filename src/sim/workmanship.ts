@@ -31,7 +31,7 @@ const N = WORKMANSHIP.grades.length,
   SOUND = 1; // the grade of a piece made before VB-761, of the start's, and of an old save's
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // The share (0 to 1) of grade g among pieces made at skill s: the odds' rows read in a straight line between 0, 0.5 and 1.
-function oddsAt(s, g) {
+function oddsAt(s: number, g: number) {
   const O = WORKMANSHIP.odds;
   s = clamp01(s);
   return (
@@ -50,7 +50,7 @@ function meanAt(s, row) {
   return m;
 }
 // The grade of a piece pawn id makes at a craft: one draw of the stream `making` (a test forces a grade with `fix`).
-function draw(st: State, id: number, craft) {
+function draw(st: State, id: number, craft: string) {
   const s = skillFor(st, id, craft),
     u = rnd(st.rng.making);
   let acc = 0;

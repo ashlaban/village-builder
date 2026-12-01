@@ -1,6 +1,6 @@
 // @sys world/grid [kernel]: the hex grid's geometry: the pointy-top odd-r neighbour directions, axial coordinates and distance, the tile under a map
 // point, and the sample of a coarse-cell array at one
-import type { World, Job } from '../types.ts';
+import type { World, Job, Agent } from '../types.ts';
 
 const SQ3 = Math.sqrt(3);
 
@@ -25,8 +25,8 @@ const DIR_ODD = [
 ];
 
 // Pointy-top odd-r offset <-> axial helpers
-const toAxial = (col, row) => [col - ((row - (row & 1)) >> 1), row];
-const hexDist = (q1, r1, q2, r2) => {
+const toAxial = (col: number, row: number) => [col - ((row - (row & 1)) >> 1), row];
+const hexDist = (q1: number, r1: number, q2: number, r2: number) => {
   const dq = q1 - q2,
     dr = r1 - r2;
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
@@ -82,7 +82,7 @@ const WORK_SPOTS = Object.freeze({
 } as const);
 type Spot = keyof typeof WORK_SPOTS;
 // Where pawn a stands at spot `name` on tile t: [x, y], on tile t (the rule above).
-function spotOn(name: Spot, w: Pick<World, 'hx' | 'hy'>, a, t: number) {
+function spotOn(name: Spot, w: Pick<World, 'hx' | 'hy'>, a: Agent, t: number) {
   const [dx, dy, spreadX, spreadY] = WORK_SPOTS[name];
   return [w.hx[t] + dx + a.ox * spreadX, w.hy[t] + dy + a.oy * spreadY];
 }
@@ -102,7 +102,7 @@ function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => bool
 }
 function hexLocator(w: World) {
   const { R, COLS, ROWS, HW, AP } = w;
-  return function (px, py, out) {
+  return function (px: number, py: number, out: number[]) {
     const x = px - AP,
       y = py - R;
     const qf = ((SQ3 / 3) * x - y / 3) / R,

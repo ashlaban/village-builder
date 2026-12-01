@@ -97,7 +97,7 @@ M_sim_eventkinds.eventKinds('sim/clock', {
 // It is code, never saved: compiled and frozen as this module loads (the last module before Sim, so nothing can register later).
 // To add an entry: insert it below where it should run, add a focused test for any new scheduling relationship.
 const STEPS_A_DAY = DAY * TICKS,
-  mod = (x: number, m) => ((x % m) + m) % m;
+  mod = (x: number, m: number) => ((x % m) + m) % m;
 const cenv = (st: State) => !!st.cenv;
 // The autumn frost falls on the year's own day (sim/weather frostDay, VB-354), at its first step.
 const AUTUMN = 2,
@@ -679,7 +679,7 @@ function span(x: number, hi, what, note) {
 function compile(e) {
   const at = e.at || {},
     every = e.every,
-    no = (k) => at[k] === undefined,
+    no = (k: string) => at[k] === undefined,
     bad = (why: string) => new Error(`calendar: ${e.note}: ${why}`);
   if (!CADENCES.includes(every)) throw bad(`no cadence ${every}`);
   if (typeof e.run !== 'function' || typeof e.owner !== 'string' || typeof e.note !== 'string')
@@ -764,7 +764,7 @@ function stepEnds(st: State) {
 // page at any frame rate as headless. hours * TICKS is a float (0.7 * 10 is 7.000000000000001): it is taken as the whole number it is
 // meant to be, so a run is the same by any chunks of whole steps. Any other number of hours, or a negative one, is refused with an
 // error, not rounded (the orchestrator's choice for Kim, VB-244).
-function stepsIn(hours) {
+function stepsIn(hours: number) {
   const x = hours * TICKS,
     n = Math.round(x);
   if (!(Math.abs(x - n) < 1e-6) || n < 0)
@@ -811,7 +811,7 @@ function step(st: State) {
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
 }
-const advance = (st: State, hours) => ticking(st, hours, step);
+const advance = (st: State, hours: number) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
 register('skip', {
   sources: ['debug'], // the world goes on: no pawn's act (VB-681)

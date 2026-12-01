@@ -6,7 +6,7 @@ import { findRoute, costChanged } from './routes.ts';
 
 // The stage of a count n on a tile now at stage s: up to stage k once n reaches PATHS.at[k], down only below PATHS.keep of it,
 // so a count that hovers about a threshold does not flicker between stages.
-function stageOf(n: number, s) {
+function stageOf(n: number, s: number) {
   let k = s;
   while (k < 3 && n >= PATHS.at[k + 1]) k++;
   while (k > 0 && n < PATHS.at[k] * PATHS.keep) k--;
@@ -81,7 +81,7 @@ function wearIn(w: World, villages, farmsteads, years) {
     touched = new Set();
   for (let season = 0; season < years * 4; season++) {
     const per = new Map(),
-      add = (t, n: number) => {
+      add = (t: number, n: number) => {
         if (!bars(w, t)) per.set(t, (per.get(t) || 0) + n);
       };
     for (const fm of farmsteads) {

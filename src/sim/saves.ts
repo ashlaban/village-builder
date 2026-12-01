@@ -34,7 +34,7 @@ function bytesToB64(bytes) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-function b64ToBytes(b64) {
+function b64ToBytes(b64: string) {
   if (typeof Buffer !== 'undefined') {
     const b = Buffer.from(b64, 'base64');
     return new Uint8Array(b.buffer, b.byteOffset, b.length).slice();
@@ -51,7 +51,7 @@ const UNDEF = Object.freeze({ $undef: 1 });
 // pack: a Map of an object to {as, data}; the object is written as {"$as": as, "v": data} and decode(..., revive) makes it again with
 // revive[as](data). The object and what it holds are not walked: they must be reached from nowhere else.
 // A value JSON writes as it is: a string, a boolean or a finite number other than -0 (null is checked apart).
-const asIs = (x) =>
+const asIs = (x: number) =>
   typeof x === 'string' ||
   typeof x === 'boolean' ||
   (typeof x === 'number' && x === x && x !== Infinity && x !== -Infinity && (x !== 0 || 1 / x > 0));

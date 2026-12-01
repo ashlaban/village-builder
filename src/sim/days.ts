@@ -90,12 +90,12 @@ function worked(st: State, id: number, dt: number) {
     Obligations.fulfil(st, o.id, Math.min(n / OUTER.hours, Obligations.left(o)), 'days worked');
 }
 // The day's index begun for game day D, empty (sim/levies' step seats its pawns): the index itself.
-function begin(st: State, D) {
+function begin(st: State, D: number) {
   st.daysToday = { day: D, by: {} };
   return st.daysToday;
 }
 // Pawn id is on duty today under obligation oid; its hours are given (sim/levies' step, once its load is in).
-function seat(st: State, id: number, oid) {
+function seat(st: State, id: number, oid: number) {
   st.daysToday.by[id] = [oid, 0, 0];
 }
 function markGiven(st: State, id: number) {

@@ -11,7 +11,7 @@ import { PIGMENTS } from './pigments.ts';
 //   Int32Array per coarse cell, the tile under it; tile: Float32Array 256*256, a tileable noise texture }
 
 // Periodic multi-octave value noise, 0..1, used for brush texture lookups.
-function makeTile(rand: () => number, size, cells0, oct) {
+function makeTile(rand: () => number, size: number, cells0: number, oct: number) {
   const out = new Float32Array(size * size);
   let amp = 1,
     cells = cells0;

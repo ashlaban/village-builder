@@ -1,6 +1,8 @@
 // @sys sim/roles [kernel]: the roles and their work (VB-419, from sim/rules): each role's ranks of the types of work, a child's working rate,
 // and how hands are matched to tasks (MATCH)
 
+import type { Pawn } from '../types.ts';
+
 // @tunable ROLES: roles and work: each role ranks types of work from 0 to 10 (`work`), with exceptions for single job kinds (`except`); sim/kinds gives
 // every kind its type and fills in `prio`, each role's rank of every kind. Herding (VB-136; Kim, 31 Oct): child 8, daughter 6, son 5,
 // retired 4, farmhand 3, farmer 2, and none for the mistress and the maid. Hunting (VB-139) is foraging for the men alone: none for the
@@ -161,7 +163,7 @@ const STAND = { wife: ['wife', 'maid', 'daughter'] };
 const STAND_KEYS = Object.keys(STAND);
 // The absent roles among pawns `ps` (those the head allots the day to), the holder apart: a mask, bit i for STAND_KEYS[i]. One pass
 // over the household's members, made once an allotment by its caller.
-function absentMask(holder, ps) {
+function absentMask(holder: number, ps: Pawn[]) {
   let m = (1 << STAND_KEYS.length) - 1;
   for (const p of ps)
     if (p.id !== holder)
@@ -171,7 +173,8 @@ function absentMask(holder, ps) {
 // @tunable CHILD: a child's working rate, by its age
 // Children of 7 to 13 work at a reduced rate: 0.3 at 7, rising 0.1 a year to 0.9 at 13; under 7 they take no jobs.
 const CHILD = { from: 7, base: 0.3, perYear: 0.1 };
-const workRate = (role, age) => (role === 'child' ? Math.min(1, CHILD.base + CHILD.perYear * (age - CHILD.from)) : 1);
+const workRate = (role: string, age: number) =>
+  role === 'child' ? Math.min(1, CHILD.base + CHILD.perYear * (age - CHILD.from)) : 1;
 // @tunable MATCH: the fit of a pawn for a task, the head's day, help between households
 // The fit of a pawn for a job (sim/fit): its role's priority for the kind times the job's urgency, less distanceWeight for each step
 // from home; a good fit (priority above poorFit) never falls under `floor`. The head allots a household's day by it (VB-466); a

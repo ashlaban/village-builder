@@ -2,7 +2,7 @@
 
 const SQ3 = Math.sqrt(3);
 
-function mulberry32(a) {
+function mulberry32(a: number) {
   return function () {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
@@ -27,7 +27,7 @@ function makeSimplex(rand: () => number) {
     GY = [1, 1, -1, -1, 0, 0, 1, -1];
   const F2 = 0.5 * (SQ3 - 1),
     G2 = (3 - SQ3) / 6;
-  return function (x, y) {
+  return function (x: number, y: number) {
     const s = (x + y) * F2,
       i = Math.floor(x + s),
       j = Math.floor(y + s);
@@ -98,7 +98,7 @@ function ridged(n, x, y, oct) {
   }
   return s / t;
 }
-const smooth = (a, b, x) => {
+const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };

@@ -124,7 +124,7 @@ function rate(st: State, j: Job) {
   return 1 - s + s * condition(hh);
 }
 // `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear its household's tools.
-function wear(st: State, j: Job, hours) {
+function wear(st: State, j: Job, hours: number) {
   const hh = toolsOf(st, j);
   if (!hh || !(hours > 0)) return;
   hh.tools = Math.max(0, condition(hh) - hours * wearOf(st, hh));
@@ -142,7 +142,7 @@ Targets.made({
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => mendingNeed(hh),
-  most: (st: State, hh: Household, f: Farmstead, spare) =>
+  most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt.bogOre >= 0 ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
 });
@@ -198,7 +198,7 @@ function mended(st: State, hh: Household) {
   return 1;
 }
 // Worn by more than half a mending below its ceiling; in autumn only while below TOOLS.autumnBelow too (VB-121).
-const needsMending = (hh: Household, season) => {
+const needsMending = (hh: Household, season: number) => {
   const c = condition(hh);
   if (!(c < ceiling(hh) - TOOLS.mend / 2)) return false;
   return TOOLS.seasons.includes(season) || (season === TOOLS.autumn && c < TOOLS.autumnBelow);
@@ -225,7 +225,7 @@ function homePole(st: State, a: Agent) {
 }
 // The condition a stretch at `cond` is mended to by pawn `a` (its owner writes it): whole with the pole it carried, used here, else
 // POLES.patch (or what it had).
-function mendTo(st: State, a: Agent, cond) {
+function mendTo(st: State, a: Agent, cond: number) {
   if (a && a.pole) {
     delete a.pole;
     return 1;

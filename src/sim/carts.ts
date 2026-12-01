@@ -66,7 +66,7 @@ const cartOf = (st: State, hh: Household, id: number) =>
   hh.carts.find((c) => c.by === id && !c.at && out(st, c)) || null;
 // The load pawn `id` of household hh may take now, and the cart it takes for it: `teamFree` says whether the team could draw the ox cart
 // (sim/agents: the household has one, and it is at no plough and no other cart).
-function take(st: State, hh: Household, id: number, teamFree) {
+function take(st: State, hh: Household, id: number, teamFree: boolean) {
   const i = hh.carts.indexOf((teamFree && free(st, hh, 'ox')) || free(st, hh, 'hand'));
   if (i < 0) return TRAVEL.load;
   const c = hh.carts[i];
@@ -75,7 +75,7 @@ function take(st: State, hh: Household, id: number, teamFree) {
 }
 // The dealer `id` of household hh takes the cart it carries to the fair on (sim/fair): the same choice as `take`, out until `unlend`;
 // what it holds, the back's with none.
-function lend(st: State, hh: Household, id: number, teamFree) {
+function lend(st: State, hh: Household, id: number, teamFree: boolean) {
   const n = take(st, hh, id, teamFree);
   if (n === TRAVEL.load) return n;
   const c = hh.carts.find((q) => q.by === id && !q.at && !q.fair);
@@ -244,7 +244,7 @@ function cartBuilt(st: State, j, hh: Household, plan) {
 }
 // The carts a scenario's households start with: an ox cart where there is a team to draw it, and a hand cart on every farm that has
 // stood for years (not the founders', who land with what they carry).
-function seedCarts(st: State, standing) {
+function seedCarts(st: State, standing: boolean) {
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
     if (standing) hh.carts.push({ kind: 'hand', cond: 1, built: st.t, by: null });

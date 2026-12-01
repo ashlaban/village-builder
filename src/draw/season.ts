@@ -15,13 +15,13 @@ const ICE = Object.freeze({ none: 0, weak: 1, bears: 2 });
 const TURN = Object.freeze({ autumn: 8, spring: 10 });
 const SNOWY = new Set(['frost', 'lakeBears', 'soundShut', 'soundBears']);
 // A band's look as one code: tint, lake and river ice, sea ice within reach of land (sim/walking's seaNear, as the ice is walked).
-const code = (tint, lake, sea) => tint * 9 + lake * 3 + sea;
-const tintOf = (c) => (c / 9) | 0,
-  lakeOf = (c) => ((c / 3) | 0) % 3,
-  seaOf = (c) => c % 3;
+const code = (tint: number, lake: number, sea: number) => tint * 9 + lake * 3 + sea;
+const tintOf = (c: number) => (c / 9) | 0,
+  lakeOf = (c: number) => ((c / 3) | 0) % 3,
+  seaOf = (c: number) => c % 3;
 // The tint of the calendar alone, where the band has no frost this year (or no climate yet): autumn's last days and the winter bare,
 // spring's first days fresh.
-function calendarTint(t) {
+function calendarTint(t: number) {
   const doy = Math.floor(t / DAY) % YEAR_DAYS,
     season = Math.floor(doy / SEASON_DAYS),
     day = doy % SEASON_DAYS;
@@ -39,7 +39,7 @@ function normalOf(lat) {
   let n = normals.get(lat);
   if (!n) {
     const d = Climate.datesOf(lat, 0),
-      doy = (k) => (k === null ? null : (AUTUMN + k) % YEAR_DAYS);
+      doy = (k: number | null) => (k === null ? null : (AUTUMN + k) % YEAR_DAYS);
     n = Object.freeze({ frost: doy(d.frost), open: doy(d.open), shuts: d.soundShut !== null });
     normals.set(lat, n);
   }
@@ -49,7 +49,7 @@ function normalOf(lat) {
 // leaves turning TURN.autumn days before the band's normal frost and until snow lies, the green fresh from the thaw to TURN.spring days
 // after its normal open water; lake ice from the frost, bearing from lakeBears; sea ice from soundShut, bearing from soundBears; at the
 // thaw no ice bears, until the water is open (the sea's where the sound shuts in a normal winter). No state: the calendar's tint.
-function bandLook(state, lat, t) {
+function bandLook(state: string | null, lat: number, t: number) {
   if (!state) return code(calendarTint(t), ICE.none, ICE.none);
   const n = normalOf(lat),
     doy = Math.floor(t / DAY) % YEAR_DAYS;
@@ -78,7 +78,7 @@ function looks(st: State) {
   return out;
 }
 // The rows' looks from the bands' (a Uint8Array a row), for the painters: what a chunk is painted in.
-function rowLooks(w: World, bands) {
+function rowLooks(w: World, bands: number[]) {
   const rows = new Uint8Array(w.ROWS);
   for (let r = 0; r < w.ROWS; r++) rows[r] = bands[Climate.bandOfRow(w, r)];
   return rows;
