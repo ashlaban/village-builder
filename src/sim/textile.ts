@@ -1,5 +1,6 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -147,7 +148,7 @@ const KINDS = {
       spun(st, hh);
     },
     // while the household holds a fleece and fewer skeins than its stock
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (woolOf(hh) >= 1 && yarnOf(hh) < TEXTILE.yarnStock) post(`spin:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -167,11 +168,11 @@ const KINDS = {
     rank,
     spot: onTile('loom'),
     urgency: () => TEXTILE.urgency,
-    done: (st: State, j: Job, hh: Household, c, maker) => {
+    done: (st: State, j: Job, hh: Household, c: Cal, maker) => {
       woven(st, hh, maker);
     },
     // while the household has its loom and the skeins of a length
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (hasLoom(hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
     },
   },

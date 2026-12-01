@@ -1,5 +1,6 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
 import type { Household, State, Job, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
 // plans of steps, each opening when the one before is done; sim/plans writes them; what a building site lacks (VB-1407); and who may
 // begin a project of its own and how a step's job ends (VB-1408)
@@ -144,7 +145,7 @@ const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.k
 // posted as every plot is (plotWork). The key is the step's kind at the farm:
 // a plan begun beside another with steps of a kind it has (`side`, VB-1651, VB-1668) adds its plan's id, so the keys of several plans
 // under way do not meet (VB-1414).
-const landProject = (st: State, hh: Household, f: Farmstead, c, post) => {
+const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
   for (const p of projectsOf(st, 'household', hh.id)) {
     const s = p.what !== 'plot' && p.what !== 'cottage' ? p.steps[p.open] : null;
     if (s && supplied(s))

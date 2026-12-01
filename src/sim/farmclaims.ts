@@ -1,5 +1,6 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
 import type { State, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -505,7 +506,7 @@ register('claim', {
   run: (st: State, c) => startClaim(st, st.farmsteads[c.target], c.actor),
 });
 // Asked once for the island: empty farms being restored, each by its claimant's household while the claim holds (sim/farmclaims).
-function claimWork(st: State, holder, at, c, post) {
+function claimWork(st: State, holder, at, c: Cal, post) {
   for (const [key, kind, owner, site, extra] of claimJobs(st)) post(key, site, extra, kind, owner);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).

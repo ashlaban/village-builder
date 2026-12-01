@@ -1,5 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
@@ -252,7 +253,7 @@ const KINDS = {
     },
     // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
     // bloom
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (IRON.seasons.includes(c.season) && wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
         post(`smelt:h${hh.id}`, f.house, { farm: f });
     },
@@ -277,7 +278,7 @@ const KINDS = {
     },
     // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
     // only while they are below TOOLS.autumnBelow too
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (!needsMending(hh, c.season)) return;
       const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
       post(`mendtools:h${hh.id}`, f.house, k === 1 ? { farm: f } : { farm: f, hours: TOOLS.mendHours * k });
@@ -306,7 +307,7 @@ const KINDS = {
       if (a.load) M_sim_forest.fellTree(st, t);
     },
     // in winter, while the household holds fewer than POLES.keep poles and its village has a wood
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       const wood = st.villages[f.village].wood;
       if (POLES.seasons.includes(c.season) && polesOf(hh) < POLES.keep && wood.length)
         post(`poles:h${hh.id}`, wood[0], { farm: f });

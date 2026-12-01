@@ -1,5 +1,6 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
 import type { Household, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, HEALTH, HERD, FIELDS, DAY, cal } from './rules.ts';
@@ -334,7 +335,7 @@ const PER = {
 const fieldYield = (crop) => FIELDS.expect * CROPS[crop].yield;
 // The work target step T still wants: {kind, lack (what its store lacks of its level, in the store's units), hours}, or null; read by
 // setLeft and by the labour budget's fit (sim/levies, VB-1778: a target lowered by the lack its hours buy).
-function workOfTarget(st: State, hh: Household, c, T) {
+function workOfTarget(st: State, hh: Household, c: Cal, T) {
   const k = T.what.target;
   if (k.store === 'wood') {
     const lack = k.seasons[c.season] - (hh.wood || 0);
@@ -380,7 +381,7 @@ VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
 );
-function dailyLeft(st: State, hh: Household, c, s, id: number, open) {
+function dailyLeft(st: State, hh: Household, c: Cal, s, id: number, open) {
   const k = s.what.routine,
     K = KINDS[k];
   if (!K || !K.daily) return null;
@@ -416,7 +417,7 @@ function dailyLeft(st: State, hh: Household, c, s, id: number, open) {
   const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
   return { lo: E.lo + walk, mid: E.mid + walk, hi: E.hi + walk };
 }
-function setLeft(st: State, plan, hh: Household, c) {
+function setLeft(st: State, plan, hh: Household, c: Cal) {
   const id = plan.head ? plan.head.pawn : null,
     mine = st.jobsBy.get(`household:${hh.id}`);
   for (const s of plan.season) {

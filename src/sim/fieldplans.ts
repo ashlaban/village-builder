@@ -1,5 +1,6 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
 import type { Field, Household, State, World, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, GROUND, SOIL, farmable, fertility, wetLoss } from './crops.ts';
@@ -107,7 +108,7 @@ const freesFields = (st: State, plan, hh: Household) => alone(st, plan, hh) > ta
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps
 // its fields, as before), over those it wants now; none while its head has chosen its fields (the head's own target governs, VB-253), and
 // at most FIELDS.letGo a year. Of the idle fields, the poorest (fertility by soil), the last made first on a tie.
-function fieldToLetGo(st: State, plan, f: Farmstead, hh: Household, c) {
+function fieldToLetGo(st: State, plan, f: Farmstead, hh: Household, c: Cal) {
   const T = targetOf(plan, 'fields'),
     L = f.left;
   if (plan.chosen && plan.chosen.fields !== null && plan.chosen.fields !== undefined) return null;

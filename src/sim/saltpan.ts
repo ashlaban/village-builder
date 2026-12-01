@@ -1,5 +1,6 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
 import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT } from '../world/geology.ts';
@@ -135,7 +136,7 @@ const KINDS = {
       a.load = SALT.yield;
     },
     // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (!SALT.seasons.includes(c.season) || !wants(st, hh)) return;
       const s = springOf(st, hh, f);
       if (s < 0) return;

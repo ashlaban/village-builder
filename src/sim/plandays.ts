@@ -1,5 +1,6 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
 import type { Field, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
@@ -48,7 +49,7 @@ const closes = (k, c) => {
   const W = CROPS[k].sow;
   return c.season === W[0] && (c.sday === W[2] || c.sday === W[2] + 1);
 };
-function closing(st: State, c, plan) {
+function closing(st: State, c: Cal, plan) {
   return (
     closes('barley', c) ||
     (c.season === 2 &&
@@ -57,7 +58,7 @@ function closing(st: State, c, plan) {
     (!!plan && cropClosing(st, c, plan))
   );
 }
-function cropClosing(st: State, c, plan) {
+function cropClosing(st: State, c: Cal, plan) {
   if (plan.holder.type !== 'household' || !SOWN.some((k) => closes(k, c))) return false;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -71,7 +72,7 @@ function cropClosing(st: State, c, plan) {
 // A household whose field is ripe, or that has a field still to hoe or sow while the sowing window is open, at the first review hour:
 // its fields' window is closing on it (a crop that waits for a planning day meets the frost; VB-322). Walks its own fields and those of a
 // farm it holds in trust (VB-309).
-function fieldsDue(st: State, plan, c) {
+function fieldsDue(st: State, plan, c: Cal) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -89,7 +90,7 @@ const workdayDue = (plan, c) =>
   plan.holder.type === 'village' && c.hour === FIRST && !!Workdays.dayOf(c) && plan.routines.includes('workdays');
 // A household with a member on its own plan, one of whose open steps has its `by` today or yesterday, at the first review hour: its
 // authored step is weighed on its `by` day and the day after, whatever its head's cadence (VB-1892). Walks planners only.
-function byDue(st: State, plan, c) {
+function byDue(st: State, plan, c: Cal) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const Steps = M_sim_steps;
   for (const id of Steps.plannersIn(st, plan.holder.id))
@@ -98,7 +99,7 @@ function byDue(st: State, plan, c) {
 }
 // Why the holder's plan is reviewed at this hour, or null: its planning day ('day'); a window closing today, its fields due today, or a
 // village's work day, once ('window'); a store that crossed a target, at most one such review a day ('store').
-function reviewWhy(st: State, plan, hour, c) {
+function reviewWhy(st: State, plan, hour, c: Cal) {
   if (hour >= plan.nextReview) return 'day';
   if (
     plan.last !== c.day &&

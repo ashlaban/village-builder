@@ -1,5 +1,6 @@
 // @sys sim/asks [agency]: the asks for goods (VB-699; principle "Place matters"; principle "The future is someone's estimate"; principle "Every act is a
 import type { Household, State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, TRAVEL } from './rules.ts';
 import { on } from './events.ts';
@@ -114,7 +115,7 @@ VB.counter('asksRead', 'Open asks for a good passed by a head reading them, once
 // the villages it hears of want (stale ones close as lapsed as it passes them), times its lean (plan.head.bias.hours: the lean of its
 // estimates, VB-476), within what its spare hands make beyond its need (sim/targets' bound) and what its dealer carries. Each ask read is
 // VB.count.asksRead. Its targets are made again with what it reckons.
-function read(st: State, plan, hh: Household, c) {
+function read(st: State, plan, hh: Household, c: Cal) {
   if (c.season < ASKS.season || (plan.placed && plan.placed.year === c.year)) return;
   const skill = headSkill(st, hh.id),
     lean = plan.head ? plan.head.bias.hours : 1,

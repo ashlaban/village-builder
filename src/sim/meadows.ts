@@ -1,5 +1,6 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
 import type { Field, Household, State, World, Job, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -295,7 +296,7 @@ const HAY_WEATHER = [
   [1, 'wet', 0.15],
 ];
 // Mown: the meadow holds its year's hay, by site and its reading of the seasons.
-function mowDone(st: State, m, c) {
+function mowDone(st: State, m, c: Cal) {
   m.stage = 'mown';
   m.mown = c.day;
   m.held = Math.round(HAY * m.fert * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
@@ -376,7 +377,7 @@ function hayDecay(st: State, days = 1) {
 }
 // A meadow is mown in the haymaking window while the household wants hay; its hay is carried in once dry
 // (sim/meadows). Asked at the farm: whether hay is wanted is the household's, once for all its meadows.
-function meadowWork(st: State, hh: Household, f: Farmstead, c, post) {
+function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post) {
   // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227)
   let hayW = null;
   const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
@@ -421,8 +422,8 @@ const KINDS = {
     type: 'harvest',
     field: true,
     spot: onField,
-    urgency: (st: State, j: Job, c, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
-    done: (st: State, j: Job, hh: Household, c) => mowDone(st, j.meadow, c),
+    urgency: (st: State, j: Job, c: Cal, U) => U.mow + Math.max(0, hayDay(c)) / U.mowPerDay,
+    done: (st: State, j: Job, hh: Household, c: Cal) => mowDone(st, j.meadow, c),
     available: meadowWork,
   },
   hay: {
@@ -438,7 +439,7 @@ const KINDS = {
     hands: Infinity,
     type: 'harvest',
     spot: onTile('field'),
-    urgency: (st: State, j: Job, c, U) => U.haul,
+    urgency: (st: State, j: Job, c: Cal, U) => U.haul,
     available: meadowWork,
   },
   // The hay left lying (a carrier fallen on the road, a moving house's left at its landing, sim/camp; VB-1814): a goal of the household's
@@ -456,7 +457,7 @@ const KINDS = {
     hours: 0.5,
     hands: 1,
     type: 'harvest',
-    urgency: (st: State, j: Job, c, U) => U.haul,
+    urgency: (st: State, j: Job, c: Cal, U) => U.haul,
   },
 };
 M_sim_methods.bring(KINDS.leftHay, 'hay', {

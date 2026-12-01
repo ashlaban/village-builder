@@ -1,5 +1,6 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
@@ -130,11 +131,11 @@ const KINDS = {
     craft: 'stonework',
     spot: onTile('memorial'),
     urgency: () => MEMORIAL.urgency,
-    done: (st: State, j: Job, hh: Household, c, by) => {
+    done: (st: State, j: Job, hh: Household, c: Cal, by) => {
       raise(st, hh, by);
     },
     // while an heir within MEMORIAL.within years of taking over holds a free load of stone on the heap (the kind sets the hours)
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (hh.dissolved || hh.stone === undefined || heirOf(st, hh, f) === null) return;
       const kind = loadOf(st, hh);
       if (kind !== null) post(`raiseStone:h${hh.id}`, f.house, { farm: f, hours: MEMORIAL.hours[kind] });

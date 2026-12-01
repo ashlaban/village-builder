@@ -1,5 +1,6 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
 import type { Household, State, Job, Agent, Farmstead, Village } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -251,7 +252,7 @@ const KINDS = {
     },
     // in the drying season, in a village by fishing water, while the household holds less dried fish than its head's target (by default
     // the dried fish wanted, VB-698) and no catch waits
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (
         !drying(c) ||
         hh.rack > 0 ||
@@ -280,7 +281,7 @@ const KINDS = {
     done: (st: State, j: Job, hh: Household) => {
       Stores.dry(st, hh);
     },
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (hh.rack > 0) post(`dry:h${hh.id}`, f.house, { farm: f });
     },
   },
@@ -315,14 +316,14 @@ const KINDS = {
     type: 'foraging',
     spot: byWater,
     // fishCalm while spare food covers fishCalmDays of need or more, rising in a line to fishLean at none
-    urgency: (st: State, j: Job, c, U) => spareUrgency(st, j, U),
+    urgency: (st: State, j: Job, c: Cal, U) => spareUrgency(st, j, U),
     // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)
     accrues: true,
     make: (st: State, a: Agent, j: Job, frac) => {
       a.load = catchOf(st, j, frac); // the catch made as the fishing ends (VB-1748)
     },
     // in the fishing season, from its boat or the house's fishing ground (sim/drying): one trip, two while spare food is under FISH.secondDays
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (!fishing(c) || Pot.fishCovered(st, hh, dailyNeed(st, hh))) return; // none while fresh fish covers 2 days (VB-388)
       const g = fishingPlace(st, hh, f);
       if (!g) return;

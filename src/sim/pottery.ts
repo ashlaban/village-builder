@@ -1,5 +1,6 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
 import type { Household, State, Job, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -72,7 +73,7 @@ const KINDS = {
       fired(st, hh);
     },
     // while the household holds a load of clay and one of wood and fewer than POTS.want pots
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (wants(hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
     },
   },

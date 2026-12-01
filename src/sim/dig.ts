@@ -1,5 +1,6 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
 import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
@@ -170,7 +171,7 @@ const KIND = {
     a.load = wants(st, hh, j.good) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
-  available: (st: State, hh: Household, f: Farmstead, c, post) => {
+  available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
     const at = digSite(st, hh, f);
     if (at) post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good });
   },

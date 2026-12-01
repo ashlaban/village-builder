@@ -1,5 +1,6 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
 import type { Field, State, Household, Pawn } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -95,7 +96,7 @@ function hungryDaysOf(st: State, hh: Household) {
 }
 // The hours its hands worked in the last SEASON_DAYS days, from sim/agents' count (this season's hours, and the season before's taken
 // for the part of it still in the window, as if spread evenly over it), and the hours its hands had: each work day's WORK hours.
-function hoursOf(st: State, hh: Household, c, hands) {
+function hoursOf(st: State, hh: Household, c: Cal, hands) {
   const key = c.year * 4 + c.season,
     W = hh.workHours,
     span = WORK[1] - WORK[0],

@@ -1,5 +1,6 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
 import type { Household, State, Job, Pawn, Agent, Farmstead, Village } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { DIMS, IDX, inForceAt } from './customs.ts';
 import { cal } from './rules.ts';
@@ -161,14 +162,14 @@ function brought(st: State, j: Job, a: Agent) {
 }
 // Whether the common fields are sown this year (VB-457): decided once a year, at the village's first review in the sowing window, by its
 // store under its target at that hour; otherwise they lie fallow, grazed as meadow. A field already sown is harvested whatever the store.
-function sowThisYear(st: State, v: Village, c) {
+function sowThisYear(st: State, v: Village, c: Cal) {
   if (!v.commonSow || v.commonSow.year !== c.year) v.commonSow = { year: c.year, sow: storeRoom(st, v) > 1e-9 };
   return v.commonSow.sow;
 }
 // The village's review (sim/jobs), while its meeting chose the commons: the open step of the common field under way, and at each common
 // field the field kinds of its stage, as a farm's (fieldAt: sim/kinds' ASK.fieldAt), owned by the village; a common field's job carries
 // `common` and its village, and the haul brings the sheaves to the green.
-function work(st: State, v: Village, c, post, fieldAt) {
+function work(st: State, v: Village, c: Cal, post, fieldAt) {
   const own = VILLAGE(v),
     plan = underWay(st, v);
   if (plan) {

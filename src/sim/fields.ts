@@ -1,5 +1,6 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
 import type { Field, State, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS } from './rules.ts';
@@ -38,7 +39,7 @@ const CLOSED = Object.keys(CROPS)
   });
 // A crop's course whose sowing window closed with its field unsown is a year lost: the field goes on to its next step, so that the farm's
 // fields stay staggered. Walked on those days only.
-function unsown(st: State, c) {
+function unsown(st: State, c: Cal) {
   for (const [s, d, k] of CLOSED) {
     if (c.season !== s || c.sday !== d) continue;
     for (const f of st.farmsteads)
@@ -108,7 +109,7 @@ function standing(st: State, fd: Field) {
 // A reaping ends on a field still ripe; one whose crop was lost meanwhile, to the frost or left standing (fieldsFrost, lostRipe: in
 // stubble, gone on to its next course), is reaped of nothing (VB-356: a lost crop was reaped all the same, and a next course of fallow
 // gave a NaN load).
-function reaped(st: State, fd: Field, c) {
+function reaped(st: State, fd: Field, c: Cal) {
   if (!doneAt('reap', fd)) return;
   fd.stage = TASKS.reap.leaves;
   fd.reaped = c.day;
@@ -161,7 +162,7 @@ function abandoned(f) {
 // A field let go (the head's verb letField, sim/plans; VB-768): it leaves the farm's list and its tile passes back to the village, in
 // stubble or fallow as it lay: developed ground, outland any household of the village may take in again (sim/territory's freeFor). Only
 // an idle field is let go (the verb checks it: no crop, no sheaves, no job on it), so no work and no store is touched.
-function letGo(st: State, f: Farmstead, fd: Field, c) {
+function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
   const i = f.fields.indexOf(fd);
   if (i < 0) return;
   f.fields.splice(i, 1);
@@ -182,7 +183,7 @@ function letGo(st: State, f: Farmstead, fd: Field, c) {
 // Field fd of farm `from` becomes farm f's (VB-034: an heir's field, as its house stands; sim/heirland settle): it leaves the list of the
 // farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; its
 // sheaves' barn entry was the old household's. Work on it was stopped by the caller.
-function passField(st: State, fromId, fd: Field, toId, c) {
+function passField(st: State, fromId, fd: Field, toId, c: Cal) {
   const f = st.farmsteads[fromId],
     g = st.farmsteads[toId],
     i = f.fields.indexOf(fd);
@@ -207,7 +208,7 @@ VB.counter(
 // a fallow course, reclaimed, broken) is LAPSE.years back, that bears no crop and no sheaves and has no task on it, leaves the farm's
 // list and is wild ground of its terrain at once (sim/spread's wild). A field with no use recorded (laid out, or an older save's) counts
 // from the day its farm emptied, or from today. A farm under restoration keeps its fields (a claimant is reclaiming them).
-function lapseFields(st: State, c) {
+function lapseFields(st: State, c: Cal) {
   const day = Math.floor(st.t / DAY);
   for (const f of st.farmsteads) {
     if (!f.fields.length || Projects.onFarm(st, f.id)) continue;
@@ -243,7 +244,7 @@ function lapseFields(st: State, c) {
 }
 const LIES = new Set(['stubble', 'fallow', 'scrub']);
 // A ripe field still standing on its crop's `lost` day is lost (rye by the autumn's first day; VB-348).
-function lostRipe(st: State, f: Farmstead, fd: Field, c) {
+function lostRipe(st: State, f: Farmstead, fd: Field, c: Cal) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
@@ -264,7 +265,7 @@ function eachWorked(st: State, fn) {
 // year's last day: CROPS.fallow.mend times the mark, to at most SOIL.start (a field manured above it keeps its soil).
 // A fallow course whose field stood the summer (its rest marked) ends on the autumn's first day, and the field goes on to its next step:
 // in three courses, rye sown that autumn (VB-350).
-function rest(st: State, c) {
+function rest(st: State, c: Cal) {
   const summer = c.season === 1 && c.sday === 0,
     autumn = c.season === 2 && c.sday === 0,
     end = c.season === 3 && c.sday === SEASON_DAYS - 1;
@@ -283,7 +284,7 @@ function rest(st: State, c) {
     }
 }
 // Daily crop rules, after routes and before buildings and fences decay. No random draws.
-function fieldsDay(st: State, c) {
+function fieldsDay(st: State, c: Cal) {
   const E = st.ECON;
   const day = Math.floor(st.t / DAY);
   eachWorked(st, (f, fd: Field) => {

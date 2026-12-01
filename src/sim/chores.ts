@@ -1,5 +1,6 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
 import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { FRESH } from '../world/water.ts';
 import { WORK, FISH, BREW, TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -27,7 +28,7 @@ const { WATER, atHome } = Water;
 // The household has fewer meals than the coming meal needs, grain, fresh food (VB-119) or seed it would eat (VB-388) to cook it from, and
 // wood in the pile (VB-327: an empty pile cannot cook; the pot burns no wood of its own, the day's use is the hearth's) and the day's water
 // in (VB-331: a dry day's meal is eaten uncooked).
-const cookWanted = (st: State, hh: Household, c) =>
+const cookWanted = (st: State, hh: Household, c: Cal) =>
   hh.cookDay !== c.day && hh.waterDay === c.day && hh.wood > 0 && Pot.cookable(st, hh, dailyNeed(st, hh));
 // Ale is wanted (VB-305) while the household holds fewer barrels than its head's target (VB-698; BREW.stock by default) and has the grain
 // for one above its floor (which holds the seed reserve): a household never brews grain it needs.
@@ -90,7 +91,7 @@ const KINDS = {
           : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
     },
     // from the afternoon (14:00), the cook's hour, above cooking's (VB-331): the hand that would cook fetches the water first
-    urgency: (st: State, j, c, U) =>
+    urgency: (st: State, j, c: Cal, U) =>
       c.hour >= AFTERNOON ? U.waterLate : c.hour < U.waterMorningHour ? U.waterMorning : U.water,
     // once a day, from the hour before work until the evening's (VB-1547: the due-queue's last ask, at the end of work, leaves it
     // standing for the evening), at the farm's source (sim/water: the nearest source or well its household may draw at; found on the
@@ -98,7 +99,7 @@ const KINDS = {
     // each a job of its own: those under way stand; for whom they and the day's loads do not cover, a cart's trip where the
     // household's free cart is the cheaper, and trips by hand for the rest (the head's reckoning: who sets out decides, setOut).
     // Cost: a household that has its water is one comparison; else its members and its jobs, once an ask.
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (c.hour < WORK[0] - 1 || c.hour >= EVENING || waterIn(hh, c.day) >= hh.members.length) return;
       const s = Water.sourceOf(st, f);
       if (s.tile < 0) return;
@@ -144,14 +145,14 @@ const KINDS = {
     window: { from: AFTERNOON },
     late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
     vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
-    urgency: (st: State, j, c, U) => (c.hour >= U.cookEveningHour ? U.cookEvening : U.cook),
+    urgency: (st: State, j, c: Cal, U) => (c.hour >= U.cookEveningHour ? U.cookEvening : U.cook),
     // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
-    done: (st: State, j, hh: Household, c) => {
+    done: (st: State, j, hh: Household, c: Cal) => {
       Pot.cookMeal(st, hh, dailyNeed(st, hh));
       hh.cookDay = j.day ?? c.day;
     },
     // from 14:00 to the end of work, while the household is short of meals and has grain or fresh food to cook (cookWanted)
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (c.hour >= AFTERNOON && c.hour < WORK[1] && cookWanted(st, hh, c))
         post(`cook:h${hh.id}:${c.day}`, f.house, { farm: f, day: c.day });
     },
@@ -168,13 +169,13 @@ const KINDS = {
     hours: BREW.hours,
     hands: 1,
     type: 'household',
-    urgency: (st: State, j, c, U) => U.brew,
+    urgency: (st: State, j, c: Cal, U) => U.brew,
     // a barrel from the grain, if it is still surplus when the work is done
     done: (st: State, j, hh: Household) => {
       if (Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain) Stores.brew(st, hh);
     },
     // in autumn and winter, once the harvest is in, while ale is wanted (brewWanted)
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if ((c.season === 2 || c.season === 3) && brewWanted(st, hh))
         post(`brew:h${hh.id}:${c.day}`, f.house, { farm: f });
     },
@@ -191,7 +192,7 @@ const KINDS = {
     hours: 3,
     hands: 1,
     type: 'foraging',
-    urgency: (st: State, j, c, U) => spareUrgency(st, j, U),
+    urgency: (st: State, j, c: Cal, U) => spareUrgency(st, j, U),
     // the baskets are fresh food, cooked in the pot or eaten as they are on a day without meals (sim/pot, VB-119)
     // gathered as the work ends (VB-1748), a cut trip what its hours so far have found
     accrues: true,
@@ -199,7 +200,7 @@ const KINDS = {
       a.load = gather(st, j.site, frac);
     },
     // in the gathering season, at the house's gathering ground (sim/forage): one trip, two while spare food covers fewer than FISH.secondDays
-    available: (st: State, hh: Household, f: Farmstead, c, post) => {
+    available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
       if (!gathering(c)) return;
       const t = forageGround(st, f.house);
       if (t < 0) return;

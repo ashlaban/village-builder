@@ -1,5 +1,6 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
 import type { State, Agent, Village } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -226,7 +227,7 @@ function heaps(st: State, v: Village) {
 // Asked at the village's review while its meeting chose the routine (sim/jobs): the open step of its green, owned by the village; while
 // the well lacks stone, a trip to carry a load to the green from each of the two fullest heaps (one when one load is lacking), in place
 // of the digging. Nothing while no heap holds stone: the well waits for it.
-function greenWork(st: State, v: Village, at, c, post) {
+function greenWork(st: State, v: Village, at, c: Cal, post) {
   const plan = greenOf(st, v);
   if (!plan) return;
   const s = plan.steps[plan.open],

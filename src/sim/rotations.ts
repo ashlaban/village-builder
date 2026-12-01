@@ -1,5 +1,6 @@
 // @sys sim/rotations [material]: crop courses, sowing choices and village rotation customs; the head's foresight on what to sow (VB-351)
 import type { Field, Household, State, Village, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { FIELDS, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, SOIL } from './crops.ts';
@@ -96,7 +97,7 @@ function courseFor(st: State, others, hh: Household) {
 // By the head's foresight (VB-351; `head` {skill, pawn}, sim/plans' headSkill; null: an ordinary head): a poor head keeps the rotation it
 // took over; an ordinary one takes the village's usual one; a good one holding seed of a crop besides barley chooses its own at the
 // year's turn (bestRotation). Each falls back when short of a crop's seed at its sowing.
-function rotationChoice(st: State, f: Farmstead, hh: Household, c, head = null) {
+function rotationChoice(st: State, f: Farmstead, hh: Household, c: Cal, head = null) {
   if (!f.fields.length || f.rotationBy === hh.id) return null;
   const from = f.fields[0].rotation,
     v = f.village === null ? null : st.villages[f.village],
@@ -194,7 +195,7 @@ const inWindow = (k, c) => {
 };
 const resting = (k) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
 // The household's grain beyond its seed will not feed it to the year's end: a hungry year, as a poor head sees it.
-const hungryYear = (st: State, hh: Household, c) =>
+const hungryYear = (st: State, hh: Household, c: Cal) =>
   Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') < (YEAR_DAYS - c.doy) * dailyNeed(st, hh);
 // What the head does with its farm's fields at a review, by its foresight (design.md, How the head chooses what to sow, The fields): one
 // act {verb, args} for sim/plans to issue through the head's verbs, or null. A poor head in a hungry year sows its fallow field with a
@@ -202,7 +203,7 @@ const hungryYear = (st: State, hh: Household, c) =>
 // place of a free resting one (fallow or peas) with better soil, and a good head the poorest in place of the richest, so fresh land takes
 // the crop (rye in autumn); after a crop failed last year, an ordinary or good head sows a field of another crop of its rotation out of
 // turn. A farm with one course (barley every year) has none of these.
-function fieldsChoice(st: State, f: Farmstead, hh: Household, c, head) {
+function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head) {
   if (!f.fields.length || ROTATIONS[f.fields[0].rotation].courses.length < 2) return null;
   const tier = head ? tierOf(head.skill) : 'ordinary';
   if (tier === 'poor') {
@@ -229,7 +230,7 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c, head) {
 // After a failed crop (farmstead.failed, sim/fields), the year after: a free field of the failed crop's course, else a fallow one, sown
 // out of turn with another crop of the rotation whose window is open and whose seed the store holds, unless a field already stands out
 // of turn with it.
-function failedChoice(st: State, f: Farmstead, hh: Household, c) {
+function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
   const F = f.failed;
   if (!F || F.year !== c.year - 1) return null;
   const R = ROTATIONS[f.fields[0].rotation].courses,
@@ -275,7 +276,7 @@ const fieldAt = (f, tile: number) => f.fields.find((fd: Field) => fd.tile === ti
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn this year, or null:
 // the field is free (in stubble or hoed), the crop's sowing window is open today and the store holds a field's seed of it. Its own
 // course is a choice too, while it stands out of turn: back to its turn.
-function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop, c) {
+function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop, c: Cal) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;

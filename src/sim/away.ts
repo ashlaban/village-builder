@@ -1,5 +1,6 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
 import type { Household, State, Pawn, Agent } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -348,7 +349,7 @@ function dayAway(st: State, idle) {
 // the site's booth tile with a pack for the days its work wants (AWAY.pack at most), the site's jobs its stay's: there it stakes and
 // raises its booth (stakeIfRough) and works; with none open it comes home (dayAway). Tried once a day a pawn (site.tried), so one whose
 // household cannot spare the pack stays and works at home. One near enough works there from home, as any job. The pawns not set out.
-function siteLodgers(st: State, idle, c) {
+function siteLodgers(st: State, idle, c: Cal) {
   if (!st.sites.length || c.hour < WORK[0] || c.hour >= WORK[0] + 2) return idle;
   const day = Math.floor(st.t / DAY);
   let out = null;

@@ -1,5 +1,6 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
 import type { State, Job, Pawn, Agent } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD } from './roles.ts';
 import { targetOf, chain, stepOfKey } from './steps.ts';
@@ -32,13 +33,13 @@ const planOf = (st: State, hid: number) =>
   hid === null || hid === undefined ? null : st.plans.households.get(hid) || null;
 // The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
 // windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
-function windowLeft(st: State, j: Job, c) {
+function windowLeft(st: State, j: Job, c: Cal) {
   const end = windowEnd(st, j, c);
   return end === null ? null : end - doyOf(c);
 }
 // What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
 // a kind that falls due each day (`window`). Read from the kind's record and the head's own figures.
-function cause(st: State, j: Job, c) {
+function cause(st: State, j: Job, c: Cal) {
   const K = KINDS[j.kind];
   if (K.late) return 'to be done before the day is out';
   const left = windowLeft(st, j, c);
@@ -198,7 +199,7 @@ function blockedOf(st: State, hid: number) {
   return hh && hh.blocked ? Object.values(hh.blocked).map((b) => ({ kind: b.kind, why: b.why, site: b.site })) : [];
 }
 // Why a pawn with no work has none: too young, the working day over, else the idle line (sim/jobs idleLine).
-function noWork(st: State, id: number, p: Pawn, a: Agent, c) {
+function noWork(st: State, id: number, p: Pawn, a: Agent, c: Cal) {
   if (age(st, p) < CHILD.from) return 'too young to work';
   if (c.hour < WORK[0] || c.hour >= WORK[1]) return 'the working day is over';
   if (!!a.homeward) return 'going home';

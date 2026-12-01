@@ -1,5 +1,6 @@
 // @sys sim/agents [agency]: what a pawn does with its legs: a task's next leg read from the world (set out, arrive, a load home, done, released;
 import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, TICKS, WORK } from './rules.ts';
 import * as Methods from './methods.ts';
@@ -348,7 +349,7 @@ function complete(st: State, a: Agent) {
     emit(st, 'yielded', { pawn: a.id, kind: j.kind, farm: j.farm ?? null, good: null, n: 0 });
   dropJob(st, j);
 }
-const wantsWork = (st: State, a: Agent, c) =>
+const wantsWork = (st: State, a: Agent, c: Cal) =>
   !a.path && unbound(a) && c.hour >= WORK[0] && c.hour < WORK[1] && a.idleUntil <= st.t;
 // A walk has ended where it was going (walkEnd): what the pawn went for begins. One left with nothing in hand waits, and looks for work
 // at the next step.
@@ -555,7 +556,7 @@ VB.counter(
 //   tick whose legs have begun to be taken, and the tick whose legs have all been taken. Between steps both are the tick (a loaded run).
 // The working day's start (WORK[0]) is one event for those waiting for it: the free pawns with no leg look for work, or wait for their
 // pause to end. Once a day over the living, where the awake list walked them every hour.
-function dayStart(st: State, c, offer) {
+function dayStart(st: State, c: Cal, offer) {
   for (const id of st.living) {
     VB.count.walkAwake++;
     const a = st.agents[id];
@@ -567,7 +568,7 @@ function dayStart(st: State, c, offer) {
 // The tasks due end (dueWork); then the legs due: a walk arrives (or stops on the road for the night), a journey's rest ends and its
 // next leg sets out, and a wait ends: a free pawn that wants work joins the list returned (in id order) for the planner (sim/clock),
 // with those the working day's start finds waiting. A whole 6-minute step, always: the page draws the pawns between steps (VB-244).
-function stepAgents(st: State, c) {
+function stepAgents(st: State, c: Cal) {
   if (!st.stepAt) st.stepAt = { moving: -1, walked: -1 };
   st.stepAt.moving = st.tick; // the step's work is done and its legs are being taken (workTick, walkTick)
   legsOf(st); // the queue, built at the first step

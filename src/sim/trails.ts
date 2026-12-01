@@ -1,5 +1,6 @@
 // @sys sim/trails [material]: blazing a trail (VB-447): the verb blaze, its route through the wood and its plan of a job a wooded tile, worked by the
 import type { State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { emit } from './events.ts';
@@ -80,7 +81,7 @@ register('blaze', {
 });
 // The trails' work, asked once for the island (Rules for cost, 1: the live plans only): for each, its open tile, owned by the blazer's
 // household. A trail whose blazer has died or has no farm to go out from is given up (nothing is left: the tiles blazed are paths).
-function trailWork(st: State, holder, at, c, post) {
+function trailWork(st: State, holder, at, c: Cal, post) {
   trailsEach(st, (plan) => {
     const p = st.pawns[plan.holder.id],
       hh = p.household === null ? null : st.households[p.household];

@@ -1,5 +1,6 @@
 // @sys sim/herds [material]: households' cattle and sheep: the herds and their hay, breeding and ageing each spring, each scenario's herds (handing on:
 import type { Herd, Household, State, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, YEAR_DAYS, SEASON_DAYS, TICKS, HERD, stalled } from './rules.ts';
@@ -280,7 +281,7 @@ function spring(st: State) {
 }
 // Once a game day, at its start (sim/clock): a new grazing spot for a herd whose old one was built on. The spring round is the calendar's
 // (sim/clock, CALENDAR: spring, on HERD.springDay).
-function herdsDay(st: State, c) {
+function herdsDay(st: State, c: Cal) {
   for (const herd of st.herds) {
     if ((herd.household !== null || herd.at !== undefined) && st.used.has(herd.home))
       herd.home = homeTile(st, st.farmsteads[herd.at ?? st.households[herd.household].farmstead], herd.tile);
@@ -408,11 +409,12 @@ function team(st: State, hh: Household) {
     : null;
 }
 // Cows in milk now (VB-135): those that calved this spring, while the herds are out of the byre.
-const inMilk = (st: State, herd: Herd, c) =>
+const inMilk = (st: State, herd: Herd, c: Cal) =>
   herd.species !== 'cattle' || stalled(c)
     ? []
     : herd.head.filter((h) => h.kind === 'cow' && h.calved === Math.floor(st.t / YEAR) + 1);
-const milkCows = (st: State, hh: Household, c) => herdsOf(st, hh).reduce((s, hd) => s + inMilk(st, hd, c).length, 0);
+const milkCows = (st: State, hh: Household, c: Cal) =>
+  herdsOf(st, hh).reduce((s, hd) => s + inMilk(st, hd, c).length, 0);
 // ---- words, for the panels and the reports ----
 const plural = (n, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
 function describeHerds(st: State, hh: Household) {

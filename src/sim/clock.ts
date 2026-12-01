@@ -1,5 +1,6 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
 import type { State } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -100,22 +101,22 @@ const STEPS_A_DAY = DAY * TICKS,
 const cenv = (st: State) => !!st.cenv;
 // The autumn frost falls on the year's own day (sim/weather frostDay, VB-354), at its first step.
 const AUTUMN = 2,
-  frosty = (st: State, c) => c.season === AUTUMN && c.sday === frostDay(st);
+  frosty = (st: State, c: Cal) => c.season === AUTUMN && c.sday === frostDay(st);
 const CALENDAR = [
   // ---- the season's weather, first of all that runs on a season's first step (VB-354) ----
   {
     every: 'season',
     owner: 'sim/weather',
     note: "a season begins: its warmth and wetness drawn (on spring's, the year's thaw and frost first)",
-    run: (st: State, c) => seasonBegins(st, c),
+    run: (st: State, c: Cal) => seasonBegins(st, c),
   },
   // ---- the winter's dates (VB-807): reckoned on autumn's first step, after its weather; each falls at 4:00 of its day (VB-808) ----
   {
     every: 'season',
-    when: (st: State, c) => c.season === AUTUMN,
+    when: (st: State, c: Cal) => c.season === AUTUMN,
     owner: 'sim/climate',
     note: "the winter's dates reckoned for each band, from the curve and the winter's warmth (drawn ahead)",
-    run: (st: State, c) => reckonWinter(st, c.year, winterAhead(st)),
+    run: (st: State, c: Cal) => reckonWinter(st, c.year, winterAhead(st)),
   },
   {
     every: 'day',
@@ -130,7 +131,7 @@ const CALENDAR = [
     every: 'hour',
     owner: 'sim/sleepers',
     note: "each pawn's sleep owed reckoned, and in the working day one that owes a night sleeps (VB-1645)",
-    run: (st: State, c) => M_sim_sleepers.hour(st, c),
+    run: (st: State, c: Cal) => M_sim_sleepers.hour(st, c),
   },
   {
     every: 'hour',
@@ -138,11 +139,11 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/relations',
     note: 'talk at its turns, and the hours at home',
-    run: (st: State, c) => talkHour(st, c.hour, outdoors(st, placeOf)),
+    run: (st: State, c: Cal) => talkHour(st, c.hour, outdoors(st, placeOf)),
   },
   {
     every: 'hour',
-    when: (st: State, c) => c.hour === Math.ceil(dark(c)[1]),
+    when: (st: State, c: Cal) => c.hour === Math.ceil(dark(c)[1]),
     owner: 'sim/agents',
     note: 'the dark ends: everyone indoors is by their door',
     run: (st: State) => {
@@ -157,14 +158,14 @@ const CALENDAR = [
     when: (st: State) => !!st.fair && st.fair.loads.length > 0,
     owner: 'sim/fair',
     note: 'the fair: the dealers at a gathering swap, and those home again unload (VB-302)',
-    run: (st: State, c) => fairHour(st, c),
+    run: (st: State, c: Cal) => fairHour(st, c),
   },
   {
     every: 'hour',
     at: { hour: [WORK[0] - 1, WORK[1] + 1] },
     owner: 'sim/jobs',
     note: 'the review of the standing plans (sim/plandays reviewHour)',
-    run: (st: State, c) => refreshJobs(st, c),
+    run: (st: State, c: Cal) => refreshJobs(st, c),
   },
   {
     every: 'hour',
@@ -178,7 +179,7 @@ const CALENDAR = [
     at: { hour: [WORK[0] - 1, WORK[1]] },
     owner: 'sim/voice',
     note: "a member's leave (its head's dated grant) begins at its hour; after the morning's allotment, the members' own asks of leave (VB-1555, VB-1763)",
-    run: (st: State, c) => M_sim_voice.hour(st, c),
+    run: (st: State, c: Cal) => M_sim_voice.hour(st, c),
   },
   {
     every: 'hour',
@@ -205,10 +206,10 @@ const CALENDAR = [
   {
     every: 'hour',
     at: { hour: WORK[1] },
-    when: (st: State, c) => Workdays.isDay(st, c),
+    when: (st: State, c: Cal) => Workdays.isDay(st, c),
     owner: 'sim/workdays',
     note: "a village's work day ends: who turned out and who stayed away (VB-120); its jobs left free are taken down",
-    run: (st: State, c) => {
+    run: (st: State, c: Cal) => {
       for (const v of st.villages) Workdays.judge(st, v, c);
       for (const j of [...st.jobs.values()]) if (Workdays.isWorkdayJob(j) && !j.claims.length) dropJob(st, j);
     },
@@ -218,14 +219,14 @@ const CALENDAR = [
     at: { hour: [WORK[1], MATCH.day.evening] },
     owner: 'sim/day',
     note: 'the evening: a task that may be begun after work (the water), open and unmanned, calls a hand at home (VB-1547)',
-    run: (st: State, c) => eveningCall(st, c),
+    run: (st: State, c: Cal) => eveningCall(st, c),
   },
   // ---- each day, at midnight: the households, the land ----
   {
     every: 'day',
     owner: 'sim/hunger',
     note: 'the fire burns wood (a house without is cold), meals, grain and ale spoil',
-    run: (st: State, c) => {
+    run: (st: State, c: Cal) => {
       for (const liveId of st.liveHouseholds) {
         const hh = st.households[liveId];
         if (hh.dissolved) continue;
@@ -287,14 +288,14 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/passage',
     note: 'fields in crop, and meadows in grass where the custom says so, are closed to routes through them (VB-816)',
-    run: (st: State, c) => passageDay(st, c),
+    run: (st: State, c: Cal) => passageDay(st, c),
   },
   { every: 'day', owner: 'sim/routes', note: 'cached routes refreshed', run: (st: State) => refreshRoutes(st) },
   {
     every: 'day',
     owner: 'sim/fields',
     note: 'crops grow, untended fields go wild',
-    run: (st: State, c) => fieldsDay(st, c),
+    run: (st: State, c: Cal) => fieldsDay(st, c),
   },
   {
     every: 'day',
@@ -330,7 +331,7 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/clock',
     note: 'fences decay',
-    run: (st: State, c) => {
+    run: (st: State, c: Cal) => {
       const decay = st.ECON.fenceDecay[c.season];
       for (const v of st.villages) for (const s of v.fence) decayFence(st, s, decay);
       for (const f of st.farmsteads) for (const s of f.fence || []) decayFence(st, s, decay);
@@ -341,7 +342,7 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/herds',
     note: 'a new grazing spot for a herd whose old one was built on',
-    run: (st: State, c) => herdsDay(st, c),
+    run: (st: State, c: Cal) => herdsDay(st, c),
   },
   {
     every: 'year',
@@ -410,7 +411,7 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/byre',
     note: 'food spoils, manure rots, the stalled herds eat their hay',
-    run: (st: State, c) => byreDay(st, c),
+    run: (st: State, c: Cal) => byreDay(st, c),
   },
   {
     every: 'year',
@@ -430,7 +431,7 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/byre',
     note: 'cattle left unherded yesterday may stray into a crop (VB-136)',
-    run: (st: State, c) => strays(st, c),
+    run: (st: State, c: Cal) => strays(st, c),
   },
   {
     every: 'day',
@@ -454,11 +455,11 @@ const CALENDAR = [
     every: 'day',
     owner: 'sim/deer',
     note: 'the roe deer graze the forest edges (VB-139)',
-    run: (st: State, c) => deerGraze(st, c),
+    run: (st: State, c: Cal) => deerGraze(st, c),
   },
   {
     every: 'day',
-    when: (st: State, c) => c.season === 1,
+    when: (st: State, c: Cal) => c.season === 1,
     owner: 'sim/deer',
     note: 'in summer, roe deer may get into a crop by a wood through a broken fence (VB-139)',
     run: (st: State) => browseCrops(st),
@@ -531,7 +532,7 @@ const CALENDAR = [
     at: { season: AUTUMN, sday: 8, hour: 12, tick: [0, ROW_STEPS] },
     owner: 'sim/villagehours',
     note: 'the walking hours between villages, a row a step (VB-286)',
-    run: (st: State, c, n) => refreshHoursStep(st, n - 12 * TICKS),
+    run: (st: State, c: Cal, n) => refreshHoursStep(st, n - 12 * TICKS),
   },
   // the day lake ice first bears in the middle band, from 5:00: the winter table, a village a step (VB-808)
   {
@@ -540,7 +541,7 @@ const CALENDAR = [
     when: winterDay,
     owner: 'sim/villagehours',
     note: "the walking hours between villages over a normal winter's ground, a row a step (VB-808)",
-    run: (st: State, c, n) => winterStep(st, n - WINTER_AT * TICKS),
+    run: (st: State, c: Cal, n) => winterStep(st, n - WINTER_AT * TICKS),
   },
   {
     every: 'year',
@@ -558,17 +559,17 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/gathering',
     note: 'the goers to the gathering lodged, packed and asked to its days (VB-295)',
-    run: (st: State, c, n) => packStep(st, n - WORK[0] * TICKS),
+    run: (st: State, c: Cal, n) => packStep(st, n - WORK[0] * TICKS),
   },
   {
     every: 'day',
-    when: (st: State, c) => riteDay(c),
+    when: (st: State, c: Cal) => riteDay(c),
     owner: 'sim/venues',
     note: "the season's rite called on each village green (VB-522)",
     run: (st: State) => callRites(st),
   },
   // ---- the year ----
-  { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st: State, c) => newYear(st, c) },
+  { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st: State, c: Cal) => newYear(st, c) },
   {
     every: 'year',
     owner: 'sim/stores',
@@ -628,7 +629,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/meetings',
     note: "the night's culture, a settlement a step (VB-201)",
-    run: (st: State, c, n) => nightCulture(st, n),
+    run: (st: State, c: Cal, n) => nightCulture(st, n),
   },
   // ---- autumn: the meetings from noon of day 10, a village a step, then the cultures' years at 18:00 and the land meeting (VB-278);
   // the moving round's from noon of day 11: a village's round a step, then its three island-wide phases from 18:00 (VB-201, VB-277) ----
@@ -638,7 +639,7 @@ const CALENDAR = [
     when: cenv,
     owner: 'sim/meetings',
     note: "the meetings: a village's meeting a step, then the cultures' years and the land meeting (VB-278)",
-    run: (st: State, c, n) => meetingStage(st, n - 12 * TICKS),
+    run: (st: State, c: Cal, n) => meetingStage(st, n - 12 * TICKS),
   },
   // the moving round lasts ASK.passes days (VB-692): on each, a village a step answers the offers due to its people; on the first, its
   // matches are offered, then demand, settlement and service from 18:00
@@ -653,7 +654,7 @@ const CALENDAR = [
           '(VB-277, VB-692)'
         : `the moving round, day ${d + 1}: a village's step a step, its due offers answered` +
           `${d === ASK.passes - 1 ? '; then what is open lapses' : ''} (VB-692)`,
-    run: (st: State, c, n) => roundPhase(st, n - 12 * TICKS, d),
+    run: (st: State, c: Cal, n) => roundPhase(st, n - 12 * TICKS, d),
   })),
 ];
 function decayFence(st: State, s, decay) {
@@ -662,7 +663,7 @@ function decayFence(st: State, s, decay) {
   if (before >= 0.45 !== s.cond >= 0.45) s.dirty = true;
 }
 // The year begins; the spring's forecast is gone (Kim, 11 Nov): its weather is named as each season begins (sim/weather).
-function newYear(st: State, c) {
+function newYear(st: State, c: Cal) {
   log(st, `Year ${c.year} begins.`, { kind: 'year', n: c.year });
 }
 // Compiled once: each entry's steps of the day as a mask, and its date. A malformed entry fails here, at load.
