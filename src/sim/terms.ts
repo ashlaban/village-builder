@@ -1,5 +1,5 @@
 // @sys sim/terms [social]: a marriage's terms (VB-276; design.md, Marriage as a negotiation: Terms): the dowry (hemföljd) the bride's house gives
-import type { Household, State } from '../types.ts';
+import type { Household, State, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Norms from './norms.ts';
 import { SHARES } from './rules.ts';
@@ -90,7 +90,7 @@ function defaults(st: State, man, woman, home) {
 }
 // The terms of match offer o (its man, woman, home and asker read), `set` the asking side's own terms ({dowry} where the woman's side asks,
 // {gift} where the man's does; the played spokesman's): {terms, norms (the defaults, only where the terms differ from them)}, or why not
-function termsFor(st: State, o, set) {
+function termsFor(st: State, o: Offer, set) {
   const why = setWhy(o, set);
   if (why) return why;
   const d = defaults(st, o.gives.man, o.wants.woman, o.gives.home);

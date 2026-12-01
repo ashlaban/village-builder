@@ -50,7 +50,7 @@ const COMMONS = {
 //   in the crop's sowing window: sow only while its store lacks of its target (HELP.storeTarget); written only here.
 const NONE = [];
 const VILLAGE = (v) => ({ type: 'village', id: v.id });
-const fieldsOf = (v) => v.commonFields || NONE;
+const fieldsOf = (v: Village) => v.commonFields || NONE;
 // The village's common field under way, or null.
 function underWay(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'commons') return p;

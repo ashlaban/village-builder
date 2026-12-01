@@ -31,7 +31,7 @@ const onOwn = (st: State, id: number) => {
   const c = st.pawns[id].control;
   return !!c && !c.auto && !!Steps.pawnPlan(st, id);
 };
-let every = null;
+let every: string[] | null = null;
 const EVERY = () => every || (every = Object.keys(KINDS).filter((k) => KINDS[k].daily && KINDS[k].vital === true));
 // The expected hours a day of household hh's daily kinds by its head's judgement H: of each such task open now, its work left and its
 // trip; of a daily kind the household lives by every day (`vital` true: the water, the meal) with none open, the kind's hours. A pass

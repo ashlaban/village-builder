@@ -183,7 +183,7 @@ function settlementStep(env, hooks, dt: number, rand: () => number, s) {
 // read the same ones. tie: the weight of a tie of stored weight w0 to q; age: the young are moved more; social, cause and interest: the
 // rates of a custom of weight m; mixed: the company's share mixed with the settlement's mean; anchor: the pull back to what was learned young.
 const WEIGH = Object.freeze({
-  tie: (w0, q) => w0 * q.standing * (q.advocate ? P.advocacyWeight : 1),
+  tie: (w0, q: Pawn) => w0 * q.standing * (q.advocate ? P.advocacyWeight : 1),
   age: (age: number) => (age < 25 ? 1.5 : age < 50 ? 1 : 0.6),
   social: (m: number, rate: number, ageF: number) => m * P.social * rate * ageF,
   cause: (m: number, rate: number, ageF: number) => P.persuasion * Math.pow(m, 0.75) * rate * ageF,

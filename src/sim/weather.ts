@@ -1,5 +1,6 @@
 // @sys sim/weather [kernel]: the seasons' weather a crop asks for (VB-354; design.md, Crops and the weather): for the archipelago, each season's
 import type { State, World } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -60,7 +61,7 @@ function newYear(st: State, year: number) {
 }
 // A season begins (sim/clock, the first step of its first day): its warmth and wetness are drawn, on spring's after the year's days, and
 // a line names them (not at a run's start: `quiet`). Drawn once: a run seeded or loaded within the season keeps what it has.
-function seasonBegins(st: State, c, quiet = false) {
+function seasonBegins(st: State, c: Pick<Cal, 'year' | 'season'>, quiet = false) {
   const now = st.weather[st.weather.length - 1];
   if (c.season === 0 && (!now || now.year < c.year)) newYear(st, c.year);
   const y = st.weather[st.weather.length - 1];
@@ -85,7 +86,7 @@ function winterAhead(st: State) {
   return y.seasons[3][0];
 }
 // The weather at the start of a run (sim/scenarios): last year whole, as the rye sown in its autumn stood it, and this year's spring.
-function seedWeather(st: State, c) {
+function seedWeather(st: State, c: Cal) {
   st.weather = [];
   newYear(st, c.year - 1);
   const r = st.rng.weather;
@@ -95,7 +96,7 @@ function seedWeather(st: State, c) {
 const WARM = ['cold', '', 'warm'],
   WET = ['dry', '', 'wet'],
   band = (x: number) => (x < -1 / 3 ? 0 : x > 1 / 3 ? 2 : 1);
-function words(season, [w, r]: number[]) {
+function words(season: number, [w, r]: number[]) {
   const name = SEASONS[season][0].toUpperCase() + SEASONS[season].slice(1),
     said = [WARM[band(w)], WET[band(r)]].filter(Boolean);
   return said.length ? `${name} comes in ${said.join(' and ')}` : `${name} comes in as most do`;
@@ -150,7 +151,7 @@ function frostSeen(st: State) {
   return c.season > 2 || (c.season === 2 && c.sday >= d) ? d : null;
 }
 // Is crop k's window (its row's sow: [season, first day, last day]) open on c, the thaw passed for a crop sown in spring.
-function sowOpen(st: State, k, c) {
+function sowOpen(st: State, k: string, c: Cal) {
   const W = CROPS[k].sow;
   return c.season === W[0] && c.sday >= (W[0] === 0 ? Math.max(W[1], thawDay(st)) : W[1]) && c.sday <= W[2];
 }

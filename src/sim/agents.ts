@@ -1,5 +1,5 @@
 // @sys sim/agents [agency]: what a pawn does with its legs: a task's next leg read from the world (set out, arrive, a load home, done, released;
-import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, TICKS, WORK } from './rules.ts';
@@ -68,7 +68,7 @@ const bedSpot = (st: State, a: Agent) => doorSpot(st, a, bed(st, a));
 //   only; plain data, saved. agent.journey: 'walk' while a journey's pawn walks a leg, 'rest' before its first leg and between legs, when
 //   it rests on the road and keeps its route (a.path, a.seg); null on no journey (sim/journeys, VB-287); written here only, saved.
 // The pawn is bound for nothing (sim/pose unbound): no walk home, no journey.
-const unbind = (a) => {
+const unbind = (a: Agent) => {
   a.journey = null;
   delete a.homeward;
 };
@@ -101,7 +101,7 @@ function idle(st: State, a: Agent, until) {
 // the talk is where it was going, and a walk let go of has nowhere left to go; a walk to a place the pawn chose is not broken off.
 // @state agent.errand: true from the verb `walkTo` to a place (not a stroll, `near`) until the pawn's next walk or its release, else
 //   absent: the walk is to somewhere of its own choosing. Written here only (walkTo, release); plain data, saved.
-function haltForTalk(st: State, g, until) {
+function haltForTalk(st: State, g: Agent, until) {
   if (g.path && g.errand) return;
   if (!g.inside && !g.job && unbound(g) && g.occasion === null) {
     if (g.path) halt(st, g);

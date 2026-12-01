@@ -1,5 +1,5 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
-import type { State, Farmstead } from '../types.ts';
+import type { State, Farmstead, Facility } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
 //   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
@@ -53,7 +53,7 @@ function idx(st: State) {
   for (const fac of all(st)) index(I, fac);
   return (st.facilityIdx = I);
 }
-function index(I, fac) {
+function index(I, fac: Facility) {
   if (fac.owner.type !== 'farm') I.tile.set(fac.tile, fac.id);
   const k = ownerKey(fac.owner);
   if (!I.owner.has(k)) I.owner.set(k, []);
@@ -100,7 +100,7 @@ function workedOn(fac, done) {
   fac.done = done;
 }
 // fac mended whole (sim/facilities' job kind mendfacility).
-function mend(st: State, fac) {
+function mend(st: State, fac: Facility) {
   fac.condition = 1;
   fac.condAt = st.t;
   st.visualDirty = true;

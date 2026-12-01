@@ -1,5 +1,5 @@
 // @sys sim/skip [derived]: what stops a skip to the next event that concerns the played pawn (VB-234), and the gatherings that concern a pawn as
-import type { State } from '../types.ts';
+import type { State, Offer } from '../types.ts';
 import { eventOf } from './eventkinds.ts';
 import { YEAR, DAY, SEASON_DAYS, WORK, cal } from './rules.ts';
 import { fullName, settlementIdOf } from './records.ts';
@@ -166,7 +166,7 @@ function gatherings(st: State, id: number, seen) {
   return out;
 }
 // Does the open offer o wait for pawn id's answer.
-const waitsFor = (o, id: number) => o.answers.some((a) => a.by === id && a.yes === null);
+const waitsFor = (o: Offer, id: number) => o.answers.some((a) => a.by === id && a.yes === null);
 // Is gift event ev the household's first help received in its year (VB-1114): no earlier one of that year is on the record.
 function firstHelp(st: State, ev, hid: number) {
   const from = Math.floor(ev.t / YEAR) * YEAR;

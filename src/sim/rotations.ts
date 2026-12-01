@@ -46,7 +46,7 @@ const hasCrop = (st: State, f: Farmstead, hh: Household, k) =>
 const hasSeed = (st: State, f: Farmstead, hh: Household, key: string) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
-function shortOf(f, hh: Household, c) {
+function shortOf(f, hh: Household, c: Cal) {
   for (const fd of f.fields) {
     const C = CROPS[fd.crop];
     if (!(C.seed > 0) || fd.turn || !isOpen(fd)) continue; // a field out of turn waits (VB-355)

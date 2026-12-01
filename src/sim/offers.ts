@@ -1,5 +1,5 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
-import type { Household, Agent, State, Village } from '../types.ts';
+import type { Household, Agent, State, Village, Offer } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -195,7 +195,7 @@ function offerOf(st: State, c) {
   return held !== null && held !== undefined ? `pawn ${s} holds an open offer about its future already` : o;
 }
 // The pawn whose own future offer o is (its basis's subject), or null
-const subjectOf = (st: State, o) => {
+const subjectOf = (st: State, o: Offer) => {
   const B = BASES[o.basis],
     s = B && B.subject ? B.subject(st, o) : null;
   return Number.isInteger(s) && st.pawns[s] ? s : null;
@@ -289,7 +289,7 @@ function breakFaith(st: State, o, by, worth) {
   );
 }
 // The warning to a played pawn about to say no to an ask o it would break faith by, or null (the basis's `breach`)
-function warning(st: State, o, id: number) {
+function warning(st: State, o: Offer, id: number) {
   const B = BASES[o.basis];
   return B.breach && o.answers.some((a) => a.by === id && a.yes === null) && B.breach(st, o, id)
     ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[o.from])} this and could give it: a no breaks faith.`
@@ -355,7 +355,7 @@ function answer(st: State, id: number, offerId, yes) {
 // What pawn id's own judgement would answer to the open offer o, as advice to the player (principle "The future is someone's estimate": that pawn's
 // estimate): true
 // (yes), false (no), or null when it has no answer to give. Reads only.
-function advice(st: State, o, id: number) {
+function advice(st: State, o: Offer, id: number) {
   const mine = o.answers.filter((a) => a.by === id && a.yes === null);
   return mine.length ? mine.every((a) => !!BASES[o.basis].weigh(st, o, a)) : null;
 }

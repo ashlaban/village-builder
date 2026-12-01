@@ -1,5 +1,5 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
-import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { FRESH } from '../world/water.ts';
 import { WORK, FISH, BREW, TRAVEL, cal } from './rules.ts';
@@ -35,7 +35,7 @@ const cookWanted = (st: State, hh: Household, c: Cal) =>
 const brewWanted = (st: State, hh: Household) =>
   Stores.aleOf(st, hh) < target(st, hh, 'ale') && Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
 // Gathering: from summer day FORAGE.from + 1 to the end of autumn.
-const gathering = (c) => (c.season === 1 && c.sday >= FORAGE.from) || c.season === 2;
+const gathering = (c: Cal) => (c.season === 1 && c.sday >= FORAGE.from) || c.season === 2;
 // ---- the day's water, which grows with the household (VB-1586; design.md, Water by the site, The fetch grows with the household) ----
 // @state household.waterFor: absent until the household's first load is brought (its first day counts as fetched, for all), then
 //   the people the loads of day `waterDay` cover: WATER.hand a trip by hand, WATER.child a child's, WATER.cart a cart's barrel. The
@@ -44,7 +44,7 @@ const gathering = (c) => (c.season === 1 && c.sday >= FORAGE.from) || c.season =
 const waterIn = (hh: Household, day: number) => (hh.waterDay !== day ? 0 : (hh.waterFor ?? Infinity));
 // The household's people at home, those its water is for: sim/water's atHome, which the panel and the well's test read too.
 // What a trip under way brings: its hand's load (`cover`, set as it sets out).
-const coverOf = (j) => j.cover ?? WATER.hand;
+const coverOf = (j: Job) => j.cover ?? WATER.hand;
 // The head's choice (Above the first): for `need` people still without water a cart of `kind` is the cheaper in hours than the trips
 // by hand its barrel saves; never for those one trip by hand covers. The reckoning is sim/water's (dayFetch, VB-1604): the trip is
 // the cart's when the day's fetch of those people would begin with one.
@@ -83,7 +83,7 @@ const KINDS = {
     evening: true, // and one not yet begun may be, until MATCH.day.evening (Kim, 23 November: water after dark)
     first: true, // water first: it heads the list of the member best fit for it at the allotment (VB-1582)
     // by the curb of a well of the farm's own; by the sweep of a well on a green; else at the water's edge
-    spot: (st: State, a: Agent, j) => {
+    spot: (st: State, a: Agent, j: Job) => {
       const w = st.w;
       return j.site === j.farm.house
         ? [w.hx[j.site] - 1, w.hy[j.site] + 4]
@@ -231,7 +231,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   // is in); marsh water is poor, and costs those it covers some health that day (sim/hunger; VB-1582); who drew it drank at the
   // source (sim/thirst, VB-1585). Left at the door (VB-1748): the water is drawn at the work and stands in its buckets or barrel; the
   // delivery books what came in, and a carrier cut on the road spills it (VB-1604)
-  deliver: (st: State, j, hh: Household, f: Farmstead, a: Agent) => {
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     const day = cal(st.t).day;
     // (a day counted as fetched with no load brought, the household's first, has water for all: the count stays absent)
     if (hh.waterDay !== day) hh.waterFor = coverOf(j);
@@ -251,7 +251,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   // free cart when its barrel is the cheaper in hours (j.cart, its kind; the filling, j.hours), and the hand goes out and comes
   // home at the cart's pace, the cart out until it is home and worn as by any trip (sim/carts). With no cart free where one
   // would be the cheaper, a load went on the back while more waited: a miss the head counts. Returns the load it sets out with.
-  setOut: (st: State, a: Agent, j, teamFree) => {
+  setOut: (st: State, a: Agent, j: Job, teamFree) => {
     const p = st.pawns[a.id],
       hh = st.households[j.owner.id],
       s = j.farm.water,
@@ -276,7 +276,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   },
   name: 'drawn at the source',
   op: 'draw',
-  run: (st: State, j, g, at, a: Agent) => {
+  run: (st: State, j: Job, g, at, a: Agent) => {
     a.load = j.cart ? TRAVEL.hand : TRAVEL.load;
   },
   met: (st: State, g) => (g.job.made || 0) > 0,

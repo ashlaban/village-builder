@@ -1,5 +1,5 @@
 // @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
-import type { Holder, Household, State, Store } from '../types.ts';
+import type { Holder, Household, State, Store, Village, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, TICKS, FOODS, BREW, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -229,7 +229,7 @@ const setStake = (p, n: number) => {
 const setHouseholdGrain = (hh, crop: string, n: number) => {
   hh.grain[crop] = n;
 };
-const setVillageGrain = (v, crop: string, n: number) => {
+const setVillageGrain = (v: Village, crop: string, n: number) => {
   v.grain[crop] = n;
 };
 const setGrain = (holder: Holder, crop: string, n: number) =>

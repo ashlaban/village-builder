@@ -1,5 +1,5 @@
 // @sys sim/strip [derived]: the strip (VB-1764; design.md section 7, Plans at four scales: The page; The timetable): every body's plan, at every
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
@@ -452,7 +452,7 @@ function taskLeft(st: State, id: number, viewer = null) {
 // to run until the inhabited pawn's task ends. Not a verb: the cursor is the page's plain data, and nothing here writes to st, so the
 // run is the same with or without it. ----
 // A leg as the cursor keeps it: its kind and the step it began (a walk or work; a wait is no leg of a task), or null.
-const legOf = (a) => (a.leg && a.leg.kind !== 'wait' ? { kind: a.leg.kind, t: a.leg.t } : null);
+const legOf = (a: Agent) => (a.leg && a.leg.kind !== 'wait' ? { kind: a.leg.kind, t: a.leg.t } : null);
 // Is household hh above its targets of hay (winters of the herds' need) and firewood (this season's loads): [hay, wood], or null.
 function aboveTargets(st: State, hh: Household) {
   const plan = planOf(st, 'household', hh.id);

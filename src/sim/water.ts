@@ -255,7 +255,7 @@ function joins(st: State, i: number) {
 // (siteFetch: fresh water by the land's walk, a well of the site's own) and the walk to the village's well, where it has one. The
 // walks to the well are one search outward from the green over the ground as it is walked now, shared by all the tiles and kept
 // within them (sourceSettled: at most the tiles given), a step costed as it is walked towards the well.
-function plotFetch(w: World, v, tiles, people) {
+function plotFetch(w: World, v: Village, tiles, people) {
   const out = new Map();
   for (const t of tiles.keys()) out.set(t, siteFetch(w, t, people));
   if (v.well === null || w.fresh[v.well] !== FRESH.WELL) return out;

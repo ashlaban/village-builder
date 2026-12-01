@@ -55,7 +55,7 @@ const noStorehouse = (st: State, f: Farmstead) => Fac.raze(st, f, 'storehouse');
 // A save from before VB-1898 (no farmstead.storehouse): its farm reads as having its storehouse, as the grain's keeping assumed then;
 // but a farm landed by hand (f.camp defined, sim/camp) none, as none was drawn on it: only what it built stands (sim/facilities
 // outbuildingsLoaded asks).
-const storehouseHad = (f) => f.camp === undefined;
+const storehouseHad = (f: Farmstead) => f.camp === undefined;
 // On load (sim/saves, VB-1945; VB-1911): an older save's farmstead.barn, .byre and .storehouse as facilities of their farms; one with no
 // record of its storehouse reads as having it unless landed by hand (VB-1898), of its barn as having none
 const outbuildingsLoaded = (st: State) =>

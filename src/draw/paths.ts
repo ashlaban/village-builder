@@ -118,7 +118,7 @@ function greenWays(w: World, g: number) {
   const sides = [];
   for (let k = 0; k < 6; k++) if (trail(w, w.nb[g * 6 + k])) sides.push(k);
   sides.sort((a, b) => w.wear[w.nb[g * 6 + b]] - w.wear[w.nb[g * 6 + a]] || a - b);
-  const kept = [];
+  const kept: number[] = [];
   for (const k of sides) if (!kept.includes((k + 1) % 6) && !kept.includes((k + 5) % 6)) kept.push(k);
   return kept;
 }

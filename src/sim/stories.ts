@@ -208,7 +208,7 @@ on('talked', (st: State, e) => {
   tellMaybe(st, e.a, e.b);
   tellMaybe(st, e.b, e.a);
 });
-const wts = [];
+const wts: number[] = [];
 VB.counter('storyWeighed', 'Held stories weighed by a teller at its telling in a talk (sim/stories, VB-523)');
 // a may tell b one of the stories it holds: at STORY.tell × (0.5 + sociability), the one drawn by salience against other talk, or none.
 // Nobody tells a pawn of itself but its close friend, and nobody tells of itself. Forgotten entries are dropped as they are weighed.

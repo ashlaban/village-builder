@@ -35,7 +35,7 @@ const askedOf = (o: Offer) => (o.asker === 'woman' ? o.gives.man : o.wants.woman
 const askedBy = (st: State, id: number) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
 const asksMatch = (st: State, id: number) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
 
-const opinionOf = (st: State, a, b) => M_sim_offers.answerOpinion(st, a, b);
+const opinionOf = (st: State, a: number, b: number) => M_sim_offers.answerOpinion(st, a, b);
 
 const NONE = [];
 
@@ -165,7 +165,7 @@ const nearTerm = (st: State, a: number | null, b: number | null) =>
   a === null || b === null ? 0 : MARRIAGE.sameVillage * Math.exp(-hoursBetween(st, a, b) / MARRIAGE.nearHours);
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.
-function matchScore(st: State, m, f, noise, widowed) {
+function matchScore(st: State, m: Pawn, f: Pawn, noise, widowed) {
   const gw = widowed ? MARRIAGE.widowedGapWeight : MARRIAGE.gapWeight;
   return (
     -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw +
@@ -286,7 +286,7 @@ function matchRules(st: State) {
     return cu.residence === 'husband' ? m.household : f.household;
   };
   // The master's house is no home for a couple (VB-634): where the home would be one a spouse serves in, there is none.
-  const homeFor = (m, f, cu, pm?, pf?) => {
+  const homeFor = (m: Pawn, f: Pawn, cu, pm?, pf?) => {
     const h = homeBy(m, f, cu, pm, pf);
     return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
   };

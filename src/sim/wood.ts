@@ -1,6 +1,6 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
 import type { JobKind, Post, GoalKind } from './kinds.ts';
-import type { Household, State, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { PEAT, TRAVEL, cal } from './rules.ts';
@@ -86,7 +86,7 @@ const woodAmount = (st: State, hh: Household) => {
     trip = hh.carts.reduce((n, c) => Math.max(n, (c.kind === 'ox' ? TRAVEL.cart : TRAVEL.hand) / TRAVEL.load), 1);
   return woodHave(st, hh) + Math.max(0, Math.min(short, trip)) * P;
 };
-const woodNeed = (st: State, j) => {
+const woodNeed = (st: State, j: Job) => {
   if (j.chosen) return plannedLeft(st, j.owner.id, j.site);
   const hh = st.households[j.owner.id]; // a task of a save from before VB-1775 has no amount: a trip's worth now
   return Math.ceil(((j.amount ?? woodAmount(st, hh)) - woodHave(st, hh)) / st.ECON.woodPerTrip - 1e-9);
@@ -202,7 +202,7 @@ const cut = {
 const OPS = {
   fell: {
     hours: WOOD_HOURS.fell,
-    run: (st: State, j, g, at) => {
+    run: (st: State, j: Job, g, at) => {
       fellTree(st, at);
       Lying.put(st, 'wood', TRAVEL.load, at, titled(g), {
         x: st.w.hx[at] - 4,
@@ -220,7 +220,7 @@ const OPS = {
     },
   },
 };
-const forestOf = (st: State, j) =>
+const forestOf = (st: State, j: Job) =>
   st.villages[j.farm.village].wood.length ? st.villages[j.farm.village].wood[0] : null;
 const treesAt = (st: State, t: number | null) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The pile's urgency below the season's goal, `have` what counts towards it (VB-327): 2.2 when nearly out; else its shortfall of the

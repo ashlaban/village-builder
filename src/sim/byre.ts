@@ -1,6 +1,7 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
 import type { JobKind, Post } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
+import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -39,7 +40,7 @@ M_sim_eventkinds.eventKinds('sim/byre', {
 // days running without full hay (VB-134).
 
 // Stall days still to come after the day c, while in the byre.
-const stallLeft = (c) =>
+const stallLeft = (c: Cal) =>
   !stalled(c) ? 0 : c.doy >= HERD.stall[0] ? 47 - c.doy + HERD.stall[1] : HERD.stall[1] - 1 - c.doy;
 // ---- need (VB-299; design.md, The fair: Need): an animal is worth 1.5 times its customary worth to a household with none of its kind (the
 // same kind of cattle; any sheep), its worth otherwise, and nothing if the household's hay will not carry it through the winter: the stall
@@ -306,7 +307,7 @@ function slaughterDone(st: State, herd, entry, hh: Household) {
 // Milked (VB-135): each cow in milk gives HERD.milk rations, less for the lean days of the winter, and half after a grazing day by the
 // farm with no herder (VB-136: milked in the morning, the cows give what yesterday's grazing made); part is churned to butter that keeps,
 // the rest is drunk fresh within the day; no more is churned than brings the butter held to its head's target (VB-698; by default all).
-function milkDone(st: State, hh: Household, c, j = null) {
+function milkDone(st: State, hh: Household, c: Cal, j = null) {
   let cows = 0,
     lost = 0,
     elsewhere = false;
@@ -446,7 +447,7 @@ function stray(st: State, hh: Household, herd) {
   if (st.cenv && holder !== null && kept !== null && kept !== undefined && holder !== kept)
     emit(st, 'cattleInCrop', { holder, keeper: kept });
 }
-function byreDay(st: State, c) {
+function byreDay(st: State, c: Cal) {
   for (const liveId of st.liveHouseholds) {
     const hh = st.households[liveId];
     if (hh.dissolved) continue;
@@ -536,7 +537,7 @@ function starveAway(st: State, herd) {
   M_sim_droving.emptied(st, herd); // its last animal gone, it no longer stands there (VB-1709)
 }
 // Ewes in milk now (VB-144): those that lambed this spring, from turn-out to the end of summer.
-const inMilkEwes = (st: State, herd, c) =>
+const inMilkEwes = (st: State, herd, c: Cal) =>
   herd.species !== 'sheep' || stalled(c) || c.doy >= HERD.eweEnd ? 0 : Math.min(herd.lambed || 0, herd.ewes);
 const milkEwes = (st: State, hh: Household, c) => herdsOf(st, hh).reduce((s, hd) => s + inMilkEwes(st, hd, c), 0);
 // Summer day 1 (VB-144): each sheep of a year or more has grown a fleece, to be shorn at the fold (the job `shear`, VB-679): the flock is
@@ -568,7 +569,7 @@ const atFold = (st: State, hh: Household, c) => {
   return n;
 };
 // Fed and mucked out: the day's dung goes on the heap (VB-137).
-function fodderDone(st: State, hh: Household, c) {
+function fodderDone(st: State, hh: Household, c: Cal) {
   hh.fodderDay = c.day;
   for (const herd of herdsOf(st, hh)) {
     hh.manure +=
@@ -594,7 +595,7 @@ function milkHours(st: State, hh: Household, c) {
 }
 // The hours of household hh's daily byre work of `kind` (fodder, milk) on the day of c, as its job would be posted then; 0 where none
 // would be (VB-1906: read by the head's estimate of the season's daily routines, sim/estimate setLeft).
-const dayHours = (st: State, hh: Household, kind, c) =>
+const dayHours = (st: State, hh: Household, kind, c: Cal) =>
   kind === 'fodder'
     ? stalled(c) && hasAnimals(st, hh)
       ? fodderHours(st, hh)
@@ -603,7 +604,7 @@ const dayHours = (st: State, hh: Household, kind, c) =>
       ? milkHours(st, hh, c)
       : 0;
 // The byre's jobs for a household now: [key, kind, extra]; refreshJobs posts them.
-function byreJobs(st: State, hh: Household, c) {
+function byreJobs(st: State, hh: Household, c: Cal) {
   const out = [];
   if (stalled(c) && hh.fodderDay !== c.day && hasAnimals(st, hh))
     out.push([`fodder:h${hh.id}:${c.day}`, 'fodder', { hours: fodderHours(st, hh) }]);

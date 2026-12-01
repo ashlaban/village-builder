@@ -1,4 +1,5 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
+import type { Cal } from './rules.ts';
 import type { Household, State, Job, Agent, Farmstead, Village } from '../types.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -118,7 +119,7 @@ declare('well', {
 // The slack of the year, when the head's rule begins the digging: the first half of summer, between the sowing and the haymaking,
 // and winter, as a house is raised onto stone then (sim/building's slack); a well begun in the hay harvest cost a byre its hay
 // (tests/byre.js). The played head digs when it likes.
-const slack = (c) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
+const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
 // On the household's planning day in the slack its head weighs a well: begun, through the verb every head has, when it pays and the
 // verb's check passes (the stone on its heap). A comparison of numbers a planning day; no search.
 on('planReviewed', (st: State, d) => {

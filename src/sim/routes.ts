@@ -34,7 +34,7 @@ const STRAIGHT = 1e-3; // see findRoute: what a tile's width off the straight li
 // ---- the search: A* (Hart, Nilsson and Raphael 1968) with the hex distance times the cheapest step as the bound ----
 // Scratch arrays per world, reused by every search: g (cost so far), prev, and the search that last touched each tile (mark).
 const scratch = new WeakMap();
-function buffers(w) {
+function buffers(w: World) {
   let s = scratch.get(w);
   if (!s) {
     s = {

@@ -1,5 +1,5 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
-import type { Household, State } from '../types.ts';
+import type { Household, State, Offer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
@@ -120,7 +120,7 @@ function spareOf(st: State, hh: Household) {
 const willing = (st: State, by, asker) =>
   HELP.factor + (kinNear(st, by).includes(asker) ? HELP.kin : 0) + Offers.answerOpinion(st, by, asker) > 0;
 // ---- the basis `help` ----
-const askWords = (st: State, o) => {
+const askWords = (st: State, o: Offer) => {
   const w = o.wants,
     n = w.hands === 1 ? 'a hand' : `${w.hands} hands`;
   return `an ask of ${n} for ${w.hours} hours by ${fullName(st.pawns[o.from])}`;
@@ -128,7 +128,7 @@ const askWords = (st: State, o) => {
 // Why the ask o may not be made, or its own fields: the asker and the asked are heads of two households of one village; the ask
 // wants 1 to HANDS.most hands for HANDS.least hours or more, today, within the working day; the asker's household has field work
 // open that help takes (MATCH.help.kinds).
-function check(st: State, o) {
+function check(st: State, o: Offer) {
   const A = holderOf(st, o.from),
     B = holderOf(st, o.to);
   if (!A) return 'only the head of a household with a farm asks for hands';
@@ -189,7 +189,7 @@ function refused(st: State, o, no) {
 }
 // Would the head `id`'s no to the ask o of hands break faith (VB-707): it owes the asker the hours' worth (the levy's day rate) and has
 // the hands to spare
-function debt(st: State, o, id: number) {
+function debt(st: State, o: Offer, id: number) {
   const w = o.wants,
     B = st.pawns[id] && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null;
   if (!B || o.to !== id) return false;
