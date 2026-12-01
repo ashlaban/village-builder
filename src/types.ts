@@ -817,6 +817,10 @@ export interface Village {
   workday?: any;
   /** @state src/sim/commons.ts:40 */
   commonSow?: any;
+  /** @state src/sim/meetings.ts:132: the alderman's leave to hunt this year, {year, hh: the households given it} (sim/deer). */
+  huntRights?: { year: number; hh: number[] };
+  /** @state src/sim/deer.ts:154: told once that it has no alderman to give leave to hunt. */
+  huntNoLeave?: boolean;
   // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
   dissolved?: boolean;
 }
@@ -884,6 +888,8 @@ export interface Agent {
   awaits?: any;
   /** @state src/sim/agents.ts:793 */
   calledTo?: any;
+  /** @state src/sim/agents.ts:856 */
+  sentHome?: boolean;
   // read by the code, not seen in the probe runs (VB-382 part 3)
   side?: any;
 }
@@ -1087,11 +1093,21 @@ export interface VerbArgs {
   leave: Record<string, any>;
   letField: { field?: any };
   letIn: { pawn?: any };
-  levy: { creditor?: any; days?: any; debt?: any; debtor?: any; due?: any; source?: any; terms?: any; window?: any };
+  levy: {
+    creditor?: any;
+    days?: any;
+    debt?: any;
+    debtor?: any;
+    due?: any;
+    source?: any;
+    terms?: any;
+    why?: any;
+    window?: any;
+  };
   lodge: { barn?: any; days?: any; host?: any; until?: any; walk?: any; why?: any };
   marry: { home?: any };
   match: { partner?: any; terms?: any };
-  move: { reason?: any; text?: any };
+  move: { reason?: any; text?: any; with?: any };
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
@@ -1105,7 +1121,7 @@ export interface VerbArgs {
   queue: { cmd?: any };
   raiseBooth: { guests?: any };
   rally: { dim?: any; option?: any };
-  release: { days?: any };
+  release: { day?: any; days?: any };
   renounce: { from?: any };
   repay: { n?: any };
   retire: Record<string, any>;
@@ -1159,8 +1175,30 @@ export type Source =
 // head, so the two non-pawn forms are flagged for investigation (VB-2130), and kept here as they are until Kim decides.
 export type Actor = number | { household: number } | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
+/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation and project, sim/byre cull, sim/aims
+ * letField, sim/exchange and sim/loans deliver, sim/keep give, sim/loans repay). Kim (30 Nov 2026): a household acts through its
+ * head; these are listed for VB-2130 and kept as they are until Kim decides. Every other verb's actor is a pawn id. */
+export type HouseholdVerb =
+  'rotation' | 'project' | 'cull' | 'letField' | 'plotToVillage' | 'deliver' | 'give' | 'repay';
+/** The verbs a settlement's meeting issues as the settlement, `{settlement}` (sim/gathering, sim/meetings, sim/society; rally from
+ * the page's debug drawer). Kim (30 Nov 2026): a village acts through its head; listed for VB-2130, kept as they are until then. */
+export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';
+/** Who issues a verb: a settlement for a meeting's verb, a pawn or a headless household for a household's, else a pawn id. */
+export type ActorOf<V extends Verb> = V extends SettlementVerb
+  ? { settlement: number }
+  : V extends HouseholdVerb
+    ? number | { household: number }
+    : number;
+/** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, ...): their handlers must not assume args. */
+export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull';
+// A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
+// may come without.
 export type Command = {
-  [V in Verb]: { actor: Actor; verb: V; target?: any; args?: VerbArgs[V]; source: Source };
+  [V in Verb]: { actor: ActorOf<V>; verb: V; target?: any; source: Source } & (V extends BareVerb
+    ? { args?: VerbArgs[V] }
+    : {} extends Required<VerbArgs[V]>
+      ? { args?: VerbArgs[V] }
+      : { args: VerbArgs[V] });
 }[Verb];
 // One verb's command, e.g. CommandOf<'work'>.
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
