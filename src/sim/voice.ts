@@ -457,7 +457,7 @@ function dutyCheck(st: State, o) {
 }
 // Would head h give member id the duty `type`: where none holds it, yes; where another does, only if member id is more skilled at the
 // type as the head sees it (sim/estimate skillSeen) than the holder.
-function dutyWilling(st: State, h, id: number, type) {
+function dutyWilling(st: State, h: number, id: number, type: string) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   const s = M_sim_steps.dutyOf(planOf(st, 'household', hh.id), type);

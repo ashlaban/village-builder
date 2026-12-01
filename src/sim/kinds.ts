@@ -492,7 +492,7 @@ const homeOf = (st: State, hid: number) => {
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
 // The open project of household hid making `what` (a field, a meadow) whose step stands at `tile`, or null.
-function projectAt(st: State, hid: number, what, tile: number) {
+function projectAt(st: State, hid: number, what: string, tile: number) {
   for (const p of projectsOf(st, 'household', hid)) {
     const s = p.steps[p.open];
     if (p.what === what && s && s.place === tile) return p;

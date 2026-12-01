@@ -50,7 +50,7 @@ function settle(st: State, hh: Household) {
       hh.fresh.filter((b) => !stale(st, b)),
     );
 }
-function putFresh(st: State, hh: Household, food, n, why: string) {
+function putFresh(st: State, hh: Household, food: string, n, why: string) {
   check(st, hh, n);
   if (!FOODS[food] || FOODS[food].held !== 'fresh') throw new Error(`pot: ${food} is not fresh food`);
   settle(st, hh);
@@ -74,7 +74,7 @@ function freshHeld(st: State, hh: Household, food = null, raw = false) {
 }
 // Takes up to n units of fresh food, the oldest batches first (of one food, of any when food is null, of raw foods only when raw);
 // returns {food: n} taken, adding to `into` when given.
-function takeFresh(st: State, hh: Household, n, why: string, food = null, raw = false, into = {}) {
+function takeFresh(st: State, hh: Household, n: number, why: string, food = null, raw = false, into = {}) {
   check(st, hh, n);
   settle(st, hh);
   let left = n;
@@ -96,7 +96,7 @@ function takeFresh(st: State, hh: Household, n, why: string, food = null, raw = 
 }
 // Fishing for the pot waits while the fresh fish held covers FISH_WAIT days of the pot (VB-388): `need` is the household's day.
 const FISH_WAIT = 2;
-const fishCovered = (st: State, hh: Household, need) =>
+const fishCovered = (st: State, hh: Household, need: number) =>
   hh.fresh.length > 0 && freshHeld(st, hh, 'fish') >= FISH_WAIT * need;
 // ---- the pot (design.md, Meals): the cook makes up to `want` meals from the household's fresh food, what spoils first going in first,
 // then dried fish (VB-300), then flour (VB-009), then grain above the seed reserve, then, for a short household, the seed (VB-388). A food is a source when
@@ -121,7 +121,7 @@ function sourcesOf(units) {
   for (const r of S.values()) if (r > 0 && r >= ECON.potShare * total - 1e-9) k++;
   return k;
 }
-const potFactor = (k) => ECON.pot[Math.min(k, ECON.pot.length - 1)];
+const potFactor = (k: number) => ECON.pot[Math.min(k, ECON.pot.length - 1)];
 const iced = (st: State) => {
   const c = cal(st.t);
   return c.season === 3 || (c.season === 0 && c.sday < FISH.from);
@@ -177,7 +177,7 @@ function fill(st: State, hh: Household, target, spare, dried, lean, units, pulse
   return left;
 }
 // Cooks the pot, with up to `seed` rations of the seed reserve after the grain above it (VB-388); returns its number of sources (0: nothing cooked).
-function pot(st: State, hh: Household, want, seed = 0) {
+function pot(st: State, hh: Household, want: number, seed = 0) {
   check(st, hh, want);
   check(st, hh, seed);
   settle(st, hh);
@@ -225,7 +225,7 @@ function pot(st: State, hh: Household, want, seed = 0) {
 // The seed the coming day's meal would eat (VB-388; as sim/hunger's feedHousehold): the grain that cooks what `want` rations lack after
 // the grain above the reserve, the flour, the fresh food and the larder, at most the seed held. One sum of the larder's lots; read when
 // the cook is asked.
-function seedForMeal(st: State, hh: Household, want) {
+function seedForMeal(st: State, hh: Household, want: number) {
   const g = grainOf(hh),
     free = Math.max(0, g - reserved(st, hh, 'grain'));
   // kept for the sowing (sim/hunger seedKept, VB-1973)
@@ -237,7 +237,7 @@ function seedForMeal(st: State, hh: Household, want) {
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
 }
 // The cook's pot for a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388).
-function cookMeal(st: State, hh: Household, need) {
+function cookMeal(st: State, hh: Household, need: number) {
   const want = Math.max(0, need - hh.meals),
     seed = seedForMeal(st, hh, want),
     k = pot(st, hh, want, seed);
@@ -260,7 +260,7 @@ function seedTold(st: State, hh: Household) {
 }
 // Something to cook for a household whose day needs `need` rations and lacks meals: flour, grain above the seed reserve, fresh food, or
 // the seed the meal would eat (sim/kinds' cook is posted for it).
-const cookable = (st: State, hh: Household, need) =>
+const cookable = (st: State, hh: Household, need: number) =>
   hh.meals < need &&
   (hh.flour > 0 ||
     grainOf(hh) - reserved(st, hh, 'grain') > 0 ||

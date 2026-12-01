@@ -239,7 +239,7 @@ VB.counter(
   'Answers whose opinion of the asker rests on its standing, no tie (sim/offers answerOpinion, VB-706)',
 );
 const answerOpinion = Object.assign(
-  (st: State, a, b) => {
+  (st: State, a, b: number) => {
     const pa = st.pawns[a];
     if (Ties.tieOf(st, a, b) > 0 || pa.rel.has(b) || Relations.bond(st, a, b)) {
       VB.count.answerOpinionTie++;

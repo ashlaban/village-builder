@@ -178,7 +178,7 @@ const LINES = Object.freeze({
 });
 // A run's start at hour st.t (sim/scenarios): the winter reckoned on the last autumn day 1 at or before now, in its winter's warmth;
 // what has fallen by now is set quietly.
-function seedClimate(st: State, c: Cal, warmth) {
+function seedClimate(st: State, c: Cal, warmth: number) {
   Walk.dropGround(st.w); // compiled again at the run's first step, on the bands' states (VB-808)
   st.climate = null;
   reckon(st, c.season >= 2 ? c.year : c.year - 1, warmth);
