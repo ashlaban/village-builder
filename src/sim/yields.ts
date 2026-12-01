@@ -23,7 +23,7 @@ const BY_KIND = {
   gift: 'gifts',
   share: 'work',
 };
-const FOOD_GIFT = (good) =>
+const FOOD_GIFT = (good: string) =>
   good === 'grain' || good === 'meals' || good === 'flour' || String(good).startsWith('grain/');
 // @state household.yields: {tally: {[source]: rations >= 0} (booked since the last close), ring: {[source]: [rations a year, the latest
 //   last, at most FIELDS.memory]}, closed (the game year of the last close)}; the head's memory is the farm's, kept by its heir (VB-767)
@@ -58,7 +58,7 @@ function close(hh: Household, year: number) {
   hh.yields.closed = year;
 }
 // What the head expects of a source: the second lowest and the mean of its ring; with under 3 years, poor 0 and half the mean so far.
-function expects(st: State, hh: Household, source) {
+function expects(st: State, hh: Household, source: string) {
   const r = of(hh).ring[source],
     years = r.length;
   if (!years) return { poor: 0, mean: 0, years };
@@ -66,7 +66,7 @@ function expects(st: State, hh: Household, source) {
   for (let i = 0; i < years; i++) sum += r[i];
   const mean = sum / years;
   if (years < 3) return { poor: 0, mean: mean / 2, years };
-  const low = r.slice().sort((a, b) => a - b);
+  const low = r.slice().sort((a: number, b: number) => a - b);
   return { poor: low[1], mean, years };
 }
 // 0 bold to 1 cautious, from the head's bias on fields (sim/plans' plan.head.bias.fields); 0.5 for a head with none.

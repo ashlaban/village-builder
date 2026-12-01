@@ -202,7 +202,7 @@ const wantsServant = (st: State, hh: Household) => {
   const plan = st.plans && st.plans.households.get(hh.id);
   return !!plan && !!plan.fit && plan.fit.servant === cal(st.t).year;
 };
-const parentIn = (st: State, q, hh: Household) =>
+const parentIn = (st: State, q: Pawn, hh: Household) =>
   [q.father, q.mother].some((id) => id !== null && st.pawns[id].alive && st.pawns[id].household === hh.id);
 function shortOf(st: State, hh: Household) {
   if (!hh || hh.dissolved || hh.holder === null || !adult(st.pawns[hh.holder])) return false;
@@ -222,7 +222,7 @@ function leavesShort(st: State, q) {
 }
 // Why Service is shut to q (plan, section 3), or null: it is not fit, wishes no service, or its home would be left short without it.
 // A servant's home is its master's: one whose house would not be left short has Service open elsewhere, as before (VB-634).
-const serviceShut = (st: State, q) =>
+const serviceShut = (st: State, q: Pawn) =>
   unfit(st, q) ||
   (wishOf(st, q.id, 'serve') === false ? 'it wishes to take no service' : null) ||
   (leavesShort(st, q) ? 'its household cannot spare its hands' : null);
@@ -235,7 +235,7 @@ VB.counter(
 );
 VB.counter('placeMade', 'Place offers made: by a short head, or asked by an adult (sim/places, VB-694)');
 // The villages within SERVICE.hours of village v, v first: [{w, h}]
-function placeReach(st: State, v) {
+function placeReach(st: State, v: number) {
   const out = [{ w: v, h: 0 }];
   for (let w = 0; w < st.villages.length; w++)
     if (w !== v && withinDay(st, v, w, SERVICE.hours)) out.push({ w, h: hoursBetween(st, v, w) });
@@ -246,7 +246,7 @@ function placeReach(st: State, v) {
 // null; of the asking queue's part of each village: those who seek), holding no offer of its own, not one he is at enmity with nor one
 // whose parent lives with him: kin first, then by his opinion of them, then the nearer, then the home that keeps the most hands.
 // `not`: one who has just refused him; `pool`: the ids weighed instead of the queue's (a constructed state's). 'made', or why not.
-function headPlace(st: State, hh: Household, due, { not = null, pool = null } = {}) {
+function headPlace(st: State, hh: Household, due: number, { not = null, pool = null } = {}) {
   if (!shortOf(st, hh)) return 'not short';
   if (heldPlace(st, hh)) return 'held';
   const head = hh.holder,
@@ -281,7 +281,7 @@ function headPlace(st: State, hh: Household, due, { not = null, pool = null } = 
 // `due`: kin first, then its opinion of the head, then the nearer, then the fewest hands a field. `anyHands`: it leaves whatever the
 // hands at home (one a head refused, VB-036, or whose master did not pay, VB-637). `not`: a head who has just refused it. 'made', or
 // why not.
-function askPlace(st: State, id: number, due, { not = null, anyHands = false } = {}) {
+function askPlace(st: State, id: number, due: number, { not = null, anyHands = false } = {}) {
   const q = st.pawns[id];
   if (!q.alive || q.household === null) return 'gone';
   if (Number.isInteger(q.ask)) return 'held';
@@ -310,7 +310,7 @@ function askPlace(st: State, id: number, due, { not = null, anyHands = false } =
   return makePlace(st, id, best.holder, best.id, due, anyHands);
 }
 // Pawn `from` makes the place offer in household hhId to pawn `to`, due at `due` (at the round, or at once).
-function makePlace(st: State, from, to, hhId: number, due, anyHands = false) {
+function makePlace(st: State, from: number, to: number, hhId: number, due: number, anyHands = false) {
   const r = issue(st, {
     actor: from,
     verb: 'offer',

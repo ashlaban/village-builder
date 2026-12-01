@@ -33,7 +33,7 @@ function seedPer(st: State, hh: Household) {
 // (seedPer), the crop's own for another. And a crop of the farm's rotation that no field bears or sows next (between its harvest and
 // its field's turn: two fields in three courses) keeps a field's seed, so that it is lost only by hunger (design.md, Seed, What is
 // eaten first). A village's (VB-100): its common fields', a crop's seed each.
-function seedNeed(st: State, hh: Store, crop) {
+function seedNeed(st: State, hh: Store, crop: string | undefined) {
   const village = !('farmstead' in hh),
     fields = village ? hh.commonFields || [] : st.farmsteads[hh.farmstead].fields;
   let barley = 0,
@@ -60,7 +60,7 @@ function seedNeed(st: State, hh: Store, crop) {
   return (barley ? barley * (village ? CROPS.barley.seed : seedPer(st, hh)) : 0) + other;
 }
 // Does a field bear crop k now, or sow it next?
-function kept(fields, k) {
+function kept(fields: Field[], k: string) {
   for (const fd of fields) {
     if (isOpen(fd) ? sownNext(fd) === k : fd.crop === k) return true;
   }
@@ -83,7 +83,7 @@ const { reserved, grainOf } = Stores;
 const seedReserve = (st: State, hh: Household) => reserved(st, hh, 'grain');
 // The seed lent for the sowing (household.seedLent, sim/loans; VB-1973) the meal keeps of `held`, the seed household hh holds now:
 // what was lent and not sown, until its window closes
-const seedKept = (st: State, hh: Household, held) =>
+const seedKept = (st: State, hh: Household, held: number) =>
   hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, held)) : 0;
 // What the household's living members eat in a day, in rations.
 function dailyNeed(st: State, hh: Household) {
@@ -165,7 +165,7 @@ function servedLast(st: State, hh: Household) {
 // A pawn who ate at a feast in the last day (VB-458; sim/occasions writes pawn.feast) has had the day's meal: it is not fed again.
 const feasted = (st: State, p: Pawn) => p.feast !== undefined && st.t - p.feast.t < DAY;
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
-function feedHousehold(st: State, hh: Household, season, roof) {
+function feedHousehold(st: State, hh: Household, season: number | undefined, roof: string | undefined) {
   const E = st.ECON;
   let mem = hh.members.map((id) => st.pawns[id]).filter((p) => p.died === null && st.agents[p.id].away === undefined);
   const fed = mem.some((p) => feasted(st, p)) ? mem.filter((p) => feasted(st, p)) : null;
@@ -272,7 +272,7 @@ function feedHousehold(st: State, hh: Household, season, roof) {
 // ranks the wood).
 // A timber house's hearth burns ROOM.timberFire of a cottage's (sim/house fireOf, VB-1664); its cold is still the wood lacked over
 // a cottage's winter use.
-function warmHouse(st: State, hh: Household, season, roof) {
+function warmHouse(st: State, hh: Household, season: string | number, roof) {
   if (roof === 'none') return nightCost(st, season, 'none')[0];
   const use = st.ECON.woodUse,
     want = use[season] * fireOf(st, hh),
@@ -324,7 +324,7 @@ function dryHouse(st: State, hh: Household, people = 1) {
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
 // of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
 // sim/away reads for each who sleeps there.
-function nightCost(st: State, season, roof, host?, fire?) {
+function nightCost(st: State, season, roof: string, host?: Household | null | undefined, fire?) {
   const use = st.ECON.woodUse;
   if (roof === 'house' && host && !host.dissolved) {
     const c = host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;
@@ -336,7 +336,7 @@ function nightCost(st: State, season, roof, host?, fire?) {
   return [use[season] / use[3], 1];
 }
 // The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.
-function ate(st: State, p: Pawn, eaten, need, cold = 0, dry = 0, poor = false) {
+function ate(st: State, p: Pawn, eaten: number, need: number, cold = 0, dry = 0, poor = false) {
   p.hungerLog.push(1 - eaten / need);
   if (p.hungerLog.length > HUNGER.days) p.hungerLog.shift();
   p.hunger = p.hungerLog.reduce((s, x) => s + x, 0) / HUNGER.days;
@@ -355,7 +355,7 @@ function eatSeed(st: State, hh: Household, n: number) {
 // (VB-1582). An illness running its course (pawn.ill, sim/deaths; VB-1118) takes ILLNESS.fall
 // over its days (ILLNESS.passing of it for one that passes, VB-1246), and nothing is restored while it runs. The played pawn's day is
 // told to sim/player (event 'health': what moved it); its sleep owed, a whole night or more, costs health too (VB-1643).
-function updateHealth(st: State, p: Pawn, fed, cold = 0, dry = 0, poor = false) {
+function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor = false) {
   const frail = frailOf(st, p),
     before = p.health;
   const hungry = hungerLoss(st, p),
@@ -408,7 +408,7 @@ const spareDays = (st: State, hh: Household) => {
 // The urgency of the work that brings food in (fishing, gathering, hunting): fishCalm while spare food covers fishCalmDays of need or
 // more, rising in a line to fishLean at none; and under needDays, the household's need, rising in a line to `need` at none (VB-1549),
 // whichever is higher. A line in the days of food, so no threshold to hold with hysteresis.
-const spareUrgency = (st: State, j: Job, U) => {
+const spareUrgency = (st: State, j: Job, U: Record<string, number>) => {
   const d = spareDays(st, st.households[j.farm.household]),
     lean = d >= U.fishCalmDays ? U.fishCalm : U.fishLean - ((U.fishLean - U.fishCalm) * d) / U.fishCalmDays;
   return d >= U.needDays ? lean : Math.max(lean, U.need * (1 - d / U.needDays));

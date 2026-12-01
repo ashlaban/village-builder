@@ -1,5 +1,5 @@
 // @sys sim/registry [kernel]: load-time rules and ordered contributions; hot values and checked explanations
-import type { State } from '../types.ts';
+import type { Pawn, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 
 // Code, never saved state. Nothing may register once a simulation has been seeded or loaded.
@@ -10,7 +10,7 @@ let sealed = false;
 function atLoad() {
   if (sealed) throw new Error('Rules may only be registered at load time');
 }
-function ruleOf(id) {
+function ruleOf(id: string) {
   const rule = rules.get(id);
   if (!rule) throw new Error('Unknown rule: ' + id);
   return rule;
@@ -110,7 +110,7 @@ function seal() {
   }
   sealed = true;
 }
-const clamped = (n, bounds) => (bounds ? Math.max(bounds[0], Math.min(bounds[1], n)) : n);
+const clamped = (n: number, bounds: number[]) => (bounds ? Math.max(bounds[0], Math.min(bounds[1], n)) : n);
 // Diagnostics validate callbacks without adding checks to the simulation's hot value path.
 function checked(id, origin, n, bounds = null) {
   if (!Number.isFinite(n)) throw new Error(`Rule ${id}: ${origin} returned a non-finite number (${String(n)})`);
@@ -120,7 +120,7 @@ function checked(id, origin, n, bounds = null) {
   return n;
 }
 VB.counter('ruleValue', 'Rule values read (explanations excluded)');
-function value(st: State, id, ctx) {
+function value(st: State, id: string, ctx) {
   VB.count.ruleValue++;
   const { spec, contributions } = ruleOf(id);
   let n = spec.base(st, ctx);
@@ -136,7 +136,7 @@ function value(st: State, id, ctx) {
 // the hazard u falls in. Below the base it is the owner's (spec.baseCause); above it the excess is shared among the contributions in
 // proportion to the logarithm of each factor, so a share never depends on the order of registering. Allocates nothing; the factors are
 // read again, with their logarithms, only when a draw is below the value, that is when someone dies.
-function draw(st: State, id, ctx, u) {
+function draw(st: State, id: string, ctx: Pawn, u: number) {
   VB.count.ruleValue++;
   const { spec, contributions } = ruleOf(id);
   if (!spec.baseCause) throw new Error(`Rule ${id} names no causes`);

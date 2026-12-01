@@ -1,5 +1,5 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
-import type { State } from '../types.ts';
+import type { State, Village } from '../types.ts';
 import { atLoad } from './registry.ts';
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
@@ -23,11 +23,11 @@ function setPresider(f) {
 }
 // The body's agent (VB-673): the pawn who carries out what it decided, its presider while at home (not on the road, sim/away); null while
 // the office is vacant or its holder away, and then the body's act waits. agentWhy: why pawn `actor` may not act for body now, or null.
-function agentOf(st: State, body) {
+function agentOf(st: State, body: number | Village) {
   const p = presider(st, body);
   return p !== null && st.agents[p] && st.agents[p].away === undefined ? p : null;
 }
-function agentWhy(st: State, body, actor) {
+function agentWhy(st: State, body: number, actor: number) {
   const p = presider(st, body);
   if (p === null) return `village ${body} has no alderman to act for it`;
   if (actor !== p) return `pawn ${actor} is not the alderman of village ${body}`;
@@ -79,7 +79,7 @@ function ask(st: State, q) {
       procedure,
       current: q.current,
       chosen: r.chosen,
-      support: r.support.map((v) => Math.round(v * 1000) / 1000),
+      support: r.support.map((v: number) => Math.round(v * 1000) / 1000),
       need: Math.round(r.need * 1000) / 1000,
       by: r.by,
     });
@@ -99,7 +99,7 @@ function answer(st: State, pawn, key: string, option) {
   (st.answers[pawn] || (st.answers[pawn] = {}))[key] = option;
   return true;
 }
-function answered(st: State, pawn, key: string) {
+function answered(st: State, pawn: string | number, key: string) {
   const a = st.answers && st.answers[pawn];
   if (!a || a[key] === undefined) return null;
   const o = a[key];

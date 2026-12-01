@@ -17,7 +17,7 @@ Rules.declare({ id: 'need', owner: 'sim/foodneed', combine: 'sum', base: () => 0
 const NEED = { empty: 3, beyond: 0.5, beyondYears: 2, lacking: 1.2, lackingShare: 0.2 };
 const AUTUMN = 2;
 // Days to the next harvest, the start of autumn; in autumn, while it comes in, a season (as help's askDaysAt). Allocates nothing.
-function toHarvest(t) {
+function toHarvest(t: number) {
   const doy = Math.floor(t / DAY) % YEAR_DAYS,
     season = Math.floor(doy / SEASON_DAYS);
   return season === AUTUMN
@@ -35,7 +35,7 @@ function daysOfFood(st: State, hh: Household) {
   return need > 0 ? foodHeld(hh, st) / need : Infinity;
 }
 // The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
-function sourceHeld(st: State, hh: Household, source) {
+function sourceHeld(st: State, hh: Household, source: string) {
   let s = source === 'grain' ? grainOf(hh) + hh.flour : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
@@ -47,7 +47,7 @@ function sourceHeld(st: State, hh: Household, source) {
 }
 // The worth of a household's food stock from 0 to s rations: a ration is worth NEED.empty at empty stores, falling in a line to 1 at
 // `reach` (stores that reach the next harvest with the reserve), 1 up to `ample` (two years' need), NEED.beyond beyond it.
-function stockWorth(s, reach, ample) {
+function stockWorth(s: number, reach: number, ample: number) {
   if (s <= 0) return NEED.empty * s;
   if (s <= reach) return NEED.empty * s - ((NEED.empty - 1) * s * s) / (2 * reach);
   const atReach = ((NEED.empty + 1) / 2) * reach;

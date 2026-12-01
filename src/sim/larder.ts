@@ -6,7 +6,7 @@ import { keepsDays } from './goods.ts';
 // @state household.larder: lots {kind, n (rations), until (game hours)} of stored food (VB-134)
 // A lot of n rations put in now, spoiling by its food's keeping (sim/goods), or in `days` (a lot that has kept part of its time, sim/fair).
 // The callers book the movement in the stores' ledger (sim/stores record), as they do the takes and the losses (VB-683).
-function addFood(st: State, hh: Household, kind: string, n: number, days?) {
+function addFood(st: State, hh: Household, kind: string, n: number, days?: number) {
   if (n > 0) hh.larder.push({ kind, n, until: st.t + (days === undefined ? keepsDays(kind) : days) * DAY });
 }
 function larderOf(hh: Household, kind?: string) {

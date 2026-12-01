@@ -399,11 +399,11 @@ function lotsRule(st: State, vid: number) {
 // culture starts from (oldNordic), as each reader had it. Allocates nothing: the option key is the catalogue's own string.
 // inForceAt gives the option's index for custom index k, for the readers that compare indexes (a cause, the meeting's check).
 const BASE = DIMS.map((d) => d.opts.findIndex((o) => o[0] === ARCHETYPES.oldNordic[d.key]));
-const inForceAt = (st: State, k, at) => {
+const inForceAt = (st: State, k: number, at: number | null | undefined) => {
   const s = st.cenv && at !== null && at !== undefined ? st.cenv.settlements[at] : undefined;
   return s && s.practice[k] !== undefined ? s.practice[k] : BASE[k];
 };
-const inForce = (st: State, key: string, at) => {
+const inForce = (st: State, key: string, at: number | null) => {
   const k = IDX[key];
   return DIMS[k].opts[inForceAt(st, k, at)][0];
 };

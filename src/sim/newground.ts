@@ -70,7 +70,7 @@ function finishBreak(st: State, f: Farmstead, plan) {
 // A new field in stubble on `tile`, its ground broken: farmed land from now. A farm's (finishBreak) or a village's common field (VB-100,
 // sim/commons), whose holder adds it to its list. `ground`: the plan's, the biome the tile had when the project began (a plan from an older
 // save has none: the tile's now).
-function broken(st: State, tile: number, id: number, ground) {
+function broken(st: State, tile: number, id: number, ground: string | undefined) {
   const w = st.w,
     fd = newField(w, id, tile, w.dev[tile] ? SOIL.start : SOIL.fresh, st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)

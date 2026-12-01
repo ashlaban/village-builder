@@ -134,7 +134,7 @@ function ownTimber(st: State, hh: Household) {
 // leaves when the roof is on ('roof'), or when the household or its house is gone ('gone'). The timber house (what 'timber', VB-1664):
 // its act begins the making `timberhouse` by the head's verb `project`, as an outbuilding task's does, then its stages as theirs, the
 // timber at home first (outTimber); it leaves when it is finished.
-const trips = (lack) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
+const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
 const upgrade = {
   noun: 'upgrade',
   mark: null,
@@ -276,7 +276,7 @@ function askFoundation(st: State) {
 // stages at the house, the timber trips a stage that carries timber lacks before it (their jobs at the wood, found by their keys), the
 // timber held at home first (outTimber, as the cottage's walls take it, VB-1660). It leaves when the farm has it ('built'), or when the
 // household or its house is gone ('gone'). One task an outbuilding, several at a house side by side (VB-1668): each read for its task.
-function openOut(st: State, hid: number, what) {
+function openOut(st: State, hid: number, what: string) {
   for (const p of projectsOf(st, 'household', hid)) if (p.what === what) return p;
   return null;
 }

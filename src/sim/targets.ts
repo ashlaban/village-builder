@@ -97,7 +97,7 @@ made({
   unit: 'barrel',
   whole: true,
   need: () => BREW.stock,
-  most: (st: State, hh: Household, f: Farmstead, spare) => Math.floor(spare / BREW.hours),
+  most: (st: State, hh: Household, f: Farmstead, spare: number) => Math.floor(spare / BREW.hours),
   held: (st: State, hh: Household) => Stores.aleOf(st, hh),
 });
 // The need term (the rule sim/foodneed declares) of a good a household keeps a target of, bought at the fair or given when it has none
@@ -105,7 +105,7 @@ made({
 // the target it is a keeping good only (sim/exchange). The term allocates nothing (one context, reused).
 function lackWorth(good: string, heldOf: (hh: Household) => number) {
   const ctx = { good: null },
-    lack = (due, n: number) => (due > n ? due - n : 0);
+    lack = (due: number, n: number) => (due > n ? due - n : 0);
   return (st: State, c) => {
     if (c.good.id !== good || !c.hh) return 0;
     const due = target(st, c.hh, good),

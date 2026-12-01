@@ -1,5 +1,5 @@
 // @sys sim/marriage [agency]: a marriage (wed, the marry verb's act), the handover in life (the holder's rule for offering it, and the basis
-import type { Household, State } from '../types.ts';
+import type { Farmstead, Agent, Household, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } from './rules.ts';
 import { emit, on } from './events.ts';
@@ -635,7 +635,7 @@ Offers.basis('match', {
 // Why one of pawns ids cannot walk to its home household `to`, or null: nobody marries over the sea (VB-436; design.md, Between villages,
 // Over the sea), as nobody moves there (sim/heirs, the move verb).
 function overSea(st: State, ids, to) {
-  const v = (h) => st.farmsteads[st.households[h].farmstead].village;
+  const v = (h: number) => st.farmsteads[st.households[h].farmstead].village;
   for (const id of ids) {
     const h = st.pawns[id].household;
     if (h !== null && h !== to && !byLand(st, v(h), v(to)))

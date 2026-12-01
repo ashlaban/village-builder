@@ -48,7 +48,7 @@ const WINTER = 3,
 //   who goes, where, the game time he sets out (a 6:00 in winter) and the household he was of when he planned it, which gives his
 //   pack; at most one a pawn. Plain data, saved; a save without it has none. Read from its head at 6:00 (visitsDue).
 // The first day of this year's moving round, at 0:00: a visit is planned from then on, for the winter that follows it.
-const roundStart = (t) => Math.floor(t / YEAR) * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY;
+const roundStart = (t: number) => Math.floor(t / YEAR) * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY;
 // When a visit planned now by a pawn of household hh sets out: 6:00 of winter day 1 + (the household's id mod SPREAD), or the next 6:00
 // if that is past.
 function dueOf(st: State, hh: Household) {
@@ -59,13 +59,13 @@ function dueOf(st: State, hh: Household) {
 }
 // Whether household hh can give `rations` for a visit: from its grain above its seed (the pack is taken there, sim/away provide), and
 // keeping the means to marry (sim/matching meansOf: a home of fewer than two adults is asked for none).
-function spares(st: State, hh: Household, rations) {
+function spares(st: State, hh: Household, rations: number) {
   const grain = rations / st.ECON.uncooked;
   if (Math.max(0, Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain')) + 1e-9 < grain) return false;
   const m = meansOf(st, hh.id);
   return m.exempt || m.held - grain / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)) >= m.asked;
 }
-const hoursFrom = (st: State, hh: Household, v) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
+const hoursFrom = (st: State, hh: Household, v: number) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
 // Why pawn id cannot plan a visit to village v now (the verb `visit`'s check, which holds for any pawn), or null: it is unmarried, of
 // age to marry, not retired, in no service, of a household that has a farm (it may be out on an errand now: the plan is for winter);
 // the village lies beyond a day's walk and within
@@ -98,7 +98,7 @@ function planVisit(st: State, id: number, v) {
   Due.append(st.visits, { pawn: id, village: v, due, household: hh.id }, due, dueKey);
 }
 // The log's line for a man kept home by his household's food (once a man a year: at the round, or on the morning he would have gone).
-function keptHome(st: State, p: Pawn, hh: Household, v) {
+function keptHome(st: State, p: Pawn, hh: Household, v: number) {
   const farm = st.farmsteads[hh.farmstead].name;
   log(
     st,
@@ -114,7 +114,7 @@ VB.counter(
 // unmarried of the other sex, of age, fed, not retired, not wishing otherwise, each {f (the pawn), fv (its village), h (the hours)}.
 // Read from the queue's part of each village beyond a day's walk (askingIn), the nearest village first, the pawns of one by id, village
 // by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought at the round (visitWalk).
-function* farSingles(st: State, p: Pawn, v, counted) {
+function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
   const far = [];
   for (let w = 0; w < st.villages.length; w++) {
     const h = w === v ? 0 : hoursBetween(st, v, w);
@@ -210,7 +210,7 @@ function sendWhy(st: State, actor, id: number, v) {
   if (!q) return `there is no pawn ${id}`;
   if (id === actor || spokesmanOf(st, id) !== actor) return `${fullName(h)} does not speak for ${fullName(q)}`;
   const a = (m) => st.agents[m],
-    hands = st.households[h.household].members.filter((m) => {
+    hands = st.households[h.household].members.filter((m: number) => {
       const x = st.pawns[m];
       return m !== id && x.alive && !x.retired && age(st, x) >= MARRIAGE.womenFrom && a(m) && a(m).away === undefined;
     });

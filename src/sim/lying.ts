@@ -33,7 +33,7 @@ function index(st: State) {
   for (const l of st.lying || []) mine(st, keyOf(l.owner)).push(l);
   return st.lyingBy;
 }
-function mine(st: State, k) {
+function mine(st: State, k: string) {
   let a = st.lyingBy.get(k);
   if (!a) st.lyingBy.set(k, (a = []));
   return a;
@@ -160,7 +160,7 @@ function takeAt(st: State, tile: number, kind: string, owner, cap) {
   return l ? takeFrom(st, l, cap) : 0;
 }
 // A load of at most `cap` is taken up from lying load `id`: what was taken (0 when it is gone); the load leaves the list with its last.
-function take(st: State, id: number, cap) {
+function take(st: State, id: number, cap: number) {
   const l = byId(st, id);
   return l ? takeFrom(st, l, cap) : 0;
 }
@@ -226,7 +226,7 @@ function bringWork(st: State, holder, at, c: Cal, post) {
 // One quantity, one reckoning: what `n` lying out loses over `days` game days after the frost; all of it once what is left is under
 // the quantum. The day's loss (decay) and a head's estimate of it (sim/outlook) are both this; so are the stooks' in the field and the
 // mown hay's on the meadow (sim/fields stooksDecay, sim/meadows hayDecay; VB-2001), in the same units (rations; hay by TRAVEL.hay).
-function lossOver(n, days) {
+function lossOver(n: number, days: number) {
   if (!(days > 0) || !(n > 0)) return 0;
   const rest = n * (1 - LYING.frostLoss) ** days;
   return rest < LYING.quantum ? n : n - rest;
@@ -280,7 +280,7 @@ function estateSize(goods) {
 const ESTATE_LEAST = 1;
 function wearEstate(st: State, l, days) {
   const q = (1 - LYING.frostLoss) ** days,
-    keep = (n) => (n * q < ESTATE_LEAST ? 0 : n * q),
+    keep = (n: number) => (n * q < ESTATE_LEAST ? 0 : n * q),
     out = {};
   for (const k in l.of.goods) {
     const v = l.of.goods[k];
@@ -288,7 +288,7 @@ function wearEstate(st: State, l, days) {
       if (keep(v) > 0) out[k] = keep(v);
     } else if (k === 'cloth') {
       const g = v.map(keep);
-      if (g.some((n) => n > 0)) out[k] = g;
+      if (g.some((n: number) => n > 0)) out[k] = g;
     } else {
       const lots = v.map((x) => ({ ...x, n: keep(x.n) })).filter((x) => x.n > 0);
       if (lots.length) out[k] = lots;

@@ -1,4 +1,5 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -53,7 +54,7 @@ Goods.declareGood({
   perish: null,
   keeping: true,
 });
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   fire: {
     verb: 'Firing pots',
     go: 'Going to the firing pit',

@@ -67,8 +67,8 @@ const hoursOf = (st: State, k, hh: Household) =>
 // @state household.askedIn: the season (game seasons since the start) in which the household last asked for help, or absent; written only
 //   here. A household asks at most once a season (VB-222; design.md, The gift: Lumps and occasions), and an ask that moved no goods does not count (VB-391).
 // @notstock household.askedIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
-const seasonOf = (t) => Math.floor(t / (SEASON_DAYS * DAY));
-const noteAsked = (hh: Household, season) => {
+const seasonOf = (t: number) => Math.floor(t / (SEASON_DAYS * DAY));
+const noteAsked = (hh: Household, season: number | undefined) => {
   hh.askedIn = season;
 };
 // Days of food a household asks for: enough to reach the next harvest, the start of autumn, and at least HELP.askDays (a season's);
@@ -133,7 +133,7 @@ function askFood(st: State, hh: Household) {
     }
   };
   // the head of kin household k, unless it refused us this season: an ask refused is remembered (VB-690), and not made again until the next
-  const head = (k) => {
+  const head = (k: number) => {
     const g = st.households[k],
       h = g.holder;
     if (h === null || !st.pawns[h].alive) return null;
@@ -260,7 +260,7 @@ function callFilling(st: State, v: Village) {
 // of its ties (kin, then by the tie's strength) within a day's walk and by land that holds under GIFT.shortBelow years of its need above its
 // seed: its allowance, at most TRAVEL.load, at most what brings the receiver to a year; under GIFT.least no gift. The verb `give`'s, carried
 // by one of the giver's own; the receiver's holder answers, and goodwill is booked on arrival (sim/exchange).
-const yearOf = (t) => Math.floor(t / YEAR);
+const yearOf = (t: number) => Math.floor(t / YEAR);
 
 VB.counter(
   'giftTiesWeighed',

@@ -16,7 +16,7 @@ import { declare } from './makings.ts';
 // @notstock farmstead.rung: land, buildings and their records (fields, meadows, a site's timber)
 const STAGES = ['timberframe', 'timberroof'];
 // The steps of a timber house's project plan at house tile `house`: the frame with the timber it waits for, then the roof.
-const timberSteps = (house) =>
+const timberSteps = (house: number) =>
   STAGES.map((kind, i) => ({
     kind,
     place: house,

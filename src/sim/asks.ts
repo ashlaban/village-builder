@@ -53,7 +53,7 @@ const needOf = (st: State, hh: Household, good: string) => Targets.need(st, hh, 
 const canMake = (st: State, hh: Household, good: string) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
 // The ask at index i of a good's list closes: met or lapsed.
-function close(st: State, good: string, i, how) {
+function close(st: State, good: string, i: number, how: string) {
   listOf(st, good).splice(i, 1);
   tally(st, good)[how]++;
 }
@@ -96,7 +96,7 @@ function basisOf(st: State, hh: Household) {
 }
 // The villages whose asks household hh's head hears of: its own, and, from a skill of ASKS.hears, those its village gathers with (the
 // district of the gathering it went to or goes to). An array of village ids.
-function heardFrom(st: State, hh: Household, skill) {
+function heardFrom(st: State, hh: Household, skill: number) {
   const v = villageOf(st, hh);
   if (v === null) return [];
   const g = st.villages[v].gathering;

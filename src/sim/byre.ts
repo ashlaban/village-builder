@@ -1,4 +1,5 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
+import type { JobKind, Post } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -737,7 +738,7 @@ const byreSpot = (st: State, a: Agent, j: Job) =>
     ? [st.w.hx[j.farm.house] - 20 + a.ox * 0.3, st.w.hy[j.farm.house] + 5 + a.oy * 0.2]
     : [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + a.oy * 0.4];
 // The byre's work at the cottage, for a household with herds or meat in its larder: fodder, slaughter, salting, milking (sim/byre).
-function byreWork(st: State, hh: Household, f: Farmstead, c, post) {
+function byreWork(st: State, hh: Household, f: Farmstead, c, post: Post) {
   if (hh.herds.length || hh.larder.length)
     for (const [key, kind, extra, site] of byreJobs(st, hh, c)) post(key, site ?? f.house, { farm: f, ...extra }, kind);
 }
@@ -748,7 +749,7 @@ const byreStands = (st: State, j: Job) => {
   return !!(f && M_sim_facilityrecords.standing(st, f, 'byre'));
 };
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   fodder: {
     daily: true, // its hours reserved before anything authored (VB-1755)
     verb: 'Feeding and mucking out in the byre',

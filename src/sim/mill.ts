@@ -64,13 +64,13 @@ VB.counter('millAsk', "Tiles and mills read for a village's mill and a household
 const free = (st: State, hh: Household, good: string) =>
   Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
 // What the village's households hold free of good, together.
-const freeOf = (st: State, hhs, good: string) => hhs.reduce((n, hh: Household) => n + free(st, hh, good), 0);
+const freeOf = (st: State, hhs, good: string) => hhs.reduce((n: number, hh: Household) => n + free(st, hh, good), 0);
 // The loads still wanting at the mill's site: MILL's less those carried there (village.mill.held).
 const wanting = (m, g) => Math.max(0, LOADS()[g] - ((m.held && m.held[g]) || 0));
 // The first load the mill's site still wants, or null.
 const lackOf = (m) => Object.keys(LOADS()).find((g) => wanting(m, g) > 1e-9) || null;
 // The household of hhs whose store holds the most of good free (one load at least), the first in the farms' order on a tie; or null.
-function fullest(st: State, hhs, good: string) {
+function fullest(st: State, hhs: Household[], good: string) {
   let best = null,
     n = 1 - 1e-9;
   for (const hh of hhs) if (free(st, hh, good) > n) ((n = free(st, hh, good)), (best = hh));
@@ -234,7 +234,7 @@ M_sim_registry.contribute({
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried
 // there (village.mill.rock), the best grit first; none if they do not lie there or the village has its pair.
-function hewn(st: State, v: Village, by) {
+function hewn(st: State, v: Village, by: number | null | undefined) {
   const m = v.mill;
   if (!m || v.millstones) return false;
   const rock = Goods.kindsOf('quern').find((r) => laid(m, r) + 1e-9 >= MILL.stones);

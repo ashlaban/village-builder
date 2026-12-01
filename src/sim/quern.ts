@@ -1,4 +1,5 @@
 // @sys sim/quern [material]: the hand quern (VB-009): a household's quern stone, of sandstone or granite, worn out QUERN.years after it was made (read
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -42,7 +43,7 @@ function villageRock(st: State, v: Village) {
   return rockKey(st.w, v.center) || 'granite';
 }
 // A rock a quern can be hewn of: a kind of the good 'quern' (sim/goods: sandstone and granite, the best grit first).
-const hewable = (rock) => Goods.kindRow('quern', rock) !== undefined;
+const hewable = (rock: string) => Goods.kindRow('quern', rock) !== undefined;
 const rockOf = (st: State, hh: Household) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
 // @state household.quern: {kind ('sandstone' | 'granite', a kind of the good 'quern'), grade (0 to 4, its workmanship: VB-761), made
 //   (game hours)} or null: the household's hand quern, of the rock it was hewn from (VB-733), of the grade drawn at its hewing by the
@@ -124,7 +125,7 @@ function hewn(st: State, hh: Household, by = null) {
   return true;
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   grind: {
     verb: 'Grinding grain at the quern',
     go: 'Going home to grind',

@@ -15,7 +15,7 @@ const FORDS = { every: 10, least: 3, drop: 0.03, narrow: 10, noise: 1 };
 // A binary min-heap of tile indexes by key[i], ties broken by the lower index, so the order is the same on every run.
 function minHeap(key) {
   const a = [];
-  const less = (i: number, j) => key[i] < key[j] || (key[i] === key[j] && i < j);
+  const less = (i: number, j: number) => key[i] < key[j] || (key[i] === key[j] && i < j);
   return {
     get size() {
       return a.length;

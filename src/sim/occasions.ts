@@ -96,14 +96,14 @@ const OCCASIONS = {
 // village id, in a window of VILLAGE_STEPS steps. The first turns by the year (VB-280): the window starts at village `year mod n` and goes
 // on in id order, wrapping, so village k holds slot j = (k - year) mod n, on step j while n is at most VILLAGE_STEPS, else floor(j * steps / n).
 const VILLAGE_STEPS = 60;
-const villageSlot = (k, n, year: number) => (((k - year) % n) + n) % n;
-const villageTurn = (k, n, year: number) => {
+const villageSlot = (k: number, n: number, year: number) => (((k - year) % n) + n) % n;
+const villageTurn = (k: number, n: number, year: number) => {
   const j = villageSlot(k, n, year);
   return n <= VILLAGE_STEPS ? j : Math.floor((j * VILLAGE_STEPS) / n);
 };
 const REACH = 12; // a day's walk, in hours (design.md, Between villages: Near and far): kin further away are not asked
 const MIN_AGE = SOCIAL.talk.minAge; // younger children stay at home
-const dayOf = (t) => Math.floor(t / DAY) * DAY;
+const dayOf = (t: number) => Math.floor(t / DAY) * DAY;
 // The occasion o goes into the queue at its due time, after those due at the same time.
 function enqueue(st: State, o) {
   Due.append(st.occasions, o, o.due, dueKey);
@@ -114,7 +114,7 @@ function call(st: State, kind: string, day: number, place, ids, hours, forIds, l
   const K = OCCASIONS[kind],
     start = day + K.from + later,
     asked = [];
-  ids.forEach((id: number, n) =>
+  ids.forEach((id: number, n: string | number) =>
     asked.push({ id, leave: Math.max(day + WORK[0], start - Math.floor(hours[n])), hours: hours[n] }),
   );
   asked.sort((a, b) => a.leave - b.leave || a.id - b.id);
@@ -271,8 +271,8 @@ function harvestGuests(st: State, hh: Household, day: number) {
     seen = new Set();
   let n = 0;
   const take = (g, order, mine = false) => {
-    const rows = g.ids.map((id: number, i) => [id, g.hours[i]]);
-    if (order) rows.sort((a, b) => a[1] - b[1]); // stable: nearest first, the strongest tie first among the equal
+    const rows = g.ids.map((id: number, i: string | number) => [id, g.hours[i]]);
+    if (order) rows.sort((a: number[], b: number[]) => a[1] - b[1]); // stable: nearest first, the strongest tie first among the equal
     for (const [id, h] of rows) {
       if (n >= HARVEST_GUESTS) return;
       if (seen.has(id) || bound.has(id)) continue;

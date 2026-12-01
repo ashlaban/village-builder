@@ -37,7 +37,7 @@ function nearestWay(w: World, from) {
 // The side a house on tile `house` would have its gate on (Kim, 27 Nov: a new house faces the nearest worn way, else its village's
 // centre `center`): the side its route to that place leaves by; with no route, the first side open to cross; -1 with none open. A
 // house that has a gate keeps it. Writes nothing: the generator and a new plot ask it of a site before they choose (VB-1951).
-function gateSide(w: World, house, center = -1) {
+function gateSide(w: World, house: number, center = -1) {
   if (w.gate && w.gate[house] >= 0) return w.gate[house];
   let to = nearestWay(w, house);
   if (to < 0) to = center;
@@ -50,7 +50,7 @@ function gateSide(w: World, house, center = -1) {
   return side;
 }
 // The gate of the house on tile `house` is set, to gateSide's side. The side, or -1.
-function faceGate(w: World, house, center = -1) {
+function faceGate(w: World, house: number, center = -1) {
   if (!w.gate) initGates(w);
   w.gate[house] = -1;
   w.gate[house] = gateSide(w, house, center);
@@ -59,7 +59,7 @@ function faceGate(w: World, house, center = -1) {
 // Walking steps from a house (or a site for one) out by its gate on `side` (-1: any side), up to maxSteps: a Map of tile to steps, the
 // house at 0, the gate's tile at 1 and the rest one more than from there, never back through the house. The one measure of a walk from
 // a house that the field placers read, the generator's and a head's alike (Kim, 27 Nov: no difference between them).
-function gateSteps(w: World, house, maxSteps, side = w.gate ? w.gate[house] : -1) {
+function gateSteps(w: World, house: number, maxSteps: number, side = w.gate ? w.gate[house] : -1) {
   const walk = walkable(w);
   if (side < 0) return bfs(w, house, maxSteps, walk).dist;
   const n = w.nb[house * 6 + side],
@@ -69,7 +69,7 @@ function gateSteps(w: World, house, maxSteps, side = w.gate ? w.gate[house] : -1
   return out;
 }
 // The gate of the house on `house` is moved to side `side` (sim/gateturn, when the work is done).
-function turnGate(w: World, house, side) {
+function turnGate(w: World, house, side: number) {
   if (!w.gate) initGates(w);
   w.gate[house] = side;
 }

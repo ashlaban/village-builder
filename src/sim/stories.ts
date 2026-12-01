@@ -104,7 +104,7 @@ Object.assign(SOCIAL.memories, {
 //   hour last told or heard), zeal: [home, away] (for an audience of the pawn's own village, of another), first (known first-hand), from
 //   (the pawn it last heard it from, VB-554; null or absent first-hand)}], at most STORY.keep; absent before the pawn's first story;
 //   none for the dead.
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const holds = (p: Pawn) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
 // A held story's strength now, in closed form (rule 3): s halved every `half` days (`halfFirst` first-hand) / (0.5 + the pawn's wits).
 function strength(st: State, id: number, e) {
@@ -112,12 +112,12 @@ function strength(st: State, id: number, e) {
     half = e.first ? STORY.halfFirst : STORY.half;
   return e.s * Math.pow(0.5, days / half / (0.5 + Traits.of(st, id, 'wits')));
 }
-function release(st: State, sid) {
+function release(st: State, sid: number) {
   const s = st.stories.get(sid);
   if (s && --s.held <= 0) st.stories.delete(sid);
 }
 // pawn id lets entry k go
-function drop(st: State, p: Pawn, k) {
+function drop(st: State, p: Pawn, k: number) {
   const e = p.known[k];
   p.known.splice(k, 1);
   release(st, e.story);
@@ -173,7 +173,7 @@ function make(st: State, kind: string, subject, other, v) {
   return s;
 }
 VB.counter('storyMade', 'Stories made, a witnessed event each (sim/stories, VB-523)');
-function witness(st: State, kind: string, subject, other, present) {
+function witness(st: State, kind: string, subject, other: null | undefined, present) {
   const K = STORY.kinds[kind],
     ps = st.pawns[subject];
   if (!K || !ps || !ps.alive) return null;
@@ -211,7 +211,7 @@ const wts = [];
 VB.counter('storyWeighed', 'Held stories weighed by a teller at its telling in a talk (sim/stories, VB-523)');
 // a may tell b one of the stories it holds: at STORY.tell × (0.5 + sociability), the one drawn by salience against other talk, or none.
 // Nobody tells a pawn of itself but its close friend, and nobody tells of itself. Forgotten entries are dropped as they are weighed.
-function tellMaybe(st: State, a, b) {
+function tellMaybe(st: State, a: number, b) {
   const pa = st.pawns[a];
   if (!pa.known || !pa.known.length || !holds(pa) || !holds(st.pawns[b])) return;
   if (rnd(st.rng.stories) >= STORY.tell * (0.5 + Traits.of(st, a, 'sociability'))) return;
@@ -315,7 +315,7 @@ function knowsBetter(st: State, b, s) {
   const pb = st.pawns[b],
     domain = STORY.kinds[s.kind].domain,
     sign = Math.sign(s.v),
-    fits = (d) => d === '*' || d === domain,
+    fits = (d: string) => d === '*' || d === domain,
     r = pb.rel.get(s.subject);
   if (r)
     for (const k in r.mem)
@@ -423,7 +423,7 @@ register('slander', {
 // (1 − honour) × (0.5 + ambition), of a kind of TALES drawn by |v|. One draw a turn, only for a pawn with an enemy.
 const TALE_W = TALES.reduce((n, k) => n + Math.abs(STORY.kinds[k].v), 0);
 VB.counter('lieChance', 'Talk turns of a pawn with an enemy, a chance to make up a story each (sim/stories, VB-554)');
-function lieMaybe(st: State, a) {
+function lieMaybe(st: State, a: number) {
   const pa = st.pawns[a];
   if (!pa.bands.size || !holds(pa)) return;
   let n = 0;
@@ -464,7 +464,7 @@ function notice(st: State, id: number, s, from) {
 const what = (st: State, s) =>
   STORY.kinds[s.kind].words.replace('%', s.other === null ? 'someone' : fullName(st.pawns[s.other]));
 // how well a story is remembered, in a word, by its strength now
-const memoryWord = (x) => (x >= 0.7 ? 'clearly' : x >= 0.4 ? 'well' : 'faintly');
+const memoryWord = (x: number) => (x >= 0.7 ? 'clearly' : x >= 0.4 ? 'well' : 'faintly');
 // Stories.heard, the actor view (VB-554): what pawn id has heard, as its belief, the strongest first: [{story, about (pawn id), name,
 // what (the kind in words), good (its valence as held is good), from (pawn id or null: first-hand), fromName, mouths, remembered (a
 // word)}]. Nothing says whether a story is true.

@@ -1,5 +1,6 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
 import type { Household, State, Job } from '../types.ts';
+import type { Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -588,8 +589,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the giver's byre door
-  urgency: (st: State, j: Job, c, U) => U.other,
-  available: (st: State, hh: Household, f, c, post) => {
+  urgency: (st: State, j: Job, c, U: Record<string, number>) => U.other,
+  available: (st: State, hh: Household, f, c, post: Post) => {
     const w = wantOf(st, hh);
     if (!w || w.from === null || stalled(c)) return;
     const from = st.households[w.from];

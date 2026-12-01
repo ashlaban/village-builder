@@ -1,5 +1,5 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State, Job, Agent, Pawn, Village } from '../types.ts';
+import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
@@ -104,9 +104,12 @@ const { meadowWork } = Meadows,
 //   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
-function commonWork(st: State, v: Village, at, c: Cal, post) {
+function commonWork(st: State, v: Village, at, c: Cal, post: Post) {
   if (st.plans.villages.get(v.id).routines.includes('commons')) Commons.work(st, v, c, post, ASK.fieldAt);
 }
+// What a kind's `available` calls for each job it would post (sim/jobs' put): its key and site, what the job carries, and, for a
+// rule shared by kinds, the kind and the owner when not the household's.
+export type Post = (key: string, site: number, extra?: Record<string, any>, kind?: string, owner?: OwnerRef) => void;
 // A kind's record, as the fields above say (one row of KINDS). Its hooks take the state first; `methods` are sim/methods' plans.
 export type JobKind = {
   verb: string;
@@ -136,9 +139,9 @@ export type JobKind = {
   stages?: string[];
   strays?: { good: string; look: string; words: string }[];
   spot?: (st: State, a: Agent, j: Job) => number[];
-  urgency?: (st: State, j: Job, c?: any, U?: any) => number;
+  urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
   done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
-  available?: (st: State, holder: any, at: any, c: any, post: any, f?: any) => any;
+  available?: (st: State, holder: any, at: any, c: Cal, post: Post, f?: Farmstead) => any;
   norm?: (st: State, j: Job) => number;
   need?: (...a: any[]) => any;
   vital?: boolean | ((st: State, j: Job) => boolean);

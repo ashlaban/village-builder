@@ -1,4 +1,5 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Agent, Farmstead } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
@@ -65,7 +66,7 @@ const cartOf = (st: State, hh: Household, id: number) =>
   hh.carts.find((c) => c.by === id && !c.at && out(st, c)) || null;
 // The load pawn `id` of household hh may take now, and the cart it takes for it: `teamFree` says whether the team could draw the ox cart
 // (sim/agents: the household has one, and it is at no plough and no other cart).
-function take(st: State, hh: Household, id: number, teamFree) {
+function take(st: State, hh: Household, id: number, teamFree: boolean) {
   const i = hh.carts.indexOf((teamFree && free(st, hh, 'ox')) || free(st, hh, 'hand'));
   if (i < 0) return TRAVEL.load;
   const c = hh.carts[i];
@@ -74,7 +75,7 @@ function take(st: State, hh: Household, id: number, teamFree) {
 }
 // The dealer `id` of household hh takes the cart it carries to the fair on (sim/fair): the same choice as `take`, out until `unlend`;
 // what it holds, the back's with none.
-function lend(st: State, hh: Household, id: number, teamFree) {
+function lend(st: State, hh: Household, id: number, teamFree: boolean) {
   const n = take(st, hh, id, teamFree);
   if (n === TRAVEL.load) return n;
   const c = hh.carts.find((q) => q.by === id && !q.at && !q.fair);
@@ -155,7 +156,7 @@ function leave(st: State, hh: Household, id: number, at = null) {
   }
 }
 // Carting dung (sim/agents, each step of the work): the rate with the cart the pawn has, or takes now; 1 with none.
-function carting(st: State, hh: Household, id: number, teamFree) {
+function carting(st: State, hh: Household, id: number, teamFree: boolean) {
   let c = cartOf(st, hh, id);
   if (!c && take(st, hh, id, teamFree) > TRAVEL.load) c = cartOf(st, hh, id);
   return c ? CART.manure[c.kind] : 1;
@@ -243,7 +244,7 @@ function cartBuilt(st: State, j, hh: Household, plan) {
 }
 // The carts a scenario's households start with: an ox cart where there is a team to draw it, and a hand cart on every farm that has
 // stood for years (not the founders', who land with what they carry).
-function seedCarts(st: State, standing) {
+function seedCarts(st: State, standing: boolean) {
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
     if (standing) hh.carts.push({ kind: 'hand', cond: 1, built: st.t, by: null });
@@ -259,7 +260,7 @@ const atHouse = (st: State, a: Agent, j) => [
 ];
 const worst = (st: State, hh: Household) =>
   hh.carts.filter((c) => !out(st, c)).sort((a, b) => a.cond - b.cond)[0] || null;
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   // A cart left standing on the road (VB-649): a goal of the household's while one stands (sim/lying BRING, VB-1814), its lying carts
   // the stray method's. A hand walks to it, takes it up with the team and leads both home; it is free (and the team) once at the house.
   leftCart: {

@@ -37,7 +37,7 @@ const STATES = Object.freeze(['planned', 'open', 'at-risk', 'done', 'failed', 'd
   LISTS = Object.freeze(['year', 'season', 'ahead']);
 
 const keyOf = (body) => `${body.kind}:${body.id}`;
-const mapOf = (st: State, kind) => {
+const mapOf = (st: State, kind: string) => {
   const P = st.plans;
   if (!P) return null;
   return kind === 'household' ? P.households : kind === 'village' ? P.villages : kind === 'pawn' ? P.pawns : null;
@@ -48,7 +48,7 @@ function planFor(st: State, kind, id: number) {
   return (map && map.get(id)) || null;
 }
 // The plan a key names ('household:3'), or null.
-function planByKey(st: State, key) {
+function planByKey(st: State, key: string | string[]) {
   const i = key.indexOf(':');
   return planFor(st, key.slice(0, i), Number(key.slice(i + 1)));
 }
@@ -204,7 +204,7 @@ function chain(st: State, j: Job) {
 function recordOf(st: State, body) {
   const plan = body && planFor(st, body.kind, body.id);
   if (!plan || !plan.body) return null;
-  const list = (k) => (plan[k] || NONE).map((s) => shown(s, plan.body));
+  const list = (k: string) => (plan[k] || NONE).map((s) => shown(s, plan.body));
   return {
     body: { ...plan.body },
     year: list('year'),
@@ -264,7 +264,7 @@ function plansIn(st: State, hid: number) {
 }
 // The task at a tile of goal kind `name` at `tile` in a plan of household hid's members (plansIn's order), the first by its pawn's
 // id, or null.
-const taskAt = (st: State, hid: number, name, tile) => {
+const taskAt = (st: State, hid: number, name: string, tile: number) => {
   for (const pp of plansIn(st, hid)) {
     const t = pp.tasks.find((x) => x.key === undefined && x.kind === name && x.site === tile);
     if (t) return t;

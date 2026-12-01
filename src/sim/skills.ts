@@ -75,7 +75,7 @@ const IDX = Object.freeze(Object.fromEntries(SKILL.types.map((k, i) => [k, i])))
 const MIDDLE = 0.5,
   lerp = (ab, s) => ab[0] + (ab[1] - ab[0]) * s;
 // the most a mishap takes at skill s, and what the mean mishap leaves of the rate at the middle skill
-const mostOf = (s) => lerp(SKILL.mishap, s),
+const mostOf = (s: number) => lerp(SKILL.mishap, s),
   NORM = 1 - mostOf(MIDDLE) / 2;
 // ---- the draw ----
 // The pawn's skills, one draw of the stream `traits` a type, in the order of SKILL.types.
@@ -93,13 +93,13 @@ function seedSkills(st: State) {
 }
 // ---- read ----
 // The pawn's skill at a type of work; a type not in SKILL.types, or a pawn without skills, reads the middle.
-function skillOf(st: State, id: number, type) {
+function skillOf(st: State, id: number, type: string) {
   const t = st.pawns[id].skill,
     i = IDX[type];
   return t && i !== undefined ? t[i] : MIDDLE;
 }
 // What skill s and a mishap's draw u (in [0, 1)) make of a hand's rate over a leg: skill's multiplier, lowered by the mishap, over the norm.
-const paceOf = (s, u) => (lerp(SKILL.rate, s) * (1 - u * mostOf(s))) / NORM;
+const paceOf = (s: number, u: number) => (lerp(SKILL.rate, s) * (1 - u * mostOf(s))) / NORM;
 // A work leg begins (sim/agents): the hand's pace at a type of work for the leg, its mishap drawn now from the stream `mishap`; to a
 // thousandth, so the save stays small.
 const legPace = (st: State, id: number, type) =>
@@ -109,7 +109,7 @@ const legPace = (st: State, id: number, type) =>
 //   hour it was set; only crafts of SKILLS.crafts; absent until the pawn first practises one (it then reads 0 at every craft). The level
 //   now is read in closed form (level): no yearly pass. Written only here (practise).
 // The pawn's level at a craft now: its stored level, less SKILLS.fade of itself a year since it was set.
-function level(st: State, id: number, craft) {
+function level(st: State, id: number, craft: string) {
   const k = st.pawns[id].skills,
     s = k && k[craft];
   if (!s) return 0;
@@ -126,7 +126,7 @@ const aptitude = (st: State, id: number, craft) => {
 // What so many hours of practice from now would bring the pawn's level to, in closed form, writing nothing (plan mode's estimate, VB-1123).
 const grownBy = (st: State, id: number, craft, hours) =>
   1 - (1 - level(st, id, craft)) * Math.pow(0.5, (Math.max(0, hours) * aptitude(st, id, craft)) / SKILLS.half);
-function practise(st: State, id: number, craft, hours) {
+function practise(st: State, id: number, craft: string, hours: number) {
   if (!CRAFT[craft] || !(hours > 0)) return;
   const p = st.pawns[id],
     l = grownBy(st, id, craft, hours),
@@ -134,7 +134,7 @@ function practise(st: State, id: number, craft, hours) {
   k[craft] = { level: l, at: st.t };
 }
 // What a craft's level makes of a hand's rate: SKILLS.novice at 0 to SKILLS.master at 1.
-const craftRate = (l) => SKILLS.novice + (SKILLS.master - SKILLS.novice) * l;
+const craftRate = (l: number) => SKILLS.novice + (SKILLS.master - SKILLS.novice) * l;
 // The pawn's word for a level on the fixed scale.
 function wordOf(l) {
   let word = SKILLS.words[0][1];
@@ -153,7 +153,7 @@ function craftsOf(st: State, id: number) {
 }
 // A work leg begins (sim/agents): the hand's pace for the leg at a type of work, with its mishap drawn now from the stream `mishap`,
 // times its craft's rate for a kind that names one (`craft`); to a thousandth, so the save stays small. One read of the craft's level.
-const workPace = (st: State, id: number, type, craft) =>
+const workPace = (st: State, id: number, type: string, craft: string | undefined) =>
   craft ? Math.round(legPace(st, id, type) * craftRate(level(st, id, craft)) * 1000) / 1000 : legPace(st, id, type);
 export {
   SKILL,

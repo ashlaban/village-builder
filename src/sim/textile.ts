@@ -1,4 +1,5 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into a skein of yarn as background work at the house, two skeins woven into a
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -54,7 +55,7 @@ function practice(st: State, hh: Household) {
 }
 // Pawn p's rank of spinning and weaving (sim/fit prioOf reads a kind's `rank`): by its role, its sex and the practice; a holder standing
 // in for an absent mistress (`stand`, sim/roles STAND) takes her rank (VB-1545).
-function rank(st: State, p: Pawn, j: Job, stand) {
+function rank(st: State, p: Pawn, j: Job, stand: number) {
   if (p.role === 'child') return 0;
   const own = p.sex === 'f' ? SPINNERS.women[p.role] || 0 : 0,
     hh = p.household === null ? null : st.households[p.household],
@@ -69,7 +70,7 @@ function spun(st: State, hh: Household) {
   return 1;
 }
 // Two skeins woven into a length, of the grade the weaver's skill draws (sim/workmanship); nothing without the skeins.
-function woven(st: State, hh: Household, maker) {
+function woven(st: State, hh: Household, maker: number | null) {
   if (yarnOf(hh) < TEXTILE.skeins) return 0;
   Stores.take(st, hh, 'yarn', TEXTILE.skeins, 'weave');
   Stores.put(st, hh, 'cloth', 1, { kind: 'weave', grade: maker == null ? 1 : draw(st, maker, 'weaving') });
@@ -120,7 +121,7 @@ function loomBuilt(st: State, j: Job, hh: Household) {
   log(st, `${f.name} has built a loom.`, { kind: 'loomBuilt', ...atFarm(f) });
 }
 // The job kinds (sim/kinds registers them; their fields are described there).
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   spin: {
     verb: 'Spinning',
     go: 'Going home to spin',

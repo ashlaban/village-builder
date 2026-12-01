@@ -11,7 +11,7 @@
  "src/sim/allotment.ts": 2,
  "src/sim/attitudes.ts": 1,
  "src/sim/away.ts": 4,
- "src/sim/building.ts": 7,
+ "src/sim/building.ts": 5,
  "src/sim/camp.ts": 5,
  "src/sim/chores.ts": 1,
  "src/sim/claims.ts": 6,
@@ -54,7 +54,7 @@
  "src/sim/lying.ts": 5,
  "src/sim/marriage.ts": 6,
  "src/sim/matching.ts": 1,
- "src/sim/meadows.ts": 3,
+ "src/sim/meadows.ts": 2,
  "src/sim/meetings.ts": 8,
  "src/sim/membership.ts": 1,
  "src/sim/methods.ts": 8,
@@ -90,6 +90,5 @@
  "src/sim/upgrade.ts": 3,
  "src/sim/visits.ts": 1,
  "src/sim/voice.ts": 1,
- "src/sim/weather.ts": 1,
  "src/sim/wells.ts": 1
 }

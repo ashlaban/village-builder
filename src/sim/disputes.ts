@@ -15,7 +15,7 @@ const speaker = (st: State, by) =>
 // a pawn's or household's has the voices of vid, each weighted by its tie to the speaker (the speaker's own voice counts in full).
 function support(st: State, claims, vid: number) {
   const env = st.cenv,
-    voiced = (sid) =>
+    voiced = (sid: number) =>
       membersOf(st, sid)
         .map((p) => [p, voiceOf(st, p, env.settlements[sid]) * p.standing])
         .filter(([, v]) => v > 0);

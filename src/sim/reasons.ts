@@ -26,9 +26,9 @@ const REASONS = Object.freeze({ closing: 3, village: Object.freeze(['meeting', '
 const BY = Object.freeze(['day', 'call', 'duty', 'lent', 'owed', 'village', 'player', 'self', 'none']);
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const ord = (i) => ORD[i] || `${i + 1}th`,
+const ord = (i: number) => ORD[i] || `${i + 1}th`,
   num = (n) => NUM[n] || String(n),
-  days = (n) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
+  days = (n: number) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
 const planOf = (st: State, hid: number) =>
   hid === null || hid === undefined ? null : st.plans.households.get(hid) || null;
 // The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
@@ -81,7 +81,7 @@ function cause(st: State, j: Job, c: Cal) {
   return null;
 }
 // The job pawn id has in hand: its task, else the one it holds at the side (with the herds).
-const actOf = (a) => a.job || (a.mind ? a.mind[0] : null);
+const actOf = (a: Agent) => a.job || (a.mind ? a.mind[0] : null);
 const farmName = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].name : 'another farm';
@@ -103,7 +103,7 @@ function reasonWith(st: State, id: number) {
 }
 // The words of a task's step at risk or taken back (VB-1755; design.md section 7, A step at risk, and the take-back): the card says so.
 function stepWords(st: State, id: number, x) {
-  const whose = (q) => (q === id ? 'its own' : `${fullName(st.pawns[q])}'s`);
+  const whose = (q: number) => (q === id ? 'its own' : `${fullName(st.pawns[q])}'s`);
   if (x.tookBack)
     return x.tookBack.why
       ? `taken back from ${whose(x.tookBack.from)} plan by the household's day: its holder ${x.tookBack.why}`
@@ -215,7 +215,7 @@ function noWork(st: State, id: number, p: Pawn, a: Agent, c: Cal) {
 function reasonLine(st: State, id: number) {
   const r = reasonWith(st, id);
   if (!r) return null;
-  const name = (h, low?) => (h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`),
+  const name = (h: number, low?: boolean) => (h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`),
     at = !r.place ? '' : r.place.of === 1 ? ', its one task' : `, ${ord(r.place.at)} of ${num(r.place.of)}`;
   const who = {
     day: () => `${name(r.head)} day${at}`,

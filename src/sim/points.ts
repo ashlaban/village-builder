@@ -24,15 +24,15 @@ const SEASON = SEASON_DAYS * DAY,
 // The hours of the day's two allotments (sim/jobs refreshJobs, sim/day allot): the morning's, an hour before work, and the afternoon's.
 const ALLOTS = [WORK[0] - 1, MATCH.day.afternoon];
 // The game hour of the next year's meetings after t: the agenda closes as they begin (sim/meetings MEETING).
-function meetingAfter(t) {
+function meetingAfter(t: number) {
   const m = Math.floor(t / YEAR) * YEAR + (MEETING.season * SEASON_DAYS + MEETING.sday) * DAY + MEETING.hour;
   return m > t ? m : m + YEAR;
 }
 // When an offer due at hour `due` is answered by the judgement of those who have not: at the turn of the day it is due by (sim/offers
 // dueOffers, the calendar's daily row), or earlier where its basis concludes it out of its time (the moving round's).
-const dueAt = (due) => Math.ceil(due / DAY) * DAY;
+const dueAt = (due: number) => Math.ceil(due / DAY) * DAY;
 // The next allotment after t, and which.
-function allotAfter(t) {
+function allotAfter(t: number) {
   const day = Math.floor(t / DAY);
   for (let d = day; ; d++)
     for (let i = 0; i < ALLOTS.length; i++) if (d * DAY + ALLOTS[i] > t) return { at: d * DAY + ALLOTS[i], which: i };
@@ -187,7 +187,7 @@ function decisions(st: State, id: number) {
     const body = { kind: 'pawn', id };
     out.push({ point: 'ahead', body, deadline: plan.nextReview });
     // the review at which the default author would answer: the first review hour past the step's by (VB-1892)
-    const riskAnswer = (by) => (by + 1) * DAY + WORK[0] - 1;
+    const riskAnswer = (by: number) => (by + 1) * DAY + WORK[0] - 1;
     for (const s of pp.steps)
       if (s.state === 'at-risk')
         out.push({ point: 'risk', step: s.id, short: s.risk.short, by: s.by, deadline: riskAnswer(s.by) });

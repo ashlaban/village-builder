@@ -44,12 +44,12 @@ const trail = (w: World, i: number) =>
 // mesh of triangles there. So of three worn tiles that all touch, the weakest link is not drawn: strength is the lower stage of the two
 // tiles, and a fixed number by pair settles ties. The rule looks no further than a tile's own neighbours, so a tile that changes
 // stage changes only the trails of the tiles within two steps of it (the page repaints that far).
-const pairHash = (i: number, j) => {
+const pairHash = (i: number, j: number) => {
   const a = Math.min(i, j),
     b = Math.max(i, j);
   return (Math.imul(a ^ 0x9e3779b9, 2654435761) ^ Math.imul(b, 40503)) >>> 0;
 };
-const stronger = (w: World, a, b, c, d: number) => {
+const stronger = (w: World, a: number, b: number, c: number, d: number) => {
   // is the link a-b stronger than c-d?
   const s = Math.min(w.worn[a], w.worn[b]),
     t = Math.min(w.worn[c], w.worn[d]);
@@ -58,7 +58,7 @@ const stronger = (w: World, a, b, c, d: number) => {
 // Where a whole patch is worn (a village's middle, where everyone walks every way), a trail to every worn neighbour is a net, not a
 // road. A way runs where the most feet go: tile i keeps to its LOOK.ways most worn trail neighbours, by their count of crossings (a
 // fixed number by pair settles ties), and two tiles are tied when either keeps to the other, so a side way still joins the main one.
-function keeps(w: World, i: number, j) {
+function keeps(w: World, i: number, j: number) {
   let above = 0;
   for (let k = 0; k < 6; k++) {
     const m = w.nb[i * 6 + k];
@@ -68,7 +68,7 @@ function keeps(w: World, i: number, j) {
   return above < LOOK.ways;
 }
 // Trail tiles i and its neighbour j in direction k are joined unless a tile touching both has stronger links to each.
-function joined(w: World, i: number, j, k) {
+function joined(w: World, i: number, j: number, k: number) {
   if (!keeps(w, i, j) && !keeps(w, j, i)) return false;
   for (const d of [1, 5]) {
     const m = w.nb[i * 6 + ((k + d) % 6)];
@@ -79,7 +79,7 @@ function joined(w: World, i: number, j, k) {
 // That leaves rings of four (two rows of worn tiles side by side draw as a ladder): of four joined trail tiles in a ring, the weakest
 // side is not drawn either. i and j are linked when they are joined and their link is the weakest side of no such ring. The four
 // rings with i-j as a side have their other side one step away in direction k + 1, k + 2, k + 4 or k + 5.
-function linked(w: World, i: number, j, k) {
+function linked(w: World, i: number, j: number, k: number) {
   if (!joined(w, i, j, k)) return false;
   for (const d of [1, 2, 4, 5]) {
     const q = (k + d) % 6,
@@ -93,7 +93,7 @@ function linked(w: World, i: number, j, k) {
 // A house's door (VB-402): the one worn tile beside it that its way runs to, the most worn of them (a fixed number by pair settles
 // ties), or the green if the house stands on one; -1 where nothing beside it is worn. A way ends at a house, and never goes on
 // through it: the house draws no trail of its own.
-function door(w: World, h) {
+function door(w: World, h: number) {
   let best = -1,
     bs = -1;
   for (let k = 0; k < 6; k++) {
@@ -114,7 +114,7 @@ const DOOR = 0.7;
 // The ways onto a green (Kim, VB-402): of its six sides at most three bring a way, never two side by side, so the green keeps open
 // ground between its ways. The sides' trail tiles are taken most worn first, by their count of crossings (the lower side settles
 // ties), each unless a side beside it is taken. The directions (0..5) taken, from the green g.
-function greenWays(w: World, g) {
+function greenWays(w: World, g: number) {
   const sides = [];
   for (let k = 0; k < 6; k++) if (trail(w, w.nb[g * 6 + k])) sides.push(k);
   sides.sort((a, b) => w.wear[w.nb[g * 6 + b]] - w.wear[w.nb[g * 6 + a]] || a - b);
@@ -197,7 +197,7 @@ function segments(w: World, i: number) {
   const s = w.worn[i],
     [bx, by] = green ? [w.hx[i] + 0.3 * w.R, w.hy[i] + 0.34 * w.R] : bend(w, i),
     ends = [];
-  const end = (x: number, y: number, wd, st: number) => {
+  const end = (x: number, y: number, wd: number, st: number) => {
     const l = Math.hypot(x - bx, y - by) || 1;
     ends.push([x, y, wd, st, (x - bx) / l, (y - by) / l]);
   };
@@ -381,7 +381,7 @@ function drawOver(w: World, lv, cx, cy, l, make, look = null) {
   return canvas;
 }
 // Squared distance from (x, y) to the segment (ax, ay)-(bx, by).
-function dist2(x: number, y: number, ax, ay, bx, by) {
+function dist2(x: number, y: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax,
     dy = by - ay,
     l2 = dx * dx + dy * dy,

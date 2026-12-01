@@ -1,4 +1,5 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
+import type { JobKind } from './kinds.ts';
 import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -63,7 +64,7 @@ function springOf(st: State, hh: Household, f: Farmstead) {
 }
 // The tile whose tree a boiling at spring s burns: the spring's, else the first neighbour's (in the grid's order) with trees standing
 // that the household may cut on; -1 with none (the spring is not boiled at until the wood grows back).
-function fuelTile(st: State, hh: Household, f: Farmstead, s) {
+function fuelTile(st: State, hh: Household, f: Farmstead, s: number) {
   const w = st.w;
   if (w.trees[s] > 0) return s;
   for (let k = 0; k < 6; k++) {
@@ -82,7 +83,7 @@ Targets.made({
   unit: 'measure',
   whole: false,
   need: (st: State, hh: Household) => (hh.herds.length ? SALT.stock : 0),
-  most: (st: State, hh: Household, f: Farmstead, spare) =>
+  most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     !hh.saltAt || !f || hh.saltAt.house !== f.house || hh.saltAt.tile >= 0
       ? Math.floor(spare / SALT.hours) * SALT.yield
       : 0,
@@ -114,7 +115,7 @@ Rules.contribute({
   value: Targets.lackWorth('salt', held),
 });
 // The job kind (sim/kinds registers it; its fields are described there): a boiling at the spring, its salt carried home in a basket.
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   boilsalt: {
     verb: 'Boiling salt',
     go: 'Going to the salt spring',

@@ -426,8 +426,8 @@ function calls(view, p: Pawn, out) {
     v = villageOf(view, p),
     near = view.villages
       .map((u) => [u.id, u.id === v ? 0 : hoursBetween(view, v, u.id)])
-      .filter((x) => x[1] <= REACH)
-      .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      .filter((x: number[]) => x[1] <= REACH)
+      .sort((a: number[], b: number[]) => a[1] - b[1] || a[0] - b[0]);
   let n = 0;
   for (const [u] of near)
     for (const k of view.liveHouseholds) {
@@ -451,7 +451,7 @@ function calls(view, p: Pawn, out) {
 // farm}), home (a
 // household id), farm (its farm's name), terms ({dowry, gift} in rations of customary worth, or null). The player answers with Sim.answer.
 function offers(st: State, view, id: number, out) {
-  const who = (i) => ({
+  const who = (i: string | number) => ({
     id: i,
     name: fullName(view.pawns[i]),
     age: Math.floor((view.t - view.pawns[i].born) / YEAR),
@@ -498,7 +498,7 @@ function offers(st: State, view, id: number, out) {
 
 // What pawn `id` may do here (and at tile `near`, if given): its work, its own acts, a cause, and the round's acts; nothing for marriage
 // (Decided, 8 Nov). Read-only: it writes nothing and draws no random number. `view` is actorView's; every read of the world goes through it.
-function forPawn(st: State, view, id: number, near = null) {
+function forPawn(st: State, view: State, id: number, near = null) {
   const p = view.pawns[id],
     out = [];
   if (!p || p.died !== null || !view.agents[id]) return out;
@@ -568,7 +568,7 @@ const KIN_WORDS = {
 const sexed = (st: State, id: number, pair) => pair[st.pawns[id].sex === 'f' ? 1 : 0];
 // The blood kin of pawn id within civil degree `reach`, living or dead: Map of pawn id -> {deg, word}. Up to its ancestors and down from
 // each of them, so the walk is bounded by the family, not by the island.
-function bloodKin(st: State, id: number, reach) {
+function bloodKin(st: State, id: number, reach: number) {
   const out = new Map(),
     ups = new Map([[id, 0]]);
   for (let g = 1, gen = [id]; g <= reach && gen.length; g++) {
@@ -581,7 +581,7 @@ function bloodKin(st: State, id: number, reach) {
         }
     gen = next;
   }
-  const note = (q, up, down) => {
+  const note = (q: number, up, down) => {
     if (q === id) return false;
     const was = out.get(q);
     if (was && was.deg <= up + down) return false;

@@ -98,7 +98,7 @@ function byVillage(st: State, v: Village, ids) {
     const sp = spouseOf(st, id);
     return sp !== null && st.pawns[sp].alive ? 0 : 1;
   };
-  live.sort((a, b) => couple(a) - couple(b) || st.pawns[a].born - st.pawns[b].born || a - b);
+  live.sort((a: number, b: number) => couple(a) - couple(b) || st.pawns[a].born - st.pawns[b].born || a - b);
   return live.length ? live[0] : null;
 }
 // A household's plot for its heir (VB-255) goes to the heir it was cleared for while that pawn is alive and still without a farm; else

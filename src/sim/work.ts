@@ -1,5 +1,5 @@
 // @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
-import type { Household, State, Pawn, Agent } from '../types.ts';
+import type { Household, State, Pawn, Agent, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_rules from './rules.ts';
 import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.ts';
@@ -31,7 +31,7 @@ const { workTick } = Progress;
 const ownerKey = (o) => `${o.type}:${o.id}`;
 const attentionOf = (j) => (KINDS[j.kind].mind ? 'mind' : 'full'); // a charge minded (sim/attention), else a task in hand
 // The held task a is within reach of from tile `at`, or beyond it (a background task only).
-const inReach = (st: State, j, at) => at >= 0 && hexSteps(st.w, at, j.site) <= KINDS[j.kind].reach;
+const inReach = (st: State, j: Job, at: number) => at >= 0 && hexSteps(st.w, at, j.site) <= KINDS[j.kind].reach;
 // Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
 const rateOf = (st: State, p: Pawn) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
@@ -87,7 +87,7 @@ function minding(st: State, b, j) {
 // The hours of work j's hands do together in a game hour now: rateOf, the tools' condition (VB-701), the ox team and the cart's part
 // in carting (a hand at carting takes a free cart as it is reckoned, as it did each step); a background task's kind rate for each
 // holder minding it. `take` false reads only.
-function manning(st: State, j, take = false) {
+function manning(st: State, j: Job, take = false) {
   const K = KINDS[j.kind];
   let rate = 0;
   if (attentionOf(j) === 'mind') {
@@ -151,7 +151,7 @@ function settle(st: State, j, t = workTick(st)) {
 //   pawn has worked today at full attention on tasks of its own household or village (a day owed or lent is booked by sim/days and
 //   sim/hands), against which its levy left today is reckoned (sim/levies); begun afresh with the day's first hour worked. Written only
 //   here, as a task's work is reckoned (settle): an addition a hand. VB-1761's booking of the hours takes it over.
-function countToday(st: State, id: number, dt: number, t) {
+function countToday(st: State, id: number, dt: number, t: number) {
   const day = Math.floor(t / TICKS / DAY);
   let w = st.workToday;
   if (!w || w.day !== day) w = st.workToday = { day, by: {} };
@@ -167,7 +167,7 @@ const workedToday = (st: State, id: number, day: number) => {
 //   when that season was not the one before); absent until its first hour of work. Counted as a task's work is reckoned (settle), so it
 //   costs an addition a hand; read by sim/aims (idleShare) at a head's review. Written only here.
 // @notstock household.workHours: ledgers and statistics of what moved (sim/stores, sim/hunger)
-function countWork(st: State, id: number, dt: number, t) {
+function countWork(st: State, id: number, dt: number, t: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || p.retired || p.age < HANDS[0] || p.age >= HANDS[1]) return;
@@ -187,7 +187,7 @@ const teamKind = (j) => j.owner && j.owner.type === 'household' && HERD.team.kin
 // reckoned again too, as the team goes to its earliest task with hands (withOxen); but not one whose end falls due at this step
 // (unsettled): its work is finished as reckoned, and reckoning it again now queued its end a step on, past its hours (VB-1760).
 const unsettled = (st: State, q) => q.due !== null && q.due !== undefined && q.due <= st.tick;
-function rerate(st: State, j, others = true) {
+function rerate(st: State, j: Job, others = true) {
   if (j.at === undefined || j.at === null) settle(st, j);
   j.rate = manning(st, j, true);
   queue(st, j);
@@ -217,7 +217,7 @@ function unqueue(st: State, j) {
   Due.remove(q, j, j.due, j.id, jobDue, jobId);
 }
 // The task is taken down (sim/agents dropJob): its end is out of the queue.
-function dequeue(st: State, j) {
+function dequeue(st: State, j: Job) {
   unqueue(st, j);
   j.due = null;
 }
@@ -241,7 +241,7 @@ function reckonAll(st: State) {
   }
 }
 // The job's hours done now, worked out from its last reckoning with no stepping.
-const doneOf = (st: State, j) => Progress.doneOf(st, j, hoursOfJob(j));
+const doneOf = (st: State, j: Job) => Progress.doneOf(st, j, hoursOfJob(j));
 // The tasks whose end is due at this step (sim/agents stepAgents, as its legs begin to be taken): each is reckoned, finished, and
 // ended by its first hand at work, end(st, a), a background task by its first holder, sideEnd(st, j, a) (what the end means is
 // sim/agents'); one with no hand at work, or no holder, is taken out of the queue.

@@ -38,7 +38,7 @@ VB.counter(
 );
 // The gathering ground of a house: the nearest forest or heath tile within FORAGE.reach walking steps with at least FORAGE.least left
 // (ties by the search's order), or -1.
-function ground(st: State, house) {
+function ground(st: State, house: number) {
   const w = st.w,
     tiles = reachTiles(w, house, FORAGE.reach);
   for (let n = 0; n < tiles.length; n++) {

@@ -1,5 +1,6 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
 import type { State, World, Household, Job, Village } from '../types.ts';
+import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { B, wooded } from '../world/biomes.ts';
@@ -151,7 +152,7 @@ function findSite(st: State, v: Village, water = true) {
   for (const u of st.villages)
     for (const p of [...(u.plots || []), ...livePlots(st, u)])
       for (const tr of tilesOf(p)) if (tr.kind === 'field') fields.add(tr.tile);
-  const near = (t) => {
+  const near = (t: number) => {
     if (w.region[t] === vreg) return true;
     for (let k = 0; k < 6; k++) {
       const n = w.nb[t * 6 + k];
@@ -166,7 +167,7 @@ function findSite(st: State, v: Village, water = true) {
     if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.SNOW || !near(t)) continue;
     cand.push([t, d]);
   }
-  const fieldOk = (t) => farmable(w, t) && !wooded(w, t) && !built.has(t);
+  const fieldOk = (t: number) => farmable(w, t) && !wooded(w, t) && !built.has(t);
   const fieldCandidates = cand.filter(([t]) => fieldOk(t)).map(([t]) => t);
   const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
   let best = null,
@@ -233,7 +234,7 @@ function splitSite(st: State, v: Village, fields) {
 }
 // A plot begun in village v for pawn `intended`: the village's, or (by, a household id) that household's project for its heir (VB-255).
 // A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`.
-function startPlot(st: State, v: Village, intended, by = null, site = findSite(st, v)) {
+function startPlot(st: State, v: Village, intended: number, by = null, site = findSite(st, v)) {
   if (!site) return false;
   const w = st.w,
     // the house alone: a new plot places no field (Kim, 27 Nov); its household makes its fields as any head does (sim/fieldplans)
@@ -449,7 +450,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
 }
 // Asked once for the island, not per village: the open step of each tile of every active plot, then each building plot's cottage stage,
 // owned by the plot's village (sim/expansion).
-function plotWork(st: State, holder, at, c: Cal, post) {
+function plotWork(st: State, holder, at, c: Cal, post: Post) {
   for (const [key, kind, site, extra] of plotJobs(st)) post(key, site, extra, kind, extra.plot.holder);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).

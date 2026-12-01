@@ -128,7 +128,7 @@ VB.counter(
 );
 // p's tie to b is stored as w. A new tie at the cap takes the place of the weakest not to kin (the earlier on a tie in weight), unless it is
 // weaker still and not to kin either; then it is not kept.
-function put(st: State, p: Pawn, b, w) {
+function put(st: State, p: Pawn, b: number, w: number) {
   if (p.ties.size >= TIES.cap && !p.ties.has(b)) {
     const kin = kinNear(st, p.id),
       isKin = kin.includes(b);
@@ -146,11 +146,11 @@ function put(st: State, p: Pawn, b, w) {
   }
   p.ties.set(b, w);
 }
-function addTie(st: State, a, b, v) {
+function addTie(st: State, a: number, b: number, v: number) {
   const p = st.pawns[a];
   put(st, p, b, (p.ties.get(b) || 0) + v / scaleOf(st, p));
 } // a's tie to b grows by v
-function raiseTie(st: State, a, b, v) {
+function raiseTie(st: State, a, b, v: number) {
   const p = st.pawns[a],
     w = v / scaleOf(st, p);
   if ((p.ties.get(b) || 0) < w) put(st, p, b, w);
@@ -167,7 +167,7 @@ function dropTies(st: State, id: number) {
 function renormalise(st: State, p: Pawn) {
   const f = scaleOf(st, p),
     kin = kinNear(st, p.id),
-    gone = (j, v) => !st.pawns[j].alive || (v < TIES.forget && !kin.includes(j));
+    gone = (j: number, v: number) => !st.pawns[j].alive || (v < TIES.forget && !kin.includes(j));
   VB.count.walkTies += p.ties.size;
   for (const [j, w] of p.ties) {
     const v = w * f;
@@ -207,7 +207,7 @@ function dailyTies(st: State, grow, touch) {
   }
 }
 // a's tie to its near kin b is raised to the floor and a season's fading: so it stays at the floor or above until a's next turn
-function floorKin(st: State, a, b) {
+function floorKin(st: State, a: number, b: number) {
   raiseTie(st, a, b, TIES.kin * Math.pow(2, SEASON_DAYS / YEAR_DAYS));
 }
 function countHomeHours(p: Pawn) {

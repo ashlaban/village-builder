@@ -50,6 +50,6 @@ const ENDLESS = 65535;
 const FIND = { reach: 2 };
 
 // The key of a tile's bedrock in ROCKS ('granite'), or null where it has none or the world was made without the ground layers.
-const rockKey = (w: World, t) => (w.rock && w.rock[t] ? ROCKS[w.rock[t]].key : null);
+const rockKey = (w: World, t: number) => (w.rock && w.rock[t] ? ROCKS[w.rock[t]].key : null);
 
 export { ROCK, ROCKS, DEPOSIT, DEPOSITS, ENDLESS, FIND, rockKey };

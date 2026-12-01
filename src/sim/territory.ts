@@ -1,5 +1,5 @@
 // @sys sim/territory [material]: the village's outland (utmark), claimed by need at the meetings and its own a year and a day later; borders settled by
-import type { State, World } from '../types.ts';
+import type { State, Village, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { customOf } from './customs.ts';
@@ -23,17 +23,18 @@ M_sim_eventkinds.eventKinds('sim/territory', {
 // st.used, or a green); the outland, village land not in use, held in common (its pasture, wood and land to take in); and wilderness, held by
 // nobody. A village claims outland by need at its autumn meeting (landMeeting); a claim unopposed until the next meeting becomes its own.
 // A tile a village may cut firewood on: forest, or open land the forest has grown into at half cover or more (VB-091, sim/spread's thick).
-const woodland = (w: World, t) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
+const woodland = (w: World, t: number) => wooded(w, t) || (w.treesMax[t] > 0 && w.trees[t] >= 0.5 * w.treesMax[t]);
 // Land a village may hold as outland: not water, snow or a river's course.
 const holdable = (w: World, t) => !w.water[t] && !w.river[t] && w.biome[t] !== B.SNOW;
-const occupied = (st: State, v) =>
+const occupied = (st, v: Village) =>
   v.farmsteads.reduce((n, id) => n + (st.farmsteads[id].household !== null ? 1 : 0), 0);
-const VILLAGE = (id) => ({ type: 'village', id });
+const VILLAGE = (id: number) => ({ type: 'village', id });
 // Tile t is outland of village vid: its land, not in use and not its green.
-const isOutland = (st: State, t, vid) => st.owner[t] === -vid - 1 && !st.used.has(t) && st.villages[vid].center !== t;
+const isOutland = (st: State, t, vid: number) =>
+  st.owner[t] === -vid - 1 && !st.used.has(t) && st.villages[vid].center !== t;
 // Whether a household or plot of village vid may take tile t in: wilderness that nobody else claims, or vid's own outland that no household
 // has staked; never another village's land or claims (Decided, 1 Nov). vid null: a new village's site, wilderness only.
-function freeFor(st: State, t, vid) {
+function freeFor(st: State, t: number, vid: number | null) {
   const n = st.owner[t];
   if (n !== 0 && (vid === null || !isOutland(st, t, vid))) return false;
   const list = st.claims.get(t);
@@ -82,7 +83,7 @@ function claimOutland(st: State) {
     const n = st.owner[t];
     return n < 0 && isOutland(st, t, -n - 1) ? -n - 1 : -1;
   };
-  const perFarm = (vid) => {
+  const perFarm = (vid: number) => {
     const n = occupied(st, st.villages[vid]);
     return n ? held[vid] / n : Infinity;
   };
@@ -108,7 +109,7 @@ function claimOutland(st: State) {
   }
   let made = 0,
     more = true;
-  const mine = (t, vid) => CL.claimsOn(st, t).some((c) => c.by.type === 'village' && c.by.id === vid);
+  const mine = (t: number, vid: number) => CL.claimsOn(st, t).some((c) => c.by.type === 'village' && c.by.id === vid);
   while (more) {
     more = false;
     for (const q of queues) {
@@ -150,7 +151,7 @@ function borderRule(st: State, vids) {
   const rules = new Set(vids.map((v) => practice(st, v).dispute));
   if (rules.size === 1) return [...rules][0];
   const env = st.cenv,
-    cults = new Set(vids.map((v) => env.settlements[v].culture));
+    cults = new Set(vids.map((v: string | number) => env.settlements[v].culture));
   if (cults.size > 1) return 'first';
   return customOf(st, 'dispute', [...cults][0]);
 }
@@ -191,7 +192,7 @@ function afterBorders(st: State, out) {
     const [a, b] = k.split(',').map(Number),
       A = st.villages[a].name,
       Bn = st.villages[b].name,
-      tiles = (n) => `${n} tile${n > 1 ? 's' : ''}`;
+      tiles = (n: number) => `${n} tile${n > 1 ? 's' : ''}`;
     const what = o.took
       ? `${A} takes ${tiles(o.took)} of ${Bn}'s outland${o.n > o.took ? ` and keeps ${o.n - o.took} more` : ''}`
       : `${A} keeps ${tiles(o.n)}`;
@@ -355,14 +356,14 @@ function settleOutland(st: State, now = false) {
 // never daily. One bounded search (the tiles within WOOD.reach) a call, and a second (within WOOD.far) when the first finds too few.
 // Empty when no forest lies within WOOD.far.
 const woodSize = (st: State, v) => Math.min(WOOD.cap, Math.max(WOOD.least, WOOD.perHousehold * occupied(st, v)));
-function reckonWood(st: State, v) {
+function reckonWood(st: State, v: Village) {
   const w = st.w,
     size = woodSize(st, v),
     others = new Set(),
-    near = (a, b) => a[1] - b[1] || a[0] - b[0];
+    near = (a: number[], b: number[]) => a[1] - b[1] || a[0] - b[0];
   for (const u of st.villages) if (u !== v && u.wood) for (const t of u.wood) others.add(t);
   // the wooded tiles v may cut, more than `from` and at most `reach` steps away: its own land's first, then free forest, nearest first
-  const search = (from, reach) => {
+  const search = (from: number, reach: number) => {
     const own = [],
       free = [];
     for (const [t, d] of bfs(w, v.center, reach, walkable(w)).dist) {
@@ -380,7 +381,7 @@ function reckonWood(st: State, v) {
   return wood;
 }
 // Tile t was cut bare, or built on: each village whose wood held it reckons its wood again.
-function woodTaken(st: State, t) {
+function woodTaken(st: State, t: number) {
   for (const v of st.villages) if (v.wood && v.wood.includes(t)) reckonWood(st, v);
 }
 // Why village v may not cut on tile t, or null (VB-1653: a tile the player chooses to fell on): the tiles reckonWood may give its wood,
@@ -400,7 +401,7 @@ function woodWhy(st: State, v, t) {
   return null;
 }
 // The village whose wood holds tile t, or null (for the tile panel).
-const woodOf = (st: State, t) => st.villages.find((v) => v.wood && v.wood.includes(t)) || null;
+const woodOf = (st: State, t: number) => st.villages.find((v) => v.wood && v.wood.includes(t)) || null;
 // ---- the meeting, and the start ----
 // At each autumn meeting, after the customs: last year's claims are settled, then new ones made, and each village reckons its wood; one
 // with households and no forest in reach has none, and the log says so: its houses are cold (VB-327).
@@ -418,7 +419,7 @@ function landMeeting(st: State) {
 }
 // A scenario's villages: those that have stood a while (populous, heirs) hold their outland already; newcomers (the founders) claim theirs
 // on arrival, and it is theirs at the first meeting.
-function seedOutland(st: State, settled) {
+function seedOutland(st: State, settled: boolean) {
   claimOutland(st);
   if (settled) settleOutland(st, true);
   for (const v of st.villages) reckonWood(st, v);

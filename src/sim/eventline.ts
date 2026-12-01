@@ -9,7 +9,7 @@ import { CAUSES, COLD } from './deaths.ts';
 const told = (e) => typeof e === 'object' && !e.self;
 // A pawn's line: itself, its forebears and its descendants, this many generations up and down.
 const GENERATIONS = 4;
-const inLine = (st: State, a, b) =>
+const inLine = (st: State, a: number, b: number) =>
   a === b || ancestorsOf(st, [a], GENERATIONS).has(b) || ancestorsOf(st, [b], GENERATIONS).has(a);
 // Does a birth, marriage or death concern pawn `about`: it happened in its household, or to someone of its line.
 function concerns(st: State, ev, about) {

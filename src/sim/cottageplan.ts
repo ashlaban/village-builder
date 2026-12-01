@@ -18,7 +18,7 @@ const timberNeed = (i: number) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber 
 const waitsForTimber = (site, i: number) => COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i)) > 0;
 // A cottage's stages at `house` as steps of a plan (a plot's after its clearing; a site's, sim/sites): each its hours
 // and its `done`, the walls the `wood` brought to the site (VB-328).
-const cottageSteps = (house) =>
+const cottageSteps = (house: number) =>
   COTTAGE.map((kind) => ({
     kind,
     place: house,
@@ -49,7 +49,7 @@ function finishCottageStage(st: State, plan) {
 }
 // ---- a farm's own cottage under way, its site (sim/sites farmSite, VB-1937), read where sim/sites is above the reader ----
 // The site of farm fid's own cottage, or null: st.sites, a few under way.
-const homeSite = (st: State, fid) =>
+const homeSite = (st: State, fid: number) =>
   st.sites && st.sites.length ? st.sites.find((s) => s.farm === fid) || null : null;
 // A site's walls stage, where its wood lies (VB-328).
 const siteWalls = (s) => s.plot.steps[COTTAGE.indexOf('walls')];

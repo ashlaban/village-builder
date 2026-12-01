@@ -32,7 +32,7 @@ function known(st: State, tile: number) {
   return false;
 }
 // A pawn has finished `hours` of work on `tile`: with a hidden vein within reach that its village does not know, it may come on it.
-function worked(st: State, pawnId, tile: number, hours) {
+function worked(st: State, pawnId: number, tile: number, hours: number) {
   const w = st.w,
     vein = tile >= 0 && w.veinNear ? w.veinNear[tile] : 0;
   if (!vein) return;

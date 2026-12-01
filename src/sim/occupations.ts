@@ -61,7 +61,7 @@ const occupationName = (st: State, p: Pawn) => {
   return o ? OCC.names[o] : '';
 };
 // Hours of work at full attention (sim/work, as a task is reckoned), at a craft or at none.
-function worked(st: State, id: number, hours, craft) {
+function worked(st: State, id: number, hours: number, craft) {
   if (!(hours > 0)) return;
   const p = st.pawns[id],
     now = yearOf(st),

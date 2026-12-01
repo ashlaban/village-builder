@@ -34,7 +34,7 @@ function remove(st: State, plan) {
 // Whether household id's plan of `what` with `steps` would open a step of a kind another of its plans posted by sim/projects'
 // landProject (not a plot's nor a cottage's) has: then it is marked `side` and its jobs are keyed apart by its id (VB-1651, VB-1668).
 // A household with one such plan at a time, or plans of kinds of their own, keeps its keys. A few plans of a few steps.
-const posted = (what) => what !== 'plot' && what !== 'cottage';
+const posted = (what: string) => what !== 'plot' && what !== 'cottage';
 function besideKind(st: State, id: number, what, steps) {
   if (!posted(what)) return false;
   for (const p of projectsOf(st, 'household', id))
@@ -146,7 +146,7 @@ function review(st: State, plan, told = false, text = null, at = null) {
 // Every plan of a holder that ends (a household dissolved), without a word: the end of its holder is told.
 // A household's plot for its heir is not dropped but passes to its village (the verb plotToVillage; VB-255), its tiles and work with it;
 // a farm's own cottage is its site's (sim/sites, VB-1937), kept with the farm for the household that comes.
-const dropAll = (st: State, type, id: number) => {
+const dropAll = (st: State, type: string, id: number) => {
   for (const plan of [...projectsOf(st, type, id)])
     if (plan.what === 'plot' && type === 'household')
       issue(st, {

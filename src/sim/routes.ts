@@ -55,8 +55,8 @@ function buffers(w) {
 function heap() {
   const k = [],
     n = [];
-  const less = (a, b) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
-  const swap = (a, b) => {
+  const less = (a: number, b: number) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
+  const swap = (a: number, b: number) => {
     [k[a], k[b]] = [k[b], k[a]];
     [n[a], n[b]] = [n[b], n[a]];
   };
@@ -68,7 +68,7 @@ function heap() {
       k.length = 0;
       n.length = 0;
     },
-    push(key, tile) {
+    push(key: number, tile: number) {
       let c = k.push(key) - 1;
       n.push(tile);
       while (c > 0) {
@@ -109,7 +109,7 @@ VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)
 // The two ends may be closed tiles (a pawn stands where it stands; a job's site is where it is); every tile between is passable.
 // `step` is a step's time: stepCost, the ground as it stands, or sim/walking's trailStep for the route a trail would take (VB-447: a
 // wooded tile at a path's cost; its least step is a path's, above minStep, so the bound holds).
-function findRoute(w: World, from, to, maxCost = ROUTE.reach, cls = 0, step = stepCost) {
+function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost) {
   if (from === to) return [from];
   VB.count.routeSearch++;
   let expanded = 0;
@@ -228,7 +228,7 @@ VB.counter(
 // path at a path's cost), by one bounded Dijkstra search as reachCosts's: a Map of tile to cost, `from` at 0, in the order settled. A
 // house is reached, never walked through. Reuses the world's scratch buffers and heap; the tiles it settles are counted in
 // VB.count.settleReach (one search a crowded village where someone leads, at its moving round: sim/settle).
-function trailReach(w: World, from, maxCost) {
+function trailReach(w: World, from: number, maxCost: number) {
   const S = buffers(w),
     { g, mark, shut } = S,
     run = ++S.run,
@@ -292,7 +292,7 @@ const kept = (st: State) => st.routeKept || (st.routeKept = { routes: new Map(),
 // The changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
 // so that a route is tested only against the tiles changed near it, and the test grows with the routes, not with the island's changes.
 const CELL = 16;
-const qOf = (cols, i: number) => {
+const qOf = (cols: number, i: number) => {
   const y = (i / cols) | 0;
   return (i % cols) - ((y - (y & 1)) >> 1);
 };
@@ -367,7 +367,7 @@ VB.counter(
 // The route under key k set aside at an emptying, taken into the cache if untouched since, or null. Its entry: [path, cost, epoch],
 // the epoch the emptying's number; the log holds the emptyings from epoch - log.length + 1 to epoch, and `today` the tiles changed
 // since the last (st.routeDirty, by cell).
-function takeKept(st: State, k) {
+function takeKept(st: State, k: number) {
   const K = st.routeKept,
     e = K && K.routes.get(k);
   if (!e) return null;
@@ -388,7 +388,7 @@ function searched(st: State, k, p) {
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
 // so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
 // the classes are kept apart at weight 0 too).
-function route(st: State, from, to, cls = 0) {
+function route(st: State, from: number, to: number, cls = 0) {
   const c = cls, // the standing crop weighs by load even at weight 0 (DISCOMFORT.crop)
     N = st.w.N,
     o = c * N * N,
@@ -417,7 +417,7 @@ function route(st: State, from, to, cls = 0) {
 // Whether a pawn can walk from tile `from` to `to` by land within ROUTE.reach (VB-436): asked before an act sends it there, so that it
 // never walks a fallback's straight line. A route found is kept in the cache, which the walk then reads; none found is not kept and not
 // counted as a fallback (st.routeFallbacks counts walks, not questions).
-function hasRoute(st: State, from, to) {
+function hasRoute(st: State, from: number, to: number) {
   if (from === to) return true;
   const N = st.w.N,
     p = st.pathCache.get(from * N + to);
@@ -437,7 +437,7 @@ function hasRoute(st: State, from, to) {
 }
 // Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
 // made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
-function canWalk(st: State, from, to) {
+function canWalk(st: State, from: number, to: number) {
   if (from === to) return true;
   const N = st.w.N,
     p = st.pathCache.get(from * N + to) || st.pathCache.get(to * N + from);
@@ -452,7 +452,7 @@ const refused = (st: State) => st.routeFallbacks++;
 // A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
 // the day. Dropping only the routes the tile could change took as long as the searches it saved (VB-236): the late fixtures change a
 // tile on nearly every day, and the cache refills with a tenth of the routes held.
-const costChanged = (st: State, tile) => {
+const costChanged = (st: State, tile: number) => {
   if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
   st.routeDirty.add(tile);
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)

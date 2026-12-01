@@ -1,5 +1,5 @@
 // @sys sim/enforcement [agency]: a loan defaulted ends somewhere (VB-315; design.md, Loans, obligations and cases: Pressing; Cases at the
-import type { Field, State, Household } from '../types.ts';
+import type { Field, State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce, IDX, OFF } from './customs.ts';
@@ -110,7 +110,7 @@ function keepWhy(st: State, actor, o) {
   return null;
 }
 // Why pawn `actor` may not choose for loan id now (press, extend), or null
-function choiceWhy(st: State, actor, id: number) {
+function choiceWhy(st: State, actor: number | null, id: number) {
   const o = isDebt(st, id) ? st.obligations[id] : null;
   if (!o || o.status !== 'defaulted') return `there is no loan ${id} defaulted`;
   if (agentFor(st, o.creditor) !== actor) return 'only the one who acts for the creditor chooses';
@@ -264,7 +264,7 @@ function lean(st: State, id: number, q) {
 }
 defineKind('case', {
   procedure: 'vote',
-  procedureOf: (st: State, body) => (inForce(st, 'judges', body) === 'alderman' ? 'agent' : 'vote'),
+  procedureOf: (st: State, body: number | null) => (inForce(st, 'judges', body) === 'alderman' ? 'agent' : 'vote'),
   // options: 0 not upheld (extended), 1 upheld; each voice one ballot
   evaluate: (st: State, q) => {
     const S = [0, 0];
@@ -278,7 +278,7 @@ defineKind('case', {
   fallback: () => 0, // no alderman to break the tie: extended
 });
 // The days of work a debt of n rations is worth: a day for each OUTER.worth (3) rations, the last part counted whole
-const daysFor = (n) => Math.ceil(n / OUTER.worth - 1e-9);
+const daysFor = (n: number) => Math.ceil(n / OUTER.worth - 1e-9);
 VB.counter('debtDaysOwed', 'Days of work owed for debts upheld at a hearing (sim/enforcement, VB-315)');
 // Upheld under labour: the debtor household owes days of work to the creditor within a year (an outer levy of source `debt`, asked by
 // the creditor's holder by season); also under land and labour then land where no field can be taken (Partial failure). The days laid,
@@ -392,7 +392,7 @@ function hear(st: State, s, people) {
       aside = inForce(st, 'ownCause', s.id) === 'aside',
       parties = new Set([o.debtor.id, o.creditor.kind === 'household' ? o.creditor.id : -1]),
       voices = people
-        .filter((p) => voiceOf(st, p, s) > 0 && !(aside && p.household !== null && parties.has(p.household)))
+        .filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household !== null && parties.has(p.household)))
         .map((p) => p.id);
     const upheld =
       ask(st, { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, creditor, debtor, voices }) === 1;
@@ -462,7 +462,7 @@ function hearKeep(st: State, s, people, o) {
   const creditor = o.creditor.id,
     debtor = hh.holder !== null && st.pawns[hh.holder].alive ? hh.holder : null,
     aside = inForce(st, 'ownCause', s.id) === 'aside',
-    voices = people.filter((p) => voiceOf(st, p, s) > 0 && !(aside && p.household === hh.id)).map((p) => p.id);
+    voices = people.filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household === hh.id)).map((p) => p.id);
   const q = { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, keep: true, creditor, debtor, voices },
     upheld = ask(st, q) === 1;
   VB.count.keepCasesHeard++;
@@ -585,7 +585,7 @@ on('debtUnworked', (st: State, d) => {
 });
 // ---- the rent's days (design.md: rent a quarter of the harvest and 2 days' labour; VB-184) ----
 // The days of the harvest of year y: summer's second half and autumn's first (the crops ripen from summer day 7, sim/crops), as days.
-const harvestDays = (y) => [y * YEAR_DAYS + SEASON_DAYS + 6, y * YEAR_DAYS + 2 * SEASON_DAYS + 5];
+const harvestDays = (y: number) => [y * YEAR_DAYS + SEASON_DAYS + 6, y * YEAR_DAYS + 2 * SEASON_DAYS + 5];
 VB.counter(
   'tenanciesWeighed',
   "Holdings under a title weighed at their owner's holder's planning day for the rent's days (sim/enforcement, VB-316)",
@@ -593,7 +593,7 @@ VB.counter(
 // At its planning day, the holder `by` of household hh lays on each household that is its tenant under a foreclosure the rent's
 // TENANCY.days days at this year's harvest, once a year (an outer levy of source `due`, named by the levier: design.md's terms), while
 // the harvest is still to come at the notice. A walk over the titles, tens at most.
-function rentDays(st: State, hh: Household, by) {
+function rentDays(st: State, hh: Household, by: number) {
   if (!st.titles || !st.titles.size) return;
   const D = Math.floor(st.t / DAY),
     y = Math.floor(D / YEAR_DAYS),

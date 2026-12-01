@@ -1,5 +1,5 @@
 // @sys sim/landyear [kernel]: the land year's phases: each stage of a field's year (sim/fields) is of one phase; a rule asks the phase
-import type { FieldStage } from '../types.ts';
+import type { Field, FieldStage } from '../types.ts';
 // The phases of a field's year:
 //   open      in stubble or hoed: the ground lies ready for its crop (hoed and sown in its window)
 //   standing  sown, growing or ripe: the crop stands in the ground (cattle and deer get into it; walkers keep off it: sim/passage)
@@ -20,9 +20,9 @@ const phaseOf = (stage) => PHASE[stage];
 // Whether field fd lies open (stubble or hoed), its crop standing (sown, growing, ripe), under crop (standing or in stooks: the crop not yet
 // in), or resting (fallow or scrub).
 const isOpen = (fd) => PHASE[fd.stage] === 'open';
-const isStanding = (fd) => PHASE[fd.stage] === 'standing';
-const underCrop = (fd) => PHASE[fd.stage] === 'standing' || PHASE[fd.stage] === 'stooks';
-const isResting = (fd) => PHASE[fd.stage] === 'resting';
+const isStanding = (fd: Field) => PHASE[fd.stage] === 'standing';
+const underCrop = (fd: Field) => PHASE[fd.stage] === 'standing' || PHASE[fd.stage] === 'stooks';
+const isResting = (fd: Field) => PHASE[fd.stage] === 'resting';
 // The land tasks on a field: the stages each is done at (sim/kinds asks a field kind only there, ASK.fieldAt; its rule reads it again)
 // and the stage it leaves the field in (sim/fields hoed, sown, reaped, reclaimed; carried in: sim/fields cropEnds). Carrying in at the
 // stubble: a load of its sheaves left lying beside it (VB-1815).

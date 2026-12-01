@@ -23,7 +23,7 @@ const PASSAGE = { hayLost: 0 };
 const shutOf = (st: State) => st.w.shut || (st.w.shut = new Uint8Array(st.w.N));
 // Whether a meadow of village v is closed in its grass today: the custom is `ways`, and it is not winter (a meadow never mown opens
 // with the snow).
-const meadowsShut = (st: State, v, c: Cal) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
+const meadowsShut = (st: State, v: number, c: Cal) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
 // Tile t should be marked standing (want) or not: a change of mark is a change of the route search's cost (sim/routes costChanged).
 function mark(st: State, s, t, want) {
   const cur = s[t];

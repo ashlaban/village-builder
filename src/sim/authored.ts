@@ -66,7 +66,7 @@ function ownHours(st: State, hh: Household, id: number, H = Estimate.headOf(st, 
   return Math.max(0, SPAN - Math.max(0, reserveOf(st, hh, H) - others) / Math.max(1, own) - routine);
 }
 // The hours a pawn with `per` own hours a day has from now to the end of day `by`.
-function until(st: State, by, per) {
+function until(st: State, by: number, per: number) {
   const h = st.t % DAY,
     rest = Math.min(1, Math.max(0, (WORK[1] - h) / SPAN));
   return Math.max(0, (by - today(st) + rest) * per);
@@ -225,7 +225,7 @@ function takeBack(st: State, hh: Household, id: number, s, g, H, c, why?: string
 // once): its open steps are taken back now, by the default author, with the card's reason `why`, unless kept (at an illness or leave:
 // it stays, at risk, with the reason). With no other hand in the household's day it keeps them; at a death `dead`, a step kept or
 // with no hand is dropped with the plan (sim/steps).
-function giveBack(st: State, id: number, why: string, dead) {
+function giveBack(st: State, id: number, why: string, dead: boolean) {
   const p = st.pawns[id],
     hh = p && p.household != null ? st.households[p.household] : null;
   if (!hh || hh.dissolved || !Steps.plannersIn(st, hh.id).includes(id)) return;

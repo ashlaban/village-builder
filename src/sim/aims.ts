@@ -259,7 +259,7 @@ const DONE = {
   barn: 'a new barn',
 };
 // A notable event of the head and its household: a project taken or finished.
-function tell(st: State, hh: Household, kind: string, text) {
+function tell(st: State, hh: Household, kind: string, text: string) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
 }
@@ -446,7 +446,7 @@ on('projectHanded', (st: State, d) => {
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
 // plot (one under way counts: hasPlot); beside any other project (VB-1668; the site is the plot's to find).
-function heirWhy(st: State, hh: Household, heir) {
+function heirWhy(st: State, hh: Household, heir: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];

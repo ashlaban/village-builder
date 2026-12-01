@@ -9,7 +9,7 @@ import { SOIL, GROUND, fertility } from './crops.ts';
 // turns a wooded tile to meadow. Set here; its row gives the field's fertility (newField), and the invariant reads it.
 const groundKey = (w: World, tile: number) => (GROUND[w.biome[tile]] ? BIOMES[w.biome[tile]].key : 'meadow');
 // The biome of ground key `ground`, the tile's own when the key has no row (a plan from an older save). Allocates nothing.
-const groundBiome = (w: World, tile: number, ground) => {
+const groundBiome = (w: World, tile: number, ground: string) => {
   const b = BIOMES.findIndex((x) => x.key === ground);
   return GROUND[b] ? b : w.biome[tile];
 };

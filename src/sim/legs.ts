@@ -35,13 +35,13 @@ const walkTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st
 // The first step a pawn freed now may look for work at: this one while its legs are being taken (or before), else the next.
 const pollTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick + 1 : st.tick);
 // The first step at or after game time u (a pause ends when st.t reaches it).
-function tickOf(u) {
+function tickOf(u: number) {
   let k = Math.ceil(u * TICKS);
   if ((k - 1) / TICKS >= u) k--;
   if (k / TICKS < u) k++;
   return k;
 }
-const working = (k) => {
+const working = (k: number) => {
   const h = Math.floor(k / TICKS) % DAY;
   return h >= WORK[0] && h < WORK[1];
 };
@@ -171,7 +171,7 @@ function ashore(st: State, a: Agent, h, t, due) {
     tiles.push(p[3] !== undefined && p[3] >= 0 ? p[3] : tiles[k]);
   }
   const e = (due - t) / TICKS,
-    wet = (k) => iced(w, tiles[k]) || iced(w, tiles[k + 1]);
+    wet = (k: number) => iced(w, tiles[k]) || iced(w, tiles[k + 1]);
   let k = 0;
   while (k < h.length && h[k] <= e) k++;
   if (k >= h.length || !wet(k)) return due;
@@ -185,7 +185,7 @@ VB.counter(
 );
 // The tiles entered from point `from` to point `to` are trodden; the herds a herder drives wear the way too (VB-136): only a herder out
 // with them, or bringing them home, can drive any.
-function treadTo(st: State, a: Agent, from, to) {
+function treadTo(st: State, a: Agent, from: number, to: number) {
   for (let i = from + 1; i <= to; i++) {
     VB.count.walkPoint++;
     const t = a.path[i][3] ?? -1;
@@ -222,7 +222,7 @@ function repace(st: State, a: Agent) {
 // As Carts.pace reads it: a load beyond the back's with a cart out for it goes by the cart.
 const loadClass = (st: State, a: Agent) => (!a.carry ? 0 : Carts.pace(st, a) < TRAVEL.pace.back ? 2 : 1);
 // The next 6:00 after game time t (t itself excluded at 6:00 sharp).
-function nextLeg(t) {
+function nextLeg(t: number) {
   const day = Math.floor(t / DAY);
   return day * DAY + WORK[0] + (t - day * DAY < WORK[0] ? 0 : DAY);
 }
@@ -267,7 +267,7 @@ function setOut(st: State, a: Agent, tile, x: number, y: number, near) {
 // given each walk's points as setOut has laid them, reads them and keeps nothing of the state's, so the run is the same with it or not.
 // Off (null, the default), setOut's work for it is that one check.
 let walkListener = null;
-const listenWalks = (fn) => {
+const listenWalks = (fn: null) => {
   walkListener = fn || null;
 };
 // The pawn is put at (x, y) (by the door of its bed; a newborn where its mother is), its leg and route left as they are.

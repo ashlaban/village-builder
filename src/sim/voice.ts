@@ -1,5 +1,5 @@
 // @sys sim/voice [agency]: a member's voice (VB-1555, VB-1763; design.md section 7, A member's voice; The levy and own hours, Grant and ask): a
-import type { Household, State, World } from '../types.ts';
+import type { Household, Pawn, State, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, cal, GOODWILL } from './rules.ts';
@@ -83,10 +83,10 @@ function wantedAhead(st: State, hh: Household, day: number, c: Cal) {
   return null;
 }
 // The head's own leaning toward member id, by its opinion of the member and its own diligence (no draw)
-const leaning = (st: State, h, id: number) =>
+const leaning = (st: State, h: number, id: number) =>
   VOICE.base + opinionOf(st, h, id) - VOICE.diligence * (traitOf(st, h, 'diligence') - 0.5) * 2 > 0;
 // Would head h give member id leave on game day `day` (default today): by its day, else by its leaning.
-function willing(st: State, h, id: number, c: Cal, day = today(st)) {
+function willing(st: State, h: number, id: number, c: Cal, day = today(st)) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   if (day === today(st) ? wanted(st, hh, id, c) : wantedAhead(st, hh, day, c)) return false;
@@ -107,7 +107,7 @@ function prune(st: State, hh: Household, G) {
     key = Grants.seasonKey(cal(st.t)),
     member = (id: number) => st.pawns[id] && st.pawns[id].died === null && st.pawns[id].household === hh.id;
   for (const id of Object.keys(G.season)) if (G.season[id][0] < key || !member(+id)) delete G.season[id];
-  G.dated = G.dated.filter((g) => g[1] + g[2] > today && member(g[0]));
+  G.dated = G.dated.filter((g: number[]) => g[1] + g[2] > today && member(g[0]));
 }
 // At every review of a household's plan, after its budget (sim/levies, whose listener comes first; a grant past counts in no
 // budget): its grants past dropped.
@@ -382,7 +382,7 @@ function morning(st: State) {
 VB.counter('leaveAsked', 'Asks of leave made by a member of its head (sim/voice, VB-1555)');
 // Pawn id asks its head for leave from hour `from` (game hours), to visit `with` (or null), for `days` whole days (from a day's start)
 // where more than one: the verb ask, by its own rule (source 'pawn', the default author; any controller issues the same verb, VB-1756)
-function ask(st: State, id: number, from, w: World = null, days = 1) {
+function ask(st: State, id: number, from: number, w: World = null, days = 1) {
   const hh = homeOf(st, id);
   if (!hh) return 'it has no head to ask';
   VB.count.leaveAsked++;
@@ -431,7 +431,7 @@ function lighter(st: State, hh: Household, c: Cal) {
 on('seasonJudged', (st: State, d) => lighter(st, d.hh, d.c));
 VB.counter('lighterAsked', 'Asks of a lighter levy made by a member of its head (sim/voice, VB-1763)');
 // Pawn id asks its head a lighter levy of `hours` a day for the rest of the season: the verb ask, by its own rule (source 'pawn').
-function askLighter(st: State, id: number, hours) {
+function askLighter(st: State, id: number, hours: number) {
   const hh = homeOf(st, id);
   if (!hh) return 'it has no head to ask';
   VB.count.lighterAsked++;

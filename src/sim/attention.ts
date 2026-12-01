@@ -16,19 +16,19 @@ import { attentionOf, inReach, manning, settle, rerate } from './work.ts';
 //   minded at the kind's `rate` of the pawn's hours, while the pawn is within `reach` steps of it. Written here only; absent when empty.
 const NONE = Object.freeze([]);
 // The charges pawn a minds (never allocated: none is one frozen list), and the one of kind `kind` or that bars its work, or null.
-const charges = (a) => a.mind || NONE;
-const chargeOf = (a, kind?: string) => {
+const charges = (a: Agent) => a.mind || NONE;
+const chargeOf = (a: Agent, kind?: string) => {
   for (const j of charges(a)) if (kind ? j.kind === kind : !KINDS[j.kind].yields) return j;
   return null;
 };
-const minds = (a, j: Job) => !!a.mind && a.mind.includes(j);
+const minds = (a: Agent, j: Job) => !!a.mind && a.mind.includes(j);
 // ---- assignments (VB-1405): each time a pawn takes up a task, in its full slot (sim/agents start) or as its charge (hold), the taking
 // is numbered, so that one particular assignment can be named after the job's key is reposted or the pawn takes the same job again ----
 // @state agent.assigned: absent until the pawn first takes a task, then {assignments (how many it has taken), full (the number of the
 //   assignment its task in hand was last given, or null), mind ({[job key]: that number} for each charge it minds)}. A slot's number names its
 //   assignment only while the slot still holds that job (`holds`): a task let go leaves its number, which no later taking repeats.
 //   Written only by `assign`; plain data, saved.
-function assign(a, slot, key?: string) {
+function assign(a: Agent, slot: string, key?: string) {
   if (!a.assigned) a.assigned = { assignments: 0, full: null, mind: {} };
   const n = ++a.assigned.assignments;
   if (slot === 'full') a.assigned.full = n;
@@ -36,7 +36,7 @@ function assign(a, slot, key?: string) {
   return n;
 }
 // Whether pawn a holds a job of key `key` in slot (full: its task in hand; mind: a charge).
-const inSlot = (a, slot, key: string) =>
+const inSlot = (a: Agent, slot: string, key: string) =>
   slot === 'full' ? !!a.job && a.job.key === key : charges(a).some((j: Job) => j.key === key);
 // Whether pawn a still holds the assignment {slot, key, n}: the slot holds that job, under the number it was given then. A reference
 // made before VB-1750 names its charge's slot `background` (or `partial`): it is the mind's.

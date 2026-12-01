@@ -1,5 +1,5 @@
 // @sys sim/hosting [agency]: a guest's bed in another household's house (VB-1151; design.md, Sleeping away from home): whether a head will have
-import type { State, Village } from '../types.ts';
+import type { Household, State, Village } from '../types.ts';
 import * as Kin from './records.ts';
 import * as M_sim_wishes from './wishes.ts';
 import { opinionOf } from './relations.ts';
@@ -34,7 +34,7 @@ function askBed(st: State, id: number, v: Village) {
   return null;
 }
 // Why household host will not have pawn id as a guest, or null: it stands, has a farm and a living head who does not dislike him.
-function hostWhy(st: State, id: number, host) {
+function hostWhy(st: State, id: number, host: Household) {
   if (!host || host.dissolved || host.farmstead === null) return 'there is no household to stay with';
   if (host.holder === null || !st.pawns[host.holder].alive) return `household ${host.id} has no head to ask`;
   if (opinionOf(st, host.holder, id) < 0) return `the head of household ${host.id} will not have pawn ${id} as a guest`;

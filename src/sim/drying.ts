@@ -1,4 +1,5 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
+import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -55,7 +56,7 @@ VB.counter(
 // @state village.fishing @cache: {farms, near}: the reach test as of the village's farms (farms: how many it had when tested; near: whether
 //   fishing water was in reach of one of their houses); a cache, written only here, tested again when the village has a new farm.
 // @notstock village.fishing: land, buildings and their records (fields, meadows, a site's timber)
-function nearWater(st: State, house) {
+function nearWater(st: State, house: number) {
   const w = st.w,
     { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j));
   VB.count.fishReach += dist.size;
@@ -126,7 +127,7 @@ function toRack(st: State, hh: Household) {
 }
 // ---- the boat's project (VB-123's project plan: one step at the shore, which waits for its timber; sim/building fells it) ----
 // The bank nearest the house within FISH.reach walking steps by the sea or a lake of FISH.bigLake tiles or more: {shore, water}, or null.
-function boatShore(st: State, house) {
+function boatShore(st: State, house: number) {
   const w = st.w,
     { dist } = bfs(w, house, FISH.reach, (j: number) => passable(w, j)),
     size = lakeSizes(w);
@@ -216,7 +217,7 @@ function boatTarred(st: State, hh: Household) {
   if (hh.boat) hh.boat.tarred = st.t;
 }
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
-const nearHouse = (dx, dy) => (st: State, a: Agent, j: Job) => [
+const nearHouse = (dx: number, dy: number) => (st: State, a: Agent, j: Job) => [
   st.w.hx[j.farm.house] + dx + a.ox * 0.3,
   st.w.hy[j.farm.house] + dy + a.oy * 0.2,
 ];
@@ -230,7 +231,7 @@ const byWater = (st: State, a: Agent, j: Job) => {
     y = w.hy[j.site];
   return [x + (w.hx[j.water] - x) * 0.4 + a.ox * 0.15, y + (w.hy[j.water] - y) * 0.4 + a.oy * 0.1];
 };
-const KINDS = {
+const KINDS: Record<string, JobKind> = {
   rackfish: {
     verb: 'Fishing for the drying rack',
     go: 'Going fishing for the rack',
@@ -342,7 +343,7 @@ Targets.made({
   unit: 'ration',
   whole: false,
   need: (st: State, hh: Household) => wanted(st, hh),
-  most: (st: State, hh: Household, f: Farmstead, spare) => {
+  most: (st: State, hh: Household, f: Farmstead, spare: number) => {
     const v = f && st.villages[f.village];
     if (!v || (v.fishing && !v.fishing.near)) return 0;
     return Math.floor((spare * FISH.trip * (hh.boat ? BOAT.catch : 1)) / (KINDS.rackfish.hours + DRY.hours));

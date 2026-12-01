@@ -68,7 +68,7 @@ function* bakeChunk(w: World, P, l, cx, cy, img, look = null) {
     o = [0, 0],
     pr = new Float32Array(6);
   // the ice on water tile i by its row's look: a lake's from the frost, the sea's within reach of land where the sound shuts
-  const near = look && look.some((c) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
+  const near = look && look.some((c: number) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
   const iceOf = (i: number) => {
     const c = look[(i / COLS) | 0];
     return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);
@@ -235,7 +235,7 @@ function decorateChunk(w: World, ctx, l, cx, cy, S, look = null) {
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
         tint = look ? Season.tintOf(look[row]) : 0;
-      const spot = (rr) => {
+      const spot = (rr: number) => {
         const a = rnd() * Math.PI * 2,
           d = Math.sqrt(rnd()) * rr * R;
         return [hx[i] + Math.cos(a) * d, hy[i] + Math.sin(a) * d * 0.9];
