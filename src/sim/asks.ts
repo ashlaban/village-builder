@@ -120,7 +120,7 @@ function read(st: State, plan, hh: Household, c: Cal) {
   const skill = headSkill(st, hh.id),
     lean = plan.head ? plan.head.bias.hours : 1,
     vs = heardFrom(st, hh, skill),
-    goods = {};
+    goods: Record<string, number> = {};
   let heard = 0;
   const f = farmOf(st, hh);
   for (const good of Targets.MADE.keys()) {

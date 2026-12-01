@@ -311,7 +311,7 @@ function takeUp(st: State, j, n) {
     s.left = 0;
     return s.parts;
   }
-  const parts = {},
+  const parts: Record<string, number> = {},
     k = n / s.left;
   for (const c in s.parts) {
     parts[c] = s.parts[c] * k;

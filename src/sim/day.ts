@@ -153,7 +153,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
       heads: new Map(), // pawn -> the tasks that come first at the head of its list (`first`: the water, each of the day's trips)
     };
   man(st, H, pairs, ctx);
-  const free = {};
+  const free: Record<number, number | undefined> = {};
   for (const p of members) free[p.id] = ctx.cap.get(p.id);
   return { lists, fits, hours, free, members, ctx, memo, stand, H, pairs };
 }

@@ -29,7 +29,7 @@ const FOOD_GIFT = (good: string) =>
 //   last, at most FIELDS.memory]}, closed (the game year of the last close)}; the head's memory is the farm's, kept by its heir (VB-767)
 // @notstock household.yields: ledgers and statistics of what moved (sim/stores, sim/hunger)
 function make() {
-  const tally = {},
+  const tally: Record<string, number> = {},
     ring = {};
   for (const s of SOURCES) {
     tally[s] = 0;

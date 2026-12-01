@@ -84,7 +84,7 @@ function judgement(st: State, id: number) {
 }
 // The causes a judgement of skill s reckons with: {health, size, skill}, each true or false.
 function reckoned(s) {
-  const out = {};
+  const out: Record<string, boolean> = {};
   for (const [k, from] of ESTIMATE.reckons) out[k] = s >= from;
   return out;
 }

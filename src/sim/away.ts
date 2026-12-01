@@ -95,7 +95,7 @@ function provide(st: State, j, from, want: number) {
 // 1 / ECON.uncooked of grain). Null when none is left (or an old save's pack, which has no crops).
 function packLeft(st: State, j) {
   const n = j.food / st.ECON.uncooked,
-    parts = {};
+    parts: Record<string, number> = {};
   let sum = 0;
   for (const c in j.parts || {}) sum += j.parts[c];
   if (!(n > 1e-9) || !(sum > 0)) return null;

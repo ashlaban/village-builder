@@ -112,7 +112,7 @@ function seedShort(st: State, hh: Household) {
     cap = F ? Math.max(1, F.workable) : Infinity;
   let n = 0,
     until = 0;
-  const by = {}; // the short of each crop (VB-2045): a seed loan names them
+  const by: Record<string, number> = {}; // the short of each crop (VB-2045): a seed loan names them
   for (const k of CROP_LIST) {
     const C = CROPS[k];
     if (!(C.seed > 0) || !C.sow) continue;
@@ -133,7 +133,7 @@ function seedShort(st: State, hh: Household) {
 // Of n lent as seed, what each crop short is asked for, in whole rations, at most its short: {crop: rations}; the rest of n is the
 // lender's proportion (sim/gifts fetchGift). VB-2045
 function cropsFor(by, n: number) {
-  const out = {};
+  const out: Record<string, number> = {};
   let left = n;
   for (const k of CROP_LIST) {
     const x = Math.min(left, Math.ceil(by[k] || 0));
