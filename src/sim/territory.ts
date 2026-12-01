@@ -168,7 +168,7 @@ function border(
   decide = null,
   at = null,
 ) {
-  const ids = claims.map((c) => c.by.id),
+  const ids = claims.map((c: Claim) => c.by.id),
     rule = decide ? decide.rule : borderRule(st, ids),
     win = decide ? decide.win : Disputes.settle(st, claims, rule, {});
   for (const c of claims) {

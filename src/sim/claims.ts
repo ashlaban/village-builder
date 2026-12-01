@@ -19,7 +19,7 @@ const dirty = (st: State, tile: number) => {
 const claimsOn = (st: State, tile: number) => st.claims.get(tile) || NONE;
 const claimOf = (st: State, tile: number, by) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
 // Strength: 1 for a realised claim; an unrealised one falls from 1 to 0 over CLAIMS.years without work or renewal (Decided, 30 Oct).
-const strength = (st: State, c) =>
+const strength = (st: State, c: Claim) =>
   c.state === 'realised' ? 1 : Math.max(0, Math.min(1, 1 - (st.t - c.renewed) / (CLAIMS.years * YEAR)));
 // A claim by `by` on tile, or the existing one renewed (and given the new why and state). opt: {state, until}.
 function addClaim(st: State, tile: number, by, why: string, opt = {}) {
