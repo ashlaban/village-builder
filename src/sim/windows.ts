@@ -13,6 +13,11 @@ type Day = { season: number; sday: number };
 const doyOf = (c: Day) => c.season * SEASON_DAYS + c.sday;
 // The haymaking window as days of the year, [first, last]
 const HAYING = Object.freeze([SEASON_DAYS, 2 * SEASON_DAYS + MOW_LAST]);
+// Crop k's day it is lost standing, [season, day], or null (sim/fields lostRipe)
+const lostOf = (k: keyof typeof CROPS) => {
+  const C = CROPS[k];
+  return C && 'lost' in C ? C.lost : null; // no crop named: none
+};
 // Crop k's sowing window as days of the year, [first, last], or null for a crop that is not sown
 const sowSpan = (k: keyof typeof CROPS) => {
   const W = CROPS[k] && CROPS[k].sow;
@@ -20,14 +25,14 @@ const sowSpan = (k: keyof typeof CROPS) => {
 };
 // For each task kind with a season window: `by`, what closes it (the sowing of its job's field's crop; the frost the head expects,
 // sim/weather frostExpected, never this year's draw: VB-1175; the haymaking); `due`, the task in a few words; `presses`, whether the
-// window presses the asker (sim/hands: help asked, levies at risk, the voice, the reasons). Haymaking does not press yet (land year
-// step 6, Kim 30 Nov: it will).
+// window presses the asker (sim/hands: help asked, levies at risk, the voice, the reasons). Haymaking presses too (land year step 6,
+// Kim 30 Nov: a closing window, as the field tasks' are).
 const WINDOWS: Readonly<Record<string, { by: string; due: string; presses: boolean }>> = Object.freeze({
   plow: { by: 'sowing', due: 'to be ploughed', presses: true },
   sow: { by: 'sowing', due: 'to be sown', presses: true },
   reap: { by: 'frost', due: 'to be reaped', presses: true },
   haul: { by: 'frost', due: 'to be carried in', presses: true },
-  mow: { by: 'haymaking', due: 'to be mown', presses: false },
+  mow: { by: 'haymaking', due: 'to be mown', presses: true },
 });
 // The last day of the year of task j's window, or null for a task with none
 function lastDay(st: State, j: Job) {
@@ -37,7 +42,10 @@ function lastDay(st: State, j: Job) {
     const s = j.field ? sowSpan(j.field.crop) : null;
     return s && s[1];
   }
-  return W.by === 'frost' ? 2 * SEASON_DAYS + frostExpected(st) : HAYING[1];
+  if (W.by === 'haymaking') return HAYING[1];
+  // a crop lost standing on a day of its own (rye, CROPS lost: Kim 1 Dec) is reaped and carried in by the day before it, else by the frost
+  const L = j.field ? lostOf(j.field.crop) : null;
+  return L ? L[0] * SEASON_DAYS + L[1] - 1 : 2 * SEASON_DAYS + frostExpected(st);
 }
 // The asker's window: the last day of the year on which task j can be done, or null when it has none that presses or it is past
 function windowEnd(st: State, j: Job, c: Day) {
@@ -56,4 +64,4 @@ function hoursOf(st: State, span: readonly number[]) {
 // Whether c falls in the haymaking window, and whether this year's is over
 const haying = (c: Day) => doyOf(c) >= HAYING[0] && doyOf(c) <= HAYING[1];
 const hayOver = (c: Day) => doyOf(c) > HAYING[1];
-export { MOW_LAST, HAYING, WINDOWS, hoursOf, doyOf, sowSpan, lastDay, windowEnd, haying, hayOver };
+export { MOW_LAST, HAYING, WINDOWS, lostOf, hoursOf, doyOf, sowSpan, lastDay, windowEnd, haying, hayOver };

@@ -48,8 +48,8 @@ function homeOf(st, id) {
 VB.counter('leaveWeighed', "Entries of a member's day read by its head weighing an ask of leave (sim/voice, VB-1555)");
 // ---- the head's answer ----
 // Does the head's day want pawn id's hours: it gave the member hours (the first pass, or the head of its list) at a task with a deadline
-// today (`late`, the meal) or whose window closes within VOICE.closing days (sim/windows windowEnd: the sowing, the frost), as its estimate saw them when it
-// allotted the day. A member its day does not know is wanted for nothing.
+// today (`late`, the meal) or whose window closes within VOICE.closing days (sim/windows windowEnd: the sowing, the frost, the
+// haymaking), as its estimate saw them when it allotted the day. A member its day does not know is wanted for nothing.
 function wanted(st: State, hh: Household, id, c) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day,

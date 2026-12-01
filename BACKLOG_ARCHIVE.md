@@ -1015,3 +1015,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2132](backlog/VB-2132.md) | Land year step 3: one exit for a crop's end | - | 2 | S | The five places a field's crop ends (carried in, lost to frost, left standing, rotted in stooks, left with its farm) share one exit |
 | [VB-2133](backlog/VB-2133.md) | Land year step 4: field tasks' stages from the table | - | 2 | S | The stage each field task is done at and the one it leaves read from sim/landyear TASKS |
 | [VB-2134](backlog/VB-2134.md) | Land year step 5: the calendar shows every task window | - | 2 | S | The calendar's rows read sim/windows: sowing, harvest from ripe to the window's close, haymaking, frost |
+| [VB-2135](backlog/VB-2135.md) | Land year step 6: haymaking and rye's reaping get real deadlines | - | 2 | S | Mowing's window presses like the field tasks; rye's reaping window closes the day before it is lost standing |

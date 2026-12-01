@@ -7,7 +7,7 @@ import { CROPS, ROTATIONS } from './crops.ts';
 import { pawnPlan as planOf } from './steps.ts';
 import * as Water from './water.ts';
 import { frostExpected } from './weather.ts';
-import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan } from './windows.ts';
+import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';
 import { projectsOf } from './projects.ts';
 import { AWAKE, SLEEP, owedBy } from './sleep.ts';
 import { courseFor } from './rotations.ts';
@@ -65,7 +65,9 @@ function deadlineOf(st: State, j, c) {
   if (last === null || last < doyOf(c)) return null;
   const what =
     W.by === 'frost'
-      ? 'the frost'
+      ? j.field && lostOf(j.field.crop)
+        ? `the day the ${j.field.crop} is lost standing`
+        : 'the frost'
       : W.by === 'sowing'
         ? `the end of the ${j.field.crop} sowing`
         : 'the end of haymaking';

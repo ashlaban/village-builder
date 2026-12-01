@@ -326,7 +326,7 @@ function vitalFirst(st: State, hh: Household, pairs) {
 // ---- duties (VB-1771; design.md section 7, Plans at four scales: The days ahead; Standing duties) ----
 // The types of recurring work without a window, each with its recurring kinds: of each type of work (KINDS' type), the kinds due each
 // day or that a household lives by (`daily`, `vital`: the water, the meal, the fire and the wood, milking, fodder). A duty of the type
-// gives its holder the first place for those kinds only: none has a window (sim/windows windowEnd: plowing, sowing, reaping, hauling) or a
+// gives its holder the first place for those kinds only: none has a window (sim/windows windowEnd: plowing, sowing, reaping, hauling, mowing) or a
 // season (the hay), so no hand comes late to windowed work for its duty, as under MATCH.keep (VB-1553). Kinds are fixed at load: worked
 // out once, never saved.
 

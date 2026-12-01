@@ -10,7 +10,7 @@ import { fuelFree } from './wood.ts';
 import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
-import { WINDOWS, windowEnd, doyOf } from './windows.ts';
+import { WINDOWS, windowEnd, doyOf, lostOf } from './windows.ts';
 import { travelling, stayOf } from './pose.ts';
 import * as M_sim_pastimes from './pastimes.ts';
 import { carriesTo } from './doing.ts';
@@ -45,8 +45,17 @@ function cause(st: State, j, c) {
     const W = WINDOWS[j.kind],
       crop = j.field && j.field.crop,
       frost = W.by === 'frost',
-      what = frost ? (crop ? `the ${crop}` : 'the sheaves') : `the field for ${crop}`;
-    return `${what} is ${W.due} ${days(left)}${frost ? ', before the frost' : ''}`;
+      what =
+        W.by === 'haymaking' ? 'the meadow' : frost ? (crop ? `the ${crop}` : 'the sheaves') : `the field for ${crop}`,
+      lost = frost && crop && lostOf(crop),
+      before = lost
+        ? ', before it is lost'
+        : frost
+          ? ', before the frost'
+          : W.by === 'haymaking'
+            ? ', before the haymaking ends'
+            : '';
+    return `${what} is ${W.due} ${days(left)}${before}`;
   }
   const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
   if (hh && !hh.dissolved) {
