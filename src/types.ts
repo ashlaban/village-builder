@@ -765,6 +765,22 @@ export interface Farmstead {
   storehouse?: any;
 }
 
+// A village as the settlement generator lays it (sim/layout): the scenario adds its plots, crowding and founding after.
+export type LaidVillage = Pick<
+  Village,
+  | 'id'
+  | 'name'
+  | 'center'
+  | 'farmsteads'
+  | 'rotation'
+  | 'fence'
+  | 'wood'
+  | 'grain'
+  | 'ledger'
+  | 'totals'
+  | 'green'
+  | 'well'
+>;
 export interface Village {
   id: number;
   name: string;
