@@ -267,7 +267,7 @@ function headSkill(st: State, id: number | null) {
 // Seasons ahead the head looks: 0 (it reacts), 1 (to the season's end) or 2 (a season further).
 const horizonOf = (s: number) => (s < HORIZON[0] ? 0 : s < HORIZON[1] ? 1 : 2);
 // The days from today to the end of the head's horizon (0 for a head that reacts).
-const daysAhead = (c: Cal, hz) => (hz ? SEASON_DAYS - c.sday + (hz - 1) * SEASON_DAYS : 0);
+const daysAhead = (c: Cal, hz: number) => (hz ? SEASON_DAYS - c.sday + (hz - 1) * SEASON_DAYS : 0);
 // The head's targets from the template's T, at the making of its season's steps: each times the head's bias, and the fields a hand can
 // till. The review reads them from the plan from then on (VB-252); only what it projects ahead (project, below) is added at each review.
 // The woodpile's are a cottage's times the house's own fire (sim/house fireOf: a timber house burns less, so its household cuts less;

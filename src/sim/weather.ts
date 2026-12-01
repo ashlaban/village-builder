@@ -96,7 +96,7 @@ function seedWeather(st: State, c: Cal) {
 const WARM = ['cold', '', 'warm'],
   WET = ['dry', '', 'wet'],
   band = (x: number) => (x < -1 / 3 ? 0 : x > 1 / 3 ? 2 : 1);
-function words(season, [w, r]: number[]) {
+function words(season: number, [w, r]: number[]) {
   const name = SEASONS[season][0].toUpperCase() + SEASONS[season].slice(1),
     said = [WARM[band(w)], WET[band(r)]].filter(Boolean);
   return said.length ? `${name} comes in ${said.join(' and ')}` : `${name} comes in as most do`;
@@ -151,7 +151,7 @@ function frostSeen(st: State) {
   return c.season > 2 || (c.season === 2 && c.sday >= d) ? d : null;
 }
 // Is crop k's window (its row's sow: [season, first day, last day]) open on c, the thaw passed for a crop sown in spring.
-function sowOpen(st: State, k, c: Cal) {
+function sowOpen(st: State, k: string, c: Cal) {
   const W = CROPS[k].sow;
   return c.season === W[0] && c.sday >= (W[0] === 0 ? Math.max(W[1], thawDay(st)) : W[1]) && c.sday <= W[2];
 }

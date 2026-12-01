@@ -98,7 +98,7 @@ function work(view, p: Pawn, c, out) {
     );
   };
   // as refreshJobs asks the kinds (sim/jobs), for this farm and this village only; `put` posts nothing
-  let kind = null,
+  let kind: string | null = null,
     own = owners[0];
   const put = (key, site, extra, k = kind, owner = own) => add(key, k, owner, view.jobs.get(key) || null, site);
   const ask = (rules, holder, at, farm?) => {

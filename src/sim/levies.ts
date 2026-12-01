@@ -502,7 +502,7 @@ function budgetHours(st: State, hh: Household, p: Pawn, c: Cal, day: number) {
 // The outer levies' days of household hh this season from day `from` on, by game week, each in its window (VB-1767): each day
 // named in its week, and the days asked and not yet named in the first week they could be named for (their notice ahead, within the
 // window); [days a week, total]. Days not yet asked are not charged to any season until their levier asks them.
-function outerDays(st: State, hh: Household, c: Cal, from) {
+function outerDays(st: State, hh: Household, c: Cal, from: number) {
   const first = c.day - c.sday,
     w = [0, 0, 0];
   let n = 0;

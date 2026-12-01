@@ -1,4 +1,5 @@
 // @sys sim/people [kernel]: the household generators of the founders, solo and populous scenarios
+import type { Farmstead } from '../types.ts';
 import { person, marry, makeHousehold, joinHousehold } from './records.ts';
 
 // @tunable FOUNDERS: the founders' ages and their villages' sizes
@@ -23,7 +24,7 @@ const SOLO = { ageMin: 18, ageSpan: 8 };
 function foundersHouseholds(R, farmsteads) {
   const rand = R.rand,
     households = [];
-  farmsteads.forEach((f) => {
+  farmsteads.forEach((f: Farmstead) => {
     const hAge = FOUNDERS.manMin + ((rand() * FOUNDERS.manSpan) | 0),
       wAge = Math.max(FOUNDERS.wifeMin, hAge - 1 - ((rand() * FOUNDERS.wifeYounger) | 0));
     const man = person(R, { sex: 'm', age: hAge }),

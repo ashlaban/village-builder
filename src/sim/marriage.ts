@@ -453,7 +453,7 @@ const speakerOf = (o: Offer, side) =>
   (o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side)).by;
 // The score of offer o as the spokesman of `side` reads it (plan VB-682, 4.1): the same terms, his own opinion of the other side's
 // spokesman, and the fancy drawn at the asking for the side that asked, the noise at its mean for the side that answers.
-function readBy(st: State, o: Offer, side) {
+function readBy(st: State, o: Offer, side: string | null) {
   const asked = (o.asker === 'woman' ? 'woman' : 'man') === side && o.fancy !== undefined;
   return sideScore(
     st,

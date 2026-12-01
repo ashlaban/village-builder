@@ -45,7 +45,7 @@ function nextSlot(plan, cad, hour) {
 // first day of winter (the ice: fishing taken down, VB-117).
 const SOWN = Object.keys(CROPS).filter((k) => !CROPS[k].fallow && CROPS[k].sow);
 // Barley's window closes for every holder; another crop's (rye's in autumn, VB-999) only for a household whose farm sows it.
-const closes = (k, c: Cal) => {
+const closes = (k: string, c: Cal) => {
   const W = CROPS[k].sow;
   return c.season === W[0] && (c.sday === W[2] || c.sday === W[2] + 1);
 };

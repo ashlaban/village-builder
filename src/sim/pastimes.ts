@@ -357,7 +357,7 @@ register('pastime', {
 // side stays by it; else it may join one it likes who is free (company, at its chance); else it draws among the pastimes open to it
 // by their weights, and whom it calls on by its liking, on the stream `talk`. One with nothing open waits where it is. ----
 const list = [],
-  wts = [];
+  wts: number[] = [];
 VB.counter(
   'idleStroll',
   'Pawns the planner found no work given their own time by ownTime: a pastime chosen, a route begun for its walk (VB-205, VB-1552)',

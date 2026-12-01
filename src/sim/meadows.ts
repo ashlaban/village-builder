@@ -385,7 +385,7 @@ function hayDecay(st: State, days = 1) {
 // (sim/meadows). Asked at the farm: whether hay is wanted is the household's, once for all its meadows.
 function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
   // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227)
-  let hayW = null;
+  let hayW: boolean | null = null;
   const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
   for (const m of f.meadows)
     for (const [key, kind] of meadowJobs(f, m, c, want)) post(key, m.tile, { meadow: m, farm: f }, kind);

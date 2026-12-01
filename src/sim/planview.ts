@@ -146,7 +146,7 @@ function planGaps(st: State, id: number) {
     home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     farms = home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid),
     out = [];
-  let frost = null;
+  let frost: number | null = null;
   const covered = (name: string, tile: number) =>
     tasks.some((t) =>
       goalOf(t) ? t.kind === name && t.site === tile : t.site === tile && GOALS[name].kinds.includes(t.kind),

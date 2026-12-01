@@ -35,7 +35,7 @@ const askedOf = (o: Offer) => (o.asker === 'woman' ? o.gives.man : o.wants.woman
 const askedBy = (st: State, id: number) => st.offers.filter((o) => o.basis === 'match' && askedOf(o) === id).length;
 const asksMatch = (st: State, id: number) => st.offers.some((o) => o.basis === 'match' && askerOf(o) === id);
 
-const opinionOf = (st: State, a, b) => M_sim_offers.answerOpinion(st, a, b);
+const opinionOf = (st: State, a: number, b: number) => M_sim_offers.answerOpinion(st, a, b);
 
 const NONE = [];
 

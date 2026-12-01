@@ -250,7 +250,7 @@ function outdoors(st: State, placeOf) {
   }
   const cells = new Map(),
     far = new Map(),
-    list = [];
+    list: number[] = [];
   const put = (m, k, n: number) => {
     const l = m.get(k);
     if (l) l.push(n);

@@ -157,7 +157,7 @@ function foldRows(st: State, rows, limit) {
       out.push(r);
       continue;
     }
-    const places = [],
+    const places: string[] = [],
       by = new Map();
     let sum = 0;
     for (let m = held.length - 1; m >= 0; m--) {

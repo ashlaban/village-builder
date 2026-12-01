@@ -365,8 +365,8 @@ function reckonWood(st: State, v: Village) {
   for (const u of st.villages) if (u !== v && u.wood) for (const t of u.wood) others.add(t);
   // the wooded tiles v may cut, more than `from` and at most `reach` steps away: its own land's first, then free forest, nearest first
   const search = (from: number, reach: number) => {
-    const own = [],
-      free = [];
+    const own: number[][] = [],
+      free: number[][] = [];
     for (const [t, d] of bfs(w, v.center, reach, walkable(w)).dist) {
       if (d <= from || !woodland(w, t) || w.trees[t] <= 0 || st.used.has(t) || others.has(t) || !freeFor(st, t, v.id))
         continue;

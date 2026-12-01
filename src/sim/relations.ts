@@ -348,7 +348,7 @@ function turnsOf(st: State) {
 // house, if they are in it (pawn.homeHours, for dailyTies); then, from a random one on, each starts a talk at chance T.chance with a
 // partner sim/encounters finds, unless already talking this hour. Anyone may be drawn as a partner in any hour, once.
 const cand = [],
-  wts = [];
+  wts: number[] = [];
 VB.counter('talkWeighed', 'Eligible partners weighed in talkHour');
 VB.counter(
   'talkTurn',
