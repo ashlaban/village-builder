@@ -48,7 +48,20 @@ function declare(spec) {
   for (const c of waiting.get(spec.id) || []) attach(rule, c);
   waiting.delete(spec.id);
 }
-function contribute(c) {
+// A contribution to a rule: its value (and its note) read from the rule's context, whose shape is each rule's own.
+export type Contribution = {
+  rule: string;
+  source: string;
+  key: string;
+  label: string;
+  tunables: string[];
+  value(st: State, ctx: any): number;
+  range?: [number, number];
+  cause?: string;
+  note?(st: State, ctx: any): string;
+  order?: number;
+};
+function contribute(c: Contribution) {
   atLoad();
   if (
     !c ||
