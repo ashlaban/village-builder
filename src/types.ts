@@ -221,7 +221,7 @@ export interface State {
   /** @state src/sim/asking.ts:211 */
   courtDue?: any;
   /** @state src/sim/fair.ts:30 */
-  fair?: any;
+  fair?: FairRecord;
   /** @state src/sim/ownership.ts:74 */
   titles?: any;
   /** @state src/sim/tenancy.ts:25 */
@@ -493,7 +493,7 @@ export interface Pawn {
   /** @state src/sim/terms.ts:16 */
   dower?: any;
   /** @state src/sim/fair.ts:25 */
-  load?: any;
+  load?: Load | null;
   /** @state src/sim/player.ts:34 */
   proposal?: any;
   /** @state src/sim/births.ts:58 */
@@ -1348,6 +1348,52 @@ export interface LoanObligation extends ObligationBase {
 export interface PlainObligation extends ObligationBase {
   kind: 'share' | 'wage' | 'rent';
 }
+// A lot in a dealer's load at the fair (sim/fair, @state pawn.load): units of a good; grain's rations by crop; a larder good's spoiling
+// hour; an animal's record (the lot one head); got: taken in a swap, to be passed on.
+export interface Lot {
+  good: string;
+  n: number;
+  parts?: Record<string, number>;
+  until?: number;
+  head?: Beast;
+  got?: boolean;
+}
+// Quanta of a good, as a swap names each side (sim/fair): whole quanta, or fractional to weigh an exact ratio.
+export interface Quanta {
+  good: string;
+  n: number;
+}
+// What a dealer carries to the fair (sim/fair, @state pawn.load).
+export interface Load {
+  household: number;
+  until: number;
+  lots: Lot[];
+  cap: number;
+}
+// A fair held this year at a village's gathering (sim/fair, @state st.fair).
+export interface FairDay {
+  host: number;
+  year: number;
+  dealers: number;
+  proposals: number;
+  deals: number;
+  worth: Record<string, number>;
+  noChange: number;
+  hard: number;
+  told: boolean;
+}
+export interface FairTally {
+  packed: number;
+  home: number;
+  laid: number;
+  lost: number;
+}
+// The fair's record (sim/fair, @state st.fair).
+export interface FairRecord {
+  loads: number[];
+  fairs: FairDay[];
+  goods: Record<string, FairTally>;
+}
 export type Obligation = DaysObligation | KeepObligation | LoanObligation | PlainObligation;
 
 export interface Offer {
@@ -1480,7 +1526,7 @@ export interface VerbArgs {
   stakeSite: { field?: any; from?: any; house?: any; party?: any };
   stayHome: Record<string, any>;
   substitute: { day?: any; pawn?: any };
-  swap: { gives?: any; wants?: any };
+  swap: { gives?: Quanta; wants?: Quanta };
   takeUp: { from?: any };
   target: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
   tile: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
