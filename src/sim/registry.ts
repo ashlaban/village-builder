@@ -125,7 +125,7 @@ function seal() {
 }
 const clamped = (n: number, bounds: number[]) => (bounds ? Math.max(bounds[0], Math.min(bounds[1], n)) : n);
 // Diagnostics validate callbacks without adding checks to the simulation's hot value path.
-function checked(id, origin: string, n, bounds = null) {
+function checked(id: string, origin: string, n, bounds = null) {
   if (!Number.isFinite(n)) throw new Error(`Rule ${id}: ${origin} returned a non-finite number (${String(n)})`);
   if (bounds && (n < bounds[0] || n > bounds[1])) {
     throw new Error(`Rule ${id}: ${origin} returned ${n} outside [${bounds}]`);

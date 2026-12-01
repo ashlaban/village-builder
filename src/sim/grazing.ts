@@ -142,7 +142,7 @@ function wayFor(st: State, hh: Household, c: Cal) {
 }
 // The few steps from the way's end to a pasture by it, each to the walkable neighbour nearest the pasture, with no search; null where
 // that is blocked (water between), for the cheapest route instead.
-function straight(w: World, from, to) {
+function straight(w: World, from, to: number) {
   const p = [from],
     pass = walkable(w);
   for (let i = from, n = 0; i !== to; n++) {

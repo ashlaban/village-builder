@@ -109,7 +109,7 @@ function shape(z, CW: number, CH: number) {
 }
 
 // Erodes z in place (see CLIMATE). The step is implicit, so it is stable for any k: a cell never falls below the cell it drains to.
-function erode(z, CW, CH) {
+function erode(z, CW: number, CH: number) {
   const C = CLIMATE,
     N = CW * CH,
     t = new Float32Array(N);

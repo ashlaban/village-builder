@@ -109,7 +109,7 @@ function workLeft(st: State, j, r, l) {
 }
 // The rate a judgement r believes hand id works task j at, an hour: its role and age; its hunger and health, if reckoned; its skill at
 // the kind's type, if reckoned; and what every judgement knows (known).
-function rateBelieved(st: State, r, id: number, j, first) {
+function rateBelieved(st: State, r, id: number, j, first: boolean) {
   const p = st.pawns[id];
   let rate = workRate(p.role, age(st, p));
   if (r.health) rate *= (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);

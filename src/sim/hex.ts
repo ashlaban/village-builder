@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 
 // ---- hex helpers ----
-function bfs(w: World, from, maxSteps, pass) {
+function bfs(w: World, from, maxSteps: number, pass) {
   const dist = new Map([[from, 0]]),
     prev = new Map(),
     q = [from];

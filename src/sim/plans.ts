@@ -71,7 +71,7 @@ const { targetOf } = Steps;
 //   Written only by the head's verbs (setTarget, holdProject), applied by seasonal and reviewed; cow is read by sim/exchange.
 // @state plan.build (a household's; VB-332): its building step, {tile, kind 'pick' | 'quarry' | null} (where its stone comes from; -1 and
 //   null for nowhere in reach) while it means to raise its house onto stone, else null or absent; set at each review (sim/building's buildStep).
-const mapOf = (st: State, type) => (type === 'household' ? st.plans.households : st.plans.villages);
+const mapOf = (st: State, type: string) => (type === 'household' ? st.plans.households : st.plans.villages);
 // A household's targets, seasonal plan, tiles, cull record and reservation of seed, at its plan's making and at the load of a save
 // without them.
 function household(st: State, plan) {
