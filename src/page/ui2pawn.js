@@ -1,0 +1,371 @@
+// @sys page/ui2pawn: the pawn's panel under the portrait (Kim): the portrait inside it, six tabs, each a thin list whose values unfold their reckoning
+// ======== the portrait under the calendar (Kim) ========
+// A pawn moves, so its panel cannot stand on it: the portrait sits fixed under the calendar button, the played pawn's by default, and
+// its panel unfolds under it, the portrait taken into the panel's corner (a tap on it folds the panel). A tap on a person's row in a
+// list (anchorPeople, the Relationships tab) makes the panel theirs; folded, it is the played pawn's again. The panel is the same for
+// every pawn (Kim). ui.face: the pawn shown (null: the played one); ui.ftab: the tab open; ui.finfo: the chip or value whose words or
+// reckoning are open. The rows are the stores panel's thin list (Kim): an icon, a label, a bar or pips, and a value whose tap unfolds
+// what it is made of as a panel of its own (reckonHTML).
+const FACE_VERDICT = (v, good, risk) => (v >= good ? 'v0' : v >= risk ? 'v1' : 'v2');
+// the tabs, in order: Summary is the main one, where the panel opens (Kim)
+const FACE_TABS = [
+  ['sum', () => actIcon('me'), 'Summary'],
+  ['rel', () => goodIcon('friend'), 'Relationships'],
+  ['needs', () => goodIcon('health'), 'Needs and health'],
+  ['skills', () => actIcon('hoe'), 'Skills'],
+  ['att', () => actIcon('cause'), 'Attitudes'],
+  ['stories', () => faceGlyph(FACE_GLYPH.story), 'Stories'],
+];
+const faceGlyph = (d) => svgIcon(24, 24, d, ICON_STROKE);
+// glyphs of the panel's own: a story, an illness, a dress, and the twelve traits (values, temperament, aptitudes)
+const FACE_GLYPH = {
+  story: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  ill: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>',
+  dress: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2 3-4 3S9 5 8 3z"/>',
+  generosity: '<path d="M4 14h4l3 3h5a2 2 0 0 0 0-4h-3"/><path d="M8 14l3-3h3"/><circle cx="16" cy="6" r="2.5"/>',
+  piety: '<path d="M12 3v18M6 8h12"/>',
+  ambition: '<path d="M3 20l6-8 4 4 8-11"/><path d="M15 5h6v6"/>',
+  honour: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  sociability:
+    '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M10 20c0-4 3-6 6-6s6 2 6 6"/>',
+  temper: '<path d="M12 3c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 1-9z"/>',
+  diligence: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
+  openness: '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>',
+  body: '<path d="M4 10v4M20 10v4M7 7v10M17 7v10M7 12h10"/>',
+  hands:
+    '<path d="M8 21v-6l-3-4 1.5-1.5L9 12V4.5a1.5 1.5 0 0 1 3 0V11V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v9c0 4-2 7-5 7z"/>',
+  husbandry:
+    '<path d="M5 9c-2 0-3-2-3-3 2 0 3 1 4 2M19 9c2 0 3-2 3-3-2 0-3 1-4 2"/><path d="M6 8h12v6a6 6 0 0 1-12 0z"/>',
+  wits: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c1 1 1.5 2 1.5 3h5c0-1 .5-2 1.5-3A6 6 0 0 0 12 3z"/>',
+};
+const FACE_TRAITS = [
+  'generosity',
+  'piety',
+  'ambition',
+  'honour',
+  'sociability',
+  'temper',
+  'diligence',
+  'openness',
+].concat(['body', 'hands', 'husbandry', 'wits']);
+// a type of work's icon (sim/skills SKILL.types): the act or kind it is mostly done by
+const FACE_WORK = {
+  workday: 'village',
+  duty: 'cause',
+  tilling: 'plow',
+  tending: 'weed',
+  harvest: 'reap',
+  threshing: 'thresh',
+  wood: 'fell',
+  upkeep: 'mend',
+  household: 'cook',
+  husbandry: 'milk',
+  foraging: 'gather',
+  herding: 'beast',
+};
+const faceWorkIcon = (k) => (k === 'herding' ? goodIcon('beast') : actIcon(KIND_ICON[FACE_WORK[k]] || FACE_WORK[k]));
+const faceCap = (s) => s[0].toUpperCase() + s.slice(1);
+const faceSigned = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
+// A row's value: a button whose tap unfolds `rec` (reckonHTML's lines) under it; none, a plain number.
+function faceVal(k, txt, tone, rec) {
+  if (!rec) return `<b class="${tone}">${txt}</b>`;
+  const open = ui.finfo === k;
+  return (
+    `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="finfo" data-k="${k}" ` +
+    `aria-pressed="${open}">${txt}</button>${open ? reckonHTML(rec) : ''}</span>`
+  );
+}
+const faceBar = (n, tone) =>
+  `<span class="u2-fbar ${tone}"><u style="width:${Math.max(0, Math.min(100, Math.round(n)))}%"></u></span>`;
+const facePips = (v) =>
+  `<span class="u2-fpips" aria-label="${Math.round(v * 4)} of 4">${[0, 1, 2, 3]
+    .map((k) => `<i${v > k / 4 + 0.02 ? ' class="f"' : ''}></i>`)
+    .join('')}</span>`;
+const faceRow = (icon, label, mid, value, cls = '') =>
+  `<li${cls ? ` class="${cls}"` : ''}><span class="u2-aico">${icon}</span><span>${label}</span>${mid}${value}</li>`;
+const faceList = (rows) => `<ul class="u2-alist u2-astore u2-fpawn">${rows.join('')}</ul>`;
+function faceFacts(id) {
+  const p = st.pawns[id],
+    a = st.agents[id],
+    doing = Sim.describe(st, id),
+    why = Sim.reasonLine(st, id),
+    kind = a && a.job ? a.job.kind : a && a.mind && a.mind[0] ? a.mind[0].kind : null,
+    M = Sim.moodOf(st, id),
+    facts = [
+      {
+        k: 'doing',
+        icon: kind ? actIcon(KIND_ICON[kind] || 'hoe') : actIcon(a && a.path ? 'walk' : 'idle'),
+        n: '',
+        label: doing,
+        why: `${doing}.${why ? ` ${why}` : ''}`,
+      },
+      {
+        k: 'health',
+        icon: goodIcon('health'),
+        n: String(Math.round(p.health)),
+        cls: FACE_VERDICT(p.health, 70, 40),
+        label: `Health ${Math.round(p.health)}`,
+        why: `Health ${Math.round(p.health)} of 100.`,
+      },
+    ];
+  if (M)
+    facts.push({
+      k: 'mood',
+      icon: goodIcon('mood'),
+      n: String(Math.round(M.mood)),
+      cls: FACE_VERDICT(M.mood, 40, 20),
+      label: `Mood ${Math.round(M.mood)}: ${Sim.moodWord(M.mood)}`,
+      why:
+        `Mood ${Math.round(M.mood)} of 100: ${Sim.moodWord(M.mood)}.` +
+        M.mods.map((x) => ` ${x.label}: ${x.value > 0 ? '+' : '−'}${Math.abs(x.value)}.`).join(''),
+    });
+  const owed = VB['sim/sleep'].owedBy(st, id); // every pawn's sleep owed (sim/sleepers), the played one's as any
+  if (owed >= 1)
+    facts.push({
+      k: 'sleep',
+      icon: actIcon('clock'),
+      n: String(Math.round(owed)),
+      cls: 'v1',
+      label: 'Sleep owed',
+      why: `Owes ${plural(Math.round(owed), 'hour')} of sleep.`,
+    });
+  if (id === played()) {
+    // what took of its health last night: kept for the played pawn only (st.player.days)
+    for (const [icon, words] of ailsNow())
+      facts.push({ k: `ail-${icon}`, icon: goodIcon(icon), n: '', cls: 'v2', label: words, why: words });
+  }
+  return facts;
+}
+// ---- the tabs ----
+// Summary (Kim: the main tab, to be filled out later): the chips, each one's words a tap away, and Follow for the played pawn.
+function faceSummary(id, p, me) {
+  const facts = faceFacts(id);
+  return (
+    `<div class="u2-facts">${factChips(facts, 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    (id === me
+      ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
+        `${actIcon('target')} Follow</button></div>`
+      : '')
+  );
+}
+// Relationships: everyone the pawn knows, the closest first (Sim.relationsOf), with the kin bond and its opinion of them, coloured as
+// in the household's list; a tap on the row makes the panel theirs, a tap on the opinion unfolds what it is made of (Sim.reasonsOf).
+function faceRelations(id) {
+  const rows = Sim.relationsOf(st, id)
+    .slice(0, 12)
+    .map((r) => {
+      const o = Math.round(100 * r.opinion),
+        band = o >= 50 ? 2 : o >= 15 ? 1 : o > -15 ? 0 : o > -50 ? -1 : -2,
+        rec = Sim.reasonsOf(st, id, r.id).map((x) => ['', esc(x.label), faceSigned(Math.round(100 * x.value))]),
+        url = faceOf(r.id),
+        word = r.bond ? Sim.bondWord(st, id, r.id) : '';
+      rec.push(['', 'Opinion', faceSigned(o), 'sum']);
+      return (
+        `<li class="u2-fperson"><button type="button" class="u2-fwho" data-hud="faceof" data-pawn="${r.id}">` +
+        `${url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>'}` +
+        `<span>${esc(st.pawns[r.id].given)}</span></button>` +
+        `<span class="u2-abond">${r.bond ? `${bondIcon(r.bond)}<small>${esc(word)}</small>` : ''}</span>` +
+        faceVal(`rel-${r.id}`, faceSigned(o), `o${band}`, rec) +
+        '</li>'
+      );
+    });
+  return rows.length ? faceList(rows) : '';
+}
+// What wears on a pawn's health now, as the sim has it: hunger, sleep owed past a night, thirst, rags, an illness; the played pawn's
+// last night as its own ailments (page/ui2land ailsNow).
+function faceHealthParts(id, p) {
+  const out = [],
+    hours = st.t - p.drank;
+  if (p.hunger > 0) out.push(['', 'Hungry', `${Math.round(100 * p.hunger)}%`]);
+  if (VB['sim/sleep'].owedBy(st, id) >= VB['sim/sleep'].SLEEP.health.over) out.push(['', 'A night of sleep owed', '']);
+  if (hours >= VB['sim/thirst'].THIRST.thirsty) out.push(['', 'Thirsty', '']);
+  if (VB['sim/dress'].rags(st, p)) out.push(['', 'In rags', '']);
+  if (p.ill) out.push(['', 'Ill', '']);
+  if (id === played()) for (const [, words] of ailsNow()) out.push(['', esc(words), '']);
+  if (!out.length) out.push(['', 'Nothing wears on it', '']);
+  out.push(['', 'Health', String(Math.round(p.health)), 'sum']);
+  return out;
+}
+// Needs and health (Kim): six bars, full when the need is met, empty when not; each value unfolds what affects it. Discomfort is a
+// placeholder, grey, until the sim has it. Then the pawn's state (with child, nursing, ill, in rags) and its named traits.
+function faceNeeds(id, p) {
+  const M = Sim.moodOf(st, id),
+    mood = M ? Math.round(M.mood) : 50,
+    owed = VB['sim/sleep'].owedBy(st, id),
+    SLEEP = VB['sim/sleep'].SLEEP,
+    THIRST = VB['sim/thirst'].THIRST,
+    dry = Math.max(0, st.t - p.drank),
+    hh = p.household !== null ? st.households[p.household] : null,
+    fed = Math.round(100 * (1 - Math.min(1, p.hunger || 0))),
+    wet = Math.round(100 * (1 - Math.min(1, dry / THIRST.leave))),
+    rested = Math.round(100 * (1 - Math.min(1, owed / SLEEP.cap))),
+    health = Math.round(p.health);
+  const bars = [
+    ['health', goodIcon('health'), 'Health', health, FACE_VERDICT(health, 70, 40), faceHealthParts(id, p)],
+    ['mood', goodIcon('mood'), 'Mood', mood, FACE_VERDICT(mood, 40, 20)],
+    ['hunger', goodIcon('hunger'), 'Hunger', fed, FACE_VERDICT(fed, 75, 50)],
+    ['thirst', actIcon('water'), 'Thirst', wet, FACE_VERDICT(wet, 33, 10)],
+    ['tired', actIcon('clock'), 'Tiredness', rested, FACE_VERDICT(owed <= SLEEP.mood.over ? 100 : rested, 50, 25)],
+  ];
+  bars[1].push([
+    ['', 'Base', '50'],
+    ...(M ? M.mods : []).map((x) => ['', esc(x.label), faceSigned(x.value)]),
+    ['', 'Mood', String(mood), 'sum'],
+  ]);
+  bars[2].push([
+    ['', 'Hunger', `${Math.round(100 * (p.hunger || 0))}%`],
+    ['', 'Household', hh ? esc(hungerWord(hh)) : '–'],
+  ]);
+  bars[3].push([
+    ['', 'Since a drink', `${Math.round(dry)}h`],
+    ['', 'Thirsty from', `${THIRST.thirsty}h`],
+  ]);
+  bars[4].push([
+    ['', 'Sleep owed', `${Math.round(owed)}h`],
+    ['', 'Tired from', `${SLEEP.mood.over}h`],
+  ]);
+  const rows = bars.map(([k, icon, label, n, tone, rec]) =>
+    faceRow(icon, label, faceBar(n, tone), faceVal(`need-${k}`, String(n), tone, rec)),
+  );
+  // a placeholder (Kim): grey, no value, until the sim reckons discomfort (cold, damp, a crowded house)
+  rows.push(faceRow(goodIcon('cold'), 'Discomfort', faceBar(0, 'none'), '<b class="none">–</b>', 'none'));
+  return faceList(rows) + faceStates(p) + faceTraits(id);
+}
+function faceStates(p) {
+  const tags = [
+    p.pregnantUntil !== null && p.pregnantUntil > st.t ? [goodIcon('child'), 'With child', 'v1'] : null,
+    p.nursingUntil !== null && p.nursingUntil > st.t ? [goodIcon('child'), 'Nursing', ''] : null,
+    p.ill ? [faceGlyph(FACE_GLYPH.ill), 'Ill', 'v2'] : null,
+    VB['sim/dress'].rags(st, p) ? [faceGlyph(FACE_GLYPH.dress), 'In rags', 'v2'] : null,
+  ].filter(Boolean);
+  return tags.length ? `<div class="u2-fcap">State</div><div class="u2-ftags">${faceTags(tags)}</div>` : '';
+}
+const faceTags = (tags) =>
+  tags
+    .map(([icon, word, tone]) => `<span class="u2-ftag${tone ? ` ${tone}` : ''}">${icon}${esc(word)}</span>`)
+    .join('');
+// the traits the sim names (those beyond the reference's 15th and 85th percentiles, sim/traits wordOf), each with its glyph
+function faceTraits(id) {
+  const T = VB['sim/traits'],
+    tags = FACE_TRAITS.map((k) => [faceGlyph(FACE_GLYPH[k]), T.wordOf(st, id, k), '']).filter((t) => t[1]);
+  return tags.length ? `<div class="u2-fcap">Traits</div><div class="u2-ftags">${faceTags(tags)}</div>` : '';
+}
+// Skills: the twelve types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
+// (sim/skills SKILL.rate, without a mishap); then the crafts learnt by doing, as the sim lists them (craftsOf).
+function faceSkills(id, p) {
+  const S = VB['sim/skills'],
+    [lo, hi] = S.SKILL.rate,
+    rows = S.SKILL.types
+      .map((k, i) => ({ k, v: p.skill && p.skill[i] !== undefined ? p.skill[i] : 0.5 }))
+      .sort((x, y) => y.v - x.v)
+      .map(({ k, v }) => {
+        const pace = Math.round(100 * (lo + (hi - lo) * v));
+        return faceRow(
+          faceWorkIcon(k),
+          faceCap(k),
+          facePips(v),
+          faceVal(`skill-${k}`, `${pace}%`, '', [
+            ['', 'Pace at this work', `${pace}%`],
+            ['', 'Mishaps', v >= 0.5 ? 'fewer' : 'more'],
+          ]),
+        );
+      }),
+    crafts = S.craftsOf(st, id).map((c) =>
+      faceRow(actIcon('build'), faceCap(c.craft), facePips(c.level), `<b>${esc(c.word || '')}</b>`),
+    );
+  return faceList(rows) + (crafts.length ? `<div class="u2-fcap">Crafts</div>${faceList(crafts)}` : '');
+}
+// Attitudes: each custom, whether the pawn's own preference is the custom in force where it lives (a tick, or a cross in red), and how
+// strongly it holds that preference; a tap unfolds every option's share, the one in force marked.
+function faceAttitudes(id, p) {
+  const C = VB['sim/customs'],
+    at = Sim.settlementIdOf(st, p);
+  if (!p.att) return '';
+  const rows = C.DIMS.map((d, k) => {
+    const xs = d.opts.map((_, j) => p.att[C.OFF[k] + j]),
+      sum = xs.reduce((s, x) => s + x, 0) || 1,
+      best = xs.indexOf(Math.max(...xs)),
+      law = C.inForceAt(st, k, at),
+      agree = best === law,
+      rec = d.opts.map((o, j) => [
+        j === law ? actIcon('village') : '',
+        esc(o[1]),
+        `${Math.round((100 * xs[j]) / sum)}%`,
+        j === best ? 'sum' : '',
+      ]);
+    return faceRow(
+      actIcon(agree ? 'vok' : 'no'),
+      esc(d.label),
+      '<span></span>',
+      faceVal(`att-${k}`, `${Math.round((100 * xs[best]) / sum)}%`, agree ? 'v0' : 'v2', rec),
+      agree ? '' : 'differs',
+    );
+  });
+  return faceList(rows);
+}
+// Stories: what the pawn has heard or seen, the strongest first (Sim.heard): whom about, what, good or bad; a tap unfolds whom from,
+// through how many mouths, and how well it is remembered. Nothing says whether a story is true.
+function faceStories(id) {
+  const rows = Sim.heard(st, id)
+    .slice(0, 12)
+    .map((x) => {
+      const url = faceOf(x.about),
+        rec = [
+          ['', x.fromName ? `From ${esc(x.fromName)}` : 'Seen with its own eyes', ''],
+          ['', 'Mouths', String(x.mouths)],
+          ['', 'Remembered', esc(x.remembered)],
+        ];
+      return (
+        `<li class="u2-fperson"><button type="button" class="u2-fwho" data-hud="faceof" data-pawn="${x.about}">` +
+        `${url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>'}` +
+        `<span>${esc(x.name.split(' ')[0])} ${esc(x.what)}</span></button><span></span>` +
+        faceVal(`story-${x.story}`, x.good ? '+' : '−', x.good ? 'o1' : 'o-1', rec) +
+        '</li>'
+      );
+    });
+  return rows.length ? faceList(rows) : '';
+}
+const FACE_BODY = {
+  sum: faceSummary,
+  rel: faceRelations,
+  needs: faceNeeds,
+  skills: faceSkills,
+  att: faceAttitudes,
+  stories: faceStories,
+};
+// ---- the panel ----
+function faceRender(me) {
+  let id = ui.face === null || ui.face === undefined ? me : ui.face;
+  if (!st.pawns[id] || st.pawns[id].died !== null) {
+    ui.face = null; // a pawn gone: back to the played one
+    id = me;
+  }
+  const p = st.pawns[id],
+    url = faceOf(id),
+    img = url ? `<img class="u2-faceimg" src="${url}" alt="">` : actIcon('me'),
+    bkey = `${id}|${url ? 1 : 0}`;
+  if (needsDraw('face', bkey)) {
+    u2.face.innerHTML = img;
+    u2.face.setAttribute('aria-label', `${p.given}: what they are doing and how they are`);
+    u2.face.classList.toggle('other', id !== me);
+  }
+  if (u2.facep.hidden) return;
+  const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}`;
+  if (!needsDraw('facep', key)) return;
+  const occ = VB['sim/occupations'].occupationName(st, p),
+    kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
+  u2.facep.innerHTML =
+    '<header>' +
+    `<button type="button" class="u2-fpt${id !== me ? ' other' : ''}" data-hud="face" aria-label="Fold">${img}</button>` +
+    `<div class="u2-fname"><h2>${esc(Sim.fullName(p))}</h2>` +
+    `<div class="u2-fsub"><span class="u2-anum">${Math.floor(p.age)}</span>${occ ? `<span>${esc(faceCap(occ))}</span>` : ''}` +
+    (kin ? `<span class="u2-abond">${bondIcon(kin)}<small>${esc(Sim.bondWord(st, me, id))}</small></span>` : '') +
+    '</div></div></header>' +
+    `<nav class="u2-ftabs" role="tablist">${FACE_TABS.map(
+      ([k, icon, label]) =>
+        `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
+        `aria-label="${label}" title="${label}">${icon()}</button>`,
+    ).join('')}</nav>` +
+    `<div class="u2-fbody">${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`;
+}

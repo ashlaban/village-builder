@@ -475,9 +475,40 @@ p.u2-pinfo { display: block; }
 .u2 .u2-face { overflow: hidden; padding: 0; background: var(--paper); }
 .u2 .u2-face.other { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--ink2), var(--lift); } /* another pawn's: a ring, so it is not taken for your own */
 .u2-faceimg { width: 100%; height: 100%; object-fit: cover; display: block; }
-.u2-facep { margin-left: 2px; animation: u2unfold 0.18s ease-out; transform-origin: 18px -10px; }
-.u2-facep::after { left: 26px; }
-.u2-facep header { gap: 8px; } .u2-facep header .u2-anum { color: var(--soft); }
+/* open, the portrait is taken into the panel's corner (Kim): the panel stands where the portrait stood, and a tap on it folds the panel */
+.u2 > .u2-facewrap:has(> .u2-facep:not([hidden])) > .u2-face { display: none; }
+.u2 .u2-abody.u2-facep { width: min(340px, calc(100vw - 16px)); max-width: none; box-sizing: border-box; max-height: calc(100vh - 150px); overflow-y: auto; padding: 8px 10px 10px; gap: 8px; transform-origin: 30px 30px; animation: u2unfold 0.18s ease-out; }
+.u2-facep::after { display: none; }
+.u2-facep header { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.u2 .u2-fpt { width: 64px; height: 64px; padding: 0; margin: -2px 0 0 -2px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--ink2); background: var(--paper2); }
+.u2 .u2-fpt.other { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink2); }
+.u2-fname { display: grid; gap: 3px; min-width: 0; } .u2-fname h2 { font-size: 18px; }
+.u2-fsub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--soft); font: 700 13px/1 var(--body); }
+.u2-fsub .u2-abond { display: inline-flex; gap: 3px; align-items: center; } .u2-fsub .u2-abond svg { width: 15px; height: 15px; }
+/* the tabs: icons on a line, the open one a tab joined to the list under it */
+.u2-ftabs { display: flex; justify-content: space-between; gap: 2px; margin: 0 -10px; padding: 0 10px; border-bottom: 1.5px solid var(--ink2); }
+.u2 .u2-ftab { --ico-bg: var(--paper); display: grid; place-items: center; width: 44px; height: 38px; padding: 0; margin-bottom: -1.5px; border: 1.5px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; background: none; color: var(--soft); }
+.u2 .u2-ftab svg { width: 21px; height: 21px; }
+.u2 .u2-ftab[aria-selected="true"] { border-color: var(--ink2); background: var(--paper); color: var(--ink2); }
+.u2-fbody { display: grid; gap: 6px; }
+.u2-fpawn li { min-height: 30px; }
+.u2-fpawn .u2-aico svg { width: 20px; height: 20px; display: block; }
+.u2 .u2-fpawn .u2-aday { width: auto; min-width: 40px; }
+.u2-fpawn .u2-aday.o1, .u2-fpawn .u2-aday.o2 { color: var(--pine); } .u2-fpawn .u2-aday.o-1, .u2-fpawn .u2-aday.o-2 { color: var(--red); } .u2-fpawn .u2-aday.o0 { color: var(--soft); }
+.u2-fpawn li.none { color: var(--soft); } .u2-fpawn b.none { color: var(--soft); }
+.u2-fpawn li.differs .u2-aico { color: var(--red); }
+.u2-fbar { width: 74px; height: 8px; border-radius: 4px; border: 1.5px solid var(--ink2); overflow: hidden; box-sizing: border-box; }
+.u2-fbar u { display: block; height: 100%; background: var(--pine); } .u2-fbar.v1 u { background: var(--gold2); } .u2-fbar.v2 u { background: var(--red); }
+.u2-fbar.none { border-color: var(--soft); opacity: 0.6; }
+.u2-fpips { display: inline-flex; gap: 3px; } .u2-fpips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink2); box-sizing: border-box; } .u2-fpips i.f { background: var(--ink2); }
+.u2 .u2-fpawn li.u2-fperson { grid-template-columns: 1fr auto auto; }
+.u2 .u2-fwho { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; }
+.u2-fwho > span { overflow: hidden; text-overflow: ellipsis; }
+.u2-fpawn .u2-abond { display: inline-flex; gap: 3px; align-items: center; color: var(--soft); } .u2-fpawn .u2-abond svg { width: 14px; height: 14px; }
+.u2-fcap { margin-top: 4px; font: 700 11px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+.u2-ftags { display: flex; flex-wrap: wrap; gap: 6px; }
+.u2-ftag { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 9px 0 6px; border-radius: 15px; border: 1.5px solid var(--ink2); font: 700 13px/1 var(--body); }
+.u2-ftag svg { width: 18px; height: 18px; } .u2-ftag.v1 { border-color: #8a6a17; color: #8a6a17; } .u2-ftag.v2 { border-color: var(--red); color: var(--red2); }
 .u2-apeople li[data-hud] { cursor: pointer; }
 /* a tile's ring of acts (Kim): small icons with a label on the outline of an invisible hexagon around the tile */
 .u2-ring { width: 0; height: 0; z-index: 3; pointer-events: none; }

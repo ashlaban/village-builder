@@ -54,6 +54,7 @@ const ui = {
   /** @type {string | null} */ cinfo: null, // a tile's panel
   /** @type {string | null} */ ainfo: null, // the anchored panel
   /** @type {string | null} */ finfo: null, // the portrait's panel
+  ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
   /** @type {string | null} */ yinfo: null, // the season's line
@@ -268,6 +269,7 @@ function renderHud() {
 function panelTab(tab) {
   if (tab === 'me') {
     ui.face = ui.finfo = null;
+    ui.ftab = 'sum';
     u2Fold('face');
   } else if (tab === 'stores') {
     const { f } = playedHouse(),
@@ -306,6 +308,11 @@ const UI_CLICKS = {
     const open = u2.facep.hidden;
     u2Fold(open ? 'face' : null);
     if (!open) ui.face = null;
+    ui.finfo = null;
+    ui.ftab = 'sum'; // the panel opens on its main tab (Kim)
+  },
+  ftab: (d) => {
+    ui.ftab = d.k; // a tab of the pawn's panel (page/ui2pawn)
     ui.finfo = null;
   },
   faceof: (d) => {
