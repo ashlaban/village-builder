@@ -10,7 +10,8 @@ import { wearOf } from './belongings.ts';
 // by closed form from then (rule 3: no daily pass), 0.1 a year, 0.067 while tarred (f.tarredUntil, game hours: a barrel lasts 6 years;
 // nothing tars a house before VB-301). An empty house, or one held in trust, wears at the same rate (Kim, 1 Dec; VB-2137): the clock only
 // turns a derelict farm whose house has fallen below a ruin's mark into a ruin.
-// Upkeep is offered under `mendBelow`; `hours` of work raise it `raise`; standing gains `term` (tarred `termTarred`) times the condition.
+// Upkeep is offered under `mendBelow` (a trustee's under `heldMendBelow`); `hours` of work raise it `raise`; standing gains `term`
+// (tarred `termTarred`) times the condition.
 // A house raised onto a stone foundation (f.grade 'stone', VB-332) wears `wearStone` a year and its term is `termStone`; tar's gain adds on
 // either grade (the term's 0.03, wear a third less), so a house on the ground reads as before.
 const HOUSE = {
@@ -19,6 +20,7 @@ const HOUSE = {
   term: 0.15,
   termTarred: 0.18,
   mendBelow: 0.8,
+  heldMendBelow: 0.3, // a trustee mends the house of a farm it holds in trust only below this: when it gets really bad (Kim, 1 Dec)
   hours: 4,
   raise: 0.1,
   tarYears: 6,

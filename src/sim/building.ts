@@ -49,6 +49,7 @@ import { keptDone } from './progress.ts';
 import { farmTimber } from './cottageplan.ts';
 import { plotTimber } from './expansion.ts';
 import { stoneLacking, stoneIn } from './wells.ts';
+import { heldFarms } from './ownership.ts';
 // every site that lacks it, one rule over the sites their modules name (VB-1407), and the plot's wood shared out when the plot is given;
 // raising a house onto a stone foundation, with stone picked or quarried for it (VB-332); a booth, staked as its maker's project plan and
 // raised (VB-784, VB-1172), standing until it rots, its water fetched each day by one who sleeps in it (VB-1601), the booths away from
@@ -922,6 +923,10 @@ const UPKEEP = {
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
       if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)
         post(`repair:f${f.id}`, f.house, { farm: f });
+      // the houses of the farms it holds in trust, once they get really bad (VB-2137; Kim, 1 Dec)
+      for (const g of heldFarms(st, hh.id))
+        if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow)
+          post(`repair:f${g.id}`, g.house, { farm: g });
     },
   },
 };
