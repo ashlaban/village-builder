@@ -42,7 +42,7 @@ const makesGraded = (kind: string) => {
   }
   return m;
 };
-const none = new Set();
+const none: ReadonlySet<Job> = new Set();
 // Where a bid of score s goes in bids[from..], which is sorted best first: after every bid at least as good.
 function slot(bids, from: number, s: number) {
   let lo = from,
@@ -132,7 +132,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
     pairs = [];
   if (members.length) {
     const jobs = jobsFor(st, members[0]);
-    VB.count.dayPair += (jobs.length ?? jobs.size) * members.length;
+    VB.count.dayPair += ('length' in jobs ? jobs.length : jobs.size) * members.length;
     for (const j of jobs) weigh(st, hh, members, j, c, memo, stand, pairs);
   }
   pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
@@ -953,7 +953,7 @@ function dutyRound(st: State, idle, busy, c: Cal) {
     const owed = Days.on(st, a.id),
       cred = owed !== null ? owed : Hands.on(st, a.id);
     if (cred === null || busy.has(a)) continue;
-    let best = null,
+    let best: Job | null = null,
       top = 0;
     for (const j of st.jobsBy.get(`${owed !== null ? Days.kindOn(st, a.id) : 'household'}:${cred}`) || none) {
       const s = bid(st, a, j, c, memo);

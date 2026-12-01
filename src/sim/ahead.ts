@@ -1,5 +1,5 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
-import type { State, Job, ProjectPlan, Agent } from '../types.ts';
+import type { State, Job, ProjectPlan, Agent, Farmstead, HolderRef } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { DAY, WORK, SPEED, cal } from './rules.ts';
@@ -78,7 +78,14 @@ function deadlineOf(st: State, j: Job, c: Cal) {
 const verdict = (d, mid, hi: number) => (!d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time');
 // ---- what a step leads to ----
 // A pseudo task of kind k and `hours`, for the pawn's estimate of a step whose job is not posted (nothing of it is done).
-const step = (kind: string, hours: number, hid: number) => ({
+// The pseudo task's shape: a posted job's fields the estimate reads, and the farm and site of a kind drawn at the water (routineJob).
+type Pseudo = Pick<Job, 'key' | 'kind' | 'done' | 'claims'> & {
+  hours: number;
+  owner: HolderRef;
+  farm?: Farmstead;
+  site?: number;
+};
+const step = (kind: string, hours: number, hid: number): Pseudo => ({
   key: `${kind}:agenda`,
   kind,
   hours,
@@ -171,7 +178,7 @@ function past(t, h: number, s) {
 // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
 // the pawn's own estimate (e), the walk home of a kind that carries home (a water trip's both ways, as sim/day counts it), and the tile
 // it ends on.
-function piece(st: State, id: number, j: Job, at, home, who = id) {
+function piece(st: State, id: number, j: Job | Pseudo, at, home, who = id) {
   const T = says(KINDS[j.kind], 'trip'), // its method's go step's (VB-1821)
     e = estimate(st, who, j, handsFor(st, j, id)),
     trip = at !== null && T && j.farm ? T(st, j) : 0,
@@ -201,6 +208,18 @@ function routineJob(st: State, hid: number, k) {
   if (water) Object.assign(s, { farm: f.water ? f : { ...f, water }, site: water.tile });
   return s;
 }
+// A segment of a day's agenda: its hours, what fills it (sleep, routine, task, queue, free), its kind, its job's key and its tile.
+type Segment = { from: number; to: number; what: string; kind: string; key: string | null; site: number };
+// A part of a task's work as the agenda lays it (goalParts): its kind, its job's key (null while not posted), the estimate, rough (not
+// posted), the hour it may begin, and a trip of the move's hours.
+type Part = {
+  kind: string;
+  key: string | null;
+  e: { lo: number; mid: number; hi: number };
+  rough: boolean;
+  from: number;
+  trip?: number;
+};
 // A task at a tile's steps left (sim/kinds goalSteps; VB-1649, VB-1650) as parts of its work: {kind, key (its job's, null while
 // not posted), e (the pawn's estimate: of the job posted, else of the step's hours; a carrying's by its loads), rough (not posted), from
 // (the hour it may begin: a step not posted at its window's opening, or when its crop is expected ripe, its hay dry)}; with its
@@ -260,9 +279,9 @@ function layout(st: State, id: number, entries, who = id) {
     barred = followed ? waitsOf(st, id).tasks.map((w) => !!w && w.why === 'refused') : [], // VB-1651: a task its verb refuses is not laid
     c = cal(st.t),
     hourOf = (t) => t - Math.floor(t / DAY) * DAY;
-  const days = Array.from({ length: NDAYS }, () => []);
+  const days = Array.from({ length: NDAYS }, (): Segment[] => []);
   // a segment, cut at midnight, joined to the one before when it goes on
-  const put = (from, to, what, kind: string, key: string, site) => {
+  const put = (from, to, what, kind: string, key: string | null, site) => {
     to = Math.min(to, end);
     while (to > from + 1e-9) {
       const d = Math.floor(from / DAY),
@@ -315,7 +334,7 @@ function layout(st: State, id: number, entries, who = id) {
     underWayAt = (tk) =>
       !!mark && (goalOf(tk) ? mark.goal === tk.kind && mark.site === tk.site : !mark.goal && underWay === tk.key);
   // each task's parts (a task by key: its job; a task at a tile: its steps left), the part laid now and its hours left
-  const parts = [],
+  const parts: Part[][] = [],
     part: number[] = [],
     pleft: number[] = [],
     frost = pp && pp.tasks.some((tk) => tk.kind === 'harvest' || tk.kind === 'farmstead') ? frostExpected(st) : null;
@@ -471,7 +490,7 @@ function layout(st: State, id: number, entries, who = id) {
   const owed = days.map((list) => {
     for (const s of list) {
       const d = Math.floor(s.from / DAY) * DAY,
-        parts =
+        parts: [number, number, boolean][] =
           s.what !== 'free'
             ? [[s.from, s.to, s.what === 'sleep']]
             : [

@@ -350,8 +350,9 @@ function rebuildJobsBy(st: State) {
   st.jobsBy = new Map();
   for (const j of st.jobs.values()) {
     const k = `${j.owner.type}:${j.owner.id}`;
-    if (!st.jobsBy.has(k)) st.jobsBy.set(k, new Set());
-    st.jobsBy.get(k).add(j);
+    let set = st.jobsBy.get(k);
+    if (!set) st.jobsBy.set(k, (set = new Set()));
+    set.add(j);
   }
 }
 // A save: the format, what makes the world (scenario, seed, size), the tiles above and the whole state, with st.w as null in its place.

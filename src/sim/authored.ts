@@ -1,6 +1,6 @@
 // @sys sim/authored [agency]: an authored step and the default author (VB-1755; design.md section 7, Plans at four scales: Authors; A step at
 import type { Cal } from './rules.ts';
-import type { Household, State } from '../types.ts';
+import type { Household, Job, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
 import { says } from './methods.ts';
@@ -19,7 +19,7 @@ import { slotIn } from './day.ts';
 // check of the verb plan's add and date on a pawn's own plan that refuses a task that cannot be done by its `by`, the `by` an undated task
 // is given, and at the household's review the at-risk check of its members' authored tasks and the take-back
 
-const none = new Set();
+const none: ReadonlySet<Job> = new Set();
 // The default author fills what is not authored and does not rewrite what is, on its conditions: the household's daily work (sim/kinds
 // `daily`) is slotted in before anything authored, its expected hours reserved by the check of the verb `plan`; an authored task
 // carries a `by`; and at the household's review a task its head's estimate says will not be done by then is at risk, asked of its

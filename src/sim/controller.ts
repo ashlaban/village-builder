@@ -484,11 +484,12 @@ function goalCmd(st: State, id: number, tk) {
     const why = VERBS[act.verb].check(st, act);
     return why === null ? { ...act, plan: { ...mark, kind: act.verb, key: null } } : WAITS.refused(why);
   }
-  const x = s.steps.find((y) => y.job);
-  if (x) {
-    const why = VERBS.work.check(st, workCmd(id, x.job.key));
+  const x = s.steps.find((y) => y.job),
+    job = x && x.job;
+  if (job) {
+    const why = VERBS.work.check(st, workCmd(id, job.key));
     return why === null
-      ? { ...workCmd(id, x.job.key), plan: { ...mark, kind: x.job.kind, key: x.job.key } }
+      ? { ...workCmd(id, job.key), plan: { ...mark, kind: job.kind, key: job.key } }
       : WAITS.refused(why);
   }
   const y = s.steps[0];
