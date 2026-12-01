@@ -1,5 +1,5 @@
 // @sys sim: the public Sim object, joined from what each sim/* module gives the page, and what it composes itself
-import type { State } from './types.ts';
+import type { State, Household, Job } from './types.ts';
 import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
@@ -183,7 +183,7 @@ for (const [key, ns] of PAGE_MODULES) {
 
 // What a pawn is doing, for its card: at or on its way to an occasion (VB-126), else as sim/agents tells it.
 // its pastime and with whom (sim/pastimes, VB-1552),
-const describe = (st: State, id) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
+const describe = (st: State, id: number) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
 
 // The outer levies body ({kind, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
 const levies = (st: State, body) => leviesOf(actorView(st), body);
@@ -194,7 +194,7 @@ const levies = (st: State, body) => leviesOf(actorView(st), body);
 // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
 const skipAids = {
   choice: roundChoice,
-  brief(st: State, vid) {
+  brief(st: State, vid: number) {
     if (vid === null) return '';
     const s = villageSummary(st, vid);
     return `the last harvest ${Math.round(s.harvest.rations)} rations, the village's food lasts ${Math.round(s.food.days)} days`;
@@ -202,11 +202,11 @@ const skipAids = {
 };
 const skipStop = (st: State, from) => skipStopWith(st, from, skipAids);
 // What a pawn may do here (and at tile `near`), read through its actor view (sim/opportunities).
-const opportunities = (st: State, id, near = null) => forPawn(st, actorView(st, id), id, near);
+const opportunities = (st: State, id: number, near = null) => forPawn(st, actorView(st, id), id, near);
 // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
 // opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
 
-const why = (st: State, j) => Steps.chain(actorView(st), j);
+const why = (st: State, j: Job) => Steps.chain(actorView(st), j);
 function plans(st: State, body) {
   const view = actorView(st),
     r = Steps.recordOf(view, body);
@@ -227,7 +227,7 @@ function plans(st: State, body) {
 }
 // Who of household hh may carry a gift of its holder's to household `to` (VB-1111): its members the verb `give` takes as the carrier,
 // by the verb's own check (sim/offers giftOf), the holder first, then the others by id; none within one farmstead, where nothing is carried.
-const giftCarriers = (st: State, hh, to) =>
+const giftCarriers = (st: State, hh: Household, to) =>
   [hh.holder, ...hh.members.filter((id) => id !== hh.holder)].filter(
     (id) =>
       id !== null &&
@@ -270,7 +270,7 @@ const composed = {
   opportunities,
   describe,
   // (st, pawn, op, args): pawn's verb `plan` on its own plan (VB-1754; sim/plans, its ops sim/controller's PLAN_OPS), a facade
-  plan: (st: State, id, op, args) =>
+  plan: (st: State, id: number, op, args) =>
     Number.isInteger(id) && st.pawns[id]
       ? command(st, {
           actor: id,

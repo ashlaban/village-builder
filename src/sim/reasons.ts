@@ -1,5 +1,5 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
-import type { State } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD } from './roles.ts';
 import { targetOf, chain, stepOfKey } from './steps.ts';
@@ -28,16 +28,17 @@ const NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const ord = (i) => ORD[i] || `${i + 1}th`,
   num = (n) => NUM[n] || String(n),
   days = (n) => (n <= 0 ? 'today' : n === 1 ? 'within a day' : `within ${num(n)} days`);
-const planOf = (st: State, hid) => (hid === null || hid === undefined ? null : st.plans.households.get(hid) || null);
+const planOf = (st: State, hid: number) =>
+  hid === null || hid === undefined ? null : st.plans.households.get(hid) || null;
 // The days left in field task j's window as its head sees it, or null for a task with none: counted from the last day sim/windows
 // windowEnd gives, the one the pawns work to (the sowing window of its field's crop, the expected frost), so the reason said agrees.
-function windowLeft(st: State, j, c) {
+function windowLeft(st: State, j: Job, c) {
   const end = windowEnd(st, j, c);
   return end === null ? null : end - doyOf(c);
 }
 // What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
 // a kind that falls due each day (`window`). Read from the kind's record and the head's own figures.
-function cause(st: State, j, c) {
+function cause(st: State, j: Job, c) {
   const K = KINDS[j.kind];
   if (K.late) return 'to be done before the day is out';
   const left = windowLeft(st, j, c);
@@ -80,14 +81,14 @@ function cause(st: State, j, c) {
 }
 // The job pawn id has in hand: its task, else the one it holds at the side (with the herds).
 const actOf = (a) => a.job || (a.mind ? a.mind[0] : null);
-const farmName = (st: State, hid) => {
+const farmName = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].name : 'another farm';
 };
 // Who chose pawn id's present act and why: {by (one of BY), head (the head whose day or call it is), place ({at, of}: the task's place
 // in the member's list), why (what presses, in a few words; null on the head's day or the village's work when nothing does: who chose
 // and the place in the list are then the reason)}; null for a pawn not living. Writes nothing, draws nothing.
-function reasonWith(st: State, id) {
+function reasonWith(st: State, id: number) {
   const r = reasonOf(st, id);
   if (!r) return r;
   const a = st.agents[id],
@@ -100,7 +101,7 @@ function reasonWith(st: State, id) {
   return { ...r, step };
 }
 // The words of a task's step at risk or taken back (VB-1755; design.md section 7, A step at risk, and the take-back): the card says so.
-function stepWords(st: State, id, x) {
+function stepWords(st: State, id: number, x) {
   const whose = (q) => (q === id ? 'its own' : `${fullName(st.pawns[q])}'s`);
   if (x.tookBack)
     return x.tookBack.why
@@ -110,7 +111,7 @@ function stepWords(st: State, id, x) {
   return `${x.kept ? 'kept to its plan, at risk' : 'at risk'}: ${x.short} hours short of done by day ${x.by}`;
 }
 // Who chose pawn id's present act, and why (before its step's warning, reasonWith).
-function reasonOf(st: State, id) {
+function reasonOf(st: State, id: number) {
   const p = st.pawns[id],
     a = st.agents[id];
   if (!p || p.died !== null || !a) return null;
@@ -182,7 +183,7 @@ function reasonOf(st: State, id) {
 }
 // The plan's step behind task j, in a few words, when nothing presses (VB-1752; design.md, Reasons shown: the chain of steps): the
 // project it is a step of, or its season's routine; null for a task no step opened.
-function planned(st: State, j) {
+function planned(st: State, j: Job) {
   const C = chain(st, j),
     top = C.length ? C[C.length - 1] : null;
   if (!top) return null;
@@ -192,12 +193,12 @@ function planned(st: State, j) {
 }
 // What household hid's tasks are blocked on, [{kind, why, site}] (VB-1809): a step that could not be taken says why, to the card (noWork)
 // and to the head's view (the household's list). Reads only.
-function blockedOf(st: State, hid) {
+function blockedOf(st: State, hid: number) {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   return hh && hh.blocked ? Object.values(hh.blocked).map((b) => ({ kind: b.kind, why: b.why, site: b.site })) : [];
 }
 // Why a pawn with no work has none: too young, the working day over, else the idle line (sim/jobs idleLine).
-function noWork(st: State, id, p, a, c) {
+function noWork(st: State, id: number, p: Pawn, a, c) {
   if (age(st, p) < CHILD.from) return 'too young to work';
   if (c.hour < WORK[0] || c.hour >= WORK[1]) return 'the working day is over';
   if (!!a.homeward) return 'going home';
@@ -210,7 +211,7 @@ function noWork(st: State, id, p, a, c) {
     : 'it takes the next task it may at its next look';
 }
 // The reason as the card's one line, under what the pawn is doing: who chose, with the place in the list, then why. Null when none.
-function reasonLine(st: State, id) {
+function reasonLine(st: State, id: number) {
   const r = reasonWith(st, id);
   if (!r) return null;
   const name = (h, low) => (h === id ? (low ? 'its own' : 'Its own') : `${fullName(st.pawns[h])}'s`),

@@ -1,5 +1,5 @@
 // @sys sim/attention [agency]: the charge a pawn minds beside its task (VB-251; `mind`, VB-1750): taken up and let go, within reach or out of it,
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import { cal } from './rules.ts';
 import { on, emit } from './events.ts';
 import { workTick } from './progress.ts';
@@ -21,7 +21,7 @@ const chargeOf = (a, kind) => {
   for (const j of charges(a)) if (kind ? j.kind === kind : !KINDS[j.kind].yields) return j;
   return null;
 };
-const minds = (a, j) => !!a.mind && a.mind.includes(j);
+const minds = (a, j: Job) => !!a.mind && a.mind.includes(j);
 // ---- assignments (VB-1405): each time a pawn takes up a task, in its full slot (sim/agents start) or as its charge (hold), the taking
 // is numbered, so that one particular assignment can be named after the job's key is reposted or the pawn takes the same job again ----
 // @state agent.assigned: absent until the pawn first takes a task, then {assignments (how many it has taken), full (the number of the
@@ -37,7 +37,7 @@ function assign(a, slot, key) {
 }
 // Whether pawn a holds a job of key `key` in slot (full: its task in hand; mind: a charge).
 const inSlot = (a, slot, key) =>
-  slot === 'full' ? !!a.job && a.job.key === key : charges(a).some((j) => j.key === key);
+  slot === 'full' ? !!a.job && a.job.key === key : charges(a).some((j: Job) => j.key === key);
 // Whether pawn a still holds the assignment {slot, key, n}: the slot holds that job, under the number it was given then. A reference
 // made before VB-1750 names its charge's slot `background` (or `partial`): it is the mind's.
 const holds = (a, ref) => {
@@ -61,7 +61,7 @@ function loaded(st: State) {
 // Why the pawn may not mind charge j now, or null: j is no minded kind, the pawn minds one that bars (or yields) as j does, or j is out
 // of reach of the pawn, of its full task's site (a full task never takes a charge out of reach) or of a charge it minds. A pawn with no
 // task in hand and no charge may take a charge out of its reach: it sets out for it (VB-136: the herder takes the herds to their pasture).
-function mindWhy(st: State, a, j) {
+function mindWhy(st: State, a, j: Job) {
   if (attentionOf(j) === 'full') return `${j.key} is not a charge to mind`;
   const yields = !!KINDS[j.kind].yields;
   for (const c of charges(a)) {
@@ -73,7 +73,7 @@ function mindWhy(st: State, a, j) {
 }
 // The pawn takes up charge j; one out of its reach, with no task in hand, it sets out for. The kind's `held` says what taking it up
 // does (VB-136: the herds go out with the herder).
-function hold(st: State, a, j) {
+function hold(st: State, a, j: Job) {
   settle(st, j);
   a.mind = a.mind ? [...a.mind, j] : [j];
   assign(a, 'mind', j.key);
@@ -83,7 +83,7 @@ function hold(st: State, a, j) {
   rerate(st, j);
 }
 // The pawn lets go of charge j, which stays posted, with its progress, for others; reckoned at tick t.
-function unhold(st: State, a, j, t = workTick(st)) {
+function unhold(st: State, a, j: Job, t = workTick(st)) {
   settle(st, j, t);
   const i = j.claims.indexOf(a.id);
   if (i >= 0) j.claims.splice(i, 1);
@@ -106,7 +106,7 @@ function dropMind(st: State, a) {
 // The matcher offers a pawn that minds a charge only tasks within its reach (a full one beyond it never, until the urgency switch;
 // VB-136: the herder may take other work within reach of the pasture); null when job j may be bid for, else why not. A kind that
 // `yields` (VB-362: spinning, done beside the work at the house) bars nothing: a task out of its reach lets it go (reachAfter).
-function offerWhy(st: State, a, j) {
+function offerWhy(st: State, a, j: Job) {
   const bg = chargeOf(a);
   if (attentionOf(j) !== 'full') return mindWhy(st, a, j);
   if (bg && !inReach(st, bg, j.site)) return `${j.key} would take the charge ${bg.key} out of reach`;

@@ -1,5 +1,5 @@
 // @sys sim/matching [social]: the rules of a marriage match: the pool within a day's walk or visited (VB-289), kin degree, a home and its means, the score;
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -92,7 +92,7 @@ const roundYear = (t) => {
   return t >= y * YEAR + (2 * SEASON_DAYS + ASK.day + ASK.passes) * DAY ? y : y - 1;
 };
 // The village pawn p visited since the last round (pawn.visited, sim/visits), or null.
-const visitOf = (st: State, p) => (p.visited && p.visited.year === roundYear(st.t) ? p.visited.village : null);
+const visitOf = (st: State, p: Pawn) => (p.visited && p.visited.year === roundYear(st.t) ? p.visited.village : null);
 // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
 // (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
 // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).

@@ -1,5 +1,5 @@
 // @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_rules from './rules.ts';
 import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.ts';
@@ -33,7 +33,7 @@ const attentionOf = (j) => (KINDS[j.kind].mind ? 'mind' : 'full'); // a charge m
 // The held task a is within reach of from tile `at`, or beyond it (a background task only).
 const inReach = (st: State, j, at) => at >= 0 && hexSteps(st.w, at, j.site) <= KINDS[j.kind].reach;
 // Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
-const rateOf = (st: State, p) =>
+const rateOf = (st: State, p: Pawn) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
 // The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest hoeing or breaking job that has hands,
 // and the household has a team. Derived each time, so the team is never in two fields.
@@ -71,7 +71,7 @@ function teamFree(st: State, hh: Household) {
 //   (arrived); the level read then holds for the leg, the hours practised raising it as the task is reckoned (settle); read only while it is at
 //   work; absent until its first work leg (it reads 1). Written only here.
 const hoursOfJob = (j) => j.hours ?? KINDS[j.kind].hours;
-const atWork = (st: State, j, id) => {
+const atWork = (st: State, j, id: number) => {
   const b = st.agents[id];
   return b.job === j && inWork(b);
 };
@@ -151,14 +151,14 @@ function settle(st: State, j, t = workTick(st)) {
 //   pawn has worked today at full attention on tasks of its own household or village (a day owed or lent is booked by sim/days and
 //   sim/hands), against which its levy left today is reckoned (sim/levies); begun afresh with the day's first hour worked. Written only
 //   here, as a task's work is reckoned (settle): an addition a hand. VB-1761's booking of the hours takes it over.
-function countToday(st: State, id, dt, t) {
+function countToday(st: State, id: number, dt: number, t) {
   const day = Math.floor(t / TICKS / DAY);
   let w = st.workToday;
   if (!w || w.day !== day) w = st.workToday = { day, by: {} };
   w.by[id] = (w.by[id] || 0) + Math.min(dt, t / TICKS - day * DAY); // only today's part of a span reckoned late
 }
 // The clock hours pawn id has worked today on its own household's or village's tasks, as last reckoned (one lookup).
-const workedToday = (st: State, id, day) => {
+const workedToday = (st: State, id: number, day) => {
   const w = st.workToday;
   return w && w.day === day ? w.by[id] || 0 : 0;
 };
@@ -167,7 +167,7 @@ const workedToday = (st: State, id, day) => {
 //   when that season was not the one before); absent until its first hour of work. Counted as a task's work is reckoned (settle), so it
 //   costs an addition a hand; read by sim/aims (idleShare) at a head's review. Written only here.
 // @notstock household.workHours: ledgers and statistics of what moved (sim/stores, sim/hunger)
-function countWork(st: State, id, dt, t) {
+function countWork(st: State, id: number, dt: number, t) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || p.retired || p.age < HANDS[0] || p.age >= HANDS[1]) return;

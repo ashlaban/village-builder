@@ -1,5 +1,5 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -144,13 +144,13 @@ function feedAway(st: State) {
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
 const walkHours = (st: State, from, to) => (from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED);
-const houseOf = (st: State, hh) => st.farmsteads[hh.farmstead].house;
+const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
-const packOf = (st: State, p, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
+const packOf = (st: State, p: Pawn, days) => Math.min(days, AWAY.pack) * rationOf(st, p);
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).
-function lodgeWhy(st: State, id, at, args) {
+function lodgeWhy(st: State, id: number, at, args) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     o = args || {};
@@ -266,7 +266,7 @@ function packed(st: State, a) {
   issue(st, { actor: a.id, verb: 'lodge', target: t.at, args: t.args, source: 'pawn' });
 }
 // Why pawn id cannot come home from a stay, or null: it lodges away and has not turned for home yet.
-function comeHomeWhy(st: State, id) {
+function comeHomeWhy(st: State, id: number) {
   const s = stayOf(st, id);
   return s && s.bed !== null && !s.back ? null : `pawn ${id} is not lodging away from home`;
 }
@@ -367,7 +367,7 @@ function siteLodgers(st: State, idle, c) {
       keep();
       continue;
     }
-    const workers = s.party.all.filter((id) => Sites.worksAt(st, s, id)).length,
+    const workers = s.party.all.filter((id: number) => Sites.worksAt(st, s, id)).length,
       days = Math.max(1, Math.min(AWAY.pack, Math.ceil(Sites.hoursLeft(st, s) / (workers * (WORK[1] - WORK[0])))));
     const args = { why: 'site', days, jobs: Sites.jobKeys(s), walk };
     if (!Kin.leaves(st, a.id)) {

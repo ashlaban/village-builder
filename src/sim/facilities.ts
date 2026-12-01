@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -131,7 +131,7 @@ register('found', {
 const mending = (st, fac) =>
   Projects.projectsOf(st, fac.owner.type, fac.owner.id).some((p) => p.what === 'upkeep' && p.facility === fac.id);
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
-function upkeepWhy(st: State, id) {
+function upkeepWhy(st: State, id: number) {
   const fac = Number.isInteger(id) ? all(st)[id] : null;
   if (!fac) return `there is no facility ${id}`;
   if (fac.built === null) return 'it is still being built';
@@ -183,7 +183,7 @@ function villageUpkeep(st: State, v, a) {
 }
 // ---- the work: a stage raised, a facility mended ----
 // The owner's plan whose open step job j is (its kind at its tile) and that names a facility, or null.
-function planOf(st, j) {
+function planOf(st, j: Job) {
   if (!j.owner) return null;
   for (const p of Projects.projectsOf(st, j.owner.type, j.owner.id)) {
     const s = p.steps[p.open];
@@ -192,7 +192,7 @@ function planOf(st, j) {
   return null;
 }
 // The job's step is done: effect runs and the owner's plan is told (sim/projectplans takes the stage's loads and opens the next).
-function ends(st, j, effect) {
+function ends(st, j: Job, effect) {
   const plan = planOf(st, j);
   if (!plan) return;
   effect(st, st.facilities[plan.facility], plan);
@@ -215,7 +215,7 @@ function raised(st, fac, plan) {
 const mended = (st, fac) => R.mend(st, fac);
 // The hours worked on the open stage, kept on the facility as the task is reckoned (sim/work): the stage's hours less the step's,
 // where it was taken up again half-built, and the job's hours done.
-function worked(st, j) {
+function worked(st, j: Job) {
   const plan = planOf(st, j);
   if (!plan) return;
   const fac = st.facilities[plan.facility],
@@ -249,7 +249,7 @@ const kind = (verb, go, name, label, anim, gives, done, more = {}) => ({
   type: 'wood', // as a cart's building, a tar pit's digging and a well's
   project: true,
   spot,
-  done: (st, j) => ends(st, j, done),
+  done: (st, j: Job) => ends(st, j, done),
   ...more,
 });
 // The job kinds (sim/kinds registers them): their hours are each step's.

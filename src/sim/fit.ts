@@ -1,5 +1,5 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
-import type { CommandOf, State } from '../types.ts';
+import type { CommandOf, State, Household, Pawn } from '../types.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
@@ -43,7 +43,7 @@ const urgencyOf = (st: State, j, c) =>
 // contributions to `fieldPrio`, a product: sim/class), read for a holder only, whose household is the rule's context. Allocates nothing.
 Rules.declare({ id: 'fieldPrio', owner: 'sim/fit', combine: 'product', base: (st: State, c) => c.pr, clamp: [0, 10] });
 const FIELD_CTX = { pr: 0, hh: null };
-function holderField(st: State, p, j, pr) {
+function holderField(st: State, p: Pawn, j, pr) {
   if (!j.field || !(pr > 0) || p.household === null) return pr;
   const hh = st.households[p.household];
   if (hh.holder !== p.id || !hh.livelihood) return pr; // none until it first takes in or pays something that counts
@@ -53,14 +53,14 @@ function holderField(st: State, p, j, pr) {
 }
 // A site's job (VB-787; sim/sites, j.party its party): its members of 14 and over, but a mother who nurses, at the first of PLOT_PRIO;
 // nobody else.
-const sitePrio = (st: State, p, j) =>
+const sitePrio = (st: State, p: Pawn, j) =>
   j.party.includes(p.id) && p.age >= 14 && !(p.nursingUntil > st.t) ? PLOT_PRIO.waiting : 0;
-const plotPrio = (st: State, p) => (st.demand.includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
+const plotPrio = (st: State, p: Pawn) => (st.demand.includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
 // Role priority for a job: by plot, by claim on an empty farm (sim/farmclaims), by the village's custom on a common field (sim/commons,
 // VB-100), by the kind's own `rank` where it declares one (VB-362: spinning and weaving, by a practice and the pawn's sex), else by
 // role and kind, the holder's with the ranks of the roles its household lacks (`stand`, the mask of sim/roles absentMask its caller
 // made for the holder, else 0; VB-1545).
-const prioOf = (st: State, p, j, stand = 0) =>
+const prioOf = (st: State, p: Pawn, j, stand = 0) =>
   j.party
     ? sitePrio(st, p, j)
     : j.plot
@@ -74,7 +74,7 @@ const prioOf = (st: State, p, j, stand = 0) =>
             : holderField(st, p, j, ROLES[p.role].ranks[stand][j.kind] || 0);
 // Whether the head allots member id the day: not a child under 7, one away from home (VB-287, VB-783), the player's pawn while it is
 // commanded, or one on a day owed elsewhere (sim/days) or lent as a hand.
-const allotted = (st: State, p) =>
+const allotted = (st: State, p: Pawn) =>
   age(st, p) >= CHILD.from &&
   st.agents[p.id].away === undefined &&
   !unplanned(st, p.id) &&
@@ -84,7 +84,7 @@ const allotted = (st: State, p) =>
   p.ill === undefined; // ill (VB-1758: an illness keeps its pawn from work)
 // The stand mask of pawn p (VB-1545): the roles its household lacks today when p is the holder at work, else 0. A pass over the
 // household's members, for a reader outside an allotment (fit); allot makes it once from its own list.
-function standOf(st: State, p) {
+function standOf(st: State, p: Pawn) {
   const hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.holder !== p.id || !allotted(st, p)) return 0;
   return absentMask(
@@ -97,9 +97,9 @@ const joined = (j, n) => (KINDS[j.kind].together ? 1 : MATCH.join ** n);
 const floored = (pr, v) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
 // A pawn's score for a job, before the join factor; null when the pawn will not take it: a child under 7, younger than the kind's
 // minAge (VB-136: herding from 8), or not its work.
-const tooYoung = (st: State, p, j) =>
+const tooYoung = (st: State, p: Pawn, j) =>
   (p.role === 'child' && age(st, p) < CHILD.from) || (KINDS[j.kind].minAge && age(st, p) < KINDS[j.kind].minAge);
-function score(st: State, p, j, c, memo, stand = 0) {
+function score(st: State, p: Pawn, j, c, memo, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
@@ -136,7 +136,7 @@ const workCommand = (id, key, source): CommandOf<'work'> => ({ actor: id, verb: 
 // The jobs a pawn may bid for: its household's and its village's, in increasing id.
 const none = new Set();
 // When one of the two is empty, the other as it stands (VB-227: most villages post nothing of their own); callers only read it.
-function jobsFor(st: State, p) {
+function jobsFor(st: State, p: Pawn) {
   const x = st.jobsBy.get(`household:${p.household}`) || none,
     y = st.jobsBy.get(`village:${villageOf(st, p)}`) || none;
   return y.size === 0 ? x : x.size === 0 ? y : mergeById(x, y);
@@ -153,7 +153,7 @@ function mergeById(x, y) {
 }
 // Pawn p's fit for a job it may take, its appraisal as a row: {bid (null when it would not bid), reason (why not, or null)}; `stand`,
 // the holder's mask (standOf).
-function fit(st: State, p, j, c, stand = 0) {
+function fit(st: State, p: Pawn, j, c, stand = 0) {
   const r = appraise(st, st.agents[p.id], j, c, undefined, takeBar, stand);
   return typeof r === 'number' ? { bid: r, reason: null } : { bid: null, reason: r };
 }
@@ -163,7 +163,7 @@ function fit(st: State, p, j, c, stand = 0) {
 const KEPT = 'its own hours: it gives none';
 // The keys of levied member p's list the allotment gave no hours (fit < 0): past its levy even with levy left, as sim/day takeDay
 // reads them (review of VB-1762, F1).
-function pastLevy(st: State, hh, p, levied) {
+function pastLevy(st: State, hh: Household, p: Pawn, levied) {
   const out = new Set(),
     plan = levied ? planOf(st, 'household', hh.id) : null,
     day = plan && plan.day,

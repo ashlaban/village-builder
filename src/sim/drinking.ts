@@ -1,5 +1,5 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
-import type { State } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -33,13 +33,13 @@ const { boothFetch } = Building;
 const { THIRST } = Thirst;
 const NONE = { tile: -1, cls: FRESH.NONE, walk: 0 };
 // The farm pawn p lives on, when it is at home there: its household's own farm; else null (away, or of no farm).
-function homeFarm(st: State, p) {
+function homeFarm(st: State, p: Pawn) {
   const hh = p.household === null ? null : st.households[p.household],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   return f && f.household === hh.id && st.agents[p.id].away === undefined ? f : null;
 }
 // The booth pawn p sleeps in, away from home (its stay's roof, sim/away), or null.
-function boothOf(st: State, p) {
+function boothOf(st: State, p: Pawn) {
   const s = st.agents[p.id].away === undefined ? null : stayOf(st, p.id);
   return s && s.roof === 'booth' && s.bed !== null ? Building.boothAt(st, s.bed) : null;
 }
@@ -47,7 +47,7 @@ function boothOf(st: State, p) {
 // already, so nothing is searched); one that sleeps in a booth, the booth's source, found once (sim/building, VB-1601); away at a bed
 // under the open sky or of no farm, the nearest source it may draw at by one search outward from where it stands (the site's source;
 // a well only its own village's).
-function sourceFor(st: State, p) {
+function sourceFor(st: State, p: Pawn) {
   const f = homeFarm(st, p);
   if (f) return f.water || Water.source(st.w, f.house, st.villages[f.village]); // before its first morning: searched, not kept
   const b = boothOf(st, p);
@@ -60,7 +60,7 @@ function sourceFor(st: State, p) {
 // drink: the pawn leaves what it has in hand, walks to its source and drinks (the job kind `drink`, sim/thirst, posted for it alone
 // on the tile it draws at); any pawn's, and the played pawn's. Refused for one on the road (water on a journey is Open), a child
 // under 7 or one ill in bed (given their drink at home), and where no source is in reach. Pending while the pawn holds the drink.
-const keyOf = (id) => `drink:p${id}`;
+const keyOf = (id: number) => `drink:p${id}`;
 register('drink', {
   check: (st: State, c) => {
     const why = free(st, c.actor);
@@ -103,7 +103,7 @@ register('drink', {
 //   taken when due, and none is made again before the pawn's next dry day's end (sim/drinking)
 const atOf = (e) => e.at;
 const hold = (st: State, e) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
-on('thirsty', (st: State, id) => {
+on('thirsty', (st: State, id: number) => {
   if (st.thirstDue && st.thirstDue.some((e) => e.pawn === id && !e.home)) return;
   hold(st, { pawn: id, at: Math.max(st.t, st.pawns[id].drank + THIRST.leave) });
 });
@@ -112,7 +112,7 @@ on('thirsty', (st: State, id) => {
 // rule posts it), the pawn takes the fetch from there: the walk it made is the fetch's first half; and so the fetch of the booth it
 // sleeps in, to the booth. Else, outside the working day,
 // it goes in at the next step.
-on('drank', (st: State, j) => {
+on('drank', (st: State, j: Job) => {
   const p = st.pawns[j.pawn],
     f = homeFarm(st, p),
     c = cal(st.t);

@@ -51,7 +51,7 @@ const TERMS = {
 //   Written only here.
 const today = (st: State) => Math.floor(st.t / DAY);
 // The household a pawn works for today, or null: one lookup, for the check of every task.
-function on(st: State, id) {
+function on(st: State, id: number) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
@@ -59,26 +59,26 @@ function on(st: State, id) {
 }
 // The kind of the body pawn id works for today ('household' | 'village'), or null: Days.on's id is of that kind (VB-1768: a routine's
 // day is the village's).
-function kindOn(st: State, id) {
+function kindOn(st: State, id: number) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
   return e && e[1] < OUTER.hours - 1e-9 ? st.obligations[e[0]].creditor.kind : null;
 }
 // Pawn id's duty today is over before its hours (a routine's work done, its days released, VB-1768): nothing more is booked.
-function release(st: State, id) {
+function release(st: State, id: number) {
   const d = st.daysToday,
     e = d && d.day === today(st) ? d.by[id] : null;
   if (e) e[1] = OUTER.hours;
 }
 // Whether pawn id has booked its day's hours today: its day owed is given (sim/agents' hours a pawn may work now read it)
-function given(st: State, id) {
+function given(st: State, id: number) {
   const d = st.daysToday,
     e = d && d.day === today(st) ? d.by[id] : null;
   return !!e && e[1] >= OUTER.hours - 1e-9;
 }
 // Pawn id has worked dt hours on a task of its creditor's: booked against the days owed, at most OUTER.hours a day.
-function worked(st: State, id, dt) {
+function worked(st: State, id: number, dt: number) {
   const d = st.daysToday,
     e = d && d.by[id];
   if (!e) return;
@@ -95,10 +95,10 @@ function begin(st: State, D) {
   return st.daysToday;
 }
 // Pawn id is on duty today under obligation oid; its hours are given (sim/levies' step, once its load is in).
-function seat(st: State, id, oid) {
+function seat(st: State, id: number, oid) {
   st.daysToday.by[id] = [oid, 0, 0];
 }
-function markGiven(st: State, id) {
+function markGiven(st: State, id: number) {
   st.daysToday.by[id][2] = 1;
 }
 export { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, markGiven };

@@ -40,7 +40,7 @@ const surplus = (st: State, hh: Household) => {
   const buffer = bufferOf(st, hh.holder) * dailyNeed(st, hh);
   return Math.max(0, grainOf(hh) - reserved(st, hh, 'grain') - buffer);
 };
-const spare = (st: State, hh) => Math.max(0, grainOf(hh) - reserved(st, hh, 'grain'));
+const spare = (st: State, hh: Household) => Math.max(0, grainOf(hh) - reserved(st, hh, 'grain'));
 // A gift of n grain, as the command `give` (source 'help'): its actor is the giver's holder, or the household itself without one, or
 // for a village's store its alderman at home (VB-673; none, and the store gives nothing); true when it was given.
 const actorOf = (st: State, x) =>
@@ -62,13 +62,13 @@ function give(st: State, from, to, n, carrier) {
   );
 }
 // Walking hours from household k's village to hh's
-const hoursOf = (st: State, k, hh) =>
+const hoursOf = (st: State, k, hh: Household) =>
   hoursBetween(st, st.farmsteads[st.households[k].farmstead].village, st.farmsteads[hh.farmstead].village);
 // @state household.askedIn: the season (game seasons since the start) in which the household last asked for help, or absent; written only
 //   here. A household asks at most once a season (VB-222; design.md, The gift: Lumps and occasions), and an ask that moved no goods does not count (VB-391).
 // @notstock household.askedIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 const seasonOf = (t) => Math.floor(t / (SEASON_DAYS * DAY));
-const noteAsked = (hh, season) => {
+const noteAsked = (hh: Household, season) => {
   hh.askedIn = season;
 };
 // Days of food a household asks for: enough to reach the next harvest, the start of autumn, and at least HELP.askDays (a season's);
@@ -189,7 +189,7 @@ VB.counter(
 );
 // The richest household of hh's village above the feast's threshold (rule 'feast', VB-458) whose head would be asked: not hh, nor the
 // kin near or the lord's household asked already, nor a head who refused it this season; ties by id. Over the village's farms.
-function patronFor(st: State, hh, near, lh, head) {
+function patronFor(st: State, hh: Household, near, lh, head) {
   let best = null,
     most = 0;
   for (const fid of st.villages[st.farmsteads[hh.farmstead].village].farmsteads) {

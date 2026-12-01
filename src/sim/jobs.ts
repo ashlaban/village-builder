@@ -205,7 +205,7 @@ function refreshJobs(st: State, c, everyone = false) {
   // The houses and greens no field or meadow is made next to, once an hour for the farms' looks for land, when one looks: no house is
   // built during the review (VB-227: each farm built the set anew, farms times farms a day).
   let built = null;
-  const review = (type, id) => {
+  const review = (type, id: number) => {
     const plan = planOf(st, type, id),
       why = plan && (everyone ? 'day' : reviewWhy(st, plan, hour, c));
     if (!why) return null;
@@ -217,7 +217,7 @@ function refreshJobs(st: State, c, everyone = false) {
     if (type === 'household') rewoke.push(id);
     return plan;
   };
-  const takeDown = (type, id) => {
+  const takeDown = (type, id: number) => {
     const mine = st.jobsBy.get(`${type}:${id}`);
     if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
   };

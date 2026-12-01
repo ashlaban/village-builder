@@ -1,5 +1,5 @@
 // @sys sim/pastimes [social]: own time (VB-1552; design.md, Work, Own time; target-v2, section 4.5): the table of pastimes (who may choose each,
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, AGES, cal } from './rules.ts';
 import { CHILD } from './roles.ts';
@@ -40,16 +40,17 @@ const PASTIME = {
 };
 const WINTER = 3; // cal(t).season
 
-const farmOf = (st: State, p) => (p.household === null ? null : st.farmsteads[st.households[p.household].farmstead]);
-const villageOf = (st: State, p) => {
+const farmOf = (st: State, p: Pawn) =>
+  p.household === null ? null : st.farmsteads[st.households[p.household].farmstead];
+const villageOf = (st: State, p: Pawn) => {
   const f = farmOf(st, p);
   return f && f.village !== null && f.village !== undefined ? st.villages[f.village] : null;
 };
-const given = (st: State, id) => st.pawns[id].given;
+const given = (st: State, id: number) => st.pawns[id].given;
 // Free out of doors, as sim/relations' company reads it: whom a pawn may join.
 const idles = (st: State, b) => !b.inside && !b.job && unbound(b) && st.pawns[b.id].alive;
 // At home for a caller: in its own house, or standing out of doors within PASTIME.yard of it; not one away or on the road.
-function atFarm(st: State, id) {
+function atFarm(st: State, id: number) {
   const b = st.agents[id],
     f = farmOf(st, st.pawns[id]);
   if (!f || travelling(b) || b.away !== undefined) return false;
@@ -59,7 +60,7 @@ function atFarm(st: State, id) {
 const walkOf = (st: State, a, tile) => 1 / (1 + Math.hypot(a.x - st.w.hx[tile], a.y - st.w.hy[tile]) / PASTIME.walk);
 // Whether q is one p might call on: a parent, a child, a sibling, or a close friend (pawn.bands, sim/relations: the friends a pawn
 // keeps a list of; a friend below that line would be found only by a pass over all it knows).
-const near = (st: State, p, q) =>
+const near = (st: State, p: Pawn, q) =>
   p.father === q.id ||
   p.mother === q.id ||
   q.father === p.id ||
@@ -68,7 +69,7 @@ const near = (st: State, p, q) =>
   (p.mother !== null && p.mother === q.mother) ||
   (!!p.bands && p.bands.get(q.id) === 1);
 // Why pawn p may not call on pawn id now, or null: near kin or a close friend, at home on another farm of p's village.
-function callWhy(st: State, p, id) {
+function callWhy(st: State, p: Pawn, id: number) {
   const q = st.pawns[id];
   if (!q || !q.alive || id === p.id) return `there is no one ${id} to visit`;
   const f = farmOf(st, p),
@@ -83,9 +84,9 @@ VB.counter(
   'Near kin and close friends looked at as ones to call on, in the choice of a pastime (sim/pastimes callers, VB-1552)',
 );
 // Those pawn p might call on now, into `out` (at most PASTIME.callers): its parents, children and siblings, then its close friends.
-function callers(st: State, p, out) {
+function callers(st: State, p: Pawn, out) {
   out.length = 0;
-  const add = (id) => {
+  const add = (id: number) => {
     if (id === null || out.length >= PASTIME.callers || out.includes(id)) return;
     VB.count.visitWeighed++;
     if (callWhy(st, p, id) === null) out.push(id);
@@ -99,10 +100,10 @@ function callers(st: State, p, out) {
 }
 // Whether pawn p has anyone it might call on in its village, at home or not (sim/voice: a reason to ask leave for a visit): its parents,
 // children and siblings, then its close friends, living on another farm of its village; the first such, or null.
-function someoneToVisit(st: State, p) {
+function someoneToVisit(st: State, p: Pawn) {
   const f = farmOf(st, p);
   if (!f || villageOf(st, p) === null) return null;
-  const there = (id) => {
+  const there = (id: number) => {
     if (id === null || id === undefined) return false;
     const q = st.pawns[id],
       g = q && q.alive ? farmOf(st, q) : null;
@@ -116,7 +117,7 @@ function someoneToVisit(st: State, p) {
   return null;
 }
 // How much p would be with q: liking (never one it dislikes) and familiarity, as company weighs it.
-const liking = (st: State, p, id) =>
+const liking = (st: State, p: Pawn, id: number) =>
   Math.max(0, 0.05 + opinionOf(st, p.id, id)) * (1 + Math.min(tieOf(st, p.id, id), 1));
 
 // ---- the table (design.md, Own time). Each pastime: name, the played pawn's word for it; who(st, a, p), why this pawn may not choose
@@ -137,15 +138,15 @@ const PASTIMES = {
   // its sociability, tried before the draw)
   company: {
     name: 'Keep company',
-    who: (st: State, a, p) => (age(st, p) >= PASTIME.play[1] ? null : 'children play'),
+    who: (st: State, a, p: Pawn) => (age(st, p) >= PASTIME.play[1] ? null : 'children play'),
     partner: true,
-    withWhy(st: State, a, p, id) {
+    withWhy(st: State, a, p: Pawn, id: number) {
       const b = st.agents[id];
       if (!b || id === a.id || !idles(st, b)) return `pawn ${id} is not free out of doors`;
       const v = settlementIdOf(st, p);
       return v !== null && settlementIdOf(st, st.pawns[id]) === v ? null : `pawn ${id} is not of its village`;
     },
-    at(st: State, a, p, id) {
+    at(st: State, a, p: Pawn, id: number) {
       const [x, y] = placeOf(st, st.agents[id]); // where it is now, a walker along its leg (VB-473)
       return { tile: tileAt(st, x, y), x, y, spread: [16, 8] };
     },
@@ -155,21 +156,21 @@ const PASTIMES = {
   // a visit: walk to the farm of near kin or a close friend in its village and sit with those at home there
   visit: {
     name: 'Visit',
-    who: (st: State, a, p) =>
+    who: (st: State, a, p: Pawn) =>
       age(st, p) < PASTIME.visit
         ? 'it is too young to go visiting'
         : villageOf(st, p) === null
           ? 'it has no village'
           : null,
     partner: true,
-    withWhy: (st: State, a, p, id) => callWhy(st, p, id),
-    weight: (st: State, a, p, c, list) =>
+    withWhy: (st: State, a, p: Pawn, id: number) => callWhy(st, p, id),
+    weight: (st: State, a, p: Pawn, c, list) =>
       list.length
         ? PASTIME.weights.visit *
           act(st, a.id, 'sociability', 'seek') *
           walkOf(st, a, farmOf(st, st.pawns[list[0]]).house)
         : 0,
-    at(st: State, a, p, id) {
+    at(st: State, a, p: Pawn, id: number) {
       const g = farmOf(st, st.pawns[id]);
       return { ...spot(st, g.house, [12, 6]), farm: g.id, errand: true };
     },
@@ -179,14 +180,14 @@ const PASTIMES = {
   // the green, where the village has one
   green: {
     name: 'Go to the green',
-    who: (st: State, a, p) =>
+    who: (st: State, a, p: Pawn) =>
       age(st, p) < PASTIME.play[1]
         ? 'children play'
         : (villageOf(st, p) || {}).green
           ? null
           : 'its village has no green',
-    weight: (st: State, a, p) => PASTIME.weights.green * walkOf(st, a, villageOf(st, p).center),
-    at: (st: State, a, p) => spot(st, villageOf(st, p).center, [26, 12]),
+    weight: (st: State, a, p: Pawn) => PASTIME.weights.green * walkOf(st, a, villageOf(st, p).center),
+    at: (st: State, a, p: Pawn) => spot(st, villageOf(st, p).center, [26, 12]),
     words: (st: State, a) => (a.path ? 'Strolling to the green' : 'On the green'),
   },
   // the fire: at home with its housemates; more in winter, and for the old and the weak. In winter, and for the old and the weak in
@@ -194,13 +195,13 @@ const PASTIMES = {
   // keeps its life out of doors in the light seasons
   fire: {
     name: 'Sit at home',
-    who: (st: State, a, p) => (farmOf(st, p) && a.away === undefined ? null : 'it is not at home here'),
-    weight: (st: State, a, p, c) =>
+    who: (st: State, a, p: Pawn) => (farmOf(st, p) && a.away === undefined ? null : 'it is not at home here'),
+    weight: (st: State, a, p: Pawn, c) =>
       PASTIME.weights.fire *
       (c.season === WINTER ? PASTIME.winter : 1) *
       (age(st, p) >= PASTIME.oldFrom ? PASTIME.old : 1) *
       (p.health < PASTIME.weakUnder ? PASTIME.weak : 1),
-    at: (st: State, a, p) =>
+    at: (st: State, a, p: Pawn) =>
       cal(st.t).season === WINTER || age(st, p) >= PASTIME.oldFrom || p.health < PASTIME.weakUnder
         ? { home: true }
         : { ...spot(st, farmOf(st, p).house, [26, 12]), farm: farmOf(st, p).id },
@@ -216,12 +217,12 @@ const PASTIMES = {
   // play: children of 7 to 13 with the village's other children, on the green or, where there is none, in their yard
   play: {
     name: 'Go and play',
-    who: (st: State, a, p) => {
+    who: (st: State, a, p: Pawn) => {
       const y = age(st, p);
       return y >= PASTIME.play[0] && y < PASTIME.play[1] && farmOf(st, p) ? null : 'it is not of an age to play';
     },
     weight: () => PASTIME.weights.play,
-    at(st: State, a, p) {
+    at(st: State, a, p: Pawn) {
       const v = villageOf(st, p);
       return v && v.green
         ? spot(st, v.center, [26, 12])
@@ -241,7 +242,7 @@ const DRAWN = Object.keys(PASTIMES).filter((k) => PASTIMES[k].weight);
 //   by the verb `pastime`.
 // The pastime pawn id is at now, or null: its wait still runs (the head's call and a talk's end move agent.idleUntil), it has no task
 // in hand, it is at no occasion and on no road, and the day is the one it was chosen on (the night ends it).
-function of(st: State, id) {
+function of(st: State, id: number) {
   const a = st.agents[id],
     r = a && a.pastime;
   if (!r || a.job || a.occasion !== null || travelling(a)) return null;
@@ -262,13 +263,13 @@ callerRule((st: State, a) => {
   return Math.hypot(a.x - st.w.hx[h], a.y - st.w.hy[h]) <= PASTIME.yard ? hh.id : null;
 });
 // What the card says of a pawn at a pastime, and with whom ("Visiting Karin at Norrgård"), or null.
-function line(st: State, id) {
+function line(st: State, id: number) {
   const r = of(st, id);
   return r ? PASTIMES[r.kind].words(st, st.agents[id], r) : null;
 }
 // Why pawn id may not spend its time at pastime `kind` now (args {with, until}), or null: what holds for any pawn, the planner's
 // choice and the played pawn's alike. Free: living, on no road, away at no bed and at no occasion.
-function why(st: State, id, kind, args) {
+function why(st: State, id: number, kind, args) {
   const no = living(st, id);
   if (no) return no;
   const a = st.agents[id],
@@ -287,7 +288,7 @@ function why(st: State, id, kind, args) {
 }
 // The wait, drawn on the stream `work` as the idle wait was (the choice, the one called on and the spot are drawn on `talk`):
 // IDLE.wait times 4/3 to 2/3 by diligence (the design's 4 to 2 hours about its 3; TRAITS.acts.diligence.idleWait, VB-520)
-const waitOf = (st: State, id) =>
+const waitOf = (st: State, id: number) =>
   (IDLE.wait[0] + rnd(st.rng.work) * (IDLE.wait[1] - IDLE.wait[0])) * act(st, id, 'diligence', 'idleWait');
 // The pastime begins: the walk there (none for one at home already, who sits by its fire), and the wait.
 function begin(st: State, c) {
@@ -385,7 +386,7 @@ function ownTime(st: State, a) {
 }
 // The pastimes open to pawn id now, for the played pawn's Actions: [{kind, args ({with}, or null), name, note, why (null: it may)}],
 // a visit for each it might call on and company for those free out of doors it likes best. Reads only, and draws nothing.
-function options(st: State, id) {
+function options(st: State, id: number) {
   const a = st.agents[id],
     p = st.pawns[id],
     out = [];

@@ -121,7 +121,7 @@ function reading(w) {
 }
 // The head's doubt (VB-669): its bias on each store's target (null: none) and the range's reach either way of the centre, a share of
 // it (DOUBT); a household with no head is reckoned at the middle skill (sim/seasonal's headSkill) and no lean.
-const headDoubt = (st: State, hh, plan) => ({
+const headDoubt = (st: State, hh: Household, plan) => ({
   bias: plan && plan.head ? plan.head.bias : null,
   sp: DOUBT.sure + DOUBT.unseen * (1 - headSkill(st, hh.id)),
 });
@@ -162,12 +162,13 @@ const handOf = (st: State, hh: Household) => {
   return false;
 };
 // Whether a member of household hh has a controller (sim/controller; the played pawn's is one).
-const controlledIn = (st: State, hh) => !!st.controlled && st.controlled.some((id) => st.pawns[id].household === hh.id);
+const controlledIn = (st: State, hh: Household) =>
+  !!st.controlled && st.controlled.some((id) => st.pawns[id].household === hh.id);
 // The tasks of the plans of household hh's members (sim/steps plansIn; VB-1746: the played pawn's plan before).
-const tasksOf = (st: State, hh) => plansIn(st, hh.id).flatMap((pp) => pp.tasks);
+const tasksOf = (st: State, hh: Household) => plansIn(st, hh.id).flatMap((pp) => pp.tasks);
 // Whether a task of household hh's plans covers goal kind `name` (sim/kinds GOALS) at `tile` (any, when undefined): a task at the tile, or a task
 // by key of one of the goal kind's job kinds there.
-const covered = (st: State, hh, name, tile) =>
+const covered = (st: State, hh: Household, name, tile) =>
   tasksOf(st, hh).some((t) =>
     t.key === undefined
       ? t.kind === name && (tile === undefined || t.site === tile)
@@ -177,7 +178,7 @@ const covered = (st: State, hh, name, tile) =>
 // What of the household's lies out (sim/lying) its head expects lost by the end of the season we are in, reckoned by the decay's own
 // function (sim/lying lyingOut, VB-1910): the game days of frost left in the season, from today once the frost is seen, else from the
 // day the head expects it (frostExpected); none in spring and summer. {n, lost} in the supply's units, rounded.
-function lyingLoss(st: State, hh, good, c) {
+function lyingLoss(st: State, hh: Household, good, c) {
   const L = lyingOut(st, { type: 'household', id: hh.id }, good, frostDays(st, c));
   return { n: r1(L.n), lost: r1(L.lost) };
 }
@@ -189,7 +190,7 @@ function frostDays(st: State, c) {
   return SEASON_DAYS - from;
 }
 const withLeft = (s, hand, left) => (hand ? { ...s, parts: { ...s.parts, left } } : s);
-const farmOf = (st: State, hh) => {
+const farmOf = (st: State, hh: Household) => {
   const f = hh.farmstead === null || hh.farmstead === undefined ? null : st.farmsteads[hh.farmstead];
   return f && f.household === hh.id ? f : null;
 };
@@ -234,7 +235,7 @@ function cropDays(fd: Field, c, end, fn) {
 }
 // Food: grain above the seed (it spoils), and the meals, flour, sheaves, larder and fresh food (kept), over the household's daily need.
 // Its intakes: each field's crop, FIELDS.expect of its full yield less the seed it takes back (stooks: what lies in them, less the seed).
-function food(st: State, hh, f, c, F, end, less = 0, dz = null) {
+function food(st: State, hh: Household, f, c, F, end, less = 0, dz = null) {
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
     rot = Math.max(0, Stores.grainOf(hh) - seed - less),
@@ -290,7 +291,7 @@ function food(st: State, hh, f, c, F, end, less = 0, dz = null) {
 // (automatic behaviour off) only while a `firewood` task of the plan covers it (sim/steps, VB-1754).
 // For a household planned by hand (VB-1661; Kim, 24 Nov: "Stores count what is in the plan"), the head's own cutting to the goal is
 // left out, and a fell task's loads still to come home are counted, today, only with a `firewood` task to cut them.
-function fuel(st: State, hh, f, plan, c, F, end, dz = null) {
+function fuel(st: State, hh: Household, f, plan, c, F, end, dz = null) {
   const fire = fireOf(st, hh),
     use = st.ECON.woodUse.map((u) => u * fire),
     hand = handOf(st, hh),
@@ -355,7 +356,7 @@ function fuel(st: State, hh, f, plan, c, F, end, dz = null) {
 // it). Its intakes: hay lying mown in the meadows, and the meadows still to mow this year at HAY × their fertility (expectedHay), at
 // the middle of the haymaking window (today, inside it), the mowing stopping at the plan's target (targets.hayWinters winters' need).
 // Hay spoils by HERD.hayLoss.
-function hay(st: State, hh, f, plan, c, F, dz = null) {
+function hay(st: State, hh: Household, f, plan, c, F, dz = null) {
   const H = householdHay(st, hh),
     W = H * HERD.stallDays,
     k = (3 - c.season + 4) % 4,

@@ -1,5 +1,5 @@
 // @sys sim/thirst [material]: a pawn's own thirst (VB-1585; design.md, Water by the site, The thirsty pawn): the hour it last drank (pawn.drank), from
-import type { State } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH } from '../world/water.ts';
 import { DAY } from './rules.ts';
@@ -17,10 +17,10 @@ const CHILD_FROM = M_sim_roles.CHILD.from;
 // which a household whose water is in drinks with its meal (the day's end reads it back: 36 hours on is the morning after a dry day).
 const THIRST = { thirsty: 24, leave: 36, sip: 0.05, meal: 18 };
 // The hours since pawn p last drank.
-const thirst = (st: State, p) => st.t - p.drank;
-const thirsty = (st: State, p) => st.t - p.drank >= THIRST.thirsty;
+const thirst = (st: State, p: Pawn) => st.t - p.drank;
+const thirsty = (st: State, p: Pawn) => st.t - p.drank >= THIRST.thirsty;
 // Pawn p drank at game hour t (now, unless given), of a marsh's poor water if `poor`. Never moves the hour back.
-function drank(st: State, p, t = st.t, poor = false) {
+function drank(st: State, p: Pawn, t = st.t, poor = false) {
   // @state pawn.drank: the game hour the pawn last drank: at home at the meal of a day whose water was in (THIRST.meal), at a source
   //   when it drew or drank there; set at its making, and by `loaded` for a save from before VB-1585 (as having drunk). Its thirst is
   //   st.t - drank, never stored (sim/thirst)
@@ -30,13 +30,13 @@ function drank(st: State, p, t = st.t, poor = false) {
   if (poor) p.marsh = Math.floor(t / DAY);
 }
 // Who goes for its own drink: not a child under 7 nor one ill in bed (the bedridden), who are given their drink at home.
-const goes = (st: State, p) => p.died === null && age(st, p) >= CHILD_FROM && p.ill === undefined;
+const goes = (st: State, p: Pawn) => p.died === null && age(st, p) >= CHILD_FROM && p.ill === undefined;
 // The day that ends for pawn p, asked by the meal's pass (sim/hunger feedHousehold, sim/away feedAway), which visits it already:
 // `given`, its household's water was in (or its host's, or its booth's), so it drank at the day's meal (`poor`: a booth's water of a
 // marsh, charged to the pawn as its own drink of it is; a household's marsh water is its meal's to charge). Returns [dry, poor]: 1 if it
 // ended the day without a drink (thirsty: HEALTH.dry is its own), and whether it drank marsh water by itself that day. One that ended
 // the day thirsty and goes for its own drink is told to sim/drinking ('thirsty'), which holds it due at THIRST.leave.
-function dayEnd(st: State, p, given, poor = false) {
+function dayEnd(st: State, p: Pawn, given, poor = false) {
   const day = Math.floor(st.t / DAY) - 1; // the day that ended
   if (given) drank(st, p, day * DAY + THIRST.meal, poor);
   const dry = thirsty(st, p) ? 1 : 0;
@@ -48,7 +48,7 @@ function loaded(st: State) {
   for (const p of st.pawns) if (typeof p.drank !== 'number') p.drank = st.t;
 }
 // One line for the pawn's panel: thirsty, and for how long; null below THIRST.thirsty.
-function line(st: State, id) {
+function line(st: State, id: number) {
   const p = st.pawns[id];
   if (p.died !== null || !thirsty(st, p)) return null;
   const h = Math.floor(thirst(st, p));
@@ -71,14 +71,14 @@ const KINDS = {
     type: 'household',
     vital: true,
     // by the curb of a well, else at the water's edge
-    spot: (st: State, a, j) => {
+    spot: (st: State, a, j: Job) => {
       const w = st.w;
       return w.fresh[j.site] === FRESH.WELL
         ? [w.hx[j.site] - 10 + a.ox * 0.2, w.hy[j.site] + 8]
         : [w.hx[j.site] + a.ox * 0.2, w.hy[j.site] + 4];
     },
     // the pawn has drunk; what it does next (its household's fetch, from there) is sim/drinking's, told by 'drank'
-    done: (st: State, j) => {
+    done: (st: State, j: Job) => {
       drank(st, st.pawns[j.pawn], st.t, !!j.poor);
       emit(st, 'drank', j);
     },

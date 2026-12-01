@@ -48,7 +48,7 @@ const tri = (r) => round2(rnd(r) + rnd(r) - 1);
 // @drawn st.weather seasons (the winter's, drawn ahead on autumn day 1, VB-807): winterAhead, season, reading, factor, cropFactor, ripeShift
 //   (VB-1686) Read only by this module and the natural processes that realise them (tests/dependencies.js, DRAWN); a decider reads
 //   frostExpected, or frostSeen once the frost has fallen.
-function newYear(st: State, year) {
+function newYear(st: State, year: number) {
   const r = st.rng.weather;
   st.weather.push({
     year,

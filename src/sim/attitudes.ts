@@ -1,5 +1,5 @@
 // @sys sim/attitudes [social]: a person's attitude to each custom, its leanings, and its day-by-day drift towards company, cause and upbringing
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_customs from './customs.ts';
 import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
@@ -62,7 +62,7 @@ function seedAttitude(customs, rand, strength = 0.55, lean = null) {
 // @state pawn.leans (VB-520): Uint8Array, one byte a custom (in the order of DIMS): the option the pawn's attitude favours most (the first
 //   of equals), compiled wherever its attitude is written (initPerson, advocate, the daily drift), for chemistry's customs between two
 //   pawns (sim/relations; design.md, Chemistry), which reads a byte a custom (Rules for cost, 6). Written only here.
-function leanOn(p, d) {
+function leanOn(p: Pawn, d) {
   const o = OFF[d],
     n = NOPT[d];
   let top = 0;
@@ -70,12 +70,12 @@ function leanOn(p, d) {
   p.leans[d] = top;
 }
 // Every custom's leaning compiled afresh (a person made, or a save made before VB-520 loaded).
-function compileLeans(p) {
+function compileLeans(p: Pawn) {
   if (!p.leans || p.leans.length !== DIMS.length) p.leans = new Uint8Array(DIMS.length);
   for (let d = 0; d < DIMS.length; d++) leanOn(p, d);
 }
 // A person's attitude taken up (seeded or newborn, initPerson in culture): its leanings compiled, and its anchor what it holds now.
-function initAttitude(p, att) {
+function initAttitude(p: Pawn, att) {
   p.att = att;
   compileLeans(p);
   p.anc = Float32Array.from(p.att);
@@ -98,7 +98,7 @@ function inherit(mother, father, members) {
   return out;
 }
 // A step of share of the way towards option opt of custom dim, at once (a cause taken up, culture's advocate).
-function pull(p, dim, opt, share) {
+function pull(p: Pawn, dim, opt, share) {
   const o = OFF[dim],
     n = NOPT[dim];
   for (let j = 0; j < n; j++) p.att[o + j] += share * ((j === opt ? 1 : 0) - p.att[o + j]);
@@ -106,7 +106,7 @@ function pull(p, dim, opt, share) {
   leanOn(p, dim);
 }
 // The anchor on custom d moved share of the way towards the attitude (a change carried in public holds, culture's meeting).
-function hold(p, d, share) {
+function hold(p: Pawn, d, share) {
   const o = OFF[d],
     n = NOPT[d];
   for (let j = 0; j < n; j++) p.anc[o + j] += share * (p.att[o + j] - p.anc[o + j]);
@@ -116,7 +116,7 @@ function hold(p, d, share) {
 // the people stepped: hooks.living's ids (the simulation's living, read by hooks.byId: st.pawns), or a test's env.people:
 // [{ id, alive, age, settlement, att, anc, ties: Map(id -> weight), standing, interest, advocate }]
 const XI = new Float64Array(Math.max(...NOPT)); // scratch for one dimension's noise draws
-function dailyStep(env, hooks, dt, rand) {
+function dailyStep(env, hooks, dt: number, rand) {
   const mul = env.driftMul || 1;
   let walked = 0;
   const means = new Map();
@@ -136,7 +136,7 @@ function dailyStep(env, hooks, dt, rand) {
   const tgt = new Float32Array(TOTAL),
     press = new Float32Array(TOTAL),
     sq = Math.sqrt(dt * mul);
-  for (const id of hooks.living || env.people.map((p) => p.id)) {
+  for (const id of hooks.living || env.people.map((p: Pawn) => p.id)) {
     walked++;
     driftPerson(hooks.byId(id), hooks, dt, rand, mul, means, tgt, press, sq);
   }
@@ -144,7 +144,7 @@ function dailyStep(env, hooks, dt, rand) {
 }
 // One settlement's part of the day's step (VB-201: the night's steps take a settlement each): its mean, then its people in id order, as
 // hooks.membersOf gives them. s null drifts the living of no settlement, against no local mean.
-function settlementStep(env, hooks, dt, rand, s) {
+function settlementStep(env, hooks, dt: number, rand, s) {
   const mul = env.driftMul || 1,
     means = new Map();
   let walked = 0,
@@ -192,7 +192,7 @@ const WEIGH = Object.freeze({
   anchor: (kind) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
-function driftPerson(p, hooks, dt, rand, mul, means, tgt, press, sq) {
+function driftPerson(p: Pawn, hooks, dt: number, rand, mul, means, tgt, press, sq) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
   const s = hooks.settlementOf(p),

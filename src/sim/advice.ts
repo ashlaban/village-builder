@@ -1,5 +1,5 @@
 // @sys sim/advice [agency]: the retired's voice (VB-1316; design.md, Inheritance, The retired; docs/plans/VB-1122.md, section 3): the basis `advice`
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, MARRIAGE, ASK, cal } from './rules.ts';
@@ -52,7 +52,7 @@ const grandchildOf = (st: State, r, g) =>
   [g.father, g.mother].some((q) => q !== null && (st.pawns[q].father === r || st.pawns[q].mother === r));
 // Why the head (pawn head of household hh) may not ask the match args {pawn, partner} as advised, or null: the custom gives the match to
 // the heads, the head speaks for the grandchild, both unmarried and of age, the grandchild holds no open offer about its future.
-function matchWhy(st: State, head, hh, args) {
+function matchWhy(st: State, head, hh: Household, args) {
   const g = args && st.pawns[args.pawn],
     q = args && st.pawns[args.partner];
   if (!g || !q || !g.alive || !q.alive) return 'a match names two living pawns';
@@ -186,7 +186,7 @@ function matchAdvice(st: State, r, g, hh: Household) {
   return best === null ? null : { pawn: g.id, partner: best };
 }
 // The grandchildren of r in household hh whose match it may wish: unmarried, of age, holding no open offer, not the played pawn
-function grandchildren(st: State, r, hh) {
+function grandchildren(st: State, r, hh: Household) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];
@@ -202,7 +202,7 @@ VB.counter(
 );
 // Pawn p, retired in household hh, advises its head this spring: a store's target where the head's departs from the custom's, and a
 // match for the first grandchild of age it finds one for. Each an offer of basis `advice`, due at once.
-function advise(st: State, p, hh: Household) {
+function advise(st: State, p: Pawn, hh: Household) {
   p.advisedIn = yearOf(st.t);
   const offer = (gives) => {
     const ok = issue(st, {

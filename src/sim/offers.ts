@@ -40,8 +40,8 @@ const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at 
 const { remember } = Relations,
   { SOCIAL } = Ties;
 
-const home = (st: State, id) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
-const alive = (st: State, id) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
+const home = (st: State, id: number) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
+const alive = (st: State, id: number) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
 const onRoad = (a) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
 const partyOf = (st: State, ref) =>
@@ -107,7 +107,7 @@ function lapsed(st: State, o, why) {
 
 // ---- goods: what a gift or an ask names ----
 // The store of village vid, given by `actor`, or why he may not give from it: he is its alderman, at home (VB-673).
-function storeOf(st: State, actor, vid) {
+function storeOf(st: State, actor, vid: number) {
   if (!st.villages[vid]) return `there is no village ${vid}`;
   return agentWhy(st, vid, actor) || st.villages[vid];
 }
@@ -288,7 +288,7 @@ function breakFaith(st: State, o, by, worth) {
   );
 }
 // The warning to a played pawn about to say no to an ask o it would break faith by, or null (the basis's `breach`)
-function warning(st: State, o, id) {
+function warning(st: State, o, id: number) {
   const B = BASES[o.basis];
   return B.breach && o.answers.some((a) => a.by === id && a.yes === null) && B.breach(st, o, id)
     ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[o.from])} this and could give it: a no breaks faith.`
@@ -336,9 +336,9 @@ function close(st: State, o) {
   (B.lapsed || lapsed)(st, o, r);
   return 'lapsed';
 }
-const openOffer = (st: State, id) => st.offers.find((o) => o.id === id) || null;
+const openOffer = (st: State, id: number) => st.offers.find((o) => o.id === id) || null;
 // Why pawn id may not answer offer `offerId`, or null: the offer is open and the pawn has an answer in it still to give.
-function cannotAnswer(st: State, id, offerId) {
+function cannotAnswer(st: State, id: number, offerId) {
   const o = openOffer(st, offerId);
   if (!o) return `there is no open offer ${offerId}`;
   return o.answers.some((a) => a.by === id && a.yes === null)
@@ -346,7 +346,7 @@ function cannotAnswer(st: State, id, offerId) {
     : `pawn ${id} has no answer to give to offer ${offerId}`;
 }
 // Pawn id answers offer `offerId` (the verb answer), all its answers in it at once; it closes at the first no, or when all have said yes.
-function answer(st: State, id, offerId, yes) {
+function answer(st: State, id: number, offerId, yes) {
   const o = openOffer(st, offerId);
   for (const a of o.answers) if (a.by === id && a.yes === null) a.yes = !!yes;
   if (o.answers.some((a) => a.yes === false) || o.answers.every((a) => a.yes === true)) close(st, o);
@@ -354,7 +354,7 @@ function answer(st: State, id, offerId, yes) {
 // What pawn id's own judgement would answer to the open offer o, as advice to the player (principle "The future is someone's estimate": that pawn's
 // estimate): true
 // (yes), false (no), or null when it has no answer to give. Reads only.
-function advice(st: State, o, id) {
+function advice(st: State, o, id: number) {
   const mine = o.answers.filter((a) => a.by === id && a.yes === null);
   return mine.length ? mine.every((a) => !!BASES[o.basis].weigh(st, o, a)) : null;
 }
@@ -396,7 +396,7 @@ function conclude(st: State, o, why = null, early = false) {
   return 'lapsed';
 }
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
-const heldBy = (st: State, id, basis) =>
+const heldBy = (st: State, id: number, basis) =>
   st.offers.some(
     (o) => o.basis === basis && (basis === 'match' ? o.gives.man === id || o.wants.woman === id : o.from === id),
   );

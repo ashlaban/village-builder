@@ -39,13 +39,13 @@ function rotationOf(st: State, hh: Household) {
   return v && v.rotation && hasSeed(st, f, hh, v.rotation) ? v.rotation : 'every';
 }
 // Has household hh crop k: a field's seed of it in store, or a field of its farm f bearing it now (its seed is in the ground).
-const hasCrop = (st: State, f, hh, k) =>
+const hasCrop = (st: State, f, hh: Household, k) =>
   Stores.grainOf(hh, k) >= CROPS[k].seed || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
-const hasSeed = (st: State, f, hh, key) =>
+const hasSeed = (st: State, f, hh: Household, key) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
-function shortOf(f, hh, c) {
+function shortOf(f, hh: Household, c) {
   for (const fd of f.fields) {
     const C = CROPS[fd.crop];
     if (!(C.seed > 0) || fd.turn || !isOpen(fd)) continue; // a field out of turn waits (VB-355)
@@ -57,7 +57,7 @@ function shortOf(f, hh, c) {
 // The rotation a holder short of crop `short` falls back on: of those without it that it has seed for, the one that keeps most of its
 // sown crops, then one with a fallow course (the field it cannot sow lies fallow), then the first in ROTATIONS; null for none (it keeps
 // what it holds, and the field waits unsown: barley is in every rotation).
-function fallback(st: State, f, hh, from, short) {
+function fallback(st: State, f, hh: Household, from, short) {
   const was = ROTATIONS[from].courses;
   let best = null,
     bs = -1;
@@ -125,7 +125,7 @@ const tierOf = (s) => (s < SOWING.poor ? 'poor' : s >= SOWING.good ? 'good' : 'o
 const SEEDED = Object.keys(CROPS).filter((k) => CROPS[k].seed > 0);
 // Does household hh hold a crop besides barley (its store or its fields): only then has its head crops to weigh against each other, so a
 // village with barley alone farms as it did (design.md, Seed bounds them).
-const mixed = (st: State, f, hh) => SEEDED.some((k) => k !== 'barley' && hasCrop(st, f, hh, k));
+const mixed = (st: State, f, hh: Household) => SEEDED.some((k) => k !== 'barley' && hasCrop(st, f, hh, k));
 // @state pawn.cropBias: absent, or {crop: multiplier} for each crop with seed: the head's bias on what a crop yields, drawn once from the
 //   stream `traits` the first time it weighs crops against each other (a head of a household holding barley alone draws none, so its
 //   runs are as they were). Written only here.
@@ -154,7 +154,7 @@ VB.counter(
 // The good head's estimate of what rotation `key` gives its household a year: its fields under a crop (fallow ones do not count against
 // its hands, FIELDS.perHand a hand), each the mean of its courses' yield by the head's bias and the soil it keeps, at FIELDS.expect; worth
 // what serves the year's need, FIELDS.want times it, and a tenth of what is beyond.
-function rotationWorth(st: State, f, hh, key, bias, need) {
+function rotationWorth(st: State, f, hh: Household, key, bias, need) {
   const R = ROTATIONS[key].courses,
     crops = R.filter((k) => !CROPS[k].fallow),
     plan = st.plans.households.get(hh.id),
@@ -171,7 +171,7 @@ function rotationWorth(st: State, f, hh, key, bias, need) {
 }
 // The rotation a good head takes at the year's turn: of those it has seed for, the one its estimate says serves the household best,
 // unless the one it holds serves within SOWING.gain of it (at most five rotations, a walk of its fields each).
-function bestRotation(st: State, f, hh, head, from) {
+function bestRotation(st: State, f, hh: Household, head, from) {
   const bias = cropBias(st, head),
     need = FIELDS.want * YEAR_DAYS * dailyNeed(st, hh),
     held = rotationWorth(st, f, hh, from, bias, need);
@@ -194,7 +194,7 @@ const inWindow = (k, c) => {
 };
 const resting = (k) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
 // The household's grain beyond its seed will not feed it to the year's end: a hungry year, as a poor head sees it.
-const hungryYear = (st: State, hh, c) =>
+const hungryYear = (st: State, hh: Household, c) =>
   Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') < (YEAR_DAYS - c.doy) * dailyNeed(st, hh);
 // What the head does with its farm's fields at a review, by its foresight (design.md, How the head chooses what to sow, The fields): one
 // act {verb, args} for sim/plans to issue through the head's verbs, or null. A poor head in a hungry year sows its fallow field with a
@@ -229,7 +229,7 @@ function fieldsChoice(st: State, f, hh: Household, c, head) {
 // After a failed crop (farmstead.failed, sim/fields), the year after: a free field of the failed crop's course, else a fallow one, sown
 // out of turn with another crop of the rotation whose window is open and whose seed the store holds, unless a field already stands out
 // of turn with it.
-function failedChoice(st: State, f, hh, c) {
+function failedChoice(st: State, f, hh: Household, c) {
   const F = f.failed;
   if (!F || F.year !== c.year - 1) return null;
   const R = ROTATIONS[f.fields[0].rotation].courses,
@@ -255,7 +255,7 @@ const waitsFor = (f, key) => f.fields.find((fd: Field) => underCrop(fd) && !ROTA
 // `rotation` and `sowOutOfTurn` (sim/commands), which bind any holder alike: the seed, the window, a free field ----
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const windowOf = (k) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] + 1} to ${CROPS[k].sow[2] + 1}`;
-const noSeed = (f, hh, k) =>
+const noSeed = (f, hh: Household, k) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.
 function rotationWhy(st: State, f, hh: Household, key) {

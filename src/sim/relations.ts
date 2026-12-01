@@ -1,5 +1,5 @@
 // @sys sim/relations [social]: relationships between pawns: compatibility, opinion derived from kin, familiarity and memories, talk, company for the idle,
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DIMS } from './customs.ts';
@@ -43,7 +43,7 @@ Rules.declare({
 
 const { scaleOf, tieOf, addTie } = Ties;
 const TIES = SOCIAL.ties;
-function initRelations(st: State, p) {
+function initRelations(st: State, p: Pawn) {
   Ties.initTies(st, p);
   p.rel = new Map();
   p.bands = new Map();
@@ -296,7 +296,7 @@ function fadeRelations(st: State) {
   }
 }
 // A pawn's death ends the relationships of others with it (a band of one it had no tie to goes at the season's pass).
-function forget(st: State, id) {
+function forget(st: State, id: number) {
   const p = st.pawns[id];
   for (const m of [p.rel, p.bands, p.ties])
     for (const j of m.keys()) {
@@ -310,7 +310,7 @@ function forget(st: State, id) {
 
 // ---- talk: at its turn in the waking hours a pawn may start one talk, with a partner sim/encounters finds for it (VB-061, VB-521) ----
 const T = SOCIAL.talk;
-const young = (st: State, p) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
+const young = (st: State, p: Pawn) => p.age >= T.young[0] && p.age <= T.young[1] && spouseOf(st, p.id) === null;
 const able = (st: State, a) => {
   const p = st.pawns[a.id];
   return p.alive && p.age >= T.minAge && !a.carry;
@@ -609,7 +609,7 @@ function passGoodwill(st: State, from, to, share) {
   }
 }
 // A pawn's death ends its balances, on both sides; the dead keep no map, so the save does not grow with them.
-function endGoodwill(st: State, id) {
+function endGoodwill(st: State, id: number) {
   const p = st.pawns[id],
     g = p.goodwill;
   if (!g) return;
@@ -620,7 +620,7 @@ function endGoodwill(st: State, id) {
   delete p.goodwill;
 }
 // a pawn's balances not yet forgotten, for the panel and the tools: [{other, balance}], the largest first
-function goodwillOf(st: State, id) {
+function goodwillOf(st: State, id: number) {
   const g = st.pawns[id].goodwill,
     out = [];
   if (g)
@@ -643,7 +643,7 @@ const opinionWord = (o) =>
           ? 'dislikes'
           : 'neutral';
 // The living people a pawn knows, by tie (most familiar first): {id, tie, opinion, bond}
-function relationsOf(st: State, id) {
+function relationsOf(st: State, id: number) {
   const p = st.pawns[id],
     ids = new Set([...p.ties.keys(), ...p.rel.keys()]),
     out = [];

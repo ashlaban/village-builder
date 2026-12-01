@@ -35,7 +35,7 @@ function remove(st: State, plan) {
 // landProject (not a plot's nor a cottage's) has: then it is marked `side` and its jobs are keyed apart by its id (VB-1651, VB-1668).
 // A household with one such plan at a time, or plans of kinds of their own, keeps its keys. A few plans of a few steps.
 const posted = (what) => what !== 'plot' && what !== 'cottage';
-function besideKind(st: State, id, what, steps) {
+function besideKind(st: State, id: number, what, steps) {
   if (!posted(what)) return false;
   for (const p of projectsOf(st, 'household', id))
     if (posted(p.what) && p.steps.some((x) => steps.some((s) => s.kind === x.kind))) return true;
@@ -43,7 +43,7 @@ function besideKind(st: State, id, what, steps) {
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
 // its steps spend is reserved from the holder's free stock (null, and no plan, when another plan holds it), `hold` kept back for after it.
-function makeProject(st: State, type, id, { what, steps, hold = null, ...own }) {
+function makeProject(st: State, type, id: number, { what, steps, hold = null, ...own }) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
     spend = {},
@@ -146,7 +146,7 @@ function review(st: State, plan, told = false, text = null, at = null) {
 // Every plan of a holder that ends (a household dissolved), without a word: the end of its holder is told.
 // A household's plot for its heir is not dropped but passes to its village (the verb plotToVillage; VB-255), its tiles and work with it;
 // a farm's own cottage is its site's (sim/sites, VB-1937), kept with the farm for the household that comes.
-const dropAll = (st: State, type, id) => {
+const dropAll = (st: State, type, id: number) => {
   for (const plan of [...projectsOf(st, type, id)])
     if (plan.what === 'plot' && type === 'household')
       issue(st, {

@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State, Village } from '../types.ts';
+import type { Household, State, Village, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -367,7 +367,7 @@ function setServant(st: State, id, servant) {
   else if (!servant) p.servedSince = null;
   p.servant = servant;
 }
-function settlementIdOf(st: State, p) {
+function settlementIdOf(st: State, p: Pawn) {
   const hh = p.household !== null ? st.households[p.household] : null;
   if (!hh) return null;
   return st.farmsteads[hh.farmstead].village;
@@ -451,7 +451,7 @@ function noteHolder(st: State, hh: Household) {
   Graph.single(st, 'holder', hh.id, hh.holder);
   if (st.idx && hh.id < st.idx.nh) addHolder(st.idx, hh);
 } // households not yet indexed are added by index()
-function addHolder(x, hh) {
+function addHolder(x, hh: Household) {
   if (hh.holder === null || hh.holder === undefined) return;
   const l = x.holds.get(hh.holder);
   if (!l) x.holds.set(hh.holder, [hh.id]);
@@ -525,7 +525,7 @@ const isHolder = (st: State, id) => holdingOf(st, id) !== null;
 // lives there as a son or daughter of the house (a child of the holder, of the holder's spouse or of the holder's parent, not in service,
 // and not the holder); otherwise the pawn itself. O(1): the holder, its spouse and its two parents.
 // Under the custom `matchBy` (VB-826) 'couple' in the pawn's village every pawn speaks for itself.
-const matchByOf = (st: State, p) => inForce(st, 'matchBy', settlementIdOf(st, p));
+const matchByOf = (st: State, p: Pawn) => inForce(st, 'matchBy', settlementIdOf(st, p));
 function spokesmanOf(st: State, id) {
   const p = st.pawns[id];
   if (p.household === null || p.servant) return id;
@@ -556,7 +556,7 @@ function personEvent(st: State, id, kind, text, ev = {}) {
   );
   st.pawns[id].events.push(st.record.length - 1);
 }
-const age = (st: State, p, t = st.t) => Math.floor((t - p.born) / YEAR);
+const age = (st: State, p: Pawn, t = st.t) => Math.floor((t - p.born) / YEAR);
 VB.counter(
   'childMinded',
   'Times one about to leave home weighed what its going costs the dependants it would leave with no keeper at home (a day ' +
@@ -570,18 +570,19 @@ VB.counter(
 );
 // The health pawn p loses a day: to its hunger now, and to a day without water (one reckoning, read by sim/hunger updateHealth and by leaveCost,
 // VB-1693: what a minder's going costs its charge and what a fetch brings them).
-const frailOf = (st: State, p) => {
+const frailOf = (st: State, p: Pawn) => {
   const a = age(st, p);
   return a < 5 || a >= 60 ? HEALTH.frail : 1;
 };
-const hungerLoss = (st: State, p) => (p.hunger > 0 ? HEALTH.drain * p.hunger * p.hunger * frailOf(st, p) : 0);
-const thirstLoss = (st: State, p) => HEALTH.dry * frailOf(st, p);
+const hungerLoss = (st: State, p: Pawn) => (p.hunger > 0 ? HEALTH.drain * p.hunger * p.hunger * frailOf(st, p) : 0);
+const thirstLoss = (st: State, p: Pawn) => HEALTH.dry * frailOf(st, p);
 // ---- a dependant's charge (VB-1693; design.md, Principles: Whoever cannot keep itself is someone's charge) ----
 // A dependant: a living child under CHILD.from (7), who cannot draw its water, cook nor go for its own drink, or a pawn ill in bed
 // (pawn.ill, sim/deaths). A keeper: living, of 7 or over, not ill. Every dependant has a named minder, a keeper: by custom its mother,
 // else its father, if they keep and live in its household; else its household's eldest keeper; with none, its nearest kin that keeps
 // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.
-const dependant = (st: State, p) => p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
+const dependant = (st: State, p: Pawn) =>
+  p.died === null && (age(st, p) < M_sim_roles.CHILD.from || p.ill !== undefined);
 const keeps = (st: State, q) => q.died === null && q.ill === undefined && age(st, q) >= M_sim_roles.CHILD.from;
 function minderFor(st: State, id) {
   const p = st.pawns[id],
@@ -663,8 +664,8 @@ function leaves(st: State, id, worth = 0) {
   VB.count.childMinded++;
   return false;
 }
-const birthYear = (p) => Math.floor(p.born / YEAR) + 1;
-const fullName = (p) => `${p.given} ${p.patronym}`;
+const birthYear = (p: Pawn) => Math.floor(p.born / YEAR) + 1;
+const fullName = (p: Pawn) => `${p.given} ${p.patronym}`;
 function spouseOf(st: State, id, t = st.t) {
   if (t === st.t) {
     const sp = index(st).spouse.get(id);
@@ -750,7 +751,7 @@ function kinDegree(st: State, a, b) {
   }
   return best;
 }
-const villageOf = (st: State, p) => st.farmsteads[st.households[p.household].farmstead].village;
+const villageOf = (st: State, p: Pawn) => st.farmsteads[st.households[p.household].farmstead].village;
 // The live households of village v's farms, in its farms' order.
 function householdsIn(st: State, v: Village) {
   const out = [];
@@ -775,7 +776,7 @@ function membersOf(st: State, sid) {
   return out.sort((a, b) => a.id - b.id);
 }
 // How much p's voice counts at the meeting of settlement s, by its practice of the custom "voice": 0 or 1.
-function voiceOf(st: State, p, s) {
+function voiceOf(st: State, p: Pawn, s) {
   if (!p.alive || p.age < 18) return 0;
   const v = inForce(st, 'voice', s.id);
   if (v === 'adults') return 1;

@@ -32,14 +32,14 @@ import { rungWhy, foundationWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 const { projectsOf, lacks } = Projects;
 
 // The site of household hid's farm's own cottage (sim/sites farmSite, VB-1937), or null.
-const siteOfHome = (st: State, hid) => {
+const siteOfHome = (st: State, hid: number) => {
   const f = farmOf(st, hid);
   return f ? M_sim_sites.ofFarm(st, f.id) : null;
 };
 
 const WALLS = COTTAGE.indexOf('walls');
 // The farm of household hid while it lives, or null.
-const farmOf = (st: State, hid) => {
+const farmOf = (st: State, hid: number) => {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   return hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
 };
@@ -68,7 +68,7 @@ on('timberHome', (st: State, { household }) => {
 // site (sim/sites farmSite, VB-1937: one way to build a new farm's cottage, a site's), its work its household's (farmWork), and the
 // timber held at home taken into its walls. A verb, not the making registry: the cottage is the household's one main building, not a
 // small construction beside others; the plan's chain reaches it as the farmstead's placing.
-function beginWhy(st: State, id, tile) {
+function beginWhy(st: State, id: number, tile) {
   const p = st.pawns[id],
     f = p ? farmOf(st, p.household) : null;
   if (!f) return `pawn ${id} has no household`;
@@ -110,7 +110,7 @@ function ownRung(st: State) {
 // The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, animals and no byre
 // begins one (the making `byre`, sim/byrehouse, under byreWhy) as soon as its hands are free of any other large project (its prudence,
 // its own choice and not a refusal, VB-1668), before its first winter if it can: its animals winter in the open until it stands.
-function ownByre(st: State, hh) {
+function ownByre(st: State, hh: Household) {
   if (!hh.herds.length || hh.holder === null || Projects.heldOff(st, hh.id) || Projects.ownOf(st, hh.id)) return;
   if (byreWhy(st, hh) !== null) return;
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'byre' }, source: 'pawn' });
@@ -121,7 +121,7 @@ function ownByre(st: State, hh) {
 // BUILD.timberHouse.hands working hands or more, and the making's check (timberWhy). The head's own choice, not the check's: it
 // waits while another of its large projects is under way (Projects.ownOf); a played head's plan does not (the check has no such
 // refusal). The crowding read first: one comparison a household an hour.
-function ownTimber(st: State, hh) {
+function ownTimber(st: State, hh: Household) {
   if (hh.holder === null || !crowded(st, hh) || Projects.heldOff(st, hh.id) || cal(st.t).season !== 3) return;
   if (hands(st, hh) < BUILD.timberHouse.hands || Projects.ownOf(st, hh.id)) return;
   if (timberWhy(st, hh) !== null) return;
@@ -141,12 +141,12 @@ const upgrade = {
   kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'roof', 'timberframe', 'timberroof'],
   which: ['roof', 'gone'],
   // `what`: the rung to build, one that follows the one standing: the cottage or the timber house
-  args: (g, st: State, id) => {
+  args: (g, st: State, id: number) => {
     if (g.what === undefined || g.what === null) return 'name the rung to build (what)';
     const why = rungWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
     return why === null ? { what: g.what } : why;
   },
-  at: (st: State, hid, tile) => {
+  at: (st: State, hid: number, tile) => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
     const t = taskAt(st, hid, 'upgrade', tile);
@@ -165,7 +165,7 @@ const upgrade = {
     what === 'cottage' && cottage ? `the household has a cottage under way` : null,
   // the cottage plan's stages left (all of them before it is begun), the timber trips its walls lack before the walls: before it is
   // begun, what the timber at home will not cover
-  steps: (st: State, hid, { f, hh, what, cottage: p, project }) => {
+  steps: (st: State, hid: number, { f, hh, what, cottage: p, project }) => {
     if (what === 'timber')
       return f.rung === 'shelter' || f.rung === 'timber' ? [] : makingSteps(st, f, hh, 'timberhouse', project);
     if (f.rung !== 'shelter') return [];
@@ -197,7 +197,7 @@ const upgrade = {
   },
   gone: (st: State, { f, what }) => ((what === 'timber' ? f.rung !== 'timber' : f.rung === 'shelter') ? null : 'roof'),
   deadline: () => null,
-  act: (st: State, id, where, tile) =>
+  act: (st: State, id: number, where, tile) =>
     where.what === 'timber'
       ? !where.project && where.f.rung !== 'shelter' && where.f.rung !== 'timber'
         ? headCmd(id, where.hh.id, { what: 'timberhouse' })
@@ -220,16 +220,16 @@ const foundation = {
   mark: null,
   kinds: ['pick', 'quarry', 'raise'],
   which: ['raised', 'gone'],
-  at: (st: State, hid, tile) => {
+  at: (st: State, hid: number, tile) => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
     const plan = st.plans.households.get(hid);
     return { f, hh: st.households[hid], tile, step: (plan && plan.build) || null };
   },
   none: (tile) => `the household's house is not at ${tile}`,
-  why: (st: State, { f }, tile, id) => foundationWhy(st, id, f),
+  why: (st: State, { f }, tile, id: number) => foundationWhy(st, id, f),
   // the loads the heap lacks (of the step's kind; picked before the step opens), then the raising
-  steps: (st: State, hid, { f, hh, step }) => {
+  steps: (st: State, hid: number, { f, hh, step }) => {
     if (f.rung === 'shelter' || f.grade !== 'ground') return [];
     const lack = Math.max(0, BUILD.foundationStone - Stores.heldOf(hh, 'stone')),
       out = [];
@@ -255,7 +255,8 @@ const foundation = {
   gone: (st: State, { f }) => (f.grade === 'stone' ? 'raised' : null),
   deadline: () => null,
   // the household's rule that holds the stone back: no source in reach of the house (VB-1663)
-  hold: (st: State, hid, where, y) => (y.kind !== 'raise' && where.step && where.step.tile < 0 ? ['stone'] : null),
+  hold: (st: State, hid: number, where, y) =>
+    y.kind !== 'raise' && where.step && where.step.tile < 0 ? ['stone'] : null,
 };
 GOALS.foundation = foundation;
 // A foundation task of a pawn's plan (VB-1746: the played pawn's before) with no building step open: the plan asks its household's
@@ -275,13 +276,13 @@ function askFoundation(st: State) {
 // stages at the house, the timber trips a stage that carries timber lacks before it (their jobs at the wood, found by their keys), the
 // timber held at home first (outTimber, as the cottage's walls take it, VB-1660). It leaves when the farm has it ('built'), or when the
 // household or its house is gone ('gone'). One task an outbuilding, several at a house side by side (VB-1668): each read for its task.
-function openOut(st: State, hid, what) {
+function openOut(st: State, hid: number, what) {
   for (const p of projectsOf(st, 'household', hid)) if (p.what === what) return p;
   return null;
 }
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
-function makingSteps(st: State, f, hh, what, p) {
+function makingSteps(st: State, f, hh: Household, what, p) {
   const list = p ? p.steps.slice(p.open) : makingOf(what).begin(st, hh, f).steps,
     out = [];
   let home = Stores.heldOf(hh, 'timber');
@@ -313,12 +314,12 @@ const outbuilding = {
   kinds: ['timber', ...new Set(Object.values(OUTBUILDINGS).flatMap((o) => o.kinds))],
   which: ['built', 'gone'],
   // `what`: one of OUTBUILDINGS, none built, under way or planned, under its making's check
-  args: (g, st: State, id) => {
+  args: (g, st: State, id: number) => {
     if (g.what === undefined || g.what === null) return 'name the outbuilding to build (what)';
     const why = outWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
     return why === null ? { what: g.what } : why;
   },
-  at: (st: State, hid, tile, task) => {
+  at: (st: State, hid: number, tile, task) => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
     const t = task && task.kind === 'outbuilding' ? task : taskAt(st, hid, 'outbuilding', tile),
@@ -329,23 +330,23 @@ const outbuilding = {
   why: () => null,
   // its stages left (all of them before it is begun, as its making would begin it), each that carries timber after the trips it lacks:
   // before it opens, what the timber at home will not cover
-  steps: (st: State, hid, { f, hh, what, project: p }) =>
+  steps: (st: State, hid: number, { f, hh, what, project: p }) =>
     !what || Facilities.standing(st, f, what) ? [] : makingSteps(st, f, hh, what, p),
   gone: (st: State, { f, what }) => (what && Facilities.standing(st, f, what) ? 'built' : null),
   deadline: () => null,
-  act: (st: State, id, where) =>
+  act: (st: State, id: number, where) =>
     where.what && !where.project && !Facilities.standing(st, where.f, where.what)
       ? headCmd(id, where.hh.id, { what: where.what })
       : null,
   // the household's rule that holds its timber back: no wood to fell it in (VB-1663)
-  hold: (st: State, hid, where, y) =>
+  hold: (st: State, hid: number, where, y) =>
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
 GOALS.outbuilding = outbuilding;
 // The timber household hid holds at home taken into the open step of each outbuilding its members' plans name (VB-1746: the played
 // pawn's plan before), in the plans' order, while that step carries timber and lacks it (through sim/stores, the reason 'build'); the
 // loads taken. At each trip of timber home, and as a stage ends (the walls open).
-function outTimber(st: State, hid) {
+function outTimber(st: State, hid: number) {
   const pps = plansIn(st, hid),
     f = pps.length ? farmOf(st, hid) : null;
   if (!f) return 0;

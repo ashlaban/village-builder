@@ -28,12 +28,12 @@ import { headSkill, goodTargets } from './seasonal.ts';
 //   review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
 const ASKS = Object.freeze({ cap: 4, hears: 0.5, season: 2 });
 const TOLERANCE = 1e-9;
-const farmOf = (st: State, hh) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
-const villageOf = (st: State, hh) => {
+const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
+const villageOf = (st: State, hh: Household) => {
   const f = farmOf(st, hh);
   return f ? f.village : null;
 };
-const live = (st: State, id) => !!st.households[id] && !st.households[id].dissolved;
+const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // A made good is asked for only where it is carried to the fair (where an ask is met): a good of FAIR.goods with a finite need.
 const traded = (good) => FAIR.goods.includes(good);
 const asksOf = (st: State) => st.asks || (st.asks = { open: {}, tally: {} });
@@ -47,9 +47,9 @@ const listOf = (st: State, good) => {
 };
 // What the household holds of a good, and what it needs (sim/targets' rule); whether it can make the good where it lives (the place's
 // bound beyond the need: 0 where there is no shore, no pit or no pine in reach).
-const heldOf = (st: State, hh, good) => Targets.MADE.get(good).held(st, hh);
-const needOf = (st: State, hh, good) => Targets.need(st, hh, good);
-const canMake = (st: State, hh, good) =>
+const heldOf = (st: State, hh: Household, good) => Targets.MADE.get(good).held(st, hh);
+const needOf = (st: State, hh: Household, good) => Targets.need(st, hh, good);
+const canMake = (st: State, hh: Household, good) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
 // The ask at index i of a good's list closes: met or lapsed.
 function close(st: State, good, i, how) {
@@ -88,7 +88,7 @@ function review(st: State, hh: Household) {
   }
 }
 // The basis an ask is met on: a swap where the household has something to carry to the fair, else a gift.
-function basisOf(st: State, hh) {
+function basisOf(st: State, hh: Household) {
   if ((hh.grain || 0) > 0 || (hh.tar || 0) > 0 || (hh.hides || 0) > 0) return 'swap';
   for (const x of hh.larder || []) if (x.n > TOLERANCE) return 'swap';
   return 'gift';

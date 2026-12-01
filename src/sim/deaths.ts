@@ -1,5 +1,5 @@
 // @sys sim/deaths [social]: causes of death, the death.hazard rule and its daily roll, and the course of an illness, which kills (VB-1118) or passes (VB-1246)
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import { YEAR, YEAR_DAYS, DAY, ILLNESS, HEALTH } from './rules.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
@@ -11,8 +11,8 @@ Rules.declare({
   id: 'death.hazard',
   owner: 'sim/deaths',
   combine: 'product',
-  base: (st: State, p) => hazard((st.t - p.born) / YEAR) / YEAR_DAYS,
-  baseCause: (st: State, p) => baseCause((st.t - p.born) / YEAR),
+  base: (st: State, p: Pawn) => hazard((st.t - p.born) / YEAR) / YEAR_DAYS,
+  baseCause: (st: State, p: Pawn) => baseCause((st.t - p.born) / YEAR),
   order: ['hunger', 'frailty', 'crowding'],
 }); // the terms are contributed by sim/hunger, and crowding here
 Rules.contribute({
@@ -48,14 +48,14 @@ const CAUSES = {
 const COLD = ' in a cold house';
 const baseCause = (a) => (a < 1 ? 'infancy' : a < 15 ? 'childhood' : a < 60 ? 'illness' : 'oldAge');
 // One pawn's death roll for the day: null or a cause key, read from the rule's contributions (Rules.draw). One random draw, `u`.
-function deathRoll(st: State, p, u = rnd(st.rng.deaths)) {
+function deathRoll(st: State, p: Pawn, u = rnd(st.rng.deaths)) {
   if (p.health <= 0) return gaveOut(st, p);
   return Rules.draw(st, 'death.hazard', p, u);
 }
 // The cause of a death at health 0 (VB-1541, VB-2030): the largest of the drains the household's days kept put on it (hh.dry and hh.cold,
 // the means of the days kept, at HEALTH.dry and HEALTH.cold a day, against hunger's drain now): thirst, cold (a house without wood, with
 // grain in the barn: the pawn froze, not starved), or starvation, which is also the cause when none of them stands out.
-function gaveOut(st: State, p) {
+function gaveOut(st: State, p: Pawn) {
   const hh = p.household == null || !st.households ? null : st.households[p.household];
   if (!hh) return 'starvation';
   const hungry = HEALTH.drain * p.hunger * p.hunger,
@@ -72,7 +72,7 @@ function gaveOut(st: State, p) {
 //   first; the day's roll still runs while it ails, and a death drawn then turns the course to one that kills, so the deaths the roll
 //   draws are as before. Plain data, saved with the pawn.
 // The day's death of pawn p (sim/lifecycle): a cause to kill it with now, or null; a draw of a cause with a course starts the illness.
-function dayOfDeath(st: State, p) {
+function dayOfDeath(st: State, p: Pawn) {
   const I = p.ill;
   if (I !== undefined && !I.passes) {
     const cause = p.health <= 0 ? gaveOut(st, p) : st.t >= I.until ? I.cause : null;

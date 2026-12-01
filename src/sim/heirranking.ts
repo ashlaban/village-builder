@@ -1,5 +1,5 @@
 // @sys sim/heirranking [social]: blood lines, succession customs and competing claims to a farm
-import type { Household, State } from '../types.ts';
+import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } from './records.ts';
 
@@ -10,8 +10,8 @@ import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine,
 // order), or not at all, nor its line.
 function bloodLine(st: State, line, cu, homeId, nested) {
   const after = cu.outside === 'after',
-    barred = (id) => cu.outside === 'none' && st.pawns[id].outside === true;
-  const sexRank = (p) =>
+    barred = (id: number) => cu.outside === 'none' && st.pawns[id].outside === true;
+  const sexRank = (p: Pawn) =>
     cu.heirSex === 'sonsFirst'
       ? p.sex === 'm'
         ? 0
@@ -37,7 +37,7 @@ function bloodLine(st: State, line, cu, homeId, nested) {
     });
   const out = [],
     seen = new Set();
-  const lineOf = (id, depth) => {
+  const lineOf = (id: number, depth) => {
     if (depth > 3) return;
     for (const c of order(childrenOf(st, id))) {
       if (seen.has(c)) continue;
@@ -73,7 +73,7 @@ function bloodLine(st: State, line, cu, homeId, nested) {
 // line. The line reaches as far as a farm of its would: its descendants to four generations, its siblings and theirs, its parents'
 // siblings and theirs; past them it ends, and null is returned.
 // `village` names the customs where the pawn has no household (the played pawn after its death: st.player.left.village).
-function successorOf(st: State, id, village = null) {
+function successorOf(st: State, id: number, village = null) {
   const p = st.pawns[id];
   if (!p) return null;
   const cu = practice(st, p.household !== null ? villageOf(st, p) : village !== null ? village : 0);
@@ -116,7 +116,7 @@ function heirRanking(
   // Each one's answer: no, with why, when the place already held has at least as many fields.
   const no = asked ? new Map() : null,
     nameOf = (o) => st.farmsteads[o.farmstead].name,
-    says = (id, why) => (no ? !no.set(id, why(id)) : false);
+    says = (id: number, why) => (no ? !no.set(id, why(id)) : false);
   const inLine = out.filter((id) => {
     if (deps) deps.add(id);
     return !(cu.heirSex === 'sons' && st.pawns[id].sex === 'f') && id !== hh.holder;
@@ -155,7 +155,7 @@ function heirRanking(
   if (cu.ownHeir === 'keeps') {
     // nobody steps behind; an heir first in another farm's line too takes the farm with more fields (on a tie, their own
     // parents') and drops the other claim, which passes to the next in that line
-    const wins = (id, o) => {
+    const wins = (id: number, o) => {
       const n = st.farmsteads[st.households[o].farmstead].fields.length,
         p = st.pawns[id];
       return (
@@ -171,7 +171,7 @@ function heirRanking(
     return kept;
   }
   const ownFirst = new Set(claims.map((e) => e[0]));
-  const back = (id) => !direct.has(id) && ownFirst.has(id);
+  const back = (id: number) => !direct.has(id) && ownFirst.has(id);
   ask([...inLine.filter((id) => !back(id)), ...inLine.filter(back)]);
   return [...ok.filter((id) => !back(id)), ...ok.filter(back)];
 }

@@ -1,5 +1,5 @@
 // @sys sim/claims [material]: claims on tiles, realised and unrealised: strength, renewal and lapse, and the land each holds (disputes: sim/disputes)
-import type { State } from '../types.ts';
+import type { State, Job } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { setOwner, ownedCodes } from './ownership.ts';
 import * as Projects from './projects.ts';
@@ -114,7 +114,7 @@ function holdings(st: State) {
     for (const p of st.plans.projects.heirPlots) for (const tr of p.steps[0].places) kind.set(tr.tile, 'plots');
   const households = new Map(),
     villages = new Map();
-  const row = (m, id, keys) => {
+  const row = (m, id: number, keys) => {
     if (!m.has(id)) m.set(id, Object.fromEntries([...keys, 'claims'].map((k) => [k, 0])));
     return m.get(id);
   };
@@ -147,7 +147,7 @@ function holdings(st: State) {
   return { households, villages };
 }
 // Work on a land project renews the household's stake on its tile (sim/stakes).
-const workStake = (st: State, j) => {
+const workStake = (st: State, j: Job) => {
   renewClaim(st, j.site, j.owner);
 };
 const X_PAGE = ['claimsOn', ['claimStrength', 'strength'], 'holdings'];

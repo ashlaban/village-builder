@@ -1,5 +1,5 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -99,7 +99,7 @@ function mendFactor(st: State, hh: Household) {
   const q = live(st, hh.grindstone, GR);
   return q ? 1 - rowOf(GR, q).saves : 1;
 }
-const farmed = (hh) => hh.farmstead !== null;
+const farmed = (hh: Household) => hh.farmstead !== null;
 // The first kind of a good that the heap holds a load of (the registry's order), or null.
 function loadOf(hh: Household, good) {
   for (const k of Goods.kindsOf(good)) if ((hh.stone[k] || 0) >= 1) return k;
@@ -107,20 +107,21 @@ function loadOf(hh: Household, good) {
 }
 const cuttable = (rock) => Goods.kindRow(WH, rock) !== undefined;
 const hewable = (rock) => Goods.kindRow(GR, rock) !== undefined;
-const rockOf = (st: State, hh) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
+const rockOf = (st: State, hh: Household) => villageRock(st, st.villages[st.farmsteads[hh.farmstead].village]);
 // Whether the household has the rock: its heap holds a load, or its village's ground is of it.
-const hasRock = (st: State, hh, good) =>
+const hasRock = (st: State, hh: Household, good) =>
   farmed(hh) && (loadOf(hh, good) !== null || Goods.kindRow(good, rockOf(st, hh)) !== undefined);
 // ---- the targets (VB-698): whetstones one in use and one spare where the household has the rock, else the one (got by the fair);
 // a grindstone one where it has the rock ----
-const renewGr = (st: State, hh) => !hh.grindstone || st.t >= endOf(GR, hh.grindstone) - WHET.renewYears * YEAR;
-const heldWh = (st: State, hh) => (inUse(st, hh) ? 1 : 0) + Stores.heldOf(hh, WH);
-const heldGr = (st: State, hh) => (live(st, hh.grindstone, GR) && !renewGr(st, hh) ? 1 : 0);
+const renewGr = (st: State, hh: Household) =>
+  !hh.grindstone || st.t >= endOf(GR, hh.grindstone) - WHET.renewYears * YEAR;
+const heldWh = (st: State, hh: Household) => (inUse(st, hh) ? 1 : 0) + Stores.heldOf(hh, WH);
+const heldGr = (st: State, hh: Household) => (live(st, hh.grindstone, GR) && !renewGr(st, hh) ? 1 : 0);
 Targets.made({
   good: WH,
   unit: 'whetstone',
   whole: true,
-  need: (st: State, hh) => (hasRock(st, hh, WH) ? 2 : 1),
+  need: (st: State, hh: Household) => (hasRock(st, hh, WH) ? 2 : 1),
   most: () => 0,
   held: heldWh,
 });
@@ -128,12 +129,12 @@ Targets.made({
   good: GR,
   unit: 'grindstone',
   whole: true,
-  need: (st: State, hh) => (hasRock(st, hh, GR) ? 1 : 0),
+  need: (st: State, hh: Household) => (hasRock(st, hh, GR) ? 1 : 0),
   most: () => 0,
   held: heldGr,
 });
-const cutWanted = (st: State, hh) => farmed(hh) && heldWh(st, hh) < Targets.target(st, hh, WH);
-const hewWanted = (st: State, hh) => farmed(hh) && heldGr(st, hh) < Targets.target(st, hh, GR);
+const cutWanted = (st: State, hh: Household) => farmed(hh) && heldWh(st, hh) < Targets.target(st, hh, WH);
+const hewWanted = (st: State, hh: Household) => farmed(hh) && heldGr(st, hh) < Targets.target(st, hh, GR);
 // The heap lacks a load a wanted whetstone or grindstone can be cut of (sim/building's step fetches one).
 const wantsCut = (st: State, hh: Household) => cutWanted(st, hh) && loadOf(hh, WH) === null && hasRock(st, hh, WH);
 const wantsHew = (st: State, hh: Household) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
@@ -197,11 +198,11 @@ const KINDS = {
     craft: 'stonework',
     spot: onTile('whetstones'),
     urgency: () => WHET.urgency,
-    done: (st: State, j, hh, c, by) => {
+    done: (st: State, j: Job, hh: Household, c, by) => {
       cut(st, hh, by);
     },
     // while a whetstone is wanted and the heap holds a load of a rock it is cut of: in winter, the slack (in other seasons it left the hay late)
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (loadOf(hh, WH) === null || !cutWanted(st, hh)) return;
       if (c.season === 3) post(`cutWhet:h${hh.id}`, f.house, { farm: f });
     },
@@ -221,10 +222,10 @@ const KINDS = {
     craft: 'stonework',
     spot: onTile('grindstone'),
     urgency: () => WHET.urgency,
-    done: (st: State, j, hh, c, by) => {
+    done: (st: State, j: Job, hh: Household, c, by) => {
       hewn(st, hh, by);
     },
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (loadOf(hh, GR) !== null && hewWanted(st, hh) && c.season === 3)
         post(`hewGrind:h${hh.id}`, f.house, { farm: f });
     },

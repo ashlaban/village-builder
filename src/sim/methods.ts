@@ -3,7 +3,7 @@
 // read from the world and never kept on the task; `next` takes the rule for a load in hand, then the stray method, then the first method
 // that applies, read from its last step to its first. The world is read through a view, the readers its caller gives, so the engine
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
-import type { State } from '../types.ts';
+import type { State, Job, Pawn } from '../types.ts';
 
 // ---- the vocabulary (docs/plans/four-scales/README.md, 3.2) ----
 // The primitives: what a step does; carrying it out is the caller's (sim/agents, from VB-1775).
@@ -216,7 +216,7 @@ function compile(kinds) {
 //   stray(st, goal, good, a, b) the place of a pile of the goal's owner's good lying at neither place a nor b (indexed by owner, never a
 //   scan of all piles), or null.
 // Places are compared with ===; a place of the view's (a tile) is a number or a name, never a fresh object.
-function where(st: State, name, g, p, v, stray) {
+function where(st: State, name, g, p: Pawn, v, stray) {
   switch (name) {
     case 'site':
       return g.at;
@@ -234,9 +234,9 @@ function where(st: State, name, g, p, v, stray) {
       return v.place(st, g, p, name);
   }
 }
-const least = (st: State, min, g, p, v, good) =>
+const least = (st: State, min, g, p: Pawn, v, good) =>
   min === 'load' ? v.cap(st, p, good) : min === 'goal' ? g.amount : min;
-function holds(st: State, f, g, p, v, K, stray) {
+function holds(st: State, f, g, p: Pawn, v, K, stray) {
   switch (f.code) {
     case AT:
       return v.at(st, p) === where(st, f.place, g, p, v, stray);
@@ -265,13 +265,13 @@ function holds(st: State, f, g, p, v, K, stray) {
       return false;
   }
 }
-function all(st: State, fs, g, p, v, K, stray) {
+function all(st: State, fs, g, p: Pawn, v, K, stray) {
   for (let i = 0; i < fs.length; i++) if (!holds(st, fs[i], g, p, v, K, stray)) return false;
   return true;
 }
 // A row read backwards (a triangle table): the step nearest the goal whose precondition holds and whose effect does not; every
 // effect holding, DONE; else the first step not done, blocked by its first precondition that does not hold.
-function scan(st: State, steps, g, p, v, K, stray) {
+function scan(st: State, steps, g, p: Pawn, v, K, stray) {
   for (let i = steps.length - 1; i >= 0; i--) {
     const s = steps[i];
     if (!all(st, s.eff, g, p, v, K, stray) && all(st, s.pre, g, p, v, K, stray)) return s;
@@ -285,7 +285,7 @@ function scan(st: State, steps, g, p, v, K, stray) {
 }
 // The rule for a load in hand (A load in hand): carried to its owner's store and set down there; set down where the pawn stands only
 // when that store is gone. A pawn that cannot walk on (death, illness) sets its load down by its caller's act, never asked here.
-function carryHome(st: State, p, v, h) {
+function carryHome(st: State, p: Pawn, v, h) {
   const to = v.storeOf(st, h.owner);
   if (to === null || to === undefined) return RULE.drop;
   return v.at(st, p) === to ? RULE.unload : RULE.haul;
@@ -293,7 +293,7 @@ function carryHome(st: State, p, v, h) {
 const uses = (P, good) => P.uses.indexOf(good) >= 0;
 // The pawn's next leg toward goal g (null: no goal, the pawn free): a step of a method or of a rule, DONE, or {blocked, step, fact}.
 // Reads only; allocates nothing (the steps and their reasons are made at compile).
-function next(st: State, g, p, v) {
+function next(st: State, g, p: Pawn, v) {
   const P = g ? v.plans[g.kind] : null,
     h = v.hands(st, p),
     K = P ? P.kind : null;
@@ -331,7 +331,7 @@ function next(st: State, g, p, v) {
   return P.none;
 }
 // Where a step returned by `next` goes or is done, for its caller to walk to (the stray pile's place found again).
-function placeOf(st: State, s, g, p, v) {
+function placeOf(st: State, s, g, p: Pawn, v) {
   if (!s.at || s.at === 'kept') return null;
   if (s.at !== 'stray') return where(st, s.at, g, p, v, null);
   const P = v.plans[g.kind],
@@ -382,7 +382,7 @@ function trip(K, good, o = {}) {
   });
   K.ops = {
     make: {
-      run: (st: State, j, g, at, a) => {
+      run: (st: State, j: Job, g, at, a) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         K.make(st, a, j, 1, st.households[g.owner]);
         j.made = (j.made || 0) + 1;
@@ -461,7 +461,7 @@ function carry(K, key, o) {
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st: State, j, g, at, a, cap) => {
+      run: (st: State, j: Job, g, at, a, cap) => {
         a.loadOf = null; // made in the hand: its delivery reads the task
         o.run(st, j, g, at, a, cap);
         if (a.load > 0) {
@@ -494,7 +494,7 @@ function tend(K, o) {
   K.ops = {
     [o.op]: {
       hours: o.hours,
-      run: (st: State, j, g, at, a) => {
+      run: (st: State, j: Job, g, at, a) => {
         o.run(st, j, g, at, a);
         j.made = (j.made || 0) + 1;
       },
@@ -520,7 +520,7 @@ function bring(K, good, o = {}) {
       return (at === null || at === undefined) && !v.carrying(st, g);
     },
     can: {
-      cartPays: (st: State, g, p, v) => {
+      cartPays: (st: State, g, p: Pawn, v) => {
         const at = lies(st, g, v);
         return at !== null && at !== undefined && v.pile(st, at, good, g) > o.back;
       },
@@ -550,7 +550,7 @@ function labour(K, o = {}) {
   K.ops = {
     labour: {
       ends: true,
-      run: (st: State, j) => {
+      run: (st: State, j: Job) => {
         j.made = (j.made || 0) + 1;
       },
     },

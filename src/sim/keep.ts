@@ -17,7 +17,7 @@ import * as M_sim_help from './help.ts';
 // @notstock village.keep: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state village.keepBy: the household id the keep's days are owed to, or null: whom a new alderman or a vacancy ends them for. Written only here.
 // @notstock village.keepBy: ledgers and statistics of what moved (sim/stores, sim/hunger)
-const optOf = (st: State, vid) => inForce(st, 'keep', vid);
+const optOf = (st: State, vid: number) => inForce(st, 'keep', vid);
 const bookOf = (st: State, v) => {
   const y = cal(st.t).year;
   if (!v.keep || v.keep.year !== y) v.keep = { year: y, days: 0, grain: 0, payers: 0 };

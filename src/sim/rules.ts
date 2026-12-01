@@ -30,7 +30,7 @@ type Cal = ReturnType<typeof cal>;
 // winter II. shownYear(t) of a time, shownYearOf(year, doy) of a date of the sim's calendar.
 const SHOWN_DOY = 40,
   shownYear = (t) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
-  shownYearOf = (year, doy) => year - (doy >= SHOWN_DOY ? 0 : 1);
+  shownYearOf = (year: number, doy) => year - (doy >= SHOWN_DOY ? 0 : 1);
 const WORK = [6, 18];
 // The first hour after the hour of time t at which plans are reviewed (sim/plandays reviewHour: one before work starts to the end of
 // work), as a game hour: the plans' next review, and the hour a raising whose timber is all in is asked (sim/controller).

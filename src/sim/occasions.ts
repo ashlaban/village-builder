@@ -96,8 +96,8 @@ const OCCASIONS = {
 // village id, in a window of VILLAGE_STEPS steps. The first turns by the year (VB-280): the window starts at village `year mod n` and goes
 // on in id order, wrapping, so village k holds slot j = (k - year) mod n, on step j while n is at most VILLAGE_STEPS, else floor(j * steps / n).
 const VILLAGE_STEPS = 60;
-const villageSlot = (k, n, year) => (((k - year) % n) + n) % n;
-const villageTurn = (k, n, year) => {
+const villageSlot = (k, n, year: number) => (((k - year) % n) + n) % n;
+const villageTurn = (k, n, year: number) => {
   const j = villageSlot(k, n, year);
   return n <= VILLAGE_STEPS ? j : Math.floor((j * VILLAGE_STEPS) / n);
 };
@@ -114,7 +114,7 @@ function call(st: State, kind, day, place, ids, hours, forIds, later = 0) {
   const K = OCCASIONS[kind],
     start = day + K.from + later,
     asked = [];
-  ids.forEach((id, n) =>
+  ids.forEach((id: number, n) =>
     asked.push({ id, leave: Math.max(day + WORK[0], start - Math.floor(hours[n])), hours: hours[n] }),
   );
   asked.sort((a, b) => a.leave - b.leave || a.id - b.id);
@@ -152,7 +152,7 @@ on('talked', (st: State, e) => {
 });
 // The walking hours from household hh's house to tile `to`, or Infinity beyond a day's walk; one bounded search (ROUTE's costs are in
 // meadow steps, walked at SPEED an hour), kept in `memo` for the household's other members.
-function hoursFrom(st: State, hh, to, memo) {
+function hoursFrom(st: State, hh: Household, to, memo) {
   if (memo.has(hh.id)) return memo.get(hh.id);
   const from = st.farmsteads[hh.farmstead].house,
     p = findRoute(st.w, from, to, REACH * SPEED);
@@ -203,7 +203,7 @@ function wedding(st: State, m, f, home) {
 }
 // A funeral ale (sim/lifecycle, killPawn, before the dead leaves its household): the day after, at the farm of the dead, its household
 // and its near kin. Two deaths of one farm on one day have one ale.
-function funeral(st: State, id) {
+function funeral(st: State, id: number) {
   const p = st.pawns[id];
   if (p.household === null) return;
   const hh = st.households[p.household],
@@ -271,7 +271,7 @@ function harvestGuests(st: State, hh: Household, day) {
     seen = new Set();
   let n = 0;
   const take = (g, order, mine = false) => {
-    const rows = g.ids.map((id, i) => [id, g.hours[i]]);
+    const rows = g.ids.map((id: number, i) => [id, g.hours[i]]);
     if (order) rows.sort((a, b) => a[1] - b[1]); // stable: nearest first, the strongest tie first among the equal
     for (const [id, h] of rows) {
       if (n >= HARVEST_GUESTS) return;
@@ -339,7 +339,7 @@ function callMeetings(st: State) {
 // another for it: two siblings may marry on one round.
 const held = (a, o) => a.occasion === o.id || (a.occasion !== null && !o.for.includes(a.id));
 // Why pawn id may not set out for occasion oid, or null.
-function cannotAttend(st: State, id, oid) {
+function cannotAttend(st: State, id: number, oid) {
   const o = st.occasions.find((x) => x.id === oid),
     a = st.agents[id];
   if (!o) return `there is no occasion ${oid}`;
@@ -440,7 +440,7 @@ onEnd(
 onEnd(
   'funeral',
   farmEnd((st: State, o, f, n, came, at) => {
-    const names = o.for.map((id) => fullName(st.pawns[id])).join(' and ');
+    const names = o.for.map((id: number) => fullName(st.pawns[id])).join(' and ');
     log(st, `The funeral ale for ${names} at ${f.name}: ${came}.`, { kind: 'funeralAle', pawn: o.for[0], n, ...at });
   }),
 );
@@ -494,7 +494,7 @@ function occasionLabel(st: State, a) {
 // Why pawn id may not call at farm fid now (the verb `call`, which holds for any pawn), or null: it is unmarried, of age to marry, not
 // retired, in no service, of a household; the farm is another household's, within a day's walk, and holds one of the other sex it
 // might marry; and it called no more than CALL.every ago.
-function cannotCall(st: State, id, fid) {
+function cannotCall(st: State, id: number, fid) {
   const p = st.pawns[id],
     f = st.farmsteads[fid],
     hh = p.household === null ? null : st.households[p.household];
@@ -521,7 +521,7 @@ function cannotCall(st: State, id, fid) {
 }
 // The call by pawn id at farm fid (the verb, its check passed): tomorrow evening, the caller and the farm's household are asked to its
 // yard, the caller from as far as it walks.
-function callAt(st: State, id, fid) {
+function callAt(st: State, id: number, fid) {
   const f = st.farmsteads[fid],
     hh = st.households[st.pawns[id].household],
     host = st.households[f.household],

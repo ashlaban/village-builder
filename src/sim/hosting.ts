@@ -11,7 +11,7 @@ const HOSTING = { asks: 3 };
 // The households of village v a visitor asks for a bed, in the order he asks (VB-1151): the house of the woman he came for (an unmarried
 // woman of the village's queue) and of his kin, before any other; each by its pawn's id. Read from the village's asking queue, a few
 // dozen at most; at most HOSTING.asks are asked, by the rule the lodge verb's guest has (hostWhy: the head's yes, by its opinion of him).
-function askBed(st: State, id, v) {
+function askBed(st: State, id: number, v) {
   const p = st.pawns[id],
     own = st.households[p.household],
     seen = new Set(),
@@ -34,7 +34,7 @@ function askBed(st: State, id, v) {
   return null;
 }
 // Why household host will not have pawn id as a guest, or null: it stands, has a farm and a living head who does not dislike him.
-function hostWhy(st: State, id, host) {
+function hostWhy(st: State, id: number, host) {
   if (!host || host.dissolved || host.farmstead === null) return 'there is no household to stay with';
   if (host.holder === null || !st.pawns[host.holder].alive) return `household ${host.id} has no head to ask`;
   if (opinionOf(st, host.holder, id) < 0) return `the head of household ${host.id} will not have pawn ${id} as a guest`;

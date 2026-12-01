@@ -83,7 +83,7 @@ function idleShare(st: State, hh: Household, c) {
   return Math.max(0, 1 - last / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS));
 }
 // Food held beyond the seed (the store, the sheaves, the meals and the larder less the grain reserved), against AIMS.years of need.
-function foodSpare(st: State, hh) {
+function foodSpare(st: State, hh: Household) {
   const store = Stores.grainOf(hh) + hh.meals + hh.unthreshed.reduce((a, x) => a + (+x || 0), 0) + larderOf(hh);
   return store - Stores.reserved(st, hh, 'grain') - AIMS.years * YEAR_DAYS * dailyNeed(st, hh);
 }
@@ -91,7 +91,7 @@ function foodSpare(st: State, hh) {
 // against the head's reserve (the template's targets times its bias), not what its horizon adds to lay in before the season's end
 // (targets.ahead, VB-254): a far-seeing head lays that in from what it has, and a capable head reaches a surplus more often (design.md
 // section 7, projects).
-function targetsMet(st: State, plan, hh, f, c) {
+function targetsMet(st: State, plan, hh: Household, f, c) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead;
@@ -183,7 +183,7 @@ function menu(st: State, plan, hh: Household, f) {
 }
 // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
 // a back load (sim/asks' carried); 0 where its village does not fish.
-function fairDried(st: State, hh, f) {
+function fairDried(st: State, hh: Household, f) {
   if (!M_sim_drying.villageFishes(st, st.villages[f.village])) return 0;
   const M = Targets.MADE.get('dried fish'),
     most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours);
@@ -191,7 +191,7 @@ function fairDried(st: State, hh, f) {
 }
 // A trial (VB-351; design.md, How the head chooses what to sow: a trial is a project): a good head (sim/rotations' tierOf) whose store
 // holds a field's seed of a crop its farm's rotation does not grow tries it on one field; the first such crop of CROPS, or null.
-function trialCrop(st: State, plan, hh, f) {
+function trialCrop(st: State, plan, hh: Household, f) {
   if (!f.fields.length || tierOf(Seasonal.headSkill(st, hh.id)) !== 'good') return null;
   const R = ROTATIONS[f.fields[0].rotation].courses;
   for (const k in CROPS) if (CROPS[k].seed > 0 && !R.includes(k) && Stores.grainOf(hh, k) >= CROPS[k].seed) return k;
@@ -199,7 +199,7 @@ function trialCrop(st: State, plan, hh, f) {
 }
 // The trial carried out at a review in its crop's window: a free field, a fallow one first, sown with it out of turn (the verb
 // sowOutOfTurn, its checks turnWhy); true once sown or given up (the seed eaten), and told.
-function tryCrop(st: State, hh, f, A, c) {
+function tryCrop(st: State, hh: Household, f, A, c) {
   const k = A.trial;
   if (Stores.grainOf(hh, k) < CROPS[k].seed) {
     tell(st, hh, 'projectDropped', `${f.name} gives up its trial of ${k}: the seed is gone.`);
@@ -237,7 +237,7 @@ const ARGS = {
   storehouse: () => ({ what: 'storehouse' }),
   barn: () => ({ what: 'barn' }),
 };
-function begin(st: State, hh, o) {
+function begin(st: State, hh: Household, o) {
   if (o.what === 'trial') return true; // no plan: carried out at its window (tryCrop)
   return (
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: ARGS[o.what](o), source: 'pawn' }) === true
@@ -259,7 +259,7 @@ const DONE = {
   barn: 'a new barn',
 };
 // A notable event of the head and its household: a project taken or finished.
-function tell(st: State, hh, kind, text) {
+function tell(st: State, hh: Household, kind, text) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
 }
@@ -269,11 +269,11 @@ function aimOf(plan) {
   return plan.aim;
 }
 // The head's project under way, by its id, or null.
-const underWay = (st: State, hh, A) =>
+const underWay = (st: State, hh: Household, A) =>
   Projects.projectsOf(st, 'household', hh.id).find((p) => p.id === A.project) || null;
 // The project given up: its surplus gone a whole season. Its stakes go with it (sim/claims), as when a head gives one up (sim/plans).
 // A plot for the heir is not dropped but passes to the village, its tiles and work with it (the verb plotToVillage, VB-255).
-function giveUp(st: State, hh, f, A, p) {
+function giveUp(st: State, hh: Household, f, A, p) {
   const text = `${f.name} gives up building ${DONE[A.what]}: its surplus is gone.`;
   personEvent(st, hh.holder, 'projectDropped', text, false); // recorded below
   if (p.what === 'plot') {
@@ -370,7 +370,7 @@ on('planReviewed', (st: State, d) => reviewed(st, d.plan, d.c));
 // The head's yearly look at the small constructions (VB-678; no project by the calendar): at its first review on or after each making's
 // `from` in a year, a head that does not hold off projects and may begin one (none under way) asks the making's own `want`, and begins
 // it through the verb project with the args it gives. Each a review: a comparison of the day a making.
-function weigh(st: State, plan, hh, f, c) {
+function weigh(st: State, plan, hh: Household, f, c) {
   if (Projects.heldOff(st, hh.id)) return;
   for (const M of looks()) {
     if (c.doy < M.look.from || (plan.weighed && plan.weighed[M.what] === c.year)) continue;
@@ -379,7 +379,7 @@ function weigh(st: State, plan, hh, f, c) {
   }
 }
 // The head's look at the making M now: when it may begin one, the making's want, and the verb with the args it gives; true when begun.
-function lookAt(st: State, hh, f, M, c) {
+function lookAt(st: State, hh: Household, f, M, c) {
   if (!Projects.mayBegin(st, hh, M.what)) return false;
   const args = M.look.want(st, hh, f, c);
   if (!args) return false;
@@ -457,16 +457,16 @@ function heirWhy(st: State, hh: Household, heir) {
 // The barn (VB-255), a making begun through the verb project (VB-678; sim/projects' declare): a project at the house (sim/building's
 // barnSteps: the facility founded at the house), under barnWhy; a large project, offered by the menu.
 declare('barn', {
-  why: (st: State, hh) => barnWhy(st, hh),
-  begin: (st: State, hh, f) => barnSteps(st, f),
-  made: (st: State, hh, f, plan) => Facilities.foundOn(st, 'barn', f, plan),
+  why: (st: State, hh: Household) => barnWhy(st, hh),
+  begin: (st: State, hh: Household, f) => barnSteps(st, f),
+  made: (st: State, hh: Household, f, plan) => Facilities.foundOn(st, 'barn', f, plan),
 });
 // The farm for the heir (VB-255), a making begun through the verb project with args.heir (VB-678): clearing a plot and building its
 // cottage for pawn `heir`, an adult of the household with no farm, as the household's project (sim/expansion's plot, held by the
 // household, which it begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
 declare('heirFarm', {
-  why: (st: State, hh, f, args) => heirWhy(st, hh, args && args.heir),
-  begin: (st: State, hh, f, args) => {
+  why: (st: State, hh: Household, f, args) => heirWhy(st, hh, args && args.heir),
+  begin: (st: State, hh: Household, f, args) => {
     emit(st, 'heirFarm', { village: f.village, heir: args.heir, by: hh.id });
     return null;
   },

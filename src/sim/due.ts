@@ -7,7 +7,7 @@
 // a call makes no closure and no array: the step's queues (st.workDue, st.legDue) go through here at every step.
 
 // Where an entry due at `due` with tie `id` stands in q, ordered by due then tie: the first entry not before it.
-function at(q, due, id, key, tie, ctx) {
+function at(q, due, id: number, key, tie, ctx) {
   let lo = 0,
     hi = q.length;
   while (lo < hi) {
@@ -30,7 +30,7 @@ function after(q, due, key, ctx) {
   return lo;
 }
 // Entry e, due at `due` with tie `id`, into q ordered by due then tie.
-function insert(q, e, due, id, key, tie, ctx) {
+function insert(q, e, due, id: number, key, tie, ctx) {
   q.splice(at(q, due, id, key, tie, ctx), 0, e);
 }
 // Entry e, due at `due`, into q ordered by due alone, after those due at the same time.
@@ -38,7 +38,7 @@ function append(q, e, due, key, ctx) {
   q.splice(after(q, due, key, ctx), 0, e);
 }
 // Entry e, due at `due` with tie `id`, out of q ordered by due then tie: true if it stood there.
-function remove(q, e, due, id, key, tie, ctx) {
+function remove(q, e, due, id: number, key, tie, ctx) {
   const i = at(q, due, id, key, tie, ctx);
   if (q[i] !== e) return false;
   q.splice(i, 1);

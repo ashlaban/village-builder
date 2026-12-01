@@ -18,7 +18,7 @@ import { controlOf } from './controller.ts';
 // Asleep: under the verb `sleep`, once it stands where it sleeps (no walk, no task, no occasion); at rest on the road at night on a
 // journey (its bed is where it stands, sim/pose); or indoors where it sleeps (its house, its booth, or its bed under the open sky before
 // the booth stands, VB-1544; away, its stay's bed) with nothing in hand.
-function sleeping(st: State, id) {
+function sleeping(st: State, id: number) {
   const a = st.agents[id],
     s = st.pawns[id].sleep;
   if (s && s.until !== null && st.t < s.until && !a.job && a.occasion === null) return !a.path;
@@ -34,7 +34,7 @@ VB.counter(
 );
 // The time since pawn id was last reckoned, taken as it is now: an hour awake owes AWAKE, an hour asleep pays one, within 0 and
 // SLEEP.cap. Once a step at most; not for the dead.
-function reckon(st: State, id) {
+function reckon(st: State, id: number) {
   if (living(st, id)) return;
   const p = st.pawns[id];
   if (!p.sleep) p.sleep = fresh(st);
@@ -49,7 +49,7 @@ function reckon(st: State, id) {
   if (s.until !== null && st.t >= s.until) s.until = null;
 }
 // The played pawn's hours kept by sim/player before VB-1645 ({owed, asleep, at}) become its own.
-function adopt(st: State, id, old) {
+function adopt(st: State, id: number, old) {
   st.pawns[id].sleep = { owed: old.owed, asleep: old.asleep, at: old.at, until: null };
 }
 VB.counter(
@@ -59,7 +59,7 @@ VB.counter(
 // A pawn's own rule: in the working day, one that owes a whole night (SLEEP.health.over) and is free, with nothing in hand, sleeps off
 // what it owes over SLEEP.mood.over (from a night lost, 4 hours at 6:00), then goes on with its day. Not a played pawn the player
 // drives (its automatic behaviour off): its sleep is the player's to choose.
-function ownRule(st: State, id) {
+function ownRule(st: State, id: number) {
   const s = st.pawns[id].sleep,
     a = st.agents[id];
   if (!s || !a) return; // not reckoned: a pawn with no agent

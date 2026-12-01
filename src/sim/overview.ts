@@ -1,5 +1,5 @@
 // @sys sim/overview [derived]: a village at a glance (VB-162): its food against its need, the year's harvest, its people by age band, its hungry
-import type { Field, State } from '../types.ts';
+import type { Field, State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -36,7 +36,8 @@ const OVERVIEW = Object.freeze({
 const AUTUMN = 2; // the season the harvest comes in (as sim/foodneed's toHarvest)
 const bandOf = (a) => (a < OVERVIEW.bands[0] ? 0 : a < OVERVIEW.bands[1] ? 1 : 2);
 // A living pawn of marrying age (the custom's: MARRIAGE.menFrom, womenFrom).
-const adultOf = (st: State, p) => p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+const adultOf = (st: State, p: Pawn) =>
+  p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // Whose estimate the warnings that foretell are (principle "The future is someone's estimate"): the viewer, a living pawn (the page passes the
 // played pawn); else the village's eldest living holder, who speaks for it until it has an alderman; null in a village with no holder.
 function viewerOf(st: State, v, viewer) {
@@ -51,7 +52,7 @@ function viewerOf(st: State, v, viewer) {
 // The pawn's estimate: how far ahead it looks, by its skill as head (sim/plans' foresight: a head that reacts sees a shortage only when it
 // is on it, a day ahead; one that looks a season ahead, to the season's end; two, a season further), capped at the next harvest; and the
 // fields a working hand can till by its own household's plan (its head's), FIELDS.perHand without one.
-function estimateOf(st: State, id) {
+function estimateOf(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     plan = hh && st.plans ? st.plans.households.get(hh.id) : null,
@@ -67,13 +68,13 @@ function estimateOf(st: State, id) {
 }
 // A household's food in rations: what it may eat (sim/foodneed's foodHeld: grain, flour, larder, fresh food) less the seed held back, its
 // meals, and the sheaves in its barn, which are grain once threshed.
-function foodOf(st: State, hh) {
+function foodOf(st: State, hh: Household) {
   let sheaves = 0;
   for (const x of hh.unthreshed) sheaves += +x || 0;
   return Math.max(0, foodHeld(hh, st) - Stores.reserved(st, hh, 'grain')) + hh.meals + sheaves;
 }
 // The rations a holder's harvest brought in calendar year `year` (0 the first): a household's sheaves, the village's grain (its ledger, kept three years).
-function harvestOf(holder, year, good) {
+function harvestOf(holder, year: number, good) {
   let n = 0;
   for (const e of holder.ledger || [])
     if (e.kind === 'harvest' && e.good === good && e.n > 0 && Math.floor(e.t / YEAR) === year) n += e.n;
@@ -81,7 +82,7 @@ function harvestOf(holder, year, good) {
 }
 // The days of the window on which someone of the household ate short: the last `window` entries of each member's hunger log (a day's
 // meal each, the newest last), a day counted once whoever went short.
-function hungryDaysOf(st: State, hh) {
+function hungryDaysOf(st: State, hh: Household) {
   const W = OVERVIEW.window,
     day = new Uint8Array(W);
   for (const id of hh.members) {
@@ -94,7 +95,7 @@ function hungryDaysOf(st: State, hh) {
 }
 // The hours its hands worked in the last SEASON_DAYS days, from sim/agents' count (this season's hours, and the season before's taken
 // for the part of it still in the window, as if spread evenly over it), and the hours its hands had: each work day's WORK hours.
-function hoursOf(st: State, hh, c, hands) {
+function hoursOf(st: State, hh: Household, c, hands) {
   const key = c.year * 4 + c.season,
     W = hh.workHours,
     span = WORK[1] - WORK[0],
@@ -141,7 +142,7 @@ function helpReceived(st: State) {
 //    `match`: those of the village with an unmarried of the sex `marry.by`}.
 // People a year ago are those then alive whose household (their last, for the dead) is of the village: who moved in during the year
 // counts as of it then. A walk of every pawn, made when the panel is drawn and never by a step (VB.count.overviewWalk).
-function villageSummary(st: State, vid, viewer = null) {
+function villageSummary(st: State, vid: number, viewer = null) {
   const v = st.villages[vid],
     c = cal(st.t),
     year = c.year - 1 - (c.season < AUTUMN ? 1 : 0), // the latest harvest's (VB-162: in spring this year's is not in)
@@ -233,7 +234,7 @@ function villageSummary(st: State, vid, viewer = null) {
   return out;
 }
 // The village store's supply outlook (VB-966) as pawn `viewer` (null: the village's eldest holder) would reckon it; computed when asked.
-const villageOutlookOf = (st: State, vid, viewer = null) =>
+const villageOutlookOf = (st: State, vid: number, viewer = null) =>
   M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']];

@@ -48,7 +48,7 @@ function book(hh: Household, good, n, why) {
   if (!hh.yields) hh.yields = make();
   hh.yields.tally[s] += n;
 }
-function close(hh: Household, year) {
+function close(hh: Household, year: number) {
   if (!hh.yields) hh.yields = make();
   for (const s of SOURCES) {
     hh.yields.ring[s].push(hh.yields.tally[s]);

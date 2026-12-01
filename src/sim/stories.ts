@@ -1,5 +1,5 @@
 // @sys sim/stories [social]: stories (VB-523; design.md, Traits, talk and stories: Stories; Kim, 3 Nov, model B): an event worth telling, known first
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, TRAITS } from './rules.ts';
@@ -105,9 +105,9 @@ Object.assign(SOCIAL.memories, {
 //   (the pawn it last heard it from, VB-554; null or absent first-hand)}], at most STORY.keep; absent before the pawn's first story;
 //   none for the dead.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const holds = (p) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
+const holds = (p: Pawn) => p.alive && p.age >= SOCIAL.account; // below the age of account a child neither holds nor tells a story
 // A held story's strength now, in closed form (rule 3): s halved every `half` days (`halfFirst` first-hand) / (0.5 + the pawn's wits).
-function strength(st: State, id, e) {
+function strength(st: State, id: number, e) {
   const days = (st.t - e.t) / DAY,
     half = e.first ? STORY.halfFirst : STORY.half;
   return e.s * Math.pow(0.5, days / half / (0.5 + Traits.of(st, id, 'wits')));
@@ -117,20 +117,20 @@ function release(st: State, sid) {
   if (s && --s.held <= 0) st.stories.delete(sid);
 }
 // pawn id lets entry k go
-function drop(st: State, p, k) {
+function drop(st: State, p: Pawn, k) {
   const e = p.known[k];
   p.known.splice(k, 1);
   release(st, e.story);
 }
 // the entries pawn id has forgotten go (read when room is made, at renormalising, and as they are weighed)
-function dropForgotten(st: State, p) {
+function dropForgotten(st: State, p: Pawn) {
   if (!p.known) return;
   for (let k = p.known.length - 1; k >= 0; k--) if (strength(st, p.id, p.known[k]) < STORY.forget) drop(st, p, k);
 }
-const find = (p, sid) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
+const find = (p: Pawn, sid) => (p.known ? p.known.findIndex((e) => e.story === sid) : -1);
 // Pawn id comes to hold story s, its valence as heard v, through `hops` mouths: room made by dropping the forgotten, then, at STORY.keep,
 // the entry of least |v| × strength. False if it held it already (then its strength is restored).
-function hold(st: State, id, s, v, hops, first, from = null) {
+function hold(st: State, id: number, s, v, hops, first, from = null) {
   const p = st.pawns[id];
   const k = find(p, s.id);
   if (k >= 0) {
@@ -338,7 +338,7 @@ function knowsBetter(st: State, b, s) {
 }
 // the mean honour of the culture pawn id belongs to (its village's, or culture 0's, or the archetype's before any culture), as sim/traits
 // reads a culture's values
-function cultureHonour(st: State, id) {
+function cultureHonour(st: State, id: number) {
   const env = st.cenv;
   if (!env || !env.cultures.length) return TRAITS.culture.oldNordic.honour;
   const v = settlementIdOf(st, st.pawns[id]),
@@ -447,7 +447,7 @@ function lieMaybe(st: State, a) {
 // ---- what the player hears (design.md, Stories: What the player hears) ----
 // A story about the played pawn's household (or itself) that the played pawn comes to hold is an event of its life, notable
 // (sim/skip: it stops a skip). Told as it was heard, from `from`: its belief, never whether it is true.
-function notice(st: State, id, s, from) {
+function notice(st: State, id: number, s, from) {
   const pl = st.player;
   if (!pl || pl.pawn !== id) return;
   const p = st.pawns[id],
@@ -468,7 +468,7 @@ const memoryWord = (x) => (x >= 0.7 ? 'clearly' : x >= 0.4 ? 'well' : 'faintly')
 // Stories.heard, the actor view (VB-554): what pawn id has heard, as its belief, the strongest first: [{story, about (pawn id), name,
 // what (the kind in words), good (its valence as held is good), from (pawn id or null: first-hand), fromName, mouths, remembered (a
 // word)}]. Nothing says whether a story is true.
-function heardBy(st: State, id) {
+function heardBy(st: State, id: number) {
   const p = st.pawns[id];
   if (!p.known) return [];
   return p.known
@@ -501,7 +501,7 @@ on('died', (st: State, e) => {
 });
 // ---- for the page and the tools ----
 // the stories pawn id holds, the strongest first: [{story, kind, subject, other, v, hops, strength, first}]
-function knownOf(st: State, id) {
+function knownOf(st: State, id: number) {
   const p = st.pawns[id];
   if (!p.known) return [];
   return p.known

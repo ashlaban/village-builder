@@ -28,7 +28,7 @@ M_sim_eventkinds.eventKinds('sim/allotment', {
 
 const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to have it before the village gives it up (VB-646)
 // A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot.
-function hasPlot(st: State, id) {
+function hasPlot(st: State, id: number) {
   const sp = spouseOf(st, id);
   const mine = (p) => (p.open < 1 ? p.intended === id : p.to === id || (sp !== null && p.to === sp));
   const built = (p) => p.holder === id || (sp !== null && p.holder === sp);
@@ -37,7 +37,7 @@ function hasPlot(st: State, id) {
 // At the moving round: the caller filters out farm claimants; two plots are cleared at a time per village. Each who waits, in turn,
 // asks for a plot at the site the village would clear next (`ask`: the round's, the basis `land` of sim/farmclaims, due at once;
 // VB-692; by default the plot is begun); none found, the village stops. One who holds an open offer about its future takes part only in that offer's step.
-function startPlots(st: State, mayStart = () => true, ask = (v, id, site) => startPlot(st, v, id, null, site)) {
+function startPlots(st: State, mayStart = () => true, ask = (v, id: number, site) => startPlot(st, v, id, null, site)) {
   for (const v of st.villages) {
     reallot(st, v);
     const waiting = st.demand.filter(
@@ -81,7 +81,7 @@ function reallot(st: State, v) {
   }
 }
 // The pawn, or their spouse, is already to have a cleared plot whose cottage is not yet built.
-function awaitsCottage(st: State, id) {
+function awaitsCottage(st: State, id: number) {
   const sp = spouseOf(st, id);
   return st.villages.some((u) =>
     livePlots(st, u).some((p) => building(p) && (p.to === id || (sp !== null && p.to === sp))),
@@ -91,10 +91,10 @@ function awaitsCottage(st: State, id) {
 // A pawn with a farm already (landed), who holds a cleared plot, or is meant to have another still being cleared, is not allotted a second
 // (VB-142): the way `plot` of sim/holding's table, whose bar `plot` this module gives.
 contribute('plot', hasPlot); // a cottage awaited is a plot hasPlot finds
-const open = (st: State, id) => mayHoldFarm(st, id, 'plot');
+const open = (st: State, id: number) => mayHoldFarm(st, id, 'plot');
 function byVillage(st: State, v, ids) {
-  const live = ids.filter((id) => st.pawns[id].alive && open(st, id));
-  const couple = (id) => {
+  const live = ids.filter((id: number) => st.pawns[id].alive && open(st, id));
+  const couple = (id: number) => {
     const sp = spouseOf(st, id);
     return sp !== null && st.pawns[sp].alive ? 0 : 1;
   };

@@ -1,4 +1,5 @@
 // @sys sim/leanings [derived]: read-only views of a person's leanings on the customs: what draws them towards a way (VB-398), and where they
+import type { Pawn } from '../types.ts';
 import { OFF, NOPT, DIMS } from './customs.ts';
 import { P, WEIGH } from './attitudes.ts';
 //   differ from the practice in force (VB-082); no state
@@ -9,7 +10,7 @@ import { P, WEIGH } from './attitudes.ts';
 // it with most weight), interest (their own) and own (they argue it themselves). A view for the page (page/customs, VB-398): it writes
 // nothing and draws no randomness. open and pious: what the person's openness and piety do to its malleability and to the pull of what
 // it learned young (Traits.act; VB-520), as the drift reads them through its hooks.
-function pulls(p, d, j, byId, mean = null, kind = 'village', open = 1, pious = 1) {
+function pulls(p: Pawn, d, j, byId, mean = null, kind = 'village', open = 1, pious = 1) {
   const o = OFF[d],
     n = NOPT[d],
     k = o + j,
@@ -67,7 +68,7 @@ function pulls(p, d, j, byId, mean = null, kind = 'village', open = 1, pious = 1
 // whose way the person favours most is not practice[d], as {dim, opt (the way it favours), practice, by (by how much of its share it
 // favours opt over the practice)}, the widest first, at most n. A lead under LEAN_MIN is no leaning.
 const LEAN_MIN = 0.05;
-function leansOf(p, practice, n = 2) {
+function leansOf(p: Pawn, practice, n = 2) {
   const out = [];
   for (let d = 0; d < DIMS.length; d++) {
     const o = OFF[d],

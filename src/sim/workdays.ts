@@ -1,5 +1,5 @@
 // @sys sim/workdays [social]: village work days (VB-120; Kim, 10 Nov): a routine the meeting may choose for a village with a fence (VB-257), called
-import type { State } from '../types.ts';
+import type { State, Household, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -130,14 +130,14 @@ function workdayWork(st: State, v, at, c, post) {
   if (site >= 0 && hours > 0) post(`workclear:v${v.id}`, site, { village: v.id, hours }, 'workclear', own);
 }
 // Each step an adult works at the day's jobs, its hours are counted towards its turning out.
-function worked(st: State, j, dt, a) {
+function worked(st: State, j: Job, dt: number, a) {
   if (!a) return;
   const v = st.villages[j.village],
     rec = called(v, cal(st.t)) ? v.workday : null;
   if (rec && !rec.judged) rec.hoursOf[a.id] = (rec.hoursOf[a.id] || 0) + dt;
 }
 // The pawn's year of work days, begun afresh in a new year.
-function mark(st: State, id, c, key) {
+function mark(st: State, id: number, c, key) {
   const p = st.pawns[id];
   if (!p.workdays || p.workdays.year !== c.year) p.workdays = { year: c.year, came: 0, missed: 0 };
   p.workdays[key]++;
@@ -217,9 +217,9 @@ function judge(st: State, v, c) {
   return changed;
 }
 // The day's jobs left standing at its end: the village's, of the work day's kinds.
-const isWorkdayJob = (j) => j.kind === 'workfence' || j.kind === 'workclear';
+const isWorkdayJob = (j: Job) => j.kind === 'workfence' || j.kind === 'workclear';
 // Where the pawn stands: round the stretch, as at mending; on the commons' tile, spread over it.
-const fenceSpot = (st: State, a, j) => {
+const fenceSpot = (st: State, a, j: Job) => {
   const w = st.w,
     s = j.stretch;
   return [s.mx + (w.hx[j.site] - s.mx) * 0.25 + a.ox * 0.4, s.my + (w.hy[j.site] - s.my) * 0.25 + 3 + a.oy * 0.2];
@@ -245,7 +245,7 @@ const KINDS = {
     spot: fenceSpot,
     worked,
     // closed whole with the pole its worker carried from its house, else patched (VB-121, sim/ironwork)
-    done: (st: State, j, hh, c, aid) => {
+    done: (st: State, j: Job, hh: Household, c, aid) => {
       j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
       j.stretch.dirty = true;
     },
@@ -267,7 +267,7 @@ const KINDS = {
     minAge: WORKDAY.minAge,
     spot: clearSpot,
     worked,
-    done: (st: State, j) => {
+    done: (st: State, j: Job) => {
       const v = st.villages[j.village];
       if (called(v, cal(st.t))) v.workday.cleared = true;
     },

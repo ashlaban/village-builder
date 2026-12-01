@@ -1,5 +1,5 @@
 // @sys sim/scopes [derived]: a scope on the membership graph (VB-043; design.md, One scope model for overlays, stores and trees): an entity level, the
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import { FOODS } from './rules.ts';
 import { ownedCodes } from './ownership.ts';
 import { liveFrom, liveTo } from './graph.ts';
@@ -95,7 +95,7 @@ const STORE_COLUMNS = Object.freeze([
   { key: 'owed', label: 'Shares owed', food: false },
 ]);
 const sum = (o) => Object.values(o || {}).reduce((s, x) => s + x, 0);
-function householdStores(st: State, hh) {
+function householdStores(st: State, hh: Household) {
   const r = { type: 'household', id: hh.id, need: dailyNeed(st, hh), grain: grainOf(hh), seed: seedReserve(st, hh) };
   r.flour = hh.flour || 0;
   r.meals = hh.meals || 0;

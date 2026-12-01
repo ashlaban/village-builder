@@ -1,5 +1,5 @@
 // @sys sim/pottery [material]: pots fired from clay in a pit at the farm (VB-366): the firing as a job kind, pots as a good, the grain store's
-import type { Household, State } from '../types.ts';
+import type { Household, State, Job } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -12,10 +12,10 @@ import * as Stores from './stores.ts';
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
 // save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
 const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
-const held = (hh) => hh.pots || 0;
-const freeWood = (st: State, hh) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
+const held = (hh: Household) => hh.pots || 0;
+const freeWood = (st: State, hh: Household) => (hh.wood || 0) - Stores.reserved(st, hh, 'wood');
 const wants = (hh: Household) => held(hh) < POTS.want;
-const canFire = (st: State, hh) => (hh.clay || 0) >= 1 && freeWood(st, hh) >= 1;
+const canFire = (st: State, hh: Household) => (hh.clay || 0) >= 1 && freeWood(st, hh) >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
   const n = held(hh);
@@ -68,11 +68,11 @@ const KINDS = {
     craft: 'pottery',
     spot: onTile('kiln'),
     urgency: () => POTS.urgency,
-    done: (st: State, j, hh) => {
+    done: (st: State, j: Job, hh: Household) => {
       fired(st, hh);
     },
     // while the household holds a load of clay and one of wood and fewer than POTS.want pots
-    available: (st: State, hh, f, c, post) => {
+    available: (st: State, hh: Household, f, c, post) => {
       if (wants(hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
     },
   },

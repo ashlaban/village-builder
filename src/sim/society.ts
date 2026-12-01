@@ -1,5 +1,5 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { State } from '../types.ts';
+import type { State, Household, Pawn } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
@@ -60,13 +60,13 @@ function hooks(st: State) {
   return {
     living: st.living,
     byId: (id) => st.pawns[id],
-    settlementOf: (p) => {
+    settlementOf: (p: Pawn) => {
       const s = settlementIdOf(st, p);
       return s === null ? null : env.settlements[s];
     },
-    voiceOf: (p, s) => voiceOf(st, p, s),
+    voiceOf: (p: Pawn, s) => voiceOf(st, p, s),
     // a follower leans to its lord's side (VB-708; PATRON.lean): the lord's record and the share, or null
-    leanOf: (p) => {
+    leanOf: (p: Pawn) => {
       const l = p.looksTo;
       return l === null || l === undefined || !st.pawns[l].alive ? null : st.pawns[l];
     },
@@ -76,7 +76,7 @@ function hooks(st: State) {
       issue(st, { actor: { settlement: s.id }, verb: 'decide', args: { dim, option }, source: 'meeting' }) === true,
     membersOf: (s) => membersOf(st, s.id),
     addValues, // a culture's values, the mean of its living adults' (sim/traits, VB-519)
-    act: (p, name, rule) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
+    act: (p: Pawn, name, rule) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
     nameCulture: (s) => `${s.name.replace(/(by|sta|vik|nes|inge|berga|tuna|säter)$/, '') || s.name}folk`,
     onSplit: (nc, from) => {
       for (const s of env.settlements) if (s.culture === nc.id) M_sim_graph.cultureOf(st, s.id, nc.id); // VB-043
@@ -200,25 +200,25 @@ const DEED = {
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, office (v the term when the position was last seen held,
 //   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
 const HALF = { held: DEED.heldHalf, office: DEED.heldHalf, gift: DEED.giftHalf, breach: DEED.breachHalf };
-function deedNow(st: State, p, kind) {
+function deedNow(st: State, p: Pawn, kind) {
   const d = p.deeds && p.deeds[kind];
   return d ? d[0] * Math.pow(0.5, (st.t - d[1]) / (HALF[kind] * YEAR)) : 0;
 }
 // A position held now (a farm, the office) is read at full; one held before as it fades from when it was last seen held. `stamp` (only
 // in refreshStanding, at every death, retirement and moving round) records that hour, and drops a term faded under `forget`.
-const holdsOffice = (st: State, p, holder) => holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
-function position(st: State, p, kind, now, full) {
+const holdsOffice = (st: State, p: Pawn, holder) => holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
+function position(st: State, p: Pawn, kind, now, full) {
   if (now) return full;
   const v = deedNow(st, p, kind);
   return v >= DEED.forget ? v : 0;
 }
-function mark(st: State, p, kind, now, full) {
+function mark(st: State, p: Pawn, kind, now, full) {
   if (now) {
     if (!p.deeds) p.deeds = {};
     p.deeds[kind] = [full, st.t];
   } else if (p.deeds && p.deeds[kind] && deedNow(st, p, kind) < DEED.forget) delete p.deeds[kind];
 }
-function stamp(st: State, p) {
+function stamp(st: State, p: Pawn) {
   const holder = isHolder(st, p.id);
   mark(st, p, 'held', holder, DEED.held);
   mark(st, p, 'office', holdsOffice(st, p, holder), OFFICE.standing);
@@ -228,7 +228,7 @@ function stamp(st: State, p) {
 // The parts of a pawn's standing, [label, value]: the base, a farm held (or held before), age from 55, an office, for a holder and a holder's
 // spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the condition), ale poured,
 // the gifts given and the work days. It only reads (the page's Standing line calls it).
-function standingParts(st: State, p) {
+function standingParts(st: State, p: Pawn) {
   const sp = spouseOf(st, p.id),
     holder = isHolder(st, p.id),
     spHolder = sp !== null && isHolder(st, sp);
@@ -364,7 +364,7 @@ function refreshInterests(st: State, people = null) {
   const I = Customs.IDX,
     O = Customs.OFF,
     first = new Map();
-  const firstHeir = (hh) => {
+  const firstHeir = (hh: Household) => {
     if (!first.has(hh.id)) first.set(hh.id, heirRanking(st, hh)[0]);
     return first.get(hh.id);
   };
@@ -506,7 +506,7 @@ const option = (c) =>
     : !(Number.isInteger(c.args.option) && c.args.option >= 0 && c.args.option < Customs.NOPT[c.args.dim])
       ? `custom ${c.args.dim} has no option ${c.args.option}`
       : null;
-const causeWait = (st: State, p) => {
+const causeWait = (st: State, p: Pawn) => {
   // why the pawn may not take up a new cause yet, or null
   const left = Culture.causeFree(p) - st.cenv.t;
   return left > 0

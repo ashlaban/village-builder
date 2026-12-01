@@ -1,5 +1,5 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
-import type { State } from '../types.ts';
+import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -30,8 +30,8 @@ function setEnd(st: State, key, how) {
   if (how) (st.tenancyEnds || (st.tenancyEnds = new Map())).set(key, how);
   else if (st.tenancyEnds) st.tenancyEnds.delete(key);
 }
-const hhName = (st: State, hh) => `the household of ${st.farmsteads[hh.farmstead].name}`;
-const live = (st: State, id) => !!st.households[id] && !st.households[id].dissolved;
+const hhName = (st: State, hh: Household) => `the household of ${st.farmsteads[hh.farmstead].name}`;
+const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).
 const isTenancy = (st: State, t) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
 // Title t is a field foreclosed off a farm that is itself foreclosed to the same owner: it is part of that farm's tenancy, passing, ending
@@ -42,7 +42,7 @@ function followsFarm(st: State, t) {
   return !!ht && ht.basis === BASIS && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
 }
 // The live holder of household id, or null.
-const holderOf = (st: State, id) => {
+const holderOf = (st: State, id: number) => {
   const h = st.households[id].holder;
   return h !== null && h !== undefined && st.pawns[h].alive ? h : null;
 };
@@ -94,7 +94,7 @@ on('newHead', (st: State, { household }) => {
 });
 // ---- the end, at the moving round ----
 // The fields household hh's hands can till beyond those of its farms (its own and those it holds in trust), FIELDS.perHand a hand.
-function spare(st: State, hh) {
+function spare(st: State, hh: Household) {
   let n = 0;
   for (const g of [st.farmsteads[hh.farmstead], ...Own.heldFarms(st, hh.id)]) n += g.fields.length;
   return fieldsWorkable(st, hh) - n;
@@ -202,7 +202,7 @@ function endTenancies(st: State) {
 }
 // ---- letting a vacant farm (its claimants: sim/farmclaims lettorOf; a home to marry onto: sim/matching) ----
 // Farm f, a vacant tenancy, is let to household hh, founded on it (sim/farmclaims moveIn, the restoration's step done).
-function letFarm(st: State, f, hh) {
+function letFarm(st: State, f, hh: Household) {
   const t = st.titles && st.titles.size ? st.titles.get(f.house) : null;
   if (!t || endOf(st, f.house) !== 'vacant' || !hh || hh.dissolved || t.owner.id === hh.id) return;
   setEnd(st, f.house, null);

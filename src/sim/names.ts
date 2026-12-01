@@ -1,5 +1,5 @@
 // @sys sim/names [kernel]: name generators by kind of thing named (farms, villages; VB-026, VB-399) and the culture's order of preference among the farms'
-import type { State, World } from '../types.ts';
+import type { State, World, Pawn } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -150,7 +150,7 @@ function landmark(ctx, rand) {
 }
 // A person's name before an ending: a man's in the genitive (an s unless it ends in s, x or z), a woman's bare, as the medieval names
 // have it (Gunnilbo).
-const stem = (p) => (p.sex === 'f' || /[sxz]$/.test(p.given) ? p.given : p.given + 's');
+const stem = (p: Pawn) => (p.sex === 'f' || /[sxz]$/.test(p.given) ? p.given : p.given + 's');
 // owner: the first holder's given name before the farm (Olofsgården, Hansgården, Ingridgården).
 const owner = (ctx) => (ctx.owner ? [stem(ctx.owner) + 'gården'] : []);
 const FARM = { compass, owner, position, landmark, feature, age };
@@ -466,7 +466,7 @@ function nameFarms(w: World, villages, farmsteads, rand) {
       own = tileRand(f.house);
     drawnFarm(w, v, f, many, old, rand);
     if (many) {
-      const farms = v.farmsteads.map((id) => farmsteads[id]),
+      const farms = v.farmsteads.map((id: number) => farmsteads[id]),
         taken = new Set(farms.filter((g) => g !== f && g.name).map((g) => g.name));
       f.name = farmName({ w, f, village: v, owner: null, farms }, taken, own);
     } else {

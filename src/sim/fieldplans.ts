@@ -38,7 +38,7 @@ function yearlyRations(st: State, hh: Household) {
 }
 // Fields its hands can till: perHand for each working adult (the plan's target, from its culture's template, sim/plans; FIELDS.perHand
 // before the household has a plan), and more with a team of oxen.
-function handsOf(st, hh) {
+function handsOf(st, hh: Household) {
   let hands = 0;
   for (const id of hh.members) {
     const p = st.pawns[id],
@@ -98,7 +98,7 @@ function letGoWhy(st: State, f, fd: Field) {
   return null;
 }
 // The fields the household would want on its fields alone, by its head's bias (fieldsWanted with others false).
-const alone = (st, plan, hh) =>
+const alone = (st, plan, hh: Household) =>
   fieldsWanted(st, hh, targetOf(plan, 'fields').workable, plan.head ? plan.head.bias.fields : 1, false);
 // Whether the head counts on its other sources for a field's food or more (its target under the fields it would want on its fields
 // alone): its ambition then breaks no field beyond the target (sim/aims), which it would let go again.
@@ -218,7 +218,8 @@ function chooseTile(st: State, f, free = (t) => freeFor(st, t, f.village), built
 // byLandAllYear; from the house alone a pocket would pass); a world with no run yet (the generator's {w}) is not asked.
 const reachable = (st, f, t) => !st.pathCache || M_sim_routes.byLandAllYear(st, st.villages[f.village].center, t);
 // May household hh, whose farm is f, take tile t in: free, or a stake of its village left unworked that it may contest (sim/stakes).
-const mayTake = (st, f, hh) => (t) => freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
+const mayTake = (st, f, hh: Household) => (t) =>
+  freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next field of household hh, whose farm is f, or null: the checks of chooseTile (fieldBar), and within REACH
 // steps' walk of the house. The check of the head's verb, the player's and the holder's alike (sim/commands, VB-253).
 function fieldWhy(st: State, f, hh: Household, t, built = builtTiles(st)) {

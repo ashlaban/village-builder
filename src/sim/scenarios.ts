@@ -73,7 +73,7 @@ M_sim_eventkinds.eventKinds('sim/scenarios', {
 // The end of seeding: a stream for each system, then the living's traits and each household's head (VB-254), and their skills
 // (VB-475), from the stream `traits`.
 // Also for a state made outside the scenarios (tests/lib/tiny.js).
-function startStreams(st: State, seedNum) {
+function startStreams(st: State, seedNum: number) {
   splitStreams(st, seedNum);
   M_sim_passage.unshut(st); // a world seeded again holds no closed field of the run before
   M_sim_weather.seedWeather(st, cal(st.t)); // last year's seasons and this spring's (VB-354), from the weather's own stream
@@ -89,7 +89,7 @@ function startStreams(st: State, seedNum) {
 
 // Founders, or with `solo` one settler alone on a village of one farm, landed with what a founders household of the village brings.
 // hand (solo; VB-1651): the settler is planned by hand, and lands with no field or meadow under way.
-function seedFounders(w: World, seedNum, solo = false, site = -1, hand = false) {
+function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand = false) {
   const S = fromState((seedNum * 2654435761) ^ 0x51ed),
     rand = drawer(S);
   const comp = landComponents(w),
@@ -221,7 +221,7 @@ const BANDS = [
 ]; // share of villages, farms from, farms to
 const VILLAGE_SPACING = 10; // steps between village centres
 const NOT_TOWN = ' (the market town, a test bed known to decay: not evidence that a town emerges)';
-function seedPopulous(w: World, seedNum, testbed = false) {
+function seedPopulous(w: World, seedNum: number, testbed = false) {
   const S = fromState((seedNum * 2654435761) ^ 0x9091),
     rand = drawer(S);
   const [lo, hi] = POPULATION[w.N < 15000 ? 'tiny' : w.N < 40000 ? 'small' : 'big'],
@@ -270,7 +270,7 @@ function seedPopulous(w: World, seedNum, testbed = false) {
 // (fieldAt; sim/meadows, meadowAt); or {way: tiles, stage}, a worn way (sim/paths, layWay). Villages and farms are laid first, in their
 // order, then the greens, the fields, the people, the meadows and the ways. Where a place finds no room the error's `place` is its index.
 const EMPTY = { empty: [3, 'derelict', 'fallow'], ruin: [15, 'ruin', 'scrub'] }; // years empty, the farm's state, its fields' stage
-function seedManual(w, seedNum, places) {
+function seedManual(w, seedNum: number, places) {
   const S = fromState((seedNum * 2654435761) ^ 0x3d17),
     rand = drawer(S),
     gen = settlementGenerator(w, rand),
@@ -355,7 +355,7 @@ function seedManual(w, seedNum, places) {
 // Villages that have stood a while, as the generator laid them: their households of the sizes drawn, a year's grain, herds and meadows.
 // byHand(st), if given: what is placed on the run before its farms take the meadows they still want. people(R, farmsteads), if given,
 // makes the households in place of a family on every farm.
-function standing(w, S, rand, gen, sizes, scenario, seedNum, byHand = null, people = null) {
+function standing(w, S, rand, gen, sizes, scenario, seedNum: number, byHand = null, people = null) {
   const { used, farmsteads, villages } = gen.finish();
   const R = { rand, pawns: [], unions: [], ...nameKit(rand) };
   const households = people ? people(R, farmsteads) : populousHouseholds(R, farmsteads, sizes);
@@ -385,7 +385,7 @@ function standing(w, S, rand, gen, sizes, scenario, seedNum, byHand = null, peop
   return st;
 }
 // Debug scenario: two villages, three generations on record, adult children, an empty farm and a ruin.
-function seedHeirs(w: World, seedNum) {
+function seedHeirs(w: World, seedNum: number) {
   const S = fromState((seedNum * 2654435761) ^ 0x2a11),
     rand = drawer(S);
   const comp = landComponents(w),
@@ -884,7 +884,7 @@ function drawRotation(w, rand, centre, farms) {
 const giveRye = (st: State) => giveCrops(st, () => 'three');
 // places: what was placed by hand, for the 'manual' scenario (seedManual). opts: {rye} (giveRye), {site} (solo: the tile chosen), {hand}
 // (solo: no field begun at the landing, VB-1651).
-function seed(w: World, seedNum, scenario = 'founders', places = null, opts = null) {
+function seed(w: World, seedNum: number, scenario = 'founders', places = null, opts = null) {
   if (scenario === 'manual') return seedManual(w, seedNum, places);
   springStart = !!(opts && opts.spring);
   try {
@@ -893,7 +893,7 @@ function seed(w: World, seedNum, scenario = 'founders', places = null, opts = nu
     springStart = false;
   }
 }
-function seedAt(w, seedNum, scenario, opts) {
+function seedAt(w, seedNum: number, scenario, opts) {
   const st =
     scenario === 'heirs'
       ? seedHeirs(w, seedNum)
@@ -925,7 +925,7 @@ function winterStores(st: State) {
 // water (siteWater: the walk, the daily fetch, the well's band). [{house, field, hours, score, water}]; the player's choice is
 // `seed(w, n, 'solo', null, { site: house })`, the verb the start screen issues for the played settler; the village's own
 // placing sets its house within a few steps of the tile chosen.
-function soloSites(w: World, seedNum) {
+function soloSites(w: World, seedNum: number) {
   const st = seedFounders(w, seedNum, true, -1, true),
     S = M_sim_settle,
     v = st.villages[0],

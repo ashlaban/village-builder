@@ -1,5 +1,5 @@
 // @sys sim/round [agency]: the moving round (autumn days 11 to 13, ASK.passes days; VB-692): on each day each village's step answers the offers
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -76,7 +76,7 @@ function kinPressure(st: State, v, men, women, others, taken, married, homeFor) 
     k = at(cu);
   let blocked = 0;
   if (k < kinOpts.length - 1) {
-    const local = women.filter((p) => settlementIdOf(st, p) === v),
+    const local = women.filter((p: Pawn) => settlementIdOf(st, p) === v),
       free = (o) => !taken.has(o.id) && !wed.has(o.id);
     for (const [mine, pool] of [
       [men, women],
@@ -147,7 +147,7 @@ function phase(st: State, n, d, now) {
     claimFarms(st); // empty farms go to claimants by custom before any plot is cleared
     startPlots(
       st,
-      (id) => claimableFarm(st, id) === null,
+      (id: number) => claimableFarm(st, id) === null,
       (v, id, site) => askLand(st, id, v.id, { plot: v.id, house: site.house }),
     );
   } else if (n === VILLAGE_STEPS + 1)
@@ -249,7 +249,7 @@ function lapseRound(st: State) {
 // asking's rule for one pawn (sim/asking's askMatch), the one who refused excepted. Not on the last day (no next day), and not for
 // an unplanned pawn or where an unplanned one speaks for the one refused, nor for one whose controller authored the partner it
 // wishes (its controller asks by the offer verb; VB-1776).
-function askAgain(st: State, id, not, d, now) {
+function askAgain(st: State, id: number, not, d, now) {
   const p = st.pawns[id];
   if (d >= ASK.passes - 1 || !p.alive || spouseOf(st, id) !== null || heldBy(st, id, 'match')) return;
   if (unplanned(st, id) || unplanned(st, spokesmanOf(st, id)) || (authored(st, id) && p.wish.partner !== null)) return;
@@ -275,7 +275,7 @@ function villageRound(st: State, v, married) {
   // A pawn's wish for a match (VB-274, VB-680): false leaves it out; a partner it names is found in the walk.
   const wishers = [],
     proposers = [], // spokesmen with a match for a member (pawn.proposal, VB-276)
-    fed = (p) => p.hunger < HUNGER.marryBelow;
+    fed = (p: Pawn) => p.hunger < HUNGER.marryBelow;
   // The pool, in one walk: the village's men who may marry, the women, the other villages' men (kin pressure).
   const men = [],
     women = [],
@@ -339,7 +339,7 @@ function villageRound(st: State, v, married) {
 // two are no longer free, or whom `by` no longer speaks for, is dropped.
 function proposed(st: State, by, v, rules, taken, married) {
   const pr = st.pawns[by].proposal,
-    free = (id) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
+    free = (id: number) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
   if (!free(pr.for) || !free(pr.partner) || spokesmanOf(st, pr.for) !== by) {
     delete st.pawns[by].proposal; // lint-allow: owner a proposal its two can no longer take is dropped where it is read
     return;

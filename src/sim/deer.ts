@@ -1,5 +1,5 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
-import type { Household, State, World } from '../types.ts';
+import type { Household, State, World, Job } from '../types.ts';
 import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { wooded } from '../world/biomes.ts';
@@ -134,13 +134,13 @@ VB.counter(
 // Whether household hh of farm f may hunt on tile t under its culture's rule of hunting (VB-713): under `landed` only a tile its household
 // or its village holds; under `leave` those, and only with the village's leave for the year (v.huntRights, given by its alderman at the
 // autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
-function mayHunt(st, f, hh, t, rule) {
+function mayHunt(st, f, hh: Household, t, rule) {
   if (rule === 'free') return true;
   const o = M_sim_ownership.ownerOf(st, t);
   return !!o && ((o.type === 'household' && o.id === hh.id) || (o.type === 'village' && o.id === f.village));
 }
 // Household hh holds a `hunt` right this year: its village's alderman has given leave (sim/meetings grantHunt).
-function holdsLeave(st, v, hh) {
+function holdsLeave(st, v, hh: Household) {
   const g = v.huntRights;
   return !!g && g.year === M_sim_rules.cal(st.t).year && g.hh.includes(hh.id);
 }
@@ -189,7 +189,7 @@ function kill(st, site, frac = 1) {
 }
 // Game brought home: `n` rations of fresh meat in the larder, to be salted as the slaughter's is (sim/byre), and the hide with it, for
 // leather (VB-424), a carcass's share of each.
-function game(st, hh, n) {
+function game(st, hh: Household, n) {
   if (!(n > 0)) return;
   addFood(st, hh, 'meat', n);
   Stores.record(st, hh, 'meat', n, 'hunt');
@@ -218,13 +218,13 @@ const KIND = {
   type: 'foraging',
   minAge: DEER.hunt.minAge,
   spot: onTile('roaming'),
-  urgency: (st, j, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
+  urgency: (st, j: Job, c, U) => spareUrgency(st, j, U), // fishing's, by the household's spare food
   accrues: true,
-  make: (st, a, j, frac) => {
+  make: (st, a, j: Job, frac) => {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;
   },
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
-  available: (st, hh, f, c, post) => {
+  available: (st, hh: Household, f, c, post) => {
     if (c.season < 2) return;
     const t = ground(st, f.house, hh, f);
     if (t >= 0) post(`hunt:h${hh.id}:${t}`, t, { farm: f });
@@ -234,6 +234,6 @@ const KIND = {
 M_sim_methods.trip(KIND, 'game', {
   look: 'game',
   words: 'Coming home from the hunt',
-  deliver: (st, j, hh, f, a) => game(st, hh, a.load),
+  deliver: (st, j: Job, hh: Household, f, a) => game(st, hh, a.load),
 });
 export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };

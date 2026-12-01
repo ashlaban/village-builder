@@ -1,5 +1,5 @@
 // @sys sim/eligibility [agency]: who may take a task, and on what basis (design.md section 7; VB-250): one table of bases, each a check, in a fixed order
-import type { State } from '../types.ts';
+import type { State, Pawn } from '../types.ts';
 import * as M_sim_roles from './roles.ts';
 import { villageOf } from './records.ts';
 import * as Days from './days.ts';
@@ -8,17 +8,17 @@ import * as Hands from './hands.ts';
 const HELP = M_sim_roles.MATCH.help;
 
 // A hand lent to another household today (sim/hands, VB-470) helps with its field work, of the kinds help takes: a gift, nothing owed.
-const helps = (st: State, t, p) =>
+const helps = (st: State, t, p: Pawn) =>
   t.owner.type === 'household' && HELP.kinds.includes(t.kind) && Hands.on(st, p.id) === t.owner.id;
 // A basis is a check of (st, task, pawn); the first that holds is the answer, so later bases (debtor, hired) are added
 // here, in their place in the order. A task is {owner: {type, id}}: a job, or the owner of a work opportunity not yet posted.
 const BASES = [
   // a pawn called for a day of work owed (sim/days) takes the tasks of the household that is owed, and no other, for its hours (VB-462)
   // (a routine's day, VB-1768: the village's tasks)
-  ['owed', (st: State, t, p) => Days.on(st, p.id) === t.owner.id && Days.kindOn(st, p.id) === t.owner.type],
-  ['servant', (st: State, t, p) => t.owner.type === 'household' && t.owner.id === p.household && p.servant],
-  ['member', (st: State, t, p) => t.owner.type === 'household' && t.owner.id === p.household],
-  ['villager', (st: State, t, p) => t.owner.type === 'village' && villageOf(st, p) === t.owner.id],
+  ['owed', (st: State, t, p: Pawn) => Days.on(st, p.id) === t.owner.id && Days.kindOn(st, p.id) === t.owner.type],
+  ['servant', (st: State, t, p: Pawn) => t.owner.type === 'household' && t.owner.id === p.household && p.servant],
+  ['member', (st: State, t, p: Pawn) => t.owner.type === 'household' && t.owner.id === p.household],
+  ['villager', (st: State, t, p: Pawn) => t.owner.type === 'village' && villageOf(st, p) === t.owner.id],
   ['helper', helps], // (a hired hand, VB-319, is lent the same way: its basis is `hired`, its wage paid at the day's end)
   ['self', (st: State, t) => t.owner.type !== 'household' && t.owner.type !== 'village'],
 ];

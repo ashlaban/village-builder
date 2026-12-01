@@ -22,9 +22,9 @@ import { outbuildingWhy, stageKinds } from './outbuildings.ts';
 // timber in, none under way; beside any other project (VB-1668), as the byre.
 const storehouseWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'storehouse');
 declare('storehouse', {
-  why: (st: State, hh) => storehouseWhy(st, hh),
-  begin: (st: State, hh, f) => Fac.stepsOn(st, 'storehouse', f),
-  made: (st: State, hh, f, plan) => Fac.foundOn(st, 'storehouse', f, plan),
+  why: (st: State, hh: Household) => storehouseWhy(st, hh),
+  begin: (st: State, hh: Household, f) => Fac.stepsOn(st, 'storehouse', f),
+  made: (st: State, hh: Household, f, plan) => Fac.foundOn(st, 'storehouse', f, plan),
 });
 const KINDS = stageKinds(
   { go: 'Going to build the storehouse', label: 'Storehouse', spot: 'storehouse', hours: BUILD.storehouse.hours },

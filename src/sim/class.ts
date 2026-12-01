@@ -22,7 +22,7 @@ const CLASS = { eliteIn: 1.25, eliteOut: 0.75, years: 3, prio: 2, standing: 0.2 
 //   m (its income from others in shares of its need) and ml (its income from land), or null)}. Written only here, at the village's autumn
 //   meeting (VB-318: a village a step).
 // @notstock household.livelihood: the year's income in rations and counts of years, not goods held (what moved is in sim/stores' ledgers)
-const lv = (hh) =>
+const lv = (hh: Household) =>
   hh.livelihood ||
   (hh.livelihood = { elite: 0, landed: 0, rent: 0, keep: 0, interest: 0, hours: 0, wages: 0, last: null });
 // A count's next value after a year's measure m: off, it counts the years at or above `in` and turns on at `years` running; on, it counts the
@@ -43,7 +43,7 @@ const incomeOf = (hh: Household) => (hh.livelihood ? partsOf(hh.livelihood) : { 
 // The measure behind what elite stood for: the household's income from others last year in shares of its need (0 before the first year).
 const measureOf = (hh: Household) => (hh.livelihood && hh.livelihood.last ? Math.max(0, hh.livelihood.last.m) : 0);
 // The class by land: fields worked (those of its farm whose user it is, and of farms it holds a use of) against fields owned.
-function byLand(st: State, hh) {
+function byLand(st: State, hh: Household) {
   if (hh.dissolved || hh.farmstead === null) return null;
   const farms = new Set([hh.farmstead]);
   if (st.titles)

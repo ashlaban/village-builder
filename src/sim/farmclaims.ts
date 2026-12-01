@@ -51,7 +51,7 @@ function lettorOf(st: State, f) {
   return hh && !hh.dissolved && hh.holder !== null && st.pawns[hh.holder].alive ? hh : null;
 }
 // Its owner lets it only to one it does not think ill of (an opinion below 0, as at a tenant's handover).
-const lets = (st: State, O, id) => opinionOf(st, O.holder, id) >= 0;
+const lets = (st: State, O, id: number) => opinionOf(st, O.holder, id) >= 0;
 // A claim on an empty farm being restored is its claimant's project plan (VB-123; sim/plans makes it on the event projectBegun): {...,
 //   holder: {type: 'pawn', id: the claimant}, what: 'restore', farm (its id), since (game hours), steps: [{kind: 'restore', place (the
 //   house), hours (to restore, by the condition when claimed), done (hours worked), stake: 'farm'}]}; the claimant's unrealised claim
@@ -61,7 +61,7 @@ const claimOn = (st: State, f) => {
   return p && { by: p.holder.id, since: p.since, hours: p.steps[0].hours, done: p.steps[0].done, plan: p };
 };
 // ---- the birthright (bördsrätt; Kim, 1 Nov): when a farm empties, its last holder's family keeps a realised claim on its house ----
-const PAWN = (id) => ({ type: 'pawn', id });
+const PAWN = (id: number) => ({ type: 'pawn', id });
 // Farm f has emptied (at `since`, game hours) after `holder` held it: a realised birthright claim by that pawn on its house, until
 // CLAIMS.birthrightYears after; none once that has passed (a scenario's farm empty longer).
 function birthright(st: State, f, holder, since = st.t) {
@@ -93,17 +93,17 @@ const claimable = (st: State, f) => f.household === null && f.state === 'derelic
 // ---- who may claim, and in what order ----
 // A pawn of `ids` (st.demand: landless adults who want out) who may claim a farm at all: every bar of sim/holding's table (grown, a home,
 // no farm, no claim under way, no plot coming, no ward to keep). barred says which of these stands in the way, or null.
-const barred = (st: State, id) => barredWhy(st, id, 'claim');
-const free = (st: State, id) => barred(st, id) === null;
+const barred = (st: State, id: number) => barredWhy(st, id, 'claim');
+const free = (st: State, id: number) => barred(st, id) === null;
 // Pawn id's restoration under way (its project plan 'restore'), or null.
-const restoring = (st: State, id) => projectsOf(st, 'pawn', id).find((p) => p.what === 'restore') || null;
+const restoring = (st: State, id: number) => projectsOf(st, 'pawn', id).find((p) => p.what === 'restore') || null;
 // The farm whose claim pawn id, or their spouse, has under way, or null.
-function claimOf(st: State, id) {
+function claimOf(st: State, id: number) {
   const sp = spouseOf(st, id);
   const p = restoring(st, id) || (sp !== null ? restoring(st, sp) : null);
   return p ? st.farmsteads[p.farm] : null;
 }
-contribute('claim', (st: State, id) => claimOf(st, id) !== null); // a bar of sim/holding's table
+contribute('claim', (st: State, id: number) => claimOf(st, id) !== null); // a bar of sim/holding's table
 // The claimants of farm f among `ids`, best first, under its village's `claims` practice (a key of the custom):
 //   kin       while the old family's birthright stands, its kin first (any village within CLAIMS.farmHours), closest degree first; then the
 //             farm's own villagers; once it lapses, the villagers only
@@ -118,15 +118,15 @@ function claimants(st: State, f, ids = st.demand, rule = practice(st, f.village)
   const vid = f.village,
     right = rule === 'kin' ? birthrightOn(st, f) : null,
     lettor = lettorOf(st, f);
-  const home = (id) => settlementIdOf(st, st.pawns[id]);
-  const near = (id) => withinDay(st, home(id), vid, CLAIMS.farmHours); // there and back in a day (VB-290)
+  const home = (id: number) => settlementIdOf(st, st.pawns[id]);
+  const near = (id: number) => withinDay(st, home(id), vid, CLAIMS.farmHours); // there and back in a day (VB-290)
   const degree = new Map();
   if (right)
     for (const id of ids) {
       const d = kinDegree(st, id, right.by.id);
       if (Number.isFinite(d)) degree.set(id, d);
     }
-  const keep = (id) => {
+  const keep = (id: number) => {
     if (!free(st, id)) return false;
     if (lettor && (home(id) !== vid || !lets(st, lettor, id))) return false;
     const wish = wishOf(st, id, 'claim');
@@ -136,7 +136,7 @@ function claimants(st: State, f, ids = st.demand, rule = practice(st, f.village)
     return near(id);
   };
   let list = ids.filter(keep);
-  const cls = (id) =>
+  const cls = (id: number) =>
     rule === 'kin' ? (degree.has(id) ? 0 : 1) : rule === 'villagers' ? (home(id) === vid ? 0 : 1) : 0;
   const key = new Map();
   if (rule === 'kin') for (const id of list) key.set(id, degree.has(id) ? degree.get(id) : 0);
@@ -148,7 +148,7 @@ function claimants(st: State, f, ids = st.demand, rule = practice(st, f.village)
     );
     list.forEach((id, k) => key.set(id, -sup[k]));
   }
-  const couple = (id) => {
+  const couple = (id: number) => {
     const sp = spouseOf(st, id);
     return sp !== null && st.pawns[sp].alive ? 0 : 1;
   };
@@ -171,7 +171,7 @@ function claimants(st: State, f, ids = st.demand, rule = practice(st, f.village)
   return list;
 }
 // ---- the claim, at the moving round ----
-const HH = (id) => ({ type: 'household', id });
+const HH = (id: number) => ({ type: 'household', id });
 // The claimant of farm f may still take it: alive, in a household, with no farm of their own meanwhile.
 const valid = (st: State, f) => {
   const p = st.pawns[claimOn(st, f).by];
@@ -179,7 +179,7 @@ const valid = (st: State, f) => {
 };
 // Pawn id claims farm f: the claim, the claimant's unrealised claim on the house, renewed by the restoration (`worked`); no longer waiting
 // for land (st.demand; sim/heirs' wantsOut leaves claimants out).
-function startClaim(st: State, f, id) {
+function startClaim(st: State, f, id: number) {
   const p = st.pawns[id],
     sp = spouseOf(st, id),
     right = birthrightOn(st, f),
@@ -241,7 +241,7 @@ function claimFarms(st: State) {
 // today's rule: a farm to the first of its claimants (claimants), a plot to one with none coming; where the asker speaks for the
 // village itself, nobody else is asked. A yes is the claim (the claim verb) or the plot begun for the asker (sim/expansion, on the
 // event plotGranted). A no is told, and nobody remembers it (a custom's no; the grievance is the claims review's). ----
-function speakerOf(st: State, vid) {
+function speakerOf(st: State, vid: number) {
   const al = st.villages[vid].alderman; // the village's agent (VB-314), while the office is filled
   if (al !== undefined && al !== null && st.pawns[al].alive) return al;
   let best = null;
@@ -259,7 +259,7 @@ function askedFor(st: State, w) {
   const O = w.farm !== undefined ? lettorOf(st, st.farmsteads[w.farm]) : null;
   return O ? O.holder : speakerOf(st, landVillage(st, w));
 }
-const moveWhy = (st: State, id) => whose(st, id, null, 'found');
+const moveWhy = (st: State, id: number) => whose(st, id, null, 'found');
 function landWhy(st: State, o) {
   const w = o.wants || {},
     p = Number.isInteger(o.from) ? st.pawns[o.from] : null;
@@ -291,7 +291,7 @@ const landWhat = (st: State, o) =>
   o.wants.farm !== undefined
     ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[o.from])}`
     : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[o.from])}`;
-const plotFull = (st: State, vid) =>
+const plotFull = (st: State, vid: number) =>
   activePlots(st, st.villages[vid]).filter((p) => p.holder.type === 'village').length >= MAX_PLOTS;
 const landYesPlot = (st: State, o) => !hasPlot(st, o.from) && !plotFull(st, o.wants.plot);
 // The line of the custom that stood in the way of a no, for the log and the asker's record (no memory is booked against the alderman).
@@ -338,7 +338,7 @@ Offers.basis('land', {
 });
 // Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),
 // or at `due`, the round's time, from its asking day (sim/asking, VB-823)
-function askLand(st: State, id, vid, wants, due = null) {
+function askLand(st: State, id: number, vid: number, wants, due = null) {
   const sp = wants.farm !== undefined ? askedFor(st, wants) : speakerOf(st, vid);
   return issue(st, {
     actor: id,
@@ -350,7 +350,7 @@ function askLand(st: State, id, vid, wants, due = null) {
 }
 // The farm pawn id may claim now, or null (sim/expansion clears a plot only for those with none).
 // Of those it may claim, the one with the most fields, then the best kept, then the lowest id (VB-697).
-function claimableFarm(st: State, id) {
+function claimableFarm(st: State, id: number) {
   let best = null;
   for (const f of st.farmsteads) {
     if (!claimable(st, f) || claimants(st, f, [id]).length === 0) continue;
@@ -423,7 +423,7 @@ function lapsedFarmClaims(st: State, dropped) {
 // ---- moving in (the roof mended): a new household, as a new plot's (Kim, 1 Nov) ----
 
 const rationsOf = (st: State, ids) =>
-  ids.reduce((s, id) => s + (st.pawns[id].age >= 14 ? st.ECON.ration.adult : st.ECON.ration.child), 0);
+  ids.reduce((s, id: number) => s + (st.pawns[id].age >= 14 ? st.ECON.ration.adult : st.ECON.ration.child), 0);
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
 // n]: where each part was taken, where it lies for the new household to fetch, VB-675)}.
@@ -431,8 +431,8 @@ function provisions(st: State, f, members) {
   const grain = {},
     piles = [];
   const need = Math.ceil(CLAIMS.farmFood * rationsOf(st, members)) + f.fields.length * CROPS.barley.seed;
-  let have = members.reduce((s, id) => s + (st.pawns[id].stake || 0), 0);
-  for (const h of new Set(members.map((id) => st.pawns[id].household))) {
+  let have = members.reduce((s, id: number) => s + (st.pawns[id].stake || 0), 0);
+  for (const h of new Set(members.map((id: number) => st.pawns[id].household))) {
     if (have >= need) break;
     const hh = st.households[h],
       stay = hh.members.filter((m) => !members.includes(m));

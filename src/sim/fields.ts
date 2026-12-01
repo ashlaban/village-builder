@@ -76,7 +76,7 @@ function sown(fd: Field, c) {
 // hoursOther: those given by others (owed days, later the hired: VB-319); absent until the first; zeroed after the class is reckoned (VB-318).
 //   Written only here, as work is reckoned (sim/agents).
 // `own` null: the year is reckoned (sim/class, at its village's meeting: VB-318) and both hours are cleared.
-const book = (fd: Field, own, dt) => {
+const book = (fd: Field, own, dt: number) => {
   if (own === null) {
     delete fd.hoursOwn;
     delete fd.hoursOther;

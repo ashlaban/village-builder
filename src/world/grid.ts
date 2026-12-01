@@ -1,6 +1,6 @@
 // @sys world/grid [kernel]: the hex grid's geometry: the pointy-top odd-r neighbour directions, axial coordinates and distance, the tile under a map
 // point, and the sample of a coarse-cell array at one
-import type { World } from '../types.ts';
+import type { World, Job } from '../types.ts';
 
 const SQ3 = Math.sqrt(3);
 
@@ -90,7 +90,7 @@ function spotOn(name: Spot, w: Pick<World, 'hx' | 'hy'>, a, t: number) {
 // the kind is made.
 function onTile(name: Spot) {
   if (!Object.hasOwn(WORK_SPOTS, name)) throw new Error(`no work spot ${name}`);
-  return (st: { w: Pick<World, 'hx' | 'hy'> }, a, j) => spotOn(name, st.w, a, j.site);
+  return (st: { w: Pick<World, 'hx' | 'hy'> }, a, j: Job) => spotOn(name, st.w, a, j.site);
 }
 // Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
 function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {

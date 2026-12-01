@@ -379,7 +379,7 @@ function culturesYear(st) {
     for (const x of r.changes) {
       // VB-1104: the line says which villages took the new custom up and which kept the old, not that it holds across the culture
       const d = Customs.DIMS[x.dim],
-        names = (ids) => ids.map((id) => env.settlements[id].name).join(', '),
+        names = (ids) => ids.map((id: number) => env.settlements[id].name).join(', '),
         took = x.took.length ? `taken up in ${names(x.took)}` : 'taken up in no village yet',
         kept = x.kept.length ? `; ${names(x.kept)} keeps “${d.opts[x.from][1]}”` : '',
         txt = `The ${cu.name} custom: ${d.label.toLowerCase()} is now “${d.opts[x.to][1]}” (was “${d.opts[x.from][1]}”), ${took}${kept}.`;
@@ -449,7 +449,7 @@ defineKind('lots', {
   fallback: (st, q) => q.current,
 });
 const LOTS = Customs.PRACTICES.lots.opts.map((o) => o[0]);
-const holdersOf = (st, vid) => {
+const holdersOf = (st, vid: number) => {
   const out = [];
   for (const fid of st.villages[vid].farmsteads) {
     const hh = st.farmsteads[fid].household === null ? null : st.households[st.farmsteads[fid].household];
@@ -490,7 +490,7 @@ register('propose', {
   },
 });
 // The lots each household of village vid would bear of a reference levy under each custom, [Map household id -> lot] by option.
-function lotsUnder(st, vid) {
+function lotsUnder(st, vid: number) {
   const D = Math.max(1, holdersOf(st, vid).length * 2),
     split = M_sim_levies.split;
   return LOTS.map((rule) => new Map(split(st, vid, D, rule)[0]));
@@ -506,7 +506,7 @@ function holdersPropose(st, s) {
   let lots = null;
   for (const hh of holdersOf(st, s.id)) {
     if ((plan.proposed || []).some((x) => x.by === hh.holder && x.year === y)) continue;
-    const adults = hh.members.filter((id) => st.pawns[id].died === null && st.pawns[id].age >= 18).length,
+    const adults = hh.members.filter((id: number) => st.pawns[id].died === null && st.pawns[id].age >= 18).length,
       fields = hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].fields.length;
     let best = null;
     if (fields > 2 * adults)
