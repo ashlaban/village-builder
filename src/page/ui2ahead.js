@@ -4,9 +4,9 @@
 // planned) and the pawn's plan steps (sim/steps pawnPlan: state 'at-risk', risk.short). All read-only views. The next LANE.full game days
 // at full width, the rest of the game season compressed; a task's bar from its start to its end at the middle of its range, striped on to
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
-// Kim (2 Dec): the strip shows a game week (4 game days) ahead, nothing compressed past it; a lane a person, by the role acted in (page/
+// Kim (2 Dec): the strip shows the season as before (week: a game week only, tried and let go); a lane a person, by the role acted in (page/
 // ui2bmode bRole): a pawn its own lane; the household's head a lane for each member; the alderman a lane for each household of the village
-const LANE = { full: 4, rest: 0.45, week: true }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
+const LANE = { full: 6, rest: 0.45, week: false }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
