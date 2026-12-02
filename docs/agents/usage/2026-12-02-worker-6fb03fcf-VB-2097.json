@@ -1,0 +1,418 @@
+{
+ "session": "6fb03fcf-1445-5e1c-b11e-301b0474bd9f",
+ "label": "worker",
+ "models": [
+  "claude-opus-5-5"
+ ],
+ "start": "2026-12-02T12:46:11.357Z",
+ "end": "2026-12-02T13:19:41.381Z",
+ "wallMin": 33.5,
+ "activeMin": 33.5,
+ "prompts": 3,
+ "calls": 140,
+ "subagentCalls": 0,
+ "reviewCalls": 6,
+ "tokens": {
+  "input": 263,
+  "cacheWrite": 234930,
+  "cacheRead": 28328641,
+  "output": 66386
+ },
+ "context": {
+  "first": 81685,
+  "peak": 276314,
+  "firstEdit": 213726,
+  "series": [
+   [
+    5,
+    89470
+   ],
+   [
+    10,
+    102077
+   ],
+   [
+    15,
+    110809
+   ],
+   [
+    20,
+    115479
+   ],
+   [
+    25,
+    143871
+   ],
+   [
+    30,
+    159892
+   ],
+   [
+    35,
+    173027
+   ],
+   [
+    40,
+    184823
+   ],
+   [
+    45,
+    189114
+   ],
+   [
+    50,
+    196337
+   ],
+   [
+    55,
+    201159
+   ],
+   [
+    60,
+    206499
+   ],
+   [
+    65,
+    210488
+   ],
+   [
+    70,
+    217593
+   ],
+   [
+    75,
+    220414
+   ],
+   [
+    80,
+    224621
+   ],
+   [
+    85,
+    228697
+   ],
+   [
+    90,
+    235855
+   ],
+   [
+    95,
+    239201
+   ],
+   [
+    100,
+    244773
+   ],
+   [
+    105,
+    247111
+   ],
+   [
+    110,
+    251878
+   ],
+   [
+    115,
+    255345
+   ],
+   [
+    120,
+    259262
+   ],
+   [
+    125,
+    262419
+   ],
+   [
+    130,
+    267373
+   ],
+   [
+    135,
+    272807
+   ],
+   [
+    140,
+    276314
+   ]
+  ]
+ },
+ "tools": {
+  "mcp__hearthbot__update_progress_checklist": {
+   "calls": 7,
+   "bytes": 105,
+   "seconds": 2.4
+  },
+  "Bash": {
+   "calls": 137,
+   "bytes": 284674,
+   "seconds": 993.7
+  },
+  "mcp__hearthbot__post_message": {
+   "calls": 3,
+   "bytes": 402,
+   "seconds": 0.9
+  },
+  "mcp__hearthbot__no_reply_needed": {
+   "calls": 3,
+   "bytes": 87,
+   "seconds": 0.6
+  },
+  "Write": {
+   "calls": 1,
+   "bytes": 140,
+   "seconds": 0.1
+  },
+  "Agent": {
+   "calls": 1,
+   "bytes": 1033,
+   "seconds": 0.6
+  }
+ },
+ "largest": [
+  {
+   "tool": "Bash",
+   "what": "sed -n",
+   "calls": 23,
+   "bytes": 124658
+  },
+  {
+   "tool": "Bash",
+   "what": "grep -n",
+   "calls": 23,
+   "bytes": 42988
+  },
+  {
+   "tool": "Bash",
+   "what": "cat src/sim/gifts.ts",
+   "calls": 1,
+   "bytes": 20530
+  },
+  {
+   "tool": "Bash",
+   "what": "python3 -",
+   "calls": 30,
+   "bytes": 14297
+  },
+  {
+   "tool": "Bash",
+   "what": "for t",
+   "calls": 1,
+   "bytes": 12209
+  },
+  {
+   "tool": "Bash",
+   "what": "grep -rn",
+   "calls": 6,
+   "bytes": 9153
+  },
+  {
+   "tool": "Bash",
+   "what": "awk '{print",
+   "calls": 1,
+   "bytes": 7666
+  },
+  {
+   "tool": "Bash",
+   "what": "python3 -c",
+   "calls": 3,
+   "bytes": 6121
+  },
+  {
+   "tool": "Bash",
+   "what": "head -40",
+   "calls": 1,
+   "bytes": 5331
+  },
+  {
+   "tool": "Bash",
+   "what": "git show",
+   "calls": 1,
+   "bytes": 4490
+  },
+  {
+   "tool": "Bash",
+   "what": "git fetch",
+   "calls": 2,
+   "bytes": 3780
+  },
+  {
+   "tool": "Bash",
+   "what": "grep -l",
+   "calls": 1,
+   "bytes": 3565
+  }
+ ],
+ "repeats": {
+  "reads": 0,
+  "readBytes": 0,
+  "commands": 0,
+  "commandBytes": 0,
+  "recent": 0
+ },
+ "tests": {
+  "runs": 28,
+  "failed": 16,
+  "streak": 3,
+  "current": 0
+ },
+ "compactions": 0,
+ "continuation": {
+  "continues": false,
+  "handoverBytes": 0,
+  "callsToEdit": 68,
+  "contextToEdit": 132041,
+  "reason": null
+ },
+ "continuations": {
+  "launched": 0,
+  "calls": 0
+ },
+ "weighted": 3458720,
+ "task": "VB-2097",
+ "subagents": [
+  {
+   "agent": "a438cfc1",
+   "role": "review",
+   "task": "VB-2097",
+   "size": null,
+   "status": null,
+   "review": null,
+   "model": "claude-opus-5-5",
+   "calls": 17,
+   "tokens": {
+    "input": 34,
+    "cacheWrite": 57435,
+    "cacheRead": 650716,
+    "output": 11480
+   },
+   "weighted": 194299,
+   "first": 7759,
+   "boot": 0,
+   "peak": 57437,
+   "activeMin": 4,
+   "start": "2026-12-02T13:11:40.978Z",
+   "end": "2026-12-02T13:15:38.846Z",
+   "mergeUndone": null,
+   "series": [
+    [
+     5,
+     41684
+    ],
+    [
+     10,
+     48142
+    ],
+    [
+     15,
+     52982
+    ],
+    [
+     17,
+     57437
+    ]
+   ],
+   "repeats": {
+    "reads": 0,
+    "readBytes": 0,
+    "commands": 0,
+    "commandBytes": 0,
+    "recent": 0
+   },
+   "tests": {
+    "runs": 0,
+    "failed": 0,
+    "streak": 0,
+    "current": 0
+   },
+   "continuation": {
+    "continues": false,
+    "handoverBytes": 0,
+    "callsToEdit": null,
+    "contextToEdit": null,
+    "reason": null
+   },
+   "compactions": 0,
+   "continuations": {
+    "launched": 0,
+    "calls": 0
+   }
+  }
+ ],
+ "review": {
+  "task": "VB-2097",
+  "arm": "review",
+  "verdict": "revise",
+  "blocking": 2,
+  "advisory": 4,
+  "preference": 0,
+  "findings": [
+   {
+    "id": "F1",
+    "grade": "blocking",
+    "category": "criterion",
+    "verified": "rebutted"
+   },
+   {
+    "id": "F2",
+    "grade": "blocking",
+    "category": "criterion",
+    "verified": "rebutted"
+   },
+   {
+    "id": "F3",
+    "grade": "advisory",
+    "category": "coupling",
+    "verified": "declined"
+   },
+   {
+    "id": "F4",
+    "grade": "advisory",
+    "category": "unintended",
+    "verified": "mended"
+   },
+   {
+    "id": "F5",
+    "grade": "advisory",
+    "category": "test",
+    "verified": "mended"
+   },
+   {
+    "id": "F6",
+    "grade": "advisory",
+    "category": "counterexample",
+    "verified": "mended"
+   }
+  ],
+  "confirmed": true,
+  "reviewer": {
+   "calls": 17,
+   "weighted": 194299,
+   "activeMin": 4,
+   "model": "claude-opus-5-5"
+  },
+  "revision": {
+   "weighted": 429770,
+   "calls": 14,
+   "activeMin": 4
+  }
+ },
+ "summary": {
+  "weightedTotal": 3653019,
+  "orchestratorShare": 0.947,
+  "bootMedian": null,
+  "readMedian": null,
+  "weightedPerDoneTask": null,
+  "perSize": {},
+  "firstPass": null,
+  "tasks": 0,
+  "review": {
+   "reviews": 1,
+   "weighted": 194299,
+   "median": 194299,
+   "revisions": 0,
+   "revisionWeighted": 0,
+   "orchestratorCalls": 6
+  }
+ }
+}
