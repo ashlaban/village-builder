@@ -414,6 +414,17 @@ const QUANTITIES = [
       "marry are the home's store alone (sim/matching meansOf), and a new household starts on what its old one gives (sim/cottage)",
   },
   {
+    id: 'keepOwn',
+    of: 'keep',
+    name: "the retired's own (VB-2097): a keep's `saved`, grain set aside as its pawn's in its household's store, at most a year's keep",
+    unit: 'rations',
+    fields: ['st.obligations'],
+    kinds: [],
+    none:
+      'the retired has nothing of its own to give: kin of its in another household short of food are helped only by their own asks ' +
+      '(sim/help); the household eats it as its seed when its meal would fall short (sim/hunger)',
+  },
+  {
     id: 'pack',
     of: 'stay',
     name: 'the pack: the food a pawn away from home carries, on a journey or lodging',

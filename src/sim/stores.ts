@@ -899,6 +899,12 @@ function follow(why: string, count: (typeof FOLLOWS)[string]) {
   if (!RESERVE.includes(why) || FOLLOWS[why]) throw new Error(`stores: cannot follow ${why}`);
   FOLLOWS[why] = count;
 }
+// Grain a household holds back that no plan reserves (VB-2097: its retired members' own, of their keep; sim/obligations): counted in
+// reserved(holder, 'grain'), the sum, and in none of its crops', given before the first seed. Code, never saved.
+const HOLDS: Array<(st: State, hh: Household) => number> = [];
+function holdBack(count: (st: State, hh: Household) => number) {
+  HOLDS.push(count);
+}
 function reason(why: string) {
   if (!RESERVE.includes(why)) throw new Error(`stores: unknown reservation ${why}`);
 }
@@ -962,6 +968,8 @@ function reserved(st: State, holder: Holder, good: string) {
   const list = projectsFor(st, holder, kind);
   for (let i = 0; i < list.length; i++)
     for (const key in list[i].reasons) if (counts(key, good)) n += list[i].reserved[key];
+  if (good === GRAIN && kind === 'household')
+    for (let i = 0; i < HOLDS.length; i++) n += HOLDS[i](st, holder as Household);
   return n;
 }
 // After a take: a holder whose stock of a good fell below what its project plans' steps will spend has those plans reviewed at once
@@ -1011,6 +1019,7 @@ export {
   prune,
   follow,
   reserve,
+  holdBack,
   release,
   releaseAll,
   reserved,

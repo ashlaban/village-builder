@@ -209,6 +209,8 @@
   "dayTake": 4.787929589270746,
   "breachTaken": 0,
   "riskCheck": 0,
+  "timetableEntry": 0,
+  "stripRow": 0,
   "oppAsk": 23.57977088572227,
   "thirstDue": 0,
   "heirRank": 0.020117351215423303,
@@ -265,7 +267,7 @@
   "previewWalk": 0,
   "pointLevy": 0,
   "pointOffer": 0,
-  "timetableEntry": 0,
-  "stripRow": 0,
-  "roundRank": 0.014529198100027941
+  "roundRank": 0.014529198100027941,
+  "keepSaved": 0,
+  "keepGifts": 0
 }

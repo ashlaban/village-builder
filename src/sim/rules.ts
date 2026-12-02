@@ -269,8 +269,11 @@ const HANDOVER = {
 // holder's household to each retired pawn, one adult's rations, `wood` loads of firewood a winter and, where the farm has cows, one
 // cow's milk, met at the table. `shortDays` days in a year on which the retired went hungry while the store held its ration press the
 // keep; pressed `reclaim` years running, the meeting that upholds the case gives the farm back to its old holder. Starting values,
-// Proposed, not measured.
-const KEEP = { wood: 4, shortDays: 6, reclaim: 3 };
+// Proposed, not measured. The keep's own (VB-2097; Kim, 2 Dec: built): `spare`, the share of its ration a day the keep names beyond what
+// the retired eats, set aside from the household's free grain as the retired's own (a quarter: about 12 adult rations a game year), at
+// most a year's keep; `giftLeast`, the least an unplayed retired gives from it to a child's or grandchild's household short of food (a
+// sack, as the good-year gift's GIFT.least: under it the walk to fetch it is not worth it).
+const KEEP = { wood: 4, shortDays: 6, reclaim: 3, spare: 0.25, giftLeast: 10 };
 
 // ---- animals (sim/herds; docs/review-animals.md): hay a stall day by kind of animal; the stall period, from autumn day 9 (doy 32) to the
 // turn-out on spring day 6 (doy 5), 21 days; breeding on spring day 3 (doy 2) with a bull of bullAge or more, or a ram, within reach steps of

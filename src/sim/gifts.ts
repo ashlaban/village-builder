@@ -1,5 +1,6 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
 import type { State, Household, Village, CommandOf, GiftStop } from '../types.ts';
+import * as Obligations from './obligations.ts';
 import * as M_sim_rules from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { on } from './events.ts';
@@ -91,7 +92,7 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
     // a seed loan: the crop short where the lender holds it (VB-2045), the rest in its proportion
     for (const c in o.crops) left -= Stores.take(st, from, 'grain/' + c, Math.min(left, o.crops[c]), why, parts);
   if (left > 1e-9) Stores.take(st, from, 'grain', left, why, parts);
-  if (!o.loan) booked(st, from, o.to, o.n, name); // a loan books an obligation, not goodwill (sim/loans, VB-312)
+  if (!o.loan) booked(st, from, o.to, o.n, name, o.by); // a loan books an obligation, not goodwill (sim/loans, VB-312)
   const stop: GiftStop = {
     at: store ? from.center : st.farmsteads[from.farmstead].house,
     from: store ? null : from.id,
@@ -304,6 +305,9 @@ register('deliver', {
   run: (st: State, c) => {
     const g = delivery(st, c);
     if (typeof g === 'string') throw new Error(`deliver: ${g}`); // its check let it through
+    // a gift from a keep's own (VB-2097) leaves the retired's saving as it leaves the store
+    const k = g.by !== undefined ? Obligations.keepOf(st, g.by) : null;
+    if (k && g.fromKeep === k.id) Obligations.setKeep(st, k.id, { saved: Math.max(0, k.saved - g.n) });
     if (g.carrier !== undefined) carryGift(st, g);
     else if (hauled(g))
       haulGift(st, Object.assign(g, { hauler: haulerOf(st, g.from) })); // set aside, carried to the green (VB-849)

@@ -359,6 +359,11 @@ function checkState(st) {
       if (o.ordered !== null && !(o.ordered > 0)) bad.push(`${at}: ordered ${o.ordered}`);
       if (typeof o.held !== 'boolean') bad.push(`${at}: held ${o.held}`);
       if (O.isLive(o) && !st.pawns[o.creditor.id].alive) bad.push(`${at}: live, its pawn dead`);
+      // VB-2097: the keep's own: grain, at most a year's keep; the season it last gave from it, not to come
+      if (!(o.saved >= 0) || o.saved > o.owes.rations + 1e-9) bad.push(`${at}: saved ${o.saved} of ${o.owes.rations}`);
+      const R = globalThis.VB['sim/rules'];
+      if (o.giftIn !== null && !(Number.isInteger(o.giftIn) && o.giftIn <= Math.floor(st.t / (R.SEASON_DAYS * R.DAY))))
+        bad.push(`${at}: gave in season ${o.giftIn}`);
     }
     // VB-315: the cases pressed, one a loan, each a loan (or, VB-316, a rent) defaulted
     if (st.cases) {

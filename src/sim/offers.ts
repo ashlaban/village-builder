@@ -11,6 +11,7 @@ import type {
   Source,
   VerbArgs,
   Command,
+  KeepObligation,
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -20,11 +21,22 @@ import * as M_sim_events from './events.ts';
 import { register } from './commands.ts';
 import { agentWhy } from './decisions.ts';
 import * as Due from './due.ts';
-import { living, unplanned, log, fullName, holdingOf, atHousehold, settlementIdOf } from './records.ts';
+import {
+  living,
+  unplanned,
+  log,
+  fullName,
+  holdingOf,
+  atHousehold,
+  settlementIdOf,
+  childrenOf,
+  siblingsOf,
+} from './records.ts';
 import * as Ties from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
 import { grainOf } from './stores.ts';
+import * as Obligations from './obligations.ts';
 //   makes and another answers, yes or no, once, when it falls due, by its basis's rule (the played pawn as it likes, its pawn's judgement
 //   shown as advice); a yes settles by the basis's verbs (the right at once, goods carried by the one who gives), a no is a memory
 // @state st.offers[]: the open offers, sorted by due (after those due at the same time), each {id, from, to (pawn ids; for a gift given
@@ -67,6 +79,8 @@ export type Goods = {
   loan?: boolean;
   crops?: Record<string, number>;
   carrier?: number;
+  fromKeep?: number;
+  by?: number;
 };
 type GoodsArgs = {
   n?: number;
@@ -76,6 +90,7 @@ type GoodsArgs = {
   loan?: boolean;
   crops?: Record<string, number>;
   carrier?: number;
+  fromKeep?: boolean;
 } | null;
 // Who gives (a pawn, or a household with no holder: giftOf), and to whom (a household, or {village} for the yearly filling).
 type Giver = number | { household?: number; village?: number; settlement?: number } | null;
@@ -196,10 +211,45 @@ function storeOf(st: State, actor: number, vid: number) {
 // household, or {village} for the yearly filling; with a carrier (VB-291), an adult of the giving household free to set out, to another
 // farmstead (a farmstead is one place: nothing is carried within it), with at most a back-load (TRAVEL.load; VB-1111: a physical bound,
 // which help and the good-year gift already kept; a larger gift is fetched, a load a trip).
+// The keep a retired pawn gives from (VB-2097: the grain set aside as its own in the store of the household that keeps it), or why none
+function keepGiven(st: State, actor: Giver) {
+  if (typeof actor !== 'number' || !alive(st, actor)) return 'a keep is given from by its living pawn';
+  const kept = Obligations.keepOf(st, actor);
+  if (!kept) return `pawn ${actor} has no keep`;
+  return st.pawns[actor].household !== kept.debtor.id ? 'the retired gives from its keep where it is kept' : kept;
+}
+// Gift g from keep `kept` by its pawn `by` to `to`, marked as the keep's, or why not: to a household holding a child, grandchild or
+// sibling of the retired (the design's kin in another household), fetched, no more than its own: its marks {fromKeep, by}, or why not
+function keepTerms(
+  st: State,
+  kept: KeepObligation,
+  by: number,
+  to: Household | Village,
+  n: number,
+  args: NonNullable<GoodsArgs>,
+) {
+  if (!('farmstead' in to)) return 'a keep gives to kin, not to a village store';
+  const kin = new Set(siblingsOf(st, by));
+  for (const c of childrenOf(st, by)) {
+    kin.add(c);
+    for (const gc of childrenOf(st, c)) kin.add(gc);
+  }
+  if (!to.members.some((id) => kin.has(id))) return 'a keep gives to the household of its kin';
+  const own = Obligations.ownOf(st, kept);
+  if (n > own + 1e-9) return `its keep holds ${Math.floor(own)} grain of its own`;
+  if (args.carrier !== undefined) return 'a gift from a keep is fetched';
+  return { fromKeep: kept.id, by };
+}
 function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | undefined, source: string) {
   const n = args && args.n;
   let from: Household | Village | string | null;
-  if (args && args.store !== undefined) {
+  let kept: KeepObligation | null = null;
+  if (args && args.fromKeep === true) {
+    const k = keepGiven(st, actor);
+    if (typeof k === 'string') return k;
+    kept = k;
+    from = st.households[k.debtor.id];
+  } else if (args && args.store !== undefined) {
     if (typeof actor !== 'number') return 'a village store is given by its alderman';
     from = storeOf(st, actor, args.store);
     if (typeof from === 'string') return from;
@@ -230,6 +280,12 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
   if (args.keep === true) g.keep = true; // the alderman's keep (VB-463): a due of custom, answered yes in the making
   if (args.loan === true) g.loan = true; // a loan (VB-312, sim/loans): set aside and fetched, an obligation booked, not goodwill
   if (args.crops !== undefined) g.crops = args.crops; // a seed loan names its crops (VB-2045: sim/loans cropsFor)
+  const kt = kept ? keepTerms(st, kept, actor as number, to, n, args) : null;
+  if (typeof kt === 'string') return kt;
+  if (kt) {
+    g.fromKeep = kt.fromKeep;
+    g.by = kt.by;
+  }
   if (args.carrier !== undefined) {
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];
