@@ -1,5 +1,5 @@
 // @sys sim/jobs [agency]: the job board: a task posted and taken down; each review hour the due-queue's and the reviews' asks of the kinds' rules
-import type { OwnerRef, State, Job, Household } from '../types.ts';
+import type { OwnerRef, State, Job, Household, Farmstead, Agent, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
@@ -9,7 +9,8 @@ import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
-import { KINDS, ASK, GOALS } from './kinds.ts';
+import { KINDS, ASK, GOALS, rule as ruleOf } from './kinds.ts';
+import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
 import { routineAsks } from './routines.ts';
@@ -26,9 +27,9 @@ import { slotArrived, slotOut, slotIn } from './day.ts';
 // at the morning and at 14:00, one the due-queue's slot found no hand for); `arrived`, the tasks posted, slotted into their holders'
 // days as they stand at its end (sim/day slotArrived; VB-1758). Null between calls: nothing is kept here from one step to the next.
 // `rewoke`, the households reviewed, whose tasks the review made more urgent are slotted again (sim/day reweigh; VB-1854).
-let changed = null,
-  arrived = null,
-  rewoke = null;
+let changed: Set<string> | null = null,
+  arrived: Job[] | null = null,
+  rewoke: number[] | null = null;
 // The review or the look is over: what it posted is slotted in, what it made more urgent slotted again, and the days of the holders it
 // noted are allotted anew (sim/day).
 const allotNoted = (st: State, c: Cal) => {
@@ -36,9 +37,10 @@ const allotNoted = (st: State, c: Cal) => {
     came = arrived,
     again = rewoke || [];
   changed = arrived = rewoke = null;
+  if (!noted || !came) throw new Error('allotNoted: no review or look is under way (sim/jobs)');
   slotArrived(st, came, noted, c, again);
 };
-const changedFor = (owner) => {
+const changedFor = (owner: OwnerRef | null) => {
   if (changed && owner) changed.add(ownerKey(owner));
 };
 
@@ -48,16 +50,16 @@ const changedFor = (owner) => {
 const BY_HAND = ['plant', 'harvest', 'hay', 'fell', 'firewood'];
 let CARRIED: Set<string> | null = null;
 const carried = (k: string) => (CARRIED || (CARRIED = new Set(BY_HAND.flatMap((g) => GOALS[g].kinds)))).has(k);
-const carries = (g, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
+const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.includes(k);
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
-function planned(st: State, owner, key: string, k: string, site) {
+function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
   if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
   return taskStep(st, owner.id, key, k, site, carries);
 }
 // @state job.hand (VB-2090): absent, or the member a task of its household's plan names for it (the step's `who`); no other pawn may
 //   take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its progress kept.
-function handed(st: State, j: Job, s) {
+function handed(st: State, j: Job, s: true | RecordStep): Job {
   if (s === true) return j;
   if (!s.who.length) {
     delete j.hand;
@@ -103,20 +105,20 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
 // A plot's steps and an empty farm's restoration are asked for the whole island, every review hour, whoever owns them.
 // a staked booth's raising (VB-1172), a booth's water (VB-1601), a site's steps (VB-787; but a farm's own site's, j.home, asked at its
 // farm: sim/sites farmWork, VB-1937)
-const islandJob = (j) =>
+const islandJob = (j: Job) =>
   !!j.plot ||
   (j.siteId !== undefined && !j.home) ||
   j.kind === 'restore' ||
   j.kind === 'booth' ||
   j.kind === 'boothwater';
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
-const DUE_RULES = WINDOWED.map((k) => [[k, KINDS[k].available]]);
+const DUE_RULES = WINDOWED.map((k) => [ruleOf(k)]);
 // What a member without a task asks: the household's kinds but those the due-queue opens.
-const unwindowed = (rules) => rules.filter((e) => !WINDOWED.includes(e[0]));
-const LOOK = {
+const unwindowed = (rules: AskRule[]) => rules.filter((e) => e[0] === null || !WINDOWED.includes(e[0]));
+const LOOK: { farm: AskRule[]; farmAfterPlans: AskRule[]; fieldAt: Record<string, AskRule[]> } = {
   farm: unwindowed(ASK.farm),
   farmAfterPlans: unwindowed(ASK.farmAfterPlans),
-  fieldAt: {} as typeof ASK.fieldAt,
+  fieldAt: {},
 };
 for (const [g, rules] of Object.entries(ASK.fieldAt)) {
   const kept = unwindowed(rules);
@@ -128,6 +130,16 @@ function sweep(st: State, j: Job) {
   if (j.claims.length) freeHands(st, j, -1);
   slotOut(st, j); // its hours back to the members it was given to (sim/day)
   dropJob(st, j);
+}
+// The island's jobs not posted again are taken down, and a land project's job that has ended (sim/stakes) at once (see refreshJobs).
+function sweepIsland(st: State) {
+  for (const j of st.jobs.values()) {
+    if (islandJob(j)) sweep(st, j);
+    else if (KINDS[j.kind].project && j.farm && !onProject(st, j)) {
+      j.live = false;
+      sweep(st, j);
+    }
+  }
 }
 VB.counter(
   'oppAsk',
@@ -144,20 +156,21 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   rewoke = [];
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
   // the due-queue's ask to its kind
-  let kind = null,
-    own = null,
+  let kind: string | null = null,
+    own: OwnerRef | null = null,
     only: string | null = null,
     gave = false,
-    opened = null;
-  const put = (key: string, site, extra, k = kind, owner = own) => {
+    opened: Job[] | null = null;
+  const put = (key: string, site: number, extra?: Record<string, unknown>, k = kind, owner = own) => {
     if (only && k !== only) return;
     gave = true; // held back for the plan, the due-queue asks again the next hour: a task added in the window is posted then
+    if (k === null) throw new Error(`a task ${key} posted with no kind (sim/jobs)`);
     const s = planned(st, owner, key, k, site);
     if (!s) return;
     if (opened && !st.jobs.has(key)) opened.push(handed(st, post(st, key, k, owner, site, extra), s));
     else handed(st, post(st, key, k, owner, site, extra), s);
   };
-  const ask = (rules, holder: Household | null, at, f?) => {
+  const ask = (rules: AskRule[], holder: Household | null, at: unknown, f?: Farmstead) => {
     VB.count.oppAsk += rules.length;
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];
@@ -180,7 +193,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
       only = K;
       own = { type: 'household', id };
       const rule = DUE_RULES[k],
-        came = arrived;
+        came: Job[] | null = arrived;
       // what is opened is slotted here, not at the review's end
       arrived = null;
       opened = [];
@@ -220,7 +233,10 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     reviewed(st, plan, c, why);
     // what the review posts is slotted into the day as it stands, and what its stores or windows made more urgent is slotted again
     // (VB-1854); the day is weighed whole at the morning and at 14:00 (VB-1758: it was allotted whole at each review)
-    if (type === 'household') rewoke.push(id);
+    if (type === 'household') {
+      if (!rewoke) throw new Error('a household reviewed with no review under way (sim/jobs)');
+      rewoke.push(id);
+    }
     return plan;
   };
   const takeDown = (type: string, id: number) => {
@@ -264,35 +280,32 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // or contested away, sim/stakes) takes its task down at once, its hands freed, whatever the holder's planning day ----
   for (const j of st.jobs.values()) if (islandJob(j)) j.live = false;
   ask(ASK.island, null, null);
-  for (const j of st.jobs.values()) {
-    if (islandJob(j)) sweep(st, j);
-    else if (KINDS[j.kind].project && j.farm && !onProject(st, j)) {
-      j.live = false;
-      sweep(st, j);
-    }
-  }
+  sweepIsland(st);
   // each morning, and again in the afternoon when its urgencies change (MATCH.day.afternoon; VB-1546), every household's day is
   // allotted; in the day, what was posted is slotted in (VB-1758)
-  if (c.hour === WORK[0] - 1 || c.hour === MATCH.day.afternoon || everyone)
+  if (c.hour === WORK[0] - 1 || c.hour === MATCH.day.afternoon || everyone) {
+    if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set (sim/jobs)');
     for (const id of st.liveHouseholds) changed.add(`household:${id}`);
+  }
   allotNoted(st, c);
 }
 // A member without a task acts on the household's opportunities (design.md section 7, Acting without the plan; VB-249): when matching
 // gave it none of the plan's tasks, the kinds of its household's fields and farm are asked as a review asks them, at most once a
 // household a day (sim/plans, mayLook), and what they report is posted for it to take; nothing is taken down. The pawns whose household
 // looked, to be matched again. A levied member past its levy today does not look (VB-1762: no rule fills its own hours).
-function lookForWork(st: State, idle, c: Cal) {
-  const out = [],
-    looked = new Set();
-  let kind = null,
-    own = null;
+function lookForWork(st: State, idle: Agent[], c: Cal) {
+  const out: Agent[] = [],
+    looked = new Set<number>();
+  let kind: string | null = null,
+    own: OwnerRef | null = null;
   changed = new Set();
   arrived = [];
-  const put = (key: string, site, extra, k = kind, owner = own) => {
+  const put = (key: string, site: number, extra?: Record<string, unknown>, k = kind, owner = own) => {
+    if (k === null) throw new Error(`a task ${key} posted with no kind (sim/jobs)`);
     const s = planned(st, owner, key, k, site);
     if (s) handed(st, post(st, key, k, owner, site, extra), s);
   };
-  const ask = (rules, holder: Household, at, f) => {
+  const ask = (rules: AskRule[], holder: Household, at: unknown, f: Farmstead) => {
     VB.count.oppAsk += rules.length;
     for (let i = 0; i < rules.length; i++) {
       kind = rules[i][0];

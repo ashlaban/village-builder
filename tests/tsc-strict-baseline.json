@@ -89,7 +89,6 @@
   "src/sim/house.ts": 2,
   "src/sim/hunger.ts": 12,
   "src/sim/ironwork.ts": 5,
-  "src/sim/jobs.ts": 41,
   "src/sim/keep.ts": 2,
   "src/sim/kinds.ts": 16,
   "src/sim/landing.ts": 14,

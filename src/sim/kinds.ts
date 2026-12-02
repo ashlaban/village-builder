@@ -381,7 +381,14 @@ for (const r of Object.values(ROLES)) {
 // (island). An entry is [kind, rule]: a kind's own rule posts that kind; a shared rule (kind null) names its jobs' kinds. A job's id is its
 // posting order and matching visits jobs by id, so this order is part of the behaviour: two jobs new in the same hour keep their order.
 // fieldAt: the field's rules by the field's stage (each kind's `stages`), in the order of `field`; refreshJobs asks only those.
-const rule = (k) => (typeof k === 'string' ? [k, KINDS[k].available] : [null, k]);
+// A rule of ASK (sim/jobs asks it): its kind, null for a shared rule (which names its jobs' kinds), and the function that posts its jobs.
+export type AskRule = [string | null, NonNullable<JobKind['available']>];
+const rule = (k: string | AskRule[1]): AskRule => {
+  if (typeof k !== 'string') return [null, k];
+  const available = KINDS[k].available;
+  if (!available) throw new Error(`kind ${k} is asked by a rule but has no available (sim/kinds)`);
+  return [k, available];
+};
 const ASK = {
   field: ['plow', 'sow', 'reap', 'haul', 'reclaim'].map(rule),
   farm: [meadowWork, 'manure', byreWork, 'herd'].map(rule),
@@ -598,6 +605,7 @@ const X_PAGE = ['KINDS'];
 export {
   X_PAGE as PAGE,
   KINDS,
+  rule,
   dutyTypes,
   ASK,
   isOpen,
