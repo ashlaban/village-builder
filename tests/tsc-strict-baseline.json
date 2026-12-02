@@ -92,7 +92,6 @@
   "src/sim/ownership.ts": 39,
   "src/sim/passage.ts": 5,
   "src/sim/paths.ts": 9,
-  "src/sim/people.ts": 19,
   "src/sim/places.ts": 12,
   "src/sim/plandays.ts": 15,
   "src/sim/planview.ts": 9,

@@ -1,5 +1,6 @@
 // @sys sim/people [kernel]: the household generators of the founders, solo and populous scenarios
-import type { Farmstead } from '../types.ts';
+import type { Farmstead, Household } from '../types.ts';
+import type { Kit } from './scenarios.ts';
 import { person, marry, makeHousehold, joinHousehold } from './records.ts';
 
 // @tunable FOUNDERS: the founders' ages and their villages' sizes
@@ -21,9 +22,9 @@ const FOUNDERS = {
 const SOLO = { ageMin: 18, ageSpan: 8 };
 
 // Founders: a young couple on every farm, none kin to another, and two servants who join two of the households.
-function foundersHouseholds(R, farmsteads) {
+function foundersHouseholds(R: Kit, farmsteads: Farmstead[]): Household[] {
   const rand = R.rand,
-    households = [];
+    households: Household[] = [];
   farmsteads.forEach((f: Farmstead) => {
     const hAge = FOUNDERS.manMin + ((rand() * FOUNDERS.manSpan) | 0),
       wAge = Math.max(FOUNDERS.wifeMin, hAge - 1 - ((rand() * FOUNDERS.wifeYounger) | 0));
@@ -45,7 +46,7 @@ function foundersHouseholds(R, farmsteads) {
 }
 
 // Solo: one young adult on the one farm, unmarried, with no kin on record.
-function soloHousehold(R, farmsteads) {
+function soloHousehold(R: Kit, farmsteads: Farmstead[]): Household[] {
   const sex = R.rand() < 0.5 ? 'm' : 'f',
     settler = person(R, { sex, age: SOLO.ageMin + ((R.rand() * SOLO.ageSpan) | 0) });
   return [makeHousehold(R, 0, farmsteads[0], [settler], settler)];
@@ -71,9 +72,9 @@ function drawSize(rand: () => number) {
 
 // Populous: a couple, their children (two or three years apart) and sometimes a servant. Two generations only: the parents have no
 // recorded parents, so there are no grandparents, living or on record. In a third of the households the eldest child is 18 to 26.
-function populousHouseholds(R, farmsteads, sizes) {
+function populousHouseholds(R: Kit, farmsteads: Farmstead[], sizes: number[]): Household[] {
   const rand = R.rand,
-    households = [];
+    households: Household[] = [];
   for (const f of farmsteads) {
     const size = sizes[f.id],
       servant = size >= 6 && rand() < 0.25 ? 1 : 0,
@@ -103,7 +104,15 @@ function populousHouseholds(R, farmsteads, sizes) {
 // as the founders are; 'empty' or 'ruin', no one; any other farm a family as in Populous, of sizes[id]. people: those placed one by one,
 // in order, each {farm, sex, age, servant}: they join the farm's household, and on an empty farm the first of them, an adult, founds it
 // and holds it. Returns the households, and `refused`, the index in `people` of the first who could not be placed (-1: none).
-function handHouseholds(R, farmsteads, sizes, fill, people) {
+// A hand-placed person: the farm it joins (by its index in farmsteads), as seedManual gives it.
+type HandPawn = { farm: number; sex?: string; age: number; servant?: boolean };
+function handHouseholds(
+  R: Kit,
+  farmsteads: Farmstead[],
+  sizes: number[],
+  fill: string[],
+  people: HandPawn[],
+): { households: Household[]; refused: number } {
   const rand = R.rand,
     households = populousHouseholds(
       R,
@@ -120,7 +129,7 @@ function handHouseholds(R, farmsteads, sizes, fill, people) {
     marry(R, man, wife, 1 + ((rand() * 4) | 0));
   }
   let refused = -1;
-  people.forEach((p, k: number) => {
+  people.forEach((p: HandPawn, k: number) => {
     const f = farmsteads[p.farm];
     if (refused >= 0 || !f || fill[f.id] === 'ruin' || (f.household === null && p.age < 18)) {
       if (refused < 0) refused = k;
