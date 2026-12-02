@@ -622,6 +622,13 @@ export interface Quern {
   made: number;
   rock?: string;
 }
+/** A household's yield memory (@state household.yields, sim/yields): rations booked by source since the last close (tally), the years kept
+ * of each (ring, the latest last) and the game year of the last close (closed). */
+export interface HouseholdYields {
+  tally: Record<string, number>;
+  ring: Record<string, number[]>;
+  closed: number;
+}
 export interface Household {
   id: number;
   farmstead: number;
@@ -714,7 +721,7 @@ export interface Household {
   /** @state src/sim/stores.ts:232 */
   timber?: number;
   /** @state src/sim/yields.ts:27 */
-  yields?: any;
+  yields?: HouseholdYields;
   /** @state src/sim/grazing.ts:216 */
   pasture?: Pasture;
   /** @state src/sim/loans.ts:357 */
