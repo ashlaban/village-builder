@@ -139,7 +139,8 @@ function impossible(st: State, plan: ProjectPlan) {
     (st.claims.get(s.place) || []).find((x) => x.by.type === by.type && x.by.id === by.id);
   if (s.stake && (!c || c.why !== s.stake)) return 'its claim on the land is lost';
   for (const good in plan.reasons)
-    if (plan.reasons[good] === 'build' && plan.reserved[good] > (h[good] || 0) + 1e-9) return `its ${good} is gone`;
+    if (plan.reasons[good] === 'build' && plan.reserved[good] > Stores.heldOf(h, good) + 1e-9)
+      return `its ${good} is gone`;
   return null;
 }
 // How a plan dropped for `why` is told: [text, the event's place].

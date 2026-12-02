@@ -701,7 +701,9 @@ function hearBorders(st: State, h: number, present: number[]) {
         rule,
         judges: judges.filter(([, v]) => !k.villages.includes(v)).map(([id]) => id),
       };
-    Territory.hearCase(st, k, { win: claims[Decisions.ask(st, q)], rule }, h);
+    const won = Decisions.ask(st, q);
+    if (won === null) throw new Error('a border case was left undecided (its fallback names the oldest claim)');
+    Territory.hearCase(st, k, { win: claims[won], rule }, h);
   }
   return cases.length;
 }

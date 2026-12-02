@@ -49,7 +49,7 @@ export type Hooks = {
     options: number;
     support: number[];
     need: number[];
-  }): number;
+  }): number | null; // null: nothing decided (a tie with no one to break it)
   decide?(s: Settlement, dim: number, option: number): boolean;
   membersOf(s: Settlement): Pawn[];
   addValues?(p: Pawn, sum: Record<string, number>): boolean;
@@ -273,7 +273,7 @@ function meeting(env: CultureEnv, hooks: Hooks, s: Settlement) {
       need.push(j === x ? 0 : small * margin(s, x, j, cust));
     }
     const y = hooks.ask({ kind: 'custom', body: s.id, dim: d, current: x, options: n, support, need });
-    if (y === x) continue;
+    if (y === null || y === x) continue; // nothing decided, or the practice kept
     // the change itself: through the caller's decide (the simulation issues a command, VB-170), else written here
     if (hooks.decide ? hooks.decide(s, d, y) : (setPractice(s, d, y), true)) {
       changes.push({ dim: d, from: x, to: y, sy: S[o + y], sx: S[o + x] });
