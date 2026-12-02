@@ -207,7 +207,7 @@ function raised(st: State, j) {
   v.center = j.site;
   v.green = true;
   v.well = j.site;
-  wellDug(st, v.well, v); // a source on the map: the village's farms find their sources again (VB-1582)
+  wellDug(st, j.site, v); // a source on the map: the village's farms find their sources again (VB-1582)
   st.visualDirty = true;
   log(st, `The well sweep is raised on the new green of ${v.name}: the farms draw their water at one well.`, {
     kind: 'green',
