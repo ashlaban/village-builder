@@ -359,13 +359,13 @@ function setSleep(st: State, id: number, s: { from: number; until: number } | nu
   while (k < plan.ahead.length && plan.ahead[k].what.routine !== undefined) k++;
   plan.ahead.splice(k, 0, authored(st, { sleep: { from: s.from, until: s.until } }, {}));
 }
-// Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the member `hand` (its step's `who`,
-// VB-2090; null: whoever is free and fits best).
+// Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the members `hands` (its step's
+// `who`, VB-2090; none: whoever is free and fits best).
 type When = { from?: number; by?: number };
-function addTask(st: State, id: number, goal: PawnTask, at: number, when: When, hand: number | null = null) {
+function addTask(st: State, id: number, goal: PawnTask, at: number, when: When, hands: number[] = []) {
   const plan = own(st, id),
     s = authored(st, { goal }, when);
-  if (hand !== null) s.who = [hand];
+  if (hands.length) s.who = [...hands];
   put(plan.ahead, goalAt(plan, at), s);
 }
 // ---- planning by hand (VB-2090; design.md section 15, Planning by hand) ----
@@ -420,10 +420,10 @@ function keepTask(st: State, id: number, i: number, on: boolean) {
   if (on) s.kept = true;
   else delete s.kept;
 }
-// Task i given to member `hand` (its step's `who`), or to none (null: whoever the day allots). Kim, 2 Dec: assigned from the plan strip.
-function handTask(st: State, id: number, i: number, hand: number | null) {
+// Task i given to the members `hands` (its step's `who`), or to none (empty: whoever the day allots). Kim, 2 Dec: from the plan strip.
+function handTask(st: State, id: number, i: number, hands: number[]) {
   const plan = own(st, id);
-  plan.ahead[goalAt(plan, i)].who = hand === null ? [] : [hand];
+  plan.ahead[goalAt(plan, i)].who = [...hands];
 }
 // Task i is dated anew by `when` ({from, by}, either absent: undated that way).
 function dateTask(st: State, id: number, i: number, when: When) {

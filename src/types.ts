@@ -1054,7 +1054,7 @@ export interface Job {
   /** @state src/sim/lying.ts:13 */
   left?: any;
   /** @state src/sim/jobs.ts:56 */
-  hand?: any;
+  named?: number[];
   // an expansion job's (sim/expansion), not seen in the probe runs (VB-382 part 3)
   tr?: any;
   /** the mill's facility id, for a grinding job (sim/mill) */

@@ -34,19 +34,19 @@ function lanePopHTML(key) {
     if (head)
       h +=
         `<button type="button" class="u2-fact" data-hud="lhands" aria-expanded="${!!ui.lhands}" aria-label="Who does it" title="Who does it">` +
-        `${X.hand !== null ? face(X.hand) : ICON.people}</button>`;
+        `${X.hands.length === 1 ? face(X.hands[0]) : X.hands.length ? `${face(X.hands[0])}<small>+${X.hands.length - 1}</small>` : ICON.people}</button>`;
     h +=
       `<button type="button" class="u2-fact" data-hud="premove" data-i="${X.i}" aria-label="Remove" title="Remove">${actIcon('no')}</button>` +
       `<button type="button" class="u2-fact" data-pc="t:${X.i}" aria-label="More" title="More"><b>i</b></button></div>`;
     if (head && ui.lhands)
       h +=
         '<div class="u2-lhands" role="group" aria-label="Who does it">' +
-        `<button type="button" data-hud="lhand" data-i="${X.i}" aria-pressed="${X.hand === null}" title="Whoever is free">${ICON.people}</button>` +
+        `<button type="button" data-hud="lhand" data-i="${X.i}" aria-pressed="${!X.hands.length}" title="Whoever is free">${ICON.people}</button>` +
         bPawns()
           .filter((p) => p.ok || p.id === played())
           .map(
             (p) =>
-              `<button type="button" data-hud="lhand" data-i="${X.i}" data-hand="${p.id}" aria-pressed="${X.hand === p.id}" ` +
+              `<button type="button" data-hud="lhand" data-i="${X.i}" data-hand="${p.id}" aria-pressed="${X.hands.includes(p.id)}" ` +
               `title="${esc(st.pawns[p.id].given)}">${face(p.id)}</button>`,
           )
           .join('') +
@@ -80,8 +80,12 @@ Object.assign(UI_CLICKS, {
     ui.lhands = !ui.lhands;
   },
   lhand: (d) => {
-    const r = playerPlan('hand', { i: +d.i, hand: d.hand !== undefined ? +d.hand : null });
-    ui.lhands = null;
+    // a face ticks that member in or out (several work it together, Kim 2 Dec); the people icon gives it to none (whoever is free)
+    const X = Object.values(LANE_POPS).find((x) => x.i === +d.i),
+      now = X ? X.hands : [],
+      id = d.hand !== undefined ? +d.hand : null,
+      hands = id === null ? [] : now.includes(id) ? now.filter((m) => m !== id) : [...now, id],
+      r = playerPlan('hand', { i: +d.i, hand: hands.length ? hands : null });
     ui.aheadHTML = '';
     if (r !== true) sayResult(r, '');
   },
@@ -120,9 +124,22 @@ if (UI2) {
     const from = +b.dataset.i,
       mid = (r) => r.left + r.width / 2,
       x = mid(b.getBoundingClientRect()),
-      to = [...u2.ahead.querySelectorAll('.u2-lbar.mine')].filter(
-        (o) => o !== b && mid(o.getBoundingClientRect()) < x,
-      ).length;
+      // its place among the plan's tasks in its own lane: before the first it was dropped ahead of, else after the last
+      row = [...b.closest('.u2-lane').querySelectorAll('.u2-lbar.mine')]
+        .filter((o) => o !== b)
+        .map((o) => ({ i: +o.dataset.i, x: mid(o.getBoundingClientRect()) }))
+        .sort((p, q) => p.x - q.x),
+      k = row.filter((o) => o.x < x).length,
+      to =
+        k < row.length
+          ? row[k].i > from
+            ? row[k].i - 1
+            : row[k].i
+          : row.length
+            ? row[k - 1].i > from
+              ? row[k - 1].i
+              : row[k - 1].i + 1
+            : from;
     b.style.transform = '';
     b.classList.remove('drag');
     if (to !== from) {

@@ -9,8 +9,7 @@
 // setting unfolded: 'role' | 'who' | null).
 // The role decides what can be built (Kim, 1 Dec): the household's buildings (the farmstead, the yard) as its head; nothing yet as a pawn
 // alone; the village's green as the village's head (in a village of two or more households, Kim 2 Dec). Who: a pawn acting alone does
-// its own work; the head names one hand for it (sim/controller's `hand`, VB-2090), or, with several ticked, leaves it to the household's
-// day, whoever it allots.
+// its own work; the head names the hands for it, all ticked (sim/controller's `hand`, VB-2090), who work it together.
 function buildMode() {
   buildPick(null);
   ui.bmode = true;
@@ -173,10 +172,11 @@ function buildView(i, hh, f) {
     facts.push({ k: 'none', icon: actIcon('no'), n: '', cls: 'v2', label: 'Nothing to build here', why: '' });
   return { name: title, body: '', facts, acts };
 }
-// What the build mode's settings add to a plan's task: its place in the queue, and the one hand the head names (none: the household's).
+// What the build mode's settings add to a plan's task: its place in the queue, and the hands the head names: every pawn ticked, who work
+// it together (Kim, 2 Dec).
 function bAt() {
   const who = bWho(),
-    hand = bRole() === 'household' && who.length === 1 ? { hand: who[0] } : {};
+    hand = bRole() === 'household' ? { hand: who.length === 1 ? who[0] : who } : {};
   return { ...(ui.bq === 'front' ? { at: 0 } : {}), ...hand };
 }
 Object.assign(UI_CLICKS, {

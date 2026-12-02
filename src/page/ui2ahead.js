@@ -157,8 +157,8 @@ function laneHTML(A, P) {
     steps = laneSteps(),
     gaps = planGapsShown(),
     lying = laneLying(),
-    others = laneOthers().map((L) => laneOf(L.id, laneBars(L, S), L.name)); // the other lanes' bars: the strip shows for them alone too
-  if (!P.tasks.length && !gaps.length && !lying.length && !others.some((r) => /u2-lbar/.test(r))) return '';
+    others = laneOthers().map((L) => ({ ...L, bars: laneBars(L, S) })); // the other lanes' bars: the strip shows for them alone too
+  if (!P.tasks.length && !gaps.length && !lying.length && !others.some((L) => /u2-lbar/.test(L.bars))) return '';
   const D = Sim.DAY,
     now = S.x(st.t);
   let head = '';
@@ -186,8 +186,8 @@ function laneHTML(A, P) {
       ` aria-label="${esc(`${name}: deadline, ${d.what}, ${laneDate(d.t)}`)}" title="${esc(`${d.what}, ${laneDate(d.t)}`)}">${laneDeadIcon(d)}</button>`
     );
   };
-  let rows = '',
-    mine = ''; // the played pawn's lane: its tasks one after another in one row, as the pawn follows them
+  let rows = '';
+  const lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
   P.tasks.forEach((t, i) => {
     const e = taskEntry(A, t),
       s = steps[i],
@@ -200,7 +200,6 @@ function laneHTML(A, P) {
       risk = (s && s.state === 'at-risk') || late || near,
       name = `${i + 1}. ${kindName(t.kind)}`,
       pc = `t:${i}`,
-      sel = ui.pc === pc || ui.lpop === pc ? ' sel' : '',
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
@@ -209,7 +208,7 @@ function laneHTML(A, P) {
       icon: taskIcon(t),
       name: laneShort(t),
       i,
-      hand: s && s.who && s.who.length ? s.who[0] : null,
+      hands: s && s.who ? [...s.who] : [],
       hours: e && e.hours ? e.hours.mid : undefined,
       t0: e && Number.isFinite(e.starts) ? Math.max(st.t, e.starts) : undefined,
       t1: e ? e.ends : undefined,
@@ -222,21 +221,27 @@ function laneHTML(A, P) {
         c = hi === null ? b : Math.max(b, S.x(hi)),
         more = (hi === null ? e.ends : hi) >= S.end;
       r +=
-        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}${sel}" data-lp="${pc}" data-i="${i}" ` +
+        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / Math.max(0.01, c - a)) * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(e.starts)} to ${laneDate(e.ends)}${v ? `, ${v}` : ''}`)}" title="${esc(name)}">` +
         `${taskIcon(t)}${keep}</button>`;
       if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
     } else
       r +=
-        `<button type="button" class="u2-lbar mine unlaid${sel}" data-lp="${pc}" data-i="${i}" style="left:0;width:22px" ` +
+        `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
         `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
         (risk ? riskMark('24px') : '');
     if (d) r = dead(d, pc, v === 'late', name) + r;
-    mine += r;
+    // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane
+    for (const m of s && s.who && s.who.length ? s.who : [played()]) {
+      const key = m === played() ? pc : `${pc}@${m}`,
+        on = ui.pc === pc || ui.lpop === key ? ' sel' : '';
+      LANE_POPS[key] = LANE_POPS[pc];
+      lanes.set(m, (lanes.get(m) || '') + r.replaceAll('%LP%', key).replaceAll('%SEL%', on));
+    }
   });
-  rows += laneOf(played(), mine);
-  rows += others.join('');
+  rows += laneOf(played(), lanes.get(played()) || '');
+  rows += others.map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || ''), L.name)).join('');
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
       name = TILE_CHAINS[g.goal].name,

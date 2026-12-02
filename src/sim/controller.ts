@@ -293,15 +293,24 @@ function addWhy(st: State, c: OpCmd) {
   }
   return handWhy(st, id, g) || keyWhy(st, id, g, pp);
 }
-// Why pawn id may not name member g.hand for its task (VB-2090), or null: absent or null names none; a living member of its household,
-// and another than itself only by its head, whose plan is the household's.
+// The members g.hand names: none (absent or null), one (a pawn's id), or several (a list of ids; Kim, 2 Dec: a task given to several,
+// who work it together).
+const handsOf = (g: TaskArgs): number[] => (!given(g.hand) ? [] : Array.isArray(g.hand) ? g.hand : [g.hand]);
+// Why pawn id may not name the members g.hand names for its task (VB-2090), or null: absent or null names none; each a living member of
+// its household, none twice, and another than itself only by its head, whose plan is the household's.
 function handWhy(st: State, id: number, g: TaskArgs) {
-  if (!given(g.hand)) return null;
-  const p = Number.isInteger(g.hand) ? st.pawns[g.hand] : null,
+  const hs = handsOf(g),
     hid = st.pawns[id].household;
-  if (!p || p.died !== null || hid === null || p.household !== hid)
-    return `pawn ${g.hand} is no living member of the household`;
-  return g.hand === id || st.households[hid].holder === id ? null : "only the household's head names another hand";
+  if (given(g.hand) && !hs.length) return 'a task is given to one member or more';
+  if (new Set(hs).size !== hs.length) return 'a member is named twice';
+  for (const h of hs) {
+    const p = Number.isInteger(h) ? st.pawns[h] : null;
+    if (!p || p.died !== null || hid === null || p.household !== hid)
+      return `pawn ${h} is no living member of the household`;
+  }
+  return hs.every((h) => h === id) || (hid !== null && st.households[hid].holder === id)
+    ? null
+    : "only the household's head names another hand";
 }
 function keyWhy(st: State, id: number, g: TaskArgs, pp: PawnPlan) {
   const j = st.jobs.get(g.key);
@@ -325,7 +334,7 @@ function add(st: State, c: OpCmd) {
     if (!j) return; // its check found the job
     goal = { key: j.key, kind: j.kind, site: Number.isInteger(j.site) ? j.site : -1 };
   }
-  Steps.addTask(st, id, goal, at, dated(g), given(g.hand) ? g.hand : null);
+  Steps.addTask(st, id, goal, at, dated(g), handsOf(g));
   if (name) reviewNow(st, id); // a task by key names a job already posted
 }
 // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
@@ -377,13 +386,14 @@ const PLAN_OPS: Record<string, PlanOp> = {
       index(c.args.i, ownPlan(st, c.target).tasks.length) ? null : `the plan has no task ${c.args.i}`,
     run: (st: State, c) => Steps.keepTask(st, c.target, c.args.i, c.args.on !== false),
   },
-  // hand {i, hand}: task i given to member `hand` (null: to none, whoever the day allots); the household's head names another (VB-2090)
+  // hand {i, hand}: task i given to member `hand`, or to the members of a list (null: to none, whoever the day allots); the household's
+  // head names another (VB-2090)
   hand: {
     check: (st: State, c) =>
       index(c.args.i, ownPlan(st, c.target).tasks.length)
         ? handWhy(st, c.target, c.args)
         : `the plan has no task ${c.args.i}`,
-    run: (st: State, c) => Steps.handTask(st, c.target, c.args.i, given(c.args.hand) ? c.args.hand : null),
+    run: (st: State, c) => Steps.handTask(st, c.target, c.args.i, handsOf(c.args)),
   },
   date: {
     check: (st: State, c) => {
@@ -547,10 +557,10 @@ function goalCmd(st: State, id: number, tk: PawnTask) {
 }
 // What the pawn may do now for task i of its plan pp: before the day its step is dated from (`from`), nothing (it opens that day);
 // else taskCmd.
-// A task the plan names another member for (VB-2090) is that member's: the pawn passes it.
+// A task the plan names other members for (VB-2090) is theirs: the pawn passes it.
 const ownCmd = (st: State, id: number, pp: PawnPlan, i: number) => {
   const s = pp.steps[i];
-  if (s && s.who.length && s.who[0] !== id) return WAITS.refused(`it is ${fullName(st.pawns[s.who[0]])}'s to do`);
+  if (s && s.who.length && !s.who.includes(id)) return WAITS.refused(`it is ${fullName(st.pawns[s.who[0]])}'s to do`);
   return s && s.from !== undefined && s.from > today(st)
     ? WAITS.opens(s.from * DAY, 'the day it is planned for')
     : taskCmd(st, id, pp.tasks[i]);
