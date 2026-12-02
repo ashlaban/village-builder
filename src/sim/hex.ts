@@ -2,13 +2,14 @@
 import type { World } from '../types.ts';
 
 // ---- hex helpers ----
-function bfs(w: World, from, maxSteps: number, pass) {
+function bfs(w: World, from: number, maxSteps: number, pass: (j: number) => boolean) {
   const dist = new Map([[from, 0]]),
-    prev = new Map(),
+    prev = new Map<number, number>(),
     q = [from];
   for (let h = 0; h < q.length; h++) {
     const i = q[h],
       d = dist.get(i);
+    if (d === undefined) throw new Error(`bfs: tile ${i} was queued without a distance`);
     if (d >= maxSteps) continue;
     for (let k = 0; k < 6; k++) {
       const j = w.nb[i * 6 + k];
@@ -25,7 +26,7 @@ function bfs(w: World, from, maxSteps: number, pass) {
 let mark = new Int32Array(0),
   stamp = 0,
   depth = new Int32Array(0);
-function stepsTo(w: World, from: number, to: number, maxSteps: number, pass) {
+function stepsTo(w: World, from: number, to: number, maxSteps: number, pass: (j: number) => boolean) {
   if (from === to) return 0;
   if (mark.length < w.N) {
     mark = new Int32Array(w.N);
@@ -51,7 +52,7 @@ function stepsTo(w: World, from: number, to: number, maxSteps: number, pass) {
   }
   return -1;
 }
-const pathTo = (prev, from: number, to: number) => {
+const pathTo = (prev: Map<number, number>, from: number, to: number) => {
   const p = [to];
   while (p[0] !== from) {
     const q = prev.get(p[0]);
@@ -60,7 +61,7 @@ const pathTo = (prev, from: number, to: number) => {
   }
   return p;
 };
-const land = (w: World) => (j) => !w.water[j];
+const land = (w: World) => (j: number) => !w.water[j];
 function hexSteps(w: World, a: number, b: number) {
   const ax = a % w.COLS,
     ay = (a / w.COLS) | 0,
@@ -98,7 +99,7 @@ function landComponents(w: World) {
 // open tiles round it would no longer reach each other going round it (looked for within CUT_REACH steps, so a long way round counts
 // as none). shut(j): no route crosses j (off the map, water, a house); house(j): a house stands on j.
 const CUT_REACH = 10;
-function cutsOff(w: World, t: number, shut, house) {
+function cutsOff(w: World, t: number, shut: (j: number) => boolean, house: (j: number) => boolean) {
   const open = [];
   for (let k = 0; k < 6; k++) {
     const j = w.nb[t * 6 + k];
@@ -125,7 +126,7 @@ function cutsOff(w: World, t: number, shut, house) {
 // Would a house on tile t close the green at `center` in? The green keeps ways out on every side (Kim, VB-402): of the six tiles round
 // it at most GREEN_HOUSES bear a house, and never two side by side. True when t is one of the six and breaks that.
 const GREEN_HOUSES = 3;
-function rimFull(w: World, center, t: number, house) {
+function rimFull(w: World, center: number, t: number, house: (j: number) => boolean) {
   let at = -1,
     n = 0;
   for (let k = 0; k < 6; k++) {

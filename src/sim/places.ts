@@ -31,7 +31,7 @@ const fieldsOf = (st: State, hh: Household) => Math.max(1, farmOf(st, hh).fields
 // A household below its floor (its seed and HELP.floorDays of food) could not pay a wage (VB-637).
 const belowFloor = (st: State, hh: Household) => Stores.grainOf(hh) < floorOf(st, hh);
 // a before b, comparing arrays of numbers element by element
-const before = (a, b) => {
+const before = (a: number[], b: number[]) => {
   for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k];
   return false;
 };
@@ -45,13 +45,13 @@ const before = (a, b) => {
 // The adult weighs placeNo, the head that he is still short and not at enmity. A yes is the move, reason service (which sets the
 // servant's flag and servedSince, VB-634); a no is SOCIAL.memories.refusedPlace of the one who made it of the one who refused. Due
 // at the moving round, answered at the master's village's step, each adult's best first by its order (placeKey).
-const placeHome = (st: State, o) => {
+const placeHome = (st: State, o: Offer) => {
   const h = o.gives && st.households[o.gives.household];
   return h && !h.dissolved ? h : null;
 };
 // the adult of a place offer (one saved before VB-694 was the head's, to the adult)
-const servantOf = (o) => (Number.isInteger(o.servant) ? o.servant : o.to);
-function placeWhy(st: State, o, c) {
+const servantOf = (o: Offer): number => (o.servant !== undefined && Number.isInteger(o.servant) ? o.servant : o.to);
+function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'help'> | null }) {
   const hh = placeHome(st, o);
   if (!hh || hh.holder === null) return `there is no household ${o.gives && o.gives.household} with a head`;
   const id = o.from === hh.holder ? o.to : o.to === hh.holder ? o.from : null;
@@ -63,7 +63,7 @@ function placeWhy(st: State, o, c) {
   if (id === o.to && Number.isInteger(q.ask)) return `pawn ${id} holds an open offer about its future already`;
   const whose = moveWhy(st, q.id, hh.id, 'service');
   if (typeof whose === 'string') return whose;
-  const out = { servant: id, home: q.household };
+  const out: Pick<Offer, 'servant' | 'home' | 'anyHands' | 'help'> = { servant: id, home: q.household };
   if (c && c.args && c.args.anyHands === true) out.anyHands = true;
   if (c && c.args && c.args.help === true) out.help = true;
   return out;
@@ -102,7 +102,7 @@ VB.counter(
 );
 VB.counter('placeNoHunger', 'Place offers the adult refused, the master hungrier than its home (sim/places, VB-694)');
 VB.counter('placeSettled', 'Place offers said yes to: a move into service (sim/places, VB-694)');
-const placeWhat = (st: State, o) =>
+const placeWhat = (st: State, o: Offer) =>
   `a place in service at ${farmOf(st, st.households[o.gives.household]).name} for ${fullName(st.pawns[servantOf(o)])}`;
 Offers.basis('place', {
   books: 'nothing',
@@ -179,7 +179,7 @@ Offers.basis('place', {
 });
 // The adult's order of the place offers it holds (plan, 4.2, from its side): kin first, then its opinion of the head, then the
 // nearer, then the fewest hands a field; keyed by the adult first, so that each answers the best it holds first (sim/round answerDue).
-function placeKey(st: State, o) {
+function placeKey(st: State, o: Offer) {
   const id = servantOf(o),
     hh = placeHome(st, o),
     q = st.pawns[id];
@@ -216,7 +216,8 @@ function shortOf(st: State, hh: Household) {
 }
 // Whether q's home would be left short of hands without it: its holder alone, or under SERVICE.short hands a field; one alone in its
 // household has none to leave.
-function leavesShort(st: State, q) {
+function leavesShort(st: State, q: Pawn) {
+  if (q.household === null) throw new Error(`leavesShort: pawn ${q.id} has no household`);
   const from = st.households[q.household],
     left = handsLeft(st, q);
   if (left < 0) return true;
@@ -249,7 +250,12 @@ function placeReach(st: State, v: number) {
 // null; of the asking queue's part of each village: those who seek), holding no offer of its own, not one he is at enmity with nor one
 // whose parent lives with him: kin first, then by his opinion of them, then the nearer, then the home that keeps the most hands.
 // `not`: one who has just refused him; `pool`: the ids weighed instead of the queue's (a constructed state's). 'made', or why not.
-function headPlace(st: State, hh: Household, due: number, { not = null, pool = null } = {}) {
+function headPlace(
+  st: State,
+  hh: Household,
+  due: number,
+  { not = null, pool = null }: { not?: number | null; pool?: number[] | null } = {},
+) {
   if (!shortOf(st, hh)) return 'not short';
   if (heldPlace(st, hh)) return 'held';
   const head = hh.holder,
@@ -339,7 +345,8 @@ function makePlace(st: State, from: number, to: number, hhId: number, due: numbe
 // Each short household's head makes his place offer, due at `due`, in household order: what the heads' own days would offer through
 // a year, at once (sim/round movingRound, the world's debug verb; and the tests, `pool` the adults weighed). Due now, the unplayed
 // answer at once.
-function placeAll(st: State, due = st.t, pool = null) {
+function placeAll(st: State, due = st.t, pool: number[] | null = null) {
+  if (st.liveHouseholds === undefined) throw new Error('placeAll: st.liveHouseholds is not set');
   for (const hid of [...st.liveHouseholds]) {
     const hh = st.households[hid];
     if (!hh.dissolved) headPlace(st, hh, due, { pool });

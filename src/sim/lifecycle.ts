@@ -1,5 +1,5 @@
 // @sys sim/lifecycle [agency]: deaths (the day's death rolls, killPawn), retirement, and the daily life step (ages, a holder's birthday told as the
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Household, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAITS, DAY, YEAR } from './rules.ts';
@@ -32,6 +32,7 @@ import { stillAtDeath, dropJob } from './agents.ts';
 import { playerDied, clearMatchWish } from './player.ts';
 import { funeral } from './occasions.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
+import type { successorOf as SuccessorOf } from './heirranking.ts';
 import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.ts';
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
@@ -46,10 +47,10 @@ M_sim_eventkinds.eventKinds('sim/lifecycle', {
 
 // VB-1476: a dead pawn's grain stake is title, and passes at once (design.md, Title moves at once): to the household it lived in, where the
 // grain lies, else to its heir's household (the line's successor by its village's customs), else to the first village's store.
-function leaveStake(st: State, p: Pawn, hh, successorOf) {
+function leaveStake(st: State, p: Pawn, hh: Household | null, successorOf: typeof SuccessorOf) {
   const n = p.stake || 0;
   if (!(n > 0)) return;
-  let to = hh;
+  let to: Household | Village | null = hh;
   if (!to) {
     const q = successorOf(st, p.id),
       h = q === null ? null : st.pawns[q].household;
@@ -65,6 +66,17 @@ function killPawn(st: State, id: number, cause = 'killed') {
     touched = trackRoles(st, sp !== null ? [sp] : [], () => killNow(st, id, cause));
   if (touched) refreshRoles(st, touched);
   refreshStanding(st);
+}
+// A ward's dead guardian id is replaced by the next one in the house, or none (VB-1983)
+function replaceGuardian(st: State, id: number) {
+  if (!st.liveHouseholds)
+    throw new Error(`replaceGuardian: no live households index for pawn ${id} (built at seed and load)`);
+  for (const hid of st.liveHouseholds) {
+    const g = st.households[hid];
+    if (g.guardian !== id) continue;
+    if (g.ward != null && st.pawns[g.ward]?.alive && st.pawns[g.ward].age < 18) setGuardian(st, g, g.ward);
+    else g.guardian = null;
+  }
 }
 function killNow(st: State, id: number, cause: string) {
   const p = st.pawns[id];
@@ -121,13 +133,7 @@ function killNow(st: State, id: number, cause: string) {
   }
   inheritedHeld(st);
   if (st.demand.includes(id)) st.demand = st.demand.filter((q) => q !== id); // the living who want out only (VB-1983)
-  for (const hid of st.liveHouseholds) {
-    // a ward's dead guardian is replaced by the next one in the house, or none (VB-1983)
-    const g = st.households[hid];
-    if (g.guardian !== id) continue;
-    if (g.ward != null && st.pawns[g.ward]?.alive && st.pawns[g.ward].age < 18) setGuardian(st, g, g.ward);
-    else g.guardian = null;
-  }
+  replaceGuardian(st, id);
   endGoodwill(st, id); // after succession, which passes a holder's share on
   if (u) st.rigDirty.add(u.a === id ? u.b : u.a); // the widowed's rig (VB-442); a farm left empty or inherited asks for its own redraw (sim/heirs)
 }
@@ -147,9 +153,10 @@ function retireHolder(st: State, hhId: number) {
 
 VB.counter('walkDaily', 'Pawn records walked by dailyLife and Attitudes.dailyStep');
 function dailyLife(st: State) {
+  if (!st.living) throw new Error('dailyLife: no living index (built at seed and load)');
   VB.count.walkDaily += st.living.length;
-  let holders = null,
-    grown = null;
+  let holders: number[] | null = null,
+    grown: number[] | null = null;
   for (const id of st.living) {
     const p = st.pawns[id];
     p.age = age(st, p);
@@ -167,6 +174,7 @@ function dailyLife(st: State) {
 }
 // The day's death rolls, after the season's fading of relations (sim/clock, CALENDAR: dailyDeaths, while st.naturalDeaths).
 function dailyDeaths(st: State) {
+  if (!st.living) throw new Error('dailyDeaths: no living index (built at seed and load)');
   VB.count.walkDaily += st.living.length;
   // Death splices the live index; visit the original ids once, in the original order.
   for (const id of st.living.slice()) {
@@ -196,7 +204,11 @@ register('retire', {
         ? 'the farm has no heir'
         : null;
   },
-  run: (st: State, c) => retireHolder(st, holdingOf(st, c.actor).id),
+  run: (st: State, c) => {
+    const hh = holdingOf(st, c.actor);
+    if (!hh) throw new Error(`pawn ${c.actor} holds no farm`);
+    return retireHolder(st, hh.id);
+  },
 });
 const X_PAGE = ['killPawn', 'retireHolder'];
 export { X_PAGE as PAGE, killPawn, retireHolder, dailyLife, dailyDeaths };
