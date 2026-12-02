@@ -68,7 +68,6 @@
   "src/sim/larder.ts": 1,
   "src/sim/leanings.ts": 2,
   "src/sim/leather.ts": 3,
-  "src/sim/legs.ts": 16,
   "src/sim/lifecycle.ts": 12,
   "src/sim/loans.ts": 1,
   "src/sim/makings.ts": 3,
