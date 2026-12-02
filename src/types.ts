@@ -1844,7 +1844,7 @@ export interface VerbArgs {
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
-  pastime: { until?: any; with?: any };
+  pastime: { until?: number; with?: number };
   placeFarmstead: Record<string, any>;
   plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
   plotToVillage: { plan?: any; why?: any };
@@ -1932,8 +1932,8 @@ export type ActorOf<V extends Verb> = V extends SettlementVerb
   : V extends HouseholdVerb
     ? number | { household: number }
     : number;
-/** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, ...): their handlers must not assume args. */
-export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull';
+/** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
+export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
 // may come without.
 export type Command = {
