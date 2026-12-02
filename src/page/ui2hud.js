@@ -284,6 +284,7 @@ function panelTab(tab) {
 }
 function openTab(tab) {
   if (panelTab(tab)) return;
+  if (tab === 'build') return buildMode(); // Build is a mode of the map, with no sheet (Kim, 1 Dec; page/ui2bmode)
   const open = ui.tab === tab ? null : tab;
   if (tab === 'build') buildPick(null); // the menu again: what was being placed is let go
   ui.tab = open;
@@ -341,7 +342,7 @@ const UI_CLICKS = {
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
   premove: (d) => {
     sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
-    ui.pc = null;
+    ui.pc = ui.lpop = null;
   },
   pmove: (d) => {
     // the knock-on first (page/ui2ahead): a move that makes another task tight or late waits for the player's word

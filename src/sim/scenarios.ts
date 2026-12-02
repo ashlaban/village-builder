@@ -52,6 +52,7 @@ import { birthright } from './farmclaims.ts';
 import * as M_sim_building from './building.ts';
 import { seedBarns, noBarn } from './building.ts';
 import { seedByres, noByre } from './byrehouse.ts';
+import { seedWells } from './wells.ts';
 import { makeCamp } from './camp.ts';
 import * as M_sim_carts from './carts.ts';
 import { makeProject } from './projectplans.ts';
@@ -154,7 +155,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
   let gen, village, second;
   if (solo) {
     gen = settlementGenerator(w, rand, true);
-    village = gen.addVillage(center, 1);
+    village = gen.addVillage(center, 1, site >= 0 ? site : -1); // a landing chosen: the house on that very tile (Kim, 1 Dec)
     second = null;
   } else ({ gen, village, second } = twoVillages(w, rand, comp, center, minLand));
   const { used, farmsteads, villages } = gen.finish();
@@ -904,6 +905,7 @@ function seedBuilt(st: State) {
   seedStorehouses(st);
   seedBarns(st);
   seedFences(st);
+  seedWells(st);
 }
 
 // The scenarios' crops (VB-353; design.md, Crops and rotations, The scenarios' crops): each village is given the rotation its preset names,

@@ -286,6 +286,9 @@ type Part = {
 // not posted), e (the pawn's estimate: of the job posted, else of the step's hours; a carrying's by its loads), rough (not posted), from
 // (the hour it may begin: a step not posted at its window's opening, or when its crop is expected ripe, its hay dry)}; with its
 // goal kind's deadline (`frost`: the autumn day of the frost the head expects).
+// The hands a task given to the members `named` is reckoned with for a job of kind k: they, as many as work one job of the kind at once
+// (KINDS' hands); Kim, 2 Dec: the estimate shortened by the hands given it.
+const handsOn = (named: number[], k: string) => named.slice(0, Math.max(1, (KINDS[k] && KINDS[k].hands) || 1));
 function goalParts(
   st: State,
   id: number,
@@ -293,6 +296,7 @@ function goalParts(
   tk: Pick<PawnTask, 'kind' | 'site'>,
   frost: number | null,
   who: number | null = id,
+  named: number[] = [],
 ) {
   const s = goalSteps(st, hid, tk.kind, tk.site, tk);
   if (!s) return { parts: [], deadline: null };
@@ -314,7 +318,7 @@ function goalParts(
       st,
       who,
       x.job || (on ? { ...step(x.kind, x.hours, hid), ...on } : step(x.kind, x.hours, hid)),
-      x.job ? handsFor(st, x.job, id) : [id],
+      named.length ? handsOn(named, x.kind) : x.job ? handsFor(st, x.job, id) : [id],
     );
     return {
       kind: x.kind,
@@ -325,6 +329,54 @@ function goalParts(
     };
   });
   return { parts, deadline: GOALS[tk.kind].deadline(st, hid, s.where, frost) };
+}
+// A task by key of pawn id's plan as the layout takes it: its one part (its job's, by the estimate of `who`, with the hands it is given),
+// the hours of it left, and its entry not yet laid.
+function keyTask(st: State, id: number, who: number | null, tk: PawnTask, nm: number[], barred: boolean, c: Cal) {
+  const j = tk.key === undefined ? undefined : st.jobs.get(tk.key),
+    e = j ? estimate(st, who, j, nm.length ? handsOn(nm, j.kind) : handsFor(st, j, id)) : null,
+    entry: PlanEntry = {
+      key: tk.key,
+      kind: tk.kind,
+      site: tk.site,
+      stands: !!j,
+      hours: e ? { lo: e.lo, mid: e.mid, hi: e.hi } : null,
+      starts: null,
+      ends: null,
+      deadline: j ? deadlineOf(st, j, c) : null,
+      verdict: null,
+      then: null,
+    };
+  const parts: Part[] = e ? [{ kind: tk.kind, key: tk.key, e, rough: false, from: barred ? Infinity : -Infinity }] : [];
+  return { parts, mid: e ? e.mid : 0, entry };
+}
+// Whom pawn id's plan pp gives task i to (its step's who, empty for none), and whether to others only: a task given to members is
+// reckoned with their hands; one given to others only is theirs, laid beside the pawn's own days, not in them (Kim, 2 Dec: a lane each):
+// refused to the pawn (sim/controller ownCmd), yet not barred from the layout as a task its verb refuses is (VB-1651).
+function givenTo(pp: ReturnType<typeof planOf>, id: number) {
+  const named = (i: number) => (pp && pp.steps[i] ? pp.steps[i].who : []);
+  return { named, away: (i: number) => named(i).length > 0 && !named(i).includes(id) };
+}
+// The tasks given to others only (layout's `away`): laid end to end for each from now, by the order of the plan, the first named
+// member's turn; their starts and ends written on the plan's entries.
+function layAway(
+  st: State,
+  entries: PlanEntry[],
+  parts: Part[][],
+  named: (i: number) => number[],
+  away: (i: number) => boolean,
+  barred: boolean[],
+  sl: Sleep,
+) {
+  const turn = new Map<number, number>();
+  for (let i = 0; i < entries.length; i++) {
+    if (!away(i) || barred[i] || entries[i].hours === null || !parts[i].length) continue;
+    let u = Math.max(turn.get(named(i)[0]) ?? st.t, parts[i][0].from);
+    entries[i].starts = u;
+    for (const P of parts[i]) u = past(Math.max(u, P.from), P.e.mid, sl);
+    entries[i].ends = u;
+    for (const m of named(i)) turn.set(m, u);
+  }
 }
 // The plan laid from now: {days (NDAYS lists of segments {from, to, what, kind, key, site}; a task at a tile's by the kind and key of
 // its step), plan (each task's entry where the layout puts it; a task at a tile's with its steps left, as `then` lays a project's), owed (the
@@ -345,7 +397,8 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     end = (d0 + NDAYS) * DAY,
     far = end + BEYOND * DAY,
     sl = followed ? pp.sleep : null,
-    barred = followed ? waitsOf(st, id).tasks.map((w) => !!w && w.why === 'refused') : [], // VB-1651: a task its verb refuses is not laid
+    { named, away } = givenTo(pp, id),
+    barred = followed ? waitsOf(st, id).tasks.map((w, i) => !!w && w.why === 'refused' && !away(i)) : [], // VB-1651; others' laid apart
     c = cal(st.t),
     hourOf = (t: number) => t - Math.floor(t / DAY) * DAY;
   const days = Array.from({ length: NDAYS }, (): Segment[] => []);
@@ -416,8 +469,9 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     frost = pp && pp.tasks.some((tk) => tk.kind === 'harvest' || tk.kind === 'farmstead') ? frostExpected(st) : null;
   if (pp)
     for (const tk of pp.tasks) {
+      const nm = named(plan.length);
       if (goalOf(tk)) {
-        const { parts: ps, deadline } = goalParts(st, id, hid, tk, frost, who),
+        const { parts: ps, deadline } = goalParts(st, id, hid, tk, frost, who, nm),
           sum = (k: keyof Range) => ps.reduce((n, x) => n + x.e[k], 0);
         parts.push(barred[parts.length] ? ps.map((x) => ({ ...x, from: Infinity })) : ps);
         part.push(0);
@@ -445,26 +499,12 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
         });
         continue;
       }
-      const j = tk.key === undefined ? undefined : st.jobs.get(tk.key),
-        e = j ? estimate(st, who, j, handsFor(st, j, id)) : null;
-      parts.push(
-        e ? [{ kind: tk.kind, key: tk.key, e, rough: false, from: barred[parts.length] ? Infinity : -Infinity }] : [],
-      );
+      const K = keyTask(st, id, who, tk, nm, barred[parts.length], c);
+      parts.push(K.parts);
       part.push(0);
-      pleft.push(e ? e.mid : 0);
-      left.push(e ? e.mid : 0);
-      plan.push({
-        key: tk.key,
-        kind: tk.kind,
-        site: tk.site,
-        stands: !!j,
-        hours: e ? { lo: e.lo, mid: e.mid, hi: e.hi } : null,
-        starts: null,
-        ends: null,
-        deadline: j ? deadlineOf(st, j, c) : null,
-        verdict: null,
-        then: null,
-      });
+      pleft.push(K.mid);
+      left.push(K.mid);
+      plan.push(K.entry);
     }
   // when routine kind k may be taken on day d: today, posted now or at its window's opening later today; after, as said above
   const posted = new Set(pp ? pp.routine.filter((k) => postedJob(st, hid, k)) : []);
@@ -483,7 +523,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       day = d;
       done = new Set();
     }
-    if (t >= end - 1e-9 && !left.some((l) => l > 1e-9)) break;
+    if (t >= end - 1e-9 && !left.some((l, n) => l > 1e-9 && !away(n))) break;
     if (sl && asleepAt(sl, h)) {
       const u = nextAt(t, sl.until);
       put(t, u, 'sleep', null, null, home);
@@ -505,7 +545,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     }
     // the first task with work left whose part may begin now (a plant task's hoeing waits for its sowing window, a hay task's mowing
     // for the haymaking, a harvest task's reaping for the crop to ripen)
-    const i = left.findIndex((l, n) => l > 1e-9 && parts[n][part[n]].from <= t + 1e-9);
+    const i = left.findIndex((l, n) => l > 1e-9 && !away(n) && parts[n][part[n]].from <= t + 1e-9);
     if (i >= 0) {
       const tk = pp.tasks[i],
         P = parts[i][part[i]],
@@ -530,12 +570,13 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     let to = Math.min(bed, (d + 1) * DAY);
     for (const r of pp.routine) if (!done.has(r) && opens(r, d) > t) to = Math.min(to, opens(r, d));
     left.forEach((l, n) => {
-      if (l > 1e-9) to = Math.min(to, parts[n][part[n]].from);
+      if (l > 1e-9 && !away(n)) to = Math.min(to, parts[n][part[n]].from);
     });
     put(t, to, 'free', null, null, -1);
     t = to;
   }
   if (t < end) put(t, end, 'free', null, null, -1);
+  if (followed && pp) layAway(st, plan, parts, named, away, barred, sl);
   // the tasks' ends and verdicts; one not ended within the days searched is reckoned on past them, the routine aside
   for (let i = 0; pp && i < plan.length; i++) {
     const e = plan[i];

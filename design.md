@@ -924,6 +924,15 @@ A meadow is not raked in spring (no *fagning*; Kim, 30 Nov).
 
 After mowing, herds may graze the regrowth (*efterbete*). A meadow left unmown and ungrazed falls under the forest-spread rule.
 
+#### Grass and hay (Decided, Kim, 2 Dec)
+
+- **Grass is a stock on each tile,** counted in cow-days (a cow's day of fodder). It grows through spring and summer, the herds eat it down, and a herd moves on when its pasture no longer holds a day's grass. Milk follows the grass the herds ate.
+- **Hay is the standing grass, mown.** About a third grows back after mowing, for the herds to graze.
+- **More grass** grows on wet ground (by a river or open water) and on cleared land: clearing a meadow raises its hay.
+- **Where:** hay can be made on any meadow or heath (heath gives less). A household mows its own hay tiles, unclaimed land and its village's outland, first come first served.
+- **A hay tile is closed to grazing** from spring until it is mown.
+- **When to mow** (Proposed): haymaking opens once most of the year's grass has grown, on summer day 4.
+
 #### Grazing at low cost (Agreed, see Animals)
 
 - **Herds, not individuals:** animals live as herds with a species, a count and a home range.

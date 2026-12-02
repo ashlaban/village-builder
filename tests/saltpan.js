@@ -3,7 +3,8 @@
 // wood a tree of the spring's tile or a neighbour's, the salt carried home into the household's store through the ledger (reason
 // 'saltboil'); a household with animals keeps a boiling's worth by default (its head's target); the spring does not run out. The salting
 // (sim/byre) takes HERD.saltPerRation a ration of meat; the meat it has no salt for is smoked and keeps HERD.smokeDays, not a year.
-// Populous at seed 8 on the small island of tests/lib/probe.js, a spring laid by hand beside a household's house.
+// Populous at seed 9 (8 before the grass of sim/grazing shifted the draws: the household by the spring had no herd) on the small island of
+// tests/lib/probe.js, a spring laid by hand beside a household's house.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -26,7 +27,7 @@ const check = (ok, m) => {
 };
 const { SALT } = S,
   { DEPOSIT, ENDLESS } = VB['world/geology'],
-  SEED = 8;
+  SEED = 9;
 
 // --- the kind, the good and the food
 const K = KINDS.boilsalt;

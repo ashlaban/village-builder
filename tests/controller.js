@@ -193,6 +193,40 @@ const unctl = (st) => {
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: mine, hand: head }), true);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: stub, hand: wife }), true);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: free }), true);
+  {
+    // the op hand (Kim, 2 Dec, from the plan strip): a task given anew, or to none; on a copy, the run below unchanged
+    const c = structuredClone(st),
+      who = (i) => VB['sim/steps'].pawnPlan(c, head).steps[i].who;
+    assert.match(String(Sim.plan(c, head, 'hand', { i: 9, hand: wife })), /no task 9/);
+    assert.match(String(Sim.plan(c, wife, 'hand', { i: 0, hand: head })), /no task 0|only the household's head/);
+    assert.strictEqual(Sim.plan(c, head, 'hand', { i: 2, hand: wife }), true);
+    assert.deepStrictEqual(who(2), [wife], 'given to the wife');
+    assert.strictEqual(Sim.plan(c, head, 'hand', { i: 1, hand: null }), true);
+    assert.deepStrictEqual(who(1), [], 'given to none');
+    // given to several (Kim, 2 Dec): they work it together, and its estimate is shortened by their hands
+    const hours = () => Sim.agenda(c, head).plan[1].hours.mid,
+      alone = (Sim.plan(c, head, 'hand', { i: 1, hand: head }), hours());
+    assert.match(String(Sim.plan(c, head, 'hand', { i: 1, hand: [wife, wife] })), /named twice/);
+    assert.strictEqual(Sim.plan(c, head, 'hand', { i: 1, hand: [head, wife] }), true);
+    assert.deepStrictEqual(who(1), [head, wife], 'given to two');
+    assert.ok(hours() < alone * 0.8, `two hands shorten it: ${hours().toFixed(1)} h against ${alone.toFixed(1)} alone`);
+    // given to the wife alone, it is laid apart from the head's own days, from now
+    Sim.plan(c, head, 'hand', { i: 1, hand: wife });
+    assert.ok(Sim.agenda(c, head).plan[1].starts <= c.t + 1e-9, "the wife's task begins now, beside the head's");
+  }
+  {
+    // the ploughing given to the wife and another grown member: both take it, nobody else does
+    const c = structuredClone(st),
+      two = [wife, hh.members.find((id) => id !== head && id !== wife && c.pawns[id].age >= 14)];
+    assert.ok(two[1] !== undefined, 'another grown member');
+    assert.strictEqual(Sim.plan(c, head, 'hand', { i: 1, hand: two }), true);
+    const took = new Set();
+    for (let n = 0; n < 60; n++) {
+      Sim.advance(c, 0.1);
+      for (const id of hh.members) if (c.agents[id] && c.agents[id].job && c.agents[id].job.site === stub) took.add(id);
+    }
+    assert.deepStrictEqual([...took].sort(), [...two].sort(), `the two take the ploughing: ${[...took]}`);
+  }
   const who = new Map(),
     at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
   let firstWife = null,
@@ -223,7 +257,7 @@ const unctl = (st) => {
       }
     }
   }
-  assert.strictEqual(at(stub) && at(stub).hand, wife, "the ploughing is posted as the wife's");
+  assert.strictEqual(at(stub) && at(stub).named && at(stub).named[0], wife, "the ploughing is posted as the wife's");
   assert.deepStrictEqual([...(who.get(stub) || [])], [wife], 'she takes it and nobody else does');
   assert.ok(firstWife !== null && firstWife <= 2, `at her next free hour (${firstWife} h)`);
   assert.deepStrictEqual([...(who.get(mine) || [])], [head], "the head's own sowing is its own");
@@ -255,7 +289,7 @@ const unctl = (st) => {
   Sim.advance(st2, 1);
   VB['sim/lifecycle'].killPawn(st2, wife2);
   Sim.advance(st2, 72);
-  for (const j of st2.jobs.values()) assert.notStrictEqual(j.hand, wife2, `job ${j.key} names the dead wife`);
+  for (const j of st2.jobs.values()) assert.ok(!(j.named || []).includes(wife2), `job ${j.key} names the dead wife`);
   sound(st2, 'its named hand dead');
 }
 console.log(

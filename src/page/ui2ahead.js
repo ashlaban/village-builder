@@ -4,7 +4,16 @@
 // planned) and the pawn's plan steps (sim/steps pawnPlan: state 'at-risk', risk.short). All read-only views. The next LANE.full game days
 // at full width, the rest of the game season compressed; a task's bar from its start to its end at the middle of its range, striped on to
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
-const LANE = { full: 6, rest: 0.45 }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
+// Kim (2 Dec): a lane a person, by the role acted in (page/
+// ui2bmode bRole): a pawn its own lane; the household's head a lane for each member; the alderman a lane for each household of the village
+const LANE = { full: 6, rest: 0.45 };
+// The span the strip shows, chosen by a small button in its corner (Kim, 2 Dec): a game day, a game week (4 game days), or the rest of
+// the game season (the default). Page state only: ui.laneSpan.
+const LANE_SPANS = [
+  { k: 'day', days: 1, label: '1d', say: 'Showing a day' },
+  { k: 'week', days: 4, label: '1w', say: 'Showing a week' },
+  { k: 'season', days: 0, label: '1s', say: 'Showing the season' },
+]; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
@@ -52,11 +61,13 @@ function laneScale() {
   const D = Sim.DAY,
     day0 = Math.floor(st.t / D),
     left = Sim.SEASON_DAYS - Sim.cal(st.t).sday, // today and the days after it in this game season
-    n = Math.max(LANE.full, left),
-    rest = n - LANE.full,
-    k = rest ? Math.min(1, (LANE.rest * LANE.full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
-    total = LANE.full + rest * k,
-    w = Array.from({ length: n }, (_, i) => ((i < LANE.full ? 1 : k) / total) * 100),
+    span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2],
+    n = span.days || Math.max(LANE.full, left),
+    full = Math.min(n, LANE.full),
+    rest = n - full,
+    k = rest ? Math.min(1, (LANE.rest * full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
+    total = full + rest * k,
+    w = Array.from({ length: n }, (_, i) => ((i < full ? 1 : k) / total) * 100),
     at = w.reduce((a, x, i) => (a.push(a[i] + x), a), [0]);
   const x = (t) => {
     const d = Math.floor(t / D) - day0;
@@ -69,13 +80,85 @@ function laneScale() {
   return { n, day0, w, at, x, end: (day0 + n) * D };
 }
 const lanePct = (v) => `${v.toFixed(2)}%`;
-// The lane's HTML: the days' heads, a row a task, a row a window with nothing planned.
+// The lane's ticks: major at each day's turn (on a day's span, every three working hours, named by the hour); minor at each working
+// hour on a day's span, every three on a week's, at noon of each full-width day on the season's. {major [{x, far}], minor [x], hours}
+function laneTicks(S) {
+  const [h0, h1] = Sim.WORK,
+    at = (d, h) => S.at[d] + (S.w[d] * (h - h0)) / (h1 - h0),
+    major = S.at.slice(1, -1).map((x, i) => ({ x, far: i + 1 >= LANE.full })),
+    minor = [],
+    hours = [];
+  for (let d = 0; d < S.n; d++)
+    for (let h = h0 + 1; h < h1; h++) {
+      const x = at(d, h);
+      if (S.n === 1 && h % 3 === 0) (major.push({ x, far: false }), hours.push({ x, h }));
+      else if (S.n === 1 || (S.n <= 4 && h % 3 === 0) || (d < LANE.full && h === (h0 + h1) / 2)) minor.push(x);
+    }
+  return { major, minor, hours };
+}
+// A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
+const laneOf = (id, bars, name = '') =>
+  `<div class="u2-lrow u2-lane"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
+// The other lanes the role shows: the household's head, its other members; the alderman, the head of each other household of the
+// village. [{id, name, hid}]
+function laneOthers() {
+  const role = typeof bRole === 'function' ? bRole() : 'pawn',
+    { id, hh, f } = playedHouse(),
+    alive = (m) => st.pawns[m] && st.pawns[m].died === null;
+  if (role === 'household' && hh)
+    return hh.members.filter((m) => m !== id && alive(m)).map((m) => ({ id: m, name: '', hid: hh.id }));
+  if (role === 'village' && f) {
+    const v = st.villages[f.village];
+    return v.farmsteads
+      .map((fid) => st.farmsteads[fid])
+      .filter((g) => g.household !== null && g.household !== hh.id)
+      .map((g) => ({ id: st.households[g.household].holder, name: g.name, hid: g.household }))
+      .filter((L) => L.id !== null && alive(L.id));
+  }
+  return [];
+}
+// Another person's bars: what its household's day gives it, laid end to end from now (Sim.strip's today, VB-477's timetable, as the
+// played pawn reckons it), its working hours carried past the nights; else its own agenda (a pawn that plans for itself).
+function laneBars(L, S) {
+  const T = Sim.strip(st, { kind: 'household', id: L.hid }, 'today', played()),
+    row = T && T.rows.find((r) => r.id === L.id),
+    sleep = (planNow() || {}).sleep || null,
+    at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
+    n = { i: 0 },
+    bar = (kind, t0, t1) => {
+      const a = S.x(Math.max(st.t, t0)),
+        b = Math.max(a + 0.5, S.x(t1)),
+        key = `o:${L.id}:${n.i++}`,
+        on = ui.lpop === key;
+      LANE_POPS[key] = { icon: actIcon(KIND_ICON[kind] || 'hoe'), name: kindName(kind), t0: Math.max(st.t, t0), t1 };
+      return (
+        `<button type="button" class="u2-lbar other${on ? ' sel' : ''}" data-lp="${key}" ` +
+        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${on}" ` +
+        `aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
+        `${actIcon(KIND_ICON[kind] || 'hoe')}</button>`
+      );
+    };
+  if (row && row.list && row.list.entries.length)
+    return row.list.entries
+      .filter((e) => !e.side && e.end.mid > e.start.mid)
+      .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
+      .join('');
+  const A = Sim.agenda(st, L.id, played());
+  return A
+    ? [...(A.queue || []), ...(A.plan || [])]
+        .filter((e) => e.kind && Number.isFinite(e.starts) && Number.isFinite(e.ends) && e.ends > st.t)
+        .map((e) => bar(e.kind, e.starts, e.ends))
+        .join('')
+    : '';
+}
+// The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
   const S = laneScale(),
     steps = laneSteps(),
     gaps = planGapsShown(),
-    lying = laneLying();
-  if (!P.tasks.length && !gaps.length && !lying.length) return '';
+    lying = laneLying(),
+    others = laneOthers().map((L) => ({ ...L, bars: laneBars(L, S) })); // the other lanes' bars: the strip shows for them alone too
+  if (!P.tasks.length && !gaps.length && !lying.length && !others.some((L) => /u2-lbar/.test(L.bars))) return '';
   const D = Sim.DAY,
     now = S.x(st.t);
   let head = '';
@@ -87,11 +170,13 @@ function laneHTML(A, P) {
       `<span class="${i >= LANE.full ? 'far' : ''}${c.sday === 0 && i ? ' turn' : ''}" style="left:${lanePct(S.at[i])};width:${lanePct(S.w[i])}"` +
       ` title="${esc(laneDate((S.day0 + i) * D))}">${S.w[i] >= 5 || first ? esc(word) : ''}</span>`;
   }
-  // the columns behind the rows: the full days and the compressed rest
-  const grid = S.at
-    .slice(1, -1)
-    .map((v, i) => `<i class="${i + 1 >= LANE.full ? 'far' : ''}" style="left:${lanePct(v)}"></i>`)
-    .join('');
+  // the columns behind the rows: the full days and the compressed rest; the ticks under the heads (Kim, 2 Dec: a tick on the day span
+  // too, and minor ticks on all three)
+  const T = laneTicks(S),
+    grid = T.major.map((m) => `<i class="${m.far ? 'far' : ''}" style="left:${lanePct(m.x)}"></i>`).join('');
+  head += T.major.map((m) => `<b class="u2-ltick${m.far ? ' far' : ''}" style="left:${lanePct(m.x)}"></b>`).join('');
+  head += T.minor.map((x) => `<b class="u2-ltick minor" style="left:${lanePct(x)}"></b>`).join('');
+  head += T.hours.map((m) => `<em class="u2-lhour" style="left:${lanePct(m.x)}">${m.h}</em>`).join('');
   // a deadline's mark: an icon on a line at its hour, past the lane's end at the end with an arrow
   const dead = (d, pc, late, name) => {
     const out = d.t >= S.end,
@@ -102,6 +187,7 @@ function laneHTML(A, P) {
     );
   };
   let rows = '';
+  const lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
   P.tasks.forEach((t, i) => {
     const e = taskEntry(A, t),
       s = steps[i],
@@ -114,11 +200,19 @@ function laneHTML(A, P) {
       risk = (s && s.state === 'at-risk') || late || near,
       name = `${i + 1}. ${kindName(t.kind)}`,
       pc = `t:${i}`,
-      sel = ui.pc === pc ? ' sel' : '',
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
         `aria-label="${esc(`${name}: ${late ? 'too late' : 'at risk'}`)}" title="${late ? 'Too late' : 'At risk'}">!</button>`;
+    LANE_POPS[pc] = {
+      icon: taskIcon(t),
+      name: laneShort(t),
+      i,
+      hands: s && s.who ? [...s.who] : [],
+      hours: e && e.hours ? e.hours.mid : undefined,
+      t0: e && Number.isFinite(e.starts) ? Math.max(st.t, e.starts) : undefined,
+      t1: e ? e.ends : undefined,
+    };
     let r = '';
     if (e && Number.isFinite(e.ends) && Number.isFinite(e.starts)) {
       const a = S.x(Math.max(st.t, e.starts)),
@@ -127,19 +221,27 @@ function laneHTML(A, P) {
         c = hi === null ? b : Math.max(b, S.x(hi)),
         more = (hi === null ? e.ends : hi) >= S.end;
       r +=
-        `<button type="button" class="u2-lbar v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}${sel}" data-pc="${pc}" ` +
+        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / Math.max(0.01, c - a)) * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(e.starts)} to ${laneDate(e.ends)}${v ? `, ${v}` : ''}`)}" title="${esc(name)}">` +
         `${taskIcon(t)}${keep}</button>`;
       if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
     } else
       r +=
-        `<button type="button" class="u2-lbar unlaid${sel}" data-pc="${pc}" style="left:0;width:22px" ` +
+        `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
         `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
         (risk ? riskMark('24px') : '');
     if (d) r = dead(d, pc, v === 'late', name) + r;
-    rows += `<div class="u2-lrow">${r}</div>`;
+    // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane
+    for (const m of s && s.who && s.who.length ? s.who : [played()]) {
+      const key = m === played() ? pc : `${pc}@${m}`,
+        on = ui.pc === pc || ui.lpop === key ? ' sel' : '';
+      LANE_POPS[key] = LANE_POPS[pc];
+      lanes.set(m, (lanes.get(m) || '') + r.replaceAll('%LP%', key).replaceAll('%SEL%', on));
+    }
   });
+  rows += laneOf(played(), lanes.get(played()) || '');
+  rows += others.map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || ''), L.name)).join('');
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
       name = TILE_CHAINS[g.goal].name,
@@ -167,6 +269,10 @@ function laneHTML(A, P) {
         : '') +
       '</div>';
   }
+  const span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2];
+  head +=
+    `<button type="button" class="u2-lspan" data-hud="lanespan" aria-label="${esc(`${span.say}: tap for another span`)}" ` +
+    `title="${esc(span.say)}">${span.label}</button>`;
   return `<div class="u2-lhead">${head}</div><div class="u2-lbody">${grid}<u style="left:${lanePct(now)}"></u>${rows}</div>`;
 }
 function renderAhead(A, P) {
@@ -177,6 +283,7 @@ function renderAhead(A, P) {
     u2.ahead.innerHTML = ui.aheadHTML = html;
     u2.ahead.scrollTop = top;
   }
+  placeLanePop();
 }
 // ---- the task's card: icons and numbers first, the words behind its "i" (Kim: "informational text should be used sparingly, and
 // only after at least one click") ----
@@ -480,3 +587,9 @@ function laneKeepButton(i) {
     `aria-label="${on ? 'Kept: tap to let go' : 'Keep: the household never takes it back'}" title="Keep">${actIcon('pin')}Keep</button>`
   );
 }
+// The strip's span, the next of a day, a week and the season.
+UI_CLICKS.lanespan = () => {
+  const k = LANE_SPANS.findIndex((x) => x.k === (ui.laneSpan || 'season'));
+  ui.laneSpan = LANE_SPANS[(k + 1) % LANE_SPANS.length].k;
+  ui.aheadHTML = null;
+};

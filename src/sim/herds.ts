@@ -483,6 +483,7 @@ function herdReport(st: State, hh: Household) {
     ),
     // the pressure of the tile grazed lately and the day's factor on the milk (VB-709, sim/grazing); the year's milk lost to the bite
     pressure: hh.pasture ? Math.round(M_sim_grazing.grazeOf(st, hh.pasture.tile)) : null,
+    grass: hh.pasture ? Math.round(M_sim_grazing.grassOf(st, hh.pasture.tile)) : null, // cow-days standing on it (Kim, 2 Dec)
     milkFactor: +M_sim_grazing.milkFactor(st, hh).toFixed(2),
     milkLostYear: +hh.totals
       .filter((x) => x.kind === 'milkbite' && x.year === Math.floor(st.t / YEAR) + 1)

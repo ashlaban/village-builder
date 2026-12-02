@@ -407,6 +407,7 @@ export interface World {
   forageYear: Int16Array;
   /** @state src/sim/grazing.ts:19 */
   graze: Float32Array;
+  eaten?: Float32Array;
   /** @state src/sim/water.ts:80 */
   freshWalk: Float32Array;
   /** @state src/sim/spread.ts:55 */
@@ -610,11 +611,13 @@ export interface Cart {
 }
 
 /** A household's pasture (@state household.pasture, sim/grazing todaysPasture): the tile its herds graze, the game day it was chosen, and
- * the village way's end it was chosen by (absent when it was not chosen at the end of a way). */
+ * the village way's end it was chosen by (absent when it was not chosen at the end of a way); `fed`, the grass the herds ate on their
+ * last day out (its game day and cow-days), absent before it. */
 export interface Pasture {
   tile: number;
   since: number;
   to?: number;
+  fed?: { day: number; n: number };
 }
 /** A household's hand quern (@state household.quern, sim/quern): the kind of its stone (a kind of the good 'quern'), its grade (0 to 4,
  * sim/workmanship) and the game hour it was made. A save from before VB-733 names the stone `rock` instead of `kind`; sim/quern's
@@ -1322,7 +1325,7 @@ export interface Job {
   /** @state src/sim/lying.ts:13 */
   left?: any;
   /** @state src/sim/jobs.ts:56 */
-  hand?: any;
+  named?: number[];
   // an expansion job's (sim/expansion), not seen in the probe runs (VB-382 part 3)
   tr?: any;
   /** the mill's facility id, for a grinding job (sim/mill) */
@@ -2112,7 +2115,7 @@ export interface VerbArgs {
   handOn: { household?: any; reason?: any };
   idle: { until?: any };
   kill: Record<string, any>;
-  layOut: { what?: any };
+  layOut: { what?: any; tile?: number };
   leave: Record<string, any>;
   letField: { field?: any };
   letIn: { pawn?: any };

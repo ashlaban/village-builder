@@ -57,17 +57,18 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
   if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
   return taskStep(st, owner.id, key, k, site, carries);
 }
-// @state job.hand (VB-2090): absent, or the member a task of its household's plan names for it (the step's `who`); no other pawn may
-//   take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its progress kept.
+// @state job.named (VB-2090; Kim, 2 Dec: several): absent, or the members a task of its household's plan names for it (the step's `who`);
+//   no other pawn may take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its
+//   progress kept.
 function handed(st: State, j: Job, s: true | RecordStep): Job {
   if (s === true) return j;
   if (!s.who.length) {
-    delete j.hand;
+    delete j.named;
     return j;
   }
-  j.hand = s.who[0];
+  const hs = (j.named = [...s.who]);
   for (const id of [...j.claims])
-    if (id !== j.hand && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
+    if (!hs.includes(id) && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
   return j;
 }
 // `extra`: fields the job carries beyond the common ones (a task's own data), optional

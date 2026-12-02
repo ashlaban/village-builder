@@ -421,17 +421,17 @@ function buildPick(what) {
 // Placing is unrestricted (VB-1667; Kim: "unrestricted, but it will be more difficult to survive"): the tiles in view only are asked
 // (Sim.placeWhy, cheap for any tile), again when the view or the hour changes; none when the land is too far out to tap a tile.
 const PLACE_MAX = 900; // tiles in view asked at most
-function placeTiles(f) {
+function placeTiles(f, what = ui.place) {
   const [x0, y0, x1, y1] = viewRect(w.R),
     q = (v) => Math.round(v / (w.R * 4)),
-    key = `${ui.place}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
+    key = `${what}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
   if (ui.placeTiles && ui.placeTiles.key === key) return ui.placeTiles.set;
   const set = new Set(),
     seen = [];
   for (let j = 0; j < w.N && seen.length <= PLACE_MAX; j++)
     if (w.hx[j] >= x0 && w.hx[j] <= x1 && w.hy[j] >= y0 && w.hy[j] <= y1 && !w.water[j]) seen.push(j);
   if (seen.length <= PLACE_MAX)
-    for (const j of seen) if (Sim.placeWhy(st, st.player.pawn, ui.place, j) === null) set.add(j);
+    for (const j of seen) if (Sim.placeWhy(st, st.player.pawn, what, j) === null) set.add(j);
   ui.placeTiles = { key, set };
   return set;
 }
@@ -450,10 +450,14 @@ function moveWords(i) {
 // Each frame in play (renderHud): the line of help while placing, and the tiles that take it marked on the map.
 function renderBuild(f) {
   if (ui.place && !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)) ui.place = null; // it can no longer be placed
-  const B = ui.place ? BUILD_WHAT[ui.place] : null;
+  const B = ui.place ? BUILD_WHAT[ui.place] : null,
+    // the build mode marks the tiles the farmstead can stand on while there is a camp (page/ui2bmode)
+    mark =
+      ui.place ||
+      (ui.bmode && Sim.buildMenu(st, st.player.pawn).some((e) => e.what === 'farmstead' && e.ok) ? 'farmstead' : null);
   u2.help.hidden = !B;
-  const key = B
-    ? `${ui.place}|${Math.floor(st.t)}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
+  const key = mark
+    ? `${mark}|${Math.floor(st.t)}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
     : '';
   if (B && u2.help.dataset.what !== ui.place) {
     u2.help.dataset.what = ui.place;
@@ -461,11 +465,11 @@ function renderBuild(f) {
       `${B.icon()}<span>Tap a marked tile</span>` +
       '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
   } else if (!B) delete u2.help.dataset.what;
-  ui.buildCall = buildCalls(f) && !ui.place && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
+  ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
   if (!needsDraw('placing', key)) return;
   placeG.clear();
-  if (!B) return;
-  for (const j of placeTiles(f)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
+  if (!mark) return;
+  for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
   placeG.fill({ color: 0xfff7ec, alpha: 0.28 }).stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
 }
 // A tile while placing, as its place panel and ring show it (page/ui2place PlaceView): the site's reading, as the landing screen words

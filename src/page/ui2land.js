@@ -243,6 +243,7 @@ const CHAIN_SHORT = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place) return placingView(i);
+  if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
     fi = f.fields.findIndex((q) => q.tile === i),
@@ -563,18 +564,16 @@ function landMarks(id, hh, f) {
       why: F ? fireWords(F) : '',
       id: 'house',
       tile: f.house,
-      cls: 'u2-gauges',
-      off: [0, 18], // under the farmstead, on its tile
+      cls: 'u2-gauges u2-store',
+      off: [0, 14], // on the lower edge of the farmstead's hex (Kim, 1 Dec: the stores minimised by default)
       world: true, // a set size on the landscape, as the panel it opens (Kim)
-      html:
-        STORE_GOODS.map(
-          ({ k, icon }) =>
-            `<i class="${O[k].state === 'none' ? 'none' : anchorTone(O[k])}">` + // the chips' verdict
-            `${goodIcon(icon)}<u></u>${k === 'fuel' && F ? '<b>!</b>' : ''}</i>`,
-        ).join('') +
-        ailsNow()
-          .map(([icon]) => `<i class="warn">${goodIcon(icon)}</i>`)
-          .join(''),
+      // one storehouse icon, ringed in the worst store's verdict, a "!" for the fire or an ail; the stores unfold from it
+      html: (() => {
+        const tones = STORE_GOODS.map(({ k }) => (O[k].state === 'none' ? '' : anchorTone(O[k]))),
+          worst = ['v2', 'v1', 'v0'].find((t) => tones.includes(t)) || 'none',
+          warn = !!F || ailsNow().length > 0;
+        return `<i class="${worst}">${actIcon('storehouse')}${warn ? '<b>!</b>' : ''}</i>`;
+      })(),
     });
   ui.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
   const panel = anchorMark(hh, f);

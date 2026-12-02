@@ -114,6 +114,7 @@ const HINTS = {
   'sim/saves': { v: 'local', h: 'household|village', e: 'local' },
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
+  'sim/ahead': { entries: 'local' }, // the layout's own entries, made fresh each reading
   'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/wishes': { rest: 'local' },
   'sim/records': { R: 'st', x: 'st.idx', l: 'st.idx', s: 'local' },

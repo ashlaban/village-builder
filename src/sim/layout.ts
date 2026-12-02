@@ -316,6 +316,7 @@ function buildVillage(
   fieldsAt: Set<number> = new Set(),
   yards: Set<number> = new Set(),
   homes: Set<number> = new Set(),
+  houseAt = -1,
 ) {
   const name = drawnName(rand, villages); // named when all are laid (nameVillages)
   const village: LaidVillage = {
@@ -344,7 +345,7 @@ function buildVillage(
     }
   };
   build(center);
-  for (const t of near) yards.add(t); // the ring round the green stays open: houses may stand on it, fields may not
+  if (houseAt < 0) for (const t of near) yards.add(t); // the ring round the green stays open (no green round a house by hand)
   const reach = bfs(w, center, HOUSE.reach, walkable(w)).dist;
   const fromGreen = bfs(w, center, HOUSE.reach + FIELD_REACH, walkable(w)).dist,
     outward = (h: number) => outwardOf(fromGreen, h);
@@ -354,6 +355,7 @@ function buildVillage(
     shut = (j: number) => j < 0 || !walk(j) || house(j);
   // the house sites still open, with their scores, best first
   const sites = () => {
+    if (houseAt >= 0 && !farmsteads.length && farmable(w, houseAt)) return [[houseAt, 0]]; // a landing chosen by hand (Kim, 1 Dec)
     const out: [number, number][] = [];
     for (const [t, d] of reach) {
       if (d < 1 || used.has(t) || !farmable(w, t) || !(near.has(t) || nextTo(w, t, near) || nextTo(w, t, tilled)))
@@ -394,13 +396,16 @@ function buildVillage(
       tilled.add(j);
     }
   }
+  return greenOrLone(village, farmsteads, used, center);
+}
+// The village laid: its green and well when it came to two farms or more (a village that starts with its green starts with its well on
+// it, whatever its ground: design.md, Water by the site, At the start; VB-1584: the well's tile, null for none); a village that came to
+// one farm is a lone farm: its centre is the house, and the ground meant for the green is free again (unless the house stands on it).
+function greenOrLone(village: LaidVillage, farmsteads: Farmstead[], used: Set<number>, center: number) {
   village.green = village.farmsteads.length >= 2;
-  // a village that starts with its green starts with its well on it, whatever its ground (design.md, Water by the site, At the start;
-  // VB-1584: the well's tile, null for none)
   village.well = village.green ? center : null;
-  // a village that came to one farm is a lone farm: its centre is the house, and the ground meant for the green is free again
   if (village.farmsteads.length === 1) {
-    used.delete(center);
+    if (farmsteads[village.farmsteads[0]].house !== center) used.delete(center);
     village.center = farmsteads[village.farmsteads[0]].house;
   }
   return village;
@@ -457,6 +462,7 @@ function finishLand(
   initFish(w);
   initForage(w);
   w.graze = new Float32Array(w.N); // grazing pressure, none yet (sim/herds, VB-136)
+  w.eaten = new Float32Array(w.N); // the grass eaten this year, none yet (sim/grazing)
 }
 // The lone farm, as a village of one farm: the best meadow house site 12 to 40 steps from a village centre, with three fields and a wood
 // in reach (findSite).
@@ -568,20 +574,13 @@ function settlementGenerator(w: World, rand: () => number, bare = false) {
     rand,
     fieldsAt,
     yards, // rand and the two sets: for what is placed by hand (sim/byhand)
-    addVillage(center: number, nFarms: number) {
-      const v = buildVillage(
-        w,
-        used,
-        rand,
-        center,
-        nFarms,
-        villages.length,
-        farmsteads,
-        villages,
-        fieldsAt,
-        yards,
-        homes,
-      );
+    // houseAt: the one farm's house on that tile (the tile a solo settler lands on), or -1 for the village's own placing
+    // (where no farm can stand there, the village's own placing round it)
+    addVillage(center: number, nFarms: number, houseAt = -1) {
+      const lay = (h: number) =>
+        buildVillage(w, used, rand, center, nFarms, villages.length, farmsteads, villages, fieldsAt, yards, homes, h);
+      let v = lay(houseAt);
+      if (houseAt >= 0 && !v.farmsteads.length) v = lay(-1);
       // a green where no first farm fits is no village: it is dropped (its centre stays in `used`, so no site is tried twice)
       if (!v.farmsteads.length) {
         used.add(center);

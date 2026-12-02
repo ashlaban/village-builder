@@ -98,11 +98,21 @@ for (const seed of [7, 42]) {
   if (offer.length > 1) {
     const pick = offer[1],
       st = Sim.seed(w, seed, 'solo', null, { site: pick.house });
-    const near = VB['sim/hex'].hexSteps(w, pick.house, st.farmsteads[0].house); // the village's own placing sets the house beside the tile chosen
+    // the house on the tile chosen where Land here takes it (Kim, 1 Dec: Land here lands there); else beside it, by the village's placing
+    const near = VB['sim/hex'].hexSteps(w, pick.house, st.farmsteads[0].house),
+      exact = Sim.landing.read(w, pick.house, true).ok;
     check(
-      near <= 3 && st.farmsteads[0].house !== def.farmsteads[0].house,
+      (exact ? near === 0 : near <= 3) && st.farmsteads[0].house !== def.farmsteads[0].house,
       `the chosen site ${pick.house} landed ${near} steps off, on ${st.farmsteads[0].house}`,
     );
+  }
+  // a tile Land here takes: the house stands on it
+  {
+    const ok = [...Array(w.N).keys()].find((i) => i % 97 === 0 && Sim.landing.read(w, i, true).ok);
+    if (ok !== undefined) {
+      const st = Sim.seed(w, seed, 'solo', null, { site: ok, hand: true });
+      check(st.farmsteads[0].house === ok, `landed on ${ok}, the house stands on ${st.farmsteads[0].house}`);
+    }
   }
   check(
     offer.every((s) => Number.isFinite(s.water.hours) && s.water.people === 1),
