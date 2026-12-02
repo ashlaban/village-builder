@@ -1,21 +1,16 @@
 {
   "src/draw/paint.ts": 1,
   "src/draw/season.ts": 1,
-  "src/gen/noise.ts": 2,
   "src/sim/ahead.ts": 1,
   "src/sim/asks.ts": 3,
   "src/sim/chores.ts": 3,
-  "src/sim/commands.ts": 2,
-  "src/sim/courses.ts": 2,
   "src/sim/days.ts": 3,
   "src/sim/deaths.ts": 1,
   "src/sim/decisions.ts": 15,
-  "src/sim/entrances.ts": 2,
   "src/sim/events.ts": 1,
   "src/sim/exchange.ts": 1,
   "src/sim/fieldrec.ts": 1,
   "src/sim/fish.ts": 1,
-  "src/sim/forest.ts": 2,
   "src/sim/gateturn.ts": 2,
   "src/sim/goods.ts": 19,
   "src/sim/heirs.ts": 2,
@@ -37,6 +32,5 @@
   "src/sim/rules.ts": 2,
   "src/sim/textile.ts": 2,
   "src/sim/thirst.ts": 1,
-  "src/sim/wells.ts": 1,
-  "src/world/grid.ts": 1
+  "src/sim/wells.ts": 1
 }
