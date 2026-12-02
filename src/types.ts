@@ -406,7 +406,7 @@ export interface World {
 export interface Pawn {
   id: number;
   given: string;
-  sex: string;
+  sex: 'f' | 'm';
   born: number;
   died: number | null;
   father: number | null;
