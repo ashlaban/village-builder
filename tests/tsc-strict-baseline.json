@@ -45,7 +45,6 @@
   "src/sim/pottery.ts": 1,
   "src/sim/progress.ts": 3,
   "src/sim/projectplans.ts": 1,
-  "src/sim/quern.ts": 5,
   "src/sim/records.ts": 5,
   "src/sim/registry.ts": 25,
   "src/sim/rng.ts": 4,

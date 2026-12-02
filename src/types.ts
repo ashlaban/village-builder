@@ -613,6 +613,15 @@ export interface Pasture {
   since: number;
   to?: number;
 }
+/** A household's hand quern (@state household.quern, sim/quern): the kind of its stone (a kind of the good 'quern'), its grade (0 to 4,
+ * sim/workmanship) and the game hour it was made. A save from before VB-733 names the stone `rock` instead of `kind`; sim/quern's
+ * quernsLoaded moves it over at load. */
+export interface Quern {
+  kind: string;
+  grade: number;
+  made: number;
+  rock?: string;
+}
 export interface Household {
   id: number;
   farmstead: number;
@@ -632,7 +641,7 @@ export interface Household {
   /** @state src/sim/whetstone.ts:75 */
   grindstone: any;
   /** @state src/sim/quern.ts:44 */
-  quern: any;
+  quern: Quern | null;
   wood: number;
   /** @state src/sim/stores.ts:243 */
   stone: any;
