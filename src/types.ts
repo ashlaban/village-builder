@@ -903,6 +903,17 @@ export interface Droveway {
   to: number;
   tiles: number[];
 }
+/** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
+export interface FenceStretch {
+  id: number;
+  edges: { x1: number; y1: number; x2: number; y2: number; tile: number; ang: number }[];
+  cond: number;
+  condAt: number;
+  owner: { type: string; id: number } | null;
+  tile: number;
+  mx: number;
+  my: number;
+}
 export interface Village {
   id: number;
   name: string;
@@ -911,7 +922,7 @@ export interface Village {
   farmsteads: number[];
   /** @state src/sim/rotations.ts:14 */
   rotation: string;
-  fence: any[];
+  fence: FenceStretch[];
   /** @state src/sim/territory.ts:13 */
   wood: number[];
   /** @state src/sim/stores.ts:191 */

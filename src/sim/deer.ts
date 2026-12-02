@@ -67,7 +67,7 @@ function recount(st: State) {
   const w = st.w,
     D = st.deer,
     R = w.regions.length,
-    found = Array.from({ length: R }, () => []);
+    found = Array.from({ length: R }, (): number[] => []);
   for (let i = 0; i < w.N; i++) if (edgeTile(w, i)) found[w.region[i]].push(i); // lint-allow: owner a list of this call's own
   for (let r = 0; r < R; r++) {
     const s = stock(st, r);
@@ -159,9 +159,9 @@ function ruleFor(st: State, f: Farmstead) {
   }
   return 'landed';
 }
-function ground(st: State, house: number, hh: Household = null, f: Farmstead | null = null) {
+function ground(st: State, house: number, hh: Household | null = null, f: Farmstead | null = null) {
   const rule = hh && f ? ruleFor(st, f) : 'free',
-    leave = rule === 'leave' && holdsLeave(st, st.villages[f.village], hh);
+    leave = rule === 'leave' && !!hh && !!f && holdsLeave(st, st.villages[f.village], hh);
   if (rule === 'leave' && !leave) return -1;
   const w = st.w,
     tiles = reachTiles(w, house, DEER.hunt.reach);
@@ -172,7 +172,7 @@ function ground(st: State, house: number, hh: Household = null, f: Farmstead | n
       edgeTile(w, t) &&
       !w.dev[t] &&
       stock(st, w.region[t]) >= DEER.hunt.least &&
-      (rule === 'free' || mayHunt(st, f, hh, t, rule))
+      (rule === 'free' || (!!hh && !!f && mayHunt(st, f, hh, t, rule)))
     )
       return t;
   }
@@ -192,7 +192,7 @@ function kill(st: State, site: number, frac = 1) {
 }
 // Game brought home: `n` rations of fresh meat in the larder, to be salted as the slaughter's is (sim/byre), and the hide with it, for
 // leather (VB-424), a carcass's share of each.
-function game(st: State, hh: Household, n) {
+function game(st: State, hh: Household, n: number) {
   if (!(n > 0)) return;
   addFood(st, hh, 'meat', n);
   Stores.record(st, hh, 'meat', n, 'hunt');
@@ -237,6 +237,6 @@ const KIND = {
 M_sim_methods.trip(KIND, 'game', {
   look: 'game',
   words: 'Coming home from the hunt',
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => game(st, hh, a.load),
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => game(st, hh, a.load ?? 0),
 });
 export { edgeTile, stock, density, recount, initDeer, deerGraze, browseCrops, ground, hunt, KIND };

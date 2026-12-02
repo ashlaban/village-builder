@@ -1,5 +1,5 @@
 // @sys sim/layout [kernel]: placing villages (a green, and a farm at a time round it, by its land), farmsteads, fields and fences on the map
-import type { Field, State, Village, World, Farmstead, ProjectPlan, LaidVillage } from '../types.ts';
+import type { Field, State, Village, World, Farmstead, ProjectPlan, LaidVillage, FenceStretch } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { WOOD } from './rules.ts';
@@ -189,7 +189,7 @@ function makeFence(
       });
     }
   edges.sort((a, b) => a.ang - b.ang);
-  const out: unknown[] = [];
+  const out: FenceStretch[] = [];
   const per = Math.max(1, Math.ceil(edges.length / stretches));
   for (let k = 0; k < edges.length; k += per) {
     const es = edges.slice(k, k + per),
