@@ -216,7 +216,7 @@ export interface State {
   /** @state src/sim/wishes.ts:226 */
   askingBy?: Record<number, { t: number; pawn: number }[]>;
   /** @state src/sim/courting.ts:46 */
-  courtships?: any[];
+  courtships?: number[];
   /** @state src/sim/legs.ts:29 */
   legDue?: number[];
   /** @state src/sim/work.ts:62 */
