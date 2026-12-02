@@ -179,7 +179,7 @@ function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
               ? 'served his year'
               : null;
     if (why === null) return;
-    if (v.aldermanSince === undefined)
+    if (v.aldermanSince === undefined || v.aldermanSince === null)
       throw new Error(`aldermanMeeting: ${s.name} has an alderman with no year of office`);
     const since = Math.round((st.t - v.aldermanSince) / YEAR),
       txt = `${fullName(p)} is alderman of ${s.name} no longer: he ${why} after ${since} ${since === 1 ? 'year' : 'years'}.`;

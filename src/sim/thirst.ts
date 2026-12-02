@@ -79,6 +79,7 @@ const KINDS = {
     },
     // the pawn has drunk; what it does next (its household's fetch, from there) is sim/drinking's, told by 'drank'
     done: (st: State, j: Job) => {
+      if (j.pawn === undefined) throw new Error(`drink job ${j.id} has no pawn`);
       drank(st, st.pawns[j.pawn], st.t, !!j.poor);
       emit(st, 'drank', j);
     },

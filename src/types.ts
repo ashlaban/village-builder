@@ -992,10 +992,10 @@ export interface Village {
   /** @state src/sim/gathering.ts:27 */
   gathering?: VillageGathering | null;
   /** @state src/sim/membership.ts:16 */
-  alderman?: number;
+  alderman?: number | null;
   /** @state src/sim/membership.ts:16 */
-  aldermanSince?: number;
-  aldermanYear?: number;
+  aldermanSince?: number | null;
+  aldermanYear?: number | null;
   aldermanFarm?: number;
   /** @state src/sim/keep.ts:17 */
   keepBy?: number;
