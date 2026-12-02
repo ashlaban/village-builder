@@ -7,7 +7,6 @@
   "src/gen.ts": 28,
   "src/gen/climate.ts": 19,
   "src/gen/cover.ts": 7,
-  "src/gen/geology.ts": 31,
   "src/gen/noise.ts": 2,
   "src/gen/water.ts": 12,
   "src/sim.ts": 12,
