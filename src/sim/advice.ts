@@ -152,7 +152,7 @@ Offers.basis('advice', {
 function targetAdvice(st: State, hh: Household) {
   const V = headView(st, hh.id),
     T = V && V.targets.hay;
-  if (!T || !(T.custom > 0)) return null;
+  if (!T || T.custom === null || !(T.custom > 0)) return null; // the cow has no custom (null: none to advise)
   if (!hh.herds || !hh.herds.length) return null; // no herd to feed
   return Math.abs(T.now - T.custom) > ADVICE.gap * T.custom ? { store: 'hay', n: T.custom } : null;
 }

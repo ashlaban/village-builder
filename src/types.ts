@@ -1463,6 +1463,8 @@ export interface ProjectPlan {
   started?: number;
   steps: PlanStep[];
   open: number;
+  /** the facility a facility plan builds or mends (sim/facilities, sim/facilityrecords) */
+  facility?: number;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;
@@ -1906,11 +1908,21 @@ export type Source =
 // head, so the two non-pawn forms are flagged for investigation (VB-2130), and kept here as they are until Kim decides.
 export type Actor = number | { household: number } | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
-/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation and project, sim/byre cull, sim/aims
+/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation, project, courses and sowOutOfTurn, sim/byre cull, sim/aims
  * letField, sim/exchange and sim/loans deliver, sim/keep give, sim/loans repay). Kim (30 Nov 2026): a household acts through its
  * head; these are listed for VB-2130 and kept as they are until Kim decides. Every other verb's actor is a pawn id. */
 export type HouseholdVerb =
-  'rotation' | 'project' | 'cull' | 'letField' | 'plotToVillage' | 'deliver' | 'give' | 'repay';
+  | 'rotation'
+  | 'project'
+  | 'cull'
+  | 'letField'
+  | 'plotToVillage'
+  | 'deliver'
+  | 'give'
+  | 'repay'
+  | 'courses'
+  | 'sowOutOfTurn'
+  | 'upkeep';
 /** The verbs a settlement's meeting issues as the settlement, `{settlement}` (sim/gathering, sim/meetings, sim/society; rally from
  * the page's debug drawer). Kim (30 Nov 2026): a village acts through its head; listed for VB-2130, kept as they are until then. */
 export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';

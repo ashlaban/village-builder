@@ -143,7 +143,7 @@ function mend(st: State, fac: Facility, structure: number) {
 }
 // The project plan's steps for fac from its open stage: each stage a step of the job kind raisestage, the open one less the hours done.
 // A stage that waits for its timber (a farm's outbuilding's walls) has it brought to the step (`wood`, sim/plans).
-const stepsFor = (F, fac) =>
+const stepsFor = (F: FacilityKind, fac: Pick<Facility, 'tile' | 'stage' | 'done'>) =>
   F.stages.slice(fac.stage).map((s, i: number) => ({
     kind: s.job || 'raisestage',
     place: fac.tile,
@@ -175,12 +175,13 @@ function fallIn(st: State, fac: Facility) {
 }
 // The steps of a plan building `kind` from the open stage of fac: by default farm f's (sim/makings begin, also asked for what is left to
 // build, sim/upgrade), the half-built one there or a new one at its house; sim/facilities found's own. Writes nothing.
-function stepsOn(
-  st: State,
-  kind: string,
-  f: Farmstead,
-  fac = ofFarm(st, f, kind) || { tile: f.house, stage: 0, done: 0 },
-) {
+// The stage a plan of `kind` starts from when no facility is given: farm f's half-built one or a new one at its house. A plan with neither
+// has nothing to start from.
+function stageFrom(st: State, kind: string, f: Farmstead | null) {
+  if (!f) throw new Error(`Facility ${kind} has no farm to start from and no facility is given`);
+  return ofFarm(st, f, kind) || { tile: f.house, stage: 0, done: 0 };
+}
+function stepsOn(st: State, kind: string, f: Farmstead | null, fac = stageFrom(st, kind, f)) {
   return { steps: stepsFor(FACILITY[kind], fac) };
 }
 // The making's plan made (sim/makings made): farm f's `kind` founded at its house, or the half-built one taken up again, and the plan

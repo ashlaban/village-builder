@@ -1,7 +1,19 @@
 // @sys sim/plans [agency]: holders' standing plans (design.md section 7; VB-258, VB-248, VB-253): a standing plan per live household and village,
-import type { Household, State, Farmstead, Plans, HouseholdPlan, VillagePlan, ProjectPlan, Command } from '../types.ts';
+import type {
+  Household,
+  State,
+  Farmstead,
+  Plans,
+  HouseholdPlan,
+  VillagePlan,
+  ProjectPlan,
+  PlanStep,
+  Command,
+  CommandOf,
+  VerbArgs,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
-import type { PlanOp } from './controller.ts';
+import type { OpCmd, PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
 import { TICKS, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
@@ -11,6 +23,7 @@ import { issue, register, VERBS } from './commands.ts';
 import { living, home } from './records.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
+import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
 import { trusted } from './yields.ts';
 import * as Stores from './stores.ts';
@@ -72,6 +85,8 @@ const { targetOf } = Steps;
 // @state plan.build (a household's; VB-332): its building step, {tile, kind 'pick' | 'quarry' | null} (where its stone comes from; -1 and
 //   null for nowhere in reach) while it means to raise its house onto stone, else null or absent; set at each review (sim/building's buildStep).
 const mapOf = (st: State, type: string) => (type === 'household' ? st.plans.households : st.plans.villages);
+// Whether a standing plan is a household's (the other is a village's).
+const isHouseholdPlan = (plan: HouseholdPlan | VillagePlan): plan is HouseholdPlan => plan.holder.type === 'household';
 // A household's targets, seasonal plan, tiles, cull record and reservation of seed, at its plan's making and at the load of a save
 // without them.
 function household(st: State, plan: HouseholdPlan) {
@@ -83,7 +98,7 @@ function household(st: State, plan: HouseholdPlan) {
 }
 // The seed a household's plan holds back (VB-350; design.md, Seed, The reserve): of each crop of its farm's rotation, for the fields
 // that sow it next (sim/hunger's seedNeed, which the stores follow between reviews); a crop it no longer sows is no longer held back.
-function reserveSeed(st: State, hh: Household, plan) {
+function reserveSeed(st: State, hh: Household, plan: HouseholdPlan) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     R = f && f.fields.length ? ROTATIONS[f.fields[0].rotation].courses : [];
   Stores.reserve(st, hh, plan, SEED, f ? seedNeed(st, hh, SEED_CROP) : 0, 'seed');
@@ -173,6 +188,7 @@ const emptyPlans = (): Plans => ({
 });
 function seedPlans(st: State) {
   st.plans = emptyPlans();
+  if (!st.liveHouseholds) throw new Error('seedPlans: st.liveHouseholds is missing');
   for (const id of st.liveHouseholds) makePlan(st, 'household', id);
   for (const v of st.villages) makePlan(st, 'village', v.id);
 }
@@ -184,7 +200,7 @@ VB.counter(
 // flag of a store is cleared. A household's first review in a season makes its seasonal plan from the template (VB-252); every review
 // reads the targets from the plan, writes those of today's values (the fields wanted, which the land step reads), notes the year's count
 // of its herds once it is held, and reserves the seed its unsown fields and its land project need (sim/stores counts it again when read).
-function reviewed(st: State, plan, c: Cal, why = 'day') {
+function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'day') {
   const hour = Math.floor(st.tick / TICKS);
   VB.count.planReview++;
   if (hour >= plan.nextReview) plan.nextReview = nextSlot(plan, cadence(st, plan), hour);
@@ -192,7 +208,7 @@ function reviewed(st: State, plan, c: Cal, why = 'day') {
   plan.reviewed = hour;
   if (why === 'store') plan.woke = c.day;
   plan.dirty = false; // lint-allow: owner the review has read the stores whose crossing sim/stores flagged
-  if (plan.holder.type !== 'household') {
+  if (!isHouseholdPlan(plan)) {
     villageSteps(st, plan);
     return;
   }
@@ -229,7 +245,8 @@ function reviewed(st: State, plan, c: Cal, why = 'day') {
 // passes the verb's check (cleared when it no longer does), else the holder's choice (pickField, pickMeadow); the field or meadow is
 // begun through the head's verb `project`, the holder's rule as the player's (source 'pawn'; VB-253). `built`: the houses and greens,
 // once for every farm's look (sim/fields, builtTiles).
-function landStep(st: State, plan, f: Farmstead, hh: Household, built) {
+function landStep(st: State, plan: HouseholdPlan | VillagePlan, f: Farmstead, hh: Household, built: Set<number>) {
+  if (!isHouseholdPlan(plan)) throw new Error(`the land step of a ${plan.holder.type}'s plan: a household's only`);
   if (!Projects.heldOff(st, hh.id)) {
     // the head's prudence, its own choice and not a refusal (VB-1668): it begins a field or a meadow only with no large project under way
     if (!Projects.ownOf(st, hh.id) && f.fields.length < targetOf(plan, 'fields').level)
@@ -240,7 +257,7 @@ function landStep(st: State, plan, f: Farmstead, hh: Household, built) {
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
 // The holder's rule for the land project `what`: the plan's named tile, or its own pick, begun through the verb.
-function landBy(st: State, plan: HouseholdPlan, f: Farmstead, hh: Household, what: string, built) {
+function landBy(st: State, plan: HouseholdPlan, f: Farmstead, hh: Household, what: string, built: Set<number>) {
   let tile = plan.tiles[what];
   if (tile >= 0 && (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile, built)) tile = plan.tiles[what] = -1;
   if (tile < 0) tile = (what === 'field' ? pickField : pickMeadow)(st, f, hh, built);
@@ -255,7 +272,7 @@ function landBy(st: State, plan: HouseholdPlan, f: Farmstead, hh: Household, wha
 // woodpile 0 to twice the winter's goal, a cow 0 (none wanted) or 1 (wanted while it holds a meadow and has no cattle).
 const HAY_MOST = 3;
 // A made good's (VB-698): 0 to its need and what the place and the hands allow beyond it (sim/targets).
-function targetBounds(st: State, plan, store) {
+function targetBounds(st: State, plan: HouseholdPlan, store: string) {
   if (Targets.isMade(store)) return Targets.bounds(st, st.households[plan.holder.id], store);
   if (store === 'hay') return [0, HAY_MOST];
   if (store === 'fields') return [0, targetOf(plan, 'fields').workable];
@@ -264,7 +281,7 @@ function targetBounds(st: State, plan, store) {
   return null;
 }
 // Why n may not be the target of `store` in household id's plan, or null (n null: the choice cleared, the holder's rule again).
-function targetWhy(st: State, id: number, store, n: number) {
+function targetWhy(st: State, id: number, store: string, n: number | null) {
   const plan = st.plans.households.get(id),
     b = plan && targetBounds(st, plan, store);
   if (!b) return `there is no target ${store}`;
@@ -277,7 +294,7 @@ const choices = (plan: HouseholdPlan) =>
   plan.chosen || (plan.chosen = { hay: null, fields: null, wood: null, cow: null, project: null });
 // The target of `store` becomes n (null: the template's and the holder's rule's again, from the next season's plan or review; a made
 // good's at once).
-function setTarget(st: State, id: number, store, n: number) {
+function setTarget(st: State, id: number, store: string, n: number | null) {
   const plan = Steps.householdPlan(st, id),
     C = choices(plan);
   if (Targets.isMade(store)) {
@@ -294,7 +311,7 @@ function nameTile(st: State, id: number, what: string, tile: number) {
   plan.tiles[what] = tile;
 }
 // Why `steps` may not be the order of household id's routines this season, or null: the same routines as its seasonal plan's, each once.
-function orderWhy(st: State, id: number, steps) {
+function orderWhy(st: State, id: number, steps: unknown) {
   const plan = st.plans.households.get(id),
     R = plan && plan.season ? routinesOf(plan) : null;
   if (!R) return `the household has no seasonal plan`;
@@ -315,7 +332,8 @@ function landWhy(st: State, hh: Household, what: string, tile: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   for (const q of projectsOf(st, 'household', hh.id))
-    if (q.steps.some((x) => x.place === tile)) return `a ${q.what} of the household's is under way at ${tile}`;
+    if (q.steps.some((x: PlanStep) => x.place === tile))
+      return `a ${q.what} of the household's is under way at ${tile}`;
   return (what === 'field' ? fieldWhy : meadowWhy)(st, f, hh, tile);
 }
 // The new field or meadow begun on `tile` (sim/fields' beginField, sim/meadows' beginMeadow: staked, or a stake contested), its project
@@ -351,7 +369,7 @@ function headView(st: State, id: number) {
     hh = st.households[id],
     M = templateOf(st, cultureOf(st, hh), c),
     skill = headSkill(st, id);
-  const target = (store: string, now, custom) => ({
+  const target = (store: string, now: number, custom: number | null) => ({
     now,
     custom,
     chosen: C[store] ?? null,
@@ -377,11 +395,11 @@ function headView(st: State, id: number) {
     orderBy: plan.season.some((s) => s.what.routine && s.author === 'pawn') ? 'head' : 'template',
     project: p ? { id: p.id, what: p.what, step: p.steps[p.open].kind } : null,
     projects: Projects.projectsOf(st, 'household', id)
-      .filter((q) => q.what !== 'cottage' && !q.small)
-      .map((q) => ({ id: q.id, what: q.what, step: q.steps[q.open].kind, tile: q.steps[q.open].place })),
+      .filter((q: ProjectPlan) => q.what !== 'cottage' && !q.small)
+      .map((q: ProjectPlan) => ({ id: q.id, what: q.what, step: q.steps[q.open].kind, tile: q.steps[q.open].place })),
     small: Projects.projectsOf(st, 'household', id)
-      .filter((q) => q.small)
-      .map((q) => ({ id: q.id, what: q.what, step: q.steps[q.open].kind, tile: q.steps[q.open].place })),
+      .filter((q: ProjectPlan) => q.small)
+      .map((q: ProjectPlan) => ({ id: q.id, what: q.what, step: q.steps[q.open].kind, tile: q.steps[q.open].place })),
     heldOff: C.project === 'none',
   };
 }
@@ -395,7 +413,7 @@ function countsOn(st: State, hh: Household) {
 }
 // The head of household c.target, or why the actor is not: a living pawn that holds it, or {household} for a household with no holder
 // (its own rule); the household has a standing plan (VB-253).
-function heads(st: State, c) {
+function heads(st: State, c: Command | OpCmd) {
   const id = c.target;
   if (!home(st, id) || !st.plans.households.has(id)) return `there is no household ${id} with a plan`;
   const hh = st.households[id];
@@ -410,7 +428,7 @@ function heads(st: State, c) {
     ? null
     : `only the head of the household changes its plan`;
 }
-const farmOf = (st: State, c) => {
+const farmOf = (st: State, c: Command | OpCmd) => {
   const hh = st.households[c.target];
   return hh.farmstead !== null && st.farmsteads[hh.farmstead].household === hh.id
     ? null
@@ -418,7 +436,7 @@ const farmOf = (st: State, c) => {
 };
 const landWhat = (what: string) => (what === 'field' || what === 'meadow' ? null : `there is no land project ${what}`);
 // The tile a land project `what` is begun on: args.tile, else the tile the plan names, else the holder's own pick (-1: none).
-function landTile(st: State, hh: Household, args) {
+function landTile(st: State, hh: Household, args: VerbArgs['project']) {
   if (Number.isInteger(args.tile)) return args.tile;
   const named = Steps.householdPlan(st, hh.id).tiles[args.what];
   if (named >= 0) return named;
@@ -442,11 +460,11 @@ const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, hou
 // At load (sim/day's dayOrder).
 const planOp = (kind: string, op: string, spec: PlanOp) => (OPS[kind][op] = spec);
 // The command an op is given: the body's id its target, its own args.
-const opCmd = (c) => {
+const opCmd = (c: CommandOf<'plan'>) => {
   const { op, ...args } = c.args;
   return { actor: c.actor, verb: op, target: c.target.id, args, source: c.source };
 };
-function bodyWhy(st: State, c) {
+function bodyWhy(st: State, c: CommandOf<'plan'>) {
   const b = c.target;
   if (!b || !OPS[b.kind] || !Number.isInteger(b.id)) return "a plan is a pawn's or a household's: {kind, id}";
   if (!c.args || !OPS[b.kind][c.args.op]) return `there is no plan op ${c.args && c.args.op}`;
@@ -457,8 +475,8 @@ function bodyWhy(st: State, c) {
 const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
   return {
-    check: (st: State, c) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
-    run: (st: State, c) => OPS[c.target.kind][c.args.op].run(st, opCmd(c)),
+    check: (st: State, c: CommandOf<'plan'>) => bodyWhy(st, c) || OPS[c.target.kind][c.args.op].check(st, opCmd(c)),
+    run: (st: State, c: CommandOf<'plan'>) => OPS[c.target.kind][c.args.op].run(st, opCmd(c)),
   };
 };
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
@@ -472,7 +490,7 @@ const planFacade = (op: string) => ({
   check: (st: State, c: Command) => VERBS.plan.check(st, asPlan(c, op)),
   run: (st: State, c: Command) => VERBS.plan.run(st, asPlan(c, op)),
 });
-const making = (what) => makingOf(what) || `there is no project ${what}`;
+const making = (what: string) => makingOf(what) || `there is no project ${what}`;
 register(
   'plan',
   planVerb({
@@ -545,18 +563,16 @@ register('letField', {
     return fd ? letGoWhy(st, f, fd) : `${f.name} has no field ${id}`;
   },
   run: (st: State, c) => {
-    const f = st.farmsteads[st.households[c.target].farmstead];
-    letGo(
-      st,
-      f,
-      f.fields.find((x) => x.id === c.args.field),
-      cal(st.t),
-    );
+    const f = st.farmsteads[st.households[c.target].farmstead],
+      fd = f.fields.find((x) => x.id === c.args.field);
+    if (!fd) throw new Error(`${f.name} has no field ${c.args.field}`);
+    letGo(st, f, fd, cal(st.t));
   },
 });
 // A making begun (the verb project): the plan its module gives, made for the household (a small construction marked so), or begun by
 // its module itself (heirFarm's plot, sim/expansion).
-function beginMaking(st: State, hh: Household, M, args) {
+function beginMaking(st: State, hh: Household, M: Making | null, args: VerbArgs['project']) {
+  if (!M) throw new Error(`there is no making for ${args.what}`);
   const p = M.begin(st, hh, st.farmsteads[hh.farmstead], args);
   const plan =
     p && makeProject(st, 'household', hh.id, M.small ? { ...p, what: M.what, small: true } : { ...p, what: M.what });
@@ -564,8 +580,8 @@ function beginMaking(st: State, hh: Household, M, args) {
 }
 // The household's project of its own choosing that the verb dropProject gives up: the one of id when given (a field, a meadow, a barn, a
 // boat, a cart, a tar pit...; never a settler household's cottage), else its large project (ownOf), else the first small one under way.
-function droppable(st: State, hid: number, id: number) {
-  const mine = (p) => p.what !== 'cottage' && (id === undefined || p.id === id);
+function droppable(st: State, hid: number, id: number | undefined) {
+  const mine = (p: ProjectPlan) => p.what !== 'cottage' && (id === undefined || p.id === id);
   return (id === undefined && Projects.ownOf(st, hid)) || Projects.projectsOf(st, 'household', hid).find(mine) || null;
 }
 // dropProject({id, hold}): give up a project of the household's under way (args.id, the plan's id, when given: a field, a meadow, a boat,
