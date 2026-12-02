@@ -205,6 +205,8 @@ function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
     voices,
     last,
   });
+  if (k === null)
+    throw new Error(`no alderman was chosen for ${s.name} (its fallback names the best-standing candidate)`);
   setAlderman(st, v, cands[k], farms[k]);
   const how = by === 'byTurns' ? 'in his turn' : 'by the meeting';
   log(st, `${fullName(st.pawns[cands[k]])} is chosen alderman of ${s.name}, ${how}.`, {

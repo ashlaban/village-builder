@@ -1,10 +1,8 @@
 // @suite fast
-// @suite fast --project tsconfig.strict.json --baseline tests/tsc-strict-baseline.json
-// The type check (VB-382): `tsc --noEmit` over src/ (tsconfig.json, not strict), as a ratchet. Today's code has type errors
-// even without strict (mostly objects built empty and filled later, and optional parameters a .ts file must mark), so each file's
-// count is held in tests/tsc-baseline.json and may only fall; a file not in it starts at zero. `--update` lowers the baseline to
-// today's counts. `--reset` rewrites it from scratch, for a change of the rule itself (a TypeScript upgrade, a tsconfig option):
-// the PR says why. The second line above runs it with `strict` (VB-384; Kim, 30 Nov: strict goes by this ratchet).
+// The type check (VB-382): `tsc --noEmit` over src/ with `strict` (tsconfig.json), as a ratchet. Each file's count of type errors is
+// held in tests/tsc-baseline.json and may only fall; a file not in it starts at zero (since 2 Dec every file is at zero: strict
+// typing done, VB-384). `--update` lowers the baseline to today's counts. `--reset` rewrites it from scratch, for a change of the
+// rule itself (a TypeScript upgrade, a tsconfig option): the PR says why.
 const fs = require('fs'),
   path = require('path'),
   { spawnSync } = require('child_process');
