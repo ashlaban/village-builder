@@ -391,11 +391,11 @@ const HERD = {
   // step from the house. A herd's load: 1 a head of cattle, `sheep` a sheep, an hour on the pasture, `nb` of it on each neighbour; on the
   // move it wears the tiles it crosses `move` crossings a head (sim/paths). The pressure (w.graze) halves each game year.
   // An unherded herd's cows give `milk` of their milk.
-  // The grass (Kim, 2 Dec): a tile grows `grassFull` × its `grass` a game year, in cow-days (the hay unit: a cow's day of fodder), from
-  // nothing at the year's start to all of it by `growDays` (the end of summer), and the herds eat it down; a herd keeps its pasture while
-  // it holds a day's grass for them, and its milk falls short with the grass, never below `floor` of it (an unherded herd's). Wet ground
-  // grows `wet` times the grass, cleared land (a hay meadow) `cleared` times; mown for hay, a tile's grass grows back to `regrow` of it.
-  // Haymaking opens once `mowAt` of the year's grass has grown (sim/windows HAYING).
+  // The grass (Kim, 2 Dec): a tile holds at most `grassFull` × its `grass` (its cap), in cow-days (the hay unit: a cow's day of fodder).
+  // It grows from nothing at the year's start, `growth` caps over the growing days to `growDays` (the end of summer), so a tile mown
+  // early may be mown again; it stays capped until eaten or mown. The herds eat it down; a herd keeps its pasture while it holds a day's
+  // grass for them, and its milk falls short with the grass, never below `floor` of it (an unherded herd's). Wet ground grows `wet`
+  // times the grass, cleared land (a hay meadow) `cleared` times. Haymaking opens once `mowAt` of the cap stands (sim/windows HAYING).
   // The way out (VB-446): a village's herds go by one way, chosen a season, from the green to the best tile of its outland, and graze
   // within `around` steps of its end (sim/grazing wayOf); a village with no outland to graze keeps them by the house.
   herding: {
@@ -404,8 +404,8 @@ const HERD = {
     growDays: 24,
     wet: 1.3,
     cleared: 1.25,
-    regrow: 1 / 3,
-    mowAt: 0.625,
+    growth: 1.8,
+    mowAt: 1,
     from: 6,
     by: 10,
     hours: 9,

@@ -128,15 +128,15 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
     p = hh.pasture.tile;
   const next = (d) => ({ ...c, day: c.day + d });
   check(Z.todaysPasture(s, hh, next(1)) === p, 'the pasture not kept the next day');
-  const e0 = s.w.eaten[p],
+  const g0 = [s.w.grass[p], s.w.grassAt[p]],
     need = Z.herdLoad(s, hh);
-  s.w.eaten[p] += Z.grassOf(s, p) - need; // a day's grass left: kept
+  Z.setGrass(s, p, need); // a day's grass left: kept
   check(Z.todaysPasture(s, hh, next(1)) === p, "a pasture with a day's grass left not kept");
-  s.w.eaten[p] += need * 0.5; // half a day's: moved on
+  Z.setGrass(s, p, need * 0.5); // half a day's: moved on
   const moved = Z.todaysPasture(s, hh, next(1));
   check(moved !== p && moved >= 0 && hh.pasture.tile === moved, 'a pasture eaten down kept');
   check(Z.grassOf(s, moved) >= need, `the new pasture feeds them a day: ${Z.grassOf(s, moved)} against ${need}`);
-  s.w.eaten[p] = e0;
+  [s.w.grass[p], s.w.grassAt[p]] = g0;
   const q = hh.pasture.tile,
     was = s.owner[q];
   s.owner[q] = hh.id + 2; // another household's now

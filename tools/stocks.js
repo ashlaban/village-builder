@@ -501,9 +501,10 @@ const QUANTITIES = [
   {
     id: 'grass',
     of: 'tile',
-    name: "a tile's grass, eaten",
+    name: "a tile's grass",
     unit: 'cow-days',
-    fields: ['w.eaten'],
+    fields: ['w.grass'],
+    covers: ['w.grassAt'],
     kinds: ['herd', 'mow'],
     none:
       'a pasture eaten down: the herds move to another with a day of grass for them, and the milk falls with what they ate, never below ' +
