@@ -1,6 +1,8 @@
 // @sys sim/byhand [kernel]: what is placed by hand on a settlement generator: the editor's farm, field or green on a very tile; the market town's packed plots
-import type { World } from '../types.ts';
+import type { World, Farmstead } from '../types.ts';
 import { SETTLE } from './rules.ts';
+import type { TESTBED as TestbedRule } from './rules.ts';
+import type { settlementGenerator } from './layout.ts';
 import { openGround as farmable } from './crops.ts';
 import { hexSteps, bfs } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -8,11 +10,13 @@ import { nextTo, placeFields, loneVillage, farmIn, fieldOn } from './layout.ts';
 
 // A field or a meadow placed by hand is of the farm nearest within HAND_REACH steps (sim/meadows' own reach).
 const HAND_REACH = 6;
+// The settlement generator of sim/layout, as it stands before finish().
+type Gen = ReturnType<typeof settlementGenerator>;
 // gen: a settlementGenerator of sim/layout, before its finish(). Each is false (null) where the tile cannot take what is placed.
 // A farm on this very tile, with three fields: it joins the village whose centre is the nearest within SETTLE.centreApart steps, as
 // close farms are one village in play, or is a village of its own, as a lone farm is. Null where the tile cannot bear a house (not
 // farmable, taken, ground kept open) or finds no fields.
-function farmAt(w: World, gen, house) {
+function farmAt(w: World, gen: Gen, house: number) {
   const { used, farmsteads, villages, fieldsAt, yards } = gen;
   if (!farmable(w, house) || used.has(house) || yards.has(house)) return null;
   let v = null,
@@ -37,7 +41,7 @@ function farmAt(w: World, gen, house) {
 }
 // A green with a well on this very tile: of the village with no green whose centre is the nearest within SETTLE.centreApart steps; the
 // green is its centre from then on. False where the tile is taken or water, or no such village is near.
-function greenAt(w: World, gen, tile: number) {
+function greenAt(w: World, gen: Gen, tile: number) {
   const { used, villages, yards } = gen;
   if (w.water[tile] || w.river[tile] || used.has(tile)) return false;
   let v = null,
@@ -62,7 +66,7 @@ function greenAt(w: World, gen, tile: number) {
 }
 // A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
 // farmable, taken, a yard) or no farm is near enough.
-function fieldAt(w: World, gen, tile: number) {
+function fieldAt(w: World, gen: Gen, tile: number) {
   if (!farmable(w, tile) || gen.used.has(tile) || gen.yards.has(tile)) return false;
   let f = null,
     fd = HAND_REACH + 1;
@@ -83,7 +87,7 @@ function fieldAt(w: World, gen, tile: number) {
 // plot households set within 2 steps of each other, at the village with most people within TESTBED.reach steps. Placed at the start by
 // the generators' own farmstead (a house and one field where one is free); nothing after the start holds the place together. Returns the
 // farmsteads laid; their households' sizes are drawn by the scenario.
-function packPlots(w: World, gen, TESTBED, sizes: number[]) {
+function packPlots(w: World, gen: Gen, TESTBED: typeof TestbedRule, sizes: number[]) {
   const { used, villages, farmsteads, yards, fieldsAt } = gen;
   let hub = null,
     most = -1;
@@ -97,7 +101,7 @@ function packPlots(w: World, gen, TESTBED, sizes: number[]) {
   }
   if (!hub) return [];
   const free = (t: number) => farmable(w, t) && !used.has(t);
-  const room = (c) => [...bfs(w, c, 2, walkable(w)).dist.keys()].filter(free).length;
+  const room = (c: number) => [...bfs(w, c, 2, walkable(w)).dist.keys()].filter(free).length;
   // the anchor: the free tile within 6 steps of the village's centre with the most free ground within 2 steps of it
   let anchor = -1,
     best = -1;
@@ -110,7 +114,7 @@ function packPlots(w: World, gen, TESTBED, sizes: number[]) {
   }
   if (anchor < 0) return [];
   const near = [...bfs(w, anchor, 2, walkable(w)).dist].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const at = [];
+  const at: Farmstead[] = [];
   for (const [t] of near) {
     if (at.length >= TESTBED.plots) break;
     if (!free(t) || at.some((u) => hexSteps(w, u.house, t) > 2)) continue;

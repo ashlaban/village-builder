@@ -2086,7 +2086,7 @@ export interface Control {
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 
 // Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
-export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth'; id: number };
+export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth' | 'farm'; id: number };
 // A load lying where it was put down (sim/lying, @state st.lying): its kind, amount, place and what its delivery reads of its task.
 export interface LyingLoad {
   id: number;

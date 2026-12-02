@@ -1,7 +1,7 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
 import { belongingOf, wearOf, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
-import type { State, Farmstead, Facility } from '../types.ts';
+import type { State, Farmstead, Facility, OwnerRef, ProjectPlan } from '../types.ts';
 import { atLoad } from './registry.ts';
 import * as Projects from './projects.ts';
 //   (declare), st.facilities and its index by tile and by owner (at, ofOwner), a new record (make) and the writes to a record's stage and
@@ -77,18 +77,21 @@ const all = (st: State) => st.facilities || NONE;
 // @state st.facilityIdx @cache: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
 //   outbuildings'), owner: Map of 'type:id' to its facilities' ids in the order founded}; left out of a save and built again at its
 //   first read. Written only here.
-const ownerKey = (ref) => `${ref.type}:${ref.id}`;
-function idx(st: State) {
+const ownerKey = (ref: OwnerRef) => `${ref.type}:${ref.id}`;
+type FacilityIndex = { tile: Map<number, number>; owner: Map<string, number[]> };
+function idx(st: State): FacilityIndex {
   if (st.facilityIdx) return st.facilityIdx;
-  const I = { tile: new Map(), owner: new Map() };
+  const I: FacilityIndex = { tile: new Map(), owner: new Map() };
   for (const fac of all(st)) index(I, fac);
   return (st.facilityIdx = I);
 }
-function index(I, fac: Facility) {
+function index(I: FacilityIndex, fac: Facility) {
   if (fac.owner.type !== 'farm') I.tile.set(fac.tile, fac.id);
   const k = ownerKey(fac.owner);
   if (!I.owner.has(k)) I.owner.set(k, []);
-  I.owner.get(k).push(fac.id);
+  const ids = I.owner.get(k);
+  if (!ids) throw new Error('Facility index has no owner list for ' + k);
+  ids.push(fac.id);
 }
 // The facility on tile t, or null; the ids of the owner's facilities (an empty list, never written to, for none). Allocate nothing
 // once the index is built.
@@ -96,10 +99,10 @@ const at = (st: State, t: number) => {
   const id = idx(st).tile.get(t);
   return id === undefined ? null : st.facilities[id];
 };
-const ofOwner = (st: State, ref) => idx(st).owner.get(ownerKey(ref)) || NONE;
+const ofOwner = (st: State, ref: OwnerRef) => idx(st).owner.get(ownerKey(ref)) || NONE;
 // A new facility of `kind` on `tile` for owner ref, at its first stage (`built`: standing since that hour, whole; its structure of an age
 // of its own, between STRUCTURE.seed's bounds by its tile and id, no draw: VB-2137 part 2).
-function make(st: State, kind: string, tile: number, ref, built: number | null = null) {
+function make(st: State, kind: string, tile: number, ref: OwnerRef, built: number | null = null) {
   st.facilities ||= [];
   const id = st.facilities.length,
     [s0, s1] = STRUCTURE.seed;
@@ -114,7 +117,7 @@ function make(st: State, kind: string, tile: number, ref, built: number | null =
 // ---- a record's work: a stage raised, the hours worked on it, a facility mended ----
 // A stage of the facility that plan builds is done (sim/facilities' job kind raisestage; a farm's outbuilding's stage job, through
 // sim/projects stepEnds' effect): the next opens; after the last it stands, whole, and a farm's is drawn anew. Whether it stands now.
-function raiseOn(st: State, plan) {
+function raiseOn(st: State, plan: ProjectPlan) {
   const fac = plan.facility === undefined ? null : st.facilities[plan.facility];
   if (!fac || fac.built !== null) return false;
   fac.stage++;
@@ -186,7 +189,7 @@ function stepsOn(st: State, kind: string, f: Farmstead | null, fac = stageFrom(s
 }
 // The making's plan made (sim/makings made): farm f's `kind` founded at its house, or the half-built one taken up again, and the plan
 // names it.
-function foundOn(st: State, kind: string, f: Farmstead, plan) {
+function foundOn(st: State, kind: string, f: Farmstead, plan: ProjectPlan) {
   plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id })).id;
 }
 // Farm f's `kind` standing since hour `built` (the farms at seeding, sim/scenarios; an older save's, outbuildingsLoaded).
@@ -205,7 +208,7 @@ function raze(st: State, f: Farmstead, kind: string) {
 // as a standing facility, whole; a plan of one under way (its steps all its kind's stages) as a half-built one at its open stage; the
 // fields taken out. A farm of such a save has the field `byre` (every save this build reads: VB-1665 came before its format) and a
 // farm of a later one none of them. `had(f, kind)`: whether the older save's farm with no field of the kind had it standing.
-function outbuildingsLoaded(st: State, had = () => false) {
+function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => boolean = () => false) {
   st.facilities ||= [];
   for (const f of st.farmsteads)
     for (const kind in FACILITY) {
@@ -223,7 +226,7 @@ function outbuildingsLoaded(st: State, had = () => false) {
     const f = hh.farmstead === null || hh.dissolved ? null : st.farmsteads[hh.farmstead];
     for (const p of f ? Projects.projectsOf(st, 'household', hh.id) : NONE) {
       const F = Object.hasOwn(FACILITY, p.what) && FACILITY[p.what].farm ? FACILITY[p.what] : null;
-      if (!F || p.facility !== undefined || ofFarm(st, f, p.what)) continue;
+      if (!f || !F || p.facility !== undefined || ofFarm(st, f, p.what)) continue;
       const fac = make(st, p.what, f.house, { type: 'farm', id: f.id });
       fac.stage = Math.min(p.open, F.stages.length - 1);
       p.facility = fac.id;

@@ -3,17 +3,13 @@
   "src/sim/chores.ts": 1,
   "src/sim/class.ts": 1,
   "src/sim/decisions.ts": 3,
-  "src/sim/drying.ts": 1,
   "src/sim/eventkinds.ts": 4,
-  "src/sim/facilityrecords.ts": 1,
   "src/sim/green.ts": 1,
   "src/sim/holding.ts": 1,
   "src/sim/ironwork.ts": 1,
   "src/sim/methods.ts": 1,
   "src/sim/paths.ts": 5,
   "src/sim/reasons.ts": 3,
-  "src/sim/saves.ts": 1,
   "src/sim/skip.ts": 1,
-  "src/sim/storehouse.ts": 1,
   "src/sim/wells.ts": 1
 }
