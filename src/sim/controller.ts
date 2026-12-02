@@ -377,6 +377,14 @@ const PLAN_OPS: Record<string, PlanOp> = {
       index(c.args.i, ownPlan(st, c.target).tasks.length) ? null : `the plan has no task ${c.args.i}`,
     run: (st: State, c) => Steps.keepTask(st, c.target, c.args.i, c.args.on !== false),
   },
+  // hand {i, hand}: task i given to member `hand` (null: to none, whoever the day allots); the household's head names another (VB-2090)
+  hand: {
+    check: (st: State, c) =>
+      index(c.args.i, ownPlan(st, c.target).tasks.length)
+        ? handWhy(st, c.target, c.args)
+        : `the plan has no task ${c.args.i}`,
+    run: (st: State, c) => Steps.handTask(st, c.target, c.args.i, given(c.args.hand) ? c.args.hand : null),
+  },
   date: {
     check: (st: State, c) => {
       if (!index(c.args.i, ownPlan(st, c.target).tasks.length)) return `the plan has no task ${c.args.i}`;

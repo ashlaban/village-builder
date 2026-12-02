@@ -128,14 +128,14 @@ function laneBars(L, S) {
     bar = (kind, t0, t1) => {
       const a = S.x(Math.max(st.t, t0)),
         b = Math.max(a + 0.5, S.x(t1)),
-        key = `${L.id}:${n.i++}`,
-        on = ui.lpop === key,
-        left = `min(${lanePct(a)}, 100% - 22px)`;
+        key = `o:${L.id}:${n.i++}`,
+        on = ui.lpop === key;
+      LANE_POPS[key] = { icon: actIcon(KIND_ICON[kind] || 'hoe'), name: kindName(kind), t0: Math.max(st.t, t0), t1 };
       return (
-        `<button type="button" class="u2-lbar other${on ? ' sel' : ''}" data-hud="lpop" data-k="${key}" style="left:${left};width:${lanePct(b - a)}" ` +
-        `aria-expanded="${on}" aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
-        `${actIcon(KIND_ICON[kind] || 'hoe')}</button>` +
-        (on ? lanePop(kind, Math.max(st.t, t0), t1, a) : '')
+        `<button type="button" class="u2-lbar other${on ? ' sel' : ''}" data-lp="${key}" ` +
+        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${on}" ` +
+        `aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
+        `${actIcon(KIND_ICON[kind] || 'hoe')}</button>`
       );
     };
   if (row && row.list && row.list.entries.length)
@@ -150,23 +150,6 @@ function laneBars(L, S) {
         .map((e) => bar(e.kind, e.starts, e.ends))
         .join('')
     : '';
-}
-// The small panel a tap on another's bar unfolds under it (Kim, 2 Dec): the task's icon and name, its hours, and when (icons first).
-function lanePop(kind, t0, t1, x) {
-  const D = Sim.DAY,
-    [h0, h1] = Sim.WORK,
-    days = Math.floor(t1 / D) - Math.floor(t0 / D),
-    work = days * (h1 - h0) + Math.min(h1, Math.max(h0, t1 % D)) - Math.min(h1, Math.max(h0, t0 % D)),
-    hh = (h) => String(h % D).padStart(2, '0'),
-    when = days
-      ? `${laneDayN(t0)}–${laneDayOf(t0, t1)}`
-      : `${hh(Math.floor(t0 % D))}–${hh(Math.max(Math.floor(t0 % D) + 1, Math.ceil(t1 % D)))}`;
-  return (
-    `<span class="u2-lpop" style="left:min(${lanePct(x)}, 100% - 168px)" role="note">` +
-    `<b>${actIcon(KIND_ICON[kind] || 'hoe')}${esc(kindName(kind))}</b>` +
-    `<span class="u2-fact">${actIcon('clock')}<b>${esc(fmtWork(Math.max(1, Math.round(work)), 'short'))}</b></span>` +
-    `<span class="u2-fact">${actIcon(days ? 'day' : 'clock')}<b>${esc(when)}</b></span></span>`
-  );
 }
 // The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
@@ -217,11 +200,20 @@ function laneHTML(A, P) {
       risk = (s && s.state === 'at-risk') || late || near,
       name = `${i + 1}. ${kindName(t.kind)}`,
       pc = `t:${i}`,
-      sel = ui.pc === pc ? ' sel' : '',
+      sel = ui.pc === pc || ui.lpop === pc ? ' sel' : '',
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
         `aria-label="${esc(`${name}: ${late ? 'too late' : 'at risk'}`)}" title="${late ? 'Too late' : 'At risk'}">!</button>`;
+    LANE_POPS[pc] = {
+      icon: taskIcon(t),
+      name: laneShort(t),
+      i,
+      hand: s && s.who && s.who.length ? s.who[0] : null,
+      hours: e && e.hours ? e.hours.mid : undefined,
+      t0: e && Number.isFinite(e.starts) ? Math.max(st.t, e.starts) : undefined,
+      t1: e ? e.ends : undefined,
+    };
     let r = '';
     if (e && Number.isFinite(e.ends) && Number.isFinite(e.starts)) {
       const a = S.x(Math.max(st.t, e.starts)),
@@ -230,14 +222,14 @@ function laneHTML(A, P) {
         c = hi === null ? b : Math.max(b, S.x(hi)),
         more = (hi === null ? e.ends : hi) >= S.end;
       r +=
-        `<button type="button" class="u2-lbar v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}${sel}" data-pc="${pc}" ` +
+        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}${sel}" data-lp="${pc}" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / Math.max(0.01, c - a)) * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(e.starts)} to ${laneDate(e.ends)}${v ? `, ${v}` : ''}`)}" title="${esc(name)}">` +
         `${taskIcon(t)}${keep}</button>`;
       if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
     } else
       r +=
-        `<button type="button" class="u2-lbar unlaid${sel}" data-pc="${pc}" style="left:0;width:22px" ` +
+        `<button type="button" class="u2-lbar mine unlaid${sel}" data-lp="${pc}" data-i="${i}" style="left:0;width:22px" ` +
         `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
         (risk ? riskMark('24px') : '');
     if (d) r = dead(d, pc, v === 'late', name) + r;
@@ -286,6 +278,7 @@ function renderAhead(A, P) {
     u2.ahead.innerHTML = ui.aheadHTML = html;
     u2.ahead.scrollTop = top;
   }
+  placeLanePop();
 }
 // ---- the task's card: icons and numbers first, the words behind its "i" (Kim: "informational text should be used sparingly, and
 // only after at least one click") ----
@@ -590,10 +583,6 @@ function laneKeepButton(i) {
   );
 }
 // The strip's span, the next of a day, a week and the season.
-UI_CLICKS.lpop = (d) => {
-  ui.lpop = ui.lpop === d.k ? null : d.k;
-  ui.aheadHTML = '';
-};
 UI_CLICKS.lanespan = () => {
   const k = LANE_SPANS.findIndex((x) => x.k === (ui.laneSpan || 'season'));
   ui.laneSpan = LANE_SPANS[(k + 1) % LANE_SPANS.length].k;

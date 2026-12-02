@@ -193,6 +193,17 @@ const unctl = (st) => {
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: mine, hand: head }), true);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: stub, hand: wife }), true);
   assert.strictEqual(Sim.plan(st, head, 'add', { plant: free }), true);
+  {
+    // the op hand (Kim, 2 Dec, from the plan strip): a task given anew, or to none; on a copy, the run below unchanged
+    const c = structuredClone(st),
+      who = (i) => VB['sim/steps'].pawnPlan(c, head).steps[i].who;
+    assert.match(String(Sim.plan(c, head, 'hand', { i: 9, hand: wife })), /no task 9/);
+    assert.match(String(Sim.plan(c, wife, 'hand', { i: 0, hand: head })), /no task 0|only the household's head/);
+    assert.strictEqual(Sim.plan(c, head, 'hand', { i: 2, hand: wife }), true);
+    assert.deepStrictEqual(who(2), [wife], 'given to the wife');
+    assert.strictEqual(Sim.plan(c, head, 'hand', { i: 1, hand: null }), true);
+    assert.deepStrictEqual(who(1), [], 'given to none');
+  }
   const who = new Map(),
     at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
   let firstWife = null,

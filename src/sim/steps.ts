@@ -420,6 +420,11 @@ function keepTask(st: State, id: number, i: number, on: boolean) {
   if (on) s.kept = true;
   else delete s.kept;
 }
+// Task i given to member `hand` (its step's `who`), or to none (null: whoever the day allots). Kim, 2 Dec: assigned from the plan strip.
+function handTask(st: State, id: number, i: number, hand: number | null) {
+  const plan = own(st, id);
+  plan.ahead[goalAt(plan, i)].who = hand === null ? [] : [hand];
+}
 // Task i is dated anew by `when` ({from, by}, either absent: undated that way).
 function dateTask(st: State, id: number, i: number, when: When) {
   const plan = own(st, id),
@@ -565,6 +570,7 @@ export {
   moveTask,
   routineBegun,
   keepTask,
+  handTask,
   dateTask,
   atRisk,
   takeBack,

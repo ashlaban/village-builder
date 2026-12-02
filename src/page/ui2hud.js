@@ -342,7 +342,7 @@ const UI_CLICKS = {
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
   premove: (d) => {
     sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
-    ui.pc = null;
+    ui.pc = ui.lpop = null;
   },
   pmove: (d) => {
     // the knock-on first (page/ui2ahead): a move that makes another task tight or late waits for the player's word
