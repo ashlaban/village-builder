@@ -67,6 +67,18 @@ const start = new Map(st.households.map((h) => [h.id, h.hay]));
 at(st, 27); // autumn day 4
 const done = meadows(st).filter((m) => m.stage === 'aftermath').length / meadows(st).length;
 check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown and carried by autumn day 4`);
+// hay off the farm's own land (Kim, 2 Dec): unclaimed or the village's outland, open meadow, marsh or heath, one farm a tile
+{
+  const wild = st.farmsteads.flatMap((f) => (f.wild ?? []).map((m) => [f, m]));
+  const tiles = wild.map(([, m]) => m.tile);
+  check(new Set(tiles).size === tiles.length, `wild hay: a tile mown by two farms: ${tiles}`);
+  for (const [f, m] of wild)
+    check(
+      !st.used.has(m.tile) && (st.owner[m.tile] === 0 || st.owner[m.tile] === -f.village - 1),
+      `wild hay of ${f.name} at ${m.tile}: owner ${st.owner[m.tile]}, used ${st.used.has(m.tile)}`,
+    );
+  console.log(`  wild hay: ${wild.length} places, ${wild.filter(([, m]) => m.stage !== 'grass').length} mown`);
+}
 const fed = st.households.filter((h) => h.herds.length);
 for (const h of fed) check(h.hay > start.get(h.id), `populous: household ${h.id} brought in no hay`);
 const ratio = fed.map((h) => h.hay / Sim.winterNeed(st, h)).sort((a, b) => a - b);

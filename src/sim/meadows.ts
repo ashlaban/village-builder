@@ -10,7 +10,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { wetBank } from './crops.ts';
-import { mow } from './grazing.ts';
+import { mow, grassOf, grassCap } from './grazing.ts';
 import type { Sown } from './crops.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -278,7 +278,9 @@ function hayWanted(st: State, f: Farmstead, hh: Household) {
   if (!(need > 0)) return false;
   const target = targetOf(st.plans.households.get(hh.id), 'hay').level * need;
   return (
-    hh.hay + f.meadows.reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) <
+    hh.hay +
+      f.meadows.reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) +
+      (f.wild ?? []).reduce((s, m) => s + (m.stage === 'mown' ? m.held : 0), 0) <
     target + hayLostToWinter(st, f, target, need)
   );
 }
@@ -295,12 +297,12 @@ function hayLostToWinter(st: State, f: Farmstead, target: number, need: number) 
 }
 // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
 // wanted (`want`: a boolean, or a function asked only when a mowing could be posted, VB-227); hay already mown is always carried in.
-function meadowJobs(f: Farmstead, m: Meadow, c: Cal, want: boolean | (() => boolean) = true) {
+function meadowJobs(f: Farmstead, m: Meadow, c: Cal, want: boolean | (() => boolean) = true, of = 'm') {
   const out: string[][] = [],
     mow = m.stage === 'grass' && hayDay(c) >= 0;
   const hay = m.stage === 'mown' && c.day >= (m.mown ?? 0) + DRY_DAYS;
   if (!mow && !hay) return out;
-  const k = `f${f.id}.m${m.id}`,
+  const k = `f${f.id}.${of}${m.id}`,
     wanted = mow && (typeof want === 'function' ? want() : want);
   if (wanted && mow) out.push(['mow:' + k, 'mow']);
   if (hay) out.push(['hay:' + k, 'hay']);
@@ -345,6 +347,7 @@ function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
     toMow = (q: Meadow) => q.stage === 'grass' && !hayOver(c) && hayWanted(st, f, hh);
   if (
     f.meadows.some((q) => q.stage === 'mown' || toMow(q)) ||
+    (f.wild ?? []).some((q) => q.stage === 'mown') ||
     hh.members.some(
       (id) =>
         id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0 && st.agents[id].carry === 'hay',
@@ -365,12 +368,14 @@ function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
 }
 // At the year's start (sim/clock, CALENDAR: meadowsSpring): the meadows are grass again.
 function meadowsSpring(st: State) {
-  for (const f of st.farmsteads)
+  for (const f of st.farmsteads) {
     for (const m of f.meadows) {
       m.stage = 'grass';
       m.mown = null;
       m.held = 0;
     }
+    if (f.wild) f.wild = [];
+  }
 }
 // Mown hay out after the frost (VB-2001; design.md, Goods and the farming year, Risk; Kim, 27 Nov): each game day from the frost's to
 // the year's end (sim/clock), the hay lying on a mown meadow loses a share, by sim/lying's lossOver as a load lying out does (in its
@@ -378,7 +383,7 @@ function meadowsSpring(st: State) {
 // LYING.quantum, what is left rots and the meadow is aftermath. `days` over one: so many days at once (a test).
 function hayDecay(st: State, days = 1) {
   for (const f of st.farmsteads)
-    for (const m of f.meadows) {
+    for (const m of f.wild ? [...f.meadows, ...f.wild] : f.meadows) {
       VB.count.outDecay++;
       if (m.stage !== 'mown' || !(m.held > 0)) continue;
       const n = lossOver(m.held / TRAVEL.hay, days) * TRAVEL.hay;
@@ -402,6 +407,43 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) 
   const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
   for (const m of f.meadows)
     for (const [key, kind] of meadowJobs(f, m, c, want)) post(key, m.tile, { meadow: m, farm: f }, kind);
+  if (
+    haying(c) &&
+    !f.meadows.some((m) => m.stage === 'grass') &&
+    !(f.wild ?? []).some((m) => m.stage === 'grass') &&
+    want()
+  )
+    wildHay(st, f, hh);
+  for (const m of f.wild ?? [])
+    for (const [key, kind] of meadowJobs(f, m, c, want, 'w')) post(key, m.tile, { meadow: m, farm: f }, kind);
+}
+// ---- hay off the farm's own land (Kim, 2 Dec): a household still wanting hay with its own meadows mown mows the best tile of grass within
+// REACH steps' walk of the house that it may take in (sim/territory freeFor: unclaimed land, or its village's outland), first come first
+// served: a tile another farm mows this year is not taken. Open meadow, marsh or heath (SITE), none in use, not a house or the green, with
+// WILD_MIN of grass standing at least. The place is the farm's for the year (f.wild), cleared at the year's start (meadowsSpring). ----
+const WILD_MIN = TRAVEL.load * TRAVEL.hay;
+function wildHay(st: State, f: Farmstead, hh: Household) {
+  const w = st.w,
+    taken = new Set<number>();
+  for (const g of st.farmsteads) for (const m of g.wild ?? []) taken.add(m.tile);
+  const built = builtTiles(st);
+  let best = -1,
+    bs = -Infinity;
+  for (const [t, d] of bfs(w, f.house, REACH, walkable(w)).dist) {
+    if (d < 1 || taken.has(t) || !SITE[w.biome[t]] || w.river[t] || w.water[t] || st.used.has(t) || built.has(t))
+      continue;
+    if (!freeFor(st, t, f.village)) continue;
+    const g = grassOf(st, t);
+    if (g < WILD_MIN) continue;
+    const s = g / HAY - 0.06 * d;
+    if (s > bs) {
+      bs = s;
+      best = t;
+    }
+  }
+  if (best < 0) return;
+  const list = (f.wild ??= []);
+  list.push({ id: list.length, tile: best, stage: 'grass', fert: grassCap(w, best) / HAY, mown: null, held: 0 });
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
