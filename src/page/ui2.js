@@ -175,10 +175,12 @@ function u2Init() {
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
       <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>
+      <div class="u2-abody u2-lpop" id="u2Lpop" role="group" aria-label="The task" hidden></div>
       <div class="u2-dockrow"><div class="u2-planbar" id="u2Plan" role="group" aria-label="The plan" hidden></div></div></div>
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
+      <div class="u2-msets" id="u2Msets" role="group" aria-label="Mode settings" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
         <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
     </div>`;

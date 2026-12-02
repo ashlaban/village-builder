@@ -152,6 +152,28 @@ assert.ok(
 );
 assert.ok(!nbOf(other).includes(fieldTile), 'and touches no field');
 
+// the alderman's own call (Kim, 2 Dec): in a village of two farms he lays out the green at a tile he names, though the meeting has
+// not chosen it; another pawn may not, nor at a tile where no green may lie. On a copy: the run below is the meeting's
+{
+  const c = structuredClone(st),
+    cv = c.villages[0],
+    head = c.households[c.farmsteads[cv.farmsteads[0]].household].holder,
+    A = (VB['sim/membership'].setAlderman(c, cv, head), VB['sim/decisions'].agentOf(c, cv.id)),
+    lay = (actor, t) =>
+      issue(c, { actor, verb: 'layOut', target: cv.id, args: { what: 'green', tile: t }, source: 'player' });
+  assert.ok(
+    A !== null && !Plans.planOf(c, 'village', cv.id).routines.includes('green'),
+    'an alderman at home; no routine',
+  );
+  const other = c.households.find((h) => h.holder !== null && h.holder !== A).holder;
+  assert.match(String(lay(other, tile)), /not the alderman/);
+  assert.match(String(lay(A, hs[0])), /no green to lay out at/);
+  assert.strictEqual(VB['sim/routines'].greenWhy(c, A, tile), null, 'the page asks the same');
+  assert.strictEqual(lay(A, tile), true);
+  assert.strictEqual(Green.greenOf(c, cv).steps[0].place, tile, 'at the tile named');
+  assert.ok(Plans.planOf(c, 'village', cv.id).routines.includes('green'), 'its work joins the routines');
+}
+
 // a year from the farm's joining: the meeting chooses the work and the village builds it
 let seen = null;
 while (!v.well && st.t < joined + YEAR) {

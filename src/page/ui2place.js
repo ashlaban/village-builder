@@ -34,7 +34,7 @@ function ringItem(a, at, cls = '') {
   return (
     `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
-    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}</i><span>${esc(a.label)}</span></button>` +
+    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}</i><span>${esc(a.label)}</span></button>` +
     (open ? ringUnfold(a, at) : '')
   );
 }

@@ -7,6 +7,9 @@ const ACT_PATHS = {
     '<circle cx="12" cy="6" r="2.2"/><circle cx="6" cy="16" r="2.2"/><circle cx="18" cy="16" r="2.2"/>' +
     '<path d="M12 8.5v3M8 14.5l2.5-2M16 14.5l-2.5-2"/>',
   queue: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  // the build mode's queue toggle (Kim, 1 Dec): a new task to the front of the queue, or to its back
+  qfront: '<path d="M10 11h10M10 16h10M10 21h10M5 10V3M2 6l3-3 3 3"/>',
+  qback: '<path d="M10 3h10M10 8h10M10 13h10M5 14v7M2 18l3 3 3-3"/>',
   walk: '<circle cx="13" cy="4" r="1.8"/><path d="M13 7l-3 5 3 3v5M10 12l-3 1M13 10l3 2 2-1M10 15l-2 5"/>',
   idle: '<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/>',
   round: '<path d="M3 11l7-6 7 6M5 10v9h7M15 14h6M18 11l3 3-3 3"/>',
