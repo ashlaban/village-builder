@@ -1543,6 +1543,8 @@ export interface ProjectPlan {
   hours?: any;
   booth?: number; // a staked booth's (sim/building): the id it will stand under, its tile, whom its maker lets in
   tile?: number;
+  /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
+  farm?: number | null;
   guests?: number[];
 }
 /** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
