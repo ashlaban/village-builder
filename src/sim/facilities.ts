@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State, Job, Agent, Village, Facility } from '../types.ts';
+import type { State, Job, Agent, Village, Facility, Farmstead } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -9,7 +9,7 @@ import { YEAR } from './rules.ts';
 import { emit, on } from './events.ts';
 import { register, issue } from './commands.ts';
 import { agentWhy } from './decisions.ts';
-import { log } from './records.ts';
+import { log, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
 import * as R from './facilityrecords.ts';
@@ -30,6 +30,7 @@ import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/facilities', {
   facilityBuilt: {}, // a facility's last stage raised (VB-361)
+  facilityFell: { group: 'land' }, // a farm's outbuilding fallen in at the end of its structure (VB-2137)
 });
 
 const { FACILITY, at, ofOwner, make } = R;
@@ -204,9 +205,25 @@ on('planReviewed', (st, d) => {
   if (Projects.heldOff(st, hh.id)) return;
   const actor = hh.holder === null ? { household: hh.id } : hh.holder;
   offerUpkeep(st, d.plan.holder, actor);
-  // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended)
-  if (hh.farmstead !== null) offerUpkeep(st, { type: 'farm', id: hh.farmstead }, actor);
+  // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended; at the end of its
+  // structure one falls in, to be built again where it stood)
+  if (hh.farmstead === null) return;
+  fallen(st, st.farmsteads[hh.farmstead]);
+  offerUpkeep(st, { type: 'farm', id: hh.farmstead }, actor);
 });
+// Farm f's outbuildings at the end of their structure fall in (VB-2137 part 2c): each stands no more, built again from its first stage
+// where it stood once its household takes it up (sim/facilityrecords fallIn), as a half-built one. Told on the record.
+function fallen(st: State, f: Farmstead) {
+  for (const id of ofOwner(st, { type: 'farm', id: f.id })) {
+    const fac = st.facilities[id];
+    if (fac.built === null || structureOf(st, fac) > 0) continue;
+    R.fallIn(st, fac);
+    log(st, `The ${FACILITY[fac.kind].name} at ${f.name} has fallen in; it is to be built again.`, {
+      kind: 'facilityFell',
+      ...atFarm(f),
+    });
+  }
+}
 // A village's review (sim/routines villageSteps), its alderman acting: its facilities' upkeep.
 function villageUpkeep(st: State, v: Village, a: Agent) {
   if (st.facilities && st.facilities.length) offerUpkeep(st, { type: 'village', id: v.id }, a);
