@@ -53,8 +53,8 @@ function buffers(w: World) {
 }
 // A binary heap of tiles by key, in two plain arrays; the lower key first, ties by the lower tile index.
 function heap() {
-  const k = [],
-    n = [];
+  const k: number[] = [],
+    n: number[] = [];
   const less = (a: number, b: number) => k[a] < k[b] || (k[a] === k[b] && n[a] < n[b]);
   const swap = (a: number, b: number) => {
     [k[a], k[b]] = [k[b], k[a]];
@@ -83,6 +83,7 @@ function heap() {
         lk = k.pop(),
         ln = n.pop();
       if (n.length) {
+        if (lk === undefined || ln === undefined) throw new Error('heap: a key without its tile');
         k[0] = lk;
         n[0] = ln;
         for (let c = 0; ;) {
@@ -258,7 +259,7 @@ function trailReach(w: World, from: number, maxCost: number) {
   return out;
 }
 // Cost of a route (a list of neighbouring tiles), by the costs in force now.
-function routeCost(w: World, p) {
+function routeCost(w: World, p: number[]) {
   let c = 0;
   for (let s = 1; s < p.length; s++) c += stepCost(w, p[s - 1], p[s]);
   return c;
@@ -296,7 +297,7 @@ const qOf = (cols: number, i: number) => {
   const y = (i / cols) | 0;
   return (i % cols) - ((y - (y & 1)) >> 1);
 };
-function note(cells, cols: number, t: number) {
+function note(cells: Map<number, number[]>, cols: number, t: number) {
   const y = (t / cols) | 0,
     c = (y >> 4) * ((cols + CELL - 1) >> 4) + ((t % cols) >> 4),
     a = cells.get(c);
@@ -311,7 +312,7 @@ VB.counter(
   'routeCheck',
   'Changed tiles and cells read in testing a route set aside before it is taken back (sim/routes untouched, VB-1563)',
 );
-function untouched(cols: number, p, c: number, cells) {
+function untouched(cols: number, p: number[], c: number, cells: Map<number, number[]>) {
   if (!cells.size) return true;
   const from = p[0],
     to = p[p.length - 1],
@@ -329,7 +330,7 @@ function untouched(cols: number, p, c: number, cells) {
     y1 = (Math.min(fy, ty) + R) >> 4,
     x0 = Math.max(0, Math.max(fx, tx) - X) >> 4,
     x1 = Math.min(cols - 1, Math.min(fx, tx) + X) >> 4;
-  const near = (at) => {
+  const near = (at: number[]) => {
     VB.count.routeCheck += at.length >> 1;
     for (let k = 0; k < at.length; k += 2) {
       const aq = fq - at[k],
@@ -382,7 +383,7 @@ function takeKept(st: State, k: number) {
   return e[0];
 }
 // A route just searched for: its cost noted, so that it can be set aside.
-function searched(st: State, k: number, p) {
+function searched(st: State, k: number, p: number[]) {
   if (p.length > 1) costs(st).set(k, buffers(st.w).found);
 }
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
