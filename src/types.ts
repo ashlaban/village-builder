@@ -1980,7 +1980,7 @@ export interface LyingOf {
   moving?: boolean;
   good?: string;
   kept?: boolean;
-  walk?: unknown;
+  walk?: number;
   crop?: string;
   bin?: number;
   goods?: EstateGoods;
