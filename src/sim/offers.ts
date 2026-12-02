@@ -21,7 +21,17 @@ import * as M_sim_events from './events.ts';
 import { register } from './commands.ts';
 import { agentWhy } from './decisions.ts';
 import * as Due from './due.ts';
-import { living, unplanned, log, fullName, holdingOf, atHousehold, settlementIdOf } from './records.ts';
+import {
+  living,
+  unplanned,
+  log,
+  fullName,
+  holdingOf,
+  atHousehold,
+  settlementIdOf,
+  childrenOf,
+  siblingsOf,
+} from './records.ts';
 import * as Ties from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
@@ -208,6 +218,30 @@ function keepGiven(st: State, actor: Giver) {
   if (!kept) return `pawn ${actor} has no keep`;
   return st.pawns[actor].household !== kept.debtor.id ? 'the retired gives from its keep where it is kept' : kept;
 }
+// Gift g from keep `kept` by its pawn `by` to `to`, marked as the keep's, or why not: to a household holding a child, grandchild or
+// sibling of the retired (the design's kin in another household), fetched, no more than its own
+function keepTerms(
+  st: State,
+  kept: KeepObligation,
+  by: number,
+  to: Household | Village,
+  g: Goods,
+  args: NonNullable<GoodsArgs>,
+) {
+  if (!('farmstead' in to)) return 'a keep gives to kin, not to a village store';
+  const kin = new Set(siblingsOf(st, by));
+  for (const c of childrenOf(st, by)) {
+    kin.add(c);
+    for (const gc of childrenOf(st, c)) kin.add(gc);
+  }
+  if (!to.members.some((id) => kin.has(id))) return 'a keep gives to the household of its kin';
+  const own = Obligations.ownOf(st, kept);
+  if (g.n > own + 1e-9) return `its keep holds ${Math.floor(own)} grain of its own`;
+  if (args.carrier !== undefined) return 'a gift from a keep is fetched';
+  g.fromKeep = kept.id;
+  g.by = by;
+  return null;
+}
 function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | undefined, source: string) {
   const n = args && args.n;
   let from: Household | Village | string | null;
@@ -248,13 +282,8 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
   if (args.keep === true) g.keep = true; // the alderman's keep (VB-463): a due of custom, answered yes in the making
   if (args.loan === true) g.loan = true; // a loan (VB-312, sim/loans): set aside and fetched, an obligation booked, not goodwill
   if (args.crops !== undefined) g.crops = args.crops; // a seed loan names its crops (VB-2045: sim/loans cropsFor)
-  if (kept) {
-    const own = Obligations.ownOf(st, kept);
-    if (n > own + 1e-9) return `its keep holds ${Math.floor(own)} grain of its own`;
-    if (args.carrier !== undefined) return 'a gift from a keep is fetched';
-    g.fromKeep = kept.id;
-    g.by = actor as number;
-  }
+  const no = kept ? keepTerms(st, kept, actor as number, to, g, args) : null;
+  if (no) return no;
   if (args.carrier !== undefined) {
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];

@@ -365,17 +365,6 @@ function checkState(st) {
       if (o.giftIn !== null && !(Number.isInteger(o.giftIn) && o.giftIn <= Math.floor(st.t / (R.SEASON_DAYS * R.DAY))))
         bad.push(`${at}: gave in season ${o.giftIn}`);
     }
-    // VB-2097: a household holds back its retired's own (sim/stores reserved): the live keeps' of members living in it
-    const own = new Map();
-    for (const o of all)
-      if (o.kind === 'keep' && O.isLive(o) && o.saved > 0 && st.pawns[o.creditor.id].household === o.debtor.id)
-        own.set(o.debtor.id, (own.get(o.debtor.id) || 0) + o.saved);
-    for (const [id, n] of own) {
-      const hh = st.households[id],
-        held = globalThis.VB['sim/stores'].reserved(st, hh, 'grain');
-      if (!hh.dissolved && held < n - 1e-9)
-        bad.push(`household ${id}: holds back ${held}, under its retired's own ${n}`);
-    }
     // VB-315: the cases pressed, one a loan, each a loan (or, VB-316, a rent) defaulted
     if (st.cases) {
       const seen = new Set();

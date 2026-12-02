@@ -74,6 +74,26 @@ const gift = (actor, n) =>
   issue(st, { actor, verb: 'give', target: kin.id, args: { good: 'grain', n, fromKeep: true }, source: 'player' });
 assert.match(String(gift(2, 5)), /has no keep/, 'the holder has no keep to give from');
 assert.match(String(gift(0, year + 1)), /holds \d+ grain of its own/, 'no more than its own');
+assert.match(
+  String(
+    issue(st, {
+      actor: 0,
+      verb: 'give',
+      target: { village: 0 },
+      args: { good: 'grain', n: 5, fromKeep: true },
+      source: 'player',
+    }),
+  ),
+  /to kin/,
+  'not to the village store',
+);
+st.pawns[son].father = null;
+st.pawns[son].mother = null;
+st.idx = null;
+assert.match(String(gift(0, 5)), /household of its kin/, 'not to a household with no kin of its in it');
+st.pawns[son].father = 0;
+st.pawns[son].mother = 1;
+st.idx = null;
 
 // the son's household falls below its floor: each unplayed retired gives from its keep, once a season, what the household still
 // lacks counting what is on its way to it; the son (unplayed) says yes at once, and the gift is set aside where it lies and fetched
