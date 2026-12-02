@@ -82,7 +82,6 @@
   "src/sim/walking.ts": 4,
   "src/sim/wells.ts": 1,
   "src/sim/whetstone.ts": 3,
-  "src/sim/workdays.ts": 7,
   "src/sim/workmanship.ts": 3,
   "src/sim/yields.ts": 4,
   "src/world/grid.ts": 1
