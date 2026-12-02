@@ -140,6 +140,22 @@ function underHands(st: State, hh: Household, fd: Field, c: Cal, home: Household
 // player's plan gives for a hoeing or a sowing not posted).
 const beyondHands = (st: State, hh: Household, fd: Field, f: Farmstead) =>
   underHands(st, hh, fd, cal(st.t), homeOf(st, hh, f)) ? null : handsCap(st, hh);
+// Whether household hh reckons the plant job of field fd, its hoeing and its sowing, done by the end of the crop's sowing window
+// (VB-2121; Kim, 2 Dec: a job whose end lies outside its window is not begun): the job's hours (CROPS hours) over the household's
+// hands (fieldsWorkable at one field a hand: its working adults, and a team's) against the work hours left in the window. Weighed in
+// the window's last PLANT_DAYS days only; the norm's hours, not yet the head's estimate (sim/estimate, a layer above this one).
+const PLANT_DAYS = 3;
+function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmstead) {
+  if (home === hh) return true; // a common field, the village's own (sim/commons passes the village as both): its own rule
+  const win = sowWindow(st, fd.crop);
+  if (!win || win.next || win.close - st.t > PLANT_DAYS * DAY) return true;
+  let left = 0;
+  for (let d = Math.floor(st.t / DAY) * DAY; d < win.close; d += DAY)
+    left += Math.max(0, Math.min(d + WORK[1], win.close) - Math.max(d + WORK[0], st.t));
+  const H = CROPS[fd.crop].hours,
+    hands = Math.max(1, fieldsWorkable(st, hh, 1));
+  return ((H.plow ?? HOURS.plow) + (H.sow ?? HOURS.sow)) / hands <= left;
+}
 // Hoeing and sowing grow more urgent as the sowing window runs out.
 const inWindow = (st: State, j: Job, c: Cal, U: Record<string, number>) => U.field + c.sday / U.fieldPerDay;
 // Reaping and hauling the sheaves grow more urgent as the frost the head expects nears (sim/weather frostExpected, VB-354, VB-1175):
@@ -176,12 +192,17 @@ const KINDS = {
     field: true,
     spot: onField,
     urgency: inWindow,
-    done: (st: State, j: Job) => hoed(j.field),
+    // the plant job's next step, its sowing, is asked of the household's plan within the hour (VB-2121; Kim, 2 Dec)
+    done: (st: State, j: Job) => {
+      hoed(j.field);
+      if (!j.common && j.owner?.type === 'household') emit(st, 'fieldHoed', { household: j.owner.id });
+    },
     // a field in stubble, in the sowing window (a fallow field: in its tilling window, once a year; VB-348)
     available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
       if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
       if (
         sowing(st, fd, c) &&
+        (CROPS[fd.crop].fallow || plantFits(st, hh, fd, homeOf(st, hh, f))) &&
         doneAt('plow', fd) &&
         !(CROPS[fd.crop].fallow && fd.rest === 1) &&
         (CROPS[fd.crop].fallow || underHands(st, hh, fd, c, homeOf(st, hh, f)))
@@ -205,6 +226,8 @@ const KINDS = {
     pace: 9,
     spot: onField,
     urgency: inWindow,
+    // asked from the morning, and the hour after a field of the household's is hoed (the event fieldHoed, sim/plandays; VB-2121)
+    window: { from: WORK[0] - 1 },
     done: (st: State, j: Job, hh: Household, c: Cal) => {
       let from: Household | Village = hh; // a common field's seed is the village store's (VB-100)
       if (j.common) {
@@ -551,6 +574,8 @@ const plant: GoalKind = {
     const hh = st.households[hid],
       cap = beyondHands(st, hh, where.fd, where.f);
     if (cap !== null) return ['hands', cap, tile];
+    if (y.kind === 'plow' && where.fd.stage === 'stubble' && !CROPS[where.fd.crop].fallow)
+      if (!plantFits(st, hh, where.fd, homeOf(st, hh, where.f))) return ['window', where.fd.crop];
     const why = y.kind === 'sow' && where.fd.stage === 'plowed' ? sowWhy(st, hh, where.fd, cal(st.t)) : null;
     return why ? ['sowing', why] : null;
   },

@@ -83,7 +83,8 @@ const without = (lists, key) =>
   const st = state();
   till(st, DAY + WORK[0] - 0.5); // the second day, after the morning's allotment
   const holders = st.liveHouseholds.filter((id) => (st.herds || []).some((h) => h && h.household === id && h.cows > 0));
-  const before = new Map(st.liveHouseholds.map((id) => [id, structuredClone(dayOf(st, id))]));
+  const before = new Map(st.liveHouseholds.map((id) => [id, structuredClone(dayOf(st, id))])),
+    looked = new Map(st.liveHouseholds.map((id) => [id, st.plans.households.get(id).looked]));
   VB.resetCounts();
   till(st, DAY + WORK[0] + 0.5); // past 6:00, when the milking opens
   let slotted = 0;
@@ -91,6 +92,9 @@ const without = (lists, key) =>
     const day = dayOf(st, id),
       was = before.get(id);
     if (day.made !== was.made) continue; // its day was allotted anew this hour by its own review
+    // or a member with nothing in hand looked for work this hour and slotted what it found (sim/jobs lookForWork; VB-2121: its fields
+    // were hoed and sown on the first day, so nothing of them waits in the morning's lists)
+    if (st.plans.households.get(id).looked !== looked.get(id)) continue;
     const milk = [...(st.jobsBy.get(`household:${id}`) || [])].filter((j) => j.kind === 'milk').map((j) => j.key);
     let lists = day.lists;
     for (const k of milk) {
