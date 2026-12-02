@@ -560,6 +560,20 @@ export interface DigAt {
   far: boolean;
 }
 
+/** A household's cart (sim/carts, VB-327): a hand cart or an ox cart. */
+export type CartKind = 'hand' | 'ox';
+export interface Cart {
+  kind: CartKind;
+  cond: number;
+  built: number;
+  /** the pawn that has it out with a load, or null */
+  by: number | null;
+  /** a cart left standing on the road where its carrier was released (VB-649) */
+  at?: { tile: number; x: number; y: number; t: number; kept?: boolean };
+  /** out at the fair with its dealer (VB-1478) */
+  fair?: boolean;
+}
+
 export interface Household {
   id: number;
   farmstead: number;
@@ -618,7 +632,7 @@ export interface Household {
   /** @state src/sim/tar.ts:66 */
   tarPit: any;
   /** @state src/sim/carts.ts:42 */
-  carts: any[];
+  carts: Cart[];
   /** @state src/sim/carts.ts:44 */
   cartMiss: number;
   /** @state src/sim/larder.ts:5 */
