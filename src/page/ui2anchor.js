@@ -10,7 +10,8 @@ function anchorTarget(pin, i, f) {
   if (ui.bmode) return null; // in the build mode a tap on the farmstead opens its construction ring (page/ui2bmode)
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
   if (pin) return null; // another mark: its tile's callout, as before
-  if (i === f.house) return { kind: 'farm', tile: i, over: null };
+  // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
+  if (i === f.house) return null;
   const v = st.villages.find((x) => x.green && x.center === i);
   return v ? { kind: 'green', tile: i, over: null, id: v.id } : null;
 }

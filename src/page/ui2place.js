@@ -6,7 +6,6 @@
 // other four: the tile's main act on the right, Walk always on the left, the rest on the lower corners; when there are more, the lower
 // left corner is a group whose acts unfold on the outline of a hexagon twice as large, near it, as the submodes unfold beside a mode.
 // The acts are plain data (Act, page/ui2kit), drawn only here: the ring is the one place a tile's acts show.
-const RING_SLOT = [0, 60, 120, 180]; // degrees, y downwards: right, lower right, lower left, left
 /** @type {(a: Act) => string} the act's attributes on its button */
 const actAttrs = (a) =>
   Object.entries(a.data)
@@ -28,13 +27,15 @@ const actKey = (a) =>
   `${a.data.hud || a.data.tab}:${a.data.chain ?? a.data.target ?? a.data.what ?? a.data.tile ?? ''}`;
 const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
 // An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
-function ringItem(a, at, cls = '') {
+// `fix`: the level of an alert this act (or this group) mends, marked on it (page/ui2alerts fixBadge), or -1.
+function ringItem(a, at, cls = '', fix = -1) {
   const key = a.recipe ? actKey(a) : '',
     open = !!key && ui.ract === key;
   return (
     `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
-    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}</i><span>${esc(a.label)}</span></button>` +
+    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}${fixBadge(fix)}</i>` +
+    `<span>${esc(a.label)}</span></button>` +
     (open ? ringUnfold(a, at) : '')
   );
 }
@@ -234,44 +235,104 @@ function ringSteady(rest, tile) {
   ui.ringOrder = { tile, keys: [...o, ...out.map(actKey).filter((k) => !o.includes(k))] };
   return out;
 }
+// The ring's groups (Kim, 2 Dec: group the acts on the ring into sensible groups): by what an act works on, each an icon and a label;
+// an act's group is its `group` (a job's: its kind's type, GROUP_OF_TYPE), else 'more'.
+const RING_GROUPS = {
+  land: [() => goodIcon('field'), 'Land'],
+  wood: [() => goodIcon('timber'), 'Wood'],
+  home: [() => goodIcon('meals'), 'Home'],
+  beasts: [() => goodIcon('beast'), 'Animals'],
+  wild: [() => goodIcon('fish'), 'Wild'],
+  work: [() => actIcon('build'), 'Upkeep'],
+  look: [() => actIcon('me'), 'See'],
+  more: [() => actIcon('queue'), 'More'],
+};
+const GROUP_OF_TYPE = {
+  tilling: 'land',
+  tending: 'land',
+  harvest: 'land',
+  threshing: 'land',
+  wood: 'wood',
+  household: 'home',
+  husbandry: 'beasts',
+  herding: 'beasts',
+  foraging: 'wild',
+  upkeep: 'work',
+  crafts: 'work',
+  duty: 'work',
+  workday: 'work',
+};
+// An act's group: its own, else More.
+const ringGroup = (a) => a.group || 'more';
+// The ring's slots below the panel, a hexagon's corners as before: the main act on the right, then the lower right and lower left
+// corners, and the left one, Walk's where the tile has Walk; past them, the last groups fold into More.
+const RING_ARC = [60, 120, 180];
 /** @param {Act[]} acts @param {number} tile */
 function ringHTML(acts, tile) {
   acts = actsOnce(acts);
   const walk = acts.filter((a) => a.walk),
-    rest = ringSteady(
-      acts.filter((a) => !a.walk).sort((a, b) => b.go - a.go),
+    steady = ringSteady(
+      acts.filter((a) => !a.walk).sort((a, b) => +!!b.go - +!!a.go), // go may be absent: undefined - true is NaN, no order
       tile,
     ),
+    main = steady[0] || null,
+    rest = steady.slice(1);
+  // an act that is `keep` stands on the ring itself, never folded into a group (Kim, 2 Dec: Cut firewood always in sight); the others
+  // by their group, in the order first seen; a group of one is its act
+  const groups = new Map();
+  for (const a of rest.filter((x) => !x.keep)) {
+    const g = ringGroup(a);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(a);
+  }
+  // Home the first group (Kim, 2 Dec), the others as first seen
+  let items = [
+    ...rest.filter((x) => x.keep),
+    ...[...groups]
+      .sort(([a], [b]) => +(b === 'home') - +(a === 'home'))
+      .map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
+  ];
+  const max = walk.length ? 2 : 3;
+  if (items.length > max) {
+    const folded = items.slice(max - 1).flatMap((x) => (x.acts ? x.acts : [x]));
+    items = [...items.slice(0, max - 1), { group: 'more', acts: folded }];
+  }
+  const arc = RING_ARC,
     slots = [];
-  if (rest[0]) slots.push([0, rest[0]]);
-  const more = rest.slice(1);
-  if (more.length <= 2) more.forEach((a, k) => slots.push([1 + k, a]));
-  else slots.push([1, more[0]], [2, { group: more.slice(1) }]);
-  if (walk[0]) slots.push([3, walk[0]]);
+  if (main) slots.push([0, main]);
+  items.forEach((x, k) => slots.push([arc[k], x]));
+  if (walk[0]) slots.push([180, walk[0]]);
+  const alerts = alertsPlayed(),
+    fixOf = (a) => fixLevel(alerts, a, tile);
   let h = '';
-  for (const [s, a] of slots) {
-    const deg = RING_SLOT[s];
-    if (!a.group) {
-      h += ringItem(a, ringAt(deg, 1));
+  for (const [deg, a] of slots) {
+    if (!a.acts) {
+      h += ringItem(a, ringAt(deg, 1), '', fixOf(a));
       continue;
     }
-    const open = ui.ring === s;
+    const open = ui.ring === a.group,
+      [icon, label] = RING_GROUPS[a.group] || RING_GROUPS.more;
     h += ringItem(
-      act({ hud: 'ringgrp', slot: s }, actIcon('queue'), `${a.group.length} more`, {
-        say: `${a.group.length} more acts`,
+      act({ hud: 'ringgrp', slot: a.group }, icon(), label, {
+        say: `${label}: ${a.acts.length} acts`,
         aria: { expanded: String(open) },
       }),
       ringAt(deg, 1),
       ` grp${open ? ' on' : ''}`,
+      Math.max(...a.acts.map(fixOf)), // the group marked as the worst act in it
     );
     if (!open) continue;
     // the group's acts on the outline of a hexagon twice as large: its corners (2) and the middles of its sides (2 cos 30°), the
-    // nearest to the group's corner first, never up under the panel
-    const spots = [0, 30, -30, 60, -60, 90, -90, 120]
-      .map((d) => deg + d)
-      .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? 2 : 2 * Math.cos(Math.PI / 6)))
-      .filter(([, y]) => y > -0.3);
-    a.group.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub')));
+    // nearest to the group's corner first, never up under the panel; when they are more than it holds, the rest on a hexagon three
+    // times as large beyond it, so that no act is ever left out (the playtest of 2 Dec: Cut firewood fell off the end)
+    const near = Math.round(deg / 30) * 30,
+      spots = [2, 3].flatMap((r) =>
+        [0, 30, -30, 60, -60, 90, -90, 120]
+          .map((d) => near + d)
+          .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? r : r * Math.cos(Math.PI / 6)))
+          .filter(([, y]) => y > -0.3),
+      );
+    a.acts.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub', fixOf(g))));
   }
   return h;
 }
@@ -283,12 +344,14 @@ function ringHTML(acts, tile) {
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
   // no line after an act (Kim: remove the green text); a refusal still says why
-  const html = panelHTML({
-    title: P.name,
-    body: P.body,
-    facts: P.facts,
-    msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
-  });
+  const listed = P.facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
+    html = panelHTML({
+      title: P.name,
+      body: P.body,
+      facts: P.facts,
+      words: listed ? listed.list : undefined,
+      msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
+    });
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts, i) },

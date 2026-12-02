@@ -1,0 +1,253 @@
+// @sys page/ui2alerts: the top bar's alerts at three levels: info, warning, problem (Kim, 2 Dec)
+// ======== alerts in the top bar (Kim, 2 Dec: the playtest's barley taken by the frost with no word before) ========
+// One general system, its first rules the grain's: each rule reads the played farm and gives an alert or null:
+// {k (its key, the slot ui.yinfo opens it by), level (0 info, 1 warning, 2 problem), icon, n (a number or a mark beside it), line (its
+// words, behind a tap), go ({tile, chain?}: where the act is; with a chain, the tile's card opens with that chain first), fix ({tile, hud,
+// chain?}, a list of them, or absent: the act on that tile's ring that mends it, by its data-hud and chain; Kim, 2 Dec: the same level is
+// marked on the act, on its group and on the tile, so that the player is led to the button that fixes it, for the fire and the crops)}.
+// Info: fields ripe for harvest. Warning: the frost a few days off, with a crop still out. Problem: a crop lost.
+// A rule is plain page code over what the player may know: the frost's earliest day (sim/weather WEATHER, never this year's drawn day,
+// which nobody knows before it falls) and the frost once seen (frostSeen).
+const ALERT_FROST_DAYS = 3, // game days before the earliest frost the warning shows
+  ALERT_LOST_DAYS = 3; // game days a lost crop stays a problem in the bar (as the harvest's news, page/ui2hud HARVEST_NEWS)
+const ALERT_LEVEL = ['info', 'warning', 'problem'];
+// The earliest day the year's first frost may come, as a day of the year: the draw's first autumn day on this world's climate.
+function frostEarliest() {
+  const W = VB['sim/weather'].WEATHER,
+    d = W.frostFrom + VB['sim/climate'].shiftOf(w).frost;
+  return 2 * Sim.SEASON_DAYS + Math.max(0, Math.min(Sim.SEASON_DAYS - 1, d));
+}
+// A crop out on a field of the farm: sown, growing, ripe or in stooks.
+const ALERT_OUT = ['sown', 'growing', 'ripe', 'stooks'];
+// The plan's task of `chain` at tile, if any.
+const alertPlanned = (chain, tile) => {
+  const P = planNow();
+  return !!P && P.tasks.some((t) => t.kind === chain && t.site === tile);
+};
+/** @type {((hh: object, f: object) => object | null)[]} the rules, in no order: the bar sorts by level */
+const ALERT_RULES = [
+  // info: fields ripe for harvest
+  (hh, f) => {
+    const ripe = f.fields.filter((fd) => fd.stage === 'ripe');
+    if (!ripe.length) return null;
+    const open = ripe.find((fd) => !alertPlanned('harvest', fd.tile)) || ripe[0];
+    return {
+      k: 'ripe',
+      level: 0,
+      icon: u2CropIcon(open.crop),
+      n: String(ripe.length),
+      line: `${plural(ripe.length, 'field')} ripe for harvest`,
+      go: { tile: open.tile, chain: alertPlanned('harvest', open.tile) ? null : 'harvest' },
+      fix: ripe
+        .filter((fd) => !alertPlanned('harvest', fd.tile))
+        .map((fd) => ({ tile: fd.tile, hud: 'chain', chain: 'harvest' })),
+    };
+  },
+  // the fire (sim fireView, the stores' verdict): problem when the house went cold or no firewood is left, warning when the fuel falls
+  // short of the year (Kim: when the system warns for firewood); the fix the first act that mends it (page/ui2wood fireView's mend):
+  // Cut firewood at the house, or Fell at the nearest wood
+  (hh, f) => {
+    const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
+    if (!F || campOf(f)) return null;
+    const level = F.cold || F.wood < 1 ? 2 : F.short ? 1 : -1;
+    if (level < 0) return null;
+    const k = F.mend[0] || (F.cuttable > 0 ? 'firewood' : 'fell'),
+      planned = !!F.planned[k],
+      near = k === 'fell' ? woodNear(f) : null,
+      fix = planned
+        ? undefined
+        : k === 'firewood'
+          ? { tile: f.house, hud: 'cutwood' }
+          : near && near.tile >= 0
+            ? { tile: near.tile, hud: 'fell' }
+            : undefined;
+    return {
+      k: 'fire',
+      level,
+      icon: goodIcon('wood'),
+      n: '!',
+      line:
+        `${F.cold ? 'The house went cold' : fireTitle(F)}: ` +
+        (planned
+          ? `${k === 'fell' ? 'felling' : 'cutting firewood'} is in the plan`
+          : k === 'firewood'
+            ? 'cut firewood at the house'
+            : 'fell timber in the wood'),
+      go: fix ? { tile: fix.tile, chain: null } : { tile: f.house, chain: null },
+      fix,
+    };
+  },
+  // warning: the frost may come within a few days, and a crop is still out
+  (hh, f) => {
+    const c = Sim.cal(st.t);
+    if (c.season !== 2 || VB['sim/weather'].frostSeen(st) !== null) return null;
+    const out = f.fields.filter((fd) => ALERT_OUT.includes(fd.stage));
+    if (!out.length) return null;
+    const n = frostEarliest() - c.doy;
+    if (n > ALERT_FROST_DAYS) return null;
+    // ripe or in stooks with its harvest not yet in the plan: what the player can still save (a growing crop cannot be brought in)
+    const open = out.filter(
+      (fd) => (fd.stage === 'ripe' || fd.stage === 'stooks') && !alertPlanned('harvest', fd.tile),
+    );
+    return {
+      fix: open.map((fd) => ({ tile: fd.tile, hud: 'chain', chain: 'harvest' })),
+      k: 'frost',
+      level: 1,
+      icon: goodIcon('cold'),
+      n: n > 0 ? String(n) : '!',
+      line:
+        (n > 0 ? `Frost may come in ${fmtDays(n)}` : 'Frost may come any day') +
+        `: ${plural(out.length, 'field')} still out`,
+      go: open.length ? { tile: open[0].tile, chain: 'harvest' } : { tile: out[0].tile, chain: null },
+    };
+  },
+  // warning: a window of the crops that presses with nothing in the plan for it (Sim.planGaps, as the land's gap pins): sow or make hay
+  // before it shuts (the harvest's are the ripe and frost alerts'); the fix that tile's act of the goal (Kim, 2 Dec: the warnings guide
+  // the player for the crops as well)
+  (hh, f) => {
+    const gaps = planGapsShown().filter((g) => ['plant', 'hay'].includes(g.goal));
+    if (!gaps.length) return null;
+    const g = gaps.reduce((a, b) => (b.days < a.days ? b : a)),
+      what = { plant: 'sow', hay: 'make hay' }[g.goal];
+    return {
+      k: 'gap',
+      level: 1,
+      icon: TILE_CHAINS[g.goal].icon(),
+      n: fmtDays(g.days, 'icon'),
+      line:
+        `${cap(what)} before ${g.deadline.what}: ${fmtDays(g.days)} left, and nothing in the plan` +
+        (gaps.length > 1 ? ` (${plural(gaps.length, 'place')})` : ''),
+      go: { tile: g.tile, chain: g.goal },
+      fix: gaps.map((x) => ({ tile: x.tile, hud: 'chain', chain: x.goal })),
+    };
+  },
+  // warning: loads or a cart of the household lying out while the frost takes a share of them each day, or may come within a few days
+  // (the playtest of 2 Dec: timber left in the woods was lost to the frost in winter, unwarned)
+  (hh, f) => {
+    const c = Sim.cal(st.t),
+      seen = VB['sim/weather'].frostSeen(st) !== null,
+      n = frostEarliest() - c.doy;
+    if (!seen && !(c.season === 2 && n <= ALERT_FROST_DAYS)) return null;
+    const out = (VB['sim/lying'].ownedPiles(st, { type: 'household', id: hh.id }) || []).filter((l) => l.n > 0);
+    if (!out.length) return null;
+    return {
+      k: 'lying',
+      level: 1,
+      icon: goodIcon('cold') + actIcon('sack'),
+      n: String(out.length),
+      line: `${plural(out.length, 'load')} lying out ${seen ? 'spoil a little each day in the frost' : 'may be lost to the frost'}`,
+      go: { tile: out[0].tile, chain: null },
+    };
+  },
+  // problem: a crop lost to the frost (the record's frost line, its words)
+  (hh, f) => {
+    const since = st.t - ALERT_LOST_DAYS * Sim.DAY;
+    for (let i = st.record.length - 1; i >= 0 && st.record[i].t >= since; i--) {
+      const ev = st.record[i];
+      if (ev.kind === 'frost' && ev.farm === f.id)
+        return {
+          k: 'lost',
+          level: 2,
+          icon: goodIcon('cold'),
+          n: '!',
+          line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''),
+          go: Number.isInteger(ev.tile) ? { tile: ev.tile, chain: null } : null,
+        };
+    }
+    const P = Sim.planView(st, st.player.pawn),
+      last = P && P.last; // the played pawn's harvest task ended with its crop not in
+    if (last && last.kind === 'harvest' && last.t >= since && last.which !== 'in')
+      return {
+        k: 'lost',
+        level: 2,
+        icon: goodIcon('cold'),
+        n: '!',
+        line: 'The harvest was lost',
+        go: { tile: last.site, chain: null },
+      };
+    return null;
+  },
+];
+// The alerts of the played farm now, the worst first.
+function alertsNow(hh, f) {
+  if (!hh || !f) return [];
+  return ALERT_RULES.map((r) => r(hh, f))
+    .filter(Boolean)
+    .sort((a, b) => b.level - a.level);
+}
+// The alerts as chips in the top bar, each a tap from its panel: its words and its act.
+function alertChips(list) {
+  return list
+    .map(
+      (a) =>
+        `<button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" data-slot="yinfo" data-k="alert-${a.k}" ` +
+        `aria-pressed="${ui.yinfo === `alert-${a.k}`}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
+        `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>`,
+    )
+    .join('');
+}
+// The open alert's panel under the bar, or ''.
+function alertPanel(list) {
+  const a = list.find((x) => ui.yinfo === `alert-${x.k}`);
+  if (!a) return '';
+  const go = !a.go
+    ? ''
+    : a.go.chain
+      ? `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
+        `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: show where`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
+        `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
+      : `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${a.go.tile}" aria-label="Show where" title="Show where">` +
+        `${actIcon('target')}<span>Show</span></button>`;
+  return `<div class="u2-abody u2-ypanel down a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
+}
+// Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the
+// frost's likeliest day, the task shows the risk): {at (the game hour the frost may first come)} or null.
+function frostRisk(e, P) {
+  const d = laneDeadline(e);
+  if (!d || d.what !== 'the frost' || !e || !Number.isFinite(e.ends)) return null;
+  const y = Math.floor(d.t / Sim.YEAR) * Sim.YEAR,
+    at = y + frostEarliest() * Sim.DAY;
+  if (y === Math.floor(st.t / Sim.YEAR) * Sim.YEAR && VB['sim/weather'].frostSeen(st) !== null) return null;
+  const hi = laneHi(e, P),
+    end = hi === null ? e.ends : Math.max(e.ends, hi);
+  return end > at ? { at } : null;
+}
+// ---- the fix marked where the player acts (Kim, 2 Dec) ----
+// The worst level of the alerts whose fix is act `a` on tile i's ring, or -1 (alerts: alertsNow's).
+function fixLevel(alerts, a, i) {
+  let L = -1;
+  for (const x of alerts)
+    if (
+      fixesOf(x).some(
+        (fx) => fx.tile === i && a.data && a.data.hud === fx.hud && (!fx.chain || a.data.chain === fx.chain),
+      )
+    )
+      L = Math.max(L, x.level);
+  return L;
+}
+// An alert's fixes as a list.
+const fixesOf = (x) => (!x.fix ? [] : Array.isArray(x.fix) ? x.fix : [x.fix]);
+// The alerts of the played farm, for the ring and the pins.
+const alertsPlayed = () => {
+  const { hh, f } = playedHouse();
+  return alertsNow(hh, f);
+};
+// The mark of a fix's level: a small round '!' in the level's colour, on an act, a group or a tile's pin.
+const fixBadge = (L) => (L < 0 ? '' : `<b class="u2-afix a${L}" aria-hidden="true">!</b>`);
+// Pins on the land at each alert's fix (its tile's ring unfolds the act there), but on the tile open now.
+function fixPins(alerts) {
+  const seen = new Map();
+  for (const x of alerts)
+    for (const fx of fixesOf(x)) if (fx.tile !== ui.at) seen.set(fx.tile, Math.max(seen.get(fx.tile) ?? -1, x.level));
+  return [...seen].map(([tile, L]) => ({
+    id: `fix-${tile}`,
+    tile,
+    cls: `u2-round u2-fixpin a${L}`,
+    off: [-24, -4],
+    html: roundIcon('<i class="u2-fixbang">!</i>'),
+    why: alerts
+      .filter((x) => fixesOf(x).some((fx) => fx.tile === tile))
+      .map((x) => `${x.line}.`)
+      .join(' '),
+  }));
+}

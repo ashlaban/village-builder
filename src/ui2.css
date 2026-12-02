@@ -3924,3 +3924,86 @@ p.u2-pinfo {
 .u2 #u2PlanBtn[aria-pressed='false'] {
   opacity: 0.6;
 }
+/* the top bar's alerts (page/ui2alerts; Kim, 2 Dec): a round chip each, by its level: info, warning, problem; on one row with the
+   season's line, which gives up its room first */
+.u2-top .u2-alert:has(.u2-yalert) {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.u2-top .u2-alert:has(.u2-yalert) .u2-yline {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 4px;
+}
+.u2 .u2-top .u2-alert .u2-yalert {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 7px;
+  border: var(--line);
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+.u2 .u2-yalert svg {
+  width: 20px;
+  height: 20px;
+}
+.u2 .u2-yalert b {
+  font: 800 15px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.u2 .u2-top .u2-alert .u2-yalert.a0 {
+  background: #dfe9e2;
+  color: var(--ink2);
+}
+.u2 .u2-top .u2-alert .u2-yalert.a1 {
+  background: var(--gold2);
+  color: #20170a;
+}
+.u2 .u2-top .u2-alert .u2-yalert.a2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2 .u2-top .u2-alert .u2-yalert[aria-pressed='true'] {
+  outline: 2px solid var(--ink2);
+  outline-offset: 1px;
+}
+/* an alert's fix marked where the player acts (page/ui2alerts fixBadge, fixPins; Kim, 2 Dec): the alert's level colour, on the act,
+   its group and its tile */
+.u2-ract i .u2-afix {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--paper);
+  font: 800 10px/12px var(--body);
+  text-align: center;
+}
+.u2-afix.a0,
+.u2-round.u2-fixpin.a0 {
+  background: #dfe9e2;
+  color: var(--ink2);
+}
+.u2-afix.a1,
+.u2-round.u2-fixpin.a1 {
+  background: var(--gold2);
+  color: #20170a;
+}
+.u2-afix.a2,
+.u2-round.u2-fixpin.a2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2-round.u2-fixpin {
+  width: 24px;
+  height: 24px;
+}
+.u2-fixpin .u2-fixbang {
+  font: 800 15px/1 var(--body);
+  font-style: normal;
+}

@@ -28,7 +28,7 @@ const ui = {
   band: null,
   up: false, // the build-up pin was tapped: the ladder in the panel
   // ---- the ring of acts round the open tile (page/ui2place) ----
-  /** @type {number | null} the unfolded group of acts */
+  /** @type {string | null} the unfolded group of acts (its key, page/ui2place RING_GROUPS) */
   ring: null,
   /** @type {string | null} the act unfolded by a first tap (its strip of walk, takes, gives, carry) */
   ract: null,
@@ -154,24 +154,18 @@ function seasonView(hh, f) {
   return { c, sow, hay, ripe, line, press: go ? Math.max(1, press) : press, chips, go }; // a window with an act to take is at least soon
 }
 // What the year's crop came to, for HARVEST_NEWS game days after (the playtest of 30 Nov: grain fell after a harvest and nothing said
-// why): a crop of the farm lost to the frost or left standing (the record's frost line, its words), else the played pawn's harvest
-// task just ended with its sheaves in, and how much came home (the most the field's stooks held, watched here: page state, never st).
-// {line, icon, n, lost}, or null.
+// why): the played pawn's harvest task just ended with its sheaves in, and how much came home (the most the field's stooks held, watched
+// here: page state, never st). {line, icon, n, lost}, or null. A crop lost is the top bar's problem alert (page/ui2alerts).
 const HARVEST_NEWS = 3;
 function harvestNews(f) {
   const seen = ui.sheaves || (ui.sheaves = new Map()),
     since = st.t - HARVEST_NEWS * Sim.DAY;
   for (const fd of f.fields)
     if (fd.stage === 'stooks') seen.set(fd.tile, Math.max(seen.get(fd.tile) || 0, fd.held || 0));
-  for (let i = st.record.length - 1; i >= 0 && st.record[i].t >= since; i--) {
-    const ev = st.record[i];
-    if (ev.kind === 'frost' && ev.farm === f.id)
-      return { line: String(Sim.eventLine(st, ev)).replace(/\.$/, ''), icon: goodIcon('cold'), n: '!', lost: true };
-  }
+  // a crop lost is the top bar's problem alert now (page/ui2alerts), not the season line's news
   const P = Sim.planView(st, st.player.pawn),
     last = P && P.last;
-  if (!last || last.kind !== 'harvest' || last.t < since) return null;
-  if (last.which !== 'in') return { line: 'The harvest was lost', icon: goodIcon('cold'), n: '!', lost: true };
+  if (!last || last.kind !== 'harvest' || last.t < since || last.which !== 'in') return null;
   const n = Math.round(seen.get(last.site) || 0);
   return {
     line: n > 0 ? `Harvest in: ${n} rations of sheaves home, to thresh` : 'Harvest in',
@@ -190,7 +184,11 @@ function yearGo(chain, hh, f) {
   const g = planGapsShown().find((x) => x.goal === chain);
   if (g) return { chain, tile: g.tile };
   if (chain === 'harvest') return null;
-  const own = chain === 'plant' ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed') : f.meadows[0];
+  // a meadow still standing in grass, not one mown already (the playtest of 2 Dec: Make hay flew to a mown meadow)
+  const own =
+    chain === 'plant'
+      ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed')
+      : f.meadows.find((m) => m.stage === 'grass');
   if (own) return { chain, tile: own.tile };
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;
@@ -203,7 +201,10 @@ function renderYear() {
   const { hh, f } = playedHouse();
   if (!hh) return;
   const Y = seasonView(hh, f),
-    key = `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}`;
+    A = alertsNow(hh, f), // the alerts at three levels (page/ui2alerts)
+    key =
+      `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
+      A.map((a) => `${a.k}${a.n}${a.line}`).join();
   if (!needsDraw('year', key)) return;
   // the year itself is the calendar's (page/ui2cal); here only its pressing window, as a line under the corners
   u2.alert.className = `u2-alert ${toneCls(Y.press)}`;
@@ -217,6 +218,8 @@ function renderYear() {
           `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim)
       )
       .join('')}</button>` +
+    alertChips(A) +
+    alertPanel(A) +
     // a tap on the line unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
     (ui.yinfo === 'year'
       ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
@@ -303,7 +306,7 @@ const UI_CLICKS = {
     if (d.to === 'home') ui.carryTo = 'home'; // home only, for now
     ui.carryOpen = null;
   },
-  ringgrp: (d) => (ui.ring = ui.ring === +d.slot ? null : +d.slot), // a group of acts on the ring unfolds or folds
+  ringgrp: (d) => (ui.ring = ui.ring === d.slot ? null : d.slot), // a group of acts on the ring unfolds or folds (its key)
   face: () => {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
     const open = u2.facep.hidden;

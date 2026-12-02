@@ -54,6 +54,7 @@ const fellAmount = (i, max, n) => Math.max(1, Math.min(max, ui.fellAt && ui.fell
 // its slider.
 const fellAct = (i, n, max, say) =>
   act({ hud: 'fell', tile: i, n }, actIcon('chop'), `Fell ${n}`, {
+    group: 'wood',
     say,
     go: true,
     plan: true,
@@ -128,6 +129,7 @@ function fireAct(F, f, facts) {
     facts.push({ k: 'mend', chip: false, icon: goodIcon('wood'), why });
     return act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
       say: why,
+      group: 'home',
       go: true,
       plan: true,
       recipe: cutRecipe(F),
@@ -172,6 +174,7 @@ function houseWood(F) {
     fact,
     act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
       say: 'Cut firewood',
+      group: 'home', // under Home (Kim, 2 Dec)
       plan: true,
       recipe: cutRecipe(F),
     }),

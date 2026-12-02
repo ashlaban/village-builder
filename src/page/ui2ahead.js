@@ -197,13 +197,15 @@ function laneHTML(A, P) {
       // though the plan's step is not at risk (a harvest is laid on the ripening, which may fall a day before the frost)
       late = v === 'late',
       near = v === 'tight' && d && d.t < (S.day0 + LANE.full) * D,
-      risk = (s && s.state === 'at-risk') || late || near,
+      frost = frostRisk(e, P), // ends after the earliest frost (page/ui2alerts)
+      risk = (s && s.state === 'at-risk') || late || near || !!frost,
+      riskWord = frost && !late && !near && !(s && s.state === 'at-risk') ? 'Frost may come first' : 'At risk',
       name = `${i + 1}. ${kindName(t.kind)}`,
       pc = `t:${i}`,
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
-        `aria-label="${esc(`${name}: ${late ? 'too late' : 'at risk'}`)}" title="${late ? 'Too late' : 'At risk'}">!</button>`;
+        `aria-label="${esc(`${name}: ${late ? 'too late' : riskWord.toLowerCase()}`)}" title="${late ? 'Too late' : riskWord}">!</button>`;
     LANE_POPS[pc] = {
       icon: taskIcon(t),
       name: laneShort(t),
@@ -411,6 +413,18 @@ function laneTaskFacts(t, e, i) {
   if (v) out.push(laneVerdictFact(e));
   if (e && e.hours) out.push(laneWorkFact(e));
   if (d) out.push(laneDeadFact(d, v === 'late' ? 'v2' : ''));
+  const fr = e ? frostRisk(e, planNow()) : null;
+  if (fr)
+    out.push({
+      k: 'frostrisk',
+      icon: goodIcon('cold') + '<s>!</s>',
+      n: '',
+      cls: 'v1',
+      label: 'Frost may come first',
+      why:
+        `The frost may come before it is done: as early as ${laneDate(fr.at)}, though most often later. ` +
+        'Planned for the likeliest day; done before the earliest, it is safe.',
+    });
   const s = laneSteps()[i];
   if (s && s.state === 'at-risk') {
     const h = s.risk ? Math.max(1, Math.round(s.risk.short)) : null;

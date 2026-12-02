@@ -2,6 +2,8 @@
 // The new interface's top bar on a phone (Kim, 30 Nov): the calendar, the season's line, the speed and the menu all stand in it from the
 // first frame of play, a calm winter included (the line had been hidden while nothing pressed, and every game opens in winter, so the bar
 // read as gone). And a field's pins have a set size on the landscape: in proportion to a hex at any zoom, gone when too small to read.
+// The alerts (Kim, 2 Dec; page/ui2alerts): a ripe field is an info chip and the frost two days off a warning chip, both in the bar's
+// band beside the line; a tap on one unfolds its words under the bar.
 const { builtPage } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -14,7 +16,8 @@ const HOOK = 'let st = null,\n';
 const html = browserHTML(
   builtPage({ ui2: true }).replace(
     HOOK,
-    'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; } };\n' +
+    'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
+      'get st() { return st; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -116,9 +119,89 @@ const BAR = () =>
       far.pins.every((x) => x === 0),
       `zoomed out to a hex of ${far.hex.toFixed(0)} px the pins are not drawn: ${far.pins}`,
     );
+    // the alerts: a field of the farm ripe, autumn day 6 (the frost may come from day 8), the game paused
+    await page.evaluate(() => {
+      const T = window.__topTest,
+        st = T.st,
+        f = T.farm();
+      T.pause();
+      f.fields[0].stage = 'ripe';
+      st.t = Math.floor(st.t / VB.sim.YEAR) * VB.sim.YEAR + (2 * VB.sim.SEASON_DAYS + 5) * VB.sim.DAY + 9;
+    });
+    await page.waitForFunction(() => document.querySelectorAll('#u2Alert .u2-yalert').length >= 2);
+    const chips = await page.evaluate(() =>
+      [...document.querySelectorAll('#u2Alert .u2-yalert')].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { cls: b.className, k: b.dataset.k, inBar: r.top >= 0 && r.bottom < 90 && r.width > 0 };
+      }),
+    );
+    assert.deepStrictEqual(
+      chips.map((c) => [c.k, c.cls.includes(c.k === 'alert-frost' ? 'a1' : 'a0'), c.inBar]),
+      [
+        ['alert-frost', true, true],
+        ['alert-ripe', true, true],
+      ],
+      `a warning for the frost, then the ripe field's info, in the bar: ${JSON.stringify(chips)}`,
+    );
+    await page.evaluate(() => document.querySelector('#u2Alert .u2-yalert.a1').click());
+    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ygo'));
+    const said = await page.evaluate(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ywords').textContent);
+    assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
+    // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
+    // with it; the house's ring marks Cut firewood with the fire's problem once the woodpile is gone
+    const tile0 = await page.evaluate(() => window.__topTest.farm().fields[0].tile);
+    await page.evaluate(() => window.__topTest.open(-1)); // no tile open: the pin shows (on the open tile, its ring does)
+    await page.waitForFunction((t) => document.querySelector('.u2-fixpin.a1'), tile0);
+    await page.evaluate((t) => window.__topTest.open(t), tile0);
+    await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring .u2-afix'));
+    const fixed = await page.evaluate(() =>
+      [...document.querySelectorAll('#u2Pins .u2-ring .u2-afix')].map((b) => [
+        b.closest('button').dataset.chain || b.closest('button').dataset.hud,
+        b.className,
+      ]),
+    );
+    assert(
+      fixed.some(([what, cls]) => /harvest|ringgrp/.test(what) && cls.includes('a1')),
+      `the harvest act (or its group) marked as the frost's warning: ${JSON.stringify(fixed)}`,
+    );
+    const fire = await page.evaluate(() => {
+      const T = window.__topTest,
+        f = T.farm(),
+        hh = T.st.households[T.st.pawns[T.st.player.pawn].household];
+      f.camp = false;
+      hh.timber = (hh.timber || 0) + 30;
+      hh.wood = 0.5;
+      T.open(f.house);
+      return f.house;
+    });
+    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-yalert.a2[data-k="alert-fire"]'));
+    await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring .u2-afix.a2'));
+    // in the Home group with other acts: the group marked, and opened, the act in it
+    const fireFix = await page.evaluate(async () => {
+      const marked = () =>
+        [...document.querySelectorAll('#u2Pins .u2-ring .u2-afix.a2')].map((b) => b.closest('button'));
+      const grp = marked().find((b) => b.dataset.hud === 'ringgrp');
+      if (grp) {
+        grp.click();
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      return marked().map((b) => b.dataset.hud);
+    });
+    assert(
+      fireFix.includes('cutwood'),
+      `Cut firewood marked with the fire's problem at the house (${fire}): ${fireFix}`,
+    );
+    // a task due by the frost's likeliest day (autumn day 12) that ends after its earliest (day 8) shows the risk; one done before, not
+    const frost = await page.evaluate(() => {
+      const Y = Math.floor(window.__topTest.st.t / VB.sim.YEAR) * VB.sim.YEAR,
+        at = (d) => Y + (2 * VB.sim.SEASON_DAYS + d - 1) * VB.sim.DAY + 12,
+        e = (end) => ({ deadline: { what: 'the frost', t: at(12) }, ends: at(end), hours: { mid: 4, hi: 4 } });
+      return [!!window.__topTest.frostRisk(e(9)), !!window.__topTest.frostRisk(e(7))];
+    });
+    assert.deepStrictEqual(frost, [true, false], `the frost risk: after the earliest frost, before it: ${frost}`);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `top bar OK (line: "${calm}"); pins ${share(near).toFixed(2)} of a hex's radius at both zooms, gone at a hex of ${far.hex.toFixed(0)} px`,
+      `top bar OK (line: "${calm}"); pins ${share(near).toFixed(2)} of a hex's radius at both zooms, gone at a hex of ${far.hex.toFixed(0)} px; alerts ${chips.map((c) => c.k).join(', ')}`,
     );
   } finally {
     await browser.close();

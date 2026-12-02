@@ -1526,6 +1526,7 @@ export interface RecordStep {
   risk?: { short: number; since: number; why?: string }; // sim/steps atRisk: @state step.risk, step.kept, step.tookBack
   kept?: boolean;
   tookBack?: { from: number; t: number; by?: number; why?: string };
+  byAuto?: boolean; // sim/steps autoBy: @state step.byAuto
   begun?: number;
 }
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
@@ -2143,6 +2144,7 @@ export interface VerbArgs {
   marry: { home?: any };
   match: { partner?: any; terms?: any };
   move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
+  mowWild: Record<string, any>;
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
