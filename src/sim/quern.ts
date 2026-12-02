@@ -64,7 +64,11 @@ function quernsLoaded(st: State) {
   }
 }
 // The registry's row of a quern's kind and grade (sim/goods: its grit scaled by the grade's work, and the grade's life).
-const rowOf = (q: Quern) => Goods.kindRow('quern', q.kind).grades[q.grade];
+function rowOf(q: Quern) {
+  const row = Goods.kindRow('quern', q.kind)?.grades?.[q.grade];
+  if (!row) throw new Error(`quern: no row of ${q.kind} at grade ${q.grade}`);
+  return row;
+}
 // The hour a quern wears out: QUERN.years times its grade's life after it was made.
 const endOf = (q: Quern) => q.made + QUERN.years * rowOf(q).life * YEAR;
 // The household's working quern, or null: none, or worn out.
@@ -72,7 +76,11 @@ const quernOf = (st: State, hh: Household) => (hh.quern && st.t < endOf(hh.quern
 // Years left of the household's quern (0 when worn out; null with none).
 const yearsLeft = (st: State, hh: Household) => (hh.quern ? Math.max(0, (endOf(hh.quern) - st.t) / YEAR) : null);
 // The grinding speed of a quern against sound sandstone's: its kind's grit, times its grade's work.
-const speed = (q: Quern) => rowOf(q).grit;
+function speed(q: Quern) {
+  const grit = rowOf(q).grit;
+  if (typeof grit !== 'number') throw new Error(`quern: no grit in the row of ${q.kind}`);
+  return grit;
+}
 // A household of the scenario's start has a sound quern of its village's bedrock where that is sandstone or granite, else granite, of an
 // age below QUERN.startAge years spread by its id, so that the start's querns do not all wear out in one year.
 function startQuern(st: State, hh: Household) {

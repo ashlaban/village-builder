@@ -130,6 +130,7 @@ Rules.contribute({
   label: 'Hides, for shoes and harness',
   tunables: ['LEATHER.shoeDays', 'LEATHER.pairs', 'LEATHER.harnessYears', 'LEATHER.harnessMend'],
   value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of hides read without a good');
     if (c.good.id !== 'hide' || !c.hh) return 0;
     const due = hidesWanted(st, c.hh),
       held = hidesOf(c.hh);

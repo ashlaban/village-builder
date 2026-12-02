@@ -137,7 +137,10 @@ function takeOut(l: Load, good: string, n: number) {
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {
   if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
-  if (isAnimal(good)) return hh.farmstead !== null && spares(st, hh, Goods.goodOf(good).subtype) ? 1 : 0;
+  if (isAnimal(good)) {
+    const subtype = Goods.goodOf(good).subtype;
+    return hh.farmstead !== null && subtype !== null && spares(st, hh, subtype) ? 1 : 0;
+  }
   if (good === 'tar') return hh.tar || 0;
   if (good === 'hide') return hh.hides || 0;
   if (good === 'salt') return hh.salt || 0; // boiled at a spring (VB-700)

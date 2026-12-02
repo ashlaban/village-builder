@@ -136,6 +136,7 @@ function lackWorth(good: string, heldOf: (hh: Household) => number) {
   const ctx: WorthCtx = { good: null },
     lack = (due: number, n: number) => (due > n ? due - n : 0);
   return (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of a target good read without a good');
     if (c.good.id !== good || !c.hh) return 0;
     const due = target(st, c.hh, good),
       n = heldOf(c.hh);

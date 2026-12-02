@@ -107,8 +107,11 @@ const ownMill = (st: State, v: Village) => {
 // The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade.
 function speedOf(st: State, fac: Facility) {
   const s = st.villages[fac.owner.id].millstones;
-  const q = s ? Goods.kindRow('quern', s.kind).grades[s.grade] : null;
-  return MILL.speed * (q ? q.grit : 1);
+  if (!s) return MILL.speed;
+  const q = Goods.kindRow('quern', s.kind)?.grades?.[s.grade];
+  if (q === undefined || typeof q.grit !== 'number')
+    throw new Error(`mill: no grit in the row of quern/${s.kind} at grade ${s.grade}`);
+  return MILL.speed * q.grit;
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.

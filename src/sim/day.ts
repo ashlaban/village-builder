@@ -51,7 +51,7 @@ const makesGraded = (kind: string) => {
   let m = MAKES.get(kind);
   if (m === undefined) {
     const K = KINDS[kind];
-    MAKES.set(kind, (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g) && GOODS.get(g).graded))));
+    MAKES.set(kind, (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g)?.graded))));
   }
   return m;
 };

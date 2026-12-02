@@ -75,8 +75,17 @@ const WH = 'whetstone',
   GR = 'grindstone';
 // A whetstone or a grindstone in use: its kind, its grade and the game hour it was made (the shape of a quern).
 type Piece = Pick<Quern, 'kind' | 'grade' | 'made'>;
-const rowOf = (good: string, q: Piece) => Goods.kindRow(good, q.kind).grades[q.grade];
-const endOf = (good: string, q: Piece) => q.made + rowOf(good, q).years * rowOf(good, q).life * YEAR;
+function rowOf(good: string, q: Piece) {
+  const row = Goods.kindRow(good, q.kind)?.grades?.[q.grade];
+  if (!row) throw new Error(`whetstone: no row of ${good}/${q.kind} at grade ${q.grade}`);
+  return row;
+}
+// The hour a piece wears out: its row's years times its grade's life after it was made.
+function endOf(good: string, q: Piece) {
+  const row = rowOf(good, q);
+  if (typeof row.years !== 'number') throw new Error(`whetstone: no years in the row of ${good}/${q.kind}`);
+  return q.made + row.years * row.life * YEAR;
+}
 // @state household.whetstone: {kind, grade (0 to 4), made (game hours)} or null: the whetstone in use; worn out rowOf.years times its
 //   grade's life after `made`, read in closed form, and replaced from the spares when one is wanted. Written only here.
 // @state household.grindstone: the same, the household's grindstone, or null; written only here
@@ -97,12 +106,18 @@ function inUse(st: State, hh: Household) {
 // The factor on what an hour of work wears a household's tools: 1 less the share its whetstone saves.
 function wearFactor(st: State, hh: Household) {
   const q = hh.whetstone || hh.whetstones ? inUse(st, hh) : null;
-  return q ? 1 - rowOf(WH, q).saves : 1;
+  if (!q) return 1;
+  const row = rowOf(WH, q);
+  if (typeof row.saves !== 'number') throw new Error(`whetstone: no saves in the row of ${WH}/${q.kind}`);
+  return 1 - row.saves;
 }
 // The factor on the hours of the winter's mending: 1 less the share its grindstone saves.
 function mendFactor(st: State, hh: Household) {
   const q = live(st, hh.grindstone, GR);
-  return q ? 1 - rowOf(GR, q).saves : 1;
+  if (!q) return 1;
+  const row = rowOf(GR, q);
+  if (typeof row.saves !== 'number') throw new Error(`whetstone: no saves in the row of ${GR}/${q.kind}`);
+  return 1 - row.saves;
 }
 const farmed = (hh: Household) => hh.farmstead !== null;
 // The first kind of a good that the heap holds a load of (the registry's order), or null.
@@ -153,6 +168,7 @@ Rules.contribute({
   label: 'A whetstone, to keep the tools',
   tunables: [],
   value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of a whetstone read without a good');
     if (!c.hh || c.good.kind !== 'whetstone' || c.good.id === WH) return 0;
     const due = Targets.target(st, c.hh, WH),
       n = heldWh(st, c.hh);
@@ -166,8 +182,9 @@ Rules.contribute({
 function cut(st: State, hh: Household, by = null) {
   const kind = loadOf(hh, WH);
   if (kind === null || !cutWanted(st, hh)) return 0;
-  const row = Goods.kindRow(WH, kind),
-    grade = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'stonework');
+  const row = Goods.kindRow(WH, kind);
+  if (!row || typeof row.pieces !== 'number') throw new Error(`whetstone: no pieces in the row of ${WH}/${kind}`);
+  const grade = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'stonework');
   Stores.take(st, hh, 'stone/' + kind, 1, 'whet');
   Stores.put(st, hh, WH + '/' + kind, row.pieces, 'whet');
   if (!inUse(st, hh)) {
@@ -187,6 +204,10 @@ function hewn(st: State, hh: Household, by = null) {
   };
   return true;
 }
+const slate = Goods.kindRow(WH, 'slate'),
+  sandstone = Goods.kindRow(GR, 'sandstone');
+if (typeof slate?.hours !== 'number' || typeof sandstone?.hours !== 'number')
+  throw new Error('whetstone: no hours in the rows of slate and sandstone');
 const KINDS: Record<string, JobKind> = {
   cutWhet: {
     verb: 'Cutting whetstones',
@@ -197,7 +218,7 @@ const KINDS: Record<string, JobKind> = {
     gives: ['whetstone'],
     label: 'Whetstones',
     anim: 'mallet',
-    hours: Goods.kindRow(WH, 'slate').hours,
+    hours: slate.hours,
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',
@@ -221,7 +242,7 @@ const KINDS: Record<string, JobKind> = {
     gives: ['grindstone'],
     label: 'Grindstone',
     anim: 'mallet',
-    hours: Goods.kindRow(GR, 'sandstone').hours,
+    hours: sandstone.hours,
     hands: 1,
     type: 'upkeep',
     craft: 'stonework',

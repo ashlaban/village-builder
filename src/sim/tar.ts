@@ -238,6 +238,7 @@ Rules.contribute({
   label: 'Tar, for a boat or the house due',
   tunables: ['TAR.lead'],
   value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of tar read without a good');
     if (c.good.id !== 'tar' || !c.hh) return 0;
     const due = dueCount(st, c.hh),
       held = c.hh.tar || 0;

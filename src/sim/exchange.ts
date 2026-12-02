@@ -414,7 +414,10 @@ Rules.contribute({
   key: 'ale',
   label: 'Ale, for an occasion ahead (occasions from VB-126)',
   tunables: ['ALE.noOccasion'],
-  value: (st: State, c: NeedCtx) => (c.good.id === 'ale' ? ALE.noOccasion * c.n * Norms.norm('worth', 'ale') : 0),
+  value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of ale read without a good');
+    return c.good.id === 'ale' ? ALE.noOccasion * c.n * Norms.norm('worth', 'ale') : 0;
+  },
 });
 // A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
 // KEEPING.cap rations' worth (one back load; design.md, The fair, Keeping goods).
@@ -497,7 +500,7 @@ function cowWanted(st: State, hh: Household) {
 }
 // Whether hh can spare an animal of `kind` above its own plan: sim/herds' giveAnimal's rule read ahead (it keeps a cow, so its own want
 // is met, and its winter's hay); giveAnimal checks it again when the animal is led away.
-function spares(st: State, hh: Household, kind: 'heifer' | 'cow') {
+function spares(st: State, hh: Household, kind: string) {
   if (hh.dissolved) return false;
   let has = false,
     cows = 0;

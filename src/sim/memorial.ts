@@ -19,6 +19,8 @@ import * as Stores from './stores.ts';
 
 M_sim_eventkinds.eventKinds('sim/memorial', { memorial: { group: 'land' } });
 
+// The kinds of the good 'memorial', in the order declared (the registry's, sim/goods): the stones of the plan.
+const STONE_KINDS: StoneKind[] = ['granite', 'sandstone', 'limestone', 'soapstone', 'marble'];
 // @tunable MEMORIAL: the memorial stone (VB-745; all Proposed by the plan of VB-702, from general reading, none checked by search).
 // within: the years after taking over a farm in which its heir may raise a stone; most: the stones a farm keeps; fade: the years in which
 // a stone's term fades to none (straight, read from when it was raised); cap: the most the well-kept house and the stones give a holder
@@ -69,7 +71,7 @@ const capped = (term: number, house: number) => Math.min(term, Math.max(0, MEMOR
 // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
 function loadOf(st: State, hh: Household): StoneKind | null {
   let best: StoneKind | null = null;
-  for (const k of Goods.kindsOf('memorial')) {
+  for (const k of STONE_KINDS) {
     const kind: StoneKind = k;
     if (
       (hh.stone[k] || 0) - Stores.reserved(st, hh, 'stone/' + k) >= 1 - 1e-9 &&
@@ -157,7 +159,7 @@ Goods.declareGood({
   perish: null,
   keeping: false,
   material: 'stone',
-  kinds: ['granite', 'sandstone', 'limestone', 'soapstone', 'marble'],
+  kinds: STONE_KINDS,
   reads: [],
   graded: { work: [] },
 });
