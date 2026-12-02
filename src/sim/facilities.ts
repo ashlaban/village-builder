@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State, Job, Village, Facility, ProjectPlan, Farmstead } from '../types.ts';
+import type { State, Job, Village, Facility, ProjectPlan, Farmstead, OwnerRef } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -107,7 +107,7 @@ function foundWhy(st: State, kind: string, tile: number, ref: { type: string; id
 }
 // `kind` founded on `tile` for owner {type, id}: the facility (or the half-built one there, taken up again) and its owner's project
 // plan of its stages, whose loads are reserved now. The facility, or why not (foundWhy; the plan refused by the stores).
-function found(st: State, kind: string, tile: number, ref: { type: string; id: number }) {
+function found(st: State, kind: string, tile: number, ref: OwnerRef) {
   const why = foundWhy(st, kind, tile, ref);
   if (why) return why;
   const F = FACILITY[kind];
@@ -199,12 +199,7 @@ VB.counter(
 );
 // The owner's planning day: each of its facilities worn below `below` (FACILITIES.mend; a trustee's FACILITIES.held) is offered to its
 // head, who begins the upkeep through the verb. The owner's few facilities, by the index.
-function offerUpkeep(
-  st: State,
-  ref: { type: string; id: number },
-  actor: number | { household: number },
-  below = FACILITIES.mend,
-) {
+function offerUpkeep(st: State, ref: OwnerRef, actor: number | { household: number }, below = FACILITIES.mend) {
   for (const id of ofOwner(st, ref)) {
     VB.count.facilityAsk++;
     const fac = st.facilities[id];
