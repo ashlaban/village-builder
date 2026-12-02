@@ -216,7 +216,7 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head) {
     if (!hungryYear(st, hh, c)) return null;
     const fd = f.fields.find((q) => free(q) && CROPS[q.crop].fallow && q.rest === undefined);
     const k = fd && SEEDED.find((x) => inWindow(x, c) && Stores.grainOf(hh, x) >= CROPS[x].seed);
-    return k ? { verb: 'sowOutOfTurn', args: { tile: fd.tile, crop: k } } : null;
+    return k ? { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } } : null;
   }
   let crop = null,
     rest = null;
@@ -230,7 +230,7 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head) {
     crop &&
     rest &&
     (tier === 'good' ? rest.soil - crop.soil > SOWING.margin : crop.soil < SOWING.worn && rest.soil > crop.soil);
-  if (swap) return { verb: 'courses', args: { a: crop.tile, b: rest.tile } };
+  if (swap) return { verb: 'courses' as const, args: { a: crop.tile, b: rest.tile } };
   return failedChoice(st, f, hh, c);
 }
 // After a failed crop (farmstead.failed, sim/fields), the year after: a free field of the failed crop's course, else a fallow one, sown
@@ -244,7 +244,7 @@ function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
   if (!k || f.fields.some((fd: Field) => fd.turn && fd.crop === k)) return null;
   const fd =
     f.fields.find((q) => free(q) && q.crop === F.crop) || f.fields.find((q) => free(q) && CROPS[q.crop].fallow);
-  return fd ? { verb: 'sowOutOfTurn', args: { tile: fd.tile, crop: k } } : null;
+  return fd ? { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } } : null;
 }
 // Why the fields of farm f on tiles a and b cannot exchange their courses (the verb courses), or null: two of its fields, both free (in
 // stubble or hoed, none out of turn), at different steps, neither a fallow field tilled this year.

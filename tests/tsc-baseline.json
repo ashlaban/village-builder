@@ -28,7 +28,6 @@
   "src/sim/mill.ts": 1,
   "src/sim/paths.ts": 5,
   "src/sim/places.ts": 2,
-  "src/sim/plans.ts": 1,
   "src/sim/preview.ts": 3,
   "src/sim/projectplans.ts": 4,
   "src/sim/reasons.ts": 3,
