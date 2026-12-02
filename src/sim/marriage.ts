@@ -51,11 +51,10 @@ M_sim_eventkinds.eventKinds('sim/marriage', {
 const { heldBy } = Offers;
 
 // The command an offer's basis check is given (sim/offers offerOf): its source, and the args a match's check reads
-type OfferCall = { source: Source; args?: { fancy?: number; terms?: TermsSet | null } | null };
+type OfferCall = { source: Source; args?: { fancy?: number; terms?: Terms.SetTerms | null } | null };
 // The terms the asking side of a match sets: its dowry where the woman's side asks, its morning gift where the man's does (sim/terms)
-type TermsSet = { dowry?: number; gift?: number };
 // What a match offer gains at its check (matchWhy): its village, and the courting, asker, fancy and terms it was made with
-type MatchFacts = { village: number | null; courted?: boolean; asker?: string; fancy?: number; set?: TermsSet };
+type MatchFacts = { village: number | null; courted?: boolean; asker?: string; fancy?: number; set?: Terms.SetTerms };
 
 // A marriage (the marry command, VB-171): the union, both move to the home household, the event, ties, a spouse who held a farm of
 // their own hands it on (VB-153), and the wedding is called for the next day (VB-126).
@@ -422,7 +421,7 @@ function matchWhy(st: State, o: Offer, c: OfferCall) {
 // and, where neither is, the head of the home one of them moves to (moveWhy, VB-692: the receiving head's yes, always).
 const movers = (st: State, o: Offer) =>
   [o.gives.man, o.wants.woman].filter((id) => st.pawns[id].household !== o.gives.home);
-function matchAnswers(st: State, o: Offer & { set?: TermsSet }) {
+function matchAnswers(st: State, o: Offer & { set?: Terms.SetTerms }) {
   const t = Terms.termsFor(st, o, o.set); // the terms valued, once an offer (two households' movable worth), before any answer
   delete o.set;
   if (typeof t !== 'string') Object.assign(o, t);
