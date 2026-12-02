@@ -10,7 +10,6 @@
  "src/sim/herds.ts:spring": 89,
  "src/sim/hunger.ts:feedHousehold": 98,
  "src/sim/help.ts:askFood": 71,
- "src/sim/skip.ts:skipStop": 74,
  "src/sim/byre.ts:autumnCount": 66,
  "src/sim/expansion.ts:findSite": 69,
  "src/sim/workdays.ts:judge": 64,

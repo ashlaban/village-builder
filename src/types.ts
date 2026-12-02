@@ -1053,6 +1053,8 @@ export interface Job {
   onSite?: boolean;
   /** a site's job: the site it works (sim/sites), and the step's place there */
   siteId?: number;
+  /** a farm's own site's job, asked at its farm, not the island (sim/sites; sim/jobs islandJob) */
+  home?: boolean;
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
   moving?: boolean;
   parts?: Record<string, number>;

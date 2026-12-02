@@ -1,6 +1,5 @@
 {
   "src/draw/paths.ts": 3,
-  "src/draw/rivers.ts": 5,
   "src/gen.ts": 9,
   "src/gen/climate.ts": 1,
   "src/gen/cover.ts": 1,
@@ -43,7 +42,7 @@
   "src/sim/routines.ts": 2,
   "src/sim/saves.ts": 1,
   "src/sim/scopes.ts": 14,
-  "src/sim/skip.ts": 2,
+  "src/sim/skip.ts": 1,
   "src/sim/society.ts": 1,
   "src/sim/storehouse.ts": 1,
   "src/sim/voice.ts": 1,

@@ -120,7 +120,7 @@ for (let b = B.BEACH; b <= B.SNOW; b++)
 // the sea (principle "Like is shown alike"), and the key says which is which (page/chunks).
 const ICE_RGB = Object.freeze([null, [124, 150, 160], [226, 234, 240]]);
 const ICE_STREAK = Object.freeze([null, [176, 196, 204], [204, 216, 226]]);
-const ICE_CSS = Object.freeze([null, 'rgb(124,150,160)', 'rgb(226,234,240)']);
+const ICE_CSS = Object.freeze(['', 'rgb(124,150,160)', 'rgb(226,234,240)']);
 // The ways under snow: trodden snow, blue-grey at the edge and pressed pale in the middle (paths' LOOK.layers, a layer a width).
 const TRODDEN = Object.freeze([
   [2.3, [null, 'rgba(120,140,160,0.14)', 'rgba(120,140,160,0.20)', 'rgba(120,140,160,0.26)']],
