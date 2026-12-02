@@ -1,5 +1,5 @@
 // @sys sim/points [derived]: the decision points open to a pawn's controller (VB-1757; design.md section 15, Decision points;
-import type { State, Household, HouseholdPlan } from '../types.ts';
+import type { State, Household, HouseholdPlan, HouseholdDay, PlanBase } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -40,14 +40,14 @@ function allotAfter(t: number) {
 // The first review of household plan `plan` in the season after its present one: its next planning day after the season's turn (sim/plandays
 // nextSlot, by its head's cadence); the present season's while the plan has not been reviewed since its turn (its next review). A review
 // out of turn (a window closing, a store's target crossed) may come before it.
-function seasonReview(st: State, plan) {
+function seasonReview(st: State, plan: HouseholdPlan) {
   const s0 = Math.floor(st.t / SEASON) * SEASON;
   if (plan.reviewed === null || plan.reviewed === undefined || plan.reviewed < s0) return plan.nextReview;
   return nextSlot(plan, cadence(st, plan), s0 + SEASON - 1);
 }
 // Whether the rule's day would put work on a member it did not stand for (tasks done since, or no longer owed, drop out of the day and
 // change nothing): some member's list holds a task not in its standing list.
-function moved(would, standing) {
+function moved(would: HouseholdDay['lists'], standing: HouseholdDay['lists']) {
   for (const id in would) {
     const had = new Set(standing[id] || []);
     for (const t of would[id]) if (!had.has(t)) return true;
@@ -63,9 +63,26 @@ function choice(st: State, hh: Household, plan: HouseholdPlan) {
   if (!plan.day) return n > 0;
   return moved(weighDay(st, hh, cal(allotAfter(st.t).at)).lists, plan.day.lists);
 }
+// A decision point: its kind, its deadline (a game hour), and the kind's own fields (the reviews' body is the holder it is agent of).
+type Body = PlanBase['body'];
+type Point =
+  | { point: 'year' | 'season' | 'ahead'; body: Body; deadline: number }
+  | { point: 'duty'; body: Body; give: [string, number][]; deadline: number }
+  | { point: 'allot'; body: Body; which: 'morning' | 'afternoon'; deadline: number }
+  | { point: 'demand'; body: Body; key: string; work: number; deadline: number }
+  | { point: 'workday'; body: Body; day: number; what: string; deadline: number }
+  | { point: 'name'; levy: number; days: number; deadline: number }
+  | { point: 'keep'; levy: number; day: number; pawn: number | null; K: number | null; deadline: number }
+  | { point: 'breach'; levy: number; days: number[]; deadline: number }
+  | { point: 'lapse'; levy: number; left: number; deadline: number }
+  | { point: 'take'; levy: number; deadline: number }
+  | { point: 'leg'; deadline: number }
+  | { point: 'demanded'; offer: number; key: string; hours: number; deadline: number }
+  | { point: 'ask'; offer: number; basis: string; deadline: number }
+  | { point: 'risk'; step: number; short: number; by: number; deadline: number };
 // The points of pawn id, living, as agent of household hid's plan (its head): the year's review (the meeting's agenda closing), the
 // season's (its first review), the days ahead (its planning day), and the next of the day's two allotments (a household on a farm).
-function headPoints(st: State, hid: number, out) {
+function headPoints(st: State, hid: number, out: Point[]) {
   const hh = st.households[hid],
     plan = st.plans && st.plans.households.get(hid);
   if (!plan || hh.dissolved) return;
@@ -97,7 +114,7 @@ VB.counter(
 // its worth; until the day's first step, where the ladder is tried); as the agent of a levier (a household it heads, a village it is
 // alderman of), a breach to answer (`breach`, until the levier's next planning day) and a levy whose terms carry about to end with
 // days unworked (`lapse`, until its due: it carries, unless released). An ask for release is the point `ask` (sim/offers).
-function levyPoints(st: State, id: number, hh: Household, out) {
+function levyPoints(st: State, id: number, hh: Household | null, out: Point[]) {
   const Ob = M_sim_obligations,
     D = Math.floor(st.t / DAY);
   if (!st.obligationsBy) return;
@@ -106,7 +123,7 @@ function levyPoints(st: State, id: number, hh: Household, out) {
     for (const o of Ob.due(st, body, 'debtor', 'days')) {
       VB.count.pointLevy++;
       const n = o.window && D <= o.window[1] ? Levies.unnamed(st, o) : 0;
-      if (n > 0 && o.terms.names === 'levied') {
+      if (n > 0 && o.window && o.terms.names === 'levied') {
         const late = (o.window[1] + 1 - (n + o.terms.notice)) * DAY;
         out.push({
           point: 'name',
@@ -119,7 +136,7 @@ function levyPoints(st: State, id: number, hh: Household, out) {
         if (e.day > D + 1) break;
         const can = e.pawn === null || Levies.comes(st, hh, e.pawn, null),
           K = can ? Levies.costOf(st, hh, e.day, e.pawn) : null;
-        if (!can || K > Levies.OUTER.worth)
+        if (!can || (K !== null && K > Levies.OUTER.worth))
           out.push({ point: 'keep', levy: o.id, day: e.day, pawn: e.pawn, K, deadline: Math.max(st.t, e.day * DAY) });
       }
     }
@@ -148,6 +165,8 @@ VB.counter(
   'pointOffer',
   'Open offers looked at by Sim.decisions: each offer, a call a controller makes for its pawn (sim/points decisions, VB-1757)',
 );
+// The review at which the default author would answer a step at risk: the first review hour past the step's by (VB-1892)
+const riskAnswer = (by: number) => (by + 1) * DAY + WORK[0] - 1;
 // Sim.decisions(st, id): the decision points open to pawn id's controller now, by deadline (then as listed), each {point, deadline (a
 // game hour; st.t: at once), and its own fields}; none for a pawn that is dead or no pawn. Read only.
 //   year, season, ahead (body {kind, id}): the reviews of a body it is agent of: a household it heads (all three), a village it is the
@@ -168,10 +187,10 @@ VB.counter(
 function decisions(st: State, id: number) {
   const p = Number.isInteger(id) ? st.pawns[id] : null;
   if (!p || p.died !== null) return [];
-  const out = [],
+  const out: Point[] = [],
     hid = p.household,
     hh = hid === null || hid === undefined ? null : st.households[hid];
-  if (hh && hh.holder === id) headPoints(st, hid, out);
+  if (hid !== null && hh && hh.holder === id) headPoints(st, hid, out);
   for (const v of st.villages)
     if (agentOf(st, v.id) === id) {
       const body = { kind: 'village', id: v.id },
@@ -185,19 +204,20 @@ function decisions(st: State, id: number) {
   const pp = pawnPlan(st, id),
     plan = hh && !hh.dissolved && st.plans ? (hid === null ? undefined : st.plans.households.get(hid)) : null;
   if (pp && plan) {
-    const body = { kind: 'pawn', id };
-    out.push({ point: 'ahead', body, deadline: plan.nextReview });
-    // the review at which the default author would answer: the first review hour past the step's by (VB-1892)
-    const riskAnswer = (by: number) => (by + 1) * DAY + WORK[0] - 1;
+    out.push({ point: 'ahead', body: { kind: 'pawn', id }, deadline: plan.nextReview });
     for (const s of pp.steps)
-      if (s.state === 'at-risk')
+      if (s.state === 'at-risk') {
+        if (!s.risk || s.by === undefined)
+          throw new Error(`pawn ${id}'s step ${s.id} is at risk undated or without risk`);
         out.push({ point: 'risk', step: s.id, short: s.risk.short, by: s.by, deadline: riskAnswer(s.by) });
+      }
   }
   // hours of its levy left today, in the working day, at home and not taking already (sim/day takeWhy, read only here)
   const left = hh && hh.holder !== null && hh.holder !== id ? Levies.leftToday(st, p) : null,
     ag = st.agents[id],
     hour = st.t % DAY;
   if (
+    left !== null &&
     left > 1e-9 &&
     hour >= WORK[0] &&
     hour < WORK[1] &&

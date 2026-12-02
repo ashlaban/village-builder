@@ -84,7 +84,6 @@
   "src/sim/paths.ts": 9,
   "src/sim/places.ts": 12,
   "src/sim/planview.ts": 9,
-  "src/sim/points.ts": 15,
   "src/sim/pose.ts": 9,
   "src/sim/pot.ts": 10,
   "src/sim/pottery.ts": 1,
