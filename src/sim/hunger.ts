@@ -1,5 +1,6 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
 import type { Field, Household, State, Job, Pawn, Store, Village } from '../types.ts';
+import type { DealCtx } from './exchange.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -128,7 +129,10 @@ Rules.contribute({
   key: 'slack',
   label: 'Grain above the floor',
   tunables: ['HELP.floorDays'],
-  value: (st: State, c) => Math.max(0, grainOf(c.from) - floorOf(st, c.from)),
+  value: (st: State, c: DealCtx) => {
+    if (c.from === null) throw new Error('allowance without a giving household');
+    return Math.max(0, grainOf(c.from) - floorOf(st, c.from));
+  },
 });
 // The groups a short meal is served in, one after the other, by the household's feedOrder: its children or its workers first and then
 // the rest, or everyone together. mem: its living members, as pawns.

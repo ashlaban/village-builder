@@ -18,7 +18,7 @@ import {
   unplanned,
 } from './records.ts';
 import { chooseWishes, wishOf, authored } from './wishes.ts';
-import { heldBy, conclude, BASES } from './offers.ts';
+import { heldBy, conclude, BASES, pawnSide } from './offers.ts';
 import { callFilling } from './help.ts';
 import { startPlots } from './allotment.ts';
 import { claimFarms, claimableFarm, askLand } from './farmclaims.ts';
@@ -249,7 +249,8 @@ function leaveForService(st: State, ids: number[]) {
 // A place refused or lapsed on day d of the round, its maker offers or asks anew that evening, due the next day (plan, section 2):
 // the head to his next adult, the adult to its next head, the one who refused it excepted. Not on the last day.
 function placeAgain(st: State, o: Offer, d: number, now: number) {
-  if (d >= ASK.passes - 1 || !st.pawns[o.from].alive || unplanned(st, o.from)) return;
+  if (d >= ASK.passes - 1 || !st.pawns[pawnSide(o.from, 'place')].alive || unplanned(st, pawnSide(o.from, 'place')))
+    return;
   const hh = st.households[o.gives.household],
     next = Math.floor(now / DAY) * DAY + DAY + 12,
     adult = servantOf(o);

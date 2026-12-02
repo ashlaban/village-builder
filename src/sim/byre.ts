@@ -1,5 +1,6 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
 import type { JobKind, Post } from './kinds.ts';
+import type { NeedCtx } from './foodneed.ts';
 import type {
   Household,
   State,
@@ -67,7 +68,7 @@ const SLAUGHTER = { atOnce: 6 };
 type AnimalRef =
   { herd: CattleHerd; head: Beast; sheep?: undefined } | { herd: SheepHerd; sheep: Sheep; head?: undefined };
 type Animal = AnimalRef & { n: number; hay: number; room: number; value: number };
-function headsOf(st: State, hh: Household, good: { kind: string; subtype?: string }) {
+function headsOf(st: State, hh: Household, good: { kind: string; subtype?: string | null }) {
   let n = 0;
   for (const id of hh.herds) {
     const hd = st.herds[id];
@@ -83,9 +84,11 @@ Rules.contribute({
   key: 'animal',
   label: 'An animal, and hay for the winter',
   tunables: ['HERD.hay', 'HERD.stall'],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of an animal read without a good');
     const kind = c.good.kind;
     if ((kind !== 'cattle' && kind !== 'sheep') || c.n === 0) return 0;
+    if (!c.hh) throw new Error('need of an animal read without a household');
     const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
       inByre = doy >= HERD.stall[0] || doy < HERD.stall[1];
     const left = !inByre
@@ -93,7 +96,8 @@ Rules.contribute({
       : doy >= HERD.stall[0]
         ? YEAR_DAYS - 1 - doy + HERD.stall[1]
         : HERD.stall[1] - 1 - doy;
-    const hay = kind === 'sheep' ? HERD.hay.ewe : HERD.hay[c.good.subtype],
+    if (kind !== 'sheep' && c.good.subtype === null) throw new Error('need of an animal with no subtype ' + c.good.id);
+    const hay = kind === 'sheep' ? HERD.hay.ewe : HERD.hay[c.good.subtype ?? ''],
       worth = Norms.norm('worth', c.good.id);
     let daily = 0;
     for (const id of c.hh.herds) daily += dailyHay(st.herds[id]);

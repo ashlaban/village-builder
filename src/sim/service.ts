@@ -236,7 +236,10 @@ function relativeRefusal(st: State, q: Pawn, hh: Household | null, kind: string)
 }
 // Those who hold the memory of the answer to care offer o
 function careHolders(st: State, o: Offer) {
-  if (o.gives.kind === 'home') return st.pawns[o.from].age >= SOCIAL.account ? [o.from] : [];
+  if (o.gives.kind === 'home') {
+    const from = Offers.pawnSide(o.from, 'care');
+    return st.pawns[from].age >= SOCIAL.account ? [from] : [];
+  }
   const hh = careHome(st, o);
   if (!hh) return [];
   return hh.members.filter((id: number) => {
@@ -245,21 +248,23 @@ function careHolders(st: State, o: Offer) {
   });
 }
 const careMemory = (st: State, o: Offer, key: string, holders = careHolders(st, o)) => {
-  if (!st.pawns[o.to].alive) return;
-  for (const id of holders) if (id !== o.to) remember(st, id, o.to, key);
+  const to = Offers.pawnSide(o.to, 'care');
+  if (!st.pawns[to].alive) return;
+  for (const id of holders) if (id !== to) remember(st, id, to, key);
 };
 VB.counter('careRefused', 'Kin care offers answered no (sim/service, the basis care; VB-695)');
 function careWhy(st: State, o: Offer) {
   const g = o.gives || {},
     hh = careHome(st, o),
-    q = Number.isInteger(o.to) ? st.pawns[o.to] : null;
+    q = typeof o.to === 'number' && Number.isInteger(o.to) ? st.pawns[o.to] : null;
   if (!CARE_KINDS.includes(g.kind)) return `there is no kind of care ${JSON.stringify(g.kind)}`;
   if (!hh) return `there is no household ${g.household}`;
   if (!q || !q.alive || q.household === null) return `pawn ${o.to} is not a living pawn with a home`;
   if (g.kind === 'home' || g.kind === 'trust') {
     const at = g.kind === 'home' ? hh : st.households[q.household];
     if (at.holder !== o.to) return `pawn ${o.to} is not the head of a household`;
-    if (g.kind === 'home' && st.pawns[o.from].household === hh.id) return `pawn ${o.from} lives there already`;
+    if (g.kind === 'home' && st.pawns[Offers.pawnSide(o.from, 'care')].household === hh.id)
+      return `pawn ${o.from} lives there already`;
     return {};
   }
   if (q.household === hh.id) return `pawn ${o.to} lives there already`;
@@ -269,7 +274,7 @@ function careWhy(st: State, o: Offer) {
 function careWhat(st: State, o: Offer) {
   const hh = careHome(st, o),
     at = hh ? farmOf(st, hh).name : 'a farm gone',
-    by = fullName(st.pawns[o.from]);
+    by = fullName(st.pawns[Offers.pawnSide(o.from, 'care')]);
   return o.gives.kind === 'guardian'
     ? `the care of ${by} at ${at} as guardian`
     : o.gives.kind === 'join'
@@ -283,14 +288,15 @@ const keptMinors = (st: State, id: number) => familyOf(st, id).filter((m) => m !
 // A yes: the moves, by verbs (move, reasons guardian and care; goToKin). True, or why it did not hold.
 function careSettle(st: State, o: Offer, hh: Household) {
   const k = o.gives.kind,
-    q = st.pawns[o.to];
+    asker = Offers.pawnSide(o.from, 'care'),
+    q = st.pawns[Offers.pawnSide(o.to, 'care')];
   if (k === 'trust') {
     const ward = hh.holder !== null && st.pawns[hh.holder].age < 18 ? hh.holder : null,
       args = { why: o.gives.why || 'needs kin to take it in', ward, trustee: q.household };
-    return issue(st, { actor: o.from, verb: 'goToKin', target: hh.id, args, source: 'help' });
+    return issue(st, { actor: asker, verb: 'goToKin', target: hh.id, args, source: 'help' });
   }
   if (k === 'home') {
-    const p = st.pawns[o.from],
+    const p = st.pawns[asker],
       kids = p.age >= 18 ? keptMinors(st, p.id) : [],
       args = { reason: 'care', ...(kids.length ? { with: kids } : {}) };
     return issue(st, { actor: p.id, verb: 'move', target: hh.id, args, source: 'succession' });
@@ -332,12 +338,12 @@ Offers.basis('care', {
   wait: () => MARRIAGE.offerDays,
   check: careWhy,
   answers: (st: State, o: Offer) => [
-    { key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: o.to, yes: null },
+    { key: ['home', 'trust'].includes(o.gives.kind) ? 'head' : 'self', by: Offers.pawnSide(o.to, 'care'), yes: null },
   ],
   weigh: (st: State, o: Offer) =>
     ['home', 'trust'].includes(o.gives.kind)
-      ? kinRefusal(st, o.to, o.from) === null
-      : relativeRefusal(st, st.pawns[o.to], careHome(st, o), o.gives.kind) === null,
+      ? kinRefusal(st, Offers.pawnSide(o.to, 'care'), Offers.pawnSide(o.from, 'care')) === null
+      : relativeRefusal(st, st.pawns[Offers.pawnSide(o.to, 'care')], careHome(st, o), o.gives.kind) === null,
   refused: (st: State, o, no) => {
     VB.count.careRefused++;
     careMemory(st, o, 'refusedKin');

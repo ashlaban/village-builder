@@ -1,5 +1,17 @@
 // @sys sim/offers [social]: offer and answer (VB-690; principle "Every act is a pawn's"): every crossing between households is an offer one pawn
-import type { Household, Agent, State, Village, Offer, CommandOf, OfferSide, Answer } from '../types.ts';
+import type {
+  Household,
+  Agent,
+  State,
+  Village,
+  Offer,
+  CommandOf,
+  OfferSide,
+  Answer,
+  Source,
+  VerbArgs,
+  Command,
+} from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
@@ -35,6 +47,13 @@ M_sim_eventkinds.eventKinds('sim/offers', {
   offerRefused: {}, // goods offered or asked for, refused (VB-690)
   faithBroken: {}, // a debt it could meet refused (VB-707); kept for good
 });
+// The command `offer` describes an offer by (offerOf): a pawn or, for a gift given where no pawn acts, the party itself, as actor and target.
+export type OfferCommand = {
+  actor: number | { household: number };
+  target?: Command['target']; // untyped in Command: a pawn or a party, or none
+  args?: VerbArgs['offer'] | null;
+  source: Source;
+};
 // An offer drafted, before its answers are drawn up (offerOf).
 type Draft = Omit<Offer, 'answers'> & { answers?: Answer[] };
 // The goods a gift or an ask names (giftOf), and the args they are read from.
@@ -67,7 +86,13 @@ const { remember } = Relations,
   { SOCIAL } = Ties;
 
 const home = (st: State, id: number) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
-const alive = (st: State, id: number) => Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
+const alive = (st: State, id: number | OfferSide): id is number =>
+  typeof id === 'number' && Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
+// The pawn an offer's side is, or an error: a household or village that gives with no pawn acting is no pawn (sim/offers pawnSide)
+const pawnSide = (side: number | OfferSide, why: string): number => {
+  if (typeof side !== 'number') throw new Error(`${why}: ${JSON.stringify(side)} is no pawn`);
+  return side;
+};
 const onRoad = (a: Agent) => a.away !== undefined; // away from home (sim/away's agent.away, VB-783), as on the road
 // The party a ref names ({household} or {village}), or null
 const partyOf = (st: State, ref: OfferSide | undefined): Household | Village | null =>
@@ -227,7 +252,7 @@ function delivery(st: State, c: CommandOf<'deliver'>) {
 // ---- offers ----
 // The offer a command `offer` describes (actor from, target to; args {basis, gives, wants, due}), or why there is none. The basis's
 // check may add its own fields (the parties of goods, a match's village).
-function offerOf(st: State, c) {
+function offerOf(st: State, c: OfferCommand) {
   const a = c.args || {},
     B = BASES[a.basis];
   if (!B) return `there is no basis ${JSON.stringify(a.basis)}`;
@@ -257,7 +282,7 @@ const subjectOf = (st: State, o: Offer) => {
   return Number.isInteger(s) && st.pawns[s] ? s : null;
 };
 // Why the actor's offer cannot be made, or null
-const cannotOffer = (st: State, c) => {
+const cannotOffer = (st: State, c: OfferCommand) => {
   const o = offerOf(st, c);
   return typeof o === 'string' ? o : null;
 };
@@ -332,23 +357,20 @@ VB.counter(
 // The deed: standing (sim/society), the creditor's memory, the record
 function breakFaith(st: State, o: Offer, by: number, worth: number) {
   VB.count.faithBroken++;
-  remember(st, o.from, by, 'brokeFaith');
-  M_sim_events.emit(st, 'faithBroken', { by, creditor: o.from, worth });
-  log(
-    st,
-    `${fullName(st.pawns[by])} broke faith with ${fullName(st.pawns[o.from])}, refusing ${what(st, o)} it owed.`,
-    {
-      kind: 'faithBroken',
-      pawn: by,
-      other: o.from,
-    },
-  );
+  const from = pawnSide(o.from, 'breakFaith');
+  remember(st, from, by, 'brokeFaith');
+  M_sim_events.emit(st, 'faithBroken', { by, creditor: from, worth });
+  log(st, `${fullName(st.pawns[by])} broke faith with ${fullName(st.pawns[from])}, refusing ${what(st, o)} it owed.`, {
+    kind: 'faithBroken',
+    pawn: by,
+    other: from,
+  });
 }
 // The warning to a played pawn about to say no to an ask o it would break faith by, or null (the basis's `breach`)
 function warning(st: State, o: Offer, id: number) {
   const B = BASES[o.basis];
   return B.breach && o.answers.some((a) => a.by === id && a.yes === null) && B.breach(st, o, id)
-    ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[o.from])} this and could give it: a no breaks faith.`
+    ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[pawnSide(o.from, 'warning')])} this and could give it: a no breaks faith.`
     : null;
 }
 // Keep offer o in the queue, in order of due time (after those due at the same time)
@@ -362,7 +384,7 @@ function keep(st: State, o: Offer) {
 // yes in the making (the maker's own wish). Due at once, each pawn's judgement answers now but an unplanned one's (sim/records: its
 // automatic behaviour off, or a command queued), whose controller answers: that offer is kept for the basis's wait (VB-1776); one
 // due later is kept until then. A no closes it, all yes settles it. Returns 'open', 'yes', 'no' or 'lapsed'.
-function make(st: State, c, given: string[] = []) {
+function make(st: State, c: OfferCommand, given: string[] = []) {
   const d = offerOf(st, c);
   if (typeof d === 'string') throw new Error(`sim/offers: ${d}`);
   const B = BASES[d.basis],
@@ -524,4 +546,5 @@ export {
   sidesOf,
   refOf,
   what,
+  pawnSide,
 };

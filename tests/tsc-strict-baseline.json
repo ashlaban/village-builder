@@ -1,10 +1,4 @@
 {
   "src/sim/decisions.ts": 15,
-  "src/sim/goods.ts": 19,
-  "src/sim/kinds.ts": 16,
-  "src/sim/offers.ts": 3,
-  "src/sim/ownership.ts": 39,
-  "src/sim/projectplans.ts": 1,
-  "src/sim/records.ts": 5,
-  "src/sim/registry.ts": 25
+  "src/sim/projectplans.ts": 1
 }

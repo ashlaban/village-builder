@@ -1,5 +1,6 @@
 // @sys sim/followers [social]: whom a pawn looks to (VB-708; design.md, Patronage; Kim, 16 Nov: followers are dependants): pawn.looksTo over a table
 import type { Household, State, Pawn, Obligation } from '../types.ts';
+import type { DealCtx } from './exchange.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } from './rules.ts';
@@ -53,10 +54,12 @@ Rules.contribute({
   key: 'patron',
   label: 'Lord and follower',
   tunables: ['PATRON.duty', 'PATRON.yes'],
-  value: (st: State, c) => {
+  value: (st: State, c: DealCtx) => {
     if (c.giver === null || c.receiver === null) return 0;
     const days = lordOf(st, c.receiver) === c.giver ? PATRON.duty : lordOf(st, c.giver) === c.receiver ? PATRON.yes : 0;
-    return days ? days * dailyNeed(st, c.to) : 0;
+    if (!days) return 0;
+    if (!c.to || !('farmstead' in c.to)) throw new Error('allowance to a receiver that holds no household');
+    return days * dailyNeed(st, c.to);
   },
 });
 // @state pawn.looksTo: the living pawn this pawn looks to, its lord, or null/absent; written only here. Never itself, never in a cycle.

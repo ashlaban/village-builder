@@ -1,5 +1,7 @@
 // @sys sim/targets [material]: the head's target on each stored good a household makes (VB-698): the goods with a maker, declared at load by the
 import type { Household, State, Farmstead } from '../types.ts';
+import type { NeedCtx } from './foodneed.ts';
+import type { WorthCtx } from './goods.ts';
 import { BREW, AGES } from './rules.ts';
 import * as Rules from './registry.ts';
 import { targetOf } from './steps.ts';
@@ -130,11 +132,11 @@ made({
 // The need term (the rule sim/foodneed declares) of a good a household keeps a target of, bought at the fair or given when it has none
 // of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure; beyond
 // the target it is a keeping good only (sim/exchange). The term allocates nothing (one context, reused).
-type NeedTerm = { hh: Household | null; good: { id: string; quantum: number }; n: number };
 function lackWorth(good: string, heldOf: (hh: Household) => number) {
-  const ctx: { good: NeedTerm['good'] | null } = { good: null },
+  const ctx: WorthCtx = { good: null },
     lack = (due: number, n: number) => (due > n ? due - n : 0);
-  return (st: State, c: NeedTerm) => {
+  return (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of a target good read without a good');
     if (c.good.id !== good || !c.hh) return 0;
     const due = target(st, c.hh, good),
       n = heldOf(c.hh);

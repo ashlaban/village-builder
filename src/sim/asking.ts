@@ -55,14 +55,17 @@ const headsOf = (st: State, p: Pawn) => matchByOf(st, p) === 'heads';
 // Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
 // the asker has taken a place.
 function staleWhy(st: State, o: Offer) {
-  const ids = o.basis === 'match' ? [o.gives.man, o.wants.woman] : [o.from, o.to].filter(Number.isInteger);
+  const ids =
+    o.basis === 'match'
+      ? [o.gives.man, o.wants.woman]
+      : [o.from, o.to].filter((id): id is number => Number.isInteger(id));
   for (const id of ids) {
     const p = st.pawns[id];
     if (!p || !p.alive) return `${p ? fullName(p) : 'one of them'} has died`;
     if (o.basis === 'match' && spouseOf(st, id) !== null) return `${fullName(p)} has married`;
   }
   if (o.courted && st.pawns[o.gives.man].courting !== o.wants.woman) return 'they court no more';
-  if (o.basis === 'land' && Number.isInteger(o.from) && landed(st, o.from))
+  if (o.basis === 'land' && typeof o.from === 'number' && Number.isInteger(o.from) && landed(st, o.from))
     return `${fullName(st.pawns[o.from])} has taken a place`;
   if (o.basis === 'place' && o.home !== undefined && st.pawns[servantOf(o)].household !== o.home)
     return `${fullName(st.pawns[servantOf(o)])} has moved`;

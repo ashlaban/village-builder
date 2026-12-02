@@ -279,7 +279,7 @@ export interface State {
   /** @state src/sim/fair.ts:30 */
   fair?: FairRecord;
   /** @state src/sim/ownership.ts:74 */
-  titles?: any;
+  titles?: Map<number, Title>;
   /** @state src/sim/tenancy.ts:25 */
   tenancyEnds?: any;
   /** @state src/sim/territory.ts:216 */
@@ -797,6 +797,29 @@ export interface Livelihood {
   } | null;
 }
 
+/** A person as sim/records person makes one: the pawn without what the systems fill in once the state is built (sim/society, attitudes, traits, skills, ties, relations). */
+export type PawnRecord = Omit<
+  Pawn,
+  | 'alive'
+  | 'age'
+  | 'att'
+  | 'leans'
+  | 'anc'
+  | 'standing'
+  | 'interest'
+  | 'advocate'
+  | 'causeSince'
+  | 'lastCause'
+  | 'ties'
+  | 'tieT'
+  | 'homeHours'
+  | 'rel'
+  | 'bands'
+  | 'traits'
+  | 'leanDays'
+  | 'skill'
+>;
+
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
 export type FieldStage = 'stubble' | 'plowed' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
 
@@ -864,6 +887,22 @@ export interface Trust {
   start: number;
   end: number | null;
   why: string | null;
+}
+/** A party that owns or works land (sim/ownership): a household, a village, or a pawn that holds land only under a title (VB-034). */
+export interface Party {
+  type: 'household' | 'village' | 'pawn';
+  id: number;
+}
+/** A title over a holding (sim/ownership, @state st.titles): its kind and farm, who owns and who uses it, since which hour, its basis (null for a farm's own), its rent and why. */
+export interface Title {
+  kind: 'farm' | 'field' | 'meadow';
+  farm: number;
+  owner: Party;
+  user: Party;
+  since: number;
+  basis: string | null;
+  rent: number;
+  why: string;
 }
 /** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
 export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';
@@ -1982,8 +2021,10 @@ export interface AsksState {
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
 export interface Offer {
-  from: number;
-  to: number;
+  /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
+  from: number | { household: number };
+  /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
+  to: number | OfferSide;
   basis: string;
   gives: any;
   wants: any;

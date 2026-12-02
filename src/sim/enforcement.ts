@@ -9,6 +9,7 @@ import type {
   PartyRef,
   CommandOf,
   OwnerRef,
+  Party,
   Village,
 } from '../types.ts';
 import * as VB from '../vb.ts';
@@ -324,7 +325,11 @@ function labour(st: State, o: Obligation) {
   VB.count.debtDaysOwed += days;
   return days;
 }
-const partyOf = (ref: PartyRef) => ({ type: ref.kind, id: ref.id });
+const partyOf = (ref: PartyRef): Party => {
+  if (ref.kind !== 'household' && ref.kind !== 'village' && ref.kind !== 'pawn')
+    throw new Error(`partyOf: a ${ref.kind} cannot own land`);
+  return { type: ref.kind, id: ref.id };
+};
 const sameParty = (p: OwnerRef | null | undefined, ref: PartyRef) => !!p && p.type === ref.kind && p.id === ref.id;
 // The field debt o may take of its debtor's farm, or null: the fields the debtor owns and works there and not split off (a field
 // already let or taken has its own title), the one of least worth (soil, then id); `last` when it is the farm's last, which passes with
@@ -556,7 +561,7 @@ M_sim_registry.contribute({
   key: 'keep',
   label: 'A keep ordered given',
   tunables: [],
-  value: (st: State, p) => (Obligations.keepOrdered(st, p.id) ? 1 : 0),
+  value: (st: State, p: Pawn) => (Obligations.keepOrdered(st, p.id) ? 1 : 0),
 });
 // The keep ends at its pawn's death
 on('died', (st: State, d) => {

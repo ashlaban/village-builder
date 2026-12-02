@@ -169,7 +169,7 @@ function planGaps(st: State, id: number) {
       } else if (
         fd.stage === 'ripe' ||
         fd.stage === 'stooks' ||
-        ((fd.stage === 'sown' || fd.stage === 'growing') && fd.sown + C.ripe - d0 <= GAPS.ripeDays)
+        ((fd.stage === 'sown' || fd.stage === 'growing') && (fd.sown ?? 0) + (C.ripe ?? NaN) - d0 <= GAPS.ripeDays)
       )
         gap('harvest', fd.tile, { f, fd });
     }

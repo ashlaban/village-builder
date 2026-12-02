@@ -1,5 +1,5 @@
 // @sys sim/tenancy [social]: tenancies over time (VB-317; design.md, Land and rights: Tenancy): a tenancy made by foreclosure passes with
-import type { State, Household, Farmstead } from '../types.ts';
+import type { State, Household, Farmstead, Title } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
@@ -23,15 +23,6 @@ M_sim_eventkinds.eventKinds('sim/tenancy', {
 });
 
 const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
-// A title as sim/ownership keeps it in st.titles (the fields this file reads).
-type Title = {
-  kind: string;
-  farm: number;
-  basis: string | null;
-  rent: number;
-  owner: { type: string; id: number };
-  user: { type: string; id: number };
-};
 // @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover (it ends
 //   at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
 const endOf = (st: State, key: number) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
@@ -47,6 +38,7 @@ const isTenancy = (st: State, t: Title) => t.basis === BASIS && t.owner.type ===
 // and let with it (a farm foreclosed whole is taken a field at a time, the house last; review F1).
 function followsFarm(st: State, t: Title) {
   if (t.kind === 'farm') return false;
+  if (!st.titles) throw new Error('followsFarm: a field title with no st.titles');
   const ht = st.titles.get(st.farmsteads[t.farm].house);
   return !!ht && ht.basis === BASIS && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
 }

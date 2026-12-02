@@ -116,6 +116,7 @@ const handsCap = (st: State, hh: Household) => {
 };
 function underHands(st: State, hh: Household, fd: Field, c: Cal, home: Household | Farmstead) {
   if (home === hh) return true; // a common field, the village's own (sim/commons passes the village as both): it sows by its own rule
+  if (!('fields' in home)) throw new Error(`underHands: home ${home.id} is a household, not a farm`);
   const cap = handsCap(st, hh),
     winter = !!CROPS[fd.crop].winter,
     at = fd.stage;

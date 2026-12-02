@@ -34,7 +34,7 @@ const peopleOf = (o: Offer) =>
 function homeOf(st: State, o: Offer) {
   if (o.gives && Number.isInteger(o.gives.home)) return o.gives.home;
   if (o.gives && Number.isInteger(o.gives.household)) return o.gives.household;
-  const to = Number.isInteger(o.to) ? st.pawns[o.to] : null;
+  const to = typeof o.to === 'number' && Number.isInteger(o.to) ? st.pawns[o.to] : null;
   return to ? to.household : null;
 }
 const heirOf = (s: State, hid: number | null) =>

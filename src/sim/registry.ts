@@ -1,29 +1,52 @@
 // @sys sim/registry [kernel]: load-time rules and ordered contributions; hot values and checked explanations
-import type { Pawn, State, Agent } from '../types.ts';
+import type { Pawn, State } from '../types.ts';
 import * as VB from '../vb.ts';
 
+// A rule as declared. Its context is each rule's own shape, read by its callbacks.
+type RuleSpec<Ctx = unknown> = {
+  id: string;
+  owner: string;
+  combine: 'product' | 'sum';
+  base(st: State, ctx: Ctx): number;
+  baseCause?(st: State, ctx: Ctx): string;
+  clamp?: readonly number[];
+  order?: readonly string[];
+};
+// A rule once declared: its frozen spec and its contributions in their order.
+type Rule = { spec: RuleSpec; contributions: Contribution[] };
+// One factor of an explained value, with what it read (note) and its share of the value above the base (share).
+type RulePart = {
+  key: string;
+  source: string;
+  label: string;
+  cause?: string;
+  factor: number;
+  note?: string;
+  share?: number;
+};
+
 // Code, never saved state. Nothing may register once a simulation has been seeded or loaded.
-const rules = new Map();
+const rules = new Map<string, Rule>();
 // Contributions to a rule not yet declared wait here (a module loading before the rule's owner registers its own terms).
-const waiting = new Map();
+const waiting = new Map<string, Contribution[]>();
 let sealed = false;
 function atLoad() {
   if (sealed) throw new Error('Rules may only be registered at load time');
 }
-function ruleOf(id: string) {
+function ruleOf(id: string): Rule {
   const rule = rules.get(id);
   if (!rule) throw new Error('Unknown rule: ' + id);
   return rule;
 }
-const text = (s) => typeof s === 'string' && s.length > 0;
-const range = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] <= r[1];
+const text = (s: unknown) => typeof s === 'string' && s.length > 0;
+const range = (r: unknown) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[0] <= r[1];
 // A clamp may be open on one side (Infinity); a contribution's range, when it has one, is finite.
-const clampOf = (r) =>
+const clampOf = (r: unknown) =>
   Array.isArray(r) && r.length === 2 && r.every((x) => typeof x === 'number' && !Number.isNaN(x)) && r[0] <= r[1];
-const needsRange = (rule, c) => {
+const needsRange = (rule: Rule, c: Contribution) => {
   if (rule.spec.combine === 'product' && !c.range) throw new Error('A product rule needs a range for ' + c.key);
 };
-function declare(spec) {
+function declare<Ctx>(spec: RuleSpec<Ctx>) {
   atLoad();
   if (
     !spec ||
@@ -43,25 +66,25 @@ function declare(spec) {
     clamp: spec.clamp ? Object.freeze([...spec.clamp]) : undefined,
     order: spec.order ? Object.freeze([...spec.order]) : undefined,
   });
-  const rule = { spec: copy, contributions: [] };
+  const rule: Rule = { spec: copy, contributions: [] };
   rules.set(spec.id, rule);
   for (const c of waiting.get(spec.id) || []) attach(rule, c);
   waiting.delete(spec.id);
 }
 // A contribution to a rule: its value (and its note) read from the rule's context, whose shape is each rule's own.
-export type Contribution = {
+export type Contribution<Ctx = unknown> = {
   rule: string;
   source: string;
   key: string;
   label: string;
-  tunables: string[];
-  value(st: State, ctx: any): number;
-  range?: [number, number];
+  tunables: readonly string[];
+  value(st: State, ctx: Ctx): number;
+  range?: readonly number[];
   cause?: string;
-  note?(st: State, ctx: any): string;
+  note?(st: State, ctx: Ctx): string;
   order?: number;
 };
-function contribute(c: Contribution) {
+function contribute<Ctx>(c: Contribution<Ctx>) {
   atLoad();
   if (
     !c ||
@@ -89,7 +112,7 @@ function contribute(c: Contribution) {
   waiting.set(c.rule, list);
   list.push(frozen);
 }
-function attach(rule, c) {
+function attach(rule: Rule, c: Contribution) {
   needsRange(rule, c);
   if (rule.contributions.some((p) => p.key === c.key)) throw new Error('Duplicate contribution: ' + c.key);
   rule.contributions.push(c);
@@ -102,30 +125,33 @@ function seal() {
       // a rule that names causes: a product of factors that never fall below 1, each naming its cause
       if (spec.combine !== 'product') throw new Error(`Rule ${spec.id}: causes need a product rule`);
       for (const c of contributions) {
+        if (!c.range) throw new Error(`Rule ${spec.id}: ${c.key} has no range`);
         if (c.range[0] < 1)
           throw new Error(`Rule ${spec.id}: ${c.key} may fall below 1, so its share of a draw is undefined`);
         if (!c.cause) throw new Error(`Rule ${spec.id}: ${c.key} names no cause`);
       }
     }
-    if (spec.order) {
+    const { order } = spec;
+    if (order) {
       // the declared order puts the keys it names first, in its order; others follow as registered (a module may add a term)
       const keys = contributions.map((c) => c.key);
-      if (!spec.order.every((k) => keys.includes(k)) || new Set(spec.order).size !== spec.order.length) {
-        throw new Error(`Rule ${spec.id}: order [${spec.order}] names a key that is not a contribution [${keys}]`);
+      if (!order.every((k) => keys.includes(k)) || new Set(order).size !== order.length) {
+        throw new Error(`Rule ${spec.id}: order [${order}] names a key that is not a contribution [${keys}]`);
       }
-      const at = (c) => {
-        const i = spec.order.indexOf(c.key);
-        return i < 0 ? spec.order.length : i;
+      const at = (c: Contribution) => {
+        const i = order.indexOf(c.key);
+        return i < 0 ? order.length : i;
       };
-      contributions.sort((a: Agent, b) => at(a) - at(b));
+      contributions.sort((a: Contribution, b) => at(a) - at(b));
     }
     Object.freeze(contributions);
   }
   sealed = true;
 }
-const clamped = (n: number, bounds: number[]) => (bounds ? Math.max(bounds[0], Math.min(bounds[1], n)) : n);
+const clamped = (n: number, bounds: readonly number[] | undefined) =>
+  bounds ? Math.max(bounds[0], Math.min(bounds[1], n)) : n;
 // Diagnostics validate callbacks without adding checks to the simulation's hot value path.
-function checked(id: string, origin: string, n, bounds = null) {
+function checked(id: string, origin: string, n: number, bounds: readonly number[] | null = null) {
   if (!Number.isFinite(n)) throw new Error(`Rule ${id}: ${origin} returned a non-finite number (${String(n)})`);
   if (bounds && (n < bounds[0] || n > bounds[1])) {
     throw new Error(`Rule ${id}: ${origin} returned ${n} outside [${bounds}]`);
@@ -133,7 +159,7 @@ function checked(id: string, origin: string, n, bounds = null) {
   return n;
 }
 VB.counter('ruleValue', 'Rule values read (explanations excluded)');
-function value(st: State, id: string, ctx) {
+function value(st: State, id: string, ctx: unknown) {
   VB.count.ruleValue++;
   const { spec, contributions } = ruleOf(id);
   let n = spec.base(st, ctx);
@@ -167,15 +193,17 @@ function draw(st: State, id: string, ctx: Pawn, u: number) {
   for (let i = 0; i < contributions.length; i++) {
     const l = Math.log(contributions[i].value(st, ctx));
     if (l <= 0) continue;
-    last = contributions[i].cause;
+    const { cause } = contributions[i];
+    if (!cause) throw new Error(`Rule ${id}: ${contributions[i].key} names no cause`);
+    last = cause;
     upto += (excess * l) / logs;
     if (u < upto) return last;
   }
   return last; // rounding at the top of the last share
 }
-function explain(st: State, id: string, ctx) {
+function explain(st: State, id: string, ctx: unknown) {
   const { spec, contributions } = ruleOf(id),
-    parts = [];
+    parts: RulePart[] = [];
   const base = checked(id, 'base (' + spec.owner + ')', spec.base(st, ctx));
   let n = base;
   for (const c of contributions) {

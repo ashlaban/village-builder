@@ -299,6 +299,7 @@ function refreshStanding(st: State) {
   }
 }
 // The standing of the holders of a village's households follows its meeting's reckoning of their livelihood (sim/class, VB-318).
+export type LivelihoodCtx = { hh: Household };
 Rules.declare({ id: 'standing.livelihood', owner: 'sim/society', combine: 'sum', base: () => 0 });
 on('livelihood', (st: State, e) => {
   for (const hh of e.households) {

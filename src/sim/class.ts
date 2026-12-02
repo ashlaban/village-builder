@@ -1,5 +1,7 @@
 // @sys sim/class [social]: a household's class, a view the simulation does not store as truth (VB-318; design.md, Households and other bodies:
 import type { Household, Livelihood, PartyRef, State, Village } from '../types.ts';
+import type { FieldCtx } from './fit.ts';
+import type { LivelihoodCtx } from './society.ts';
 import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -140,7 +142,8 @@ Rules.contribute({
   label: 'Others work its land and pay it',
   tunables: ['CLASS.eliteIn', 'CLASS.prio'],
   range: [0, 1],
-  value: (st: State, c) => {
+  value: (st: State, c: FieldCtx) => {
+    if (!c.hh) throw new Error('fieldPrio read without a household');
     const m = measureOf(c.hh);
     if (!(m > 0) || !(c.pr > CLASS.prio)) return 1;
     return (c.pr + (CLASS.prio - c.pr) * Math.min(1, m / CLASS.eliteIn)) / c.pr;
@@ -153,6 +156,6 @@ Rules.contribute({
   key: 'others',
   label: 'Lives on others',
   tunables: ['CLASS.eliteIn', 'CLASS.standing'],
-  value: (st: State, c) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
+  value: (st: State, c: LivelihoodCtx) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
 });
 export { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, meeting, reckon };

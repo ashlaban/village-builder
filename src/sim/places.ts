@@ -50,14 +50,16 @@ const placeHome = (st: State, o: Offer) => {
   return h && !h.dissolved ? h : null;
 };
 // the adult of a place offer (one saved before VB-694 was the head's, to the adult)
-const servantOf = (o: Offer): number => (o.servant !== undefined && Number.isInteger(o.servant) ? o.servant : o.to);
+const servantOf = (o: Offer): number =>
+  o.servant !== undefined && Number.isInteger(o.servant) ? o.servant : Offers.pawnSide(o.to, 'place');
 function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'help'> | null }) {
   const hh = placeHome(st, o);
   if (!hh || hh.holder === null) return `there is no household ${o.gives && o.gives.household} with a head`;
   const id = o.from === hh.holder ? o.to : o.to === hh.holder ? o.from : null;
   if (id === null) return `neither pawn ${o.from} nor pawn ${o.to} is the head of the household`;
-  const q = Number.isInteger(id) ? st.pawns[id] : null;
-  if (!q || !q.alive || q.household === null) return `pawn ${id} is not a living pawn with a home`;
+  const q = typeof id === 'number' && Number.isInteger(id) ? st.pawns[id] : null;
+  if (typeof id !== 'number' || !q || !q.alive || q.household === null)
+    return `pawn ${id} is not a living pawn with a home`;
   if (q.household === hh.id) return `pawn ${id} lives there already`;
   // one who holds an offer about its own future takes part only in that offer's step (VB-692)
   if (id === o.to && Number.isInteger(q.ask)) return `pawn ${id} holds an open offer about its future already`;
@@ -163,8 +165,8 @@ Offers.basis('place', {
         VB.count.placeNoHunger++;
       }
     }
-    if (o.from !== no.by && st.pawns[o.from].alive && st.pawns[no.by].alive)
-      remember(st, o.from, no.by, 'refusedPlace');
+    if (o.from !== no.by && st.pawns[Offers.pawnSide(o.from, 'place')].alive && st.pawns[no.by].alive)
+      remember(st, Offers.pawnSide(o.from, 'place'), no.by, 'refusedPlace');
     const hh = placeHome(st, o);
     log(st, `${fullName(st.pawns[no.by])} refused ${placeWhat(st, o)}.`, {
       kind: 'offerRefused',

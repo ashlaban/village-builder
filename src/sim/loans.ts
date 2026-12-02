@@ -203,9 +203,9 @@ Offers.basis('loan', {
   books: 'an obligation',
   wait: () => HELP.answerDays,
   check: (st: State, o: Offer) => {
-    const p = Number.isInteger(o.from) && st.pawns[o.from],
+    const p = typeof o.from === 'number' && Number.isInteger(o.from) && st.pawns[o.from],
       want = o.wants,
-      hh = p && p.died === null ? holdingOf(st, o.from) : null;
+      hh = p && p.died === null ? holdingOf(st, Offers.pawnSide(o.from, 'loan')) : null;
     if (!hh || hh.dissolved) return `pawn ${o.from} holds no household`;
     if (o.gives) return 'a loan is asked for with a promise only';
     if (!(want && want.good === 'grain')) return 'only grain is lent';
@@ -220,32 +220,35 @@ Offers.basis('loan', {
     }
     return { parties: { from: { household: hh.id }, to: Offers.refOf(from) } };
   },
-  answers: (st: State, o) => [{ key: 'to', by: o.to, yes: null }],
+  answers: (st: State, o) => [{ key: 'to', by: Offers.pawnSide(o.to, 'loan'), yes: null }],
   weigh: (st: State, o: Offer) => {
     const { asked: from, asker: to } = Offers.sidesOf(st, o);
-    return lends(st, from, o.to, to, wantOf(st, o, to), o.wants.seed) > 0;
+    return lends(st, from, Offers.pawnSide(o.to, 'loan'), to, wantOf(st, o, to), o.wants.seed) > 0;
   },
   // a no is remembered only where the lender had a sack to spare (an honest cannot is not resented, as an ask's)
   refused: (st: State, o: Offer, no: { by: number }) => {
     const { asked: from, asker } = Offers.sidesOf(st, o);
     if (o.from === no.by || spareOf(st, from) < LOAN.sack) return;
-    remember(st, o.from, no.by, 'refusedUs');
-    remember(st, no.by, o.from, 'refusedThem');
-    log(st, `${fullName(st.pawns[no.by])} refused ${fullName(st.pawns[o.from])} a loan of grain.`, {
+    const by = Offers.pawnSide(o.from, 'loan');
+    remember(st, by, no.by, 'refusedUs');
+    remember(st, no.by, by, 'refusedThem');
+    log(st, `${fullName(st.pawns[no.by])} refused ${fullName(st.pawns[by])} a loan of grain.`, {
       kind: 'offerRefused',
       pawn: no.by,
-      other: o.from,
+      other: by,
       ...atHousehold(st, asker),
     });
   },
   what: (st: State, o: Offer) =>
-    `a loan of ${Math.round(o.wants.n)} ${o.wants.seed ? 'seed corn' : 'grain'} to ${fullName(st.pawns[o.from])}`,
+    `a loan of ${Math.round(o.wants.n)} ${o.wants.seed ? 'seed corn' : 'grain'} to ${fullName(st.pawns[Offers.pawnSide(o.from, 'loan')])}`,
   // a yes: the grain set aside as the borrower's and fetched (the verb deliver, args.loan), and the obligation booked: one or nothing
   settle: (st: State, o: Offer) => {
     const { asked: from, asker: to } = Offers.sidesOf(st, o);
-    const seed = o.wants.seed === true,
+    const borrower = Offers.pawnSide(o.from, 'loan'),
+      lender = Offers.pawnSide(o.to, 'loan'),
+      seed = o.wants.seed === true,
       short = seed ? seedShort(st, to) : null,
-      n = lends(st, from, o.to, to, wantOf(st, o, to), seed); // at most what it lacks now (a later yes: others lent meanwhile)
+      n = lends(st, from, lender, to, wantOf(st, o, to), seed); // at most what it lacks now (a later yes: others lent meanwhile)
     if (!(n > 0)) return `${nameOf(st, from)} has nothing to lend now`;
     const args: { good: string; n: number; loan: boolean; crops?: Record<string, number>; store?: number } = {
       good: 'grain',
@@ -255,7 +258,7 @@ Offers.basis('loan', {
     if (short) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
     if (!isHousehold(from)) args.store = from.id;
     const r = issue(st, {
-      actor: !isHousehold(from) ? o.to : from.holder !== null ? from.holder : { household: from.id },
+      actor: !isHousehold(from) ? lender : from.holder !== null ? from.holder : { household: from.id },
       verb: 'deliver',
       target: to.id,
       args,
@@ -276,12 +279,12 @@ Offers.basis('loan', {
     if (short) lendSeed(st, to, n, short.until); // kept as seed for the sowing (sim/hunger)
     personEvent(
       st,
-      o.from,
+      borrower,
       'loan',
       `Borrowed ${n} ${seed ? 'seed corn' : 'grain'} from ${nameOf(st, from)}, to repay ${Math.round(back)} at the harvest`,
-      { n, other: o.to, ...atHousehold(st, to) },
+      { n, other: lender, ...atHousehold(st, to) },
     );
-    personEvent(st, o.to, 'loan', `Lent ${n} grain to ${nameOf(st, to)}`, false);
+    personEvent(st, lender, 'loan', `Lent ${n} grain to ${nameOf(st, to)}`, false);
     return true;
   },
 });

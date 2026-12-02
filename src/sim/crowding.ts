@@ -2,6 +2,7 @@
 import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { hexSteps } from './hex.ts';
+import type { Kit } from './scenarios.ts';
 
 // @tunable CROWD: crowding (VB-766; design.md, Balance loops and targets: Deaths; Kim, 16 Nov): living close costs lives, wherever it happens, and
 // stands in for disease until disease exists. A household's crowding is the people living in houses within `steps` hex steps of its
@@ -67,7 +68,7 @@ function batch<T>(st: State, fn: () => T): T {
   }
 }
 // Members came (n > 0) or went (n < 0) at household hh.
-function moved(st: State, hh: Household, n: number) {
+function moved(st: State | Kit, hh: Household, n: number) {
   if (!st.crowdN || n === 0) return;
   if (depth > 0) {
     (pend || (pend = new Map<number, number>())).set(hh.id, (pend.get(hh.id) || 0) + n);
@@ -76,7 +77,7 @@ function moved(st: State, hh: Household, n: number) {
   apply(st, hh, n);
 }
 // A household just founded on farm f (f.household is set), with its members listed: its own count, and its members added to the near ones.
-function founded(st: State, hh: Household) {
+function founded(st: State | Kit, hh: Household) {
   if (!st.crowdN) return;
   flush(st);
   set(st, hh.id, 0);

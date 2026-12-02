@@ -1,5 +1,6 @@
 // @sys sim/help [agency]: food help between households: whom a hungry household's head asks (kin, then its lord, the village store's alderman, then kin
 import type { Command, Household, State, Store, Village } from '../types.ts';
+import type { DealCtx } from './exchange.ts';
 import * as VB from '../vb.ts';
 import { HELP, YEAR, DAY, SEASON_DAYS, YEAR_DAYS, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -33,7 +34,10 @@ Rules.contribute({
   key: 'reserve',
   label: 'Own reserve',
   tunables: ['TRAITS.acts.generosity.reserve', 'HELP.floorDays'],
-  value: (st: State, c) => -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from),
+  value: (st: State, c: DealCtx) => {
+    if (c.from === null) throw new Error('allowance without a giving household');
+    return -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from);
+  },
 });
 // grain a household would give: what is above its holder's buffer and its seed reserve
 const surplus = (st: State, hh: Household) => {

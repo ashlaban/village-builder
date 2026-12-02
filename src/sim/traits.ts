@@ -170,7 +170,7 @@ function act(st: State, id: number, name: string, rule: string) {
 }
 // The days of its household's need a holder keeps before it gives or lets go of grain (sim/help, sim/hunger, sim/farmclaims, sim/settle):
 // the floor and its own reserve, by its generosity; a household without a holder (id null) keeps the most (VB-520, after VB-484).
-const bufferOf = (st: State, id: number) =>
+const bufferOf = (st: State, id: number | null | undefined) =>
   HELP.floorDays + (id === null || id === undefined ? MOST : act(st, id, 'generosity', 'reserve'));
 // The words of a pawn's traits beyond the reference's 15th and 85th percentiles (TRAITS.label; design.md, The twelve traits), in the
 // order of TRAITS.names: the low word, or the high one. Nothing of a trait between.

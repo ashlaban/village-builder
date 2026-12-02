@@ -1,5 +1,6 @@
 // @sys sim/mill [material]: the village mill (VB-093): a water mill on a river tile within reach of the green, else a windmill on a free open
 import type { Goal } from './methods.ts';
+import type { NearCtx } from './quern.ts';
 import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef, VillageMill } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
 import { onTile } from '../world/grid.ts';
@@ -106,8 +107,11 @@ const ownMill = (st: State, v: Village) => {
 // The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade.
 function speedOf(st: State, fac: Facility) {
   const s = st.villages[fac.owner.id].millstones;
-  const q = s ? Goods.kindRow('quern', s.kind).grades[s.grade] : null;
-  return MILL.speed * (q ? q.grit : 1);
+  if (!s) return MILL.speed;
+  const q = Goods.kindRow('quern', s.kind)?.grades?.[s.grade];
+  if (q === undefined || typeof q.grit !== 'number')
+    throw new Error(`mill: no grit in the row of quern/${s.kind} at grade ${s.grade}`);
+  return MILL.speed * q.grit;
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.
@@ -235,7 +239,7 @@ M_sim_registry.contribute({
   key: 'mill',
   label: 'A mill in reach',
   tunables: ['MILL.use'],
-  value: (st: State, c) => (inReach(st, c.hh) ? 1 : 0),
+  value: (st: State, c: NearCtx) => (inReach(st, c.hh) ? 1 : 0),
 });
 // ---- the jobs ----
 // The millstones hewn (by pawn `by`, whose skill at stonework draws their grade) at the green: of MILL.stones loads of one rock carried

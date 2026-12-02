@@ -51,7 +51,7 @@ const makesGraded = (kind: string) => {
   let m = MAKES.get(kind);
   if (m === undefined) {
     const K = KINDS[kind];
-    MAKES.set(kind, (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g) && GOODS.get(g).graded))));
+    MAKES.set(kind, (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g)?.graded))));
   }
   return m;
 };
@@ -285,25 +285,32 @@ Offers.basis('demand', {
   wait: () => 0,
   check: (st: State, o: Offer) => {
     const w = o.wants,
-      p = st.pawns[o.to];
+      p = typeof o.to === 'number' ? st.pawns[o.to] : undefined; // a household or village side is no pawn
     if (!w || !['assign', 'call', 'default'].includes(w.verb)) return 'a demand names what it asks';
     const hh = p && p.died === null && p.household !== null ? st.households[p.household] : null;
     if (!hh || hh.holder !== o.from) return `pawn ${o.from} is not the head of pawn ${o.to}'s household`;
     return { household: hh.id };
   },
-  answers: (st: State, o) => [{ key: 'member', by: o.to, yes: null }],
+  answers: (st: State, o) => [{ key: 'member', by: Offers.pawnSide(o.to, 'demand'), yes: null }], // its check found a pawn
   weigh: (st: State, o: Offer) =>
     o.household !== undefined &&
-    Levies.complies(st, st.households[o.household], st.pawns[o.to], st.jobs.get(o.wants.key)), // check named the household
+    Levies.complies(
+      st,
+      st.households[o.household],
+      st.pawns[Offers.pawnSide(o.to, 'demand')],
+      st.jobs.get(o.wants.key),
+    ), // check named the household
   settle: (st: State, o: Offer) => {
     if (o.household === undefined) return 'the demand names no household'; // its check named it
-    const w = o.wants,
+    const from = Offers.pawnSide(o.from, 'demand'),
+      to = Offers.pawnSide(o.to, 'demand'),
+      w = o.wants,
       hh = st.households[o.household],
       day = Steps.householdPlan(st, hh.id).day;
     VB.count.demandMet++;
     if (w.verb !== 'default') {
       const r = issue(st, {
-        actor: o.from,
+        actor: from,
         verb: w.verb,
         target: hh.id,
         args: { ...w.args, demand: 'met' },
@@ -312,21 +319,22 @@ Offers.basis('demand', {
       return r === true ? true : r;
     }
     const j = st.jobs.get(w.key);
-    if (!j || !day || !day.lists[o.to] || !day.fits || cal(st.t).hour >= WORK[1])
+    if (!j || !day || !day.lists[to] || !day.fits || cal(st.t).hour >= WORK[1])
       return 'the work it was asked for is gone';
     const ctx = { lists: day.lists, fits: day.fits, hours: day.hours },
-      k = day.lists[o.to].indexOf(w.key);
-    if (k >= 0) leave(ctx, o.to, k);
-    given(ctx, o.to, w.key, w.fit, w.hours);
+      k = day.lists[to].indexOf(w.key);
+    if (k >= 0) leave(ctx, to, k);
+    given(ctx, to, w.key, w.fit, w.hours);
     return true;
   },
   refused: (st: State, o, no) => {
     VB.count.demandRefused++;
-    if (living(st, o.from) === null && living(st, no.by) === null) remember(st, o.from, no.by, 'refusedUs');
+    const from = Offers.pawnSide(o.from, 'demand');
+    if (living(st, from) === null && living(st, no.by) === null) remember(st, from, no.by, 'refusedUs');
   },
   lapsed: () => {},
   what: (st: State, o: Offer) =>
-    `a demand of ${Math.round(o.wants.hours * 10) / 10} hours past the levy by ${fullName(st.pawns[o.from])}`,
+    `a demand of ${Math.round(o.wants.hours * 10) / 10} hours past the levy by ${fullName(st.pawns[Offers.pawnSide(o.from, 'demand')])}`,
 });
 // The hours past member id's levy left today that `h` hours more of its household's work would ask of it: 0 for one not levied (the
 // head pair) or a household with no day's hours kept. Its levy left is what the day left it given no task (plan.day.free).
