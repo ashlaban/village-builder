@@ -55,7 +55,7 @@ const SKILLS = Object.freeze({
     'milling',
     'stonework',
     'casting',
-  ]),
+  ] as const),
   half: 400,
   fade: 0.1,
   novice: 0.6,
