@@ -4,7 +4,6 @@
   "src/gen/cover.ts": 7,
   "src/gen/noise.ts": 2,
   "src/sim.ts": 12,
-  "src/sim/advice.ts": 11,
   "src/sim/ahead.ts": 1,
   "src/sim/allotment.ts": 6,
   "src/sim/asking.ts": 7,
