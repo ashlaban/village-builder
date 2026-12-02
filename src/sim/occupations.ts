@@ -1,5 +1,5 @@
 // @sys sim/occupations [material]: what a pawn is called by the hours it works (VB-365): the craft with most of the last 3 years' work hours,
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Craft } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { SKILLS } from './skills.ts';
 // over a third of them (a smith, a weaver, a miller), with hysteresis. A view: nothing in the simulation reads it. Design: design.md,
@@ -33,7 +33,7 @@ const yearOf = (st: State) => Math.floor(st.t / YEAR);
 function window(st: State, p: Pawn) {
   const h = p.hours,
     now = yearOf(st),
-    by = {};
+    by: Record<string, number> = {};
   let all = 0;
   if (!h) return { all, by };
   for (let i = 0; i < 3; i++) {
@@ -48,10 +48,10 @@ function window(st: State, p: Pawn) {
 function occupation(st: State, p: Pawn) {
   const { all, by } = window(st, p);
   if (!(all > 0)) return null;
-  let best = null;
+  let best: Craft | null = null;
   for (const c of SKILLS.crafts) if (by[c] > 0 && (best === null || by[c] > by[best])) best = c;
   if (best === null) return null;
-  const prior = p.hours.occ;
+  const prior = p.hours?.occ;
   if (prior && by[prior] > 0 && by[prior] / all >= OCC.drop && (best === prior || by[best] / all <= OCC.share))
     return prior;
   return by[best] / all > OCC.share ? best : null;
@@ -61,7 +61,7 @@ const occupationName = (st: State, p: Pawn) => {
   return o ? OCC.names[o] : '';
 };
 // Hours of work at full attention (sim/work, as a task is reckoned), at a craft or at none.
-function worked(st: State, id: number, hours: number, craft) {
+function worked(st: State, id: number, hours: number, craft: string | undefined) {
   if (!(hours > 0)) return;
   const p = st.pawns[id],
     now = yearOf(st),
@@ -74,7 +74,7 @@ function worked(st: State, id: number, hours: number, craft) {
     for (const c in h.c) h.c[c][i] = 0;
   }
   h.w[i] += hours;
-  if (CRAFT[craft]) (h.c[craft] || (h.c[craft] = [0, 0, 0]))[i] += hours;
+  if (craft && CRAFT[craft]) (h.c[craft] || (h.c[craft] = [0, 0, 0]))[i] += hours;
   if (!craft && !rolled) return; // a name changes by a craft's hours or the year's turn: other hours only move it at the next of these
   const o = occupation(st, p);
   if (o) h.occ = o;

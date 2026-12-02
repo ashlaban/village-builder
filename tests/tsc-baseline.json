@@ -1,6 +1,5 @@
 {
   "src/gen/cover.ts": 1,
-  "src/sim/advice.ts": 2,
   "src/sim/chores.ts": 1,
   "src/sim/class.ts": 1,
   "src/sim/decisions.ts": 3,

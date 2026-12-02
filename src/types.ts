@@ -5,6 +5,8 @@
 // The exported functions take them at their signatures (VB-382 part 3: `st: State`, `hh: Household`, `w: World`). The state's caches,
 // built after sim/scenarios' makeState (st.living, st.graph and the like), are optional: makeState's fresh state has none.
 
+import type { SKILLS } from './sim/skills.ts';
+
 /** A membership edge (sim/graph, @state st.edges): a role from one id to another (to: null when the role has none); until: null while live. */
 export interface MemberEdge {
   id: number;
@@ -411,6 +413,16 @@ export interface World {
   lakeSize?: Int32Array;
 }
 
+/** A craft a pawn can practise and be called by (SKILLS.crafts, sim/skills). */
+export type Craft = (typeof SKILLS.crafts)[number];
+/** A pawn's work hours of the last 3 years (sim/occupations, @state pawn.hours): the years y, the work hours w of each slot, the hours at each craft c, and the craft it is called by (occ). */
+export interface PawnHours {
+  y: number[];
+  w: number[];
+  c: Record<string, number[]>;
+  occ?: Craft;
+}
+
 export interface Pawn {
   id: number;
   given: string;
@@ -486,7 +498,7 @@ export interface Pawn {
   /** @state src/sim/sleepers.ts:13 */
   sleep?: any;
   /** @state src/sim/occupations.ts:27 */
-  hours?: any;
+  hours?: PawnHours;
   /** @state src/sim/skills.ts:106 */
   skills?: any;
   /** @state src/sim/stories.ts:102 */
@@ -1189,6 +1201,8 @@ export interface Job {
   mill?: number;
   /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
   chosen?: boolean;
+  /** a blaze job's trail: the pawn whose trail it cuts (sim/trails) */
+  trailOf?: number;
 }
 
 // A task as the estimate and the work's reckoning read it: a job, or a virtual one a step makes for itself (sim/estimate), which has no
