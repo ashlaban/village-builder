@@ -1382,6 +1382,13 @@ export interface HouseholdDay {
 }
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
+/** A dated grant of a household's plan (sim/voice, sim/grants): [pawn id, first game day, days, from (the game hour), with (the pawn visited, or null), begun (the last game day begun, or -1)]. */
+export type DatedGrant = [number, number, number, number, number | null, number];
+/** The head's grants on a household's plan (sim/grants): standing ones by pawn id, [season key, hours a day], and dated ones. */
+export interface HouseholdGrants {
+  season: Record<string, [number, number]>;
+  dated: DatedGrant[];
+}
 export interface HouseholdPlan extends PlanBase {
   season: RecordStep[] | null;
   tiles: Record<string, number>;
@@ -1395,7 +1402,7 @@ export interface HouseholdPlan extends PlanBase {
   fit: Fit | null;
   outlook: Outlook | null;
   weighed: Record<string, number> | null;
-  grants: any;
+  grants: HouseholdGrants | null;
   placed: any;
   want: CowWant | null;
   aim: any;
