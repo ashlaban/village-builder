@@ -791,8 +791,8 @@ function SOWN(fd) {
   assert(RULES.includes(w.rule) && RULES.includes('review'), 'a rule of the closed list');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(w)), w, 'plain data');
   while (VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 });
-  // the hay: in the haymaking, with the barn full
-  Sim.advance(st, 300 - st.t);
+  // the hay: in the haymaking (its first day at noon; sim/windows HAYING), with the barn full
+  Sim.advance(st, VB['sim/windows'].HAYING[0] * DAY + 12 - st.t);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { hay: m.tile }), true);
   hh.hay = 1e6;
   review(st);
