@@ -55,7 +55,6 @@
   "src/sim/rules.ts": 2,
   "src/sim/saltpan.ts": 3,
   "src/sim/sleepers.ts": 3,
-  "src/sim/soil.ts": 5,
   "src/sim/stakes.ts": 3,
   "src/sim/tar.ts": 5,
   "src/sim/tenancy.ts": 3,

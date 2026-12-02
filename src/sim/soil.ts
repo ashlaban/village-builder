@@ -16,17 +16,22 @@ const TILTH = { perLoad: 0.0011, years: 70, max: 0.4, surplus: 2 };
 // A reaped crop wears the field's soil.
 const wearSoil = (fd: Field) => {
   const C = CROPS[fd.crop];
+  if (C.fallow)
+    throw new Error(`wearSoil: ${fd.crop} is a fallow course and bears no crop to wear the soil (sim/fields reaped)`);
   fd.soil = C.gain ? Math.max(fd.soil, Math.min(SOIL.start, fd.soil + C.gain)) : Math.max(SOIL.floor, fd.soil - C.wear); // peas mend it (VB-349)
 };
 // A fallow year's rest mends the soil (VB-348): CROPS.fallow.mend times the field's mark, to at most SOIL.start (a field manured above
 // it keeps its soil). Credited on the year's last day (sim/fields' rest).
 const rested = (fd: Field) => {
+  if (fd.rest === undefined)
+    throw new Error('rested: fd.rest is not set (sim/fields, a fallow field credited at the year end)');
   fd.soil = Math.max(fd.soil, Math.min(SOIL.start, fd.soil + CROPS.fallow.mend * fd.rest));
 };
 // The loads a field has taken this year beyond its soil's need (VB-718): read as 0 when the year is not this one, so nothing resets it.
 // @state farmstead.fields[].soil, farmstead.fields[].tilthAt, farmstead.fields[].surplusYear, farmstead.fields[].ditchAt: see farmstead.fields[].tilth
 // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
-const surplusOf = (st: State, fd: Field) => (fd.surplusYear === Math.floor(st.t / YEAR) ? fd.surplus : 0);
+const surplusOf = (st: State, fd: Field): number =>
+  fd.surplusYear === Math.floor(st.t / YEAR) ? (fd.surplus ?? 0) : 0;
 // In spring, while the heap holds a load, manure goes to the field with the poorest soil that is not yet sown: [field, loads, surplus] or null.
 // When no field wants dung for its soil, the heap's loads go for tilth to the field with the least, up to TILTH.surplus a field-year.
 function manureWanted(st: State, f: Farmstead, hh: Household, c: Cal): [Field, number, boolean] | null {
@@ -54,8 +59,8 @@ function manureWanted(st: State, f: Farmstead, hh: Household, c: Cal): [Field, n
   return low ? [low, Math.min(Math.floor(hh.manure + 1e-9), Math.floor(room + 1e-9)), true] : null;
 }
 // The manure is spread: each load the job carried raises the soil, as far as the heap still holds it; never below a fresh field's soil.
-function manureDone(st: State, fd: Field, hh: Household, loads) {
-  const n = Math.max(0, Math.min(loads, hh.manure));
+function manureDone(st: State, fd: Field, hh: Household, loads: number | undefined) {
+  const n = Math.max(0, Math.min(loads ?? 0, hh.manure)); // a job with no loads spreads none, as before
   if (!(n > 0)) return; // an empty heap spreads nothing, and reads no tilth
   hh.manure -= n;
   const extra = Math.max(0, n - Math.max(0, (SOIL.cap - fd.soil) / SOIL.perLoad)); // loads beyond the soil's need (VB-718)
