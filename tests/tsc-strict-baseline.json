@@ -35,13 +35,8 @@
   "src/sim/registry.ts": 25,
   "src/sim/roles.ts": 1,
   "src/sim/rules.ts": 2,
-  "src/sim/sleepers.ts": 3,
-  "src/sim/stakes.ts": 3,
-  "src/sim/tenancy.ts": 3,
   "src/sim/textile.ts": 2,
   "src/sim/thirst.ts": 1,
   "src/sim/wells.ts": 1,
-  "src/sim/whetstone.ts": 3,
-  "src/sim/workmanship.ts": 3,
   "src/world/grid.ts": 1
 }

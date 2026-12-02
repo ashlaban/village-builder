@@ -1,6 +1,6 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Farmstead } from '../types.ts';
+import type { Household, State, Job, Farmstead, Quern } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -71,12 +71,14 @@ for (const k of Goods.kindsOf('whetstone'))
   });
 const WH = 'whetstone',
   GR = 'grindstone';
-const rowOf = (good: string, q) => Goods.kindRow(good, q.kind).grades[q.grade];
-const endOf = (good: string, q) => q.made + rowOf(good, q).years * rowOf(good, q).life * YEAR;
+// A whetstone or a grindstone in use: its kind, its grade and the game hour it was made (the shape of a quern).
+type Piece = Pick<Quern, 'kind' | 'grade' | 'made'>;
+const rowOf = (good: string, q: Piece) => Goods.kindRow(good, q.kind).grades[q.grade];
+const endOf = (good: string, q: Piece) => q.made + rowOf(good, q).years * rowOf(good, q).life * YEAR;
 // @state household.whetstone: {kind, grade (0 to 4), made (game hours)} or null: the whetstone in use; worn out rowOf.years times its
 //   grade's life after `made`, read in closed form, and replaced from the spares when one is wanted. Written only here.
 // @state household.grindstone: the same, the household's grindstone, or null; written only here
-const live = (st: State, q, good: string) => (q && st.t < endOf(good, q) ? q : null);
+const live = (st: State, q: Piece | null, good: string) => (q && st.t < endOf(good, q) ? q : null);
 // The whetstone in use now: the one set, or, when it is worn out and a spare is held, the spare set in its place (the first kind in the
 // registry's order); null with none.
 function inUse(st: State, hh: Household) {

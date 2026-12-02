@@ -23,6 +23,15 @@ M_sim_eventkinds.eventKinds('sim/tenancy', {
 });
 
 const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
+// A title as sim/ownership keeps it in st.titles (the fields this file reads).
+type Title = {
+  kind: string;
+  farm: number;
+  basis: string | null;
+  rent: number;
+  owner: { type: string; id: number };
+  user: { type: string; id: number };
+};
 // @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover (it ends
 //   at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
 const endOf = (st: State, key: number) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
@@ -33,10 +42,10 @@ function setEnd(st: State, key: number, how: string | null) {
 const hhName = (st: State, hh: Household) => `the household of ${st.farmsteads[hh.farmstead].name}`;
 const live = (st: State, id: number) => !!st.households[id] && !st.households[id].dissolved;
 // Title t is a tenancy made by foreclosure whose owner is a live household (an owner household gone leaves it the village's, sim/heirs).
-const isTenancy = (st: State, t) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
+const isTenancy = (st: State, t: Title) => t.basis === BASIS && t.owner.type === 'household' && live(st, t.owner.id);
 // Title t is a field foreclosed off a farm that is itself foreclosed to the same owner: it is part of that farm's tenancy, passing, ending
 // and let with it (a farm foreclosed whole is taken a field at a time, the house last; review F1).
-function followsFarm(st: State, t) {
+function followsFarm(st: State, t: Title) {
   if (t.kind === 'farm') return false;
   const ht = st.titles.get(st.farmsteads[t.farm].house);
   return !!ht && ht.basis === BASIS && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
@@ -107,7 +116,7 @@ VB.counter('tenanciesLet', 'Holdings let again to a new tenant after a tenancy e
 VB.counter('tenancyLetWeighed', 'Households weighed as a field tenant at the end of a tenancy (sim/tenancy, VB-317)');
 // Field `key` under tenancy t ends (`why`): it leaves its farm for its owner's, worked by the owner's household when its hands allow;
 // else let to the household of its village with the most hands to spare (at the rent it bore); else the owner's, beyond its hands.
-function endField(st: State, key: number, t, why: string) {
+function endField(st: State, key: number, t: Title, why: string) {
   const from = st.farmsteads[t.farm],
     fd = from.fields.find((x) => x.tile === key),
     O = st.households[t.owner.id],
