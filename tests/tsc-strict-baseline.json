@@ -12,7 +12,6 @@
   "src/sim/births.ts": 6,
   "src/sim/chores.ts": 3,
   "src/sim/class.ts": 5,
-  "src/sim/clock.ts": 9,
   "src/sim/commands.ts": 2,
   "src/sim/cottage.ts": 8,
   "src/sim/cottageplan.ts": 5,
