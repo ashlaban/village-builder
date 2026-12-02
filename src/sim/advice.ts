@@ -83,16 +83,16 @@ function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
 }
 // The command the advice o asks the head to issue
 const commandOf = (st: State, o: AdviceOffer): Command => ({
-  actor: o.to,
+  actor: Offers.pawnSide(o.to, 'advice'),
   verb: o.gives.verb,
-  target: st.pawns[o.from].household,
+  target: st.pawns[Offers.pawnSide(o.from, 'advice')].household,
   args: o.gives.args,
   source: 'pawn',
 });
 // Why advice o may not be offered, or null: the adviser is retired and lives in the household its target holds; the verb is one of
 // ADVISED and its check holds for the head (VB-1316).
 function adviceWhy(st: State, o: AdviceOffer) {
-  const p = st.pawns[o.from],
+  const p = st.pawns[Offers.pawnSide(o.from, 'advice')],
     hh = p.household === null ? null : st.households[p.household];
   if (!p.retired) return `${fullName(p)} is not retired`;
   if (!hh || hh.dissolved || hh.holder !== o.to || o.to === o.from)
@@ -133,25 +133,27 @@ function words(st: State, g: Gives) {
 VB.counter('adviceTaken', 'Advice taken by a head and carried out (sim/advice, VB-1316)');
 // What a yes does: the head issues the verb itself (the act is the head's); for a match, its match offer by askMatch, due at the round
 function carry(st: State, o: AdviceOffer) {
-  const g = o.gives;
+  const g = o.gives,
+    from = Offers.pawnSide(o.from, 'advice'),
+    to = Offers.pawnSide(o.to, 'advice');
   let r;
   if (g.verb === 'match') {
-    const adviserHh = st.pawns[o.from].household;
-    if (adviserHh === null) throw new Error(`advice: ${fullName(st.pawns[o.from])} lives in no household`);
+    const adviserHh = st.pawns[from].household;
+    if (adviserHh === null) throw new Error(`advice: ${fullName(st.pawns[from])} lives in no household`);
     if (g.args.pawn === undefined) throw new Error('advice: a match names no pawn');
-    const why = matchWhy(st, o.to, st.households[adviserHh], g.args);
+    const why = matchWhy(st, to, st.households[adviserHh], g.args);
     r = why || askMatch(st, g.args.pawn, dueRound(st), { only: g.args.partner });
     if (r === 'made') r = true;
     else if (r === 'nobody') r = 'the match could not be asked';
   } else r = issue(st, commandOf(st, o));
   if (r !== true) return r;
   VB.count.adviceTaken++;
-  const headHh = st.pawns[o.to].household;
-  if (headHh === null) throw new Error(`advice: ${fullName(st.pawns[o.to])} lives in no household`);
-  log(st, `${fullName(st.pawns[o.to])} took the advice of ${fullName(st.pawns[o.from])}: ${words(st, g)}.`, {
+  const headHh = st.pawns[to].household;
+  if (headHh === null) throw new Error(`advice: ${fullName(st.pawns[to])} lives in no household`);
+  log(st, `${fullName(st.pawns[to])} took the advice of ${fullName(st.pawns[from])}: ${words(st, g)}.`, {
     kind: 'advice',
-    pawn: o.to,
-    other: o.from,
+    pawn: to,
+    other: from,
     ...atHousehold(st, st.households[headHh]),
   });
   return true;
@@ -161,10 +163,12 @@ Offers.basis('advice', {
   memory: false, // a no books nothing (plan VB-1122, section 3)
   wait: () => ADVICE.wait,
   check: (st: State, o) => adviceWhy(st, o) || {},
-  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st: State, o) => weightOf(st, o.to, o.from) >= ADVICE.heed,
+  answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'advice'), yes: null }],
+  weigh: (st: State, o) =>
+    weightOf(st, Offers.pawnSide(o.to, 'advice'), Offers.pawnSide(o.from, 'advice')) >= ADVICE.heed,
   settle: carry,
-  what: (st: State, o) => `the advice of ${fullName(st.pawns[o.from])}, ${words(st, o.gives)}`,
+  what: (st: State, o) =>
+    `the advice of ${fullName(st.pawns[Offers.pawnSide(o.from, 'advice')])}, ${words(st, o.gives)}`,
 });
 
 // ---- the unplayed retired's own advice (plan VB-1122, section 3) ----

@@ -1,5 +1,5 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
-import type { Household, HandsToday, Job, State, Offer, Answer } from '../types.ts';
+import type { Household, HandsToday, Job, State, Offer, OfferSide, Answer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
@@ -65,8 +65,8 @@ function hired(st: State, id: number) {
     e = d && d.by[id];
   return !!(e && !e[3] && e[4]);
 }
-const holderOf = (st: State, id: number) => {
-  const p = Number.isInteger(id) ? st.pawns[id] : null,
+const holderOf = (st: State, id: number | OfferSide) => {
+  const p = typeof id === 'number' && Number.isInteger(id) ? st.pawns[id] : null,
     hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
   return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
 };
@@ -128,7 +128,7 @@ const willing = (st: State, by: number, asker: number) =>
 const askWords = (st: State, o: Offer) => {
   const w = o.wants,
     n = w.hands === 1 ? 'a hand' : `${w.hands} hands`;
-  return `an ask of ${n} for ${w.hours} hours by ${fullName(st.pawns[o.from])}`;
+  return `an ask of ${n} for ${w.hours} hours by ${fullName(st.pawns[Offers.pawnSide(o.from, 'help')])}`;
 };
 // Why the ask o may not be made, or its own fields: the asker and the asked are heads of two households of one village; the ask
 // wants 1 to HANDS.most hands for HANDS.least hours or more, today, within the working day; the asker's household has field work
@@ -138,7 +138,10 @@ function check(st: State, o: Offer) {
     B = holderOf(st, o.to);
   if (!A) return 'only the head of a household with a farm asks for hands';
   if (!B || B === A) return 'hands are asked of the head of another household';
-  if (villageOf(st, st.pawns[o.from]) !== villageOf(st, st.pawns[o.to])) return 'hands are asked within the village';
+  if (
+    villageOf(st, st.pawns[Offers.pawnSide(o.from, 'help')]) !== villageOf(st, st.pawns[Offers.pawnSide(o.to, 'help')])
+  )
+    return 'hands are asked within the village';
   const w = o.wants;
   if (!w || !Number.isInteger(w.hands) || w.hands < 1 || w.hands > HANDS.most)
     return `one asks for 1 to ${HANDS.most} hands`;
@@ -182,8 +185,9 @@ function refused(st: State, o: HelpOffer, no: Answer) {
   if (spareOf(st, st.households[hid]).length) {
     if (debt(st, o, no.by))
       Offers.breakFaith(st, o, no.by, (o.wants.hands * o.wants.hours * Days.OUTER.worth) / Days.OUTER.hours);
-    remember(st, o.from, no.by, 'refusedUs');
-    remember(st, no.by, o.from, 'refusedThem');
+    const from = Offers.pawnSide(o.from, 'help');
+    remember(st, from, no.by, 'refusedUs');
+    remember(st, no.by, from, 'refusedThem');
   }
   const me = st.player ? st.player.pawn : null;
   if (me !== null && (me === o.from || me === no.by))
@@ -208,13 +212,14 @@ Offers.basis('help', {
   books: 'nothing',
   wait: () => HANDS.wait,
   check,
-  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
+  answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'help'), yes: null }],
   weigh: (st: State, o) => {
-    const hid = st.pawns[o.to].household;
-    if (hid === null) throw new Error(`hands are asked of pawn ${o.to}, who has no household`);
+    const to = Offers.pawnSide(o.to, 'help'),
+      hid = st.pawns[to].household;
+    if (hid === null) throw new Error(`hands are asked of pawn ${to}, who has no household`);
     return (
       spareOf(st, st.households[hid]).length > 0 &&
-      (willing(st, o.to, o.from) || (debt(st, o, o.to) && Offers.keepsFaith(st, o.to)))
+      (willing(st, to, Offers.pawnSide(o.from, 'help')) || (debt(st, o, to) && Offers.keepsFaith(st, to)))
     );
   },
   breach: (st: State, o, id: number) => debt(st, o, id),

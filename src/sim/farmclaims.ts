@@ -281,7 +281,7 @@ function askedFor(st: State, w: Wants) {
 const moveWhy = (st: State, id: number) => whose(st, id, null, 'found');
 function landWhy(st: State, o: Offer) {
   const w = o.wants || {},
-    p = Number.isInteger(o.from) ? st.pawns[o.from] : null;
+    p = typeof o.from === 'number' && Number.isInteger(o.from) ? st.pawns[o.from] : null;
   if (!p || !p.alive || p.household === null) return `pawn ${o.from} is not a living pawn with a home`;
   if (landed(st, p.id)) return `pawn ${p.id} has land`;
   if (w.farm !== undefined) {
@@ -295,52 +295,57 @@ function landWhy(st: State, o: Offer) {
   return typeof whose === 'string' ? whose : {};
 }
 const landAnswers = (st: State, o: Offer) =>
-  [{ key: 'to', by: o.to }, ...moveWhy(st, o.from)]
+  [{ key: 'to', by: Offers.pawnSide(o.to, 'land') }, ...moveWhy(st, Offers.pawnSide(o.from, 'land'))]
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null }));
 function landYes(st: State, o: Offer, a: Answer) {
   const w = o.wants;
   if (a.key !== 'to') return true;
-  if (w.farm === undefined) return !hasPlot(st, o.from);
-  const ids = st.demand.includes(o.from) ? st.demand : [...st.demand, o.from];
-  return claimants(st, st.farmsteads[w.farm], ids)[0] === o.from;
+  const from = Offers.pawnSide(o.from, 'land');
+  if (w.farm === undefined) return !hasPlot(st, from);
+  const ids = st.demand.includes(from) ? st.demand : [...st.demand, from];
+  return claimants(st, st.farmsteads[w.farm], ids)[0] === from;
 }
 // A plot is given as startPlots gave it: two at a time in a village (the line is `MAX_PLOTS`), to one with none coming (VB-697).
 const landWhat = (st: State, o: Offer) =>
   o.wants.farm !== undefined
-    ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[o.from])}`
-    : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[o.from])}`;
+    ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[Offers.pawnSide(o.from, 'land')])}`
+    : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[Offers.pawnSide(o.from, 'land')])}`;
 const plotFull = (st: State, vid: number) =>
   activePlots(st, st.villages[vid]).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS;
-const landYesPlot = (st: State, o: Offer) => !hasPlot(st, o.from) && !plotFull(st, o.wants.plot);
+const landYesPlot = (st: State, o: Offer) =>
+  !hasPlot(st, Offers.pawnSide(o.from, 'land')) && !plotFull(st, o.wants.plot);
 // The line of the custom that stood in the way of a no, for the log and the asker's record (no memory is booked against the alderman).
 function landNo(st: State, o: Offer) {
   const w = o.wants,
-    p = st.pawns[o.from];
+    from = Offers.pawnSide(o.from, 'land'),
+    p = st.pawns[from];
   if (w.farm === undefined)
-    return hasPlot(st, o.from)
+    return hasPlot(st, from)
       ? 'it has a plot coming'
       : `${st.villages[w.plot].name} clears ${MAX_PLOTS} plots at a time and both are under way`;
   const f = st.farmsteads[w.farm],
     rule = practice(st, f.village).claims,
-    ids = st.demand.includes(o.from) ? st.demand : [...st.demand, o.from],
+    ids = st.demand.includes(from) ? st.demand : [...st.demand, from],
     first = claimants(st, f, ids)[0];
   if (!claimable(st, f)) return `${f.name} cannot be claimed now`;
-  if (first === undefined || first === o.from)
+  if (first === undefined || first === from)
     return `the claims custom of ${st.villages[f.village].name} (${rule}) allows it no claim`;
   return `by the claims custom of ${st.villages[f.village].name} (${rule}), ${fullName(st.pawns[first])} stands before ${fullName(p)}`;
 }
 function landRefused(st: State, o: Offer, no: Answer) {
-  const p = st.pawns[o.from],
+  const from = Offers.pawnSide(o.from, 'land'),
+    p = st.pawns[from],
     txt = `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o)}.`;
-  log(st, txt, { kind: 'offerRefused', pawn: o.from, other: no.by });
+  log(st, txt, { kind: 'offerRefused', pawn: from, other: no.by });
 }
 function settleLand(st: State, o: Offer) {
-  const w = o.wants;
-  if (w.farm !== undefined) return issue(st, { actor: o.from, verb: 'claim', target: w.farm, source: 'round' });
+  const w = o.wants,
+    from = Offers.pawnSide(o.from, 'land');
+  if (w.farm !== undefined) return issue(st, { actor: from, verb: 'claim', target: w.farm, source: 'round' });
   const site = w.house === undefined ? null : { house: w.house };
-  emit(st, 'plotGranted', { village: w.plot, pawn: o.from, site });
-  return hasPlot(st, o.from) ? true : `no site for a plot is left in ${st.villages[w.plot].name}`;
+  emit(st, 'plotGranted', { village: w.plot, pawn: from, site });
+  return hasPlot(st, from) ? true : `no site for a plot is left in ${st.villages[w.plot].name}`;
 }
 Offers.basis('land', {
   books: 'nothing',

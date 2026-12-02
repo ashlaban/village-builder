@@ -2021,8 +2021,10 @@ export interface AsksState {
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
 export interface Offer {
-  from: number;
-  to: number;
+  /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
+  from: number | { household: number };
+  /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
+  to: number | OfferSide;
   basis: string;
   gives: any;
   wants: any;
