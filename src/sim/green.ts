@@ -79,8 +79,8 @@ const open = (st: State, v: Village, t: number, wood) => {
 // The green's tile: of the open tiles within BUILD.greenReach walking steps of an occupied farm's house, none beside a field, the one
 // where the water is shallowest as the villagers reckon it, by the ground's band (world/water: the estimate, never the metres;
 // VB-1584); within a band the nearest to the houses' mean position (so it lies between them), the lowest id between equals; -1 for
-// none, or fewer than two farms.
-function greenSite(st: State, v: Village) {
+// none, or fewer than two farms. With `at` (a tile, Kim 2 Dec: the alderman names it): `at` where it may lie, else -1.
+function greenSite(st: State, v: Village, at = -1) {
   const w = st.w,
     hs = houses(st, v);
   if (hs.length < 2) return -1;
@@ -101,6 +101,10 @@ function greenSite(st: State, v: Village) {
   for (const h of hs)
     for (const t of bfs(w, h, BUILD.greenReach, walkable(w)).dist.keys()) {
       if (byField.has(t) || !open(st, v, t, wood)) continue;
+      if (at >= 0) {
+        if (t === at) return at;
+        continue;
+      }
       const k = band(w.waterDepth[t]),
         d = (w.hx[t] - mx) ** 2 + (w.hy[t] - my) ** 2;
       if (k < bk || (k === bk && (d < bd || (d === bd && t < best)))) {
@@ -109,14 +113,14 @@ function greenSite(st: State, v: Village) {
         bd = d;
       }
     }
-  return best;
+  return at >= 0 ? -1 : best;
 }
 // The green's project plan for the village, as sim/plans makes it (makeProject), or null: none while the village has no such work, has
 // one under way, or finds no tile. It spends nothing from the village's store: the well's stone comes from the households' heaps.
 // The well's hours and stone are its tile's depth's; a green whose ground has no well is the clearing alone.
-function greenProject(st: State, v: Village) {
+function greenProject(st: State, v: Village, at = -1) {
   if (v.green || greenOf(st, v) || houses(st, v).length < 2) return null;
-  const t = greenSite(st, v);
+  const t = greenSite(st, v, at);
   if (t < 0) return null;
   const depth = st.w.waterDepth[t],
     steps = [{ kind: 'green', place: t, hours: BUILD.greenHours }];

@@ -95,4 +95,4 @@ const active = (st: State, cmd, ref) => {
   const V = VERBS[cmd.verb];
   return !!(V && V.active && V.active(st, cmd, ref));
 };
-export { issue, perform, active, register, SOURCES, VERBS };
+export { issue, perform, active, register, refusal, SOURCES, VERBS };

@@ -3,7 +3,7 @@ import type { State, Job, Village, VillagePlan, ProjectPlan } from '../types.ts'
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
-import { register, issue } from './commands.ts';
+import { register, issue, refusal } from './commands.ts';
 import { agentOf, agentWhy } from './decisions.ts';
 import { log, fullName, settlement, unplanned } from './records.ts';
 import * as Stores from './stores.ts';
@@ -164,11 +164,11 @@ function founded(st: State, plan) {
 // The project a routine lays out for village v now, or null: the green and well (sim/green, VB-058), a common field (sim/commons, VB-100).
 const LAYOUTS = {
   green: {
-    project: (st: State, v: Village) => Green.greenProject(st, v),
+    project: (st: State, v: Village, at = -1) => Green.greenProject(st, v, at),
     made: (st: State, v: Village, plan: ProjectPlan) => Green.laidOut(st, v, plan),
   },
   commons: {
-    project: (st: State, v: Village) => Commons.project(st, v),
+    project: (st: State, v: Village, at = -1) => Commons.project(st, v),
     made: (st: State, v: Village, plan: ProjectPlan) => Commons.begun(st, v, plan),
   },
 };
@@ -182,25 +182,46 @@ function routineWhy(st: State, c, what: string) {
     (plan.routines.includes(what) ? null : `the meeting of ${st.villages[vid].name} did not choose the ${what}`)
   );
 }
-// layOut(village, {what}) (VB-673): the alderman lays out the green and well, or a common field, where the routine has one to make.
+// layOut(village, {what, tile}) (VB-673): the alderman lays out the green and well, or a common field, where the routine has one to make.
+// The green is also the alderman's own call (Kim, 2 Dec): in a village of two or more occupied farms he may lay it out though its meeting
+// has not chosen it (the routine then joins the village's), and name its tile (`tile`, where a green may lie; else the village's choice).
 register('layOut', {
   check: (st, c) => {
-    const what = c.args && c.args.what;
+    const what = c.args && c.args.what,
+      v = st.villages[c.target],
+      at = c.args && typeof c.args.tile === 'number' ? c.args.tile : -1;
     if (!LAYOUTS[what]) return `there is nothing to lay out called ${what}`;
     return (
-      routineWhy(st, c, what) ||
-      (LAYOUTS[what].project(st, st.villages[c.target])
+      (what === 'green' && v && Green.wanted(st, v) ? agentWhy(st, c.target, c.actor) : routineWhy(st, c, what)) ||
+      (LAYOUTS[what].project(st, v, at)
         ? null
-        : `there is no ${what} to lay out in village ${c.target}`)
+        : `there is no ${what} to lay out ${at >= 0 ? `at ${at}` : `in village ${c.target}`}`)
     );
   },
   run: (st, c) => {
     const v = st.villages[c.target],
       L = LAYOUTS[c.args.what],
-      made = makeProject(st, 'village', v.id, L.project(st, v));
-    if (made) L.made(st, v, made);
+      made = makeProject(st, 'village', v.id, L.project(st, v, typeof c.args.tile === 'number' ? c.args.tile : -1));
+    if (!made) return;
+    L.made(st, v, made);
+    const plan = st.plans.villages.get(v.id);
+    if (plan && !plan.routines.includes(c.args.what)) plan.routines.push(c.args.what); // its work posted at the village's review
   },
 });
+// Why the played pawn may not order its village's green laid out at tile t now, or null (the page's build mode, as the village's head).
+function greenWhy(st: State, pawn: number, t: number) {
+  const h = st.pawns[pawn].household,
+    hh = h === null ? null : st.households[h],
+    f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
+  if (!f) return 'no farm';
+  return refusal(st, {
+    actor: pawn,
+    verb: 'layOut',
+    target: f.village,
+    args: { what: 'green', tile: t },
+    source: 'player',
+  });
+}
 // The pawn who acts for village v now by its own rule: its alderman, at home and planned (VB-673), or null.
 const actorFor = (st: State, v: Village) => {
   const a = agentOf(st, v.id);
@@ -331,7 +352,10 @@ function villageSteps(st: State, plan) {
   if (a !== null) Tar.chargeStep(st, v, a);
   if (a !== null) Facilities.villageUpkeep(st, v, a); // its facilities' upkeep (VB-361)
 }
+const X_PAGE = ['greenWhy'];
 export {
+  X_PAGE as PAGE,
+  greenWhy,
   VILLAGE_ROUTINES,
   MAX_ROUTINES,
   rankRoutines,

@@ -8,8 +8,9 @@
 // Page state only, never saved: ui.bmode (the mode on), ui.bq ('back' | 'front'), ui.brole, ui.bwho (pawn ids), ui.bfold (the
 // setting unfolded: 'role' | 'who' | null).
 // The role decides what can be built (Kim, 1 Dec): the household's buildings (the farmstead, the yard) as its head; nothing yet as a pawn
-// alone or as the village's head (the green waits on its own verb). Who: a pawn acting alone does its own work; the head names one hand
-// for it (sim/controller's `hand`, VB-2090), or, with several ticked, leaves it to the household's day, whoever it allots.
+// alone; the village's green as the village's head (in a village of two or more households, Kim 2 Dec). Who: a pawn acting alone does
+// its own work; the head names one hand for it (sim/controller's `hand`, VB-2090), or, with several ticked, leaves it to the household's
+// day, whoever it allots.
 function buildMode() {
   buildPick(null);
   ui.bmode = true;
@@ -159,6 +160,15 @@ function buildView(i, hh, f) {
         }),
       );
     }
+  // the village's green, as its head (Kim, 2 Dec): on a tile where it may lie, in a village of two or more households with none yet
+  if (bRole() === 'village' && Sim.greenWhy(st, pawn, i) === null)
+    acts.push(
+      act({ hud: 'bgreen', tile: i }, actIcon('green'), 'Village green', {
+        say: 'Lay out the village green and its well here',
+        go: !acts.length,
+        days: days(VB['sim/rules'].BUILD.greenHours),
+      }),
+    );
   if (!acts.length)
     facts.push({ k: 'none', icon: actIcon('no'), n: '', cls: 'v2', label: 'Nothing to build here', why: '' });
   return { name: title, body: '', facts, acts };
@@ -170,6 +180,18 @@ function bAt() {
   return { ...(ui.bq === 'front' ? { at: 0 } : {}), ...hand };
 }
 Object.assign(UI_CLICKS, {
+  bgreen: (d) => {
+    const { f } = playedHouse(),
+      r = Sim.command(st, {
+        actor: st.player.pawn,
+        verb: 'layOut',
+        target: f.village,
+        args: { what: 'green', tile: +d.tile },
+        source: 'player',
+      });
+    sayResult(r, 'The village green is laid out.');
+    if (r === true) ui.at = -1;
+  },
   bput: (d) => {
     const r = Sim.plan(st, st.player.pawn, 'add', { [d.what]: +d.tile, ...bAt() });
     sayResult(r, `Added to the plan: the ${BUILD_WHAT[d.what].name.toLowerCase()}.`);
