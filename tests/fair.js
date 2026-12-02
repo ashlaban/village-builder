@@ -121,10 +121,17 @@ assert.deepStrictEqual(issues(st), []);
   const villageOf = (id) => c.farmsteads[c.households[c.pawns[id].load.household].farmstead].village;
   const on = dealers.filter((id) => c.pawns[id].load && c.agents[id].occasion != null),
     swaps = () => c.offers.filter((o) => o.basis === 'swap');
-  const to = on.find((id) => villageOf(id) === day.village);
+  const hhOf = (id) => c.pawns[id].load.household,
+    to = on.find(
+      (id) =>
+        villageOf(id) === day.village &&
+        on.some((o) => hhOf(o) !== hhOf(id) && c.agents[o].occasion === c.agents[id].occasion),
+    );
   assert.ok(to !== undefined && swaps().length === 0, 'a dealer of the host is on the green, and no swap is open');
   Sim.inhabit(c, to);
   Sim.setAuto(c, to, false); // the player answers for it (VB-1776: on automatic, its pawn's judgement answers at once)
+  // the offerers' households are short of grain, so a swap for grain is one they gain by (whatever the run's harvest left them)
+  for (const id of on) if (hhOf(id) !== hhOf(to)) c.households[hhOf(id)].grain = {};
   let terms = null;
   for (const from of on)
     for (const g of F.FAIR.goods)
@@ -157,7 +164,10 @@ assert.deepStrictEqual(issues(st), []);
 // takes it by its own need
 const a = here.find((id) => F.held(st.pawns[id].load, 'grain') >= 20),
   b = here.find(
-    (id) => F.held(st.pawns[id].load, 'hide') >= 1 && st.pawns[id].load.household !== st.pawns[a].load.household,
+    (id) =>
+      F.held(st.pawns[id].load, 'hide') >= 1 &&
+      st.pawns[id].load.household !== st.pawns[a].load.household &&
+      F.swapWhy(st, a, id, { good: 'grain', n: 2 }, { good: 'hide', n: 1 }) === null, // has room for the grain
   );
 if (a !== undefined && b !== undefined) {
   Sim.inhabit(st, a);

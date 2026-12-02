@@ -40,6 +40,7 @@ import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import type { OpCmd } from './controller.ts';
 import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
+import { windowEnd, doyOf } from './windows.ts';
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
@@ -584,7 +585,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     if (K.first && !j.claims.length) {
       heads.set(id, head + 1);
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
-    } else if (K.late && !j.claims.length && !due.has(id)) {
+    } else if (dueToday(st, j) && !j.claims.length && !due.has(id)) {
       due.set(id, j);
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
     } else given(ctx, id, j.key, s, had - capOf(ctx, id));
@@ -592,6 +593,13 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
 }
+// A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing whose season window
+// closes today (sim/windows windowEnd; VB-2121), which waits for no morning.
+const dueToday = (st: State, j: Job) => {
+  if (KINDS[j.kind].late) return true;
+  const c = cal(st.t);
+  return j.kind === 'sow' && windowEnd(st, j, c) === doyOf(c);
+};
 // The head calls member p (design.md section 7, The head calls): to `dj`, the task with a deadline today it is the hand for, from work,
 // from the road or from idling; else from its work to `top`, the first of its list, when that is much more urgent (switchRatio,
 // switchMargin; VB-107).
@@ -700,7 +708,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
     let n = 0;
     for (let i = 0; i < list.length && fit[i] === null; i++) {
       const t = st.jobs.get(list[i]);
-      if (t && KINDS[t.kind].late && !t.claims.length) ctx.due.set(p.id, t);
+      if (t && dueToday(st, t) && !t.claims.length) ctx.due.set(p.id, t);
       else if (!ctx.due.has(p.id)) n++;
     }
     ctx.heads.set(p.id, n);

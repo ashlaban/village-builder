@@ -327,8 +327,10 @@ WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save wi
 // written).
 // Format 14: a household's and a village's standing plan holds every field from its making, empty (null) until first written; a save
 // of format 13 is another build's, and refused (no migration is written).
-const FORMAT = 14,
-  READS = [14];
+// Format 15 (VB-2121): the sowing is a windowed kind, and st.plans.due names kinds by their index in WINDOWED; a save of format 14 would
+// read each entry as another kind, and is refused (no migration is written).
+const FORMAT = 15,
+  READS = [15];
 function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
   const a: (number | string)[] = [];
   for (const [j, r] of rel) {

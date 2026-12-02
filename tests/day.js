@@ -242,7 +242,8 @@ for (const id of st.liveHouseholds) {
     };
     r.others = held.filter((k) => s.households[0].members.some((m) => m !== id && dayOf(s, 0).lists[m].includes(k)));
     const r0 = left();
-    for (let h = 0; h < 3 * Sim.DAY; h++) {
+    for (let h = 0; h < 4 * Sim.DAY; h++) {
+      // the three days ill, and a day on for the reaping to end
       Sim.advance(s, 1);
       const hr = Sim.cal(s.t).hour;
       if (hr >= WORK[0] && hr < WORK[1])
