@@ -34,6 +34,7 @@ function fired(st: State, hh: Household) {
 }
 // The year's breakage, every live household: POTS.breakage of its pots, rounded up (a lone pot breaks in the end).
 function breakAll(st: State) {
+  if (st.liveHouseholds === undefined) throw new Error('breakAll: st.liveHouseholds is not set');
   for (const id of st.liveHouseholds) {
     const hh = st.households[id],
       n = held(hh);

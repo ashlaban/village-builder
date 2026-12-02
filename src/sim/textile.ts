@@ -41,7 +41,10 @@ const TEXTILE = {
 };
 // @tunable SPINNERS: who spins and weaves, by the practice "Spinning and weaving are" (VB-362; Decided, 11 Nov): a rank by role for a
 // woman, and for a man (`men`) only where it is everyone's indoor work. A woman holding the farm ranks as the mistress; a child none.
-const SPINNERS = { women: { wife: 7, maid: 7, daughter: 6, retired: 5, farmer: 7 }, men: 4 };
+const SPINNERS: { women: Record<string, number>; men: number } = {
+  women: { wife: 7, maid: 7, daughter: 6, retired: 5, farmer: 7 },
+  men: 4,
+};
 // @state household.loom: absent until the household has built its loom, then {built (game hour)}; written only here
 const hasLoom = (hh: Household) => !!hh.loom;
 const woolOf = (hh: Household) => hh.wool || 0;
@@ -101,6 +104,7 @@ declare('loom', {
 // The looms a scenario's households start with: every farm that has stood for years has one (not the founders', who land with what
 // they carry), as its hand cart (sim/carts seedCarts).
 function seedLooms(st: State) {
+  if (!st.liveHouseholds) throw new Error('sim/textile: st.liveHouseholds is missing');
   for (const id of st.liveHouseholds)
     if (st.households[id].farmstead !== null) st.households[id].loom = { built: st.t };
 }

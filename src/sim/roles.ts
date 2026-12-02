@@ -169,7 +169,7 @@ const ROLES: Record<string, Role> = {
 // nursing still count) holds a role that fills it, the holder apart; the holder then ranks each kind of work at the higher of its own
 // rank and the absent role's (sim/kinds `ranks`; read in sim/fit prioOf). Only the holder stands in: a mistress left alone at home
 // keeps her own ranks. The holder is always `farmer` (sim/heirs refreshRoles), so the farmer's place is never absent.
-const STAND = { wife: ['wife', 'maid', 'daughter'] };
+const STAND: Record<string, string[]> = { wife: ['wife', 'maid', 'daughter'] };
 const STAND_KEYS = Object.keys(STAND);
 // The absent roles among pawns `ps` (those the head allots the day to), the holder apart: a mask, bit i for STAND_KEYS[i]. One pass
 // over the household's members, made once an allotment by its caller.

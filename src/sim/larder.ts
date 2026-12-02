@@ -17,7 +17,14 @@ function larderOf(hh: Household, kind?: string) {
 // Takes up to `want` rations from the larder, the lots that spoil first first; only those within `soon` hours of spoiling when soon is
 // given. If a kind is specified, only lots of that kind are considered. Returns what it took; `by`, when given, has what it took of each
 // kind added ({[kind]: rations}), for the ledger.
-function takeFood(st: State, hh: Household, want: number, soon = Infinity, kind: string | undefined, by?) {
+function takeFood(
+  st: State,
+  hh: Household,
+  want: number,
+  soon = Infinity,
+  kind: string | undefined,
+  by?: Record<string, number> | null,
+) {
   const lots = kind === undefined ? [...hh.larder] : hh.larder.filter((l) => l.kind === kind);
   let got = 0;
   for (const l of lots.sort((a, b) => a.until - b.until)) {

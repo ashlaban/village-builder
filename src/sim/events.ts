@@ -71,8 +71,12 @@ type DataOf<K extends string> = K extends keyof EventData ? EventData[K] : any;
 // issues and sees refused changes nothing further (target-v2 4.1, Workflows, rule 4).
 function on<K extends string>(kind: K, fn: (st: State, data: DataOf<K>) => void) {
   atLoad();
-  if (!subscribers.has(kind)) subscribers.set(kind, []);
-  subscribers.get(kind).push(fn);
+  let list = subscribers.get(kind);
+  if (list === undefined) {
+    list = [];
+    subscribers.set(kind, list);
+  }
+  list.push(fn);
 }
 // Nothing allocated here beyond the caller's `data`.
 function emit<K extends string>(st: State, kind: K, data: DataOf<K>) {

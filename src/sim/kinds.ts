@@ -482,7 +482,7 @@ export type GoalKind = {
   why: (st: State, where: any, tile: number, id: number) => string | null;
   steps: (st: State, hid: number, where: any) => GoalStep[];
   gone: (st: State, where: any) => string | null;
-  deadline: (st: State, hid: number, where: any, frost?: any) => { t: number; what: string } | null;
+  deadline(st: State, hid: number | null, where: any, frost?: any): { t: number; what: string } | null;
   act?: (st: State, id: number, where: any, tile: number) => any;
   hold?: (st: State, hid: number, where: any, y: GoalStep, tile: number) => any[] | null;
   due?: (where: any, y: GoalStep) => any;

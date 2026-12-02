@@ -12,8 +12,9 @@ const HOSTING = { asks: 3 };
 // woman of the village's queue) and of his kin, before any other; each by its pawn's id. Read from the village's asking queue, a few
 // dozen at most; at most HOSTING.asks are asked, by the rule the lodge verb's guest has (hostWhy: the head's yes, by its opinion of him).
 function askBed(st: State, id: number, v: number) {
-  const p = st.pawns[id],
-    own = st.households[p.household],
+  const p = st.pawns[id];
+  if (p.household === null) throw new Error(`askBed: pawn ${id} has no household`);
+  const own = st.households[p.household],
     seen = new Set(),
     want = [];
   for (const e of M_sim_wishes.askingIn(st, v)) {

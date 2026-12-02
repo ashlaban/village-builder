@@ -50,12 +50,17 @@ const TERMS = {
 //   index of a task's check (Rules for cost, 6); a cache rebuilt from the levies' days named at each day's first step (sim/levies step).
 //   Written only here.
 const today = (st: State) => Math.floor(st.t / DAY);
+// The obligation at index i of st.obligations (sim/obligations), whose day a pawn's hours are booked against: its absence is an error.
+const obligationAt = (st: State, i: number) => {
+  if (!st.obligations) throw new Error('sim/days: st.obligations is missing');
+  return st.obligations[i];
+};
 // The household a pawn works for today, or null: one lookup, for the check of every task.
 function on(st: State, id: number) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
-  return e && e[1] < OUTER.hours - 1e-9 ? st.obligations[e[0]].creditor.id : null;
+  return e && e[1] < OUTER.hours - 1e-9 ? obligationAt(st, e[0]).creditor.id : null;
 }
 // The kind of the body pawn id works for today ('household' | 'village'), or null: Days.on's id is of that kind (VB-1768: a routine's
 // day is the village's).
@@ -63,7 +68,7 @@ function kindOn(st: State, id: number) {
   const d = st.daysToday;
   if (!d || d.day !== today(st)) return null;
   const e = d.by[id];
-  return e && e[1] < OUTER.hours - 1e-9 ? st.obligations[e[0]].creditor.kind : null;
+  return e && e[1] < OUTER.hours - 1e-9 ? obligationAt(st, e[0]).creditor.kind : null;
 }
 // Pawn id's duty today is over before its hours (a routine's work done, its days released, VB-1768): nothing more is booked.
 function release(st: State, id: number) {
@@ -85,7 +90,7 @@ function worked(st: State, id: number, dt: number) {
   const n = Math.min(dt, OUTER.hours - e[1]);
   if (!(n > 0)) return;
   e[1] += n;
-  const o = st.obligations[e[0]];
+  const o = obligationAt(st, e[0]);
   if (Obligations.isLive(o))
     Obligations.fulfil(st, o.id, Math.min(n / OUTER.hours, Obligations.left(o)), 'days worked');
 }

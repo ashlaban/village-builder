@@ -1,5 +1,5 @@
 // @sys sim/membership [social]: founding a household on a farm, coordinating records, supplies, land and moving; the village's alderman (VB-314)
-import type { State, Farmstead, Household } from '../types.ts';
+import type { State, Farmstead, Household, Village } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { ECON, TRAVEL, cal } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -140,7 +140,7 @@ register('foundHousehold', {
 });
 // The village's office (VB-314; design.md, The alderman): who holds it, when (hours; the year, for a term by turns) and from which farm
 // (the last turn's). The meeting chooses him and the office is vacated by `id` null (sim/meetings).
-function setAlderman(st: State, v, id: number | null, farm: number | null = null) {
+function setAlderman(st: State, v: Village, id: number | null, farm: number | null = null) {
   v.alderman = id;
   M_sim_graph.single(st, 'alderman', v.id, id);
   v.aldermanSince = id === null ? null : st.t;

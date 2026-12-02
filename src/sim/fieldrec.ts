@@ -13,7 +13,7 @@ const groundBiome = (w: World, tile: number, ground: string) => {
   const b = BIOMES.findIndex((x) => x.key === ground);
   return GROUND[b] ? b : w.biome[tile];
 };
-const farmableKeys = () => Object.keys(GROUND).map((b) => BIOMES[b].key);
+const farmableKeys = () => Object.keys(GROUND).map((b) => BIOMES[Number(b)].key);
 // The one record of a field, in stubble on `tile`: a property a field starts with is set here, once (VB-1528). Its soil and the tick its tilth
 // was set differ by where it comes from: a laid-out farm's fields start at SOIL.start and no tilth (tilthAt 0: the tick is moot until dung is
 // spread, VB-717), ground broken in play at SOIL.start or SOIL.fresh and the tick it was broken.

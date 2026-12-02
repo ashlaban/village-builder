@@ -244,7 +244,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
     if (a) M_sim_thirst.drank(st, st.pawns[a.id]);
   },
   // the hours of the trip besides the drawing, which the head counts in its hand's day: the walk out and home laden
-  trip: (st: State, j) => {
+  trip: (st: State, j: Job) => {
     const s = j.farm.water;
     if (!s || s.tile !== j.site) return 0;
     return j.cart ? (2 * s.walk) / TRAVEL.pace[j.cart] : Water.dayFetch(s.walk, 1).hours - WATER.draw;

@@ -51,7 +51,7 @@ function makeTile(rand: () => number, size: number, cells0: number, oct: number)
 }
 
 // One tile's colour from its biome: the pigment from c to c2 by the macro tint, and the tile's own small tint (mc in double precision).
-function colour(P, w: World, i: number) {
+function colour(P: Paint, w: World, i: number) {
   const bi = PIGMENTS[w.biome[i]];
   if (BIOMES[w.biome[i]].water) {
     P.tr[i] = P.tg[i] = P.tb[i] = 0;

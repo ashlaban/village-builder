@@ -233,7 +233,7 @@ export interface State {
   /** @state src/sim/work.ts:149 */
   workToday?: any;
   /** @state src/sim/asks.ts:18 */
-  asks?: any;
+  asks?: AsksState;
   /** @state src/sim/lying.ts:24 */
   lyingSeq?: number;
   /** @state src/sim/lying.ts:25 */
@@ -992,13 +992,13 @@ export interface Village {
   /** @state src/sim/gathering.ts:27 */
   gathering?: VillageGathering | null;
   /** @state src/sim/membership.ts:16 */
-  alderman?: number;
+  alderman?: number | null;
   /** @state src/sim/membership.ts:16 */
-  aldermanSince?: number;
-  aldermanYear?: number;
+  aldermanSince?: number | null;
+  aldermanYear?: number | null;
   aldermanFarm?: number;
   /** @state src/sim/keep.ts:17 */
-  keepBy?: number;
+  keepBy?: number | null;
   /** @state src/sim/keep.ts:14 */
   keep?: any;
   /** @state src/sim/tar.ts:100 */
@@ -1273,7 +1273,9 @@ export interface Job {
   herd?: any;
   entry?: any;
   common?: boolean;
-  cart?: string;
+  cart?: CartKind;
+  /** the day a cook's meal is for (sim/chores, the cook job's own `day`) */
+  day?: number;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/lying.ts:13 */
   left?: any;
@@ -1701,6 +1703,8 @@ export interface ProjectPlan {
   /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
   farm?: number | null;
   guests?: number[];
+  /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
+  side?: boolean | number;
 }
 /** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
  * option became the practice. */
@@ -1957,6 +1961,24 @@ export interface Answer {
   by: number;
   yes: boolean | null;
 }
+/** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, and the basis it is met on. */
+export interface AskOpen {
+  household: number;
+  n: number;
+  made: number;
+  basis: string;
+}
+/** A good's tally of asks (sim/asks, @state st.asks.tally): asked, met and lapsed. */
+export interface AskTally {
+  asked: number;
+  met: number;
+  lapsed: number;
+}
+/** The asks of the goods (sim/asks, @state st.asks): the open ones and the tally, each by good. */
+export interface AsksState {
+  open: Record<string, AskOpen[]>;
+  tally: Record<string, AskTally>;
+}
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
 export interface Offer {
@@ -2064,7 +2086,7 @@ export interface VerbArgs {
   lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
   marry: { home?: any };
   match: { partner?: any; terms?: any };
-  move: { reason?: any; text?: any; with?: any };
+  move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };

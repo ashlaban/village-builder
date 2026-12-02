@@ -1,5 +1,5 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
-import type { Household, State, Offer, Obligation, Village } from '../types.ts';
+import type { Household, State, Offer, Obligation, Village, CommandOf } from '../types.ts';
 import { fetched } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -434,14 +434,18 @@ const canPay = (st: State, hh: Household, o: Obligation) =>
   Math.min(Obligations.left(o), Math.max(0, Math.floor(Stores.grainOf(hh) - floorOf(st, hh) + 1e-9)));
 // repay(target: a loan's id, {n}): the debtor household's actor pays n of it from its grain above its floor, set aside at its house as
 // the creditor's and carried back (sim/gifts setAside); booked against the loan at once (a right moves at once)
-function repayWhy(st: State, c) {
+function repayWhy(st: State, c: CommandOf<'repay'>) {
   const o = st.obligations && st.obligations[c.target],
     n = c.args && c.args.n;
   if (!o || o.kind !== 'loan' || !Obligations.isLive(o)) return `there is no loan ${c.target} unpaid`;
   const hh = st.households[o.debtor.id];
   if (hh.dissolved) return 'the household that owes it is gone';
   const actor = actorOf(hh);
-  if (Number.isInteger(actor) ? c.actor !== actor : !(c.actor && c.actor.household === hh.id))
+  if (
+    Number.isInteger(actor)
+      ? c.actor !== actor
+      : !(c.actor && typeof c.actor === 'object' && c.actor.household === hh.id)
+  )
     return 'a loan is repaid by its debtor';
   if (!(Number.isFinite(n) && n > 0 && n <= canPay(st, hh, o))) return `cannot repay ${n}`;
   const to = creditorOf(st, o);

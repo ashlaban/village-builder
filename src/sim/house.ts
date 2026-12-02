@@ -74,10 +74,11 @@ const houseTerm = (st: State, f: Farmstead) =>
 //   sim/ladder's RUNGS beside the rungs: the people each rung sleeps without crowding, a shelter's
 //   BOOTH.sleeps, a cottage's `cottage` (6: a founders household, two to five, fits it; seed 7 small, 10 years), a timber house's
 //   `timber`; and `timberFire`, the day's firewood of a timber house over a cottage's (sim/hunger warmHouse). Starting values.
-const ROOM = { cottage: 6, timber: 10, timberFire: 0.8 };
+const ROOM: Record<string, number> = { cottage: 6, timber: 10, timberFire: 0.8 };
 // The people farm f's main building sleeps without crowding: none counted in a camp (no house to crowd: the open sky's cold is its
 // cost), a shelter's BOOTH.sleeps, else its rung's (f.rung, sim/timberhouse: the timber house; absent, a cottage).
-const roomOf = (f) => (f.camp === true ? Infinity : f.rung === 'shelter' ? BOOTH.sleeps : ROOM[f.rung || 'cottage']);
+const roomOf = (f: Farmstead) =>
+  f.camp === true ? Infinity : f.rung === 'shelter' ? BOOTH.sleeps : ROOM[f.rung || 'cottage'];
 // Whether household hh is crowded: more members than the room of its farm's main building. One comparison; allocates nothing.
 const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
