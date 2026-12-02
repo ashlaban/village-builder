@@ -1,6 +1,5 @@
 {
-  "src/draw/bake.ts": 18,
-  "src/draw/paint.ts": 10,
+  "src/draw/paint.ts": 1,
   "src/draw/season.ts": 1,
   "src/gen/climate.ts": 19,
   "src/gen/cover.ts": 7,

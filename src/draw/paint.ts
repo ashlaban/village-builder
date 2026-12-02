@@ -57,6 +57,7 @@ function colour(P, w: World, i: number) {
     P.tr[i] = P.tg[i] = P.tb[i] = 0;
     return;
   }
+  if (!bi) throw new Error(`no pigment for land biome ${w.biome[i]}`);
   const mc = Math.max(0, Math.min(1, csample(w, w.macro, w.hx[i], w.hy[i]))),
     t = 1 + (w.hrnd[i] - 0.5) * 0.03;
   P.tr[i] = (bi.c[0] + (bi.c2[0] - bi.c[0]) * mc) * t;
@@ -138,3 +139,4 @@ function paint(w: World) {
 }
 
 export { paint, colour };
+export type Paint = ReturnType<typeof paint>;

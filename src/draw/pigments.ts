@@ -2,12 +2,14 @@
 // bands and the lake's colour
 
 // Land colours are the earth pigments of a painted vault (yellow ochre, green earth, red oxide, limewash), from c to c2 by the macro
-// tint; shade: how strongly the light of the relief tells on the biome.
-const PIGMENTS = [
-  {},
-  {},
-  {},
-  {},
+// tint; shade: how strongly the light of the relief tells on the biome. The four water kinds have none (null): the sea and the lake are
+// painted by SEA and LAKE.
+type Pigment = { c: number[]; c2: number[]; shade: number };
+const PIGMENTS: (Pigment | null)[] = [
+  null,
+  null,
+  null,
+  null,
   { c: [234, 212, 156], c2: [226, 198, 138], shade: 0.4 },
   { c: [156, 182, 108], c2: [178, 188, 110], shade: 0.6 },
   { c: [200, 180, 124], c2: [192, 160, 124], shade: 0.6 },
