@@ -1,5 +1,5 @@
 // @sys sim/paths [kernel]: worn paths: each crossing of a tile counts, the count halves each game year, and its stage (trodden, path, lane) shows
-import type { Field, State, World } from '../types.ts';
+import type { Farmstead, Field, LaidVillage, State, World } from '../types.ts';
 import { SEASON_DAYS } from './rules.ts';
 import { PATHS, recost } from './walking.ts';
 import { findRoute, costChanged } from './routes.ts';
@@ -26,7 +26,7 @@ function initWear(w: World) {
 }
 // A way laid by hand (the archipelago editor) on a run just seeded: each of its tiles worn to `stage` at the least, as if walked so for
 // years; it fades as any wear does where no one walks. Houses, greens and water take none. The number of tiles worn.
-function layWay(w: World, tiles, stage: number) {
+function layWay(w: World, tiles: number[], stage: number) {
   let n = 0;
   for (const i of tiles) {
     if (i < 0 || i >= w.N || bars(w, i)) continue;
@@ -55,7 +55,7 @@ function blazeTile(st: State, i: number) {
 }
 // Once a game day: every count fades; a count under half a crossing is gone, and so is the wear of a tile a house is built on
 // since. A tile that changes stage joins st.pathDirty; onStage(tile), if given, hears of each change.
-function fadeWear(st: State, onStage) {
+function fadeWear(st: State, onStage?: (i: number) => void) {
   const w = st.w,
     { wear, worn } = w,
     f = 0.5 ** (1 / PATHS.halfLifeDays);
@@ -73,14 +73,14 @@ function fadeWear(st: State, onStage) {
 // Wears in the paths of newly generated villages (VB-114): season by season for `years`, each farm's daily trips (PATHS.trips) go by
 // the cheapest route over the wear so far, there and back, adding their crossings; between seasons the wear fades as in play and the
 // stages are set again, so routes merge onto the paths as they form.
-function wearIn(w: World, villages, farmsteads, years: number) {
+function wearIn(w: World, villages: LaidVillage[], farmsteads: Farmstead[], years: number) {
   const T = PATHS.trips,
     f = 0.5 ** (1 / PATHS.halfLifeDays),
     fD = f ** SEASON_DAYS,
     gain = (f * (1 - fD)) / (1 - f),
-    touched = new Set();
+    touched = new Set<number>();
   for (let season = 0; season < years * 4; season++) {
-    const per = new Map(),
+    const per = new Map<number, number>(),
       add = (t: number, n: number) => {
         if (!bars(w, t)) per.set(t, (per.get(t) || 0) + n);
       };
