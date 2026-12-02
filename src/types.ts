@@ -797,6 +797,29 @@ export interface Livelihood {
   } | null;
 }
 
+/** A person as sim/records person makes one: the pawn without what the systems fill in once the state is built (sim/society, attitudes, traits, skills, ties, relations). */
+export type PawnRecord = Omit<
+  Pawn,
+  | 'alive'
+  | 'age'
+  | 'att'
+  | 'leans'
+  | 'anc'
+  | 'standing'
+  | 'interest'
+  | 'advocate'
+  | 'causeSince'
+  | 'lastCause'
+  | 'ties'
+  | 'tieT'
+  | 'homeHours'
+  | 'rel'
+  | 'bands'
+  | 'traits'
+  | 'leanDays'
+  | 'skill'
+>;
+
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
 export type FieldStage = 'stubble' | 'plowed' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
 

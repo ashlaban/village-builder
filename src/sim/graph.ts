@@ -1,6 +1,7 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
 import type { Household, State, Pawn, MemberEdge, MemberGraph } from '../types.ts';
 import * as VB from '../vb.ts';
+import type { Kit } from './scenarios.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
 // Each role: the kind of its `from` and of its `to`. A pawn may hold several edges of one role over time, and edges of several roles at once
@@ -65,7 +66,7 @@ const liveFrom = (st: State, role: string, id: number): readonly number[] =>
 const liveTo = (st: State, role: string, id: number): readonly number[] =>
   st.edges ? index(st).to.get(R_ID[role] * SPAN + id) || NONE : NONE;
 // A new live edge; its id, or -1 before the graph is built (a scenario's record kit, which migrate reads afterwards).
-function link(st: State, from: number, to: number | null, role: string, since = st.t || 0) {
+function link(st: State | Kit, from: number, to: number | null, role: string, since = st.t || 0) {
   if (!st.edges) return -1;
   if (!(role in ROLES)) throw new Error(`no role ${role}`);
   const g = index(st), // built before the edge joins st.edges, which it reads
@@ -113,7 +114,7 @@ function leave(st: State, id: number, hh: number, left: boolean) {
   }
 }
 // The one live edge of `role` to `to` is from `from` (null: none): a holder, a farm's line, an alderman.
-function single(st: State, role: string, to: number, from: number | null | undefined) {
+function single(st: State | Kit, role: string, to: number, from: number | null | undefined) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveTo(st, role, to).slice()) {
@@ -133,7 +134,7 @@ function cultureOf(st: State, v: number, culture: number) {
   if (!has) link(st, v, culture, 'culture');
 }
 // A household is made on its farm (sim/records makeHousehold): its village and its holder; its members join one by one.
-function made(st: State, hh: Household, village: number) {
+function made(st: State | Kit, hh: Household, village: number) {
   if (!st.edges) return;
   link(st, hh.id, village, 'village');
   single(st, 'holder', hh.id, hh.holder);
@@ -146,7 +147,7 @@ function dissolved(st: State, hh: Household) {
   end(st, liveTo(st, 'holder', hh.id));
 }
 // A union begins or ends (sim/marriage, sim/lifecycle by sim/records noteUnionEnd).
-function wed(st: State, a: number, b: number, since = st.t || 0) {
+function wed(st: State | Kit, a: number, b: number, since = st.t || 0) {
   link(st, a, b, 'spouse', since);
   link(st, b, a, 'spouse', since);
 }
