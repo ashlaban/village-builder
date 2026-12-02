@@ -708,7 +708,7 @@ export interface Household {
   /** @state src/sim/stores.ts:318 */
   salt?: number;
   /** @state src/sim/agents.ts:425 */
-  blocked?: any;
+  blocked?: Record<string, { kind: string; site: number; why: string; t: number }>;
   /** @state src/sim/stores.ts:341 */
   yarn?: number;
   /** @state src/sim/class.ts:18 */
