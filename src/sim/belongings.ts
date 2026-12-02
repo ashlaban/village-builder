@@ -105,7 +105,15 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     hours: 10,
     from:
       "sim/wells: a farm's well, a facility of its farm once dug (VB-2137 part 5; Kim, 2 Dec): cleaned out as its upkeep, silted up at " +
-      "the end of its structure and relined at WELL_KEEP.reline of the digging's hours and the same stone; the village's well no wear yet",
+      "the end of its structure and relined at WELL_KEEP.reline of the digging's hours and the same stone; the village's well is villagewell's",
+  }),
+  villagewell: row({
+    ...facility(),
+    years: 5,
+    hours: 10,
+    from:
+      "sim/green: the village's well, a well as a household's, dug on its green by the alderman's order after the green is cleared " +
+      '(Kim, 2 Dec): cleaned out as its upkeep, silted up at the end of its structure and relined at sim/wells WELL_KEEP.reline',
   }),
   tarpit: row({
     group: 'building',
@@ -242,22 +250,23 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     owner: 'body',
     fixed: false,
     at: ['household.loom'],
-    years: null,
+    years: 30,
     uses: null,
     mend: null,
     graded: false,
-    from: 'sim/textile: built once, no wear',
+    from: 'sim/textile TEXTILE.loomYears (Kim, 1 Dec: 30, no source): works whole until its life ends, then is built anew',
   }),
   millstones: row({
     group: 'implement',
     owner: 'body',
     fixed: false,
     at: ['village.millstones'],
-    years: null,
+    years: 1,
     uses: null,
-    mend: null,
+    mend: 0.6,
+    hours: 20,
     graded: true,
-    from: 'sim/mill: hewn for the mill, no wear',
+    from: 'sim/mill MILL.dull, dressHours (Kim, 2 Dec: blunt over a year, up to half as slow; dressed below 0.6; starting values)',
   }),
   // ---- wares ----
   pots: row({

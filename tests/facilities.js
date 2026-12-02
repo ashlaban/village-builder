@@ -45,7 +45,7 @@ const st = state(),
 // a free land tile beside the house
 const near = [];
 for (let d = 0; d < 6; d++) near.push(w.nb[f.house * 6 + d]);
-const free = (t) => t >= 0 && !w.water[t] && t !== f.house && !f.fields.some((fd) => fd.tile === t);
+const free = (t) => t >= 0 && !w.water[t] && t !== f.house && !Rec.at(st, t) && !f.fields.some((fd) => fd.tile === t);
 const tile = near.find(free),
   other = near.find((t) => free(t) && t !== tile);
 const me = { type: 'household', id: hh.id },

@@ -1002,9 +1002,9 @@ console.log(
     .filter((h) => h !== null)
     .map((h) => s2.households[h].holder);
   assert.ok(holders.length >= 2, 'a village of two holders');
-  VB['sim/routines'].setRoutines(s2, v.id, ['green', 'workdays', 'commons'], 'meeting');
+  VB['sim/routines'].setRoutines(s2, v.id, ['found', 'workdays', 'commons'], 'meeting');
   const acts = [
-    { verb: 'layOut', target: v.id, args: { what: 'green' } },
+    { verb: 'layOut', target: v.id, args: { what: 'found' } },
     { verb: 'layOut', target: v.id, args: { what: 'commons' } },
     { verb: 'callWorkday', target: v.id },
     { verb: 'chargeTar', target: v.id, args: { household: s2.pawns[holders[0]].household } },

@@ -53,6 +53,7 @@ import * as M_sim_building from './building.ts';
 import { seedBarns, noBarn } from './building.ts';
 import { seedByres, noByre } from './byrehouse.ts';
 import { seedWells } from './wells.ts';
+import { seedVillageWells } from './green.ts';
 import { makeCamp } from './camp.ts';
 import * as M_sim_carts from './carts.ts';
 import { makeProject } from './projectplans.ts';
@@ -906,6 +907,7 @@ function seedBuilt(st: State) {
   seedBarns(st);
   seedFences(st);
   seedWells(st);
+  seedVillageWells(st);
 }
 
 // The scenarios' crops (VB-353; design.md, Crops and rotations, The scenarios' crops): each village is given the rotation its preset names,

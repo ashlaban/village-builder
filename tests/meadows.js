@@ -71,7 +71,8 @@ for (const seed of [7, 42]) {
   if (late.length) Sim.advance(st, 2 * 24 * Sim.SEASON_DAYS);
   for (const [, f] of late.splice(0))
     check(
-      f.meadows.length >= 1 || M.chooseMeadow(st, f) < 0,
+      // or it mows unclaimed land or the outland for its hay this year (f.wild; Kim, 2 Dec), its hands breaking fields first
+      f.meadows.length >= 1 || M.chooseMeadow(st, f) < 0 || (f.wild ?? []).length > 0,
       `founders ${seed}: ${f.name} keeps animals and a site lies in reach, but has no meadow by the summer of year 2`,
     );
   lines.push(

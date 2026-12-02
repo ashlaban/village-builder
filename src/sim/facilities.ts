@@ -243,10 +243,14 @@ function villageFallen(st: State, v: Village) {
     const fac = st.facilities[id];
     if (fac.built === null || structureOf(st, fac) > 0) continue;
     R.fallIn(st, fac);
-    log(st, `The ${FACILITY[fac.kind].name} of ${v.name} has fallen in; it is to be built again.`, {
-      kind: 'facilityFell',
-      village: v.id,
-    });
+    log(
+      st,
+      `The ${FACILITY[fac.kind].name} of ${v.name} ${FACILITY[fac.kind].fallsAs ?? 'has fallen in; it is to be built again'}.`,
+      {
+        kind: 'facilityFell',
+        village: v.id,
+      },
+    );
   }
 }
 // A village's review (sim/routines villageSteps), its alderman acting: its facilities fallen in at the end of their structure, and their

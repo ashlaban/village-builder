@@ -186,7 +186,7 @@ const fetchJob = () => {
 {
   const Stores = VB['sim/stores'],
     v = st.villages[f.village],
-    step = { kind: 'well', place: v.center, hours: 1, brought: 0 };
+    step = { kind: 'well', place: v.center, hours: 1, stone: 6, brought: 0 };
   Stores.put(st, hh, 'stone/granite', 3, 'clear');
   const stone0 = Stores.heldOf(hh, 'stone');
   const grown = hh.members.filter((id) => st.pawns[id].alive && st.pawns[id].age >= 14);

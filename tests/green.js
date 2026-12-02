@@ -74,9 +74,9 @@ assert.ok(
 {
   // a one-farm village: no green, no well, the work not offered to its meeting, and nothing begun even with the routine forced
   assert.ok(!v.green && !v.well && v.farmsteads.length === 1);
-  assert.ok(!VB['sim/routines'].VILLAGE_ROUTINES.green.available(st, v), 'not available');
-  assert.ok(!(VB['sim/routines'].chooseRoutines(st, v) || []).includes('green'), 'not chosen');
-  VB['sim/routines'].setRoutines(st, v.id, ['green'], 'meeting');
+  assert.ok(!VB['sim/routines'].VILLAGE_ROUTINES.found.available(st, v), 'not available');
+  assert.ok(!(VB['sim/routines'].chooseRoutines(st, v) || []).includes('found'), 'not chosen');
+  VB['sim/routines'].setRoutines(st, v.id, ['found'], 'meeting');
   review();
   Sim.advance(st, YEAR / 2);
   assert.ok(!Green.greenOf(st, v) && !greens().length && !v.well, 'a one-farm village never starts the project');
@@ -104,8 +104,8 @@ const joined = st.t,
   oldCentre = v.center;
 assert.strictEqual(Green.houses(st, v).length, 2, 'two occupied farms');
 assert.ok(
-  VB['sim/routines'].VILLAGE_ROUTINES.green.available(st, v) &&
-    VB['sim/routines'].chooseRoutines(st, v).includes('green'),
+  VB['sim/routines'].VILLAGE_ROUTINES.found.available(st, v) &&
+    VB['sim/routines'].chooseRoutines(st, v).includes('found'),
   'the meeting may choose it',
 );
 assert.ok(!Green.greenOf(st, v), 'nothing is built before the meeting chooses it');
@@ -160,9 +160,9 @@ assert.ok(!nbOf(other).includes(fieldTile), 'and touches no field');
     head = c.households[c.farmsteads[cv.farmsteads[0]].household].holder,
     A = (VB['sim/membership'].setAlderman(c, cv, head), VB['sim/decisions'].agentOf(c, cv.id)),
     lay = (actor, t) =>
-      issue(c, { actor, verb: 'layOut', target: cv.id, args: { what: 'green', tile: t }, source: 'player' });
+      issue(c, { actor, verb: 'layOut', target: cv.id, args: { what: 'found', tile: t }, source: 'player' });
   assert.ok(
-    A !== null && !Plans.planOf(c, 'village', cv.id).routines.includes('green'),
+    A !== null && !Plans.planOf(c, 'village', cv.id).routines.includes('found'),
     'an alderman at home; no routine',
   );
   const other = c.households.find((h) => h.holder !== null && h.holder !== A).holder;
@@ -171,7 +171,7 @@ assert.ok(!nbOf(other).includes(fieldTile), 'and touches no field');
   assert.strictEqual(VB['sim/routines'].greenWhy(c, A, tile), null, 'the page asks the same');
   assert.strictEqual(lay(A, tile), true);
   assert.strictEqual(Green.greenOf(c, cv).steps[0].place, tile, 'at the tile named');
-  assert.ok(Plans.planOf(c, 'village', cv.id).routines.includes('green'), 'its work joins the routines');
+  assert.ok(Plans.planOf(c, 'village', cv.id).routines.includes('found'), 'its work joins the routines');
 }
 
 // a year from the farm's joining: the meeting chooses the work and the village builds it
@@ -181,7 +181,7 @@ while (!v.well && st.t < joined + YEAR) {
   const p = Green.greenOf(st, v);
   if (p && !seen) {
     seen = p;
-    assert.ok(plan.routines.includes('green'), 'begun as a routine of the meeting');
+    assert.ok(plan.routines.includes('found'), 'begun as a routine of the meeting');
     const site = p.steps[0].place; // fields made meanwhile may have moved the site (VB-887)
     assert.ok(site === tile || !byField(site), 'on the tile chosen, or one beside no field');
     tile = site;
@@ -210,12 +210,16 @@ assert.strictEqual(
   'its loads, each through the stores with its own reason',
 );
 assert.strictEqual(v.well, tile, 'the well is its tile');
-assert.strictEqual(greens().length, 2, "begun and finished, in the village's log");
+assert.strictEqual(
+  greens().length,
+  4,
+  "the green and then its well (the alderman's order, Kim 2 Dec), each begun and finished, in the village's log",
+);
 assert.ok(
   Sim.chronicle(st, { village: v.id }, 'land').some((x) => greens().includes(x.ev)),
   "in the village's history",
 );
-assert.ok(!VB['sim/routines'].VILLAGE_ROUTINES.green.available(st, v), 'no more work once the well is dug');
+assert.ok(!VB['sim/routines'].VILLAGE_ROUTINES.found.available(st, v), 'no more founding once the green is laid out');
 // the well is a source on the map from now (VB-1582): the village's farms have found their sources again, and each draws at the
 // green unless a source of its own (a well by its door, water nearer by) is the shorter walk
 review();
@@ -237,5 +241,5 @@ assert.deepStrictEqual(bad(), [], 'invariants');
 const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
 assert.ok(back.villages[v.id].well && back.villages[v.id].center === tile);
 console.log(
-  `green ok: a one-farm village starts nothing; with a second farm its meeting chose the work and the green and well stood ${((st.t - joined) / DAY).toFixed(0)} days after it joined, taking ${BUILD.wellStone} loads of stone`,
+  `green ok: a one-farm village starts nothing; with a second farm its meeting chose the work and the green and well stood ${((st.t - joined) / DAY).toFixed(0)} days after it joined, taking ${wellStone} loads of stone`,
 );

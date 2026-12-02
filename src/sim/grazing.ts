@@ -42,39 +42,55 @@ function graze(st: State, tile: number, n: number) {
   }
 }
 // ---- the grass (Kim, 2 Dec 2026: grazing as a stock of grass a tile, in cow-days) ----
-// @state w.eaten: Float32Array per tile; the cow-days of grass eaten from it this game year (grazed, sim/grazing; mown, sim/meadows):
-//   its grass now is what has grown since the year's start less what was eaten (grassOf), so there is no pass over the tiles to grow it
-//   (Rules for cost, 3). 0 at the year's first step (halveGraze). Written here only.
-// The most grass tile t grows in a game year, in cow-days: HERD.herding.grassFull × its ground's grass (0 where nothing grazes), more on
-// wet ground and on cleared land (Kim, 2 Dec: w.dev 1, the developed land a hay meadow is; no other developed tile is grazed or mown).
+// @state w.grass: Float32Array per tile; the cow-days of grass standing on it at its day w.grassAt (grazed, sim/grazing; mown, sim/meadows),
+//   so its grass now is read in closed form (grassOf), with no pass over the tiles to grow it (Rules for cost, 3). 0 at the year's first
+//   step (halveGraze). Written here only.
+// @state w.grassAt: Float32Array per tile; the day of the game year, fractional, at which w.grass was last written. Written here only.
+// The most grass that stands on tile t, in cow-days (Kim, 2 Dec: it stays capped until mown): HERD.herding.grassFull × its ground's grass
+// (0 where nothing grazes), more on wet ground and on cleared land (w.dev 1, the developed land a hay meadow is; no other developed tile is
+// grazed or mown).
 function grassCap(w: World, t: number) {
   const H = HERD.herding,
     g = H.grass[w.biome[t]] || 0;
   return g && H.grassFull * g * (wetBank(w, t) ? H.wet : 1) * (w.dev[t] === 1 ? H.cleared : 1);
 }
-// The share of a year's grass grown by day of year doy: none at the year's start, all of it by HERD.herding.growDays (summer's end).
-const grown = (doy: number) => Math.min(1, Math.max(0, doy / HERD.herding.growDays));
-// The grass standing on tile t now, in cow-days.
+// The day of the game year now, fractional.
+const yearDay = (st: State) => (st.t - YEAR * Math.floor(st.t / YEAR)) / DAY;
+// Growing days between days a and b of the year: only spring and summer grow, to HERD.herding.growDays.
+const growing = (a: number, b: number) =>
+  Math.max(0, Math.min(b, HERD.herding.growDays) - Math.min(a, HERD.herding.growDays));
+// The grass standing on tile t now, in cow-days: what stood at w.grassAt and what grew since, at HERD.herding.growth caps over the
+// growing days (Kim, 2 Dec: a year grows about 1.8 caps, so a tile may be mown twice), never above the cap.
 function grassOf(st: State, t: number) {
   const w = st.w,
-    eaten = w.eaten ? w.eaten[t] : 0;
-  return Math.max(0, grassCap(w, t) * grown(cal(st.t).doy) - eaten);
+    cap = grassCap(w, t);
+  if (!w.grass || !w.grassAt)
+    return cap * Math.min(1, (HERD.herding.growth * growing(0, yearDay(st))) / HERD.herding.growDays);
+  const grew = (cap * HERD.herding.growth * growing(w.grassAt[t], yearDay(st))) / HERD.herding.growDays;
+  return Math.min(cap, w.grass[t] + grew);
+}
+// The grass on tile t set to n now.
+function setGrass(st: State, t: number, n: number) {
+  const w = st.w;
+  if (!w.grass || !w.grassAt) {
+    w.grass = new Float32Array(w.N); // a save from before the grass
+    w.grassAt = new Float32Array(w.N);
+  }
+  w.grass[t] = n;
+  w.grassAt[t] = yearDay(st);
 }
 // n cow-days of grass eaten from tile t, at most what stands there: what was eaten.
 function eat(st: State, t: number, n: number) {
-  const w = st.w;
-  if (!w.eaten) w.eaten = new Float32Array(w.N); // a save from before the grass
-  const take = Math.min(n, grassOf(st, t));
-  w.eaten[t] += take;
+  const g = grassOf(st, t),
+    take = Math.min(n, g);
+  setGrass(st, t, g - take);
   return take;
 }
-// Tile t mown for hay (Kim, 2 Dec): its standing grass, all taken; it grows back to HERD.herding.regrow of its cap by the end of summer.
+// Tile t mown for hay: its standing grass, all taken; it grows again from nothing.
 function mow(st: State, t: number) {
-  const w = st.w;
-  if (!w.eaten) w.eaten = new Float32Array(w.N);
-  const got = grassOf(st, t);
-  w.eaten[t] = Math.max(w.eaten[t], grassCap(w, t) * (1 - HERD.herding.regrow));
-  return got;
+  const g = grassOf(st, t);
+  setGrass(st, t, 0);
+  return g;
 }
 // At midnight (sim/clock, CALENDAR): every herd is back by its farm for the night (one whose herder went elsewhere than home).
 function herdsBack(st: State) {
@@ -86,7 +102,8 @@ function herdsBack(st: State) {
 function halveGraze(st: State) {
   const g = st.w.graze;
   for (let i = 0; i < g.length; i++) if (g[i] !== 0) g[i] *= 0.5;
-  if (st.w.eaten) st.w.eaten.fill(0);
+  if (st.w.grass) st.w.grass.fill(0);
+  if (st.w.grassAt) st.w.grassAt.fill(0);
 }
 // ---- the herds and their pasture ----
 // The household's grazing animals: [head of cattle, sheep].
@@ -393,6 +410,7 @@ export {
   grazeOf,
   grassCap,
   grassOf,
+  setGrass,
   eat,
   mow,
   milkFactor,

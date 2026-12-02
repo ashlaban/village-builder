@@ -156,10 +156,39 @@ check(Mill.millFor(st, hh, f) === null || Mill.millFor(st, hh, f) === fac, 'read
 st.t += 24;
 st.tick += 24 * VB['sim/rules'].TICKS;
 check(Mill.millFor(st, hh, f) === fac && Mill.inReach(st, hh), 'its own mill in reach');
+v.millstones.condAt = st.t; // sharp as hewn (they blunt over a year, VB-2137: tested below)
 check(
   Math.abs(Mill.speedOf(st, fac) - 4) < 1e-9,
   `sound granite stones grind four times the quern (${Mill.speedOf(st, fac)})`,
 );
+// the stones blunt over a year of turning in the standing mill (VB-2137): blunt ones grind at MILL.dull of the speed; below the row's
+// mend the village posts their dressing at the mill, which makes them sharp again; unset, they keep their edge
+{
+  const s = v.millstones,
+    keep = { cond: s.cond, condAt: s.condAt, built: fac.built };
+  check(s.cond === 1 && s.condAt !== undefined && Mill.stonesCond(st, v) > 0.99, 'hewn sharp');
+  s.condAt = fac.built = st.t - VB['sim/rules'].YEAR;
+  check(
+    Mill.stonesCond(st, v) === 0 && Math.abs(Mill.speedOf(st, fac) - 4 * MILL.dull) < 1e-9,
+    `a year turning: blunt, ${Mill.speedOf(st, fac)} against the sharp 4`,
+  );
+  posts = [];
+  Mill.villageWork(st, v, v.center, {}, post);
+  check(
+    posts.length === 1 && posts[0][3] === 'dressStones' && posts[0][1] === fac.tile,
+    `the dressing posted at the mill (${JSON.stringify(posts.map((x) => x[3]))})`,
+  );
+  Mill.KINDS.dressStones.done(st, { village: v.id }, hh);
+  check(Mill.stonesCond(st, v) === 1 && Math.abs(Mill.speedOf(st, fac) - 4) < 1e-9, 'dressed: sharp again');
+  posts = [];
+  Mill.villageWork(st, v, v.center, {}, post);
+  check(!posts.some((x) => x[3] === 'dressStones'), 'sharp: no dressing posted');
+  s.condAt = st.t - VB['sim/rules'].YEAR;
+  fac.built = st.t;
+  check(Mill.stonesCond(st, v) === 1, 'a year unset in a mill raised today: still sharp');
+  Object.assign(s, { cond: keep.cond, condAt: keep.condAt });
+  fac.built = keep.built;
+}
 Stores.put(st, hh, 'grain/barley', 200, 'start');
 hh.flour = 0;
 const qp = [];

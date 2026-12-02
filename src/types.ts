@@ -407,7 +407,8 @@ export interface World {
   forageYear: Int16Array;
   /** @state src/sim/grazing.ts:19 */
   graze: Float32Array;
-  eaten?: Float32Array;
+  grass?: Float32Array;
+  grassAt?: Float32Array;
   /** @state src/sim/water.ts:80 */
   freshWalk: Float32Array;
   /** @state src/sim/spread.ts:55 */
@@ -931,6 +932,8 @@ export interface Farmstead {
   rowAngle: number;
   fence: any;
   meadows: Meadow[];
+  /** this year's hay places off its own land (sim/meadows wildHay; Kim, 2 Dec): unclaimed land and its village's outland, mown first come */
+  wild?: Meadow[];
   /** @state src/sim/building.ts:116 */
   grade: string;
   line?: number | null;
@@ -1082,6 +1085,9 @@ export interface VillageMill {
 export interface VillageMillstones {
   kind: string;
   grade: number;
+  /** Sharpness when last dressed (VB-2137), worn over the millstones row's years; with condAt. Absent in an old save: whole. */
+  cond?: number;
+  condAt?: number;
 }
 
 export interface Agent {
@@ -2116,6 +2122,7 @@ export interface VerbArgs {
   idle: { until?: any };
   kill: Record<string, any>;
   layOut: { what?: any; tile?: number };
+  digWell: Record<string, never>;
   leave: Record<string, any>;
   letField: { field?: any };
   letIn: { pawn?: any };

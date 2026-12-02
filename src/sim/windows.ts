@@ -5,8 +5,8 @@ import { SEASON_DAYS, DAY, WORK, YEAR, HERD } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { frostExpected } from './weather.ts';
 
-// The haymaking window: mown from the day the grass has grown HERD.herding.mowAt of its year's growth (sim/grazing grown; Kim, 2 Dec: hay
-// is the standing grass), not before summer, to autumn's day MOW_LAST (game days)
+// The haymaking window: mown from the day HERD.herding.mowAt of a tile's cap of grass stands, grown from nothing at the year's start
+// (sim/grazing grassOf; Kim, 2 Dec: hay is the standing grass), not before summer, to autumn's day MOW_LAST (game days)
 const MOW_LAST = 2;
 // the calendar's day (sim/calendar), as far as the windows read it
 type Day = { season: number; sday: number };
@@ -14,7 +14,7 @@ type Day = { season: number; sday: number };
 const doyOf = (c: Day) => c.season * SEASON_DAYS + c.sday;
 // The haymaking window as days of the year, [first, last]
 const HAYING = Object.freeze([
-  Math.max(SEASON_DAYS, Math.ceil(HERD.herding.growDays * HERD.herding.mowAt)),
+  Math.max(SEASON_DAYS, Math.ceil((HERD.herding.growDays * HERD.herding.mowAt) / HERD.herding.growth)),
   2 * SEASON_DAYS + MOW_LAST,
 ]);
 // Crop k's day it is lost standing, [season, day], or null (sim/fields lostRipe)

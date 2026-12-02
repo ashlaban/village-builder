@@ -186,7 +186,7 @@ Object.assign(UI_CLICKS, {
         actor: st.player.pawn,
         verb: 'layOut',
         target: f.village,
-        args: { what: 'green', tile: +d.tile },
+        args: { what: 'found', tile: +d.tile },
         source: 'player',
       });
     sayResult(r, 'The village green is laid out.');

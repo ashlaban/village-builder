@@ -23,7 +23,7 @@ require('./help.js')(__filename);
 const KINDS_OF = {
   farm: 'plow sow reap haul thresh clear break ditch meadow reclaim mow hay fodder manure milk shear slaughter salt fell grub fish gather herd lead hunt boat cart leftCart restore workclear fetchHaul fetchHay fetchLeftCart leftHay drove fetchFish fetchGather fetchHunt',
   craft:
-    'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar tarhouse tarboat dig boilsalt smelt mendtools fire cobble harness spin weave loom fetchRackfish fetchDig fetchBoilsalt hewMillstones raiseStone',
+    'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar tarhouse tarboat dig boilsalt smelt mendtools fire cobble harness spin weave loom fetchRackfish fetchDig fetchBoilsalt hewMillstones dressStones raiseStone',
   household:
     'wood firewood cutpile cook water boothwater drink grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof rebuildwalls rebuildroof timber poles booth shelter leftTimber leftGrain pick quarry raise green wellstone well sweep workfence mend repair mendcart housewell raisestage mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone blaze fetchPick fetchQuarry',
 };

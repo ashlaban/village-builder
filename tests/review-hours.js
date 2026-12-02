@@ -32,11 +32,11 @@ assert(
   ['plow', 'sow', 'reap', 'water', 'cook'].every((k) => all.some((h) => h.kind === k && h.total > 0)),
   'field work, water and cooking are counted',
 );
-const farming = out.groups.find((g) => g.farming.sown.fields > 0);
-assert(
-  farming && farming.farming.reaped.fields > 0 && farming.farming.threshed.fields > 0,
-  'the farming year: fields sown, reaped and threshed',
+// a group whose fields were sown, reaped and threshed in the year (a small one may thresh after it, its hands at the hay: Kim, 2 Dec)
+const farming = out.groups.find(
+  (g) => g.farming.sown.fields > 0 && g.farming.reaped.fields > 0 && g.farming.threshed.fields > 0,
 );
+assert(farming, 'the farming year: fields sown, reaped and threshed');
 const one = require('../tools/hours.js')(VB, Sim.seed(world(), 7, 'founders'), { household: 0 });
 one.advanceYear();
 assert(one.result().years.length === 1, "one household's table");

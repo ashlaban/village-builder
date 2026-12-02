@@ -240,10 +240,22 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   const mid = Green.greenProject(st, v),
     t0 = mid.steps[0].place;
   check(
-    mid.steps.length === 3 && mid.steps[1].kind === 'well' && mid.steps[1].hours === 56 && mid.steps[1].stone === 6,
-    `a green in 10 m of ground: a well of 56 hours and 6 loads (${JSON.stringify(mid.steps[1])})`,
+    mid.steps.map((x) => x.kind).join() === 'green',
+    `the green is the clearing alone (Kim, 2 Dec): ${mid.steps.map((x) => x.kind)}`,
   );
-  // a shallow tile further from the middle is taken before the middling middle
+  check(Green.wellProject(st, v) === null, 'no well before the green');
+  // the green cleared (a test's write): the alderman's next order is its well, on the green, by the depth
+  Object.assign(v, { green: true, center: t0 });
+  const dig = Green.wellProject(st, v);
+  check(
+    dig.steps.map((x) => x.kind).join() === 'well,sweep' &&
+      dig.steps[0].place === t0 &&
+      dig.steps[0].hours === 56 &&
+      dig.steps[0].stone === 6,
+    `on the green in 10 m of ground: a well of 56 hours and 6 loads, then the sweep (${JSON.stringify(dig.steps[0])})`,
+  );
+  // a shallow tile further from the middle is taken for the green before the middling middle: its well the shallower
+  Object.assign(v, { green: false, center: v.center });
   for (let t = 0; t < w.N; t++) {
     if (t === t0) continue;
     w.waterDepth[t] = 2;
@@ -252,18 +264,57 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   }
   const shallow = Green.greenProject(st, v);
   check(
-    shallow.steps[0].place !== t0 &&
-      w.waterDepth[shallow.steps[0].place] === 2 &&
-      shallow.steps[1].hours === 24 &&
-      shallow.steps[1].stone === 2,
-    `the green is laid where the water is shallowest: 24 hours and 2 loads (${JSON.stringify(shallow.steps[1])})`,
+    shallow.steps[0].place !== t0 && w.waterDepth[shallow.steps[0].place] === 2,
+    'the green is laid where the water is shallowest',
   );
-  for (let i = 0; i < w.N; i++) w.waterDepth[i] = NO_WELL;
-  const none = Green.greenProject(st, v);
+  Object.assign(v, { green: true, center: shallow.steps[0].place });
+  const sd = Green.wellProject(st, v);
   check(
-    none.steps.length === 1 && none.steps[0].kind === 'green',
-    `ground with no well: the green alone (${none.steps.map((s) => s.kind)})`,
+    sd.steps[0].hours === 24 && sd.steps[0].stone === 2,
+    `its well: 24 hours and 2 loads (${JSON.stringify(sd.steps[0])})`,
   );
+  // the alderman orders it at the village's review, and it is dug: a source, a facility of the village, whole
+  const R = VB['sim/facilityrecords'],
+    F = VB['sim/facilities'];
+  for (let d = 0; d < 120 && w.fresh[v.center] !== FRESH.WELL; d++) {
+    for (const hh of st.households) Stores.put(st, hh, 'stone/granite', 2, 'pick');
+    Sim.advance(st, DAY);
+  }
+  const rec = R.at(st, v.center);
+  check(
+    v.well === v.center && w.fresh[v.well] === FRESH.WELL && rec && rec.kind === 'villagewell' && rec.built !== null,
+    `the alderman has it dug: a source on the green, a facility of the village (${JSON.stringify(rec)})`,
+  );
+  check(
+    st.record.some((e) => e.kind === 'green' && /sweep is raised/.test(e.text || '')),
+    'the sweep raised, told',
+  );
+  // at the end of its structure it silts up at the village's review, and the alderman has it relined in half the hours, no sweep
+  Object.assign(rec, { condition: 0, condAt: st.t, structure: 0.001 });
+  let re = null;
+  for (let d = 0; d < 60 && !(re && w.fresh[v.well] === FRESH.WELL); d++) {
+    Sim.advance(st, DAY);
+    const p = Projects.projectsOf(st, 'village', v.id).find((x) => x.what === 'villagewell');
+    if (p && !re) re = p.steps.map((x) => `${x.kind}:${x.hours}`).join();
+  }
+  check(
+    st.record.some((e) => e.kind === 'facilityFell' && /silted up/.test(e.text || '')),
+    'the village well silted up, told',
+  );
+  check(re === 'well:12', `relined in half the hours, no sweep (${re})`);
+  check(
+    w.fresh[v.well] === FRESH.WELL && R.at(st, v.well) === rec && rec.built !== null && F.structureOf(st, rec) > 0.99,
+    'relined: a source again, the same record, whole',
+  );
+  const bad = checkState(st);
+  check(!bad.length, `invariants after the village's relining: ${bad.slice(0, 3).join('; ')}`);
+  for (let i = 0; i < w.N; i++) w.waterDepth[i] = NO_WELL;
+  Object.assign(v, { green: false, well: null });
+  const none = Green.greenProject(st, v);
+  check(none && none.steps.length === 1, 'ground with no well: the green alone');
+  Object.assign(v, { green: true, center: none.steps[0].place });
+  check(Green.wellProject(st, v) === null, 'and no well to dig');
+  Object.assign(v, { green: false });
   Green.KINDS.green.done(st, { village: v.id, site: none.steps[0].place, step: none.steps[0] }); // not its plan's step: nothing
   check(!v.green, "a step that is not the plan's changes nothing");
 }
