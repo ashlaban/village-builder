@@ -24,7 +24,6 @@
   "src/sim/deaths.ts": 1,
   "src/sim/decisions.ts": 15,
   "src/sim/deer.ts": 6,
-  "src/sim/disputes.ts": 11,
   "src/sim/drain.ts": 6,
   "src/sim/drinking.ts": 7,
   "src/sim/drying.ts": 9,

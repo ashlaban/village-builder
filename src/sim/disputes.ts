@@ -1,5 +1,5 @@
 // @sys sim/disputes [material]: two or more claims on one tile, settled by the "Disputed claims" custom: each claim's speaker and support, the
-import type { Pawn, State } from '../types.ts';
+import type { Claim, HolderRef, Pawn, State } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { kinship, membersOf, voiceOf } from './records.ts';
 import { tieOf } from './ties.ts';
@@ -9,11 +9,11 @@ import { strength } from './claims.ts';
 // @state household.grievance @open: written by aggrieve, below (the rules that would have let its losing claim win, until a game hour)
 // @notstock household.grievance: a memory of a lost dispute (the rules that would have won it, until a time; sim/disputes)
 // The pawn who speaks for a claim: a pawn's own, a household's holder; a village has none.
-const speaker = (st: State, by) =>
+const speaker = (st: State, by: HolderRef): number | null =>
   by.type === 'pawn' ? by.id : by.type === 'household' ? st.households[by.id].holder : null;
 // Voice-weighted support for each claim at the meeting of village vid: a village's claim has its own voices (meetings of two villages);
 // a pawn's or household's has the voices of vid, each weighted by its tie to the speaker (the speaker's own voice counts in full).
-function support(st: State, claims, vid: number | null | undefined) {
+function support(st: State, claims: Pick<Claim, 'by'>[], vid: number | null | undefined): number[] {
   const env = st.cenv,
     voiced = (sid: number) =>
       membersOf(st, sid)
@@ -29,7 +29,8 @@ function support(st: State, claims, vid: number | null | undefined) {
 }
 // The score of each claim under a rule, higher wins; ties go to the first claim. ctx: {lastHolder (pawn id or null), village (id of the
 // meeting that settles it)}.
-function scores(st: State, claims, rule: string, ctx: { lastHolder?: number | null; village?: number | null } = {}) {
+type DisputeCtx = { lastHolder?: number | null; village?: number | null };
+function scores(st: State, claims: Claim[], rule: string, ctx: DisputeCtx = {}): number[] {
   if (rule === 'strongest') return claims.map((c) => strength(st, c));
   if (rule === 'kin') {
     const memo = new Map<string, number>(),
@@ -43,7 +44,7 @@ function scores(st: State, claims, rule: string, ctx: { lastHolder?: number | nu
   return claims.map(() => 0); // first: only the order counts
 }
 // The winning claim of `claims` under the rule (a key of the dispute custom).
-function settle(st: State, claims, rule: string, ctx = {}) {
+function settle(st: State, claims: Claim[], rule: string, ctx: DisputeCtx = {}): Claim {
   const s = scores(st, claims, rule, ctx);
   let best = 0;
   for (let i = 1; i < claims.length; i++)
@@ -54,9 +55,10 @@ function settle(st: State, claims, rule: string, ctx = {}) {
 // The rules scores() knows, in the order of the custom's options (culture's `dispute`; tests/claims.js holds the two alike): named here,
 // not read from culture, so the material layer reads nothing of the social one (VB-1176).
 const DISPUTE = Object.freeze(['first', 'strongest', 'kin', 'meeting']);
-const rulesFor = (st: State, claims, claim, ctx = {}) => DISPUTE.filter((r) => settle(st, claims, r, ctx) === claim);
+const rulesFor = (st: State, claims: Claim[], claim: Claim, ctx: DisputeCtx = {}) =>
+  DISPUTE.filter((r) => settle(st, claims, r, ctx) === claim);
 // The households of a losing claim remember the rules that would have let them win, for CLAIMS.grievanceYears: their adults lean that way.
-function aggrieve(st: State, claims, winner, ctx = {}) {
+function aggrieve(st: State, claims: Claim[], winner: Claim, ctx: DisputeCtx = {}): void {
   for (const c of claims) {
     if (c === winner || c.by.type !== 'household') continue;
     const hh = st.households[c.by.id],
