@@ -8,7 +8,6 @@
   "src/sim/drying.ts": 1,
   "src/sim/eventkinds.ts": 4,
   "src/sim/facilityrecords.ts": 1,
-  "src/sim/followers.ts": 1,
   "src/sim/green.ts": 1,
   "src/sim/help.ts": 2,
   "src/sim/holding.ts": 1,

@@ -47,7 +47,6 @@
   "src/sim/fieldrec.ts": 1,
   "src/sim/fields.ts": 8,
   "src/sim/fish.ts": 1,
-  "src/sim/followers.ts": 17,
   "src/sim/forest.ts": 2,
   "src/sim/gateturn.ts": 2,
   "src/sim/goods.ts": 19,
