@@ -68,14 +68,10 @@ defineKind('custom', {
   // a tie with nothing in force goes to the alderman, who takes of the tied options the one his own attitude holds highest (VB-314)
   choose: (st: State, q: CustomQuestion, p: number) => {
     const top = Math.max(...q.support),
-      k = Customs.IDX[q.dim];
+      o = Customs.OFF[q.dim];
     let best = -1;
     for (let j = 0; j < q.support.length; j++)
-      if (
-        q.support[j] === top &&
-        (best < 0 || st.pawns[p].att[Customs.OFF[k] + j] > st.pawns[p].att[Customs.OFF[k] + best])
-      )
-        best = j;
+      if (q.support[j] === top && (best < 0 || st.pawns[p].att[o + j] > st.pawns[p].att[o + best])) best = j;
     return best;
   },
   fallback: (st: State, q) => q.current,
