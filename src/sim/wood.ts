@@ -1,5 +1,5 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
-import type { JobKind, Post, GoalKind } from './kinds.ts';
+import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
 import type { Household, State, Agent, Farmstead, Job, LyingLoad } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -294,7 +294,12 @@ const KINDS: Record<string, JobKind> = {
       }
       for (const pp of plansIn(st, hh.id))
         for (const t of pp.tasks)
-          if (t.kind === 'fell' && t.key === undefined && (t.got || 0) < (t.n || 1) && st.w.trees[t.site] > 0)
+          if (
+            t.kind === 'fell' &&
+            t.key === undefined &&
+            (t.got || 0) < (t.n || 1) &&
+            (st.w.trees[t.site] > 0 || leftAtFell(st, hh.id, t.site).wood > 0)
+          )
             post(`wood:h${hh.id}:t${t.site}`, t.site, { farm: f, chosen: true });
     },
   },
@@ -417,6 +422,19 @@ const homeOf = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
 };
+// What of the fell task's work household hid left at its tile (the playtest of 2 Dec: the felled timber and the cart were left in the woods
+// when the pawn was called away, and fetching them was a task apart): its timber lying there ('wood', in loads), and whether its cart
+// stands there (a lying leftCart, sim/agents standCart). The task carries both home as steps of its own (Kim, 2 Dec: one task, its steps).
+function leftAtFell(st: State, hid: number, tile: number) {
+  let wood = 0,
+    cart = false;
+  for (const l of Lying.pilesAt(st, tile)) {
+    if (l.owner.type !== 'household' || l.owner.id !== hid) continue;
+    if (l.kind === 'wood') wood += l.n / TRAVEL.load;
+    else if (l.kind === 'leftCart') cart = true;
+  }
+  return { wood: wood > 1e-9 ? wood : 0, cart };
+}
 const fell: GoalKind = {
   noun: 'felling',
   mark: null,
@@ -436,10 +454,22 @@ const fell: GoalKind = {
   },
   none: () => 'the household has no farm to carry timber home to',
   why: (st: State, { f }, tile: number) => woodWhy(st, st.villages[f.village], tile),
-  // the trips left, each a tree felled and its timber home, while trees stand there
-  steps: (st: State, hid: number, { tile, n, got }) =>
-    st.w.trees[tile] > 0 && got < n ? [{ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity }] : [],
-  gone: (st: State, { tile, n, got }) => (got >= n ? 'home' : st.w.trees[tile] > 0 ? null : 'bare'),
+  // the cart left standing there fetched first (its own step: the household's leftCart goal, by key), then the trips left, each a tree
+  // felled and its timber home, while trees stand there or its felled timber lies there
+  steps: (st: State, hid: number, { tile, n, got }) => {
+    const L = leftAtFell(st, hid, tile),
+      out: GoalStep[] = [];
+    if (L.cart) out.push({ kind: 'leftCart', n: 1, from: -Infinity, keys: [`leftCart:h${hid}`] });
+    if ((st.w.trees[tile] > 0 || L.wood > 0) && got < n)
+      out.push({ kind: 'wood', hours: WOOD_HOURS.fell, n: n - got, from: -Infinity });
+    return out;
+  },
+  // home once its loads are in and no cart of it stands there; bare once no tree stands and none of its timber lies there
+  gone: (st: State, { f, tile, n, got }) => {
+    const L = leftAtFell(st, f.household as number, tile);
+    if (L.cart) return null;
+    return got >= n ? 'home' : st.w.trees[tile] > 0 || L.wood > 0 ? null : 'bare';
+  },
   deadline: () => null,
 };
 // firewood: the timber home that no building holds back cut into firewood at the house, until it is all cut (VB-1653; VB-1932:
