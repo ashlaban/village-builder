@@ -38,7 +38,7 @@ M_sim_eventkinds.eventKinds('sim/offers', {
 // An offer drafted, before its answers are drawn up (offerOf).
 type Draft = Omit<Offer, 'answers'> & { answers?: Answer[] };
 // The goods a gift or an ask names (giftOf), and the args they are read from.
-type Goods = {
+export type Goods = {
   from: Household | Village;
   to: Household | Village;
   good: string;
