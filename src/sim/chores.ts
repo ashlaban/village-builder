@@ -221,7 +221,8 @@ M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load > 0) Pot.putFresh(st, hh, 'gathered', a.load, 'gathering');
+    const load = a.load ?? 0; // no load in hand: nothing to put (as before, undefined > 0 is false)
+    if (load > 0) Pot.putFresh(st, hh, 'gathered', load, 'gathering');
   },
 });
 // The day's water as a goal (VB-1812; design.md section 7, The task as a plan): the barrel taken as its hand sets out (setOut), the

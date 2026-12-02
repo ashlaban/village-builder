@@ -23,9 +23,11 @@ const { record, put, take, takeSpare, cookLarder, reserved, grainOf, mealsFrom }
 // household's fresh store is next touched (settle: the catch, the pot, the meal; Rules for cost, 3), and freshHeld reads a stale batch as
 // gone before then. A day's trips merge into one batch, so a food holds at most its keeping's days and one batches. ----
 // @state household.fresh: the household's fresh food, a list of batches by day (each a food, its day and its amount in units); written only here.
+// A batch of fresh food: its food, the game day it came in, and its amount in units.
+type Batch = { food: string; day: number; qty: number };
 const today = (st: State) => Math.floor(st.t / DAY);
-const stale = (st: State, b) => today(st) - b.day > keepsDays(b.food); // its food's keeping (sim/goods, VB-683)
-function setFresh(hh: Household, list) {
+const stale = (st: State, b: Batch) => today(st) - b.day > keepsDays(b.food); // its food's keeping (sim/goods, VB-683)
+function setFresh(hh: Household, list: Batch[]) {
   hh.fresh = list;
 }
 const openFresh = (hh: Household) => {
@@ -50,7 +52,7 @@ function settle(st: State, hh: Household) {
       hh.fresh.filter((b) => !stale(st, b)),
     );
 }
-function putFresh(st: State, hh: Household, food: string, n, why: string) {
+function putFresh(st: State, hh: Household, food: string, n: number, why: string) {
   check(st, hh, n);
   if (!FOODS[food] || FOODS[food].held !== 'fresh') throw new Error(`pot: ${food} is not fresh food`);
   settle(st, hh);
@@ -81,7 +83,7 @@ function takeFresh(
   why: string,
   food: null | string = null,
   raw = false,
-  into = {},
+  into: Record<string, number> = {},
 ) {
   check(st, hh, n);
   settle(st, hh);
@@ -115,8 +117,10 @@ const fishCovered = (st: State, hh: Household, need: number) =>
 // then does it go in, and only up to WINTER_FISH of the pot with the fresh fish in it, the most fish a pot of two sources holds with
 // grain still a source; sim/drying dries that share of the winter's need (VB-388), so the store lasts the winter. ----
 const WINTER_FISH = 1 - ECON.potShare;
-const POT = { units: {}, sources: new Map() }; // scratch, reused: the pot allocates little on the cook's hour
-function sourcesOf(units) {
+// scratch, reused: the pot allocates little on the cook's hour
+type PotScratch = { units: Record<string, number>; sources: Map<string, number> };
+const POT: PotScratch = { units: {}, sources: new Map() };
+function sourcesOf(units: Record<string, number>) {
   const S = POT.sources;
   S.clear();
   let total = 0;
@@ -149,7 +153,7 @@ function fill(
   spare: number,
   dried: number,
   lean: boolean,
-  units,
+  units: Record<string, number>,
   pulses: number,
 ) {
   for (const k in units) delete units[k];
