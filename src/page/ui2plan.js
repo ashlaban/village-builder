@@ -144,7 +144,7 @@ function renderPlan() {
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
     ].join('|');
-  if (!needsDraw('plan', key)) return;
+  if (!needsDraw('plan', key)) return laneNow();
   const now = P.now || {},
     chip = (pc, cls, inner, label) =>
       `<button type="button" class="u2-pc ${cls}" data-pc="${esc(pc)}" aria-pressed="${ui.pc === pc}" ` +

@@ -68,33 +68,39 @@ function laneScale() {
     k = rest ? Math.min(1, (LANE.rest * full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
     total = full + rest * k,
     w = Array.from({ length: n }, (_, i) => ((i < full ? 1 : k) / total) * 100),
-    at = w.reduce((a, x, i) => (a.push(a[i] + x), a), [0]);
+    at = w.reduce((a, x, i) => (a.push(a[i] + x), a), [0]),
+    // the hours a day's column holds: the whole day, its night too, on a day's span (Kim, 2 Dec: "the today view should show night
+    // hours as well"); the working hours on a week's and the season's, where nights would take most of the width
+    [h0, h1] = n === 1 ? [0, D] : Sim.WORK;
   const x = (t) => {
     const d = Math.floor(t / D) - day0;
     if (d < 0) return 0;
     if (d >= n) return 100;
     const h = t - (day0 + d) * D,
-      f = Math.min(1, Math.max(0, (h - Sim.WORK[0]) / (Sim.WORK[1] - Sim.WORK[0])));
+      f = Math.min(1, Math.max(0, (h - h0) / (h1 - h0)));
     return at[d] + w[d] * f;
   };
-  return { n, day0, w, at, x, end: (day0 + n) * D };
+  return { n, day0, w, at, x, h0, h1, end: (day0 + n) * D };
 }
 const lanePct = (v) => `${v.toFixed(2)}%`;
-// The lane's ticks: major at each day's turn (on a day's span, every three working hours, named by the hour); minor at each working
-// hour on a day's span, every three on a week's, at noon of each full-width day on the season's. {major [{x, far}], minor [x], hours}
+// The lane's ticks and grid lines (Kim, 2 Dec: major and minor lines, gray, the minor weaker): major at each day's turn (on a day's span,
+// every three hours, named by the hour); minor at each hour on a day's span, every three working hours on a week's, at noon of each
+// full-width day on the season's. {major [{x, far}], minor [x], hours [{x, h}], night [{a, b}] (a day's span: the hours outside work)}
 function laneTicks(S) {
-  const [h0, h1] = Sim.WORK,
+  const { h0, h1 } = S,
     at = (d, h) => S.at[d] + (S.w[d] * (h - h0)) / (h1 - h0),
     major = S.at.slice(1, -1).map((x, i) => ({ x, far: i + 1 >= LANE.full })),
     minor = [],
-    hours = [];
+    hours = [],
+    night = [];
   for (let d = 0; d < S.n; d++)
     for (let h = h0 + 1; h < h1; h++) {
       const x = at(d, h);
       if (S.n === 1 && h % 3 === 0) (major.push({ x, far: false }), hours.push({ x, h }));
       else if (S.n === 1 || (S.n <= 4 && h % 3 === 0) || (d < LANE.full && h === (h0 + h1) / 2)) minor.push(x);
     }
-  return { major, minor, hours };
+  if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
+  return { major, minor, hours, night };
 }
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
@@ -173,7 +179,10 @@ function laneHTML(A, P) {
   // the columns behind the rows: the full days and the compressed rest; the ticks under the heads (Kim, 2 Dec: a tick on the day span
   // too, and minor ticks on all three)
   const T = laneTicks(S),
-    grid = T.major.map((m) => `<i class="${m.far ? 'far' : ''}" style="left:${lanePct(m.x)}"></i>`).join('');
+    grid =
+      T.night.map((g) => `<i class="night" style="left:${lanePct(g.a)};width:${lanePct(g.b - g.a)}"></i>`).join('') +
+      T.minor.map((x) => `<i class="minor" style="left:${lanePct(x)}"></i>`).join('') +
+      T.major.map((m) => `<i class="${m.far ? 'far' : ''}" style="left:${lanePct(m.x)}"></i>`).join('');
   head += T.major.map((m) => `<b class="u2-ltick${m.far ? ' far' : ''}" style="left:${lanePct(m.x)}"></b>`).join('');
   head += T.minor.map((x) => `<b class="u2-ltick minor" style="left:${lanePct(x)}"></b>`).join('');
   head += T.hours.map((m) => `<em class="u2-lhour" style="left:${lanePct(m.x)}">${m.h}</em>`).join('');
@@ -282,7 +291,8 @@ function laneHTML(A, P) {
       `<button type="button" class="u2-lrole" data-hud="lanerole" aria-label="${esc(`${R.name}: tap for another role`)}" ` +
       `title="${esc(R.name)}">${R.icon()}</button>`;
   }
-  return `<div class="u2-lhead">${head}</div><div class="u2-lbody">${grid}<u style="left:${lanePct(now)}"></u>${rows}</div>`;
+  ui.laneS = S; // the scale the now-marker is placed on, each frame (laneNow)
+  return `<div class="u2-lhead">${head}</div><div class="u2-lbody">${grid}<u class="u2-lnow" style="left:${lanePct(now)}"></u>${rows}</div>`;
 }
 // The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn
 // whether the plan is followed or the household plans for the pawn (automatic behaviour on).
@@ -300,6 +310,13 @@ function renderAhead(A, P) {
     u2.ahead.scrollTop = top;
   }
   placeLanePop();
+}
+// The now-marker, placed at every frame from the game's hour as it is, between the strip's redraws (Kim, 2 Dec: its movement should
+// be smooth; redrawn with the strip only, it stepped a quarter of a game hour at a time): on the scale of the strip's last draw.
+function laneNow() {
+  const S = ui.laneS,
+    u = !u2.ahead.hidden && S ? u2.ahead.querySelector('.u2-lnow') : null;
+  if (u) u.style.left = lanePct(S.x(st.t));
 }
 // ---- the task's card: icons and numbers first, the words behind its "i" (Kim: "informational text should be used sparingly, and
 // only after at least one click") ----
