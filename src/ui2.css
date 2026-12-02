@@ -3866,21 +3866,26 @@ p.u2-pinfo {
 /* the Yield overlay's label on a tile (page/yields, Kim 2 Dec): "N <icon> (N <icon>)", the end of the season duller */
 .u2 .u2-mark.u2-ylab {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 1px 4px;
-  border-radius: 6px;
+  padding: 0 3px;
+  border-radius: 5px;
   background: rgba(250, 245, 230, 0.82);
   color: #2b2a26;
   font:
-    600 10px/1.2 system-ui,
+    600 8px/1.15 system-ui,
     sans-serif;
   white-space: nowrap;
   pointer-events: none;
 }
+.u2 .u2-mark.u2-ylab > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
 .u2 .u2-mark.u2-ylab svg {
-  width: 11px;
-  height: 11px;
+  width: 8px;
+  height: 8px;
 }
 .u2 .u2-mark.u2-ylab .dull {
   display: flex;

@@ -131,7 +131,7 @@ function yieldMarks(f) {
       id: `y${i}`,
       tile: i,
       cls: 'u2-ylab',
-      html: `${now}<span class="dull">(${yieldNumber(y.end)}${icon})</span>`,
+      html: (now ? `<span>${now}</span>` : '') + `<span class="dull">(${yieldNumber(y.end)}${icon})</span>`, // two lines (Kim)
     });
   }
   return out;
