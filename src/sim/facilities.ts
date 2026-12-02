@@ -226,10 +226,14 @@ function fallen(st: State, f: Farmstead) {
     const fac = st.facilities[id];
     if (fac.built === null || structureOf(st, fac) > 0) continue;
     R.fallIn(st, fac);
-    log(st, `The ${FACILITY[fac.kind].name} at ${f.name} has fallen in; it is to be built again.`, {
-      kind: 'facilityFell',
-      ...atFarm(f),
-    });
+    log(
+      st,
+      `The ${FACILITY[fac.kind].name} at ${f.name} ${FACILITY[fac.kind].fallsAs ?? 'has fallen in; it is to be built again'}.`,
+      {
+        kind: 'facilityFell',
+        ...atFarm(f),
+      },
+    );
   }
 }
 // Village v's facilities at the end of their structure fall in as a farm's do (VB-2137 part 4), to be built again where they stood
