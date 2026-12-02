@@ -1058,6 +1058,10 @@ export interface Job {
   field?: any;
   cover?: number;
   plot?: any;
+  /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
+  party?: number[];
+  /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
+  claim?: { by: number; since: number };
   cottage?: boolean;
   poor?: boolean;
   /** a booth's job: the pawn whose staked booth it raises, and the booth's id (sim/building) */
@@ -1102,6 +1106,9 @@ export interface Job {
   chosen?: boolean;
 }
 
+// A task as the estimate and the work's reckoning read it: a job, or a virtual one a step makes for itself (sim/estimate), which has no
+// id, key, site, posted or step.
+export type Task = Partial<Job> & Pick<Job, 'kind' | 'done' | 'claims' | 'owner'>;
 /** The holder of a plan: a household, a village or a pawn (sim/plans). */
 // A claim on a tile (sim/claims): who holds it, realised or not, why, when made and last renewed (game hours), its order made, and a
 // realised claim's end (game hours) or null.
@@ -1980,7 +1987,7 @@ export interface LyingOf {
   moving?: boolean;
   good?: string;
   kept?: boolean;
-  walk?: unknown;
+  walk?: number;
   crop?: string;
   bin?: number;
   goods?: EstateGoods;

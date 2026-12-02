@@ -1,6 +1,6 @@
 // @sys sim/fit [agency]: a posted job weighed for a pawn: the job's urgency, the pawn's priority for it by role, plot, claim or custom, its score
-import type { CommandOf, State, Household, Pawn, Agent, Job } from '../types.ts';
-import { WORK, cal } from './rules.ts';
+import type { CommandOf, State, Household, Pawn, Agent, Job, Source } from '../types.ts';
+import { WORK, cal, type Cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
 import { hexSteps } from './hex.ts';
@@ -22,18 +22,20 @@ import * as Levies from './levies.ts';
 
 // @tunable PLOT_PRIO: who clears a new plot, by role
 // Who clears a new plot for the village (see sim/expansion): by role; those waiting for the plot take 9 whatever their role.
-const PLOT_PRIO = { waiting: 9, farmhand: 7, maid: 7, son: 5, daughter: 5, farmer: 3 };
+const PLOT_PRIO: Record<string, number> = { waiting: 9, farmhand: 7, maid: 7, son: 5, daughter: 5, farmer: 3 };
 // A job's weight in a bid, as its kind says (sim/kinds).
 // `memo`, a Map the caller makes for one allotment or one round of help, holds the urgencies worked out in it (VB-453): a job's urgency
 // takes no pawn, so each is worked out once and read for every bid; the caller drops it with the call.
-const urgency = (st: State, j: Job, c, memo) => {
+const urgency = (st: State, j: Job, c: Cal, memo?: Map<Job, number>) => {
   if (!memo) return urgencyOf(st, j, c);
   let u = memo.get(j);
   if (u === undefined) memo.set(j, (u = urgencyOf(st, j, c)));
   return u;
 };
-const urgencyOf = (st: State, j, c) =>
-  KINDS[j.kind].urgency ? KINDS[j.kind].urgency(st, j, c, MATCH.urgency) : MATCH.urgency.other;
+const urgencyOf = (st: State, j: Job, c: Cal) => {
+  const kind = KINDS[j.kind];
+  return kind.urgency ? kind.urgency(st, j, c, MATCH.urgency) : MATCH.urgency.other;
+};
 // A pawn's fit for a job: its role's priority for the kind times the job's urgency, less the walk; a job of a kind the household lives
 // by (`vital`, sim/kinds carriedOn) is weighed with no walk taken off, since it must be done wherever it lies (VB-1582; design.md,
 // Water by the site, How it is ranked). The head allots by it (allot); a
@@ -41,8 +43,14 @@ const urgencyOf = (st: State, j, c) =>
 // bid (VB-102).
 // The holder's priority for a field job (VB-318): its role's, less what others' work on its land and their payments leave it (the
 // contributions to `fieldPrio`, a product: sim/class), read for a holder only, whose household is the rule's context. Allocates nothing.
-Rules.declare({ id: 'fieldPrio', owner: 'sim/fit', combine: 'product', base: (st: State, c) => c.pr, clamp: [0, 10] });
-const FIELD_CTX = { pr: 0, hh: null };
+const FIELD_CTX: { pr: number; hh: Household | null } = { pr: 0, hh: null };
+Rules.declare({
+  id: 'fieldPrio',
+  owner: 'sim/fit',
+  combine: 'product',
+  base: (st: State, c: typeof FIELD_CTX) => c.pr,
+  clamp: [0, 10],
+});
 function holderField(st: State, p: Pawn, j: Job, pr: number) {
   if (!j.field || !(pr > 0) || p.household === null) return pr;
   const hh = st.households[p.household];
@@ -53,15 +61,25 @@ function holderField(st: State, p: Pawn, j: Job, pr: number) {
 }
 // A site's job (VB-787; sim/sites, j.party its party): its members of 14 and over, but a mother who nurses, at the first of PLOT_PRIO;
 // nobody else.
-const sitePrio = (st: State, p: Pawn, j) =>
-  j.party.includes(p.id) && p.age >= 14 && !(p.nursingUntil > st.t) ? PLOT_PRIO.waiting : 0;
+const sitePrio = (st: State, p: Pawn, j: Job) => {
+  const party = j.party;
+  if (!party) throw new Error(`fit: site job ${j.key} has no party`);
+  return party.includes(p.id) && p.age >= 14 && !((p.nursingUntil ?? 0) > st.t) ? PLOT_PRIO.waiting : 0;
+};
 const plotPrio = (st: State, p: Pawn) => (st.demand.includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
+// The holder's rank of job j with the absent roles' ranks (`stand`): the ranks sim/kinds makes at load; none before that.
+const roleRank = (p: Pawn, j: Job, stand: number) => {
+  const ranks = ROLES[p.role].ranks;
+  if (!ranks) throw new Error(`fit: role ${p.role} has no ranks (sim/kinds makes them at load)`);
+  return ranks[stand][j.kind] || 0;
+};
 // Role priority for a job: by plot, by claim on an empty farm (sim/farmclaims), by the village's custom on a common field (sim/commons,
 // VB-100), by the kind's own `rank` where it declares one (VB-362: spinning and weaving, by a practice and the pawn's sex), else by
 // role and kind, the holder's with the ranks of the roles its household lacks (`stand`, the mask of sim/roles absentMask its caller
 // made for the holder, else 0; VB-1545).
-const prioOf = (st: State, p: Pawn, j, stand = 0) =>
-  j.party
+const prioOf = (st: State, p: Pawn, j: Job, stand = 0) => {
+  const kind = KINDS[j.kind];
+  return j.party
     ? sitePrio(st, p, j)
     : j.plot
       ? plotPrio(st, p)
@@ -69,9 +87,10 @@ const prioOf = (st: State, p: Pawn, j, stand = 0) =>
         ? claimPrio(st, p, j)
         : j.common
           ? commonPrio(st, p, j)
-          : KINDS[j.kind].rank
-            ? KINDS[j.kind].rank(st, p, j, stand)
-            : holderField(st, p, j, ROLES[p.role].ranks[stand][j.kind] || 0);
+          : kind.rank
+            ? kind.rank(st, p, j, stand)
+            : holderField(st, p, j, roleRank(p, j, stand));
+};
 // Whether the head allots member id the day: not a child under 7, one away from home (VB-287, VB-783), the player's pawn while it is
 // commanded, or one on a day owed elsewhere (sim/days) or lent as a hand.
 const allotted = (st: State, p: Pawn) =>
@@ -94,12 +113,14 @@ function standOf(st: State, p: Pawn) {
 }
 // The join factor for n hands already at job j: MATCH.join ** n, or 1 for a kind worked all together (VB-120: a work day).
 const joined = (j: Job, n: number) => (KINDS[j.kind].together ? 1 : MATCH.join ** n);
-const floored = (pr, v: number) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
+const floored = (pr: number, v: number) => (pr > MATCH.poorFit ? Math.max(v, MATCH.floor) : v);
 // A pawn's score for a job, before the join factor; null when the pawn will not take it: a child under 7, younger than the kind's
 // minAge (VB-136: herding from 8), or not its work.
-const tooYoung = (st: State, p: Pawn, j: Job) =>
-  (p.role === 'child' && age(st, p) < CHILD.from) || (KINDS[j.kind].minAge && age(st, p) < KINDS[j.kind].minAge);
-function score(st: State, p: Pawn, j: Job, c, memo, stand = 0) {
+const tooYoung = (st: State, p: Pawn, j: Job) => {
+  const minAge = KINDS[j.kind].minAge;
+  return (p.role === 'child' && age(st, p) < CHILD.from) || (minAge && age(st, p) < minAge);
+};
+function score(st: State, p: Pawn, j: Job, c: Cal, memo?: Map<Job, number>, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
@@ -109,17 +130,19 @@ function score(st: State, p: Pawn, j: Job, c, memo, stand = 0) {
 }
 // ---- a posted job weighed for a pawn (VB-1405): one evaluation, read-only and drawing nothing, for the matcher and the Actions list
 // (sim/opportunities); each adds its own policy of choosing: the matcher ranks and takes, the player chooses ----
+// A bar: why a pawn may not take a posted job now, or null.
+type Bar = (st: State, a: Agent, j: Job) => string | null;
 // Why pawn a may not take posted job j now, or null: it has no room, or it is not the pawn's to take (sim/eligibility).
-const takeBar = (st: State, a: Agent, j) =>
+const takeBar = (st: State, a: Agent, j: Job) =>
   !isOpen(st, j) ? 'taken' : !eligible(st, j, st.pawns[a.id]) ? 'not theirs to take' : null;
 // The matcher's bar besides: a task held at the side, or a task that would take one held out of reach (offerWhy). The player may still
 // order such a one (the verb work checks the side, not the reach): a policy of the matcher, not the evaluation.
-const matchBar = (st: State, a: Agent, j) =>
+const matchBar: Bar = (st: State, a: Agent, j: Job) =>
   takeBar(st, a, j) || ((a.mind || attentionOf(j) !== 'full') && offerWhy(st, a, j)) || null;
 // Pawn a's appraisal of posted job j: its bid, a number above 0 (its score, by the hands already at the job), or why it would not
 // bid, a string: the bar's (takeBar by default), 'not their work' or 'not worth the walk'. `stand`: the holder's mask where its caller
 // has it (VB-1545), else 0.
-function appraise(st: State, a: Agent, j: Job, c, memo?, bar = takeBar, stand = 0) {
+function appraise(st: State, a: Agent, j: Job, c: Cal, memo?: Map<Job, number>, bar: Bar = takeBar, stand = 0) {
   const why = bar(st, a, j);
   if (why) return why;
   const s = score(st, st.pawns[a.id], j, c, memo, stand);
@@ -127,12 +150,12 @@ function appraise(st: State, a: Agent, j: Job, c, memo?, bar = takeBar, stand = 
   return s > 0 ? s * joined(j, j.claims.length) : 'not worth the walk';
 }
 // The matcher's bid of pawn a for job j: its appraisal, or -1 when it would not bid.
-function bid(st: State, a: Agent, j, c, memo) {
+function bid(st: State, a: Agent, j: Job, c: Cal, memo?: Map<Job, number>) {
   const r = appraise(st, a, j, c, memo, matchBar);
   return typeof r === 'number' ? r : -1;
 }
 // The command that sets pawn id to work at the job with key `key`, the same whoever chooses it.
-const workCommand = (id: number, key: string, source): CommandOf<'work'> => ({
+const workCommand = (id: number, key: string, source: Source): CommandOf<'work'> => ({
   actor: id,
   verb: 'work',
   target: key,
@@ -158,7 +181,7 @@ function mergeById(x: ReadonlySet<Job>, y: ReadonlySet<Job>) {
 }
 // Pawn p's fit for a job it may take, its appraisal as a row: {bid (null when it would not bid), reason (why not, or null)}; `stand`,
 // the holder's mask (standOf).
-function fit(st: State, p: Pawn, j: Job, c, stand = 0) {
+function fit(st: State, p: Pawn, j: Job, c: Cal, stand = 0) {
   const r = appraise(st, st.agents[p.id], j, c, undefined, takeBar, stand);
   return typeof r === 'number' ? { bid: r, reason: null } : { bid: null, reason: r };
 }
@@ -168,9 +191,10 @@ function fit(st: State, p: Pawn, j: Job, c, stand = 0) {
 const KEPT = 'its own hours: it gives none';
 // The keys of levied member p's list the allotment gave no hours (fit < 0): past its levy even with levy left, as sim/day takeDay
 // reads them (review of VB-1762, F1).
-function pastLevy(st: State, hh: Household, p: Pawn, levied: boolean) {
-  const out = new Set(),
-    plan = levied ? planOf(st, 'household', hh.id) : null,
+function pastLevy(st: State, hh: Household | null, p: Pawn, levied: boolean) {
+  if (levied && !hh) throw new Error(`fit: levied pawn ${p.id} has no household`);
+  const out = new Set<string>(),
+    plan = levied && hh ? planOf(st, 'household', hh.id) : null,
     day = plan && plan.day,
     list = day && day.lists[p.id],
     fits = day && day.fits && day.fits[p.id];
@@ -193,7 +217,9 @@ function explainIdle(st: State, id: number) {
       out.push({
         job: j.key,
         kind: j.kind,
-        ...(mine && r.bid !== null && !Levies.gives(st, hh, p, j, true) ? { bid: null, reason: KEPT } : r),
+        ...(hh !== null && mine && r.bid !== null && !Levies.gives(st, hh, p, j, true)
+          ? { bid: null, reason: KEPT }
+          : r),
       });
     }
   return out.sort((x, y) => (y.bid ?? -Infinity) - (x.bid ?? -Infinity));
@@ -206,8 +232,10 @@ function idleLine(st: State, id: number) {
   if (!p.alive || a.job || !!a.homeward || c.hour < WORK[0] || c.hour >= WORK[1] || age(st, p) < CHILD.from)
     return null;
   const rows = explainIdle(st, id).filter((r) => r.reason !== 'taken' && r.reason !== 'not their work');
-  if (!rows.length)
+  if (!rows.length) {
+    if (p.household === null) throw new Error(`fit: pawn ${id} has no household`);
     return `No work for ${ROLES[p.role].title.toLowerCase()} at ${st.farmsteads[st.households[p.household].farmstead].name}`;
+  }
   const r = rows.find((x) => x.reason);
   if (!r) return null;
   return `${KINDS[r.kind].label}: ${r.reason}`;

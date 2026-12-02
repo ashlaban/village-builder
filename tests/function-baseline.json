@@ -6,7 +6,7 @@
  "src/culture.ts:cultureYear": 84,
  "src/sim/layout.ts:buildVillage": 101,
  "src/sim/records.ts:makeHousehold": 62,
- "src/sim/territory.ts:claimOutland": 71,
+ "src/sim/territory.ts:claimOutland": 69,
  "src/sim/herds.ts:spring": 89,
  "src/sim/hunger.ts:feedHousehold": 98,
  "src/sim/help.ts:askFood": 71,

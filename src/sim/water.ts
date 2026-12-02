@@ -205,7 +205,7 @@ function waterOf(st: State, f: Farmstead) {
     hh = f.household === null ? null : st.households[f.household],
     people = hh ? atHome(st, hh) : 1,
     kind = hh ? cartOf(hh) : null;
-  if (s.tile < 0) return { none: true, search: WATER.search, people, kind };
+  if (s.tile < 0) return { none: true as const, search: WATER.search, people, kind };
   return {
     name: FRESHES[s.cls].name,
     poor: !!FRESHES[s.cls].poor,
