@@ -630,7 +630,7 @@ const dayHours = (st: State, hh: Household, kind: string, c: Cal) =>
       : 0;
 // The byre's jobs for a household now: [key, kind, extra]; refreshJobs posts them.
 function byreJobs(st: State, hh: Household, c: Cal) {
-  const out = [];
+  const out: [string, string, Record<string, unknown>, (number | null)?][] = [];
   if (stalled(c) && hh.fodderDay !== c.day && hasAnimals(st, hh))
     out.push([`fodder:h${hh.id}:${c.day}`, 'fodder', { hours: fodderHours(st, hh) }]);
   for (const id of hh.herds) {

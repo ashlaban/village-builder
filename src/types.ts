@@ -599,6 +599,13 @@ export interface Cart {
   fair?: boolean;
 }
 
+/** A household's pasture (@state household.pasture, sim/grazing todaysPasture): the tile its herds graze, the game day it was chosen, and
+ * the village way's end it was chosen by (absent when it was not chosen at the end of a way). */
+export interface Pasture {
+  tile: number;
+  since: number;
+  to?: number;
+}
 export interface Household {
   id: number;
   farmstead: number;
@@ -693,7 +700,7 @@ export interface Household {
   /** @state src/sim/yields.ts:27 */
   yields?: any;
   /** @state src/sim/grazing.ts:216 */
-  pasture?: any;
+  pasture?: Pasture;
   /** @state src/sim/loans.ts:357 */
   seedAskedIn?: number;
   /** @state src/sim/loans.ts:144 */
@@ -882,6 +889,13 @@ export type LaidVillage = Pick<
   | 'green'
   | 'well'
 >;
+/** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile
+ * (-1 for none) and the route from the green to it. */
+export interface Droveway {
+  season: number;
+  to: number;
+  tiles: number[];
+}
 export interface Village {
   id: number;
   name: string;
@@ -909,7 +923,7 @@ export interface Village {
   /** @state src/sim/drying.ts:52 */
   fishing?: any;
   /** @state src/sim/grazing.ts:94 */
-  droveway?: any;
+  droveway?: Droveway;
   /** @state src/sim/gathering.ts:27 */
   gathering?: VillageGathering | null;
   /** @state src/sim/membership.ts:16 */
