@@ -4,7 +4,8 @@ import type { Cal } from './rules.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
-import { next as rnd } from './rng.ts';
+import type { Sown } from './crops.ts';
+import { next as rnd, fromState } from './rng.ts';
 import { log } from './records.ts';
 import { shiftOf } from './climate.ts';
 // warmth and wetness drawn at its start, and each year's thaw and first autumn frost; read by the crops and the meadows at reaping and
@@ -34,13 +35,14 @@ const WEATHER = Object.freeze({
   frost: Object.freeze([1, 1, 1, 2, 10]),
   ripen: Object.freeze({ late: 2, early: 1 }),
 });
-const pick = (r, weights) => {
+type Stream = ReturnType<typeof fromState>;
+const pick = (r: Stream, weights: readonly number[]) => {
   let x = rnd(r) * weights.reduce((s, w) => s + w, 0);
   for (let i = 0; i < weights.length; i++) if ((x -= weights[i]) < 0) return i;
   return weights.length - 1;
 };
 const round2 = (x: number) => Math.round(x * 100) / 100;
-const tri = (r) => round2(rnd(r) + rnd(r) - 1);
+const tri = (r: Stream) => round2(rnd(r) + rnd(r) - 1);
 // @state st.weather: [{year, seasons: [[warmth, wetness] for each season drawn so far], thaw, frost}]: this year's weather, and last
 //   year's (rye stands across two), oldest first, nothing older; warmth and wetness from -1 to 1, thaw a spring sday, frost an autumn
 //   sday. Plain data; written only here.
@@ -73,7 +75,7 @@ function seasonBegins(st: State, c: Pick<Cal, 'year' | 'season'>, quiet = false)
   y.seasons.push(s);
   if (!quiet) log(st, `${words(c.season, s)}.`, said(c));
 }
-const said = (c) => ({ kind: 'weather', n: c.season });
+const said = (c: Pick<Cal, 'season'>) => ({ kind: 'weather', n: c.season });
 // This year's winter's warmth (-1 hard to 1 mild), asked on autumn day 1 by the climate's reckoning of the winter's dates (sim/climate,
 // VB-807): the winter's season is drawn ahead, after autumn's, from the same stream in the same order, so the draws are those the
 // winter's first day would have made (nothing else draws from it), and its line is still told as the winter begins.
@@ -102,12 +104,12 @@ function words(season: number, [w, r]: number[]) {
   return said.length ? `${name} comes in ${said.join(' and ')}` : `${name} comes in as most do`;
 }
 // The season `s` of the year `ago` years back (0: this year), [warmth, wetness], or the normal [0, 0] for one not drawn yet or forgotten.
-function season(st: State, s: number, ago = 0) {
+function season(st: State, s: number, ago = 0): [number, number] {
   const y = st.weather[st.weather.length - 1 - ago];
   return (y && y.seasons[s]) || [0, 0];
 }
 // A reading of `terms` (a crop's row's weather, or the meadows'), at the time of the harvest of this year: the sum of its terms.
-function reading(st: State, terms) {
+function reading(st: State, terms: Sown['weather']) {
   let sum = 0;
   for (const [s, kind, k] of terms) {
     const [w, r] = s < 0 ? season(st, 4 + s, 1) : season(st, s);
@@ -123,7 +125,7 @@ function reading(st: State, terms) {
 // The harvest factor of a reading: what multiplies the yield at reaping or mowing in place of the yearly factor it replaces.
 const factorOf = (sum: number) =>
   Math.min(WEATHER.range[1], Math.max(WEATHER.range[0], WEATHER.base * (1 + WEATHER.scale * sum)));
-const factor = (st: State, terms) => factorOf(reading(st, terms));
+const factor = (st: State, terms: Sown['weather']) => factorOf(reading(st, terms));
 const cropFactor = (st: State, crop: string) => factor(st, CROPS[crop].weather || []);
 // Days the summer's warmth adds to a ripening crop's `ripe` (negative: takes off); 0 for a crop that does not read it, or before summer.
 function ripeShift(st: State, crop: string) {

@@ -204,7 +204,7 @@ export interface State {
   /** @state src/sim/ownership.ts:4 */
   owner?: Int32Array;
   /** @state src/sim/villagehours.ts:9 */
-  villageHours?: any[];
+  villageHours?: (number | null)[][];
   /** @state src/sim/facilityrecords.ts:45 */
   facilityIdx?: any;
   /** @state src/sim/scenarios.ts:683 */
@@ -255,7 +255,7 @@ export interface State {
   /** @state src/sim/hands.ts:23 */
   handsToday?: HandsToday;
   /** @state src/sim/villagehours.ts:48 */
-  winterHours?: any[];
+  winterHours?: (number | null)[][] | null;
   /** @state src/sim/enforcement.ts:61 */
   cases?: any[];
   /** @state src/sim/trust.ts:34 */

@@ -30,7 +30,7 @@
  "src/sim/opportunities.ts:work": 63,
  "src/sim/opportunities.ts:round": 62,
  "src/sim/overview.ts:villageSummary": 91,
- "src/sim/cottage.ts:finishCottage": 73,
+ "src/sim/cottage.ts:finishCottage": 69,
  "src/sim/society.ts:refreshInterests": 140,
  "src/sim/settle.ts:settleRound": 93,
  "src/sim/meetings.ts:villageMeeting": 63,
