@@ -59,7 +59,6 @@
   "src/sim/soil.ts": 5,
   "src/sim/stakes.ts": 3,
   "src/sim/tar.ts": 5,
-  "src/sim/targets.ts": 5,
   "src/sim/tenancy.ts": 3,
   "src/sim/textile.ts": 2,
   "src/sim/thirst.ts": 1,
