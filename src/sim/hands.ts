@@ -1,5 +1,5 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
-import type { Household, State, Offer } from '../types.ts';
+import type { Household, HandsToday, Job, State, Offer, Answer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS } from './rules.ts';
@@ -26,6 +26,9 @@ import * as Days from './days.ts';
 //   hands; a new day's first step closes yesterday's. Written only here.
 
 const HELP = MATCH.help;
+// A pawn's entry of st.handsToday (HandsToday.by), and a help offer as check makes it: its day and the household it asks
+type Lent = HandsToday['by'][number];
+type HelpOffer = Offer & { day: number; household: number };
 
 // @tunable HANDS: help asked for (VB-470)
 // A head short of hands asks at most `asks` households a morning, for at most `most` hands, each for at least `least` hours of the
@@ -38,11 +41,11 @@ const today = (st: State) => Math.floor(st.t / DAY);
 const hoursLeft = (st: State) => Math.max(0, WORK[1] - Math.max(WORK[0], st.t - today(st) * DAY));
 // A member's working hours of the head's horizon (sim/day dayHours)
 const horizon = () => MATCH.day.horizon * (WORK[1] - WORK[0]);
-const loans = (st: State) => {
+const loans = (st: State): HandsToday | null => {
   const d = st.handsToday;
   return d && d.day === today(st) ? d : null;
 };
-function todays(st: State) {
+function todays(st: State): HandsToday {
   let d = loans(st);
   if (!d) {
     if (st.handsToday) close(st);
@@ -74,7 +77,7 @@ const hoursTo = (st: State, c: Cal, end: number) =>
 // The hours of help household hh lacks, as its head estimates (VB-476): its windowed tasks, in the order their windows close, against
 // the work the hands it has given them in this allotment do in a horizon, kept up to each window's end; the most it falls short by.
 // `tasks` is [[job, work left as the head sees it, work given in the horizon]], from the allotment (sim/day allot).
-function shortOf(st: State, tasks, c: Cal) {
+function shortOf(st: State, tasks: [Job, number, number][], c: Cal) {
   const rows = [];
   let supply = 0;
   for (const [j, left, given] of tasks) {
@@ -101,14 +104,16 @@ function spareOf(st: State, hh: Household) {
   const plan = st.plans && st.plans.households.get(hh.id), // read as sim/plans planOf, which loads later
     day = plan && plan.day,
     d = loans(st),
-    out = [];
+    out: [number, number][] = [];
   if (!day || !day.free || Math.floor(day.made / DAY) !== today(st)) return out;
   const left = hoursLeft(st);
   for (const id of hh.members) {
     const f = day.free[id],
       p = st.pawns[id];
     if (!(f > 0) || !p.alive || p.retired || age(st, p) < HELP.minAge || unplanned(st, id)) continue;
-    if (!HELP.kinds.some((k) => (ROLES[p.role].prio[k] || 0) > 0)) continue; // not one for field work
+    const prio = ROLES[p.role].prio;
+    if (!prio) throw new Error(`role ${p.role} has no priorities (sim/kinds)`);
+    if (!HELP.kinds.some((k) => (prio[k] || 0) > 0)) continue; // not one for field work
     if (Days.on(st, id) !== null || (d && d.by[id]) || st.agents[id].away !== undefined) continue;
     const h = Math.floor((Math.min(f, horizon()) / horizon()) * left);
     if (h >= HANDS.least) out.push([id, h]);
@@ -150,7 +155,7 @@ function check(st: State, o: Offer) {
 }
 VB.counter('handsLent', 'Hands lent by a head asked for help, a pawn a day (sim/hands, VB-470)');
 // A yes: the asked head lends the members it can spare, the most free first, each for the hours asked or what it can give
-function settle(st: State, o) {
+function settle(st: State, o: HelpOffer) {
   if (o.day !== today(st) || hoursLeft(st) < HANDS.least) return 'the day is over';
   const A = st.households[o.household],
     B = holderOf(st, o.to);
@@ -171,8 +176,10 @@ function settle(st: State, o) {
 }
 // A no: one asked who would not is remembered by both (VB-690); one who had no one to spare is not; told only where the player is one
 // of the two (an ask refused is everyday work, and the record is history's cost: docs/cost.md)
-function refused(st: State, o, no) {
-  if (spareOf(st, st.households[st.pawns[no.by].household]).length) {
+function refused(st: State, o: HelpOffer, no: Answer) {
+  const hid = st.pawns[no.by].household;
+  if (hid === null) throw new Error(`pawn ${no.by} refuses an ask but has no household`);
+  if (spareOf(st, st.households[hid]).length) {
     if (debt(st, o, no.by))
       Offers.breakFaith(st, o, no.by, (o.wants.hands * o.wants.hours * Days.OUTER.worth) / Days.OUTER.hours);
     remember(st, o.from, no.by, 'refusedUs');
@@ -202,16 +209,21 @@ Offers.basis('help', {
   wait: () => HANDS.wait,
   check,
   answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st: State, o) =>
-    spareOf(st, st.households[st.pawns[o.to].household]).length > 0 &&
-    (willing(st, o.to, o.from) || (debt(st, o, o.to) && Offers.keepsFaith(st, o.to))),
+  weigh: (st: State, o) => {
+    const hid = st.pawns[o.to].household;
+    if (hid === null) throw new Error(`hands are asked of pawn ${o.to}, who has no household`);
+    return (
+      spareOf(st, st.households[hid]).length > 0 &&
+      (willing(st, o.to, o.from) || (debt(st, o, o.to) && Offers.keepsFaith(st, o.to)))
+    );
+  },
   breach: (st: State, o, id: number) => debt(st, o, id),
   settle,
   refused,
   what: askWords,
 });
 // The hours lent to household id today
-const lentTo = (d, id: number) => Object.values(d.by).reduce((s, e) => s + (e[0] === id ? e[1] : 0), 0);
+const lentTo = (d: HandsToday, id: number) => Object.values(d.by).reduce((s, e) => s + (e[0] === id ? e[1] : 0), 0);
 VB.counter(
   'handsAsked',
   'Asks for hands made by a head short of hands, at the morning allotment (sim/hands askFor, VB-470)',
@@ -225,7 +237,7 @@ VB.counter(
 // head asks for itself, by the same verb, ask with the basis `hands` (VB-1756). A played head on automatic with nothing queued is
 // passed over no more than an unplayed one (VB-1743); with its automatic behaviour off (or a command queued) it asks only by the
 // `ask` its controller gives it, never here.
-function askFor(st: State, hh: Household, short, c: Cal) {
+function askFor(st: State, hh: Household, short: number, c: Cal) {
   const h = hh.holder;
   if (h === null || unplanned(st, h) || hoursLeft(st) < HANDS.least) return;
   const d = todays(st);
@@ -265,7 +277,7 @@ const wageFor = (h: number) => (h > 1e-9 ? Math.ceil((h * HANDS.wage) / HANDS.da
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
 // The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, with the
 // hours each can give (spareOf: its own day's free hours), most first.
-function hire(st: State, hh: Household, rest: number, d) {
+function hire(st: State, hh: Household, rest: number, d: HandsToday) {
   // a household below its floor does not hire; nor one that could not pay the wages it asks
   if (Stores.grainOf(hh) < floorOf(st, hh) + wageFor(rest)) return;
   const demand = new Set(st.demand || []),
@@ -349,7 +361,7 @@ function worked(st: State, id: number, dt: number) {
   if (e && !e[3]) e[2] += dt;
 }
 // The help of pawn id, entry e, ends: its tie with the adults helped grows by the hours it worked (sim/relations, VB-106)
-function ended(st: State, id: number, e) {
+function ended(st: State, id: number, e: Lent) {
   e[3] = 1;
   if (e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved) pay(st, id, st.households[e[0]], e[2]);
   if (!e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
@@ -364,27 +376,29 @@ function release(st: State, id: number) {
 // Yesterday's help closes
 function close(st: State) {
   const d = st.handsToday;
+  if (!d) throw new Error('no hands lent today to close (st.handsToday)');
   for (const [id, e] of Object.entries(d.by)) if (!e[3]) ended(st, +id, e);
   delete st.handsToday;
 }
 // Each step: a day's help closes with the day; one who has given its hours, or whose working day is over, goes home.
 function step(st: State) {
-  if (!loans(st)) {
+  const d = loans(st);
+  if (!d) {
     close(st);
     return;
   }
   const over = hoursLeft(st) <= 0;
-  for (const [id, e] of Object.entries(st.handsToday.by)) {
+  for (const [id, e] of Object.entries(d.by)) {
     if (e[3]) continue;
     // the hours worked so far: those booked, and those of the block under way not yet reckoned (sim/work settles a block lazily)
-    const a = st.agents[id],
+    const a = st.agents[+id],
       j = a.job,
       now = j && a.leg && a.leg.kind === 'work' && j.owner.id === e[0] && j.rate > 0 ? (st.tick - j.at) / TICKS : 0;
     if (!over && e[2] + now < e[1] - 1e-9) continue;
-    if (a.load > 0) continue; // a load on the road is brought in first, as at the day's end (sim/clock)
+    if ((a.load ?? 0) > 0) continue; // a load on the road is brought in first, as at the day's end (sim/clock)
     e[2] += now; // booked here: the reckoning its going home makes is not booked again (worked: once ended, no more)
     ended(st, +id, e);
-    if (st.pawns[id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
+    if (st.pawns[+id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
   }
 }
 export { HANDS, on, hired, worked, release, step, askFor, shortOf, spareOf, plannedHelp };
