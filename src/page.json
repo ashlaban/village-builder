@@ -73,6 +73,7 @@
   "page/ui2pawn.js",
   "page/ui2place.js",
   "page/ui2day.js",
+  "page/ui2pins.js",
   "page/ui2ahead.js",
   "page/ui2lpop.js",
   "page/ui2build.js",
