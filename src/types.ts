@@ -1189,6 +1189,8 @@ export interface Job {
   mill?: number;
   /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
   chosen?: boolean;
+  /** a blaze job's trail: the pawn whose trail it cuts (sim/trails) */
+  trailOf?: number;
 }
 
 // A task as the estimate and the work's reckoning read it: a job, or a virtual one a step makes for itself (sim/estimate), which has no

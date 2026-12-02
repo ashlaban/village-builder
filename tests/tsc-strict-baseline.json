@@ -100,7 +100,6 @@
   "src/sim/textile.ts": 2,
   "src/sim/thirst.ts": 1,
   "src/sim/ties.ts": 5,
-  "src/sim/trails.ts": 12,
   "src/sim/villagehours.ts": 7,
   "src/sim/walking.ts": 4,
   "src/sim/water.ts": 10,
