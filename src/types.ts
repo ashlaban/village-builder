@@ -1260,6 +1260,9 @@ export interface PlanStep {
   spends?: Record<string, number>;
   places?: SitePlace[];
   done?: number;
+  /** a green's well step: the loads its lining takes, and those carried to the green (sim/green, VB-1584) */
+  stone?: number;
+  brought?: number;
 }
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
 // A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
