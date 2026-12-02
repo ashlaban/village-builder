@@ -1,5 +1,5 @@
 // @sys sim/planview [derived]: the page's reads of a pawn's plan (Sim.planView(st, pawn), VB-1746: the routine, the sleeping hours, the tasks with why each
-import type { State } from '../types.ts';
+import type { State, PawnTask, Farmstead, Field, Meadow } from '../types.ts';
 import { cal, DAY } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -25,7 +25,7 @@ const empty = (st: State) => ({ routine: [], sleep: null, tasks: [], steps: [], 
 // ---- the page's read: Sim.planView(st, id) ----
 // A task at a tile as the view shows it: its goal kind and tile (`site`), the kind of the step open or next (`step`, null with none
 // left), whether that step's job is posted (`stands`), and its job's key (null while not posted).
-function chainView(st: State, hid: number, t) {
+function chainView(st: State, hid: number | null, t: PawnTask) {
   const s = goalSteps(st, hid, t.kind, t.site, t),
     x = s && s.steps[0];
   return {
@@ -59,7 +59,9 @@ function planView(st: State, id: number) {
     routine: pp.routine.map((k) => ({ kind: k, done: done.includes(k), open: posted(k) })),
     sleep: pp.sleep ? { from: pp.sleep.from, until: pp.sleep.until } : null,
     tasks: pp.tasks.map((t, i) => ({
-      ...(goalOf(t) ? chainView(st, hid, t) : { key: t.key, kind: t.kind, site: t.site, stands: st.jobs.has(t.key) }),
+      ...(goalOf(t)
+        ? chainView(st, hid, t)
+        : { key: t.key, kind: t.kind, site: t.site, stands: t.key !== undefined && st.jobs.has(t.key) }),
       waits: W.tasks[i] || null,
     })),
     idle: W.idle,
@@ -97,7 +99,7 @@ function fireView(st: State, id: number) {
     fuel = O ? O.fuel : reckon(st, hh, hid === null ? undefined : st.plans.households.get(hid)).fuel, // before the household's first review
     short = cold || fuel.state !== 'safe',
     mend = [],
-    tasks = planOf(st, id) ? planOf(st, id).tasks : [];
+    tasks = planOf(st, id)?.tasks ?? [];
   const cuttable = timberFree(st, hh);
   if (short) {
     const cut = cuttable > 0;
@@ -139,19 +141,19 @@ function planGaps(st: State, id: number) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return [];
   const hid = st.pawns[id].household,
     hh = hid === null ? null : st.households[hid];
-  if (!hh || hh.dissolved) return [];
-  const tasks = planOf(st, id) ? planOf(st, id).tasks : [],
+  if (!hh || hh.dissolved || hid === null) return [];
+  const tasks = planOf(st, id)?.tasks ?? [],
     c = cal(st.t),
     d0 = Math.floor(st.t / DAY),
     home = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     farms = home ? [home, ...heldFarms(st, hid)] : heldFarms(st, hid),
-    out = [];
+    out: { tile: number; goal: string; deadline: { t: number; what: string }; days: number }[] = [];
   let frost: number | null = null;
   const covered = (name: string, tile: number) =>
     tasks.some((t) =>
       goalOf(t) ? t.kind === name && t.site === tile : t.site === tile && GOALS[name].kinds.includes(t.kind),
     );
-  const gap = (name: string, tile: number, where) => {
+  const gap = (name: string, tile: number, where: { f: Farmstead; fd: Field } | { f: Farmstead; m: Meadow }) => {
     if (covered(name, tile)) return;
     if ((name === 'harvest' || name === 'farmstead') && frost === null) frost = frostExpected(st); // VB-1667: the move's loads
     const deadline = GOALS[name].deadline(st, hid, where, frost);
