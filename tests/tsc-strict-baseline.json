@@ -16,7 +16,6 @@
   "src/sim/asks.ts": 3,
   "src/sim/attention.ts": 5,
   "src/sim/attitudes.ts": 19,
-  "src/sim/away.ts": 24,
   "src/sim/births.ts": 6,
   "src/sim/byhand.ts": 9,
   "src/sim/carts.ts": 14,

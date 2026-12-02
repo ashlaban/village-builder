@@ -1876,7 +1876,7 @@ export interface VerbArgs {
     why?: any;
     window?: any;
   };
-  lodge: { barn?: any; days?: any; host?: any; until?: any; walk?: any; why?: any };
+  lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
   marry: { home?: any };
   match: { partner?: any; terms?: any };
   move: { reason?: any; text?: any; with?: any };
