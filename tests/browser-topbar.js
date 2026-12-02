@@ -17,7 +17,7 @@ const html = browserHTML(
   builtPage({ ui2: true }).replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, pause: () => setSpeed(0), farm: () => playedHouse().f };\n' +
+      'get st() { return st; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()) };\n' +
       HOOK,
   ),
 );
@@ -147,6 +147,14 @@ const BAR = () =>
     await page.waitForFunction(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ygo'));
     const said = await page.evaluate(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
+    // a task due by the frost's likeliest day (autumn day 12) that ends after its earliest (day 8) shows the risk; one done before, not
+    const frost = await page.evaluate(() => {
+      const Y = Math.floor(window.__topTest.st.t / VB.sim.YEAR) * VB.sim.YEAR,
+        at = (d) => Y + (2 * VB.sim.SEASON_DAYS + d - 1) * VB.sim.DAY + 12,
+        e = (end) => ({ deadline: { what: 'the frost', t: at(12) }, ends: at(end), hours: { mid: 4, hi: 4 } });
+      return [!!window.__topTest.frostRisk(e(9)), !!window.__topTest.frostRisk(e(7))];
+    });
+    assert.deepStrictEqual(frost, [true, false], `the frost risk: after the earliest frost, before it: ${frost}`);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
       `top bar OK (line: "${calm}"); pins ${share(near).toFixed(2)} of a hex's radius at both zooms, gone at a hex of ${far.hex.toFixed(0)} px; alerts ${chips.map((c) => c.k).join(', ')}`,

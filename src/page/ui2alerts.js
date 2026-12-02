@@ -136,3 +136,15 @@ function alertPanel(list) {
         `${actIcon('target')}<span>Show</span></button>`;
   return `<div class="u2-abody u2-ypanel down a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
 }
+// Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the
+// frost's likeliest day, the task shows the risk): {at (the game hour the frost may first come)} or null.
+function frostRisk(e, P) {
+  const d = laneDeadline(e);
+  if (!d || d.what !== 'the frost' || !e || !Number.isFinite(e.ends)) return null;
+  const y = Math.floor(d.t / Sim.YEAR) * Sim.YEAR,
+    at = y + frostEarliest() * Sim.DAY;
+  if (y === Math.floor(st.t / Sim.YEAR) * Sim.YEAR && VB['sim/weather'].frostSeen(st) !== null) return null;
+  const hi = laneHi(e, P),
+    end = hi === null ? e.ends : Math.max(e.ends, hi);
+  return end > at ? { at } : null;
+}
