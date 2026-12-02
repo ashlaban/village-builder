@@ -60,7 +60,7 @@ const none: ReadonlySet<Job> = new Set();
 type Pair = [number, number, Job, number?];
 // The head's reckoning (sim/estimate headOf); a memo of fits (sim/fit score).
 type Head = ReturnType<typeof Estimate.headOf>;
-type Memo = Map<unknown, unknown>;
+type Memo = Map<Job, number>;
 // A day's lists, fits and hours (plan.day's, or an allotment's being made).
 type Lists = Pick<HouseholdDay, 'lists' | 'fits' | 'hours'>;
 // An allotment's pass (man): the lists, and the work left of each task as the head sees it (est), each member's hours left (cap), the

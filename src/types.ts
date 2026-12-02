@@ -1058,6 +1058,10 @@ export interface Job {
   field?: any;
   cover?: number;
   plot?: any;
+  /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
+  party?: number[];
+  /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
+  claim?: { by: number; since: number };
   cottage?: boolean;
   poor?: boolean;
   /** a booth's job: the pawn whose staked booth it raises, and the booth's id (sim/building) */
