@@ -2,7 +2,9 @@
 // ======== alerts in the top bar (Kim, 2 Dec: the playtest's barley taken by the frost with no word before) ========
 // One general system, its first rules the grain's: each rule reads the played farm and gives an alert or null:
 // {k (its key, the slot ui.yinfo opens it by), level (0 info, 1 warning, 2 problem), icon, n (a number or a mark beside it), line (its
-// words, behind a tap), go ({tile, chain?}: where the act is; with a chain, the tile's card opens with that chain first)}.
+// words, behind a tap), go ({tile, chain?}: where the act is; with a chain, the tile's card opens with that chain first), fix ({tile, hud,
+// chain?}, a list of them, or absent: the act on that tile's ring that mends it, by its data-hud and chain; Kim, 2 Dec: the same level is
+// marked on the act, on its group and on the tile, so that the player is led to the button that fixes it, for the fire and the crops)}.
 // Info: fields ripe for harvest. Warning: the frost a few days off, with a crop still out. Problem: a crop lost.
 // A rule is plain page code over what the player may know: the frost's earliest day (sim/weather WEATHER, never this year's drawn day,
 // which nobody knows before it falls) and the frost once seen (frostSeen).
@@ -36,6 +38,43 @@ const ALERT_RULES = [
       n: String(ripe.length),
       line: `${plural(ripe.length, 'field')} ripe for harvest`,
       go: { tile: open.tile, chain: alertPlanned('harvest', open.tile) ? null : 'harvest' },
+      fix: ripe
+        .filter((fd) => !alertPlanned('harvest', fd.tile))
+        .map((fd) => ({ tile: fd.tile, hud: 'chain', chain: 'harvest' })),
+    };
+  },
+  // the fire (sim fireView, the stores' verdict): problem when the house went cold or no firewood is left, warning when the fuel falls
+  // short of the year (Kim: when the system warns for firewood); the fix the first act that mends it (page/ui2wood fireView's mend):
+  // Cut firewood at the house, or Fell at the nearest wood
+  (hh, f) => {
+    const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
+    if (!F || campOf(f)) return null;
+    const level = F.cold || F.wood < 1 ? 2 : F.short ? 1 : -1;
+    if (level < 0) return null;
+    const k = F.mend[0] || (F.cuttable > 0 ? 'firewood' : 'fell'),
+      planned = !!F.planned[k],
+      near = k === 'fell' ? woodNear(f) : null,
+      fix = planned
+        ? undefined
+        : k === 'firewood'
+          ? { tile: f.house, hud: 'cutwood' }
+          : near && near.tile >= 0
+            ? { tile: near.tile, hud: 'fell' }
+            : undefined;
+    return {
+      k: 'fire',
+      level,
+      icon: goodIcon('wood'),
+      n: '!',
+      line:
+        `${F.cold ? 'The house went cold' : fireTitle(F)}: ` +
+        (planned
+          ? `${k === 'fell' ? 'felling' : 'cutting firewood'} is in the plan`
+          : k === 'firewood'
+            ? 'cut firewood at the house'
+            : 'fell timber in the wood'),
+      go: fix ? { tile: fix.tile, chain: null } : { tile: f.house, chain: null },
+      fix,
     };
   },
   // warning: the frost may come within a few days, and a crop is still out
@@ -46,7 +85,12 @@ const ALERT_RULES = [
     if (!out.length) return null;
     const n = frostEarliest() - c.doy;
     if (n > ALERT_FROST_DAYS) return null;
+    // ripe or in stooks with its harvest not yet in the plan: what the player can still save (a growing crop cannot be brought in)
+    const open = out.filter(
+      (fd) => (fd.stage === 'ripe' || fd.stage === 'stooks') && !alertPlanned('harvest', fd.tile),
+    );
     return {
+      fix: open.map((fd) => ({ tile: fd.tile, hud: 'chain', chain: 'harvest' })),
       k: 'frost',
       level: 1,
       icon: goodIcon('cold'),
@@ -54,7 +98,27 @@ const ALERT_RULES = [
       line:
         (n > 0 ? `Frost may come in ${fmtDays(n)}` : 'Frost may come any day') +
         `: ${plural(out.length, 'field')} still out`,
-      go: { tile: out[0].tile, chain: null },
+      go: open.length ? { tile: open[0].tile, chain: 'harvest' } : { tile: out[0].tile, chain: null },
+    };
+  },
+  // warning: a window of the crops that presses with nothing in the plan for it (Sim.planGaps, as the land's gap pins): sow or make hay
+  // before it shuts (the harvest's are the ripe and frost alerts'); the fix that tile's act of the goal (Kim, 2 Dec: the warnings guide
+  // the player for the crops as well)
+  (hh, f) => {
+    const gaps = planGapsShown().filter((g) => ['plant', 'hay'].includes(g.goal));
+    if (!gaps.length) return null;
+    const g = gaps.reduce((a, b) => (b.days < a.days ? b : a)),
+      what = { plant: 'sow', hay: 'make hay' }[g.goal];
+    return {
+      k: 'gap',
+      level: 1,
+      icon: TILE_CHAINS[g.goal].icon(),
+      n: fmtDays(g.days, 'icon'),
+      line:
+        `${cap(what)} before ${g.deadline.what}: ${fmtDays(g.days)} left, and nothing in the plan` +
+        (gaps.length > 1 ? ` (${plural(gaps.length, 'place')})` : ''),
+      go: { tile: g.tile, chain: g.goal },
+      fix: gaps.map((x) => ({ tile: x.tile, hud: 'chain', chain: x.goal })),
     };
   },
   // warning: loads or a cart of the household lying out while the frost takes a share of them each day, or may come within a few days
@@ -147,4 +211,41 @@ function frostRisk(e, P) {
   const hi = laneHi(e, P),
     end = hi === null ? e.ends : Math.max(e.ends, hi);
   return end > at ? { at } : null;
+}
+// ---- the fix marked where the player acts (Kim, 2 Dec) ----
+// The worst level of the alerts whose fix is act `a` on tile i's ring, or -1 (alerts: alertsNow's).
+function fixLevel(alerts, a, i) {
+  let L = -1;
+  for (const x of alerts)
+    if (
+      fixesOf(x).some((v) => v.tile === i && a.data && a.data.hud === v.hud && (!v.chain || a.data.chain === v.chain))
+    )
+      L = Math.max(L, x.level);
+  return L;
+}
+// An alert's fixes as a list.
+const fixesOf = (x) => (!x.fix ? [] : Array.isArray(x.fix) ? x.fix : [x.fix]);
+// The alerts of the played farm, for the ring and the pins.
+const alertsPlayed = () => {
+  const { hh, f } = playedHouse();
+  return alertsNow(hh, f);
+};
+// The mark of a fix's level: a small round '!' in the level's colour, on an act, a group or a tile's pin.
+const fixBadge = (L) => (L < 0 ? '' : `<b class="u2-afix a${L}" aria-hidden="true">!</b>`);
+// Pins on the land at each alert's fix (its tile's ring unfolds the act there), but on the tile open now.
+function fixPins(alerts) {
+  const seen = new Map();
+  for (const x of alerts)
+    for (const v of fixesOf(x)) if (v.tile !== ui.at) seen.set(v.tile, Math.max(seen.get(v.tile) ?? -1, x.level));
+  return [...seen].map(([tile, L]) => ({
+    id: `fix-${tile}`,
+    tile,
+    cls: `u2-round u2-fixpin a${L}`,
+    off: [-24, -4],
+    html: roundIcon('<i class="u2-fixbang">!</i>'),
+    why: alerts
+      .filter((x) => fixesOf(x).some((v) => v.tile === tile))
+      .map((x) => `${x.line}.`)
+      .join(' '),
+  }));
 }

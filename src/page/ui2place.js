@@ -27,13 +27,15 @@ const actKey = (a) =>
   `${a.data.hud || a.data.tab}:${a.data.chain ?? a.data.target ?? a.data.what ?? a.data.tile ?? ''}`;
 const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
 // An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
-function ringItem(a, at, cls = '') {
+// `fix`: the level of an alert this act (or this group) mends, marked on it (page/ui2alerts fixBadge), or -1.
+function ringItem(a, at, cls = '', fix = -1) {
   const key = a.recipe ? actKey(a) : '',
     open = !!key && ui.ract === key;
   return (
     `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
-    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}</i><span>${esc(a.label)}</span></button>` +
+    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}${fixBadge(fix)}</i>` +
+    `<span>${esc(a.label)}</span></button>` +
     (open ? ringUnfold(a, at) : '')
   );
 }
@@ -283,9 +285,12 @@ function ringHTML(acts, tile) {
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(a);
   }
+  // Home the first group (Kim, 2 Dec), the others as first seen
   let items = [
     ...rest.filter((x) => x.keep),
-    ...[...groups].map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
+    ...[...groups]
+      .sort(([a], [b]) => +(b === 'home') - +(a === 'home'))
+      .map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
   ];
   const max = walk.length ? 2 : 3;
   if (items.length > max) {
@@ -297,10 +302,12 @@ function ringHTML(acts, tile) {
   if (main) slots.push([0, main]);
   items.forEach((x, k) => slots.push([arc[k], x]));
   if (walk[0]) slots.push([180, walk[0]]);
+  const alerts = alertsPlayed(),
+    fixOf = (a) => fixLevel(alerts, a, tile);
   let h = '';
   for (const [deg, a] of slots) {
     if (!a.acts) {
-      h += ringItem(a, ringAt(deg, 1));
+      h += ringItem(a, ringAt(deg, 1), '', fixOf(a));
       continue;
     }
     const open = ui.ring === a.group,
@@ -312,6 +319,7 @@ function ringHTML(acts, tile) {
       }),
       ringAt(deg, 1),
       ` grp${open ? ' on' : ''}`,
+      Math.max(...a.acts.map(fixOf)), // the group marked as the worst act in it
     );
     if (!open) continue;
     // the group's acts on the outline of a hexagon twice as large: its corners (2) and the middles of its sides (2 cos 30°), the
@@ -324,7 +332,7 @@ function ringHTML(acts, tile) {
           .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? r : r * Math.cos(Math.PI / 6)))
           .filter(([, y]) => y > -0.3),
       );
-    a.acts.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub')));
+    a.acts.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub', fixOf(g))));
   }
   return h;
 }

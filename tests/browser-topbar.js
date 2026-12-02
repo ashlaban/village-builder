@@ -17,7 +17,7 @@ const html = browserHTML(
   builtPage({ ui2: true }).replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()) };\n' +
+      'get st() { return st; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -147,6 +147,50 @@ const BAR = () =>
     await page.waitForFunction(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ygo'));
     const said = await page.evaluate(() => document.querySelector('#u2Alert .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
+    // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
+    // with it; the house's ring marks Cut firewood with the fire's problem once the woodpile is gone
+    const tile0 = await page.evaluate(() => window.__topTest.farm().fields[0].tile);
+    await page.evaluate(() => window.__topTest.open(-1)); // no tile open: the pin shows (on the open tile, its ring does)
+    await page.waitForFunction((t) => document.querySelector('.u2-fixpin.a1'), tile0);
+    await page.evaluate((t) => window.__topTest.open(t), tile0);
+    await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring .u2-afix'));
+    const fixed = await page.evaluate(() =>
+      [...document.querySelectorAll('#u2Pins .u2-ring .u2-afix')].map((b) => [
+        b.closest('button').dataset.chain || b.closest('button').dataset.hud,
+        b.className,
+      ]),
+    );
+    assert(
+      fixed.some(([what, cls]) => /harvest|ringgrp/.test(what) && cls.includes('a1')),
+      `the harvest act (or its group) marked as the frost's warning: ${JSON.stringify(fixed)}`,
+    );
+    const fire = await page.evaluate(() => {
+      const T = window.__topTest,
+        f = T.farm(),
+        hh = T.st.households[T.st.pawns[T.st.player.pawn].household];
+      f.camp = false;
+      hh.timber = (hh.timber || 0) + 30;
+      hh.wood = 0.5;
+      T.open(f.house);
+      return f.house;
+    });
+    await page.waitForFunction(() => document.querySelector('#u2Alert .u2-yalert.a2[data-k="alert-fire"]'));
+    await page.waitForFunction(() => document.querySelector('#u2Pins .u2-ring .u2-afix.a2'));
+    // in the Home group with other acts: the group marked, and opened, the act in it
+    const fireFix = await page.evaluate(async () => {
+      const marked = () =>
+        [...document.querySelectorAll('#u2Pins .u2-ring .u2-afix.a2')].map((b) => b.closest('button'));
+      const grp = marked().find((b) => b.dataset.hud === 'ringgrp');
+      if (grp) {
+        grp.click();
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      return marked().map((b) => b.dataset.hud);
+    });
+    assert(
+      fireFix.includes('cutwood'),
+      `Cut firewood marked with the fire's problem at the house (${fire}): ${fireFix}`,
+    );
     // a task due by the frost's likeliest day (autumn day 12) that ends after its earliest (day 8) shows the risk; one done before, not
     const frost = await page.evaluate(() => {
       const Y = Math.floor(window.__topTest.st.t / VB.sim.YEAR) * VB.sim.YEAR,

@@ -129,6 +129,7 @@ function fireAct(F, f, facts) {
     facts.push({ k: 'mend', chip: false, icon: goodIcon('wood'), why });
     return act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
       say: why,
+      group: 'home',
       go: true,
       plan: true,
       recipe: cutRecipe(F),
@@ -173,9 +174,8 @@ function houseWood(F) {
     fact,
     act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
       say: 'Cut firewood',
-      group: 'wood',
+      group: 'home', // under Home (Kim, 2 Dec)
       plan: true,
-      keep: true, // always on the ring, never in its group (Kim, 2 Dec)
       recipe: cutRecipe(F),
     }),
   };

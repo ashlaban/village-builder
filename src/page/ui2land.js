@@ -458,6 +458,7 @@ function landMarks(id, hh, f) {
       JSON.stringify(ui.panel || 0),
       ui.ainfo,
       overlayOn ? overlayOn.id : '',
+      JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
     ].join('|');
   if (!needsDraw('marks', key)) return;
   const marks = [];
@@ -538,7 +539,7 @@ function landMarks(id, hh, f) {
       planned.set(g.tile, {
         id: `gap${g.tile}`,
         tile: g.tile,
-        cls: 'u2-round v2 gap',
+        cls: 'u2-round v1 gap', // a warning's gold, as its alert in the top bar (page/ui2alerts)
         html: roundIcon(TILE_CHAINS[g.goal].icon(), fmtDays(g.days, 'icon')),
         why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
       });
@@ -555,6 +556,7 @@ function landMarks(id, hh, f) {
       html: roundIcon(actIcon('build')),
       why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
     });
+  marks.push(...fixPins(alertsNow(hh, f))); // where an alert's fix is: its level's "!" (Kim, 2 Dec)
   const mv = movingFact(hh, f);
   if (mv && mv.tile !== ui.at)
     marks.push({
