@@ -493,7 +493,7 @@ export interface Pawn {
   /** @state src/sim/wishes.ts:26 */
   wish?: Wish | null;
   /** @state src/sim/records.ts:613 */
-  minder?: number;
+  minder?: number | null;
   /** @state src/sim/deaths.ts:66 */
   ill?: any;
   /** @state src/sim/workdays.ts:50 */

@@ -90,7 +90,7 @@
   "src/sim/projects.ts": 6,
   "src/sim/quern.ts": 5,
   "src/sim/reasons.ts": 7,
-  "src/sim/records.ts": 13,
+  "src/sim/records.ts": 5,
   "src/sim/registry.ts": 25,
   "src/sim/rng.ts": 4,
   "src/sim/roles.ts": 1,
