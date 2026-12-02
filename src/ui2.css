@@ -3900,3 +3900,27 @@ p.u2-pinfo {
 .u2 .far > .u2-mark.u2-ylab {
   display: none;
 }
+/* the plan strip's role, cycled through those the played pawn holds (page/ui2ahead, Kim 2 Dec): at the header's right end */
+.u2 .u2-lrole {
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ink2);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink2);
+  pointer-events: auto;
+}
+.u2 .u2-lrole svg {
+  width: 13px;
+  height: 13px;
+}
+/* the plan strip's button beside the mode selector: pressed while the strip shows */
+.u2 #u2PlanBtn[aria-pressed='false'] {
+  opacity: 0.6;
+}
