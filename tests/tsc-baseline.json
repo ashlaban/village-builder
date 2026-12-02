@@ -10,7 +10,6 @@
   "src/sim/methods.ts": 1,
   "src/sim/paths.ts": 5,
   "src/sim/reasons.ts": 3,
-  "src/sim/saves.ts": 1,
   "src/sim/skip.ts": 1,
   "src/sim/wells.ts": 1
 }
