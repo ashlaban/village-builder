@@ -1,5 +1,5 @@
 // @sys sim/player [agency]: the player (VB-169), a source of commands with one pawn at a time: the frame (which pawn, and its line's record for
-import type { State } from '../types.ts';
+import type { Command, CommandOf, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HEALTH } from './rules.ts';
 import { on } from './events.ts';
@@ -12,6 +12,7 @@ import { daysOfFood } from './foodneed.ts';
 import { KINDS } from './kinds.ts';
 import type { JobKind } from './kinds.ts';
 import { QUEUE_MAX, controlOf, attach, detach, queueStep, command } from './controller.ts';
+import type { successorOf } from './heirranking.ts';
 // the page), its pawn's death and whom it goes on as; and the facade's controller calls, keyed by pawn (VB-1746): any pawn's controller
 // (sim/controller) reached through the verbs, its wish, its choices as head, and its plan fed to its queue (the feeder, for every pawn
 // whose controller holds a plan)
@@ -66,7 +67,7 @@ function uninhabit(st: State) {
 // sim/controller): the player keeps it until it goes on as another (VB-213), and what the death erases is noted: the farm it held,
 // its spouse, those it thought friends.
 // `next(st, id, village)` names its successor (successorOf, sim/heirranking, which loads later): with none, the line ends at once.
-function playerDied(st: State, id: number, next) {
+function playerDied(st: State, id: number, next: typeof successorOf) {
   const pl = st.player;
   if (!pl || pl.pawn !== id) return;
   const held = holdingOf(st, id),
@@ -105,12 +106,13 @@ function goOnAs(st: State, id: number | null, text: string) {
 // Each takes the pawn it is about, played or not, and issues its verb for it with source 'player' (a controller's input: the page's for
 // the played pawn, an external agent's for any), through Sim.command's door, which records it for a replay (VB-1757). The page passes the
 // played pawn. True, or why not: id is no pawn, or the verb's reason.
-const pawnWhy = (st, id: number) => (Number.isInteger(id) && st.pawns[id] ? null : `there is no pawn ${id}`);
+const pawnWhy = (st: State, id: number) => (Number.isInteger(id) && st.pawns[id] ? null : `there is no pawn ${id}`);
 // Sim.queue(st, id, cmd), Sim.unqueue(st, id, i) and Sim.setAuto(st, id, on): pawn id's controller's verbs (sim/controller). A command
 // queued is {verb, target, args}; one naming another actor is refused.
-function queue(st: State, id: number, cmd) {
-  const c = cmd || {};
-  if (VERBS[c.verb] && c.actor !== undefined && c.actor !== id) return `pawn ${c.actor} is not pawn ${id}`;
+function queue(st: State, id: number, cmd: Partial<Command> | null) {
+  const c: Partial<Command> = cmd || {};
+  if (c.verb !== undefined && VERBS[c.verb] && c.actor !== undefined && c.actor !== id)
+    return `pawn ${c.actor} is not pawn ${id}`;
   const what = { verb: c.verb, target: c.target, args: c.args };
   return (
     pawnWhy(st, id) || command(st, { actor: id, verb: 'queue', target: null, args: { cmd: what }, source: 'player' })
@@ -119,7 +121,7 @@ function queue(st: State, id: number, cmd) {
 function unqueue(st: State, id: number, i: number) {
   return pawnWhy(st, id) || command(st, { actor: id, verb: 'unqueue', target: null, args: { i }, source: 'player' });
 }
-function setAuto(st: State, id: number, on) {
+function setAuto(st: State, id: number, on: boolean) {
   return (
     pawnWhy(st, id) || command(st, { actor: id, verb: 'auto', target: null, args: { on: !!on }, source: 'player' })
   );
@@ -130,7 +132,7 @@ function setAuto(st: State, id: number, on) {
 // The round reads a wish as anyone's and decides by its rules, so a wish is not checked against them here; it stays until changed.
 // wish: target the kind, args {value}; match: target the member, args {partner, terms}.
 const WISH_KINDS = ['out', 'claim', 'serve', 'match', 'settle', 'rank'];
-function wishWhy(st, c) {
+function wishWhy(st: State, c: CommandOf<'wish'>) {
   const p = st.pawns[c.actor],
     kind = c.target,
     value = c.args ? c.args.value : undefined;
@@ -148,7 +150,7 @@ function wishWhy(st, c) {
       ? `there is no ${kind === 'claim' ? 'farm' : 'pawn'} ${value}`
       : `${kind} cannot be wished ${JSON.stringify(value)}`;
   }
-  if (kind === 'match' && id && (target.sex === p.sex || !target.alive))
+  if (kind === 'match' && id && (st.pawns[value].sex === p.sex || !st.pawns[value].alive))
     return `${value} is not one the pawn may marry`;
   return null;
 }
@@ -171,7 +173,7 @@ register('wish', {
 // The head's match for a member (VB-276; design.md, Marriage as a negotiation, The player's doors): the spokesman proposes
 // args.partner for the member c.target with the terms its side gives (null for the defaults; `{dowry}` for a daughter, `{gift}` for a
 // son); partner null withdraws it. The round reads it as a wish, by its rules (sim/round).
-function matchWhy(st, c) {
+function matchWhy(st: State, c: CommandOf<'match'>) {
   const p = st.pawns[c.actor],
     member = c.target,
     partner = c.args ? c.args.partner : undefined,
@@ -200,7 +202,13 @@ register('match', {
   },
 });
 // Sim.wish(st, id, kind, value, opts): pawn id's wish (VB-212; a match for a member, opts {for, terms}, is the head's). True, or why not.
-function wish(st: State, id: number, kind: string, value, opts = null) {
+function wish(
+  st: State,
+  id: number,
+  kind: string,
+  value: unknown,
+  opts: { for?: number; terms?: unknown } | null = null,
+) {
   const why = pawnWhy(st, id);
   if (why) return why;
   if (kind === 'match' && opts && opts.for !== undefined && opts.for !== id)
@@ -215,7 +223,7 @@ function wish(st: State, id: number, kind: string, value, opts = null) {
 }
 // A wish for a match ends when the one who wished or the wished partner marries (a and b have married) or dies (a is b); so does the
 // head's match for a member.
-const clearMatchWish = (st: State, a, b) => {
+const clearMatchWish = (st: State, a: number, b: number) => {
   endPartner(st, a, b);
   for (const s of new Set([spokesmanOf(st, a), spokesmanOf(st, b)])) {
     const pr = s !== null && st.pawns[s] ? st.pawns[s].proposal : undefined;
@@ -253,7 +261,7 @@ on('health', (st, d) => {
 const round1 = (x: number) => Math.round(x * 10) / 10;
 // What the played pawn's last act yielded, in words for its sheet (null with none): "Fishing: 6.2 rations of fish brought home", or the
 // task's name done, with the farm where it was done.
-function yieldWords(st) {
+function yieldWords(st: State) {
   const pl = st.player,
     L = pl && pl.last;
   if (!L) return null;
@@ -266,7 +274,9 @@ function yieldWords(st) {
 // What moved the played pawn's levels over its last days, in words for its sheet: health, hunger and the household's food, each with
 // its change and, for health, the causes that moved it most (hunger, cold, no water, marsh water, illness; a full meal on a warm day restores). [] with
 // fewer than two days kept, or nothing moved.
-const CAUSE_WORDS = {
+const CAUSES = ['hunger', 'cold', 'dry', 'damp', 'ill', 'tired', 'rest'] as const;
+type Cause = (typeof CAUSES)[number];
+const CAUSE_WORDS: Record<Cause, string> = {
   hunger: 'hunger',
   cold: 'a cold house',
   dry: 'no water fetched',
@@ -275,7 +285,7 @@ const CAUSE_WORDS = {
   tired: 'lack of sleep',
   rest: 'rest and full meals',
 };
-function movedWords(st) {
+function movedWords(st: State) {
   const pl = st.player,
     D = (pl && pl.days) || [];
   if (!D.length) return [];
@@ -286,10 +296,9 @@ function movedWords(st) {
     days = n === 1 ? 'today' : `over ${n} days`;
   const dh = last.health - first.before;
   if (Math.abs(dh) >= 0.5) {
-    const sum = { hunger: 0, cold: 0, dry: 0, damp: 0, ill: 0, tired: 0, rest: 0 };
-    for (const d of D) for (const k in sum) sum[k] += d.why[k] || 0; // tired absent in a day kept before VB-1643
-    const causes = Object.keys(sum)
-      .filter((k) => sum[k] >= 0.5 && (dh < 0 ? k !== 'rest' : k === 'rest'))
+    const sum: Record<Cause, number> = { hunger: 0, cold: 0, dry: 0, damp: 0, ill: 0, tired: 0, rest: 0 };
+    for (const d of D) for (const k of CAUSES) sum[k] += d.why[k] || 0; // tired absent in a day kept before VB-1643
+    const causes = CAUSES.filter((k) => sum[k] >= 0.5 && (dh < 0 ? k !== 'rest' : k === 'rest'))
       .sort((x, y) => sum[y] - sum[x])
       .map((k) => `${CAUSE_WORDS[k]} (${dh < 0 ? '-' : '+'}${Math.round(sum[k])})`);
     out.push(
@@ -313,7 +322,7 @@ function movedWords(st) {
 // Who of the played pawn's household ails, as its kin see it (principle "The future is someone's estimate": what they see, not what will come): "Gunnar
 // is ailing", and
 // "is gravely ill" once health has fallen under HEALTH's risk line. The played pawn itself is "You are ailing".
-function ailingWords(st) {
+function ailingWords(st: State) {
   const pl = st.player;
   if (!pl) return [];
   const p = st.pawns[pl.pawn],
@@ -335,7 +344,7 @@ function ailingWords(st) {
 // The notes of the played pawn's sheet (VB-1118), made when asked: what its last act yielded, what moved its levels, who ails.
 const sheetNotes = (st: State) => ({ yielded: yieldWords(st), moved: movedWords(st), ailing: ailingWords(st) });
 // Pawn `pawn` answers the open offer offerId (VB-293; keyed by the pawn that acts, VB-1846): true, or why not.
-function answer(st: State, pawn, offerId, yes) {
+function answer(st: State, pawn: number, offerId: number, yes: boolean) {
   return command(st, { actor: pawn, verb: 'answer', target: offerId, args: { yes }, source: 'player' });
 }
 // Sim.head(st, id, verb, args): pawn id chooses as head of its household (VB-253, for the page's plan panel, VB-256): verb one of
@@ -353,7 +362,7 @@ const HEAD_VERBS = [
   'assign',
   'call',
 ];
-function head(st: State, id: number, verb: string, args) {
+function head(st: State, id: number, verb: string, args: Command['args']) {
   const why = pawnWhy(st, id);
   if (why) return why;
   if (!HEAD_VERBS.includes(verb)) return `${verb} is not a choice of the plan`;
