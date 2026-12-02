@@ -4,7 +4,9 @@
 // planned) and the pawn's plan steps (sim/steps pawnPlan: state 'at-risk', risk.short). All read-only views. The next LANE.full game days
 // at full width, the rest of the game season compressed; a task's bar from its start to its end at the middle of its range, striped on to
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
-const LANE = { full: 6, rest: 0.45 }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
+// Kim (2 Dec): the strip shows a game week (4 game days) ahead, nothing compressed past it; a lane a person, by the role acted in (page/
+// ui2bmode bRole): a pawn its own lane; the household's head a lane for each member; the alderman a lane for each household of the village
+const LANE = { full: 4, rest: 0.45, week: true }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
@@ -52,7 +54,7 @@ function laneScale() {
   const D = Sim.DAY,
     day0 = Math.floor(st.t / D),
     left = Sim.SEASON_DAYS - Sim.cal(st.t).sday, // today and the days after it in this game season
-    n = Math.max(LANE.full, left),
+    n = LANE.week ? LANE.full : Math.max(LANE.full, left),
     rest = n - LANE.full,
     k = rest ? Math.min(1, (LANE.rest * LANE.full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
     total = LANE.full + rest * k,
@@ -69,7 +71,56 @@ function laneScale() {
   return { n, day0, w, at, x, end: (day0 + n) * D };
 }
 const lanePct = (v) => `${v.toFixed(2)}%`;
-// The lane's HTML: the days' heads, a row a task, a row a window with nothing planned.
+// A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
+const laneOf = (id, bars, name = '') =>
+  `<div class="u2-lrow u2-lane"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
+// The other lanes the role shows: the household's head, its other members; the alderman, the head of each other household of the
+// village. [{id, name, hid}]
+function laneOthers() {
+  const role = typeof bRole === 'function' ? bRole() : 'pawn',
+    { id, hh, f } = playedHouse(),
+    alive = (m) => st.pawns[m] && st.pawns[m].died === null;
+  if (role === 'household' && hh)
+    return hh.members.filter((m) => m !== id && alive(m)).map((m) => ({ id: m, name: '', hid: hh.id }));
+  if (role === 'village' && f) {
+    const v = st.villages[f.village];
+    return v.farmsteads
+      .map((fid) => st.farmsteads[fid])
+      .filter((g) => g.household !== null && g.household !== hh.id)
+      .map((g) => ({ id: st.households[g.household].holder, name: g.name, hid: g.household }))
+      .filter((L) => L.id !== null && alive(L.id));
+  }
+  return [];
+}
+// Another person's bars: what its household's day gives it, laid end to end from now (Sim.strip's today, VB-477's timetable, as the
+// played pawn reckons it), its working hours carried past the nights; else its own agenda (a pawn that plans for itself).
+function laneBars(L, S) {
+  const T = Sim.strip(st, { kind: 'household', id: L.hid }, 'today', played()),
+    row = T && T.rows.find((r) => r.id === L.id),
+    sleep = (planNow() || {}).sleep || null,
+    at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
+    bar = (kind, t0, t1) => {
+      const a = S.x(Math.max(st.t, t0)),
+        b = Math.max(a + 0.5, S.x(t1));
+      return (
+        `<span class="u2-lbar other" style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" ` +
+        `title="${esc(kindName(kind))}">${actIcon(KIND_ICON[kind] || 'hoe')}</span>`
+      );
+    };
+  if (row && row.list && row.list.entries.length)
+    return row.list.entries
+      .filter((e) => !e.side && e.end.mid > e.start.mid)
+      .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
+      .join('');
+  const A = Sim.agenda(st, L.id, played());
+  return A
+    ? [...(A.queue || []), ...(A.plan || [])]
+        .filter((e) => e.kind && Number.isFinite(e.starts) && Number.isFinite(e.ends) && e.ends > st.t)
+        .map((e) => bar(e.kind, e.starts, e.ends))
+        .join('')
+    : '';
+}
+// The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
   const S = laneScale(),
     steps = laneSteps(),
@@ -101,7 +152,8 @@ function laneHTML(A, P) {
       ` aria-label="${esc(`${name}: deadline, ${d.what}, ${laneDate(d.t)}`)}" title="${esc(`${d.what}, ${laneDate(d.t)}`)}">${laneDeadIcon(d)}</button>`
     );
   };
-  let rows = '';
+  let rows = '',
+    mine = ''; // the played pawn's lane: its tasks one after another in one row, as the pawn follows them
   P.tasks.forEach((t, i) => {
     const e = taskEntry(A, t),
       s = steps[i],
@@ -138,8 +190,10 @@ function laneHTML(A, P) {
         `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>` +
         (risk ? riskMark('24px') : '');
     if (d) r = dead(d, pc, v === 'late', name) + r;
-    rows += `<div class="u2-lrow">${r}</div>`;
+    mine += r;
   });
+  rows += laneOf(played(), mine);
+  for (const L of laneOthers()) rows += laneOf(L.id, laneBars(L, S), L.name);
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
       name = TILE_CHAINS[g.goal].name,
