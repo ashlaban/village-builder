@@ -1,0 +1,70 @@
+// @sys page/ui2pins: the plan strip's plan set: each bar's start pinned, its end only extended, its share done, its overlaps (Kim, 2 Dec)
+// The plan set (Kim, 2 Dec: "once the plan is set it should seldom be updated. Tasks
+// should not move around. The start should be fixed. The end could be extended if it takes longer").
+// The agenda is reckoned from now at every draw, so its starts slid along with the clock and its ends with each new estimate. The strip
+// pins each bar the first time it lays it: {t0 (its start, fixed), t1 (its end: extended when the estimate runs later, never drawn in),
+// total (the hours of work it had when pinned, done included), frac (the share done), key (its job's), gone (finished: the game hour it
+// left the plan)}. The pins are laid again only when the plan is set again (Kim, 2 Dec): the household's head plans (a new planning day of
+// its plan, plan.last), or the tasks are put in another order; a task added gets its own pin, one dropped loses its own. A task finished
+// before its pinned end shrinks to its finish and stays on the lane, all done, to the day's end (Kim: "shrink"). Page state only
+// (ui.lanePins), laid again from the estimate after a reload (Kim, 2 Dec).
+const lanePinId = (t) => `${t.kind}:${t.site}:${t.key ?? ''}`;
+function lanePinsFor(P) {
+  const { hh } = playedHouse(),
+    plan = hh ? st.plans.households.get(hh.id) : null,
+    epoch = `${st.player.pawn}|${plan ? plan.last : ''}`,
+    ids = P.tasks.map(lanePinId),
+    old = ui.lanePins;
+  if (!old || old.epoch !== epoch) return (ui.lanePins = { epoch, ids, map: new Map(), prev: old ? old.map : null });
+  const now = new Set(ids),
+    was = new Set(old.ids),
+    kept = ids.filter((x) => was.has(x)),
+    before = old.ids.filter((x) => now.has(x));
+  // put in another order: laid again, each bar's share done carried over
+  if (kept.join('|') !== before.join('|')) return (ui.lanePins = { epoch, ids, map: new Map(), prev: old.map });
+  for (const x of old.ids)
+    if (!now.has(x)) {
+      const p = old.map.get(x);
+      // finished: its job is gone (a task dropped by hand or taken back leaves its job posted); a pin of the plan's tasks alone
+      if (p && p.key && !st.jobs.has(p.key) && p.gone === null)
+        ((p.gone = st.t), (p.t1 = Math.min(p.t1, st.t)), (p.frac = 1));
+      else if (p && p.gone === null) old.map.delete(x);
+    }
+  for (const [x, p] of old.map)
+    if (p.gone !== null && Math.floor(p.gone / Sim.DAY) < Math.floor(st.t / Sim.DAY)) old.map.delete(x);
+  old.ids = ids;
+  return old;
+}
+// The pin of bar `id`, laid now from the estimate (start t0, end t1, `left` hours of work left) if it has none, its end extended if the
+// estimate runs past it, its share done read from the work left against its whole.
+function lanePin(pins, id, t0, t1, left, key = null) {
+  let p = pins.map.get(id);
+  if (!p) {
+    const was = pins.prev && pins.prev.get(id),
+      frac = was && was.gone === null ? was.frac : 0;
+    p = { t0, t1, total: Number.isFinite(left) ? left / Math.max(0.05, 1 - frac) : NaN, frac, key, gone: null };
+    pins.map.set(id, p);
+  }
+  if (pins.drawn) pins.drawn.add(id);
+  if (t1 > p.t1) p.t1 = t1;
+  if (Number.isFinite(left) && p.total > 0) p.frac = Math.min(1, Math.max(p.frac, 1 - left / p.total));
+  return p;
+}
+// Where the bars of one lane overlap, a later task pinned to start before an earlier one ends (Kim, 2 Dec: "show the overlap coloured
+// red; don't move the second task, extend the first"): a red band over the hours both hold. [{a, b}] in game hours.
+function laneOverlaps(iv) {
+  const out = [],
+    xs = [...iv].sort((p, q) => p.a - q.a);
+  let end = -Infinity;
+  for (const q of xs) {
+    if (q.a < end) out.push({ a: q.a, b: Math.min(end, q.b) });
+    end = Math.max(end, q.b);
+  }
+  return out;
+}
+const laneOverHTML = (S, iv) =>
+  laneOverlaps(iv)
+    .map((o) => ({ a: S.x(o.a), b: S.x(o.b) }))
+    .filter((o) => o.b - o.a > 0.05)
+    .map((o) => `<i class="u2-lover" style="left:${lanePct(o.a)};width:${lanePct(o.b - o.a)}"></i>`)
+    .join('');
