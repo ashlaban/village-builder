@@ -169,6 +169,11 @@ assert.ok(!nbOf(other).includes(fieldTile), 'and touches no field');
   assert.match(String(lay(other, tile)), /not the alderman/);
   assert.match(String(lay(A, hs[0])), /no green to lay out at/);
   assert.strictEqual(VB['sim/routines'].greenWhy(c, A, tile), null, 'the page asks the same');
+  assert.match(
+    String(VB['sim/routines'].wellWhy(c, A)),
+    /no well to dig/,
+    'no well ordered before the green is cleared',
+  );
   assert.strictEqual(lay(A, tile), true);
   assert.strictEqual(Green.greenOf(c, cv).steps[0].place, tile, 'at the tile named');
   assert.ok(Plans.planOf(c, 'village', cv.id).routines.includes('found'), 'its work joins the routines');

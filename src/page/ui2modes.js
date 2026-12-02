@@ -41,6 +41,7 @@ const U2_LENSES = [
   { k: 'fertility', name: 'Fertility', icon: 'fertility' },
   { k: 'woodland', name: 'Woodland', icon: 'woodland' },
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
+  { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
   { k: 'wear', name: 'Paths', icon: 'wear' },
 ];
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
@@ -87,13 +88,13 @@ function renderModes() {
         : '') +
       '</div>',
   ).join('');
-  u2.lensbtn.innerHTML = ICON[L.icon];
+  u2.lensbtn.innerHTML = L.svg ? L.svg() : ICON[L.icon];
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
   renderMsets();
   u2.lenses.innerHTML = U2_LENSES.map(
     (l) =>
-      `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${ICON[l.icon]}</b></button>`,
+      `<button type="button" data-u2lens="${l.k}" aria-pressed="${l.k === lens}"><span>${l.name}</span><b>${l.svg ? l.svg() : ICON[l.icon]}</b></button>`,
   ).join('');
 }
 // open the tab a mode or submode shows (null: the plan alone)

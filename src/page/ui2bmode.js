@@ -163,9 +163,18 @@ function buildView(i, hh, f) {
   if (bRole() === 'village' && Sim.greenWhy(st, pawn, i) === null)
     acts.push(
       act({ hud: 'bgreen', tile: i }, actIcon('green'), 'Village green', {
-        say: 'Lay out the village green and its well here',
+        say: 'Clear the village green here',
         go: !acts.length,
         days: days(VB['sim/rules'].BUILD.greenHours),
+      }),
+    );
+  // its well, ordered on the green by the village's head once the green is cleared (Kim, 2 Dec: digWell; nothing automatic for a player)
+  const v = bRole() === 'village' ? st.villages[playedHouse().f.village] : null;
+  if (v && v.center === i && Sim.wellWhy(st, pawn) === null)
+    acts.push(
+      act({ hud: 'bwell' }, actIcon('water'), 'Village well', {
+        say: 'Dig the village well on the green',
+        go: !acts.length,
       }),
     );
   if (!acts.length)
@@ -180,6 +189,12 @@ function bAt() {
   return { ...(ui.bq === 'front' ? { at: 0 } : {}), ...hand };
 }
 Object.assign(UI_CLICKS, {
+  bwell: () => {
+    const { f } = playedHouse(),
+      r = Sim.command(st, { actor: st.player.pawn, verb: 'digWell', target: f.village, args: {}, source: 'player' });
+    sayResult(r, 'The village well is ordered.');
+    if (r === true) ui.at = -1;
+  },
   bgreen: (d) => {
     const { f } = playedHouse(),
       r = Sim.command(st, {

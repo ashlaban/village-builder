@@ -16,6 +16,7 @@
   "page/woodland.js",
   "page/wildfood.js",
   "page/grazing.js",
+  "page/yields.js",
   "page/wear.js",
   "page/walks.js",
   "page/water.js",

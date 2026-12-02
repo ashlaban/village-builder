@@ -93,6 +93,7 @@ for (const k of [
   'woodland',
   'wildfood',
   'grazing',
+  'yields',
   'wear',
   'walks',
   'land',
@@ -114,7 +115,7 @@ L.ground.visible = false;
 L.reach.visible = false;
 L.fertility.visible = L.freshwater.visible = false;
 L.woodland.visible = L.wildfood.visible = false;
-L.grazing.visible = false;
+L.grazing.visible = L.yields.visible = false;
 L.wear.visible = false;
 L.walks.visible = false;
 
