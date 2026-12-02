@@ -163,6 +163,16 @@ const standing = (st: State, f: Farmstead, kind: string) => {
   const fac = ofFarm(st, f, kind);
   return fac && fac.built !== null ? fac : null;
 };
+// fac fallen in at the end of its structure (VB-2137 part 2c; Kim, 1 Dec: rebuilt in place): it stands no more and is built again from
+// its first stage where it stood, the same record (its id kept, so nothing that names it is moved); its holder takes it up as it would
+// a half-built one (stepsOn, foundOn).
+function fallIn(st: State, fac: Facility) {
+  Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1 });
+  if (fac.owner.type === 'farm') {
+    st.biomeDirty.add(fac.tile);
+    st.farmDirty.add(fac.owner.id);
+  } else st.visualDirty = true;
+}
 // The steps of a plan building `kind` from the open stage of fac: by default farm f's (sim/makings begin, also asked for what is left to
 // build, sim/upgrade), the half-built one there or a new one at its house; sim/facilities found's own. Writes nothing.
 function stepsOn(
@@ -222,6 +232,7 @@ function outbuildingsLoaded(st: State, had = () => false) {
 const X_PAGE = ['standing'];
 export {
   FACILITY,
+  fallIn,
   declare,
   at,
   ofOwner,
