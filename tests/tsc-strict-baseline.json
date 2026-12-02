@@ -24,7 +24,6 @@
   "src/sim/events.ts": 1,
   "src/sim/exchange.ts": 1,
   "src/sim/feast.ts": 5,
-  "src/sim/fieldplans.ts": 6,
   "src/sim/fieldrec.ts": 1,
   "src/sim/fish.ts": 1,
   "src/sim/forest.ts": 2,
