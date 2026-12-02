@@ -14,6 +14,7 @@ import { YEAR } from './rules.ts';
 //   fixed   true: goes with the land, owned by whoever holds it (or stands by leave on it); false: movable (lösöre), goes with the people
 //   at      where the state keeps it: an entity's field ('household.quern'), a facility kind ('facility'), or a list ('st.booths')
 //   years   real years (one game year each) from whole to nothing, unmended, of the sound grade; null: it does not wear by age today
+//   lasts   a building's structure: real years from whole to nothing while kept whole (STRUCTURE.neglect times faster unkept); absent: none
 //   uses    uses from whole to nothing, in `use` units; null: it does not wear by use today
 //   mend    the condition below which its upkeep is offered; null: none today
 //   hours   the work hours that mend it from nothing to whole (a share of them for a share worn); absent: mended by a rule of its own
@@ -26,6 +27,7 @@ export type Belonging = {
   fixed: boolean;
   at: readonly string[];
   years: number | Readonly<Record<string, number>> | null;
+  lasts?: number | Readonly<Record<string, number>>;
   uses: number | null;
   use?: string;
   mend: number | null;
@@ -42,6 +44,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: true,
     at: ['farmstead.condition', 'farmstead.condAt', 'farmstead.tarredUntil', 'farmstead.grade', 'farmstead.rung'],
     years: { ground: 10, tarred: 15, stone: 12.5 },
+    lasts: { ground: 30, tarred: 30, stone: 100 },
     uses: null,
     mend: 0.8,
     graded: false,
@@ -87,10 +90,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
   }),
   mill: row({
     ...facility(),
+    lasts: 55,
     from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
   }),
   windmill: row({
     ...facility(),
+    lasts: 55,
     from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
   }),
   well: row({
@@ -320,6 +325,7 @@ function facility(): Belonging {
     fixed: true,
     at: ['facility'],
     years: 10,
+    lasts: 30,
     uses: null,
     mend: 0.6,
     hours: 40,
@@ -336,6 +342,27 @@ function wearOf(kind: string, variant?: string) {
   const y = !B || B.years === null ? null : typeof B.years === 'number' ? B.years : B.years[variant ?? ''];
   return y ? 1 / y : 0;
 }
+// A kind's structure lost a year while kept whole (its variant's): 1 / its lasts; 0 for a kind with no structure.
+function lastsOf(kind: string, variant?: string) {
+  const B = belongingOf(kind);
+  const y = !B || B.lasts === undefined ? null : typeof B.lasts === 'number' ? B.lasts : B.lasts[variant ?? ''];
+  return y ? 1 / y : 0;
+}
+// @tunable STRUCTURE: a building's structure, its long life (VB-2137 part 2; Kim, 1 Dec: a well-kept house wears slower). It wears at its
+// kind's rate times 1 + neglect * (1 - upkeep): whole upkeep, its row's `lasts`; none, (1 + neglect) times as fast. `seed`: the bounds of
+// a seeded building's structure (houses of every age). Starting values.
+const STRUCTURE = { neglect: 2, seed: [0.4, 1] };
+// The area under an upkeep condition worn in a line over `hours`: from `cond`, losing `rate` an hour, never below 0 (condition-hours).
+function upkeepArea(cond: number, rate: number, hours: number) {
+  if (hours <= 0 || cond <= 0) return 0;
+  if (rate <= 0) return cond * hours;
+  const zero = cond / rate;
+  return hours <= zero ? cond * hours - (rate * hours * hours) / 2 : (cond * cond) / (2 * rate);
+}
+// A structure `s` set `hours` ago, worn since at `lasts` (a year's loss, kept whole) times 1 + neglect (1 - upkeep), where `area` is the
+// upkeep's area over those hours (upkeepArea): closed form, never below 0.
+const structureWorn = (s: number, hours: number, area: number, lasts: number) =>
+  Math.max(0, s - (lasts * ((1 + STRUCTURE.neglect) * hours - STRUCTURE.neglect * area)) / YEAR);
 // The row of belonging `kind`, or null.
 const belongingOf = (kind: string) => (Object.hasOwn(BELONGINGS, kind) ? BELONGINGS[kind] : null);
 
@@ -359,4 +386,16 @@ VB.migration(145, (st: State) => {
   for (const f of st.farmsteads) for (const s of f.fence || []) if (s.condAt === undefined) s.condAt = st.t;
 });
 
-export { BELONGINGS, belongingOf, worn, wearOf, fenceCondition, keepFence, seedFences };
+export {
+  BELONGINGS,
+  STRUCTURE,
+  belongingOf,
+  worn,
+  wearOf,
+  lastsOf,
+  upkeepArea,
+  structureWorn,
+  fenceCondition,
+  keepFence,
+  seedFences,
+};

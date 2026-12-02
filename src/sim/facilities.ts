@@ -15,6 +15,7 @@ import * as Stores from './stores.ts';
 import * as R from './facilityrecords.ts';
 import { makeProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
+import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 // the verb `found`, a facility's stages as the steps of its owner's project plan (the job kind raisestage), and its upkeep offered on the
 // owner's planning day (the verb `upkeep`, the job kind mendfacility), and the tile panel's view; the records (st.facilities, the registry
 // FACILITY of the kinds each craft's module declares, a farm's outbuildings) are sim/facilityrecords' (VB-1911).
@@ -43,6 +44,14 @@ function conditionOf(st: State, fac) {
   if (fac.built === null) return fac.condition;
   const F = FACILITY[fac.kind];
   return Math.max(0, fac.condition - ((F ? F.wear : 0) * (st.t - fac.condAt)) / YEAR);
+}
+// fac's structure now (VB-2137 part 2): fac.structure at fac.condAt, worn since at its kind's `lasts` times 1 + STRUCTURE.neglect (1 -
+// upkeep), over its upkeep's line (sim/belongings); whole as it stood while it is being raised.
+function structureOf(st: State, fac: Facility) {
+  if (fac.built === null) return fac.structure ?? 1;
+  const hours = Math.max(0, st.t - (fac.condAt ?? 0)),
+    area = upkeepArea(fac.condition ?? 1, (FACILITY[fac.kind]?.wear ?? 0) / YEAR, hours);
+  return structureWorn(fac.structure ?? 1, hours, area, lastsOf(fac.kind));
 }
 const owner = (st, ref) =>
   ref.type === 'household' ? st.households[ref.id] : ref.type === 'farm' ? st.farmsteads[ref.id] : st.villages[ref.id];
@@ -233,7 +242,7 @@ function raised(st, fac, plan) {
       : { village: fac.owner.id };
   log(st, `${f ? f.name : o.name} has built a ${F.name}.`, { kind: 'facilityBuilt', facility: fac.id, ...where });
 }
-const mended = (st: State, fac: Facility) => R.mend(st, fac);
+const mended = (st: State, fac: Facility) => R.mend(st, fac, structureOf(st, fac));
 // The hours worked on the open stage, kept on the facility as the task is reckoned (sim/work): the stage's hours less the step's,
 // where it was taken up again half-built, and the job's hours done.
 function worked(st: State, j: Job) {
@@ -316,4 +325,16 @@ function view(st: State, fac) {
     : `standing, in ${Math.round(conditionOf(st, fac) * 100)}% condition`;
   return { name: F ? F.name : fac.kind, owner: who, stage };
 }
-export { FACILITIES, KINDS, conditionOf, foundWhy, found, offerUpkeep, upkeepWhy, villageUpkeep, villageWork, view };
+export {
+  FACILITIES,
+  KINDS,
+  conditionOf,
+  structureOf,
+  foundWhy,
+  found,
+  offerUpkeep,
+  upkeepWhy,
+  villageUpkeep,
+  villageWork,
+  view,
+};

@@ -63,7 +63,8 @@ import * as M_sim_courting from './courting.ts';
 import { initCulture } from './society.ts';
 import * as M_sim_settle from './settle.ts';
 import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHouseholds, handHouseholds } from './people.ts';
-import { seedFences } from './belongings.ts';
+import { seedFences, STRUCTURE } from './belongings.ts';
+import { tileRand } from './names.ts';
 
 // A scenario's kit while its people are made (sim/records person, marry, makeHousehold): the stream, the names drawn, the pawns and unions.
 type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] };
@@ -877,8 +878,12 @@ function makeState(
   seedBuilt(st);
   return st;
 }
-// What stands at seeding: every farm's byre (VB-1665), storehouse and barn (VB-1898); the fences wear from the start (VB-2137).
+// What stands at seeding: every farm's byre (VB-1665), storehouse and barn (VB-1898); the fences wear from the start (VB-2137); each
+// house of an age of its own, its structure between STRUCTURE.seed's bounds by its tile (no draw: the streams stay as they were), so
+// the houses of a village do not all come to their end in one year (VB-2137 part 2).
 function seedBuilt(st: State) {
+  const [f0, f1] = STRUCTURE.seed;
+  for (const f of st.farmsteads) f.structure = f0 + (f1 - f0) * tileRand(f.house, 0x2137)();
   seedByres(st);
   seedStorehouses(st);
   seedBarns(st);

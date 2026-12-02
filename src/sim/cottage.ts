@@ -18,6 +18,7 @@ import { livePlots, cottageAt } from './expansion.ts';
 import { shareWood } from './building.ts';
 import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
+import { newHouse } from './house.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/cottage', {
@@ -76,8 +77,7 @@ function finishCottage(st: State, plot) {
   if (fieldTr && fieldTr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.name = farmName(st, v, f, holder);
   f.state = 'occupied';
-  f.condition = 1;
-  f.condAt = st.t;
+  newHouse(st, f);
   f.emptySince = null;
   f.fence = null;
   st.farmsteads.push(f);
