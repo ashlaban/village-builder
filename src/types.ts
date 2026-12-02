@@ -249,7 +249,7 @@ export interface State {
   /** @state src/sim/enforcement.ts:61 */
   cases?: any[];
   /** @state src/sim/trust.ts:34 */
-  trusts?: any[];
+  trusts?: Trust[];
   /** @state src/sim/trust.ts:38 */
   liveTrusts?: number[];
   /** @state src/sim/droving.ts:19 */
@@ -406,7 +406,7 @@ export interface World {
 export interface Pawn {
   id: number;
   given: string;
-  sex: string;
+  sex: 'f' | 'm';
   born: number;
   died: number | null;
   father: number | null;
@@ -560,6 +560,20 @@ export interface DigAt {
   far: boolean;
 }
 
+/** A household's cart (sim/carts, VB-327): a hand cart or an ox cart. */
+export type CartKind = 'hand' | 'ox';
+export interface Cart {
+  kind: CartKind;
+  cond: number;
+  built: number;
+  /** the pawn that has it out with a load, or null */
+  by: number | null;
+  /** a cart left standing on the road where its carrier was released (VB-649) */
+  at?: { tile: number; x: number; y: number; t: number; kept?: boolean };
+  /** out at the fair with its dealer (VB-1478) */
+  fair?: boolean;
+}
+
 export interface Household {
   id: number;
   farmstead: number;
@@ -618,7 +632,7 @@ export interface Household {
   /** @state src/sim/tar.ts:66 */
   tarPit: any;
   /** @state src/sim/carts.ts:42 */
-  carts: any[];
+  carts: Cart[];
   /** @state src/sim/carts.ts:44 */
   cartMiss: number;
   /** @state src/sim/larder.ts:5 */
@@ -763,6 +777,18 @@ export interface Meadow {
   fert: number;
 }
 
+/** A farm held in trust by kin (sim/trust, @state st.trusts): the record of each one, written only there; see its @state line for each field. */
+export interface Trust {
+  id: number;
+  household: number;
+  trustee: number;
+  ward: number | null;
+  people: number[];
+  told: string[];
+  start: number;
+  end: number | null;
+  why: string | null;
+}
 export interface Farmstead {
   id: number;
   house: number;
