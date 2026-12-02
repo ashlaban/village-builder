@@ -36,7 +36,7 @@ function inScope(st: State, { level, ids, dim }) {
   if (!DIMS.includes(dim)) throw new Error(`no dimension ${dim}`);
   let pawns = new Set();
   const hhs = new Set(),
-    vs = new Set(),
+    vs = new Set<number>(),
     live = (h) => h !== null && h !== undefined && !st.households[h].dissolved;
   if (level === 'culture') for (const c of ids) for (const k of liveTo(st, 'culture', c)) vs.add(st.edges[k].from);
   if (level === 'village') for (const v of ids) vs.add(v);
