@@ -109,6 +109,38 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   check(!Wells.pays(st, f) && /has a well/.test(project(st, hh)), `one already: no second (${project(st, hh)})`);
   const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
+  // ---- 2b. the well kept (VB-2137 part 5; Kim, 2 Dec): a facility of its farm, whole as it is dug; at the end of its structure it
+  // silts up on the household's planning day (no source), and the head relines it in half the digging's hours ----
+  const Rec = VB['sim/facilityrecords'],
+    well = Rec.ofFarm(st, f, 'well');
+  check(
+    well && well.built !== null && well.structure === 1,
+    `the well a facility of its farm, whole (${JSON.stringify(well)})`,
+  );
+  Object.assign(well, { condition: 0, condAt: st.t, structure: 0.001 });
+  for (let d = 0; d < 10 && well.built !== null; d++) Sim.advance(st, DAY);
+  check(well.built === null && w.fresh[f.house] !== FRESH.WELL, 'silted up: no source by the house');
+  check(f.water.walk > 0, `the farm fetches from afar again (${JSON.stringify(f.water)})`);
+  check(
+    st.record.some((e) => e.kind === 'facilityFell' && /silted up/.test(e.text || '')),
+    'the silting told',
+  );
+  let again = null;
+  for (let d = 0; d < 400 && w.fresh[f.house] !== FRESH.WELL; d++) {
+    Sim.advance(st, DAY);
+    const p = wellPlan(st, hh);
+    if (p && !again) again = { ...p.steps[0] };
+  }
+  check(again && again.hours === 12, `relined in half the digging's hours (${JSON.stringify(again)})`);
+  check(
+    w.fresh[f.house] === FRESH.WELL &&
+      Rec.ofFarm(st, f, 'well') === well &&
+      well.built !== null &&
+      well.structure === 1,
+    'relined: the same record, whole, a source again',
+  );
+  const bad2 = checkState(st);
+  check(!bad2.length, `invariants after the relining: ${bad2.slice(0, 3).join('; ')}`);
 }
 // ---- 3. a household beside a brook does not dig ----
 {

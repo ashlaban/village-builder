@@ -241,6 +241,36 @@ check(grinds > 0, `a grinding at the mill in a run (${grinds})`);
 bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants after a run with a mill: ${bad.slice(0, 3).join('; ')}`);
 Mill.KINDS.grindAtMill.make = make0;
+// at the end of its structure the mill falls in at the village's review (VB-2137 part 4): no grinding there; the round wants it again
+// where it stood, its loads gathered again, its millstones kept; founded again, the same record
+{
+  const F = VB['sim/facilities'],
+    { agentOf } = VB['sim/decisions'],
+    stones = v.millstones;
+  // its founding plan, left open by this test's write of its stage, closed as the plan's last stage would
+  const L = st.plans.projects.village.get(v.id) || [];
+  for (let i = L.length - 1; i >= 0; i--) if (L[i].what === 'facility' && L[i].facility === fac.id) L.splice(i, 1);
+  Object.assign(fac, { condition: 0, condAt: st.t, structure: 0.001 });
+  st.t += 24;
+  F.villageUpkeep(st, v, agentOf(st, v.id));
+  check(fac.built === null && F.fallenIn(st, fac), 'the mill fallen in');
+  check(
+    st.record.some((e) => e.kind === 'facilityFell' && e.village === v.id),
+    'the fall told',
+  );
+  check(Mill.millFor(st, hh, f) === null, 'nobody grinds at a fallen mill');
+  Mill.round(st, v.id);
+  check(
+    v.mill.site === fac.tile && v.mill.kind === fac.kind && v.mill.lacks === 'stone',
+    `wanted again where it stood (${JSON.stringify(v.mill)})`,
+  );
+  v.mill.held = { stone: MILL.stone, timber: MILL.timber, iron: MILL.iron };
+  Mill.round(st, v.id);
+  check(
+    Mill.ownMill(st, v) === fac && !F.fallenIn(st, fac) && v.millstones === stones,
+    'founded again, its stones kept',
+  );
+}
 // a run with it: the jobs run
 st = make();
 for (let d = 0; d < 3; d++) Sim.advance(st, 24);
