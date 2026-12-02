@@ -1,5 +1,5 @@
 // @sys sim/venues [agency]: the village's gatherings by custom (VB-522; split from sim/occasions, VB-1270): the ale evening a holder opens its house
-import type { Household, State, Village } from '../types.ts';
+import type { Household, Occasion, State, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -60,8 +60,10 @@ function cannotCallAle(st: State, id: number) {
   if (Stores.aleOf(st, hh) < 1) return 'its household holds no barrel of ale';
   if (spareAle(st, hh) < 1) return 'its ale is kept for an occasion at its farm';
   const o = aleToday(st, f.village);
-  if (o && o.farm === null) throw new Error(`sim/venues: the ale evening ${o.id} is held at no farm`);
-  if (o) return `${st.farmsteads[o.farm].name} holds the village's ale evening tonight`;
+  if (o) {
+    if (o.farm === null) throw new Error(`sim/venues: the ale evening ${o.id} is held at no farm`);
+    return `${st.farmsteads[o.farm].name} holds the village's ale evening tonight`;
+  }
   return null;
 }
 VB.counter('aleCalled', 'Ale evenings called, each one pass over the live households (sim/occasions callAle, VB-522)');
@@ -72,7 +74,9 @@ VB.counter('aleCalled', 'Ale evenings called, each one pass over the live househ
 // someone said yes; returns the occasion or null.
 function callAle(st: State, id: number) {
   const E = ALE_EVENING,
-    host = st.households[st.pawns[id].household],
+    hid = st.pawns[id].household;
+  if (hid === null) throw new Error(`sim/venues: pawn ${id} has no household to open`);
+  const host = st.households[hid],
     f = st.farmsteads[host.farmstead],
     v = f.village,
     walk = new Map([[v, 0]]);
@@ -81,7 +85,13 @@ function callAle(st: State, id: number) {
       const h = u.id === v ? 0 : hoursBetween(st, v, u.id);
       if (h < E.reach) walk.set(u.id, h);
     }
+  const hoursTo = (u: number) => {
+    const h = walk.get(u);
+    if (h === undefined) throw new Error(`sim/venues: village ${u} is out of reach of village ${v}`);
+    return h;
+  };
   const by = new Map(); // village id to its households, in id order
+  if (st.liveHouseholds === undefined) throw new Error('sim/venues: st.liveHouseholds is not built');
   for (const k of st.liveHouseholds) {
     const hh = st.households[k],
       u = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
@@ -89,17 +99,17 @@ function callAle(st: State, id: number) {
     if (!by.has(u)) by.set(u, []);
     by.get(u).push(hh);
   }
-  const ids = [],
-    hours = [];
+  const ids: number[] = [],
+    hours: number[] = [];
   for (const m of host.members)
     if (st.pawns[m].alive && age(st, st.pawns[m]) >= MIN_AGE) {
       ids.push(m);
       hours.push(0);
     }
   let yes = 0;
-  const order = [...by.keys()].sort((a, b) => walk.get(a) - walk.get(b) || a - b);
+  const order = [...by.keys()].sort((a, b) => hoursTo(a) - hoursTo(b) || a - b);
   for (const u of order) {
-    const h = walk.get(u);
+    const h = hoursTo(u);
     for (const hh of by.get(u))
       for (const m of hh.members) {
         if (yes >= E.guests) break;
@@ -139,7 +149,8 @@ on('planReviewed', (st: State, d) => {
 // An ale evening ends: if a guest of another household came, the host pours its one barrel for those present (pourAle: the guests'
 // memory, the host's standing), and each guest household owes the host's holder what its members drank, at its grain, as a feast books
 // it (owing, bookAll). Told in the log.
-function aleEnds(st: State, o, present, far) {
+function aleEnds(st: State, o: Occasion, present: number[], far: number) {
+  if (o.farm === null) throw new Error(`sim/venues: the ale evening ${o.id} is held at no farm`);
   const f = st.farmsteads[o.farm],
     host = f.household === null ? null : st.households[f.household];
   if (!host) return;
@@ -194,7 +205,7 @@ function callRites(st: State) {
   if (!held.length) return;
   const asked = new Map(), // a green's village to {ids, hours}
     going = new Set();
-  const ask = (g, m, h, scale: number) => {
+  const ask = (g: number, m: number, h: number, scale: number) => {
     const p = st.pawns[m];
     if (!p.alive || age(st, p) < ADULT || going.has(m)) return;
     VB.count.occasionAsked++;
@@ -218,11 +229,12 @@ function callRites(st: State) {
     list.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     if (list.length) to.set(v.id, own ? list : list.slice(0, 1));
   }
+  if (st.liveHouseholds === undefined) throw new Error('sim/venues: st.liveHouseholds is not built');
   for (const k of st.liveHouseholds) {
     const hh = st.households[k],
       vid = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village,
       list = vid === null ? null : to.get(vid);
-    if (!list) continue;
+    if (vid === null || !list) continue;
     const scale = keepsOwnDays(st, st.villages[vid]) ? 1 : 0;
     for (const m of hh.members)
       for (const [g, h] of list) {
@@ -242,7 +254,7 @@ function callRites(st: State) {
 }
 // The rite's leader: of those standing at it, the holder highest in piety × standing (read now, stored nowhere but in its event); with
 // no holder there, whoever stands highest. Null when nobody stands there; else {id, heard (Encounters.said: all present but it)}.
-function lead(st: State, o) {
+function lead(st: State, o: Occasion) {
   let best = null,
     bv = -Infinity;
   for (const id of Encounters.present(st, o.id)) {
@@ -257,7 +269,7 @@ function lead(st: State, o) {
   return best === null ? null : { id: best, heard: Encounters.said(st, o.id, best) };
 }
 // The rite ends: those who heard the leader each gain SOCIAL.ties.rite to it, one way and to it only; told in the log.
-function riteEnds(st: State, o, led, present, far) {
+function riteEnds(st: State, o: Occasion, led: ReturnType<typeof lead>, present: number[], far: number) {
   if (!led) return;
   for (const id of led.heard) if (st.pawns[id].alive) addTie(st, id, led.id, SOCIAL.ties.rite);
   emit(st, 'spoke', { by: led.id, heard: led.heard }); // what the leader says is known to all who heard (sim/stories, VB-523)
