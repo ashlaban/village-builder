@@ -111,7 +111,6 @@
   "src/sim/registry.ts": 25,
   "src/sim/rng.ts": 4,
   "src/sim/roles.ts": 1,
-  "src/sim/routines.ts": 21,
   "src/sim/rules.ts": 2,
   "src/sim/saltpan.ts": 3,
   "src/sim/saves.ts": 10,

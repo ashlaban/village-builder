@@ -1,5 +1,5 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
-import type { State, Job, Village, VillagePlan, ProjectPlan } from '../types.ts';
+import type { State, Job, Village, VillagePlan, ProjectPlan, CommandOf } from '../types.ts';
 import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -13,6 +13,7 @@ import * as Green from './green.ts';
 import * as Workdays from './workdays.ts';
 import * as Commons from './commons.ts';
 import { makeProject } from './projectplans.ts';
+import type { ProjectSpec } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
 import * as Days from './days.ts';
 import { fenceCondition } from './belongings.ts';
@@ -86,7 +87,7 @@ const VILLAGE_ROUTINES: Readonly<Record<string, VillageRoutine>> = Object.freeze
 const MAX_ROUTINES = 4;
 // The routines chosen from candidates [[need, key]], most needed first and in their order of declaration between equals: at most
 // MAX_ROUTINES, or null when the last place is tied with the first left out (the meeting does not decide). Pure.
-function rankRoutines(cands) {
+function rankRoutines(cands: [number, string][]) {
   const order = Object.keys(VILLAGE_ROUTINES),
     sorted = [...cands].sort((a, b) => b[0] - a[0] || order.indexOf(a[1]) - order.indexOf(b[1]));
   if (sorted.length > MAX_ROUTINES && sorted[MAX_ROUTINES - 1][0] === sorted[MAX_ROUTINES][0]) return null;
@@ -99,7 +100,7 @@ function rankRoutines(cands) {
 // `proposed` ({routine: holders who proposed it}, VB-1770): what the meeting took up of the holders' proposals weighs that much more, each
 // holder's word being one.
 function chooseRoutines(st: State, v: Village, founders = false, proposed: Record<string, number> | null = null) {
-  const cands = [],
+  const cands: [number, string][] = [],
     plan = st.plans.villages.get(v.id),
     R = plan && plan.routineLeft,
     left = R && R.by === plan.routinesBy + plan.routinesYear ? R.days : {};
@@ -111,7 +112,7 @@ function chooseRoutines(st: State, v: Village, founders = false, proposed: Recor
   return rankRoutines(cands);
 }
 // Why a list of routines may not be a village's, or null: each a known routine, once, at most MAX_ROUTINES.
-function routinesWhy(list) {
+function routinesWhy(list: unknown) {
   if (!Array.isArray(list)) return 'the routines are not a list';
   if (list.length > MAX_ROUTINES) return `at most ${MAX_ROUTINES} routines`;
   for (const k of list) if (!Object.hasOwn(VILLAGE_ROUTINES, k)) return `there is no routine ${k}`;
@@ -121,7 +122,7 @@ function routinesWhy(list) {
 // sim/commands, and the plan's making). They post from the village's next review on; those no longer chosen are taken down at it.
 // Each routine is a step of the village's year (VB-1768; author `custom`, its `why` the decision that set it, {custom: by}); the
 // work left that the meeting heard is cleared once it has chosen.
-function setRoutines(st: State, vid: number, list, by: string) {
+function setRoutines(st: State, vid: number, list: string[], by: string) {
   const plan = Steps.villagePlan(st, vid);
   plan.routines = [...list];
   plan.routinesBy = by;
@@ -134,18 +135,21 @@ function setRoutines(st: State, vid: number, list, by: string) {
   );
 }
 // The year step of routine k in a village's plan, or null (a routine's levy's `why`, VB-1768).
-const stepOf = (plan, k: string) => (plan.year || []).find((s) => s.what.kinds && s.what.routine === k) || null;
+const stepOf = (plan: VillagePlan | undefined, k: string) => {
+  if (!plan) throw new Error(`stepOf: no village plan for routine ${k}`);
+  return (plan.year || []).find((s) => s.what.kinds && s.what.routine === k) || null;
+};
 // Whose tasks are routine R's: the village's of its kinds, or on its common fields.
-const owns = (R, j: Job) => (R.common ? !!j.common : R.kinds.includes(j.kind));
+const owns = (R: VillageRoutine, j: Job) => (R.common ? !!j.common : R.kinds.includes(j.kind));
 // Does the village's plan ask kind k this year: is it a kind of one of its routines. Allocates nothing.
-function routineAsks(plan, k: string) {
+function routineAsks(plan: VillagePlan, k: string) {
   const list = plan.routines;
   for (let i = 0; i < list.length; i++) if (VILLAGE_ROUTINES[list[i]].kinds.includes(k)) return true;
   return false;
 }
 // A village's first routines, until its first meeting: what its founders would choose from the work it has (a tie: all of it, the first
 // MAX_ROUTINES in their order). Also at the load of a save made before routines.
-function founded(st: State, plan) {
+function founded(st: State, plan: VillagePlan) {
   const v = st.villages[plan.holder.id],
     list = chooseRoutines(st, v, true);
   setRoutines(
@@ -163,7 +167,11 @@ function founded(st: State, plan) {
 // no alderman, or one away, nothing of the village's is begun and the act waits for a later review. The played pawn as alderman has the
 // same verbs; while it is unplanned its own rule begins nothing ----
 // The project a routine lays out for village v now, or null: the green and well (sim/green, VB-058), a common field (sim/commons, VB-100).
-const LAYOUTS = {
+type Layout = {
+  project: (st: State, v: Village) => ProjectSpec | null;
+  made: (st: State, v: Village, plan: ProjectPlan) => void;
+};
+const LAYOUTS: Record<string, Layout> = {
   green: {
     project: (st: State, v: Village) => Green.greenProject(st, v),
     made: (st: State, v: Village, plan: ProjectPlan) => Green.laidOut(st, v, plan),
@@ -174,7 +182,7 @@ const LAYOUTS = {
   },
 };
 // Why the actor may not act for village `vid` on routine `what`, or null: he is its alderman, at home, and its meeting chose the routine.
-function routineWhy(st: State, c, what: string) {
+function routineWhy(st: State, c: CommandOf<'layOut'>, what: string) {
   const vid = c.target,
     plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined;
   if (!plan) return `village ${vid} has no plan`;
@@ -198,7 +206,9 @@ register('layOut', {
   run: (st, c) => {
     const v = st.villages[c.target],
       L = LAYOUTS[c.args.what],
-      made = makeProject(st, 'village', v.id, L.project(st, v));
+      spec = L.project(st, v);
+    if (!spec) throw new Error(`layOut: ${v.name} has no ${c.args.what} to lay out`);
+    const made = makeProject(st, 'village', v.id, spec);
     if (made) L.made(st, v, made);
   },
 });
@@ -209,7 +219,7 @@ const actorFor = (st: State, v: Village) => {
 };
 // A village's review while its routines hold the green and well and it has none under way: its alderman lays out its green where a
 // tile is found (sim/green, VB-058).
-function greenStep(st: State, plan: VillagePlan, a) {
+function greenStep(st: State, plan: VillagePlan, a: number) {
   if (!plan.routines.includes('green')) return;
   const v = st.villages[plan.holder.id];
   if (Green.greenProject(st, v))
@@ -217,7 +227,7 @@ function greenStep(st: State, plan: VillagePlan, a) {
 }
 // A village's review while its routines hold the commons (VB-100): its alderman lays out a common field where the village would make
 // one (sim/commons); the village store holds back the seed of its common fields not yet sown, alderman or none (the store's own rule).
-function commonsStep(st: State, plan: VillagePlan, a) {
+function commonsStep(st: State, plan: VillagePlan, a: number | null) {
   if (!plan.routines.includes('commons')) return;
   const v = st.villages[plan.holder.id];
   if (a !== null && Commons.project(st, v))
@@ -253,7 +263,7 @@ function nextCall(st: State, v: Village) {
 // for that one date (sim/levies layLots, terms `together`): the day's work over OUTER.hours, rounded up, so many adult-days. The
 // day's jobs are posted on it until the end of work, and it is judged then.
 const seasonOf = (d: number) => Math.floor(d / SEASON_DAYS);
-function callWhy(st: State, c) {
+function callWhy(st: State, c: CommandOf<'callWorkday'>) {
   const vid = c.target,
     plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,
     a = c.args || {},
@@ -283,7 +293,9 @@ register('callWorkday', {
   run: (st, c) => {
     const v = st.villages[c.target],
       of = c.args.of ?? c.args.day,
-      what = customDays(of - (of % YEAR_DAYS)).find((y) => y.of === of).what;
+      x = customDays(of - (of % YEAR_DAYS)).find((y) => y.of === of);
+    if (!x) throw new Error(`${v.name} has no work day of the custom on game day ${of}`);
+    const what = x.what;
     Workdays.begin(v, c.args.day, what, of);
     const D = Math.ceil(Workdays.workOf(st, v, what) / Days.OUTER.hours - 1e-9);
     // its lots, by sim/levies (the village's custom of lots, OUTER.lotMax)
@@ -301,7 +313,7 @@ register('callWorkday', {
 });
 // A village's review while its routines hold work days: its alderman calls the next, OUTER.notice days ahead (sim/workdays nextCall:
 // the custom's day, or, called late, the first day the notice allows), and lays its lots for that one date (VB-1768).
-function workdayStep(st: State, plan: VillagePlan, a) {
+function workdayStep(st: State, plan: VillagePlan, a: number) {
   if (!plan.routines.includes('workdays')) return;
   const v = st.villages[plan.holder.id],
     call = nextCall(st, v);
@@ -322,7 +334,7 @@ register('routines', {
 });
 // A village's review: the steps of its routines (greenStep, commonsStep, workdayStep), taken by its alderman, and his charge of the
 // tar pit to a household (sim/tar, VB-673).
-function villageSteps(st: State, plan) {
+function villageSteps(st: State, plan: VillagePlan) {
   const v = st.villages[plan.holder.id],
     a = actorFor(st, v);
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
