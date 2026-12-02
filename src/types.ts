@@ -34,6 +34,15 @@ export interface AskEntry {
   pawn: number;
   v: number | null;
 }
+/** A winter's date (sim/climate DATES): the first day of its kind; 'open' is the state before the first of them falls. */
+export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | 'thaw' | 'open';
+/** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, each band's latitude, state and
+ *  dates (each a game hour, or null), and the dates still due by hour then band. */
+export interface ClimateState {
+  year: number;
+  bands: { lat: number; state: ClimateDate; dates: Record<ClimateDate, number | null> }[];
+  due: { at: number; band: number; date: ClimateDate }[];
+}
 
 export interface State {
   /** @state src/sim/thirst.ts:27 */
@@ -193,7 +202,7 @@ export interface State {
   /** @state src/sim/followers.ts:62 */
   followers?: Map<number, Set<number>>;
   /** @state src/sim/climate.ts:129 */
-  climate?: any;
+  climate?: ClimateState | null;
   /** @state src/sim/wishes.ts:207 */
   asking?: AskEntry[];
   /** @state src/sim/wishes.ts:226 */

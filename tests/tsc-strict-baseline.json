@@ -21,7 +21,6 @@
   "src/sim/chores.ts": 4,
   "src/sim/claims.ts": 16,
   "src/sim/class.ts": 5,
-  "src/sim/climate.ts": 22,
   "src/sim/clock.ts": 9,
   "src/sim/commands.ts": 2,
   "src/sim/commons.ts": 22,
