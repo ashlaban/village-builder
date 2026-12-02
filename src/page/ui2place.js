@@ -238,10 +238,14 @@ function ringSteady(rest, tile) {
 function ringHTML(acts, tile) {
   acts = actsOnce(acts);
   const walk = acts.filter((a) => a.walk),
-    rest = ringSteady(
-      acts.filter((a) => !a.walk).sort((a, b) => b.go - a.go),
+    steady = ringSteady(
+      acts.filter((a) => !a.walk).sort((a, b) => +!!b.go - +!!a.go), // go may be absent: undefined - true is NaN, no order
       tile,
     ),
+    // an act that is `keep` stands on the ring itself, never folded into the group (Kim, 2 Dec: Cut firewood always in sight)
+    rest = steady.length
+      ? [steady[0], ...steady.slice(1).filter((a) => a.keep), ...steady.slice(1).filter((a) => !a.keep)]
+      : [],
     slots = [];
   if (rest[0]) slots.push([0, rest[0]]);
   const more = rest.slice(1);
@@ -266,11 +270,14 @@ function ringHTML(acts, tile) {
     );
     if (!open) continue;
     // the group's acts on the outline of a hexagon twice as large: its corners (2) and the middles of its sides (2 cos 30°), the
-    // nearest to the group's corner first, never up under the panel
-    const spots = [0, 30, -30, 60, -60, 90, -90, 120]
-      .map((d) => deg + d)
-      .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? 2 : 2 * Math.cos(Math.PI / 6)))
-      .filter(([, y]) => y > -0.3);
+    // nearest to the group's corner first, never up under the panel; when they are more than it holds, the rest on a hexagon three
+    // times as large beyond it, so that no act is ever left out (the playtest of 2 Dec: Cut firewood fell off the end)
+    const spots = [2, 3].flatMap((r) =>
+      [0, 30, -30, 60, -60, 90, -90, 120]
+        .map((d) => deg + d)
+        .map((d) => ringAt(d, ((d % 60) + 60) % 60 === 0 ? r : r * Math.cos(Math.PI / 6)))
+        .filter(([, y]) => y > -0.3),
+    );
     a.group.forEach((g, k) => spots[k] && (h += ringItem(g, spots[k], ' sub')));
   }
   return h;
@@ -283,12 +290,14 @@ function ringHTML(acts, tile) {
 /** @param {PlaceView} P @param {number} i */
 function placeMarks(P, i) {
   // no line after an act (Kim: remove the green text); a refusal still says why
-  const html = panelHTML({
-    title: P.name,
-    body: P.body,
-    facts: P.facts,
-    msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
-  });
+  const listed = P.facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
+    html = panelHTML({
+      title: P.name,
+      body: P.body,
+      facts: P.facts,
+      words: listed ? listed.list : undefined,
+      msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
+    });
   return [
     { id: `place-${i}`, tile: i, cls: 'u2-anch place', anchor: { over: null, down: false }, html },
     { id: `ring-${i}`, tile: i, cls: 'u2-ring', html: ringHTML(P.acts, i) },

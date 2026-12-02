@@ -272,6 +272,7 @@ function placeView(i, id, hh, f) {
     placed = i !== f.house && P0 && P0.tasks.some((t) => t.kind === 'farmstead' && t.site === i);
   if (i === f.house) {
     title = f.name; // the place's name only; its state is in the chips
+    facts.push(...anchorFarm(hh, f).facts); // the household, the farmstead, its fields and meadows (page/ui2anchor)
     if (camp === 'camp')
       say(
         'camp',

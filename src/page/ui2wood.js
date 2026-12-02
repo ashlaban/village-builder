@@ -173,6 +173,7 @@ function houseWood(F) {
     act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
       say: 'Cut firewood',
       plan: true,
+      keep: true, // always on the ring, never in its group (Kim, 2 Dec)
       recipe: cutRecipe(F),
     }),
   };
