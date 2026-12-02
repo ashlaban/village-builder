@@ -261,14 +261,19 @@ async function siteSettle() {
 function u2Welcome(id, f) {
   const p = id >= 0 ? st.pawns[id] : null;
   u2.welcome.hidden = false;
-  const who = p ? `You are <b>${esc(Sim.fullName(p))}</b>, ${p.age}, alone on new land. ` : '';
+  const who = p ? `You are <b>${esc(Sim.fullName(p))}</b>, ${p.age}, alone on new land. ` : '',
+    c = Sim.cal(st.t), // the season it is (VB-2120: a game opens in winter), not always spring (the playtest of 2 Dec)
+    when =
+      c.season === 0 && c.sday === 0
+        ? 'It is the first morning of spring.'
+        : `It is a morning in ${['spring', 'summer', 'autumn', 'winter'][c.season]}.`;
   u2.welcome.innerHTML =
     (f.camp === true
-      ? `<h2>Landed at ${esc(f.name)}</h2><p>${who}It is the first morning of spring. Your goods and animals are landed, and ` +
+      ? `<h2>Landed at ${esc(f.name)}</h2><p>${who}${when} Your goods and animals are landed, and ` +
         `nothing is built: the nights are spent under the open sky. First, ${actIcon('build')} Build, below: ` +
         'place your farmstead, a shelter to sleep under, a tap on the land: here, or wherever you can walk to (the goods then follow).</p>' +
         '<p>Then break a field and sow before the season turns; make hay in summer; reap in autumn; live on your stores through winter.</p>'
-      : `<h2>${esc(f.name)} stands</h2><p>${who}It is the first morning of spring. Break a field and sow before the season turns; ` +
+      : `<h2>${esc(f.name)} stands</h2><p>${who}${when} Break a field and sow before the season turns; ` +
         'make hay in summer; reap in autumn; live on your stores through winter.</p>') +
     '<button type="button" class="u2-btn go" data-site="begin">Begin the first day</button>';
   u2.welcome.querySelector('button').focus({ preventScroll: true });

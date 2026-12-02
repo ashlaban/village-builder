@@ -184,7 +184,11 @@ function yearGo(chain, hh, f) {
   const g = planGapsShown().find((x) => x.goal === chain);
   if (g) return { chain, tile: g.tile };
   if (chain === 'harvest') return null;
-  const own = chain === 'plant' ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed') : f.meadows[0];
+  // a meadow still standing in grass, not one mown already (the playtest of 2 Dec: Make hay flew to a mown meadow)
+  const own =
+    chain === 'plant'
+      ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed')
+      : f.meadows.find((m) => m.stage === 'grass');
   if (own) return { chain, tile: own.tile };
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;

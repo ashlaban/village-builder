@@ -57,6 +57,24 @@ const ALERT_RULES = [
       go: { tile: out[0].tile, chain: null },
     };
   },
+  // warning: loads or a cart of the household lying out while the frost takes a share of them each day, or may come within a few days
+  // (the playtest of 2 Dec: timber left in the woods was lost to the frost in winter, unwarned)
+  (hh, f) => {
+    const c = Sim.cal(st.t),
+      seen = VB['sim/weather'].frostSeen(st) !== null,
+      n = frostEarliest() - c.doy;
+    if (!seen && !(c.season === 2 && n <= ALERT_FROST_DAYS)) return null;
+    const out = (VB['sim/lying'].ownedPiles(st, { type: 'household', id: hh.id }) || []).filter((l) => l.n > 0);
+    if (!out.length) return null;
+    return {
+      k: 'lying',
+      level: 1,
+      icon: goodIcon('cold') + actIcon('sack'),
+      n: String(out.length),
+      line: `${plural(out.length, 'load')} lying out ${seen ? 'spoil a little each day in the frost' : 'may be lost to the frost'}`,
+      go: { tile: out[0].tile, chain: null },
+    };
+  },
   // problem: a crop lost to the frost (the record's frost line, its words)
   (hh, f) => {
     const since = st.t - ALERT_LOST_DAYS * Sim.DAY;
