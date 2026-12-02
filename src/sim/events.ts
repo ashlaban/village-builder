@@ -20,7 +20,7 @@ export type EventData = {
   placeBorn: { a: Agent; mother: number; hh: Household };
   memorialRaised: { heir: number; farm: number };
   houseMoved: { f: Farmstead; from: number; walk: any };
-  helped: { helpers: number[]; household: number; farm: number | null; hours: number };
+  helped: { helpers: number[]; household: number; farm: Farmstead | null; hours: number };
   goodwillBooked: { creditor: any; debtor: any };
   farmReclaimed: { household: number; pawn: number };
   faithBroken: { by: number; creditor: number; worth: number };

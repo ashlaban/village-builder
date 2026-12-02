@@ -1,5 +1,5 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
-import type { Household, State, Pawn, Village } from '../types.ts';
+import type { Household, State, Pawn, MemberEdge, MemberGraph } from '../types.ts';
 import * as VB from '../vb.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -21,7 +21,7 @@ const ROLES = Object.freeze({
   line: ['pawn', 'farmstead'],
 });
 const NAMES = Object.keys(ROLES),
-  R_ID = Object.fromEntries(NAMES.map((r, i) => [r, i]));
+  R_ID: Record<string, number> = Object.fromEntries(NAMES.map((r, i): [string, number] => [r, i]));
 const SPAN = 2 ** 26; // a key of the live index: role number × SPAN + id
 VB.counter(
   'graphBuild',
@@ -33,45 +33,49 @@ VB.counter(
 //   (rebuildLiving), when it is built from the caches (migrate). Written only here, by the calls of Membership.
 // @state st.graph @cache: {from: Map, to: Map} of key (role, id) to the ids of the live edges, in the order made; the index every step reads
 //   (cost rule 1: ended edges stay outside it); derived, not saved (`sim/saves` DERIVED), built at its first use.
-function index(st) {
+function index(st: State): MemberGraph {
   if (st.graph) return st.graph;
-  const g = (st.graph = { from: new Map(), to: new Map() });
+  if (!st.edges) throw new Error('the membership graph cannot be indexed: st.edges is not built');
+  const g: MemberGraph = (st.graph = { from: new Map<number, number[]>(), to: new Map<number, number[]>() });
   for (const e of st.edges) if (e.until === null) add(g, e);
   VB.count.graphBuild += st.edges.length;
   return g;
 }
-const put = (m, k: string, id: number) => {
+const put = (m: Map<number, number[]>, k: number, id: number) => {
   const l = m.get(k);
   if (l) l.push(id);
   else m.set(k, [id]);
 };
-const drop = (m, k: string, id: number) => {
+const drop = (m: Map<number, number[]>, k: number, id: number) => {
   const l = m.get(k);
   if (!l) return;
   const i = l.indexOf(id);
   if (i >= 0) l.splice(i, 1);
   if (!l.length) m.delete(k);
 };
-function add(g, e) {
+function add(g: MemberGraph, e: MemberEdge) {
   const r = R_ID[e.role] * SPAN;
   if (e.from !== null) put(g.from, r + e.from, e.id);
   if (e.to !== null) put(g.to, r + e.to, e.id);
 }
-const NONE = Object.freeze([]);
+const NONE: readonly number[] = Object.freeze([]);
 // The ids of the live edges of `role` from (or to) id, in the order made: read only.
-const liveFrom = (st: State, role, id) => (st.edges ? index(st).from.get(R_ID[role] * SPAN + id) || NONE : NONE);
-const liveTo = (st: State, role, id) => (st.edges ? index(st).to.get(R_ID[role] * SPAN + id) || NONE : NONE);
+const liveFrom = (st: State, role: string, id: number): readonly number[] =>
+  st.edges ? index(st).from.get(R_ID[role] * SPAN + id) || NONE : NONE;
+const liveTo = (st: State, role: string, id: number): readonly number[] =>
+  st.edges ? index(st).to.get(R_ID[role] * SPAN + id) || NONE : NONE;
 // A new live edge; its id, or -1 before the graph is built (a scenario's record kit, which migrate reads afterwards).
-function link(st: State, from, to, role, since = st.t || 0) {
+function link(st: State, from: number, to: number | null, role: string, since = st.t || 0) {
   if (!st.edges) return -1;
   if (!(role in ROLES)) throw new Error(`no role ${role}`);
   const g = index(st), // built before the edge joins st.edges, which it reads
-    e = { id: st.edges.length, from, to, role, since, until: null };
+    e: MemberEdge = { id: st.edges.length, from, to, role, since, until: null };
   st.edges.push(e);
   add(g, e);
   return e.id;
 }
-function close(st, id: number, left = false, until = st.t || 0) {
+function close(st: State, id: number, left = false, until = st.t || 0) {
+  if (!st.edges) throw new Error(`edge ${id} cannot be ended: st.edges is not built`);
   const e = st.edges[id];
   if (e.until !== null) return;
   const g = index(st),
@@ -82,7 +86,7 @@ function close(st, id: number, left = false, until = st.t || 0) {
   if (left) e.left = true;
 }
 // The edges ids end (a copy is read: ids may be a list of the index).
-const end = (st: State, ids: number[], left = false) => {
+const end = (st: State, ids: readonly number[], left = false) => {
   for (const id of ids.slice()) close(st, id, left);
 };
 VB.counter(
@@ -93,9 +97,10 @@ VB.counter(
 // A pawn leaves household hh: moved (left), or dead, or its household dissolved, which its record keeps (sim/records leaveHousehold,
 // clearMembers). A pawn kept on a dissolved household's record has no live edge left: its last one, ended, is marked left (rare: a look
 // back along st.edges).
-function leave(st: State, id: number, hh: number, left) {
+function leave(st: State, id: number, hh: number, left: boolean) {
   if (!st.edges) return;
-  const live = liveFrom(st, 'resides', id).filter((k: number) => st.edges[k].to === hh);
+  const edges = st.edges;
+  const live = liveFrom(st, 'resides', id).filter((k: number) => edges[k].to === hh);
   if (live.length) return end(st, live, left);
   if (!left) return;
   for (let k = st.edges.length - 1; k >= 0; k--) {
@@ -108,7 +113,7 @@ function leave(st: State, id: number, hh: number, left) {
   }
 }
 // The one live edge of `role` to `to` is from `from` (null: none): a holder, a farm's line, an alderman.
-function single(st: State, role, to, from) {
+function single(st: State, role: string, to: number, from: number | null | undefined) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveTo(st, role, to).slice()) {
@@ -118,7 +123,7 @@ function single(st: State, role, to, from) {
   if (!has && from !== null && from !== undefined) link(st, from, to, role);
 }
 // A village's one live culture edge is to `culture`.
-function cultureOf(st: State, v: Village, culture) {
+function cultureOf(st: State, v: number, culture: number) {
   if (!st.edges) return;
   let has = false;
   for (const k of liveFrom(st, 'culture', v).slice()) {
@@ -128,7 +133,7 @@ function cultureOf(st: State, v: Village, culture) {
   if (!has) link(st, v, culture, 'culture');
 }
 // A household is made on its farm (sim/records makeHousehold): its village and its holder; its members join one by one.
-function made(st: State, hh: Household, village) {
+function made(st: State, hh: Household, village: number) {
   if (!st.edges) return;
   link(st, hh.id, village, 'village');
   single(st, 'holder', hh.id, hh.holder);
@@ -147,19 +152,24 @@ function wed(st: State, a: number, b: number, since = st.t || 0) {
 }
 function unwed(st: State, a: number, b: number) {
   if (!st.edges) return;
+  const edges = st.edges;
   end(
     st,
-    liveFrom(st, 'spouse', a).filter((k: number) => st.edges[k].to === b),
+    liveFrom(st, 'spouse', a).filter((k: number) => edges[k].to === b),
   );
   end(
     st,
-    liveFrom(st, 'spouse', b).filter((k: number) => st.edges[k].to === a),
+    liveFrom(st, 'spouse', b).filter((k: number) => edges[k].to === a),
   );
 }
 // The founder a pawn's descent goes back to, by the father, else the mother: its family. At most its generations a call.
-function familyHead(st, id: number) {
-  let p = st.pawns[id];
-  while (p.father !== null || p.mother !== null) p = st.pawns[p.father !== null ? p.father : p.mother];
+function familyHead(st: State, id: number): number {
+  let p: Pawn = st.pawns[id];
+  while (p.father !== null || p.mother !== null) {
+    const up = p.father !== null ? p.father : p.mother;
+    if (up === null) throw new Error(`pawn ${p.id} has neither a father nor a mother`);
+    p = st.pawns[up];
+  }
   return p.id;
 }
 const born = (st: State, id: number) => link(st, id, familyHead(st, id), 'family', st.pawns[id].born);
@@ -177,7 +187,7 @@ function migrate(st: State) {
   st.edges = [];
   st.graph = null;
   const t = st.t || 0,
-    mk = (from, to, role, since = t, until: null | number = null) => {
+    mk = (from: number, to: number | null, role: string, since = t, until: null | number = null) => {
       const id = link(st, from, to, role, since);
       if (until !== null) close(st, id, false, until);
     };
@@ -186,7 +196,7 @@ function migrate(st: State) {
     mk(u.a, u.b, 'spouse', u.start, u.end);
     mk(u.b, u.a, 'spouse', u.start, u.end);
   }
-  const kept = new Set();
+  const kept = new Set<number>();
   for (const hh of st.households) {
     if (hh.dissolved) continue;
     mk(hh.id, st.farmsteads[hh.farmstead].village, 'village');
@@ -210,14 +220,16 @@ function migrate(st: State) {
 // ---- the caches, derived ----
 // pawn.household, pawn.servant, pawn.servedSince by pawn and household.members by household, from the edges alone: a pawn's last
 // residence (its last service) counts unless it left it; a household's members are its live residents in the order they came.
-function derive(st) {
+function derive(st: State) {
+  if (!st.edges) throw new Error('the caches cannot be derived: st.edges is not built');
   const n = st.pawns.length,
-    household = new Array(n).fill(null),
-    servant = new Array(n).fill(false),
-    servedSince = new Array(n).fill(null),
-    members = new Map();
+    household: (number | null)[] = new Array<number | null>(n).fill(null),
+    servant: boolean[] = new Array<boolean>(n).fill(false),
+    servedSince: (number | null)[] = new Array<number | null>(n).fill(null),
+    members = new Map<number, number[]>();
   for (const e of st.edges) {
     if (e.role === 'resides') {
+      if (e.to === null) throw new Error(`edge ${e.id}: a residence with no household`);
       household[e.from] = e.left ? null : e.to;
       if (e.until === null) put(members, e.to, e.from);
     } else if (e.role === 'service') {
@@ -230,12 +242,14 @@ function derive(st) {
 // The role cache (pawn.role) as the edges say it, where they settle it: the holder of the household it lives in is its farmer, the spouse
 // of that holder its wife (or farmer), one in service its farmhand or maid (unless a child or retired, which age and retirement say);
 // null where the edges leave it to age (child, son, daughter) or retirement.
-function roleOf(st, p: Pawn) {
+function roleOf(st: State, p: Pawn): string | null {
   const hh = p.household;
   if (hh === null || st.households[hh].dissolved) return null;
-  const holder = liveTo(st, 'holder', hh).map((k: number) => st.edges[k].from)[0];
+  // without edges the live lists below are empty, so no edge is read
+  const edges = st.edges || [];
+  const holder = liveTo(st, 'holder', hh).map((k: number) => edges[k].from)[0];
   if (holder === p.id) return 'farmer';
-  if (holder !== undefined && liveFrom(st, 'spouse', p.id).some((k: number) => st.edges[k].to === holder))
+  if (holder !== undefined && liveFrom(st, 'spouse', p.id).some((k: number) => edges[k].to === holder))
     return p.sex === 'f' ? 'wife' : 'farmer';
   if (p.role === 'farmer' || p.role === 'wife') return '(neither holder nor its spouse)';
   if (p.role === 'child' || p.role === 'retired') return null;
@@ -244,12 +258,14 @@ function roleOf(st, p: Pawn) {
 // What in the caches the edges do not say, as lines (empty: they agree): the household caches, each live household's holder and village,
 // each farm's line, each open union, each living pawn's one family and the role its edges settle, each village's culture and alderman
 // (tests/lib/invariants.js).
-function check(st: State) {
+function check(st: State): string[] {
   if (!st.edges) return [];
-  const bad = [],
+  const edges = st.edges;
+  const bad: string[] = [],
     d = derive(st),
-    one = (l) => (l.length === 1 ? st.edges[l[0]] : null),
-    eq = (a, b) => a.length === b.length && a.every((x: number, i: number) => x === b[i]);
+    one = (l: readonly number[]): MemberEdge | null => (l.length === 1 ? edges[l[0]] : null),
+    eq = (a: readonly (number | null)[], b: readonly (number | null)[]) =>
+      a.length === b.length && a.every((x, i) => x === b[i]);
   for (const p of st.pawns) {
     if (p.household !== d.household[p.id])
       bad.push(`pawns[${p.id}].household ${p.household}, the edges ${d.household[p.id]}`);
@@ -266,14 +282,14 @@ function check(st: State) {
     const m = hh.dissolved ? [] : d.members.get(hh.id) || [];
     if (!eq(hh.members, m)) bad.push(`households[${hh.id}].members ${hh.members}, the edges ${m}`);
     if (hh.dissolved) continue;
-    const h = liveTo(st, 'holder', hh.id).map((k: number) => st.edges[k].from);
+    const h = liveTo(st, 'holder', hh.id).map((k: number) => edges[k].from);
     if (!eq(h, hh.holder === null || hh.holder === undefined ? [] : [hh.holder]))
       bad.push(`households[${hh.id}].holder ${hh.holder}, the edges ${h}`);
     const v = one(liveFrom(st, 'village', hh.id));
     if (!v || v.to !== st.farmsteads[hh.farmstead].village) bad.push(`households[${hh.id}]: its village edge`);
   }
   for (const f of st.farmsteads) {
-    const l = liveTo(st, 'line', f.id).map((k: number) => st.edges[k].from);
+    const l = liveTo(st, 'line', f.id).map((k: number) => edges[k].from);
     if (!eq(l, f.line === null || f.line === undefined ? [] : [f.line]))
       bad.push(`farmsteads[${f.id}].line ${f.line}, the edges ${l}`);
   }
@@ -283,7 +299,7 @@ function check(st: State) {
         [u.a, u.b],
         [u.b, u.a],
       ])
-        if (!liveFrom(st, 'spouse', a).some((k: number) => st.edges[k].to === b))
+        if (!liveFrom(st, 'spouse', a).some((k: number) => edges[k].to === b))
           bad.push(`unions[${u.id}]: no live spouse edge ${a} to ${b}`);
   if (st.cenv)
     for (const s of st.cenv.settlements) {
@@ -291,7 +307,7 @@ function check(st: State) {
       if (!c || c.to !== s.culture) bad.push(`villages[${s.id}]: its culture edge`);
     }
   for (const v of st.villages || []) {
-    const a = liveTo(st, 'alderman', v.id).map((k: number) => st.edges[k].from),
+    const a = liveTo(st, 'alderman', v.id).map((k: number) => edges[k].from),
       want = v.alderman === null || v.alderman === undefined ? [] : [v.alderman];
     if (!eq(a, want)) bad.push(`villages[${v.id}].alderman ${v.alderman}, the edges ${a}`);
   }

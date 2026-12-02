@@ -11,7 +11,7 @@ const T = SOCIAL.talk;
 // A grid of the pawns outdoors: cells (cell key to indexes into `out`) and the size of a cell in map units.
 type Grid = { cells: Map<number, number[]>; size: number };
 // The view outdoors makes of a talk hour (its comment says what each field is).
-type Near = {
+export type Near = {
   out: Agent[];
   cells: Map<number, number[]>;
   cellOf: (cx: number, cy: number) => number;

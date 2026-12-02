@@ -5,6 +5,22 @@
 // The exported functions take them at their signatures (VB-382 part 3: `st: State`, `hh: Household`, `w: World`). The state's caches,
 // built after sim/scenarios' makeState (st.living, st.graph and the like), are optional: makeState's fresh state has none.
 
+/** A membership edge (sim/graph, @state st.edges): a role from one id to another (to: null when the role has none); until: null while live. */
+export interface MemberEdge {
+  id: number;
+  from: number;
+  to: number | null;
+  role: string;
+  since: number;
+  until: number | null;
+  left?: boolean;
+}
+/** The live index of the membership graph (sim/graph, @state st.graph): key (role, id) to the ids of the live edges, from and to. */
+export interface MemberGraph {
+  from: Map<number, number[]>;
+  to: Map<number, number[]>;
+}
+
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
@@ -141,9 +157,9 @@ export interface State {
   /** @state src/sim/crowding.ts:13 */
   crowd?: number[];
   /** @state src/sim/graph.ts:29 */
-  edges?: any[];
+  edges?: MemberEdge[];
   /** @state src/sim/graph.ts:33 */
-  graph?: any;
+  graph?: MemberGraph | null;
   /** @state src/sim/records.ts:150 */
   peopleCheck?: number[];
   /** @state src/sim/spread.ts:51 */
@@ -1375,13 +1391,20 @@ export interface Fit {
   demand?: number;
 }
 // A village's standing plan: its routines this year (sim/routines) and their lots (sim/levies), the proposals before its meeting.
+/** A holder's proposal on a village's agenda (sim/meetings, @state plan.proposed): by the holder's pawn, in the year, a routine or the custom of lots, and its value (the routine's key, or the lots' rule). */
+export interface Proposal {
+  by: number;
+  year: number;
+  what: 'routine' | 'lots';
+  value: string;
+}
 export interface VillagePlan extends PlanBase {
   /** none until one is planned (sim/steps record) */
   season?: RecordStep[] | null;
   routines: string[];
   routinesBy: string;
   routinesYear: number;
-  proposed: any[] | null;
+  proposed: Proposal[] | null;
   lotsAt: number | null;
   lotsOf: string[] | null;
   lotsHad: Record<number, Record<string, number>> | null;
