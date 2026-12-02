@@ -491,11 +491,12 @@ const standIn = (hh: Household, members: Pawn[]) =>
 function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo: Memo, stand: number, pairs: Pair[]) {
   if (attentionOf(j) === 'full' && hoursLeft(st, j) <= 0) return; // only its load is on the road
   // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
-  const only = makesGraded(j.kind)
+  const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined; // a making's craft (makesGraded: it has one)
+  const only = craft
     ? Workmanship.maker(
         st,
         members.filter((p: Pawn) => eligible(st, j, p)).map((p: Pawn) => p.id),
-        KINDS[j.kind].craft,
+        craft,
       )
     : null;
   for (const p of members) {

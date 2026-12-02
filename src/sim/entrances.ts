@@ -69,7 +69,7 @@ function gateSteps(w: World, house: number, maxSteps: number, side = w.gate ? w.
   return out;
 }
 // The gate of the house on `house` is moved to side `side` (sim/gateturn, when the work is done).
-function turnGate(w: World, house, side: number) {
+function turnGate(w: World, house: number, side: number) {
   if (!w.gate) initGates(w);
   w.gate[house] = side;
 }
@@ -78,7 +78,7 @@ function clearGate(w: World, tile: number) {
   if (w.gate) w.gate[tile] = -1;
 }
 // fn() read as if the house on `tile` had no gate (its farm moving off it: the way from the landing once the house is gone).
-function sansGate(w: World, tile: number, fn) {
+function sansGate<T>(w: World, tile: number, fn: () => T) {
   const s = w.gate ? w.gate[tile] : -1;
   if (s >= 0) w.gate[tile] = -1;
   try {

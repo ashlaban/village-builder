@@ -1,5 +1,6 @@
 // @sys sim/cottageplan [material]: the cottage as stages of a plan (foundation, walls, roof), a plot's after its clearing (sim/expansion; a
-import type { State, Farmstead, ProjectPlan, OwnerRef, PlanStep } from '../types.ts';
+import type { State, Farmstead, ProjectPlan, OwnerRef, PlanStep, SiteStage } from '../types.ts';
+import type { FarmSite } from './sites.ts';
 import { BUILD } from './rules.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
@@ -9,7 +10,7 @@ import * as Projects from './projects.ts';
 const COTTAGE = ['foundation', 'walls', 'roof'],
   COTTAGE_HOURS: Record<string, number> = { foundation: 30, walls: 60, roof: 30 }; // stages in order; hours as in KINDS
 // The village a plot lies in (sim/expansion: `village` on every plot made since VB-255; a village's plot without it, its holder's).
-const villageOf = (p) => (p.village !== undefined ? p.village : p.holder.id);
+const villageOf = (p: ProjectPlan) => (p.village !== undefined ? p.village : p.holder.id);
 // A plan's walls step, by its kind (a plot's clearing, then COTTAGE's stages, each a step of that kind):
 // where the plan's wood lies (VB-328), and the cottage's site (its place); a plan without walls throws (its readers crashed on it before).
 const wallsOf = (p: ProjectPlan): PlanStep => {
@@ -20,7 +21,8 @@ const wallsOf = (p: ProjectPlan): PlanStep => {
 // The loads of timber a cottage's site needs at its stage i (as COTTAGE's index): its walls' BUILD.timber until they stand, then none.
 const timberNeed = (i: number) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber : 0);
 // A site's walls wait until BUILD.timber loads of wood lie there (VB-328; site: a plot's walls step, or a site's, sim/sites).
-const waitsForTimber = (site, i: number) => COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i)) > 0;
+const waitsForTimber = (site: { wood?: number }, i: number) =>
+  COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i)) > 0;
 // A cottage's stages at `house` as steps of a plan (a plot's after its clearing; a site's, sim/sites): each its hours
 // and its `done`, the walls the `wood` brought to the site (VB-328).
 const cottageSteps = (house: number) =>
@@ -33,9 +35,9 @@ const cottageSteps = (house: number) =>
   }));
 // A cottage stage of plot `plan` is done: the walls take their timber; the last stage hands the plot to sim/cottage, which makes the
 // farmstead and household.
-function finishCottageStage(st: State, plan) {
+function finishCottageStage(st: State, plan: ProjectPlan) {
   const k = plan.steps[plan.open];
-  if (k.kind === 'walls') k.wood -= BUILD.timber; // the walls took their timber (VB-328)
+  if (k.kind === 'walls') k.wood = (k.wood ?? 0) - BUILD.timber; // the walls took their timber (VB-328)
   st.biomeDirty.add(k.place);
   // a plot's stages are drawn with its village (page/settlement, VB-442)
   st.villageDirty.add(villageOf(plan));
@@ -54,10 +56,16 @@ function finishCottageStage(st: State, plan) {
 }
 // ---- a farm's own cottage under way, its site (sim/sites farmSite, VB-1937), read where sim/sites is above the reader ----
 // The site of farm fid's own cottage, or null: st.sites, a few under way.
-const homeSite = (st: State, fid: number) =>
+const homeSite = (st: State, fid: number): FarmSite | null =>
   st.sites && st.sites.length ? st.sites.find((s) => s.farm === fid) || null : null;
 // A site's walls stage, where its wood lies (VB-328).
-const siteWalls = (s) => s.plot.steps[COTTAGE.indexOf('walls')];
+// A walls stage carries its wood (cottageSteps gives it); a stage without it is a broken save, and the readers' sums would be NaN.
+const hasWood = (w: SiteStage): w is SiteStage & { wood: number } => w.wood !== undefined;
+const siteWalls = (s: Pick<FarmSite, 'plot'>) => {
+  const w = s.plot.steps[COTTAGE.indexOf('walls')];
+  if (!hasWood(w)) throw new Error("a site's walls stage has no wood");
+  return w;
+};
 // The timber farm f's own site still lacks for its walls, as a plot's timber site (sim/building fetchTimber; from the start, as the
 // cottage plan's was), or null.
 function farmTimber(st: State, f: Farmstead) {

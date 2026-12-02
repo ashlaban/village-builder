@@ -1,6 +1,5 @@
 {
   "src/sim/chores.ts": 1,
-  "src/sim/class.ts": 1,
   "src/sim/decisions.ts": 3,
   "src/sim/methods.ts": 1,
   "src/sim/skip.ts": 1,

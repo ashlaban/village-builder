@@ -67,7 +67,7 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
   const changed = key !== null && f.fields[0].rotation !== key;
   if (changed) restagger(f, key);
   // a farm that now sows one crop has no other to turn to after a failure (failed's own rule): what it remembers of one goes
-  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => CROPS[k].seed > 0).length < 2) delete f.failed;
+  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2) delete f.failed;
   if (hold && key !== null) f.rotationBy = hh.id;
   else if (f.rotationBy === hh.id) delete f.rotationBy;
   if (!changed || (short === null && !hold)) return;
@@ -101,7 +101,7 @@ function swapSteps(st: State, f: Farmstead, a: number, b: number) {
 //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.
 // @notstock farmstead.failed: land, buildings and their records (fields, meadows, a site's timber)
 function failed(st: State, f: Farmstead | Village, fd: Field) {
-  if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => CROPS[k].seed > 0).length < 2) return;
+  if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2) return;
   f.failed = { crop: fd.crop, year: cal(st.t).year };
 }
 // The field on `tile` bears `crop` this year, out of turn (turnWhy holds): its step stays, and when the crop is in, or lost, or its

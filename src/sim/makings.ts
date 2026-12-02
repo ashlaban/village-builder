@@ -32,9 +32,10 @@ function declare(what: string, M: Making) {
   MAKINGS[what] = Object.freeze({ ...M, what });
 }
 // The making `what`, or null.
-const makingOf = (what) => (typeof what === 'string' && Object.hasOwn(MAKINGS, what) ? MAKINGS[what] : null);
+const makingOf = (what: string) => (typeof what === 'string' && Object.hasOwn(MAKINGS, what) ? MAKINGS[what] : null);
 // The makings a head weighs on its own once a year (those with a look), in the order declared; the list is made at its first read,
 // after load.
-let LOOKS = null;
-const looks = () => LOOKS || (LOOKS = Object.values(MAKINGS).filter((M) => M.look));
+type Looker = Making & { what: string; look: NonNullable<Making['look']> };
+let LOOKS: Looker[] | null = null;
+const looks = (): Looker[] => LOOKS || (LOOKS = Object.values(MAKINGS).filter((M): M is Looker => !!M.look));
 export { MAKINGS, declare, makingOf, looks };
