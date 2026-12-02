@@ -1,5 +1,6 @@
 // @sys sim/attitudes [social]: a person's attitude to each custom, its leanings, and its day-by-day drift towards company, cause and upbringing
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, CultureEnv, Settlement } from '../types.ts';
+import type { Hooks } from '../culture.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_customs from './customs.ts';
 import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
@@ -7,15 +8,18 @@ import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
 // game day stands for about a week). The only writer of a pawn's attitude, its anchor and its leanings; culture's causes and meetings move
 // them through pull and hold. =====
 
+// A settlement's kind (village or city) is looked up by its name: its rate, and its anchor's pull.
+const KIND_RATE: Record<string, number> = { village: 1, city: 2.2 };
+const KIND_ANCHOR: Record<string, number> = { village: 0.35, city: 0.15 };
 // Rates are per year; the daily step scales pulls by dt and noise by sqrt(dt) (Euler–Maruyama).
 const P = {
   social: 0.5, // pull towards the people one deals with, at malleability 1
-  anchor: { village: 0.35, city: 0.15 }, // pull back towards what one learned young (Friedkin–Johnsen)
+  anchor: KIND_ANCHOR, // pull back towards what one learned young (Friedkin–Johnsen)
   selfInterest: 0.12,
   noise: 0.12, // per sqrt(year), at malleability 1
   adultAnchorDrift: 0.02,
   youthAnchorDrift: 0.6, // anchors form in youth and barely move later
-  kind: { village: 1, city: 2.2 },
+  kind: KIND_RATE,
   upbringing: 0.3, // share of a newborn's attitude taken from its village's mean (Cavalli-Sforza and Feldman; tests/calibrate.js)
   oblique: 0.3, // share of the social target taken from the settlement as a whole
   advocacyPull: 3,
@@ -30,7 +34,7 @@ function gauss(rand: () => number) {
   v = rand();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
-function normBlock(a, o: number, n: number) {
+function normBlock(a: Float32Array, o: number, n: number) {
   let s = 0;
   for (let k = 0; k < n; k++) {
     if (a[o + k] < 0) a[o + k] = 0;
@@ -80,7 +84,7 @@ function compileLeans(p: Pawn) {
   for (let d = 0; d < DIMS.length; d++) leanOn(p, d);
 }
 // A person's attitude taken up (seeded or newborn, initPerson in culture): its leanings compiled, and its anchor what it holds now.
-function initAttitude(p: Pawn, att) {
+function initAttitude(p: Pawn, att: Float32Array) {
   p.att = att;
   compileLeans(p);
   p.anc = Float32Array.from(p.att);
@@ -88,7 +92,7 @@ function initAttitude(p: Pawn, att) {
 // A newborn's attitude (VB-1230): its parents' mean, with P.upbringing of it the mean attitude of the village's adults (`members`, the
 // village's people; none or no adults leave the parents' alone). The village's mean, not its practice in force: the practice is a
 // single option a meeting chose, the mean is what the people hold, so a view held by many shows in the child before it wins a vote.
-function inherit(mother, father, members: Pawn[] | null) {
+function inherit(mother: Float32Array, father: Float32Array, members: Pawn[] | null) {
   const out = Float32Array.from(mother, (x, k) => (x + father[k]) / 2);
   if (!members) return out;
   const m = new Float32Array(TOTAL);
@@ -118,13 +122,28 @@ function hold(p: Pawn, d: number, share: number) {
 }
 
 // ---- the daily step ----
+// A settlement's mean attitude for the day (mean null when no adult lives there), its anchor's pull and its kind's rate.
+interface SettlementMean {
+  mean: Float32Array | null;
+  anchor: number;
+  rate: number;
+}
+// The day's shared scratch and factors, passed to each person's drift: the drift's multiplier, the settlements' means, and the arrays
+// for a person's social target (tgt) and its pressures (press), with the square root of the step's time (sq).
+interface DriftDay {
+  mul: number;
+  means: Map<number, SettlementMean>;
+  tgt: Float32Array;
+  press: Float32Array;
+  sq: number;
+}
 // the people stepped: hooks.living's ids (the simulation's living, read by hooks.byId: st.pawns), or a test's env.people:
 // [{ id, alive, age, settlement, att, anc, ties: Map(id -> weight), standing, interest, advocate }]
 const XI = new Float64Array(Math.max(...NOPT)); // scratch for one dimension's noise draws
-function dailyStep(env, hooks, dt: number, rand: () => number) {
+function dailyStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => number) {
   const mul = env.driftMul || 1;
   let walked = 0;
-  const means = new Map();
+  const means = new Map<number, SettlementMean>();
   for (const s of env.settlements) {
     const m = new Float32Array(TOTAL);
     let n = 0;
@@ -141,19 +160,21 @@ function dailyStep(env, hooks, dt: number, rand: () => number) {
   const tgt = new Float32Array(TOTAL),
     press = new Float32Array(TOTAL),
     sq = Math.sqrt(dt * mul);
-  for (const id of hooks.living || env.people.map((p: Pawn) => p.id)) {
+  const day: DriftDay = { mul, means, tgt, press, sq };
+  if (!hooks.living && !env.people) throw new Error('dailyStep: no people to step (hooks.living or env.people)');
+  for (const id of hooks.living || (env.people ?? []).map((p) => p.id)) {
     walked++;
-    driftPerson(hooks.byId(id), hooks, dt, rand, mul, means, tgt, press, sq);
+    driftPerson(hooks.byId(id), hooks, dt, rand, day);
   }
   VB.count.walkDaily += walked;
 }
 // One settlement's part of the day's step (VB-201: the night's steps take a settlement each): its mean, then its people in id order, as
 // hooks.membersOf gives them. s null drifts the living of no settlement, against no local mean.
-function settlementStep(env, hooks, dt: number, rand: () => number, s) {
+function settlementStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => number, s: Settlement | null) {
   const mul = env.driftMul || 1,
-    means = new Map();
+    means = new Map<number, SettlementMean>();
   let walked = 0,
-    people;
+    people: Pawn[];
   if (s) {
     people = hooks.membersOf(s);
     const m = new Float32Array(TOTAL);
@@ -167,6 +188,7 @@ function settlementStep(env, hooks, dt: number, rand: () => number, s) {
     if (n) for (let k = 0; k < TOTAL; k++) m[k] /= n;
     means.set(s.id, { mean: n ? m : null, anchor: WEIGH.anchor(s.kind), rate: P.kind[s.kind] });
   } else {
+    if (!hooks.living) throw new Error('settlementStep: hooks.living is not built (the living of no settlement)');
     people = [];
     for (const id of hooks.living) {
       walked++;
@@ -177,9 +199,10 @@ function settlementStep(env, hooks, dt: number, rand: () => number, s) {
   const tgt = new Float32Array(TOTAL),
     press = new Float32Array(TOTAL),
     sq = Math.sqrt(dt * mul);
+  const day: DriftDay = { mul, means, tgt, press, sq };
   for (const p of people) {
     walked++;
-    driftPerson(p, hooks, dt, rand, mul, means, tgt, press, sq);
+    driftPerson(p, hooks, dt, rand, day);
   }
   VB.count.walkDaily += walked;
 }
@@ -197,7 +220,7 @@ const WEIGH = Object.freeze({
   anchor: (kind: string) => P.anchor[kind] || P.anchor.village,
 });
 // A separate per-person function avoids repeated OSR/deoptimization of the nested traversal (VB-195; timed by tests/perf.js --engine).
-function driftPerson(p: Pawn, hooks, dt: number, rand: () => number, mul: number, means, tgt, press, sq: number) {
+function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mul, means, tgt, press, sq }: DriftDay) {
   const byId = hooks.byId;
   if (!p.alive || p.age < 12) return;
   const s = hooks.settlementOf(p),
@@ -274,14 +297,14 @@ function grownCustoms(st: State) {
     block = new Float32Array(C.TOTAL - from);
   for (let k = old; k < C.DIMS.length; k++)
     for (let j = 0; j < C.NOPT[k]; j++) block[C.OFF[k] - from + j] = j === base[k] ? 0.7 : 0.3 / (C.NOPT[k] - 1);
-  const grow = (a) => {
+  const grow = (a: Float32Array) => {
     if (!a || a.length !== from) return a;
     const out = new Float32Array(C.TOTAL);
     out.set(a);
     out.set(block, from);
     return out;
   };
-  const longer = (a) => Int8Array.from([...a, ...base.slice(a.length)]);
+  const longer = (a: Int8Array) => Int8Array.from([...a, ...base.slice(a.length)]);
   for (const c of st.cenv.cultures) c.customs = longer(c.customs);
   for (const v of st.cenv.settlements) {
     if (v.practice) v.practice = longer(v.practice);
@@ -290,7 +313,7 @@ function grownCustoms(st: State) {
   for (const p of st.pawns) {
     p.att = grow(p.att);
     p.anc = grow(p.anc);
-    p.interest = grow(p.interest);
+    p.interest = p.interest && grow(p.interest);
   }
 }
 // On load (VB-520): the leans compiled from the attitude, as it was saved or made
