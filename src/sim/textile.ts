@@ -5,7 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
-import { SEASON_DAYS } from './rules.ts';
+import { SEASON_DAYS, YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { log, atFarm } from './records.ts';
 import * as Skills from './skills.ts';
@@ -26,8 +26,10 @@ M_sim_eventkinds.eventKinds('sim/textile', {
 // about two lengths a year, then takes some 180 hours, a third of one adult's year, nearly all of it spinning: acoup, "Clothing, How
 // Did They Make It?", III). spinHours: a skein from one fleece; yarnStock: the skeins a household spins up to; reach: the steps from the
 // house within which the spinner spins (0: at the house, beside minding it, the pot and the byre); rate: the hours of spinning an hour
-// held; weaveHours: a length from `skeins` skeins at the loom; loomHours, loomTimber: the loom's making, once; urgency: spinning's and
-// weaving's weight in a bid (MATCH.urgency's scale: a side craft's, as the leather's and the tools' mending).
+// held; weaveHours: a length from `skeins` skeins at the loom; loomHours, loomTimber: the loom's making; loomYears: its life from its
+// making (Kim, 1 Dec: 30, no source; VB-2137), after which it is built anew; loomStartAge: the start's looms' ages spread below it, by
+// the household's id; urgency: spinning's and weaving's weight in a bid (MATCH.urgency's scale: a side craft's, as the leather's and the
+// tools' mending).
 const TEXTILE = {
   spinHours: 40,
   yarnStock: 4,
@@ -37,6 +39,8 @@ const TEXTILE = {
   skeins: 2,
   loomHours: 12,
   loomTimber: 2,
+  loomYears: 30,
+  loomStartAge: 20,
   urgency: 0.5,
 };
 // @tunable SPINNERS: who spins and weaves, by the practice "Spinning and weaving are" (VB-362; Decided, 11 Nov): a rank by role for a
@@ -45,8 +49,9 @@ const SPINNERS: { women: Record<string, number>; men: number } = {
   women: { wife: 7, maid: 7, daughter: 6, retired: 5, farmer: 7 },
   men: 4,
 };
-// @state household.loom: absent until the household has built its loom, then {built (game hour)}; written only here
-const hasLoom = (hh: Household) => !!hh.loom;
+// @state household.loom: absent until the household has built its loom, then {built (game hour)}; it works TEXTILE.loomYears from
+//   `built`, read in closed form (VB-2137: everything wears), and is left in place until a new one replaces it. Written only here
+const hasLoom = (st: State, hh: Household) => !!hh.loom && st.t < hh.loom.built + TEXTILE.loomYears * YEAR;
 const woolOf = (hh: Household) => hh.wool || 0;
 const yarnOf = (hh: Household) => Stores.heldOf(hh, 'yarn');
 const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
@@ -86,7 +91,7 @@ function woven(st: State, hh: Household, maker: number | null) {
 declare('loom', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead) => {
-    if (hasLoom(hh)) return `the household has a loom`;
+    if (hasLoom(st, hh)) return `the household has a loom`;
     if (Projects.underWay(st, hh.id, 'loom')) return `the household has a loom under way`;
     return st.villages[f.village].wood.length
       ? null
@@ -98,15 +103,17 @@ declare('loom', {
   look: {
     from: 3 * SEASON_DAYS,
     want: (st: State, hh: Household, f: Farmstead) =>
-      !hasLoom(hh) && st.villages[f.village].wood.length && yarnOf(hh) >= TEXTILE.skeins ? {} : null,
+      !hasLoom(st, hh) && st.villages[f.village].wood.length && yarnOf(hh) >= TEXTILE.skeins ? {} : null,
   },
 });
 // The looms a scenario's households start with: every farm that has stood for years has one (not the founders', who land with what
-// they carry), as its hand cart (sim/carts seedCarts).
+// they carry), as its hand cart (sim/carts seedCarts), of an age below TEXTILE.loomStartAge years spread by the household's id (as the
+// start's querns, sim/quern), so that they do not all wear out in one year.
 function seedLooms(st: State) {
   if (!st.liveHouseholds) throw new Error('sim/textile: st.liveHouseholds is missing');
   for (const id of st.liveHouseholds)
-    if (st.households[id].farmstead !== null) st.households[id].loom = { built: st.t };
+    if (st.households[id].farmstead !== null)
+      st.households[id].loom = { built: st.t - ((id * 7) % TEXTILE.loomStartAge) * YEAR };
 }
 // The fleeces a scenario's households start with (VB-363): a household with sheep holds the year's, one for each, as the fold shears them.
 function seedFleeces(st: State) {
@@ -178,7 +185,7 @@ const KINDS: Record<string, JobKind> = {
     },
     // while the household has its loom and the skeins of a length
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-      if (hasLoom(hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
+      if (hasLoom(st, hh) && yarnOf(hh) >= TEXTILE.skeins) post(`weave:h${hh.id}`, f.house, { farm: f });
     },
   },
   loom: {

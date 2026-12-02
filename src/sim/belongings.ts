@@ -250,11 +250,11 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     owner: 'body',
     fixed: false,
     at: ['household.loom'],
-    years: null,
+    years: 30,
     uses: null,
     mend: null,
     graded: false,
-    from: 'sim/textile: built once, no wear',
+    from: 'sim/textile TEXTILE.loomYears (Kim, 1 Dec: 30, no source): works whole until its life ends, then is built anew',
   }),
   millstones: row({
     group: 'implement',
