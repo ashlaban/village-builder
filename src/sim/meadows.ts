@@ -10,6 +10,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { byRiver } from './crops.ts';
+import type { Sown } from './crops.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
@@ -311,7 +312,7 @@ function meadowJobs(f: Farmstead, m: Meadow, c: Cal, want: boolean | (() => bool
 }
 // Hay's reading of the seasons (VB-354; design.md, Crops and the weather), terms as a crop's row's (CROPS weather): a wet spring helps
 // it, a wet summer hurts it on the swathes.
-const HAY_WEATHER = [
+const HAY_WEATHER: Sown['weather'] = [
   [0, 'r', 0.15],
   [1, 'wet', 0.15],
 ];
