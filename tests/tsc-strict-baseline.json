@@ -1,7 +1,6 @@
 {
   "src/draw/paint.ts": 1,
   "src/draw/season.ts": 1,
-  "src/gen/cover.ts": 7,
   "src/gen/noise.ts": 2,
   "src/sim/ahead.ts": 1,
   "src/sim/asks.ts": 3,
