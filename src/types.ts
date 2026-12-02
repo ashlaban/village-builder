@@ -1968,9 +1968,11 @@ export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';
 /** Who issues a verb: a settlement for a meeting's verb, a pawn or a headless household for a household's, else a pawn id. */
 export type ActorOf<V extends Verb> = V extends SettlementVerb
   ? { settlement: number }
-  : V extends HouseholdVerb
-    ? number | { household: number }
-    : number;
+  : V extends 'plotToVillage'
+    ? number | { household: number } | null // the village's own rule passes a plot on with no actor (sim/projectplans dropAll, VB-255)
+    : V extends HouseholdVerb
+      ? number | { household: number }
+      : number;
 /** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
 export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,

@@ -23,7 +23,7 @@ M_sim_eventkinds.eventKinds('sim/projectplans', {
 const { projectsOf, holderOf } = Projects;
 
 // The plan out of its holder's list, and its year step out of the holder's plan record (sim/steps unlink).
-function remove(st: State, plan) {
+function remove(st: State, plan: ProjectPlan) {
   Steps.unlink(st, plan);
   const map = st.plans.projects[plan.holder.type],
     list = map.get(plan.holder.id) || [],
@@ -37,10 +37,10 @@ function remove(st: State, plan) {
 // landProject (not a plot's nor a cottage's) has: then it is marked `side` and its jobs are keyed apart by its id (VB-1651, VB-1668).
 // A household with one such plan at a time, or plans of kinds of their own, keeps its keys. A few plans of a few steps.
 const posted = (what: string) => what !== 'plot' && what !== 'cottage';
-function besideKind(st: State, id: number, what: string, steps) {
+function besideKind(st: State, id: number, what: string, steps: PlanStep[]) {
   if (!posted(what)) return false;
   for (const p of projectsOf(st, 'household', id))
-    if (posted(p.what) && p.steps.some((x) => steps.some((s) => s.kind === x.kind))) return true;
+    if (posted(p.what) && p.steps.some((x: PlanStep) => steps.some((s) => s.kind === x.kind))) return true;
   return false;
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
@@ -48,7 +48,7 @@ function besideKind(st: State, id: number, what: string, steps) {
 function makeProject(st: State, type: string, id: number, { what, steps, hold = null, ...own }: ProjectSpec) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
-    spend = {},
+    spend: Record<string, number> = {},
     side = type === 'household' && !own.side && besideKind(st, id, what, steps);
   const plan = {
     id: ++st.plans.projectSeq,
@@ -66,25 +66,26 @@ function makeProject(st: State, type: string, id: number, { what, steps, hold = 
   P[type].get(id).push(plan);
   Steps.link(st, plan); // a year step of its holder's plan, its steps under it (VB-1752)
   if (type === 'household' && what === 'plot') P.heirPlots.push(plan);
-  for (const s of steps) for (const good in s.spends || {}) spend[good] = (spend[good] || 0) + s.spends[good];
+  for (const s of steps) if (s.spends) for (const good in s.spends) spend[good] = (spend[good] || 0) + s.spends[good];
   for (const good in spend)
     if (!Stores.reserve(st, holder, plan, good, spend[good], 'build')) {
       dropProject(st, plan);
       return null;
     }
-  for (const good in hold || {}) Stores.reserve(st, holder, plan, good, hold[good], 'field');
+  if (hold) for (const good in hold) Stores.reserve(st, holder, plan, good, hold[good], 'field');
   return plan;
 }
 // The open step done: what it spends taken from the store with its reservation, the next step open; after the last, the plan finished.
-function advance(st: State, plan) {
+function advance(st: State, plan: ProjectPlan) {
   const s = plan.steps[plan.open],
     holder = holderOf(st, plan.holder);
-  for (const good in s.spends || {}) {
-    const left = plan.reserved[good] - s.spends[good];
-    if (left > 1e-9) Stores.reserve(st, holder, plan, good, left, 'build');
-    else Stores.release(st, holder, plan, good, 'build');
-    Stores.take(st, holder, good, s.spends[good], 'build');
-  }
+  if (s.spends)
+    for (const good in s.spends) {
+      const left = plan.reserved[good] - s.spends[good];
+      if (left > 1e-9) Stores.reserve(st, holder, plan, good, left, 'build');
+      else Stores.release(st, holder, plan, good, 'build');
+      Stores.take(st, holder, good, s.spends[good], 'build');
+    }
   if (++plan.open < plan.steps.length)
     Steps.advanced(st, plan, s); // its step done, the next open (VB-1752)
   else {
@@ -93,7 +94,7 @@ function advance(st: State, plan) {
   }
 }
 // The plan is given up: its reservations released, the plan removed, and `text` told as a notable event when given.
-function dropProject(st: State, plan, text: string | null = null, at: Record<string, number> = {}) {
+function dropProject(st: State, plan: ProjectPlan, text: string | null = null, at: Record<string, number> = {}) {
   Stores.releaseAll(plan);
   remove(st, plan);
   leftWood(st, plan);
@@ -103,26 +104,34 @@ function dropProject(st: State, plan, text: string | null = null, at: Record<str
 // Timber carried to a step at its household's house and not yet built in (a barn's walls, a cart's: VB-255) goes onto that farm's
 // woodpile as the plan is dropped: the farmstead is one place, so nothing is carried, and nothing vanishes. Only the dropped plan's own
 // steps are read: the wood of a plan beside it (a cart beside a barn, VB-1414) stays at its own step.
-function leftWood(st: State, plan) {
+function leftWood(st: State, plan: ProjectPlan) {
   if (plan.holder.type !== 'household') return;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   for (let i = plan.open; i < plan.steps.length && f; i++) {
-    const s = plan.steps[i];
-    if (s.place === f.house && s.wood > 0) Stores.put(st, hh, 'wood', s.wood, 'timber');
+    const s = plan.steps[i],
+      wood = s.wood ?? 0;
+    if (s.place === f.house && wood > 0) Stores.put(st, hh, 'wood', wood, 'timber');
     // timber carried to a boat's shore (VB-300) lies there, for its household to fetch home or for the frost (sim/lying; VB-645)
-    else if (s.wood > 0)
-      Lying.leave(st, 'leftTimber', (s.wood / st.ECON.woodPerTrip) * TRAVEL.load, s.place, plan.holder);
+    else if (wood > 0) {
+      if (s.place === undefined)
+        throw new Error(`projectplans: a step carrying timber names no place (plan ${plan.id})`);
+      Lying.leave(st, 'leftTimber', (wood / st.ECON.woodPerTrip) * TRAVEL.load, s.place, plan.holder);
+    }
   }
 }
 // Why the plan's open step is no longer possible, or null: its holder is gone; the claim it works under is lost (contested away, lapsed;
 // st.claims read as sim/claims keeps it); the holder's stock no longer covers what its steps will spend (the reserved good lost).
-function impossible(st: State, plan) {
+function impossible(st: State, plan: ProjectPlan) {
   const h = holderOf(st, plan.holder),
     s = plan.steps[plan.open],
     by = plan.holder;
-  if (!h || h.dissolved || (by.type === 'pawn' && !h.alive)) return 'its holder is gone';
-  const c = s.stake && (st.claims.get(s.place) || []).find((x) => x.by.type === by.type && x.by.id === by.id);
+  if (!h || ('dissolved' in h && h.dissolved) || (by.type === 'pawn' && !('alive' in h && h.alive)))
+    return 'its holder is gone';
+  const c =
+    s.stake &&
+    s.place !== undefined &&
+    (st.claims.get(s.place) || []).find((x) => x.by.type === by.type && x.by.id === by.id);
   if (s.stake && (!c || c.why !== s.stake)) return 'its claim on the land is lost';
   for (const good in plan.reasons)
     if (plan.reasons[good] === 'build' && plan.reserved[good] > (h[good] || 0) + 1e-9) return `its ${good} is gone`;
@@ -131,14 +140,24 @@ function impossible(st: State, plan) {
 // How a plan dropped for `why` is told: [text, the event's place].
 function dropWords(st: State, plan: ProjectPlan, why: string): [string, Record<string, number>] {
   const h = holderOf(st, plan.holder),
-    house = plan.holder.type === 'household',
-    f = house ? st.farmsteads[h.farmstead] : null;
-  const text = `${house ? f.name : h.name} gives up its ${plan.what === 'meadow' ? 'new hay meadow' : 'new ' + plan.what}: ${why}.`;
-  return [text, house ? { household: h.id, farm: f.id, village: f.village } : { [plan.holder.type]: plan.holder.id }];
+    what = plan.what === 'meadow' ? 'new hay meadow' : 'new ' + plan.what;
+  if (plan.holder.type === 'household') {
+    const f = 'farmstead' in h ? st.farmsteads[h.farmstead] : undefined;
+    if (!f) throw new Error(`projectplans: household plan ${plan.id} names no farmstead`);
+    return [`${f.name} gives up its ${what}: ${why}.`, { household: h.id, farm: f.id, village: f.village }];
+  }
+  // only a village has a name here: a pawn's plan reads its holder's name as undefined, as it always has
+  return [`${'name' in h ? h.name : undefined} gives up its ${what}: ${why}.`, { [plan.holder.type]: plan.holder.id }];
 }
 // The plan reviewed at once when a store or a right of its holder changed: while its step is possible it stands; else it is dropped and
 // told, in its own words (dropWords), in `text` and `at` given by the change, or not at all when `told`. True when it stands.
-function review(st: State, plan, told = false, text: string | null = null, at: Record<string, number> | null = null) {
+function review(
+  st: State,
+  plan: ProjectPlan,
+  told = false,
+  text: string | null = null,
+  at: Record<string, number> | null = null,
+) {
   const why = impossible(st, plan);
   if (!why) return true;
   if (!told && !text) [text, at] = dropWords(st, plan, why);
@@ -164,7 +183,7 @@ const dropAll = (st: State, type: string, id: number) => {
 // sim/meadows, sim/expansion, sim/cottage: `plan` names it when the holder has several); a plot begun (sim/expansion).
 on('rightLost', (st: State, d) => {
   for (const plan of [...projectsOf(st, d.type, d.id)]) {
-    if (d.tile < 0 || plan.steps.some((s) => s.place === d.tile))
+    if (d.tile < 0 || plan.steps.some((s: PlanStep) => s.place === d.tile))
       review(st, plan, !!d.told, d.text || null, d.at || null);
   }
 });
@@ -190,5 +209,8 @@ on('projectHanded', (st: State, d) => {
 // A village gives up a cleared plot nobody came for (sim/expansion, VB-646): the plan goes, its reservations released.
 on('plotReleased', (st: State, d) => dropProject(st, d.plan));
 // A plan given up by its holder's own verb or rule (sim/building: a booth staked and not raised, VB-1172), `text` told when given.
-on('projectGivenUp', (st: State, d) => dropProject(st, d.plan, d.text || null, d.at || {}));
+on('projectGivenUp', (st: State, d) => {
+  if (!d.plan) throw new Error('projectplans: a plan given up names no plan');
+  dropProject(st, d.plan, d.text || null, d.at || {});
+});
 export { makeProject, advance, dropProject as drop, remove, review, dropAll, impossible, dropWords };

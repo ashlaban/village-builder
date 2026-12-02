@@ -36,7 +36,7 @@ export type EventData = {
   seasonJudged: { hh: Household; c: Cal };
   projectHanded: { plan: any; type: string; id: number };
   planDropped: { plan: any; text?: string; at?: any };
-  plotReleased: { plan: any };
+  plotReleased: { plan: ProjectPlan };
   plotPassed: { plot: any };
   plotCleared: { plot: any };
   cutBare: { tile: number };
