@@ -36,9 +36,10 @@ const LANDING = {
   ],
   apart: 10,
   read: 120,
-};
+} as const;
 // The band of a reading by its rows: 3 for the first met, down to 0 for none.
-const bandOf = (rows, meets) => 3 - (rows.findIndex(meets) + 1 || rows.length + 1) + 1;
+const bandOf = <T>(rows: readonly T[], meets: (row: T) => boolean) =>
+  3 - (rows.findIndex(meets) + 1 || rows.length + 1) + 1;
 // The land as it lies before anyone lands: the walk to water is laid (sim/water), nothing else is touched.
 const lay = (w: World) => layWalk(w);
 // Why a farm cannot stand round tile i, or null: the village's own placing, tried on nothing (it writes no world before its finish).
@@ -59,7 +60,7 @@ function read(w: World, i: number, check = true) {
   lay(w);
   const no = check ? why(w, i) : null,
     pass = walkable(w),
-    ferts = [];
+    ferts: number[] = [];
   let open = 0;
   for (const [j] of bfs(w, i, LANDING.soilSteps, pass).dist) {
     if (j === i || !farmable(w, j)) continue;
@@ -98,12 +99,13 @@ function read(w: World, i: number, check = true) {
     wood = { band: bandOf(LANDING.wood, ([d, m]) => steps <= d && n >= m), n, steps };
   return { tile: i, ok: no === null, why: no, soil, water, wood, stars: soil.band + water.band + wood.band };
 }
+type Reading = ReturnType<typeof read>;
 // The n sites a newcomer is pointed to, no two within LANDING.apart steps: the best by the reading's stars among the meadows the
 // village's own search scores highest, and, so that the choice shows what differs, one of them by running water or a lake where
 // the land has such a site and the best have only wells. One pass over the meadows, then a reading of the best LANDING.read.
 function best(w: World, n = 3) {
   lay(w);
-  const cand = [];
+  const cand: [number, number][] = [];
   for (let i = 0; i < w.N; i++) {
     if (w.biome[i] !== B.MEADOW || (i * 7919) % 5) continue;
     const s = siteScore(w, i);
@@ -112,8 +114,8 @@ function best(w: World, n = 3) {
   cand.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const reads = cand.slice(0, LANDING.read).map(([, i]) => read(w, i, false));
   reads.sort((a, b) => b.stars - a.stars || a.water.hours - b.water.hours || a.tile - b.tile);
-  const out = [],
-    take = (r) => {
+  const out: Reading[] = [],
+    take = (r: Reading) => {
       if (out.length >= n || out.some((o) => hexSteps(w, o.tile, r.tile) < LANDING.apart) || why(w, r.tile) !== null)
         return;
       out.push(r);
