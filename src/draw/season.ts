@@ -93,7 +93,7 @@ const FRESH = [168, 204, 112],
   BARE = [146, 128, 102],
   STRAW = [184, 170, 124],
   SNOW = [240, 243, 247];
-const MIX = [];
+const MIX: Record<number, Record<number, number[]>> = [];
 MIX[TINT.summer] = {};
 MIX[TINT.spring] = {
   [B.MEADOW]: toward(FRESH, 0.35),

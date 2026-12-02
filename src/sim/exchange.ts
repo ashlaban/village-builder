@@ -221,14 +221,21 @@ function settleGift(st: State, o: GiftTerms) {
 // ---- the goods bases of sim/offers (VB-690): a gift, and an ask ----
 // The receiving party a gift's `to` names, as giftOf's target: the household a pawn holds, a household with no holder, or a village; or
 // why there is none
-function receiverOf(st: State, to) {
-  if (Number.isInteger(to)) {
+type ToOf = number | { household?: number; village?: number } | null;
+function receiverOf(st: State, to: ToOf) {
+  if (typeof to === 'number' && Number.isInteger(to)) {
     const hh = st.pawns[to] && st.pawns[to].died === null ? holdingOf(st, to) : null;
     return hh ? hh.id : `pawn ${to} holds no household`;
   }
-  if (to && to.household !== undefined && st.households[to.household] && st.households[to.household].holder !== null)
+  if (
+    to &&
+    typeof to === 'object' &&
+    to.household !== undefined &&
+    st.households[to.household] &&
+    st.households[to.household].holder !== null
+  )
     return `household ${to.household} takes through its holder`;
-  return to && to.household !== undefined ? to.household : to;
+  return to && typeof to === 'object' && to.household !== undefined ? to.household : to;
 }
 // gift: {gives: {good, n, carrier?}}: a household (its holder), or the village store, gives goods; the receiver's holder answers, and
 // takes a gift (no rule refuses one yet). The giver weighs it before making it: its floor and its allowance (assessGift; the player's

@@ -106,8 +106,10 @@ function fishingPlace(st: State, hh: Household, f: Farmstead) {
 // A trip's catch, in rations: the bank's (sim/fish, lowering the stock of water that runs down), BOAT.catch times it from a boat, and
 // BOAT.leaky of that from a boat untarred too long (VB-301).
 // `frac`: the share of the trip's hours fished (VB-1748: a trip cut at its work brings what its hours so far have yielded)
-const catchOf = (st: State, j: Job, frac = 1) =>
-  landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+const catchOf = (st: State, j: Job, frac = 1) => {
+  if (j.water === undefined) throw new Error('a fishing job has no water');
+  return landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+};
 // ---- drying ----
 // The dried fish a household wants in store: the winter pot's fish share of its need over the days without fresh fish, in whole lots.
 const wanted = (st: State, hh: Household) =>
