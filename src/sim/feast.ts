@@ -27,7 +27,7 @@ const FEAST = { above: 2, share: 0.25, perGuest: 3, notice: 3 };
 // The host household pours its ale for those who came (VB-305; a barrel serves BREW.guests): as many barrels as it has for them, used up through
 // sim/stores with the reason 'pour', at most `most` (an ale evening's one). Each guest of another household remembers the host's holder
 // for it (SOCIAL.memories.ale), and the host's standing is told to sim/society ('alePoured'). Returns the barrels poured.
-function pourAle(st: State, f: Farmstead, present, most = Infinity) {
+function pourAle(st: State, f: Farmstead, present: number[], most = Infinity) {
   if (f.household === null) return 0;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return 0;
@@ -41,7 +41,12 @@ function pourAle(st: State, f: Farmstead, present, most = Infinity) {
 // ---- the feast (VB-458; design.md, The gift: The feast, What a feast books) ----
 // The rule 'feast', with the context {hh}: the grain the household holds beyond its seed and FEAST.above years of its need, which it
 // feasts from when above 0; the household's panel explains it (Sim.explainFeast). Allocates nothing.
-Rules.declare({ id: 'feast', owner: 'sim/feast', combine: 'sum', base: (st: State, c) => Stores.grainOf(c.hh) });
+Rules.declare({
+  id: 'feast',
+  owner: 'sim/feast',
+  combine: 'sum',
+  base: (st: State, c: { hh: Household }) => Stores.grainOf(c.hh),
+});
 Rules.contribute({
   rule: 'feast',
   source: 'sim/feast',
@@ -58,7 +63,7 @@ Rules.contribute({
   tunables: ['FEAST.above'],
   value: (st: State, c) => -FEAST.above * YEAR_DAYS * dailyNeed(st, c.hh),
 });
-const fctx = { hh: null }; // reused, so the rule's value allocates nothing
+const fctx: { hh: Household | null } = { hh: null }; // reused, so the rule's value allocates nothing
 function surplus(st: State, hh: Household) {
   fctx.hh = hh;
   const v = Rules.value(st, 'feast', fctx);
@@ -73,7 +78,7 @@ function owing(st: State, hh: Household, p: Pawn) {
   const g = p.household === null ? null : st.households[p.household];
   return !g || g === hh || g.holder === null || g.holder === hh.holder || !st.pawns[g.holder].alive ? null : g;
 }
-function bookAll(st: State, hh: Household, owed) {
+function bookAll(st: State, hh: Household, owed: Map<Household, number>) {
   let booked = 0;
   for (const [g, worth] of owed) {
     book(st, hh.holder, g.holder, worth); // the host's holder is owed the worth (What a feast books: the two holders)
@@ -94,7 +99,7 @@ VB.counter(
 // book, the gift's rule). Returns {eaten, rations} or null.
 // @state pawn.feast: absent, or {t (game hour), n (rations it ate), host (the household that laid it out)}: the last feast the pawn ate
 //   at; written only here, read by sim/hunger (the day's meal) and the invariants.
-function feast(st: State, f: Farmstead, present, barrels: number) {
+function feast(st: State, f: Farmstead, present: number[], barrels: number) {
   if (f.household === null) return null;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return null;
@@ -111,7 +116,7 @@ function feast(st: State, f: Farmstead, present, barrels: number) {
     served = Math.min(offered, FEAST.perGuest * need - ale);
   if (!(need > 0) || served < need) return null;
   const keep = Stores.grainOf(hh) - excess,
-    owed = new Map(),
+    owed = new Map<Household, number>(),
     aleEach = ale / present.length;
   for (const id of eaters) {
     const p = st.pawns[id],

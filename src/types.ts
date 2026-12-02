@@ -735,7 +735,7 @@ export interface Household {
   /** @state src/sim/stores.ts:341 */
   yarn?: number;
   /** @state src/sim/class.ts:18 */
-  livelihood?: any;
+  livelihood?: Livelihood;
   /** @state src/sim/stores.ts:606 */
   threshed?: number;
   /** @state src/sim/loans.ts:283 */
@@ -774,6 +774,27 @@ export interface Household {
   grievance?: any;
   /** @state src/sim/gathering.ts:36 */
   gathering?: HouseholdGathering;
+}
+
+/** A household's livelihood (sim/class, @state household.livelihood): the hysteresis counts of elite and landed, the year's parts so far, and the last year's reckoning (null before the first). */
+export interface Livelihood {
+  elite: number;
+  landed: number;
+  rent: number;
+  keep: number;
+  interest: number;
+  hours: number;
+  wages: number;
+  last: {
+    rent: number;
+    keep: number;
+    interest: number;
+    hours: number;
+    wages: number;
+    need: number;
+    m: number;
+    ml: number;
+  } | null;
 }
 
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
