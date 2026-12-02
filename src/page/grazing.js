@@ -1,14 +1,14 @@
 // @sys page/grazing: the Grazing overlay: each grazed tile's pressure (w.graze, sim/grazing) banded from light to overgrazed, with a key
 // ---- the Grazing overlay (sim/grazing): where the herds and the deer have grazed ----
 // A tile is coloured by its grazing pressure now (sim/grazing grazeOf: w.graze against the year's scale), in cow-hours. The bands end
-// where a rule reads the pressure: forest spread keeps land open from GRAZE.keepsOpen and thins its trees from GRAZE.thins (sim/spread),
-// and a crowded pasture lowers the milk from HERD.herding.downAt, by `bite` for each downAt over (sim/grazing milkFactor), so the last
-// band, overgrazed, starts at twice downAt. Land grazed less than GRAZING_LEAST is left as it is. The bands are measured at most twice
+// where a rule reads the pressure: forest spread keeps land open from GRAZE.keepsOpen and thins its trees from GRAZE.thins (sim/spread).
+// The milk follows the grass eaten, not the pressure (Kim, 2 Dec: the Yield overlay shows the grass, page/yields). Land grazed less than
+// GRAZING_LEAST is left as it is. The bands are measured at most twice
 // a second while the overlay is on, and the tiles drawn again only when one's band has changed.
 // Deer graze nearly everywhere (Kim, 23 November: deer and cattle both count), so the lightest band is drawn faint and the heavier ones
 // stand out over it; the key lists every band, those the map has none of marked so.
-const GRAZING_COLOUR = [0xfde0dd, 0xfa9fb5, 0xf768a1, 0xc51b8a, 0x7a0177], // light to overgrazed (the RdPu ramp: apart from the grass)
-  GRAZING_ALPHA = [0.28, 0.6, 0.72, 0.8, 0.86];
+const GRAZING_COLOUR = [0xfde0dd, 0xf768a1, 0x7a0177], // light to trees thinned (the RdPu ramp: apart from the grass)
+  GRAZING_ALPHA = [0.28, 0.72, 0.86];
 const GRAZING_LEAST = 1,
   GRAZING_NONE = 255;
 let grazingG = null,
@@ -18,14 +18,11 @@ let grazingG = null,
   grazingBand = null;
 // The bands' lower edges in cow-hours, lightest first, each with what the rules do from it.
 function grazingBands() {
-  const { GRAZE } = VB['sim/spread'],
-    H = VB['sim/rules'].HERD.herding;
+  const { GRAZE } = VB['sim/spread'];
   return [
     { at: GRAZING_LEAST, what: 'lightly grazed' },
     { at: GRAZE.keepsOpen, what: 'kept open: no trees spread onto it' },
     { at: GRAZE.thins, what: 'its trees thinned' },
-    { at: H.downAt, what: 'crowded: the milk falls' },
-    { at: 2 * H.downAt, what: `overgrazed: ${Math.round(H.bite * 100)}% less milk and more` },
   ];
 }
 function grazingMeasure(bands) {

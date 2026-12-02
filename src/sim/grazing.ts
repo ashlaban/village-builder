@@ -69,6 +69,13 @@ function grassOf(st: State, t: number) {
   const grew = (cap * HERD.herding.growth * growing(w.grassAt[t], yearDay(st))) / HERD.herding.growDays;
   return Math.min(cap, w.grass[t] + grew);
 }
+// The grass that will stand on tile t at the end of the growing days if nothing grazes or mows it (the yield lens's end-of-season figure).
+function grassEnd(st: State, t: number) {
+  const cap = grassCap(st.w, t),
+    now = grassOf(st, t),
+    grew = (cap * HERD.herding.growth * growing(yearDay(st), HERD.herding.growDays)) / HERD.herding.growDays;
+  return Math.min(cap, now + grew);
+}
 // The grass on tile t set to n now.
 function setGrass(st: State, t: number, n: number) {
   const w = st.w;
@@ -410,6 +417,7 @@ export {
   grazeOf,
   grassCap,
   grassOf,
+  grassEnd,
   setGrass,
   eat,
   mow,

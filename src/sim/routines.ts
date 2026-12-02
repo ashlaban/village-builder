@@ -239,6 +239,15 @@ function greenWhy(st: State, pawn: number, t: number) {
     source: 'player',
   });
 }
+// Why pawn may not order its village's well dug now (the verb digWell), or null: the build mode's act on the green (Kim, 2 Dec: a played
+// alderman with no automatic plan orders it by hand).
+function wellWhy(st: State, pawn: number) {
+  const h = st.pawns[pawn].household,
+    hh = h === null ? null : st.households[h],
+    f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
+  if (!f) return 'no farm';
+  return refusal(st, { actor: pawn, verb: 'digWell', target: f.village, args: {}, source: 'player' });
+}
 // digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
 // relined (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
 register('digWell', {
@@ -387,10 +396,11 @@ function villageSteps(st: State, plan: VillagePlan) {
   if (a !== null) Tar.chargeStep(st, v, a);
   if (a !== null) Facilities.villageUpkeep(st, v, a); // its facilities' upkeep (VB-361)
 }
-const X_PAGE = ['greenWhy'];
+const X_PAGE = ['greenWhy', 'wellWhy'];
 export {
   X_PAGE as PAGE,
   greenWhy,
+  wellWhy,
   VILLAGE_ROUTINES,
   MAX_ROUTINES,
   rankRoutines,

@@ -106,8 +106,8 @@ function u2Place() {
     // a tile's ring of acts has a fixed size on the landscape (Kim): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring')
       ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})`
-      : a.el.classList.contains('u2-round')
-        ? pin // a pin, scaled with the map about its centre
+      : a.el.classList.contains('u2-round') || a.el.classList.contains('u2-ylab')
+        ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
         : '';
     // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
     // landscape, so that it stays at its tile as the map is zoomed out (Kim: marks drawn on the wrong tile)
@@ -180,6 +180,7 @@ function u2Init() {
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
+      <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2PlanBtn" data-hud="planstrip" aria-pressed="true"></button></div>
       <div class="u2-msets" id="u2Msets" role="group" aria-label="Mode settings" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
         <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
@@ -226,7 +227,7 @@ function u2Frame() {
   u2.facewrap.hidden = u2.dock.hidden || !u2.calp.hidden;
   // watching (nobody played): the calendar, the speed, the menu and the lenses; the modes are a played pawn's
   u2.bottom.hidden = !playing || !u2.welcome.hidden;
-  u2.mode.parentElement.hidden = played() < 0;
+  u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
     u2.sheet.hidden = u2.alert.hidden = true;
     if (!site) u2Marks([]);

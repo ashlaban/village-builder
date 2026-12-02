@@ -3848,10 +3848,10 @@ p.u2-pinfo {
   width: 14px;
   height: 14px;
 }
-/* the strip's span (Kim, 2 Dec): a small button in the head's gutter, a day, a week or the season */
+/* the strip's span (Kim, 2 Dec): a small button at the header's right end, a day, a week or the season */
 .u2 .u2-lspan {
   position: absolute;
-  left: -26px;
+  right: 0;
   top: -1px;
   width: 22px;
   height: 16px;
@@ -3862,4 +3862,65 @@ p.u2-pinfo {
   color: var(--ink2);
   font: 800 9.5px/1 var(--body);
   pointer-events: auto;
+}
+/* the Yield overlay's label on a tile (page/yields, Kim 2 Dec): "N <icon> (N <icon>)", the end of the season duller */
+.u2 .u2-mark.u2-ylab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 3px;
+  border-radius: 5px;
+  background: rgba(250, 245, 230, 0.82);
+  color: #2b2a26;
+  font:
+    600 8px/1.15 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.u2 .u2-mark.u2-ylab > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.u2 .u2-mark.u2-ylab svg {
+  width: 8px;
+  height: 8px;
+}
+.u2 .u2-mark.u2-ylab .dull {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  color: #8a867c;
+  font-weight: 500;
+}
+.u2 .u2-mark.u2-ylab .dull svg {
+  opacity: 0.55;
+}
+.u2 .far > .u2-mark.u2-ylab {
+  display: none;
+}
+/* the plan strip's role, cycled through those the played pawn holds (page/ui2ahead, Kim 2 Dec): in the head's gutter */
+.u2 .u2-lrole {
+  position: absolute;
+  left: -26px;
+  top: -2px;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ink2);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink2);
+  pointer-events: auto;
+}
+.u2 .u2-lrole svg {
+  width: 13px;
+  height: 13px;
+}
+/* the plan strip's button beside the mode selector: pressed while the strip shows */
+.u2 #u2PlanBtn[aria-pressed='false'] {
+  opacity: 0.6;
 }

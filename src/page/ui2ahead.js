@@ -158,7 +158,7 @@ function laneHTML(A, P) {
     gaps = planGapsShown(),
     lying = laneLying(),
     others = laneOthers().map((L) => ({ ...L, bars: laneBars(L, S) })); // the other lanes' bars: the strip shows for them alone too
-  if (!P.tasks.length && !gaps.length && !lying.length && !others.some((L) => /u2-lbar/.test(L.bars))) return '';
+  // shown even with nothing on it: its button beside the mode selector puts it away (Kim, 2 Dec), and its lanes show who there is
   const D = Sim.DAY,
     now = S.x(st.t);
   let head = '';
@@ -273,10 +273,24 @@ function laneHTML(A, P) {
   head +=
     `<button type="button" class="u2-lspan" data-hud="lanespan" aria-label="${esc(`${span.say}: tap for another span`)}" ` +
     `title="${esc(span.say)}">${span.label}</button>`;
+  // the role the lanes are for, cycled through those the played pawn holds (Kim, 2 Dec)
+  if (typeof bRoles === 'function' && bRoles().length > 1) {
+    const R = BROLES.find((r) => r.k === bRole());
+    head +=
+      `<button type="button" class="u2-lrole" data-hud="lanerole" aria-label="${esc(`${R.name}: tap for another role`)}" ` +
+      `title="${esc(R.name)}">${R.icon()}</button>`;
+  }
   return `<div class="u2-lhead">${head}</div><div class="u2-lbody">${grid}<u style="left:${lanePct(now)}"></u>${rows}</div>`;
 }
+// The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn
+// whether the plan is followed or the household plans for the pawn (automatic behaviour on).
 function renderAhead(A, P) {
-  const html = P && A && P.followed ? laneHTML(A, P) : '';
+  const on = !ui.planOff;
+  u2.planbtn.innerHTML = actIcon('queue'); // the lanes of work ahead, apart from the Plan mode's own icon
+  u2.planbtn.setAttribute('aria-pressed', String(on));
+  u2.planbtn.setAttribute('aria-label', on ? 'The plan: tap to put it away' : 'The plan: tap to show it');
+  u2.planbtn.title = 'Plan';
+  const html = on && P && A ? laneHTML(A, P) : '';
   u2.ahead.hidden = !html;
   if (html && html !== ui.aheadHTML) {
     const top = u2.ahead.scrollTop;
@@ -587,6 +601,18 @@ function laneKeepButton(i) {
     `aria-label="${on ? 'Kept: tap to let go' : 'Keep: the household never takes it back'}" title="Keep">${actIcon('pin')}Keep</button>`
   );
 }
+UI_CLICKS.planstrip = () => {
+  ui.planOff = !ui.planOff;
+  ui.aheadHTML = null;
+};
+// The role the strip's lanes are for, the next of those the played pawn holds (page/ui2bmode bRoles: its own, its household's head,
+// its village's alderman; Kim, 2 Dec), the build mode's role with it.
+UI_CLICKS.lanerole = () => {
+  const roles = bRoles(),
+    k = roles.findIndex((r) => r.k === bRole());
+  ui.brole = roles[(k + 1) % roles.length].k;
+  ui.aheadHTML = null;
+};
 // The strip's span, the next of a day, a week and the season.
 UI_CLICKS.lanespan = () => {
   const k = LANE_SPANS.findIndex((x) => x.k === (ui.laneSpan || 'season'));

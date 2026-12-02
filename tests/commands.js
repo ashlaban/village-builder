@@ -1374,6 +1374,7 @@ console.log(
     'buildMenu',
     'placeWhy',
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
+    'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
     'moveCost',
     'farmView',
     'boatUntarred',
