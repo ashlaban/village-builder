@@ -2,7 +2,8 @@
 // VB-2137 part 2b: a house rebuilt in place (sim/rebuild; Kim, 1 Dec). A house whose structure has run below REBUILD.below is weighed
 // by its head at the yearly look and rebuilt where it stands: the walls wait for their timber, the household lives in the old house
 // meanwhile, and with the roof on the house is whole again (both conditions) and the old house's timber is firewood. A sound house is
-// not rebuilt, and the verb refuses it. On a tiny village of three farms.
+// not rebuilt, and the verb refuses it. An outbuilding at the end of its structure falls in, to be built again where it stood. On a
+// tiny village of three farms.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -44,6 +45,24 @@ assert(
 );
 assert(Stores.heldOf(hh, 'wood') >= 0, 'its stores stand');
 assert.deepStrictEqual(checkState(st), [], 'invariants');
+// an outbuilding at the end of its structure falls in on its household's planning day, the same record, to be built again (part 2c)
+const Fac = VB['sim/facilityrecords'],
+  F = VB['sim/facilities'],
+  g = st.households[1],
+  gf = st.farmsteads[g.farmstead],
+  byre = Fac.standing(st, gf, 'byre');
+assert(byre, 'the farm has its byre');
+Object.assign(byre, { condition: 0, condAt: st.t, structure: 0.001 });
+const id = byre.id;
+for (let i = 0; i < 20 * 24 && byre.built !== null; i++) Sim.advance(st, 1);
+assert.strictEqual(byre.built, null, 'fallen in');
+assert.strictEqual(st.facilities[id], byre, 'the same record, its id kept');
+assert(
+  st.record.some((e) => e.kind === 'facilityFell' && e.farm === gf.id),
+  'the fall told',
+);
+assert.strictEqual(F.structureOf(st, byre), 1, 'to be built whole again');
+assert.deepStrictEqual(checkState(st), [], 'invariants after the fall');
 console.log(
   `rebuild ok: begun on day ${(begun / DAY).toFixed(1)}, the house whole again by day ${(st.t / DAY).toFixed(1)}`,
 );
