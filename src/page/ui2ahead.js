@@ -80,6 +80,22 @@ function laneScale() {
   return { n, day0, w, at, x, end: (day0 + n) * D };
 }
 const lanePct = (v) => `${v.toFixed(2)}%`;
+// The lane's ticks: major at each day's turn (on a day's span, every three working hours, named by the hour); minor at each working
+// hour on a day's span, every three on a week's, at noon of each full-width day on the season's. {major [{x, far}], minor [x], hours}
+function laneTicks(S) {
+  const [h0, h1] = Sim.WORK,
+    at = (d, h) => S.at[d] + (S.w[d] * (h - h0)) / (h1 - h0),
+    major = S.at.slice(1, -1).map((x, i) => ({ x, far: i + 1 >= LANE.full })),
+    minor = [],
+    hours = [];
+  for (let d = 0; d < S.n; d++)
+    for (let h = h0 + 1; h < h1; h++) {
+      const x = at(d, h);
+      if (S.n === 1 && h % 3 === 0) (major.push({ x, far: false }), hours.push({ x, h }));
+      else if (S.n === 1 || (S.n <= 4 && h % 3 === 0) || (d < LANE.full && h === (h0 + h1) / 2)) minor.push(x);
+    }
+  return { major, minor, hours };
+}
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
   `<div class="u2-lrow u2-lane"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
@@ -108,12 +124,18 @@ function laneBars(L, S) {
     row = T && T.rows.find((r) => r.id === L.id),
     sleep = (planNow() || {}).sleep || null,
     at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
+    n = { i: 0 },
     bar = (kind, t0, t1) => {
       const a = S.x(Math.max(st.t, t0)),
-        b = Math.max(a + 0.5, S.x(t1));
+        b = Math.max(a + 0.5, S.x(t1)),
+        key = `${L.id}:${n.i++}`,
+        on = ui.lpop === key,
+        left = `min(${lanePct(a)}, 100% - 22px)`;
       return (
-        `<span class="u2-lbar other" style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" ` +
-        `title="${esc(kindName(kind))}">${actIcon(KIND_ICON[kind] || 'hoe')}</span>`
+        `<button type="button" class="u2-lbar other${on ? ' sel' : ''}" data-hud="lpop" data-k="${key}" style="left:${left};width:${lanePct(b - a)}" ` +
+        `aria-expanded="${on}" aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
+        `${actIcon(KIND_ICON[kind] || 'hoe')}</button>` +
+        (on ? lanePop(kind, Math.max(st.t, t0), t1, a) : '')
       );
     };
   if (row && row.list && row.list.entries.length)
@@ -129,13 +151,31 @@ function laneBars(L, S) {
         .join('')
     : '';
 }
+// The small panel a tap on another's bar unfolds under it (Kim, 2 Dec): the task's icon and name, its hours, and when (icons first).
+function lanePop(kind, t0, t1, x) {
+  const D = Sim.DAY,
+    [h0, h1] = Sim.WORK,
+    days = Math.floor(t1 / D) - Math.floor(t0 / D),
+    work = days * (h1 - h0) + Math.min(h1, Math.max(h0, t1 % D)) - Math.min(h1, Math.max(h0, t0 % D)),
+    hh = (h) => String(h % D).padStart(2, '0'),
+    when = days
+      ? `${laneDayN(t0)}–${laneDayOf(t0, t1)}`
+      : `${hh(Math.floor(t0 % D))}–${hh(Math.max(Math.floor(t0 % D) + 1, Math.ceil(t1 % D)))}`;
+  return (
+    `<span class="u2-lpop" style="left:min(${lanePct(x)}, 100% - 168px)" role="note">` +
+    `<b>${actIcon(KIND_ICON[kind] || 'hoe')}${esc(kindName(kind))}</b>` +
+    `<span class="u2-fact">${actIcon('clock')}<b>${esc(fmtWork(Math.max(1, Math.round(work)), 'short'))}</b></span>` +
+    `<span class="u2-fact">${actIcon(days ? 'day' : 'clock')}<b>${esc(when)}</b></span></span>`
+  );
+}
 // The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
   const S = laneScale(),
     steps = laneSteps(),
     gaps = planGapsShown(),
-    lying = laneLying();
-  if (!P.tasks.length && !gaps.length && !lying.length) return '';
+    lying = laneLying(),
+    others = laneOthers().map((L) => laneOf(L.id, laneBars(L, S), L.name)); // the other lanes' bars: the strip shows for them alone too
+  if (!P.tasks.length && !gaps.length && !lying.length && !others.some((r) => /u2-lbar/.test(r))) return '';
   const D = Sim.DAY,
     now = S.x(st.t);
   let head = '';
@@ -147,11 +187,13 @@ function laneHTML(A, P) {
       `<span class="${i >= LANE.full ? 'far' : ''}${c.sday === 0 && i ? ' turn' : ''}" style="left:${lanePct(S.at[i])};width:${lanePct(S.w[i])}"` +
       ` title="${esc(laneDate((S.day0 + i) * D))}">${S.w[i] >= 5 || first ? esc(word) : ''}</span>`;
   }
-  // the columns behind the rows: the full days and the compressed rest
-  const grid = S.at
-    .slice(1, -1)
-    .map((v, i) => `<i class="${i + 1 >= LANE.full ? 'far' : ''}" style="left:${lanePct(v)}"></i>`)
-    .join('');
+  // the columns behind the rows: the full days and the compressed rest; the ticks under the heads (Kim, 2 Dec: a tick on the day span
+  // too, and minor ticks on all three)
+  const T = laneTicks(S),
+    grid = T.major.map((m) => `<i class="${m.far ? 'far' : ''}" style="left:${lanePct(m.x)}"></i>`).join('');
+  head += T.major.map((m) => `<b class="u2-ltick${m.far ? ' far' : ''}" style="left:${lanePct(m.x)}"></b>`).join('');
+  head += T.minor.map((x) => `<b class="u2-ltick minor" style="left:${lanePct(x)}"></b>`).join('');
+  head += T.hours.map((m) => `<em class="u2-lhour" style="left:${lanePct(m.x)}">${m.h}</em>`).join('');
   // a deadline's mark: an icon on a line at its hour, past the lane's end at the end with an arrow
   const dead = (d, pc, late, name) => {
     const out = d.t >= S.end,
@@ -202,7 +244,7 @@ function laneHTML(A, P) {
     mine += r;
   });
   rows += laneOf(played(), mine);
-  for (const L of laneOthers()) rows += laneOf(L.id, laneBars(L, S), L.name);
+  rows += others.join('');
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
       name = TILE_CHAINS[g.goal].name,
@@ -548,6 +590,10 @@ function laneKeepButton(i) {
   );
 }
 // The strip's span, the next of a day, a week and the season.
+UI_CLICKS.lpop = (d) => {
+  ui.lpop = ui.lpop === d.k ? null : d.k;
+  ui.aheadHTML = '';
+};
 UI_CLICKS.lanespan = () => {
   const k = LANE_SPANS.findIndex((x) => x.k === (ui.laneSpan || 'season'));
   ui.laneSpan = LANE_SPANS[(k + 1) % LANE_SPANS.length].k;
