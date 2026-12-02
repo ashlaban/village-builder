@@ -4,7 +4,6 @@
   "src/gen/climate.ts": 1,
   "src/gen/cover.ts": 1,
   "src/sim/advice.ts": 2,
-  "src/sim/attitudes.ts": 1,
   "src/sim/away.ts": 3,
   "src/sim/chores.ts": 1,
   "src/sim/claims.ts": 6,
@@ -34,7 +33,6 @@
   "src/sim/routines.ts": 2,
   "src/sim/saves.ts": 1,
   "src/sim/skip.ts": 1,
-  "src/sim/society.ts": 1,
   "src/sim/storehouse.ts": 1,
   "src/sim/voice.ts": 1,
   "src/sim/wells.ts": 1
