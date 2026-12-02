@@ -65,13 +65,19 @@ for (const invalid of [NaN, Infinity, -1]) {
 st.households[0].haySpoilt = savedLoss;
 const start = new Map(st.households.map((h) => [h.id, h.hay]));
 at(st, 27); // autumn day 4
-const done = meadows(st).filter((m) => m.stage === 'aftermath').length / meadows(st).length;
-check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown and carried by autumn day 4`);
-// hay off the farm's own land (Kim, 2 Dec): unclaimed or the village's outland, open meadow, marsh or heath, one farm a tile
+// mown by autumn day 4 (a meadow mown once may be grown again and closed for a second mowing, or lie mown a second time: Kim, 2 Dec),
+// and of them, most carried in: at most a quarter with hay lying mown
+const ms = meadows(st),
+  done = ms.filter((m) => m.mown !== null).length / ms.length,
+  lyingMown = ms.filter((m) => m.stage === 'mown').length / ms.length;
+check(done >= 0.9, `populous: ${Math.round(done * 100)}% of meadows mown by autumn day 4`);
+check(lyingMown <= 0.25, `populous: ${Math.round(lyingMown * 100)}% of meadows with hay lying mown on autumn day 4`);
+// hay off the farm's own land (Kim, 2 Dec): unclaimed or the village's outland, open meadow, marsh or heath, one farm a tile at a time
 {
   const wild = st.farmsteads.flatMap((f) => (f.wild ?? []).map((m) => [f, m]));
-  const tiles = wild.map(([, m]) => m.tile);
-  check(new Set(tiles).size === tiles.length, `wild hay: a tile mown by two farms: ${tiles}`);
+  // one farm at a time: a tile mown and carried may be taken again once its grass grows (Kim, 2 Dec)
+  const tiles = wild.filter(([, m]) => m.stage !== 'aftermath').map(([, m]) => m.tile);
+  check(new Set(tiles).size === tiles.length, `wild hay: a tile held by two farms at once: ${tiles}`);
   for (const [f, m] of wild)
     check(
       !st.used.has(m.tile) && (st.owner[m.tile] === 0 || st.owner[m.tile] === -f.village - 1),
@@ -133,6 +139,6 @@ check(
 
 if (failed) process.exit(1);
 console.log(
-  `hay ok: populous 4, small island: ${Math.round(done * 100)}% in by autumn day 4; hay / winter need ` +
+  `hay ok: populous 4, small island: ${Math.round(done * 100)}% mown by autumn day 4, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
     `min ${ratio[0].toFixed(2)}, median ${ratio[ratio.length >> 1].toFixed(2)}, max ${ratio[ratio.length - 1].toFixed(2)} (${fed.length} households)`,
 );

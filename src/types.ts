@@ -407,7 +407,8 @@ export interface World {
   forageYear: Int16Array;
   /** @state src/sim/grazing.ts:19 */
   graze: Float32Array;
-  eaten?: Float32Array;
+  grass?: Float32Array;
+  grassAt?: Float32Array;
   /** @state src/sim/water.ts:80 */
   freshWalk: Float32Array;
   /** @state src/sim/spread.ts:55 */

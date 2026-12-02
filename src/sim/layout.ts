@@ -462,7 +462,8 @@ function finishLand(
   initFish(w);
   initForage(w);
   w.graze = new Float32Array(w.N); // grazing pressure, none yet (sim/herds, VB-136)
-  w.eaten = new Float32Array(w.N); // the grass eaten this year, none yet (sim/grazing)
+  w.grass = new Float32Array(w.N); // the grass standing at its day, none at the year's start (sim/grazing)
+  w.grassAt = new Float32Array(w.N);
 }
 // The lone farm, as a village of one farm: the best meadow house site 12 to 40 steps from a village centre, with three fields and a wood
 // in reach (findSite).

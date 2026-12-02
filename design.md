@@ -926,12 +926,12 @@ After mowing, herds may graze the regrowth (*efterbete*). A meadow left unmown a
 
 #### Grass and hay (Decided, Kim, 2 Dec)
 
-- **Grass is a stock on each tile,** counted in cow-days (a cow's day of fodder). It grows through spring and summer, the herds eat it down, and a herd moves on when its pasture no longer holds a day's grass. Milk follows the grass the herds ate.
-- **Hay is the standing grass, mown.** About a third grows back after mowing, for the herds to graze.
+- **Grass is a stock on each tile,** counted in cow-days (a cow's day of fodder). It grows through spring and summer, about 1.8 times what a tile can hold over the year, but stays capped until it is grazed or mown. The herds eat it down, and a herd moves on when its pasture no longer holds a day's grass. Milk follows the grass the herds ate.
+- **Hay is the standing grass, mown.** It grows again after mowing, so a tile can be mown twice in a year, or grazed.
 - **More grass** grows on wet ground (by a river or open water) and on cleared land: clearing a meadow raises its hay.
-- **Where:** hay can be made on any meadow or heath (heath gives less). A household mows its own hay tiles, unclaimed land and its village's outland, first come first served.
+- **Where:** hay can be made on any meadow or heath (heath gives less). A household mows its own hay tiles, unclaimed land and its village's outland, first come first served: one farm at a time on a tile, and another may mow it once it has grown again.
 - **A hay tile is closed to grazing** from spring until it is mown.
-- **When to mow** (Proposed): haymaking opens once most of the year's grass has grown, on summer day 4.
+- **When to mow:** haymaking opens once the grass stands full, on summer day 2.
 
 #### Grazing at low cost (Agreed, see Animals)
 

@@ -405,6 +405,13 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) 
   // whether hay is wanted, asked once, and only when a meadow could be mown now (VB-227)
   let hayW: boolean | null = null;
   const want = () => (hayW === null ? (hayW = hayWanted(st, f, hh)) : hayW);
+  // a second mowing (Kim, 2 Dec): a meadow mown and carried whose grass has grown again to RECUT of its cap is closed to the herds and
+  // mown again, while hay is wanted (m.mown keeps the day of the mowing before, until the next)
+  if (haying(c))
+    for (const m of f.meadows)
+      if (m.stage === 'aftermath' && grassOf(st, m.tile) >= RECUT * grassCap(st.w, m.tile) && want()) {
+        m.stage = 'grass'; // m.mown keeps the first mowing's day
+      }
   for (const m of f.meadows)
     for (const [key, kind] of meadowJobs(f, m, c, want)) post(key, m.tile, { meadow: m, farm: f }, kind);
   if (
@@ -419,13 +426,15 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) 
 }
 // ---- hay off the farm's own land (Kim, 2 Dec): a household still wanting hay with its own meadows mown mows the best tile of grass within
 // REACH steps' walk of the house that it may take in (sim/territory freeFor: unclaimed land, or its village's outland), first come first
-// served: a tile another farm mows this year is not taken. Open meadow, marsh or heath (SITE), none in use, not a house or the green, with
-// WILD_MIN of grass standing at least. The place is the farm's for the year (f.wild), cleared at the year's start (meadowsSpring). ----
-const WILD_MIN = TRAVEL.load * TRAVEL.hay;
+// served: a tile another farm is mowing, or whose hay lies on it, is not taken; mown and carried, it may be mown again once its grass has
+// grown (Kim, 2 Dec). Open meadow, marsh or heath (SITE), none in use, not a house or the green, with WILD_MIN of grass standing at least.
+// The farm's places of the year (f.wild), cleared at the year's start (meadowsSpring). ----
+const WILD_MIN = TRAVEL.load * TRAVEL.hay,
+  RECUT = 0.5;
 function wildHay(st: State, f: Farmstead, hh: Household) {
   const w = st.w,
     taken = new Set<number>();
-  for (const g of st.farmsteads) for (const m of g.wild ?? []) taken.add(m.tile);
+  for (const g of st.farmsteads) for (const m of g.wild ?? []) if (m.stage !== 'aftermath') taken.add(m.tile);
   const built = builtTiles(st);
   let best = -1,
     bs = -Infinity;
