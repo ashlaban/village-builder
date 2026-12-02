@@ -1,5 +1,7 @@
 // @sys sim/whetstone [material]: the whetstone and the grindstone (VB-743): a household's whetstone in use, of slate or sandstone, that slows the
 import type { JobKind } from './kinds.ts';
+import type { NeedCtx } from './foodneed.ts';
+import type { WorthCtx } from './goods.ts';
 import type { Household, State, Job, Farmstead, Quern } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import { YEAR } from './rules.ts';
@@ -142,7 +144,7 @@ const hewWanted = (st: State, hh: Household) => farmed(hh) && heldGr(st, hh) < T
 const wantsCut = (st: State, hh: Household) => cutWanted(st, hh) && loadOf(hh, WH) === null && hasRock(st, hh, WH);
 const wantsHew = (st: State, hh: Household) => hewWanted(st, hh) && loadOf(hh, GR) === null && hasRock(st, hh, GR);
 // The need of the fair: what a whetstone lacks of the target is worth the kind's customary worth, as iron's (sim/ironwork).
-const worthCtx = { good: null };
+const worthCtx: WorthCtx = { good: null };
 const lack = (due: number, n: number) => (due > n ? due - n : 0);
 Rules.contribute({
   rule: 'need',
@@ -150,7 +152,7 @@ Rules.contribute({
   key: 'whetstone',
   label: 'A whetstone, to keep the tools',
   tunables: [],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
     if (!c.hh || c.good.kind !== 'whetstone' || c.good.id === WH) return 0;
     const due = Targets.target(st, c.hh, WH),
       n = heldWh(st, c.hh);

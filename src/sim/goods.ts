@@ -324,18 +324,21 @@ declareGood({
 // worth, rations a quantum, with the context {good, grade?} (VB-761: a made piece's grade of workmanship multiplies by custom's multiplier
 // for it, sim/norms; none given is sound); proper, the index in Norms.PROPER of what custom calls giving a good of class `from`
 // for one of class `to`, with the context {from, to, days} (days: the giving side's food, in days of its need).
+export type WorthCtx = { good: ReturnType<typeof goodOf>; grade?: number | null };
+type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({
   id: 'worth',
   owner: 'culture',
   combine: 'sum',
-  base: (st: State, c) => Norms.norm('worth', c.good.id) * (c.grade == null ? 1 : Norms.norm('workmanship', c.grade)),
+  base: (st: State, c: WorthCtx) =>
+    Norms.norm('worth', c.good.id) * (c.grade == null ? 1 : Norms.norm('workmanship', c.grade)),
   clamp: [0, 1e9],
 });
 Rules.declare({
   id: 'proper',
   owner: 'culture',
   combine: 'sum',
-  base: (st: State, c) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
+  base: (st: State, c: ProperCtx) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
   clamp: [0, Norms.PROPER.length - 1],
 });
 export {

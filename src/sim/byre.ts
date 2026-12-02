@@ -1,5 +1,6 @@
 // @sys sim/byre [material]: daily barn hay and spoilage, fodder, the autumn count and the head's verb cull (VB-679), slaughter, milk where the herd
 import type { JobKind, Post } from './kinds.ts';
+import type { NeedCtx } from './foodneed.ts';
 import type {
   Household,
   State,
@@ -83,9 +84,10 @@ Rules.contribute({
   key: 'animal',
   label: 'An animal, and hay for the winter',
   tunables: ['HERD.hay', 'HERD.stall'],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
     const kind = c.good.kind;
     if ((kind !== 'cattle' && kind !== 'sheep') || c.n === 0) return 0;
+    if (!c.hh) throw new Error('need of an animal read without a household');
     const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
       inByre = doy >= HERD.stall[0] || doy < HERD.stall[1];
     const left = !inByre

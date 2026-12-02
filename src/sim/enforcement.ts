@@ -556,7 +556,7 @@ M_sim_registry.contribute({
   key: 'keep',
   label: 'A keep ordered given',
   tunables: [],
-  value: (st: State, p) => (Obligations.keepOrdered(st, p.id) ? 1 : 0),
+  value: (st: State, p: Pawn) => (Obligations.keepOrdered(st, p.id) ? 1 : 0),
 });
 // The keep ends at its pawn's death
 on('died', (st: State, d) => {

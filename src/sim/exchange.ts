@@ -1,5 +1,6 @@
 // @sys sim/exchange [agency]: deals between parties, the gift for now (VB-216): whether one goes ahead (the floor, allowance), and settling it through
 import type { Goal } from './methods.ts';
+import type { NeedCtx } from './foodneed.ts';
 import type { Household, State, Job, Agent, Offer, HouseholdPlan, Village, CowWant, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
@@ -39,7 +40,7 @@ M_sim_eventkinds.eventKinds('sim/exchange', {
 // household's need: plus what the giver owes the receiver, minus what the receiver owes beyond GOODWILL.limitDays of its household's
 // need. Switched on by GOODWILL.acts (VB-220).
 // A deal's context (allowance's and dealAllowance's): the two holders and their households (or a village's store).
-type DealCtx = {
+export type DealCtx = {
   giver: number | null;
   receiver: number | null;
   from: Household | null;
@@ -413,12 +414,12 @@ Rules.contribute({
   key: 'ale',
   label: 'Ale, for an occasion ahead (occasions from VB-126)',
   tunables: ['ALE.noOccasion'],
-  value: (st: State, c) => (c.good.id === 'ale' ? ALE.noOccasion * c.n * Norms.norm('worth', 'ale') : 0),
+  value: (st: State, c: NeedCtx) => (c.good.id === 'ale' ? ALE.noOccasion * c.n * Norms.norm('worth', 'ale') : 0),
 });
 // A keeping good is worth its customary worth to a taker with no need of it, for the quanta that keep what it holds to pass on within
 // KEEPING.cap rations' worth (one back load; design.md, The fair, Keeping goods).
 const KEEPING = { cap: 30 };
-const needCtx: { hh: Household | null; good: ReturnType<typeof Goods.goodOf> | null; n: number; kept: number } = {
+const needCtx: NeedCtx = {
   hh: null,
   good: null,
   n: 0,

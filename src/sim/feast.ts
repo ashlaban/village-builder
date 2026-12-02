@@ -41,11 +41,12 @@ function pourAle(st: State, f: Farmstead, present: number[], most = Infinity) {
 // ---- the feast (VB-458; design.md, The gift: The feast, What a feast books) ----
 // The rule 'feast', with the context {hh}: the grain the household holds beyond its seed and FEAST.above years of its need, which it
 // feasts from when above 0; the household's panel explains it (Sim.explainFeast). Allocates nothing.
+type FeastCtx = { hh: Household };
 Rules.declare({
   id: 'feast',
   owner: 'sim/feast',
   combine: 'sum',
-  base: (st: State, c: { hh: Household }) => Stores.grainOf(c.hh),
+  base: (st: State, c: FeastCtx) => Stores.grainOf(c.hh),
 });
 Rules.contribute({
   rule: 'feast',
@@ -53,7 +54,7 @@ Rules.contribute({
   key: 'seed',
   label: 'Seed for its fields',
   tunables: [],
-  value: (st: State, c) => -Stores.reserved(st, c.hh, 'grain'),
+  value: (st: State, c: FeastCtx) => -Stores.reserved(st, c.hh, 'grain'),
 });
 Rules.contribute({
   rule: 'feast',
@@ -61,7 +62,7 @@ Rules.contribute({
   key: 'keep',
   label: 'Years of food kept',
   tunables: ['FEAST.above'],
-  value: (st: State, c) => -FEAST.above * YEAR_DAYS * dailyNeed(st, c.hh),
+  value: (st: State, c: FeastCtx) => -FEAST.above * YEAR_DAYS * dailyNeed(st, c.hh),
 });
 const fctx: { hh: Household | null } = { hh: null }; // reused, so the rule's value allocates nothing
 function surplus(st: State, hh: Household) {

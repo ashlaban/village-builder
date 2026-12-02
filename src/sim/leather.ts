@@ -1,5 +1,7 @@
 // @sys sim/leather [material]: leather, a first version (VB-911): a household's shoes, worn by its walkers day by day, and its team's harness, worn by
 import type { JobKind } from './kinds.ts';
+import type { NeedCtx } from './foodneed.ts';
+import type { WorthCtx } from './goods.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -119,7 +121,7 @@ function hidesWanted(st: State, hh: Household) {
 }
 // The hide's need term (the rule sim/foodneed declares): what a household lacks of a year's hides is worth the good's customary worth
 // each, so a household short of leather takes a hide at the fair or as a gift (VB-424's term, now read from the wear).
-const worthCtx = { good: null }; // reused: the term allocates nothing
+const worthCtx: WorthCtx = { good: null }; // reused: the term allocates nothing
 const lack = (due: number, held: number) => (due > held ? due - held : 0);
 Rules.contribute({
   rule: 'need',
@@ -127,7 +129,7 @@ Rules.contribute({
   key: 'hide',
   label: 'Hides, for shoes and harness',
   tunables: ['LEATHER.shoeDays', 'LEATHER.pairs', 'LEATHER.harnessYears', 'LEATHER.harnessMend'],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
     if (c.good.id !== 'hide' || !c.hh) return 0;
     const due = hidesWanted(st, c.hh),
       held = hidesOf(c.hh);

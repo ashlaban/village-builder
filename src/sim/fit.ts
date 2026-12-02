@@ -43,12 +43,13 @@ const urgencyOf = (st: State, j: Job, c: Cal) => {
 // bid (VB-102).
 // The holder's priority for a field job (VB-318): its role's, less what others' work on its land and their payments leave it (the
 // contributions to `fieldPrio`, a product: sim/class), read for a holder only, whose household is the rule's context. Allocates nothing.
-const FIELD_CTX: { pr: number; hh: Household | null } = { pr: 0, hh: null };
+export type FieldCtx = { pr: number; hh: Household | null };
+const FIELD_CTX: FieldCtx = { pr: 0, hh: null };
 Rules.declare({
   id: 'fieldPrio',
   owner: 'sim/fit',
   combine: 'product',
-  base: (st: State, c: typeof FIELD_CTX) => c.pr,
+  base: (st: State, c: FieldCtx) => c.pr,
   clamp: [0, 10],
 });
 function holderField(st: State, p: Pawn, j: Job, pr: number) {

@@ -97,6 +97,7 @@ function hewLoad(hh: Household) {
 const held = (st: State, hh: Household) => (wanted(st, hh) ? 0 : 1);
 // A household with a mill in reach makes no new quern (VB-093: it grinds there). The rule millNear: above 0 while a mill is in reach
 // of the household (ctx {hh}); sim/mill contributes it, none else.
+export type NearCtx = { hh: Household };
 Rules.declare({ id: 'millNear', owner: 'sim/quern', combine: 'sum', base: () => 0 });
 const nearCtx: { hh: Household | null } = { hh: null }; // reused: the read allocates nothing
 const millNear = (st: State, hh: Household) => ((nearCtx.hh = hh), Rules.value(st, 'millNear', nearCtx) > 0);

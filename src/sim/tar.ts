@@ -1,5 +1,7 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
 import type { JobKind } from './kinds.ts';
+import type { NeedCtx } from './foodneed.ts';
+import type { WorthCtx } from './goods.ts';
 import type { ActorOf, Household, State, Job, World, Farmstead, Village, PlanStep, ProjectPlan } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -227,7 +229,7 @@ function tarBoat(st: State, hh: Household) {
 }
 // ---- tar's need term (sim/hunger declares the rule; VB-299 left it a stub): a barrel is worth its customary worth to a household
 // whose house or boat is due and that holds too few to tar them, and nothing beyond (it is then only a keeping good, sim/exchange) ----
-const worthCtx = { good: null }; // reused: the term allocates nothing
+const worthCtx: WorthCtx = { good: null }; // reused: the term allocates nothing
 const lack = (due: number, held: number) => (due > held ? due - held : 0);
 Rules.contribute({
   rule: 'need',
@@ -235,7 +237,7 @@ Rules.contribute({
   key: 'tar',
   label: 'Tar, for a boat or the house due',
   tunables: ['TAR.lead'],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
     if (c.good.id !== 'tar' || !c.hh) return 0;
     const due = dueCount(st, c.hh),
       held = c.hh.tar || 0;
