@@ -134,7 +134,6 @@
   "src/sim/rules.ts": 2,
   "src/sim/saltpan.ts": 3,
   "src/sim/saves.ts": 10,
-  "src/sim/scopes.ts": 31,
   "src/sim/seasonal.ts": 16,
   "src/sim/service.ts": 29,
   "src/sim/skills.ts": 6,
