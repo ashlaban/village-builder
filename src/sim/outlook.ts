@@ -471,8 +471,6 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
   const a = read(own),
     b = read(w),
     none = !(H > 0);
-  const need = [0, 0, 0, 0];
-  need[k] = r1(W);
   // the doubt on the share of the stall covered, read past a full one by what is left at the stall's end; a share of 1 or more reads
   // as FRAME, as `with` does
   const sw = share(w),
@@ -493,15 +491,23 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
     seasons: [3],
     parts: {
       store: r1(Math.max(0, hh.hay || 0)),
-      need,
+      ...stallNeed(own),
       intakes: rows(ins, F),
       spoilt: r1(w.spoilt),
+      ends: endsOf(own, w),
       share: r2(share(w)),
       lying: lyingLoss(st, hh, 'hay', c),
       ...(hand ? { left } : {}),
     },
   };
 }
+// The stall's need season by season from the day reckoned, as the walk met it: none in spring (past its first days), summer and autumn
+// (before its day 8) (Kim, 2 Dec); the spring after a winter at the frame's end lies past the frame (needNext).
+const stallNeed = (own: ReturnType<typeof walk>) => {
+  const need = own.need.slice(0, FRAME).map(r1),
+    needNext = r1(own.need.slice(FRAME).reduce((t, n) => t + n, 0));
+  return needNext > 0 ? { need, needNext } : { need };
+};
 // A supply's plain data from its two walks (the store alone, and with the intakes).
 function supply(
   own: ReturnType<typeof walk>,
@@ -516,18 +522,24 @@ function supply(
 ): Supply {
   const a = reading(own),
     b = reading(w);
+  // the need season by season as the walk met it, from the day reckoned (Kim, 2 Dec: the reckoning agrees with the estimate)
   const need = [0, 0, 0, 0];
-  for (let k = 0; k < FRAME; k++)
-    need[k] = r1(daily !== null ? daily * SEASON_DAYS : use && c ? use[(c.season + k) % 4] * SEASON_DAYS : 0); // use and c come with no daily
+  for (let k = 0; k < FRAME; k++) need[k] = r1(own.need[k]);
   return {
     own: needed ? r2(a.v) : FRAME,
     with: needed ? r2(b.v) : FRAME,
     state: needed ? b.state : 'none',
     season: needed ? b.season : null,
     seasons,
-    parts: { store: r1(store), need, intakes, spoilt: r1(w.spoilt) },
+    parts: { store: r1(store), need, intakes, spoilt: r1(w.spoilt), ends: endsOf(own, w) },
   };
 }
+// What a supply's two walks end with (the store alone, and with the intakes): what is left less the need not met, so negative when it runs
+// short; the reckoning's sums (page/ui2anchor) are these, so they agree with the estimate.
+const endsOf = (own: ReturnType<typeof walk>, w: ReturnType<typeof walk>) => {
+  const end = (x: ReturnType<typeof walk>) => r1(x.left - x.need.reduce((t, n, k) => t + n - x.met[k], 0));
+  return { own: end(own), with: end(w) };
+};
 // The outlook of household hh by its plan now: plain data, as plan.outlook holds it. Reads the state only.
 function reckon(st: State, hh: Household, plan: PlanOf, c = cal(st.t)) {
   const f = farmOf(st, hh),

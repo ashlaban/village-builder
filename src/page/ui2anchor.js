@@ -217,30 +217,39 @@ function anchorAmount(hh, s, O, key, unit, unitIcon) {
 function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
   const P = s.parts,
     u = `<i class="u2-unit">${unitIcon()}</i>`,
+    r = (x) => Math.round(x || 0),
     sea = (k) => (O.season + k) % 4,
-    need = P.need
-      .map((x, k) => [seasonIcon(sea(k)), Sim.SEASONS[sea(k)], `−${Math.round(x)}${u}`])
-      .filter((_, k) => P.need[k] > 0),
-    plan = (P.intakes || [])
-      .filter((x) => x.n > 0)
-      .map((x) => [
-        `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
-        Sim.SEASONS[sea(x.season)],
-        `+${Math.round(x.n)}${u}`,
-        'plan',
-      ]);
-  // the sums (Kim: a Σ, and what is left in store): the store less the need and what spoils, then with the plan's intakes
-  const sum = Math.round(P.store - P.need.reduce((t, x) => t + x, 0) - (P.spoilt || 0)),
-    sumPlan = sum + Math.round((P.intakes || []).reduce((t, x) => t + x.n, 0)),
+    // every season of the reckoning, a season with no need too (Kim, 2 Dec: show that the hay is not eaten in spring, summer, autumn)
+    need = [...P.need, ...(P.needNext > 0 ? [P.needNext] : [])].map((x, k) => [
+      seasonIcon(sea(k)),
+      Sim.SEASONS[sea(k)],
+      r(x) > 0 ? `−${r(x)}${u}` : `0${u}`,
+    ]),
+    intakes = (P.intakes || []).filter((x) => x.n > 0),
+    plan = intakes.map((x) => [
+      `${goodIcon('plan')}${seasonIcon(sea(x.season))}`,
+      Sim.SEASONS[sea(x.season)],
+      `+${r(x.n)}${u}`,
+      'plan',
+    ]);
+  // the sums (Kim: a Σ, and what is left in store) are what the estimate's walks end with (sim/outlook parts.ends), so the reckoning
+  // agrees with the seasons chip; what spoils is what is left between them (Kim, 2 Dec: the estimates should agree)
+  const needAll = P.need.reduce((t, x) => t + x, 0) + (P.needNext || 0),
+    inAll = intakes.reduce((t, x) => t + x.n, 0),
+    sum = P.ends ? r(P.ends.own) : r(P.store - needAll - (P.spoilt || 0)),
+    sumPlan = P.ends ? r(P.ends.with) : sum + r(inAll),
+    spoilt = P.ends ? r(P.store - needAll) - sum : r(P.spoilt),
+    spoiltPlan = P.ends ? sum + r(inAll) - sumPlan : 0,
     net = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}${u}`,
-    sigma = (n) => ['<i class="u2-sigma">Σ</i>', '', net(n), n < 0 ? 'sum v2' : 'sum'];
+    sigma = (n) => ['<i class="u2-sigma">Σ</i>', '', net(n), n < 0 ? 'sum v2' : 'sum'],
+    spoils = (n) => (n > 0 ? [[actIcon('minus'), 'Spoils', `−${n}${u}`]] : []);
   return reckonHTML([
-    [actIcon('sack'), 'In store', `${Math.round(P.store)}${u}`],
+    [actIcon('sack'), 'In store', `${r(P.store)}${u}`],
     ...need,
-    ...(P.spoilt > 0 ? [[actIcon('minus'), 'Spoils', `−${Math.round(P.spoilt)}${u}`]] : []),
+    ...spoils(spoilt),
     sigma(sum),
     ...plan,
-    ...(plan.length ? [sigma(sumPlan)] : []),
+    ...(plan.length ? [...spoils(spoiltPlan), sigma(sumPlan)] : []),
   ]);
 }
 function anchorFarm(hh, f) {

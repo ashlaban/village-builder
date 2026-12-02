@@ -337,6 +337,14 @@ function placeView(i, id, hh, f) {
   const P = planNow();
   /** @type {Act[]} */
   const jobActs = [];
+  // the work an alert names as its fix first, so that the three shown never leave it out (page/ui2alerts)
+  const fixing = new Set(
+    alertsNow(hh, f)
+      .flatMap(fixesOf)
+      .filter((fx) => fx.tile === i && fx.target)
+      .map((fx) => fx.target),
+  );
+  jobs.sort((a, b) => +fixing.has(b.target) - +fixing.has(a.target));
   jobs.slice(0, 3).forEach((o, n) => {
     const inPlan = P && P.tasks.some((t) => t.key === o.target),
       name = Sim.KINDS[o.kind].name,
