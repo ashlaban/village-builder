@@ -61,7 +61,6 @@
   "src/sim/overview.ts": 4,
   "src/sim/ownership.ts": 39,
   "src/sim/passage.ts": 5,
-  "src/sim/paths.ts": 9,
   "src/sim/pose.ts": 9,
   "src/sim/pottery.ts": 1,
   "src/sim/progress.ts": 3,
