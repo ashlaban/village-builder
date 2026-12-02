@@ -1,7 +1,7 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
 import type { Goal } from './methods.ts';
-import type { JobKind, Post, GoalKind } from './kinds.ts';
-import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow } from '../types.ts';
+import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
+import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -73,7 +73,13 @@ const meadowFert = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
 // (VB-253: the head's verb asks the same, meadowWhy).
-const meadowBar = (st: State, t: number, free, built: Set<number>, may) =>
+const meadowBar = (
+  st: State,
+  t: number,
+  free: (t: number) => boolean,
+  built: Set<number>,
+  may: (t: number) => boolean,
+) =>
   !SITE[st.w.biome[t]]
     ? 'only open meadow, marsh or heath makes a hay meadow'
     : st.w.river[t] || st.w.water[t]
@@ -198,9 +204,11 @@ function beginMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
 }
 // Cleared: the worst stones go to the household's store, and the stake is its own land, a meadow from now on; the project is finished.
 // `plan` is the household's meadow plan whose step the job was (sim/projects' onProject).
-function finishMeadow(st: State, f: Farmstead, hh: Household, plan) {
+function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan) {
   const w = st.w,
-    tile = plan.steps[plan.open].place,
+    place = plan.steps[plan.open].place;
+  if (place === undefined) throw new Error(`the meadow plan of household ${hh.id} has no place`);
+  const tile = place,
     gone = Math.max(0, w.stones[tile] - KEEP_STONES);
   realiseStake(st, hh, tile);
   const loads = Math.round(gone / STONES_PER_LOAD);
@@ -228,7 +236,9 @@ function meadowAt(st: State, tile: number, built = builtTiles(st)) {
     return false;
   let f: Farmstead | null = null,
     fd = HAND_REACH + 1;
-  for (const id of st.liveHouseholds) {
+  const live = st.liveHouseholds;
+  if (!live) throw new Error('meadowAt: the state has no live households list');
+  for (const id of live) {
     const g = st.farmsteads[st.households[id].farmstead],
       d = hexSteps(w, g.house, tile);
     if (d < fd && g.meadows.length < MAX && freeFor(st, tile, g.village)) {
@@ -237,12 +247,15 @@ function meadowAt(st: State, tile: number, built = builtTiles(st)) {
     }
   }
   if (!f) return false;
+  if (f.household === null) throw new Error(`farm ${f.id} has no household`);
   addMeadow(st, f, st.households[f.household], tile);
   return true;
 }
 // Generated farms (populous, heirs) have stood a while: each with animals has its meadows already, at most START_MAX.
 function placeMeadows(st: State) {
-  for (const liveId of st.liveHouseholds) {
+  const live = st.liveHouseholds;
+  if (!live) throw new Error('placeMeadows: the state has no live households list');
+  for (const liveId of live) {
     const hh = st.households[liveId];
     if (hh.dissolved) continue;
     const f = st.farmsteads[hh.farmstead];
@@ -257,7 +270,7 @@ function placeMeadows(st: State) {
 // (the window: sim/windows HAYING)
 const DRY_DAYS = 1;
 // Days into the haymaking window, or -1 outside it.
-const hayDay = (c) => (haying(c) ? doyOf(c) - HAYING[0] : -1);
+const hayDay = (c: Cal) => (haying(c) ? doyOf(c) - HAYING[0] : -1);
 // Hay is wanted while the barn and the hay lying mown hold less than the standing plan's target of winters' need (targets.hayWinters,
 // sim/plans) of the household's animals now, with what the stack loses before the winter (VB-1561: a target met early in the window was
 // fed and spoilt under it by the winter's first day): the stall days still to come before it (sim/byre, HERD.stall) and its spoilage until
@@ -285,10 +298,10 @@ function hayLostToWinter(st: State, f: Farmstead, target: number, need: number) 
 }
 // The jobs a meadow posts now: [key, kind, extra]; refreshJobs posts them for the meadow's household. Raking and mowing only while hay is
 // wanted (`want`: a boolean, or a function asked only when a mowing could be posted, VB-227); hay already mown is always carried in.
-function meadowJobs(f: Farmstead, m, c, want: boolean | (() => boolean) = true) {
+function meadowJobs(f: Farmstead, m: Meadow, c: Cal, want: boolean | (() => boolean) = true) {
   const out: string[][] = [],
     mow = m.stage === 'grass' && hayDay(c) >= 0;
-  const hay = m.stage === 'mown' && c.day >= m.mown + DRY_DAYS;
+  const hay = m.stage === 'mown' && c.day >= (m.mown ?? 0) + DRY_DAYS;
   if (!mow && !hay) return out;
   const k = `f${f.id}.m${m.id}`,
     wanted = mow && (typeof want === 'function' ? want() : want);
@@ -321,12 +334,13 @@ function hayLoad(m: Meadow, cap: number) {
   return take / TRAVEL.hay;
 }
 // A load of hay set down by a carrier released on the road (VB-581) lies in the mown meadow for the next hand.
-function hayLaid(m: Meadow, n) {
+function hayLaid(m: Meadow, n: number) {
   m.held += n * TRAVEL.hay;
   m.stage = 'mown';
 }
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
-function hayIn(st: State, m, hh: Household, f: Farmstead, a: Agent) {
+function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
+  if (a.load === undefined) throw new Error(`${a.id} carries no load of hay`);
   hh.hay += a.load * TRAVEL.hay;
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
@@ -335,7 +349,8 @@ function hayIn(st: State, m, hh: Household, f: Farmstead, a: Agent) {
   if (
     f.meadows.some((q) => q.stage === 'mown' || toMow(q)) ||
     hh.members.some(
-      (id) => id !== a.id && st.agents[id].load > 0 && st.agents[id].load > 0 && st.agents[id].carry === 'hay',
+      (id) =>
+        id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0 && st.agents[id].carry === 'hay',
     )
   )
     return;
@@ -487,7 +502,10 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   why: 'no hay in the meadow',
   cart: true,
   reload: TRAVEL.hayReload,
-  setDown: (st: State, j: Job, a: Agent) => hayLaid(j.meadow, a.load), // a load cut at the meadow goes back with the cocks
+  setDown: (st: State, j: Job, a: Agent) => {
+    if (a.load === undefined) throw new Error(`${a.id} sets down no load of hay`);
+    hayLaid(j.meadow, a.load); // a load cut at the meadow goes back with the cocks
+  },
   run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => {
     a.load = hayLoad(j.meadow, cap);
   },
@@ -526,7 +544,7 @@ const hay: GoalKind = {
     const m = where.m,
       win = hayWindow(st),
       per = TRAVEL.load * TRAVEL.hay,
-      out = [];
+      out: GoalStep[] = [];
     if (m && m.stage === 'aftermath') return out;
     if (m && m.stage === 'mown')
       return [

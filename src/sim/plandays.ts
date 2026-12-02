@@ -1,5 +1,5 @@
 // @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
-import type { Farmstead, Field, State, VillagePlan } from '../types.ts';
+import type { Farmstead, Field, HouseholdPlan, PlanBase, Plans, State, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -21,8 +21,10 @@ const reviewHour = (h: number) => h >= WORK[0] - 1 && h <= WORK[1];
 // ---- planning days (design.md section 7, Planning days; VB-249) ----
 const FIRST = WORK[0] - 1,
   HOURS = WORK[1] - FIRST + 1; // the review hours, 5:00 to 18:00
+// A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
+type DueEntry = Plans['due'][number];
 // Days between a holder's reviews: by its head's diligence, every third day (the lowest third), every second, or daily; a village's daily.
-function cadence(st: State, plan) {
+function cadence(st: State, plan: PlanBase) {
   if (plan.holder.type !== 'household') return 1;
   const head = st.households[plan.holder.id].holder;
   if (head === null || head === undefined) return 1;
@@ -31,7 +33,7 @@ function cadence(st: State, plan) {
 }
 // The holder's next planning hour after `hour`: its hour of the working day and its day in the cycle are offset by its id, so reviews
 // spread over the days and over the hours of work (rule 5); a village is offset from the household of the same id.
-function nextSlot(plan, cad: number, hour: number) {
+function nextSlot(plan: PlanBase, cad: number, hour: number) {
   const id = plan.holder.id + (plan.holder.type === 'household' ? 0 : 7),
     h = FIRST + ((id * 5) % HOURS);
   let day = Math.floor(hour / DAY);
@@ -49,7 +51,7 @@ const closes = (k: string, c: Cal) => {
   const W = CROPS[k].sow;
   return c.season === W[0] && (c.sday === W[2] || c.sday === W[2] + 1);
 };
-function closing(st: State, c: Cal, plan) {
+function closing(st: State, c: Cal, plan: PlanBase) {
   return (
     closes('barley', c) ||
     (c.season === 2 &&
@@ -58,7 +60,7 @@ function closing(st: State, c: Cal, plan) {
     (!!plan && cropClosing(st, c, plan))
   );
 }
-function cropClosing(st: State, c: Cal, plan) {
+function cropClosing(st: State, c: Cal, plan: PlanBase) {
   if (plan.holder.type !== 'household' || !SOWN.some((k) => closes(k, c))) return false;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -72,7 +74,7 @@ function cropClosing(st: State, c: Cal, plan) {
 // A household whose field is ripe, or that has a field still to hoe or sow while the sowing window is open, at the first review hour:
 // its fields' window is closing on it (a crop that waits for a planning day meets the frost; VB-322). Walks its own fields and those of a
 // farm it holds in trust (VB-309).
-function fieldsDue(st: State, plan, c: Cal) {
+function fieldsDue(st: State, plan: PlanBase, c: Cal) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -86,20 +88,26 @@ function fieldsDue(st: State, plan, c: Cal) {
   return due(f) || heldFarms(st, hh.id).some(due);
 }
 // A village whose meeting chose work days, at the first review hour of a work day: it calls its village out (VB-120).
-const workdayDue = (plan: VillagePlan, c) =>
-  plan.holder.type === 'village' && c.hour === FIRST && !!Workdays.dayOf(c) && plan.routines.includes('workdays');
+const workdayDue = (plan: HouseholdPlan | VillagePlan, c: Cal) => {
+  if (plan.holder.type !== 'village' || c.hour !== FIRST || !Workdays.dayOf(c)) return false;
+  if (!('routines' in plan)) throw new Error(`workdayDue: village ${plan.holder.id} has a plan with no routines`);
+  return plan.routines.includes('workdays');
+};
 // A household with a member on its own plan, one of whose open steps has its `by` today or yesterday, at the first review hour: its
 // authored step is weighed on its `by` day and the day after, whatever its head's cadence (VB-1892). Walks planners only.
-function byDue(st: State, plan, c: Cal) {
+function byDue(st: State, plan: PlanBase, c: Cal) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const Steps = M_sim_steps;
-  for (const id of Steps.plannersIn(st, plan.holder.id))
-    for (const s of Steps.pawnPlan(st, id).steps) if (s.by === c.day || s.by === c.day - 1) return true;
+  for (const id of Steps.plannersIn(st, plan.holder.id)) {
+    const pp = Steps.pawnPlan(st, id);
+    if (!pp) throw new Error(`byDue: pawn ${id} is planned in household ${plan.holder.id} but has no plan`);
+    for (const s of pp.steps) if (s.by === c.day || s.by === c.day - 1) return true;
+  }
   return false;
 }
 // Why the holder's plan is reviewed at this hour, or null: its planning day ('day'); a window closing today, its fields due today, or a
 // village's work day, once ('window'); a store that crossed a target, at most one such review a day ('store').
-function reviewWhy(st: State, plan, hour: number, c: Cal) {
+function reviewWhy(st: State, plan: HouseholdPlan | VillagePlan, hour: number, c: Cal) {
   if (hour >= plan.nextReview) return 'day';
   if (
     plan.last !== c.day &&
@@ -109,7 +117,7 @@ function reviewWhy(st: State, plan, hour: number, c: Cal) {
   return plan.dirty && plan.woke !== c.day ? 'store' : null;
 }
 // A member without a task looks at the household's opportunities: true at most once a household a day (VB-249).
-function mayLook(plan, day: number) {
+function mayLook(plan: PlanBase, day: number) {
   if (plan.looked === day) return false;
   plan.looked = day;
   return true;
@@ -118,12 +126,14 @@ function mayLook(plan, day: number) {
 // and again the next hour while it gives work and the day's work goes on; else at its next opening ----
 const WINDOWED = Object.keys(KINDS).filter((k) => KINDS[k].window);
 // Its order (sim/due): by hour, then household id, then index (an index is below WINDOWED.length, so the two make one tie).
-const entryHour = (e) => e[0],
-  entryTie = (e: number[]) => e[1] * WINDOWED.length + e[2];
-const insert = (q, e) => Due.insert(q, e, e[0], entryTie(e), entryHour, entryTie);
+const entryHour = (e: DueEntry) => e[0],
+  entryTie = (e: DueEntry) => e[1] * WINDOWED.length + e[2];
+const insert = (q: DueEntry[], e: DueEntry) => Due.insert(q, e, e[0], entryTie(e), entryHour, entryTie);
 // The first hour after `hour` at which the window of WINDOWED[k] opens.
 function opens(k: number, hour: number) {
-  const from = KINDS[WINDOWED[k]].window.from;
+  const timed = KINDS[WINDOWED[k]].window;
+  if (!timed) throw new Error(`opens: ${WINDOWED[k]} is not a time-bound kind`);
+  const from = timed.from;
   let day = Math.floor(hour / DAY);
   if (day * DAY + from <= hour) day++;
   return day * DAY + from;
@@ -134,7 +144,7 @@ function dueNow(st: State, hour: number) {
 }
 // The entries asked at this hour, back on the queue: the next hour while the kind gave work (gave[i]) and the day's work goes on, else at
 // the window's next opening. An entry of a household whose plan is gone is dropped.
-function again(st: State, entries, gave: boolean[], hour: number) {
+function again(st: State, entries: DueEntry[], gave: boolean[], hour: number) {
   const q = st.plans.due,
     end = Math.floor(hour / DAY) * DAY + WORK[1];
   for (let i = 0; i < entries.length; i++) {

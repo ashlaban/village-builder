@@ -1,5 +1,5 @@
 // @sys sim/spread [material]: forest spread into open land (VB-091): the front of open tiles beside woodland, where scrub grows to forest unless
-import type { State, World } from '../types.ts';
+import type { ProjectPlan, State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
 import { fullTrees } from '../gen/cover.ts';
@@ -86,9 +86,9 @@ const LAPSE = { years: 8 };
 //   Written here only.
 // Tile t was let go: it lapses from its last use (`day`, the game day of the last work on its field; today when that is not known
 // and no work on the tile is dated); open land a wood seeds joins the forest's front. Lapsing is the ground's, whoever held it.
-function lapse(st: State, t: number, day?) {
+function lapse(st: State, t: number, day?: number) {
   const w = st.w;
-  if (Number.isInteger(day)) w.tended[t] = Math.max(w.tended[t], day + 1);
+  if (day !== undefined && Number.isInteger(day)) w.tended[t] = Math.max(w.tended[t], day + 1);
   else if (!w.tended[t]) tended(st, t);
   lapsedOf(st).add(t);
   if (st.front && open(w, t) && seeded(w, t)) st.front.add(t);
@@ -158,10 +158,11 @@ function clearScrub(st: State, t: number) {
 }
 // Whether farming or work keeps tile t open today: work within SPREAD.tendedDays; a household's field (in use, or its to reclaim), its
 // meadow mown within the year, or other land it uses; an empty farm's field or meadow under restoration (`restoring`, made on first need).
-function kept(st: State, t: number, day: number, ctx) {
+function kept(st: State, t: number, day: number, ctx: { restoring: Set<number> | null }) {
   const w = st.w;
   if (w.tended[t] && day - (w.tended[t] - 1) < SPREAD.tendedDays) return true;
   if (!st.used.has(t)) return false;
+  if (!st.owner) throw new Error('kept: st.owner is not set (sim/ownership)');
   const n = st.owner[t];
   if (n > 0) {
     const hh = st.households[n - 1];
@@ -172,18 +173,19 @@ function kept(st: State, t: number, day: number, ctx) {
     return true;
   }
   if (ctx.restoring === null) {
-    ctx.restoring = new Set();
-    Projects.forEach(st, (plan) => {
+    const restoring = new Set<number>();
+    ctx.restoring = restoring;
+    Projects.forEach(st, (plan: ProjectPlan) => {
       if (plan.farm === undefined || plan.farm === null) return;
       const f = st.farmsteads[plan.farm];
-      for (const fd of f.fields) ctx.restoring.add(fd.tile);
-      for (const m of f.meadows || []) ctx.restoring.add(m.tile);
+      for (const fd of f.fields) restoring.add(fd.tile);
+      for (const m of f.meadows || []) restoring.add(m.tile);
     });
   }
   return ctx.restoring.has(t);
 }
 // The trees of front tile t set to n (0 to its full cover); a tile that becomes thick scrub opens the front to its neighbours (`join`).
-function setTrees(st: State, t: number, n: number, join) {
+function setTrees(st: State, t: number, n: number, join: number[]) {
   const w = st.w,
     was = treeStage(w, t),
     wasThick = thick(w, t),
@@ -194,12 +196,13 @@ function setTrees(st: State, t: number, n: number, join) {
   if (treeStage(w, t) !== was) st.treeDirty.add(t);
 }
 // Front tile t reaches full cover: it is forest (broadleaf, or pine by its neighbours), its trees at full cover as generated forest's.
-function becomeForest(st: State, t: number, join) {
+function becomeForest(st: State, t: number, join: number[]) {
   const w = st.w,
     b = kindAt(w, t);
   setBiome(w, t, b);
   w.treesMax[t] = fullTrees(w.seed, t, b);
   w.trees[t] = w.treesMax[t];
+  if (!st.front) throw new Error('becomeForest: st.front is not set (initFront, sim/spread)');
   st.front.delete(t);
   st.treeDirty.add(t);
   st.biomeDirty.add(t);
@@ -213,9 +216,10 @@ function spreadForest(st: State) {
     front = st.front,
     day = Math.floor(st.t / DAY),
     ctx = { restoring: null },
-    join = [],
+    join: number[] = [],
     scale = yearScale(st); // the pressure now is w.graze over the year's scale (sim/grazing, grazeOf), taken once for the pass
   revert(st, day);
+  if (!front) throw new Error('spreadForest: st.front is not set (initFront, sim/spread)');
   for (const t of front) {
     VB.count.frontTile++;
     if (!open(w, t) || !(w.trees[t] > 0 || seeded(w, t))) {
