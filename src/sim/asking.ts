@@ -1,5 +1,5 @@
 // @sys sim/asking [agency]: the asking day (VB-823; plan VB-682, sections 2, 3 and 7): each pawn who seeks reviews its wish on a day of its own once
-import type { State, Pawn, Offer } from '../types.ts';
+import type { State, Pawn, Offer, CourtDue } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HUNGER, MARRIAGE, ASK, TRAVEL, cal } from './rules.ts';
 import { on } from './events.ts';
@@ -214,7 +214,7 @@ on('courting', (st: State, d) => {
 // @state st.courtDue[]: absent or [], else the couples whose child on the way is not yet known, each {woman, man (pawn ids), t (game
 //   hours: when the pregnancy is known and their offer made), until (the last time hunger may put it off)}, sorted by t. An entry a
 //   pregnancy while courting; written here only. Plain data, saved.
-const tOf = (e) => e.t;
+const tOf = (e: CourtDue) => e.t;
 on('conceivedCourting', (st: State, d) => {
   const t = st.t + COURT.known * DAY;
   Due.append(st.courtDue || (st.courtDue = []), { woman: d.woman, man: d.man, t, until: t + COURT.wait * DAY }, t, tOf);
@@ -225,13 +225,14 @@ on('conceivedCourting', (st: State, d) => {
 // of the two is too hungry to marry it is put off a day at a time, until e.until. Nothing is made where they court no more, one has
 // married, either is in service (it waits for the round: VB-634) or the man holds an offer of another basis; refused or not
 // allowed, they are offered again at the round, by their asking. What came of it, for the tests.
-function offerKnown(st: State, e) {
+function offerKnown(st: State, e: CourtDue) {
   const f = st.pawns[e.woman],
     m = st.pawns[e.man];
   if (!f.alive || !m.alive || f.courting !== m.id || spouseOf(st, f.id) !== null) return 'gone';
   if (f.servant || m.servant) return 'service';
   if (!(f.hunger < HUNGER.marryBelow && m.hunger < HUNGER.marryBelow)) {
     if (e.t + DAY > e.until) return 'hungry';
+    if (!st.courtDue) throw new Error('offerKnown: st.courtDue is missing, so a hungry couple cannot be put off');
     const later = { ...e, t: e.t + DAY };
     Due.append(st.courtDue, later, later.t, tOf);
     return 'later';
@@ -246,7 +247,11 @@ function offerKnown(st: State, e) {
 // At ASK.hour, before the askings: the couples whose pregnancy is known by now (the head of the queue only; Rules for cost, 4).
 function courtDay(st: State) {
   const q = st.courtDue;
-  while (q && q.length && q[0].t <= st.t) offerKnown(st, q.shift());
+  while (q && q.length && q[0].t <= st.t) {
+    const e = q.shift();
+    if (!e) throw new Error('courtDay: the queue of courtDue shrank under its own head');
+    offerKnown(st, e);
+  }
 }
 VB.counter('askings', 'Askings held: a pawn who seeks, on its asking day once a season (sim/asking, VB-823)');
 // ---- the asking ----
@@ -309,7 +314,7 @@ function askFor(st: State, id: number, at: number | null = null) {
     }
     if (r === 'plot' || r === 'party') {
       // open by the fact the round's walk reads: a plot where the village is not crowded, new land where it is (plan, section 3)
-      const v = st.villages[settlementIdOf(st, p)];
+      const v = st.villages[settlementIdOf(st, p) ?? -1];
       if (!v || !!v.crowded !== (r === 'party')) continue;
       return tried ? 'nobody' : 'round'; // the round's walk asks for them, and an heir stays (VB-696)
     }
@@ -338,13 +343,15 @@ function callAround(st: State, id: number) {
   if (unplanned(st, id) || spouseOf(st, id) !== null || p.household === null) return;
   const v = settlementIdOf(st, p),
     pool = [];
+  if (!st.asking) throw new Error('callAround: st.asking (the asking queue) is missing');
   for (const e of st.asking) {
     VB.count.callWalk++;
     const q = st.pawns[e.pawn],
       qv = q.sex === p.sex || !q.alive || q.household === null ? null : settlementIdOf(st, q);
     if (qv === null || qv === v || tieOf(st, id, q.id) > 0) continue;
     const h = hoursBetween(st, v, qv);
-    if (h <= TRAVEL.dayWalk) pool.push({ h, farm: st.households[q.household].farmstead, q: q.id });
+    if (h <= TRAVEL.dayWalk && q.household !== null)
+      pool.push({ h, farm: st.households[q.household].farmstead, q: q.id });
   }
   pool.sort((a, b) => a.h - b.h || a.q - b.q);
   for (const { farm } of pool.slice(0, ASK.pool))
@@ -355,6 +362,7 @@ VB.counter('asksNobody', 'Askings whose rungs found nobody to ask (sim/asking, V
 // the askings whose rungs found nobody to ask.
 function askingDay(st: State) {
   courtDay(st);
+  if (!st.asking) throw new Error('askingDay: st.asking (the asking queue) is missing');
   while (st.asking.length && st.asking[0].t <= st.t) {
     const id = nextAsking(st);
     if (id === null) continue;
