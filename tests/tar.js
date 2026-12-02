@@ -152,6 +152,19 @@ const summer = (st, day) => {
     'a barrel tars the boat',
   );
   check(!Drying.fishingPlace(st, hh, f).leaky, 'tight again');
+  // its structure (VB-2137): worn a little in the years before the barrel, carried to the tarring; near its end a tight boat is lost too
+  check(hh.boat.structure < 1 && hh.boat.structure > 0.8, `its long life worn a little: ${hh.boat.structure}`);
+  const keep = hh.boat;
+  hh.boat = { ...keep, structure: 0.001 };
+  st.t += 0.2 * YEAR;
+  check(!(Drying.fishingPlace(st, hh, f) || {}).boat, 'at the end of its structure nobody fishes from it');
+  Drying.boatsRot(st);
+  check(
+    hh.boat === null && st.record.some((e) => e.kind === 'boatLost' && /grown old/.test(e.text || '')),
+    'the old boat lost, told',
+  );
+  hh.boat = keep;
+  st.t -= 0.2 * YEAR;
   st.t += BOAT.lostYears * YEAR;
   check(!(Drying.fishingPlace(st, hh, f) || {}).boat, 'untarred four years: nobody fishes from it');
   Drying.boatsRot(st);

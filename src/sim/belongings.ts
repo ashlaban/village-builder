@@ -175,10 +175,13 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: false,
     at: ['household.boat'],
     years: 4,
+    lasts: 30,
     uses: null,
     mend: 0.5,
     graded: false,
-    from: 'sim/drying BOAT (tarYears 2: leaky after, lostYears 4: lost); tarred as its upkeep; left behind when its household moves',
+    from:
+      'sim/drying BOAT (tarYears 2: leaky after, lostYears 4: lost); tarred as its upkeep; its structure 30 years kept tarred ' +
+      '(sim/drying boatStructure); left behind when its household moves',
   }),
   // ---- implements ----
   tools: row({
