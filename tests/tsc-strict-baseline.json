@@ -76,7 +76,6 @@
   "src/sim/ownership.ts": 39,
   "src/sim/passage.ts": 5,
   "src/sim/paths.ts": 9,
-  "src/sim/places.ts": 12,
   "src/sim/planview.ts": 9,
   "src/sim/pose.ts": 9,
   "src/sim/pot.ts": 10,
