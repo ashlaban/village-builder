@@ -472,7 +472,7 @@ function readBy(st: State, o: Offer, side: 'man' | 'woman' | null) {
     st,
     st.pawns[o.gives.man],
     st.pawns[o.wants.woman],
-    asked ? o.fancy : 0.5,
+    asked && o.fancy !== undefined ? o.fancy : 0.5,
     speakerOf(o, side),
     speakerOf(o, side === 'man' ? 'woman' : 'man'),
   );

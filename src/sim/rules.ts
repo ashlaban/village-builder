@@ -208,6 +208,10 @@ const ILLNESS = {
 };
 
 // ---- marriage: who is matched in the moving round (ages in years; the score is -|gap error| * gapWeight + village bonus + noise) ----
+// The two tables are read by the custom's option key (sim/customs' catalogue strings, of a type the catalogue does not narrow), so they are
+// typed by key name rather than by their literal keys.
+const affinityDegree: Record<string, number> = { fourth: 8, line: 0, free: -1 };
+const kinDegree: Record<string, number> = { second: 8, first: 6, close: 4, uncle: 3 };
 const MARRIAGE = {
   menFrom: 20,
   womenFrom: 18, // youngest age to marry
@@ -229,8 +233,8 @@ const MARRIAGE = {
   minScore: -1.5, // lowest score accepted, by the spokesman who asks and by each who answers
   // score per point of a spokesman's opinion of the other side's spokesman (VB-693; plan VB-682, 4.1): 0 between strangers
   headsLiking: 0.5,
-  affinityDegree: { fourth: 8, line: 0, free: -1 }, // affinity: the widest civil degree from a spouse that bars (0 the direct line; -1 none)
-  kinDegree: { second: 8, first: 6, close: 4, uncle: 3 }, // closest civil degree allowed per kinLimit custom; degree 2 or less never marries
+  affinityDegree, // affinity: the widest civil degree from a spouse that bars (0 the direct line; -1 none)
+  kinDegree, // closest civil degree allowed per kinLimit custom; degree 2 or less never marries
   scarcePush: 1,
   plentyPush: 0.5, // self-interest pull on kinLimit towards the next looser option (scarcity) or stricter (plenty)
   // the means to marry (stability review, VB-153): the household the couple will live in holds food, above its seed, for `means` years of
