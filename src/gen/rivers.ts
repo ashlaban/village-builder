@@ -1,5 +1,6 @@
 // @sys gen/rivers [kernel]: rivers traced over the generated terrain, from hills, mountains and marsh through lakes to the sea
 import { B } from '../world/biomes.ts';
+import type { World } from '../types.ts';
 // ===== Rivers: drainage by priority flood, catchment, sources per island, courses to the sea =====
 // Listed before gen.js, which calls trace with the arrays of the world in the making and a random source.
 
@@ -13,8 +14,10 @@ const RIVERS = { perTiles: 700, fromWater: 3, spacing: 10, own: 3 };
 const FORDS = { every: 10, least: 3, drop: 0.03, narrow: 10, noise: 1 };
 
 // A binary min-heap of tile indexes by key[i], ties broken by the lower index, so the order is the same on every run.
-function minHeap(key) {
-  const a = [];
+type Terrain = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome'>;
+
+function minHeap(key: ArrayLike<number>) {
+  const a: number[] = [];
   const less = (i: number, j: number) => key[i] < key[j] || (key[i] === key[j] && i < j);
   return {
     get size() {
@@ -32,7 +35,7 @@ function minHeap(key) {
     pop() {
       const top = a[0],
         last = a.pop();
-      if (a.length) {
+      if (last !== undefined && a.length) {
         a[0] = last;
         for (let c = 0; ;) {
           const l = 2 * c + 1,
@@ -53,7 +56,7 @@ function minHeap(key) {
 // Every land and lake tile drains to one neighbour (down) on a path to the sea that never climbs above its spill level: a priority flood
 // from the sea (Barnes, Lehman and Mulla 2014), with a tiny rise per step so flats and lakes drain toward their outlet.
 // order lists the tiles as the flood reached them, so a tile always comes after the tile it drains to.
-function drainage({ N, nb, he, ocean }) {
+function drainage({ N, nb, he, ocean }: Terrain) {
   const fill = new Float64Array(N),
     down = new Int32Array(N).fill(-1),
     seen = new Uint8Array(N),
@@ -87,17 +90,19 @@ function drainage({ N, nb, he, ocean }) {
 }
 
 // Tiles within r steps of `from` (any terrain), by breadth-first search; calls f(tile) for each.
-function around(nb, from: number, r: number, f) {
+function around(nb: Int32Array, from: number, r: number, f: (tile: number) => void) {
   const q = [from],
     d = new Map([[from, 0]]);
   for (let h = 0; h < q.length; h++) {
     const i = q[h];
     f(i);
-    if (d.get(i) >= r) continue;
+    const di = d.get(i);
+    if (di === undefined) throw new Error(`around: tile ${i} has no distance`);
+    if (di >= r) continue;
     for (let k = 0; k < 6; k++) {
       const j = nb[i * 6 + k];
       if (j >= 0 && !d.has(j)) {
-        d.set(j, d.get(i) + 1);
+        d.set(j, di + 1);
         q.push(j);
       }
     }
@@ -106,7 +111,7 @@ function around(nb, from: number, r: number, f) {
 
 // The rivers of a world. t: {N, nb, he, hm, water, ocean, biome} as made by ArchGen.generate; rand: a seeded source of numbers in [0, 1);
 // Rivers rise in hills, mountains and marsh. Returns {river, riverTo, crossing}.
-function trace(t, rand) {
+function trace(t: Terrain, rand: () => number) {
   const sources = [B.HILLS, B.MOUNTAIN, B.MARSH];
   const { N, nb, hm, water, ocean, biome } = t;
   const { down, order } = drainage(t);
@@ -120,7 +125,7 @@ function trace(t, rand) {
   }
   // steps to the nearest water, and islands (land joined through land neighbours) with their sizes
   const wet = new Int32Array(N).fill(-1),
-    q = [];
+    q: number[] = [];
   for (let i = 0; i < N; i++)
     if (water[i]) {
       wet[i] = 0;
@@ -155,9 +160,9 @@ function trace(t, rand) {
   // the tributary of the largest catchment at each fork; the other tributaries are stems of their own. A stem's source is its highest
   // tile in a source biome far enough from water, and stems are taken in the order of the catchment they carry: the trunk of the
   // largest basin first, then large tributaries and the trunks of smaller basins.
-  const up = new Array(N),
-    stems = [],
-    cand = [],
+  const up: number[][] = new Array(N),
+    stems: number[] = [],
+    cand: number[] = [],
     carried = new Float64Array(N);
   for (const i of order) {
     const d = down[i];
@@ -208,7 +213,7 @@ function trace(t, rand) {
   return { river, riverTo, crossing };
 }
 // A river tile whose dry neighbours lie on two sides or more, none of them water: crossing it joins two banks.
-function joinsBanks({ nb, water }, river, i: number) {
+function joinsBanks({ nb, water }: Terrain, river: Uint16Array, i: number) {
   let arcs = 0;
   for (let k = 0; k < 6; k++) {
     const j = nb[i * 6 + k],
@@ -221,7 +226,7 @@ function joinsBanks({ nb, water }, river, i: number) {
 }
 // Fords along every course, in reaches that run from a source or a confluence down to the next confluence, a lake or the sea;
 // returns w.crossing.
-function fords(t, rand, river, riverTo, starts: number[]) {
+function fords(t: Terrain, rand: () => number, river: Uint16Array, riverTo: Int32Array, starts: number[]) {
   const { N, he, water } = t,
     crossing = new Uint8Array(N),
     seen = new Uint8Array(N),
@@ -229,10 +234,15 @@ function fords(t, rand, river, riverTo, starts: number[]) {
   for (let i = 0; i < N; i++) if (riverTo[i] >= 0) into[riverTo[i]]++;
   const score = (i: number) =>
     Math.max(0, he[i] - he[riverTo[i]]) / FORDS.drop + Math.sqrt(river[i]) / FORDS.narrow + FORDS.noise * rand();
-  const place = (stretch) => {
-    const parts = [];
+  const place = (stretch: number[]) => {
+    const parts: number[][] = [];
     for (let k = 0; k < stretch.length; k += FORDS.every) parts.push(stretch.slice(k, k + FORDS.every));
-    if (parts.length > 1 && parts[parts.length - 1].length < FORDS.least) parts[parts.length - 2].push(...parts.pop());
+    if (parts.length > 1 && parts[parts.length - 1].length < FORDS.least) {
+      const into = parts[parts.length - 2],
+        last = parts.pop();
+      if (last === undefined) throw new Error('fords: a stretch lost its last part');
+      into.push(...last);
+    }
     for (const part of parts) {
       if (part.length < FORDS.least) continue;
       let best = -1,
