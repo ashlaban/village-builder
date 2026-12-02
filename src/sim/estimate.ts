@@ -197,7 +197,7 @@ function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number | null |
 // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
 // (goalSteps), each by the job posted or else a step of the kind's hours, a carrying by its loads; {lo, mid, hi}, or null where nothing of
 // the household's stands there; `from`, the hour the last of its steps not posted may begin (-Infinity: none). Nothing written.
-function goalEstimate(st: State, id: number, hid: number, tk: PawnTask, hands?: number[]) {
+function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, hands?: number[]) {
   const s = goalSteps(st, hid, tk.kind, tk.site, tk);
   if (!s) return null;
   const on = s.where.fd ? { field: s.where.fd, farm: s.where.f } : null,
@@ -218,7 +218,8 @@ function goalEstimate(st: State, id: number, hid: number, tk: PawnTask, hands?: 
         owner: { type: 'household', id: hid },
         ...on,
       };
-      e = estimate(st, id, j, hands || [id]);
+      if (!hands && id === null) throw new Error(`goalEstimate: no pawn to reckon the work of household ${hid} by`);
+      e = estimate(st, id, j, hands || (id === null ? [] : [id]));
       if (x.n !== 1) e = { lo: e.lo * x.n, mid: e.mid * x.n, hi: e.hi * x.n };
     }
     out.lo += e.lo;

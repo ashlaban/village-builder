@@ -267,7 +267,12 @@ function lapseRound(st: State) {
 function askAgain(st: State, id: number, not: number, d: number, now: number) {
   const p = st.pawns[id];
   if (d >= ASK.passes - 1 || !p.alive || spouseOf(st, id) !== null || heldBy(st, id, 'match')) return;
-  if (unplanned(st, id) || unplanned(st, spokesmanOf(st, id)) || (authored(st, id) && p.wish.partner !== null)) return;
+  if (
+    unplanned(st, id) ||
+    unplanned(st, spokesmanOf(st, id)) ||
+    (authored(st, id) && p.wish && p.wish.partner !== null)
+  )
+    return;
   if (p.ask !== undefined && p.ask !== null) return;
   askMatch(st, id, Math.floor(now / DAY) * DAY + DAY + 12, { not });
 }

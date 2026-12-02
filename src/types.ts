@@ -21,6 +21,20 @@ export interface MemberGraph {
   to: Map<number, number[]>;
 }
 
+/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), and by 'pawn' when its controller authored it. */
+export interface Wish {
+  rank: readonly string[];
+  farm: number | null;
+  partner: number | null;
+  by?: string;
+}
+/** An entry of the asking queue (sim/wishes, @state st.asking): its due time in game hours, the pawn, and the village it is filed under (null: none). */
+export interface AskEntry {
+  t: number;
+  pawn: number;
+  v: number | null;
+}
+
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
@@ -181,9 +195,9 @@ export interface State {
   /** @state src/sim/climate.ts:129 */
   climate?: any;
   /** @state src/sim/wishes.ts:207 */
-  asking?: any[];
+  asking?: AskEntry[];
   /** @state src/sim/wishes.ts:226 */
-  askingBy?: any;
+  askingBy?: Record<number, { t: number; pawn: number }[]>;
   /** @state src/sim/courting.ts:46 */
   courtships?: any[];
   /** @state src/sim/legs.ts:29 */
@@ -468,7 +482,7 @@ export interface Pawn {
   /** @state src/sim/mood.ts:51 */
   mods?: any[];
   /** @state src/sim/wishes.ts:26 */
-  wish?: any;
+  wish?: Wish | null;
   /** @state src/sim/records.ts:613 */
   minder?: number;
   /** @state src/sim/deaths.ts:66 */
@@ -841,11 +855,11 @@ export interface Village {
   /** @state src/sim/tar.ts:100 */
   tarBy?: number;
   /** @state src/sim/mill.ts:96 */
-  mill?: any;
+  mill?: VillageMill;
   /** @state src/sim/commons.ts:40 */
   commonFields?: Field[];
   /** @state src/sim/mill.ts:93 */
-  millstones?: any;
+  millstones?: VillageMillstones;
   /** @state src/sim/workdays.ts:45 */
   workday?: any;
   /** @state src/sim/commons.ts:40 */
@@ -856,6 +870,24 @@ export interface Village {
   huntNoLeave?: boolean;
   // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
   dissolved?: boolean;
+}
+
+/** A village's want of a mill (sim/mill, VB-093): what its last round found wanting, the site and kind, the loads held at the site, the rock
+ *  laid at the green, the grist ground at the mill and the toll lying there. */
+export interface VillageMill {
+  wanted: number;
+  lacks: string | null;
+  site: number | null;
+  kind: string | null;
+  held: Record<string, number>;
+  rock: Record<string, number>;
+  grist?: Record<number, number>;
+  toll?: number;
+}
+/** The pair of millstones hewn for a village's mill (sim/mill): the rock's kind and the grade it was hewn at (VB-761). */
+export interface VillageMillstones {
+  kind: string;
+  grade: number;
 }
 
 export interface Agent {
@@ -1844,7 +1876,7 @@ export interface VerbArgs {
     why?: any;
     window?: any;
   };
-  lodge: { barn?: any; days?: any; host?: any; until?: any; walk?: any; why?: any };
+  lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
   marry: { home?: any };
   match: { partner?: any; terms?: any };
   move: { reason?: any; text?: any; with?: any };
@@ -1936,9 +1968,11 @@ export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';
 /** Who issues a verb: a settlement for a meeting's verb, a pawn or a headless household for a household's, else a pawn id. */
 export type ActorOf<V extends Verb> = V extends SettlementVerb
   ? { settlement: number }
-  : V extends HouseholdVerb
-    ? number | { household: number }
-    : number;
+  : V extends 'plotToVillage'
+    ? number | { household: number } | null // the village's own rule passes a plot on with no actor (sim/projectplans dropAll, VB-255)
+    : V extends HouseholdVerb
+      ? number | { household: number }
+      : number;
 /** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
 export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
