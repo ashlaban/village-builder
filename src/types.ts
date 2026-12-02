@@ -1564,6 +1564,8 @@ export type Supply = {
     need: number[];
     intakes: IntakeRow[];
     spoilt: number;
+    needNext?: number; // hay: the stall's need in the spring after the frame (sim/outlook hay)
+    ends?: { own: number; with: number }; // what each walk ends with, less the need not met (page/ui2anchor's sums)
     share?: number;
     target?: number;
     lying?: { n: number; lost: number };

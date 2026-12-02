@@ -130,13 +130,25 @@ const ALERT_RULES = [
     if (!seen && !(c.season === 2 && n <= ALERT_FROST_DAYS)) return null;
     const out = (VB['sim/lying'].ownedPiles(st, { type: 'household', id: hh.id }) || []).filter((l) => l.n > 0);
     if (!out.length) return null;
+    // the fix: the work that fetches a load home, where it is posted (a cart left standing, timber, grain, hay: page/ui2plan
+    // MOVE_STEPS' kinds), at a tile where a load lies; fetching already in the plan needs no fix (the playtest of 2 Dec: Show went to a
+    // load with no act, and the fetching sat in Upkeep unmarked)
+    const tiles = new Set(out.map((l) => l.tile)),
+      P = planNow(),
+      fetch = Sim.opportunities(st, played()).filter(
+        (o) => o.verb === 'work' && o.why === null && MOVE_STEPS[o.kind] && tiles.has(o.site),
+      ),
+      open = fetch.filter((o) => !(P && P.tasks.some((t) => t.key === o.target)));
     return {
       k: 'lying',
       level: 1,
       icon: goodIcon('cold') + actIcon('sack'),
       n: String(out.length),
-      line: `${plural(out.length, 'load')} lying out ${seen ? 'spoil a little each day in the frost' : 'may be lost to the frost'}`,
+      line:
+        `${plural(out.length, 'load')} lying out ${seen ? 'spoil a little each day in the frost' : 'may be lost to the frost'}` +
+        (fetch.length && !open.length ? ': fetching is in the plan' : ''),
       go: { tile: out[0].tile, chain: null },
+      fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
     };
   },
   // problem: a crop lost to the frost (the record's frost line, its words)
@@ -168,11 +180,17 @@ const ALERT_RULES = [
     return null;
   },
 ];
-// The alerts of the played farm now, the worst first.
+// The alerts of the played farm now, the worst first. One rule for all (Kim, 2 Dec: is there a general pattern?): an alert with a fix
+// shows where its first fix is, so Show and the marked act never part; one with none goes where its rule says.
 function alertsNow(hh, f) {
   if (!hh || !f) return [];
   return ALERT_RULES.map((r) => r(hh, f))
     .filter(Boolean)
+    .map((a) => {
+      const all = fixesOf(a),
+        fx = (a.go && all.find((x) => x.tile === a.go.tile)) || all[0];
+      return fx ? { ...a, go: { tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
+    })
     .sort((a, b) => b.level - a.level);
 }
 // The alerts as chips in the top bar, each a tap from its panel: its words and its act.
@@ -219,7 +237,12 @@ function fixLevel(alerts, a, i) {
   for (const x of alerts)
     if (
       fixesOf(x).some(
-        (fx) => fx.tile === i && a.data && a.data.hud === fx.hud && (!fx.chain || a.data.chain === fx.chain),
+        (fx) =>
+          fx.tile === i &&
+          a.data &&
+          a.data.hud === fx.hud &&
+          (!fx.chain || a.data.chain === fx.chain) &&
+          (!fx.target || a.data.target === fx.target),
       )
     )
       L = Math.max(L, x.level);

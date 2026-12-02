@@ -534,7 +534,11 @@ const plant: GoalKind = {
     if (!sowable(fd.crop)) return `the field at ${tile} lies ${fd.crop} this year`;
     if (!isOpen(fd))
       return SOWN.includes(fd.stage) ? `the field at ${tile} is sown` : `the field at ${tile} is ${fd.stage}`;
-    if (shut(st, fd.crop)) return `the ${fd.crop} sowing is over for this year`;
+    if (shut(st, fd.crop)) {
+      // when planting opens again: with the year as shown, at winter II (SHOWN_DOY; Kim, 2 Dec: say when it opens)
+      const n = (SHOWN_DOY - cal(st.t).doy + YEAR_DAYS) % YEAR_DAYS || YEAR_DAYS;
+      return `the ${fd.crop} sowing is over for this year; planting for the next opens in ${n} ${n === 1 ? 'day' : 'days'}, at winter week II`;
+    }
     return null;
   },
   // after a project, the hoeing and the sowing of the crop the new field would take; a field's hoeing (in stubble) and sowing; the

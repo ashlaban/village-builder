@@ -232,6 +232,22 @@ function renderYear() {
       : '');
 }
 // ---- the tabs ----
+// Bring tile i into sight for a Show (Kim, 2 Dec: the map moves only when the player drags or zooms): a tile already in the land
+// between the bars is left where it is; one out of it is put in its middle at once, with no glide and the zoom kept, so that nothing
+// moves under the finger after the tap.
+function inSight(i) {
+  if (!(i >= 0)) return;
+  const r = stage.getBoundingClientRect(),
+    top = r.top + 90, // under the top bar and the panel's header
+    bot = r.bottom - 130, // above the plan strip and the corners
+    x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z,
+    y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
+  if (x > r.left + 40 && x < r.right - 40 && y > top && y < bot) return;
+  stopIntro();
+  vel.x = vel.y = 0;
+  cam.x = w.hx[i];
+  cam.y = w.hy[i] - ((top + bot) / 2 - (r.top + r.height / 2)) / cam.z;
+}
 function sayResult(r, done) {
   ui.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
   redraw('sheet');
@@ -392,14 +408,15 @@ const UI_CLICKS = {
       `Added to the plan: ${TILE_CHAINS[d.chain].done}.`,
     ),
   ygo: (d) => {
-    // the window's act: fly to its tile and open the tile's card, whose button adds the chain (its first button, "go")
-    flyTo(w.hx[+d.tile], w.hy[+d.tile]);
+    // the alert's place: its tile's card opens, whose first act is the chain (its first button, "go"); the map stays where it is
+    // unless the tile is out of sight (Kim, 2 Dec: the map moves only when the player drags or zooms)
+    inSight(+d.tile);
     ui.tab = ui.msg = ui.yinfo = null;
     ui.at = +d.tile;
     ui.goAt = { tile: +d.tile, chain: d.chain };
     ui.tapAt = performance.now();
   },
-  fly: (d) => flyTo(w.hx[+d.tile], w.hy[+d.tile]),
+  fly: (d) => inSight(+d.tile),
   follow: (d, b, id) => {
     followPlayed = !followPlayed;
     if (followPlayed) flyToFarmOf(id);
