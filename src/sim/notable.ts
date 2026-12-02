@@ -7,11 +7,44 @@ import { CAUSES, COLD } from './deaths.ts';
 import { told, concerns, eventLine, helpIn } from './eventline.ts';
 // queries of the record and a pawn's life (VB-199); read-only views, no state
 
+// An event of the record as the views read it: a field is there only when the event names it (sim/records' record).
+type RecordEvent = {
+  t: number;
+  kind: string;
+  pawn?: number;
+  other?: number;
+  household?: number;
+  farm?: number;
+  fromFarm?: number;
+  village?: number;
+  text?: string;
+  reason?: string;
+  n?: number;
+  cold?: boolean;
+  self?: boolean;
+};
+// The query of recordOf and chronicle: whom, where and when (from <= t < to), or a pawn's life (`life`).
+type Query = {
+  pawn?: number;
+  household?: number;
+  farm?: number;
+  village?: number;
+  kinds?: string[];
+  from?: number;
+  to?: number;
+  life?: boolean;
+};
+// The id a view reads from a record event: a missing one is a broken record, which the views always crashed on.
+function idOf(id: number | undefined, field: string): number {
+  if (id === undefined) throw new Error(`sim/notable: the record event names no ${field}`);
+  return id;
+}
+
 const personal = (kind: string) => !!eventOf(kind, 'personal');
 // The events about a pawn (as pawn or other), household, farm or village, of the given kinds, with from <= t < to, in time order.
 // With {pawn, life: true}: the pawn's own events, read through its positions on the record (lifeOf).
-function recordOf(st: State, q = {}) {
-  if (q.life) return lifeOf(st, q.pawn);
+function recordOf(st: State, q: Query = {}) {
+  if (q.life) return lifeOf(st, idOf(q.pawn, 'pawn'));
   const kinds = q.kinds ? new Set(q.kinds) : null;
   const out = st.record.filter(
     (e) =>
@@ -60,13 +93,13 @@ const NOTABLE = {
 const HUNGER = new Set(['hunger', 'starvation', 'thirst', 'cold']);
 // Did the dead pawn of a `died` event hold the household it died in. Read from the kin index, which keeps a household under every holder
 // it has had since the run was seeded or loaded: right for a death of this session, false for one a loaded save had already passed on.
-function heldAtDeath(st: State, ev) {
-  if (ev.household === undefined || st.pawns[ev.pawn].retired) return false;
-  return (index(st).holds.get(ev.pawn) || []).includes(ev.household);
+function heldAtDeath(st: State, ev: RecordEvent) {
+  if (ev.household === undefined || st.pawns[idOf(ev.pawn, 'pawn')].retired) return false;
+  return (index(st).holds.get(idOf(ev.pawn, 'pawn')) || []).includes(ev.household);
 }
 // The reasons a record event is notable, as keys of NOTABLE, or null when it is routine. `about` is the pawn the player follows (the
 // selected pawn; the played one once the player plays a pawn, VB-210), or null. Most events are routine: they cost one switch.
-function notable(st: State, ev, about = null) {
+function notable(st: State, ev: RecordEvent, about: number | null = null) {
   if (!told(ev)) return null;
   const k = ev.kind,
     n = eventOf(k, 'notice'); // its kind's reason, from its record (sim/eventkinds)
@@ -74,11 +107,11 @@ function notable(st: State, ev, about = null) {
   if (n === 'cause') return ev.reason === 'natural' ? ['cause'] : null; // taken up on its own (VB-082), not laid down or ended
   if (n === 'heard') return ev.pawn === about ? ['heard'] : null; // only the played pawn's hearing is written (sim/stories)
   if (n !== 'family') return null;
-  const why = [];
+  const why: string[] = [];
   if (concerns(st, ev, about)) why.push('family');
   if (k === 'died') {
     if (heldAtDeath(st, ev)) why.push('holder');
-    if (HUNGER.has(ev.text)) why.push('hunger');
+    if (ev.text !== undefined && HUNGER.has(ev.text)) why.push('hunger');
   }
   return why.length ? why : null;
 }
@@ -96,12 +129,12 @@ const CHRONICLE = {
 // A member's move between farms (a `joined` event that names the farm left, `fromFarm`: sim/heirs' moveTo), as farm `farm` tells it
 // (VB-1027): the farm left tells the leaving, the farm come to the coming; a servant's and a settler's in their own words. One event of
 // the record, read from either end: no second record is made for the farm left.
-const movedAt = (e, farm) =>
+const movedAt = (e: RecordEvent, farm: number | undefined) =>
   e.kind === 'joined' && e.fromFarm !== undefined && (e.farm === farm || e.fromFarm === farm);
-function moveLine(st: State, e, farm) {
-  const who = fullName(st.pawns[e.pawn]),
-    to = st.farmsteads[e.farm].name,
-    from = st.farmsteads[e.fromFarm].name,
+function moveLine(st: State, e: RecordEvent, farm: number | undefined) {
+  const who = fullName(st.pawns[idOf(e.pawn, 'pawn')]),
+    to = st.farmsteads[idOf(e.farm, 'farm')].name,
+    from = st.farmsteads[idOf(e.fromFarm, 'fromFarm')].name,
     fresh = e.reason === 'settle' || e.reason === 'found';
   if (farm === e.fromFarm)
     return e.reason === 'service'
@@ -112,6 +145,8 @@ function moveLine(st: State, e, farm) {
 // The events that tell a farm is lived in again, which end a spell of standing empty.
 const SETTLES = new Set(['holds', 'inherited', 'moved', 'cottage', 'left']);
 const whole = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`;
+// A row of a chronicle: the event it tells (the newest it holds, once folded), its line, its note, and the rows a fold holds.
+type Row = { ev: RecordEvent; text: string; note: string | null; fold?: Row[] };
 // The history of q = {pawn}, {farm} or {village}, of the kinds whose record names `group` (all kinds without one), newest first: rows
 // {ev, text, note}. A farm's history follows the farm across households: the record names the farm in every event that happened there.
 // A pawn's has what it did and what befell it, in its own words where it has them, and what it took part in as `other` (a child born
@@ -119,10 +154,12 @@ const whole = (n: number) => `${n} ${n === 1 ? 'year' : 'years'}`;
 // came to it (moveLine); an `empty` event's note says how long the
 // farm stood empty. One pass over the record, on demand (the page keeps the result until the record grows): no step calls this.
 // The routine kinds a history folds, one line a kind and year (VB-1102), with the line's words from the events it holds (n: their count,
-// `sum`: the total of their `n`, places: the farms, oldest first). Each is routine because it repeats through the year without one
-// of them deciding anything: help is a day's work among neighbours, frost and a hard winter take a crop or a beast a time, the spring's
-// births and the harvest come once a farm. Births, deaths, marriages, land and customs are never folded.
-const ROUTINE = {
+// `sum`: the total of their `n`, places: the farms, oldest first, givers: the grain received, [name, rations], the most first). Each is
+// routine because it repeats through the year without one of them deciding anything: help is a day's work among neighbours, frost and a
+// hard winter take a crop or a beast a time, the spring's births and the harvest come once a farm. Births, deaths, marriages, land and
+// customs are never folded.
+type Folded = { n: number; sum: number; places: string; givers: [string, number][] };
+const ROUTINE: Record<string, (f: Folded) => string> = {
   helped: ({ n, places }) => `Helped at ${places}: ${n} days`,
   frost: ({ n, places }) => `Frost took ${n} crops${places ? ' at ' + places : ''}`,
   herdBirths: ({ sum, places }) => `${sum} calves and lambs born${places ? ' at ' + places : ''}`,
@@ -134,12 +171,14 @@ const ROUTINE = {
       ? `Received ${sum} grain from ${givers[0][0]} this year`
       : `Received ${sum} grain this year: ${andList(givers.map(([g, n]) => `${n} from ${g}`))}`,
 };
-const foldKind = (ev) => (helpIn(ev) ? 'received' : ev.kind);
-const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
+const foldKind = (ev: RecordEvent) => (helpIn(ev) ? 'received' : ev.kind);
+const andList = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
+// A row left null by a fold is passed over: it still counts as of the year, so the run of one year goes on past it.
+const inYear = (r: Row | null, year: number) => !r || Math.floor(r.ev.t / YEAR) >= year;
 // Fold the rows of a chronicle (newest first), from the newest, until `limit` lines are made: a row {ev (the newest it holds), text, note,
 // fold (the rows it holds, newest first, when it folds two or more)}. Rows left over are counted in `rest`. The view's: the record is as it was.
-function foldRows(st: State, rows, limit: number) {
-  const out = [];
+function foldRows(st: State, rows: (Row | null)[], limit: number): Row[] & { rest?: number } {
+  const out: Row[] & { rest?: number } = [];
   let i = 0;
   for (; i < rows.length && out.length < limit; i++) {
     const r = rows[i];
@@ -151,19 +190,22 @@ function foldRows(st: State, rows, limit: number) {
     }
     const year = Math.floor(r.ev.t / YEAR),
       held = [r];
-    for (let j = i + 1; j < rows.length && (!rows[j] || Math.floor(rows[j].ev.t / YEAR) >= year); j++)
-      if (rows[j] && foldKind(rows[j].ev) === k) held.push(rows[j]);
+    for (let j = i + 1; j < rows.length && inYear(rows[j], year); j++) {
+      const rj = rows[j];
+      if (rj && foldKind(rj.ev) === k) held.push(rj);
+    }
     if (held.length < 2) {
       out.push(r);
       continue;
     }
     const places: string[] = [],
-      by = new Map();
+      by = new Map<string, number>();
     let sum = 0;
     for (let m = held.length - 1; m >= 0; m--) {
       const e = held[m].ev;
       sum += e.n || 1;
-      if (k === 'received') by.set(helpIn(e).from, (by.get(helpIn(e).from) || 0) + helpIn(e).n);
+      const gift = helpIn(e);
+      if (k === 'received' && gift) by.set(gift.from, (by.get(gift.from) || 0) + gift.n);
       const name = e.farm !== undefined ? st.farmsteads[e.farm].name : null;
       if (name && !places.includes(name)) places.push(name);
     }
@@ -174,20 +216,19 @@ function foldRows(st: State, rows, limit: number) {
       note: null,
       fold: held,
     });
-    const set = new Set(held);
-    for (let j = i + 1; j < rows.length && (!rows[j] || Math.floor(rows[j].ev.t / YEAR) >= year); j++)
-      if (set.has(rows[j])) rows[j] = null;
+    const set = new Set<Row | null>(held);
+    for (let j = i + 1; j < rows.length && inYear(rows[j], year); j++) if (set.has(rows[j])) rows[j] = null;
   }
   const rest = rows.slice(i).filter(Boolean);
   out.rest = rest.length;
   return out;
 }
 // A birth or a death of a child of pawn `id`, read from the child's father: the birth names the mother (`other`), not the father.
-const childOf = (st: State, e, id: number) =>
-  (e.kind === 'born' || e.kind === 'died') && e.pawn !== id && st.pawns[e.pawn].father === id;
-function chronicle(st: State, q, group = null, limit = 0) {
+const childOf = (st: State, e: RecordEvent, id: number | undefined) =>
+  (e.kind === 'born' || e.kind === 'died') && e.pawn !== id && st.pawns[idOf(e.pawn, 'pawn')].father === id;
+function chronicle(st: State, q: Query, group: string | null = null, limit = 0) {
   const kinds = group ? new Set(Object.keys(EVENTS).filter((k) => EVENTS[k].group === group)) : null,
-    rows = [],
+    rows: Row[] = [],
     mine = q.pawn !== undefined;
   const base = st.record.filter(
     (e) =>

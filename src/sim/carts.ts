@@ -330,7 +330,8 @@ M_sim_methods.bring(KINDS.leftCart, 'leftCart', {
 function takeUp(st: State, hh: Household, id: number, tile: number) {
   const l = Lying.pileAt(st, tile, 'leftCart', { type: 'household', id: hh.id }),
     w = l && l.of.cart;
-  if (!w) return 0;
+  // a cart named by its kind alone (a job's, lay's string) matches no cart of the household's, as its kind and built read as nothing
+  if (!w || typeof w === 'string') return 0;
   const c = hh.carts.find((q) => q.at && q.kind === w.kind && q.built === w.built);
   if (!c) return 0;
   Lying.take(st, l.id, 1);

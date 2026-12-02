@@ -426,6 +426,7 @@ function passEstate(st: State, f: Farmstead, hh: Household) {
     if (l.kind === 'estate') {
       const goods = l.of.goods;
       Lying.takeFrom(st, l, l.n);
+      if (!goods) throw new Error('sim/heirs: an estate pile with no goods');
       putGoods(st, hh, goods);
       log(st, `The new household at ${f.name} takes up what was left there by the household before.`, {
         kind: 'estate',

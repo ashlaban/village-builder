@@ -7,7 +7,7 @@ import * as Projects from './projects.ts';
 // farm's own cottage is its site's, sim/sites, VB-1937): the stages' steps, the walls' timber (VB-328), and a stage finished
 
 const COTTAGE = ['foundation', 'walls', 'roof'],
-  COTTAGE_HOURS = { foundation: 30, walls: 60, roof: 30 }; // stages in order; hours as in KINDS
+  COTTAGE_HOURS: Record<string, number> = { foundation: 30, walls: 60, roof: 30 }; // stages in order; hours as in KINDS
 // The village a plot lies in (sim/expansion: `village` on every plot made since VB-255; a village's plot without it, its holder's).
 const villageOf = (p) => (p.village !== undefined ? p.village : p.holder.id);
 // A plan's walls step, by its kind (a plot's clearing, then COTTAGE's stages, each a step of that kind):
