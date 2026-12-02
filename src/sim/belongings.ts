@@ -14,7 +14,8 @@ import { YEAR } from './rules.ts';
 //   fixed   true: goes with the land, owned by whoever holds it (or stands by leave on it); false: movable (lösöre), goes with the people
 //   at      where the state keeps it: an entity's field ('household.quern'), a facility kind ('facility'), or a list ('st.booths')
 //   years   real years (one game year each) from whole to nothing, unmended, of the sound grade; null: it does not wear by age today
-//   lasts   a building's structure: real years from whole to nothing while kept whole (STRUCTURE.neglect times faster unkept); absent: none
+//   lasts   a building's or vehicle's structure: real years from whole to nothing while kept whole (STRUCTURE.neglect times faster
+//           unkept); absent: none
 //   uses    uses from whole to nothing, in `use` units; null: it does not wear by use today
 //   mend    the condition below which its upkeep is offered; null: none today
 //   hours   the work hours that mend it from nothing to whole (a share of them for a share worn); absent: mended by a rule of its own
@@ -161,11 +162,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: false,
     at: ['household.carts'],
     years: null,
+    lasts: 15,
     uses: 50,
     use: 'trip',
     mend: 0.5,
     graded: false,
-    from: 'sim/carts CART.wear (a trip), CART.mendAt',
+    from: 'sim/carts CART.wear (a trip), CART.mendAt; its structure 15 years kept whole (a starting value), sim/carts cartStructure',
   }),
   boat: row({
     group: 'vehicle',
@@ -173,10 +175,13 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: false,
     at: ['household.boat'],
     years: 4,
+    lasts: 30,
     uses: null,
     mend: 0.5,
     graded: false,
-    from: 'sim/drying BOAT (tarYears 2: leaky after, lostYears 4: lost); tarred as its upkeep; left behind when its household moves',
+    from:
+      'sim/drying BOAT (tarYears 2: leaky after, lostYears 4: lost); tarred as its upkeep; its structure 30 years kept tarred ' +
+      '(sim/drying boatStructure); left behind when its household moves',
   }),
   // ---- implements ----
   tools: row({

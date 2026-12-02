@@ -597,6 +597,9 @@ export type CartKind = 'hand' | 'ox';
 export interface Cart {
   kind: CartKind;
   cond: number;
+  /** its structure at game hour keptAt (sim/carts cartStructure, VB-2137) */
+  structure?: number;
+  keptAt?: number;
   built: number;
   /** the pawn that has it out with a load, or null */
   by: number | null;
