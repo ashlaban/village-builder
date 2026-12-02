@@ -1,5 +1,5 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
-import type { Field, Household, State, Farmstead } from '../types.ts';
+import type { Field, Household, State, Farmstead, Village } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
@@ -7,7 +7,7 @@ import { fieldAt, courseFor } from './rotations.ts';
 import { underCrop } from './landyear.ts';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
-const isVillage = (x: Farmstead) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
+const isVillage = (x: Farmstead | Village): x is Village => 'center' in x; // a village's common field (VB-100) remembers no lost crop
 // The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
 // in stubble.
 function lies(fd: Field) {
@@ -100,7 +100,7 @@ function swapSteps(st: State, f: Farmstead, a: number, b: number) {
 //   of cal it was lost in (VB-351): the year after, an ordinary or good head sows more of another crop (sim/rotations' fieldsChoice).
 //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.
 // @notstock farmstead.failed: land, buildings and their records (fields, meadows, a site's timber)
-function failed(st: State, f: Farmstead, fd: Field) {
+function failed(st: State, f: Farmstead | Village, fd: Field) {
   if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => CROPS[k].seed > 0).length < 2) return;
   f.failed = { crop: fd.crop, year: cal(st.t).year };
 }
