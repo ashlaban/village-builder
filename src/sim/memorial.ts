@@ -1,6 +1,6 @@
 // @sys sim/memorial [material]: the memorial stone (VB-745): an heir who took over a farm at its holder's death raises a carved stone for the
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
+import type { Household, State, Job, Pawn, Farmstead, Memorial, StoneKind } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -50,7 +50,7 @@ const claimOf = (st: State, p: Pawn) => {
   return c && p.alive && st.t - c.t <= MEMORIAL.within * YEAR ? c : null;
 };
 // The standing term of one stone, at its grade (custom's multiplier), fading straight to none over MEMORIAL.fade years.
-const stoneTerm = (st: State, m) =>
+const stoneTerm = (st: State, m: Memorial) =>
   Math.max(0, 1 - (st.t - m.made) / (MEMORIAL.fade * YEAR)) *
   MEMORIAL.term[m.kind] *
   Norms.norm('workmanship', m.grade);
@@ -67,14 +67,16 @@ function termOf(st: State, p: Pawn) {
 // The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's.
 const capped = (term: number, house: number) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
 // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
-function loadOf(st: State, hh: Household) {
-  let best = null;
-  for (const k of Goods.kindsOf('memorial'))
+function loadOf(st: State, hh: Household): StoneKind | null {
+  let best: StoneKind | null = null;
+  for (const k of Goods.kindsOf('memorial')) {
+    const kind: StoneKind = k;
     if (
       (hh.stone[k] || 0) - Stores.reserved(st, hh, 'stone/' + k) >= 1 - 1e-9 &&
-      (best === null || MEMORIAL.term[k] > MEMORIAL.term[best])
+      (best === null || MEMORIAL.term[kind] > MEMORIAL.term[best])
     )
-      best = k;
+      best = kind;
+  }
   return best;
 }
 // The heir of household hh who may raise a stone now, or null: a living member with a claim for this farm, the farm holding fewer than most.

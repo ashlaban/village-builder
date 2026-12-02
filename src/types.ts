@@ -613,6 +613,22 @@ export interface Pasture {
   since: number;
   to?: number;
 }
+/** A household's hand quern (@state household.quern, sim/quern): the kind of its stone (a kind of the good 'quern'), its grade (0 to 4,
+ * sim/workmanship) and the game hour it was made. A save from before VB-733 names the stone `rock` instead of `kind`; sim/quern's
+ * quernsLoaded moves it over at load. */
+export interface Quern {
+  kind: string;
+  grade: number;
+  made: number;
+  rock?: string;
+}
+/** A household's yield memory (@state household.yields, sim/yields): rations booked by source since the last close (tally), the years kept
+ * of each (ring, the latest last) and the game year of the last close (closed). */
+export interface HouseholdYields {
+  tally: Record<string, number>;
+  ring: Record<string, number[]>;
+  closed: number;
+}
 export interface Household {
   id: number;
   farmstead: number;
@@ -632,7 +648,7 @@ export interface Household {
   /** @state src/sim/whetstone.ts:75 */
   grindstone: any;
   /** @state src/sim/quern.ts:44 */
-  quern: any;
+  quern: Quern | null;
   wood: number;
   /** @state src/sim/stores.ts:243 */
   stone: any;
@@ -705,7 +721,7 @@ export interface Household {
   /** @state src/sim/stores.ts:232 */
   timber?: number;
   /** @state src/sim/yields.ts:27 */
-  yields?: any;
+  yields?: HouseholdYields;
   /** @state src/sim/grazing.ts:216 */
   pasture?: Pasture;
   /** @state src/sim/loans.ts:357 */
@@ -828,6 +844,16 @@ export interface Trust {
   end: number | null;
   why: string | null;
 }
+/** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
+export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';
+/** A memorial stone raised on a farm (sim/memorial): its kind, its grade (VB-761), the game hour it was made, the pawn who raised it and the dead pawn it remembers. */
+export interface Memorial {
+  kind: StoneKind;
+  grade: number;
+  made: number;
+  heir: number;
+  dead: number;
+}
 export interface Farmstead {
   id: number;
   house: number;
@@ -865,7 +891,7 @@ export interface Farmstead {
   /** @state src/sim/wells.ts:85 */
   wellMeant?: any;
   /** @state src/sim/memorial.ts:33 */
-  memorials?: any;
+  memorials?: Memorial[];
   /** @state src/sim/rotations.ts:19 */
   rotationBy?: any;
   /** @state src/sim/building.ts:118 */

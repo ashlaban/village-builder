@@ -211,7 +211,7 @@ function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unkno
   return enc(root);
 }
 // A save's data as JSON reads it: plain values, arrays and objects (the tags above among them).
-type Data = { [key: string]: any };
+type Data = { seed: number; [key: string]: any };
 // Like JSON.parse, what it returns is whatever was saved: any, for the caller to know.
 function decode(data: Data | null, revive: Record<string, (data: unknown) => unknown> = {}): any {
   const byId: unknown[] = [];

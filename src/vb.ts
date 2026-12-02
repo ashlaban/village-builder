@@ -25,7 +25,7 @@ resetCounts();
 // runs fn(st, data) on every load once the derived fields are rebuilt, in the order of `at` (numbers with room between them, never the
 // load order). Two at one place are an error.
 // fn(st, data): the state loaded and the save it came from (sim/saves load)
-type Migration = { at: number; fn: (st: State, data: unknown) => void };
+type Migration = { at: number; fn: (st: State, data: { seed: number }) => void };
 export const MIGRATIONS: Migration[] = [];
 export const migration = (at: number, fn: Migration['fn']) => {
   if (MIGRATIONS.some((m) => m.at === at)) throw new Error(`migration at ${at} declared twice`);
