@@ -194,7 +194,7 @@ const levies = (st: State, body) => leviesOf(actorView(st), body);
 // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
 const skipAids = {
   choice: roundChoice,
-  brief(st: State, vid: number) {
+  brief(st: State, vid: number | null) {
     if (vid === null) return '';
     const s = villageSummary(st, vid);
     return `the last harvest ${Math.round(s.harvest.rations)} rations, the village's food lasts ${Math.round(s.food.days)} days`;
