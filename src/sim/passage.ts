@@ -25,16 +25,18 @@ const shutOf = (st: State) => st.w.shut || (st.w.shut = new Uint8Array(st.w.N));
 // with the snow).
 const meadowsShut = (st: State, v: number, c: Cal) => c.season !== 3 && inForce(st, 'passage', v) === 'ways';
 // Tile t should be marked standing (want) or not: a change of mark is a change of the route search's cost (sim/routes costChanged).
-function mark(st: State, s, t: number, want: boolean) {
+function mark(st: State, s: Uint8Array, t: number, want: boolean) {
   const cur = s[t];
+  const shut = st.w.shut;
+  if (!shut) throw new Error('passage: w.shut is missing (shutOf makes it before any mark)');
   if (!want) {
     if (!cur) return;
-    st.w.shut[t] = 0;
+    shut[t] = 0;
     if (cur === 1) costChanged(st, t);
     return;
   }
   if (cur === 1) return;
-  st.w.shut[t] = 1;
+  shut[t] = 1;
   costChanged(st, t);
 }
 VB.counter(
@@ -61,17 +63,19 @@ function passageDay(st: State, c: Cal) {
   VB.count.passageRead += n;
   if (c.season === 0 && c.sday === 0) orphans(st, s);
 }
-function orphans(st: State, s) {
+function orphans(st: State, s: Uint8Array) {
   const held = new Set();
   for (const f of st.farmsteads) {
     for (const fd of f.fields) held.add(fd.tile);
     for (const m of f.meadows) held.add(m.tile);
   }
   for (const v of st.villages) if (v.commonFields) for (const fd of v.commonFields) held.add(fd.tile);
+  const shut = st.w.shut;
+  if (!shut) throw new Error('passage: w.shut is missing (shutOf makes it before any orphan sweep)');
   for (let t = 0; t < s.length; t++)
     if (s[t] && !held.has(t)) {
       const was = s[t];
-      st.w.shut[t] = 0;
+      shut[t] = 0;
       if (was === 1) costChanged(st, t);
     }
 }
