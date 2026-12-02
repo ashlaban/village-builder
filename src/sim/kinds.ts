@@ -213,7 +213,7 @@ const KINDS: Record<string, JobKind> = {
   fell: Expansion.KINDS.fell,
   grub: Expansion.KINDS.grub,
   ...Building.KINDS, // the cottage's stages and the timber its walls take (sim/building)
-  ...Green.KINDS, // the village green and well (sim/green, VB-058)
+  ...Green.KINDS, // founding the village: its green, and its well at the alderman's order (sim/green, VB-058)
   ...Workdays.KINDS, // the village's work days (sim/workdays, VB-120)
   mend: Building.UPKEEP.mend,
   repair: Building.UPKEEP.repair,

@@ -2897,8 +2897,8 @@ function checkState(st) {
     for (const pl of live)
       if (pl.open >= 1 && pl.to === null && pl.vacant !== undefined && st.t - pl.vacant > 3 * LOADED['sim/rules'].YEAR)
         bad.push(`villages[${v.id}]: plot ${pl.plot} has stood cleared with nobody to have it since ${pl.vacant}`);
-    // the green and well (VB-058): a well only with a green; a green under way at most once, only while there is no well: its three steps
-    // on one tile, the village's and in use, open ground off any river, its stone brought at most what the well takes
+    // founding the village (VB-058): a well only with a green; a green under way at most once, only while there is no green: its
+    // clearing on a tile of the village's, in use, open ground off any river
     // VB-1584: the well is its tile, on the green (the village's centre), a source on the map, in ground that has one; null for none
     if (v.well !== null && !v.green) bad.push(`villages[${v.id}]: a well without a green`);
     // VB-2137 part 5b: a silted well (its facility fallen in) is no source until relined
@@ -2934,31 +2934,10 @@ function checkState(st) {
     if (greens.length > 1 || (greens.length && v.green))
       bad.push(`villages[${v.id}]: ${greens.length} greens under way, well ${v.well}`);
     for (const pl of greens) {
-      const t = pl.steps[0].place,
-        wellStep = pl.steps[1];
-      const noWell = !(st.w.waterDepth[t] < Infinity);
-      if (
-        !['green', ...(noWell ? [] : ['green,well,sweep'])].includes(pl.steps.map((x) => x.kind).join()) || // an older save's, with its well
-        pl.steps.some((x) => x.place !== t)
-      )
-        bad.push(`villages[${v.id}]: green shape`);
+      const t = pl.steps[0].place;
+      if (pl.steps.map((x) => x.kind).join() !== 'green') bad.push(`villages[${v.id}]: green shape`);
       if (st.owner[t] !== -v.id - 1 || !st.used.has(t) || onRiver(t) || st.w.water[t])
         bad.push(`villages[${v.id}]: green under way on tile ${t}, not its own open ground`);
-      const { wellHours, wellStone } = VB['world/water'],
-        depth = st.w.waterDepth[t];
-      if (
-        wellStep &&
-        (!Number.isInteger(wellStep.brought) || wellStep.brought < 0 || wellStep.brought > (wellStep.stone ?? 6))
-      )
-        bad.push(`villages[${v.id}]: the well's stone ${wellStep.brought}`);
-      if (
-        wellStep &&
-        wellStep.stone !== undefined &&
-        (wellStep.stone !== wellStone(depth) || wellStep.hours !== wellHours(depth))
-      )
-        bad.push(
-          `villages[${v.id}]: the well's hours ${wellStep.hours} and stone ${wellStep.stone} are not its depth's`,
-        );
     }
     // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
     // tile; dug ('well,sweep') or a silted one relined ('well' alone, at WELL_KEEP.reline of the hours), its stone by the depth

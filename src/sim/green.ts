@@ -1,4 +1,4 @@
-// @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
+// @sys sim/green [material]: founding the village (VB-058; Kim, 30 Oct and 2 Dec): its green laid out and cleared, and its well, a well as a
 import type { Goal } from './methods.ts';
 import type { State, Agent, Village, ProjectPlan, Job, PlanStep, OwnerRef, Party } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -21,24 +21,28 @@ import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
 import { WELL_KEEP } from './wells.ts';
 import type { Post } from './kinds.ts';
-// well may choose the work as a routine at its meeting (VB-257); its review then makes it a project plan of the village (VB-123): the
-// green's tile chosen and taken, the green cleared, stone carried to it from the households' heaps, the well dug and lined, the sweep
-// raised; then the village has its green and well, its centre on the green. The well's hours and stone are by the depth of the green's
-// ground (world/water's one rule, VB-1584), the green lies where the villagers reckon the water shallowest, and a green whose ground has
-// no well is laid out without one
+// household's (sim/wells), dug on the green at its alderman's order. A village of two or more occupied farms and no green may choose to
+// found the village as a routine at its meeting (VB-257), or its alderman lays the green out by his own call; its review then makes it
+// a project plan of the village (VB-123): the green's tile chosen and taken, the green cleared; then the village has its green, its
+// centre on it. At his next review the alderman orders its well there (verb digWell, sim/routines): the stone carried to it from the
+// households' heaps, the well dug and lined in its depth's hours (world/water's one rule, VB-1584), the sweep raised; once dug it is a
+// facility of the village (villagewell), kept, silted up and relined as a household's well. The green lies where the villagers reckon the
+// water shallowest; a green whose ground has no well has none
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/green', {
-  green: { group: 'land' }, // the village's green and well laid out, and done (VB-058)
+  green: { group: 'land' }, // the village's green and its well begun and done (VB-058)
 });
 
 // @state village.center: described with st.villages[] (sim/scenarios); written here
 // @state the green's project plan (st.plans.projects.village; sim/projects): {what: 'green', started (game hours), steps: [{kind 'green',
-//   place, hours}, {kind 'well', place, hours, stone (the loads its lining takes: both by the depth of the tile, VB-1584), brought (loads of
-//   stone carried to the green)}, {kind 'sweep', place, hours}]}, or the first step alone where the green's ground has no well; at most one
-//   a village. Its tile is the village's (st.owner) and in use (st.used) from the plan's making; v.center, v.green and v.well change when
-//   the sweep is raised (a green with no well: when it is cleared) (sim/layout and sim/byhand set them at seeding); v.center also when
-//   a lone farm's house moves (VB-1667).
+//   place, hours}]}, at most one a village. Its tile is the village's (st.owner) and in use (st.used) from the plan's making; v.center
+//   and v.green change when it is cleared (sim/layout and sim/byhand set them at seeding); v.center also when a lone farm's house moves
+//   (VB-1667).
+// @state the well's project plan (st.plans.projects.village): {what: 'villagewell', started, steps: [{kind 'well', place, hours, stone
+//   (the loads its lining takes: both by the depth of the tile, VB-1584), brought (loads of stone carried to the green)}, {kind 'sweep',
+//   place, hours}]} (a relining: the well's step alone, at WELL_KEEP.reline of the hours), at most one a village, on its green; v.well
+//   is set when it stands.
 // A lone farm's village follows its house (VB-1667): in a village of one farm and no green, its centre is that farm's house (sim/layout
 // seeds it so); when the house moves (sim/camp's placing), the centre moves with it, the old tile free to graze and farm again, the
 // village's wood reckoned again from the new centre, and its next meeting claims outland round it (sim/territory claimOutland).
@@ -125,8 +129,7 @@ function greenSite(st: State, v: Village, at = -1) {
   return at >= 0 ? -1 : best;
 }
 // The green's project plan for the village, as sim/plans makes it (makeProject), or null: none while the village has no such work, has
-// one under way, or finds no tile. The clearing alone: its well is the village's next project (wellProject, Kim, 2 Dec). A plan of an
-// older save may still hold the well's and the sweep's steps after the clearing; they are worked as before.
+// one under way, or finds no tile. The clearing alone: its well is the village's next project (wellProject, Kim, 2 Dec).
 function greenProject(st: State, v: Village, at = -1) {
   if (v.green || greenOf(st, v) || houses(st, v).length < 2) return null;
   const t = greenSite(st, v, at);
@@ -205,8 +208,8 @@ function seedVillageWells(st: State) {
       Records.make(st, 'villagewell', v.well, VILLAGE(v), st.t);
 }
 VB.migration(147, seedVillageWells); // an older save's village wells: facilities of their villages (VB-2137 part 5b)
-// The loads of stone the well's step takes (a step of a save before VB-1584 has none named: the six a well took then).
-const stoneOf = (s: PlanStep) => s.stone ?? 6;
+// The loads of stone the well's step takes.
+const stoneOf = (s: PlanStep) => s.stone ?? 0;
 // A green job's `step` is its plan step: the post's extra sets it over the number Job names (sim/jobs put).
 const isStep = (x: unknown): x is PlanStep => typeof x === 'object' && x !== null && 'kind' in x;
 function stepOf(j: Job): PlanStep {
@@ -236,17 +239,15 @@ function cleared(st: State, j: Job) {
   st.w.dev[j.site] = 2;
   costChanged(st, j.site);
   st.biomeDirty.add(j.site);
-  if (plan.steps.length === 1) {
-    // the green cleared: the village has its green from now, its centre on it; its well is the alderman's next order (wellProject)
-    v.center = j.site;
-    v.green = true;
-    st.visualDirty = true;
-    const none = !(st.w.waterDepth[j.site] < NO_WELL);
-    log(st, `${v.name} has laid out its green${none ? '; no well can be dug in its ground' : ''}.`, {
-      kind: 'green',
-      village: v.id,
-    });
-  }
+  // the green cleared: the village has its green from now, its centre on it; its well is the alderman's next order (wellProject)
+  v.center = j.site;
+  v.green = true;
+  st.visualDirty = true;
+  const none = !(st.w.waterDepth[j.site] < NO_WELL);
+  log(st, `${v.name} has laid out its green${none ? '; no well can be dug in its ground' : ''}.`, {
+    kind: 'green',
+    village: v.id,
+  });
   stepDone(st, v, plan);
 }
 // A load of stone laid at the green: the well's, or, once it has all it takes, left lying on the green (stones in the ground, which a
@@ -277,11 +278,11 @@ function stoneTaken(st: State, j: Job) {
   Stores.take(st, st.households[j.from], 'stone', 1, 'well');
   return 1;
 }
-// The plan whose open step job j is: the green's (an older save's, with its well) or the well's; null for a job left over.
+// The well's plan whose open step job j is, or null for a job left over.
 function planOfJob(st: State, v: Village, j: Job) {
-  const step: unknown = j.step;
-  for (const plan of [greenOf(st, v), wellPlanOf(st, v)]) if (plan && plan.steps[plan.open] === step) return plan;
-  return null;
+  const step: unknown = j.step,
+    plan = wellPlanOf(st, v);
+  return plan && plan.steps[plan.open] === step ? plan : null;
 }
 // The well dug and lined with its stone; a relining, its plan's last step, and the well stands again.
 function dug(st: State, j: Job) {
@@ -292,18 +293,12 @@ function dug(st: State, j: Job) {
   if (plan.open === plan.steps.length - 1) wellStands(st, v, j.site, true);
   stepDone(st, v, plan);
 }
-// The sweep raised: the village has its green and well from now, its centre on the green (its farms may draw there, sim/water; the map
-// draws the green, the sweep and the village's name there).
+// The sweep raised: the village has its well from now (its farms may draw there, sim/water; the map draws the sweep on the green).
 function raised(st: State, j: Job) {
   if (j.village === undefined) throw new Error(`green job ${j.key} has no village`);
   const v = st.villages[j.village],
     plan = planOfJob(st, v, j);
   if (!plan) return;
-  if (plan.what === 'green') {
-    // an older save's green, its well in its plan: the green and its centre with the well
-    v.center = j.site;
-    v.green = true;
-  }
   wellStands(st, v, j.site, false);
   stepDone(st, v, plan);
 }
@@ -318,9 +313,7 @@ function heaps(st: State, v: Village) {
   }
   return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
 }
-// Asked at the village's review while its meeting chose the routine (sim/jobs): the open step of its green, owned by the village; while
-// the well lacks stone, a trip to carry a load to the green from each of the two fullest heaps (one when one load is lacking), in place
-// of the digging. Nothing while no heap holds stone: the well waits for it.
+// Asked at the village's review while its routines hold founding (sim/jobs): the clearing of its green, owned by the village.
 function greenWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   const plan = greenOf(st, v);
   if (plan) stepWork(st, v, plan, post);
@@ -330,7 +323,8 @@ function wellWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   const plan = wellPlanOf(st, v);
   if (plan) stepWork(st, v, plan, post);
 }
-// The open step of plan, the village's, posted; while the well lacks stone, the carrying in its place.
+// The open step of plan, the village's, posted; while the well lacks stone, a trip to carry a load to the green from each of the two
+// fullest heaps (one when one load is lacking), in place of the digging. Nothing while no heap holds stone: the well waits for it.
 function stepWork(st: State, v: Village, plan: ProjectPlan, post: Post) {
   const s = plan.steps[plan.open],
     own = VILLAGE(v);
