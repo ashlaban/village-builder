@@ -422,6 +422,11 @@ export interface PawnHours {
   c: Record<string, number[]>;
   occ?: Craft;
 }
+/** An event modifier of a pawn's mood (pawn.mods, sim/mood): the event's key in MOOD, kept until the game hour `until`. */
+export interface PawnMod {
+  key: 'married' | 'child' | 'grieving';
+  until: number;
+}
 
 export interface Pawn {
   id: number;
@@ -509,7 +514,7 @@ export interface Pawn {
   looksTo?: number | null;
   landWait?: number;
   /** @state src/sim/mood.ts:51 */
-  mods?: any[];
+  mods?: PawnMod[];
   /** @state src/sim/wishes.ts:26 */
   wish?: Wish | null;
   /** @state src/sim/records.ts:613 */
@@ -1586,6 +1591,8 @@ export interface ProjectPlan {
   field?: number;
   village?: number;
   plot?: number;
+  /** a plot's fields split off to its holder at a handover, its house built by them (sim/expansion, VB-034) */
+  split?: number[];
   /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
   by?: number;
   intended?: number;
