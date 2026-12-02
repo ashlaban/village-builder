@@ -1463,6 +1463,8 @@ export interface ProjectPlan {
   started?: number;
   steps: PlanStep[];
   open: number;
+  /** the facility a facility plan builds or mends (sim/facilities, sim/facilityrecords) */
+  facility?: number;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;
@@ -1919,7 +1921,8 @@ export type HouseholdVerb =
   | 'give'
   | 'repay'
   | 'courses'
-  | 'sowOutOfTurn';
+  | 'sowOutOfTurn'
+  | 'upkeep';
 /** The verbs a settlement's meeting issues as the settlement, `{settlement}` (sim/gathering, sim/meetings, sim/society; rally from
  * the page's debug drawer). Kim (30 Nov 2026): a village acts through its head; listed for VB-2130, kept as they are until then. */
 export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';
