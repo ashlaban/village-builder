@@ -1,6 +1,6 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
 import type { JobKind, Post, GoalKind } from './kinds.ts';
-import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job, LyingLoad } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { PEAT, TRAVEL, cal } from './rules.ts';
@@ -32,7 +32,7 @@ const timberOf = (hh: Household) => (hh.timber !== undefined && hh.timber > 1e-9
 // The timber lying as felled ('wood') or left ('leftTimber'); a building's timber on its way to its site is the building's, not cut.
 const CUTTABLE = ['wood', 'leftTimber'];
 // Whose a lying load is for household hid: its own, nobody's (its household gone), or another's (another household's, a village's).
-const titleFor = (st: State, l, hid: number) => {
+const titleFor = (st: State, l: LyingLoad, hid: number) => {
   const o = l.owner;
   if (o.type !== 'household') return 'other';
   if (o.id === hid) return 'own';
@@ -42,8 +42,8 @@ const titleFor = (st: State, l, hid: number) => {
 // The timber lying at `tile` that household hid may cut, its own first, then nobody's ({piles, n} in TRAVEL's loads), and the loads of
 // another's there.
 function cuttableAt(st: State, hid: number, tile: number) {
-  const own = [],
-    nobody = [];
+  const own: LyingLoad[] = [],
+    nobody: LyingLoad[] = [];
   let n = 0,
     other = 0;
   for (const l of Lying.pilesAt(st, tile)) {
@@ -135,7 +135,7 @@ const fireNeed = (st: State, j: Job) => {
   // a task of a save from before VB-1775 has no amount: the pile's now
   return Math.ceil(((j.amount ?? fireAmount(st, hh)) - fuelFree(st, hh)) / st.ECON.woodPerTrip - 1e-9);
 };
-const titled = (g) => ({ type: 'household', id: g.owner });
+const titled = (g: M_sim_methods.Goal) => ({ type: 'household', id: g.owner });
 // The facts and steps the two kinds share: a cart fetched when one is free and the goal wants more than a back load; a walk out only for
 // wood to be had there, standing or felled (else the pawn walks out to learn there is none; VB-1747); felled at the work leg, the
 // timber lying at the tile a pile with title (sim/lying) until it is loaded; carried home and set down in the household's store.
@@ -202,7 +202,7 @@ const cut = {
 const OPS = {
   fell: {
     hours: WOOD_HOURS.fell,
-    run: (st: State, j: Job, g, at: number) => {
+    run: (st: State, j: Job, g: M_sim_methods.Goal, at: number) => {
       fellTree(st, at);
       Lying.put(st, 'wood', TRAVEL.load, at, titled(g), {
         x: st.w.hx[at] - 4,
@@ -213,7 +213,7 @@ const OPS = {
   },
   cut: {
     hours: WOOD_HOURS.cut,
-    run: (st: State, j: Job, g) => {
+    run: (st: State, j: Job, g: M_sim_methods.Goal) => {
       const hh = st.households[g.owner],
         n = Stores.take(st, hh, 'timber', Math.min(timberOf(hh), st.ECON.woodPerTrip), 'cutting');
       if (n > 0) Stores.put(st, hh, 'wood', n, 'cutting');
@@ -282,7 +282,7 @@ const KINDS: Record<string, JobKind> = {
       const post: Post = (key: string, ...rest) => {
         const b = hh.blocked && hh.blocked[key];
         if (b && b.why === 'no trees standing' && !wood.some((t) => st.w.trees[t] > 0)) return;
-        if (b) delete hh.blocked[key];
+        if (b) delete hh.blocked?.[key];
         post0(key, ...rest);
       };
       const T = woodTargets(st, hh);
@@ -400,6 +400,8 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
     return !cuttableAt(st, g.owner, g.at).n;
   },
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
+    // delivered only with a load in hand (sim/doing unload: a.load > 0), so a missing one is a broken hand
+    if (a.load === undefined) throw new Error('sim/wood: cutpile delivered with no load in hand');
     const n = (st.ECON.woodPerTrip * a.load) / TRAVEL.load;
     Stores.put(st, hh, 'wood', n, 'cutting');
     return n;

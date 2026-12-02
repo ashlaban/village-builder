@@ -32,7 +32,7 @@ VB.counter(
   "The alderman's keep: households' shares set aside at a moving round, and days owed at an autumn meeting (sim/keep, VB-463)",
 );
 // At village s's autumn meeting, after its office is filled: the days owed the household before end, and the new ones are owed.
-function meeting(st: State, s) {
+function meeting(st: State, s: Village) {
   const v = st.villages[s.id],
     hhA = aldermanHousehold(st, v),
     by = optOf(st, s.id);

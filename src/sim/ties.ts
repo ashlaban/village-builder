@@ -179,7 +179,12 @@ function renormalise(st: State, p: Pawn) {
 }
 // Once a day, at midnight: two housemates' tie grows by TIES.home per 24 waking hours both spent in their house (the lesser of their
 // hours); the pawns due put their ties back on today's scale, or raise their near kin to the floor (once a season, spread by id).
-function dailyTies(st: State, grow, touch) {
+function dailyTies(
+  st: State,
+  grow: (st: State, a: number, b: number, v: number) => void,
+  touch: (st: State, a: number, b: number) => void,
+) {
+  if (!st.liveHouseholds) throw new Error('dailyTies: st.liveHouseholds is missing (set by sim/records)');
   for (const liveId of st.liveHouseholds) {
     const hh = st.households[liveId],
       m = hh.members;
@@ -193,6 +198,7 @@ function dailyTies(st: State, grow, touch) {
   }
   const day = Math.floor(st.t / DAY),
     every = TIES.renorm * YEAR_DAYS;
+  if (!st.living) throw new Error('dailyTies: st.living is missing (set by sim/records)');
   VB.count.walkDaily += st.living.length;
   for (const id of st.living) {
     const p = st.pawns[id];

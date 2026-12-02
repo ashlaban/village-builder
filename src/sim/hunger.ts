@@ -1,5 +1,6 @@
 // @sys sim/hunger [material]: feeding households, the daily hearth and the effects of food and shelter on pawns' health
 import type { Field, Household, State, Job, Pawn, Store, Village } from '../types.ts';
+import type { DealCtx } from './exchange.ts';
 import { HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf } from './house.ts';
@@ -43,20 +44,21 @@ function seedNeed(st: State, hh: Store, crop: string | undefined) {
     const k = sownNext(fd);
     if (k === null || (crop !== undefined && k !== crop)) continue;
     if (k === 'barley') barley++;
-    else other += CROPS[k].seed;
+    else other += CROPS[k].seed ?? 0;
   }
   const R = !village && fields.length ? ROTATIONS[fields[0].rotation].courses : null;
   if (R && R.length > 1)
     for (let i = 0; i < R.length; i++) {
       const k = R[i];
-      if (!(CROPS[k].seed > 0) || (crop !== undefined && k !== crop) || R.indexOf(k) !== i || kept(fields, k)) continue;
+      if (!((CROPS[k].seed ?? 0) > 0) || (crop !== undefined && k !== crop) || R.indexOf(k) !== i || kept(fields, k))
+        continue;
       if (k === 'barley') barley++;
-      else other += CROPS[k].seed;
+      else other += CROPS[k].seed ?? 0;
     }
   const keeps = village ? null : st.farmsteads[hh.farmstead].keeps; // crops the farm holds a field's seed of, not sown (VB-353)
   if (keeps)
     for (const k of keeps)
-      if ((crop === undefined || k === crop) && !(R && R.includes(k)) && !kept(fields, k)) other += CROPS[k].seed;
+      if ((crop === undefined || k === crop) && !(R && R.includes(k)) && !kept(fields, k)) other += CROPS[k].seed ?? 0;
   return (barley ? barley * (village ? CROPS.barley.seed : seedPer(st, hh)) : 0) + other;
 }
 // Does a field bear crop k now, or sow it next?
@@ -68,12 +70,12 @@ function kept(fields: Field[], k: string) {
 }
 // The crop a field is sown with next (VB-350): its course's, or after a fallow course the next sown course of its rotation; null for none.
 function sownNext(fd: Field) {
-  if (CROPS[fd.crop].seed > 0) return fd.crop;
+  if ((CROPS[fd.crop].seed ?? 0) > 0) return fd.crop;
   const R = fd.rotation === undefined ? null : ROTATIONS[fd.rotation].courses;
   if (!R) return null;
   for (let i = 1; i <= R.length; i++) {
     const k = R[(fd.step + i) % R.length];
-    if (CROPS[k].seed > 0) return k;
+    if ((CROPS[k].seed ?? 0) > 0) return k;
   }
   return null;
 }
@@ -127,7 +129,10 @@ Rules.contribute({
   key: 'slack',
   label: 'Grain above the floor',
   tunables: ['HELP.floorDays'],
-  value: (st: State, c) => Math.max(0, grainOf(c.from) - floorOf(st, c.from)),
+  value: (st: State, c: DealCtx) => {
+    if (c.from === null) throw new Error('allowance without a giving household');
+    return Math.max(0, grainOf(c.from) - floorOf(st, c.from));
+  },
 });
 // The groups a short meal is served in, one after the other, by the household's feedOrder: its children or its workers first and then
 // the rest, or everyone together. mem: its living members, as pawns.
@@ -176,12 +181,12 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     people = mem.length + (fed ? fed.length : 0),
     dry = season === undefined ? 0 : dryHouse(st, hh, people),
     // the day's water was a marsh's (hh.marshDay, sim/chores): poor water, which costs those it covers HEALTH.marsh (VB-1582)
-    poor = season !== undefined && dry < 1 && hh.marshDay >= Math.floor(st.t / DAY) - 1;
+    poor = season !== undefined && dry < 1 && hh.marshDay !== undefined && hh.marshDay >= Math.floor(st.t / DAY) - 1;
   const need = new Map(mem.map((p) => [p, age(st, p) >= 14 ? E.ration.adult : E.ration.child])),
     total = [...need.values()].reduce((s, n) => s + n, 0);
   const eaten = new Map(mem.map((p) => [p, need.get(p)]));
   if (hh.fresh.length) Pot.settle(st, hh);
-  const by = hh.larder.length ? {} : null; // the larder's takes by food, for the ledger (VB-683)
+  const by: Record<string, number> | null = hh.larder.length ? {} : null; // the larder's takes by food, for the ledger (VB-683)
   const early = by ? takeFood(st, hh, total, HERD.eatSoonDays * DAY, undefined, by) : 0,
     rest = total - early;
   const R = 1 / E.uncooked,
@@ -232,9 +237,9 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     const all = fed ? [...mem, ...fed] : mem;
     given = new Set();
     for (const first of [(p: Pawn) => !Thirst.goes(st, p), (p: Pawn) => Thirst.thirsty(st, p), () => true])
-      for (const p of all) if (given.size < hh.waterFor && first(p)) given.add(p);
+      for (const p of all) if (given.size < (hh.waterFor ?? 0) && first(p)) given.add(p);
   }
-  const drink = (p: Pawn) => {
+  const drink = (p: Pawn): [number, boolean] => {
     const [d, m] = season === undefined ? [0, false] : Thirst.dayEnd(st, p, given ? given.has(p) : !dry);
     return [d, (poor && (!given || given.has(p))) || m];
   };
@@ -324,7 +329,7 @@ function dryHouse(st: State, hh: Household, people = 1) {
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
 // of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
 // sim/away reads for each who sleeps there.
-function nightCost(st: State, season: string | number, roof: string, host?: Household | null | undefined, fire?) {
+function nightCost(st: State, season: string | number, roof: string, host?: Household | null | undefined, fire = 0) {
   const use = st.ECON.woodUse;
   if (roof === 'house' && host && !host.dissolved) {
     const c = host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;

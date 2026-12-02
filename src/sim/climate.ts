@@ -1,5 +1,5 @@
 // @sys sim/climate [kernel]: the climate by latitude (VB-807; design.md, Climate and travel beyond walking): a world's latitude, the map read in
-import type { State, World } from '../types.ts';
+import type { ClimateDate, ClimateState, State, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -56,7 +56,7 @@ const CLIMATE = Object.freeze({
 const C = CLIMATE;
 
 // The winter's dates, in the order they fall in a winter: each the first day of its kind (CLIMATE's thresholds).
-const DATES = Object.freeze(['frost', 'lakeBears', 'soundShut', 'soundBears', 'thaw', 'open']);
+const DATES: readonly ClimateDate[] = Object.freeze(['frost', 'lakeBears', 'soundShut', 'soundBears', 'thaw', 'open']);
 const AUTUMN = 2 * SEASON_DAYS, // the day of the year (0-based) the dates are reckoned from
   COLDEST = 3 * SEASON_DAYS + C.coldest - 1, // the coldest day of the year, 0-based
   TURN = COLDEST - AUTUMN; // the coldest day, counted from autumn day 1
@@ -84,7 +84,14 @@ function temp(lat: number, warmth: number, doy: number) {
 // the year walked once, a day at a time, from autumn day 1 (48 steps, once a year a band). No date where snow never lies; the dates fall
 // in the order of DATES.
 function datesOf(lat: number, warmth: number) {
-  const d = { frost: null, lakeBears: null, soundShut: null, soundBears: null, thaw: null, open: null };
+  const d: Record<ClimateDate, number | null> = {
+    frost: null,
+    lakeBears: null,
+    soundShut: null,
+    soundBears: null,
+    thaw: null,
+    open: null,
+  };
   let fdd = 0,
     tdd = 0;
   for (let k = 0; k < YEAR_DAYS; k++) {
@@ -103,7 +110,8 @@ function datesOf(lat: number, warmth: number) {
   }
   if (d.frost !== null && d.thaw === null) d.thaw = YEAR_DAYS - 1; // a winter that never ends is not this curve's; held in the year
   if (d.thaw !== null && d.open === null) d.open = Math.min(YEAR_DAYS - 1, d.thaw + 1);
-  for (const k of ['lakeBears', 'soundShut', 'soundBears']) if (d[k] !== null && d[k] >= d.thaw) d[k] = null; // bears only before the thaw
+  for (const k of ['lakeBears', 'soundShut', 'soundBears'] as const)
+    if (d[k] !== null && d.thaw !== null && d[k] >= d.thaw) d[k] = null; // bears only before the thaw
   return d;
 }
 // The day of the year (0-based, fractional) the normal curve rises through C.grow in spring, and falls through it in autumn.
@@ -134,7 +142,7 @@ function shiftOf(w: World) {
 //   save made before VB-807, until the next autumn.
 // @drawn st.climate (its bands' dates and due, the winter's dates reckoned ahead on autumn day 1): .climate
 //   (VB-1686) A decider reads a band's state now (bandState), or the normal winter's ground (normalGround).
-const atOf = (e) => e.at;
+const atOf = (e: ClimateState['due'][number]) => e.at;
 // A date falls at DATE_HOUR of its day, when nobody is out (VB-808: no pawn is on the ice when it stops bearing).
 const DATE_HOUR = 4;
 const dayStart = (year: number, k: number) => ((year - 1) * YEAR_DAYS + AUTUMN + k) * DAY + DATE_HOUR;
@@ -142,15 +150,25 @@ const dayStart = (year: number, k: number) => ((year - 1) * YEAR_DAYS + AUTUMN +
 function reckon(st: State, year: number, warmth: number) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
   const w = st.w,
-    bands = [],
-    due = [];
+    bands: ClimateState['bands'] = [],
+    due: ClimateState['due'] = [];
   for (let b = 0; b < C.bands; b++) {
     const lat = bandLat(w, b),
       d = datesOf(lat, warmth),
-      dates = {};
+      dates: Record<ClimateDate, number | null> = {
+        frost: null,
+        lakeBears: null,
+        soundShut: null,
+        soundBears: null,
+        thaw: null,
+        open: null,
+      };
     for (const k of DATES) {
-      dates[k] = d[k] === null ? null : dayStart(year, d[k]);
-      if (d[k] !== null) due.push({ at: dates[k], band: b, date: k });
+      const day = d[k];
+      if (day === null) continue;
+      const at = dayStart(year, day);
+      dates[k] = at;
+      due.push({ at, band: b, date: k });
     }
     const was = st.climate && st.climate.bands[b];
     bands.push({ lat: Math.round(lat * 1000) / 1000, state: was ? was.state : 'open', dates });
@@ -198,7 +216,10 @@ const GROUND_OF = Object.freeze({
   thaw: G.soft,
 });
 // The rows of band b, first and last.
-const bandRows = (w: World, b) => [Math.ceil((b * w.ROWS) / C.bands), Math.ceil(((b + 1) * w.ROWS) / C.bands) - 1];
+const bandRows = (w: World, b: number) => [
+  Math.ceil((b * w.ROWS) / C.bands),
+  Math.ceil(((b + 1) * w.ROWS) / C.bands) - 1,
+];
 // The world's ground compiled on the bands' states (sim/walking compileGround): at a run's first step (sim/clock) and at a load.
 function layGround(st: State) {
   const w = st.w,
@@ -211,7 +232,7 @@ function layGround(st: State) {
 // of hours
 // (sim/villagehours); null where no band has lake ice in a normal winter.
 function normalGround(w: World) {
-  const deep = [];
+  const deep: number[] = [];
   let ice = false;
   for (let b = 0; b < C.bands; b++) {
     const d = datesOf(bandLat(w, b), 0),
@@ -226,13 +247,14 @@ function normalGround(w: World) {
   return rows;
 }
 // Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached are emptied now (sim/routes).
-function groundOfBand(st: State, b: string | number) {
+function groundOfBand(st: State, b: number) {
   if (!st.w.ground) return;
   const [lo, hi] = bandRows(st.w, b);
+  if (!st.climate) throw new Error(`groundOfBand: a band's date fell in a run with no climate (band ${b})`);
   if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st);
 }
 // A band's state now (what VB-808 and on will read), by band or by a tile's row.
-const bandState = (st: State, b: number) => (st.climate ? st.climate.bands[b].state : 'open');
+const bandState = (st: State, b: number): ClimateDate => (st.climate ? st.climate.bands[b].state : 'open');
 VB.migration(10, layGround); // the ground compiled on the bands' states, from the land as loaded (VB-808)
 export {
   CLIMATE,

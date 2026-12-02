@@ -93,6 +93,7 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
       const t = KINDS[kind].draw(st, j);
       if (t >= 0) j.site = t;
     }
+    if (!owner) throw new Error(`task ${key} posted with no owner`); // the old code failed here too, reading the owner's type
     const ok = ownerKey(owner);
     let set = st.jobsBy.get(ok);
     if (!set) st.jobsBy.set(ok, (set = new Set()));
@@ -266,7 +267,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing
   for (const v of st.villages) {
     const plan = review('village', v.id);
-    if (!plan) continue;
+    if (!plan || !('routines' in plan)) continue;
     VB.count.oppAsk += ASK.village.length;
     for (let i = 0; i < ASK.village.length; i++) {
       kind = ASK.village[i][0];

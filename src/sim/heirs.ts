@@ -1,5 +1,5 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
-import type { Household, State, Pawn, Farmstead, VerbArgs } from '../types.ts';
+import type { CommandOf, Household, State, Pawn, Farmstead, VerbArgs } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -468,6 +468,17 @@ function layEstate(
     else Lying.leave(st, 'leftTimber', trips * TRAVEL.load, f.house, { type: 'household', id: heir ? heir.id : hh.id });
   }
 }
+// A farm held in trust by a household that died out: its own household's holder takes it back (VB-309, sim/trust).
+function trustGoesBack(st: State, g: Farmstead) {
+  if (g.household === null) throw new Error(`a farm held in trust (${g.id}) has no household`);
+  issue(st, {
+    actor: st.households[g.household].holder,
+    verb: 'goBack',
+    target: g.household,
+    args: { why: 'trustee gone' },
+    source: 'trust',
+  });
+}
 // why: the end of the log line ("no heir would take it").
 function extinct(st: State, hh: Household, why = 'no heir would take it') {
   const f = st.farmsteads[hh.farmstead];
@@ -497,14 +508,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   // its work stops first, while it stands: a load on its way home is put down where it is (sim/agents, VB-611)
   stopWorkFor(st, hh, f);
   // a farm it held in trust goes back to its holder first (VB-309, sim/trust)
-  for (const g of heldFarms(st, hh.id))
-    issue(st, {
-      actor: st.households[g.household].holder,
-      verb: 'goBack',
-      target: g.household,
-      args: { why: 'trustee gone' },
-      source: 'trust',
-    });
+  for (const g of heldFarms(st, hh.id)) trustGoesBack(st, g);
   keepHouse(st, f);
   f.household = null;
   f.state = 'derelict';
@@ -750,7 +754,9 @@ function handOn(st: State, hh: Household, giver: number, home: number, reason = 
     for (const id of added) away.delete(id);
   }
 }
-function handOnNow(st: State, hh: Household, giver: number, home: number, reason: string, spouse, follows: boolean) {
+// handOnNow's arguments, in order (kept positional; the signature stays on one line).
+type HandOnArgs = [State, Household, number, number, string, number | null, boolean];
+function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs) {
   const ranking = heirRanking(st, hh).filter((id) => !follows || id !== spouse),
     heir = heirFor(st, hh, ranking, giver, follows ? spouse : null);
   const keeps =
@@ -961,7 +967,7 @@ register('move', {
   },
 });
 // The actor of move c goes into service at household hh: a servant, told so.
-function serve(st: State, c, hh: Household) {
+function serve(st: State, c: CommandOf<'move'>, hh: Household) {
   const a = c.args;
   const at = st.farmsteads[hh.farmstead].name;
   setServant(st, c.actor, true);

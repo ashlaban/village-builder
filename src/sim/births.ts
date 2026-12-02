@@ -1,5 +1,5 @@
 // @sys sim/births [social]: conception, pregnancy, childbirth and nursing of married women, and of courting ones (VB-555): a child born to an
-import type { State } from '../types.ts';
+import type { Household, Pawn, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
@@ -52,11 +52,11 @@ const BIRTH = {
 };
 
 // chance per game day that a married woman of this age conceives, when she is neither pregnant nor nursing
-const conceiveChance = (a) =>
+const conceiveChance = (a: number) =>
   a < BIRTH.from || a >= BIRTH.to ? 0 : BIRTH.peak * BIRTH.ageFactor[Math.floor((a - BIRTH.from) / 5)];
 // chance per game day that a courting woman of this age conceives (VB-555; design.md, Courting: A child on the way): COURT.conceive a
 // year at the peak of the married women's curve, by the same curve
-const courtChance = (a) => (conceiveChance(a) * COURT.conceive) / (BIRTH.peak * YEAR_DAYS);
+const courtChance = (a: number) => (conceiveChance(a) * COURT.conceive) / (BIRTH.peak * YEAR_DAYS);
 // @state pawn.outside (VB-555): absent or false, else true: born to an unmarried mother, and its parents have not married each other
 //   since (legitimation by the later marriage). Written at its birth and at its parents' wedding (sim/births). Plain data, saved.
 // @state pawn.pregnantCourting (VB-555): absent or false, else true while a pregnancy conceived while courting, unmarried, lasts.
@@ -76,21 +76,25 @@ function expectedBirths(rand: () => number, from: number, to: number) {
   }
   return births + (bornAt >= 0 ? 1 : 0);
 }
-function giveBirth(st: State, m) {
+// A newborn's given name: one no member of the household bears, if any is free (a name drawn from all names of its sex otherwise).
+function freeName(st: State, hh: Household, sex: 'm' | 'f') {
+  const taken = new Set(hh.members.map((id) => st.pawns[id].given)),
+    names = sex === 'm' ? MALE : FEMALE;
+  const free = names.filter((n) => !taken.has(n)),
+    pool = free.length ? free : names;
+  return pool[(rnd(st.rng.people) * pool.length) | 0];
+}
+function giveBirth(st: State, m: Pawn) {
   const hh = m.household !== null ? st.households[m.household] : null,
     fatherId = m.pregnantBy,
-    father = st.pawns[fatherId];
+    father = fatherId === null ? undefined : st.pawns[fatherId];
   const courted = m.pregnantCourting === true;
   m.pregnantUntil = null;
   m.pregnantBy = null;
   if (courted) m.pregnantCourting = false;
   if (!hh || hh.dissolved) return;
   const sex = rnd(st.rng.births) < BIRTH.boys ? 'm' : 'f',
-    taken = new Set(hh.members.map((id) => st.pawns[id].given)),
-    names = sex === 'm' ? MALE : FEMALE;
-  const free = names.filter((n) => !taken.has(n)),
-    pool = free.length ? free : names,
-    given = pool[(rnd(st.rng.people) * pool.length) | 0];
+    given = freeName(st, hh, sex);
   const id = person(
       { pawns: st.pawns, living: st.living, rand: drawer(st.rng.people), t: st.t }, // t: the hour it first drank (VB-1585)
       { sex, age: 0, given, father: fatherId, mother: m.id },
@@ -106,6 +110,7 @@ function giveBirth(st: State, m) {
   joinHousehold(st, hh, id);
   Traits.born(st, id); // its traits, from its parents by birth and its culture (VB-519)
   M_sim_skills.born(st, id); // its skill at each type of work (VB-475)
+  if (fatherId === null || father === undefined) throw new Error(`giveBirth: pawn ${m.id} has no father`);
   const v = settlementIdOf(st, p); // its village's norm joins its parents' (VB-1230)
   Culture.initPerson(p, Attitudes.inherit(m.att, father.att, v === null ? null : membersOf(st, v)));
   initRelations(st, p);
@@ -174,11 +179,12 @@ function giveBirth(st: State, m) {
   }
 }
 function dailyBirths(st: State) {
+  if (st.living === undefined) throw new Error('dailyBirths: st.living is not built');
   // Childbirth may remove the mother; newborns have no spouse to consider today.
   for (const liveId of st.living.slice()) {
     const m = st.pawns[liveId];
     if (!m.alive || m.sex !== 'f') continue;
-    if (m.nursling !== null && (st.t >= m.nursingUntil || !st.pawns[m.nursling].alive)) {
+    if (m.nursling !== null && (st.t >= (m.nursingUntil ?? 0) || !st.pawns[m.nursling].alive)) {
       // the term is out, or the child has died: the nursing ends, read here and not pushed from the death (VB-632)
       m.nursling = null;
       m.nursingUntil = null;
@@ -211,6 +217,7 @@ on('wed', (st: State, d) => {
     const p = st.pawns[c];
     if (p.outside !== true || (p.father !== d.b && p.mother !== d.b)) continue;
     p.outside = false;
+    if (p.mother === null) throw new Error(`legitimation: child ${c} has no mother`);
     const mother = st.pawns[p.mother],
       hh = mother.household !== null ? st.households[mother.household] : null;
     log(st, `${fullName(p)} counts as born in marriage: ${p.sex === 'm' ? 'his' : 'her'} parents have married.`, {

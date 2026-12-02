@@ -34,7 +34,7 @@ const setPractice = (s: Settlement, dim: number, option: number) => {
   s.practice[dim] = option;
 };
 // The environment's lookups (see below; sim/society hooks, tests/calibrate.js).
-type Hooks = {
+export type Hooks = {
   living?: number[];
   byId(id: number): Pawn;
   settlementOf(p: Pawn): Settlement | null;

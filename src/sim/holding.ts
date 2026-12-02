@@ -10,10 +10,16 @@ const landed = (st: State, id: number) => {
   return isHolder(st, id) || (sp !== null && isHolder(st, sp));
 };
 // A pawn who is a household's guardian keeps its ward, and leaves it for no farm.
-const keepsWard = (st: State, id: number) => st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
+const keepsWard = (st: State, id: number) => {
+  if (st.liveHouseholds === undefined) throw new Error('sim/holding: st.liveHouseholds is not set (sim/records)');
+  return st.liveHouseholds.some((hid) => st.households[hid].guardian === id);
+};
+// A bar's check: true when it bars the pawn. A bar whose check is null is still open (its owner has not contributed it yet).
+type Check = (st: State, id: number) => boolean;
+type Bar = [string, string, Check | null];
 // The bars to holding a farm, in the order a pawn is told why: [name, why, check (st, id) true when it bars]. `claim` (sim/farmclaims)
 // and `plot` (sim/expansion) are contributed by their owners.
-const BARS = [
+const BARS: Bar[] = [
   ['grown', 'under 18', (st: State, id: number) => !st.pawns[id].alive || st.pawns[id].age < 18],
   ['home', 'has no home', (st: State, id: number) => st.pawns[id].household === null],
   ['landed', 'holds a farm, or is married to its holder', landed],
@@ -34,19 +40,24 @@ const WAYS = {
   settle: ['grown', 'home', 'plot', 'ward'],
   ask: ['landed'],
 };
+type Way = keyof typeof WAYS;
 // sim/farmclaims and sim/expansion give the check of their bar, at load.
-function contribute(name: string, check) {
+function contribute(name: string, check: Check) {
   const bar = BARS.find((b) => b[0] === name);
   if (!bar || bar[2] !== null) throw new Error(`sim/holding: no open bar ${name}`);
   bar[2] = check;
 }
 // Why pawn id may not hold a farm by way `way` (a key of WAYS), or null.
-function barredWhy(st: State, id: number, way) {
+function barredWhy(st: State, id: number, way: Way): string | null {
   const names = WAYS[way];
-  for (const [name, why, check] of BARS) if (names.includes(name) && check(st, id)) return why;
+  for (const [name, why, check] of BARS) {
+    if (!names.includes(name)) continue;
+    if (check === null) throw new Error(`sim/holding: bar ${name} has no check (its owner did not contribute it)`);
+    if (check(st, id)) return why;
+  }
   return null;
 }
-const mayHoldFarm = (st: State, id: number, way: string) => barredWhy(st, id, way) === null;
+const mayHoldFarm = (st: State, id: number, way: Way) => barredWhy(st, id, way) === null;
 // Who goes with a new holder to its farm (the start in life every way shares): the holder, its living spouse, `followers` (settlers' kin),
 // then the children under 18 of any of them who live in one of their homes and hold no farm, nor are its ward (who stays with the farm it
 // is heir to), holder first.

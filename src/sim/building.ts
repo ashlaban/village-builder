@@ -46,7 +46,7 @@ import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { keptDone } from './progress.ts';
-import { farmTimber } from './cottageplan.ts';
+import { farmTimber, wallsOf } from './cottageplan.ts';
 import { plotTimber } from './expansion.ts';
 import { stoneLacking, stoneIn } from './wells.ts';
 import { heldFarms } from './ownership.ts';
@@ -63,7 +63,7 @@ export type TimberSite = {
   key: string;
   site: { wood?: number };
   need: number;
-  dest: number;
+  dest: number | undefined;
   owner: OwnerRef;
   fell?: number;
   shelter?: boolean;
@@ -857,7 +857,7 @@ function shareWood(st: State, plot: ProjectPlan, left: number) {
       left -= n;
     }
   }
-  const walls = Projects.stepOf(plot, 'walls');
+  const walls = wallsOf(plot);
   walls.wood = 0;
   return left;
 }

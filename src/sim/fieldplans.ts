@@ -103,7 +103,8 @@ const alone = (st: State, plan: HouseholdPlan, hh: Household) =>
   fieldsWanted(st, hh, targetOf(plan, 'fields').workable, plan.head ? plan.head.bias.fields : 1, false);
 // Whether the head counts on its other sources for a field's food or more (its target under the fields it would want on its fields
 // alone): its ambition then breaks no field beyond the target (sim/aims), which it would let go again.
-const freesFields = (st: State, plan, hh: Household) => alone(st, plan, hh) > targetOf(plan, 'fields').level;
+const freesFields = (st: State, plan: HouseholdPlan, hh: Household) =>
+  alone(st, plan, hh) > targetOf(plan, 'fields').level;
 // The field the head lets go this year, or null (at its planning day after the harvest, sim/plans): only the fields its other sources
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps
 // its fields, as before), over those it wants now; none while its head has chosen its fields (the head's own target governs, VB-253), and
@@ -149,7 +150,13 @@ function builtTiles(st: State) {
 // Why tile t cannot be a field of farm f, beyond its reach (one of a few fixed words, so the search allocates nothing), or null:
 // farmable, `free` (the household may take it in), no house or green on or planned for it (`built`), not in use, and where farmed land
 // may lie (`may`, sim/layout's farmedLand). The one list of checks of chooseTile's search and of the head's verb (fieldWhy; VB-253).
-const fieldBar = (st: State, t: number, free, built, may) =>
+const fieldBar = (
+  st: State,
+  t: number,
+  free: (t: number) => boolean,
+  built: Set<number>,
+  may: (t: number) => boolean,
+) =>
   !farmable(st.w, t)
     ? 'the land there cannot be tilled'
     : !free(t)
@@ -243,7 +250,7 @@ function pickField(st: State, f: Farmstead, hh: Household, built = builtTiles(st
 // The project plan of a new field on `tile`, as sim/plans makes it (makeProject; VB-123): on a wood, felling and grubbing first (VB-1525,
 // as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking, all under the household's stake; it holds back the
 // seed the field will want (released when the field is made, when the standing plan's seed counts it).
-const fellSteps = (st: State, tile: number, stake?) =>
+const fellSteps = (st: State, tile: number, stake?: string) =>
   wooded(st.w, tile)
     ? [
         { kind: 'fell', place: tile, hours: FELL_HOURS, ...(stake ? { stake } : {}) },
@@ -290,7 +297,10 @@ function harvestEstimate(st: State, hh: Household) {
   for (const fd of st.farmsteads[hh.farmstead].fields)
     if (fd.stage === 'ripe') {
       n++;
-      hours += CROPS[fd.crop].hours.reap;
+      const row = CROPS[fd.crop];
+      if (row.fallow)
+        throw new Error(`ripe field ${fd.id} of farmstead ${hh.farmstead} holds the fallow course, not a crop`);
+      hours += row.hours.reap;
     }
   if (!n) return null;
   const hands = handsOf(st, hh),

@@ -1,5 +1,5 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
-import type { Field, Household, State, Farmstead } from '../types.ts';
+import type { Field, Household, State, Farmstead, Village } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
@@ -7,7 +7,7 @@ import { fieldAt, courseFor } from './rotations.ts';
 import { underCrop } from './landyear.ts';
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
-const isVillage = (x: Farmstead) => 'center' in x; // a village's common field (VB-100) remembers no lost crop
+const isVillage = (x: Farmstead | Village): x is Village => 'center' in x; // a village's common field (VB-100) remembers no lost crop
 // The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
 // in stubble.
 function lies(fd: Field) {
@@ -67,7 +67,7 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
   const changed = key !== null && f.fields[0].rotation !== key;
   if (changed) restagger(f, key);
   // a farm that now sows one crop has no other to turn to after a failure (failed's own rule): what it remembers of one goes
-  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => CROPS[k].seed > 0).length < 2) delete f.failed;
+  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2) delete f.failed;
   if (hold && key !== null) f.rotationBy = hh.id;
   else if (f.rotationBy === hh.id) delete f.rotationBy;
   if (!changed || (short === null && !hold)) return;
@@ -81,13 +81,14 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
 }
 // The fields of farm f on tiles a and b exchange their courses (swapWhy holds; the verb courses, VB-351): each takes the other's step and
 // crop, so the farm's fields stay staggered and the worn one rests first. A hoed field going fallow lies in stubble.
-function swapSteps(st: State, f: Farmstead, a, b) {
+function swapSteps(st: State, f: Farmstead, a: number, b: number) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
+  if (!x || !y) throw new Error(`${f.name} has no field on tiles ${a} and ${b}`);
   [x.step, y.step] = [y.step, x.step];
   [x.crop, y.crop] = [y.crop, x.crop];
   for (const fd of [x, y]) lies(fd);
-  const rest = CROPS[x.crop].seed > 0 ? y : x,
+  const rest = (CROPS[x.crop].seed ?? 0) > 0 ? y : x,
     sown = rest === x ? y : x;
   log(st, `${f.name} rests its poorer field and sows ${sown.crop} on the better one.`, {
     kind: 'field',
@@ -99,14 +100,15 @@ function swapSteps(st: State, f: Farmstead, a, b) {
 //   of cal it was lost in (VB-351): the year after, an ordinary or good head sows more of another crop (sim/rotations' fieldsChoice).
 //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.
 // @notstock farmstead.failed: land, buildings and their records (fields, meadows, a site's timber)
-function failed(st: State, f: Farmstead, fd: Field) {
-  if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => CROPS[k].seed > 0).length < 2) return;
+function failed(st: State, f: Farmstead | Village, fd: Field) {
+  if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2) return;
   f.failed = { crop: fd.crop, year: cal(st.t).year };
 }
 // The field on `tile` bears `crop` this year, out of turn (turnWhy holds): its step stays, and when the crop is in, or lost, or its
 // window closes, the field goes on to its next step as after any course. Nothing is sown here: the household's work does that.
 function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
   const fd = fieldAt(f, tile);
+  if (!fd) throw new Error(`${f.name} has no field on tile ${tile}`);
   fd.crop = crop;
   if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;
   else fd.turn = true;

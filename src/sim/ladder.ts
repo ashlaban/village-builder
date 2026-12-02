@@ -146,7 +146,7 @@ function hoursLeft(st: State, p: ProjectPlan, key: string) {
   for (let i = p.open || 0; i < p.steps.length; i++) left += p.steps[i].hours ?? Number.NaN;
   const s = p.steps[p.open || 0],
     j = key ? st.jobs.get(key) : null;
-  return Math.max(0, left - (j ? doneOf(st, j, s.hours) : s.done || 0));
+  return Math.max(0, left - (j ? doneOf(st, j, s.hours ?? Number.NaN) : s.done || 0));
 }
 // ---- the plan's tasks that cover a part of the farm ----
 // Whether a task of a plan of farm f's household's members (VB-1746: the played pawn's plan before) covers rung `what` of farm f: the

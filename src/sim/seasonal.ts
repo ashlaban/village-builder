@@ -1,5 +1,5 @@
 // @sys sim/seasonal [agency]: a household's seasonal plan and its targets (design.md section 7, How a holder chooses: the year, foresight; VB-252,
-import type { Household, State, HouseholdPlan } from '../types.ts';
+import type { Household, State, HouseholdPlan, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { HERD, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -104,9 +104,32 @@ const ROUTINES = [
 ];
 const ROUTINE_KINDS = [...new Set(ROUTINES.flat())];
 for (const k of ROUTINE_KINDS) if (!KINDS[k]) throw new Error('The template names an unknown kind: ' + k);
-const year = (id: string, base) => Rules.declare({ id: 'year.' + id, owner: 'sim/seasonal', combine: 'sum', base });
-year('order', (st: State, x) => ROUTINES[x.season].indexOf(x.routine));
-year('wood', (st: State, x) => (x.season === 1 || x.season === 2 ? st.ECON.woodWinter : st.ECON.woodTarget));
+// A template rule's context (see CTX below): the culture, season and routine it is read for.
+type Ctx = { culture: number; season: number; routine: string };
+// A culture's template of the year, compiled at a season's turn (templateOf): the woodpile's goal by season and the rest of its season's values.
+type Template = {
+  wood: number[];
+  woodSecond: number;
+  hayWinters: number;
+  seed: number;
+  perHand: number;
+  steps: string[];
+};
+// A store's target as the what.target of a target step: wood {store, seasons, second, ahead}, hay {store, level, ahead}, the others {store, level, ...}.
+type StoreTarget = {
+  store: string;
+  good?: string;
+  level?: number;
+  seasons?: number[];
+  second?: number;
+  ahead?: { season: number; wood: number } | number;
+  workable?: number;
+  perHand?: number;
+};
+const year = (id: string, base: (st: State, x: Ctx) => number) =>
+  Rules.declare({ id: 'year.' + id, owner: 'sim/seasonal', combine: 'sum', base });
+year('order', (st: State, x: Ctx) => ROUTINES[x.season].indexOf(x.routine));
+year('wood', (st: State, x: Ctx) => (x.season === 1 || x.season === 2 ? st.ECON.woodWinter : st.ECON.woodTarget));
 year('woodSecond', (st: State) => st.ECON.woodTarget * 0.4);
 year('hayWinters', () => HAY_WINTERS);
 year('seed', () => CROPS.barley.seed);
@@ -116,19 +139,20 @@ year('perHand', () => FIELDS.perHand);
 // reads no rule (the woodpile's goal is kept for every season, since the kinds read it by the season of the hour). A
 // cache of the rules, not state: never saved; a loaded run compiles it again from the same rules (one ctx, reused: value() allocates
 // nothing, and neither does its caller per rule read).
-const compiled = new WeakMap(),
-  CTX = { culture: -1, season: 0, routine: '' };
-const seasonKey = (c) => c.year * 4 + c.season;
+const compiled = new WeakMap<State, { key: number; by: Map<number, Template> }>(),
+  CTX: Ctx = { culture: -1, season: 0, routine: '' };
+const seasonKey = (c: Cal) => c.year * 4 + c.season;
 const rule = (st: State, id: string) => Rules.value(st, 'year.' + id, CTX);
 function templateOf(st: State, culture: number, c: Cal) {
   let cache = compiled.get(st);
-  if (!cache || cache.key !== seasonKey(c)) compiled.set(st, (cache = { key: seasonKey(c), by: new Map() }));
+  if (!cache || cache.key !== seasonKey(c))
+    compiled.set(st, (cache = { key: seasonKey(c), by: new Map<number, Template>() }));
   let T = cache.by.get(culture);
   if (T) return T;
   CTX.culture = culture;
   CTX.season = 0;
   CTX.routine = '';
-  T = { wood: [0, 0, 0, 0], woodSecond: 0, hayWinters: 0, seed: 0, perHand: 0, steps: null };
+  T = { wood: [0, 0, 0, 0], woodSecond: 0, hayWinters: 0, seed: 0, perHand: 0, steps: [] };
   for (let s = 0; s < 4; s++) {
     CTX.season = s;
     T.wood[s] = rule(st, 'wood');
@@ -154,15 +178,19 @@ function cultureOf(st: State, hh: Household) {
   return s ? s.culture : -1;
 }
 // The routines that serve a target (their why): the woodpile's and the hay's; the others serve the custom's template.
-const SERVES = { wood: 'wood', mow: 'hay', hay: 'hay' };
+const SERVES: Record<string, string> = { wood: 'wood', mow: 'hay', hay: 'hay' };
 // The index of the first routine of a season's steps (the targets come first).
-function targetsEnd(S) {
+function targetsEnd(S: RecordStep[]) {
   let i = 0;
   while (i < S.length && S[i].what.target) i++;
   return i;
 }
 // The season's routines of household plan `plan`, in their order: the kinds.
-const routinesOf = (plan) => plan.season.slice(targetsEnd(plan.season)).map((s) => s.what.routine);
+function routinesOf(plan: HouseholdPlan) {
+  const S = plan.season;
+  if (!S) throw new Error(`household ${plan.holder.id}'s plan has no season's steps yet`);
+  return S.slice(targetsEnd(S)).map((s) => s.what.routine);
+}
 // The household's season steps for the season of c, from its culture's template, its targets copied from it; from then on the review
 // reads the plan, never the template, so a later change to one household's plan touches no other. The last season's steps are folded:
 // their fields' and made goods' targets carried into the new ones.
@@ -173,8 +201,8 @@ function seasonal(st: State, plan: HouseholdPlan, c: Cal) {
     of = Steps.keyOf(plan.body),
     from = c.day,
     by = c.day - c.sday + SEASON_DAYS - 1,
-    list = [];
-  const target = (t) => {
+    list: RecordStep[] = [];
+  const target = (t: StoreTarget) => {
     const s = Steps.make(st, { target: t }, { custom: 'template' }, { from, by, left: { lo: 0, mid: 0, hi: 0 } });
     list.push(s);
     return s;
@@ -272,7 +300,7 @@ const daysAhead = (c: Cal, hz: number) => (hz ? SEASON_DAYS - c.sday + (hz - 1) 
 // till. The review reads them from the plan from then on (VB-252); only what it projects ahead (project, below) is added at each review.
 // The woodpile's are a cottage's times the house's own fire (sim/house fireOf: a timber house burns less, so its household cuts less;
 // VB-1669).
-function biased(st: State, plan: HouseholdPlan, T) {
+function biased(st: State, plan: HouseholdPlan, T: Template) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     S = targetOf(plan, 'seed'),
@@ -352,7 +380,7 @@ function chosenTargets(plan: HouseholdPlan) {
 // The head's target on each good its household makes (VB-698): its choice, else its rule's need now (sim/targets), a target step of
 // the season's (made at its first compiling, after the other targets). On the head's planning day, at a retarget and when one is
 // chosen: a few reads a made good, never in a step.
-function goodTargets(st: State, plan, hh: Household) {
+function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
   const C = plan.chosen && plan.chosen.goods,
     S = plan.season;
   for (const good of Targets.MADE.keys()) {
@@ -366,6 +394,7 @@ function goodTargets(st: State, plan, hh: Household) {
       G = targetOf(plan, good);
     if (G) G.level = level;
     else {
+      if (!S) throw new Error(`household ${plan.holder.id}'s plan has no season's steps yet`);
       const s = Steps.make(
         st,
         { target: { store: good, good, level } },
@@ -389,7 +418,7 @@ function begin(st: State, plan: HouseholdPlan, hh: Household) {
 }
 // The targets of today's values at a review: the fields wanted (which the land step reads), the head's choices over them, what its
 // horizon projects, and the made goods'.
-function reviewTargets(st: State, plan, hh: Household, c: Cal) {
+function reviewTargets(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   const F = targetOf(plan, 'fields');
   F.workable = fieldsWorkable(st, hh, F.perHand);
   F.level = fieldsWanted(st, hh, F.workable, headBias(plan));
@@ -417,18 +446,22 @@ function lowerTargets(plan: HouseholdPlan, c: Cal) {
 }
 on('targetsLowered', (st: State, d) => lowerTargets(d.plan, d.c));
 // Whether household plan `plan`'s season steps are of the season of c (made in it: `by` is its last day).
-const seasonNow = (plan, c) => !!plan.season && plan.season.length > 0 && plan.season[0].by >= c.day;
+const seasonNow = (plan: HouseholdPlan, c: Cal) => {
+  const S = plan.season;
+  return !!S && S.length > 0 && S[0].by !== undefined && S[0].by >= c.day;
+};
 // The season's routines in the head's order, until the next season's steps are made (recorded; VB-023's enforcement was not merged):
 // each routine's step kept, its author the head's verb.
-function setOrder(st: State, id: number, steps) {
+function setOrder(st: State, id: number, steps: string[]) {
   const S = Steps.householdPlan(st, id).season;
   if (!S) throw new Error(`household ${id}'s plan has no season's steps yet`);
   const n = targetsEnd(S),
-    by = new Map();
+    by = new Map<string, RecordStep>();
   for (let i = n; i < S.length; i++) by.set(S[i].what.routine, S[i]);
   S.length = n;
   for (const k of steps) {
     const s = by.get(k);
+    if (!s) throw new Error(`household ${id}'s plan has no step for the routine ${k}`);
     s.author = 'pawn';
     S.push(s);
   }

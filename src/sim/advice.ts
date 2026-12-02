@@ -1,5 +1,5 @@
 // @sys sim/advice [agency]: the retired's voice (VB-1316; design.md, Inheritance, The retired; docs/plans/VB-1122.md, section 3): the basis `advice`
-import type { Household, State, Pawn } from '../types.ts';
+import type { Command, Household, Offer, Pawn, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, MARRIAGE, ASK, cal } from './rules.ts';
@@ -44,7 +44,21 @@ M_sim_eventkinds.eventKinds('sim/advice', {
 const ADVICE = Object.freeze({ heed: 0.2, gap: 0.1, wait: 3, fancy: 0.1 });
 // The head's verbs a retired member may advise (plan VB-1122, section 3); `order` is the season's routines; `match` the head's match
 // offer for a grandchild (args {pawn, partner}), which sim/asking's askMatch makes.
-const ADVISED = Object.freeze(['target', 'rotation', 'order', 'sowOutOfTurn', 'match']);
+const ADVISED = Object.freeze(['target', 'rotation', 'order', 'sowOutOfTurn', 'match'] as const);
+// The args an advice gives, as its verb reads them (sim/commands): a target's store and n (null: the custom's), a rotation, a crop out of
+// turn at a tile, or a match's pawn and partner (sim/asking askMatch)
+type AdviceArgs = {
+  store?: string;
+  n?: number | null;
+  rotation?: string;
+  tile?: number;
+  crop?: string;
+  pawn?: number;
+  partner?: number;
+};
+// What an advice gives: one of the head's verbs (ADVISED) with its args; an offer of basis `advice` carries one as its gives
+type Gives = { verb: (typeof ADVISED)[number]; args: AdviceArgs };
+type AdviceOffer = Omit<Offer, 'gives'> & { gives: Gives };
 const yearOf = (t: number) => Math.floor(t / YEAR);
 const HEADS = ['heads', 'consent'];
 // Is pawn g a grandchild of pawn r
@@ -52,9 +66,9 @@ const grandchildOf = (st: State, r: number | null, g: Pawn) =>
   [g.father, g.mother].some((q) => q !== null && (st.pawns[q].father === r || st.pawns[q].mother === r));
 // Why the head (pawn head of household hh) may not ask the match args {pawn, partner} as advised, or null: the custom gives the match to
 // the heads, the head speaks for the grandchild, both unmarried and of age, the grandchild holds no open offer about its future.
-function matchWhy(st: State, head, hh: Household, args) {
-  const g = args && st.pawns[args.pawn],
-    q = args && st.pawns[args.partner];
+function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
+  const g = args && args.pawn !== undefined ? st.pawns[args.pawn] : undefined,
+    q = args && args.partner !== undefined ? st.pawns[args.partner] : undefined;
   if (!g || !q || !g.alive || !q.alive) return 'a match names two living pawns';
   if (g.household !== hh.id) return `${fullName(g)} is not of the household`;
   if (!HEADS.includes(matchByOf(st, g))) return 'the custom leaves the match to the couple';
@@ -68,17 +82,17 @@ function matchWhy(st: State, head, hh: Household, args) {
   return Number.isInteger(g.ask) ? `${fullName(g)} holds an open offer already` : null;
 }
 // The command the advice o asks the head to issue
-const commandOf = (st: State, o) => ({
-  actor: o.to,
+const commandOf = (st: State, o: AdviceOffer): Command => ({
+  actor: Offers.pawnSide(o.to, 'advice'),
   verb: o.gives.verb,
-  target: st.pawns[o.from].household,
+  target: st.pawns[Offers.pawnSide(o.from, 'advice')].household,
   args: o.gives.args,
   source: 'pawn',
 });
 // Why advice o may not be offered, or null: the adviser is retired and lives in the household its target holds; the verb is one of
 // ADVISED and its check holds for the head (VB-1316).
-function adviceWhy(st: State, o) {
-  const p = st.pawns[o.from],
+function adviceWhy(st: State, o: AdviceOffer) {
+  const p = st.pawns[Offers.pawnSide(o.from, 'advice')],
     hh = p.household === null ? null : st.households[p.household];
   if (!p.retired) return `${fullName(p)} is not retired`;
   if (!hh || hh.dissolved || hh.holder !== o.to || o.to === o.from)
@@ -103,34 +117,44 @@ function weightOf(st: State, head: number, adviser: number) {
   return opinionOf(st, head, adviser) * (mean > 0 ? p.standing / mean : 1);
 }
 // In words: "a hay target of 1.2 winters", "the rotation two-field", "a match of A and B"
-function words(st: State, g) {
-  const args = g.args || {};
+function words(st: State, g: Gives) {
+  const args: AdviceArgs = g.args || {};
   if (g.verb === 'target')
-    return `a ${args.store} target of ${args.n === null ? "the custom's" : Math.round(args.n * 10) / 10}`;
-  if (g.verb === 'match')
+    return `a ${args.store} target of ${args.n === null || args.n === undefined ? "the custom's" : Math.round(args.n * 10) / 10}`;
+  if (g.verb === 'match') {
+    if (args.pawn === undefined || args.partner === undefined)
+      throw new Error('an advised match names no pawn and partner');
     return `the match of ${fullName(st.pawns[args.pawn])} and ${fullName(st.pawns[args.partner])}`;
+  }
   if (g.verb === 'rotation') return `the rotation ${args.rotation}`;
   if (g.verb === 'sowOutOfTurn') return `${args.crop} out of turn`;
   return "the season's order of work";
 }
 VB.counter('adviceTaken', 'Advice taken by a head and carried out (sim/advice, VB-1316)');
 // What a yes does: the head issues the verb itself (the act is the head's); for a match, its match offer by askMatch, due at the round
-function carry(st: State, o) {
-  const g = o.gives;
+function carry(st: State, o: AdviceOffer) {
+  const g = o.gives,
+    from = Offers.pawnSide(o.from, 'advice'),
+    to = Offers.pawnSide(o.to, 'advice');
   let r;
   if (g.verb === 'match') {
-    const why = matchWhy(st, o.to, st.households[st.pawns[o.from].household], g.args);
+    const adviserHh = st.pawns[from].household;
+    if (adviserHh === null) throw new Error(`advice: ${fullName(st.pawns[from])} lives in no household`);
+    if (g.args.pawn === undefined) throw new Error('advice: a match names no pawn');
+    const why = matchWhy(st, to, st.households[adviserHh], g.args);
     r = why || askMatch(st, g.args.pawn, dueRound(st), { only: g.args.partner });
     if (r === 'made') r = true;
     else if (r === 'nobody') r = 'the match could not be asked';
   } else r = issue(st, commandOf(st, o));
   if (r !== true) return r;
   VB.count.adviceTaken++;
-  log(st, `${fullName(st.pawns[o.to])} took the advice of ${fullName(st.pawns[o.from])}: ${words(st, g)}.`, {
+  const headHh = st.pawns[to].household;
+  if (headHh === null) throw new Error(`advice: ${fullName(st.pawns[to])} lives in no household`);
+  log(st, `${fullName(st.pawns[to])} took the advice of ${fullName(st.pawns[from])}: ${words(st, g)}.`, {
     kind: 'advice',
-    pawn: o.to,
-    other: o.from,
-    ...atHousehold(st, st.households[st.pawns[o.to].household]),
+    pawn: to,
+    other: from,
+    ...atHousehold(st, st.households[headHh]),
   });
   return true;
 }
@@ -139,10 +163,12 @@ Offers.basis('advice', {
   memory: false, // a no books nothing (plan VB-1122, section 3)
   wait: () => ADVICE.wait,
   check: (st: State, o) => adviceWhy(st, o) || {},
-  answers: (st: State, o) => [{ key: 'head', by: o.to, yes: null }],
-  weigh: (st: State, o) => weightOf(st, o.to, o.from) >= ADVICE.heed,
+  answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'advice'), yes: null }],
+  weigh: (st: State, o) =>
+    weightOf(st, Offers.pawnSide(o.to, 'advice'), Offers.pawnSide(o.from, 'advice')) >= ADVICE.heed,
   settle: carry,
-  what: (st: State, o) => `the advice of ${fullName(st.pawns[o.from])}, ${words(st, o.gives)}`,
+  what: (st: State, o) =>
+    `the advice of ${fullName(st.pawns[Offers.pawnSide(o.from, 'advice')])}, ${words(st, o.gives)}`,
 });
 
 // ---- the unplayed retired's own advice (plan VB-1122, section 3) ----
@@ -152,7 +178,7 @@ Offers.basis('advice', {
 function targetAdvice(st: State, hh: Household) {
   const V = headView(st, hh.id),
     T = V && V.targets.hay;
-  if (!T || !(T.custom > 0)) return null;
+  if (!T || T.custom === null || !(T.custom > 0)) return null; // the cow has no custom (null: none to advise)
   if (!hh.herds || !hh.herds.length) return null; // no herd to feed
   return Math.abs(T.now - T.custom) > ADVICE.gap * T.custom ? { store: 'hay', n: T.custom } : null;
 }
@@ -167,7 +193,7 @@ function matchAdvice(st: State, r: Pawn, g: Pawn, hh: Household) {
   if (v === null) return null;
   const cu = practice(st, v);
   let best = null,
-    bo = ADVICE.fancy,
+    bo: number = ADVICE.fancy,
     n = 0;
   for (const e of askingIn(st, v)) {
     if (n++ >= ASK.pool) break;
@@ -204,7 +230,7 @@ VB.counter(
 // match for the first grandchild of age it finds one for. Each an offer of basis `advice`, due at once.
 function advise(st: State, p: Pawn, hh: Household) {
   p.advisedIn = yearOf(st.t);
-  const offer = (gives) => {
+  const offer = (gives: Gives) => {
     const ok = issue(st, {
       actor: p.id,
       verb: 'offer',

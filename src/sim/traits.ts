@@ -1,5 +1,5 @@
 // @sys sim/traits [kernel]: the twelve traits (design.md, People, Traits, talk and stories; VB-519, on VB-254's stand-ins): four values, four of
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, Culture } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
@@ -54,7 +54,7 @@ function probit(u: number) {
     (((((PB[0] * r + PB[1]) * r + PB[2]) * r + PB[3]) * r + PB[4]) * r + 1)
   );
 }
-const keep = (x) => Math.round(Math.min(TRAITS.bounds[1], Math.max(TRAITS.bounds[0], x)) * 1000) / 1000;
+const keep = (x: number) => Math.round(Math.min(TRAITS.bounds[1], Math.max(TRAITS.bounds[0], x)) * 1000) / 1000;
 // One trait passed on (design.md, How a trait is passed on): mean + b × (the parents' mean − mean) + chance, drawn from the stream
 // `traits`. `of` is how many parents the mean is over: 2 at birth, where a parent not on record (null) counts as the mean; at 15, the
 // raisers counted (one alone is the whole mean; none, b is 0: a draw from the culture's distribution, as a placed pawn's). The chance is
@@ -68,7 +68,7 @@ function pass(st: State, mean: number, b: number, a: null | number = null, c: nu
   return keep(mean + bb * pull + chance);
 }
 // The four means of the culture pawn `id` belongs to (its village's), or of culture 0, or of the archetype's (before any culture).
-function cultureValues(st: State, id: number) {
+function cultureValues(st: State, id: number): NonNullable<Culture['values']> {
   const env = st.cenv;
   if (!env || !env.cultures.length) return TRAITS.culture.oldNordic;
   const s = settlementIdOf(st, st.pawns[id]),
@@ -76,8 +76,8 @@ function cultureValues(st: State, id: number) {
     c = env.cultures[set ? set.culture : 0];
   return (c && c.values) || TRAITS.culture.oldNordic;
 }
-const meanOf = (cv, i: number) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
-const traitOf = (st: State, id: number, i: number) =>
+const meanOf = (cv: NonNullable<Culture['values']>, i: number) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
+const traitOf = (st: State, id: number | null, i: number) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
 // ---- written at birth, at seed and at 15 ----
 // A pawn a scenario places (or one of a save without the traits): each trait drawn from its culture's distribution, in order.
@@ -104,7 +104,7 @@ function born(st: State, id: number) {
 function raisers(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household !== null ? st.households[p.household] : null,
-    out = [];
+    out: number[] = [];
   if (!hh || hh.holder === null || hh.holder === undefined) return out;
   const h = hh.holder,
     sp = spouseOf(st, h);
@@ -143,7 +143,7 @@ function hungryDay(p: Pawn) {
 function seedTraits(st: State) {
   for (const p of st.pawns) {
     if (!p.traits || p.traits.length !== N) {
-      const had = p.traits ? OLD.map((k, i) => [k, p.traits[i]]) : [];
+      const had: [string, number][] = p.traits ? OLD.map((k, i): [string, number] => [k, p.traits[i]]) : [];
       if (p.diligence !== undefined) had.push(['diligence', p.diligence]);
       const t = place(st, p.id);
       for (const [k, x] of had) if (Number.isFinite(x)) t[IDX[k]] = keep(x);
@@ -161,7 +161,8 @@ function of(st: State, id: number, name: string) {
 }
 // What trait `name` does to `rule` for pawn id (VB-520; TRAITS.acts): the act's value at 0 and at 1, linear between, the midpoint at
 // 0.5. Reads one trait; allocates nothing.
-const ACTS = TRAITS.acts,
+type Acts = Record<string, Record<string, readonly number[]>>;
+const ACTS: Acts = TRAITS.acts,
   MOST = Math.max(ACTS.generosity.reserve[0], ACTS.generosity.reserve[1]);
 function act(st: State, id: number, name: string, rule: string) {
   const r = ACTS[name][rule];
@@ -169,11 +170,12 @@ function act(st: State, id: number, name: string, rule: string) {
 }
 // The days of its household's need a holder keeps before it gives or lets go of grain (sim/help, sim/hunger, sim/farmclaims, sim/settle):
 // the floor and its own reserve, by its generosity; a household without a holder (id null) keeps the most (VB-520, after VB-484).
-const bufferOf = (st: State, id: number) =>
+const bufferOf = (st: State, id: number | null | undefined) =>
   HELP.floorDays + (id === null || id === undefined ? MOST : act(st, id, 'generosity', 'reserve'));
 // The words of a pawn's traits beyond the reference's 15th and 85th percentiles (TRAITS.label; design.md, The twelve traits), in the
 // order of TRAITS.names: the low word, or the high one. Nothing of a trait between.
-const WORDS = Object.freeze({
+type Word = string | { m: string; f: string };
+const WORDS: Readonly<Record<string, readonly Word[]>> = Object.freeze({
   generosity: ['tight-fisted', 'open-handed'],
   piety: ['irreverent', 'devout'],
   ambition: ['content', 'ambitious'],
@@ -197,7 +199,7 @@ function wordOf(st: State, id: number, name: string) {
 function labelsOf(st: State, id: number) {
   const p = st.pawns[id],
     t = p.traits,
-    out = [];
+    out: string[] = [];
   if (!t) return out;
   for (let i = 0; i < N; i++) {
     const w = t[i] < TRAITS.label.low ? WORDS[NAMES[i]][0] : t[i] > TRAITS.label.high ? WORDS[NAMES[i]][1] : null;
@@ -207,7 +209,7 @@ function labelsOf(st: State, id: number) {
 }
 // A culture's reckoning (culture's yearly one, and a split; the hook its caller builds): adds pawn p's four values into `sum` (keyed by
 // the values' names) and returns true, if p is a living adult with its traits; else false.
-function addValues(p: Pawn, sum) {
+function addValues(p: Pawn, sum: NonNullable<Culture['values']>) {
   if (!p.alive || p.age < TRAITS.setAge || !p.traits) return false;
   for (let i = 0; i < VALUES.length; i++) sum[VALUES[i]] += p.traits[i];
   return true;

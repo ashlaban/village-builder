@@ -1,5 +1,5 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
-import type { Field, State, Farmstead } from '../types.ts';
+import type { Field, FieldStage, State, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -27,12 +27,13 @@ M_sim_eventkinds.eventKinds('sim/fields', {
 
 // A farm's window missed with the task that would have met it still on the board (sim/estimate, VB-476: the head's estimate read against
 // the truth): told before the field moves on, while the task stands. A village's common field has no head to have misjudged it.
-const missed = (st: State, f: Farmstead, fd: Field, kind: string, why: string) => {
+const missed = (st: State, f: FieldHolder, fd: Field, kind: string, why: string) => {
   if (!isVillage(f)) emit(st, 'windowMissed', { farm: f, field: fd, kind, why });
 };
 // The days after the crops' sowing windows close: [season, day, crop].
+type FieldHolder = Farmstead | Village; // a field's holder: a farm, or a village for its common fields (VB-100)
 const CLOSED = Object.keys(CROPS)
-  .filter((k) => CROPS[k].seed > 0)
+  .filter((k) => (CROPS[k].seed ?? 0) > 0)
   .map((k) => {
     const [s, , last] = CROPS[k].sow;
     return last + 1 < SEASON_DAYS ? [s, last + 1, k] : [(s + 1) % 4, 0, k];
@@ -66,7 +67,7 @@ const hoed = (fd: Field) => {
   if (CROPS[fd.crop].fallow) fd.rest = 1;
   else fd.stage = TASKS.plow.leaves;
 };
-function sown(fd: Field, c) {
+function sown(fd: Field, c: Cal) {
   fd.stage = TASKS.sow.leaves;
   fd.sown = c.day;
   fd.used = c.day;
@@ -96,7 +97,7 @@ const trample = (fd: Field, deer = false) => {
 // strays' trampling and the deer's browsing. Read by the reaping's hours (sim/fieldwork) and by the reaping.
 function standing(st: State, fd: Field) {
   return (
-    CROPS[fd.crop].yield *
+    (CROPS[fd.crop].yield ?? NaN) *
     fd.fert *
     fd.soil *
     wetFactor(st, fd) *
@@ -141,7 +142,7 @@ function carried(fd: Field, cap: number) {
   return n;
 }
 // A load set down by a carrier released on the road (VB-581) lies with the stooks for the next hand: the field is not hauled after all.
-function laidDown(fd: Field, n) {
+function laidDown(fd: Field, n: number) {
   fd.held += n;
   fd.stage = 'stooks';
 }
@@ -244,7 +245,7 @@ function lapseFields(st: State, c: Cal) {
 }
 const LIES = new Set(['stubble', 'fallow', 'scrub']);
 // A ripe field still standing on its crop's `lost` day is lost (rye by the autumn's first day; VB-348).
-function lostRipe(st: State, f: Farmstead, fd: Field, c: Cal) {
+function lostRipe(st: State, f: FieldHolder, fd: Field, c: Cal) {
   const L = CROPS[fd.crop].lost;
   if (!L || fd.stage !== 'ripe' || c.season !== L[0] || c.sday !== L[1]) return;
   missed(st, f, fd, 'reap', `the ${fd.crop} was lost, left standing too long`);
@@ -253,11 +254,11 @@ function lostRipe(st: State, f: Farmstead, fd: Field, c: Cal) {
   log(st, `A crop at ${placeName(f)} was lost, left standing too long.`, { kind: 'frost', ...placeOf(f) });
 }
 // A field's holder as its log line names it: a farm, or a village for its common fields (VB-100).
-const isVillage = (x: Farmstead) => 'center' in x;
-const placeName = (x: Farmstead) => (isVillage(x) ? `the common field of ${x.name}` : x.name);
-const placeOf = (x: Farmstead) => (isVillage(x) ? { village: x.id } : atFarm(x));
+const isVillage = (x: FieldHolder): x is Village => 'center' in x;
+const placeName = (x: FieldHolder) => (isVillage(x) ? `the common field of ${x.name}` : x.name);
+const placeOf = (x: FieldHolder) => (isVillage(x) ? { village: x.id } : atFarm(x));
 // The fields being worked: each occupied farm's, then each village's common fields (VB-100), as fn(holder, field).
-function eachWorked(st: State, fn) {
+function eachWorked(st: State, fn: (holder: FieldHolder, fd: Field) => void) {
   for (const f of st.farmsteads) if (f.household !== null) for (const fd of f.fields) fn(f, fd);
   for (const v of st.villages) if (v.commonFields) for (const fd of v.commonFields) fn(v, fd);
 }
@@ -287,10 +288,10 @@ function rest(st: State, c: Cal) {
 function fieldsDay(st: State, c: Cal) {
   const E = st.ECON;
   const day = Math.floor(st.t / DAY);
-  eachWorked(st, (f: Farmstead, fd: Field) => {
+  eachWorked(st, (f: FieldHolder, fd: Field) => {
     if (fd.sown === null || fd.stage === 'stooks') return;
     const g = day - fd.sown;
-    if (g >= CROPS[fd.crop].ripe + ripeShift(st, fd.crop)) fd.stage = 'ripe';
+    if (g >= (CROPS[fd.crop].ripe ?? NaN) + ripeShift(st, fd.crop)) fd.stage = 'ripe';
     else if (g >= 3 && fd.stage === 'sown') fd.stage = 'growing';
     lostRipe(st, f, fd, c);
   });
@@ -300,7 +301,7 @@ function fieldsDay(st: State, c: Cal) {
   // Untended fields go to grass, unless a claimant is restoring the farm; a field the forest has grown into is scrub (sim/spread, VB-091).
   for (const f of st.farmsteads)
     if (f.household === null && !Projects.onFarm(st, f.id)) {
-      const yrs = (st.t - f.emptySince) / YEAR;
+      const yrs = (st.t - Number(f.emptySince)) / YEAR;
       for (const fd of f.fields) {
         const w = st.w,
           scrub = w.treesMax[fd.tile] > 0 && w.trees[fd.tile] >= SPREAD.scrub * w.treesMax[fd.tile];
@@ -314,7 +315,7 @@ function fieldsDay(st: State, c: Cal) {
 // today (stooksDecay, VB-2001).
 function fieldsFrost(st: State) {
   const lost = new Map(); // one line a holder, not one a field: holder -> {stage: count}
-  eachWorked(st, (f: Farmstead, fd: Field) => {
+  eachWorked(st, (f: FieldHolder, fd: Field) => {
     if (CROPS[fd.crop].winter && fd.stage === 'growing') return;
     if (['ripe', 'growing'].includes(fd.stage)) {
       const k = fd.crop + ' ' + (STOOD[fd.stage] || fd.stage);
@@ -335,7 +336,7 @@ function fieldsFrost(st: State) {
     });
   }
 }
-const STOOD = { ripe: 'ripe and not yet reaped', growing: 'still growing' };
+const STOOD: Partial<Record<FieldStage, string>> = { ripe: 'ripe and not yet reaped', growing: 'still growing' };
 VB.counter(
   'outDecay',
   "Worked fields and meadows read for stooks and mown hay lying out, each day from the autumn frost to the year's end (sim/fields " +
@@ -347,7 +348,7 @@ VB.counter(
 // is left is lost, the field goes on to its next course, and the frost is told. `days` over one: so many days at once (a test).
 function stooksDecay(st: State, days = 1) {
   const gone = new Map(); // holder -> [crop]
-  eachWorked(st, (f: Farmstead, fd: Field) => {
+  eachWorked(st, (f: FieldHolder, fd: Field) => {
     VB.count.outDecay++;
     if (fd.stage !== 'stooks' || !(fd.held > 0)) return;
     const n = lossOver(fd.held, days);

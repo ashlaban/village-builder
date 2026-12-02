@@ -38,18 +38,46 @@ function set(w: World, i: number, b: number) {
   w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, csample(w, w.macro, w.hx[i], w.hy[i]), hd) : 0;
   return true;
 }
+// The typed arrays a world keeps (the same kinds the saves hold).
+type Typed =
+  | Int8Array
+  | Uint8Array
+  | Uint8ClampedArray
+  | Int16Array
+  | Uint16Array
+  | Int32Array
+  | Uint32Array
+  | Float32Array
+  | Float64Array;
+type Kept = { arrays: Record<string, Typed>; veinKind: number[]; keys: Set<string> };
+// The typed array a world holds under the key k; anything else there is an error (the copy would have failed on it).
+function typed(v: unknown, k: string): Typed {
+  if (
+    v instanceof Int8Array ||
+    v instanceof Uint8Array ||
+    v instanceof Uint8ClampedArray ||
+    v instanceof Int16Array ||
+    v instanceof Uint16Array ||
+    v instanceof Int32Array ||
+    v instanceof Uint32Array ||
+    v instanceof Float32Array ||
+    v instanceof Float64Array
+  )
+    return v;
+  throw new Error(`gen/cover: the world's ${k} is not a typed array`);
+}
 // A world's tile and cell arrays as they are now, and the same world put back to them (its colours are the page's paint, which the
 // page drops when it puts a world back, page/editplace): the editor seeds a run on its world to show what is
 // placed, and takes the run away again before anything on the land changes. What a run adds to the world of its own (w.dev, the wear of
 // paths, fish, forage) is made anew by each seeding and is not kept.
-function keep(w: World) {
-  const kept = {};
-  for (const k of Object.keys(w)) if (ArrayBuffer.isView(w[k])) kept[k] = w[k].slice();
+function keep(w: World): Kept {
+  const kept: Record<string, Typed> = {};
+  for (const [k, v] of Object.entries(w)) if (ArrayBuffer.isView(v)) kept[k] = typed(v, k).slice();
   return { arrays: kept, veinKind: w.veinKind.slice(), keys: new Set(Object.keys(w)) };
 }
-function restore(w: World, kept) {
-  for (const k of Object.keys(w)) if (!kept.keys.has(k)) delete w[k]; // what a run added: its wear, its caches
-  for (const k of Object.keys(kept.arrays)) w[k].set(kept.arrays[k]);
+function restore(w: World, kept: Kept) {
+  for (const k of Object.keys(w)) if (!kept.keys.has(k)) Reflect.deleteProperty(w, k); // what a run added: its wear, its caches
+  for (const [k, src] of Object.entries(kept.arrays)) typed(Reflect.get(w, k), k).set(src);
   w.veinKind.length = 0;
   w.veinKind.push(...kept.veinKind);
 }

@@ -315,7 +315,7 @@ function heldOf(holder: Holder, good: string) {
   if (k === 'grain') return storeOf(holder).grain || 0; // read by grainOf, not here
   if (k !== 'stone' && k !== 'whetstones') return countOf(holder, k) || 0;
   const store: Record<string, number> = householdOf(holder)[k] || NONE;
-  if (good !== BY_KIND[k]) return store[kindIn(good)] || 0;
+  if (good !== BY_KIND[k]) return store[kindIn(good) || ''] || 0;
   let n = 0;
   for (const kind in store) n += store[kind];
   return n;
@@ -324,7 +324,7 @@ function heldOf(holder: Holder, good: string) {
 function takeKinds(holder: Household, good: string, n: number, k: 'stone' | 'whetstones' = 'stone') {
   const store: Record<string, number> = holder[k] || NONE; // the one store by kind (field: 'stone' or 'whetstones')
   if (good !== BY_KIND[k]) {
-    const kind = kindIn(good),
+    const kind = kindIn(good) || '',
       got = Math.min(store[kind] || 0, n);
     if (got > 0) setStone(holder, kind, store[kind] - got, k);
     return got;
@@ -504,7 +504,8 @@ function take(st: State, holder: Holder, good: string, n: number, why: Why, into
     k = field(holder, good, kind);
   if (k === GRAIN) return takeGrain(st, storeOf(holder), good, n, why, into, kind, false, undefined, how);
   if (k === 'stone' || k === 'whetstones') {
-    if (good !== BY_KIND[k] && !kindRow(BY_KIND[k], kindIn(good))) throw new Error('stores: unknown kind ' + good);
+    if (good !== BY_KIND[k] && !kindRow(BY_KIND[k], kindIn(good) || ''))
+      throw new Error('stores: unknown kind ' + good);
     const got = takeKinds(householdOf(holder), good, n, k);
     record(st, holder, good, -got, why, kind);
     if (got > 0) short(st, holder, kind, BY_KIND[k], heldOf(holder, BY_KIND[k]));

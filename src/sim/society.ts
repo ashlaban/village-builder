@@ -1,5 +1,5 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { State, Household, Pawn, Obligation, ObligationSide } from '../types.ts';
+import type { State, Household, Pawn, Obligation, ObligationSide, Village, VerbArgs } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
@@ -55,7 +55,7 @@ M_sim_eventkinds.eventKinds('sim/society', {
 // table of VB-286), plus the kin term; over the sea or beyond walking reach, `sea` times the hex steps, in hours (/ SPEED).
 const TIE = { hours: 8, sea: 1.6 };
 // The lookups Culture's functions take (VB-073): built from st on each call, so nothing in st.cenv is a function.
-function hooks(st: State) {
+function hooks(st: State): Culture.Hooks {
   const env = st.cenv;
   return {
     living: st.living,
@@ -88,7 +88,11 @@ function hooks(st: State) {
     },
   };
 }
-function initCulture(st: State, leanBySettlement, overrides = {}) {
+function initCulture(
+  st: State,
+  leanBySettlement: Record<number, Record<string, Record<string, number>>> | null,
+  overrides: Record<string, string> = {},
+) {
   const env = (st.cenv = { t: st.t / YEAR, cultures: [], settlements: [], driftMul: 1 });
   const customs = Customs.fromArchetype('oldNordic');
   for (const [key, opt] of Object.entries(overrides)) customs[Customs.IDX[key]] = Customs.optIndex(key, opt);
@@ -118,7 +122,7 @@ function initCulture(st: State, leanBySettlement, overrides = {}) {
 }
 // The Culture settlement of village v, with the same id: its culture, a copy of the practice it keeps and its tie to the centre.
 // Seeding makes one per village; a village founded in play (sim/settle) gets one too, so the two lists keep the same ids.
-function addSettlement(st: State, v, culture, practice, tie) {
+function addSettlement(st: State, v: Village, culture: number, practice: ArrayLike<number>, tie: number) {
   const s = {
     id: v.id,
     name: v.name,
@@ -164,9 +168,14 @@ function updateTie(st: State, sid: string | number, people: Pawn[]) {
   s.distance = d;
   s.kinLinks = kin;
 }
+// The ids of the living pawns, which rebuildLiving builds: the readers here need them, and the old code threw on a missing list.
+function livingIds(st: State): number[] {
+  if (!st.living) throw new Error('st.living is not built (rebuildLiving has not run)');
+  return st.living;
+}
 function updateTies(st: State) {
   const by = new Map(); // the living pawns of each settlement, in id order
-  for (const id of st.living) {
+  for (const id of livingIds(st)) {
     const p = st.pawns[id],
       v = settlementIdOf(st, p),
       l = by.get(v);
@@ -200,20 +209,25 @@ const DEED = {
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, office (v the term when the position was last seen held,
 //   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
 const HALF = { held: DEED.heldHalf, office: DEED.heldHalf, gift: DEED.giftHalf, breach: DEED.breachHalf };
-function deedNow(st: State, p: Pawn, kind) {
+type DeedKind = keyof typeof HALF;
+function deedNow(st: State, p: Pawn, kind: DeedKind) {
   const d = p.deeds && p.deeds[kind];
   return d ? d[0] * Math.pow(0.5, (st.t - d[1]) / (HALF[kind] * YEAR)) : 0;
 }
 // A position held now (a farm, the office) is read at full; one held before as it fades from when it was last seen held. `stamp` (only
 // in refreshStanding, at every death, retirement and moving round) records that hour, and drops a term faded under `forget`.
-const holdsOffice = (st: State, p: Pawn, holder: boolean) =>
-  holder && st.villages[settlementIdOf(st, p)].alderman === p.id; // VB-314
-function position(st: State, p: Pawn, kind: string, now: boolean, full: number) {
+const holdsOffice = (st: State, p: Pawn, holder: boolean) => {
+  if (!holder) return false;
+  const sid = settlementIdOf(st, p);
+  if (sid === null) throw new Error(`holdsOffice: pawn ${p.id} holds a farm in no settlement`);
+  return st.villages[sid].alderman === p.id; // VB-314
+};
+function position(st: State, p: Pawn, kind: DeedKind, now: boolean, full: number) {
   if (now) return full;
   const v = deedNow(st, p, kind);
   return v >= DEED.forget ? v : 0;
 }
-function mark(st: State, p: Pawn, kind: string, now: boolean, full: number) {
+function mark(st: State, p: Pawn, kind: DeedKind, now: boolean, full: number) {
   if (now) {
     if (!p.deeds) p.deeds = {};
     p.deeds[kind] = [full, st.t];
@@ -226,24 +240,25 @@ function stamp(st: State, p: Pawn) {
   if (p.deeds && p.deeds.gift && deedNow(st, p, 'gift') < 1) delete p.deeds.gift;
   if (p.deeds && p.deeds.breach && deedNow(st, p, 'breach') < DEED.forget) delete p.deeds.breach;
 }
+type StandingPart = [string, number];
 // The parts of a pawn's standing, [label, value]: the base, a farm held (or held before), age from 55, an office, for a holder and a holder's
 // spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the condition), ale poured,
 // the gifts given and the work days. It only reads (the page's Standing line calls it).
-function standingParts(st: State, p: Pawn) {
+function standingParts(st: State, p: Pawn): StandingPart[] {
   const sp = spouseOf(st, p.id),
     holder = isHolder(st, p.id),
     spHolder = sp !== null && isHolder(st, sp);
-  const parts = [['A member of the village', DEED.base]];
+  const parts: StandingPart[] = [['A member of the village', DEED.base]];
   const held = position(st, p, 'held', holder, DEED.held);
   if (held > 0) parts.push([holder ? 'Holds a farm' : 'Held a farm', held]);
   if (p.age >= 55) parts.push(['Age', 0.2]);
   const inOffice = holdsOffice(st, p, holder),
     office = position(st, p, 'office', inOffice, OFFICE.standing);
   if (office > 0) parts.push([inOffice ? 'Alderman' : 'Was alderman', office]);
-  const hh = holder || spHolder ? st.households[p.household] : null,
+  const hh = (holder || spHolder) && p.household !== null ? st.households[p.household] : null,
     f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   let house = 0;
-  if (f && f.household === hh.id && f.rung !== 'shelter') {
+  if (f && hh && f.household === hh.id && f.rung !== 'shelter') {
     house = houseTerm(st, f);
     parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house]);
   }
@@ -251,7 +266,9 @@ function standingParts(st: State, p: Pawn) {
   const stones = Memorial.capped(Memorial.termOf(st, p), house);
   if (stones > 0) parts.push(['Stones raised for the dead', stones]);
   if (holder) {
-    const ale = aleStanding(st, holdingOf(st, p.id));
+    const farm = holdingOf(st, p.id);
+    if (farm === null) throw new Error(`standingParts: pawn ${p.id} is a holder with no farm`);
+    const ale = aleStanding(st, farm);
     if (ale > 0) parts.push(['Ale poured', ale]);
   }
   if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame]); // VB-363
@@ -260,7 +277,7 @@ function standingParts(st: State, p: Pawn) {
   const led = Followers.followerTerm(st, p.id); // followers (VB-708): each by its bond's weight, their own at a discount
   if (led > 0) parts.push(['Followers', led]);
   if (holder) {
-    const lives = Rules.value(st, 'standing.livelihood', { hh: st.households[p.household] }); // VB-318: income from others
+    const lives = Rules.value(st, 'standing.livelihood', { hh }); // VB-318: income from others
     if (lives > 0) parts.push(['Lives on others', lives]);
   }
   const given = deedNow(st, p, 'gift');
@@ -273,15 +290,16 @@ function standingParts(st: State, p: Pawn) {
   }
   return parts;
 }
-const sumOf = (parts) => parts.reduce((s, x) => s + x[1], 0);
+const sumOf = (parts: StandingPart[]) => parts.reduce((s, x) => s + x[1], 0);
 function refreshStanding(st: State) {
-  for (const id of st.living) {
+  for (const id of livingIds(st)) {
     const p = st.pawns[id];
     stamp(st, p);
     p.standing = sumOf(standingParts(st, p));
   }
 }
 // The standing of the holders of a village's households follows its meeting's reckoning of their livelihood (sim/class, VB-318).
+export type LivelihoodCtx = { hh: Household };
 Rules.declare({ id: 'standing.livelihood', owner: 'sim/society', combine: 'sum', base: () => 0 });
 on('livelihood', (st: State, e) => {
   for (const hh of e.households) {
@@ -370,13 +388,13 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     if (!first.has(hh.id)) first.set(hh.id, heirRanking(st, hh)[0]);
     return first.get(hh.id);
   };
-  for (const p of people || st.living.map((id) => st.pawns[id])) {
+  for (const p of people || livingIds(st).map((id) => st.pawns[id])) {
     if (!p.alive || p.age < 12) {
       p.interest = null;
       continue;
     }
     const it = Float32Array.from(p.att);
-    const set = (dim: string, prefs) => {
+    const set = (dim: string, prefs: Record<string, number>) => {
       const k = I[dim],
         o = O[k];
       for (let j = 0; j < Customs.NOPT[k]; j++) it[o + j] = 0;
@@ -431,7 +449,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     if (holder) set('dispute', { first: 0.6, kin: 0.4 });
     const gr = p.household !== null ? st.households[p.household].grievance : null;
     if (gr && st.t < gr.until && p.age >= 16)
-      set('dispute', Object.fromEntries(gr.rules.map((r) => [r, 1 / gr.rules.length])));
+      set('dispute', Object.fromEntries(gr.rules.map((r: string) => [r, 1 / gr.rules.length])));
     // the commons (VB-100; Kim, 10 Nov): help its household was given leans a person towards the next higher option than its village's
     const hl = helpLean(st, p, settlementIdOf(st, p));
     if (hl) {
@@ -502,7 +520,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     p.interest = it;
   }
 }
-const option = (c) =>
+const option = (c: { args?: VerbArgs['decide'] }) =>
   !(c.args && Number.isInteger(c.args.dim) && c.args.dim >= 0 && c.args.dim < Customs.DIMS.length)
     ? `there is no custom ${c.args && c.args.dim}`
     : !(Number.isInteger(c.args.option) && c.args.option >= 0 && c.args.option < Customs.NOPT[c.args.dim])

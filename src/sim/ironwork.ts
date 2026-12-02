@@ -1,6 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead, Task } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
@@ -110,14 +110,14 @@ const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true]
 const condition = (hh: Household) => (hh.tools === undefined ? 1 : hh.tools);
 // The seams for the set's grade (VB-762) and the whetstone (VB-743): what an hour wears, and the tools' share of the rate. 1 and TOOLS.share now.
 const wearOf = (st: State, hh: Household) => TOOLS.wear * Whet.wearFactor(st, hh);
-const shareOf = () => TOOLS.share;
+const shareOf = (st: State, hh: Household) => TOOLS.share;
 // The household a job's tools are of: its owner's, where a household owns it; null for a village's work (its common fields: the tools
 // its households bring are not reckoned) and for any kind the tools do not touch.
-const toolsOf = (st: State, j: Job) =>
+const toolsOf = (st: State, j: Task) =>
   TOOLED[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × condition at a tooled kind, 1 otherwise.
 // Allocates nothing.
-function rate(st: State, j: Job) {
+function rate(st: State, j: Task) {
   const hh = toolsOf(st, j);
   if (!hh) return 1;
   const s = shareOf(st, hh);
@@ -212,14 +212,16 @@ const polesOf = (hh: Household) => hh.poles || 0;
 // where it sets out from elsewhere or the household holds none. Returns 0: nothing set out with but the pole.
 function takePole(st: State, a: Agent) {
   if (a.pole || !a.inside) return 0;
-  const hh = st.households[st.pawns[a.id].household];
+  const hid = st.pawns[a.id].household;
+  const hh = hid === null ? null : st.households[hid];
   if (hh && !hh.dissolved && polesOf(hh) >= 1 && Stores.take(st, hh, 'poles', 1, 'mend') > 0) a.pole = 1;
   return 0;
 }
 // A pole in hand brought home (sim/agents placeAtHome): into its household's store.
 function homePole(st: State, a: Agent) {
   if (!a.pole) return;
-  const hh = st.households[st.pawns[a.id].household];
+  const hid = st.pawns[a.id].household;
+  const hh = hid === null ? null : st.households[hid];
   if (hh && !hh.dissolved) Stores.put(st, hh, 'poles', a.pole, 'mend');
   delete a.pole;
 }
@@ -320,7 +322,8 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load > 0) Stores.put(st, hh, 'poles', a.load, 'poles');
+    const load = a.load || 0;
+    if (load > 0) Stores.put(st, hh, 'poles', load, 'poles');
   },
 });
 // worked indoors (VB-1820: the work step says it, sim/methods labour; no field of the kind)

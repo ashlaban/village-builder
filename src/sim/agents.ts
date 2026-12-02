@@ -471,7 +471,7 @@ function onward(st: State, a: Agent, depth = 0) {
     freeHands(st, j, a.id);
     if (st.jobs.get(j.key) === j) dropJob(st, j);
     if (j.owner && j.owner.type === 'household' && st.households[j.owner.id]?.blocked)
-      delete st.households[j.owner.id].blocked[j.key];
+      delete st.households[j.owner.id].blocked?.[j.key];
     a.job = null;
     a.basis = null;
     const call = a.calledTo;

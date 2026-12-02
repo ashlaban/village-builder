@@ -1,5 +1,5 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
-import type { State, Village } from '../types.ts';
+import type { State, Village, Actor, OfferSide } from '../types.ts';
 import { atLoad } from './registry.ts';
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
@@ -13,7 +13,7 @@ export type Question = {
   body: number;
   current: number | null;
   options: number;
-  dim?: string;
+  dim?: number;
   [k: string]: any;
 };
 export type QuestionKind = {
@@ -43,7 +43,7 @@ function agentOf(st: State, body: number | Village) {
   const p = presider(st, body);
   return p !== null && st.agents[p] && st.agents[p].away === undefined ? p : null;
 }
-function agentWhy(st: State, body: number, actor: number) {
+function agentWhy(st: State, body: number, actor: Actor | OfferSide) {
   const p = presider(st, body);
   if (p === null) return `village ${body} has no alderman to act for it`;
   if (actor !== p) return `pawn ${actor} is not the alderman of village ${body}`;

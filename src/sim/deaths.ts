@@ -48,7 +48,7 @@ const CAUSES: Record<string, { event: string; log: string }> = {
 const COLD = ' in a cold house';
 const baseCause = (a: number) => (a < 1 ? 'infancy' : a < 15 ? 'childhood' : a < 60 ? 'illness' : 'oldAge');
 // One pawn's death roll for the day: null or a cause key, read from the rule's contributions (Rules.draw). One random draw, `u`.
-function deathRoll(st: State, p: Pawn, u = rnd(st.rng.deaths)) {
+function deathRoll(st: State, p: Pawn, u = rnd(st.rng.deaths)): string | null {
   if (p.health <= 0) return gaveOut(st, p);
   return Rules.draw(st, 'death.hazard', p, u);
 }

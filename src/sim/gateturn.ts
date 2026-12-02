@@ -1,5 +1,5 @@
 // @sys sim/gateturn [material]: turning a farmstead's gate (VB-1951 batch 2; Kim, 27 Nov 2026: the player may turn a farmstead's gate, a building's
-import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { through } from './walking.ts';
 import { costChanged } from './routes.ts';
@@ -18,7 +18,7 @@ M_sim_eventkinds.eventKinds('sim/gateturn', {
 
 // Why household hh, holding farm f, may not turn its gate to side `side` now, or null: a side of the house (0 to 5) other than the
 // gate's own, opening onto land a walk may cross; one turning at a time.
-function gateWhy(st: State, hh: Household, f: Farmstead, side) {
+function gateWhy(st: State, hh: Household, f: Farmstead, side: number) {
   if (!f || f.household !== hh.id) return 'the household has no farm of its own';
   if (!Number.isInteger(side) || side < 0 || side > 5) return 'a gate is turned to a side of the house, 0 to 5';
   if (st.w.gate && st.w.gate[f.house] === side) return `${f.name}'s gate is on that side`;
@@ -35,9 +35,9 @@ declare('gate', {
   }),
 });
 // The step done: the gate stands on its new side, and routes are reckoned from it (sim/routes costChanged).
-function turned(st: State, j: Job, hh: Household, plan) {
+function turned(st: State, j: Job, hh: Household, plan: ProjectPlan) {
   const f = j.farm;
-  if (!f || !Number.isInteger(plan.side)) return;
+  if (!f || typeof plan.side !== 'number' || !Number.isInteger(plan.side)) return;
   turnGate(st.w, f.house, plan.side);
   costChanged(st, f.house);
   st.farmDirty.add(f.id);

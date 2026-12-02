@@ -34,9 +34,13 @@ const peopleOf = (o: Offer) =>
 function homeOf(st: State, o: Offer) {
   if (o.gives && Number.isInteger(o.gives.home)) return o.gives.home;
   if (o.gives && Number.isInteger(o.gives.household)) return o.gives.household;
-  const to = Number.isInteger(o.to) ? st.pawns[o.to] : null;
+  const to = typeof o.to === 'number' && Number.isInteger(o.to) ? st.pawns[o.to] : null;
   return to ? to.household : null;
 }
+const heirOf = (s: State, hid: number | null) =>
+  hid === null || s.households[hid].dissolved ? null : (heirRanking(s, s.households[hid])[0] ?? null);
+const fed = (s: State, hid: number | null) =>
+  hid === null || s.households[hid].dissolved ? null : foodDays(s, s.households[hid]);
 // A copy of st to settle on: the world is shared (play does not change it, and the route caches key on it), all else copied.
 function copyOf(st: State) {
   const { w, ...rest } = st;
@@ -44,7 +48,7 @@ function copyOf(st: State) {
 }
 // A farm as the copy leaves it: {household, holder (null when none), trustee (the household that holds it in trust, else null),
 // guardian (of a ward holder, else null), empty (nobody keeps it: the household is dissolved)}
-function farmAfter(c: State, id) {
+function farmAfter(c: State, id: number) {
   const hh = c.households[id];
   if (hh.dissolved) return { household: id, holder: null, trustee: null, guardian: null, empty: true };
   const t = trustOf(c, id);
@@ -73,12 +77,13 @@ function offerPreview(st: State, offerId: number, viewer = null) {
     homeId = homeOf(st, o),
     own = ownFirstOf(st);
   // the farms: those the people hold, the home, and those they are first heir to (one ranking a live household)
-  const farms = new Set();
+  const farms = new Set<number>();
   for (const id of people) {
     const h = holdingOf(st, id);
     if (h && !h.dissolved) farms.add(h.id);
   }
   if (homeId !== null && !st.households[homeId].dissolved && st.households[homeId].holder !== null) farms.add(homeId);
+  if (!st.liveHouseholds) throw new Error('offerPreview: st.liveHouseholds is not set, so no heir can be ranked');
   VB.count.previewWalk += st.liveHouseholds.length;
   for (const hid of st.liveHouseholds) {
     const first = heirRanking(st, st.households[hid], null, false, own)[0];
@@ -94,6 +99,7 @@ function offerPreview(st: State, offerId: number, viewer = null) {
   // member (sim/service: a guardian, or kin who hold it in trust), and the roles
   const c = copyOf(st),
     co = c.offers.find((x) => x.id === offerId);
+  if (!co) throw new Error(`offerPreview: offer ${offerId} is missing from the copy of the state`);
   let lapses = null;
   const mark = c.record.length;
   for (const a of co.answers.slice())
@@ -113,9 +119,6 @@ function offerPreview(st: State, offerId: number, viewer = null) {
     if (a.died !== null || b.died !== null || a.household === b.household) continue;
     moves.push({ pawn: id, from: a.household, to: b.household, as: as(id) });
   }
-  const heirOf = (s: State, hid) =>
-    hid === null || s.households[hid].dissolved ? null : (heirRanking(s, s.households[hid])[0] ?? null);
-  const fed = (s: State, hid) => (hid === null || s.households[hid].dissolved ? null : foodDays(s, s.households[hid]));
   return {
     offer: o.id,
     by: viewer,

@@ -1,5 +1,5 @@
 // @sys sim/stakes [material]: a household's stake on the tile of its new field or meadow (VB-158): staked when the project starts, renewed by its work,
-import type { Household, State, Farmstead } from '../types.ts';
+import type { Household, State, Farmstead, Claim } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { CLAIMS } from './rules.ts';
 import { emit } from './events.ts';
@@ -27,6 +27,7 @@ const realiseStake = (st: State, hh: Household, tile: number) => CL.realise(st, 
 // meadow by one other household of vid, whose claim has fallen below CLAIMS.contestBelow (about 18 months unworked); no claim but vid's own
 // besides.
 function contestable(st: State, t: number, vid: number, hid: number) {
+  if (!st.owner) throw new Error('st.owner is not set: no tile has an owner until seedOwners (sim/ownership) has run');
   if (st.owner[t] !== 0 && !isOutland(st, t, vid)) return null;
   let found = null;
   for (const c of CL.claimsOn(st, t)) {
@@ -39,7 +40,7 @@ function contestable(st: State, t: number, vid: number, hid: number) {
   }
   return found;
 }
-const RULE_WORD = {
+const RULE_WORD: Record<string, string> = {
   first: 'by the first claim',
   strongest: 'by the strongest claim',
   kin: 'as kin of the last holder',
@@ -88,7 +89,7 @@ function contest(st: State, f: Farmstead, hh: Household, tile: number, why: stri
 }
 // Once a day, after sim/claims' lapseClaims: a stake that lapsed (CLAIMS.years unworked) ends its household's project on the tile (sim/projects
 // reviews it at once), and the log tells it.
-function lapsedStakes(st: State, dropped) {
+function lapsedStakes(st: State, dropped: [number, Claim][]) {
   for (const [tile, c] of dropped) {
     if (c.by.type !== 'household' || !STAKE.has(c.why)) continue;
     const f = st.farmsteads[st.households[c.by.id].farmstead];

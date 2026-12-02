@@ -1,5 +1,5 @@
 // @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
-import type { State, Household, Pawn } from '../types.ts';
+import type { State, Household, Pawn, VisitPlan } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, YEAR, SEASON_DAYS, YEAR_DAYS, WORK, HUNGER, MARRIAGE, ASK, TRAVEL } from './rules.ts';
@@ -40,7 +40,7 @@ M_sim_eventkinds.eventKinds('sim/visits', {
   visitOff: { keep: 'generation', group: 'marriage' }, // kept home by the farm's food
 });
 
-const dueKey = (e) => e.due; // its order (sim/due): by due, after those due at the same time
+const dueKey = (e: VisitPlan) => e.due; // its order (sim/due): by due, after those due at the same time
 
 const WINTER = 3,
   SPREAD = 6; // the days from winter's first over which the visits planned at the round set out, by household (Rules for cost, 5)
@@ -71,7 +71,7 @@ const hoursFrom = (st: State, hh: Household, v: number) => hoursBetween(st, st.f
 // the village lies beyond a day's walk and within
 // walking reach; it is the moving round or later in the year; it has planned no visit and made none since the last round; and its
 // household can spare the visit's food above its seed and its means.
-function visitWhy(st: State, id: number, v) {
+function visitWhy(st: State, id: number, v: number) {
   const p = st.pawns[id],
     nm = fullName(p),
     hh = p.household === null ? null : st.households[p.household];
@@ -92,8 +92,10 @@ function visitWhy(st: State, id: number, v) {
   return null;
 }
 // Pawn id plans a visit to village v (the verb `visit`, its only caller): the plan waits in st.visits for its winter morning.
-function planVisit(st: State, id: number, v) {
-  const hh = st.households[st.pawns[id].household],
+function planVisit(st: State, id: number, v: number) {
+  const hid = st.pawns[id].household;
+  if (hid === null) throw new Error(`pawn ${id} plans a visit with no household to go out from`);
+  const hh = st.households[hid],
     due = dueOf(st, hh);
   Due.append(st.visits, { pawn: id, village: v, due, household: hh.id }, due, dueKey);
 }
@@ -115,14 +117,14 @@ VB.counter(
 // Read from the queue's part of each village beyond a day's walk (askingIn), the nearest village first, the pawns of one by id, village
 // by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought at the round (visitWalk).
 function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
-  const far = [];
+  const far: { w: number; h: number }[] = [];
   for (let w = 0; w < st.villages.length; w++) {
     const h = w === v ? 0 : hoursBetween(st, v, w);
     if (h > TRAVEL.dayWalk && h < Infinity) far.push({ w, h });
   }
   far.sort((a, b) => a.h - b.h || a.w - b.w);
   for (const { w: fv, h } of far) {
-    const cands = [];
+    const cands: { f: Pawn; fv: number; h: number }[] = [];
     for (const e of askingIn(st, fv)) {
       if (counted) {
         VB.count.visitWalk++;
@@ -139,7 +141,8 @@ function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
 }
 // Whether pawns p and q, a man and a woman, could be matched by the round's rules but for the way between them: the kin limit of the
 // man's village's custom; a home under the residence custom; the score, its noise at the mean, reaching MARRIAGE.minScore.
-function suits(st: State, p: Pawn, q: Pawn, rules) {
+type MatchRules = ReturnType<typeof matchRules>;
+function suits(st: State, p: Pawn, q: Pawn, rules: MatchRules) {
   const [m, f] = p.sex === 'm' ? [p, q] : [q, p],
     cu = practice(st, settlementIdOf(st, m));
   if (!kinOk(st, m.id, f.id, cu) || rules.homeFor(m, f, cu, rules.place(m.id)) === null) return false;
@@ -170,15 +173,16 @@ function seekVisit(st: State, id: number, rules = matchRules(st)) {
 // estimate"). None for
 // one married, under age or of no household. Read-only, and not counted: it is asked for a view, never by a step.
 const VISIT_CHOICES = 5;
+type Choice = { village: number; days: number; rations: number };
 function visitChoices(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p),
-    out = [];
+    out: Choice[] = [];
   if (!p.alive || !hh || hh.dissolved || hh.farmstead === null || v === null || spouseOf(st, id) !== null) return out;
   if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return out;
   const seen = new Set();
-  let rules = null;
+  let rules: MatchRules | null = null;
   for (const { f, fv } of farSingles(st, p, v, false)) {
     if (seen.has(fv) || !suits(st, p, f, rules || (rules = matchRules(st)))) continue;
     seen.add(fv);
@@ -204,16 +208,17 @@ function visitState(st: State, id: number) {
 }
 // Why head `actor` cannot send pawn id to village v (the verb `sendVisit`'s check, which holds for any pawn): it speaks for id, an
 // unmarried son or daughter of its house; another grown hand stays at home, home and not retired; and id's own visit is possible.
-function sendWhy(st: State, actor: number, id: number, v) {
+function sendWhy(st: State, actor: number, id: number, v: number) {
   const q = st.pawns[id],
     h = st.pawns[actor];
   if (!q) return `there is no pawn ${id}`;
   if (id === actor || spokesmanOf(st, id) !== actor) return `${fullName(h)} does not speak for ${fullName(q)}`;
-  const a = (m: number) => st.agents[m],
-    hands = st.households[h.household].members.filter((m: number) => {
-      const x = st.pawns[m];
-      return m !== id && x.alive && !x.retired && age(st, x) >= MARRIAGE.womenFrom && a(m) && a(m).away === undefined;
-    });
+  const a = (m: number) => st.agents[m];
+  if (h.household === null) throw new Error(`${fullName(h)} speaks for ${fullName(q)} but has no household`);
+  const hands = st.households[h.household].members.filter((m: number) => {
+    const x = st.pawns[m];
+    return m !== id && x.alive && !x.retired && age(st, x) >= MARRIAGE.womenFrom && a(m) && a(m).away === undefined;
+  });
   if (hands.length < 1) return `${fullName(h)} cannot spare ${fullName(q)}: no other hand would stay at home`;
   return visitWhy(st, id, v);
 }
@@ -221,7 +226,7 @@ function sendWhy(st: State, actor: number, id: number, v) {
 // for an unmarried son or daughter of its house (sim/records spokesmanOf), for that one: the visit is the visitor's own act, by the
 // verb `visit`, whose check holds for any pawn; at once, not queued (a plan takes no time); through Sim.command's door, recorded for a
 // replay (VB-1757). True, or why not.
-function orderVisit(st: State, pawn, who, v) {
+function orderVisit(st: State, pawn: number, who: number, v: number) {
   const q = st.pawns[who];
   if (!st.pawns[pawn]) return `there is no pawn ${pawn}`;
   if (!q) return `there is no pawn ${who}`;
@@ -240,8 +245,9 @@ VB.counter(
 // is hungry himself, stays home, and the log says so; else he sets out (sim/journeys visit).
 function visitsDue(st: State) {
   while (st.visits.length && st.visits[0].due <= st.t) {
-    const e = st.visits.shift(),
-      p = st.pawns[e.pawn],
+    const e = st.visits.shift();
+    if (!e) throw new Error('visitsDue: the queue emptied while a visit was due');
+    const p = st.pawns[e.pawn],
       a = st.agents[e.pawn],
       hh = st.households[e.household];
     if (!p.alive || spouseOf(st, p.id) !== null || p.retired || p.servant || p.household !== e.household) continue;

@@ -1,5 +1,5 @@
 // @sys sim/mood [social]: a pawn's mood (VB-062), 50 plus its modifiers, computed when asked and stored nowhere; the event modifiers (pawn.mods),
-import type { State, Pawn } from '../types.ts';
+import type { State, Pawn, PawnMod } from '../types.ts';
 import { DAY } from './rules.ts';
 import { crowded } from './house.ts';
 import { on } from './events.ts';
@@ -49,10 +49,12 @@ const LABEL = {
   grieving: 'Grieving',
   friend: 'Talked with a friend',
 };
+// A modifier in the card's list (mood.of): its key, its label and its value, rounded.
+type MoodMod = { key: keyof typeof LABEL; label: string; value: number };
 // @state pawn.mods: list of {key (a key of MOOD for an event: married, child, grieving), until (game hour)}, at most one entry a key,
 //   or absent until its first; written by sim/mood at the event, an entry past its until ignored where it is read and dropped when the
 //   list is next written (no daily pass: Rules for cost, 3 and 4).
-function feel(st: State, id: number, key: string) {
+function feel(st: State, id: number, key: PawnMod['key']) {
   const p = st.pawns[id];
   if (!p || !p.alive) return;
   const list = p.mods ? p.mods.filter((m) => m.key !== key && m.until > st.t) : [];
@@ -78,12 +80,12 @@ on('died', (st: State, e) => {
 });
 // The modifiers in force for living pawn p, each value rounded: their sum, and each one not 0 pushed to `out` as {key, label, value}
 // when `out` is a list (the card's), nothing made when it is null (the rule's read: the registry's value allocates nothing)
-function put(out, key: string, value: number) {
+function put(out: MoodMod[] | null, key: keyof typeof LABEL, value: number) {
   const v = Math.round(value);
   if (out && v !== 0) out.push({ key, label: LABEL[key], value: v });
   return v;
 }
-function terms(st: State, id: number, p: Pawn, out) {
+function terms(st: State, id: number, p: Pawn, out: MoodMod[] | null) {
   const hh = p.household !== null ? st.households[p.household] : null;
   let sum = 0;
   if (p.hunger > MOOD.hungry.over) sum += put(out, 'hungry', MOOD.hungry.value * p.hunger);
@@ -101,7 +103,7 @@ function terms(st: State, id: number, p: Pawn, out) {
 function of(st: State, id: number) {
   const p = st.pawns[id];
   if (!p || !p.alive) return null;
-  const mods = [];
+  const mods: MoodMod[] = [];
   return { mood: terms(st, id, p, mods), mods };
 }
 // A pawn's mood now as a number, 0 to 100, allocating nothing (the rule's read, VB-875); null for the dead.
@@ -116,7 +118,7 @@ function friendTalk(st: State, id: number) {
   return !!t && t.friendAt !== undefined && st.t < t.friendAt + MOOD.friend.days * DAY;
 }
 // A word for a mood: miserable under 25, low under 45, content under 65, happy.
-const word = (m) => (m < 25 ? 'miserable' : m < 45 ? 'low' : m < 65 ? 'content' : 'happy');
+const word = (m: number | null) => (m === null || m < 25 ? 'miserable' : m < 45 ? 'low' : m < 65 ? 'content' : 'happy');
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = [
   ['moodOf', 'of'],

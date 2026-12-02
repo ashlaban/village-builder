@@ -8,7 +8,7 @@ import { issue, register } from './commands.ts';
 import * as names from './names.ts';
 import { makeFarmstead } from './layout.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
-import { stepOf } from './projects.ts';
+import { wallsOf } from './cottageplan.ts';
 import { landed, goesWith } from './holding.ts';
 import { reckonWood } from './territory.ts';
 import { startHerd, payInAnimals } from './droving.ts';
@@ -38,13 +38,13 @@ function farmName(st: State, v: Village, f: Farmstead, owner: Pawn | null = null
   );
 }
 // Whether pawn id can move into a new farm: alive, and neither it nor its spouse holds one (VB-153; sim/holding's bar `landed`).
-const canMoveIn = (st: State, id: number) => id !== null && st.pawns[id].alive && !landed(st, id);
+const canMoveIn = (st: State, id: number | null) => id !== null && st.pawns[id].alive && !landed(st, id);
 // The roof is on: the plot's holder and spouse (and their minor children) move into a new farmstead of the plot's house and field.
 // Their stakes (shares already paid out, VB-032) become the household's grain; shares still owed stay a debt of the farm they came from.
 // `plot`: the plot's project plan (sim/plans), finished here and kept as the village's record of the plot (village.plots, sim/expansion).
-function finishCottage(st: State, plot) {
-  // a household's plot whose heir can no longer take it passes to the village, which allots it (VB-255)
-  if (plot.by !== undefined && !canMoveIn(st, plot.to))
+// a household's plot whose heir can no longer take it passes to the village, which allots it (VB-255)
+function plotToVillage(st: State, plot: ProjectPlan, to: number | null) {
+  if (plot.by !== undefined && !canMoveIn(st, to))
     issue(st, {
       actor: null,
       verb: 'plotToVillage',
@@ -52,6 +52,10 @@ function finishCottage(st: State, plot) {
       args: { plan: plot.id, why: 'the heir it was built for cannot take it' },
       source: 'construction',
     });
+}
+function finishCottage(st: State, plot: ProjectPlan) {
+  if (plot.to === undefined) throw new Error(`The plot ${plot.id} has no holder to move in`); // null is none yet; the old code crashed here
+  plotToVillage(st, plot, plot.to);
   const v = st.villages[plot.village !== undefined ? plot.village : plot.holder.id]; // a household's plot for its heir names it (VB-255)
   if (plot.to === null) {
     log(st, `The new cottage in ${v.name} stands empty.`, { kind: 'empty', village: v.id });
@@ -71,7 +75,10 @@ function finishCottage(st: State, plot) {
     log(st, `The new cottage in ${v.name} stands empty.`, { kind: 'empty', village: v.id });
     return;
   }
-  const house = tiles.find((t) => t.kind === 'house').tile,
+  if (!tiles) throw new Error(`The cottage plan in ${v.name} has no places`); // the old code crashed on them here
+  const houseTr = tiles.find((t) => t.kind === 'house');
+  if (!houseTr) throw new Error(`The cottage plan in ${v.name} has no house tile`); // the old code crashed on it here
+  const house = houseTr.tile,
     fieldTr = plot.split ? null : tiles.find((t) => t.kind === 'field'); // a plot begun before VB-1951 has its field; a new one has none (Kim, 27 Nov)
   const f = makeFarmstead(st.w, st.farmsteads.length, house, fieldTr ? [fieldTr.tile] : [], v, st.used);
   if (fieldTr && fieldTr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
@@ -98,13 +105,13 @@ function finishCottage(st: State, plot) {
   const members = goesWith(st, holder.id), // the start in life every way to a farm shares (sim/holding)
     from = new Set(members.map((id) => st.pawns[id].household));
   // the plot's wood (VB-328): the new household's pile up to its winter goal, then the piles of those who worked the plot; the rest is burnt
-  const left = Math.max(0, stepOf(plot, 'walls').wood || 0),
+  const left = Math.max(0, wallsOf(plot).wood || 0),
     mine = Math.min(left, ECON.woodWinter);
   const hh = foundHousehold(st, f, members, holder.id, { stakes: true, unhomed: true, wood: mine });
   const burnt = shareWood(st, plot, left - mine);
   reckonWood(st, v); // a farm founded: the village's wood is reckoned again (VB-326)
   // a cow and two ewes from the old household, when that leaves it a cow and its winter hay (VB-140)
-  const oldId = [...from].find((id) => id !== null && id !== hh.id),
+  const oldId = [...from].find((id): id is number => id !== null && id !== hh.id),
     oldHh = oldId === undefined ? null : st.households[oldId];
   if (oldHh && !oldHh.dissolved) startHerd(st, oldHh, hh);
   personEvent(st, holder.id, 'moved', `Moved into the new farmstead ${f.name}`, false); // recorded below
@@ -136,7 +143,13 @@ function payOwed(st: State) {
     for (const [debtor, list] of byFarm) payShares(st, p, st.households[debtor], list, why(id));
   }
 }
-function payShares(st: State, p, hh: Household, list, why) {
+function payShares(
+  st: State,
+  p: Pawn,
+  hh: Household,
+  list: Obligation[],
+  why: Parameters<typeof Obligations.fulfil>[3],
+) {
   if (!hh) return;
   if (hh.dissolved) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],

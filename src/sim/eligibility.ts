@@ -8,11 +8,16 @@ import * as Hands from './hands.ts';
 const HELP = M_sim_roles.MATCH.help;
 
 // A hand lent to another household today (sim/hands, VB-470) helps with its field work, of the kinds help takes: a gift, nothing owed.
-const helps = (st: State, t, p: Pawn) =>
-  t.owner.type === 'household' && HELP.kinds.includes(t.kind) && Hands.on(st, p.id) === t.owner.id;
+const helps = (st: State, t: Asked, p: Pawn) =>
+  t.owner.type === 'household' &&
+  t.kind !== undefined &&
+  HELP.kinds.includes(t.kind) &&
+  Hands.on(st, p.id) === t.owner.id;
+// The task a basis is asked of: a job, or the owner alone of a work opportunity not yet posted (sim/opportunities).
+type Asked = Partial<Job> & Pick<Job, 'owner'>;
 // A basis is a check of (st, task, pawn); the first that holds is the answer, so later bases (debtor, hired) are added
 // here, in their place in the order. A task is {owner: {type, id}}: a job, or the owner of a work opportunity not yet posted.
-const BASES: [string, (st: State, t, p: Pawn) => boolean][] = [
+const BASES: [string, (st: State, t: Asked, p: Pawn) => boolean][] = [
   // a pawn called for a day of work owed (sim/days) takes the tasks of the household that is owed, and no other, for its hours (VB-462)
   // (a routine's day, VB-1768: the village's tasks)
   ['owed', (st: State, t, p: Pawn) => Days.on(st, p.id) === t.owner.id && Days.kindOn(st, p.id) === t.owner.type],
@@ -20,10 +25,10 @@ const BASES: [string, (st: State, t, p: Pawn) => boolean][] = [
   ['member', (st: State, t, p: Pawn) => t.owner.type === 'household' && t.owner.id === p.household],
   ['villager', (st: State, t, p: Pawn) => t.owner.type === 'village' && villageOf(st, p) === t.owner.id],
   ['helper', helps], // (a hired hand, VB-319, is lent the same way: its basis is `hired`, its wage paid at the day's end)
-  ['self', (st: State, t) => t.owner.type !== 'household' && t.owner.type !== 'village'],
+  ['self', (st: State, t: Asked) => t.owner.type !== 'household' && t.owner.type !== 'village'],
 ];
 // The basis on which the pawn may take the task, or null.
-function eligible(st: State, task, pawn: Pawn) {
+function eligible(st: State, task: Asked, pawn: Pawn) {
   if (task.hand !== undefined && task.hand !== pawn.id) return null; // a task its household's plan names a member for (VB-2090)
   if (Days.on(st, pawn.id) !== null) return BASES[0][1](st, task, pawn) ? 'owed' : null; // on duty: this basis only
   if (Hands.on(st, pawn.id) !== null)

@@ -16,6 +16,7 @@ import { settlementGenerator, findSite } from './layout.ts';
 import * as ByHand from './byhand.ts';
 import { seedOwners } from './ownership.ts';
 import * as M_sim_records from './records.ts';
+import type { PersonIn } from './records.ts';
 import {
   rebuildLiving,
   person,
@@ -66,9 +67,30 @@ import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHousehol
 import { seedFences, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
 
+// What a kit lacks that a State has: the live indexes and caches built after its people. Typed false, so that a test of one narrows a State | Kit to State.
+type Bare = {
+  t?: number;
+  living?: false;
+  liveHouseholds?: false;
+  edges?: false;
+  crowdN?: false;
+  agents?: false;
+  peopleCheck?: false;
+  idx?: false;
+};
 // A scenario's kit while its people are made (sim/records person, marry, makeHousehold): the stream, the names drawn, the pawns and unions.
-type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] };
+export type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] } & Bare;
 const kitOf = (rand: () => number): Kit => ({ pawns: [], unions: [], ...nameKit(rand) });
+// A farm of the heirs' scenario left empty before play: the farm, years empty, its line, its fields' stage and its state.
+type Gone = [Farmstead, number, number, FieldStage, string];
+function leftEmpty([f, years, line, stage, state]: Gone) {
+  f.household = null;
+  f.state = state;
+  f.emptySince = -years * YEAR;
+  f.line = line;
+  f.condition = Math.max(0.08, 1 - years * 0.075);
+  for (const fd of f.fields) fd.stage = stage;
+}
 type Gen = ReturnType<typeof settlementGenerator>;
 type Comp = ReturnType<typeof landComponents>;
 type Stream = ReturnType<typeof fromState>;
@@ -482,8 +504,8 @@ function seedHeirs(w: World, seedNum: number) {
   const [A1, A2, A3, A4] = A,
     [B1, B2, B3] = Bf;
   const R = kitOf(rand);
-  const P = (o: Record<string, unknown>) => person(R, o),
-    dead = (sex: string, age: number, yearsAgo: number, o = {}) => P({ sex, age, diedYearsAgo: yearsAgo, ...o });
+  const P = (o: PersonIn) => person(R, o),
+    dead = (sex: Pawn['sex'], age: number, yearsAgo: number, o = {}) => P({ sex, age, diedYearsAgo: yearsAgo, ...o });
   // --- village B's old line at B3: three children, who went three ways ---
   const g1m = dead('m', 74, 10),
     g1f = dead('f', 70, 8);
@@ -553,17 +575,11 @@ function seedHeirs(w: World, seedNum: number) {
   households.push(makeHousehold(R, 3, B1, [erik, ingrid, sigrid, nils, per, elin], erik));
   B1.line = ingrid;
   households.push(makeHousehold(R, 4, B3, [olof], olof));
-  for (const [f, years, line, stage, state] of [
+  const gone: Gone[] = [
     [A3, 6, ivar, 'fallow', 'derelict'],
     [B2, 15, b2m, 'scrub', 'ruin'],
-  ]) {
-    f.household = null;
-    f.state = state;
-    f.emptySince = -years * YEAR;
-    f.line = line;
-    f.condition = Math.max(0.08, 1 - years * 0.075);
-    for (const fd of f.fields) fd.stage = stage;
-  }
+  ];
+  for (const g of gone) leftEmpty(g);
   const st = makeState(w, S, R, households, farmsteads, villages, used, 'heirs');
   // village B grew up apart and leans its own way on some customs
   initCulture(st, {

@@ -44,7 +44,7 @@ function oddsAt(s: number, g: number) {
 const skillFor = (st: State, id: number, craft: string) =>
   clamp01(Skills.level(st, id, craft) + WORKMANSHIP.hands * (Traits.of(st, id, 'hands') - 0.5));
 // The mean of a row by grade (WORKMANSHIP.life, .work, or custom's worth) over the odds at skill s, in closed form; allocates nothing.
-function meanAt(s: number, row) {
+function meanAt(s: number, row: (g: number) => number) {
   let m = 0;
   for (let g = 0; g < N; g++) m += oddsAt(s, g) * row(g);
   return m;
@@ -60,12 +60,12 @@ function draw(st: State, id: number, craft: string) {
 // The head's estimate (principle "The future is someone's estimate") of what a piece of its own hand id's making is worth, against a sound one: the mean
 // of custom's
 // multipliers by grade over the odds at the hand's skill (a novice 0.77, practised 1.11, a master 1.47). Offered to VB-698 and VB-699.
-const worthOf = (g) => Norms.norm('workmanship', g);
+const worthOf = (g: number) => Norms.norm('workmanship', g);
 const expectedWorth = (st: State, id: number, craft: string) => meanAt(skillFor(st, id, craft), worthOf);
 // Who of a household takes a making: of the pawns `ids` that may take it, the most skilled at the craft (by the skill its odds read),
 // the first in the order given on a tie (plan, 13.5: a target is on a good, never on a grade; what a head chooses is who makes it).
-function maker(st: State, ids: number[], craft) {
-  let best = null,
+function maker(st: State, ids: number[], craft: string) {
+  let best: number | null = null,
     top = -1;
   for (const id of ids) {
     const s = skillFor(st, id, craft);

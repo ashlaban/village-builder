@@ -1,5 +1,5 @@
 // @sys sim/newground [material]: new ground made: a field's site felled and grubbed when it is a wood (VB-1525), cleared of its stones, its ground
-import type { Household, State, Farmstead } from '../types.ts';
+import type { Household, State, Farmstead, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, ECON, TRAVEL } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -25,23 +25,27 @@ const STONES_PER_LOAD = 25;
 // Felling done on a wood broken to a field (VB-1525; Kim, 23 Nov): every tree standing on it is felled (sim/forest's fellAll, as a plot's
 // are) and its wood, ECON.woodPerTrip a tree, lies at the site as timber left lying, the household's (sim/lying, sim/building's
 // leftTimber): its hands carry it home to the woodpile a load a trip, or it rots at the frost. The project's next step, grubbing, opens.
-function finishFell(st: State, f: Farmstead, hh: Household, plan) {
-  const tile = plan.steps[plan.open].place,
-    wood = fellAll(st, tile) * ECON.woodPerTrip;
+function finishFell(st: State, f: Farmstead, hh: Household, plan: ProjectPlan) {
+  const tile = plan.steps[plan.open].place;
+  if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
+  const wood = fellAll(st, tile) * ECON.woodPerTrip;
   woodTaken(st, tile); // felled, it leaves its village's wood (sim/territory), as a plot's tile does when it is cleared
   if (wood > 0)
     Lying.leave(st, 'leftTimber', (wood / ECON.woodPerTrip) * TRAVEL.load, tile, { type: 'household', id: hh.id });
   emit(st, 'stepDone', { type: 'household', id: f.household, plan });
 }
 // Grubbing done: the stumps are out, the tile is meadow and leaves its village's wood (sim/forest's clearTile); clearing opens.
-function finishGrub(st: State, f: Farmstead, hh: Household, plan) {
-  clearTile(st, plan.steps[plan.open].place);
+function finishGrub(st: State, f: Farmstead, hh: Household, plan: ProjectPlan) {
+  const tile = plan.steps[plan.open].place;
+  if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
+  clearTile(st, tile);
   emit(st, 'stepDone', { type: 'household', id: f.household, plan });
 }
 // Clearing done: the stones go to the household's store, the tile is bare ground; the project's next step, breaking, opens.
 // `plan` is the household's field plan whose step the job was (sim/projects' onProject).
-function finishClear(st: State, f: Farmstead, hh: Household, plan) {
+function finishClear(st: State, f: Farmstead, hh: Household, plan: ProjectPlan) {
   const tile = plan.steps[plan.open].place;
+  if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
   clearStones(st, tile, hh);
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project's next step opens (sim/plans)
 }
@@ -57,8 +61,10 @@ function clearStones(st: State, tile: number, hh: Household) {
 }
 // Breaking done: the stake is the household's own land, a field in stubble; on ground never farmed (w.dev 0) its soil starts fresh
 // (SOIL.fresh, VB-149). The project is finished.
-function finishBreak(st: State, f: Farmstead, plan) {
+function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
+  if (f.household === null) throw new Error(`farm ${f.id} breaks new ground with no household`);
   const tile = plan.steps[plan.open].place;
+  if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
   realiseStake(st, st.households[f.household], tile);
   const fd = broken(st, tile, f.fields.length + (f.left ? f.left.gone : 0), plan.ground); // the fields made so far, those let go among them (VB-768)
   f.fields.push(fd); // lint-allow: owner a new field joins its farm's list where its ground is broken (sim/fields' record)

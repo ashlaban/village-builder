@@ -32,6 +32,7 @@ function assign(a: Agent, slot: string, key?: string) {
   if (!a.assigned) a.assigned = { assignments: 0, full: null, mind: {} };
   const n = ++a.assigned.assignments;
   if (slot === 'full') a.assigned.full = n;
+  else if (key === undefined) throw new Error('attention: a charge is assigned under its job key');
   else a.assigned.mind[key] = n;
   return n;
 }
@@ -40,7 +41,12 @@ const inSlot = (a: Agent, slot: string, key: string) =>
   slot === 'full' ? !!a.job && a.job.key === key : charges(a).some((j: Job) => j.key === key);
 // Whether pawn a still holds the assignment {slot, key, n}: the slot holds that job, under the number it was given then. A reference
 // made before VB-1750 names its charge's slot `background` (or `partial`): it is the mind's.
-const holds = (a: Agent, ref) => {
+interface Assignment {
+  slot: string;
+  key: string;
+  n: number;
+}
+const holds = (a: Agent, ref: Assignment) => {
   const slot = ref.slot === 'full' ? 'full' : 'mind';
   if (!inSlot(a, slot, ref.key) || !a.assigned) return false;
   return (slot === 'full' ? a.assigned.full : a.assigned.mind[ref.key]) === ref.n;
@@ -79,7 +85,8 @@ function hold(st: State, a: Agent, j: Job) {
   assign(a, 'mind', j.key);
   j.claims.push(a.id);
   if (!a.job && !inReach(st, j, tileHere(st, a))) emit(st, 'mindAway', a); // sim/agents walks it there (the last charge taken)
-  if (KINDS[j.kind].held) KINDS[j.kind].held(st, j, a, cal(st.t));
+  const K = KINDS[j.kind];
+  if (K.held) K.held(st, j, a, cal(st.t));
   rerate(st, j);
 }
 // The pawn lets go of charge j, which stays posted, with its progress, for others; reckoned at tick t.
@@ -87,7 +94,7 @@ function unhold(st: State, a: Agent, j: Job, t = workTick(st)) {
   settle(st, j, t);
   const i = j.claims.indexOf(a.id);
   if (i >= 0) j.claims.splice(i, 1);
-  if (minds(a, j)) {
+  if (minds(a, j) && a.mind) {
     if (a.mind.length > 1) a.mind = a.mind.filter((c) => c !== j);
     else delete a.mind;
     delete a.assigned.mind[j.key];

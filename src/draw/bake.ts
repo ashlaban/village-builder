@@ -1,5 +1,5 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
-import type { World, Agent } from '../types.ts';
+import type { World } from '../types.ts';
 import { hexLocator, csample } from '../world/grid.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
@@ -9,6 +9,8 @@ import * as Season from './season.ts';
 import * as M_draw_paths from './paths.ts';
 import * as M_draw_rivers from './rivers.ts';
 import * as M_draw_marks from './marks.ts';
+import type { Ctx, Mark, Sprites } from './marks.ts';
+import type { Paint } from './paint.ts';
 
 // Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
 const TEX = 512;
@@ -17,11 +19,18 @@ const LV = [
   { size: 1536, scale: 1 / 3 },
   { size: 4608, scale: 1 / 9 },
 ];
+// The rows' season looks, or none (summer's).
+type Looks = Uint8Array | null;
+// Stops the bake where its data is missing, rather than painting a tile wrong.
+const missing = (what: string): never => {
+  throw new Error(`missing ${what}`);
+};
+const byY = (a: Mark, b: Mark) => a.y - b.y;
 
 // Low-resolution water colour layer, one texel per coarse cell: a painted sea, in flat bands of blue-grey that darken away from the
 // land, each blended into the next over a narrow edge; a lake is one flat colour.
 // P: the world's paint (draw/paint).
-function bakeWater(w: World, P, ctx) {
+function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D) {
   const { CW, CH, elev, KS } = w;
   const img = ctx.createImageData(CW, CH),
     D = img.data;
@@ -54,7 +63,7 @@ function bakeWater(w: World, P, ctx) {
 // Generator: yields every 16 texel rows so the caller can spread work across frames. look: the rows' season looks (draw/season
 // rowLooks), or none for summer's: the land tinted and under snow, the water iced, a band at a time (VB-083).
 const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
-function* bakeChunk(w: World, P, l: number, cx: number, cy: number, img, look = null) {
+function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
   const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
     { tile, shade, tr, tg, tb } = P;
   const lv = LV[l],
@@ -69,8 +78,8 @@ function* bakeChunk(w: World, P, l: number, cx: number, cy: number, img, look = 
     pr = new Float32Array(6);
   // the ice on water tile i by its row's look: a lake's from the frost, the sea's within reach of land where the sound shuts
   const near = look && look.some((c: number) => Season.seaOf(c)) ? M_sim_walking.seaNear(w) : null;
-  const iceOf = (i: number) => {
-    const c = look[(i / COLS) | 0];
+  const iceOf = (i: number, rows: Uint8Array) => {
+    const c = rows[(i / COLS) | 0];
     return ocean[i] ? (near && near[i] === 1 ? Season.seaOf(c) : 0) : Season.lakeOf(c);
   };
   // the contour of the coast and the seam where two biomes meet, in map units: at least most of a texel wide, blended over half a texel
@@ -99,7 +108,7 @@ function* bakeChunk(w: World, P, l: number, cx: number, cy: number, img, look = 
         const x = x0 + (tx + 0.5) * inv;
         if (x >= W) break;
         let i = loc(x, y, o);
-        if (i < 0 || (water[i] && (far || landDist[i] > 1) && !(look && iceOf(i)))) continue;
+        if (i < 0 || (water[i] && (far || landDist[i] > 1) && !(look && iceOf(i, look)))) continue;
         let dx = o[0],
           dy = o[1];
         if (full) {
@@ -123,11 +132,11 @@ function* bakeChunk(w: World, P, l: number, cx: number, cy: number, img, look = 
           pb = 0.5 * dx - 0.866 * dy,
           pc = -0.5 * dx - 0.866 * dy;
         if (water[i]) {
-          const ic = look ? iceOf(i) : 0;
+          const ic = look ? iceOf(i, look) : 0;
           if (ic) {
             // ice: flat, mottled, with streaks along the wind; the land's contour runs round it as round open water
-            const c = Season.ICE_RGB[ic],
-              s = Season.ICE_STREAK[ic],
+            const c = Season.ICE_RGB[ic] ?? missing(`ice colour ${ic}`),
+              s = Season.ICE_STREAK[ic] ?? missing(`ice streak ${ic}`),
               m = 1 + (tn(x * 0.05 + 5, y * 0.05 + 11) - 0.5) * 0.08,
               q = tn(x * 0.03 + 17, y * 0.22 + 3) > 0.66 ? 0.7 : 0;
             D[p] = (c[0] + (s[0] - c[0]) * q) * m;
@@ -167,7 +176,7 @@ function* bakeChunk(w: World, P, l: number, cx: number, cy: number, img, look = 
         if (!far) f += (tn(x * 0.8, y * 0.8) - 0.5) * 0.035;
         else if (bt === B.FOREST || bt === B.PINE) f *= tn(x * 0.12, y * 0.12) > 0.5 ? 1.04 : 0.9; // far view: canopy stands in for the trees
         const sh = csample(w, shade, x, y) - 1;
-        f *= 1 + (sh < -0.45 ? -0.45 : sh > 0.32 ? 0.32 : sh) * PIGMENTS[bt].shade;
+        f *= 1 + (sh < -0.45 ? -0.45 : sh > 0.32 ? 0.32 : sh) * (PIGMENTS[bt] ?? missing(`pigment ${bt}`)).shade;
         const aa = Math.abs(pa),
           ab = Math.abs(pb),
           ac = Math.abs(pc);
@@ -211,7 +220,7 @@ function* bakeChunk(w: World, P, l: number, cx: number, cy: number, img, look = 
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
-function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look = null) {
+function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S: Sprites, look: Looks = null) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome, seed } = w;
   const lv = LV[l],
@@ -222,7 +231,7 @@ function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look
     y1 = y0 + lv.size;
   const full = l === 0,
     M = 36,
-    items = [];
+    items: Mark[] = [];
   const r0 = Math.max(0, Math.floor((y0 - M - R) / (1.5 * R)) - 1),
     r1 = Math.min(ROWS - 1, Math.ceil((y1 + M - R) / (1.5 * R)) + 1);
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW) - 1),
@@ -246,7 +255,7 @@ function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look
         for (let k = 0; k < n; k++) {
           const [x, y] = spot(0.62);
           const pine = b === B.PINE ? rnd() < 0.92 : rnd() < 0.15;
-          const item = { t: pine ? 'pine' : 'broad', x, y, sc: 0.85 + rnd() * 0.3, v: (rnd() * 10) | 0, k: tint };
+          const item: Mark = { t: pine ? 'pine' : 'broad', x, y, sc: 0.85 + rnd() * 0.3, v: (rnd() * 10) | 0, k: tint };
           if (k < shown) items.push(item);
         }
       } else if (b === B.MEADOW) {
@@ -315,7 +324,7 @@ function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look
         }
       }
     }
-  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort((a: Agent, b) => a.y - b.y); // none on rivers or paths
+  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort(byY); // none on rivers or paths
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   M_draw_marks.draw(ctx, items, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -19,6 +19,31 @@ import * as M_sim_outlook from './outlook.ts';
 import * as M_sim_matching from './matching.ts';
 type Ids = number[]; // household ids
 type Warnings = Record<'food' | 'hunger' | 'heir' | 'hands' | 'match' | 'kin', Ids>;
+type Sex = Pawn['sex'];
+type Help = { n: number; from: [string, number][] }; // help received in the last year: rations, and [giver's name, rations] most first
+// The summary villageSummary returns (its shape is set out in its comment below).
+export type VillageSummary = {
+  village: number;
+  name: string;
+  year: number;
+  viewer: ReturnType<typeof estimateOf> | null;
+  households: number;
+  people: number;
+  food: { rations: number; store: number; need: number; days: number; short: boolean };
+  harvest: { year: number; rations: number; need: number; share: number };
+  bands: { now: number[]; ago: number[] };
+  hungry: { window: number; households: Ids };
+  idle: { worked: number; had: number; share: number };
+  marry: {
+    adults: Record<Sex, number>;
+    single: Record<Sex, number>;
+    alone: Ids;
+    reach: Record<Sex, number>;
+    by: Sex | null;
+  };
+  warnings: Warnings;
+  kin: Record<number, Help & { share: number }>;
+};
 // households and idle hands, and the warnings; computed when asked and stored nowhere. The warnings that foretell are a pawn's estimate.
 
 // The fields a farm sows: a fallow course does not count against the hands (VB-350; design.md, The rotation, Fallow and the hands).
@@ -43,7 +68,7 @@ const adultOf = (st: State, p: Pawn) =>
   p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // Whose estimate the warnings that foretell are (principle "The future is someone's estimate"): the viewer, a living pawn (the page passes the
 // played pawn); else the village's eldest living holder, who speaks for it until it has an alderman; null in a village with no holder.
-function viewerOf(st: State, v: Village, viewer) {
+function viewerOf(st: State, v: Village, viewer?: number | null) {
   if (viewer !== null && viewer !== undefined && st.pawns[viewer] && st.pawns[viewer].alive) return viewer;
   let best = null;
   for (const hh of householdsIn(st, v)) {
@@ -60,7 +85,7 @@ function estimateOf(st: State, id: number) {
     hh = p.household === null ? null : st.households[p.household],
     plan = hh && st.plans ? st.plans.households.get(hh.id) : null,
     heads = plan && plan.head && plan.head.pawn === id,
-    skill = heads ? Seasonal.headSkill(st, hh.id) : Traits.skill(st, id, st.t),
+    skill = heads && hh ? Seasonal.headSkill(st, hh.id) : Traits.skill(st, id, st.t),
     hz = Seasonal.horizonOf(skill),
     c = cal(st.t),
     harvest = toHarvest(st.t),
@@ -113,7 +138,7 @@ VB.counter(
 );
 // The grain each household received as help in the last year (VB-1114), read from the record back to a year ago: Map household id to
 // {n, from: [[giver's name, rations]] most first}. Written nowhere; one pass over the year's events, made when the panel is drawn.
-function helpReceived(st: State) {
+function helpReceived(st: State): Map<number, Help> {
   const out = new Map(),
     since = st.t - YEAR,
     { helpIn } = M_sim_eventline;
@@ -145,7 +170,7 @@ function helpReceived(st: State) {
 //    `match`: those of the village with an unmarried of the sex `marry.by`}.
 // People a year ago are those then alive whose household (their last, for the dead) is of the village: who moved in during the year
 // counts as of it then. A walk of every pawn, made when the panel is drawn and never by a step (VB.count.overviewWalk).
-function villageSummary(st: State, vid: number, viewer = null) {
+function villageSummary(st: State, vid: number, viewer: number | null = null): VillageSummary {
   const v = st.villages[vid],
     c = cal(st.t),
     year = c.year - 1 - (c.season < AUTUMN ? 1 : 0), // the latest harvest's (VB-162: in spring this year's is not in)
@@ -153,7 +178,7 @@ function villageSummary(st: State, vid: number, viewer = null) {
     who = viewerOf(st, v, viewer),
     est = who === null ? null : estimateOf(st, who);
   const store = Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain'));
-  const out = {
+  const out: VillageSummary = {
     village: v.id,
     name: v.name,
     year: c.year,
@@ -163,10 +188,10 @@ function villageSummary(st: State, vid: number, viewer = null) {
     food: { rations: store, store, need: 0, days: 0, short: false },
     harvest: { year: year + 1, rations: harvestOf(v, year, 'grain'), need: 0, share: 0 },
     bands: { now: [0, 0, 0], ago: [0, 0, 0] },
-    hungry: { window: OVERVIEW.window, households: [] as Ids },
+    hungry: { window: OVERVIEW.window, households: [] },
     idle: { worked: 0, had: 0, share: 0 },
-    marry: { adults: { f: 0, m: 0 }, single: { f: 0, m: 0 }, alone: [] as Ids, reach: { f: 0, m: 0 }, by: null },
-    warnings: { food: [], hunger: [], heir: [], hands: [], match: [], kin: [] } as Warnings,
+    marry: { adults: { f: 0, m: 0 }, single: { f: 0, m: 0 }, alone: [], reach: { f: 0, m: 0 }, by: null },
+    warnings: { food: [], hunger: [], heir: [], hands: [], match: [], kin: [] },
     kin: {},
   };
   const help = helpReceived(st);
@@ -237,7 +262,7 @@ function villageSummary(st: State, vid: number, viewer = null) {
   return out;
 }
 // The village store's supply outlook (VB-966) as pawn `viewer` (null: the village's eldest holder) would reckon it; computed when asked.
-const villageOutlookOf = (st: State, vid: number, viewer = null) =>
+const villageOutlookOf = (st: State, vid: number, viewer: number | null = null) =>
   M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']];

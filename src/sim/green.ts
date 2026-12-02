@@ -1,6 +1,6 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
 import type { Goal } from './methods.ts';
-import type { State, Agent, Village, ProjectPlan, Job } from '../types.ts';
+import type { State, Agent, Village, ProjectPlan, Job, PlanStep, OwnerRef, Party } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
@@ -17,6 +17,7 @@ import { log } from './records.ts';
 import * as Projects from './projects.ts';
 import { freeFor, reckonWood } from './territory.ts';
 import * as Stores from './stores.ts';
+import type { Post } from './kinds.ts';
 // well may choose the work as a routine at its meeting (VB-257); its review then makes it a project plan of the village (VB-123): the
 // green's tile chosen and taken, the green cleared, stone carried to it from the households' heaps, the well dug and lined, the sweep
 // raised; then the village has its green and well, its centre on the green. The well's hours and stone are by the depth of the green's
@@ -46,7 +47,7 @@ on('houseMoved', (st: State, { f, from }) => {
   st.visualDirty = true;
 });
 const STONES_PER_LOAD = 25; // as clearing and picking load them (sim/fields, sim/building)
-const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village): Party => ({ type: 'village', id: v.id });
 // The village's green under way, or null.
 function greenOf(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'green') return p;
@@ -63,7 +64,7 @@ const wanted = (st: State, v: Village) => !v.green && (!!greenOf(st, v) || house
 // Ground a green may lie on: open meadow or heath, not water or a river's course, not in use (a house, field, meadow, plot), not in the
 // village's wood, and land the village may take in (its outland, or wilderness nobody claims; sim/territory).
 const OPEN = new Set([B.MEADOW, B.HEATH]);
-const open = (st: State, v: Village, t: number, wood) => {
+const open = (st: State, v: Village, t: number, wood: Set<number>) => {
   const w = st.w;
   return (
     OPEN.has(w.biome[t]) &&
@@ -119,7 +120,7 @@ function greenProject(st: State, v: Village) {
   const t = greenSite(st, v);
   if (t < 0) return null;
   const depth = st.w.waterDepth[t],
-    steps = [{ kind: 'green', place: t, hours: BUILD.greenHours }];
+    steps: PlanStep[] = [{ kind: 'green', place: t, hours: BUILD.greenHours }];
   if (depth < NO_WELL)
     steps.push(
       { kind: 'well', place: t, hours: wellHours(depth), stone: wellStone(depth), brought: 0 },
@@ -128,7 +129,14 @@ function greenProject(st: State, v: Village) {
   return { what: 'green', started: st.t, steps };
 }
 // The loads of stone the well's step takes (a step of a save before VB-1584 has none named: the six a well took then).
-const stoneOf = (s) => s.stone ?? 6;
+const stoneOf = (s: PlanStep) => s.stone ?? 6;
+// A green job's `step` is its plan step: the post's extra sets it over the number Job names (sim/jobs put).
+const isStep = (x: unknown): x is PlanStep => typeof x === 'object' && x !== null && 'kind' in x;
+function stepOf(j: Job): PlanStep {
+  const s: unknown = j.step;
+  if (!isStep(s)) throw new Error(`green job ${j.key} has no plan step`);
+  return s;
+}
 // The plan made: its tile is the village's and in use from now, and the village's log tells it.
 function laidOut(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
@@ -147,12 +155,15 @@ function laidOut(st: State, v: Village, plan: ProjectPlan) {
   );
 }
 // The open step done: told to the village's plan (sim/plans advances it).
-const stepDone = (st: State, v: Village, plan) => emit(st, 'stepDone', { type: 'village', id: v.id, plan });
+const stepDone = (st: State, v: Village, plan: ProjectPlan) =>
+  emit(st, 'stepDone', { type: 'village', id: v.id, plan });
 // The green cleared: open ground that the ways cross (sim/paths: no path wears on it; sim/routes walk it as meadow).
-function cleared(st: State, j) {
+function cleared(st: State, j: Job) {
+  if (j.village === undefined) throw new Error(`green job ${j.key} has no village`);
   const v = st.villages[j.village],
     plan = greenOf(st, v);
-  if (!plan || plan.steps[plan.open] !== j.step) return;
+  const step: unknown = j.step;
+  if (!plan || plan.steps[plan.open] !== step) return;
   st.w.dev[j.site] = 2;
   costChanged(st, j.site);
   st.biomeDirty.add(j.site);
@@ -167,47 +178,53 @@ function cleared(st: State, j) {
 }
 // A load of stone laid at the green: the well's, or, once it has all it takes, left lying on the green (stones in the ground, which a
 // meadow keeps; never more than a tile holds).
-function stoneLaid(st: State, j) {
-  const s = j.step;
-  if (s.brought < stoneOf(s)) s.brought++;
+function stoneLaid(st: State, j: Job) {
+  const s = stepOf(j);
+  if (s.brought !== undefined && s.brought < stoneOf(s)) s.brought++;
   else {
+    if (s.place === undefined) throw new Error(`green job ${j.key} has no place to lay stone at`);
     st.w.stones[s.place] = Math.min(255, st.w.stones[s.place] + STONES_PER_LOAD);
     st.biomeDirty.add(s.place);
   }
 }
 // A load taken off a household's heap for the well, at its house: 1, or 0 when the heap no longer holds one free, or the well has its stone.
-const stoneFree = (st: State, j) => {
-  const hh = st.households[j.from],
-    s = j.step;
+const stoneFree = (st: State, j: Job) => {
+  const hh = j.from === undefined ? undefined : st.households[j.from],
+    s = stepOf(j);
   return (
     !!hh &&
     !hh.dissolved &&
+    s.brought !== undefined &&
     s.brought < stoneOf(s) &&
     Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= 1
   );
 };
-function stoneTaken(st: State, j) {
-  if (!stoneFree(st, j)) return 0;
+function stoneTaken(st: State, j: Job) {
+  if (j.from === undefined || !stoneFree(st, j)) return 0;
   Stores.take(st, st.households[j.from], 'stone', 1, 'well');
   return 1;
 }
 // The well dug and lined with its stone.
-function dug(st: State, j) {
+function dug(st: State, j: Job) {
+  if (j.village === undefined) throw new Error(`green job ${j.key} has no village`);
   const v = st.villages[j.village],
     plan = greenOf(st, v);
-  if (!plan || plan.steps[plan.open] !== j.step) return;
+  const step: unknown = j.step;
+  if (!plan || plan.steps[plan.open] !== step) return;
   stepDone(st, v, plan);
 }
 // The sweep raised: the village has its green and well from now, its centre on the green (its farms may draw there, sim/water; the map
 // draws the green, the sweep and the village's name there).
-function raised(st: State, j) {
+function raised(st: State, j: Job) {
+  if (j.village === undefined) throw new Error(`green job ${j.key} has no village`);
   const v = st.villages[j.village],
     plan = greenOf(st, v);
-  if (!plan || plan.steps[plan.open] !== j.step) return;
+  const step: unknown = j.step;
+  if (!plan || plan.steps[plan.open] !== step) return;
   v.center = j.site;
   v.green = true;
   v.well = j.site;
-  wellDug(st, v.well, v); // a source on the map: the village's farms find their sources again (VB-1582)
+  wellDug(st, j.site, v); // a source on the map: the village's farms find their sources again (VB-1582)
   st.visualDirty = true;
   log(st, `The well sweep is raised on the new green of ${v.name}: the farms draw their water at one well.`, {
     kind: 'green',
@@ -217,24 +234,24 @@ function raised(st: State, j) {
 }
 // The households whose heaps hold stone the well may take, most first, then by id.
 function heaps(st: State, v: Village) {
-  const out = [];
+  const out: [number, number, number][] = [];
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id],
       hh = f.household === null ? null : st.households[f.household];
     const n = hh ? Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') : 0;
-    if (n >= 1) out.push([n, hh.id, f.house]);
+    if (hh && n >= 1) out.push([n, hh.id, f.house]);
   }
   return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
 }
 // Asked at the village's review while its meeting chose the routine (sim/jobs): the open step of its green, owned by the village; while
 // the well lacks stone, a trip to carry a load to the green from each of the two fullest heaps (one when one load is lacking), in place
 // of the digging. Nothing while no heap holds stone: the well waits for it.
-function greenWork(st: State, v: Village, at: number, c: Cal, post) {
+function greenWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   const plan = greenOf(st, v);
   if (!plan) return;
   const s = plan.steps[plan.open],
     own = VILLAGE(v);
-  if (s.kind === 'well' && s.brought < stoneOf(s)) {
+  if (s.kind === 'well' && s.brought !== undefined && s.brought < stoneOf(s)) {
     const from = heaps(st, v),
       n = Math.min(2, stoneOf(s) - s.brought, from.length);
     for (let k = 0; k < n; k++)
@@ -247,6 +264,7 @@ function greenWork(st: State, v: Village, at: number, c: Cal, post) {
       );
     return;
   }
+  if (s.place === undefined) throw new Error(`green ${v.name}'s ${s.kind} has no place`);
   post(`${s.kind}:v${v.id}`, s.place, { village: v.id, step: s, hours: s.hours }, s.kind, own);
 }
 // Where the pawn stands at the green's work: round the tile's middle, the well a little below it (where the page draws the sweep).

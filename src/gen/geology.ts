@@ -10,12 +10,29 @@ import { mulberry32 as rng } from './noise.ts';
 
 // tiles: map tiles (sea included) to a bedrock province, at least `least` provinces; ragged: how far, in tiles, noise moves a border.
 const PROVINCES = { tiles: 2200, least: 3, ragged: 2.5 };
+// The fields every entry of VEINS has, then a rock lens (no deposit, no amount) or a deposit (no rock; amount, rich and spring as the entry gives).
+type VeinBase = { host: string; chance: number; full: number; per: number; most: number; size: [number, number] };
+type RockVein = VeinBase & {
+  rock: number;
+  deposit?: undefined;
+  amount?: undefined;
+  rich?: undefined;
+  spring?: undefined;
+};
+type DepositVein = VeinBase & {
+  rock?: undefined;
+  deposit: number;
+  amount: [number, number];
+  rich?: number;
+  spring?: true;
+};
+type Vein = RockVein | DepositVein;
 // Lenses of stone and deposits, laid island by island in this order (the rarest first: a tile holds one deposit, the first to reach it).
 // An island has a kind at all with `chance`, less on an island with fewer than `full` host tiles (in proportion); then one vein for
 // every `per` host tiles, at most `most`, each of size[0]..size[1] tiles grown through hosts from a random one. A deposit tile holds
 // amount[0]..amount[1] loads, most of them few; with chance `rich` a vein's first tile is ENDLESS. host: where it can lie (hosts, below).
 // Untuned for play: the amounts wait for the goods that use them.
-const VEINS = [
+const VEINS: Vein[] = [
   { rock: ROCK.MARBLE, host: 'marble', chance: 0.3, full: 25, per: 300, most: 3, size: [2, 5] },
   { rock: ROCK.SOAPSTONE, host: 'soapstone', chance: 0.25, full: 30, per: 400, most: 2, size: [1, 3] },
   {
@@ -145,7 +162,11 @@ const VEINS = [
 // g: {N, nb, hx, hy, hp, hm, water, biome, river, W, H, R, seed} of the world in the making. rng(seed), gen/noise's mulberry32: a
 // seeded random source: the bedrock (0) and each kind of VEINS draw from one of their own, so a kind added later leaves the others' draws as they were.
 // Returns the three layers.
-function lay(g) {
+type WorldInMaking = Pick<
+  World,
+  'N' | 'nb' | 'hx' | 'hy' | 'hp' | 'hm' | 'water' | 'biome' | 'river' | 'W' | 'H' | 'R' | 'seed'
+>;
+function lay(g: WorldInMaking) {
   const stream = (k: number) => rng(g.seed ^ 0x6e0106 ^ Math.imul(k, 0x9e3779b1));
   const { N, nb, hx, hy, hp, hm, water, biome, river } = g,
     rnd = stream(0);
@@ -178,8 +199,8 @@ function lay(g) {
     py.push(rnd() * g.H);
     let x = rnd() * total,
       c = 1;
-    while (c < ROCKS.length - 1 && ROCKS[c].weight && x >= ROCKS[c].weight) {
-      x -= ROCKS[c].weight;
+    while (c < ROCKS.length - 1 && ROCKS[c].weight && x >= (ROCKS[c].weight ?? 0)) {
+      x -= ROCKS[c].weight ?? 0;
       c++;
     }
     pr.push(ROCKS[c].weight ? c : ROCK.GRANITE);
@@ -223,8 +244,8 @@ function lay(g) {
       if (water[j]) coast[i] = 1; // on the sea or a lake
     }
   }
-  const upland = (i) => hp[i] > 0.76 && biome[i] !== B.SNOW; // hills, mountains and the pine woods as high
-  const soil = (i) =>
+  const upland = (i: number) => hp[i] > 0.76 && biome[i] !== B.SNOW; // hills, mountains and the pine woods as high
+  const soil = (i: number) =>
     biome[i] === B.MEADOW ||
     biome[i] === B.FOREST ||
     biome[i] === B.PINE ||
@@ -237,7 +258,7 @@ function lay(g) {
     (!wet[i] ? 1 : 0) +
     (hp[i] > 0.2 && hp[i] < 0.7 ? 1 : 0) +
     (rock[i] === ROCK.LIMESTONE || rock[i] === ROCK.SANDSTONE ? 1 : 0);
-  const hosts = {
+  const hosts: Record<string, (i: number) => unknown> = {
     marble: (i) => rock[i] === ROCK.LIMESTONE && hp[i] > 0.6 && biome[i] !== B.SNOW, // limestone changed by the mountain's heat
     soapstone: (i) => upland(i) && (rock[i] === ROCK.GRANITE || rock[i] === ROCK.SLATE),
     peak: (i) => hp[i] > 0.85 && biome[i] !== B.SNOW,
@@ -258,9 +279,9 @@ function lay(g) {
   };
 
   // ---- islands (land joined through land neighbours), each laid in turn ----
-  const streams = VEINS.map((v) => stream(v.rock ? v.rock : 16 + v.deposit));
+  const streams = VEINS.map((v) => stream(v.rock !== undefined ? v.rock : 16 + v.deposit));
   const seen = new Uint8Array(N),
-    free = (v, i: number) => (v.rock ? rock[i] !== v.rock : !deposit[i]);
+    free = (v: Vein, i: number) => (v.rock ? rock[i] !== v.rock : !deposit[i]);
   for (let s = 0; s < N; s++) {
     if (water[s] || seen[s]) continue;
     const isle = [s];
@@ -310,7 +331,7 @@ function lay(g) {
           edge.push(j);
         }
         for (const i of run) {
-          if (v.rock) {
+          if (v.rock !== undefined) {
             rock[i] = v.rock;
             continue;
           }
@@ -350,9 +371,9 @@ function lay(g) {
   return { rock, deposit, depositLeft, vein, veinKind, veinNear };
 }
 // The land within reach of each hidden vein, the nearest vein's id (the lower tile first among equals), into w.veinNear (all 0 before).
-function nearVeins(w) {
+function nearVeins(w: Pick<World, 'N' | 'nb' | 'water' | 'deposit' | 'vein' | 'veinNear'>) {
   const { N, nb, water, deposit, vein, veinNear } = w,
-    q = [],
+    q: number[] = [],
     steps = new Uint8Array(N);
   for (let i = 0; i < N; i++)
     if (vein[i] && DEPOSITS[deposit[i]].hidden) {
@@ -373,9 +394,9 @@ function nearVeins(w) {
 }
 // By hand (the editor; before a run is seeded on the world): a land tile's deposit, with a middling amount of its kind, or one that does
 // not run out where the kind's veins hold nothing else (a salt spring); DEPOSIT.NONE takes the deposit away. Then reveins(w), once.
-function setDeposit(w: World, i, d) {
+function setDeposit(w: World, i: number, d: number) {
   if (w.water[i]) return false;
-  const v = VEINS.find((x) => x.deposit === d);
+  const v = VEINS.find((x): x is DepositVein => x.deposit === d);
   w.deposit[i] = d;
   w.depositLeft[i] = !d || !v ? 0 : v.amount[1] > 0 ? Math.round((v.amount[0] + v.amount[1]) / 2) : ENDLESS;
   return true;

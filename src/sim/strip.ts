@@ -9,6 +9,7 @@ import type {
   HouseholdDay,
   PlanBase,
   RecordStep,
+  OfferSide,
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
@@ -24,6 +25,7 @@ import { attentionOf, doneOf } from './work.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
+import { pawnSide } from './offers.ts';
 import * as Ahead from './ahead.ts';
 //   horizon, read through one function, Sim.strip(st, body, zoom, looker): a pawn, a household's members or a village's households, a row
 //   each, their hours by part (sim/levies: owed with its levier, levied, demanded, given, kept, taken); past days exact (Sim.hours); today's
@@ -612,13 +614,13 @@ function taskStop(st: State, from: TaskCursor) {
   for (const o of st.offers) {
     if (!(o.id >= from.offer)) continue;
     from.offer = o.id + 1;
-    const ours = (r: number) => Number.isInteger(r) && hh.members.includes(r);
+    const ours = (r: number | OfferSide) => typeof r === 'number' && Number.isInteger(r) && hh.members.includes(r);
     if (o.basis === 'ask' && (ours(o.from) || ours(o.to)))
       return {
         why: 'help',
         text: ours(o.from)
-          ? `${fullName(st.pawns[o.from])} has asked for help.`
-          : `${fullName(st.pawns[o.to])} is asked for help.`,
+          ? `${fullName(st.pawns[pawnSide(o.from, 'ask')])} has asked for help.`
+          : `${fullName(st.pawns[pawnSide(o.to, 'ask')])} is asked for help.`,
       };
   }
   const now = aboveTargets(st, hh),

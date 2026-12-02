@@ -1,6 +1,6 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
 import type { Goal } from './methods.ts';
-import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job, CartKind } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { FRESH } from '../world/water.ts';
@@ -50,7 +50,7 @@ const coverOf = (j: Job) => j.cover ?? WATER.hand;
 // The head's choice (Above the first): for `need` people still without water a cart of `kind` is the cheaper in hours than the trips
 // by hand its barrel saves; never for those one trip by hand covers. The reckoning is sim/water's (dayFetch, VB-1604): the trip is
 // the cart's when the day's fetch of those people would begin with one.
-const cartPays = (walk: number, need: number, kind: string) =>
+const cartPays = (walk: number, need: number, kind: CartKind) =>
   need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
 // The cart a barrel would go on now: a free hand cart, the faster with the same barrel, else the ox cart if its team is free
 // (design.md, Carts, Taking a cart; `team`: as sim/work's teamFree says when a hand sets out, and as the head reckons before: it
@@ -221,7 +221,8 @@ M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load > 0) Pot.putFresh(st, hh, 'gathered', a.load, 'gathering');
+    const load = a.load ?? 0; // no load in hand: nothing to put (as before, undefined > 0 is false)
+    if (load > 0) Pot.putFresh(st, hh, 'gathered', load, 'gathering');
   },
 });
 // The day's water as a goal (VB-1812; design.md section 7, The task as a plan): the barrel taken as its hand sets out (setOut), the
@@ -243,7 +244,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
     if (a) M_sim_thirst.drank(st, st.pawns[a.id]);
   },
   // the hours of the trip besides the drawing, which the head counts in its hand's day: the walk out and home laden
-  trip: (st: State, j) => {
+  trip: (st: State, j: Job) => {
     const s = j.farm.water;
     if (!s || s.tile !== j.site) return 0;
     return j.cart ? (2 * s.walk) / TRAVEL.pace[j.cart] : Water.dayFetch(s.walk, 1).hours - WATER.draw;

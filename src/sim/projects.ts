@@ -1,5 +1,5 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
-import type { Household, State, Job, Farmstead, OwnerRef } from '../types.ts';
+import type { Household, State, Job, Farmstead, OwnerRef, ProjectPlan, PlanStep, HolderRef } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
@@ -54,22 +54,22 @@ function planAt(st: State, type: string, id: number, kind: string, place: number
   return null;
 }
 // A plan's step by its kind (the first of that kind), or undefined: a plot's walls are stepOf(plot, 'walls') (VB-1407). Allocates nothing.
-function stepOf(plan, kind: string) {
+function stepOf(plan: ProjectPlan, kind: string) {
   for (const s of plan.steps) if (s.kind === kind) return s;
   return undefined;
 }
 // What a building site lacks (VB-1407): the loads of timber still to bring to `site` (its `wood`, loads brought) for `need`, the loads its
 // stage needs, which the site's module says (a project step's `timber`, a cottage's walls BUILD.timber, a staked booth's BOOTH.wood; none
 // once its walls stand). The one read of it: sim/building posts the trips by it, and each site waits by it.
-const lacks = (site, need: number) => Math.max(0, (need || 0) - (site.wood || 0));
+const lacks = (site: { wood?: number }, need: number | undefined) => Math.max(0, (need || 0) - (site.wood || 0));
 // Whether a step has what it waits for at its site: a step with `timber` (loads it needs, VB-300's boat) once it lacks none.
-const supplied = (s) => lacks(s, s.timber) === 0;
+const supplied = (s: PlanStep) => lacks(s, s.timber) === 0;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at
 // the house, VB-255), one for every such plan (a barn, a cart and a boat may be under way at once, VB-1414): [{key (its plan's own),
 // site, need, dest, owner}] for sim/building's timber trips, in the order of the plans; an empty list (not allocated) for none.
 function timberOf(st: State, f: Farmstead) {
   if (f.household === null) return NONE;
-  let out: { key: string; site: any; need: number; dest: number; owner: OwnerRef }[] = NONE;
+  let out: { key: string; site: PlanStep; need: number; dest: number | undefined; owner: OwnerRef }[] = NONE;
   for (const plan of projectsOf(st, 'household', f.household)) {
     const s = plan.steps[plan.open];
     if (!s || !s.timber) continue;
@@ -85,13 +85,13 @@ function timberOf(st: State, f: Farmstead) {
   return out;
 }
 // Every live project plan, in the order of holders' types and ids (a few per village at most).
-function forEach(st: State, fn) {
+function forEach(st: State, fn: (plan: ProjectPlan) => void) {
   if (!st.plans || !st.plans.projects) return;
   for (const type of ['household', 'village', 'pawn'])
     for (const list of st.plans.projects[type].values()) for (const plan of list) fn(plan);
 }
 // The holder a plan names: a household, a village or a pawn.
-const holderOf = (st: State, ref) =>
+const holderOf = (st: State, ref: HolderRef) =>
   (ref.type === 'household' ? st.households : ref.type === 'village' ? st.villages : st.pawns)[ref.id];
 // The restoration under way on farm id (a claimant's project plan, sim/farmclaims), or null: the claimants' plans are few.
 function onFarm(st: State, id: number) {
@@ -124,7 +124,13 @@ function mayBegin(st: State, hh: Household, what: string) {
 // done (stepDone, naming that plan: sim/plans opens the next or finishes the plan). Whether it ended. hh is the step's holder, which the
 // caller names (the hand's household, or a barn's j.owner).
 const END = { place: true };
-function stepEnds(st: State, j: Job, hh: Household | null, effect, ask = END) {
+function stepEnds(
+  st: State,
+  j: Job,
+  hh: Household | null,
+  effect: (st: State, j: Job, hh: Household, plan: ProjectPlan, step: PlanStep) => void,
+  ask = END,
+) {
   const plan = hh ? planAt(st, 'household', hh.id, j.kind, ask.place ? j.site : undefined) : null;
   if (!hh || !plan) return false;
   effect(st, j, hh, plan, plan.steps[plan.open]);

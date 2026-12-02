@@ -91,7 +91,7 @@ function issue(st: State, cmd: Command) {
 }
 // Whether the act command cmd began, with reference ref, goes on: its verb's answer; a verb with no lasting act, never. ref is null for
 // a command begun in a save made before VB-1405, which kept none: the verb answers from the pawn as it stands.
-const active = (st: State, cmd, ref) => {
+const active = (st: State, cmd: Command, ref: unknown) => {
   const V = VERBS[cmd.verb];
   return !!(V && V.active && V.active(st, cmd, ref));
 };

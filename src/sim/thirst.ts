@@ -36,7 +36,7 @@ const goes = (st: State, p: Pawn) => p.died === null && age(st, p) >= CHILD_FROM
 // marsh, charged to the pawn as its own drink of it is; a household's marsh water is its meal's to charge). Returns [dry, poor]: 1 if it
 // ended the day without a drink (thirsty: HEALTH.dry is its own), and whether it drank marsh water by itself that day. One that ended
 // the day thirsty and goes for its own drink is told to sim/drinking ('thirsty'), which holds it due at THIRST.leave.
-function dayEnd(st: State, p: Pawn, given: boolean, poor = false) {
+function dayEnd(st: State, p: Pawn, given: boolean, poor = false): [number, boolean] {
   const day = Math.floor(st.t / DAY) - 1; // the day that ended
   if (given) drank(st, p, day * DAY + THIRST.meal, poor);
   const dry = thirsty(st, p) ? 1 : 0;
@@ -79,6 +79,7 @@ const KINDS = {
     },
     // the pawn has drunk; what it does next (its household's fetch, from there) is sim/drinking's, told by 'drank'
     done: (st: State, j: Job) => {
+      if (j.pawn === undefined) throw new Error(`drink job ${j.id} has no pawn`);
       drank(st, st.pawns[j.pawn], st.t, !!j.poor);
       emit(st, 'drank', j);
     },

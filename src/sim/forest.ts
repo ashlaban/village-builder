@@ -12,7 +12,7 @@ const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in
 const FELL_HOURS = 10,
   GRUB_HOURS = 6;
 
-function stageChanged(st: State, tile, was: number) {
+function stageChanged(st: State, tile: number, was: number) {
   if (treeStage(st.w, tile) !== was) st.treeDirty.add(tile);
 }
 
@@ -52,7 +52,7 @@ function drawWood(st: State, v: Village) {
 }
 
 // A completed firewood trip fells one tree on its tile: a forest tile grows it back (st.regrow), scrub as the front grows (sim/spread).
-function fellTree(st: State, tile) {
+function fellTree(st: State, tile: number) {
   const w = st.w;
   if (tile < 0 || w.trees[tile] <= 0) return;
   const was = treeStage(w, tile);

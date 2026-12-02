@@ -13,6 +13,7 @@ import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts'
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
 import { declare, looks, makingOf } from './makings.ts';
+import type { Making } from './makings.ts';
 import * as M_sim_claims from './claims.ts';
 import { winterNeed } from './herds.ts';
 import { larderOf } from './larder.ts';
@@ -64,6 +65,22 @@ const AIMS = Object.freeze({
   heirs: 2,
 });
 const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'trial']);
+// plan.aim as it is held (see the @state above; written only here): the fields of an aim, its trial and fair optional.
+type Aim = {
+  year: number | null;
+  surplus: boolean;
+  again: boolean;
+  project: number | null;
+  what: string | null;
+  since: number | null;
+  shortSince: number | null;
+  trial?: string;
+  fair?: number;
+};
+// One option of the menu (menu): its kind and weight, and the detail its kind needs (a tile, an heir, a crop, rations of fish).
+type Option = { what: string; weight: number; tile?: number; heir?: number; crop?: string; n?: number };
+// An outbuilding as BUILD holds it (sim/rules): the share of its store's loss it saves, and its hours of work.
+type KeepBuild = { loss: number; hours: readonly number[] };
 
 // @state plan.aim (a household's standing plan; VB-255): absent until its first review after an autumn count, then {year (the year of cal
 //   of its last yearly look at the surplus), surplus (what that look, or the last one after a project ended, found), again (true when a
@@ -92,7 +109,7 @@ function foodSpare(st: State, hh: Household) {
 // against the head's reserve (the template's targets times its bias), not what its horizon adds to lay in before the season's end
 // (targets.ahead, VB-254): a far-seeing head lays that in from what it has, and a capable head reaches a surplus more often (design.md
 // section 7, projects).
-function targetsMet(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
+function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead;
@@ -104,7 +121,7 @@ function targetsMet(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
   return !hh.herds.length || hh.hay >= (H.level - H.ahead) * winterNeed(st, hh);
 }
 // Does the household have a surplus now ({met, food, idle}: each part, and all).
-function surplusOf(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
+function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
     food = foodSpare(st, hh) >= 0,
     idle = idleShare(st, hh, c) > AIMS.idle;
@@ -112,7 +129,7 @@ function surplusOf(st: State, plan, hh: Household, f: Farmstead, c: Cal) {
 }
 // The heir a farm would be built for: an adult of the household at home, holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first (who has the home farm) when two or more are ranked; null for none. With the ranking's length.
-function heirOf(st: State, hh: Household) {
+function heirOf(st: State, hh: Household): [number | null, number] {
   const ranking = heirRanking(st, hh),
     from = ranking.length >= 2 ? 1 : 0;
   for (let i = from; i < ranking.length; i++) {
@@ -132,7 +149,7 @@ function heirOf(st: State, hh: Household) {
 }
 // The weight of an outbuilding that keeps a store (VB-1898): what `day` (the store's loss today without it, by the doing's own
 // reckoning: sim/storehouse grainLoss, sim/byre hayLoss) comes to a year, times the share it saves (1 − B.loss), against B's hours (AIMS.keep).
-const keepWeight = (day: number, B) =>
+const keepWeight = (day: number, B: KeepBuild) =>
   Math.min(
     AIMS.outbuilding,
     (AIMS.base * day * YEAR_DAYS * (1 - B.loss)) / (AIMS.keep * B.hours.reduce((a: number, h: number) => a + h, 0)),
@@ -150,7 +167,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     ambition = 1 + Traits.of(st, head, 'ambition'),
     generosity = 1 + Traits.of(st, head, 'generosity'),
     T = targetOf(plan, 'fields'),
-    out = [];
+    out: Option[] = [];
   // a field beyond the target, unless the head counts on its other sources for a field's food already (VB-768): it would let it go again
   if (f.fields.length >= T.level && f.fields.length < T.workable && !freesFields(st, plan, hh)) {
     const tile = pickField(st, f, hh);
@@ -192,17 +209,19 @@ function fairDried(st: State, hh: Household, f: Farmstead) {
 }
 // A trial (VB-351; design.md, How the head chooses what to sow: a trial is a project): a good head (sim/rotations' tierOf) whose store
 // holds a field's seed of a crop its farm's rotation does not grow tries it on one field; the first such crop of CROPS, or null.
-function trialCrop(st: State, plan, hh: Household, f: Farmstead) {
+function trialCrop(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead): string | null {
   if (!f.fields.length || tierOf(Seasonal.headSkill(st, hh.id)) !== 'good') return null;
   const R = ROTATIONS[f.fields[0].rotation].courses;
-  for (const k in CROPS) if (CROPS[k].seed > 0 && !R.includes(k) && Stores.grainOf(hh, k) >= CROPS[k].seed) return k;
+  for (const k in CROPS)
+    if ((CROPS[k].seed ?? 0) > 0 && !R.includes(k) && Stores.grainOf(hh, k) >= (CROPS[k].seed ?? 0)) return k;
   return null;
 }
 // The trial carried out at a review in its crop's window: a free field, a fallow one first, sown with it out of turn (the verb
 // sowOutOfTurn, its checks turnWhy); true once sown or given up (the seed eaten), and told.
-function tryCrop(st: State, hh: Household, f: Farmstead, A, c: Cal) {
+function tryCrop(st: State, hh: Household, f: Farmstead, A: Aim, c: Cal) {
   const k = A.trial;
-  if (Stores.grainOf(hh, k) < CROPS[k].seed) {
+  if (k === undefined) throw new Error(`${f.name}'s trial has no crop`);
+  if (Stores.grainOf(hh, k) < (CROPS[k].seed ?? 0)) {
     tell(st, hh, 'projectDropped', `${f.name} gives up its trial of ${k}: the seed is gone.`);
     return true;
   }
@@ -221,7 +240,7 @@ function tryCrop(st: State, hh: Household, f: Farmstead, A, c: Cal) {
   return done;
 }
 // One option of the menu, by one draw from the stream `plans` over their weights; null for an empty menu.
-function choose(st: State, options) {
+function choose(st: State, options: Option[]): Option | null {
   if (!options.length) return null;
   let total = 0;
   for (const o of options) total += o.weight;
@@ -231,28 +250,31 @@ function choose(st: State, options) {
 }
 // The option begun by the head through the verb project (the player's verb as the head's rule's: source 'pawn'; VB-678): true when a
 // project began.
-const ARGS = {
+const ARGS: Record<string, (o: Option) => object> = {
   field: (o) => ({ what: 'field', tile: o.tile }),
   claim: (o) => ({ what: 'meadow', tile: o.tile }),
   heir: (o) => ({ what: 'heirFarm', heir: o.heir }),
   storehouse: () => ({ what: 'storehouse' }),
   barn: () => ({ what: 'barn' }),
 };
-function begin(st: State, hh: Household, o) {
+function begin(st: State, hh: Household, o: Option) {
   if (o.what === 'trial') return true; // no plan: carried out at its window (tryCrop)
   return (
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: ARGS[o.what](o), source: 'pawn' }) === true
   );
 }
-const TAKEN = {
+const TAKEN: Record<string, (st: State, p: ProjectPlan | null, o: Option) => string> = {
   field: () => 'break a new field',
   claim: () => 'take in a new hay meadow',
-  heir: (st: State, p) => `build a farm for ${fullName(st.pawns[p.intended])}`,
+  heir: (st, p) => {
+    if (p === null || p.intended === undefined) throw new Error('a farm for an heir with no heir named');
+    return `build a farm for ${fullName(st.pawns[p.intended])}`;
+  },
   storehouse: () => 'build a storehouse',
   barn: () => 'build a barn',
-  trial: (st: State, p, o) => `try ${o.crop} on a field`,
+  trial: (st, p, o) => `try ${o.crop} on a field`,
 };
-const DONE = {
+const DONE: Record<string, string> = {
   field: 'a new field',
   claim: 'a new hay meadow',
   heir: 'a new farm for its heir',
@@ -264,17 +286,18 @@ function tell(st: State, hh: Household, kind: string, text: string) {
   personEvent(st, hh.holder, kind, text, false); // recorded below
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
 }
-function aimOf(plan: HouseholdPlan) {
+function aimOf(plan: HouseholdPlan): Aim {
   if (!plan.aim)
     plan.aim = { year: null, surplus: false, again: false, project: null, what: null, since: null, shortSince: null };
   return plan.aim;
 }
 // The head's project under way, by its id, or null.
-const underWay = (st: State, hh: Household, A) =>
+const underWay = (st: State, hh: Household, A: Aim) =>
   Projects.projectsOf(st, 'household', hh.id).find((p: ProjectPlan) => p.id === A.project) || null;
 // The project given up: its surplus gone a whole season. Its stakes go with it (sim/claims), as when a head gives one up (sim/plans).
 // A plot for the heir is not dropped but passes to the village, its tiles and work with it (the verb plotToVillage, VB-255).
-function giveUp(st: State, hh: Household, f: Farmstead, A, p) {
+function giveUp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
+  if (A.what === null) throw new Error(`${f.name}'s project has no kind to give up`);
   const text = `${f.name} gives up building ${DONE[A.what]}: its surplus is gone.`;
   personEvent(st, hh.holder, 'projectDropped', text, false); // recorded below
   if (p.what === 'plot') {
@@ -288,7 +311,7 @@ function giveUp(st: State, hh: Household, f: Farmstead, A, p) {
     });
   } else {
     A.project = A.what = A.since = A.shortSince = null; // given up, not ended: planDropped below leaves `again` as it is
-    for (const s of p.steps) if (s.stake) M_sim_claims.dropClaim(st, s.place, p.holder);
+    for (const s of p.steps) if (s.stake && s.place !== undefined) M_sim_claims.dropClaim(st, s.place, p.holder);
     ProjectPlans.drop(st, p, text, { pawn: hh.holder, ...atHousehold(st, hh) });
   }
   A.project = A.what = A.since = A.shortSince = null;
@@ -363,7 +386,7 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   B.what = o.what;
   B.since = st.t;
   B.shortSince = null;
-  tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN[o.what](st, p)}.`);
+  tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN[o.what](st, p, o)}.`);
 }
 on('planReviewed', (st: State, d) => reviewed(st, d.plan, d.c));
 // @state plan.weighed (VB-678): absent until the head's first yearly look at a making, then {[what]: the year of cal of its last look},
@@ -380,8 +403,10 @@ function weigh(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: C
   }
 }
 // The head's look at the making M now: when it may begin one, the making's want, and the verb with the args it gives; true when begun.
-function lookAt(st: State, hh: Household, f: Farmstead, M, c: Cal) {
+function lookAt(st: State, hh: Household, f: Farmstead, M: Making | null, c: Cal) {
+  if (M === null || M.what === undefined) throw new Error('a look needs a making, with a name');
   if (!Projects.mayBegin(st, hh, M.what)) return false;
+  if (!M.look) throw new Error(`the making ${M.what} has no look`);
   const args = M.look.want(st, hh, f, c);
   if (!args) return false;
   return (
@@ -401,7 +426,7 @@ function lookNow(st: State, what: string, hh: Household) {
     c = cal(st.t),
     out = [];
   for (const v of hh ? [null] : st.villages)
-    for (const id of hh ? [hh.farmstead] : v.farmsteads) {
+    for (const id of hh ? [hh.farmstead] : v === null ? [] : v.farmsteads) {
       const f = st.farmsteads[id],
         h = hh || (f.household === null ? null : st.households[f.household]);
       if (h && !h.dissolved && h.holder !== null && h.holder !== undefined && f.household === h.id)
@@ -416,9 +441,10 @@ on('stepDone', (st: State, d) => {
   if (d.type !== 'household') return;
   const plan = d.id === null ? undefined : st.plans.households.get(d.id),
     A = plan && plan.aim;
-  if (!A || A.project === null) return;
+  if (d.id === null || !A || A.project === null) return;
   const hh = st.households[d.id];
   if (underWay(st, hh, A)) return;
+  if (A.what === null) throw new Error(`household ${hh.id}'s project has no kind`);
   const f = st.farmsteads[hh.farmstead];
   if (hh.holder !== null && hh.holder !== undefined) tell(st, hh, 'projectDone', `${f.name} has ${DONE[A.what]}.`);
   A.project = A.what = A.since = A.shortSince = null;
@@ -483,7 +509,9 @@ register('plotToVillage', {
         ? null
         : 'a plot passes to its village by its own course with no actor'
       : Plans.heads(st, c)) ||
-    (Projects.projectsOf(st, 'household', c.target).some((p) => p.what === 'plot' && p.id === (c.args && c.args.plan))
+    (Projects.projectsOf(st, 'household', c.target).some(
+      (p: ProjectPlan) => p.what === 'plot' && p.id === (c.args && c.args.plan),
+    )
       ? null
       : `the household has no plot ${c.args && c.args.plan} under way`),
   run: (st: State, c) =>

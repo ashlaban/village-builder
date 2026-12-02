@@ -1,5 +1,7 @@
 // @sys sim/class [social]: a household's class, a view the simulation does not store as truth (VB-318; design.md, Households and other bodies:
-import type { Household, State } from '../types.ts';
+import type { Household, Livelihood, PartyRef, State, Village } from '../types.ts';
+import type { FieldCtx } from './fit.ts';
+import type { LivelihoodCtx } from './society.ts';
 import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
 import * as Rules from './registry.ts';
@@ -34,7 +36,7 @@ function step(n: number, m: number) {
 }
 const isElite = (hh: Household) => !!hh.livelihood && hh.livelihood.elite >= CLASS.years;
 const isLanded = (hh: Household) => !!hh.livelihood && hh.livelihood.landed >= CLASS.years;
-const partsOf = (L) => ({
+const partsOf = (L: Livelihood) => ({
   others: L.rent + L.keep + L.interest + L.hours - L.wages,
   land: L.rent + L.hours - L.wages,
 });
@@ -50,7 +52,11 @@ function byLand(st: State, hh: Household) {
     for (const t of st.titles.values())
       if (t.user && t.user.type === 'household' && t.user.id === hh.id) farms.add(t.farm);
   let worked = 0;
-  for (const id of farms) for (const fd of st.farmsteads[id].fields) if (st.owner[fd.tile] === hh.id + 1) worked++;
+  for (const id of farms)
+    for (const fd of st.farmsteads[id].fields) {
+      if (!st.owner) throw new Error('class: the ownership ledger (st.owner) is not loaded');
+      if (st.owner[fd.tile] === hh.id + 1) worked++;
+    }
   const owned = Own.fieldsOwned(st, hh.id);
   return {
     worked,
@@ -74,7 +80,7 @@ function classOf(st: State, hh: Household) {
   };
 }
 // ---- the year's income, booked as it comes (events: the payments, the sheaves, the keep) ----
-const hhOf = (st: State, party) =>
+const hhOf = (st: State, party: PartyRef) =>
   party.kind === 'household' && !st.households[party.id].dissolved ? st.households[party.id] : null;
 // A rent paid, the interest of a loan repaid, and a wage paid: the part of a payment that is income (the loan's grain lent is not).
 on('paid', (st: State, { o, part }) => {
@@ -114,10 +120,10 @@ function reckon(st: State, hh: Household) {
   L.landed = step(L.landed, ml);
   L.last = { rent: L.rent, keep: L.keep, interest: L.interest, hours: L.hours, wages: L.wages, need, m, ml };
   L.rent = L.keep = L.interest = L.hours = L.wages = 0;
-  for (const fd of st.farmsteads[hh.farmstead].fields) Fields.book(fd, null);
+  for (const fd of st.farmsteads[hh.farmstead].fields) Fields.book(fd, null, 0); // dt is unused when the books are cleared
 }
 // Village s's meeting: each live household of its farms reckons its year, and the standing of its holders follows (sim/society).
-function meeting(st: State, s) {
+function meeting(st: State, s: Village) {
   const out = [];
   for (const fid of st.villages[s.id].farmsteads) {
     const id = st.farmsteads[fid].household;
@@ -136,7 +142,8 @@ Rules.contribute({
   label: 'Others work its land and pay it',
   tunables: ['CLASS.eliteIn', 'CLASS.prio'],
   range: [0, 1],
-  value: (st: State, c) => {
+  value: (st: State, c: FieldCtx) => {
+    if (!c.hh) throw new Error('fieldPrio read without a household');
     const m = measureOf(c.hh);
     if (!(m > 0) || !(c.pr > CLASS.prio)) return 1;
     return (c.pr + (CLASS.prio - c.pr) * Math.min(1, m / CLASS.eliteIn)) / c.pr;
@@ -149,6 +156,6 @@ Rules.contribute({
   key: 'others',
   label: 'Lives on others',
   tunables: ['CLASS.eliteIn', 'CLASS.standing'],
-  value: (st: State, c) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
+  value: (st: State, c: LivelihoodCtx) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
 });
 export { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, meeting, reckon };

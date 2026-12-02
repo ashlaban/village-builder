@@ -1,5 +1,7 @@
 // @sys sim/targets [material]: the head's target on each stored good a household makes (VB-698): the goods with a maker, declared at load by the
 import type { Household, State, Farmstead } from '../types.ts';
+import type { NeedCtx } from './foodneed.ts';
+import type { WorthCtx } from './goods.ts';
 import { BREW, AGES } from './rules.ts';
 import * as Rules from './registry.ts';
 import { targetOf } from './steps.ts';
@@ -23,8 +25,17 @@ const TARGET = { spareHours: 200 };
 // maker has no cap of its own: butter and salt meat are what the milk and the meat give, peat what the fuel pile's goal asks),
 // most(st, hh, f, spare) (what may be held beyond a finite need, or in all beside an infinite one: what the place allows, and the hands
 // in `spare` hours; 0 where the place has none), held(st, hh) (what the household holds of it now).
+// (Method signatures: the makers declare the farmstead they are given as a Farmstead, while farmOf gives null where a household has none.)
+type MadeSpec = {
+  good: string;
+  unit: string;
+  whole: boolean;
+  need(st: State, hh: Household, f: Farmstead | null): number;
+  most(st: State, hh: Household, f: Farmstead | null, spare: number): number;
+  held(st: State, hh: Household): number;
+};
 const MADE = new Map();
-function made(spec) {
+function made(spec: MadeSpec) {
   Rules.atLoad();
   const ok =
     spec &&
@@ -52,7 +63,11 @@ function hands(st: State, hh: Household) {
   return n;
 }
 // The household's rule's target for a good now: its need (the default target).
-const need = (st: State, hh: Household, good: string) => MADE.get(good).need(st, hh, farmOf(st, hh));
+const need = (st: State, hh: Household, good: string) => {
+  const M = MADE.get(good);
+  if (!M) throw new Error('sim/targets: no made good ' + good);
+  return M.need(st, hh, farmOf(st, hh));
+};
 // The target household hh holds for a good: the one its plan compiled at its head's last review (sim/plans), else, before a first
 // review or with no plan, its need now. One read; allocates nothing.
 function target(st: State, hh: Household, good: string) {
@@ -75,8 +90,22 @@ function bounds(st: State, hh: Household, good: string) {
 // What the page shows of the goods' targets: each made good's held stock, the target now, the household's rule's (its need), the
 // head's choice (null for none), its bounds and what the head reckons it can place of the asks it read beyond its need (VB-699: its
 // estimate, from plan.placed; 0 for none). Plain data.
-function view(st: State, hh: Household, chosen, placed) {
-  const out = {};
+type GoodView = {
+  held: number;
+  now: number;
+  custom: number;
+  chosen: number | null;
+  bounds: number[] | null;
+  unit: string;
+  placed: number;
+};
+function view(
+  st: State,
+  hh: Household,
+  chosen: Record<string, number | null> | null | undefined,
+  placed: Record<string, number> | null | undefined,
+) {
+  const out: Record<string, GoodView> = {};
   for (const [good, M] of MADE)
     out[good] = {
       held: M.held(st, hh),
@@ -104,9 +133,10 @@ made({
 // of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure; beyond
 // the target it is a keeping good only (sim/exchange). The term allocates nothing (one context, reused).
 function lackWorth(good: string, heldOf: (hh: Household) => number) {
-  const ctx = { good: null },
+  const ctx: WorthCtx = { good: null },
     lack = (due: number, n: number) => (due > n ? due - n : 0);
-  return (st: State, c) => {
+  return (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of a target good read without a good');
     if (c.good.id !== good || !c.hh) return 0;
     const due = target(st, c.hh, good),
       n = heldOf(c.hh);

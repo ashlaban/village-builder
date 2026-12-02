@@ -93,7 +93,7 @@ const FRESH = [168, 204, 112],
   BARE = [146, 128, 102],
   STRAW = [184, 170, 124],
   SNOW = [240, 243, 247];
-const MIX = [];
+const MIX: Record<number, Record<number, number[]>> = [];
 MIX[TINT.summer] = {};
 MIX[TINT.spring] = {
   [B.MEADOW]: toward(FRESH, 0.35),
@@ -127,7 +127,7 @@ const TRODDEN = Object.freeze([
   [1.35, [null, 'rgba(110,128,146,0.22)', 'rgba(104,122,142,0.36)', 'rgba(98,116,138,0.46)']],
   [1, [null, 'rgba(198,206,214,0.55)', 'rgba(196,204,214,0.88)', 'rgba(192,202,212,0.95)']],
   [0.42, [null, null, 'rgba(226,230,236,0.45)', 'rgba(230,234,240,0.6)']],
-]);
+] as const);
 export {
   TINT,
   ICE,

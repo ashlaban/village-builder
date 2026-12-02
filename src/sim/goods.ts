@@ -7,8 +7,70 @@ import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
 //   rules
 
+// A good's keeping row (below): its shelf life by date, its shares by tiers (of the state), or why it is not lost in store.
+type Keeping = { keepsDays?: number | null; tiers?: (st: State) => number[]; never?: string };
+// A good's perish as declared: {keepsDays} by date, {tiers} by a share of the stock, or null (it does not perish in store).
+type Perish = { keepsDays?: number; tiers?: boolean };
+// A good as declared to declareGood: its fields, and (for a good of kinds) its material, kinds and the properties its use reads.
+type GoodSpec = {
+  id: string;
+  kind: string;
+  subtype?: string;
+  class: string;
+  unit: string;
+  quantum: number;
+  lump: string;
+  rations: number;
+  keeping: boolean;
+  source?: string;
+  perish: Perish | null;
+  weight?: number;
+  material?: string;
+  kinds?: string[];
+  reads?: readonly string[];
+  graded?: { work?: readonly string[] };
+  rows?: Record<string, Record<string, number>>;
+};
+// A declared good, as the registry keeps it (GOODS): its spec, frozen, with its kinds, cheapest kind first, and its readers' defaults.
+export type Good = {
+  id: string;
+  kind: string;
+  subtype: string | null;
+  source: string | null;
+  material: string | null;
+  class: string;
+  unit: string;
+  quantum: number;
+  lump: string;
+  rations: number;
+  keeping: boolean;
+  weight?: number;
+  kinds: readonly string[];
+  cheapest: readonly string[];
+  reads: readonly string[];
+  graded: { work: readonly string[] } | null;
+  perish: Perish | null | undefined;
+};
+// A row of a good's kind (ROWS): its good, kind and worth, the properties its use reads (numbers) and, for a graded good, its grades; a
+// grade's row is the kind's row with the grade, its worth, life and work.
+export interface KindRow {
+  id: string;
+  good: string;
+  kind: string;
+  worth: number;
+  grades?: readonly GradeRow[];
+  [prop: string]: number | string | readonly GradeRow[] | undefined;
+}
+export interface GradeRow extends KindRow {
+  grade: number;
+  life: number;
+  work: number;
+}
+// A material's table of kinds: each kind's properties, by name (STONE).
+type KindTable = Record<string, Record<string, number>>;
+
 const GRAIN = 'grain',
-  CROP_LIST = Object.freeze(Object.keys(CROPS).filter((c) => CROPS[c].seed > 0)),
+  CROP_LIST = Object.freeze(Object.keys(CROPS).filter((c) => (CROPS[c].seed ?? 0) > 0)),
   CROP_GOOD: Record<string, string> = {},
   GOOD_CROP: Record<string, string> = {};
 for (const c of CROP_LIST) {
@@ -26,7 +88,7 @@ function grainGood(crop: string) {
 // that many game days after it was put in (FOODS.keeps of a food); {tiers(st)}: a share a year of what is held, the first unit held at
 // tiers[0], the second at tiers[1], the rest at tiers[2], the unit given by the store (a household's year of need for grain, its herds'
 // winter for hay), so that a large store levels off (balance review; VB-159); {never}: it is not lost in store, the reason told. ----
-const KEEPING: Record<string, any> = {}; // a row a key, declared at load (its row's type not yet written)
+const KEEPING: Record<string, Keeping> = {}; // a row a key, declared at load
 for (const id of Object.keys(FOODS))
   if (FOODS[id].keeps !== null)
     KEEPING[id] = Object.freeze({
@@ -47,14 +109,18 @@ KEEPING.stake = Object.freeze({
   never:
     "a stake is grain promised a party and kept with its household's until the move (sim/settle), lost there as that is",
 });
-function keepingOf(id: string) {
+function keepingOf(id: string): Keeping {
   const k = KEEPING[id];
   if (!k) throw new Error('goods: no keeping for ' + id);
   return k;
 }
 // The daily shares of a good kept by tiers (its tiers' yearly shares as a day's), reckoned once for a walk over many days (sim/outlook).
 const daily = (share: number) => 1 - Math.pow(1 - share, 1 / YEAR_DAYS);
-const shares = (st: State, id: string) => keepingOf(id).tiers(st).map(daily);
+function shares(st: State, id: string) {
+  const tiers = keepingOf(id).tiers;
+  if (!tiers) throw new Error('goods: no tiers for ' + id);
+  return tiers(st).map(daily);
+}
 // The day's loss of `held` by tiers of `unit`, at the daily shares q (shares).
 const tierLoss = (held: number, unit: number, q: number[]) =>
   Math.min(held, unit) * q[0] + Math.min(Math.max(0, held - unit), unit) * q[1] + Math.max(0, held - 2 * unit) * q[2];
@@ -62,13 +128,21 @@ const tierLoss = (held: number, unit: number, q: number[]) =>
 // the whole store keeps at that tier's rate (the village's store, ECON.villageStoreTier).
 function dayLoss(st: State, id: string, held: number, unit = Infinity, flat = -1) {
   if (!(held > 0)) return 0;
-  if (flat >= 0) return held * daily(keepingOf(id).tiers(st)[flat]);
+  if (flat >= 0) {
+    const tiers = keepingOf(id).tiers;
+    if (!tiers) throw new Error('goods: no tiers for ' + id);
+    return held * daily(tiers(st)[flat]);
+  }
   return tierLoss(held, unit, shares(st, id));
 }
 // The days a good kept by date keeps (FOODS.keeps of a food): a lot put in at hour t spoils at t + keepsDays * DAY.
-const keepsDays = (id: string) => keepingOf(id).keepsDays;
+function keepsDays(id: string): number {
+  const days = keepingOf(id).keepsDays;
+  if (typeof days !== 'number') throw new Error('goods: no shelf life for ' + id);
+  return days;
+}
 // A good's perish, as the registry declares it: its keeping row (a good of no row does not perish in store).
-const perishOf = (id: string) => {
+const perishOf = (id: string): Perish | null => {
   const k = KEEPING[id];
   if (!k || k.never) return null;
   return k.keepsDays ? { keepsDays: k.keepsDays } : { tiers: true };
@@ -101,20 +175,21 @@ const STONE = Object.freeze({
   marble: Object.freeze({ grit: 0 }),
   soapstone: Object.freeze({ grit: 0 }),
 });
-const PROPERTIES = Object.freeze({ stone: STONE }); // a material's table of kinds; metal, clay, ore and amber join with their goods
-const ROWS = {}; // good -> {kind -> its frozen row}; filled at load, never saved
+const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE }); // a material's table of kinds; metal, clay, ore and amber join with their goods
+const ROWS: Record<string, Record<string, KindRow>> = {}; // good -> {kind -> its frozen row}; filled at load, never saved
 const NO_KINDS = Object.freeze([]);
-function compileKinds(spec) {
+function compileKinds(spec: GoodSpec): Record<string, KindRow> | null {
+  if (!spec.kinds || spec.material === undefined) throw new Error('stores: a good of kinds has none ' + spec.id);
   const table = PROPERTIES[spec.material],
     reads = spec.reads || NO_KINDS,
-    rows = {};
+    rows: Record<string, KindRow> = {};
   if (!table || spec.kinds.length > KINDS_MAX || new Set(spec.kinds).size !== spec.kinds.length) return null;
   for (const kind of spec.kinds) {
     const props = table[kind],
       id = spec.id + '/' + kind,
       worth = Norms.norm('worth', id);
     if (!props || !(worth > 0) || reads.some((p: string | number) => typeof props[p] !== 'number')) return null;
-    const row = { id, good: spec.id, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
+    const row: KindRow = { id, good: spec.id, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
     for (const p of reads) row[p] = props[p];
     if (spec.graded) row.grades = gradeRows(spec, row);
     rows[kind] = Object.freeze(row);
@@ -127,27 +202,30 @@ function compileKinds(spec) {
 // {id, good, kind, grade, worth (custom's worth of the kind times custom's multiplier for the grade), life, work, ...the properties read,
 // those named scaled by work}, so a reader allocates nothing. The grade is not part of a good's id. ----
 
-function gradeRows(spec, row) {
-  const W = Workmanship.WORKMANSHIP,
-    scaled = spec.graded.work || NO_KINDS;
-  if (scaled.some((p: string | number) => typeof row[p] !== 'number'))
-    throw new Error('stores: graded good scales a property it does not read ' + spec.id);
+function gradeRows(spec: GoodSpec, row: KindRow): readonly GradeRow[] {
+  const W = Workmanship.WORKMANSHIP;
+  if (!spec.graded) throw new Error('stores: no grades for graded good ' + spec.id);
+  const scaled = spec.graded.work || NO_KINDS;
   return Object.freeze(
     W.grades.map((_, g) => {
-      const r = {
+      const r: GradeRow = {
         ...row,
         grade: g,
         worth: row.worth * Norms.norm('workmanship', g),
         life: W.life[g],
         work: W.work[g],
       };
-      for (const p of scaled) r[p] = row[p] * W.work[g];
+      for (const p of scaled) {
+        const v = row[p];
+        if (typeof v !== 'number') throw new Error('stores: graded good scales a property it does not read ' + spec.id);
+        r[p] = v * W.work[g];
+      }
       return Object.freeze(r);
     }),
   );
 }
-const GOODS = new Map();
-function declareGood(spec) {
+const GOODS = new Map<string, Good>();
+function declareGood(spec: GoodSpec) {
   Rules.atLoad();
   const kinded = !!(spec && spec.kinds),
     ok =
@@ -165,7 +243,7 @@ function declareGood(spec) {
       (spec.material === undefined || MATERIALS.includes(spec.material)) &&
       (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
       (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
-      (spec.perish === null || spec.perish.keepsDays > 0 || spec.perish.tiers === true) &&
+      (spec.perish === null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.tiers === true) &&
       Norms.norm('worth', spec.id) > 0,
     rows = ok && kinded ? compileKinds(spec) : null;
   if (!ok || (kinded && !rows)) throw new Error('stores: invalid or duplicate good ' + (spec && spec.id));
@@ -177,13 +255,13 @@ function declareGood(spec) {
       source: null,
       material: null,
       ...spec,
-      kinds: kinded ? Object.freeze([...spec.kinds]) : NO_KINDS,
+      kinds: kinded ? Object.freeze([...(spec.kinds ?? [])]) : NO_KINDS,
       // the kinds by customary worth, least first, ties in the order declared: what a take of the good, any kind, spends first
-      cheapest: kinded
+      cheapest: rows
         ? Object.freeze(
-            spec.kinds
-              .map((k, i: number) => [rows[k].worth, i, k])
-              .sort((a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1])
+            (spec.kinds ?? [])
+              .map((k, i: number): [number, number, string] => [rows[k].worth, i, k])
+              .sort((a, b) => a[0] - b[0] || a[1] - b[1])
               .map((e) => e[2]),
           )
         : NO_KINDS,
@@ -194,22 +272,22 @@ function declareGood(spec) {
   );
 }
 // The row of a good's kind ('quern', 'granite'), or undefined for a kind the good has not. Allocates nothing.
-const kindRow = (good: string, kind: string) => {
+const kindRow = (good: string, kind: string): KindRow | undefined => {
   const rows = ROWS[good];
   return rows ? rows[kind] : undefined;
 };
 // A good's kinds, in the order declared (an empty list for a good of no kinds).
 const kindsOf = (good: string) => goodOf(good).kinds;
 // A good's id split at its kind: 'stone/granite' -> 'stone' and 'granite'; a good of no kinds, or the good itself, has kind null.
-const baseOf = (id) => {
+const baseOf = (id: string) => {
   const i = id.indexOf('/');
   return i > 0 && ROWS[id.slice(0, i)] ? id.slice(0, i) : id;
 };
-const kindIn = (id) => {
+const kindIn = (id: string) => {
   const i = id.indexOf('/');
   return i > 0 && ROWS[id.slice(0, i)] ? id.slice(i + 1) : null;
 };
-function goodOf(id: string) {
+function goodOf(id: string): Good {
   const g = GOODS.get(id);
   if (!g) throw new Error('stores: unknown good ' + id);
   return g;
@@ -217,7 +295,7 @@ function goodOf(id: string) {
 const goods = () => [...GOODS.values()];
 // The goods the fair trades (design.md, Quanta and worth). Wool and cheese are not goods yet (slice 6; yarn and cloth are, VB-362);
 // labour days are promises (slice 5).
-const food = (id: string, lump: string, source: string, keeping: boolean) => ({
+const food = (id: string, lump: string, source: string, keeping: boolean): GoodSpec => ({
   id,
   kind: id,
   class: 'food',
@@ -324,18 +402,23 @@ declareGood({
 // worth, rations a quantum, with the context {good, grade?} (VB-761: a made piece's grade of workmanship multiplies by custom's multiplier
 // for it, sim/norms; none given is sound); proper, the index in Norms.PROPER of what custom calls giving a good of class `from`
 // for one of class `to`, with the context {from, to, days} (days: the giving side's food, in days of its need).
+export type WorthCtx = { good: Good | null; grade?: number | null };
+type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({
   id: 'worth',
   owner: 'culture',
   combine: 'sum',
-  base: (st: State, c) => Norms.norm('worth', c.good.id) * (c.grade == null ? 1 : Norms.norm('workmanship', c.grade)),
+  base: (st: State, c: WorthCtx) => {
+    if (!c.good) throw new Error('goods: worth read with no good');
+    return Norms.norm('worth', c.good.id) * (c.grade == null ? 1 : Norms.norm('workmanship', c.grade));
+  },
   clamp: [0, 1e9],
 });
 Rules.declare({
   id: 'proper',
   owner: 'culture',
   combine: 'sum',
-  base: (st: State, c) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
+  base: (st: State, c: ProperCtx) => Norms.PROPER.indexOf(Norms.norm('proper', c.from, c.to, c.days)),
   clamp: [0, Norms.PROPER.length - 1],
 });
 export {

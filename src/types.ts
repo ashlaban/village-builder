@@ -5,6 +5,62 @@
 // The exported functions take them at their signatures (VB-382 part 3: `st: State`, `hh: Household`, `w: World`). The state's caches,
 // built after sim/scenarios' makeState (st.living, st.graph and the like), are optional: makeState's fresh state has none.
 
+import type { SKILLS } from './sim/skills.ts';
+
+/** A membership edge (sim/graph, @state st.edges): a role from one id to another (to: null when the role has none); until: null while live. */
+export interface MemberEdge {
+  id: number;
+  from: number;
+  to: number | null;
+  role: string;
+  since: number;
+  until: number | null;
+  left?: boolean;
+}
+/** The live index of the membership graph (sim/graph, @state st.graph): key (role, id) to the ids of the live edges, from and to. */
+export interface MemberGraph {
+  from: Map<number, number[]>;
+  to: Map<number, number[]>;
+}
+
+/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), and by 'pawn' when its controller authored it. */
+export interface Wish {
+  rank: readonly string[];
+  farm: number | null;
+  partner: number | null;
+  by?: string;
+}
+/** An entry of the asking queue (sim/wishes, @state st.asking): its due time in game hours, the pawn, and the village it is filed under (null: none). */
+export interface AskEntry {
+  t: number;
+  pawn: number;
+  v: number | null;
+}
+/** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last time hunger may put it off. */
+export interface CourtDue {
+  woman: number;
+  man: number;
+  t: number;
+  until: number;
+}
+/** A winter's date (sim/climate DATES): the first day of its kind; 'open' is the state before the first of them falls. */
+export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | 'thaw' | 'open';
+/** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, each band's latitude, state and
+ *  dates (each a game hour, or null), and the dates still due by hour then band. */
+export interface ClimateState {
+  year: number;
+  bands: { lat: number; state: ClimateDate; dates: Record<ClimateDate, number | null> }[];
+  due: { at: number; band: number; date: ClimateDate }[];
+}
+
+/** A visit planned and not yet set out (sim/visits): who goes, where, the game time he sets out, and the household he planned it from. */
+export interface VisitPlan {
+  pawn: number;
+  village: number;
+  due: number;
+  household: number;
+}
+
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
@@ -115,7 +171,7 @@ export interface State {
   /** @state src/sim/away.ts:47 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
-  visits: any[];
+  visits: VisitPlan[];
   /** @state src/sim/building.ts:117 */
   booths: Booth[];
   /** @state src/sim/building.ts:117 */
@@ -141,9 +197,9 @@ export interface State {
   /** @state src/sim/crowding.ts:13 */
   crowd?: number[];
   /** @state src/sim/graph.ts:29 */
-  edges?: any[];
+  edges?: MemberEdge[];
   /** @state src/sim/graph.ts:33 */
-  graph?: any;
+  graph?: MemberGraph | null;
   /** @state src/sim/records.ts:150 */
   peopleCheck?: number[];
   /** @state src/sim/spread.ts:51 */
@@ -155,7 +211,7 @@ export interface State {
   /** @state src/sim/ownership.ts:4 */
   owner?: Int32Array;
   /** @state src/sim/villagehours.ts:9 */
-  villageHours?: any[];
+  villageHours?: (number | null)[][];
   /** @state src/sim/facilityrecords.ts:45 */
   facilityIdx?: any;
   /** @state src/sim/scenarios.ts:683 */
@@ -163,13 +219,13 @@ export interface State {
   /** @state src/sim/followers.ts:62 */
   followers?: Map<number, Set<number>>;
   /** @state src/sim/climate.ts:129 */
-  climate?: any;
+  climate?: ClimateState | null;
   /** @state src/sim/wishes.ts:207 */
-  asking?: any[];
+  asking?: AskEntry[];
   /** @state src/sim/wishes.ts:226 */
-  askingBy?: any;
+  askingBy?: Record<number, { t: number; pawn: number }[]>;
   /** @state src/sim/courting.ts:46 */
-  courtships?: any[];
+  courtships?: number[];
   /** @state src/sim/legs.ts:29 */
   legDue?: number[];
   /** @state src/sim/work.ts:62 */
@@ -177,7 +233,7 @@ export interface State {
   /** @state src/sim/work.ts:149 */
   workToday?: any;
   /** @state src/sim/asks.ts:18 */
-  asks?: any;
+  asks?: AsksState;
   /** @state src/sim/lying.ts:24 */
   lyingSeq?: number;
   /** @state src/sim/lying.ts:25 */
@@ -202,15 +258,15 @@ export interface State {
   decisionLog?: any[];
   lastMeeting?: number;
   /** @state src/sim/drinking.ts:99 */
-  thirstDue?: any[];
+  thirstDue?: ThirstDue[];
   /** @state src/sim/hands.ts:23 */
-  handsToday?: any;
+  handsToday?: HandsToday;
   /** @state src/sim/villagehours.ts:48 */
-  winterHours?: any[];
+  winterHours?: (number | null)[][] | null;
   /** @state src/sim/enforcement.ts:61 */
   cases?: any[];
   /** @state src/sim/trust.ts:34 */
-  trusts?: any[];
+  trusts?: Trust[];
   /** @state src/sim/trust.ts:38 */
   liveTrusts?: number[];
   /** @state src/sim/droving.ts:19 */
@@ -219,11 +275,11 @@ export interface State {
   /** @state src/sim/decisions.ts:91 */
   answers?: any;
   /** @state src/sim/asking.ts:211 */
-  courtDue?: any;
+  courtDue?: CourtDue[];
   /** @state src/sim/fair.ts:30 */
   fair?: FairRecord;
   /** @state src/sim/ownership.ts:74 */
-  titles?: any;
+  titles?: Map<number, Title>;
   /** @state src/sim/tenancy.ts:25 */
   tenancyEnds?: any;
   /** @state src/sim/territory.ts:216 */
@@ -364,10 +420,25 @@ export interface World {
   lakeSize?: Int32Array;
 }
 
+/** A craft a pawn can practise and be called by (SKILLS.crafts, sim/skills). */
+export type Craft = (typeof SKILLS.crafts)[number];
+/** A pawn's work hours of the last 3 years (sim/occupations, @state pawn.hours): the years y, the work hours w of each slot, the hours at each craft c, and the craft it is called by (occ). */
+export interface PawnHours {
+  y: number[];
+  w: number[];
+  c: Record<string, number[]>;
+  occ?: Craft;
+}
+/** An event modifier of a pawn's mood (pawn.mods, sim/mood): the event's key in MOOD, kept until the game hour `until`. */
+export interface PawnMod {
+  key: 'married' | 'child' | 'grieving';
+  until: number;
+}
+
 export interface Pawn {
   id: number;
   given: string;
-  sex: string;
+  sex: 'f' | 'm';
   born: number;
   died: number | null;
   father: number | null;
@@ -439,7 +510,7 @@ export interface Pawn {
   /** @state src/sim/sleepers.ts:13 */
   sleep?: any;
   /** @state src/sim/occupations.ts:27 */
-  hours?: any;
+  hours?: PawnHours;
   /** @state src/sim/skills.ts:106 */
   skills?: any;
   /** @state src/sim/stories.ts:102 */
@@ -450,11 +521,11 @@ export interface Pawn {
   looksTo?: number | null;
   landWait?: number;
   /** @state src/sim/mood.ts:51 */
-  mods?: any[];
+  mods?: PawnMod[];
   /** @state src/sim/wishes.ts:26 */
-  wish?: any;
+  wish?: Wish | null;
   /** @state src/sim/records.ts:613 */
-  minder?: number;
+  minder?: number | null;
   /** @state src/sim/deaths.ts:66 */
   ill?: any;
   /** @state src/sim/workdays.ts:50 */
@@ -511,6 +582,56 @@ export interface Pawn {
   buffer?: any;
 }
 
+/** A household's digging ground (sim/dig search): the house and game year it was searched from, the nearest tile it may dig for each good (-1 with none), and whether its village's wood lies far (VB-367). */
+export interface DigAt {
+  house: number;
+  year: number;
+  clay: number;
+  bogOre: number;
+  peat: number;
+  far: boolean;
+}
+
+/** A household's cart (sim/carts, VB-327): a hand cart or an ox cart. */
+export type CartKind = 'hand' | 'ox';
+export interface Cart {
+  kind: CartKind;
+  cond: number;
+  /** its structure at game hour keptAt (sim/carts cartStructure, VB-2137) */
+  structure?: number;
+  keptAt?: number;
+  built: number;
+  /** the pawn that has it out with a load, or null */
+  by: number | null;
+  /** a cart left standing on the road where its carrier was released (VB-649) */
+  at?: { tile: number; x: number; y: number; t: number; kept?: boolean };
+  /** out at the fair with its dealer (VB-1478) */
+  fair?: boolean;
+}
+
+/** A household's pasture (@state household.pasture, sim/grazing todaysPasture): the tile its herds graze, the game day it was chosen, and
+ * the village way's end it was chosen by (absent when it was not chosen at the end of a way). */
+export interface Pasture {
+  tile: number;
+  since: number;
+  to?: number;
+}
+/** A household's hand quern (@state household.quern, sim/quern): the kind of its stone (a kind of the good 'quern'), its grade (0 to 4,
+ * sim/workmanship) and the game hour it was made. A save from before VB-733 names the stone `rock` instead of `kind`; sim/quern's
+ * quernsLoaded moves it over at load. */
+export interface Quern {
+  kind: string;
+  grade: number;
+  made: number;
+  rock?: string;
+}
+/** A household's yield memory (@state household.yields, sim/yields): rations booked by source since the last close (tally), the years kept
+ * of each (ring, the latest last) and the game year of the last close (closed). */
+export interface HouseholdYields {
+  tally: Record<string, number>;
+  ring: Record<string, number[]>;
+  closed: number;
+}
 export interface Household {
   id: number;
   farmstead: number;
@@ -530,7 +651,7 @@ export interface Household {
   /** @state src/sim/whetstone.ts:75 */
   grindstone: any;
   /** @state src/sim/quern.ts:44 */
-  quern: any;
+  quern: Quern | null;
   wood: number;
   /** @state src/sim/stores.ts:243 */
   stone: any;
@@ -569,7 +690,7 @@ export interface Household {
   /** @state src/sim/tar.ts:66 */
   tarPit: any;
   /** @state src/sim/carts.ts:42 */
-  carts: any[];
+  carts: Cart[];
   /** @state src/sim/carts.ts:44 */
   cartMiss: number;
   /** @state src/sim/larder.ts:5 */
@@ -587,7 +708,7 @@ export interface Household {
   wool: number;
   spoilt: number;
   /** @state src/sim/dig.ts:103 */
-  digAt?: any;
+  digAt?: DigAt;
   /** @state src/sim/saltpan.ts:37 */
   saltAt?: any;
   /** @state src/sim/work.ts:164 */
@@ -603,9 +724,9 @@ export interface Household {
   /** @state src/sim/stores.ts:232 */
   timber?: number;
   /** @state src/sim/yields.ts:27 */
-  yields?: any;
+  yields?: HouseholdYields;
   /** @state src/sim/grazing.ts:216 */
-  pasture?: any;
+  pasture?: Pasture;
   /** @state src/sim/loans.ts:357 */
   seedAskedIn?: number;
   /** @state src/sim/loans.ts:144 */
@@ -613,11 +734,11 @@ export interface Household {
   /** @state src/sim/stores.ts:318 */
   salt?: number;
   /** @state src/sim/agents.ts:425 */
-  blocked?: any;
+  blocked?: Record<string, { kind: string; site: number; why: string; t: number }>;
   /** @state src/sim/stores.ts:341 */
   yarn?: number;
   /** @state src/sim/class.ts:18 */
-  livelihood?: any;
+  livelihood?: Livelihood;
   /** @state src/sim/stores.ts:606 */
   threshed?: number;
   /** @state src/sim/loans.ts:283 */
@@ -657,6 +778,50 @@ export interface Household {
   /** @state src/sim/gathering.ts:36 */
   gathering?: HouseholdGathering;
 }
+
+/** A household's livelihood (sim/class, @state household.livelihood): the hysteresis counts of elite and landed, the year's parts so far, and the last year's reckoning (null before the first). */
+export interface Livelihood {
+  elite: number;
+  landed: number;
+  rent: number;
+  keep: number;
+  interest: number;
+  hours: number;
+  wages: number;
+  last: {
+    rent: number;
+    keep: number;
+    interest: number;
+    hours: number;
+    wages: number;
+    need: number;
+    m: number;
+    ml: number;
+  } | null;
+}
+
+/** A person as sim/records person makes one: the pawn without what the systems fill in once the state is built (sim/society, attitudes, traits, skills, ties, relations). */
+export type PawnRecord = Omit<
+  Pawn,
+  | 'alive'
+  | 'age'
+  | 'att'
+  | 'leans'
+  | 'anc'
+  | 'standing'
+  | 'interest'
+  | 'advocate'
+  | 'causeSince'
+  | 'lastCause'
+  | 'ties'
+  | 'tieT'
+  | 'homeHours'
+  | 'rel'
+  | 'bands'
+  | 'traits'
+  | 'leanDays'
+  | 'skill'
+>;
 
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
 export type FieldStage = 'stubble' | 'plowed' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
@@ -714,6 +879,44 @@ export interface Meadow {
   fert: number;
 }
 
+/** A farm held in trust by kin (sim/trust, @state st.trusts): the record of each one, written only there; see its @state line for each field. */
+export interface Trust {
+  id: number;
+  household: number;
+  trustee: number;
+  ward: number | null;
+  people: number[];
+  told: string[];
+  start: number;
+  end: number | null;
+  why: string | null;
+}
+/** A party that owns or works land (sim/ownership): a household, a village, or a pawn that holds land only under a title (VB-034). */
+export interface Party {
+  type: 'household' | 'village' | 'pawn';
+  id: number;
+}
+/** A title over a holding (sim/ownership, @state st.titles): its kind and farm, who owns and who uses it, since which hour, its basis (null for a farm's own), its rent and why. */
+export interface Title {
+  kind: 'farm' | 'field' | 'meadow';
+  farm: number;
+  owner: Party;
+  user: Party;
+  since: number;
+  basis: string | null;
+  rent: number;
+  why: string;
+}
+/** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
+export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';
+/** A memorial stone raised on a farm (sim/memorial): its kind, its grade (VB-761), the game hour it was made, the pawn who raised it and the dead pawn it remembers. */
+export interface Memorial {
+  kind: StoneKind;
+  grade: number;
+  made: number;
+  heir: number;
+  dead: number;
+}
 export interface Farmstead {
   id: number;
   house: number;
@@ -751,7 +954,7 @@ export interface Farmstead {
   /** @state src/sim/wells.ts:85 */
   wellMeant?: any;
   /** @state src/sim/memorial.ts:33 */
-  memorials?: any;
+  memorials?: Memorial[];
   /** @state src/sim/rotations.ts:19 */
   rotationBy?: any;
   /** @state src/sim/building.ts:118 */
@@ -782,6 +985,24 @@ export type LaidVillage = Pick<
   | 'green'
   | 'well'
 >;
+/** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile
+ * (-1 for none) and the route from the green to it. */
+export interface Droveway {
+  season: number;
+  to: number;
+  tiles: number[];
+}
+/** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
+export interface FenceStretch {
+  id: number;
+  edges: { x1: number; y1: number; x2: number; y2: number; tile: number; ang: number }[];
+  cond: number;
+  condAt: number;
+  owner: { type: string; id: number } | null;
+  tile: number;
+  mx: number;
+  my: number;
+}
 export interface Village {
   id: number;
   name: string;
@@ -790,7 +1011,7 @@ export interface Village {
   farmsteads: number[];
   /** @state src/sim/rotations.ts:14 */
   rotation: string;
-  fence: any[];
+  fence: FenceStretch[];
   /** @state src/sim/territory.ts:13 */
   wood: number[];
   /** @state src/sim/stores.ts:191 */
@@ -809,27 +1030,27 @@ export interface Village {
   /** @state src/sim/drying.ts:52 */
   fishing?: any;
   /** @state src/sim/grazing.ts:94 */
-  droveway?: any;
+  droveway?: Droveway;
   /** @state src/sim/gathering.ts:27 */
   gathering?: VillageGathering | null;
   /** @state src/sim/membership.ts:16 */
-  alderman?: number;
+  alderman?: number | null;
   /** @state src/sim/membership.ts:16 */
-  aldermanSince?: number;
-  aldermanYear?: number;
+  aldermanSince?: number | null;
+  aldermanYear?: number | null;
   aldermanFarm?: number;
   /** @state src/sim/keep.ts:17 */
-  keepBy?: number;
+  keepBy?: number | null;
   /** @state src/sim/keep.ts:14 */
   keep?: any;
   /** @state src/sim/tar.ts:100 */
   tarBy?: number;
   /** @state src/sim/mill.ts:96 */
-  mill?: any;
+  mill?: VillageMill;
   /** @state src/sim/commons.ts:40 */
   commonFields?: Field[];
   /** @state src/sim/mill.ts:93 */
-  millstones?: any;
+  millstones?: VillageMillstones;
   /** @state src/sim/workdays.ts:45 */
   workday?: any;
   /** @state src/sim/commons.ts:40 */
@@ -840,6 +1061,24 @@ export interface Village {
   huntNoLeave?: boolean;
   // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
   dissolved?: boolean;
+}
+
+/** A village's want of a mill (sim/mill, VB-093): what its last round found wanting, the site and kind, the loads held at the site, the rock
+ *  laid at the green, the grist ground at the mill and the toll lying there. */
+export interface VillageMill {
+  wanted: number;
+  lacks: string | null;
+  site: number | null;
+  kind: string | null;
+  held: Record<string, number>;
+  rock: Record<string, number>;
+  grist?: Record<number, number>;
+  toll?: number;
+}
+/** The pair of millstones hewn for a village's mill (sim/mill): the rock's kind and the grade it was hewn at (VB-761). */
+export interface VillageMillstones {
+  kind: string;
+  grade: number;
 }
 
 export interface Agent {
@@ -1042,6 +1281,10 @@ export interface Job {
   field?: any;
   cover?: number;
   plot?: any;
+  /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
+  party?: number[];
+  /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
+  claim?: { by: number; since: number };
   cottage?: boolean;
   poor?: boolean;
   /** a booth's job: the pawn whose staked booth it raises, and the booth's id (sim/building) */
@@ -1072,7 +1315,9 @@ export interface Job {
   herd?: any;
   entry?: any;
   common?: boolean;
-  cart?: string;
+  cart?: CartKind;
+  /** the day a cook's meal is for (sim/chores, the cook job's own `day`) */
+  day?: number;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/lying.ts:13 */
   left?: any;
@@ -1084,8 +1329,13 @@ export interface Job {
   mill?: number;
   /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
   chosen?: boolean;
+  /** a blaze job's trail: the pawn whose trail it cuts (sim/trails) */
+  trailOf?: number;
 }
 
+// A task as the estimate and the work's reckoning read it: a job, or a virtual one a step makes for itself (sim/estimate), which has no
+// id, key, site, posted or step.
+export type Task = Partial<Job> & Pick<Job, 'kind' | 'done' | 'claims' | 'owner'>;
 /** The holder of a plan: a household, a village or a pawn (sim/plans). */
 // A claim on a tile (sim/claims): who holds it, realised or not, why, when made and last renewed (game hours), its order made, and a
 // realised claim's end (game hours) or null.
@@ -1117,12 +1367,31 @@ export interface PlanStep {
   wood?: number;
   timber?: number;
   spends?: Record<string, number>;
-  places?: number[];
+  places?: SitePlace[];
   done?: number;
+  /** a green's well step: the loads its lining takes, and those carried to the green (sim/green, VB-1584) */
+  stone?: number;
+  brought?: number;
 }
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
 // A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
 // timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
+/** An event of the record as the views read it (sim/eventline, sim/skip, sim/notable): a folded slot of the record is a number, not one. */
+export interface RecordEvent {
+  t: number;
+  kind: string;
+  text?: string;
+  reason?: string;
+  pawn?: number;
+  other?: number;
+  household?: number | null;
+  village?: number;
+  farm?: number;
+  fromFarm?: number;
+  n?: number;
+  cold?: boolean;
+  self?: boolean;
+}
 // The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
 // t, which}.
 export type LastTask = { kind: string; t: number; key?: string; site?: number; which?: any };
@@ -1308,6 +1577,13 @@ export interface HouseholdDay {
 }
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
+/** A dated grant of a household's plan (sim/voice, sim/grants): [pawn id, first game day, days, from (the game hour), with (the pawn visited, or null), begun (the last game day begun, or -1)]. */
+export type DatedGrant = [number, number, number, number, number | null, number];
+/** The head's grants on a household's plan (sim/grants): standing ones by pawn id, [season key, hours a day], and dated ones. */
+export interface HouseholdGrants {
+  season: Record<string, [number, number]>;
+  dated: DatedGrant[];
+}
 export interface HouseholdPlan extends PlanBase {
   season: RecordStep[] | null;
   tiles: Record<string, number>;
@@ -1321,7 +1597,7 @@ export interface HouseholdPlan extends PlanBase {
   fit: Fit | null;
   outlook: Outlook | null;
   weighed: Record<string, number> | null;
-  grants: any;
+  grants: HouseholdGrants | null;
   placed: any;
   want: CowWant | null;
   aim: any;
@@ -1332,6 +1608,13 @@ export interface HouseholdPlan extends PlanBase {
 export interface DaysToday {
   day: number;
   by: Record<number, [number, number, number]>;
+}
+// The hands lent today (sim/hands, @state st.handsToday): {day (game day), asked: household ids whose head asked today, by: {pawn id:
+// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}.
+export interface HandsToday {
+  day: number;
+  asked: number[];
+  by: Record<number, [number, number, number, number, number?]>;
 }
 // A pawn's book of its working hours (sim/levies, @state agent.book; VB-1761): the day open (null before the first), the tick booked
 // to, its hands and levy that day, its six parts (PARTS) and the days behind ([day, hands, levy, ...six parts], newest first); the
@@ -1375,13 +1658,20 @@ export interface Fit {
   demand?: number;
 }
 // A village's standing plan: its routines this year (sim/routines) and their lots (sim/levies), the proposals before its meeting.
+/** A holder's proposal on a village's agenda (sim/meetings, @state plan.proposed): by the holder's pawn, in the year, a routine or the custom of lots, and its value (the routine's key, or the lots' rule). */
+export interface Proposal {
+  by: number;
+  year: number;
+  what: 'routine' | 'lots';
+  value: string;
+}
 export interface VillagePlan extends PlanBase {
   /** none until one is planned (sim/steps record) */
   season?: RecordStep[] | null;
   routines: string[];
   routinesBy: string;
   routinesYear: number;
-  proposed: any[] | null;
+  proposed: Proposal[] | null;
   lotsAt: number | null;
   lotsOf: string[] | null;
   lotsHad: Record<number, Record<string, number>> | null;
@@ -1433,6 +1723,8 @@ export interface ProjectPlan {
   started?: number;
   steps: PlanStep[];
   open: number;
+  /** the facility a facility plan builds or mends (sim/facilities, sim/facilityrecords) */
+  facility?: number;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;
@@ -1441,12 +1733,20 @@ export interface ProjectPlan {
   field?: number;
   village?: number;
   plot?: number;
+  /** a plot's fields split off to its holder at a handover, its house built by them (sim/expansion, VB-034) */
+  split?: number[];
+  /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
+  by?: number;
   intended?: number;
   to?: number | null;
   hours?: any;
   booth?: number; // a staked booth's (sim/building): the id it will stand under, its tile, whom its maker lets in
   tile?: number;
+  /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
+  farm?: number | null;
   guests?: number[];
+  /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
+  side?: boolean | number;
 }
 /** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
  * option became the practice. */
@@ -1703,11 +2003,31 @@ export interface Answer {
   by: number;
   yes: boolean | null;
 }
+/** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, and the basis it is met on. */
+export interface AskOpen {
+  household: number;
+  n: number;
+  made: number;
+  basis: string;
+}
+/** A good's tally of asks (sim/asks, @state st.asks.tally): asked, met and lapsed. */
+export interface AskTally {
+  asked: number;
+  met: number;
+  lapsed: number;
+}
+/** The asks of the goods (sim/asks, @state st.asks): the open ones and the tally, each by good. */
+export interface AsksState {
+  open: Record<string, AskOpen[]>;
+  tally: Record<string, AskTally>;
+}
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };
 export interface Offer {
-  from: number;
-  to: number;
+  /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
+  from: number | { household: number };
+  /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
+  to: number | OfferSide;
   basis: string;
   gives: any;
   wants: any;
@@ -1717,6 +2037,8 @@ export interface Offer {
   village?: number;
   fancy?: number;
   terms?: any;
+  /** a match's defaults where the asking side set its own terms (sim/terms termsFor) */
+  norms?: { dowry: number; gift: number };
   answers: Answer[];
   /** set when the offer is kept (st.offers); one answered at once never takes one */
   id?: number;
@@ -1805,14 +2127,14 @@ export interface VerbArgs {
     why?: any;
     window?: any;
   };
-  lodge: { barn?: any; days?: any; host?: any; until?: any; walk?: any; why?: any };
+  lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
   marry: { home?: any };
   match: { partner?: any; terms?: any };
-  move: { reason?: any; text?: any; with?: any };
+  move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
-  pastime: { until?: any; with?: any };
+  pastime: { until?: number; with?: number };
   placeFarmstead: Record<string, any>;
   plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
   plotToVillage: { plan?: any; why?: any };
@@ -1876,22 +2198,36 @@ export type Source =
 // head, so the two non-pawn forms are flagged for investigation (VB-2130), and kept here as they are until Kim decides.
 export type Actor = number | { household: number } | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
-/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation and project, sim/byre cull, sim/aims
+/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation, project, courses and sowOutOfTurn, sim/byre cull, sim/aims
  * letField, sim/exchange and sim/loans deliver, sim/keep give, sim/loans repay). Kim (30 Nov 2026): a household acts through its
  * head; these are listed for VB-2130 and kept as they are until Kim decides. Every other verb's actor is a pawn id. */
 export type HouseholdVerb =
-  'rotation' | 'project' | 'cull' | 'letField' | 'plotToVillage' | 'deliver' | 'give' | 'repay';
+  | 'rotation'
+  | 'project'
+  | 'cull'
+  | 'letField'
+  | 'plotToVillage'
+  | 'deliver'
+  | 'give'
+  | 'repay'
+  | 'courses'
+  | 'sowOutOfTurn'
+  | 'upkeep';
 /** The verbs a settlement's meeting issues as the settlement, `{settlement}` (sim/gathering, sim/meetings, sim/society; rally from
  * the page's debug drawer). Kim (30 Nov 2026): a village acts through its head; listed for VB-2130, kept as they are until then. */
 export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';
 /** Who issues a verb: a settlement for a meeting's verb, a pawn or a headless household for a household's, else a pawn id. */
 export type ActorOf<V extends Verb> = V extends SettlementVerb
   ? { settlement: number }
-  : V extends HouseholdVerb
-    ? number | { household: number }
-    : number;
-/** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, ...): their handlers must not assume args. */
-export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull';
+  : V extends 'plotToVillage'
+    ? number | { household: number } | null // the village's own rule passes a plot on with no actor (sim/projectplans dropAll, VB-255)
+    : V extends 'finishCottage'
+      ? number | null // construction finishes a cottage with no actor (sim/cottageplan, sim/allotment)
+      : V extends HouseholdVerb
+        ? number | { household: number }
+        : number;
+/** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
+export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
 // may come without.
 export type Command = {
@@ -1923,7 +2259,7 @@ export interface Control {
 export type CommandOf<V extends Verb> = Extract<Command, { verb: V }>;
 
 // Who owns a job, a claim or a built thing: a reference by kind and id (sim/jobs post, sim/claims, sim/facilities).
-export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth'; id: number };
+export type OwnerRef = { type: 'pawn' | 'household' | 'village' | 'booth' | 'farm'; id: number };
 // A load lying where it was put down (sim/lying, @state st.lying): its kind, amount, place and what its delivery reads of its task.
 export interface LyingLoad {
   id: number;
@@ -1957,13 +2293,19 @@ export interface LyingOf {
   moving?: boolean;
   good?: string;
   kept?: boolean;
-  walk?: unknown;
+  walk?: number;
   crop?: string;
   bin?: number;
   goods?: EstateGoods;
 }
 // An estate's goods (sim/lying, sim/heirs): a good's amount, the cloth's grades by grade, or a good's lots.
 export type EstateGoods = Record<string, number | number[] | EstateLot[] | undefined>;
+// A thirsty pawn held due (sim/drinking, @state st.thirstDue): due at `at`; `home` one that drank outside the working day and goes in.
+export interface ThirstDue {
+  pawn: number;
+  at: number;
+  home?: boolean;
+}
 export interface EstateLot {
   n: number;
   kind?: string;

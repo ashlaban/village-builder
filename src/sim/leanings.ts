@@ -10,7 +10,10 @@ import { P, WEIGH } from './attitudes.ts';
 // it with most weight), interest (their own) and own (they argue it themselves). A view for the page (page/customs, VB-398): it writes
 // nothing and draws no randomness. open and pious: what the person's openness and piety do to its malleability and to the pull of what
 // it learned young (Traits.act; VB-520), as the drift reads them through its hooks.
-function pulls(p: Pawn, d: number, j: number, byId, mean = null, kind = 'village', open = 1, pious = 1) {
+// Looks a pawn up by its id (undefined when there is none), and the settlement's mean share of a custom's way, or none.
+type ById = (id: number) => Pawn | undefined;
+type Mean = number | null;
+function pulls(p: Pawn, d: number, j: number, byId: ById, mean: Mean = null, kind = 'village', open = 1, pious = 1) {
   const o = OFF[d],
     n = NOPT[d],
     k = o + j,
@@ -68,7 +71,7 @@ function pulls(p: Pawn, d: number, j: number, byId, mean = null, kind = 'village
 // whose way the person favours most is not practice[d], as {dim, opt (the way it favours), practice, by (by how much of its share it
 // favours opt over the practice)}, the widest first, at most n. A lead under LEAN_MIN is no leaning.
 const LEAN_MIN = 0.05;
-function leansOf(p: Pawn, practice, n = 2) {
+function leansOf(p: Pawn, practice: Int8Array, n = 2) {
   const out = [];
   for (let d = 0; d < DIMS.length; d++) {
     const o = OFF[d],
