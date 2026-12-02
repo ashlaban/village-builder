@@ -50,7 +50,6 @@
   "src/sim/heirland.ts": 9,
   "src/sim/heirranking.ts": 10,
   "src/sim/heirs.ts": 2,
-  "src/sim/hex.ts": 11,
   "src/sim/holding.ts": 6,
   "src/sim/hosting.ts": 1,
   "src/sim/house.ts": 2,
