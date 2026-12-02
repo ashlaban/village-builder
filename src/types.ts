@@ -249,7 +249,7 @@ export interface State {
   /** @state src/sim/enforcement.ts:61 */
   cases?: any[];
   /** @state src/sim/trust.ts:34 */
-  trusts?: any[];
+  trusts?: Trust[];
   /** @state src/sim/trust.ts:38 */
   liveTrusts?: number[];
   /** @state src/sim/droving.ts:19 */
@@ -777,6 +777,18 @@ export interface Meadow {
   fert: number;
 }
 
+/** A farm held in trust by kin (sim/trust, @state st.trusts): the record of each one, written only there; see its @state line for each field. */
+export interface Trust {
+  id: number;
+  household: number;
+  trustee: number;
+  ward: number | null;
+  people: number[];
+  told: string[];
+  start: number;
+  end: number | null;
+  why: string | null;
+}
 export interface Farmstead {
   id: number;
   house: number;
