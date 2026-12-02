@@ -98,7 +98,7 @@ function rankRoutines(cands) {
 // in days, VB-1768).
 // `proposed` ({routine: holders who proposed it}, VB-1770): what the meeting took up of the holders' proposals weighs that much more, each
 // holder's word being one.
-function chooseRoutines(st: State, v: Village, founders = false, proposed = null) {
+function chooseRoutines(st: State, v: Village, founders = false, proposed: Record<string, number> | null = null) {
   const cands = [],
     plan = st.plans.villages.get(v.id),
     R = plan && plan.routineLeft,

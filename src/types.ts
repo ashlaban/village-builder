@@ -1391,13 +1391,20 @@ export interface Fit {
   demand?: number;
 }
 // A village's standing plan: its routines this year (sim/routines) and their lots (sim/levies), the proposals before its meeting.
+/** A holder's proposal on a village's agenda (sim/meetings, @state plan.proposed): by the holder's pawn, in the year, a routine or the custom of lots, and its value (the routine's key, or the lots' rule). */
+export interface Proposal {
+  by: number;
+  year: number;
+  what: 'routine' | 'lots';
+  value: string;
+}
 export interface VillagePlan extends PlanBase {
   /** none until one is planned (sim/steps record) */
   season?: RecordStep[] | null;
   routines: string[];
   routinesBy: string;
   routinesYear: number;
-  proposed: any[] | null;
+  proposed: Proposal[] | null;
   lotsAt: number | null;
   lotsOf: string[] | null;
   lotsHad: Record<number, Record<string, number>> | null;

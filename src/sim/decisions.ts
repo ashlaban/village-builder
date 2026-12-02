@@ -13,7 +13,7 @@ export type Question = {
   body: number;
   current: number | null;
   options: number;
-  dim?: string;
+  dim?: number;
   [k: string]: any;
 };
 export type QuestionKind = {
