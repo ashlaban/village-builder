@@ -266,5 +266,7 @@
   "previewWalk": 0,
   "pointLevy": 0,
   "pointOffer": 0,
-  "roundRank": 0.014529198100027941
+  "roundRank": 0.014529198100027941,
+  "keepSaved": 0,
+  "keepGifts": 0
 }

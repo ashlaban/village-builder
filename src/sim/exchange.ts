@@ -105,13 +105,26 @@ const isHousehold = (x: Party): x is Household => 'farmstead' in x;
 const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name);
 const ctx: DealCtx = { giver: null, receiver: null, from: null, to: null }; // reused, so allowance's value allocates nothing
 // A gift as sim/offers giftOf makes it (or a weighing's own: an ask's, a cow's deal).
-type GiftTerms = { from: Party; to: Party; n: number; source?: string; keep?: boolean; loan?: boolean };
+// fromKeep, by: a retired pawn's gift from its keep's own (VB-2097): the keep's id, and the pawn who gives.
+type GiftTerms = {
+  from: Party;
+  to: Party;
+  n: number;
+  source?: string;
+  keep?: boolean;
+  loan?: boolean;
+  fromKeep?: number;
+  by?: number;
+};
 // Whether a gift goes ahead: a giving household keeps its floor and gives no more than its allowance toward the receiver; a village
 // store has neither and gives what it holds. The player's pawn passes both (The gift: the player's gift; the warning is VB-221's).
 // {floorOk, allowance, accept, why}: why is null when the gift is accepted, else the reason.
 function assessGift(st: State, o: GiftTerms) {
   let floorOk: boolean,
     allowance = Infinity;
+  // the retired's own is not the household's: the household's floor and allowance do not hold it (sim/offers giftOf bounds it by the
+  // keep's own; VB-2097)
+  if (o.fromKeep !== undefined) return { floorOk: true, allowance, accept: true, why: null };
   if (isHousehold(o.from)) {
     floorOk = Stores.grainOf(o.from) - o.n >= floorOf(st, o.from) - TOLERANCE;
     ctx.giver = o.from.holder;
@@ -146,9 +159,10 @@ function receive(
   n: number,
   fromName: string,
   parts?: Record<string, number>,
+  by?: number,
 ) {
   Stores.put(st, to, 'grain', n, { kind: 'gift', from: fromName }, parts);
-  booked(st, from, to, n, fromName);
+  booked(st, from, to, n, fromName, by);
 }
 // A gift's records: the receiving holder's event, then the giver's, the tie between the two holders, and the goodwill booked between
 // them. Rights move at once (AGENTS.md, the hard rule): a gift that is fetched is booked at the ask, its grain at each arrival (VB-461).
@@ -156,9 +170,10 @@ function receive(
 // no alderman (a village with no holder) nothing is booked, as before.
 const giverOf = (st: State, from: Party) =>
   isHousehold(from) ? from.holder : from.alderman != null && st.pawns[from.alderman].alive ? from.alderman : null;
-function booked(st: State, from: Party | null, to: Household, n: number, fromName: string) {
+// `by`: the pawn who gives, where it is not the giving party's agent (a retired pawn from its keep's own, VB-2097)
+function booked(st: State, from: Party | null, to: Household, n: number, fromName: string, by?: number) {
   const ht = to.holder !== null ? st.pawns[to.holder] : null,
-    gid = from ? giverOf(st, from) : null;
+    gid = by !== undefined ? by : from ? giverOf(st, from) : null;
   if (ht)
     personEvent(st, ht.id, 'gift', `Received ${Math.round(n)} grain from ${fromName}`, {
       n: Math.round(n),
@@ -216,7 +231,7 @@ function settleGift(st: State, o: GiftTerms) {
     const parts: Record<string, number> = {},
       fromName = isHousehold(o.from) ? st.farmsteads[o.from.farmstead].name : o.from.name;
     Stores.take(st, o.from, 'grain', o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
-    receive(st, o.from, o.to, o.n, fromName, parts);
+    receive(st, o.from, o.to, o.n, fromName, parts, o.by);
   }
 }
 // ---- the goods bases of sim/offers (VB-690): a gift, and an ask ----

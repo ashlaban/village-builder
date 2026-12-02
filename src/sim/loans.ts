@@ -533,4 +533,4 @@ Obligations.kind('loan', {
     else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });
   },
 });
-export { LOAN, borrow, borrowSeed, seedShort, windowOf, lack, spareOf, lends, refuses, harvestAfter };
+export { LOAN, borrow, borrowSeed, seedShort, windowOf, lack, spareOf, lends, refuses, harvestAfter, coming };

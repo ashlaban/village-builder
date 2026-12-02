@@ -40,7 +40,9 @@ import * as Stores from './stores.ts';
 //   a year), wood (KEEP.wood loads a winter), milk (1: one cow's milk, or 0 where the farm had no cow)}, met at the table and never
 //   delivered; it also has short ({year, days}: the days short in that game year, sim/hunger), pressed (the years running it was
 //   pressed), pressedIn (the year it last was, or null), ordered (the hour until which a hearing's order to give it holds, or null)
-//   and held (true: the keep of the old holder itself, to whom a hearing may give the farm back; false: its spouse's).
+//   and held (true: the keep of the old holder itself, to whom a hearing may give the farm back; false: its spouse's); saved (grain: the
+//   retired's own in its household's store, KEEP.spare of its ration a day set aside, at most a year's keep and what the store holds,
+//   held back from the household's other spending as a reservation, VB-2097) and giftIn (the game season it last gave from it, or null).
 // @state st.obligationsDue @cache: the ids of the obligations whose term runs (status open or part), sorted by due, then id: the due-queue
 //   (Rules for cost, 4). A cache owned here.
 // @state st.obligationsBy @cache: {debtor, creditor}, each a party's key ('household:3') to the sorted ids of its live obligations (open,
@@ -217,6 +219,8 @@ function ofKind(st: State, base: ObligationBase, draft: ObligationDraft): Obliga
       pressedIn: null,
       ordered: null,
       held: !!draft.held,
+      saved: 0,
+      giftIn: null,
     };
   if (kind === 'days') return levyOf(base, draft);
   if (kind === 'loan') {
@@ -360,18 +364,58 @@ function setLevy(
   if (fields.named !== undefined) o.named = fields.named.map((e) => ({ day: e.day, pawn: e.pawn }));
   if (fields.breaches !== undefined) o.breaches = fields.breaches.map((b) => ({ day: b.day, K: b.K, by: b.by }));
 }
-// A keep's working fields (VB-1315), written by sim/enforcement through this one door: any of {short, pressed, pressedIn, ordered}.
+// A keep's working fields (VB-1315, VB-2097), written by sim/enforcement and sim/gifts through this one door: any of {short, pressed,
+// pressedIn, ordered, saved, giftIn}.
 function setKeep(
   st: State,
   id: number,
-  fields: Partial<Pick<KeepObligation, 'short' | 'pressed' | 'pressedIn' | 'ordered'>>,
+  fields: Partial<Pick<KeepObligation, 'short' | 'pressed' | 'pressedIn' | 'ordered' | 'saved' | 'giftIn'>>,
 ) {
   const o = at(st, id) as KeepObligation;
   if (fields.short !== undefined) o.short = { year: fields.short.year, days: fields.short.days };
   if (fields.pressed !== undefined) o.pressed = fields.pressed;
   if (fields.pressedIn !== undefined) o.pressedIn = fields.pressedIn;
   if (fields.ordered !== undefined) o.ordered = fields.ordered;
+  if (fields.saved !== undefined) o.saved = fields.saved;
+  if (fields.giftIn !== undefined) o.giftIn = fields.giftIn;
 }
+// ---- the keep's own (VB-2097; design.md, The retired: Gifts from its own) ----
+// The live keep of retired pawn id, or null
+function keepOf(st: State, id: number): KeepObligation | null {
+  const list = st.obligationsBy ? st.obligationsBy.creditor[`pawn:${id}`] : null;
+  if (!list) return null;
+  for (const k of list) {
+    const o = at(st, k);
+    if (o.kind === 'keep' && isLive(o)) return o;
+  }
+  return null;
+}
+// What of keep o's saved grain its household's store still holds: the retired's own to give (a hungry household's meal may have eaten
+// into it, as it eats its seed)
+function ownOf(st: State, o: KeepObligation) {
+  const hh = st.households[o.debtor.id];
+  return hh && !hh.dissolved ? Math.max(0, Math.min(o.saved, Stores.grainOf(hh))) : 0;
+}
+// The grain household hh holds back as its retired members' own: counted in its reserved grain (sim/stores holdBack), so that a meal,
+// a gift, a deal or a sale of the household's does not spend it. Members walked, the keep looked up only for a retired one.
+Stores.holdBack((st: State, hh: Household) => {
+  let n = 0;
+  for (const id of hh.members) {
+    if (!st.pawns[id].retired) continue;
+    const o = keepOf(st, id);
+    if (o && o.debtor.id === hh.id && o.saved > 0) n += o.saved;
+  }
+  return n;
+});
+// An older save's keeps, made before the keep's own (VB-2097): nothing saved, no gift given
+VB.migration(96, (st: State) => {
+  if (!st.obligations) return;
+  for (const o of st.obligations)
+    if (o.kind === 'keep' && o.saved === undefined) {
+      o.saved = 0;
+      o.giftIn = null;
+    }
+});
 // A keep ordered given by a hearing (VB-1315, sim/enforcement), still in force, of retired pawn id: it is served with the first at a
 // short meal (sim/hunger)
 function keepOrdered(st: State, id: number) {
@@ -538,6 +582,8 @@ export {
   isLive,
   setLevy,
   setKeep,
+  keepOf,
+  ownOf,
   keepOrdered,
   due,
   owed,

@@ -1894,6 +1894,8 @@ export interface KeepObligation extends ObligationBase {
   pressedIn: number | null;
   ordered: number | null;
   held: boolean;
+  saved: number;
+  giftIn: number | null;
 }
 /** A loan, kind `loan` (VB-312, sim/loans). */
 export interface LoanObligation extends ObligationBase {
@@ -2110,7 +2112,7 @@ export interface VerbArgs {
   found: { kind?: any; owner?: any };
   foundHousehold: { grain?: any; members?: any; piles?: any };
   gathering: { by: GatheringBy; hosting: boolean; prefs: number[] };
-  give: { carrier?: any; good?: any; keep?: any; n?: any };
+  give: { carrier?: any; fromKeep?: any; good?: any; keep?: any; n?: any };
   goBack: { why?: any };
   goGathering: Record<string, any>;
   goHome: { urgent?: any };

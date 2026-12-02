@@ -1,6 +1,7 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
 import type { State } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as M_sim_keepown from './keepown.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -257,6 +258,13 @@ const CALENDAR: Entry[] = [
         Stores.spoilAle(st, hh);
       }
     },
+  },
+  {
+    every: 'day',
+    when: (st: State) => !!st.obligations,
+    owner: 'sim/keepown',
+    note: "after the meal, the keep's own set aside for each retired pawn, and an unplayed one's gift from it to kin short (VB-2097)",
+    run: (st: State) => M_sim_keepown.keepDay(st),
   },
   {
     every: 'day',

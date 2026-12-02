@@ -175,6 +175,7 @@
   "sim/fair.ts",
   "sim/loans.ts",
   "sim/enforcement.ts",
+  "sim/keepown.ts",
   "sim/seasonal.ts",
   "sim/routines.ts",
   "sim/plandays.ts",
