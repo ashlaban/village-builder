@@ -17,15 +17,24 @@ const CROWD = { steps: 2, free: 36, per: 0.035, max: 2.5 };
 const factorOf = (n: number) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));
 VB.counter('crowdScan', 'Passes over the farms to find the households near a house, at a membership change (VB-766)');
 // The households of farms near the tile of house `house`: a pass over the farms, at a membership change (not a pair pass).
-function each(st: State, house: number, fn) {
+function each(st: State, house: number, fn: (id: number) => void) {
   VB.count.crowdScan++;
   for (const f of st.farmsteads) {
     if (f.household !== null && hexSteps(st.w, house, f.house) <= CROWD.steps) fn(f.household);
   }
 }
+// The two caches, which exist once rebuild has built them (at seed and load); a read or write before that is the crash it always was.
+const countTable = (st: State): number[] => {
+  if (!st.crowdN) throw new Error('crowding: st.crowdN is not built (rebuild has not run)');
+  return st.crowdN;
+};
+const factorTable = (st: State): number[] => {
+  if (!st.crowd) throw new Error('crowding: st.crowd is not built (rebuild has not run)');
+  return st.crowd;
+};
 const set = (st: State, id: number, n: number) => {
-  st.crowdN[id] = n;
-  st.crowd[id] = factorOf(n);
+  countTable(st)[id] = n;
+  factorTable(st)[id] = factorOf(n);
 };
 function rebuild(st: State) {
   pend = null;
@@ -34,14 +43,14 @@ function rebuild(st: State) {
   for (const hh of st.households) set(st, hh.id, 0);
   for (const hh of st.households) {
     if (hh.dissolved || !hh.members.length) continue;
-    each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, st.crowdN[id] + hh.members.length));
+    each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, countTable(st)[id] + hh.members.length));
   }
 }
 const apply = (st: State, hh: Household, n: number) =>
-  each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, st.crowdN[id] + n));
+  each(st, st.farmsteads[hh.farmstead].house, (id: number) => set(st, id, countTable(st)[id] + n));
 // A batch (VB-1380, rules 4 and 5): inside one, changes of membership are summed by household and applied once at its end, one scan for
 // each household whose count changed on the whole, not one for each pawn who came or went. It lives within one synchronous call.
-let pend = null,
+let pend: Map<number, number> | null = null,
   depth = 0;
 function flush(st: State) {
   if (!pend) return;
@@ -49,7 +58,7 @@ function flush(st: State) {
   pend = null;
   for (const [id, n] of p) if (n !== 0) apply(st, st.households[id], n);
 }
-function batch(st: State, fn) {
+function batch<T>(st: State, fn: () => T): T {
   depth++;
   try {
     return fn();
@@ -61,7 +70,7 @@ function batch(st: State, fn) {
 function moved(st: State, hh: Household, n: number) {
   if (!st.crowdN || n === 0) return;
   if (depth > 0) {
-    (pend || (pend = new Map())).set(hh.id, (pend.get(hh.id) || 0) + n);
+    (pend || (pend = new Map<number, number>())).set(hh.id, (pend.get(hh.id) || 0) + n);
     return;
   }
   apply(st, hh, n);
@@ -78,7 +87,7 @@ function founded(st: State, hh: Household) {
   });
   set(st, hh.id, n + hh.members.length);
   if (hh.members.length)
-    each(st, house, (id: number) => id !== hh.id && set(st, id, st.crowdN[id] + hh.members.length));
+    each(st, house, (id: number) => id !== hh.id && set(st, id, countTable(st)[id] + hh.members.length));
 }
 // A household dissolved: it counts no one, and no one counts it.
 function ended(st: State, hh: Household) {
@@ -87,9 +96,10 @@ function ended(st: State, hh: Household) {
   set(st, hh.id, 0);
 }
 // The factor the death roll reads for a pawn: no household, none.
-const factor = (st: State, p: Pawn) => (p.household === null || p.household === undefined ? 1 : st.crowd[p.household]);
+const factor = (st: State, p: Pawn) =>
+  p.household === null || p.household === undefined ? 1 : factorTable(st)[p.household];
 const note = (st: State, p: Pawn) =>
-  `crowded: ${p.household === null ? 0 : st.crowdN[p.household]} people within ${CROWD.steps} steps`;
+  `crowded: ${p.household === null ? 0 : countTable(st)[p.household]} people within ${CROWD.steps} steps`;
 // A fresh count, for the invariant: the households of live farms, by their members.
 function fresh(st: State, id: number) {
   const hh = st.households[id],

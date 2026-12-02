@@ -177,6 +177,9 @@ function noteDissolved(st: State, hh: Household) {
     j = C ? C.indexOf(hh.id) : -1;
   if (C && j >= 0) C.splice(j, 1);
 }
+// A pawn's dress (sim/dress): its worth, the hour it was dressed, and its grade.
+type Dress = { worth: number; at: number; grade: number };
+const NO_DRESS: Dress | null = null; // a made person has none until the household mends it
 // A person on record. Patronymics come from the recorded father, or from a name known only from the patronymic.
 function person(R, o) {
   const father = o.father !== undefined && o.father !== null ? R.pawns[o.father] : null;
@@ -210,6 +213,7 @@ function person(R, o) {
     kinPush: null,
     visited: null,
     gathered: null,
+    dress: NO_DRESS,
   };
   // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
   // the household mends it from its cloth (nothing appears)
@@ -249,7 +253,7 @@ function nameKit(rand: () => number) {
     pickFather: () => take(MALE, usedFather),
   };
 }
-function makeHousehold(R, id: number, f: Farmstead, members, holder) {
+function makeHousehold(R, id: number, f: Farmstead, members: number[], holder: number) {
   const hh = {
     id,
     farmstead: f.id,
@@ -319,7 +323,7 @@ let roleTouched: Set<number> | null = null;
 function noteRoles(id: number | null | undefined) {
   if (roleTouched !== null && id !== null && id !== undefined) roleTouched.add(id);
 }
-function trackRoles(st: State, ids: number[], fn) {
+function trackRoles(st: State, ids: number[], fn: () => void) {
   if (roleTouched !== null) return fn(); // nested: the outer one refreshes
   roleTouched = new Set(ids);
   try {
@@ -377,7 +381,7 @@ function settlementIdOf(st: State, p: Pawn) {
   if (!hh) return null;
   return st.farmsteads[hh.farmstead].village;
 }
-const kinNear = (st: State, id) => {
+const kinNear = (st: State, id: number) => {
   const p = st.pawns[id],
     out = new Set<number>();
   if (p.father !== null) out.add(p.father);
@@ -546,7 +550,7 @@ function spokesmanOf(st: State, id: number) {
   return of(p.father) || of(p.mother) ? h : id;
 }
 // Every custom in force at a settlement, by key (one object a call: for the readers that read several at once).
-const practice = (st: State, settlementId) => {
+const practice = (st: State, settlementId: number | null) => {
   const out: Record<string, ReturnType<typeof inForce>> = {};
   for (const d of Customs.DIMS) out[d.key] = inForce(st, d.key, settlementId);
   return out;
@@ -554,7 +558,7 @@ const practice = (st: State, settlementId) => {
 const farmPractice = (st: State, f: Farmstead) => practice(st, f.village);
 // An event of pawn id in its own words: one event on the record, and its position on the pawn (VB-199). With `false` for ev another
 // call records the happening, and this is the pawn's own telling of it (`self`), which only the pawn's life reads.
-function personEvent(st: State, id, kind: string, text: string, ev: Record<string, unknown> | false = {}) {
+function personEvent(st: State, id: number, kind: string, text: string, ev: Record<string, unknown> | false = {}) {
   record(
     st,
     ev

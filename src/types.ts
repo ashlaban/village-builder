@@ -44,6 +44,14 @@ export interface ClimateState {
   due: { at: number; band: number; date: ClimateDate }[];
 }
 
+/** A visit planned and not yet set out (sim/visits): who goes, where, the game time he sets out, and the household he planned it from. */
+export interface VisitPlan {
+  pawn: number;
+  village: number;
+  due: number;
+  household: number;
+}
+
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
@@ -154,7 +162,7 @@ export interface State {
   /** @state src/sim/away.ts:47 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
-  visits: any[];
+  visits: VisitPlan[];
   /** @state src/sim/building.ts:117 */
   booths: Booth[];
   /** @state src/sim/building.ts:117 */
@@ -493,7 +501,7 @@ export interface Pawn {
   /** @state src/sim/wishes.ts:26 */
   wish?: Wish | null;
   /** @state src/sim/records.ts:613 */
-  minder?: number;
+  minder?: number | null;
   /** @state src/sim/deaths.ts:66 */
   ill?: any;
   /** @state src/sim/workdays.ts:50 */
@@ -1217,7 +1225,7 @@ export interface PlanStep {
   wood?: number;
   timber?: number;
   spends?: Record<string, number>;
-  places?: number[];
+  places?: SitePlace[];
   done?: number;
 }
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
@@ -1564,6 +1572,8 @@ export interface ProjectPlan {
   field?: number;
   village?: number;
   plot?: number;
+  /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
+  by?: number;
   intended?: number;
   to?: number | null;
   hours?: any;
