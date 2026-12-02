@@ -160,8 +160,32 @@ planOp('pawn', 'add', {
     const t = addedOf(st, c),
       by = c.args.by ?? (t ? byOf(st, c, atOf(st, c), t) : undefined);
     PLAN_OPS.add.run(st, by === undefined ? c : { ...c, args: { ...c.args, by } });
+    if (c.args.by === undefined && by !== undefined) Steps.autoBy(st, c.target, atOf0(st, c), by); // reckoned, not the player's
   },
 });
+// The place op add put its task at (atOf before the add: its `at`, else the end).
+const atOf0 = (st: State, c: OpCmd) => {
+  const n = tasksOf(st, c.target).length;
+  return Number.isInteger(c.args.at) ? Math.min(c.args.at, n - 1) : n - 1;
+};
+// The tasks whose `by` was reckoned at their adding, reckoned again in the plan's new order (Kim, 2 Dec: a task moved or removed
+// before another moves the other's day; one the player dated keeps its own).
+function redate(st: State, id: number) {
+  const pp = Steps.pawnPlan(st, id);
+  if (!pp) return;
+  pp.tasks.forEach((t, i) => {
+    if (!pp.steps[i] || !pp.steps[i].byAuto) return;
+    Steps.autoBy(st, id, i, byOf(st, { actor: id, verb: 'add', target: id, args: {}, source: 'player' }, i, t));
+  });
+}
+for (const op of ['move', 'remove'])
+  planOp('pawn', op, {
+    check: PLAN_OPS[op].check,
+    run: (st: State, c: OpCmd) => {
+      PLAN_OPS[op].run(st, c);
+      redate(st, c.target);
+    },
+  });
 planOp('pawn', 'date', {
   check: (st: State, c: OpCmd) =>
     PLAN_OPS.date.check(st, c) || reserveWhy(st, c, c.args.i, tasksOf(st, c.target)[c.args.i]),

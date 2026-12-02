@@ -425,13 +425,26 @@ function handTask(st: State, id: number, i: number, hands: number[]) {
   const plan = own(st, id);
   plan.ahead[goalAt(plan, i)].who = [...hands];
 }
-// Task i is dated anew by `when` ({from, by}, either absent: undated that way).
+// Task i is dated anew by `when` ({from, by}, either absent: undated that way): the player's own date, never re-dated (byAuto gone).
 function dateTask(st: State, id: number, i: number, when: When) {
   const plan = own(st, id),
     s = plan.ahead[goalAt(plan, i)];
   delete s.from;
   delete s.by;
+  delete s.byAuto;
   Object.assign(s, when);
+}
+// @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
+//   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
+// Task i's `by` reckoned (auto true: marked as reckoned), or, auto false, as it is; a step re-dated so is planned again until the
+// household's next review weighs it.
+function autoBy(st: State, id: number, i: number, by: number | undefined) {
+  const plan = own(st, id),
+    s = plan.ahead[goalAt(plan, i)];
+  if (by === undefined) return;
+  s.by = by;
+  s.byAuto = true;
+  if (s.state === 'at-risk') atRisk(st, s, null);
 }
 // ---- an authored step at risk, and the take-back (VB-1755; design.md section 7, A step at risk, and the take-back; sim/day writes them
 // at the household's review) ----
@@ -572,6 +585,7 @@ export {
   keepTask,
   handTask,
   dateTask,
+  autoBy,
   atRisk,
   takeBack,
   onGone,

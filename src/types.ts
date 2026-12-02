@@ -1526,6 +1526,7 @@ export interface RecordStep {
   risk?: { short: number; since: number; why?: string }; // sim/steps atRisk: @state step.risk, step.kept, step.tookBack
   kept?: boolean;
   tookBack?: { from: number; t: number; by?: number; why?: string };
+  byAuto?: boolean; // sim/steps autoBy: @state step.byAuto
   begun?: number;
 }
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
