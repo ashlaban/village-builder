@@ -218,7 +218,9 @@ function fixLevel(alerts, a, i) {
   let L = -1;
   for (const x of alerts)
     if (
-      fixesOf(x).some((v) => v.tile === i && a.data && a.data.hud === v.hud && (!v.chain || a.data.chain === v.chain))
+      fixesOf(x).some(
+        (fx) => fx.tile === i && a.data && a.data.hud === fx.hud && (!fx.chain || a.data.chain === fx.chain),
+      )
     )
       L = Math.max(L, x.level);
   return L;
@@ -236,7 +238,7 @@ const fixBadge = (L) => (L < 0 ? '' : `<b class="u2-afix a${L}" aria-hidden="tru
 function fixPins(alerts) {
   const seen = new Map();
   for (const x of alerts)
-    for (const v of fixesOf(x)) if (v.tile !== ui.at) seen.set(v.tile, Math.max(seen.get(v.tile) ?? -1, x.level));
+    for (const fx of fixesOf(x)) if (fx.tile !== ui.at) seen.set(fx.tile, Math.max(seen.get(fx.tile) ?? -1, x.level));
   return [...seen].map(([tile, L]) => ({
     id: `fix-${tile}`,
     tile,
@@ -244,7 +246,7 @@ function fixPins(alerts) {
     off: [-24, -4],
     html: roundIcon('<i class="u2-fixbang">!</i>'),
     why: alerts
-      .filter((x) => fixesOf(x).some((v) => v.tile === tile))
+      .filter((x) => fixesOf(x).some((fx) => fx.tile === tile))
       .map((x) => `${x.line}.`)
       .join(' '),
   }));
