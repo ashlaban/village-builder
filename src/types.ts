@@ -21,6 +21,20 @@ export interface MemberGraph {
   to: Map<number, number[]>;
 }
 
+/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), and by 'pawn' when its controller authored it. */
+export interface Wish {
+  rank: readonly string[];
+  farm: number | null;
+  partner: number | null;
+  by?: string;
+}
+/** An entry of the asking queue (sim/wishes, @state st.asking): its due time in game hours, the pawn, and the village it is filed under (null: none). */
+export interface AskEntry {
+  t: number;
+  pawn: number;
+  v: number | null;
+}
+
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
@@ -181,9 +195,9 @@ export interface State {
   /** @state src/sim/climate.ts:129 */
   climate?: any;
   /** @state src/sim/wishes.ts:207 */
-  asking?: any[];
+  asking?: AskEntry[];
   /** @state src/sim/wishes.ts:226 */
-  askingBy?: any;
+  askingBy?: Record<number, { t: number; pawn: number }[]>;
   /** @state src/sim/courting.ts:46 */
   courtships?: any[];
   /** @state src/sim/legs.ts:29 */
@@ -468,7 +482,7 @@ export interface Pawn {
   /** @state src/sim/mood.ts:51 */
   mods?: any[];
   /** @state src/sim/wishes.ts:26 */
-  wish?: any;
+  wish?: Wish | null;
   /** @state src/sim/records.ts:613 */
   minder?: number;
   /** @state src/sim/deaths.ts:66 */
