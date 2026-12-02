@@ -1,7 +1,4 @@
 {
-  "src/sim/asks.ts": 3,
-  "src/sim/chores.ts": 3,
-  "src/sim/days.ts": 3,
   "src/sim/decisions.ts": 15,
   "src/sim/gateturn.ts": 2,
   "src/sim/goods.ts": 19,
@@ -15,6 +12,5 @@
   "src/sim/projectplans.ts": 1,
   "src/sim/records.ts": 5,
   "src/sim/registry.ts": 25,
-  "src/sim/rules.ts": 2,
-  "src/sim/textile.ts": 2
+  "src/sim/rules.ts": 2
 }

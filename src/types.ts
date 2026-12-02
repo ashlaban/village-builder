@@ -233,7 +233,7 @@ export interface State {
   /** @state src/sim/work.ts:149 */
   workToday?: any;
   /** @state src/sim/asks.ts:18 */
-  asks?: any;
+  asks?: AsksState;
   /** @state src/sim/lying.ts:24 */
   lyingSeq?: number;
   /** @state src/sim/lying.ts:25 */
@@ -1273,7 +1273,9 @@ export interface Job {
   herd?: any;
   entry?: any;
   common?: boolean;
-  cart?: string;
+  cart?: CartKind;
+  /** the day a cook's meal is for (sim/chores, the cook job's own `day`) */
+  day?: number;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/lying.ts:13 */
   left?: any;
@@ -1956,6 +1958,24 @@ export interface Answer {
   key: string;
   by: number;
   yes: boolean | null;
+}
+/** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, and the basis it is met on. */
+export interface AskOpen {
+  household: number;
+  n: number;
+  made: number;
+  basis: string;
+}
+/** A good's tally of asks (sim/asks, @state st.asks.tally): asked, met and lapsed. */
+export interface AskTally {
+  asked: number;
+  met: number;
+  lapsed: number;
+}
+/** The asks of the goods (sim/asks, @state st.asks): the open ones and the tally, each by good. */
+export interface AsksState {
+  open: Record<string, AskOpen[]>;
+  tally: Record<string, AskTally>;
 }
 /** An offer kept in st.offers: it has its id. */
 export type KeptOffer = Offer & { id: number };

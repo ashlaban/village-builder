@@ -106,7 +106,7 @@ type StepDecl = {
   words?: string;
   deliver?: Deliver;
   setDown?: (st: State, j: Job, a: Agent) => unknown;
-  setOut?: (st: State, a: Agent, j?: Job, teamFree?: (st: State, hh: Household) => boolean) => unknown;
+  setOut?: (st: State, a: Agent, j: Job, teamFree?: (st: State, hh: Household) => boolean) => unknown;
   trip?: (st: State, j: any) => number; // j: a task, or sim/ahead's reckoning of one
   carted?: boolean;
   inside?: boolean;
