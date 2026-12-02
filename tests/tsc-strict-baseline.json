@@ -132,7 +132,6 @@
   "src/sim/reasons.ts": 7,
   "src/sim/records.ts": 13,
   "src/sim/registry.ts": 25,
-  "src/sim/relations.ts": 32,
   "src/sim/rng.ts": 4,
   "src/sim/roles.ts": 1,
   "src/sim/rotations.ts": 29,
