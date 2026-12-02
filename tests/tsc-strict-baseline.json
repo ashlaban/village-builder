@@ -62,7 +62,6 @@
   "src/sim/roles.ts": 1,
   "src/sim/rules.ts": 2,
   "src/sim/saltpan.ts": 3,
-  "src/sim/skills.ts": 6,
   "src/sim/sleepers.ts": 3,
   "src/sim/soil.ts": 5,
   "src/sim/stakes.ts": 3,

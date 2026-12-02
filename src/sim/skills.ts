@@ -1,5 +1,5 @@
 // @sys sim/skills [kernel]: a pawn's skill at each type of work (VB-475: a stand-in drawn once, from the stream `traits`, that does not grow) and
-import type { State } from '../types.ts';
+import type { Craft, State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { pass, of as traitOf } from './traits.ts';
@@ -61,19 +61,19 @@ const SKILLS = Object.freeze({
   novice: 0.6,
   master: 1.3,
   learn: Object.freeze([0.75, 1.25]),
-  aptitude: Object.freeze({ smelting: 'body', milling: 'body', stonework: 'body' }),
+  aptitude: Object.freeze<Partial<Record<string, string>>>({ smelting: 'body', milling: 'body', stonework: 'body' }),
   shown: 0.1,
   words: Object.freeze([
-    Object.freeze([0, 'novice']),
-    Object.freeze([0.25, 'able']),
-    Object.freeze([0.5, 'skilled']),
-    Object.freeze([0.75, 'master']),
+    Object.freeze([0, 'novice'] as const),
+    Object.freeze([0.25, 'able'] as const),
+    Object.freeze([0.5, 'skilled'] as const),
+    Object.freeze([0.75, 'master'] as const),
   ]),
 });
 const CRAFT = Object.freeze(Object.fromEntries(SKILLS.crafts.map((k) => [k, true])));
 const IDX = Object.freeze(Object.fromEntries(SKILL.types.map((k, i) => [k, i])));
 const MIDDLE = 0.5,
-  lerp = (ab, s: number) => ab[0] + (ab[1] - ab[0]) * s;
+  lerp = (ab: typeof SKILL.rate, s: number) => ab[0] + (ab[1] - ab[0]) * s;
 // the most a mishap takes at skill s, and what the mean mishap leaves of the rate at the middle skill
 const mostOf = (s: number) => lerp(SKILL.mishap, s),
   NORM = 1 - mostOf(MIDDLE) / 2;
@@ -117,7 +117,7 @@ function level(st: State, id: number, craft: string) {
   return years > 0 ? s.level * Math.pow(1 - SKILLS.fade, years) : s.level;
 }
 // The pawn's aptitude for a craft: SKILLS.learn at its trait (hands, or body for heavy work), linear between.
-const aptitude = (st: State, id: number, craft) => {
+const aptitude = (st: State, id: number, craft: string) => {
   const L = SKILLS.learn;
   return L[0] + (L[1] - L[0]) * traitOf(st, id, SKILLS.aptitude[craft] || 'hands');
 };
@@ -136,14 +136,15 @@ function practise(st: State, id: number, craft: string, hours: number) {
 // What a craft's level makes of a hand's rate: SKILLS.novice at 0 to SKILLS.master at 1.
 const craftRate = (l: number) => SKILLS.novice + (SKILLS.master - SKILLS.novice) * l;
 // The pawn's word for a level on the fixed scale.
-function wordOf(l) {
+function wordOf(l: number) {
   let word = SKILLS.words[0][1];
   for (const [at, w] of SKILLS.words) if (l >= at) word = w;
   return word;
 }
+type CraftLevel = { craft: Craft; level: number; word: string };
 // The pawn's crafts at SKILLS.shown or above, each {craft, level, word}, in the order of SKILLS.crafts (the pawn panel).
 function craftsOf(st: State, id: number) {
-  const out = [];
+  const out: CraftLevel[] = [];
   if (!st.pawns[id].skills) return out;
   for (const c of SKILLS.crafts) {
     const l = level(st, id, c);
