@@ -493,10 +493,9 @@ const inheritance = (st, yes) => {
   );
   // a farm for the heir begun by its head (the making heirFarm), then given up to the village
   const plots = (h) => VB['sim/projects'].projectsOf(st, 'household', h.id).filter((p) => p.what === 'plot');
-  first(
-    st,
-    'project',
-    heads((h) => h.members.map((heir) => ({ what: 'heirFarm', heir }))),
+  // the verb is carried where the household may begin it, but the plot needs a site (sim/expansion's startPlot): tried until one has one
+  heads((h) => h.members.map((heir) => ({ what: 'heirFarm', heir }))).some(
+    (c) => issue(st, { verb: 'project', ...c }) === true && held(st).some((h) => plots(h).length > 0),
   );
   first(
     st,

@@ -296,6 +296,7 @@ const WORLD: (keyof World)[] = [
 WORLD.push('deposit', 'vein', 'veinKind', 'veinNear');
 WORLD.push('depositLeft', 'depositFull', 'dugDay'); // VB-359: what has been dug (sim/dig); a save without them was never dug
 WORLD.push('graze'); // VB-136: grazing pressure (sim/herds); a save without it was never grazed
+WORLD.push('eaten'); // the grass eaten this year (sim/grazing); a save without it has eaten none
 WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has the natural sources its world was generated with
 WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its fields closed at the next day's sweep
 WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)

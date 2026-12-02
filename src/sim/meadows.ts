@@ -9,7 +9,8 @@ import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
-import { byRiver } from './crops.ts';
+import { wetBank } from './crops.ts';
+import { mow } from './grazing.ts';
 import type { Sown } from './crops.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -48,10 +49,11 @@ M_sim_eventkinds.eventKinds('sim/meadows', {
 
 const { onProject, landProject } = Projects;
 
-// A meadow tile yields HAY × its site value a year in an ordinary year (VB-132): open meadow 1, marsh 0.8, heath 0.6, and 1.3 times that on
-// wet ground by a river or open water. A household with animals wants meadows for WANT × its winter's need, at most MAX; it looks for them
+// A meadow tile yields HAY × its site value a year in an ordinary year, mown with its grass full grown (VB-132; Kim, 2 Dec: the grass
+// of sim/grazing, grassCap): open meadow 1, marsh 0.8, heath 0.6, HERD.herding.wet times that on wet ground by a river or open water, and
+// HERD.herding.cleared times that, being cleared. A household with animals wants meadows for WANT × its winter's need, at most MAX; it looks for them
 // within REACH walking steps. Clearing takes CLEAR_HOURS and up to STONE_HOURS for the stones, down to KEEP_STONES of 255.
-const HAY = 30,
+const HAY = HERD.herding.grassFull,
   WANT = 1.2,
   MAX = 6,
   START_MAX = 4,
@@ -61,15 +63,9 @@ const HAY = 30,
   KEEP_STONES = 80,
   STONES_PER_LOAD = 25;
 const SITE = { [B.MEADOW]: 1, [B.MARSH]: 0.8, [B.HEATH]: 0.6 };
-function wetBank(w: World, i: number) {
-  if (byRiver(w, i)) return true;
-  for (let k = 0; k < 6; k++) {
-    const j = w.nb[i * 6 + k];
-    if (j >= 0 && w.water[j]) return true;
-  }
-  return false;
-}
-const meadowFert = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? 1.3 : 1);
+// A tile's site value as it lies (chooseMeadow weighs it), and as a meadow once cleared.
+const siteValue = (w: World, i: number) => (SITE[w.biome[i]] || 0) * (wetBank(w, i) ? HERD.herding.wet : 1);
+const meadowFert = (w: World, i: number) => siteValue(w, i) * HERD.herding.cleared;
 // Hay a farm's meadows give in an ordinary year, before the weather.
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.fert, 0);
 // Why tile t cannot be a meadow of farm f, beyond its reach (fixed words, so the search allocates nothing), or null: chooseMeadow's checks
@@ -112,7 +108,7 @@ function chooseMeadow(
   for (const [t, d] of bfs(w, f.house, REACH, walkable(w)).dist) {
     if (d < 1 || meadowBar(st, t, free, built, may) !== null) continue;
     const s =
-      meadowFert(w, t) -
+      siteValue(w, t) -
       0.06 * d -
       (0.3 * w.stones[t]) / 255 +
       (nextTo(w, t, own) ? 0.3 : 0) -
@@ -316,11 +312,11 @@ const HAY_WEATHER: Sown['weather'] = [
   [0, 'r', 0.15],
   [1, 'wet', 0.15],
 ];
-// Mown: the meadow holds its year's hay, by site and its reading of the seasons.
+// Mown: the meadow holds the grass that stood on it (sim/grazing mow; Kim, 2 Dec), by its reading of the seasons.
 function mowDone(st: State, m: Meadow, c: Cal) {
   m.stage = 'mown';
   m.mown = c.day;
-  m.held = Math.round(HAY * m.fert * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
+  m.held = Math.round(mow(st, m.tile) * factor(st, HAY_WEATHER) * (0.9 + rnd(st.rng.fields) * 0.2));
 }
 // Carried home: the hay goes into the household's barn; once the farm's hay is in, the log says how it stands for the winter.
 // Hay is carried by the load (sim/carts): what a pawn takes of the meadow's lying hay, as a load in rations (TRAVEL.hay units of hay a

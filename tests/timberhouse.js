@@ -164,8 +164,10 @@ function crowd(st, to, n) {
     f = st.farmsteads[hh.farmstead];
   crowd(st, hh, ROOM.cottage + 1);
   let begun = null;
+  const wasCrowded = new Set(); // a household crowded at any time of the run (it may build, and lose a member since)
   for (let i = 0; i < 400 * 24 && f.rung !== 'timber'; i++) {
     Sim.advance(st, 1);
+    if (i % 24 === 0) for (const g of st.households) if (!g.dissolved && crowded(st, g)) wasCrowded.add(g.id);
     if (begun === null && projectsOf(st, 'household', hh.id).some((p) => p.what === 'timberhouse')) {
       begun = st.t;
       const c = Sim.cal(st.t);
@@ -175,8 +177,8 @@ function crowd(st, to, n) {
   assert(begun !== null, 'the crowded head began a timber house by itself');
   assert.strictEqual(f.rung, 'timber', `built (begun on day ${(begun / DAY).toFixed(1)})`);
   for (const g of st.households)
-    if (g !== hh && !g.dissolved && !crowded(st, g))
-      assert(st.farmsteads[g.farmstead].rung !== 'timber', 'none where the house is not crowded');
+    if (g !== hh && !g.dissolved && !crowded(st, g) && !wasCrowded.has(g.id))
+      assert(st.farmsteads[g.farmstead].rung !== 'timber', 'none where the house was never crowded');
   sound(st, 'own rule');
   console.log(`  own rule: begun on day ${(begun / DAY).toFixed(1)}, finished by day ${(st.t / DAY).toFixed(1)}`);
 }

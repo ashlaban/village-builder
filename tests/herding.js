@@ -119,7 +119,7 @@ check(
 Sim.advance(st, (Sim.HERD.stall[0] + 1) * Sim.DAY + 8 - st.t);
 check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the byre season');
 
-// --- a herd keeps its pasture: the same tile the next day, at least keepDays days, and until it is grazed down or may not be grazed
+// --- a herd keeps its pasture: the same tile the next day, while its grass feeds the herds a day (Kim, 2 Dec), and while it may be grazed
 {
   const s = scenario('populous', 7);
   Sim.advance(s, 15 * Sim.DAY + 7 - s.t);
@@ -128,15 +128,15 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
     p = hh.pasture.tile;
   const next = (d) => ({ ...c, day: c.day + d });
   check(Z.todaysPasture(s, hh, next(1)) === p, 'the pasture not kept the next day');
-  const g0 = s.w.graze[p];
-  s.w.graze[p] = (H.downAt + 1) * Z.yearScale(s);
-  check(
-    Z.todaysPasture(s, hh, { ...c, day: hh.pasture.since + H.keepDays - 1 }) === p,
-    'a grazed-down pasture left before keepDays',
-  );
-  const moved = Z.todaysPasture(s, hh, { ...c, day: hh.pasture.since + H.keepDays });
-  check(moved !== p && moved >= 0 && hh.pasture.tile === moved, 'a grazed-down pasture kept after keepDays');
-  s.w.graze[p] = g0;
+  const e0 = s.w.eaten[p],
+    need = Z.herdLoad(s, hh);
+  s.w.eaten[p] += Z.grassOf(s, p) - need; // a day's grass left: kept
+  check(Z.todaysPasture(s, hh, next(1)) === p, "a pasture with a day's grass left not kept");
+  s.w.eaten[p] += need * 0.5; // half a day's: moved on
+  const moved = Z.todaysPasture(s, hh, next(1));
+  check(moved !== p && moved >= 0 && hh.pasture.tile === moved, 'a pasture eaten down kept');
+  check(Z.grassOf(s, moved) >= need, `the new pasture feeds them a day: ${Z.grassOf(s, moved)} against ${need}`);
+  s.w.eaten[p] = e0;
   const q = hh.pasture.tile,
     was = s.owner[q];
   s.owner[q] = hh.id + 2; // another household's now
