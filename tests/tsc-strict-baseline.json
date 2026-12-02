@@ -6,7 +6,6 @@
   "src/sim.ts": 12,
   "src/sim/ahead.ts": 1,
   "src/sim/allotment.ts": 6,
-  "src/sim/asking.ts": 7,
   "src/sim/asks.ts": 3,
   "src/sim/attention.ts": 5,
   "src/sim/births.ts": 6,

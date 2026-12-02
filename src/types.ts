@@ -36,6 +36,13 @@ export interface AskEntry {
   pawn: number;
   v: number | null;
 }
+/** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last time hunger may put it off. */
+export interface CourtDue {
+  woman: number;
+  man: number;
+  t: number;
+  until: number;
+}
 /** A winter's date (sim/climate DATES): the first day of its kind; 'open' is the state before the first of them falls. */
 export type ClimateDate = 'frost' | 'lakeBears' | 'soundShut' | 'soundBears' | 'thaw' | 'open';
 /** The climate of a run (sim/climate, @state st.climate): the winter reckoned on autumn day 1 of `year`, each band's latitude, state and
@@ -268,7 +275,7 @@ export interface State {
   /** @state src/sim/decisions.ts:91 */
   answers?: any;
   /** @state src/sim/asking.ts:211 */
-  courtDue?: any;
+  courtDue?: CourtDue[];
   /** @state src/sim/fair.ts:30 */
   fair?: FairRecord;
   /** @state src/sim/ownership.ts:74 */
