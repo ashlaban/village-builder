@@ -38,6 +38,9 @@ export type FacilityKind = {
   upkeep?: number;
   small?: boolean;
   farm?: boolean;
+  unseen?: boolean;
+  fallsAs?: string;
+  fell?: (st: State, fac: Facility) => void;
 };
 const FACILITY: Record<string, FacilityKind> = {};
 function declare(kind: string, F: FacilityKind) {
@@ -168,9 +171,10 @@ const standing = (st: State, f: Farmstead, kind: string) => {
 };
 // fac fallen in at the end of its structure (VB-2137 part 2c; Kim, 1 Dec: rebuilt in place): it stands no more and is built again from
 // its first stage where it stood, the same record (its id kept, so nothing that names it is moved); its holder takes it up as it would
-// a half-built one (stepsOn, foundOn).
+// a half-built one (stepsOn, foundOn). A kind with its own end (`fell`: a well silts up, sim/wells) is told.
 function fallIn(st: State, fac: Facility) {
   Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1 });
+  FACILITY[fac.kind].fell?.(st, fac);
   if (fac.owner.type === 'farm') {
     st.biomeDirty.add(fac.tile);
     st.farmDirty.add(fac.owner.id);
@@ -192,6 +196,20 @@ function stepsOn(st: State, kind: string, f: Farmstead | null, fac = stageFrom(s
 function foundOn(st: State, kind: string, f: Farmstead, plan: ProjectPlan) {
   plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id })).id;
 }
+// Farm f's `kind` made by its own work, not by stages (a well dug or relined, sim/wells): it stands from now, whole, the record it had
+// (fallen in) or a new one.
+function standsWhole(st: State, f: Farmstead, kind: string) {
+  const fac = ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id });
+  Object.assign(fac, {
+    stage: FACILITY[kind].stages.length,
+    done: 0,
+    built: st.t,
+    condition: 1,
+    condAt: st.t,
+    structure: 1,
+  });
+  return fac;
+}
 // Farm f's `kind` standing since hour `built` (the farms at seeding, sim/scenarios; an older save's, outbuildingsLoaded).
 const seedOn = (st: State, f: Farmstead, kind: string, built = st.t) =>
   ofFarm(st, f, kind) || make(st, kind, f.house, { type: 'farm', id: f.id }, built);
@@ -208,12 +226,13 @@ function raze(st: State, f: Farmstead, kind: string) {
 // as a standing facility, whole; a plan of one under way (its steps all its kind's stages) as a half-built one at its open stage; the
 // fields taken out. A farm of such a save has the field `byre` (every save this build reads: VB-1665 came before its format) and a
 // farm of a later one none of them. `had(f, kind)`: whether the older save's farm with no field of the kind had it standing.
+const OLD = ['barn', 'byre', 'storehouse']; // the outbuildings such a save had
 function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => boolean = () => false) {
   st.facilities ||= [];
   for (const f of st.farmsteads)
     for (const kind in FACILITY) {
       if (!('byre' in f || 'barn' in f || 'storehouse' in f)) break;
-      if (!FACILITY[kind].farm) continue;
+      if (!OLD.includes(kind)) continue;
       const x = kind === 'barn' ? f.barn : kind === 'byre' ? f.byre : f.storehouse;
       if (x === undefined ? had(f, kind) : x) seedOn(st, f, kind, x && typeof x === 'object' ? x.built : st.t);
     }
@@ -225,7 +244,7 @@ function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => bool
   for (const hh of st.households) {
     const f = hh.farmstead === null || hh.dissolved ? null : st.farmsteads[hh.farmstead];
     for (const p of f ? Projects.projectsOf(st, 'household', hh.id) : NONE) {
-      const F = Object.hasOwn(FACILITY, p.what) && FACILITY[p.what].farm ? FACILITY[p.what] : null;
+      const F = OLD.includes(p.what) ? FACILITY[p.what] : null;
       if (!f || !F || p.facility !== undefined || ofFarm(st, f, p.what)) continue;
       const fac = make(st, p.what, f.house, { type: 'farm', id: f.id });
       fac.stage = Math.min(p.open, F.stages.length - 1);
@@ -248,6 +267,8 @@ export {
   stepsOn,
   foundOn,
   seedOn,
+  standsWhole,
+  ofFarm,
   raze,
   outbuildingsLoaded,
   X_PAGE as PAGE,

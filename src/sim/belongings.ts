@@ -100,15 +100,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
   }),
   well: row({
-    group: 'building',
-    owner: 'body',
-    fixed: true,
-    at: ['making:well'],
-    years: null,
-    uses: null,
-    mend: null,
-    graded: false,
-    from: 'sim/wells: a dug tile, no wear',
+    ...facility(),
+    years: 5,
+    hours: 10,
+    from:
+      "sim/wells: a farm's well, a facility of its farm once dug (VB-2137 part 5; Kim, 2 Dec): cleaned out as its upkeep, silted up at " +
+      "the end of its structure and relined at WELL_KEEP.reline of the digging's hours and the same stone; the village's well no wear yet",
   }),
   tarpit: row({
     group: 'building',

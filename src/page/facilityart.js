@@ -5,7 +5,7 @@ function drawFacilities(wd) {
   const Fac = VB['sim/facilities'];
   for (const fac of st.facilities || []) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
-    if (!K) continue;
+    if (!K || K.unseen) continue; // a kind drawn by its own art (a farm's well: the map's source)
     const x = wd.hx[fac.tile],
       y = wd.hy[fac.tile],
       g = new PIXI.Graphics();

@@ -334,9 +334,10 @@ function siteWater(st: State, i: number, people = WATER.hand, v = joins(st, i)) 
   };
 }
 // A well stands on `tile` from now: a source on the map, and the farms it changes find their sources again: those of village v (its
-// own well, sim/green), or farm f alone (a household's, at its house: sim/wells), each with a source found.
-function wellDug(st: State, tile: number, v: Village | null, f: Farmstead | null = null) {
-  st.w.fresh[tile] = FRESH.WELL;
+// own well, sim/green), or farm f alone (a household's, at its house: sim/wells), each with a source found. `stands` false: the well
+// there has silted up (VB-2137 part 5, sim/wells), no source until it is relined, and the same farms find theirs again.
+function wellDug(st: State, tile: number, v: Village | null, f: Farmstead | null = null, stands = true) {
+  st.w.fresh[tile] = stands ? FRESH.WELL : FRESH.NONE;
   if (v) for (const id of v.farmsteads) if (st.farmsteads[id].water) find(st, st.farmsteads[id]);
   if (f && f.water) find(st, f);
 }
