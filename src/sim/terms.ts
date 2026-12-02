@@ -29,7 +29,11 @@ const TERMS = Object.freeze({
   slack: 1,
 });
 const KEYS = ['dowry', 'gift'];
-const live = (st: State, id: number) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
+// A marriage's terms as the asking side may set them: the dowry or the morning gift, each a whole number of rations
+type Agreed = ReturnType<typeof defaults>;
+export type SetTerms = Partial<Agreed>;
+const live = (st: State, id: number | null): id is number =>
+  id !== null && Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
 VB.counter(
   'termsValued',
   'Households valued for a match offered, its dowry and its morning gift: two an offer (sim/terms, VB-276)',
@@ -42,7 +46,8 @@ function estateWorth(st: State, hh: Household, less = 0) {
   return Math.max(0, fieldsOwned(st, hh.id) * SHARES.perField + Stores.grainOf(hh) * SHARES.perGrain - less);
 }
 // An heir's weight in a division under custom cu: a daughter's half where the custom halves it
-const shareWeight = (st: State, cu, q) => (cu.daughterShare === 'half' && st.pawns[q].sex === 'f' ? 1 : 2);
+const shareWeight = (st: State, cu: ReturnType<typeof farmPractice>, q: number) =>
+  cu.daughterShare === 'half' && st.pawns[q].sex === 'f' ? 1 : 2;
 // Household hh's movable worth in rations of customary worth: its grain (rations are the unit of account) and its livestock by kind
 // (a calf, with no worth in the table, counts nothing), the two a dowry is paid in. Reads only.
 function movableWorth(st: State, hh: Household) {
@@ -82,7 +87,7 @@ function shareOf(st: State, hh: Household, id: number) {
 // The default terms of a match of man and woman to live in household `home`: {dowry, gift}, whole rations of customary worth. The
 // dowry is given by her house, none where she has none or it is the home itself; the gift is booked by his (his house, the household he
 // holds, else the home).
-function defaults(st: State, man, woman, home) {
+function defaults(st: State, man: number, woman: number, home: number) {
   const from = houseOf(st, woman),
     dowry = from && from.id !== home ? shareOf(st, from, woman) * TERMS.dowryShare : 0,
     his = houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null),
@@ -91,7 +96,7 @@ function defaults(st: State, man, woman, home) {
 }
 // The terms of match offer o (its man, woman, home and asker read), `set` the asking side's own terms ({dowry} where the woman's side asks,
 // {gift} where the man's does; the played spokesman's): {terms, norms (the defaults, only where the terms differ from them)}, or why not
-function termsFor(st: State, o: Offer, set) {
+function termsFor(st: State, o: Offer, set: SetTerms | null | undefined) {
   const why = setWhy(o, set);
   if (why) return why;
   const d = defaults(st, o.gives.man, o.wants.woman, o.gives.home);
@@ -102,7 +107,7 @@ function termsFor(st: State, o: Offer, set) {
   return t[k] === d[k] ? { terms: d } : { terms: t, norms: d };
 }
 // Why `set` is not terms the asking side of offer o may set, or null; values nothing (the offer's check: sim/marriage matchWhy)
-function setWhy(o, set) {
+function setWhy(o: Pick<Offer, 'asker'>, set: SetTerms | null | undefined) {
   if (set === undefined || set === null) return null;
   const k = o.asker === 'woman' ? 'dowry' : 'gift';
   if (typeof set !== 'object' || Object.keys(set).some((x) => x !== k))
@@ -113,7 +118,7 @@ function setWhy(o, set) {
   return null;
 }
 // Whether offer o's terms are within what an unplayed spokesman accepts: each within TERMS.within times its default
-function fair(o) {
+function fair(o: Offer) {
   const t = o.terms,
     n = o.norms || t;
   if (!t) return true;
@@ -127,7 +132,7 @@ function fair(o) {
 // cow and its winter's hay); then grain above its reserve (SHARES: the seed corn and the winter's food), laid at `from`'s house and
 // borne or fetched (sim/gifts layStart, VB-675) unless the two share a farmstead; then ewes. Returns the rations given. id: the woman
 // it is hers by (the stores' reason, a share)
-function pay(st: State, from, to, n: number, id: number) {
+function pay(st: State, from: Household, to: Household, n: number, id: number) {
   let paid = 0;
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
   const reserve = SHARES.reserveBase + from.members.length * SHARES.reservePerMember,
@@ -141,7 +146,7 @@ function pay(st: State, from, to, n: number, id: number) {
 }
 // ---- the close of a match (sim/marriage settleMatch): the terms `t` of the married match of man and woman, her house before the
 // marriage `fromId` ----
-function settle(st: State, man, woman, t, fromId) {
+function settle(st: State, man: number, woman: number, t: Agreed, fromId: number | null) {
   const w = st.pawns[woman],
     to = live(st, w.household) ? st.households[w.household] : null;
   if (t.gift > 0) {
@@ -189,7 +194,7 @@ on('died', (st: State, e) => {
   delete p.morningGift;
   const sp = spouseOf(st, e.pawn),
     w = sp === null ? null : st.pawns[sp];
-  if (!w || !w.alive || !(w.morningGift > 0) || !live(st, w.household)) return;
+  if (!w || !w.alive || !((w.morningGift ?? 0) > 0) || !live(st, w.household)) return;
   const hh = st.households[w.household];
   w.dower = { household: hh.id, n: dowerOf(st, sp, hh) + w.morningGift };
   delete w.morningGift;

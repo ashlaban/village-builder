@@ -1797,6 +1797,8 @@ export interface Offer {
   village?: number;
   fancy?: number;
   terms?: any;
+  /** a match's defaults where the asking side set its own terms (sim/terms termsFor) */
+  norms?: { dowry: number; gift: number };
   answers: Answer[];
   /** set when the offer is kept (st.offers); one answered at once never takes one */
   id?: number;

@@ -238,4 +238,4 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
   }
 }
 export { draw };
-export type { Mark };
+export type { Ctx, Mark, Sprites };

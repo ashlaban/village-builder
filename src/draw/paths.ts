@@ -1,6 +1,11 @@
 // @sys draw/paths [presentation]: how worn paths look: a trail through each worn tile towards its worn neighbours, painted into the map chunks and over the
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
+import type { hexLocator } from '../world/grid.ts';
+// A draw level (draw/bake LV[l]); the rows' looks (draw/season rowLooks), or none; the layers of a paint: [times the width, colour by stage].
+type Level = { size: number; scale: number };
+type RowLooks = Uint8Array | null;
+type Layers = readonly (readonly [number, readonly (string | null)[]])[];
 //   fields
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths); this module only reads w.worn. =====
 // Listed after sim.js, in the presentation layer, before draw/bake: the chunk bake keeps trees and stones off paths and lanes through `thin`.
@@ -24,7 +29,7 @@ const LOOK = {
     [1.35, [null, 'rgba(98,92,52,0.20)', 'rgba(92,78,46,0.38)', 'rgba(86,70,42,0.48)']],
     [1, [null, 'rgba(172,154,104,0.50)', 'rgba(178,150,104,0.86)', 'rgba(182,152,106,0.95)']],
     [0.42, [null, null, 'rgba(206,182,134,0.40)', 'rgba(212,188,140,0.55)']],
-  ],
+  ] as const,
 };
 // Where the trail bends in tile i: a fixed offset by tile, up to 0.22 R from the centre, so trails wander a little.
 function bend(w: World, i: number) {
@@ -282,7 +287,7 @@ function segments(w: World, i: number) {
 }
 // The trail curves of one chunk at level l (lv: draw/bake LV[l]), and its worn fields and meadows.
 // look: the rows' season looks (draw/season rowLooks), or none: the ways of a row under snow go in `snowy`, drawn as trodden snow.
-function chunkSegments(w: World, lv, cx: number, cy: number, l: number, look = null) {
+function chunkSegments(w: World, lv: Level, cx: number, cy: number, l: number, look: RowLooks = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     x0 = cx * lv.size,
     y0 = cy * lv.size,
@@ -293,8 +298,8 @@ function chunkSegments(w: World, lv, cx: number, cy: number, l: number, look = n
     r1 = Math.min(ROWS - 1, Math.ceil((y1 + M - R) / (1.5 * R)));
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW));
-  const segs = [],
-    snowy = [],
+  const segs: number[][] = [],
+    snowy: number[][] = [],
     sown: number[] = [],
     SNOW = M_draw_season.TINT.snow,
     tintOf = M_draw_season.tintOf;
@@ -309,20 +314,22 @@ function chunkSegments(w: World, lv, cx: number, cy: number, l: number, look = n
   return { segs, snowy, sown };
 }
 // Strokes the curves in their layers; ctx is set to map units.
-function paint(ctx, segs, sc: number, layers = LOOK.layers) {
+function paint(ctx: CanvasRenderingContext2D, segs: number[][], sc: number, layers: Layers = LOOK.layers) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const minW = 1.2 / sc; // at least a texel or so wide on the coarser levels
   for (const [k, colours] of layers)
     for (let s = 1; s <= 3; s++) {
-      if (!colours[s]) continue;
-      ctx.strokeStyle = colours[s];
+      const colour = colours[s];
+      if (!colour) continue;
+      ctx.strokeStyle = colour;
       // one path a layer and stage for each width, so curves that meet or cross blend as one stroke, with no darker overlaps
-      const byWidth = new Map();
+      const byWidth = new Map<number, number[][]>();
       for (const g of segs)
         if (g[7] === s) {
-          if (!byWidth.has(g[6])) byWidth.set(g[6], []);
-          byWidth.get(g[6]).push(g);
+          const list = byWidth.get(g[6]) ?? [];
+          list.push(g);
+          byWidth.set(g[6], list);
         }
       for (const [wd, gs] of byWidth) {
         ctx.lineWidth = Math.max(minW, wd * k);
@@ -337,7 +344,15 @@ function paint(ctx, segs, sc: number, layers = LOOK.layers) {
 }
 // Paints the trails of one chunk onto ctx, over the rivers and under the decorations. lv: draw/bake LV[level]; l: the level.
 // look: as chunkSegments'; a lane under snow stays in sight as trodden snow (Worn paths, 6), on the ice too while it bears.
-function drawChunk(w: World, ctx, lv, cx: number, cy: number, l: number, look = null) {
+function drawChunk(
+  w: World,
+  ctx: CanvasRenderingContext2D,
+  lv: Level,
+  cx: number,
+  cy: number,
+  l: number,
+  look: RowLooks = null,
+) {
   if (!w.worn) return;
   const { segs, snowy } = chunkSegments(w, lv, cx, cy, l, look);
   if (!segs.length && !snowy.length) return;
@@ -353,13 +368,22 @@ function drawChunk(w: World, ctx, lv, cx: number, cy: number, l: number, look = 
 // size (from make(), asked for only if a field or meadow of the chunk is worn) and kept only inside those tiles' panes (FIELD_PANE of
 // the tile's radius, as the field art is cut), so the two paintings meet at the pane's edge with nothing painted twice. The canvas, or null.
 const FIELD_PANE = 0.92;
-function drawOver(w: World, lv, cx: number, cy: number, l: number, make, look = null) {
+function drawOver(
+  w: World,
+  lv: Level,
+  cx: number,
+  cy: number,
+  l: number,
+  make: () => HTMLCanvasElement,
+  look: RowLooks = null,
+): HTMLCanvasElement | null {
   if (!w.worn) return null;
   const { segs, snowy, sown } = chunkSegments(w, lv, cx, cy, l, look);
   if (!sown.length || (!segs.length && !snowy.length)) return null;
   const canvas = make(),
     ctx = canvas.getContext('2d'),
     sc = lv.scale;
+  if (!ctx) throw new Error('drawOver: the canvas has no 2d context');
   ctx.setTransform(sc, 0, 0, sc, -cx * lv.size * sc, -cy * lv.size * sc);
   paint(ctx, segs, sc);
   if (snowy.length) paint(ctx, snowy, sc, M_draw_season.TRODDEN);
@@ -392,18 +416,23 @@ function dist2(x: number, y: number, ax: number, ay: number, bx: number, by: num
 }
 // Drops, in place, the decoration items ({t, x, y, ...}) that stand on a path or lane (a tree by its foot), and returns the array.
 // Trodden ground keeps its grass, flowers and stones. loc: world/grid's hexLocator(w).
-function thin(w: World, items, loc) {
+function thin<T extends { t: string; x: number; y: number }>(
+  w: World,
+  items: T[],
+  loc: ReturnType<typeof hexLocator>,
+): T[] {
   if (!w.worn) return items;
   const o = [0, 0],
-    cache = new Map(),
+    cache = new Map<number, number[][]>(),
     on = (x: number, y: number) => {
       const t = loc(x, y, o);
       if (t < 0) return false;
       for (let k = -1; k < 6; k++) {
         const i = k < 0 ? t : w.nb[t * 6 + k];
         if (i < 0 || w.worn[i] < 2) continue;
-        if (!cache.has(i)) cache.set(i, segments(w, i));
-        for (const g of cache.get(i)) {
+        const curves = cache.get(i) ?? segments(w, i);
+        cache.set(i, curves);
+        for (const g of curves) {
           if (g[7] < 2) continue;
           const qx = (g[0] + 2 * g[2] + g[4]) / 4,
             qy = (g[1] + 2 * g[3] + g[5]) / 4,

@@ -38,7 +38,7 @@ const WORKDAY = {
   days: [
     [0, 0, 'fence'],
     [1, 1, 'commons'],
-  ],
+  ] as const,
   fenceBelow: 0.9,
   fenceHours: 2.5,
   clearHours: 3,
