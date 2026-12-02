@@ -130,6 +130,7 @@
   "sim/byrehouse.ts",
   "sim/gateturn.ts",
   "sim/timberhouse.ts",
+  "sim/rebuild.ts",
   "sim/landing.ts",
   "sim/camp.ts",
   "sim/drying.ts",

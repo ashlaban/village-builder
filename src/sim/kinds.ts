@@ -35,6 +35,7 @@ import * as Building from './building.ts';
 import * as M_sim_byrehouse from './byrehouse.ts';
 import * as M_sim_gateturn from './gateturn.ts';
 import * as M_sim_timberhouse from './timberhouse.ts';
+import * as M_sim_rebuild from './rebuild.ts';
 import * as M_sim_camp from './camp.ts';
 import * as Drying from './drying.ts';
 import * as M_sim_tar from './tar.ts';
@@ -233,6 +234,7 @@ Object.assign(KINDS, M_sim_byrehouse.KINDS); // the byre's walls and roof (VB-16
 Object.assign(KINDS, M_sim_storehouse.KINDS); // the storehouse's walls and roof (VB-1898): sim/storehouse's
 Object.assign(KINDS, M_sim_gateturn.KINDS); // moving a farmstead's gate (VB-1951): sim/gateturn's
 Object.assign(KINDS, M_sim_timberhouse.KINDS); // the timber house's frame and roof (VB-1664): sim/timberhouse's
+Object.assign(KINDS, M_sim_rebuild.KINDS); // a house rebuilt in place, its walls and roof (VB-2137): sim/rebuild's
 Object.assign(KINDS, M_sim_facilities.KINDS); // a facility's stages raised and its upkeep (VB-361): sim/facilities'
 Object.assign(KINDS, M_sim_mill.KINDS); // the village mill's millstones and grinding at it (VB-093): sim/mill's
 Object.assign(KINDS, Expansion.plotted(KINDS)); // a plot's step ends in its finish, through its kind's `done` (sim/expansion, VB-1821)
