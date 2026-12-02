@@ -1,5 +1,18 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef, Household, PawnTask, Task } from '../types.ts';
+import type {
+  State,
+  Job,
+  Agent,
+  Pawn,
+  Village,
+  Farmstead,
+  OwnerRef,
+  Household,
+  PawnTask,
+  Task,
+  ProjectPlan,
+  PlanStep,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Goal, MethodDecl } from './methods.ts';
 import { onTile } from '../world/grid.ts';
@@ -251,7 +264,7 @@ for (const k in KINDS) {
 // things it makes or brings home), beside its rule, as its name and hours are. The game's guide (page/guide) reads them, and a kind
 // added to the game appears there; a name outside these lists fails at load. A thing names the good of the registry (sim/goods) or
 // the food of FOODS (sim/rules) it is, where it is one; it says what a thing is, not what it is worth or how much a job gives. ----
-const PLACES = {
+const PLACES: Record<string, string> = {
   field: 'a field of the farm',
   meadow: 'a hay meadow',
   land: 'open land beside the farm, to make a field, a meadow or a plot',
@@ -274,7 +287,7 @@ const PLACES = {
   commons: "the village's commons",
   road: 'where a load was left lying',
 };
-const THINGS = {
+const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   seed: { name: 'seed grain', food: 'grain' },
   sheaves: { name: 'sheaves' },
   grain: { name: 'grain', good: 'grain', food: 'grain' },
@@ -338,7 +351,7 @@ for (const [k, K] of Object.entries(KINDS)) {
   const bad =
     !Array.isArray(K.at) || !K.at.length || K.at.some((p) => !PLACES[p])
       ? 'at'
-      : ['needs', 'gives'].find((f) => !Array.isArray(K[f]) || K[f].some((t) => !THINGS[t]));
+      : (['needs', 'gives'] as const).find((f) => !Array.isArray(K[f]) || K[f].some((t) => !THINGS[t]));
   if (bad) throw new Error(`sim/kinds: kind ${k} declares no ${bad} of PLACES or THINGS`);
 }
 // A job is open while it has work left and fewer workers than hands; a carried job whose work is done waits for its carrier.
@@ -360,21 +373,36 @@ const dailyNow = (st: State, j: Job) => {
 };
 // Each role's rank of every kind: its exception for the kind, else for the good a kind of strays brings (VB-1821: the hay left lying
 // ranked as the hay, VB-611; sim/methods bring), else its rank of the kind's type of work, else 0.
-const brings = (K) => (K.strays && K.strays.length ? (K.strays[0].good ?? K.strays[0]) : null);
+const brings = (K: JobKind) => {
+  if (!K.strays || !K.strays.length) return null;
+  const stray = K.strays[0];
+  return typeof stray === 'string' ? stray : stray.good;
+};
 for (const r of Object.values(ROLES))
   r.prio = Object.fromEntries(
-    Object.entries(KINDS).map(([k, K]) => [k, r.except[k] ?? r.except[brings(K)] ?? r.work[K.type] ?? 0]),
+    Object.entries(KINDS).map(([k, K]) => {
+      const b = brings(K);
+      return [k, r.except[k] ?? (b === null ? undefined : r.except[b]) ?? r.work[K.type] ?? 0];
+    }),
   );
 // A holder's ranks with the roles of its household's head pair absent (sim/roles STAND, VB-1545): `ranks[mask]`, for each kind the
 // highest of its own and each absent role's (bit i of the mask for STAND_KEYS[i]); ranks[0] is prio. Made once, at load.
 for (const r of Object.values(ROLES)) {
-  r.ranks = [r.prio];
+  const prio = r.prio;
+  if (!prio) throw new Error('sim/kinds: a role has no prio to rank by');
+  const ranks = [prio];
+  r.ranks = ranks;
   for (let m = 1; m < 1 << STAND_KEYS.length; m++)
-    r.ranks.push(
+    ranks.push(
       Object.fromEntries(
         Object.keys(KINDS).map((k) => [
           k,
-          STAND_KEYS.reduce((x, s, i) => (m & (1 << i) ? Math.max(x, ROLES[s].prio[k]) : x), r.prio[k]),
+          STAND_KEYS.reduce((x, s, i) => {
+            if (!(m & (1 << i))) return x;
+            const standPrio = ROLES[s].prio;
+            if (!standPrio) throw new Error(`sim/kinds: role ${s} has no prio`);
+            return Math.max(x, standPrio[k]);
+          }, prio[k]),
         ]),
       ),
     );
@@ -443,7 +471,10 @@ ASK.village.push(rule(M_sim_facilities.villageWork)); // a village's facilities 
 ASK.village.push(rule(M_sim_mill.villageWork)); // a village's millstones hewn (VB-093)
 ASK.island.push(rule('blaze')); // the trails under way, each its blazer's household's (VB-447, sim/trails)
 ASK.island.push(rule(M_sim_sites.siteWork)); // the sites of new farms under way, each its leader's household's (VB-787, sim/sites)
-for (const e of ASK.field) for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);
+for (const e of ASK.field) {
+  if (e[0] === null) throw new Error('sim/kinds: a field rule has no kind');
+  for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||= []).push(e);
+}
 // ---- goals (VB-1777; docs/plans/four-scales/README.md, 3.2): a task at a tile carried through several steps, for any pawn ----
 // A goal kind is declared as data by the domain whose kinds carry its steps, beside their rules (GOALS): sim/fieldwork's plant and
 // harvest, sim/meadows' hay, sim/wood's fell and firewood, sim/camp's farmstead, joined here in that order; sim/upgrade contributes
@@ -463,8 +494,8 @@ for (const e of ASK.field) for (const g of ASK.stages[e[0]]) (ASK.fieldAt[g] ||=
 export type GoalStep = {
   kind: string;
   hours?: number;
-  n?: number;
-  from?: number;
+  n: number;
+  from: number;
   what?: string;
   keys?: string[];
   posted?: boolean;
@@ -497,7 +528,7 @@ const GOALS: Record<string, GoalKind> = {
   ...M_sim_camp.GOALS,
 };
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
-const goalOf = (t) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);
+const goalOf = (t: PawnTask) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);
 const homeOf = (st: State, hid: number) => {
   const hh = st.households[hid];
   return hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -565,12 +596,18 @@ function goalWhy(st: State, id: number, name: string, tile: number) {
 // stands there. A step whose job is not posted now and that is listed only while posted (`posted`) is left out. Reads only.
 function goalSteps(st: State, hid: number | null, name: string, tile: number, task: PawnTask | null = null) {
   const where = goalWhere(st, hid, name, tile, true, task);
-  if (!where) return null;
-  const C = GOALS[name],
-    p = where.plan || (where.mark && hid !== null ? C.project(st, st.households[hid], tile) : null),
-    first = p
-      ? p.steps.slice(where.plan ? p.open : 0).map((s) => ({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity }))
-      : [];
+  if (!where || hid === null) return null;
+  const C = GOALS[name];
+  let p: ProjectPlan | null = where.plan || null;
+  if (!p && where.mark) {
+    if (!C.project) throw new Error(`sim/kinds: goal kind ${name} marks a tile but has no project`);
+    p = C.project(st, st.households[hid], tile);
+  }
+  const first: GoalStep[] = p
+    ? p.steps
+        .slice(where.plan ? p.open : 0)
+        .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity }))
+    : [];
   const js = st.jobsBy.get(`household:${hid}`),
     steps = [];
   for (const s of [...first, ...C.steps(st, hid, where)]) {
@@ -592,15 +629,16 @@ function goalGone(st: State, hid: number | null, name: string, tile: number, tas
   return where.plan || where.mark ? null : GOALS[name].gone(st, where);
 }
 // The types of recurring work without a window (VB-1771; sim/day: duties), with each type's recurring kinds. Worked out once, never saved.
-let DUTY = null;
+let DUTY: Map<string, Set<string>> | null = null;
 function dutyTypes() {
   if (DUTY) return DUTY;
   DUTY = new Map();
   for (const k of Object.keys(KINDS)) {
     const K = KINDS[k];
     if (!K.daily && !K.vital) continue;
-    if (!DUTY.has(K.type)) DUTY.set(K.type, new Set());
-    DUTY.get(K.type).add(k);
+    let set = DUTY.get(K.type);
+    if (!set) DUTY.set(K.type, (set = new Set()));
+    set.add(k);
   }
   return DUTY;
 }
