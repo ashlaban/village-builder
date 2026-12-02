@@ -261,11 +261,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     owner: 'body',
     fixed: false,
     at: ['village.millstones'],
-    years: null,
+    years: 1,
     uses: null,
-    mend: null,
+    mend: 0.6,
+    hours: 20,
     graded: true,
-    from: 'sim/mill: hewn for the mill, no wear',
+    from: 'sim/mill MILL.dull, dressHours (Kim, 2 Dec: blunt over a year, up to half as slow; dressed below 0.6; starting values)',
   }),
   // ---- wares ----
   pots: row({
