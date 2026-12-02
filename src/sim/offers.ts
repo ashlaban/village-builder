@@ -219,13 +219,13 @@ function keepGiven(st: State, actor: Giver) {
   return st.pawns[actor].household !== kept.debtor.id ? 'the retired gives from its keep where it is kept' : kept;
 }
 // Gift g from keep `kept` by its pawn `by` to `to`, marked as the keep's, or why not: to a household holding a child, grandchild or
-// sibling of the retired (the design's kin in another household), fetched, no more than its own
+// sibling of the retired (the design's kin in another household), fetched, no more than its own: its marks {fromKeep, by}, or why not
 function keepTerms(
   st: State,
   kept: KeepObligation,
   by: number,
   to: Household | Village,
-  g: Goods,
+  n: number,
   args: NonNullable<GoodsArgs>,
 ) {
   if (!('farmstead' in to)) return 'a keep gives to kin, not to a village store';
@@ -236,11 +236,9 @@ function keepTerms(
   }
   if (!to.members.some((id) => kin.has(id))) return 'a keep gives to the household of its kin';
   const own = Obligations.ownOf(st, kept);
-  if (g.n > own + 1e-9) return `its keep holds ${Math.floor(own)} grain of its own`;
+  if (n > own + 1e-9) return `its keep holds ${Math.floor(own)} grain of its own`;
   if (args.carrier !== undefined) return 'a gift from a keep is fetched';
-  g.fromKeep = kept.id;
-  g.by = by;
-  return null;
+  return { fromKeep: kept.id, by };
 }
 function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | undefined, source: string) {
   const n = args && args.n;
@@ -282,8 +280,12 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
   if (args.keep === true) g.keep = true; // the alderman's keep (VB-463): a due of custom, answered yes in the making
   if (args.loan === true) g.loan = true; // a loan (VB-312, sim/loans): set aside and fetched, an obligation booked, not goodwill
   if (args.crops !== undefined) g.crops = args.crops; // a seed loan names its crops (VB-2045: sim/loans cropsFor)
-  const no = kept ? keepTerms(st, kept, actor as number, to, g, args) : null;
-  if (no) return no;
+  const kt = kept ? keepTerms(st, kept, actor as number, to, n, args) : null;
+  if (typeof kt === 'string') return kt;
+  if (kt) {
+    g.fromKeep = kt.fromKeep;
+    g.by = kt.by;
+  }
   if (args.carrier !== undefined) {
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];
