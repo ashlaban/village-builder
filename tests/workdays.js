@@ -9,6 +9,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
+const { keepFence } = VB['sim/belongings'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { balance } = VB['sim/relations'],
@@ -51,7 +52,7 @@ const to = (t) => Sim.advance(st, t - st.t),
   Y2 = YEAR_DAYS * DAY,
   D2 = YEAR_DAYS;
 setClock(st, Y2 - 5 * DAY);
-for (const s of v.fence) s.cond = 0.8;
+for (const s of v.fence) keepFence(st, s, 0.8);
 const worn = v.fence.length;
 // the scene for staying away: household 3's holder alone, played with the automatic behaviour off, so he takes no work
 const lone = st.households[3];

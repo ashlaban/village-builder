@@ -1510,17 +1510,25 @@ function askSettle(st: State, o: Offer) {
         break;
       }
   const by = <V extends Verb>(verb: V, args: VerbArgs[V]) =>
-    issue(st, { actor: o.to, verb, target: L.id, args, source: 'planner' } as Command);
+    issue(st, {
+      actor: M_sim_offers.pawnSide(o.to, 'release'),
+      verb,
+      target: L.id,
+      args,
+      source: 'planner',
+    } as Command);
   const r =
     to !== null && by('transfer', { day: o.wants.day, to }) === true ? true : by('release', { day: o.wants.day });
   if (r !== true) return r;
-  if (st.pawns[o.from].alive && st.pawns[o.to].alive) bookGoodwill(st, o.to, o.from, OUTER.worth);
+  const from = M_sim_offers.pawnSide(o.from, 'release'),
+    head = M_sim_offers.pawnSide(o.to, 'release');
+  if (st.pawns[from].alive && st.pawns[head].alive) bookGoodwill(st, head, from, OUTER.worth);
   VB.count.releaseGranted++;
   return true;
 }
 const askWords = (st: State, o: Offer) => {
   const L = levyAt(st, o.wants.levy);
-  return `an ask by ${fullName(st.pawns[o.from])} to be let off a day of ${L ? L.source : 'days'} owed`;
+  return `an ask by ${fullName(st.pawns[M_sim_offers.pawnSide(o.from, 'release')])} to be let off a day of ${L ? L.source : 'days'} owed`;
 };
 for (const name of ['release', 'transfer'])
   M_sim_offers.basis(name, {
@@ -1528,8 +1536,16 @@ for (const name of ['release', 'transfer'])
     books: 'nothing',
     wait: () => 1,
     check: askCheck,
-    answers: (st: State, o: Offer) => [{ key: 'agent', by: o.to, yes: null }],
-    weigh: (st: State, o: Offer) => grants(st, levyAt(st, o.wants.levy), o.to, o.from, o.wants.K, o.wants.day),
+    answers: (st: State, o: Offer) => [{ key: 'agent', by: M_sim_offers.pawnSide(o.to, 'release'), yes: null }],
+    weigh: (st: State, o: Offer) =>
+      grants(
+        st,
+        levyAt(st, o.wants.levy),
+        M_sim_offers.pawnSide(o.to, 'release'),
+        M_sim_offers.pawnSide(o.from, 'release'),
+        o.wants.K,
+        o.wants.day,
+      ),
     settle: askSettle,
     what: askWords,
   });

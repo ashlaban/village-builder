@@ -1,8 +1,10 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Agent, Farmstead, Job, ProjectPlan } from '../types.ts';
+import type { Cart, CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
+import { lastsOf, structureWorn, STRUCTURE } from './belongings.ts';
+import { tileRand } from './names.ts';
 import * as M_sim_methods from './methods.ts';
 import { on } from './events.ts';
 import { log, atFarm } from './records.ts';
@@ -41,8 +43,9 @@ const CART = {
   manure: { hand: 1.5, ox: 2.5 },
 };
 
-// @state household.carts[]: {kind ('hand' | 'ox'), cond (1 new; mended below CART.mendAt; gone at 0), built (game hour), by (the pawn
-//   that has it out with a load, or null)}: the household's carts, in the order they were made. Written only here.
+// @state household.carts[]: {kind ('hand' | 'ox'), cond (1 new; mended below CART.mendAt; gone at 0), structure (its long life at
+//   keptAt, game hours: cartStructure; gone at 0), built (game hour), by (the pawn that has it out with a load, or null)}: the
+//   household's carts, in the order they were made. Written only here.
 // @state household.cartMiss: loads taken on the back because no cart was free while more waited, since the head's last yearly look at a
 //   cart or the last cart begun (the head's count; VB-678). Written only here.
 // @notstock household.cartMiss: land, buildings and their records (fields, meadows, a site's timber)
@@ -55,7 +58,7 @@ const CART = {
 //   came (sim/lying), unless `kept`: a cart its household left standing at the landing when its house moved (VB-1667), on its own land
 //   and not abandoned, which the frost does not take.
 // @notstock household.carts: land, buildings and their records (fields, meadows, a site's timber)
-const out = (st: State, c) => {
+const out = (st: State, c: Cart) => {
   if (c.at || c.fair) return true; // standing on the road, or out with a dealer at the fair (VB-1478)
   const a = c.by === null ? null : st.agents[c.by];
   // out with its pawn on a task (a cart set out with, or fetched for a method's trip and walked empty: VB-1775)
@@ -67,7 +70,8 @@ const cartOf = (st: State, hh: Household, id: number) =>
 // The load pawn `id` of household hh may take now, and the cart it takes for it: `teamFree` says whether the team could draw the ox cart
 // (sim/agents: the household has one, and it is at no plough and no other cart).
 function take(st: State, hh: Household, id: number, teamFree: boolean) {
-  const i = hh.carts.indexOf((teamFree && free(st, hh, 'ox')) || free(st, hh, 'hand'));
+  const pick = (teamFree && free(st, hh, 'ox')) || free(st, hh, 'hand'),
+    i = pick ? hh.carts.indexOf(pick) : -1;
   if (i < 0) return TRAVEL.load;
   const c = hh.carts[i];
   c.by = id;
@@ -79,6 +83,7 @@ function lend(st: State, hh: Household, id: number, teamFree: boolean) {
   const n = take(st, hh, id, teamFree);
   if (n === TRAVEL.load) return n;
   const c = hh.carts.find((q) => q.by === id && !q.at && !q.fair);
+  if (!c) throw new Error(`lend: pawn ${id} has no cart out to take to the fair`);
   c.fair = true;
   return n;
 }
@@ -127,15 +132,15 @@ on('houseMoved', (st: State, { f, from, walk }) => {
     }
 });
 // The cart (kind, built) standing out is fetched home: it is free again, with its team; or it is lost, by the frost, and is gone.
-const standing = (hh: Household, kind: string, built) =>
+const standing = (hh: Household, kind: CartKind, built: number) =>
   hh.carts.find((c) => c.at && c.kind === kind && c.built === built) || null;
-function fetched(st: State, hh: Household, kind: string, built) {
+function fetched(st: State, hh: Household, kind: CartKind, built: number) {
   const c = standing(hh, kind, built);
   if (c) delete c.at;
   return c;
 }
 // A cart left standing that nobody fetched is lost at the frost, and named.
-function lost(st: State, hh: Household, c) {
+function lost(st: State, hh: Household, c: Cart) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   hh.carts.splice(hh.carts.indexOf(c), 1);
   if (f)
@@ -163,7 +168,7 @@ function carting(st: State, hh: Household, id: number, teamFree: boolean) {
   return c ? CART.manure[c.kind] : 1;
 }
 // The same rate read only: with the cart the pawn has, or the one it would take now (teamFree as for `take`); 1 with none.
-function cartingRate(st: State, hh: Household, id: number, teamFree) {
+function cartingRate(st: State, hh: Household, id: number, teamFree: boolean) {
   const c = cartOf(st, hh, id) || (teamFree && free(st, hh, 'ox')) || free(st, hh, 'hand');
   return c ? CART.manure[c.kind] : 1;
 }
@@ -176,17 +181,39 @@ function pace(st: State, a: Agent) {
   const p = st.pawns[a.id],
     c = p.household !== null ? cartOf(st, st.households[p.household], a.id) : null;
   if (c) return TRAVEL.pace[c.kind];
-  return a.carry || a.load > TRAVEL.load ? TRAVEL.pace.back : 1;
+  return a.carry || (a.load ?? 0) > TRAVEL.load ? TRAVEL.pace.back : 1;
 }
-// A load is home: the cart it came on wears, and one worn out is gone.
+// Cart c's structure now (VB-2137 part 3): c.structure at c.keptAt, worn since at the cart's `lasts` (sim/belongings, 15 years kept
+// whole) times 1 + STRUCTURE.neglect (1 - cond); its cond stands still between a trip and the next, so the upkeep's area is cond times
+// the hours. A cart of a save from before reads as whole at its building.
+function cartStructure(st: State, c: Cart) {
+  const hours = Math.max(0, st.t - (c.keptAt ?? c.built));
+  return structureWorn(c.structure ?? 1, hours, c.cond * hours, lastsOf('cart'));
+}
+// Cart c's condition set to `cond` now, its structure carried to this hour first.
+function keepCart(st: State, c: Cart, cond: number) {
+  c.structure = cartStructure(st, c);
+  c.keptAt = st.t;
+  c.cond = cond;
+}
+// A new cart of `kind` (`structure`: a seeded one's, of an age of its own).
+const newCart = (st: State, kind: CartKind, structure = 1): Cart => ({
+  kind,
+  cond: 1,
+  structure,
+  keptAt: st.t,
+  built: st.t,
+  by: null,
+});
+// A load is home: the cart it came on wears, and one worn out, or at the end of its structure, is gone.
 function home(st: State, hh: Household, id: number) {
   const i = hh.carts.findIndex((c) => c.by === id && !c.at && !c.fair);
   if (i < 0) return;
   const c = hh.carts[i],
     f = st.farmsteads[hh.farmstead];
   c.by = null;
-  c.cond -= CART.wear;
-  if (c.cond > 1e-9) return;
+  keepCart(st, c, c.cond - CART.wear);
+  if (c.cond > 1e-9 && (c.structure ?? 1) > 0) return;
   hh.carts.splice(i, 1);
   log(st, `${f.name}'s ${c.kind === 'ox' ? 'ox cart' : 'hand cart'} is worn out.`, {
     kind: 'cartGone',
@@ -206,7 +233,8 @@ function cartsFrost(st: State) {
 // cart. The head weighs it once a year from the winter's start, counting the loads taken on the back since its last look with no cart
 // free and more waiting, and wants one at CART.misses or more; the count starts again then, and when a cart is begun. A small
 // construction, beside any other project and in a booth as in a house (VB-1414).
-const kindOf = (st: State, hh: Household, args) =>
+type CartArgs = { kind?: CartKind };
+const kindOf = (st: State, hh: Household, args: CartArgs | null | undefined) =>
   (args && args.kind) || (hasTeam(st, hh) && !hh.carts.some((c) => c.kind === 'ox') ? 'ox' : 'hand');
 declare('cart', {
   small: true,
@@ -237,7 +265,8 @@ declare('cart', {
 // The cart built: the household's.
 function cartBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan) {
   const f = st.farmsteads[hh.farmstead];
-  hh.carts.push({ kind: plan.cart, cond: 1, built: st.t, by: null });
+  if (plan.cart !== 'hand' && plan.cart !== 'ox') throw new Error(`cartBuilt: no cart kind ${plan.cart}`);
+  hh.carts.push(newCart(st, plan.cart));
   log(st, `${f.name} has built ${plan.cart === 'ox' ? 'an ox cart' : 'a hand cart'}.`, {
     kind: 'cartBuilt',
     ...atFarm(f),
@@ -246,14 +275,17 @@ function cartBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan) {
 // The carts a scenario's households start with: an ox cart where there is a team to draw it, and a hand cart on every farm that has
 // stood for years (not the founders', who land with what they carry).
 function seedCarts(st: State, standing: boolean) {
+  if (!st.liveHouseholds) throw new Error('seedCarts: st.liveHouseholds is not set');
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
-    if (standing) hh.carts.push({ kind: 'hand', cond: 1, built: st.t, by: null });
-    if (hasTeam(st, hh)) hh.carts.push({ kind: 'ox', cond: 1, built: st.t, by: null });
+    const [s0, s1] = STRUCTURE.seed,
+      aged = (k: number) => s0 + (s1 - s0) * tileRand(hh.id, 0x2137 + k)(); // of an age of its own, no draw (VB-2137)
+    if (standing) hh.carts.push(newCart(st, 'hand', aged(1)));
+    if (hasTeam(st, hh)) hh.carts.push(newCart(st, 'ox', aged(2)));
   }
 }
 // loads: the back loads a pawn brings home (firewood: one for each trip's cutting stacked on its cart).
-const loads = (a) => Math.max(1, Math.round((a ? a.load : 0) / TRAVEL.load));
+const loads = (a: Agent | null) => Math.max(1, Math.round((a ? Number(a.load) : 0) / TRAVEL.load));
 // ---- the job kinds (sim/kinds registers them) ----
 const atHouse = (st: State, a: Agent, j: Job) => [
   st.w.hx[j.farm.house] + 6 + a.ox * 0.3,
@@ -309,9 +341,10 @@ const KINDS: Record<string, JobKind> = {
     spot: atHouse,
     urgency: (st: State, j, c, U) => U.repair,
     done: (st: State, j, hh: Household) => {
-      const i = hh.carts.indexOf(worst(st, hh)),
+      const w = worst(st, hh),
+        i = w ? hh.carts.indexOf(w) : -1,
         c = hh.carts[i];
-      if (c && c.cond < CART.mendAt) c.cond = 1;
+      if (c && c.cond < CART.mendAt) keepCart(st, c, 1);
     },
     available: (st: State, hh: Household, f: Farmstead, c, post) => {
       const w = f.household === hh.id ? worst(st, hh) : null;
@@ -330,7 +363,8 @@ M_sim_methods.bring(KINDS.leftCart, 'leftCart', {
 function takeUp(st: State, hh: Household, id: number, tile: number) {
   const l = Lying.pileAt(st, tile, 'leftCart', { type: 'household', id: hh.id }),
     w = l && l.of.cart;
-  if (!w) return 0;
+  // a cart named by its kind alone (a job's, lay's string) matches no cart of the household's, as its kind and built read as nothing
+  if (!w || typeof w === 'string') return 0;
   const c = hh.carts.find((q) => q.at && q.kind === w.kind && q.built === w.built);
   if (!c) return 0;
   Lying.take(st, l.id, 1);

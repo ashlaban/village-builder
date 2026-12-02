@@ -1,5 +1,5 @@
 // @sys sim/claims [material]: claims on tiles, realised and unrealised: strength, renewal and lapse, and the land each holds (disputes: sim/disputes)
-import type { Claim, State, Job } from '../types.ts';
+import type { Claim, State, Job, HolderRef } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { setOwner, ownedCodes } from './ownership.ts';
 import * as Projects from './projects.ts';
@@ -12,17 +12,19 @@ import * as Projects from './projects.ts';
 // @state st.claimSeq: number; counter for the claims' seq
 // @state st.landDirty: Set of tiles whose owner or claims changed; the page redraws its Land overlay there and clears it (VB-004)
 const NONE: never[] = [];
-const same = (a, b) => a.type === b.type && a.id === b.id;
+const same = (a: HolderRef, b: HolderRef) => a.type === b.type && a.id === b.id;
 const dirty = (st: State, tile: number) => {
   if (st.landDirty) st.landDirty.add(tile);
 };
 const claimsOn = (st: State, tile: number) => st.claims.get(tile) || NONE;
-const claimOf = (st: State, tile: number, by: number) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
+const claimOf = (st: State, tile: number, by: HolderRef) => claimsOn(st, tile).find((c) => same(c.by, by)) || null;
 // Strength: 1 for a realised claim; an unrealised one falls from 1 to 0 over CLAIMS.years without work or renewal (Decided, 30 Oct).
 const strength = (st: State, c: Claim) =>
   c.state === 'realised' ? 1 : Math.max(0, Math.min(1, 1 - (st.t - c.renewed) / (CLAIMS.years * YEAR)));
+// The optional state and until of a claim made or renewed (addClaim).
+type ClaimOpt = Partial<Pick<Claim, 'state' | 'until'>>;
 // A claim by `by` on tile, or the existing one renewed (and given the new why and state). opt: {state, until}.
-function addClaim(st: State, tile: number, by, why: string, opt = {}) {
+function addClaim(st: State, tile: number, by: HolderRef, why: string, opt: ClaimOpt = {}) {
   let c = claimOf(st, tile, by);
   if (c) {
     c.renewed = st.t;
@@ -48,12 +50,12 @@ function addClaim(st: State, tile: number, by, why: string, opt = {}) {
   return c;
 }
 // Work on the tile or a renewal by the claimant: the claim is at full strength again. The claim, or null.
-function renewClaim(st: State, tile: number, by) {
+function renewClaim(st: State, tile: number, by: HolderRef) {
   const c = claimOf(st, tile, by);
   if (c) c.renewed = st.t;
   return c;
 }
-function dropClaim(st: State, tile: number, by) {
+function dropClaim(st: State, tile: number, by: HolderRef) {
   const list = st.claims.get(tile);
   if (!list) return null;
   const i = list.findIndex((c) => same(c.by, by));
@@ -72,17 +74,17 @@ function clearClaims(st: State, tile: number) {
   return list;
 }
 // Every claim by `by` is dropped (a household that dissolves, sim/stakes). The number dropped.
-function dropAllOf(st: State, by) {
+function dropAllOf(st: State, by: HolderRef) {
   const tiles = [];
   for (const [tile, list] of st.claims) if (list.some((c) => same(c.by, by))) tiles.push(tile);
   for (const t of tiles) dropClaim(st, t, by);
   return tiles.length;
 }
 // The claim is realised as ownership: the claimant (a household or a village) owns the tile and the claim is dropped.
-function realise(st: State, tile: number, by) {
+function realise(st: State, tile: number, by: HolderRef) {
   if (by.type !== 'household' && by.type !== 'village') throw new Error(`realise: a ${by.type} cannot own land`);
   dropClaim(st, tile, by);
-  setOwner(st, tile, by);
+  setOwner(st, tile, { type: by.type, id: by.id });
 }
 // Once a day: unrealised claims at no strength and realised claims past their end lapse. [[tile, claim]] dropped, for their owners to see.
 function lapseClaims(st: State) {
@@ -114,13 +116,16 @@ function holdings(st: State) {
     for (const p of st.plans.projects.heirPlots) for (const tr of p.steps[0].places) kind.set(tr.tile, 'plots');
   const households = new Map(),
     villages = new Map();
-  const row = (m, id: number, keys: string[]) => {
+  const row = (m: Map<number, Record<string, number>>, id: number, keys: string[]) => {
     if (!m.has(id)) m.set(id, Object.fromEntries([...keys, 'claims'].map((k) => [k, 0])));
-    return m.get(id);
+    const r = m.get(id);
+    if (!r) throw new Error(`holdings: no row for ${id}`); // set just above
+    return r;
   };
   const HK = ['house', 'fields', 'meadows', 'other'],
     VK = ['green', 'farms', 'plots', 'outland'];
   const owned = ownedCodes(st); // the land is counted by own (VB-311): a title's owner, else the user
+  if (!st.owner) throw new Error('holdings: st.owner is not set'); // the loop reads its length
   for (let t = 0; t < st.owner.length; t++) {
     const n = owned && owned.has(t) ? owned.get(t) : st.owner[t];
     if (n === 0) continue;

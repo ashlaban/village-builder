@@ -1,15 +1,28 @@
 // @sys draw/rivers [presentation]: rivers drawn on the map, each river tile a curve from joint to joint, its banks, springs and reeds
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
+import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
 // drawChunk (VB-1502, from gen/rivers).
+
+// A point of a line: [x, y, width, dry].
+type Point = [number, number, number, number];
+// A map position: [x, y].
+type Vec2 = [number, number];
+// The points of a river line, and the tile it runs through, whether it rises at a spring, and whether it is a tributary.
+type Line = Point[] & { tile: number; spring: boolean; trib: boolean };
+// A chunk's draw level (draw/bake LV).
+type Level = { size: number; scale: number };
+type Ctx = CanvasRenderingContext2D;
+// The rows' season looks (draw/season rowLooks), or none.
+type RowLooks = Uint8Array | null;
 
 // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
 // Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide.
 const width = (w: World, i: number) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sqrt(w.river[i]));
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
-function bend(w: World, i: number) {
+function bend(w: World, i: number): Vec2 {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
   const h = Math.imul(i ^ 0x5bd1e995, 2654435761) >>> 0,
     a = ((h & 1023) / 1024) * 2 * Math.PI,
@@ -36,7 +49,7 @@ function noise(w: World, x: number, y: number, s: number) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 // A fixed random number in [0, 1) for a point of the map (to a quarter unit) and a purpose s: places springs, reeds and glints.
-function dot(w: World, x, y, s: number) {
+function dot(w: World, x: number, y: number, s: number) {
   let k =
     Math.imul(Math.round(x * 4), 73856093) ^ Math.imul(Math.round(y * 4), 19349663) ^ Math.imul(s + w.seed, 83492791);
   k = Math.imul(k ^ (k >>> 13), 1274126177);
@@ -44,7 +57,7 @@ function dot(w: World, x, y, s: number) {
 }
 // The tiles that flow into tile i, and the one that carries most water (a lake always does): the river's own course; the rest join it.
 function inflows(w: World, i: number) {
-  const r = [];
+  const r: number[] = [];
   for (let k = 0; k < 6; k++) {
     const j = w.nb[i * 6 + k];
     if (j >= 0 && w.riverTo[j] === i) r.push(j);
@@ -56,7 +69,7 @@ const mainInflow = (w: World, i: number) =>
   inflows(w, i).reduce((m, k) => (m < 0 || carries(w, k) > carries(w, m) ? k : m), -1);
 // The joint where water passes from tile a to tile b, halfway between their bends (so on their shared edge), and the river's width
 // there: a mouth or lake outlet opens to 1.6 times the river; the main course takes the mean of the two tiles, a tributary its own.
-const joint = (w: World, a: number, b: number) => {
+const joint = (w: World, a: number, b: number): Vec2 => {
   const p = bend(w, a),
     q = bend(w, b);
   return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -67,7 +80,7 @@ function jointWidth(w: World, a: number, b: number) {
   return mainInflow(w, b) === a ? (width(w, a) + width(w, b)) / 2 : width(w, a);
 }
 // Meanders: a smooth warp of the plane at two scales, weaker for wide rivers. Lines that meet at a point of one width move alike there.
-function meander(w: World, x, y, wd: number) {
+function meander(w: World, x: number, y: number, wd: number): Vec2 {
   const a = 0.4 * w.R * Math.max(0.3, 1 - wd / (0.75 * w.HW));
   return [
     x + a * (noise(w, x / 70, y / 70, 1) + 0.45 * noise(w, x / 24, y / 24, 3)),
@@ -77,7 +90,7 @@ function meander(w: World, x, y, wd: number) {
 // The river through land tile i as lines of points [x, y, width, dry]: one per inflow, from its joint (or one from the spring at a
 // source), past the bend to the joint downstream. A line runs on into a lake or the sea and widens there, dry falling from 1 to 0,
 // so the banks stop at the shore and the channel fades out.
-function lines(w: World, i: number) {
+function lines(w: World, i: number): Line[] {
   if (!w.river[i] || w.water[i]) return [];
   const b = bend(w, i),
     wi = width(w, i),
@@ -86,7 +99,7 @@ function lines(w: World, i: number) {
     wc = jointWidth(w, i, to),
     main = mainInflow(w, i);
   const q = (u: number, v: number, z: number, t: number) => (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * z;
-  const into = (pts, p: number[], wd: number, before: boolean) => {
+  const into = (pts: Line, p: Vec2, wd: number, before: boolean) => {
     // three points on from p, away from the bend, into the water
     const l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1,
       dx = (p[0] - b[0]) / l,
@@ -94,18 +107,18 @@ function lines(w: World, i: number) {
     for (let s = 1; s <= 3; s++) {
       const e = (s / 3) * 0.45 * w.R,
         wd2 = wd * (1 + s / 6),
-        pt = [...meander(w, p[0] + dx * e, p[1] + dy * e, wd2), wd2, 1 - s / 3];
+        pt: Point = [...meander(w, p[0] + dx * e, p[1] + dy * e, wd2), wd2, 1 - s / 3];
       if (before) pts.unshift(pt);
       else pts.push(pt);
     }
   };
   const from = inflows(w, i),
-    res = [];
+    res: Line[] = [];
   for (const k of from.length ? from : [-1]) {
     const a = k < 0 ? b : joint(w, k, i),
       wa = k < 0 ? 0.8 : jointWidth(w, k, i),
       wm = k < 0 || k === main ? wi : wa,
-      pts = [];
+      pts: Line = Object.assign([], { tile: i, spring: k < 0, trib: k >= 0 && k !== main }); // a tributary line runs inside the main course near its end
     for (let s = 0; s <= 10; s++) {
       const t = s / 10,
         wd = q(wa, wm, wc, t);
@@ -113,20 +126,17 @@ function lines(w: World, i: number) {
     }
     if (k >= 0 && w.water[k]) into(pts, a, wa, true);
     if (w.water[to]) into(pts, c, wc, false);
-    pts.tile = i;
-    pts.spring = k < 0;
-    pts.trib = k >= 0 && k !== main; // a tributary line runs inside the main course near its end
     res.push(pts);
   }
   return res;
 }
 // Adds to the current path the outline of a line at half-width h(point), with round ends. Every outline winds the same way, so one
 // fill of many outlines paints their union, and where lines overlap the colour does not build up.
-function outline(ctx, pts, h) {
+function outline(ctx: Ctx, pts: Point[], h: (p: Point) => number) {
   const n = pts.length,
-    left = [],
-    right = [],
-    tan = [];
+    left: Vec2[] = [],
+    right: Vec2[] = [],
+    tan: [number, number, number][] = [];
   for (let k = 0; k < n; k++) {
     const p = pts[Math.max(0, k - 1)],
       q = pts[Math.min(n - 1, k + 1)],
@@ -138,10 +148,10 @@ function outline(ctx, pts, h) {
     left.push([pts[k][0] - ty * r, pts[k][1] + tx * r]);
     right.push([pts[k][0] + ty * r, pts[k][1] - tx * r]);
   }
-  const cap = (p, [tx, ty, r], sgn: number) => {
+  const cap = (p: Point, [tx, ty, r]: [number, number, number], sgn: number): Vec2[] => {
     // half a circle from one side round the end to the other
     const a0 = Math.atan2(sgn * tx, -sgn * ty),
-      out = [];
+      out: Vec2[] = [];
     for (let j = 1; j < 6; j++)
       out.push([p[0] + Math.cos(a0 - (Math.PI * j) / 6) * r, p[1] + Math.sin(a0 - (Math.PI * j) / 6) * r]);
     return out;
@@ -152,7 +162,7 @@ function outline(ctx, pts, h) {
   ctx.closePath();
 }
 // Adds to the current path an uneven round pool of radius r at (x, y), wound like the outlines.
-function pool(w: World, ctx, x, y, r) {
+function pool(w: World, ctx: Ctx, x: number, y: number, r: number) {
   for (let j = 0; j < 14; j++) {
     const a = (-2 * Math.PI * j) / 14,
       rr = r * (1 + 0.2 * noise(w, x / 3 + Math.cos(a), y / 3 + Math.sin(a), 21));
@@ -162,7 +172,7 @@ function pool(w: World, ctx, x, y, r) {
   ctx.closePath();
 }
 // Close-zoom life on the water: glints along the current of streams and rivers and, at full detail, reeds on lowland banks.
-function details(w: World, ctx, all, full) {
+function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
   ctx.lineCap = 'round';
   for (const pts of all)
     for (let s = 1; s < pts.length - 1; s++) {
@@ -209,7 +219,7 @@ function details(w: World, ctx, all, full) {
     }
 }
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
-function crossings(w: World, ctx, all) {
+function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
     if (pts.trib || w.crossing[pts.tile] !== 1) continue;
     const p = pts[5],
@@ -254,7 +264,7 @@ function crossings(w: World, ctx, all) {
 // Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0.
 // The paint only takes where the chunk already holds land (or the foam along a shore), so a river ends at the painted coastline.
 // look: the rows' season looks (draw/season rowLooks), or none: a river is iced as a lake is, by its tile's row (VB-083).
-function drawChunk(w: World, ctx, lv, cx, cy, full, look = null) {
+function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: boolean, look: RowLooks = null) {
   const { R, HW, AP, COLS, ROWS } = w,
     sc = lv.scale,
     x0 = cx * lv.size,
@@ -266,8 +276,8 @@ function drawChunk(w: World, ctx, lv, cx, cy, full, look = null) {
     r1 = Math.min(ROWS - 1, Math.ceil((y1 + M - R) / (1.5 * R)));
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW));
-  const all = [],
-    ice = []; // the ice of each line, by its tile's row
+  const all: Line[] = [],
+    ice: number[] = []; // the ice of each line, by its tile's row
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
       const ls = lines(w, row * COLS + col),
@@ -282,7 +292,7 @@ function drawChunk(w: World, ctx, lv, cx, cy, full, look = null) {
   const dry = all.map((pts) => pts.filter((p) => p[3] === 1));
   // [colour, half-width at a point, land only]: a stream as a mural draws one, flat inside a dark contour, a pale line down its middle
   const lw = Math.max(0.9, 0.6 / sc);
-  const layers = [
+  const layers: [string, (p: Point) => number, boolean][] = [
     ['rgb(44,32,28)', (p) => Math.max(minH, p[2] / 2 + 0.5 * noise(w, p[0] / 5, p[1] / 5, 9)) + lw, true],
     ['rgb(126,164,164)', (p) => Math.max(minH, p[2] / 2 + 0.5 * noise(w, p[0] / 5, p[1] / 5, 9)), false],
     ['rgb(226,232,218)', (p) => (p[2] > 5 ? 0.45 : 0) * p[3], false],
@@ -306,7 +316,7 @@ function drawChunk(w: World, ctx, lv, cx, cy, full, look = null) {
         }
         if (pts.spring) {
           // a small pool where the river rises
-          const sp = [pts[0][0], pts[0][1], 2 * (3.5 + 2.5 * dot(w, pts[0][0], pts[0][1], 30)), 1];
+          const sp: Point = [pts[0][0], pts[0][1], 2 * (3.5 + 2.5 * dot(w, pts[0][0], pts[0][1], 30)), 1];
           if (h(sp) > 0) {
             pool(w, ctx, sp[0], sp[1], h(sp));
             any = true;
@@ -327,7 +337,7 @@ function drawChunk(w: World, ctx, lv, cx, cy, full, look = null) {
 }
 
 // Squared distance from point (x, y) to the segment a-b.
-function dist2(x, y, a, b) {
+function dist2(x: number, y: number, a: Point, b: Point) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     l2 = dx * dx + dy * dy;
@@ -338,17 +348,25 @@ function dist2(x, y, a, b) {
 }
 // Drops the decoration items ({t, x, y, ...}) that stand in a river or on its bank, or whose crown (a tree's, 10 units above its foot)
 // would hide one, in place, and returns the array. loc: world/grid's hexLocator(w).
-function thin(w: World, items, loc) {
+function thin<T extends { t: string; x: number; y: number }>(
+  w: World,
+  items: T[],
+  loc: ReturnType<typeof hexLocator>,
+): T[] {
   const o = [0, 0],
-    cache = new Map(),
-    near = (x, y) => {
+    cache = new Map<number, Line[]>(),
+    near = (x: number, y: number) => {
       const t = loc(x, y, o);
       if (t < 0) return false;
       for (let k = -1; k < 6; k++) {
         const i = k < 0 ? t : w.nb[t * 6 + k];
         if (i < 0 || !w.river[i]) continue;
-        if (!cache.has(i)) cache.set(i, lines(w, i));
-        for (const pts of cache.get(i))
+        let ls = cache.get(i);
+        if (!ls) {
+          ls = lines(w, i);
+          cache.set(i, ls);
+        }
+        for (const pts of ls)
           for (let s = 1; s < pts.length; s++) {
             const r = Math.max(pts[s - 1][2], pts[s][2]) / 2 + 5;
             if (dist2(x, y, pts[s - 1], pts[s]) < r * r) return true;

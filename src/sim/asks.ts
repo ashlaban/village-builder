@@ -1,5 +1,5 @@
 // @sys sim/asks [agency]: the asks for goods (VB-699; principle "Place matters"; principle "The future is someone's estimate"; principle "Every act is a
-import type { Household, State, HouseholdPlan } from '../types.ts';
+import type { Household, State, HouseholdPlan, AskOpen } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, TRAVEL } from './rules.ts';
@@ -53,12 +53,12 @@ const needOf = (st: State, hh: Household, good: string) => Targets.need(st, hh, 
 const canMake = (st: State, hh: Household, good: string) =>
   Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
 // The ask at index i of a good's list closes: met or lapsed.
-function close(st: State, good: string, i: number, how: string) {
+function close(st: State, good: string, i: number, how: 'met' | 'lapsed') {
   listOf(st, good).splice(i, 1);
   tally(st, good)[how]++;
 }
 // An ask still open: its household live, not a year old
-const stale = (st: State, a) => !live(st, a.household) || a.made + YEAR <= st.t;
+const stale = (st: State, a: AskOpen) => !live(st, a.household) || a.made + YEAR <= st.t;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
 function review(st: State, hh: Household) {
@@ -99,9 +99,10 @@ function basisOf(st: State, hh: Household) {
 function heardFrom(st: State, hh: Household, skill: number) {
   const v = villageOf(st, hh);
   if (v === null) return [];
-  const g = st.villages[v].gathering;
-  if (skill < ASKS.hears || !g || g.host === null || g.host === undefined) return [v];
-  const d = district(st, g.host);
+  const g = st.villages[v].gathering,
+    h = g ? g.host : null;
+  if (skill < ASKS.hears || h === null || h === undefined) return [v];
+  const d = district(st, h);
   return d.includes(v) ? d : [v, ...d];
 }
 // What a back load holds of a good, in its units, less the room left for what the dealer takes (sim/fair's packing)
@@ -136,7 +137,7 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
       }
       if (a.household === hh.id) continue;
       const v = villageOf(st, st.households[a.household]);
-      if (!vs.includes(v)) continue;
+      if (v === null || !vs.includes(v)) continue;
       want += a.n;
       heard++;
     }

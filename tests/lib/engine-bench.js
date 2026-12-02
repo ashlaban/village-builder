@@ -23,7 +23,7 @@ const PLAIN = {
     'sim/attitudes.ts',
     [
       [
-        'driftPerson(hooks.byId(id), hooks, dt, rand, mul, means, tgt, press, sq);',
+        'driftPerson(hooks.byId(id), hooks, dt, rand, day);',
         (src) => {
           const m = /function driftPerson\(p, hooks[^)]*\) \{\n([\s\S]*?)\n {2}\}\n/.exec(src);
           if (!m || (m[1].match(/\breturn\b/g) || []).length !== 1)

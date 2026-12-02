@@ -1,5 +1,7 @@
 // @sys sim/leather [material]: leather, a first version (VB-911): a household's shoes, worn by its walkers day by day, and its team's harness, worn by
 import type { JobKind } from './kinds.ts';
+import type { NeedCtx } from './foodneed.ts';
+import type { WorthCtx } from './goods.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -54,6 +56,7 @@ VB.counter('leatherWear', 'Households whose shoes and harness wear a day, once a
 // that has members (sim/clock), counted in VB.count.leatherWear.
 function wearDay(st: State) {
   const harnessDay = 1 / (LEATHER.harnessYears * YEAR_DAYS);
+  if (!st.liveHouseholds) throw new Error('leather: wearDay needs st.liveHouseholds (sim/records)');
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
     VB.count.leatherWear++;
@@ -71,7 +74,7 @@ const counted = (st: State, hh: Household) => {
   // a household placed at the start is shod as placed
   if (hh.shoes === undefined && !hh.dissolved) Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
 };
-function carry(st: State, from, hh: Household, id: number) {
+function carry(st: State, from: Household | null, hh: Household, id: number) {
   if (!from || from === hh || age(st, st.pawns[id]) < LEATHER.shodAge) return 0;
   counted(st, from);
   counted(st, hh);
@@ -85,10 +88,10 @@ function carry(st: State, from, hh: Household, id: number) {
   return Stores.move(st, from, hh, 'shoes', share, 'carried');
 }
 // What a dissolved household still holds of shoes (its walkers gone, or none who could carry) goes to `to`, a household.
-function passShoes(st: State, from, hh: Household | null) {
+function passShoes(st: State, from: Household, hh: Household | null) {
   if (!hh || !(shoesOf(from) > 0)) return;
   counted(st, hh);
-  Stores.passShoes(from, hh, from.shoes);
+  Stores.passShoes(from, hh, shoesOf(from));
 }
 // The work wanted: shoes below the target, or the harness worn by more than half a hide's mending while the household keeps a team;
 // `pressing` when below LEATHER.low of it, when the work is done in any season.
@@ -118,7 +121,7 @@ function hidesWanted(st: State, hh: Household) {
 }
 // The hide's need term (the rule sim/foodneed declares): what a household lacks of a year's hides is worth the good's customary worth
 // each, so a household short of leather takes a hide at the fair or as a gift (VB-424's term, now read from the wear).
-const worthCtx = { good: null }; // reused: the term allocates nothing
+const worthCtx: WorthCtx = { good: null }; // reused: the term allocates nothing
 const lack = (due: number, held: number) => (due > held ? due - held : 0);
 Rules.contribute({
   rule: 'need',
@@ -126,7 +129,8 @@ Rules.contribute({
   key: 'hide',
   label: 'Hides, for shoes and harness',
   tunables: ['LEATHER.shoeDays', 'LEATHER.pairs', 'LEATHER.harnessYears', 'LEATHER.harnessMend'],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of hides read without a good');
     if (c.good.id !== 'hide' || !c.hh) return 0;
     const due = hidesWanted(st, c.hh),
       held = hidesOf(c.hh);

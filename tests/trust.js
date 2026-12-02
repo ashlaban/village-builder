@@ -139,12 +139,27 @@ let report = '';
     'a member of the trustee may take them, as a member',
   );
   const cond = VB['sim/house'].houseCondition(st, f);
-  const decay = (0.08 * days) / VB['sim/rules'].YEAR_DAYS; // the clock's decay of an empty farm, 8% a year
+  const decay = (VB['sim/house'].HOUSE.wear * days) / VB['sim/rules'].YEAR_DAYS; // an empty house wears as a lived-in one (VB-2137)
   check(
     Math.abs(cond0 - decay - cond) < 0.005,
-    `the empty house decays as an empty farm's (${cond0.toFixed(3)} to ${cond.toFixed(3)})`,
+    `the empty house wears as a lived-in one (${cond0.toFixed(3)} to ${cond.toFixed(3)})`,
   );
   invariants(st, 'sixty days on');
+  // the trustee is told once when the house wears below its mark, and mends it only once it gets really bad (VB-2137; Kim, 1 Dec)
+  const { HOUSE } = VB['sim/house'],
+    told = () => st.record.filter((e) => e.kind === 'heldWorn' && e.household === c.id).length,
+    repair = () => [...st.jobs.values()].find((j) => j.kind === 'repair' && j.farm === f && j.owner.id === c.id);
+  f.condition = (HOUSE.mendBelow + HOUSE.heldMendBelow) / 2;
+  f.condAt = st.t;
+  for (let d = 0; d < 20 && !told(); d++) Sim.advance(st, Sim.DAY);
+  refreshJobs(st, cal(st.t), true);
+  check(told() === 1 && !repair(), `worn below its mark: the trustee told once, the house not mended (${told()})`);
+  Sim.advance(st, 10 * Sim.DAY);
+  check(told() === 1, `told only once while it stays worn (${told()})`);
+  f.condition = HOUSE.heldMendBelow - 0.05;
+  f.condAt = st.t;
+  refreshJobs(st, cal(st.t), true);
+  check(!!repair(), 'really bad: the trustee posts its mending');
   report = `${R.fullName(holder)} held at ${st.farmsteads[c.farmstead].name}, ${jobs.length} tasks on ${f.name}`;
   // 2. The holder marries: the couple goes back.
   const wife = st.pawns.find(

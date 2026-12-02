@@ -26,7 +26,7 @@ import { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WORK, cal } from 
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import * as M_sim_roles from './roles.ts';
-import { HOUSE, houseCondition } from './house.ts';
+import { HOUSE, houseCondition, keepHouse } from './house.ts';
 import { emit, on } from './events.ts';
 import { pawnPlan } from './steps.ts';
 import { register } from './commands.ts';
@@ -46,9 +46,11 @@ import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { keptDone } from './progress.ts';
-import { farmTimber } from './cottageplan.ts';
+import { farmTimber, wallsOf } from './cottageplan.ts';
 import { plotTimber } from './expansion.ts';
 import { stoneLacking, stoneIn } from './wells.ts';
+import { heldFarms } from './ownership.ts';
+import { fenceCondition, keepFence } from './belongings.ts';
 // every site that lacks it, one rule over the sites their modules name (VB-1407), and the plot's wood shared out when the plot is given;
 // raising a house onto a stone foundation, with stone picked or quarried for it (VB-332); a booth, staked as its maker's project plan and
 // raised (VB-784, VB-1172), standing until it rots, its water fetched each day by one who sleeps in it (VB-1601), the booths away from
@@ -61,13 +63,13 @@ export type TimberSite = {
   key: string;
   site: { wood?: number };
   need: number;
-  dest: number;
+  dest: number | undefined;
   owner: OwnerRef;
   fell?: number;
   shelter?: boolean;
 };
 // A booth staked and not yet raised: its maker's project plan (below).
-type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: number[] };
+export type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: number[] };
 const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
@@ -588,8 +590,7 @@ function raised(st: State, j: Job, hh: Household) {
   const f = j.farm;
   if (f.grade !== 'ground' || Stores.heldOf(hh, 'stone') < BUILD.foundationStone) return;
   Stores.take(st, hh, 'stone', BUILD.foundationStone, 'foundation');
-  f.condition = houseCondition(st, f);
-  f.condAt = st.t;
+  keepHouse(st, f);
   f.grade = 'stone';
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);
@@ -856,7 +857,7 @@ function shareWood(st: State, plot: ProjectPlan, left: number) {
       left -= n;
     }
   }
-  const walls = Projects.stepOf(plot, 'walls');
+  const walls = wallsOf(plot);
   walls.wood = 0;
   return left;
 }
@@ -880,11 +881,11 @@ const UPKEEP = {
         s = j.stretch;
       return [s.mx + (w.hx[j.site] - s.mx) * 0.25, s.my + (w.hy[j.site] - s.my) * 0.25 + 3];
     },
-    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (1 - j.stretch.cond) * U.mendPerCond,
+    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+      (1 - fenceCondition(st, j.stretch)) * U.mendPerCond,
     // mended whole with the fence pole its mender carried from its house, else patched (VB-121, sim/ironwork)
     done: (st: State, j: Job, hh: Household, c: Cal, aid: number) => {
-      j.stretch.cond = M_sim_ironwork.mendTo(st, st.agents[aid], j.stretch.cond);
-      j.stretch.dirty = true;
+      keepFence(st, j.stretch, M_sim_ironwork.mendTo(st, st.agents[aid], fenceCondition(st, j.stretch)));
     },
     // a stretch worn below fenceMendBelow: of the farm's fence, the household's; asked at a village (no farm), of the village's own
     available: (st: State, holder: unknown, at: Village, c: Cal, post: Post, f?: Farmstead) => {
@@ -892,11 +893,12 @@ const UPKEEP = {
       if (f) {
         if (f.fence)
           for (const s of f.fence)
-            if (s.cond < E.fenceMendBelow) post(`mend:f${f.id}.${s.id}`, s.tile, { stretch: s, farm: f });
+            if (fenceCondition(st, s) < E.fenceMendBelow)
+              post(`mend:f${f.id}.${s.id}`, s.tile, { stretch: s, farm: f });
         return;
       }
       for (const s of at.fence)
-        if (s.cond < E.fenceMendBelow)
+        if (fenceCondition(st, s) < E.fenceMendBelow)
           post(`mend:v${at.id}.${s.id}`, s.tile, { stretch: s }, 'mend', { type: 'village', id: at.id });
     },
   },
@@ -916,12 +918,15 @@ const UPKEEP = {
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
     done: (st: State, j: Job) => {
       const f = j.farm;
-      f.condition = Math.min(1, houseCondition(st, f) + HOUSE.raise);
-      f.condAt = st.t;
+      keepHouse(st, f, Math.min(1, houseCondition(st, f) + HOUSE.raise));
     },
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
       if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)
         post(`repair:f${f.id}`, f.house, { farm: f });
+      // the houses of the farms it holds in trust, once they get really bad (VB-2137; Kim, 1 Dec)
+      for (const g of heldFarms(st, hh.id))
+        if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow)
+          post(`repair:f${g.id}`, g.house, { farm: g });
     },
   },
 };

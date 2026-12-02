@@ -1,5 +1,17 @@
 // @sys sim/fair [agency]: the fair (VB-302; design.md, The fair: barter between villages): a dealer of each household at a gathering carries its
-import type { State, Household, Pawn, Offer, Load, Lot, FairDay, FairRecord, Quanta, CommandOf } from '../types.ts';
+import type {
+  State,
+  Household,
+  Pawn,
+  Offer,
+  OfferSide,
+  Load,
+  Lot,
+  FairDay,
+  FairRecord,
+  Quanta,
+  CommandOf,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -49,6 +61,8 @@ M_sim_eventkinds.eventKinds('sim/fair', {
 // giving it up costs its household at most `bring` times its customary worth (its margin), and `room` of the back load is left for
 // what it takes (a sack, or a lot); the played pawn's hours to answer.
 const ANIMALS = ['cattle/heifer', 'cattle/steer', 'cattle/cow']; // an ox is the team's, and stays
+// The weight in rations of a back load of each lump (goods' lump name); a lump not listed here weighs nothing (sim/asks carried).
+const WEIGHT: Record<string, number> = { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5, whetstone: 1, head: 0 };
 const FAIR = {
   goods: [
     'grain',
@@ -64,7 +78,7 @@ const FAIR = {
     ...ANIMALS,
   ],
   animals: 2,
-  weight: { sack: 10, lot: 10, barrel: 15, hide: 5, bloom: 5, whetstone: 1, head: 0 },
+  weight: WEIGHT,
   hours: [10, 16],
   others: 4,
   bring: 1,
@@ -135,7 +149,10 @@ function takeOut(l: Load, good: string, n: number) {
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {
   if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
-  if (isAnimal(good)) return hh.farmstead !== null && spares(st, hh, Goods.goodOf(good).subtype) ? 1 : 0;
+  if (isAnimal(good)) {
+    const subtype = Goods.goodOf(good).subtype;
+    return hh.farmstead !== null && subtype !== null && spares(st, hh, subtype) ? 1 : 0;
+  }
   if (good === 'tar') return hh.tar || 0;
   if (good === 'hide') return hh.hides || 0;
   if (good === 'salt') return hh.salt || 0; // boiled at a spring (VB-700)
@@ -306,10 +323,16 @@ const termsOk = (t: Quanta | undefined): boolean =>
   !!t && FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
 // Why pawn `from` may not swap `gives` (quanta of a good from its load) for `wants` (quanta from pawn to's), or null: both living with a
 // load, in one place, the goods held, custom allows them (land is never offered), and both loads still within a back load after.
-function swapWhy(st: State, from: number, to: number, gives: Quanta | undefined, wants: Quanta | undefined) {
+function swapWhy(
+  st: State,
+  from: number,
+  to: number | OfferSide,
+  gives: Quanta | undefined,
+  wants: Quanta | undefined,
+) {
   const p = st.pawns[from],
-    q = Number.isInteger(to) ? st.pawns[to] : null;
-  if (!q || !q.alive || from === to) return `there is no other pawn ${to} to deal with`;
+    q = typeof to === 'number' && Number.isInteger(to) ? st.pawns[to] : null;
+  if (typeof to !== 'number' || !q || !q.alive || from === to) return `there is no other pawn ${to} to deal with`;
   const pl = p.load,
     ql = q.load;
   if (!pl || !ql) return 'each deals from a load it carries';
@@ -445,21 +468,23 @@ Offers.basis('swap', {
   memory: false,
   what: (st: State, o: Offer) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
   check: (st: State, o: Offer, c) => {
-    const why = swapWhy(st, o.from, o.to, o.gives, o.wants);
+    const from = Offers.pawnSide(o.from, 'swap');
+    const why = swapWhy(st, from, o.to, o.gives, o.wants);
     if (why) return why;
-    if (c.source !== 'player' && !weigh(st, o.from, o.to, o.gives, o.wants).accept)
-      return `${fullName(st.pawns[o.from])} would not gain by it`;
+    if (c.source !== 'player' && !weigh(st, from, Offers.pawnSide(o.to, 'swap'), o.gives, o.wants).accept)
+      return `${fullName(st.pawns[from])} would not gain by it`;
     return {};
   },
-  answers: (st: State, o: Offer) => [{ key: 'to', by: o.to, yes: null }],
+  answers: (st: State, o: Offer) => [{ key: 'to', by: Offers.pawnSide(o.to, 'swap'), yes: null }],
   // both still carry their loads: an open swap lapses when either is unpacked (unload)
-  weigh: (st: State, o: Offer) => weigh(st, o.to, o.from, o.wants, o.gives).accept,
+  weigh: (st: State, o: Offer) =>
+    weigh(st, Offers.pawnSide(o.to, 'swap'), Offers.pawnSide(o.from, 'swap'), o.wants, o.gives).accept,
   refused: () => {},
   settle: (st: State, o: Offer) =>
     issue(st, {
-      actor: o.from,
+      actor: Offers.pawnSide(o.from, 'swap'),
       verb: 'swap',
-      target: o.to,
+      target: Offers.pawnSide(o.to, 'swap'),
       args: { gives: o.gives, wants: o.wants },
       source: 'offer',
     }),

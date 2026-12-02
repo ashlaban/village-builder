@@ -1,4 +1,5 @@
 // @sys sim/soil [material]: a field's soil and tilth: worn by a crop, mended by manure, the heap's loads carted to the field that wants them (VB-137, VB-717,
+import { worn, wearOf } from './belongings.ts';
 import type { Field, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -15,17 +16,22 @@ const TILTH = { perLoad: 0.0011, years: 70, max: 0.4, surplus: 2 };
 // A reaped crop wears the field's soil.
 const wearSoil = (fd: Field) => {
   const C = CROPS[fd.crop];
+  if (C.fallow)
+    throw new Error(`wearSoil: ${fd.crop} is a fallow course and bears no crop to wear the soil (sim/fields reaped)`);
   fd.soil = C.gain ? Math.max(fd.soil, Math.min(SOIL.start, fd.soil + C.gain)) : Math.max(SOIL.floor, fd.soil - C.wear); // peas mend it (VB-349)
 };
 // A fallow year's rest mends the soil (VB-348): CROPS.fallow.mend times the field's mark, to at most SOIL.start (a field manured above
 // it keeps its soil). Credited on the year's last day (sim/fields' rest).
 const rested = (fd: Field) => {
+  if (fd.rest === undefined)
+    throw new Error('rested: fd.rest is not set (sim/fields, a fallow field credited at the year end)');
   fd.soil = Math.max(fd.soil, Math.min(SOIL.start, fd.soil + CROPS.fallow.mend * fd.rest));
 };
 // The loads a field has taken this year beyond its soil's need (VB-718): read as 0 when the year is not this one, so nothing resets it.
 // @state farmstead.fields[].soil, farmstead.fields[].tilthAt, farmstead.fields[].surplusYear, farmstead.fields[].ditchAt: see farmstead.fields[].tilth
 // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
-const surplusOf = (st: State, fd: Field) => (fd.surplusYear === Math.floor(st.t / YEAR) ? fd.surplus : 0);
+const surplusOf = (st: State, fd: Field): number =>
+  fd.surplusYear === Math.floor(st.t / YEAR) ? (fd.surplus ?? 0) : 0;
 // In spring, while the heap holds a load, manure goes to the field with the poorest soil that is not yet sown: [field, loads, surplus] or null.
 // When no field wants dung for its soil, the heap's loads go for tilth to the field with the least, up to TILTH.surplus a field-year.
 function manureWanted(st: State, f: Farmstead, hh: Household, c: Cal): [Field, number, boolean] | null {
@@ -53,8 +59,8 @@ function manureWanted(st: State, f: Farmstead, hh: Household, c: Cal): [Field, n
   return low ? [low, Math.min(Math.floor(hh.manure + 1e-9), Math.floor(room + 1e-9)), true] : null;
 }
 // The manure is spread: each load the job carried raises the soil, as far as the heap still holds it; never below a fresh field's soil.
-function manureDone(st: State, fd: Field, hh: Household, loads) {
-  const n = Math.max(0, Math.min(loads, hh.manure));
+function manureDone(st: State, fd: Field, hh: Household, loads: number | undefined) {
+  const n = Math.max(0, Math.min(loads ?? 0, hh.manure)); // a job with no loads spreads none, as before
   if (!(n > 0)) return; // an empty heap spreads nothing, and reads no tilth
   hh.manure -= n;
   const extra = Math.max(0, n - Math.max(0, (SOIL.cap - fd.soil) / SOIL.perLoad)); // loads beyond the soil's need (VB-718)
@@ -75,15 +81,15 @@ function tilthOf(st: State, fd: Field) {
 }
 // @tunable DITCH: a wet field's ditches (VB-721; Kim, 16 Nov: drainage is a land improvement a head decides on). Estimates with no
 // source (docs/review-yields.md, 2.5: open ditches and ridging are medieval; the gain on wet clay "a quarter or more", unverified; rows of
-// docs/tuning.md). `share`: the share of the wetness's loss (sim/crops' wetLoss) a new ditch takes away; `years`: the time constant of its
-// silting, in game years (e^-1 of its work left after that long uncleared), so the gain fades unless the ditch is dug again; `hours`:
+// docs/tuning.md). `share`: the share of the wetness's loss (sim/crops' wetLoss) a new ditch takes away; `years`: its silting, in game years from
+// dug to full in a line (sim/belongings' drain row, VB-2137: one linear wear model; 12.5, so that it is dug again after some five years as
+// before), so the gain fades unless the ditch is dug again; `hours`:
 // the work of ditching a field from nothing (about 120 m of open ditch along a field of 1.95 ha, some 20 m a day); a silted
 // ditch is dug again for the share of it silted. ----
-const DITCH = { share: 0.75, years: 10, hours: 60 };
-// @state farmstead.fields[].ditch: the ditch's state when last dug (0 to 1, absent: none); ditchAt: the tick it was dug. It silts as
-//   e^-(t/DITCH.years), read in closed form by ditchOf; written only when ditching is done (ditchDug, VB-721).
-const ditchOf = (st: State, fd: Field) =>
-  fd.ditch ? fd.ditch * Math.exp(-(st.t - fd.ditchAt) / (DITCH.years * YEAR)) : 0;
+const DITCH = { share: 0.75, years: 1 / wearOf('drain'), hours: 60 };
+// @state farmstead.fields[].ditch: the ditch's state when last dug (0 to 1, absent: none); ditchAt: the tick it was dug. It silts in a line
+//   over DITCH.years, read in closed form by ditchOf; written only when ditching is done (ditchDug, VB-721).
+const ditchOf = (st: State, fd: Field) => (fd.ditch ? worn(fd.ditch, fd.ditchAt ?? 0, st.t, DITCH.years) : 0);
 // The share of field fd's fertility its wetness leaves now: 1 on dry ground; on wet ground the loss less the share its ditch takes away.
 // Read at the standing crop (sim/fields) and the field's card. Allocates nothing.
 const wetFactor = (st: State, fd: Field) => {

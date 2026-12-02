@@ -5,7 +5,6 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { issue, register } from './commands.ts';
-import { next as rnd } from './rng.ts';
 import { refreshRoutes, costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
 import { trustOf } from './ownership.ts';
@@ -39,6 +38,7 @@ import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
 import * as M_sim_building from './building.ts';
+import { houseStructure } from './house.ts';
 import { boatsRot } from './drying.ts';
 import { cartsFrost } from './carts.ts';
 import * as Workdays from './workdays.ts';
@@ -102,7 +102,22 @@ const cenv = (st: State) => !!st.cenv;
 // The autumn frost falls on the year's own day (sim/weather frostDay, VB-354), at its first step.
 const AUTUMN = 2,
   frosty = (st: State, c: Cal) => c.season === AUTUMN && c.sday === frostDay(st);
-const CALENDAR = [
+type Place = {
+  hour?: number | [number, number];
+  tick?: number | [number, number];
+  season?: number;
+  sday?: number;
+  doy?: number;
+};
+type Entry = {
+  every: 'step' | 'hour' | 'day' | 'season' | 'year';
+  at?: Place;
+  when?: (st: State, c: Cal) => boolean;
+  owner: string;
+  note: string;
+  run(st: State, c: Cal | null, n: number): void;
+};
+const CALENDAR: Entry[] = [
   // ---- the season's weather, first of all that runs on a season's first step (VB-354) ----
   {
     every: 'season',
@@ -147,6 +162,7 @@ const CALENDAR = [
     owner: 'sim/agents',
     note: 'the dark ends: everyone indoors is by their door',
     run: (st: State) => {
+      if (!st.living) throw new Error('calendar: st.living is not set (sim/records)');
       for (const id of st.living) {
         const a = st.agents[id];
         if (a.inside && !a.job) placeByDoor(st, a);
@@ -188,18 +204,19 @@ const CALENDAR = [
     note: 'the work day ends: the tasks under work are reckoned (VB-472), tasks at the side let go, and everyone free goes home',
     run: (st: State) => {
       reckonAll(st);
+      if (!st.living) throw new Error('calendar: st.living is not set (sim/records)');
       for (const liveId of st.living) {
         const a = st.agents[liveId];
         if (st.pawns[a.id].died) continue;
         if (a.mind) dropMind(st, a); // the herds are minded in the working hours only (VB-136)
-        if (a.load > 0) continue; // finish the delivery first
+        if ((a.load ?? 0) > 0) continue; // finish the delivery first
         if (commanded(st, a.id)) continue; // the player's command says otherwise (VB-169)
         if (a.occasion !== null) continue; // at an occasion until its end (sim/occasions, VB-126)
         if (travelling(a)) continue; // on the road it sleeps where it stopped (VB-287)
         if (fetchGoesOn(st, a)) continue; // a small child fetched to its new home, and its fetcher (sim/journeys, VB-1240)
         if (a.job && carriedOn(st, a.job)) continue; // a task lived by, finished (VB-1547)
         release(st, a, true); // a trip cut at its work carries its yield home (sim/agents tripHome, VB-1748)
-        if (!a.inside && !(a.load > 0)) issue(st, { actor: a.id, verb: 'goHome', source: 'planner' });
+        if (!a.inside && !((a.load ?? 0) > 0)) issue(st, { actor: a.id, verb: 'goHome', source: 'planner' });
       }
     },
   },
@@ -227,6 +244,7 @@ const CALENDAR = [
     owner: 'sim/hunger',
     note: 'the fire burns wood (a house without is cold), meals, grain and ale spoil',
     run: (st: State, c: Cal) => {
+      if (!st.liveHouseholds) throw new Error('calendar: st.liveHouseholds is not set (sim/records)');
       for (const liveId of st.liveHouseholds) {
         const hh = st.households[liveId];
         if (hh.dissolved) continue;
@@ -307,14 +325,13 @@ const CALENDAR = [
   {
     every: 'day',
     owner: 'sim/clock',
-    note: 'empty farms decay, about 8% a year',
+    note: 'an empty farm whose house has worn to nothing becomes a ruin',
     run: (st: State) => {
-      // not while a claimant mends the farm (VB-033); a house held in trust stands empty and decays as an empty farm's (VB-309)
+      // the house wears in closed form, empty or not (sim/house houseCondition, VB-2137); not while a claimant mends the farm (VB-033,
+      // its restoration VB-123); a house held in trust stands empty (VB-309)
       for (const f of st.farmsteads)
         if ((f.household === null || trustOf(st, f.household)) && !M_sim_projects.onFarm(st, f.id)) {
-          // its restoration (VB-123)
-          f.condition = Math.max(0, (f.condition ?? 1) - 0.08 / YEAR_DAYS);
-          if (f.state === 'derelict' && f.condition < 0.15) {
+          if (f.state === 'derelict' && houseStructure(st, f) <= 0) {
             f.state = 'ruin';
             st.farmDirty.add(f.id);
           }
@@ -326,16 +343,6 @@ const CALENDAR = [
     owner: 'sim/building',
     note: 'booths unkept rot away (VB-784)',
     run: (st: State) => M_sim_building.rotBooths(st),
-  },
-  {
-    every: 'day',
-    owner: 'sim/clock',
-    note: 'fences decay',
-    run: (st: State, c: Cal) => {
-      const decay = st.ECON.fenceDecay[c.season];
-      for (const v of st.villages) for (const s of v.fence) decayFence(st, s, decay);
-      for (const f of st.farmsteads) for (const s of f.fence || []) decayFence(st, s, decay);
-    },
   },
   // ---- the animals ----
   {
@@ -643,7 +650,7 @@ const CALENDAR = [
   },
   // the moving round lasts ASK.passes days (VB-692): on each, a village a step answers the offers due to its people; on the first, its
   // matches are offered, then demand, settlement and service from 18:00
-  ...Array.from({ length: ASK.passes }, (_, d) => ({
+  ...Array.from({ length: ASK.passes }, (_, d): Entry => ({
     every: 'year',
     at: { season: AUTUMN, sday: ASK.day + d, hour: 12, tick: [0, ROUND_STEPS] },
     when: cenv,
@@ -657,11 +664,6 @@ const CALENDAR = [
     run: (st: State, c: Cal, n: number) => roundPhase(st, n - 12 * TICKS, d),
   })),
 ];
-function decayFence(st: State, s, decay: number) {
-  const before = s.cond;
-  s.cond = Math.max(0, s.cond - decay * (0.5 + rnd(st.rng.fences)));
-  if (before >= 0.45 !== s.cond >= 0.45) s.dirty = true;
-}
 // The year begins; the spring's forecast is gone (Kim, 11 Nov): its weather is named as each season begins (sim/weather).
 function newYear(st: State, c: Cal) {
   log(st, `Year ${c.year} begins.`, { kind: 'year', n: c.year });
@@ -669,17 +671,17 @@ function newYear(st: State, c: Cal) {
 // Compiled once: each entry's steps of the day as a mask, and its date. A malformed entry fails here, at load.
 const CADENCES = ['step', 'hour', 'day', 'season', 'year'],
   AT = ['hour', 'tick', 'season', 'sday', 'doy'];
-function span(x: number, hi: number, what: string, note) {
-  const r = Array.isArray(x) ? x : [x, x + 1];
+function span(x: number | [number, number], hi: number, what: string, note: string) {
+  const r: [number, number] = Array.isArray(x) ? x : [x, x + 1];
   if (!(r.length === 2 && Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[0] >= 0 && r[0] < r[1] && r[1] <= hi)) {
     throw new Error(`calendar: ${note}: ${what} ${JSON.stringify(x)} is not in 0 to ${hi - 1}`);
   }
   return r;
 }
-function compile(e) {
-  const at = e.at || {},
+function compile(e: Entry) {
+  const at: Place = e.at || {},
     every = e.every,
-    no = (k: string) => at[k] === undefined,
+    no = (k: keyof Place) => at[k] === undefined,
     bad = (why: string) => new Error(`calendar: ${e.note}: ${why}`);
   if (!CADENCES.includes(every)) throw bad(`no cadence ${every}`);
   if (typeof e.run !== 'function' || typeof e.owner !== 'string' || typeof e.note !== 'string')
@@ -717,7 +719,7 @@ for (const e of CALENDAR) {
 }
 Object.freeze(CALENDAR);
 // The table as rows, in order (tools/sim.js --report calendar, tests/clock.js): cadence, place, guard, owner, note.
-const place = (at) =>
+const place = (at?: Place) =>
   Object.entries(at || {})
     .map(([k, v]) => `${k} ${Array.isArray(v) ? `${v[0]}-${v[1] - 1}` : v}`)
     .join(', ');
@@ -771,7 +773,7 @@ function stepsIn(hours: number) {
     throw new Error(`advance: ${hours} hours is not a whole number of 6-minute steps`);
   return n;
 }
-function ticking(st: State, hours: number, each) {
+function ticking(st: State, hours: number, each: (st: State) => void) {
   for (let n = stepsIn(hours); n > 0; n--) {
     st.tick++;
     st.t = st.tick / TICKS;

@@ -29,6 +29,12 @@ for (const [kind, B] of Object.entries(BELONGINGS)) {
   assert.ok(B.at.length > 0, `${kind}: where it is kept`);
   const years = B.years === null ? [] : typeof B.years === 'number' ? [B.years] : Object.values(B.years);
   for (const y of years) assert.ok(y > 0, `${kind}: years above 0`);
+  const lasts = B.lasts === undefined ? [] : typeof B.lasts === 'number' ? [B.lasts] : Object.values(B.lasts);
+  for (const y of lasts)
+    assert.ok(
+      y > 0 && (B.group === 'building' || B.group === 'vehicle'),
+      `${kind}: a building's or vehicle's structure lasts above 0 years`,
+    );
   assert.ok(B.uses === null || (B.uses > 0 && typeof B.use === 'string'), `${kind}: uses and their unit`);
   assert.ok(B.mend === null || (B.mend > 0 && B.mend < 1), `${kind}: mend within 0..1`);
   assert.strictEqual(typeof B.graded, 'boolean', `${kind}: graded`);
@@ -39,7 +45,7 @@ assert.strictEqual(belongingOf('quern'), BELONGINGS.quern);
 assert.strictEqual(belongingOf('grain'), null);
 
 // 2. Registries: facility kinds, makings, cart kinds
-const MAKING_ROW = { timberhouse: 'house' }; // the farmhouse is a rung of the house
+const MAKING_ROW = { timberhouse: 'house', rebuild: 'house' }; // the farmhouse is a rung of the house; a rebuilding, the house anew
 const NOT_THINGS = {
   heirFarm: 'a farm for the heir: land, not a belonging',
   gate: "turning a farm's gate: a building's entrance (w.gate), not a thing",
@@ -102,3 +108,18 @@ for (const f of things)
 for (const f of Object.keys(NOT_BELONGINGS))
   assert.ok(things.has(f), `${f} is no longer read as a thing: take it out of NOT_BELONGINGS`);
 console.log(`belongings: ${Object.keys(BELONGINGS).length} kinds, ${things.size} thing-like fields checked`);
+
+// 5. The fence wears in a line (VB-2137 part 1b): mended whole, half its years later it is at half, after them at nothing
+{
+  const { fenceCondition, keepFence } = VB['sim/belongings'],
+    { YEAR } = VB['sim/rules'],
+    years = BELONGINGS.fence.years,
+    st = { t: 100 },
+    s = { cond: 0, condAt: 0 };
+  keepFence(st, s, 1);
+  assert.strictEqual(fenceCondition(st, s), 1, 'mended whole');
+  st.t = 100 + (years * YEAR) / 2;
+  assert.ok(Math.abs(fenceCondition(st, s) - 0.5) < 1e-9, `half its years: half (${fenceCondition(st, s)})`);
+  st.t = 100 + years * YEAR * 2;
+  assert.strictEqual(fenceCondition(st, s), 0, 'never below nothing');
+}

@@ -48,7 +48,7 @@ function stock(st: State, i: number) {
   return runsDown(w, i) ? Math.min(1, w.fish[i] + FISH.recover * (today(st) - w.fishDay[i])) : 1;
 }
 // A trip's catch at water tile i, in rations: FISH.trip times its stock; the stock falls by FISH.take (not the sea's nor a large lake's).
-function landCatch(st: State, i, frac = 1) {
+function landCatch(st: State, i: number, frac = 1) {
   const w = st.w,
     s = stock(st, i);
   if (runsDown(w, i)) {

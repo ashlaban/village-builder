@@ -1,5 +1,5 @@
 // @sys sim/opportunities [derived]: what a pawn may do here, for whom and on what basis, computed when asked and never stored; the actor view (VB-209);
-import type { State, Household, Job, Pawn, OwnerRef, Farmstead } from '../types.ts';
+import type { State, Household, Job, Pawn, OwnerRef, Farmstead, Offer } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
@@ -480,6 +480,12 @@ function calls(view: View, p: Pawn, out: Opportunity[]) {
 // by its own judgement: true, false; principle "The future is someone's estimate", that pawn's estimate)}, and for a match man, woman ({id, name, age,
 // farm}), home (a
 // household id), farm (its farm's name), terms ({dowry, gift} in rations of customary worth, or null). The player answers with Sim.answer.
+// The pawn who gives the answer `key` of offer o (one the offer must hold).
+function answerBy(o: Offer, key: string) {
+  const a = o.answers.find((x) => x.key === key);
+  if (!a) throw new Error(`sim/opportunities: offer ${o.id} has no answer ${key}`);
+  return a.by;
+}
 function offers(st: State, view: View, id: number, out: Opportunity[]) {
   const who = (i: number) => ({
     id: i,
@@ -495,7 +501,7 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
     if (!mine) continue;
     // a spokesman answers for the one its key names; the head of the home a match moves one into (VB-692) is asked, as for any basis
     const match = o.basis === 'match',
-      side = match && mine.key.endsWith('Side') ? o.answers.find((a) => a.key === mine.key.slice(0, -4)).by : null,
+      side = match && mine.key.endsWith('Side') ? answerBy(o, mine.key.slice(0, -4)) : null,
       offer = {
         id: o.id,
         basis: o.basis,

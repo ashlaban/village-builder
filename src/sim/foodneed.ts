@@ -13,6 +13,8 @@ import { dailyNeed } from './hunger.ts';
 // its welfare; the sum of each good's term, by the module that knows the need (food here, animals sim/byre, tar and ale sim/exchange). The
 // context is {hh, good (a good of sim/goods), n (quanta; below 0, what giving them up costs), kept (rations' worth of keeping goods it
 // holds to pass on)}; sim/exchange's needValue reads it. A term allocates nothing. ----
+// The context of need: the household taking (null between reads), the good (of sim/goods), the quanta, the keeping goods' worth held.
+export type NeedCtx = { hh: Household | null; good: Goods.Good | null; n: number; kept: number };
 Rules.declare({ id: 'need', owner: 'sim/foodneed', combine: 'sum', base: () => 0 });
 const NEED = { empty: 3, beyond: 0.5, beyondYears: 2, lacking: 1.2, lackingShare: 0.2 };
 const AUTUMN = 2;
@@ -39,7 +41,8 @@ function sourceHeld(st: State, hh: Household, source: string) {
   let s = source === 'grain' ? grainOf(hh) + hh.flour : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
-      src = f ? f.source : Goods.GOODS.has(l.kind) ? Goods.GOODS.get(l.kind).source : null;
+      g = Goods.GOODS.get(l.kind),
+      src = f ? f.source : g ? g.source : null;
     if (src === source) s += l.n;
   }
   for (const b of hh.fresh) if (FOODS[b.food].source === source) s += b.qty; // fresh batches (VB-119), stale ones too: a read for a deal
@@ -61,9 +64,11 @@ Rules.contribute({
   key: 'food',
   label: 'Food against the year ahead',
   tunables: ['TRAITS.acts.generosity.reserve', 'HELP.floorDays', 'NEED.empty', 'NEED.beyond', 'NEED.lacking'],
-  value: (st: State, c) => {
+  value: (st: State, c: NeedCtx) => {
+    if (!c.good) throw new Error('need of food read without a good');
     const r = c.n * c.good.quantum * c.good.rations;
     if (r === 0) return 0;
+    if (!c.hh) throw new Error('need of food read without a household');
     const hh = c.hh,
       need = dailyNeed(st, hh),
       held = foodHeld(hh, st);

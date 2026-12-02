@@ -1,11 +1,13 @@
 // @sys sim/trust [agency]: a farm held in trust by kin (VB-309): a household nobody can come to goes to its nearest kin household, which works its
-import type { Household, State, Farmstead } from '../types.ts';
+import type { Household, State, Farmstead, Trust, Source, CommandOf } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { houseCondition } from './house.ts';
+import { HOUSE, keepHouse, houseCondition } from './house.ts';
+import { FACILITIES, conditionOf, offerUpkeep } from './facilities.ts';
+import { ofOwner } from './facilityrecords.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { trustOf } from './ownership.ts';
+import { trustOf, heldFarms } from './ownership.ts';
 import {
   living,
   home,
@@ -30,11 +32,13 @@ import { refreshRoles, handOn } from './heirs.ts';
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/trust', {
   moved: { group: 'land', skip: 'move' },
+  heldWorn: { keep: 'short', group: 'land', notice: 'family' }, // a trustee told that a thing of the farm it holds needs mending (VB-2137)
 });
 
 // @state st.trusts: every farm ever held in trust (design.md, Households short of people: Held by kin when nobody can come), by id, never
 //   reused: {id, household (the household whose farm is held; its holder, owner and line unchanged), trustee (the kin household that works
-//   it), ward (its holder while a minor, else null), people (the members who went to the trustee), start, end (null while it holds), why
+//   it), ward (its holder while a minor, else null), people (the members who went to the trustee), told (the things of the farm worn below
+//   their upkeep mark that the trustee has been told of: 'house', or a facility's id as text; VB-2137), start, end (null while it holds), why
 //   (how it ended: 'married', 'servant', 'of age', 'trustee gone', 'death', 'inherited')}; written only here; absent until the first.
 // @state st.liveTrusts @cache: sorted ids of the live trusts in st.trusts (Rules for cost, 1): a cache owned here, read through sim/ownership.
 const farmOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
@@ -59,11 +63,12 @@ const inReach = (st: State, g: Household, hh: Household) =>
 // empties go to kin (sim/heirs, kinHomeFor).
 const fit = (st: State, g: Household, hh: Household) =>
   !g.dissolved && !trustOf(st, g.id) && !shortOfPeople(st, g) && inReach(st, g, hh);
-function trusteesFor(st: State, hh: Household, ward = null) {
+function trusteesFor(st: State, hh: Household, ward: number | null = null): number[] {
   const out = kinHouseholds(st, hh).filter((k) => fit(st, st.households[k], hh));
   if (out.length || ward === null) return out;
-  const memo = new Map(),
-    best = new Map(); // household id -> [kinship, born] of its nearest member
+  const memo = new Map<string, number>(),
+    best = new Map<number, [number, number]>(); // household id -> [kinship, born] of its nearest member
+  if (!st.living) throw new Error('trusteesFor: st.living is not built yet');
   VB.count.takeInWeighed += st.living.length;
   for (const id of st.living) {
     const q = st.pawns[id];
@@ -78,31 +83,41 @@ function trusteesFor(st: State, hh: Household, ward = null) {
   return [...best].sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || a[0] - b[0]).map((x) => x[0]);
 }
 // The first of them, or null
-const trusteeFor = (st: State, hh: Household, ward = null) => {
+const trusteeFor = (st: State, hh: Household, ward: number | null = null) => {
   const list = trusteesFor(st, hh, ward);
   return list.length ? list[0] : null;
 };
 // Household hh (at most one grown member, nobody to come, or an orphaned heir with no guardian, `ward`) goes to its trusteeFor, which
 // holds its farm in trust: its people move there with its grain and animals; its own tasks are taken down; the house stands empty, its
-// condition kept from now as an empty farm's (sim/house's houseCondition, the clock's decay); the trustee posts the farm's field work as its
+// condition worn from now as any house is (sim/house houseCondition); the trustee posts the farm's field work as its
 // own (sim/jobs), and its harvest comes to the trustee's barn as any of its work's does. `why`: the end of the log line.
-function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee = trusteeFor(st, hh, ward)) {
+function holdInTrust(
+  st: State,
+  hh: Household,
+  why: string,
+  ward: number | null = null,
+  trustee: number | null = trusteeFor(st, hh, ward),
+): Trust {
   // a farm hh itself holds in trust goes back to its holder first, as when a trustee dies out (sim/heirs' extinct: the goBack verb,
   // 'trustee gone'); its people leave hh before hh's own go to kin
-  for (const id of st.liveTrusts ? st.liveTrusts.slice() : [])
+  for (const id of st.liveTrusts ? st.liveTrusts.slice() : []) {
+    if (!st.trusts) throw new Error('holdInTrust: st.liveTrusts lists trusts, but st.trusts is not built');
     if (st.trusts[id].trustee === hh.id) goBack(st, st.trusts[id], 'trustee gone', 'trust');
+  }
+  if (trustee === null) throw new Error(`holdInTrust: no kin household can hold the farm of household ${hh.id}`);
   const f = farmOf(st, hh),
     k = st.households[trustee],
     holder = st.pawns[hh.holder];
-  f.condition = houseCondition(st, f);
+  keepHouse(st, f);
   if (!st.trusts) st.trusts = [];
   if (!st.liveTrusts) st.liveTrusts = [];
-  const t = {
+  const t: Trust = {
     id: st.trusts.length,
     household: hh.id,
     trustee,
     ward: holder.age < 18 ? holder.id : null,
     people: hh.members.filter((id) => st.pawns[id].alive),
+    told: [],
     start: st.t,
     end: null,
     why: null,
@@ -128,13 +143,14 @@ function holdInTrust(st: State, hh: Household, why: string, ward = null, trustee
 }
 // The trust ends, its people where they are: the record closed, the house wearing again from the condition it kept, the trustee's tasks
 // on the farm taken down. Its own act at the holder's death (succession then as today); the return's first step.
-function closeTrust(st: State, t, why: string) {
+function closeTrust(st: State, t: Trust, why: string) {
   const hh = st.households[t.household],
     f = farmOf(st, hh);
   t.end = st.t;
   t.why = why;
+  if (!st.liveTrusts) throw new Error('closeTrust: st.liveTrusts is not built yet');
   st.liveTrusts = st.liveTrusts.filter((id) => id !== t.id);
-  f.condAt = st.t;
+  keepHouse(st, f);
   dropJobs(st, t.trustee, f);
   log(st, `${f.name} is no longer held in trust by kin at ${farmOf(st, st.households[t.trustee]).name} (${why}).`, {
     kind: 'moved',
@@ -144,7 +160,7 @@ function closeTrust(st: State, t, why: string) {
 }
 // The holder goes back to the farm held in trust (the goBack command): with a spouse and minor children living with the trustee, and those
 // of its people who went with it and still live there unmarried; with them, their part of the trustee's grain (its store by mouths).
-function endTrust(st: State, t, why: string) {
+function endTrust(st: State, t: Trust, why: string) {
   const hh = st.households[t.household],
     k = st.households[t.trustee],
     holder = hh.holder,
@@ -171,7 +187,7 @@ function endTrust(st: State, t, why: string) {
   refreshRoles(st);
   st.visualDirty = true;
 }
-const goBack = (st: State, t, why: string, src) =>
+const goBack = (st: State, t: Trust, why: string, src: Source) =>
   issue(st, {
     actor: st.households[t.household].holder,
     verb: 'goBack',
@@ -182,6 +198,7 @@ const goBack = (st: State, t, why: string, src) =>
 // Daily, with sim/heirs' comeOfAge: a ward of 18 goes back to the farm held for it.
 function wardsOfAge(st: State) {
   if (!st.liveTrusts || !st.liveTrusts.length) return;
+  if (!st.trusts) throw new Error('wardsOfAge: st.liveTrusts lists trusts, but st.trusts is not built');
   for (const id of st.liveTrusts.slice()) {
     const t = st.trusts[id];
     if (t.ward !== null && st.pawns[t.ward].alive && st.pawns[t.ward].age >= 18) goBack(st, t, 'of age', 'trust');
@@ -191,6 +208,7 @@ function wardsOfAge(st: State) {
 // holder now keeps a farm where it lives, and hands the held one on as a holder who marries onto another farm does (handOn).
 function inheritedHeld(st: State) {
   if (!st.liveTrusts || !st.liveTrusts.length) return;
+  if (!st.trusts) throw new Error('inheritedHeld: st.liveTrusts lists trusts, but st.trusts is not built');
   for (const id of st.liveTrusts.slice()) {
     const t = st.trusts[id],
       hh = st.households[t.household],
@@ -217,21 +235,25 @@ register('goBack', {
       : st.households[c.target].holder !== c.actor
         ? `pawn ${c.actor} does not hold household ${c.target}`
         : null),
-  run: (st: State, c) => endTrust(st, trustOf(st, c.target), (c.args && c.args.why) || 'return'),
+  run: (st: State, c) => {
+    const t = trustOf(st, c.target);
+    if (!t) throw new Error(`goBack: household ${c.target} is not held in trust`);
+    endTrust(st, t, (c.args && c.args.why) || 'return');
+  },
 });
 // goToKin(target, {why, ward, trustee}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
 // nobody, or an orphaned heir with no guardian, args.ward), goes to the kin household that will hold its farm in trust (VB-309). Given
 // args.trustee, the kin household whose head said yes (the basis care, sim/service; VB-695), it goes there; else it asks the head of
 // each of trusteesFor in turn, nearest kin first (an offer on the basis care, kind trust, due at once), until one says yes (whose
 // settling issues goToKin with args.trustee) or a played head has still to answer.
-const trusteeOf = (st: State, c) => {
+const trusteeOf = (st: State, c: CommandOf<'goToKin'>) => {
   const hh = st.households[c.target],
     ward = (c.args && c.args.ward) ?? null,
     k = c.args && c.args.trustee;
   if (k === undefined || k === null) return trusteeFor(st, hh, ward);
   return trusteesFor(st, hh, ward).includes(k) ? k : null;
 };
-function askKin(st: State, c) {
+function askKin(st: State, c: CommandOf<'goToKin'>) {
   const hh = st.households[c.target],
     ward = (c.args && c.args.ward) ?? null,
     gives = { household: hh.id, kind: 'trust', why: c.args.why };
@@ -259,4 +281,32 @@ register('goToKin', {
       ? askKin(st, c)
       : holdInTrust(st, st.households[c.target], c.args.why, c.args.ward ?? null, trusteeOf(st, c)),
 });
+// ---- the trustee keeps the farm (VB-2137; Kim, 1 Dec) ----
+// On its planning day a trustee is told, once, of each thing of a farm it holds in trust that has worn below its upkeep mark (the house
+// under HOUSE.mendBelow, an outbuilding under FACILITIES.mend), and it mends them only once they get really bad: the house's mending is
+// posted under HOUSE.heldMendBelow (sim/building), the outbuildings' upkeep offered under FACILITIES.held.
+on('planReviewed', (st: State, d) => {
+  if (d.why !== 'day' || d.plan.holder.type !== 'household') return;
+  const k = st.households[d.plan.holder.id];
+  for (const g of heldFarms(st, k.id)) {
+    const t = trustOf(st, g.household);
+    if (!t) continue;
+    const worn: string[] = [];
+    if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.mendBelow) worn.push('house');
+    for (const id of st.facilities ? ofOwner(st, { type: 'farm', id: g.id }) : [])
+      if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < FACILITIES.mend)
+        worn.push(String(id));
+    for (const w of worn)
+      if (!(t.told || []).includes(w)) {
+        const what = w === 'house' ? 'house' : st.facilities[+w].kind;
+        log(st, `The ${what} at ${g.name}, held in trust by ${farmOf(st, k).name}, wants mending.`, {
+          kind: 'heldWorn',
+          ...atHousehold(st, k),
+        });
+      }
+    t.told = worn; // a thing mended above its mark is forgotten, told of again when it wears below
+    offerUpkeep(st, { type: 'farm', id: g.id }, k.holder === null ? { household: k.id } : k.holder, FACILITIES.held);
+  }
+});
+
 export { trusteeFor, holdInTrust, closeTrust, endTrust, goBack, wardsOfAge, inheritedHeld };

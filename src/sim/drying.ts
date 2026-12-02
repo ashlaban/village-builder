@@ -1,11 +1,12 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan, PlanStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FISH, FIELDS, FOODS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
+import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 import * as M_sim_methods from './methods.ts';
 import { bfs } from './hex.ts';
 import { passable } from './walking.ts';
@@ -79,13 +80,29 @@ function villageFishes(st: State, v: Village) {
   return near;
 }
 // ---- where a household fishes: from its boat while it lies in reach of the house it was built for, else from its fishing ground ----
-// @state household.boat: {tile, water, house, built, tarred} or null: the household's fishing boat, kept on shore tile `tile` by water
-//   tile `water`, built for the house on tile `house` (a household that moves leaves it behind), at game hour `built`, last tarred at game
-//   hour `tarred` (VB-301; tarred as it is built). Written only here.
+// @state household.boat: {tile, water, house, built, tarred, structure} or null: the household's fishing boat, kept on shore tile `tile`
+//   by water tile `water`, built for the house on tile `house` (a household that moves leaves it behind), at game hour `built`, last
+//   tarred at game hour `tarred` (VB-301; tarred as it is built), its structure at that hour (boatStructure, VB-2137). Written only here.
+interface Boat {
+  tile: number;
+  water: number;
+  house: number;
+  built: number;
+  tarred?: number;
+  structure?: number;
+}
 // Years since the boat was last tarred (read in closed form: no pass ages it).
-const untarred = (st: State, b) => (st.t - (b.tarred ?? b.built)) / YEAR;
-// The boat is past saving: untarred BOAT.lostYears (the yearly round takes it away; until then nobody fishes from it).
-const boatGone = (st: State, b: number) => untarred(st, b) >= BOAT.lostYears;
+const untarred = (st: State, b: Boat) => (st.t - (b.tarred ?? b.built)) / YEAR;
+// The boat's structure now (VB-2137 part 3): b.structure at its last tarring, worn since at the boat's `lasts` (sim/belongings, 30 years
+// kept tarred) times 1 + STRUCTURE.neglect (1 - upkeep), its upkeep the tar's, whole at the tarring and gone in BOAT.lostYears. A boat of
+// a save from before reads as whole at its last tarring.
+function boatStructure(st: State, b: Boat) {
+  const hours = Math.max(0, st.t - (b.tarred ?? b.built));
+  return structureWorn(b.structure ?? 1, hours, upkeepArea(1, 1 / (BOAT.lostYears * YEAR), hours), lastsOf('boat'));
+}
+// The boat is past saving: untarred BOAT.lostYears, or at the end of its structure (the yearly round takes it away; until then nobody
+// fishes from it).
+const boatGone = (st: State, b: Boat) => untarred(st, b) >= BOAT.lostYears || boatStructure(st, b) <= 0;
 // The household's boat is due a barrel of tar: untarred for BOAT.tarYears less `lead` years (tarred in the season before it leaks).
 const boatDue = (st: State, hh: Household, f: Farmstead, lead = 0) =>
   !!hh.boat && hh.boat.house === f.house && !boatGone(st, hh.boat) && untarred(st, hh.boat) >= BOAT.tarYears - lead;
@@ -99,8 +116,10 @@ function fishingPlace(st: State, hh: Household, f: Farmstead) {
 // A trip's catch, in rations: the bank's (sim/fish, lowering the stock of water that runs down), BOAT.catch times it from a boat, and
 // BOAT.leaky of that from a boat untarred too long (VB-301).
 // `frac`: the share of the trip's hours fished (VB-1748: a trip cut at its work brings what its hours so far have yielded)
-const catchOf = (st: State, j: Job, frac = 1) =>
-  landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+const catchOf = (st: State, j: Job, frac = 1) => {
+  if (j.water === undefined) throw new Error('a fishing job has no water');
+  return landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+};
 // ---- drying ----
 // The dried fish a household wants in store: the winter pot's fish share of its need over the days without fresh fish, in whole lots.
 const wanted = (st: State, hh: Household) =>
@@ -161,11 +180,16 @@ function boatsRot(st: State) {
         hh = f.household === null ? null : st.households[f.household];
       VB.count.tarAsk++;
       if (hh && hh.boat && boatGone(st, hh.boat)) {
+        const old = untarred(st, hh.boat) < BOAT.lostYears;
         hh.boat = null;
-        log(st, `${f.name}'s fishing boat, untarred for ${BOAT.lostYears} years, has rotted and is lost.`, {
-          kind: 'boatLost',
-          ...atFarm(f),
-        });
+        log(
+          st,
+          `${f.name}'s fishing boat, ${old ? 'grown old' : `untarred for ${BOAT.lostYears} years`}, has rotted and is lost.`,
+          {
+            kind: 'boatLost',
+            ...atFarm(f),
+          },
+        );
       }
     }
 }
@@ -193,6 +217,7 @@ declare('boat', {
   },
   begin: (st: State, hh: Household, f: Farmstead) => {
     const s = boatShore(st, f.house);
+    if (!s) throw new Error(`${f.name} has no shore by the sea or a large lake in reach to begin a boat on`);
     return {
       water: s.water,
       steps: [{ kind: 'boat', place: s.shore, hours: BOAT.hours, wood: 0, timber: BOAT.timber }],
@@ -208,13 +233,16 @@ declare('boat', {
   },
 });
 // The boat built: the household's, at the plan's shore; the plan is finished (sim/plans).
-function boatBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan, s) {
+function boatBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep) {
   const f = st.farmsteads[hh.farmstead];
-  hh.boat = { tile: s.place, water: plan.water, house: f.house, built: st.t, tarred: st.t };
+  if (s.place === undefined || plan.water === undefined) throw new Error(`${f.name}'s boat plan has no shore or water`);
+  hh.boat = { tile: s.place, water: plan.water, house: f.house, built: st.t, tarred: st.t, structure: 1 };
 }
 // The boat is tarred (VB-301; sim/tar spends the barrel).
 function boatTarred(st: State, hh: Household) {
-  if (hh.boat) hh.boat.tarred = st.t;
+  if (!hh.boat) return;
+  hh.boat.structure = boatStructure(st, hh.boat); // its long life carried to the tarring
+  hh.boat.tarred = st.t;
 }
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
 const nearHouse = (dx: number, dy: number) => (st: State, a: Agent, j: Job) => [
@@ -229,6 +257,7 @@ const byWater = (st: State, a: Agent, j: Job) => {
   const w = st.w,
     x = w.hx[j.site],
     y = w.hy[j.site];
+  if (j.water === undefined) throw new Error(`a fisher's job at tile ${j.site} has no water`);
   return [x + (w.hx[j.water] - x) * 0.4 + a.ox * 0.15, y + (w.hy[j.water] - y) * 0.4 + a.oy * 0.1];
 };
 const KINDS: Record<string, JobKind> = {
@@ -360,7 +389,7 @@ M_sim_methods.trip(KINDS.rackfish, 'fish', {
   look: 'fish',
   words: 'Carrying the catch to the rack',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load > 0) Stores.put(st, hh, 'fish', a.load, 'catch');
+    if (a.load !== undefined && a.load > 0) Stores.put(st, hh, 'fish', a.load, 'catch');
   },
 });
 const X_PAGE = [['boatUntarred', 'untarred']];

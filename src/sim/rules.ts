@@ -44,7 +44,7 @@ function reviewAfter(t: number) {
 // The dark part of the day for a calendar date, [start, end] in hours (start > end when it runs past midnight): 4 hours at
 // midsummer, 8 at midwinter and 6 at the equinoxes, centred on 1:00.
 const DARK_CENTRE = 1;
-const dark = (c) => {
+const dark = (c: Pick<Cal, 'doy'>) => {
   const len = 6 - 2 * Math.cos((2 * Math.PI * (c.doy - 15)) / 48),
     h = (x: number) => ((x % 24) + 24) % 24;
   return [h(DARK_CENTRE - len / 2), h(DARK_CENTRE + len / 2)];
@@ -60,7 +60,6 @@ const ECON = {
   woodUse: [0.35, 0.3, 0.5, 1.6],
   startGrain: 180,
   startWood: 16,
-  fenceDecay: [0.012, 0.01, 0.014, 0.03],
   fenceMendBelow: 0.65,
   // grain in store spoils (mice, damp, mould; balance review): a share a year of the grain up to a year's need, of the next year's worth, and of
   // the rest; the FAO puts losses in traditional stores at about 5% a year, and up to 20% where rats are many
@@ -201,7 +200,7 @@ const TESTBED = { plots: 8, reach: 15 };
 // First values (Proposed): an infant falls gravely ill about once in its first year, a child or an old pawn one year in three, a grown
 // one in ten; the hazard at 0, 30 and 80 is 0.39, 0.012 and 0.2 a year, so a course at those ages kills about two in five, one in nine
 // and two in three.
-const ILLNESS = {
+const ILLNESS: { days: Record<string, number>; fall: number; incidence: Record<string, number>; passing: number } = {
   days: { infancy: 2, childhood: 4, illness: 6, oldAge: 10 },
   fall: 60,
   incidence: { infancy: 1, childhood: 0.3, illness: 0.1, oldAge: 0.3 },
@@ -209,6 +208,10 @@ const ILLNESS = {
 };
 
 // ---- marriage: who is matched in the moving round (ages in years; the score is -|gap error| * gapWeight + village bonus + noise) ----
+// The two tables are read by the custom's option key (sim/customs' catalogue strings, of a type the catalogue does not narrow), so they are
+// typed by key name rather than by their literal keys.
+const affinityDegree: Record<string, number> = { fourth: 8, line: 0, free: -1 };
+const kinDegree: Record<string, number> = { second: 8, first: 6, close: 4, uncle: 3 };
 const MARRIAGE = {
   menFrom: 20,
   womenFrom: 18, // youngest age to marry
@@ -230,8 +233,8 @@ const MARRIAGE = {
   minScore: -1.5, // lowest score accepted, by the spokesman who asks and by each who answers
   // score per point of a spokesman's opinion of the other side's spokesman (VB-693; plan VB-682, 4.1): 0 between strangers
   headsLiking: 0.5,
-  affinityDegree: { fourth: 8, line: 0, free: -1 }, // affinity: the widest civil degree from a spouse that bars (0 the direct line; -1 none)
-  kinDegree: { second: 8, first: 6, close: 4, uncle: 3 }, // closest civil degree allowed per kinLimit custom; degree 2 or less never marries
+  affinityDegree, // affinity: the widest civil degree from a spouse that bars (0 the direct line; -1 none)
+  kinDegree, // closest civil degree allowed per kinLimit custom; degree 2 or less never marries
   scarcePush: 1,
   plentyPush: 0.5, // self-interest pull on kinLimit towards the next looser option (scarcity) or stricter (plenty)
   // the means to marry (stability review, VB-153): the household the couple will live in holds food, above its seed, for `means` years of
@@ -308,12 +311,16 @@ const WINTER = { ice: 1, marsh: 1.5, snow: 1.3, soft: 1.3, near: 3 };
 // lodging under the open sky stakes one at its bed when its stay plans more than `worth` nights (VB-1172; design: a stay of more than a
 // night or two wants a booth).
 const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2 };
+// The herds' tables by kind of animal, each kind's name a string.
+type ByKind = Record<string, number>;
+const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };
+const HERD_MARGINS: ByKind = { hay: 1.1, herd: 0.8 };
+const HERD_OLD: ByKind = { cow: 12, ox: 12, bull: 10 };
+const HERD_MEAT: ByKind = { cow: 15, ox: 18, bull: 18, heifer: 10, steer: 10, calf: 5, ewe: 3, ram: 3, lamb: 1.5 };
+const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
   hayLoss: [0.05, 0.25, 0.5], // annual barn losses by winters of need held (VB-159)
-  hay: { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 } as Record<
-    string,
-    number
-  >,
+  hay: HERD_HAY,
   stall: [32, 5],
   stallDays: 21,
   springDay: 2,
@@ -342,15 +349,12 @@ const HERD = {
   countDay: 31,
   // margins by the village's custom `stocking` (VB-711): the count keeps the animals whose winter's need times the margin the hay covers;
   // over 1 keeps a reserve, under 1 expects the hay stretched (the cost falls on the lean days and starvation, as built)
-  margins: { hay: 1.1, herd: 0.8 } as Record<string, number>,
-  old: { cow: 12, ox: 12, bull: 10 } as Record<string, number>,
+  margins: HERD_MARGINS,
+  old: HERD_OLD,
   oldEwe: 1 / 7,
-  meat: { cow: 15, ox: 18, bull: 18, heifer: 10, steer: 10, calf: 5, ewe: 3, ram: 3, lamb: 1.5 } as Record<
-    string,
-    number
-  >,
+  meat: HERD_MEAT,
   fodder: [0.5, 0.15, 0.03],
-  slaughter: { cattle: 3, sheep: 1 } as Record<string, number>,
+  slaughter: HERD_SLAUGHTER,
   freshDays: 3,
   saltDays: 48,
   smokeDays: 24,
@@ -426,7 +430,7 @@ const HERD = {
   stray: { below: 0.45, chance: 0.2, loss: 0.1 },
 };
 // In the byre: from autumn day 9 to spring day 5; the herds graze out of it (sim/herds, sim/grazing).
-const stalled = (c) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
+const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
 // A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
 export type Food = {
   worth: number;

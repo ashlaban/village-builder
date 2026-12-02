@@ -1,9 +1,10 @@
 // @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
-import type { Household, State, Pawn, Village } from '../types.ts';
+import type { Household, State, Pawn, Village, AskEntry } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, MARRIAGE, ASK, DAY, YEAR, SEASON_DAYS } from './rules.ts';
 import { on } from './events.ts';
+import type { EventData } from './events.ts';
 import * as Due from './due.ts';
 import { age, spokesmanOf, spouseOf, holdingOf, personEvent, fullName, settlementIdOf } from './records.ts';
 import { of as traitOf } from './traits.ts';
@@ -42,9 +43,9 @@ const authored = (st: State, id: number) => {
   const p = st.pawns[id];
   return !!(p.wish && p.wish.by === 'pawn' && p.control);
 };
-const wanted = (rank: string | string[], r: string) => rank.indexOf(r) < rank.indexOf('stay');
+const wanted = (rank: readonly string[], r: string) => rank.indexOf(r) < rank.indexOf('stay');
 // The ranking with rung r moved: to the head (`first`), among the wanted at its default place, or to be the first of those declined.
-function place(rank, r: string, how: string) {
+function place(rank: readonly string[], r: string, how: string) {
   const rest = rank.filter((x) => x !== r),
     s = rest.indexOf('stay');
   if (how === 'first') rest.unshift(r);
@@ -58,7 +59,13 @@ function place(rank, r: string, how: string) {
 }
 // The wish, kept as null when it is the default (and left absent on a pawn that never held another: the save stays small), unless
 // authored (`by` 'pawn').
-function write(p: Pawn, rank, farm, partner, by: string | null = null) {
+function write(
+  p: Pawn,
+  rank: readonly string[],
+  farm: number | null,
+  partner: number | null,
+  by: string | null = null,
+) {
   const plain = farm === null && partner === null && rank.every((r: string, i: number) => r === RUNGS[i]);
   if (by) p.wish = { rank, farm, partner, by };
   else if (!plain) p.wish = { rank, farm, partner };
@@ -73,6 +80,7 @@ VB.counter(
 // ambition WISH.landAmbition or more; Stay above Marry while it is at a hunger of HUNGER.marryBelow or more ("not this year"). Which farm
 // and whom it takes it leaves to the round. One walk of the living, a year (`wishWalk`).
 function chooseWishes(st: State) {
+  if (!st.living) throw new Error('chooseWishes: st.living is not built');
   VB.count.wishWalk += st.living.length;
   for (const id of st.living) if (!authored(st, id)) chooseWish(st, id);
 }
@@ -115,13 +123,13 @@ const wishesOf = (st: State, id: number) => ({
 // Pawn id's wish of `kind` set to `value`, the shape already checked: 'rank' takes a whole ranking of WISH.rungs; the others as wishOf
 // reads them. Staying (out false) declines every rung that leaves home; moving out (out true) declines the heir's, and either way back
 // (out null) wants the heir's; out true or null wants every rung that leaves again when it had declined them all. True, or why not.
-function setWish(st: State, id: number, kind: string, value) {
+function setWish(st: State, id: number, kind: string, value: unknown) {
   const p = st.pawns[id],
     w = p.wish;
   let rank = rankOf(p),
     farm = w ? w.farm : null,
     partner = w ? w.partner : null;
-  const leaveAgain = (r: string | string[]) =>
+  const leaveAgain = (r: readonly string[]) =>
     LEAVING.every((x) => !wanted(r, x)) ? LEAVING.reduce((a, x) => place(a, x, 'want'), r) : r;
   if (kind === 'rank') {
     if (!Array.isArray(value) || value.length !== RUNGS.length || RUNGS.some((r) => !value.includes(r)))
@@ -132,11 +140,11 @@ function setWish(st: State, id: number, kind: string, value) {
     else rank = leaveAgain(place(rank, 'heir', value === true ? 'decline' : 'want'));
   } else if (kind === 'claim') {
     rank = place(rank, 'farm', value === false ? 'decline' : 'want');
-    farm = Number.isInteger(value) ? value : null;
+    farm = typeof value === 'number' && Number.isInteger(value) ? value : null;
   } else if (kind === 'serve') rank = place(rank, 'service', value === false ? 'decline' : 'want');
   else if (kind === 'match') {
     rank = place(rank, 'match', value === false ? 'decline' : 'want');
-    partner = Number.isInteger(value) ? value : null;
+    partner = typeof value === 'number' && Number.isInteger(value) ? value : null;
   } else if (kind === 'settle')
     rank = place(rank, 'party', value === true ? 'first' : value === false ? 'decline' : 'want');
   else return `there is no wish ${kind}`;
@@ -232,29 +240,40 @@ const placed = (st: State, id: number) => {
   const sp = spouseOf(st, id);
   return sp !== null && (holdingOf(st, id) !== null || holdingOf(st, sp) !== null);
 };
-const entryOf = (st: State, id: number) => st.asking.findIndex((e) => e.pawn === id);
+const entryOf = (st: State, id: number) => {
+  if (!st.asking) throw new Error('entryOf: st.asking is not built (seedAsking has not run)');
+  return st.asking.findIndex((e) => e.pawn === id);
+};
 // @state st.askingBy{} @cache: the queue by village (VB-1169), {village id: [{t, pawn}]}, each in the order the queue holds them: a cache of
 //   st.asking, kept with it here (the entry's `v` is the village it is filed under; none for a pawn of no household). Read by
 //   sim/asking and sim/visits through askingIn: the unmarried of the villages they reach, not the island's.
-const askT = (e) => e.t;
-const insertAt = (q, e) => Due.append(q, e, e.t, askT);
-function file(st: State, e) {
+const askT = (e: { t: number }) => e.t;
+const insertAt = <E extends { t: number }>(q: E[], e: E) => Due.append(q, e, e.t, askT);
+function file(st: State, e: AskEntry) {
   if (e.v === null) return;
+  if (!st.askingBy) throw new Error('file: st.askingBy is not built (seedAsking has not run)');
   if (!st.askingBy[e.v]) st.askingBy[e.v] = [];
   insertAt(st.askingBy[e.v], { t: e.t, pawn: e.pawn });
 }
-function unfile(st: State, e) {
-  if (e.v === null || !st.askingBy[e.v]) return;
+function unfile(st: State, e: AskEntry) {
+  if (e.v === null) return;
+  if (!st.askingBy) throw new Error('unfile: st.askingBy is not built (seedAsking has not run)');
+  if (!st.askingBy[e.v]) return;
   const i = st.askingBy[e.v].findIndex((x) => x.pawn === e.pawn);
   if (i >= 0) st.askingBy[e.v].splice(i, 1);
 }
-const askingIn = (st: State, village: number) => st.askingBy[village] || [];
+const askingIn = (st: State, village: number) => {
+  if (!st.askingBy) throw new Error('askingIn: st.askingBy is not built (seedAsking has not run)');
+  return st.askingBy[village] || [];
+};
 const dropAt = (st: State, i: number) => {
+  if (!st.asking) throw new Error('dropAt: st.asking is not built (seedAsking has not run)');
   unfile(st, st.asking[i]);
   st.asking.splice(i, 1);
 };
 function enqueue(st: State, id: number, t: number) {
   const e = { t, pawn: id, v: settlementIdOf(st, st.pawns[id]) };
+  if (!st.asking) throw new Error('enqueue: st.asking is not built (seedAsking has not run)');
   insertAt(st.asking, e);
   file(st, e);
 }
@@ -269,6 +288,7 @@ function seek(st: State, id: number, widowed = false) {
     return;
   }
   if (i >= 0) {
+    if (!st.asking) throw new Error('seek: st.asking is not built (seedAsking has not run)');
     const e = st.asking[i],
       v = settlementIdOf(st, p);
     if (e.v !== v) {
@@ -284,9 +304,11 @@ function seek(st: State, id: number, widowed = false) {
 // The pawn whose asking is due by now, taken from the head of the queue, and written for its next season if it still seeks; or null.
 function nextAsking(st: State) {
   const q = st.asking;
+  if (!q) throw new Error('nextAsking: st.asking is not built (seedAsking has not run)');
   if (!q.length || q[0].t > st.t) return null;
-  const e = q.shift(),
-    id = e.pawn,
+  const e = q.shift();
+  if (!e) throw new Error('nextAsking: the queue is empty after its head was read');
+  const id = e.pawn,
     p = st.pawns[id];
   unfile(st, e);
   if (!p.alive || p.retired || placed(st, id)) return null; // left in the queue by a change no event told (it seeks no more)
@@ -297,6 +319,7 @@ function nextAsking(st: State) {
 function seedAsking(st: State) {
   st.asking = [];
   st.askingBy = {};
+  if (!st.living) throw new Error('seedAsking: st.living is not built');
   for (const id of st.living) seek(st, id);
 }
 on('born', (st: State, d) => seek(st, d.child));
@@ -310,7 +333,7 @@ on('wed', (st: State, d) => {
   seek(st, d.b);
 });
 // a household founded (sim/membership foundHousehold): its holder, and the holder's spouse where it stayed behind, hold a place now
-const holderSeeks = (st: State, d) => {
+const holderSeeks = (st: State, d: EventData['newHead']) => {
   const h = st.households[d.household].holder,
     sp = h === null ? null : spouseOf(st, h);
   if (h !== null) seek(st, h);

@@ -1,8 +1,11 @@
-// @sys sim/belongings [material]: the belongings' table (VB-2136; design.md, Goods, production and animals: Belongings): every kind of
+// @sys sim/belongings [kernel]: the belongings' table (VB-2136; design.md, Goods, production and animals: Belongings): every kind of
+import type { State } from '../types.ts';
+import * as VB from '../vb.ts';
+import { YEAR } from './rules.ts';
 // thing a pawn or a body owns, apart from food, materials, land and animals, as one row: its group, its owner's tier, whether it is fixed
-// (goes with the land) or movable (goes with the people), where the state keeps it, and how it wears and is mended today. Data only: no
-// module reads it yet. The numbers mirror the tunables named in `from`, which the modules still read; the one wear model (VB-2137) moves
-// them here, with the two conditions and the agreed lifespans.
+// (goes with the land) or movable (goes with the people), where the state keeps it, and how it wears and is mended; and the one wear
+// model's linear closed form (VB-2137; Kim, 1 Dec: deterministic, linear, no daily pass). The house, the facilities and the field's ditch
+// read their wear here; the other rows mirror the tunables named in `from` until their kinds move onto the model.
 //
 // A row's fields:
 //   group   building (stands on a tile, built in stages), way (lies along tiles), vehicle (built, moves, carries), implement (one of each
@@ -11,8 +14,11 @@
 //   fixed   true: goes with the land, owned by whoever holds it (or stands by leave on it); false: movable (lösöre), goes with the people
 //   at      where the state keeps it: an entity's field ('household.quern'), a facility kind ('facility'), or a list ('st.booths')
 //   years   real years (one game year each) from whole to nothing, unmended, of the sound grade; null: it does not wear by age today
+//   lasts   a building's or vehicle's structure: real years from whole to nothing while kept whole (STRUCTURE.neglect times faster
+//           unkept); absent: none
 //   uses    uses from whole to nothing, in `use` units; null: it does not wear by use today
 //   mend    the condition below which its upkeep is offered; null: none today
+//   hours   the work hours that mend it from nothing to whole (a share of them for a share worn); absent: mended by a rule of its own
 //   graded  a made good with a grade of workmanship (its life times the grade's); built things are not graded (Kim, 16 Nov)
 //   from    the tunables the numbers mirror, and what the row's model does that the one wear model will change
 export type BelongingGroup = 'building' | 'way' | 'vehicle' | 'implement' | 'ware' | 'worth';
@@ -22,9 +28,11 @@ export type Belonging = {
   fixed: boolean;
   at: readonly string[];
   years: number | Readonly<Record<string, number>> | null;
+  lasts?: number | Readonly<Record<string, number>>;
   uses: number | null;
   use?: string;
   mend: number | null;
+  hours?: number;
   graded: boolean;
   from: string;
 };
@@ -36,11 +44,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     owner: 'body',
     fixed: true,
     at: ['farmstead.condition', 'farmstead.condAt', 'farmstead.tarredUntil', 'farmstead.grade', 'farmstead.rung'],
-    years: { ground: 10, tarred: 15, stone: 12.5, empty: 12.5 },
+    years: { ground: 10, tarred: 15, stone: 12.5 },
+    lasts: { ground: 30, tarred: 30, stone: 100 },
     uses: null,
     mend: 0.8,
     graded: false,
-    from: 'sim/house HOUSE (wear, wearTarred, wearStone, mendBelow); an empty house by the daily pass of sim/clock, 0.08 a year',
+    from: 'sim/house HOUSE (mendBelow, the tar and stone terms); an empty house wears as a lived-in one (Kim, 1 Dec)',
   }),
   shelter: row({
     group: 'building',
@@ -64,15 +73,32 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: false,
     from: 'sim/rules BOOTH.wear; staked by a pawn, it stands by leave (VB-2145)',
   }),
-  barn: row({ ...facility(), from: 'sim/facilityrecords FACILITY.barn (wear 0), sim/facilities FACILITIES.mend' }),
-  byre: row({ ...facility(), from: 'sim/facilityrecords FACILITY.byre (wear 0), sim/facilities FACILITIES.mend' }),
+  barn: row({
+    ...facility(),
+    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+  }),
+  byre: row({
+    ...facility(),
+    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+  }),
   storehouse: row({
     ...facility(),
-    from: 'sim/facilityrecords FACILITY.storehouse (wear 0), sim/facilities FACILITIES.mend',
+    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
   }),
-  bloomery: row({ ...facility(), years: 10, from: 'sim/ironwork BLOOM.wear, sim/facilities FACILITIES.mend' }),
-  mill: row({ ...facility(), from: 'sim/mill FACILITY.mill (wear 0), sim/facilities FACILITIES.mend' }),
-  windmill: row({ ...facility(), from: 'sim/mill FACILITY.windmill (wear 0), sim/facilities FACILITIES.mend' }),
+  bloomery: row({
+    ...facility(),
+    from: 'sim/ironwork BLOOM.wear (its own, the same 10 years), sim/facilities FACILITIES.mend',
+  }),
+  mill: row({
+    ...facility(),
+    lasts: 55,
+    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+  }),
+  windmill: row({
+    ...facility(),
+    lasts: 55,
+    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+  }),
   well: row({
     group: 'building',
     owner: 'body',
@@ -101,22 +127,22 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     owner: 'body',
     fixed: true,
     at: ['farmstead.fence', 'village.fence'],
-    years: null,
+    years: 1.25,
     uses: null,
     mend: 0.65,
     graded: false,
-    from: 'sim/clock decayFence (a random daily loss, faster in winter), sim/rules fenceMendBelow',
+    from: "read by fenceCondition here: a stretch's cond at condAt, worn in a line (the old daily random loss's mean); sim/rules fenceMendBelow",
   }),
   drain: row({
     group: 'way',
     owner: 'body',
     fixed: true,
     at: ['making:drain', 'farmstead.fields[].ditch', 'farmstead.fields[].ditchAt'],
-    years: 10,
+    years: 12.5,
     uses: null,
     mend: null,
     graded: false,
-    from: 'sim/soil DITCH.years (silts as e^-(t/years), a curve, not a line)',
+    from: 'read by sim/soil DITCH: silts in a line, 12.5 years from dug to full (dug again after some five, as under the old curve)',
   }),
   droveway: row({
     group: 'way',
@@ -136,11 +162,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: false,
     at: ['household.carts'],
     years: null,
+    lasts: 15,
     uses: 50,
     use: 'trip',
     mend: 0.5,
     graded: false,
-    from: 'sim/carts CART.wear (a trip), CART.mendAt',
+    from: 'sim/carts CART.wear (a trip), CART.mendAt; its structure 15 years kept whole (a starting value), sim/carts cartStructure',
   }),
   boat: row({
     group: 'vehicle',
@@ -148,10 +175,13 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: false,
     at: ['household.boat'],
     years: 4,
+    lasts: 30,
     uses: null,
     mend: 0.5,
     graded: false,
-    from: 'sim/drying BOAT (tarYears 2: leaky after, lostYears 4: lost); tarred as its upkeep; left behind when its household moves',
+    from:
+      'sim/drying BOAT (tarYears 2: leaky after, lostYears 4: lost); tarred as its upkeep; its structure 30 years kept tarred ' +
+      '(sim/drying boatStructure); left behind when its household moves',
   }),
   // ---- implements ----
   tools: row({
@@ -291,22 +321,86 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     from: 'sim/memorial: set on the farm, never changed',
   }),
 });
-// A farm's or village's facility: a building on a tile, built in stages, its upkeep offered below FACILITIES.mend; no wear unless its kind
-// has one.
+// A farm's or village's facility: a building on a tile, built in stages, its upkeep offered below FACILITIES.mend; timber, it wears as a
+// house on the ground does (Kim, 1 Dec: everything wears; a starting value).
 function facility(): Belonging {
   return {
     group: 'building',
     owner: 'body',
     fixed: true,
     at: ['facility'],
-    years: null,
+    years: 10,
+    lasts: 30,
     uses: null,
     mend: 0.6,
+    hours: 40,
     graded: false,
     from: '',
   };
 }
+// The one wear model's closed form (VB-2137): a condition `cond` set at game hour `at`, worn in a line from whole to nothing over `years`,
+// read at game hour `now`; never below 0. Allocates nothing.
+const worn = (cond: number, at: number, now: number, years: number) => Math.max(0, cond - (now - at) / (years * YEAR));
+// A kind's condition lost a year (its variant's, for a row with lives by variant): 1 / its years; 0 for a kind that does not wear by age.
+function wearOf(kind: string, variant?: string) {
+  const B = belongingOf(kind);
+  const y = !B || B.years === null ? null : typeof B.years === 'number' ? B.years : B.years[variant ?? ''];
+  return y ? 1 / y : 0;
+}
+// A kind's structure lost a year while kept whole (its variant's): 1 / its lasts; 0 for a kind with no structure.
+function lastsOf(kind: string, variant?: string) {
+  const B = belongingOf(kind);
+  const y = !B || B.lasts === undefined ? null : typeof B.lasts === 'number' ? B.lasts : B.lasts[variant ?? ''];
+  return y ? 1 / y : 0;
+}
+// @tunable STRUCTURE: a building's structure, its long life (VB-2137 part 2; Kim, 1 Dec: a well-kept house wears slower). It wears at its
+// kind's rate times 1 + neglect * (1 - upkeep): whole upkeep, its row's `lasts`; none, (1 + neglect) times as fast. `seed`: the bounds of
+// a seeded building's structure (houses of every age). Starting values.
+const STRUCTURE = { neglect: 2, seed: [0.4, 1] };
+// The area under an upkeep condition worn in a line over `hours`: from `cond`, losing `rate` an hour, never below 0 (condition-hours).
+function upkeepArea(cond: number, rate: number, hours: number) {
+  if (hours <= 0 || cond <= 0) return 0;
+  if (rate <= 0) return cond * hours;
+  const zero = cond / rate;
+  return hours <= zero ? cond * hours - (rate * hours * hours) / 2 : (cond * cond) / (2 * rate);
+}
+// A structure `s` set `hours` ago, worn since at `lasts` (a year's loss, kept whole) times 1 + neglect (1 - upkeep), where `area` is the
+// upkeep's area over those hours (upkeepArea): closed form, never below 0.
+const structureWorn = (s: number, hours: number, area: number, lasts: number) =>
+  Math.max(0, s - (lasts * ((1 + STRUCTURE.neglect) * hours - STRUCTURE.neglect * area)) / YEAR);
 // The row of belonging `kind`, or null.
 const belongingOf = (kind: string) => (Object.hasOwn(BELONGINGS, kind) ? BELONGINGS[kind] : null);
 
-export { BELONGINGS, belongingOf };
+// A fence stretch's condition now (VB-2137, part 1b: the one wear model; no daily pass): its `cond` at game hour `condAt`, worn in a line
+// over the fence row's years. Its mender writes both (keepFence).
+const fenceCondition = (st: State, s: { cond: number; condAt: number }) =>
+  worn(s.cond, s.condAt, st.t, 1 / wearOf('fence'));
+// A stretch's condition set to `cond` now: by its mender (sim/building, sim/workdays) or its layer (sim/layout).
+function keepFence(st: State, s: { cond: number; condAt: number }, cond: number) {
+  s.cond = cond;
+  s.condAt = st.t;
+}
+// At seeding: each stretch keeps the condition it was laid with (sim/layout, before there was a clock), from the start on.
+function seedFences(st: State) {
+  for (const v of st.villages) for (const s of v.fence) s.condAt = st.t;
+  for (const f of st.farmsteads) for (const s of f.fence || []) s.condAt = st.t;
+}
+// A save from before VB-2137 part 1b: each stretch's condition as saved, from the load on.
+VB.migration(145, (st: State) => {
+  for (const v of st.villages) for (const s of v.fence) if (s.condAt === undefined) s.condAt = st.t;
+  for (const f of st.farmsteads) for (const s of f.fence || []) if (s.condAt === undefined) s.condAt = st.t;
+});
+
+export {
+  BELONGINGS,
+  STRUCTURE,
+  belongingOf,
+  worn,
+  wearOf,
+  lastsOf,
+  upkeepArea,
+  structureWorn,
+  fenceCondition,
+  keepFence,
+  seedFences,
+};

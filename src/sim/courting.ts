@@ -84,6 +84,7 @@ on('goodTalk', (st: State, d) => {
       village: village(st, p),
     });
   }
+  if (!st.courtships) throw new Error('courting: st.courtships is missing (seedCourtships has not run)');
   st.courtships.push(m);
   emit(st, 'courting', { man: m, woman: f });
 });
@@ -100,10 +101,16 @@ const WHY = {
 };
 // The courtship of pawn id ends: both court nobody, and what a head refused them is forgotten as a reason to leave. With `reason` (a
 // key of WHY), a life event of each of the two still living; without (they have married each other), none: the marriage is the event.
-function end(st: State, id: number, reason: null | string = null, why = WHY[reason]) {
+function end(
+  st: State,
+  id: number,
+  reason: keyof typeof WHY | null = null,
+  why = reason === null ? undefined : WHY[reason],
+) {
   const p = st.pawns[id],
     other = courts(p);
   if (other === null) return;
+  if (!st.courtships) throw new Error('courting: st.courtships is missing (seedCourtships has not run)');
   const q = st.pawns[other],
     at = st.courtships.indexOf(p.sex === 'm' ? id : other);
   if (at >= 0) st.courtships.splice(at, 1);
@@ -149,6 +156,7 @@ VB.counter(
 );
 // The moving round reads the couples, at its start: a courtship that has run out ends. One walk of the courting couples (courtWalk).
 function review(st: State) {
+  if (!st.courtships) throw new Error('courting: st.courtships is missing (seedCourtships has not run)');
   VB.count.courtWalk += st.courtships.length;
   for (const m of [...st.courtships]) {
     const why = ran(st, st.pawns[m]);
@@ -157,7 +165,7 @@ function review(st: State) {
 }
 // A head (`by`: a spokesman of one of the two, or the head of the home) refused the match of the courting man and woman: each of the
 // two remembers that head for it (SOCIAL.memories.refusedCourting), and they keep courting.
-function refused(st: State, man, woman, by: number) {
+function refused(st: State, man: number, woman: number, by: number) {
   for (const id of [man, woman]) {
     if (id === by || !st.pawns[id].alive) continue;
     if (st.pawns[by].alive) remember(st, id, by, 'refusedCourting');
@@ -168,7 +176,8 @@ function refused(st: State, man, woman, by: number) {
 // head refused at an earlier round, when it holds that head at an opinion under COURT.leaveBelow. Read once a round, by the round's
 // act for service (sim/service): the refusal is then behind them. One walk of the courting couples (courtWalk).
 function leavers(st: State) {
-  const out = [];
+  const out: number[] = [];
+  if (!st.courtships) throw new Error('courting: st.courtships is missing (seedCourtships has not run)');
   VB.count.courtWalk += st.courtships.length;
   for (const m of st.courtships)
     for (const id of [m, st.pawns[m].courting]) {
@@ -183,6 +192,7 @@ function leavers(st: State) {
 // The index at the start of a run (a scenario's people court nobody; a save from before courting)
 function seedCourtships(st: State) {
   st.courtships = [];
+  if (!st.living) throw new Error('courting: st.living is missing (seedCourtships needs the living list)');
   for (const id of st.living) if (st.pawns[id].sex === 'm' && courts(st.pawns[id]) !== null) st.courtships.push(id);
 }
 const X_courtedBy = (st: State, id: number) => courts(st.pawns[id]);

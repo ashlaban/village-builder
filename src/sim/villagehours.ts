@@ -54,7 +54,7 @@ function villageAdded(st: State) {
 const WINTER_HOURS = 24,
   WINTER_AT = 5;
 // Village k's row of the winter table (and column k of every other row), from one search over the normal winter's ground.
-function winterRow(st: State, k: number, rows) {
+function winterRow(st: State, k: number, rows: Uint8Array) {
   const T = st.winterHours,
     vs = st.villages;
   if (!T || T.length !== vs.length || k >= vs.length) return;
@@ -96,7 +96,7 @@ function winterStep(st: State, j: number) {
   for (const k of rowsAt(n, j)) winterRow(st, k, rows);
 }
 // Whether ice bears in the band of village v's green now (sim/climate's states lakeBears, soundShut, soundBears).
-function iceBears(st: State, v) {
+function iceBears(st: State, v: number) {
   const cl = st.climate; // drawn-allow: the band's state now, not its dates
   if (!cl) return false;
   const c = st.villages[v].center,
@@ -126,19 +126,22 @@ function rowsAt(n: number, j: number) {
 // Walking hours between two villages' greens: 0 for the same village, Infinity beyond reach or by no land route. Allocates nothing.
 // season: 'land' the land table; 'winter' the winter table where it has the pair; else now: the winter table while ice bears in a's
 // band (VB-808), the land table otherwise and for a pair the winter table does not hold (beyond WINTER_HOURS, or not found yet).
-function hoursBetween(st: State, a, b: number, season?: string) {
+function hoursBetween(st: State, a: number | null, b: number, season?: string) {
   if (a === b) return 0;
+  if (a === null) throw new Error('hoursBetween: the first village is null (no village to walk from)');
   const W = st.winterHours;
   if (W && season !== 'land' && (season === 'winter' || iceBears(st, a))) {
     const h = W[a] ? W[a][b] : null;
     if (h !== null && h !== undefined) return h;
   }
+  if (!st.villageHours)
+    throw new Error('hoursBetween: the table of walking hours is not built (buildHours has not run)');
   const h = st.villageHours[a][b];
   return h === null ? Infinity : h;
 }
 // The three reaches between two villages (ids), the only ones a rule may ask (VB-685): the same village; within a day's walk (at most
 // `hours` walking hours, TRAVEL.dayWalk unless a rule's own tunable is given: a farm's claim, CLAIMS.farmHours); any way by land.
-const sameVillage = (st: State, a, b) => a === b;
+const sameVillage = (st: State, a: number, b: number) => a === b;
 const withinDay = (st: State, a: number | null, b: number, hours = TRAVEL.dayWalk) => hoursBetween(st, a, b) <= hours;
 const byLand = (st: State, a: number, b: number) => hoursBetween(st, a, b) < Infinity;
 export {

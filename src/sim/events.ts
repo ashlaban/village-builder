@@ -20,7 +20,7 @@ export type EventData = {
   placeBorn: { a: Agent; mother: number; hh: Household };
   memorialRaised: { heir: number; farm: number };
   houseMoved: { f: Farmstead; from: number; walk: any };
-  helped: { helpers: number[]; household: number; farm: number | null; hours: number };
+  helped: { helpers: number[]; household: number; farm: Farmstead | null; hours: number };
   goodwillBooked: { creditor: any; debtor: any };
   farmReclaimed: { household: number; pawn: number };
   faithBroken: { by: number; creditor: number; worth: number };
@@ -36,7 +36,7 @@ export type EventData = {
   seasonJudged: { hh: Household; c: Cal };
   projectHanded: { plan: any; type: string; id: number };
   planDropped: { plan: any; text?: string; at?: any };
-  plotReleased: { plan: any };
+  plotReleased: { plan: ProjectPlan };
   plotPassed: { plot: any };
   plotCleared: { plot: any };
   cutBare: { tile: number };
@@ -71,8 +71,12 @@ type DataOf<K extends string> = K extends keyof EventData ? EventData[K] : any;
 // issues and sees refused changes nothing further (target-v2 4.1, Workflows, rule 4).
 function on<K extends string>(kind: K, fn: (st: State, data: DataOf<K>) => void) {
   atLoad();
-  if (!subscribers.has(kind)) subscribers.set(kind, []);
-  subscribers.get(kind).push(fn);
+  let list = subscribers.get(kind);
+  if (list === undefined) {
+    list = [];
+    subscribers.set(kind, list);
+  }
+  list.push(fn);
 }
 // Nothing allocated here beyond the caller's `data`.
 function emit<K extends string>(st: State, kind: K, data: DataOf<K>) {

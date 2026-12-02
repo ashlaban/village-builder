@@ -1,6 +1,7 @@
 // @sys sim/outbuildings [material]: what a farm's buildings raised by their household share (VB-2125): the check whether it may begin one
 // (the storehouse, the byre, the barn) and the job kinds of a building's stages (those and the farmhouse)
-import type { Household, State, Job } from '../types.ts';
+import type { Household, State, Job, ProjectPlan } from '../types.ts';
+import type { JobKind } from './kinds.ts';
 import { onTile, type Spot } from '../world/grid.ts';
 import * as Projects from './projects.ts';
 import * as Fac from './facilityrecords.ts';
@@ -22,15 +23,15 @@ const raised = (st: State, j: Job) =>
     st,
     j,
     j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
-    (st: State, j: Job, hh: Household, plan) => Fac.raiseOn(st, plan),
+    (st: State, j: Job, hh: Household, plan: ProjectPlan) => Fac.raiseOn(st, plan),
   );
 // The job kinds of a building's stages, raised at the farm by all hands (sim/kinds registers them): `stages`, [key, verb, name, anim,
 // gives] for each in order, the first needing the timber; their hours, BUILD's for that building; `done`, raised unless given.
 function stageKinds(
   o: { go: string; label: string; spot: Spot; hours: readonly number[]; done?: (st: State, j: Job) => unknown },
-  stages,
+  stages: [string, string, string, string, string[]][],
 ) {
-  const out = {};
+  const out: Record<string, JobKind> = {};
   stages.forEach(([key, verb, name, anim, gives], i: number) => {
     out[key] = {
       at: ['farm'],

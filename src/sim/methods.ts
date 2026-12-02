@@ -106,14 +106,14 @@ type StepDecl = {
   words?: string;
   deliver?: Deliver;
   setDown?: (st: State, j: Job, a: Agent) => unknown;
-  setOut?: (st: State, a: Agent, j?: Job, teamFree?: (st: State, hh: Household) => boolean) => unknown;
+  setOut?: (st: State, a: Agent, j: Job, teamFree?: (st: State, hh: Household) => boolean) => unknown;
   trip?: (st: State, j: any) => number; // j: a task, or sim/ahead's reckoning of one
   carted?: boolean;
   inside?: boolean;
   miss?: boolean;
 };
 // A leg `next` returns is one of three: a step, a stop, a rule's step (each reads as absent what the others hold).
-type Step = Omit<StepDecl, 'pre' | 'eff'> & {
+export type Step = Omit<StepDecl, 'pre' | 'eff'> & {
   at: string | null;
   pre: Fact[];
   eff: Fact[];
@@ -127,6 +127,8 @@ type Stop = { blocked: string; step: Step | null; fact: Fact | null } & {
 type Rule = { prim: string; at: string; rule: true; blocked?: undefined } & {
   [k in Exclude<keyof Step, 'prim' | 'at' | 'rule' | 'blocked'>]?: undefined;
 };
+// What `next` returns as a leg: a step, a stop, or a rule's step.
+export type Leg = Step | Rule | Stop;
 // A place the view reads: a tile, or none.
 type Place = number | null | undefined;
 // The view `next` reads the world through (below, "reading the world"; sim/doing's VIEW).
@@ -445,7 +447,7 @@ function next(st: State, g: Goal | null, p: Agent, v: MethodView) {
   return P.none;
 }
 // Where a step returned by `next` goes or is done, for its caller to walk to (the stray pile's place found again).
-function placeOf(st: State, s: Step, g: Goal, p: Agent, v: MethodView) {
+function placeOf(st: State, s: Leg, g: Goal, p: Agent, v: MethodView) {
   if (!s.at || s.at === 'kept') return null;
   if (s.at !== 'stray') return where(st, s.at, g, p, v, null);
   if (s.good === undefined) return null; // a stray step names its good

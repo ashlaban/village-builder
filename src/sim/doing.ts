@@ -1,8 +1,8 @@
 // @sys sim/doing [agency]: the game's view for sim/methods (VB-1775): the readers `next` asks of the world (where a pawn stands, what it carries,
-import type { State, Household, Job, Agent } from '../types.ts';
+import type { State, Household, Job, Agent, LyingOf } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL } from './rules.ts';
-import type { Goal } from './methods.ts';
+import type { Goal, Leg } from './methods.ts';
 import * as Methods from './methods.ts';
 import { emit } from './events.ts';
 import * as Lying from './lying.ts';
@@ -24,7 +24,17 @@ import { teamFree } from './work.ts';
 // and lying as `timber` when its carrier is cut.
 // The goods left lying with no goal of their own (sim/lying BRING, VB-1814) and the hay are taken up a load at a time (`loads`: the
 // cart's or the back's, hay by the rule of every load of hay), not whole as a trip's pile.
-const GOODS = {
+// A good's record: the kind its piles lie as; a store's key and its units per load (timber); the kind that sets it down, or a trip's.
+type GoodSpec = {
+  lying: string;
+  store?: 'timber';
+  per?: (st: State) => number;
+  kind?: string;
+  trip?: boolean;
+  loads?: boolean;
+  hay?: boolean;
+};
+const GOODS: Record<string, GoodSpec> = {
   timber: { lying: 'wood', store: 'timber', per: (st: State) => st.ECON.woodPerTrip },
   sitetimber: { lying: 'timber', kind: 'timber' },
   leftTimber: { lying: 'leftTimber', kind: 'leftTimber', loads: true },
@@ -34,12 +44,12 @@ const GOODS = {
 };
 // A good named by what it is is a trip's pile by default (VB-1813: stone, fish, game, not the kind that made it): `trip`, set down and
 // delivered by the kind of the task that carries it
-const goodOf = (good: string) => GOODS[good] || { lying: good, trip: true };
+const goodOf = (good: string): GoodSpec => GOODS[good] || { lying: good, trip: true };
 const byKind = (good: string) => !!goodOf(good).trip || !!goodOf(good).kind;
 const plans = Methods.compile(KINDS);
 // A kind's plan, compiled on its first ask when the kind was added after load, or its record replaced (a test's kind, declared with its
 // methods as a module's are; VB-1750): the plan is the record's, never a stale one of the same name
-const planOf = (k) => {
+const planOf = (k: string) => {
   const K = KINDS[k];
   if (!K) return null;
   const P = plans[k];
@@ -63,22 +73,23 @@ const carriesTo = (k: string) => {
   const P = KINDS[k] ? planOf(k) : null;
   return P ? P.to : null;
 };
-const hhOf = (st: State, owner) => (owner === null || owner === undefined ? null : st.households[owner]);
-const titled = (owner) => ({ type: 'household', id: owner });
+const hhOf = (st: State, owner: number | null | undefined): Household | null =>
+  owner === null || owner === undefined ? null : st.households[owner];
+const titled = (owner: number) => ({ type: 'household', id: owner });
 // A pile's title for a task: a village's task keeps its own (its timber, its well stone lie as the village's: title moves at once, design.md
 // section 1), a household's, or one with no owner, the household's (VB-1812 revision)
-const titleOf = (j: Job, owner) => (j && j.owner && j.owner.type !== 'household' ? j.owner : titled(owner));
+const titleOf = (j: Job, owner: number) => (j && j.owner && j.owner.type !== 'household' ? j.owner : titled(owner));
 // The goal of task j taken by pawn a: its kind, tile and owner (the household it is for: its own, or the pawn's for a village's).
 const ownerOf = (st: State, j: Job, a: Agent) =>
   j.owner && j.owner.type === 'household' ? j.owner.id : a ? st.pawns[a.id].household : null;
-const goalOf = (st: State, a: Agent, j = a.job): Goal => ({
+const goalOf = (st: State, a: Agent, j: Job = a.job): Goal => ({
   kind: j.kind,
   at: j.site,
   owner: ownerOf(st, j, a),
   amount: 0,
   job: j,
 });
-const storeOf = (st: State, owner) => {
+const storeOf = (st: State, owner: number | null | undefined) => {
   const hh = hhOf(st, owner);
   return hh && !hh.dissolved && hh.farmstead !== null && st.farmsteads[hh.farmstead]
     ? st.farmsteads[hh.farmstead].house
@@ -94,8 +105,10 @@ function cap(st: State, a: Agent, good: string) {
     G = good ? goodOf(good) : null;
   if (G && G.loads) return G.hay ? Math.min(c || TRAVEL.load, TRAVEL.hayCart / TRAVEL.hay) : c || TRAVEL.load;
   if (G && (G.kind || G.trip)) return Infinity; // a trip's pile, taken up whole
-  if (!c || !a.job || !KINDS[a.job.kind].need) return TRAVEL.load;
-  return Math.max(TRAVEL.load, Math.min(c, KINDS[a.job.kind].need(st, a.job) * TRAVEL.load));
+  if (!c || !a.job) return TRAVEL.load;
+  const K = KINDS[a.job.kind];
+  if (!K.need) return TRAVEL.load;
+  return Math.max(TRAVEL.load, Math.min(c, K.need(st, a.job) * TRAVEL.load));
 }
 // a cart of the household not out, the ox cart only with its team free (sim/carts take)
 const canTake = (st: State, hh: Household) => {
@@ -107,31 +120,31 @@ const stands = (st: State, hh: Household, tile: number) => Lying.amountAt(st, ti
 const VIEW = {
   plans,
   // where the pawn stands: its tile (a spot never leaves its tile: the rule in world/grid)
-  at: (st: State, a) => tileHere(st, a),
-  hands: (st: State, a) =>
-    a.load > 0 && a.job && loaded(a.job.kind)
-      ? { good: loaded(a.job.kind), n: a.load, owner: ownerOf(st, a.job, a) }
-      : null,
+  at: (st: State, a: Agent) => tileHere(st, a),
+  hands: (st: State, a: Agent) => {
+    const n = a.load ?? 0;
+    return n > 0 && a.job && loaded(a.job.kind) ? { good: loaded(a.job.kind), n, owner: ownerOf(st, a.job, a) } : null;
+  },
   held: (st: State, a: Agent) => (cartHeld(st, a) ? 'cart' : null),
   // a hand of the goal holds a load of it (sim/methods carry: the goal is not met while one is on its way)
   carrying: (st: State, g: Goal) => {
     const c = g.job.claims;
     for (let i = 0; i < c.length; i++) {
       const b = st.agents[c[i]];
-      if (b && b.job === g.job && b.load > 0) return true;
+      if (b && b.job === g.job && (b.load ?? 0) > 0) return true;
     }
     return false;
   },
-  has: (st: State, a: Agent, thing) => thing === 'cart' && cartHeld(st, a) > 0,
+  has: (st: State, a: Agent, thing: string | null) => thing === 'cart' && cartHeld(st, a) > 0,
   // one of the goal's owner's carts is free to fetch, for one of its own (a helper brings no cart of another household): at the house,
   // or standing at the goal's site, where a hand of it was released (VB-993; VB-1814: taken up by the goal's next hand)
-  free: (st: State, g, a: Agent, thing) => {
+  free: (st: State, g: Goal, a: Agent, thing: string | null) => {
     const hh = hhOf(st, g.owner);
     return (
       thing === 'cart' && !!hh && st.pawns[a.id].household === g.owner && (canTake(st, hh) || stands(st, hh, g.at))
     );
   },
-  place: (st: State, g, a: Agent, name: string) => {
+  place: (st: State, g: Goal, a: Agent, name: string) => {
     if (name === 'cart') {
       // a cart standing at the goal's site first (VB-1814), else a cart not out at its house
       const hh = hhOf(st, g.owner);
@@ -142,15 +155,16 @@ const VIEW = {
   },
   pile: (st: State, at: number, good: string, g: Goal) =>
     Lying.amountAt(st, at, goodOf(good).lying, titleOf(g.job, g.owner)),
-  store: (st: State, owner, good: string) => {
+  store: (st: State, owner: number | null, good: string) => {
     const hh = hhOf(st, owner),
-      n = hh && GOODS[good] ? hh[GOODS[good].store] || 0 : 0;
+      key = GOODS[good]?.store,
+      n = hh && key ? hh[key] || 0 : 0;
     return n > 1e-9 ? n : 0;
   },
   storeOf,
   cap: (st: State, a: Agent, good: string) => cap(st, a, good),
   stage: () => false,
-  stray: (st: State, g: Goal, good: string, x, y) =>
+  stray: (st: State, g: Goal, good: string, x: number, y: number) =>
     Lying.strayOf(st, titleOf(g.job, g.owner), goodOf(good).lying, x, y),
 };
 VB.counter(
@@ -158,13 +172,13 @@ VB.counter(
   "A task's next leg read from the world, at each leg's end or cut (sim/methods next, through sim/doing; VB-1775)",
 );
 // The pawn's next leg toward its task (sim/methods next): a step, Methods.DONE, or {blocked}.
-function ask(st: State, a, g = goalOf(st, a)) {
+function ask(st: State, a: Agent, g: Goal = goalOf(st, a)) {
   VB.count.methodAsk++;
   if (!plans[g.kind]) planOf(g.kind);
   return Methods.next(st, g, a, VIEW);
 }
 // Where step s goes, or is done: a tile, or null (the cart's keeping place is its house).
-const placeOf = (st: State, a, s, g = goalOf(st, a)) =>
+const placeOf = (st: State, a: Agent, s: Leg, g: Goal = goalOf(st, a)) =>
   s.at === 'kept' ? storeOf(st, ownerOf(st, a.job, a)) : Methods.placeOf(st, s, g, a, VIEW);
 // The cart fetched: the one standing where the pawn is (sim/carts takeUp, VB-1814), else one at the house (sim/carts take); its capacity,
 // TRAVEL.load when none was free after all.
@@ -177,7 +191,8 @@ function takeCart(st: State, a: Agent) {
 //   field, farm, what was dug), which its delivery reads in place of the task's (VB-1749); written by sim/doing's load and unload and a
 //   trip's work (sim/methods trip), which makes the load in hand
 // A load taken up from the owner's pile where the pawn stands: what was taken.
-function load(st: State, a: Agent, s, g = goalOf(st, a)) {
+function load(st: State, a: Agent, s: Leg, g: Goal = goalOf(st, a)) {
+  if (s.good === undefined) throw new Error(`sim/doing: a load step of ${a.job.kind} names no good`);
   const more = wanted(st, a, g),
     G = goodOf(s.good),
     title = titleOf(g.job, g.owner),
@@ -193,16 +208,16 @@ function load(st: State, a: Agent, s, g = goalOf(st, a)) {
   return n;
 }
 // The task a trip's load is delivered for: the task, as the pile it was taken from recorded it (sim/lying fetchKind's reading).
-const deliveredFor = (j: Job, of, kind: string) =>
+const deliveredFor = (j: Job, of: LyingOf | null, kind: string) =>
   of ? { ...j, ...of, kind, site: of.src ?? j.site } : j.kind === kind ? j : { ...j, kind };
 // The load in hand set down: in its owner's store (the store's units), or, its store gone or the pawn unable to walk on, as a pile with
 // title where the pawn stands (at x, y).
-function unload(st: State, a, s, x, y) {
+function unload(st: State, a: Agent, s: Leg, x: number, y: number) {
   const good = loaded(a.job.kind);
   if (good === null) return; // a load in hand is of its kind's good
   const G = goodOf(good),
     owner = ownerOf(st, a.job, a),
-    n = a.load,
+    n = a.load ?? 0,
     at = VIEW.at(st, a);
   if (!(n > 0)) return;
   const drop = s === Methods.RULE.drop || storeOf(st, owner) === null;
@@ -228,8 +243,9 @@ function unload(st: State, a, s, x, y) {
     if (drop) Lying.lay(st, a, { ...j, owner: titleOf(a.job, owner) }, G.lying, at, x, y);
     else {
       const hh = hhOf(st, owner),
-        D = said(kind, good)?.deliver, // its delivery: a trip's good has one
-        got = D ? D(st, j, hh, st.farmsteads[hh.farmstead], a) : undefined;
+        D = said(kind, good)?.deliver; // its delivery: a trip's good has one
+      if (D && !hh) throw new Error(`sim/doing: ${kind} is delivered to no household`);
+      const got = D && hh ? D(st, j, hh, st.farmsteads[hh.farmstead], a) : undefined;
       // the played pawn's sheet tells what the trip brought (sim/player, VB-1118), as sim/agents' deposit does
       if (st.player && st.player.pawn === a.id)
         emit(st, 'yielded', {
@@ -242,7 +258,9 @@ function unload(st: State, a, s, x, y) {
     }
   } else if (drop) Lying.put(st, G.lying, n, at, titleOf(a.job, owner), { x, y, of: { src: at } });
   else {
-    Stores.put(st, hhOf(st, owner), G.store, (n / TRAVEL.load) * G.per(st), 'felling');
+    const hh = hhOf(st, owner);
+    if (!hh || !G.store || !G.per) throw new Error(`sim/doing: ${good} has no store to be set down in`);
+    Stores.put(st, hh, G.store, (n / TRAVEL.load) * G.per(st), 'felling');
     emit(st, 'timberHome', { household: owner, tile: a.job.site, loads: Math.max(1, Math.round(n / TRAVEL.load)) });
   }
   a.load = 0;
@@ -250,28 +268,38 @@ function unload(st: State, a, s, x, y) {
   a.loadOf = null;
 }
 // The work leg of step s is done, at the tile where the pawn stands: its kind's effect (KINDS[kind].ops).
-function work(st: State, a: Agent, s) {
+function work(st: State, a: Agent, s: Leg) {
   const j = a.job,
     g = goalOf(st, a),
-    more = wanted(st, a, g);
-  KINDS[j.kind].ops[s.op].run(st, j, g, VIEW.at(st, a), a, cartHeld(st, a) || TRAVEL.load);
+    more = wanted(st, a, g),
+    ops = KINDS[j.kind].ops;
+  if (!ops || s.op === undefined) throw new Error(`sim/doing: ${j.kind} has no work leg op`);
+  ops[s.op].run(st, j, g, VIEW.at(st, a), a, cartHeld(st, a) || TRAVEL.load);
   if (more) backLoad(st, a, g);
 }
 // A load that goes home on a cart (its cart's step says `miss`: sheaves, hay, timber), made or taken up on the back by a hand of its
 // owner with no cart in hand while more waited (the kind's cartPays, read before): a miss the head counts (sim/carts missed; VB-1810).
 // The water's barrel counts its own (sim/chores setOut). Whether a cart was wanted: the hand of the owner holds none and one pays.
-function wanted(st: State, a, g) {
+function wanted(st: State, a: Agent, g: Goal) {
   const K = KINDS[a.job.kind];
-  if (!Methods.says(K, 'miss') || !K.can || !K.can.cartPays || a.load > 0) return false;
+  if (!Methods.says(K, 'miss') || !K.can || !K.can.cartPays || (a.load ?? 0) > 0) return false;
   return (
     st.pawns[a.id].household === g.owner && !!hhOf(st, g.owner) && !cartHeld(st, a) && !!K.can.cartPays(st, g, a, VIEW)
   );
 }
-const backLoad = (st: State, a, g) => {
-  if (a.load > 0) Carts.missed(st, hhOf(st, g.owner));
+const backLoad = (st: State, a: Agent, g: Goal) => {
+  if ((a.load ?? 0) <= 0) return;
+  const hh = hhOf(st, g.owner);
+  if (!hh) throw new Error(`sim/doing: a load missed by no household`);
+  Carts.missed(st, hh);
 };
 // a work leg's hours: its op's, else the task's (a trip's hours as it was posted), else its kind's
-const hoursOf = (j: Job, s) => KINDS[j.kind].ops[s.op].hours ?? j.hours ?? KINDS[j.kind].hours;
+const hoursOf = (j: Job, s: Leg) => {
+  const K = KINDS[j.kind],
+    ops = K.ops;
+  if (!ops || s.op === undefined) throw new Error(`sim/doing: ${j.kind} has no work leg op`);
+  return ops[s.op].hours ?? j.hours ?? K.hours;
+};
 export {
   VIEW,
   GOODS,

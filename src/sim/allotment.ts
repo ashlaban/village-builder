@@ -31,7 +31,7 @@ const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to hav
 function hasPlot(st: State, id: number) {
   const sp = spouseOf(st, id);
   const mine = (p: ProjectPlan) => (p.open < 1 ? p.intended === id : p.to === id || (sp !== null && p.to === sp));
-  const built = (p) => p.holder === id || (sp !== null && p.holder === sp);
+  const built = (p: { holder: number }) => p.holder === id || (sp !== null && p.holder === sp);
   return st.villages.some((v) => v.plots.some(built) || livePlots(st, v).some(mine));
 }
 // At the moving round: the caller filters out farm claimants; two plots are cleared at a time per village. Each who waits, in turn,
@@ -39,8 +39,8 @@ function hasPlot(st: State, id: number) {
 // VB-692; by default the plot is begun); none found, the village stops. One who holds an open offer about its future takes part only in that offer's step.
 function startPlots(
   st: State,
-  mayStart = () => true,
-  ask = (v: Village, id: number, site) => startPlot(st, v, id, null, site),
+  mayStart: (id: number) => boolean = () => true,
+  ask = (v: Village, id: number, site: NonNullable<ReturnType<typeof findSite>>) => startPlot(st, v, id, null, site),
 ) {
   for (const v of st.villages) {
     reallot(st, v);
@@ -107,20 +107,27 @@ function byVillage(st: State, v: Village, ids: number[]) {
 }
 // A household's plot for its heir (VB-255) goes to the heir it was cleared for while that pawn is alive and still without a farm; else
 // to nobody (the cottage stands empty), since the household built it for its own.
-const heirOpen = (st: State, plot) => (st.pawns[plot.intended].alive && open(st, plot.intended) ? plot.intended : null);
-function allot(st: State, v: Village, plot) {
+const heirOpen = (st: State, plot: ProjectPlan) => {
+  if (plot.intended === undefined) throw new Error('sim/allotment: a plot has no intended pawn (its heir)');
+  return st.pawns[plot.intended].alive && open(st, plot.intended) ? plot.intended : null;
+};
+function allot(st: State, v: Village, plot: ProjectPlan) {
   const waiting = st.demand.filter((id) => settlementIdOf(st, st.pawns[id]) === v.id);
   const rule = practice(st, v.id).newLand,
     worked = Object.keys(plot.hours)
       .map(Number)
       .filter((id) => st.pawns[id].alive && open(st, id));
   let pick = null;
-  if (rule === 'intended' && st.pawns[plot.intended].alive && open(st, plot.intended)) pick = plot.intended;
+  if (rule === 'intended' && plot.intended !== undefined && st.pawns[plot.intended].alive && open(st, plot.intended))
+    pick = plot.intended;
   else if (rule === 'labour' && worked.length) {
     worked.sort((a, b) => plot.hours[b] - plot.hours[a] || st.pawns[a].born - st.pawns[b].born || a - b);
     pick = worked[0];
   }
-  if (pick === null) pick = byVillage(st, v, [plot.intended, ...waiting]);
+  if (pick === null) {
+    if (plot.intended === undefined) throw new Error('sim/allotment: a plot has no intended pawn to allot it to');
+    pick = byVillage(st, v, [plot.intended, ...waiting]);
+  }
   return pick;
 }
 // A plot's tiles are cleared (sim/expansion): a household's goes to the heir it was cleared for, or passes to the village; the village's
@@ -146,11 +153,12 @@ on('plotPassed', (st: State, { plot }) => {
   }
 });
 // A cleared plot's allotment told: to nobody, or to plot.to.
-function allotted(st: State, v: Village, plot) {
+function allotted(st: State, v: Village, plot: ProjectPlan) {
   if (plot.to === null) {
     log(st, `${v.name} has cleared a new plot; nobody is left to claim it.`, { kind: 'plot', village: v.id });
     return;
   }
+  if (plot.to === undefined) throw new Error(`sim/allotment: a cleared plot of ${v.name} has no pawn to have it`);
   personEvent(st, plot.to, 'plot', `Was allotted a cleared plot in ${v.name}`, false); // recorded below
   log(st, `${v.name} has cleared a new plot, and ${fullName(st.pawns[plot.to])} is to have it.`, {
     kind: 'plot',

@@ -1,5 +1,5 @@
 // @sys sim/marriage [agency]: a marriage (wed, the marry verb's act), the handover in life (the holder's rule for offering it, and the basis
-import type { Household, State, Offer } from '../types.ts';
+import type { Answer, CommandOf, Household, Offer, Source, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { MARRIAGE, ASK, HUNGER, HANDOVER, AGES, ECON, YEAR, YEAR_DAYS } from './rules.ts';
 import { emit, on } from './events.ts';
@@ -50,9 +50,15 @@ M_sim_eventkinds.eventKinds('sim/marriage', {
 
 const { heldBy } = Offers;
 
+// The command an offer's basis check is given (sim/offers offerOf): its source, and the args a match's check reads
+type OfferCall = { source: Source; args?: { fancy?: number; terms?: Terms.SetTerms | null } | null };
+// The terms the asking side of a match sets: its dowry where the woman's side asks, its morning gift where the man's does (sim/terms)
+// What a match offer gains at its check (matchWhy): its village, and the courting, asker, fancy and terms it was made with
+type MatchFacts = { village: number | null; courted?: boolean; asker?: string; fancy?: number; set?: Terms.SetTerms };
+
 // A marriage (the marry command, VB-171): the union, both move to the home household, the event, ties, a spouse who held a farm of
 // their own hands it on (VB-153), and the wedding is called for the next day (VB-126).
-function wed(st: State, mId, fId, home) {
+function wed(st: State, mId: number, fId: number, home: number) {
   const m = st.pawns[mId],
     f = st.pawns[fId];
   for (const id of [mId, fId]) {
@@ -61,14 +67,16 @@ function wed(st: State, mId, fId, home) {
   }
   // the home may have gone while the trusts ended (VB-1481): the couple lives where one of them now lives, on a live farm
   if (st.households[home].dissolved) {
-    const live = [mId, fId].map((id) => st.pawns[id].household).find((h) => h !== null && !st.households[h].dissolved);
+    const live = [mId, fId]
+      .map((id) => st.pawns[id].household)
+      .find((h): h is number => h !== null && !st.households[h].dissolved);
     if (live === undefined) return; // no home to go to: no wedding (the match is made again)
     home = live;
   }
   m.kinPush = f.kinPush = null; // pushed at an earlier village's round, she takes the pull of the round that married her (VB-277)
   st.unions.push({ id: st.unions.length, a: mId, b: fId, start: st.t, end: null, kind: 'marriage' });
   M_sim_graph.wed(st, mId, fId);
-  const olds = [mId, fId].map((id) => st.pawns[id].household).filter((h) => h !== null && h !== home);
+  const olds = [mId, fId].map((id) => st.pawns[id].household).filter((h): h is number => h !== null && h !== home);
   for (const id of [mId, fId]) {
     if (st.pawns[id].household !== home)
       issue(st, { actor: id, verb: 'move', target: home, args: { reason: 'marriage' }, source: 'round' });
@@ -104,8 +112,8 @@ function wed(st: State, mId, fId, home) {
 // ---- the handover in life (VB-824; design.md, Succession: Handed on, and taken up; plan VB-682, section 4.6) ----
 // Household hh's line as its holder would ask it: [{id, no}] (heirRanking's `asked`), the grown only (a minor is not asked), those in
 // `passed` (who have said no to this offer) left out.
-function lineOf(st: State, hh: Household, passed = null) {
-  const asked = [];
+function lineOf(st: State, hh: Household, passed: number[] | null = null) {
+  const asked: { id: number; no: string | null }[] = [];
   heirRanking(st, hh, null, false, null, null, asked);
   return asked.filter((e) => st.pawns[e.id].age >= 18 && !(passed && passed.includes(e.id)));
 }
@@ -115,7 +123,7 @@ function lineOf(st: State, hh: Household, passed = null) {
 //   farm outlives its households, and a holding out ends with the household that holds. The heir's grudge is derived from it
 //   (sim/relations, opinionAt). Written only here.
 // @notstock household.expected: identity, links and membership
-const expect = (st: State, hh: Household, heir) => {
+const expect = (st: State, hh: Household, heir: number) => {
   if (!hh.expected || hh.expected.heir !== heir) hh.expected = { heir, since: st.t };
 };
 on('newHead', (st: State, d) => {
@@ -156,7 +164,7 @@ function keepShare(st: State, hh: Household) {
 // not. The offer (the basis `handover`) goes to the first in line, due at `due` (the moving round's time; at once when null, at the
 // heir's wedding). Considered at a marriage into hh (settleMatch) and on the holder's birthday (sim/asking): one weighing a holder a
 // year, and one at a wedding. The new holder if it was handed on at once, else null.
-function handover(st: State, hh: Household, rank, due: number | null = null) {
+function handover(st: State, hh: Household, rank: (id: number) => number[], due: number | null = null) {
   if (hh.dissolved || hh.farmstead === null || heldBy(st, hh.holder, 'handover')) return null;
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
@@ -211,10 +219,10 @@ function handover(st: State, hh: Household, rank, due: number | null = null) {
 // nobody's `pawn.ask` (no subject): open from the holder's day to the round, it must not keep the holder or an unmarried heir from a
 // match; a holder has one open at a time. ----
 const reasons = ['marriage', 'retirement'];
-function handoverWhy(st: State, o: Offer, c) {
+function handoverWhy(st: State, o: Offer, c: OfferCall) {
   const g = o.gives || {},
     hh = st.households[g.household],
-    p = Number.isInteger(o.to) ? st.pawns[o.to] : null;
+    p = typeof o.to === 'number' && Number.isInteger(o.to) ? st.pawns[o.to] : null;
   if (!hh || hh.dissolved) return `there is no household ${g.household}`;
   if (hh.holder !== o.from) return `pawn ${o.from} does not hold household ${hh.id}`;
   if (!p || !p.alive || p.id === o.from) return `pawn ${o.to} cannot take the holding`;
@@ -231,19 +239,21 @@ function handoverWhy(st: State, o: Offer, c) {
 const heirNo = (st: State, hh: Household, id: number) =>
   (lineOf(st, hh).find((e) => e.id === id) || { no: 'is not in line' }).no;
 function refusedHandover(st: State, o: Offer) {
-  const hh = st.households[o.gives.household],
-    why = hh.dissolved ? null : heirNo(st, hh, o.to);
+  const from = Offers.pawnSide(o.from, 'handover'),
+    to = Offers.pawnSide(o.to, 'handover'),
+    hh = st.households[o.gives.household],
+    why = hh.dissolved ? null : heirNo(st, hh, to);
   log(
     st,
-    `${fullName(st.pawns[o.to])} would not take over ${st.farmsteads[hh.farmstead].name}${why ? `: ${why}` : ''}.`,
-    { kind: 'offerRefused', pawn: o.to, other: o.from, ...atHousehold(st, hh) },
+    `${fullName(st.pawns[to])} would not take over ${st.farmsteads[hh.farmstead].name}${why ? `: ${why}` : ''}.`,
+    { kind: 'offerRefused', pawn: to, other: from, ...atHousehold(st, hh) },
   );
-  if (hh.dissolved || hh.holder !== o.from || !st.pawns[o.from].alive) return;
-  const passed = [...(o.gives.passed || []), o.to],
+  if (hh.dissolved || hh.holder !== from || !st.pawns[from].alive) return;
+  const passed = [...(o.gives.passed || []), to],
     next = lineOf(st, hh, passed)[0];
   if (next)
     issue(st, {
-      actor: o.from,
+      actor: from,
       verb: 'offer',
       target: next.id,
       args: { basis: 'handover', gives: { household: hh.id, reason: o.gives.reason, passed } },
@@ -255,18 +265,20 @@ Offers.basis('handover', {
   memory: false,
   wait: () => MARRIAGE.offerDays,
   check: handoverWhy,
-  answers: (st: State, o) => [{ key: 'self', by: o.to, yes: null }], // the holder's yes is the offer
-  weigh: (st: State, o: Offer) => heirNo(st, st.households[o.gives.household], o.to) === null,
+  answers: (st: State, o) => [{ key: 'self', by: Offers.pawnSide(o.to, 'handover'), yes: null }], // the holder's yes is the offer
+  weigh: (st: State, o: Offer) =>
+    heirNo(st, st.households[o.gives.household], Offers.pawnSide(o.to, 'handover')) === null,
   refused: refusedHandover,
   settle: (st: State, o: Offer) => {
     const hh = st.households[o.gives.household];
     if (hh.dissolved || hh.holder !== o.from) return 'the holding has passed';
-    const no = heirNo(st, hh, o.to); // farms are not combined, whoever says yes
-    if (no) return `${fullName(st.pawns[o.to])} ${no}`;
+    const to = Offers.pawnSide(o.to, 'handover'),
+      no = heirNo(st, hh, to); // farms are not combined, whoever says yes
+    if (no) return `${fullName(st.pawns[to])} ${no}`;
     const r = issue(st, {
       actor: o.from,
       verb: 'handOn',
-      target: o.to,
+      target: to,
       args: { household: o.gives.household, reason: o.gives.reason },
       source: 'round',
     });
@@ -279,7 +291,7 @@ Offers.basis('handover', {
   },
   where: (st: State, o: Offer) => st.farmsteads[st.households[o.gives.household].farmstead].village,
   what: (st: State, o: Offer) =>
-    `the handover of ${st.farmsteads[st.households[o.gives.household].farmstead].name} to ${fullName(st.pawns[o.to])}`,
+    `the handover of ${st.farmsteads[st.households[o.gives.household].farmstead].name} to ${fullName(st.pawns[Offers.pawnSide(o.to, 'handover')])}`,
 });
 // ---- the basis `inheritance` (VB-1142): at a death the played pawn in line is asked, as it is asked a handover in life. {from, to (the
 // heir, the played pawn: its own offer, the one asked), gives {household, from (the dead holder)}}: the farm is its own at once (the
@@ -290,11 +302,12 @@ const inheritanceWhy = (st: State, o: Offer) => {
   const g = o.gives || {},
     hh = st.households[g.household];
   if (!hh || hh.dissolved) return `there is no household ${g.household}`;
-  if (o.from !== o.to || !st.pawns[o.to] || !st.pawns[o.to].alive) return `pawn ${o.to} cannot take the holding`;
+  if (typeof o.to !== 'number' || o.from !== o.to || !st.pawns[o.to] || !st.pawns[o.to].alive)
+    return `pawn ${o.to} cannot take the holding`;
   if (!st.pawns[g.from] || st.pawns[g.from].alive) return `pawn ${g.from} has not died`;
   return hh.holder === o.to || hh.holder === g.from ? {} : `household ${hh.id} is not held by pawn ${o.to}`;
 };
-const inheritanceCheck = (st: State, c) => {
+const inheritanceCheck = (st: State, c: CommandOf<'takeUp' | 'renounce'>) => {
   const hh = st.households[c.target];
   return !hh || hh.dissolved || hh.holder !== c.actor || st.pawns[c.actor].household === hh.id
     ? `pawn ${c.actor} has no inheritance to answer at household ${c.target}`
@@ -337,31 +350,42 @@ Offers.basis('inheritance', {
   memory: false,
   wait: () => MARRIAGE.offerDays,
   check: inheritanceWhy,
-  answers: (st: State, o) => [{ key: 'self', by: o.to, yes: null }],
+  answers: (st: State, o) => [{ key: 'self', by: Offers.pawnSide(o.to, 'inheritance'), yes: null }],
   weigh: () => true,
   refused: (st: State, o: Offer) => {
     const g = o.gives;
     if (!st.households[g.household].dissolved)
-      issue(st, { actor: o.to, verb: 'renounce', target: g.household, args: { from: g.from }, source: 'round' });
+      issue(st, {
+        actor: Offers.pawnSide(o.to, 'inheritance'),
+        verb: 'renounce',
+        target: g.household,
+        args: { from: g.from },
+        source: 'round',
+      });
   },
   settle: (st: State, o: Offer) => {
     const g = o.gives;
     if (st.households[g.household].dissolved) return 'the holding has passed';
-    return issue(st, { actor: o.to, verb: 'takeUp', target: g.household, args: { from: g.from }, source: 'round' });
+    return issue(st, {
+      actor: Offers.pawnSide(o.to, 'inheritance'),
+      verb: 'takeUp',
+      target: g.household,
+      args: { from: g.from },
+      source: 'round',
+    });
   },
   where: (st: State, o: Offer) => st.farmsteads[st.households[o.gives.household].farmstead].village,
   what: (st: State, o: Offer) =>
-    `the inheritance of ${st.farmsteads[st.households[o.gives.household].farmstead].name} by ${fullName(st.pawns[o.to])}`,
+    `the inheritance of ${st.farmsteads[st.households[o.gives.household].farmstead].name} by ${fullName(st.pawns[Offers.pawnSide(o.to, 'inheritance')])}`,
 });
 // A courting pair's own offer, an unplayed pawn's answer (VB-275, VB-036): no at enmity or below towards the one it weighs: the other
 // one to marry, or, for a spokesman, the other side's spokesman.
-function unplayedNo(st: State, answers, a) {
+function unplayedNo(st: State, answers: Answer[], a: Answer) {
   const other = a.key.startsWith('man') ? 'woman' : 'man',
-    side = answers.find((b) => b.key === other + 'Side');
-  return (
-    opinionOf(st, a.by, (a.key.endsWith('Side') && side ? side : answers.find((b) => b.key === other)).by) <=
-    SOCIAL.enemy
-  );
+    side = answers.find((b) => b.key === other + 'Side'),
+    them = a.key.endsWith('Side') && side ? side : answers.find((b) => b.key === other);
+  if (!them) throw new Error(`sim/marriage: no answer for the ${other} of ${a.key}`);
+  return opinionOf(st, a.by, them.by) <= SOCIAL.enemy;
 }
 // ---- the basis `match` of sim/offers (VB-690, VB-693): an offer {from (the spokesman of the one who asks: the man, or the woman where
 // her side asks, `asker` 'woman'), to (the spokesman of the one asked), gives {man, home}, wants {woman}, village (the man's
@@ -373,7 +397,7 @@ const names = (st: State, o: Offer) => `${fullName(st.pawns[o.gives.man])} and $
 // What may be offered: a man and a woman, living and unmarried, a home for them, made by the spokesman of one to the spokesman of the
 // other: the one who asks in no other open match, the one asked asking in none and asked by fewer than ASK.held (VB-823). The offer
 // gains the man's village, who asks, and the fancy (or why not)
-function matchWhy(st: State, o: Offer, c) {
+function matchWhy(st: State, o: Offer, c: OfferCall) {
   const man = o.gives && o.gives.man,
     woman = o.wants && o.wants.woman,
     hh = o.gives && st.households[o.gives.home];
@@ -396,7 +420,7 @@ function matchWhy(st: State, o: Offer, c) {
   if (heldBy(st, a, 'match') || asksMatch(st, b)) return `${she(heldBy(st, a, 'match') ? a : b)} is in an open offer`;
   if (askedBy(st, b) >= ASK.held) return `${she(b)} is asked by ${ASK.held} open offers already`;
   const fancy = c && c.args ? c.args.fancy : undefined,
-    out = { village: settlementIdOf(st, st.pawns[man]) };
+    out: MatchFacts = { village: settlementIdOf(st, st.pawns[man]) };
   if (fancy !== undefined && !(Number.isFinite(fancy) && fancy >= 0 && fancy <= 1)) return `a fancy is not ${fancy}`;
   if (fancy !== undefined && c.source !== 'asking' && c.source !== 'round') return 'only an asking draws a fancy';
   if (courted) out.courted = true;
@@ -414,7 +438,7 @@ function matchWhy(st: State, o: Offer, c) {
 // and, where neither is, the head of the home one of them moves to (moveWhy, VB-692: the receiving head's yes, always).
 const movers = (st: State, o: Offer) =>
   [o.gives.man, o.wants.woman].filter((id) => st.pawns[id].household !== o.gives.home);
-function matchAnswers(st: State, o) {
+function matchAnswers(st: State, o: Offer & { set?: Terms.SetTerms }) {
   const t = Terms.termsFor(st, o, o.set); // the terms valued, once an offer (two households' movable worth), before any answer
   delete o.set;
   if (typeof t !== 'string') Object.assign(o, t);
@@ -433,7 +457,7 @@ function matchAnswers(st: State, o) {
 }
 // One of the two who courts another says no to a match arranged for it, unless it holds the spokesman who made it dearer than the one
 // it courts: then it yields, and remembers (VB-036; VB-693).
-function courtsAnother(st: State, o: Offer, a) {
+function courtsAnother(st: State, o: Offer, a: Answer) {
   if ((a.key !== 'man' && a.key !== 'woman') || o.courted) return false;
   const c = st.pawns[a.by].courting,
     side = o.answers.find((b) => b.key === a.key + 'Side');
@@ -447,19 +471,24 @@ function meansShort(st: State, o: Offer) {
 }
 // Which of the two answer `a` of offer o speaks or answers for ('man' or 'woman'; null for the head of the home), and whether it
 // answers as that one's spokesman: a `Side` answer, or the one to marry where no other speaks for it.
-const sideOf = (a) => (a.key.startsWith('man') ? 'man' : a.key.startsWith('woman') ? 'woman' : null);
-const speaks = (o: Offer, a) => a.key.endsWith('Side') || !o.answers.some((b) => b.key === a.key + 'Side');
-const speakerOf = (o: Offer, side) =>
-  (o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side)).by;
+const sideOf = (a: Answer): 'man' | 'woman' | null =>
+  a.key.startsWith('man') ? 'man' : a.key.startsWith('woman') ? 'woman' : null;
+const speaks = (o: Offer, a: Answer) => a.key.endsWith('Side') || !o.answers.some((b) => b.key === a.key + 'Side');
+const speakerOf = (o: Offer, side: 'man' | 'woman') => {
+  const a = o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side);
+  if (!a) throw new Error(`sim/marriage: offer ${o.id} has no answer for the ${side}`);
+  return a.by;
+};
 // The score of offer o as the spokesman of `side` reads it (plan VB-682, 4.1): the same terms, his own opinion of the other side's
 // spokesman, and the fancy drawn at the asking for the side that asked, the noise at its mean for the side that answers.
-function readBy(st: State, o: Offer, side: string | null) {
+function readBy(st: State, o: Offer, side: 'man' | 'woman' | null) {
+  if (side === null) throw new Error(`sim/marriage: offer ${o.id} is read by no side`); // speakerOf would find no answer for it
   const asked = (o.asker === 'woman' ? 'woman' : 'man') === side && o.fancy !== undefined;
   return sideScore(
     st,
     st.pawns[o.gives.man],
     st.pawns[o.wants.woman],
-    asked ? o.fancy : 0.5,
+    asked && o.fancy !== undefined ? o.fancy : 0.5,
     speakerOf(o, side),
     speakerOf(o, side === 'man' ? 'woman' : 'man'),
   );
@@ -472,7 +501,7 @@ function readBy(st: State, o: Offer, side: string | null) {
 // each within TERMS.within of its default (sim/terms; 'terms'). A courting
 // pair's own offer asks no score: a spokesman says no to it at enmity or below towards the other side's (unplayedNo), and the means
 // and the two's hunger are read where it settles.
-function whyNo(st: State, o: Offer, a) {
+function whyNo(st: State, o: Offer, a: Answer) {
   if (a.key === 'head') return movers(st, o).every((id) => opinionOf(st, a.by, id) > SOCIAL.enemy) ? null : 'enmity';
   if (o.courted) return unplayedNo(st, o.answers, a) ? 'enmity' : null;
   const side = sideOf(a);
@@ -490,8 +519,8 @@ function whyNo(st: State, o: Offer, a) {
         ? 'terms'
         : null;
 }
-const matchYes = (st: State, o, a) => whyNo(st, o, a) === null;
-const WHY_NO = {
+const matchYes = (st: State, o: Offer, a: Answer) => whyNo(st, o, a) === null;
+const WHY_NO: Partial<Record<string, string>> = {
   enmity: 'for ill will',
   courting: 'courting another',
   wish: 'not this year',
@@ -567,7 +596,7 @@ function settleMatch(st: State, o: Offer) {
 // made costs the spokesman's opinion of it (SOCIAL.memories.refusedMatch). A spokesman of the side asked who refuses (hers, or she
 // where she speaks for herself) is remembered by the spokesman who asked (refusedSuit). A home that cannot feed another mouth is no
 // refusal of anyone: the couple put it off, nobody remembers it, and it is told as that (the kind `putOff`).
-function refusedMatch(st: State, o: Offer, no) {
+function refusedMatch(st: State, o: Offer, no: Answer) {
   const hh = st.households[o.gives.home],
     at = { pawn: o.gives.man, other: o.wants.woman, ...atHousehold(st, hh) };
   // a head refused a courting pair: each of the two remembers it, and they keep courting (sim/courting, VB-036)
@@ -579,7 +608,6 @@ function refusedMatch(st: State, o: Offer, no) {
     log(st, `${names(st, o)} put off marrying: the farm cannot feed another mouth.`, {
       kind: 'putOff',
       n: 1,
-      village: st.farmsteads[hh.farmstead].village,
       ...at,
     });
     return;
@@ -594,10 +622,16 @@ function refusedMatch(st: State, o: Offer, no) {
     }
   }
   const asked = o.asker === 'woman' ? 'man' : 'woman';
-  if (!o.courted && sideOf(no) === asked && speaks(o, no) && no.by !== o.from && st.pawns[o.from].alive)
-    remember(st, o.from, no.by, 'refusedSuit');
+  if (
+    !o.courted &&
+    sideOf(no) === asked &&
+    speaks(o, no) &&
+    no.by !== o.from &&
+    st.pawns[Offers.pawnSide(o.from, 'match')].alive
+  )
+    remember(st, Offers.pawnSide(o.from, 'match'), no.by, 'refusedSuit');
   const who = fullName(st.pawns[no.by]),
-    said = WHY_NO[why] ? `: ${WHY_NO[why]}` : '';
+    said = why !== null && WHY_NO[why] ? `: ${WHY_NO[why]}` : '';
   for (const id of [o.gives.man, o.wants.woman])
     personEvent(
       st,
@@ -635,7 +669,7 @@ Offers.basis('match', {
 // marries by its own command (VB-681)
 // Why one of pawns ids cannot walk to its home household `to`, or null: nobody marries over the sea (VB-436; design.md, Between villages,
 // Over the sea), as nobody moves there (sim/heirs, the move verb).
-function overSea(st: State, ids: number[], to) {
+function overSea(st: State, ids: number[], to: number) {
   const v = (h: number) => st.farmsteads[st.households[h].farmstead].village;
   for (const id of ids) {
     const h = st.pawns[id].household;

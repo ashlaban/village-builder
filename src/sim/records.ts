@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State, Village, Pawn, Farmstead, Union } from '../types.ts';
+import type { Household, State, Village, Pawn, PawnRecord, Farmstead, Union } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -9,6 +9,7 @@ import * as M_sim_roles from './roles.ts';
 import * as M_sim_events from './events.ts';
 import * as Crowding from './crowding.ts';
 import * as Graph from './graph.ts';
+import type { Kit } from './scenarios.ts';
 // record of events, a pawn's events as positions in it, and the yearly fold of its routine events (VB-199)
 
 // ---- the record of events (VB-075) ----
@@ -152,7 +153,7 @@ function rebuildLiving(st: State) {
 }
 // @state st.peopleCheck: ids of households whose membership lost a member, or took in a minor, since sim/service last asked whether
 //   an adult is left (VB-323); no duplicates; owned here, emptied by takePeopleCheck
-function notePeopleCheck(st: State, hh: Household) {
+function notePeopleCheck(st: State | Kit, hh: Household) {
   if (st.peopleCheck && !hh.dissolved && !st.peopleCheck.includes(hh.id)) st.peopleCheck.push(hh.id);
 }
 // The noted households in ascending id, the queue emptied.
@@ -177,13 +178,45 @@ function noteDissolved(st: State, hh: Household) {
     j = C ? C.indexOf(hh.id) : -1;
   if (C && j >= 0) C.splice(j, 1);
 }
+// A pawn's dress (sim/dress): its worth, the hour it was dressed, and its grade.
+type Dress = { worth: number; at: number; grade: number };
+const NO_DRESS: Dress | null = null; // a made person has none until the household mends it
 // A person on record. Patronymics come from the recorded father, or from a name known only from the patronymic.
-function person(R, o) {
+type Maker = {
+  pawns: PawnRecord[];
+  rand: () => number;
+  t?: number;
+  living?: number[] | false;
+  pickGiven?: (sex: string) => string;
+  pickFather?: () => string;
+};
+export type PersonIn = {
+  sex: Pawn['sex'];
+  age: number;
+  given?: string;
+  father?: number | null;
+  fatherName?: string;
+  mother?: number | null;
+  diedYearsAgo?: number;
+  servant?: boolean;
+};
+function person(R: Maker, o: PersonIn) {
   const father = o.father !== undefined && o.father !== null ? R.pawns[o.father] : null;
-  const fatherName = father ? father.given : o.fatherName || R.pickFather();
+  let fatherName: string;
+  if (father) fatherName = father.given;
+  else if (o.fatherName) fatherName = o.fatherName;
+  else {
+    if (!R.pickFather) throw new Error('person: a father is not named, and the kit has no names to draw from');
+    fatherName = R.pickFather();
+  }
+  let given = o.given;
+  if (!given) {
+    if (!R.pickGiven) throw new Error('person: no given name, and the kit has no names to draw from');
+    given = R.pickGiven(o.sex);
+  }
   const p = {
     id: R.pawns.length,
-    given: o.given || R.pickGiven(o.sex),
+    given,
     sex: o.sex,
     born: -(o.age * YEAR + ((R.rand() * YEAR_DAYS) | 0) * DAY),
     died: o.diedYearsAgo !== undefined ? -o.diedYearsAgo * YEAR - ((R.rand() * YEAR_DAYS) | 0) * DAY : null,
@@ -210,6 +243,7 @@ function person(R, o) {
     kinPush: null,
     visited: null,
     gathered: null,
+    dress: NO_DRESS,
   };
   // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
   // the household mends it from its cloth (nothing appears)
@@ -222,7 +256,7 @@ function person(R, o) {
   if (R.living && p.died === null) R.living.push(p.id);
   return p.id;
 }
-function marry(R, a: number, b: number, yearsAgo: number, endYearsAgo?: number) {
+function marry(R: State | Kit, a: number, b: number, yearsAgo: number, endYearsAgo?: number) {
   R.unions.push({
     id: R.unions.length,
     a,
@@ -249,7 +283,7 @@ function nameKit(rand: () => number) {
     pickFather: () => take(MALE, usedFather),
   };
 }
-function makeHousehold(R, id: number, f: Farmstead, members, holder) {
+function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number[], holder: number) {
   const hh = {
     id,
     farmstead: f.id,
@@ -319,7 +353,7 @@ let roleTouched: Set<number> | null = null;
 function noteRoles(id: number | null | undefined) {
   if (roleTouched !== null && id !== null && id !== undefined) roleTouched.add(id);
 }
-function trackRoles(st: State, ids: number[], fn) {
+function trackRoles(st: State, ids: number[], fn: () => void) {
   if (roleTouched !== null) return fn(); // nested: the outer one refreshes
   roleTouched = new Set(ids);
   try {
@@ -329,7 +363,7 @@ function trackRoles(st: State, ids: number[], fn) {
     roleTouched = null;
   }
 }
-function joinHousehold(R, hh: Household, id: number, servant = R.pawns[id].servant) {
+function joinHousehold(R: State | Kit, hh: Household, id: number, servant = R.pawns[id].servant) {
   noteRoles(id);
   if (!hh.members.includes(id)) {
     hh.members.push(id);
@@ -363,7 +397,7 @@ function clearMembers(st: State, hh: Household) {
   hh.members = [];
 } // an empty household is skipped by the check, so it is not noted
 // @state pawn.servedSince: the game hour a pawn entered service (null outside it), kept with pawn.servant (VB-634).
-function setServant(st: State, id: number, servant: boolean) {
+function setServant(st: State | Kit, id: number, servant: boolean) {
   noteRoles(id);
   const p = st.pawns[id];
   if (servant && !p.servant) Graph.link(st, id, p.household, 'service');
@@ -377,7 +411,7 @@ function settlementIdOf(st: State, p: Pawn) {
   if (!hh) return null;
   return st.farmsteads[hh.farmstead].village;
 }
-const kinNear = (st: State, id) => {
+const kinNear = (st: State, id: number) => {
   const p = st.pawns[id],
     out = new Set<number>();
   if (p.father !== null) out.add(p.father);
@@ -468,7 +502,7 @@ function addHolder(x: Lists, hh: Household) {
   }
 }
 // A farm keeps an entry under every line it has had; householdsOfLine reads only those whose line is still that pawn.
-function noteLine(st: State, f: Farmstead) {
+function noteLine(st: State | Kit, f: Farmstead) {
   Graph.single(st, 'line', f.id, f.line);
   if (st.idx && f.id < st.idx.nf) addLine(st.idx, f);
 } // farmsteads not yet indexed are added by index()
@@ -546,7 +580,7 @@ function spokesmanOf(st: State, id: number) {
   return of(p.father) || of(p.mother) ? h : id;
 }
 // Every custom in force at a settlement, by key (one object a call: for the readers that read several at once).
-const practice = (st: State, settlementId) => {
+const practice = (st: State, settlementId: number | null) => {
   const out: Record<string, ReturnType<typeof inForce>> = {};
   for (const d of Customs.DIMS) out[d.key] = inForce(st, d.key, settlementId);
   return out;
@@ -554,7 +588,7 @@ const practice = (st: State, settlementId) => {
 const farmPractice = (st: State, f: Farmstead) => practice(st, f.village);
 // An event of pawn id in its own words: one event on the record, and its position on the pawn (VB-199). With `false` for ev another
 // call records the happening, and this is the pawn's own telling of it (`self`), which only the pawn's life reads.
-function personEvent(st: State, id, kind: string, text: string, ev: Record<string, unknown> | false = {}) {
+function personEvent(st: State, id: number, kind: string, text: string, ev: Record<string, unknown> | false = {}) {
   record(
     st,
     ev

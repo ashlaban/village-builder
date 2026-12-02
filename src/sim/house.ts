@@ -1,33 +1,36 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
 import type { Household, State, Farmstead } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
+import { wearOf, lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
 
 // @tunable HOUSE: a well-kept house (VB-306; design.md, Goods of place and side crafts: A well-kept house)
 // A farmstead's condition 0..1 (f.condition) is the value at f.condAt (game hours; 0 when never set) for an occupied house, and it wears
 // by closed form from then (rule 3: no daily pass), 0.1 a year, 0.067 while tarred (f.tarredUntil, game hours: a barrel lasts 6 years;
-// nothing tars a house before VB-301). An empty farm's condition is worn by the daily pass of sim/clock, as before.
-// Upkeep is offered under `mendBelow`; `hours` of work raise it `raise`; standing gains `term` (tarred `termTarred`) times the condition.
+// nothing tars a house before VB-301). An empty house, or one held in trust, wears at the same rate (Kim, 1 Dec; VB-2137): the clock only
+// turns a derelict farm whose house has fallen below a ruin's mark into a ruin.
+// Upkeep is offered under `mendBelow` (a trustee's under `heldMendBelow`); `hours` of work raise it `raise`; standing gains `term`
+// (tarred `termTarred`) times the condition.
 // A house raised onto a stone foundation (f.grade 'stone', VB-332) wears `wearStone` a year and its term is `termStone`; tar's gain adds on
 // either grade (the term's 0.03, wear a third less), so a house on the ground reads as before.
 const HOUSE = {
-  wear: 0.1,
-  wearTarred: 0.067,
+  wear: wearOf('house', 'ground'),
+  wearTarred: wearOf('house', 'tarred'),
   term: 0.15,
   termTarred: 0.18,
   mendBelow: 0.8,
+  heldMendBelow: 0.3, // a trustee mends the house of a farm it holds in trust only below this: when it gets really bad (Kim, 1 Dec)
   hours: 4,
   raise: 0.1,
   tarYears: 6,
-  wearStone: 0.08,
+  wearStone: wearOf('house', 'stone'),
   termStone: 0.2,
 };
 const onStone = (f: Farmstead) => f.grade === 'stone';
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
 function houseCondition(st: State, f: Farmstead) {
   const c = f.condition ?? 1;
-  if (f.household === null || st.liveTrusts?.some((i) => st.trusts[i].household === f.household)) return c; // empty, or in trust
   const t0 = f.condAt ?? 0,
     tar = Math.min(st.t, f.tarredUntil || 0),
     tarred = Math.max(0, tar - t0),
@@ -35,6 +38,33 @@ function houseCondition(st: State, f: Farmstead) {
   const wear = onStone(f) ? HOUSE.wearStone : HOUSE.wear,
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   return Math.max(0, c - (plain * wear + tarred * wearTarred) / YEAR);
+}
+// Farm f's house structure now (VB-2137 part 2; Kim, 1 Dec): its long life, f.structure at f.condAt (the upkeep's anchor), worn since at
+// the house's `lasts` (30 years kept whole on the ground, 100 on stone) times 1 + STRUCTURE.neglect (1 - upkeep): a well-kept house wears
+// slower. Closed form over the upkeep's line (its tarred hours first: tar is laid at condAt).
+function houseStructure(st: State, f: Farmstead) {
+  const c = f.condition ?? 1,
+    t0 = f.condAt ?? 0,
+    hours = Math.max(0, st.t - t0),
+    tarred = Math.max(0, Math.min(st.t, f.tarredUntil || 0) - t0);
+  const wear = (onStone(f) ? HOUSE.wearStone : HOUSE.wear) / YEAR,
+    wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
+  const area =
+    upkeepArea(c, wearTarred, tarred) + upkeepArea(Math.max(0, c - wearTarred * tarred), wear, hours - tarred);
+  return structureWorn(f.structure ?? 1, hours, area, lastsOf('house', onStone(f) ? 'stone' : 'ground'));
+}
+// Farm f's house carried to now: its structure, and its upkeep condition (or `cond`, a mending's), set at this hour; so a change of its
+// wear's rate (stone, tar), a mending or its holder's leaving starts from here. The closed forms read the same before and after.
+function keepHouse(st: State, f: Farmstead, cond = houseCondition(st, f)) {
+  f.structure = houseStructure(st, f);
+  f.condition = cond;
+  f.condAt = st.t;
+}
+// A house newly built on farm f: whole, both conditions, from now.
+function newHouse(st: State, f: Farmstead) {
+  f.structure = 1;
+  f.condition = 1;
+  f.condAt = st.t;
 }
 const houseTerm = (st: State, f: Farmstead) =>
   ((onStone(f) ? HOUSE.termStone : HOUSE.term) + (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
@@ -44,10 +74,11 @@ const houseTerm = (st: State, f: Farmstead) =>
 //   sim/ladder's RUNGS beside the rungs: the people each rung sleeps without crowding, a shelter's
 //   BOOTH.sleeps, a cottage's `cottage` (6: a founders household, two to five, fits it; seed 7 small, 10 years), a timber house's
 //   `timber`; and `timberFire`, the day's firewood of a timber house over a cottage's (sim/hunger warmHouse). Starting values.
-const ROOM = { cottage: 6, timber: 10, timberFire: 0.8 };
+const ROOM: Record<string, number> = { cottage: 6, timber: 10, timberFire: 0.8 };
 // The people farm f's main building sleeps without crowding: none counted in a camp (no house to crowd: the open sky's cold is its
 // cost), a shelter's BOOTH.sleeps, else its rung's (f.rung, sim/timberhouse: the timber house; absent, a cottage).
-const roomOf = (f) => (f.camp === true ? Infinity : f.rung === 'shelter' ? BOOTH.sleeps : ROOM[f.rung || 'cottage']);
+const roomOf = (f: Farmstead) =>
+  f.camp === true ? Infinity : f.rung === 'shelter' ? BOOTH.sleeps : ROOM[f.rung || 'cottage'];
 // Whether household hh is crowded: more members than the room of its farm's main building. One comparison; allocates nothing.
 const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
@@ -56,4 +87,17 @@ const fireOf = (st: State, hh: Household) =>
   hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['houseTarred'];
-export { HOUSE, ROOM, houseTarred, houseCondition, houseTerm, roomOf, crowded, fireOf, X_PAGE as PAGE };
+export {
+  HOUSE,
+  ROOM,
+  houseTarred,
+  houseCondition,
+  houseStructure,
+  keepHouse,
+  newHouse,
+  houseTerm,
+  roomOf,
+  crowded,
+  fireOf,
+  X_PAGE as PAGE,
+};

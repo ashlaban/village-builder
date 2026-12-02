@@ -1,5 +1,7 @@
 // @sys sim/upgrade [agency]: the main building built up a rung as a task of the player's plan (VB-1660; Kim, 24 Nov 2026: "It should then be
-import type { Household, State, ProjectPlan, Farmstead } from '../types.ts';
+import type { Household, State, ProjectPlan, Farmstead, PlanStep, PawnTask } from '../types.ts';
+import type { GoalStep } from './kinds.ts';
+import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
@@ -31,15 +33,37 @@ import { rungWhy, foundationWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 
 const { projectsOf, lacks } = Projects;
 
+// The `g` of an upgrade or an outbuilding goal: the rung or outbuilding to build (`what`).
+type WhatArg = { what?: string | null };
+// The place of the upgrade goal (its `at`): the farm, its household, the house's tile, the rung the task builds, the cottage's site
+// once begun (or null) and the timber house's project once begun (or null).
+type UpgradeWhere = {
+  f: Farmstead;
+  hh: Household;
+  tile: number;
+  what: string | undefined; // a task without one reads as none
+  cottage: FarmSite | null;
+  project: ProjectPlan | null;
+};
+// The place of the foundation goal: the farm, its household, the house's tile, the building step of its plan (or null).
+type FoundationWhere = {
+  f: Farmstead;
+  hh: Household;
+  tile: number;
+  step: { tile: number; kind: string | null } | null;
+};
+// The place of an outbuilding goal: the farm, its household, the house's tile, the outbuilding (or null), its project once begun.
+type OutWhere = { f: Farmstead; hh: Household; tile: number; what: string | null; project: ProjectPlan | null };
+
 // The site of household hid's farm's own cottage (sim/sites farmSite, VB-1937), or null.
-const siteOfHome = (st: State, hid: number) => {
+const siteOfHome = (st: State, hid: number): FarmSite | null => {
   const f = farmOf(st, hid);
   return f ? M_sim_sites.ofFarm(st, f.id) : null;
 };
 
 const WALLS = COTTAGE.indexOf('walls');
 // The farm of household hid while it lives, or null.
-const farmOf = (st: State, hid: number) => {
+const farmOf = (st: State, hid: number | null) => {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   return hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
 };
@@ -47,7 +71,7 @@ const farmOf = (st: State, hid: number) => {
 // The timber household hh holds at home taken into the walls of its farm's own site s while they lack it (through sim/stores, the reason
 // 'build': what a project's step spends); the loads taken. Only for a cottage the upgrade task began: an unplayed household's timber
 // home is its firewood, cut at the house as before.
-function homeTimber(st: State, hh: Household, s) {
+function homeTimber(st: State, hh: Household, s: FarmSite) {
   if (s.plot.open > WALLS) return 0;
   const walls = M_sim_sites.wallsOf(s),
     n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(walls, BUILD.timber));
@@ -61,7 +85,7 @@ function homeTimber(st: State, hh: Household, s) {
 on('timberHome', (st: State, { household }) => {
   const f = plansIn(st, household).length ? farmOf(st, household) : null,
     p = f && f.rung === 'shelter' ? M_sim_sites.ofFarm(st, f.id) : null;
-  if (p && taskAt(st, household, 'upgrade', f.house)) homeTimber(st, st.households[household], p);
+  if (f && p && taskAt(st, household, 'upgrade', f.house)) homeTimber(st, st.households[household], p);
 });
 // ---- the verb: the head begins its cottage ----
 // beginCottage(tile): the head of a household living in its shelter (VB-1666) begins its cottage at its house (`tile`): its farm's own
@@ -78,7 +102,9 @@ function beginWhy(st: State, id: number, tile: number) {
 register('beginCottage', {
   check: (st: State, c) => living(st, c.actor) || beginWhy(st, c.actor, c.target),
   run: (st: State, c) => {
-    const hh = st.households[st.pawns[c.actor].household],
+    const hid = st.pawns[c.actor].household;
+    if (hid === null) throw new Error('sim/upgrade: beginCottage for a pawn with no household');
+    const hh = st.households[hid],
       f = st.farmsteads[hh.farmstead],
       s = M_sim_sites.farmSite(st, f);
     homeTimber(st, hh, s);
@@ -94,8 +120,13 @@ VB.counter('campLook', 'Households read each working hour for a camp left to its
 // And the played head's foundation task asks its review (askFoundation, VB-1663); its outbuilding begun takes the timber at home (outTimber).
 function ownRung(st: State) {
   askFoundation(st);
-  for (const id of planners(st)) outTimber(st, st.pawns[id].household); // an outbuilding whose first step is its walls (a byre, VB-1665)
-  for (const hid of st.liveHouseholds) {
+  for (const id of planners(st)) {
+    const hid = st.pawns[id].household;
+    if (hid !== null) outTimber(st, hid); // an outbuilding whose first step is its walls (a byre, VB-1665)
+  }
+  const live = st.liveHouseholds;
+  if (!live) throw new Error('sim/upgrade: no liveHouseholds to read (sim/records rebuildLiving has not run)');
+  for (const hid of live) {
     VB.count.campLook++;
     const f = farmOf(st, hid);
     if (f && !Facilities.standing(st, f, 'byre') && f.rung !== 'shelter') ownByre(st, st.households[hid]);
@@ -141,12 +172,12 @@ const upgrade = {
   kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'roof', 'timberframe', 'timberroof'],
   which: ['roof', 'gone'],
   // `what`: the rung to build, one that follows the one standing: the cottage or the timber house
-  args: (g, st: State, id: number) => {
+  args: (g: WhatArg, st: State, id: number) => {
     if (g.what === undefined || g.what === null) return 'name the rung to build (what)';
     const why = rungWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
     return why === null ? { what: g.what } : why;
   },
-  at: (st: State, hid: number, tile: number) => {
+  at: (st: State, hid: number, tile: number): UpgradeWhere | null => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
     const t = taskAt(st, hid, 'upgrade', tile);
@@ -161,11 +192,11 @@ const upgrade = {
     };
   },
   none: (tile: number) => `the household's house is not at ${tile}`,
-  why: (st: State, { hh, what, cottage }) =>
+  why: (st: State, { what, cottage }: UpgradeWhere) =>
     what === 'cottage' && cottage ? `the household has a cottage under way` : null,
   // the cottage plan's stages left (all of them before it is begun), the timber trips its walls lack before the walls: before it is
   // begun, what the timber at home will not cover
-  steps: (st: State, hid: number, { f, hh, what, cottage: p, project }) => {
+  steps: (st: State, hid: number, { f, hh, what, cottage: p, project }: UpgradeWhere): GoalStep[] => {
     if (what === 'timber')
       return f.rung === 'shelter' || f.rung === 'timber' ? [] : makingSteps(st, f, hh, 'timberhouse', project);
     if (f.rung !== 'shelter') return [];
@@ -181,7 +212,7 @@ const upgrade = {
           : Projects.lacks(Sites.wallsOf(p), BUILD.timber)
         : Math.max(0, BUILD.timber - Stores.heldOf(hh, 'timber')),
       key = `timber:s${p ? p.id : st.siteSeq}`,
-      out = [];
+      out: GoalStep[] = [];
     for (const s of list) {
       if (s.kind === 'walls' && lack > 0)
         out.push({
@@ -195,9 +226,10 @@ const upgrade = {
     }
     return out;
   },
-  gone: (st: State, { f, what }) => ((what === 'timber' ? f.rung !== 'timber' : f.rung === 'shelter') ? null : 'roof'),
+  gone: (st: State, { f, what }: UpgradeWhere) =>
+    (what === 'timber' ? f.rung !== 'timber' : f.rung === 'shelter') ? null : 'roof',
   deadline: () => null,
-  act: (st: State, id: number, where, tile: number) =>
+  act: (st: State, id: number, where: UpgradeWhere, tile: number) =>
     where.what === 'timber'
       ? !where.project && where.f.rung !== 'shelter' && where.f.rung !== 'timber'
         ? headCmd(id, where.hh.id, { what: 'timberhouse' })
@@ -220,19 +252,19 @@ const foundation = {
   mark: null,
   kinds: ['pick', 'quarry', 'raise'],
   which: ['raised', 'gone'],
-  at: (st: State, hid: number, tile: number) => {
+  at: (st: State, hid: number, tile: number): FoundationWhere | null => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
     const plan = st.plans.households.get(hid);
     return { f, hh: st.households[hid], tile, step: (plan && plan.build) || null };
   },
   none: (tile: number) => `the household's house is not at ${tile}`,
-  why: (st: State, { f }, tile: number, id: number) => foundationWhy(st, id, f),
+  why: (st: State, { f }: FoundationWhere, tile: number, id: number) => foundationWhy(st, id, f),
   // the loads the heap lacks (of the step's kind; picked before the step opens), then the raising
-  steps: (st: State, hid: number, { f, hh, step }) => {
+  steps: (st: State, hid: number, { f, hh, step }: FoundationWhere): GoalStep[] => {
     if (f.rung === 'shelter' || f.grade !== 'ground') return [];
     const lack = Math.max(0, BUILD.foundationStone - Stores.heldOf(hh, 'stone')),
-      out = [];
+      out: GoalStep[] = [];
     if (lack > 0) {
       const kind = step && step.kind ? step.kind : 'pick';
       out.push({
@@ -252,10 +284,10 @@ const foundation = {
     });
     return out;
   },
-  gone: (st: State, { f }) => (f.grade === 'stone' ? 'raised' : null),
+  gone: (st: State, { f }: FoundationWhere) => (f.grade === 'stone' ? 'raised' : null),
   deadline: () => null,
   // the household's rule that holds the stone back: no source in reach of the house (VB-1663)
-  hold: (st: State, hid: number, where, y) =>
+  hold: (st: State, hid: number, where: FoundationWhere, y: GoalStep) =>
     y.kind !== 'raise' && where.step && where.step.tile < 0 ? ['stone'] : null,
 };
 GOALS.foundation = foundation;
@@ -263,10 +295,11 @@ GOALS.foundation = foundation;
 // head for a review (at most one a day, sim/stores).
 function askFoundation(st: State) {
   for (const id of planners(st)) {
-    const hid = st.pawns[id].household,
-      f = farmOf(st, hid);
+    const hid = st.pawns[id].household;
+    if (hid === null) continue;
+    const f = farmOf(st, hid);
     if (!f || f.rung === 'shelter' || f.grade !== 'ground' || !taskAt(st, hid, 'foundation', f.house)) continue;
-    const plan = hid === null ? undefined : st.plans.households.get(hid);
+    const plan = st.plans.households.get(hid);
     if (plan && !plan.build && !plan.dirty) emit(st, 'planAsks', { household: hid });
   }
 }
@@ -280,11 +313,17 @@ function openOut(st: State, hid: number, what: string) {
   for (const p of projectsOf(st, 'household', hid)) if (p.what === what) return p;
   return null;
 }
+// The steps a making of `what` begins at farm f (sim/makings begin); a making that does not exist is a crash, as it always was.
+function beginSteps(st: State, hh: Household, f: Farmstead, what: string): PlanStep[] {
+  const making = makingOf(what);
+  if (!making) throw new Error(`sim/upgrade: there is no making ${what}`);
+  return making.begin(st, hh, f).steps;
+}
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
-function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan) {
-  const list = p ? p.steps.slice(p.open) : makingOf(what).begin(st, hh, f).steps,
-    out = [];
+function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan | null): GoalStep[] {
+  const list: PlanStep[] = p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what),
+    out: GoalStep[] = [];
   let home = Stores.heldOf(hh, 'timber');
   list.forEach((s, i: number) => {
     if (s.timber) {
@@ -314,32 +353,32 @@ const outbuilding = {
   kinds: ['timber', ...new Set(Object.values(OUTBUILDINGS).flatMap((o) => o.kinds))],
   which: ['built', 'gone'],
   // `what`: one of OUTBUILDINGS, none built, under way or planned, under its making's check
-  args: (g, st: State, id: number) => {
+  args: (g: WhatArg, st: State, id: number) => {
     if (g.what === undefined || g.what === null) return 'name the outbuilding to build (what)';
     const why = outWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
     return why === null ? { what: g.what } : why;
   },
-  at: (st: State, hid: number, tile: number, task) => {
+  at: (st: State, hid: number, tile: number, task?: PawnTask): OutWhere | null => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
     const t = task && task.kind === 'outbuilding' ? task : taskAt(st, hid, 'outbuilding', tile),
-      what = t ? t.what : null;
+      what = t ? (t.what ?? null) : null;
     return { f, hh: st.households[hid], tile, what, project: what ? openOut(st, hid, what) : null };
   },
   none: (tile: number) => `the household's house is not at ${tile}`,
   why: () => null,
   // its stages left (all of them before it is begun, as its making would begin it), each that carries timber after the trips it lacks:
   // before it opens, what the timber at home will not cover
-  steps: (st: State, hid: number, { f, hh, what, project: p }) =>
+  steps: (st: State, hid: number, { f, hh, what, project: p }: OutWhere): GoalStep[] =>
     !what || Facilities.standing(st, f, what) ? [] : makingSteps(st, f, hh, what, p),
-  gone: (st: State, { f, what }) => (what && Facilities.standing(st, f, what) ? 'built' : null),
+  gone: (st: State, { f, what }: OutWhere) => (what && Facilities.standing(st, f, what) ? 'built' : null),
   deadline: () => null,
-  act: (st: State, id: number, where) =>
+  act: (st: State, id: number, where: OutWhere) =>
     where.what && !where.project && !Facilities.standing(st, where.f, where.what)
       ? headCmd(id, where.hh.id, { what: where.what })
       : null,
   // the household's rule that holds its timber back: no wood to fell it in (VB-1663)
-  hold: (st: State, hid: number, where, y) =>
+  hold: (st: State, hid: number, where: OutWhere, y: GoalStep) =>
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
 GOALS.outbuilding = outbuilding;
@@ -371,5 +410,5 @@ function outTimber(st: State, hid: number) {
   return got;
 }
 on('timberHome', (st: State, { household }) => outTimber(st, household));
-on('stepDone', (st: State, { type, id }) => (type === 'household' ? outTimber(st, id) : 0));
+on('stepDone', (st: State, { type, id }) => (type === 'household' && id !== null ? outTimber(st, id) : 0));
 export { homeTimber, ownRung };

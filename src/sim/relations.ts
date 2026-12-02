@@ -7,6 +7,7 @@ import { DAY, YEAR, TICKS, GOODWILL, TRAITS, HANDOVER } from './rules.ts';
 import { MATCH } from './roles.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
+import type { EventData } from './events.ts';
 import { issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { personEvent, fullName, spouseOf, settlementIdOf, age } from './records.ts';
@@ -14,6 +15,7 @@ import * as Ties from './ties.ts';
 import { SOCIAL } from './ties.ts';
 import * as Traits from './traits.ts';
 import { partners, atHome } from './encounters.ts';
+import type { Near } from './encounters.ts';
 // and the people a pawn knows; owns opinion memories, bands and goodwill
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -26,7 +28,17 @@ M_sim_eventkinds.eventKinds('sim/relations', {
   helped: { keep: 'short', personal: true }, // helped another household of the village with its work (VB-106)
 });
 
-const M = SOCIAL.memories; // the land's memories, from events (sim/stakes, sim/territory, sim/herds), are the three `on` below
+type MemoryKind = (typeof SOCIAL.memories)[keyof typeof SOCIAL.memories];
+// a value v at game hour t: a memory of an event (pawn.rel), or a balance of goodwill (pawn.goodwill)
+interface Stamped {
+  v: number;
+  t: number;
+}
+// a's record of b: its memories, by kind
+interface Relation {
+  mem: Record<string, Stamped>;
+}
+const M: Record<string, MemoryKind> = SOCIAL.memories; // the land's memories, from events (sim/stakes, sim/territory, sim/herds), are the three `on` below
 // ---- allowance (VB-216): how much one agent would give up to another in one deal, in rations, never below 0. Its context is
 //   {giver, receiver, from, to}: the two agents (pawn ids, or null for a household without a holder) and the two households, reused.
 //   Terms: grain above the floor (sim/hunger), goodwill and opinion (sim/exchange), the holder's own reserve (sim/help), the giver's
@@ -157,7 +169,7 @@ const bondWord = (st: State, a: number, b: number) => {
 // A pair with one below the age of account (SOCIAL.account; VB-1106): chemistry counts between them only where it is liking, and
 // cross words with the child are a scolding or a squabble, no quarrel. What happened between them is remembered as between any two.
 const small = (pa: Pawn, pb: Pawn) => pa.age < SOCIAL.account || pb.age < SOCIAL.account;
-const memNow = (st: State, kind: string, m) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
+const memNow = (st: State, kind: string, m: Stamped) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
   affinity = (st: State, a: number, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
@@ -248,7 +260,7 @@ on('helped', (st: State, e) => helped(st, e));
 // MATCH.help.tie for each tieHours given, and both remember working together; the helper's life tells of the farm helped, once a day for a farm.
 // Credit follows the pawn who acted (VB-704; Kim, 16 Nov): the hours' worth (GOODWILL.hour a work hour) is booked to the helper, owed
 // by the head helped, and stays the helper's own wherever it goes; goods given stay booked between the two heads.
-function helped(st: State, e) {
+function helped(st: State, e: EventData['helped']) {
   const hh = st.households[e.household],
     f = e.farm || st.farmsteads[hh.farmstead],
     H = MATCH.help,
@@ -271,8 +283,8 @@ function helped(st: State, e) {
 }
 // r keeps the memories of the kinds `keep` passes, copied in their order to a new object, not deleted from the old: a deleted key leaves
 // it a slow dictionary, and opinionOf reads every memory of every pair it weighs (VB-205; timed by tests/perf.js --engine). False if none is left.
-function sift(r, keep) {
-  const mem = {};
+function sift(r: Relation, keep: (k: string) => boolean) {
+  const mem: Record<string, Stamped> = {};
   let n = 0;
   for (const k in r.mem)
     if (keep(k)) {
@@ -285,7 +297,9 @@ function sift(r, keep) {
 // Once a season: memories that have faded away are forgotten, and records with none left, or about the dead, are dropped (a faded
 // memory counts 0 until then); the bands are checked again, those to the dead dropped.
 function fadeRelations(st: State) {
-  for (const liveId of st.living) {
+  const living = st.living;
+  if (!living) throw new Error('fadeRelations: st.living is not built');
+  for (const liveId of living) {
     const p = st.pawns[liveId];
     if (!p.alive) continue;
     for (const [j, r] of p.rel)
@@ -319,7 +333,7 @@ const able = (st: State, a: Agent) => {
 // one pawn (sim/encounters fills it).
 let busy = new Int32Array(1024),
   round = 0;
-const found = [];
+const found: Agent[] = [];
 // How much a would rather talk with b: more with the familiar and the liked, less with someone it dislikes. sa is a's tie scale (scaleOf).
 function talkWeight(st: State, a: number, b: number, ya: boolean, sa: number) {
   const tie = (st.pawns[a].ties.get(b) || 0) * sa;
@@ -328,11 +342,20 @@ function talkWeight(st: State, a: number, b: number, ya: boolean, sa: number) {
 // The talk turns (VB-521; design.md, Where pawns meet): the living bucketed by id % T.every, each in the order of st.living; a cache
 // derived from st.living, written only here, rebuilt when the living have changed (their array, its length or its last id: ids only
 // grow, so a list of the same length and last id is the same list).
-const turns = { of: null, n: -1, last: -1, every: 0, by: [] };
+// the talk turns: the living by turn (turnsOf), and what they were built from
+interface TalkTurns {
+  of: number[] | null;
+  n: number;
+  last: number;
+  every: number;
+  by: number[][];
+}
+const turns: TalkTurns = { of: null, n: -1, last: -1, every: 0, by: [] };
 VB.counter('talkBucket', 'Living walked to rebuild the talk turns when the living changed (sim/relations, VB-521)');
 function turnsOf(st: State) {
-  const L = st.living,
-    last = L.length ? L[L.length - 1] : -1;
+  const L = st.living;
+  if (!L) throw new Error('turnsOf: st.living is not built');
+  const last = L.length ? L[L.length - 1] : -1;
   if (turns.of !== L || turns.n !== L.length || turns.last !== last || turns.every !== T.every) {
     turns.of = L;
     turns.n = L.length;
@@ -347,14 +370,14 @@ function turnsOf(st: State) {
 // Waking hour h: the pawns whose talk turn it is ((h + id) % T.every is 0) each count the T.every hours to their next turn in their
 // house, if they are in it (pawn.homeHours, for dailyTies); then, from a random one on, each starts a talk at chance T.chance with a
 // partner sim/encounters finds, unless already talking this hour. Anyone may be drawn as a partner in any hour, once.
-const cand = [],
+const cand: Agent[] = [],
   wts: number[] = [];
 VB.counter('talkWeighed', 'Eligible partners weighed in talkHour');
 VB.counter(
   'talkTurn',
   'Pawns asked by the talk round at their talk turn, every SOCIAL.talk.every waking hours (sim/relations, VB-521)',
 );
-function talkHour(st: State, h: number, near) {
+function talkHour(st: State, h: number, near: Near) {
   if (h < T.from || h >= T.to) return;
   const ag = st.agents,
     ids = turnsOf(st)[(T.every - (h % T.every)) % T.every],
@@ -469,6 +492,7 @@ function idlersBy(st: State) {
   const hour = Math.floor(st.tick / TICKS);
   if (!c || c.hour !== hour) {
     c = { hour, by: new Map() };
+    if (!st.living) throw new Error('idlersBy: st.living is not built');
     for (const liveId of st.living) {
       const b = st.agents[liveId];
       if (!idles(st, b)) continue;
@@ -520,7 +544,7 @@ function companyFor(st: State, a: Agent) {
 //   8 Nov). The other pawn holds {v: -v, t}. A balance under GOODWILL.forget reads as 0 and is dropped when either pawn next books,
 //   at GOODWILL.cap counterparts, or at a death, when the map goes too.
 const GW = GOODWILL;
-const goodwillNow = (st: State, e) => e.v * Math.pow(0.5, (st.t - e.t) / (GW.halfLife * YEAR));
+const goodwillNow = (st: State, e: Stamped) => e.v * Math.pow(0.5, (st.t - e.t) / (GW.halfLife * YEAR));
 // what b owes a now (negative: what a owes b); 0 once forgotten
 function balance(st: State, a: number, b: number) {
   const g = st.pawns[a].goodwill,

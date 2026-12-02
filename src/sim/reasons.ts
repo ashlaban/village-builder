@@ -1,5 +1,5 @@
 // @sys sim/reasons [derived]: why a pawn does what it does (VB-1551; design.md section 7, Reasons shown): who chose its present act (the head's day
-import type { State, Job, Pawn, Agent } from '../types.ts';
+import type { State, Job, Pawn, Agent, RecordStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WORK, cal } from './rules.ts';
 import { ROLES, CHILD } from './roles.ts';
@@ -23,7 +23,25 @@ import { idleLine } from './fit.ts';
 // The view's wording: a field's window is said to close when it ends within `closing` days (the design's "within three days"); the
 // occasions the village holds, whose attending is the village's (the others, a call, an ale evening, a rite, are the pawn's own).
 const REASONS = Object.freeze({ closing: 3, village: Object.freeze(['meeting', 'gathering']) });
-const BY = Object.freeze(['day', 'call', 'duty', 'lent', 'owed', 'village', 'player', 'self', 'none']);
+const BY = Object.freeze(['day', 'call', 'duty', 'lent', 'owed', 'village', 'player', 'self', 'none'] as const);
+// The step a card's reason tells of, as reasonWith gives it: taken back from a member's plan (tookBack), or at risk (atRisk).
+type StepSays = {
+  tookBack?: RecordStep['tookBack'];
+  by?: number;
+  atRisk?: boolean;
+  short?: number;
+  why?: string;
+  kept?: boolean;
+};
+// One pawn's reason as reasonOf gives it: who chose (by, one of BY), the head whose day or call it is, the task's place in the member's
+// list, and why (null when nothing does); reasonWith adds the step it is about.
+type Reason = {
+  by: (typeof BY)[number];
+  head?: number | null;
+  place?: { at: number; of: number };
+  why: string | null;
+  step?: StepSays;
+};
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const ord = (i: number) => ORD[i] || `${i + 1}th`,
@@ -89,7 +107,7 @@ const farmName = (st: State, hid: number) => {
 // Who chose pawn id's present act and why: {by (one of BY), head (the head whose day or call it is), place ({at, of}: the task's place
 // in the member's list), why (what presses, in a few words; null on the head's day or the village's work when nothing does: who chose
 // and the place in the list are then the reason)}; null for a pawn not living. Writes nothing, draws nothing.
-function reasonWith(st: State, id: number) {
+function reasonWith(st: State, id: number): Reason | null {
   const r = reasonOf(st, id);
   if (!r) return r;
   const a = st.agents[id],
@@ -102,7 +120,7 @@ function reasonWith(st: State, id: number) {
   return { ...r, step };
 }
 // The words of a task's step at risk or taken back (VB-1755; design.md section 7, A step at risk, and the take-back): the card says so.
-function stepWords(st: State, id: number, x) {
+function stepWords(st: State, id: number, x: StepSays): string {
   const whose = (q: number) => (q === id ? 'its own' : `${fullName(st.pawns[q])}'s`);
   if (x.tookBack)
     return x.tookBack.why
@@ -112,7 +130,7 @@ function stepWords(st: State, id: number, x) {
   return `${x.kept ? 'kept to its plan, at risk' : 'at risk'}: ${x.short} hours short of done by day ${x.by}`;
 }
 // Who chose pawn id's present act, and why (before its step's warning, reasonWith).
-function reasonOf(st: State, id: number) {
+function reasonOf(st: State, id: number): Reason | null {
   const p = st.pawns[id],
     a = st.agents[id];
   if (!p || p.died !== null || !a) return null;
@@ -232,7 +250,10 @@ function reasonLine(st: State, id: number) {
     none: () => null, // the idle line says it whole
   }[r.by]();
   const step = 'step' in r && r.step ? ` (${stepWords(st, id, r.step)})` : '';
-  if (!who) return r.why.charAt(0).toUpperCase() + r.why.slice(1) + step;
+  if (!who) {
+    if (r.why === null) throw new Error(`pawn ${id}'s reason has neither a who nor a why`);
+    return r.why.charAt(0).toUpperCase() + r.why.slice(1) + step;
+  }
   return (r.why ? `${who}: ${r.why}` : who) + step;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)

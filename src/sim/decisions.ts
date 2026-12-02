@@ -1,5 +1,5 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
-import type { State, Village } from '../types.ts';
+import type { State, Actor, OfferSide } from '../types.ts';
 import { atLoad } from './registry.ts';
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
@@ -13,16 +13,19 @@ export type Question = {
   body: number;
   current: number | null;
   options: number;
-  dim?: string;
+  dim?: number;
   [k: string]: any;
 };
 export type QuestionKind = {
   procedure: string;
   procedureOf?(st: State, body: number | null): string;
-  evaluate(st: State, q: Question): { support: number[]; need: number[] } | any;
+  evaluate(st: State, q: Question): { support: number[]; need: number[] };
   choose?(st: State, q: Question, pawn: number): number | null;
   fallback(st: State, q: Question): number | null;
 };
+// A procedure's result: the option chosen, the pawn who chose it (null when no pawn did), and the ballots it was settled by.
+type Ballot = { chosen: number | null; by: number | null; support: number[]; need: number; settled?: boolean };
+type Presider = (st: State, body: number) => number | null;
 const KINDS: Record<string, QuestionKind> = {}; // a row a key, declared at load
 function defineKind(kind: string, K: QuestionKind) {
   atLoad();
@@ -32,18 +35,18 @@ function defineKind(kind: string, K: QuestionKind) {
   KINDS[kind] = K;
 }
 // Who presides over a body: the pawn a tie goes to. No body has one until the alderman (VB-314), which registers its finder here.
-let presider = () => null;
-function setPresider(f) {
+let presider: Presider = () => null;
+function setPresider(f: Presider) {
   atLoad();
   presider = f;
 }
 // The body's agent (VB-673): the pawn who carries out what it decided, its presider while at home (not on the road, sim/away); null while
 // the office is vacant or its holder away, and then the body's act waits. agentWhy: why pawn `actor` may not act for body now, or null.
-function agentOf(st: State, body: number | Village) {
+function agentOf(st: State, body: number) {
   const p = presider(st, body);
   return p !== null && st.agents[p] && st.agents[p].away === undefined ? p : null;
 }
-function agentWhy(st: State, body: number, actor: number) {
+function agentWhy(st: State, body: number, actor: Actor | OfferSide) {
   const p = presider(st, body);
   if (p === null) return `village ${body} has no alderman to act for it`;
   if (actor !== p) return `pawn ${actor} is not the alderman of village ${body}`;
@@ -54,14 +57,14 @@ function agentWhy(st: State, body: number, actor: number) {
 const procedureFor = (st: State, body: number | null, kind: string) =>
   KINDS[kind].procedureOf ? KINDS[kind].procedureOf(st, body) : KINDS[kind].procedure;
 // A tie (two options with equal support where one must be chosen) goes to the presiding pawn, else the question's fallback.
-function escalate(st: State, q, K) {
+function escalate(st: State, q: Question, K: QuestionKind) {
   const p = st ? presider(st, q.body) : null;
   return p !== null && K.choose ? { chosen: K.choose(st, q, p), by: p } : { chosen: K.fallback(st, q), by: null };
 }
-const PROCEDURES = {
+const PROCEDURES: Record<string, (st: State, q: Question, K: QuestionKind) => Ballot> = {
   // Voices weighted as the kind weighs them: the best supported option y (the first on equal support) displaces the one in force x only
   // where its support passes x's by the margin need[y]; with nothing in force, the best is chosen, and a tie at the top escalates.
-  vote(st: State, q, K) {
+  vote(st: State, q: Question, K: QuestionKind): Ballot {
     const { support: S, need } = K.evaluate(st, q),
       x = q.current;
     let y = 0;
@@ -74,13 +77,13 @@ const PROCEDURES = {
     return { chosen: S[y] > S[x] * (1 + need[y]) ? y : x, by: null, support: S, need: need[y] };
   },
   // One pawn decides: the presiding pawn, through the kind's choice; with none, the question's fallback.
-  agent(st: State, q, K) {
+  agent(st: State, q: Question, K: QuestionKind): Ballot {
     return { ...escalate(st, q, K), support: [], need: 0 };
   },
 };
 // Asks q of its body and returns the option chosen. A contested question (an option other than the one in force put to it) keeps its
 // ballots in st.decisionLog, where a state is given.
-function ask(st: State, q) {
+function ask(st: State, q: Question) {
   const K = KINDS[q.kind];
   if (!K) throw new Error('There is no kind of question ' + q.kind);
   const procedure = procedureFor(st, q.body, q.kind),
@@ -108,7 +111,7 @@ const LOG = 30;
 // the question's key; the player answers for the played pawn (the page checks that). @state st.answers: absent, or {pawn id: {key: option}},
 // each kept until its question is put. `answer` returns true or why it cannot be taken; `answered` returns the option kept for the
 // pawn and key (and forgets it), or null.
-function answer(st: State, pawn, key: string, option) {
+function answer(st: State, pawn: number, key: string, option: number) {
   if (!st.pawns[pawn] || !st.pawns[pawn].alive) return `pawn ${pawn} is not living`;
   if (!Number.isInteger(option) || option < 0) return `${option} is not an option`;
   if (!st.answers) st.answers = {};

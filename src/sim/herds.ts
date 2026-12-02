@@ -1,5 +1,5 @@
 // @sys sim/herds [material]: households' cattle and sheep: the herds and their hay, breeding and ageing each spring, each scenario's herds (handing on:
-import type { Herd, CattleHerd, Household, State, Farmstead } from '../types.ts';
+import type { Beast, Herd, CattleHerd, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -71,7 +71,7 @@ const BULLS = [
 ];
 // An animal's age in years, from whole 6-minute steps (VB-235): born is a whole hour (an older save's may have drifted, hence the round),
 // so an age of whole years is exact and compares with no tolerance.
-const years = (st: State, h) => (st.tick - Math.round(h.born * TICKS)) / (YEAR * TICKS);
+const years = (st: State, h: Beast) => (st.tick - Math.round(h.born * TICKS)) / (YEAR * TICKS);
 // A herd's daily hay in the byre, and a household's need for a whole stall period.
 function dailyHay(herd: Herd) {
   if (herd.species === 'sheep') return (herd.ewes + herd.rams) * HERD.hay.ewe + herd.lambs * HERD.hay.lamb;
@@ -87,14 +87,27 @@ const byreRoom = (herd: Herd) =>
   herd.species === 'cattle' ? herd.head.reduce((s, h) => s + (h.kind === 'calf' ? 0.5 : 1), 0) : 0;
 // A herd of a species: a CattleHerd for 'cattle', a SheepHerd for 'sheep'.
 type HerdOf<S extends Herd['species']> = Extract<Herd, { species: S }>;
+// Whether a herd is of the species asked for, narrowing it to that kind.
+const ofSpecies = <S extends Herd['species'], H extends { species: Herd['species'] }>(
+  herd: H,
+  species: S,
+): herd is H & HerdOf<S> => herd.species === species;
 const herdOf = <S extends Herd['species']>(st: State, hh: Household, species: S) => {
-  for (const id of hh.herds) if (st.herds[id].species === species) return st.herds[id] as HerdOf<S>;
+  for (const id of hh.herds) {
+    const herd = st.herds[id];
+    if (ofSpecies(herd, species)) return herd;
+  }
   return null;
+};
+// The farm a herd stands by: the one it stands at (herd.at, sim/droving), else its household's.
+const farmOfHerd = (st: State, herd: Herd): number => {
+  if (herd.at != null) return herd.at;
+  if (herd.household === null) throw new Error(`herd ${herd.id} stands at no farm: no herd.at and no household`);
+  return st.households[herd.household].farmstead;
 };
 // where a herd stands: by its household's farm, or at the farm it waits at to be led home (herd.at, sim/droving), or at the tile it was
 // left at when its farm's house moved (herd.tile, VB-1667: the landing)
-const houseOf = (st: State, herd: Herd) =>
-  herd.tile ?? st.farmsteads[herd.at ?? st.households[herd.household].farmstead].house;
+const houseOf = (st: State, herd: Herd): number => herd.tile ?? st.farmsteads[farmOfHerd(st, herd)].house;
 // Where a farm's animals graze by day: the most open free tile within 2 steps of the house (or of `at`, where a herd stands away from
 // it), not built on, not water, not a green.
 function homeTile(st: State, f: Farmstead, at = f.house) {
@@ -125,11 +138,11 @@ function makeHerd<S extends Herd['species']>(st: State, hh: Household, species: 
     herder: null,
     herded: -1,
   };
-  const herd = (
+  const herd =
     species === 'cattle'
       ? Object.assign(base, { head: [] })
-      : Object.assign(base, { ewes: 0, rams: 0, lambs: 0, lambed: 0 })
-  ) as HerdOf<S>;
+      : Object.assign(base, { ewes: 0, rams: 0, lambs: 0, lambed: 0 });
+  if (!ofSpecies(herd, species)) throw new Error(`a ${species} herd was made as the other kind`);
   st.herds.push(herd);
   hh.herds.push(herd.id);
   return herd;
@@ -138,11 +151,13 @@ const herdFor = <S extends Herd['species']>(st: State, hh: Household, species: S
   herdOf(st, hh, species) || makeHerd(st, hh, species);
 // A new head of cattle, named for its sex with a name no other head of the village's herds has, while names last.
 function addHead(st: State, herd: CattleHerd, sex: 'f' | 'm', born: number, kind: string) {
+  if (herd.household === null) throw new Error(`herd ${herd.id} has no household to name its head for`);
   const v = st.farmsteads[st.households[herd.household].farmstead].village,
     taken = new Set();
-  const villageOf = (hd) => st.farmsteads[st.households[hd.household].farmstead].village;
+  const villageOf = (household: number) => st.farmsteads[st.households[household].farmstead].village;
   for (const hd of st.herds)
-    if ('head' in hd && hd.household !== null && villageOf(hd) === v) for (const h of hd.head) taken.add(h.name);
+    if ('head' in hd && hd.household !== null && villageOf(hd.household) === v)
+      for (const h of hd.head) taken.add(h.name);
   const list = sex === 'f' ? COWS : BULLS,
     free = list.filter((n) => !taken.has(n));
   const pool = free.length ? free : list,
@@ -152,19 +167,20 @@ function addHead(st: State, herd: CattleHerd, sex: 'f' | 'm', born: number, kind
   return h;
 }
 // Born on spring day 3, `age` years before year 1's.
-const bornAgo = (age) => HERD.springDay * DAY - age * YEAR;
+const bornAgo = (age: number) => HERD.springDay * DAY - age * YEAR;
 // Bulls of at least minAge (years) within reach of a farm's house, nearest first: [{herd, head}].
-function bullsNear(st: State, house, minAge = HERD.bullAge) {
+function bullsNear(st: State, house: number, minAge = HERD.bullAge) {
   const out = [];
   for (const herd of st.herds) {
     if (herd.species !== 'cattle' || herd.household === null) continue;
     const d = hexSteps(st.w, house, houseOf(st, herd));
     if (d > HERD.reach) continue;
-    for (const h of herd.head) if (h.kind === 'bull' && years(st, h) >= minAge) out.push({ herd, head: h, d });
+    for (const h of herd.head)
+      if (h.kind === 'bull' && years(st, h) >= minAge) out.push({ herd, hh: herd.household, head: h, d });
   }
   return out.sort((a, b) => a.d - b.d || a.herd.id - b.herd.id || a.head.id - b.head.id);
 }
-const ramNear = (st: State, house) =>
+const ramNear = (st: State, house: number) =>
   st.herds.some(
     (hd) =>
       hd.species === 'sheep' &&
@@ -172,7 +188,7 @@ const ramNear = (st: State, house) =>
       hd.rams > 0 &&
       hexSteps(st.w, house, houseOf(st, hd)) <= HERD.reach,
   );
-const binom = (st: State, n, p) => {
+const binom = (st: State, n: number, p: number) => {
   let k = 0;
   for (let i = 0; i < n; i++) if (rnd(st.rng.herds) < p) k++;
   return k;
@@ -194,7 +210,7 @@ function ageCattle(st: State, herd: CattleHerd) {
 function spring(st: State) {
   const born = new Map(); // household id -> {calves, lambs, died[]}
   const wintered = st.t >= YEAR; // in the game's first spring no animal has wintered here yet: none is lost over the winter
-  const note = (hd) => {
+  const note = (hd: Herd) => {
     if (!born.has(hd.household)) born.set(hd.household, { calves: 0, lambs: 0, died: [] });
     return born.get(hd.household);
   };
@@ -246,7 +262,7 @@ function spring(st: State) {
       if (!calves) continue;
       note(herd).calves += calves;
       // the cows were taken to another farm's bull: a favour remembered
-      const other = st.households[bull.herd.household];
+      const other = st.households[bull.hh];
       if (bull.herd !== herd && st.cenv && hh.holder !== null && other.holder !== null && other.holder !== hh.holder) {
         emit(st, 'bullLent', { borrower: hh.holder, lender: other.holder });
       }
@@ -285,7 +301,7 @@ function spring(st: State) {
 function herdsDay(st: State, c: Cal) {
   for (const herd of st.herds) {
     if ((herd.household !== null || herd.at !== undefined) && st.used.has(herd.home))
-      herd.home = homeTile(st, st.farmsteads[herd.at ?? st.households[herd.household].farmstead], herd.tile);
+      herd.home = homeTile(st, st.farmsteads[farmOfHerd(st, herd)], herd.tile);
   }
 }
 
@@ -325,7 +341,7 @@ function populousHerds(st: State) {
   for (const v of st.villages) {
     const hhs = v.farmsteads
       .map((id) => st.farmsteads[id])
-      .filter((f) => f.household !== null)
+      .filter((f): f is Farmstead & { household: number } => f.household !== null)
       .map((f) => st.households[f.household]);
     for (const hh of hhs) {
       const n = hh.members.length;
@@ -361,7 +377,7 @@ function populousHerds(st: State) {
   startHay(st, HERD.stall[1]);
 }
 // Heirs: the established farms by their size; village B's first farm and A1 keep the bulls, rams and oxen.
-function heirsHerds(st: State, plan) {
+function heirsHerds(st: State, plan: [number, number, number, boolean, number][]) {
   for (const [hid, cows, heifers, bull, ewes] of plan) {
     const hh = st.households[hid];
     if (cows) {
@@ -385,7 +401,7 @@ function heirsHerds(st: State, plan) {
 // Hay in the barn for `days` stall days, with a margin.
 // `days` of the stall from the spring; a run that starts in winter (VB-2120: winter II, 8 game days before the spring) has the days of
 // winter left besides, so that its herds stand as at a spring start
-function startHay(st: State, days) {
+function startHay(st: State, days: number) {
   const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
     left = doy >= 3 * SEASON_DAYS ? YEAR_DAYS - doy : 0;
   for (const hh of st.households)
@@ -417,7 +433,7 @@ const inMilk = (st: State, herd: Herd, c: Cal) =>
 const milkCows = (st: State, hh: Household, c: Cal) =>
   herdsOf(st, hh).reduce((s, hd) => s + inMilk(st, hd, c).length, 0);
 // ---- words, for the panels and the reports ----
-const plural = (n: number, one, many) => (n === 1 ? `a ${one}` : `${n} ${many}`);
+const plural = (n: number, one: string, many: string) => (n === 1 ? `a ${one}` : `${n} ${many}`);
 function describeHerds(st: State, hh: Household) {
   const out = [];
   for (const herd of herdsOf(st, hh)) {

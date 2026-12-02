@@ -30,6 +30,28 @@ import { unbound, tileAt, along, poseAt } from './pose.ts';
 // @state st.legDue: the ids of the pawns whose walk or wait is under way, each once, sorted by their leg's due, then id: one due-queue for
 //   walks, waits and the legs of journeys (Rules for cost 4), bounded by the living; plain data, saved; built from the pawns' state when
 //   absent (a fresh run, an older save). A step takes what is due (stepAgents) and nothing else.
+// The legs as agent.leg holds them (above); `by` is who opened a task's leg (stamp).
+type Who = 'owed' | 'head' | 'pawn';
+export type Walk = {
+  kind: 'walk';
+  t: number;
+  x: number;
+  y: number;
+  seg: number;
+  pace: number;
+  h: number[];
+  end: number;
+  due: number;
+  by?: Who;
+};
+type Work = { kind: 'work'; t: number; x: number; y: number; seg: number; by?: Who };
+type Wait = { kind: 'wait'; t: number; due: number; by?: Who };
+type Leg = Walk | Work | Wait;
+// A point of a walk's path: [x, y, the cost of the step that ends there, the tile it enters or -1] (setOut).
+type PathPoint = [number, number, number, number];
+type WalkListener = (path: PathPoint[]) => void;
+// The callback dueLegs gives each due leg to (sim/agents stepAgents).
+type LegFn = (st: State, a: Agent, l: Leg) => void;
 // A walk begun before or while the step's legs are taken moves this step (its start is the step before); one begun after, from the next.
 const walkTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick : st.tick - 1);
 // The first step a pawn freed now may look for work at: this one while its legs are being taken (or before), else the next.
@@ -77,14 +99,14 @@ function legsOf(st: State) {
 }
 const workLeg = (st: State, a: Agent) => stamp(a, { kind: 'work', t: st.tick, x: a.x, y: a.y, seg: 0 });
 // Who opened the leg of pawn a's task (agent.leg's `by`), or undefined: the pawn's own.
-function whose(a: Agent) {
+function whose(a: Agent): Who | undefined {
   const j = a.job,
     o = j && j.owner;
   if (!o || (o.type !== 'household' && o.type !== 'village')) return undefined;
   if (a.basis === 'owed' || a.basis === 'helper' || a.basis === 'hired') return 'owed';
   return a.opener === 'head' ? 'head' : 'pawn';
 }
-function stamp(a: Agent, l) {
+function stamp(a: Agent, l: Leg): Leg {
   const by = whose(a);
   if (by) l.by = by;
   else delete l.by;
@@ -137,7 +159,8 @@ function begin(st: State, a: Agent) {
   unleg(st, a);
   const P = a.path,
     pace = paceOf(st, a),
-    h = [];
+    h: number[] = [];
+  if (!P) throw new Error(`pawn ${a.id}'s walk has no path`);
   let s = 0,
     x = a.x,
     y = a.y;
@@ -167,6 +190,7 @@ function ashore(st: State, a: Agent, h: number[], t: number, due: number) {
   const w = st.w,
     P = a.path,
     tiles = [tileAt(st, a.x, a.y)];
+  if (!P) throw new Error(`pawn ${a.id}'s walk has no path`);
   for (let k = 0; k < h.length; k++) {
     const p = P[a.seg + 1 + k];
     tiles.push(p[3] !== undefined && p[3] >= 0 ? p[3] : tiles[k]);
@@ -189,12 +213,14 @@ VB.counter(
 function treadTo(st: State, a: Agent, from: number, to: number) {
   for (let i = from + 1; i <= to; i++) {
     VB.count.walkPoint++;
-    const t = a.path[i][3] ?? -1;
+    const P = a.path;
+    if (!P) throw new Error(`pawn ${a.id}'s walk has no path`);
+    const t = P[i][3] ?? -1;
     if (t >= 0) tread(st.w, t, a.mind || !!a.homeward ? 1 + HERD.herding.move * driven(st, a.id) : 1);
   }
 }
 // hours reach, facing the way it went (a.x, a.y, a.seg, and the page's face and stride: written at a leg's start and end only).
-function stopAt(st: State, a: Agent, l, e: number) {
+function stopAt(st: State, a: Agent, l: Walk, e: number) {
   const [i, x, y] = along(a, l, e);
   treadTo(st, a, l.seg, i);
   [a.x, a.y, a.face, a.stride] = poseAt(a, l, e, i, x, y);
@@ -231,7 +257,7 @@ function nextLeg(t: number) {
 // rough ground, and the tile it enters there (-1 when it stays in the tile), whose wear the step adds to (sim/paths).
 // `near` (an idle stroll, VB-468): to a neighbouring tile it walks straight over, with no route search.
 // A walk in hand is cut first, where it has come to; the new one is a leg from there (begin). sim/agents' walkTo sets the pawn out.
-function setOut(st: State, a: Agent, tile: number, x: number, y: number, near) {
+function setOut(st: State, a: Agent, tile: number, x: number, y: number, near?: boolean) {
   if (a.path) halt(st, a, false, true);
   const w = st.w,
     from = tileAt(st, a.x, a.y),
@@ -267,8 +293,8 @@ function setOut(st: State, a: Agent, tile: number, x: number, y: number, near) {
 // The one listener of walks set out on (VB-2042): the page's Walks map mode sets it while it is on and clears it when it is off; it is
 // given each walk's points as setOut has laid them, reads them and keeps nothing of the state's, so the run is the same with it or not.
 // Off (null, the default), setOut's work for it is that one check.
-let walkListener = null;
-const listenWalks = (fn: null) => {
+let walkListener: WalkListener | null = null;
+const listenWalks = (fn: WalkListener | null) => {
   walkListener = fn || null;
 };
 // The pawn is put at (x, y) (by the door of its bed; a newborn where its mother is), its leg and route left as they are.
@@ -282,7 +308,7 @@ function workAt(st: State, a: Agent) {
 }
 // Walk leg l is due (sim/agents walkEnd): at its route's end, the pawn stands there, every tile of the rest of the way trodden, and true;
 // on a journey, stopped for the night, it stands where it has come to, and false.
-function walked(st: State, a: Agent, l) {
+function walked(st: State, a: Agent, l: Walk) {
   if (l.due >= l.end) {
     stopAt(st, a, l, l.h.length ? l.h[l.h.length - 1] : 0); // at its route's end
     a.path = null;
@@ -297,10 +323,13 @@ VB.counter(
 );
 // The legs due at this step are taken from the queue, in order, each pawn's leg ended (null) and given to fn(st, a, leg) (sim/agents
 // stepAgents): what the pawn does next is fn's.
-function dueLegs(st: State, fn) {
+function dueLegs(st: State, fn: LegFn) {
   const q = st.legDue;
+  if (!q) throw new Error('the legs queue is not built yet'); // legsOf builds it at the first step
   while (q.length && legAt(q[0], st) <= st.tick) {
-    const a = st.agents[q.shift()],
+    const id = q.shift();
+    if (id === undefined) throw new Error('the legs queue is empty');
+    const a = st.agents[id],
       l = a.leg;
     emit(st, 'legOver', a); // its hours are booked (sim/levies, VB-1761)
     a.leg = null;

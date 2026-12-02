@@ -63,6 +63,7 @@ const COLL = {
   'cenv.cultures': 'culture',
   'farmstead.fence': 'fence',
   'village.fence': 'fence',
+  'household.carts': 'cart',
   'st.claims[]': 'claim',
   'st.plans.households': 'plan',
   'st.plans.villages': 'plan',
@@ -114,6 +115,7 @@ const HINTS = {
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
   'sim/ahead': { entries: 'local' }, // the layout's own entries, made fresh each reading
+  'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/wishes': { rest: 'local' },
   'sim/records': { R: 'st', x: 'st.idx', l: 'st.idx', s: 'local' },
   'sim/people': { R: 'st' },
@@ -136,7 +138,7 @@ const HINTS = {
   'sim/claims': { c: 'claim', r: 'local' },
   'sim/trust': { t: 'st.trusts' },
   'sim/offers': { o: 'st.offers' },
-  'sim/clock': { s: 'fence' },
+  'sim/belongings': { s: 'fence' }, // a fence stretch (VB-2137: its wear and mending)
   'sim/meadows': { m: 'farmstead.meadows[]' },
   'sim/births': { m: 'pawn' },
   'sim/commands': { q: 'pawn' },
@@ -994,6 +996,7 @@ const ENT_ORDER = [
   'agent',
   'union',
   'fence',
+  'cart',
   'claim',
   'cenv',
   'settlement',

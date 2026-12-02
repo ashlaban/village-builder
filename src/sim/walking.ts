@@ -151,7 +151,7 @@ const GROUND = Object.freeze({ snow: 1, marsh: 2, lake: 4, sea: 8, soft: 16 });
 //   a load), a tile again where its cost changed (sim/routes costChanged), a band's rows on a winter's date. Equal to the rule computed
 //   afresh (an invariant).
 // @notstock w.ground: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
-function compileGround(w: World, rows) {
+function compileGround(w: World, rows: Uint8Array) {
   // derived from the world and the season, rebuilt on load; never saved
   w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(rows) }; // lint-allow: owner derived
   for (let i = 0; i < w.N; i++) recost(w, i);
@@ -160,7 +160,7 @@ function compileGround(w: World, rows) {
 }
 // fn() run on the ground of seasons `rows` (a row's GROUND flags) in place of the ground as it stands, which is put back after: the
 // ground of a normal winter, for the winter table of hours (sim/villagehours). Compiled afresh each call, so that nothing is kept aside.
-function withGround(w: World, rows, fn) {
+function withGround<T>(w: World, rows: Uint8Array, fn: () => T): T {
   const was = w.ground;
   w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(rows) }; // lint-allow: owner as compileGround's
   for (let i = 0; i < w.N; i++) recost(w, i);
@@ -188,7 +188,7 @@ function recost(w: World, i: number) {
   return was !== c;
 }
 // Rows lo to hi (inclusive) come to season f: their tiles are costed again; the tiles whose cost changed are counted.
-function setRows(w: World, lo: number, hi: number, f) {
+function setRows(w: World, lo: number, hi: number, f: number) {
   const g = w.ground;
   if (!g) return 0;
   let n = 0;

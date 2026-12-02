@@ -3,6 +3,7 @@ import type { State, Agent, Stay, Gift, FetchedGift } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS } from './rules.ts';
 import { workTick } from './progress.ts';
+import type { Walk } from './legs.ts';
 // (sim/legs) at any moment between its start and its end, and its bed; split from sim/agents (VB-422)
 
 // The tile at map point (x, y), or -1 off the map.
@@ -34,14 +35,16 @@ const tileHere = (st: State, a: Agent) => {
 };
 // The tile the pawn's walk ends on (the last point of a.path).
 const endTile = (st: State, a: Agent) => {
+  if (!a.path) throw new Error(`pawn ${a.id} has no path to end on`);
   const p = a.path[a.path.length - 1];
   return tileAt(st, p[0], p[1]);
 };
 // How far walk leg l has come e hours after its start: [the last path point passed, x, y].
-function along(a, l, e) {
+function along(a: Agent, l: Walk, e: number) {
   const h = l.h,
     P = a.path;
   if (!(e > 0) || !h.length) return [l.seg, l.x, l.y];
+  if (!P) throw new Error(`pawn ${a.id} has no path to walk`);
   if (e >= h[h.length - 1]) {
     const p = P[P.length - 1];
     return [P.length - 1, p[0], p[1]];
@@ -74,9 +77,10 @@ function placeOf(st: State, a: Agent): [number, number] {
   return [x, y];
 }
 // The way the pawn faces and the stride it has come to, e hours into walk leg l, standing at point i, (x, y) (the page's pose).
-function poseAt(a, l, e, i: number, x: number, y: number) {
-  const P = a.path,
-    dx = i + 1 < P.length ? P[i + 1][0] - x : x - (i > l.seg ? P[i - 1][0] : l.x);
+function poseAt(a: Agent, l: Walk, e: number, i: number, x: number, y: number) {
+  const P = a.path;
+  if (!P) throw new Error(`pawn ${a.id} has no path to pose on`);
+  const dx = i + 1 < P.length ? P[i + 1][0] - x : x - (i > l.seg ? P[i - 1][0] : l.x);
   return [x, y, Math.abs(dx) > 0.3 ? Math.sign(dx) : a.face, (a.stride || 0) + (e * l.pace) / 3.4];
 }
 // Walk leg l ends e hours in (its end, a cut, a journey's night): the tiles entered so far are trodden, and the pawn stands where its
@@ -127,7 +131,9 @@ function bed(st: State, a: Agent) {
     if (s.bed === null) return tileHere(st, a);
     if (!s.back) return s.bed;
   }
-  return st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house;
+  const home = st.pawns[a.id].household;
+  if (home === null) throw new Error(`pawn ${a.id} has no household`);
+  return st.farmsteads[st.households[home].farmstead].house;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['placeOf', 'poseOf'];

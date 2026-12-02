@@ -9,6 +9,7 @@ const VB = require('../src/load.js'),
   Z = VB['sim/grazing'],
   Y = VB['sim/byre'],
   Fd = VB['sim/fields'];
+const { keepFence } = VB['sim/belongings'];
 const { KINDS } = VB['sim/kinds'],
   { hexSteps } = VB['sim/hex'],
   { tread } = VB['sim/paths'];
@@ -207,9 +208,9 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
   fd.stage = 'growing';
   fd.sown = c.day - 4;
   delete fd.trampled;
-  for (const x of v.fence) x.cond = 1;
+  for (const x of v.fence) keepFence(s, x, 1);
   const sx = v.fence[0];
-  sx.cond = 0.3;
+  keepFence(s, sx, 0.3);
   sx.edges = [{ ...sx.edges[0], tile: fd.tile }];
   herd.herded = -1;
   check(Z.unherded(s, herd, c), 'a herd not taken out yesterday is not unherded');
@@ -241,7 +242,7 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
     remembered = 'the holder remembers it of the keeper';
   }
   // mended, it holds: no crop is lost
-  sx.cond = 1;
+  keepFence(s, sx, 1);
   s.rng.herds.fix = 0;
   Y.stray(s, hh, herd);
   delete s.rng.herds.fix;

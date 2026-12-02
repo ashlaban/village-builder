@@ -1,6 +1,7 @@
 // @sys sim/camp [material]: the camp of a settler who plans by hand, and the farmstead goal (VB-1777) (VB-1655; Kim, 24 Nov 2026: "land first, place
-import type { GoalKind } from './kinds.ts';
-import type { Household, State, Farmstead } from '../types.ts';
+import type { GoalKind, GoalStep } from './kinds.ts';
+import type { Household, State, Farmstead, LyingLoad } from '../types.ts';
+import type { BoothPlan } from './building.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
 import { pawnPlan as planOf } from './steps.ts';
@@ -38,19 +39,22 @@ import { LANDING } from './landing.ts';
 const makeCamp = (st: State, f: Farmstead) => {
   f.camp = true;
   const v = st.villages[f.village],
-    kept = v.fence.filter((s) => !s.edges.some((e) => e.tile === f.house)).map((s, i) => ({ ...s, id: i }));
+    kept = v.fence.filter((s: Stretch) => !s.edges.some((e) => e.tile === f.house)).map((s, i) => ({ ...s, id: i }));
   v.fence = kept; // lint-allow: owner the fence round a camp's landing taken down at seeding (VB-1658)
 };
+// A stretch of a village's fence (sim/layout): the edges it is made of, by their tiles (makeCamp takes the one round the landing down).
+type Stretch = { id: number; edges: { tile: number }[] };
 // The bound on how far from the landing the farmstead may be placed: the reach of the site's reading.
 const reach = () => LANDING.soilSteps;
 // The booth plan staked by a member of household hh within one step of its house, or null (few plans: a pawn's are its booths). A save
 // before VB-1666 only: a farm's first roof is now its shelter (farmstead.shelter, sim/building).
 function stakedHome(st: State, hh: Household, f: Farmstead) {
-  let out = null;
+  const found: BoothPlan[] = [];
   stakedEach(st, (p) => {
-    if (out === null && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1) out = p;
+    if (!found.length && st.pawns[p.holder.id].household === hh.id && hexSteps(st.w, p.tile, f.house) <= 1)
+      found.push(p);
   });
-  return out;
+  return found[0] ?? null;
 }
 const raisedHome = (st: State, hh: Household, f: Farmstead) =>
   st.booths.some((b) => b.by === hh.id && hexSteps(st.w, b.tile, f.house) <= 1);
@@ -75,7 +79,9 @@ function campWhy(st: State, id: number) {
 // should be unrestricted (but it will be more difficult to survive of course)"); the shelter stands on the tile itself (VB-1666).
 function tileWhy(st: State, id: number, tile: number) {
   const w = st.w,
-    { f } = homeOf(st, id);
+    h = homeOf(st, id);
+  if (typeof h === 'string') throw new Error(h);
+  const { f } = h;
   if (!(Number.isInteger(tile) && tile >= 0 && tile < w.N)) return `there is no tile ${tile}`;
   if (w.water[tile]) return 'that is water';
   if (w.river[tile]) return 'a river runs there';
@@ -146,8 +152,9 @@ function leaveLanding(st: State, hh: Household, f: Farmstead, tile: number, walk
 }
 // What household hh's things standing at the landing are, for the farmstead goal's steps (moveSteps) and the page's drawing:
 // {herds (ids standing at a tile, herd.tile), carts (the lying leftCart loads), loads (the other lying loads marked moving)}.
+type LeftAt = { herds: number[]; carts: LyingLoad[]; loads: LyingLoad[] };
 function leftAt(st: State, hh: Household) {
-  const out = { herds: [] as number[], carts: [], loads: [] };
+  const out: LeftAt = { herds: [], carts: [], loads: [] };
   for (const id of st.herdsAway || []) {
     const hd = st.herds[id];
     if (hd.household === hh.id && hd.tile !== undefined) out.herds.push(id);
@@ -163,20 +170,29 @@ function leftAt(st: State, hh: Household) {
 const capOf = (cap: number, hay: boolean) => (hay ? Math.min(cap, TRAVEL.hayCart / TRAVEL.hay) : cap);
 const tripsOf = (n: number, cap: number, hay: boolean) => Math.ceil(n / capOf(cap, hay) - 1e-9);
 // The carrier a household's loads go on: its best cart ('ox', 'hand') or the back; its load (units) and its laden pace.
-const carrierOf = (hh: Household) => (hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back');
-const capOfCarrier = (k: string) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 'hand' : 'load'];
+type Carrier = 'ox' | 'hand' | 'back';
+const carrierOf = (hh: Household): Carrier =>
+  hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back';
+const capOfCarrier = (k: Carrier) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 'hand' : 'load'];
 // One trip of the move over `walk` hours of way: {go (the walk there, at `out`), lift (its hours at the landing), back (the walk home at
 // `pace`)}. A herd is haltered (HERD_LIFT, sim/droving's kind's hours) and led home at the pawn's own pace; a cart fetched comes home
 // unladen (VB-1667 brings no load on it), on the back's pace (it is led as a load is carried, sim/carts leftCart); a load is taken up at
 // once (the stray method's `load`, VB-1814), on the cart that walks out at its pace, laden or not (sim/carts pace).
 const HERD_LIFT = 0.5;
-const tripOf = (walk: number, lift: number, pace: number, out = 1) => ({ go: walk / out, lift, back: walk / pace });
+type Trip = { go: number; lift: number; back: number };
+type Move = { kind: string; trips: Trip[] };
+type MoveLoad = { kind: string; n: number; hay: boolean };
+const tripOf = (walk: number, lift: number, pace: number, out = 1): Trip => ({
+  go: walk / out,
+  lift,
+  back: walk / pace,
+});
 // The trips of a move: herds (driven, sim/droving), carts (fetched, sim/carts), and the loads [{n, hay}] on `carrier`, in the order the
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
-function moveTrips(walk: number, herds: number, carts: number, loads, carrier) {
+function moveTrips(walk: number, herds: number, carts: number, loads: MoveLoad[], carrier: Carrier): Move[] {
   const cap = capOfCarrier(carrier),
     pace = TRAVEL.pace[carrier],
-    out = [],
+    out: Move[] = [],
     add = (kind: string, n: number, lift: number, p: number, o?: number) => {
       if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => tripOf(walk, lift, p, o)) });
     };
@@ -185,7 +201,8 @@ function moveTrips(walk: number, herds: number, carts: number, loads, carrier) {
   for (const l of loads) add(l.kind, tripsOf(l.n, cap, l.hay), 0, pace, carrier === 'back' ? 1 : pace);
   return out;
 }
-const hoursOf = (steps) => steps.reduce((s, x) => s + x.trips.reduce((u, t) => u + t.go + t.lift + t.back, 0), 0);
+const hoursOf = (steps: Move[]) =>
+  steps.reduce((s, x) => s + x.trips.reduce((u, t) => u + t.go + t.lift + t.back, 0), 0);
 // Sim.moveCost(st, pawn, tile) (VB-1667): what placing the farmstead of the head `id` (the page asks for the played pawn) on `tile`
 // costs in carrying and droving: {steps (walking steps from the landing), trips: {cart, back} (the loads' trips on the household's
 // best cart, 0 with none, and on the back), hours (the work of the move: each trip's walks by the route, wayHours, and its
@@ -195,7 +212,9 @@ const hoursOf = (steps) => steps.reduce((s, x) => s + x.trips.reduce((u, t) => u
 // findRoute, outside the route cache).
 function moveCost(st: State, id: number, tile: number, frost: number) {
   if (placeWhy(st, id, 'farmstead', tile) !== null) return null;
-  const { hh, f } = homeOf(st, id),
+  const h = homeOf(st, id);
+  if (typeof h === 'string') throw new Error(h);
+  const { hh, f } = h,
     steps = tile === f.house ? 0 : stepsTo(st.w, f.house, tile, st.w.N, walkable(st.w));
   if (!steps) return { steps, trips: { cart: 0, back: 0 }, hours: 0, frost: false };
   const grain = Stores.grainOf(hh) - Math.min(TRAVEL.load, Stores.grainOf(hh)),
@@ -205,7 +224,7 @@ function moveCost(st: State, id: number, tile: number, frost: number) {
       { kind: 'leftTimber', n: (hh.wood / ECON.woodPerTrip) * TRAVEL.load, hay: false },
     ].filter((l) => l.n > 1e-9),
     carrier = carrierOf(hh),
-    count = (k: string) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),
+    count = (k: Carrier) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),
     m = moveTrips(wayHours(st, f.house, tile), hh.herds.length, hh.carts.length, loads, carrier);
   if (m.length) m[0].trips[0].go = 0; // the head stands at the landing
   const hours = hoursOf(m),
@@ -227,7 +246,9 @@ const frostAt = (y: number, frost: number) => y + (2 * SEASON_DAYS + frost) * DA
 register('placeFarmstead', {
   check: (st: State, c) => living(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
   run: (st: State, c) => {
-    const { hh, f } = homeOf(st, c.actor);
+    const h = homeOf(st, c.actor);
+    if (typeof h === 'string') throw new Error(h);
+    const { hh, f } = h;
     if (c.target !== f.house) moveHouse(st, hh, f, c.target);
     stakeShelter(st, f);
   },
@@ -279,9 +300,17 @@ function placeOwn(st: State, hh: Household, f: Farmstead) {
 // Each: why the played pawn cannot build it now whatever the tile (`why`), why not on `tile` (`tile`), its raising's hours and its timber
 // (loads).
 // Pawn id's own plan (sim/steps, VB-1754), or null.
-const planned = (st: State, id: number, what: string) =>
-  !!(planOf(st, id) && planOf(st, id).tasks.some((t) => t.kind === what));
-const BUILDS = {
+const planned = (st: State, id: number, what: string) => {
+  const pp = planOf(st, id);
+  return !!(pp && pp.tasks.some((t) => t.kind === what));
+};
+type Build = {
+  why: (st: State, id: number) => string | null;
+  tile: (st: State, id: number, tile: number) => string | null;
+  hours: number;
+  timber: number;
+};
+const BUILDS: Record<string, Build> = {
   farmstead: {
     why: (st: State, id: number) =>
       campWhy(st, id) || (planned(st, id, 'farmstead') ? 'the farmstead is planned already' : null),
@@ -303,7 +332,7 @@ function buildMenu(st: State, id: number) {
 }
 // Sim.placeWhy(st, pawn, what, tile): null, or why `tile` will not take `what` for pawn id now (the page asks for the played pawn;
 // VB-1753: keyed by pawn, as the farmstead task's check of any controller is). Reads only.
-function placeWhy(st: State, id: number, what, tile: number) {
+function placeWhy(st: State, id: number, what: string, tile: number) {
   const B = BUILDS[what];
   if (!B) return `there is nothing called ${what} to build`;
   if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
@@ -327,11 +356,14 @@ const MOVE_KINDS = ['drove', 'leftCart', 'leftGrain', 'leftHay', 'leftTimber'];
 function moveSteps(st: State, hid: number) {
   const hh = st.households[hid],
     { herds, carts, loads } = leftAt(st, hh),
-    out = [];
+    out: GoalStep[] = [];
   if (!herds.length && !carts.length && !loads.length) return out;
   const any = carts[0] || loads[0],
     walk = any && any.of.walk !== undefined ? any.of.walk : moveWalk(st, hh, herds, any),
-    keys = { drove: herds.map((id) => `drove:H${id}`), leftCart: carts.length ? [`leftCart:h${hid}`] : [] },
+    keys: Record<string, string[]> = {
+      drove: herds.map((id) => `drove:H${id}`),
+      leftCart: carts.length ? [`leftCart:h${hid}`] : [],
+    },
     ls = MOVE_KINDS.slice(2).map((k) => ({ kind: k, of: loads.filter((l) => Lying.BRING[l.kind] === k) }));
   for (const x of ls) keys[x.kind] = x.of.length ? [`${x.kind}:h${hid}`] : [];
   const m = moveTrips(
@@ -355,7 +387,7 @@ function moveSteps(st: State, hid: number) {
   return out;
 }
 // The walking hours from the landing to the house for a move whose loads keep no `walk` (a save before VB-1670): its steps at SPEED.
-function moveWalk(st: State, hh: Household, herds, l) {
+function moveWalk(st: State, hh: Household, herds: number[], l: LyingLoad | undefined) {
   const from = l ? l.tile : st.herds[herds[0]].tile,
     to = st.farmsteads[hh.farmstead].house;
   return hexSteps(st.w, from, to) / SPEED;

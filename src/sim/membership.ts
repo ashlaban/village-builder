@@ -1,5 +1,5 @@
 // @sys sim/membership [social]: founding a household on a farm, coordinating records, supplies, land and moving; the village's alderman (VB-314)
-import type { State, Farmstead } from '../types.ts';
+import type { State, Farmstead, Household, Village } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { ECON, TRAVEL, cal } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -30,21 +30,24 @@ M_sim_eventkinds.eventKinds('sim/membership', {
 // from a home it is not at (VB-675): the wood of the old homes is laid at each as the new household's, in whole trips (ECON.woodPerTrip),
 // for its hands to fetch (sim/lying, leftTimber); its grain, `grain` taken from the homes `piles` names ([[household, n]]) and the
 // members' stakes, is laid at those homes and borne or fetched (sim/gifts layStart, told by sim/events).
-function foundHousehold(
-  st: State,
-  f: Farmstead,
-  members,
-  holder: number,
-  { grain = {}, piles = [], stakes = false, text = null, followers = [], unhomed = false, wood = 0, carry = true } = {},
-) {
-  const hh = makeHousehold(st, st.households.length, f, [], holder);
-  Stores.start(st, hh, grain);
-  if (wood > 0) Stores.put(st, hh, 'wood', wood, 'plot');
-  const homes = new Set(
-    members.map((id: number) => st.pawns[id].household).filter((h) => h !== null && !st.households[h].dissolved),
-  );
+// What a household is founded with (foundHousehold): its grain by crop, the piles it was taken from [household, units], whether the
+// members' stakes come too, the log's text, the followers of a party, whether its members were unhomed, its wood, and whether the old
+// homes carry it wood.
+type FoundOpts = {
+  grain?: Record<string, number>;
+  piles?: [number, number][];
+  stakes?: boolean;
+  text?: string | null;
+  followers?: number[];
+  unhomed?: boolean;
+  wood?: number;
+  carry?: boolean;
+};
+// The old homes carry wood to new household hh up to ECON.startWood, each what it spares above its low mark, in whole trips: it is
+// taken from their stores and lies as timber at their houses for the new household to fetch.
+function carryWood(st: State, hh: Household, homes: Set<number>) {
   let laid = hh.wood;
-  for (const h of carry ? homes : []) {
+  for (const h of homes) {
     const old = st.households[h],
       trips = Math.floor(Math.min(ECON.startWood - laid, old.wood - MATCH.urgency.woodLow) / ECON.woodPerTrip);
     if (!(trips > 0)) continue;
@@ -55,6 +58,32 @@ function foundHousehold(
     });
     laid += trips * ECON.woodPerTrip;
   }
+}
+function foundHousehold(
+  st: State,
+  f: Farmstead,
+  members: number[],
+  holder: number,
+  {
+    grain = {},
+    piles = [],
+    stakes = false,
+    text = null,
+    followers = [],
+    unhomed = false,
+    wood = 0,
+    carry = true,
+  }: FoundOpts = {},
+) {
+  const hh = makeHousehold(st, st.households.length, f, [], holder);
+  Stores.start(st, hh, grain);
+  if (wood > 0) Stores.put(st, hh, 'wood', wood, 'plot');
+  const homes = new Set(
+    members
+      .map((id: number) => st.pawns[id].household)
+      .filter((h): h is number => h !== null && !st.households[h].dissolved),
+  );
+  if (carry) carryWood(st, hh, homes);
   const from = piles.map(([h, n]) => [h, n]);
   if (stakes)
     for (const id of members) {
@@ -111,7 +140,7 @@ register('foundHousehold', {
 });
 // The village's office (VB-314; design.md, The alderman): who holds it, when (hours; the year, for a term by turns) and from which farm
 // (the last turn's). The meeting chooses him and the office is vacated by `id` null (sim/meetings).
-function setAlderman(st: State, v, id: number, farm: number | null = null) {
+function setAlderman(st: State, v: Village, id: number | null, farm: number | null = null) {
   v.alderman = id;
   M_sim_graph.single(st, 'alderman', v.id, id);
   v.aldermanSince = id === null ? null : st.t;

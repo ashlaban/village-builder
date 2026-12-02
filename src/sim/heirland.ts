@@ -1,5 +1,5 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
-import type { Farmstead, Field, Household, State } from '../types.ts';
+import type { Farmstead, Field, Household, ProjectPlan, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, cal } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -31,9 +31,10 @@ function wantsLand(st: State, q: number, f: Farmstead) {
   const p = st.pawns[q];
   return p.alive && p.age >= 18 && !landed(st, q) && !hasPlot(st, q) && settlementIdOf(st, p) === f.village;
 }
+type Part = [number, number];
 // The fields each of `parts` ([[pawn id, weight]], the heir first) gets of n, in proportion to the weights by the largest remainders
 // (ties to the earlier); the heir keeps at least 1. A part of 0 gets no land.
-function apportion(n: number, parts) {
+function apportion(n: number, parts: Part[]) {
   const W = parts.reduce((s, [, w]) => s + w, 0),
     raw = parts.map(([, w]) => (n * w) / W),
     got = raw.map(Math.floor);
@@ -54,14 +55,14 @@ function apportion(n: number, parts) {
 // of the farm's fields not already split off, weighted by wt (daughterShare, sim/terms shareWeight), each part kept together (the field
 // furthest from the house, then those nearest it) and given a house site by them (sim/expansion splitSite); one for whom there is no
 // site, or whose part is no field, takes its share in goods. Returns a Map of sibling to the fields it was given.
-function divide(st: State, hh: Household, heir: number, sibs, wt) {
+function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: number) => number) {
   const f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village],
-    given = new Map(),
+    given = new Map<number, number>(),
     want = sibs.filter((q: number) => wantsLand(st, q, f));
   let pool = f.fields.filter((fd: Field) => !(st.titles && st.titles.has(fd.tile)));
   if (!want.length || pool.length < 2 || !v) return given;
-  const parts = [[heir, wt(heir)], ...want.map((q) => [q, wt(q)])],
+  const parts: Part[] = [[heir, wt(heir)], ...want.map((q): Part => [q, wt(q)])],
     got = apportion(pool.length, parts);
   for (let i = 1; i < parts.length; i++) {
     const q = parts[i][0],
@@ -145,7 +146,7 @@ function payRent(st: State) {
   }
 }
 // The fields of split plot `plot` that its holder (plot.to) still owns, as [farm, field] pairs (VB-034).
-function heldOf(st: State, plot) {
+function heldOf(st: State, plot: ProjectPlan) {
   const out: [Farmstead, Field][] = [];
   for (const tile of plot.split || []) {
     const t = st.titles && st.titles.get(tile);
@@ -159,7 +160,7 @@ function heldOf(st: State, plot) {
 // The house by an heir's fields stands (sim/cottage finishCottage): the fields its holder owns leave the farm they were split from for
 // farm f, before its household is founded (which then takes their use, sim/membership): their titles end, the old household's work on
 // them stops (a load in hand put down, as at a household's end), and they are f's fields, numbered from 0. Returns how many.
-function settle(st: State, plot, f: Farmstead) {
+function settle(st: State, plot: ProjectPlan, f: Farmstead) {
   const moved = heldOf(st, plot);
   for (const [from, fd] of moved) {
     emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)

@@ -1,5 +1,6 @@
 // @sys gen/water [kernel]: the map's fresh water as the generator lays it: each tile's source (w.fresh) from the lakes, the rivers and the marsh, and
 import * as VB from '../vb.ts';
+import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { ROCK } from '../world/geology.ts';
 import { KIND } from '../world/rivers.ts';
@@ -27,8 +28,12 @@ const WATERTABLE = {
   },
 };
 
+// The fields the lay reads: the map's terrain, with the river and the rock where the world has them (a world made without the ground has no rock).
+type WaterInput = Pick<World, 'N' | 'nb' | 'he' | 'hm' | 'water' | 'ocean' | 'biome'> &
+  Partial<Pick<World, 'river' | 'rock'>>;
+
 // w.fresh: a lake tile is a lake, a tile a river runs through is running water by its flow, a marsh tile with no river is marsh.
-function sources({ N, biome, river }) {
+function sources({ N, biome, river }: Pick<World, 'N' | 'biome' | 'river'>) {
   const fresh = new Uint8Array(N);
   for (let i = 0; i < N; i++)
     fresh[i] = river[i]
@@ -45,7 +50,7 @@ function sources({ N, biome, river }) {
   return fresh;
 }
 // The height of each lake's surface, by lake tile: the lowest land tile on its bank (0 for a lake with no bank). One flood a lake.
-function lakeLevels({ N, nb, he, water, ocean }) {
+function lakeLevels({ N, nb, he, water, ocean }: Pick<World, 'N' | 'nb' | 'he' | 'water' | 'ocean'>) {
   const level = new Float32Array(N),
     seen = new Uint8Array(N);
   for (let s = 0; s < N; s++) {
@@ -75,13 +80,13 @@ VB.counter(
 // The height of the nearest water surface of every land tile, by steps over land: one breadth-first search from every water tile (the
 // sea at 0, a lake at its level) and every river tile (at its own height). A river tile is its own surface. Where the ways to water
 // are as short through several neighbours, the surface is the mean of theirs, so that it does not go by the order the tiles are read in.
-function surfaces(t, river) {
+function surfaces(t: WaterInput, river: Uint16Array) {
   const { N, nb, he, water, ocean } = t,
     level = lakeLevels(t),
     surf = new Float32Array(N),
     ways = new Uint8Array(N),
-    dist = new Int32Array(N).fill(-1),
-    q = [];
+    dist = new Int32Array(N).fill(-1);
+  const q: number[] = [];
   for (let i = 0; i < N; i++) {
     if (!water[i] && !river[i]) continue;
     surf[i] = water[i] ? (ocean[i] ? 0 : level[i]) : he[i];
@@ -107,7 +112,7 @@ function surfaces(t, river) {
   return surf;
 }
 // The world's fresh water: {fresh, waterDepth}, from the fields the map has (t.rock may be missing: a world made without the ground).
-function lay(t) {
+function lay(t: WaterInput) {
   const { N, he, hm, water, biome, rock } = t,
     river = t.river || new Uint16Array(N),
     fresh = sources({ N, biome, river }),

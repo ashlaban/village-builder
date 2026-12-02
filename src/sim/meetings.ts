@@ -1,6 +1,6 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
 import { villagePlan } from './steps.ts';
-import type { Pawn, State, Village, Job, VillagePlan } from '../types.ts';
+import type { Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal, CultureEnv } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -9,6 +9,7 @@ import * as Culture from '../culture.ts';
 import { YEAR_DAYS, YEAR, OFFICE, cal } from './rules.ts';
 import { issue, register } from './commands.ts';
 import { defineKind, setPresider, ask } from './decisions.ts';
+import type { Question } from './decisions.ts';
 import { drawer } from './rng.ts';
 import {
   personEvent,
@@ -37,6 +38,13 @@ import { updateTie, refreshStanding, refreshInterests, hooks } from './society.t
 import * as M_sim_class from './class.ts';
 //   of gathering (sim/gathering) made at its meeting, and the night's drift of attitudes, a settlement a step (split from sim/lifecycle, VB-876)
 
+// The shapes this module reads: a line of the meeting's log; a custom's ballot (sim/decisions' decisionLog, kept for a village's meeting
+// with a custom's dimension, its index in Customs.DIMS); a dimension of Customs.DIMS; a custom's question, which carries its dimension.
+type MeetingLine = { year: number; text: string; close?: boolean };
+type Ballot = { dim: number; current: number; chosen: number; support: number[]; need: number };
+type Dim = (typeof Customs.DIMS)[number];
+type CustomQuestion = Question & { dim: number };
+
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/meetings', {
   custom: { group: 'custom', notice: 'custom', skip: 'custom', word: 'changes of custom' },
@@ -58,22 +66,18 @@ defineKind('custom', {
   procedure: 'vote',
   evaluate: (st: State, q) => ({ support: q.support, need: q.need }),
   // a tie with nothing in force goes to the alderman, who takes of the tied options the one his own attitude holds highest (VB-314)
-  choose: (st: State, q, p) => {
+  choose: (st: State, q: CustomQuestion, p: number) => {
     const top = Math.max(...q.support),
-      k = Customs.IDX[q.dim];
+      o = Customs.OFF[q.dim];
     let best = -1;
     for (let j = 0; j < q.support.length; j++)
-      if (
-        q.support[j] === top &&
-        (best < 0 || st.pawns[p].att[Customs.OFF[k] + j] > st.pawns[p].att[Customs.OFF[k] + best])
-      )
-        best = j;
+      if (q.support[j] === top && (best < 0 || st.pawns[p].att[o + j] > st.pawns[p].att[o + best])) best = j;
     return best;
   },
   fallback: (st: State, q) => q.current,
 });
 // The alderman (VB-314; design.md, The alderman): the village's presiding pawn, so that a tie goes to him; none while the office is vacant.
-setPresider((st: State, body) => {
+setPresider((st: State, body: number) => {
   const a = st.villages && st.villages[body] ? st.villages[body].alderman : null;
   return a !== undefined && a !== null && st.pawns[a].alive ? a : null;
 });
@@ -142,7 +146,7 @@ register('grantHunt', {
     );
   },
 });
-function giveLeave(st: State, s) {
+function giveLeave(st: State, s: Settlement) {
   const v = st.villages[s.id];
   if (v.alderman === undefined || v.alderman === null) return;
   if (Customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') !== 'leave') return;
@@ -155,7 +159,7 @@ function giveLeave(st: State, s) {
 }
 // Village s's office at its autumn meeting: vacated when its holder has died, retired, left the village or, by turns, served his year;
 // when vacant, filled from the village's holders, in the order of their farms' founding (village.farmsteads). One question, a vacancy.
-function aldermanMeeting(st: State, s, people: Pawn[]) {
+function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
   const v = st.villages[s.id],
     by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman'),
     a = v.alderman === undefined ? null : v.alderman;
@@ -171,6 +175,8 @@ function aldermanMeeting(st: State, s, people: Pawn[]) {
               ? 'served his year'
               : null;
     if (why === null) return;
+    if (v.aldermanSince === undefined || v.aldermanSince === null)
+      throw new Error(`aldermanMeeting: ${s.name} has an alderman with no year of office`);
     const since = Math.round((st.t - v.aldermanSince) / YEAR),
       txt = `${fullName(p)} is alderman of ${s.name} no longer: he ${why} after ${since} ${since === 1 ? 'year' : 'years'}.`;
     setAlderman(st, v, null);
@@ -199,6 +205,8 @@ function aldermanMeeting(st: State, s, people: Pawn[]) {
     voices,
     last,
   });
+  if (k === null)
+    throw new Error(`no alderman was chosen for ${s.name} (its fallback names the best-standing candidate)`);
   setAlderman(st, v, cands[k], farms[k]);
   const how = by === 'byTurns' ? 'in his turn' : 'by the meeting';
   log(st, `${fullName(st.pawns[cands[k]])} is chosen alderman of ${s.name}, ${how}.`, {
@@ -210,7 +218,7 @@ function aldermanMeeting(st: State, s, people: Pawn[]) {
 const CULTURE_STEP = VILLAGE_STEPS,
   MEETING_STAGES = VILLAGE_STEPS + 2;
 // The villages whose turn is step n of the window (sim/occasions, villageTurn): f(k) for each, in order.
-function villagesOfStep(st: State, n: number, f) {
+function villagesOfStep(st: State, n: number, f: (v: number) => void) {
   const villages = st.villages.length,
     year = cal(st.t).year,
     at = (j: number) => (((j + year) % villages) + villages) % villages; // the village on slot j (villageSlot's inverse)
@@ -237,6 +245,16 @@ VB.counter(
   'meetingWalk',
   "Pawn records walked by a village's meeting: its living, and at the first village's the island's (sim/lifecycle, VB-278)",
 );
+// At the first village's step: the island's roles and standing (every meeting reads them), and the living of no settlement, to join its meeting.
+function islandFirst(st: State) {
+  const all: Pawn[] = [];
+  refreshRoles(st);
+  refreshStanding(st);
+  if (st.living === undefined) throw new Error('villageMeeting: the living are not built (st.living)');
+  VB.count.meetingWalk += st.living.length;
+  for (const id of st.living) if (st.pawns[id].household === null) all.push(st.pawns[id]);
+  return all;
+}
 // Village v's meeting: its living's interests, its tie to its culture's centre, the causes its adults take up, and its meeting, whose lines
 // go to the head of st.meetingLog. At the first village's step, the island's roles and standing (every meeting reads them), and the living
 // of no settlement have their interests and causes with that village's.
@@ -248,28 +266,15 @@ function villageMeeting(st: State, v: number) {
   usualRotation(st, st.villages[v]); // its usual rotation, the one most of its farms hold (sim/fields, VB-350)
   VB.count.meetingWalk += people.length;
   const all = people.slice();
-  if (v === 0) {
-    refreshRoles(st);
-    refreshStanding(st);
-    VB.count.meetingWalk += st.living.length;
-    for (const id of st.living) if (st.pawns[id].household === null) all.push(st.pawns[id]);
-  }
+  if (v === 0) all.push(...islandFirst(st));
   refreshInterests(st, all);
   if (s) updateTie(st, v, people);
   const hk = hooks(st);
   const starters = Culture.entrepreneurs(env, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
-  for (const p of starters) {
-    personEvent(
-      st,
-      p.id,
-      'cause',
-      `Took up the cause: ${Customs.DIMS[p.advocate.dim].label.toLowerCase()}, ${Customs.DIMS[p.advocate.dim].opts[p.advocate.opt][1].toLowerCase()}`,
-      { reason: 'natural', village: settlementIdOf(st, p) },
-    );
-  }
+  for (const p of starters) causeTaken(st, p);
   for (const p of starters.lapsed) causeEnded(st, p);
   if (!s) return;
-  const out = [];
+  const out: MeetingLine[] = [];
   const ch = Culture.meeting(env, { ...hk, membersOf: (x) => (x === s ? people : membersOf(st, x.id)) }, s);
   const ballots = ballotsOf(st, s.id);
   for (const x of ch) {
@@ -322,20 +327,31 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 // village v's meeting now (asked on this step, so at st.t), each {dim, current, chosen, support[], need: the share by which the leading
 // way had to pass the practice}. A custom whose leading way came within NEAR of the support it needed (95% of it) came close.
 const NEAR = 0.95;
-const ballotsOf = (st: State, v: Village) =>
+const ballotsOf = (st: State, v: number): Ballot[] =>
   (st.decisionLog || []).filter((b) => b.t === st.t && b.kind === 'custom' && b.body === v && b.dim !== null);
-const leader = (S) => S.reduce((y: string | number, v: number, j: Job) => (v > S[y] ? j : y), 0);
+const leader = (S: number[]) => S.reduce((y: number, v: number, j: number) => (v > S[y] ? j : y), 0);
 // "“Any child” 46% against “Sons first” 31%; needed 25% more": way y against the practice the ballot was put to; without the ways'
 // names where the line has named them
-function tally(d, b, y: string | number, named = true) {
+function tally(d: Dim, b: Ballot, y: number, named = true) {
   const x = b.current,
-    way = (j: string | number) => (named ? `“${d.opts[j][1]}” ` : '');
+    way = (j: number) => (named ? `“${d.opts[j][1]}” ` : '');
   return `${way(y)}${pct(b.support[y])} against ${way(x)}${pct(b.support[x])}; it needed ${pct(b.need)} more`;
 }
+// A cause a pawn took up of itself (Culture.entrepreneurs), told in its record.
+function causeTaken(st: State, p: Pawn) {
+  const a = p.advocate;
+  if (!a) throw new Error(`causeTaken: pawn ${p.id} argues no cause`);
+  const d = Customs.DIMS[a.dim];
+  personEvent(st, p.id, 'cause', `Took up the cause: ${d.label.toLowerCase()}, ${d.opts[a.opt][1].toLowerCase()}`, {
+    reason: 'natural',
+    village: settlementIdOf(st, p),
+  });
+}
 function causeEnded(st: State, p: Pawn) {
-  const lc = p.lastCause,
-    d = Customs.DIMS[lc.dim],
-    years = Math.max(0, Math.round(lc.end - lc.since)),
+  const lc = p.lastCause;
+  if (!lc) throw new Error(`causeEnded: pawn ${p.id} has no cause ended`);
+  const d = Customs.DIMS[lc.dim],
+    years = Math.max(0, Math.round(lc.end - (lc.since ?? 0))),
     name = `${fullName(p)}'s cause, ${d.label.toLowerCase()}: ${d.opts[lc.opt][1].toLowerCase()}`,
     head =
       lc.how === 'won'
@@ -349,7 +365,7 @@ function causeEnded(st: State, p: Pawn) {
         : `; at the last meeting it had ${pct(lc.sup)} against ${pct(lc.vs)} for ${d.opts[lc.vsOpt][1].toLowerCase()}, and needed ${pct(lc.need)}`;
   personEvent(st, p.id, 'cause', `${head}${tail}.`, { reason: lc.how, village: settlementIdOf(st, p) });
 }
-function toMeetingLog(st: State, lines) {
+function toMeetingLog(st: State, lines: MeetingLine[]) {
   st.meetingLog.unshift(...lines);
   st.meetingLog.length = Math.min(st.meetingLog.length, 30);
 }
@@ -357,9 +373,9 @@ function toMeetingLog(st: State, lines) {
 // cultures whose villages go to two gatherings or more this winter, read from the villages' choices: candidates to split along them.
 // Reads only; the split itself is the fission's.
 function splitCandidates(st: State) {
-  const out = [];
-  st.cenv.cultures.forEach((cu, ci) => {
-    const hosts = new Set();
+  const out: { culture: number; hosts: number[] }[] = [];
+  st.cenv.cultures.forEach((cu: CultureEnv['cultures'][number], ci: number) => {
+    const hosts = new Set<number>();
     for (const s of st.cenv.settlements) {
       const g = s.culture === ci ? st.villages[s.id].gathering : null;
       if (g && g.host !== null && g.host !== undefined) hosts.add(g.host);
@@ -409,14 +425,15 @@ function culturesYear(st: State) {
 // village. A village with no one living holds no meeting, and its routines stand. Returns the log's line of a failure, or null.
 const QUORUM = 0.5;
 // Who of those with a voice came to the meeting o, and whether they make a quorum.
-function attendance(st: State, s, o, people: Pawn[]) {
+function attendance(st: State, s: Settlement, o: Occasion | undefined, people: Pawn[]) {
   let voices = 0,
     came = 0;
   for (const p of people) if (voiceOf(st, p, s) > 0) voices++;
   if (o) for (const id of o.come) if (st.pawns[id].alive && st.agents[id].occasion === o.id) came++;
   return { voices, came, quorum: voices > 0 && came >= voices * QUORUM };
 }
-const quorumAt = (st: State, s, o, people: Pawn[]) => attendance(st, s, o, people).quorum;
+const quorumAt = (st: State, s: Settlement, o: Occasion | undefined, people: Pawn[]) =>
+  attendance(st, s, o, people).quorum;
 // The meeting hears the work its routines left undone at their seasons' ends since the last (sim/routines plan.routineLeft), as a
 // neglected stretch is named: a line in the village's record; the choice weighs it (chooseRoutines).
 function neglected(st: State, v: Village) {
@@ -483,6 +500,7 @@ register('propose', {
   run: (st, c) => {
     const plan = villagePlan(st, c.target),
       a = c.args;
+    if (!a) throw new Error(`propose: no args for village ${c.target}`);
     (plan.proposed = plan.proposed || []).push({
       by: c.actor,
       year: cal(st.t).year,
@@ -500,12 +518,12 @@ function lotsUnder(st: State, vid: number) {
 // The default author of each holder's year's review (a decision point, sim/points; its deadline the agenda's closing, as the meeting
 // begins): one proposal a holder who has made none, by its own judgement: a routine it needs and lacks hands for (the village's work not
 // yet its routine, a farm with more than two fields to each adult), else the custom of lots under which its lot is lighter by a day.
-function holdersPropose(st: State, s) {
+function holdersPropose(st: State, s: Settlement) {
   const v = st.villages[s.id],
     plan = st.plans.villages.get(s.id),
     y = cal(st.t).year;
   if (!plan || heldThisYear(st, plan)) return;
-  let lots = null;
+  let lots: ReturnType<typeof lotsUnder> | null = null;
   for (const hh of holdersOf(st, s.id)) {
     if ((plan.proposed || []).some((x) => x.by === hh.holder && x.year === y)) continue;
     const adults = hh.members.filter((id: number) => st.pawns[id].died === null && st.pawns[id].age >= 18).length,
@@ -523,9 +541,9 @@ function holdersPropose(st: State, s) {
       issue(st, { ...cmd, args: { what: 'routine', routine: best[1] } });
       continue;
     }
-    lots = lots || lotsUnder(st, s.id);
+    const table = (lots = lots || lotsUnder(st, s.id));
     const now = LOTS.indexOf(Customs.lotsRule(st, s.id)),
-      own = (j: number) => lots[j].get(hh.id) || 0;
+      own = (j: number) => table[j].get(hh.id) || 0;
     let j = now;
     for (let i = 0; i < LOTS.length; i++) if (own(i) < own(j)) j = i;
     if (j !== now && own(now) - own(j) >= 1) issue(st, { ...cmd, args: { what: 'lots', rule: LOTS[j] } });
@@ -533,13 +551,13 @@ function holdersPropose(st: State, s) {
 }
 // The agenda's proposals of this year weighed at the meeting of village s (`decides`: it has a quorum), each told in the record with its
 // fate; returns {routine: holders who proposed it} of those taken up, for the choice's weighing. The agenda is cleared.
-function weighProposals(st: State, s, decides: boolean) {
+function weighProposals(st: State, s: Settlement, decides: boolean): Record<string, number> {
   const v = st.villages[s.id],
     plan = villagePlan(st, s.id),
     y = cal(st.t).year,
     list = (plan.proposed || []).filter((x) => x.year === y),
-    taken = {},
-    said = (x, fate: string) =>
+    taken: Record<string, number> = {},
+    said = (x: Proposal, fate: string) =>
       log(
         st,
         `${fullName(st.pawns[x.by])} proposed to the ${s.name} meeting ${
@@ -601,7 +619,7 @@ function weighProposals(st: State, s, decides: boolean) {
   }
   return taken;
 }
-function routinesMeeting(st: State, s, o, people = membersOf(st, s.id)) {
+function routinesMeeting(st: State, s: Settlement, o: Occasion | undefined, people: Pawn[] = membersOf(st, s.id)) {
   const v = st.villages[s.id];
   if (!v || !people.length) return null;
   const { voices, came, quorum } = attendance(st, s, o, people),

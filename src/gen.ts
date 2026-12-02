@@ -16,7 +16,41 @@ const SYL_A = ['Ska', 'Ul', 'Ve', 'Ar', 'Tor', 'Mal', 'Sig', 'Bre', 'Hal', 'Ost'
 const SYL_B = ['ra', 'vi', 'no', 'sa', 'ke', 'li', '', '', 'de'];
 const SYL_C = ['holm', 'ö', 'skär', 'nes', 'vik', 'sund', 'ey', 'land', 'by'];
 
-function* generate(seed: number, opt = {}) {
+type CoverThresholds = typeof BASE_COVER;
+// the options generate takes, each optional (the page's loader and editor, the tools and the tests pass some of them)
+interface GenOptions {
+  cover?: Partial<CoverThresholds>;
+  R?: number;
+  cols?: number;
+  rows?: number;
+  regionRadius?: number;
+  landFrac?: number;
+  lat?: number;
+}
+// a hex patch of the regions that tile the world: its centre in axial coordinates, its tiles, its land tiles, and its label (land patches only)
+type Region = { cq: number; cr: number; tiles: number; land: number; label?: number };
+
+// The region lattice: its two basis vectors (axial) and the regions' radius.
+type Lattice = { v1q: number; v1r: number; v2q: number; v2r: number; RR: number };
+// The cell of the region lattice L that holds axial tile (aq, ar), searched about its lattice coordinates (fa, fb): [a, b, cq, cr].
+function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) {
+  const { v1q, v1r, v2q, v2r, RR } = L;
+  let best: [number, number, number, number] | null = null;
+  for (let da = -1; da <= 2 && !best; da++)
+    for (let db = -1; db <= 2; db++) {
+      const a = Math.floor(fa) + da,
+        b = Math.floor(fb) + db;
+      const cq = a * v1q + b * v2q,
+        cr = a * v1r + b * v2r;
+      if (hexDist(aq, ar, cq, cr) <= RR) {
+        best = [a, b, cq, cr];
+        break;
+      }
+    }
+  if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
+  return best;
+}
+function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
   const Cover = M_gen_cover;
@@ -131,7 +165,7 @@ function* generate(seed: number, opt = {}) {
       macro[k] = 0.5 + 0.9 * fbm(n4, u * 9 + 3, v * 9 + 8, 3);
     }
   }
-  const csample = (arr, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
+  const csample = (arr: Float32Array, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
   yield 0.75;
 
   // ---- tiles ----
@@ -183,7 +217,7 @@ function* generate(seed: number, opt = {}) {
     }
   }
   const ocean = new Uint8Array(N),
-    q = [];
+    q: number[] = [];
   for (let i = 0; i < N; i++) {
     const row = (i / COLS) | 0,
       col = i % COLS;
@@ -203,7 +237,7 @@ function* generate(seed: number, opt = {}) {
     }
   }
   const landDist = new Int16Array(N).fill(999),
-    q2 = [];
+    q2: number[] = [];
   for (let i = 0; i < N; i++)
     if (!water[i]) {
       landDist[i] = 0;
@@ -219,7 +253,7 @@ function* generate(seed: number, opt = {}) {
       }
     }
   }
-  const landIdx = [],
+  const landIdx: number[] = [],
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
@@ -268,7 +302,7 @@ function* generate(seed: number, opt = {}) {
   // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
   const stones = new Uint8Array(N),
     hillDist = new Uint8Array(N).fill(9),
-    hq = [];
+    hq: number[] = [];
   for (let i = 0; i < N; i++)
     if (biome[i] === B.HILLS) {
       hillDist[i] = 0;
@@ -298,24 +332,13 @@ function* generate(seed: number, opt = {}) {
     v2r = 2 * RR + 1,
     det = v1q * v2r - v2q * v1r;
   const region = new Int32Array(N),
-    regKey = new Map(),
-    regions = [];
+    regKey = new Map<string, number>(),
+    regions: Region[] = [];
   for (let i = 0; i < N; i++) {
     const [aq, ar] = toAxial(i % COLS, (i / COLS) | 0);
     const fa = (aq * v2r - ar * v2q) / det,
       fb = (v1q * ar - v1r * aq) / det;
-    let best = null;
-    for (let da = -1; da <= 2 && !best; da++)
-      for (let db = -1; db <= 2; db++) {
-        const a = Math.floor(fa) + da,
-          b = Math.floor(fb) + db;
-        const cq = a * v1q + b * v2q,
-          cr = a * v1r + b * v2r;
-        if (hexDist(aq, ar, cq, cr) <= RR) {
-          best = [a, b, cq, cr];
-          break;
-        }
-      }
+    const best = regionCell({ v1q, v1r, v2q, v2r, RR }, aq, ar, fa, fb);
     const key = best[0] + ',' + best[1];
     let id = regKey.get(key);
     if (id === undefined) {
@@ -420,5 +443,9 @@ function* generate(seed: number, opt = {}) {
 
 export { generate, BIOMES, BASE_COVER as COVER };
 const ArchGen = { generate, BIOMES, COVER: BASE_COVER };
+type ArchGenAPI = typeof ArchGen;
+declare global {
+  var ArchGen: ArchGenAPI;
+}
 
 if (typeof globalThis !== 'undefined') globalThis.ArchGen = ArchGen; // the page script reads it (VB-374)

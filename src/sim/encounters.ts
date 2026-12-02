@@ -1,5 +1,5 @@
 // @sys sim/encounters [social]: who meets whom (VB-521; design.md, Where pawns meet; target-v2, section 4.4): a table of encounter kinds, each saying
-import type { State, Household, Agent } from '../types.ts';
+import type { State, Household, Agent, Occasion, OccasionKind } from '../types.ts';
 import * as VB from '../vb.ts';
 import { ALE_EVENING, RITE, GATHERING } from './rules.ts';
 import { next as rnd } from './rng.ts';
@@ -8,21 +8,46 @@ import { SOCIAL } from './ties.ts';
 //   partners. Encounters read no plan and have only social effects.
 
 const T = SOCIAL.talk;
+// A grid of the pawns outdoors: cells (cell key to indexes into `out`) and the size of a cell in map units.
+type Grid = { cells: Map<number, number[]>; size: number };
+// The view outdoors makes of a talk hour (its comment says what each field is).
+export type Near = {
+  out: Agent[];
+  cells: Map<number, number[]>;
+  cellOf: (cx: number, cy: number) => number;
+  size: number;
+  herders: Grid & { list: number[] };
+  calls: Map<number, Agent[]>;
+  callAt: Map<number, number>;
+  x: Float64Array;
+  y: Float64Array;
+};
 // Scratch (derived, not state): seen[id] === look marks a pawn already drawn for the pawn whose partners are sought; lists, the cells read.
 let seen = new Int32Array(1024),
   look = 0;
-const lists = [];
+const lists: number[][] = [];
 const fit = (n: number) => {
   if (seen.length < n) seen = new Int32Array(2 * n);
 };
 // Up to `sample` of the n pawns in the cell lists `lists` (indexes into `out`), drawn on the talk stream; all of them when there are at
 // most sample + 1. Each drawn pawn not yet seen, not talking this hour (busy[id] === round) and passing ok(near, a, b, lim) goes into `found`.
-function draw(st: State, a: Agent, near, sample: number, n: number, busy, round: number, found, ok, lim: number) {
+function draw(
+  st: State,
+  a: Agent,
+  near: Near,
+  sample: number,
+  n: number,
+  busy: Int32Array,
+  round: number,
+  found: Agent[],
+  ok: (near: Near, i: number, j: number, lim: number) => boolean,
+  lim: number,
+) {
   const out = near.out;
   const draws = n <= sample + 1 ? n : sample;
   for (let d = 0; d < draws; d++) {
     let k = draws === n ? d : Math.floor(rnd(st.rng.talk) * n),
-      b = null;
+      b: Agent | null = null;
     for (const l of lists) {
       if (k < l.length) {
         b = out[l[k]];
@@ -30,6 +55,7 @@ function draw(st: State, a: Agent, near, sample: number, n: number, busy, round:
       }
       k -= l.length;
     }
+    if (b === null) throw new Error('encounters: a drawn pawn is in no cell of the grid');
     if (seen[b.id] === look) continue;
     seen[b.id] = look;
     if (busy[b.id] !== round && ok(near, a.id, b.id, lim)) found.push(b);
@@ -37,12 +63,12 @@ function draw(st: State, a: Agent, near, sample: number, n: number, busy, round:
 }
 // Two pawns i and j by their places in `near` (placeOf's, VB-473: a walker where it has come to along its leg): face to face, within S
 // in x and y; at calling distance, within R.
-const within = (near, i: number, j: string | number, S: number) =>
+const within = (near: Near, i: number, j: number, S: number) =>
     Math.abs(near.x[i] - near.x[j]) < S && Math.abs(near.y[i] - near.y[j]) < S,
-  calling = (near, i: number, j: string | number, R: number) =>
+  calling = (near: Near, i: number, j: number, R: number) =>
     (near.x[i] - near.x[j]) ** 2 + (near.y[i] - near.y[j]) ** 2 < R * R;
 // The cells of `grid` ({cells, size}) about a, into `lists`; their pawns counted.
-function around(grid, near, a: Agent) {
+function around(grid: Grid, near: Near, a: Agent) {
   const S = grid.size,
     cx = Math.floor(near.x[a.id] / S),
     cy = Math.floor(near.y[a.id] / S);
@@ -65,20 +91,21 @@ const herding = (a: Agent) => !a.inside && !!a.mind && a.mind.some((c) => c.kind
 // One indoors at another house (moved at night, waiting there for its journey's first leg; VB-287) is not at home (VB-561).
 function atHome(st: State, a: Agent) {
   if (!a.inside) return false;
-  const hh = st.households[st.pawns[a.id].household];
+  const hid = st.pawns[a.id].household,
+    hh = hid === null ? undefined : st.households[hid];
   if (!hh) return false;
   const h = st.farmsteads[hh.farmstead].house;
   return Math.hypot(a.x - (st.w.hx[h] - 12), a.y - (st.w.hy[h] + 14)) <= st.w.R + 12;
 }
 // The household a pawn sits with as a caller (design.md, Own time: a visit; VB-1559), or null: a rule sim/pastimes contributes at load,
 // since it keeps the visit and loads after this module. Read once a talk hour for each pawn out of doors, in the pass `outdoors` makes.
-let callerAt = () => null;
-const callerRule = (fn) => {
+let callerAt: (st: State, a: Agent) => number | null = () => null;
+const callerRule = (fn: (st: State, a: Agent) => number | null) => {
   callerAt = fn;
 };
 const atOccasion = (a: Agent) => a.occasion !== null && a.path === null;
-const standing = (st: State, a: Agent, o) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
-const occasionOf = (st: State, id: number) => {
+const standing = (st: State, a: Agent, o: Occasion) => a.occasion === o.id && a.path === null && st.pawns[a.id].alive;
+const occasionOf = (st: State, id: number | null) => {
   for (const o of st.occasions) if (o.id === id) return o;
   return null;
 };
@@ -86,16 +113,23 @@ const occasionOf = (st: State, id: number) => {
 // ---- the kinds (design.md, Where pawns meet): present(st, ...) says who is there; sample(st, a, near, busy, round, found) puts into
 // `found` whom a may draw as a partner, and returns the kind's mix, a floor added to each partner's weight so that strangers are drawn;
 // said, for a kind where something can be said to all present. House and outdoors are as built (VB-061, VB-127). ----
+// The mix a kind of occasion may name in its own table (ENCOUNTERS.occasion.kinds): an ale evening, the rite, the gathering.
+const OCCASION_MIX: Partial<Record<OccasionKind, { mix?: number }>> = {
+  ale: ALE_EVENING,
+  rite: RITE,
+  gathering: GATHERING,
+};
 const ENCOUNTERS = {
   // the members inside a house, and its callers at the door (VB-1559): a pawn inside draws from its housemates inside and those who
   // sit at its door on a visit (one standing at an occasion is there, not at home); a caller draws from the members inside
   house: {
-    present: (st: State, hh: Household, near) =>
+    present: (st: State, hh: Household, near: Near) =>
       hh.members
         .filter((m) => atHome(st, st.agents[m]))
         .concat(near ? (near.calls.get(hh.id) || []).map((c) => c.id) : []),
-    sample(st: State, a: Agent, near, busy, round: number, found) {
-      const hh = st.households[st.pawns[a.id].household];
+    sample(st: State, a: Agent, near: Near, busy: Int32Array, round: number, found: Agent[]) {
+      const hid = st.pawns[a.id].household,
+        hh = hid === null ? undefined : st.households[hid];
       if (hh) {
         inside(st, hh, a.id, busy, round, found);
         const l = near.calls.get(hh.id);
@@ -109,8 +143,8 @@ const ENCOUNTERS = {
   // those outdoors within `size` (30) map units in x and y, in cells of that size: up to T.sample drawn from the cells about the pawn
   outdoors: {
     size: 30,
-    present: (st: State, near) => near.out,
-    sample(st: State, a: Agent, near, busy, round: number, found) {
+    present: (st: State, near: Near) => near.out,
+    sample(st: State, a: Agent, near: Near, busy: Int32Array, round: number, found: Agent[]) {
       const S = near.size;
       look++;
       seen[a.id] = look;
@@ -125,8 +159,8 @@ const ENCOUNTERS = {
   pasture: {
     reach: 120,
     draws: 8,
-    present: (st: State, near) => near.herders.list.map((n: number) => near.out[n]),
-    sample(st: State, a: Agent, near, busy, round: number, found) {
+    present: (st: State, near: Near) => near.herders.list.map((n: number) => near.out[n]),
+    sample(st: State, a: Agent, near: Near, busy: Int32Array, round: number, found: Agent[]) {
       const P = ENCOUNTERS.pasture;
       draw(st, a, near, P.draws, around(near.herders, near, a), busy, round, found, calling, P.reach);
       return P.mix;
@@ -140,9 +174,9 @@ const ENCOUNTERS = {
   occasion: {
     draws: 8,
     mix: 0.2,
-    kinds: { ale: ALE_EVENING, rite: RITE, gathering: GATHERING }, // their mix: 0.5 at an ale evening, 0.2 at the rite (VB-522)
+    kinds: OCCASION_MIX, // their mix: 0.5 at an ale evening, 0.2 at the rite (VB-522)
     present: (st: State, id: number) => present(st, id),
-    sample(st: State, a: Agent, near, busy: number[], round: number, found: Agent[]) {
+    sample(st: State, a: Agent, near: Near, busy: Int32Array, round: number, found: Agent[]) {
       const O = ENCOUNTERS.occasion,
         o = occasionOf(st, a.occasion);
       if (!o) return O.mix;
@@ -173,7 +207,7 @@ VB.counter(
 // GATHERING.contacts it had no tie with, a day of the gathering (o.fresh[id], saved with the occasion, the day's count). `capped` takes out of
 // `found` the strangers to pawn id once it or they have met their share (sim/occasions counts the contacts, at each 'talked').
 // Reads and counts only the pawns present, at most O.draws a talk (rule 2).
-function capped(st: State, id: number, o, found: Agent[]) {
+function capped(st: State, id: number, o: Occasion, found: Agent[]) {
   const f = o.fresh,
     mine = f ? f[id] || 0 : 0,
     ties = st.pawns[id].ties;
@@ -186,7 +220,7 @@ function capped(st: State, id: number, o, found: Agent[]) {
   found.length = k;
 }
 // The members of household hh at home, but pawn `but`, into `found`: not one standing at an occasion, nor one talking this hour.
-function inside(st: State, hh: Household, but: number, busy, round: number, found: Agent[]) {
+function inside(st: State, hh: Household, but: number, busy: Int32Array, round: number, found: Agent[]) {
   for (const m of hh.members)
     if (m !== but && atHome(st, st.agents[m]) && !atOccasion(st.agents[m]) && busy[m] !== round)
       found.push(st.agents[m]);
@@ -198,7 +232,7 @@ function present(st: State, id: number) {
 }
 // The one door by which something is made known to all present at occasion `id` (VB-522's rite, VB-523's stories): those who hear what
 // pawn `by` says there, everyone present but the speaker. It changes nothing itself; the caller makes it known to them.
-function said(st: State, id: number, by) {
+function said(st: State, id: number, by: number) {
   return present(st, id).filter((p) => p !== by);
 }
 
@@ -206,7 +240,7 @@ function said(st: State, id: number, by) {
 // those who came; inside, its housemates inside and its house's callers; outdoors, those near it, a herder also the herders within
 // calling distance, and a caller also the members inside the house it calls at. Pawns talking already this hour (busy[id] === round)
 // are left out.
-function partners(st: State, a: Agent, near, busy, round: number, found) {
+function partners(st: State, a: Agent, near: Near, busy: Int32Array, round: number, found: Agent[]) {
   found.length = 0;
   fit(st.agents.length);
   if (atOccasion(a)) return ENCOUNTERS.occasion.sample(st, a, near, busy, round, found);
@@ -227,17 +261,19 @@ function partners(st: State, a: Agent, near, busy, round: number, found) {
 const cellOf = (cx: number, cy: number) => cx * 65536 + cy;
 let px = new Float64Array(0),
   py = new Float64Array(0);
-function outdoors(st: State, placeOf) {
+function outdoors(st: State, placeOf: (st: State, a: Agent) => [number, number]): Near {
   const NEAR = ENCOUNTERS.outdoors.size,
     FAR = ENCOUNTERS.pasture.reach;
-  const out = [],
-    calls = new Map(),
-    callAt = new Map();
+  const out: Agent[] = [],
+    calls = new Map<number, Agent[]>(),
+    callAt = new Map<number, number>();
   if (px.length < st.agents.length) {
     px = new Float64Array(2 * st.agents.length);
     py = new Float64Array(2 * st.agents.length);
   }
-  for (const id of st.living) {
+  const living = st.living;
+  if (!living) throw new Error('outdoors: st.living is not built; the talk hour needs the living pawns listed');
+  for (const id of living) {
     const a = st.agents[id];
     if (a.inside) continue;
     out.push(a);
@@ -250,10 +286,10 @@ function outdoors(st: State, placeOf) {
       else calls.set(h, [a]);
     }
   }
-  const cells = new Map(),
-    far = new Map(),
+  const cells = new Map<number, number[]>(),
+    far = new Map<number, number[]>(),
     list: number[] = [];
-  const put = (m, k: number, n: number) => {
+  const put = (m: Map<number, number[]>, k: number, n: number) => {
     const l = m.get(k);
     if (l) l.push(n);
     else m.set(k, [n]);

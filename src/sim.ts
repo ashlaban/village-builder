@@ -1,5 +1,5 @@
 // @sys sim: the public Sim object, joined from what each sim/* module gives the page, and what it composes itself
-import type { State, Household, Job } from './types.ts';
+import type { State, Household, Job, PartyRef, Command, VerbArgs } from './types.ts';
 import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
@@ -172,14 +172,15 @@ const PAGE_MODULES = [
 // load order (src/manifest.json); a name given twice, or also composed below, throws at load. What is left here composes several
 // modules, or wraps one for the page: the skip's aids, the reads through the actor view, the debug list, the replay.
 
-const joined = {};
+const joined: Record<string, unknown> = {};
 for (const [key, ns] of PAGE_MODULES) {
   if (key === 'sim' || !ns || typeof ns !== 'object' || !Array.isArray(ns.PAGE)) continue;
+  const table: Record<string, unknown> = ns;
   for (const entry of ns.PAGE) {
     const [name, exp] = Array.isArray(entry) ? entry : [entry, entry];
     if (!(exp in ns)) throw new Error(`${key} gives the page ${name}, but exports no ${exp}`);
     if (Object.hasOwn(joined, name)) throw new Error(`${key} gives the page ${name}, already given`);
-    joined[name] = ns[exp];
+    joined[name] = table[exp];
   }
 }
 
@@ -188,7 +189,7 @@ for (const [key, ns] of PAGE_MODULES) {
 const describe = (st: State, id: number) => occasionLabel(st, st.agents[id]) || pastimeLine(st, id) || doing(st, id);
 
 // The outer levies body ({kind, id}) lays and bears, with their terms and days named, read through the actor view (VB-1767).
-const levies = (st: State, body) => leviesOf(actorView(st), body);
+const levies = (st: State, body: PartyRef) => leviesOf(actorView(st), body);
 
 // Sim.command(st, cmd): the one door a controller issues through (VB-1757), keyed by the pawn it acts as (cmd.actor), each command
 // recorded with its game time (sim/controller, st.commanded); Sim.decisions(st, pawn), the points open to its controller (sim/points)
@@ -196,20 +197,20 @@ const levies = (st: State, body) => leviesOf(actorView(st), body);
 // The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
 const skipAids = {
   choice: roundChoice,
-  brief(st: State, vid: number) {
+  brief(st: State, vid: number | null) {
     if (vid === null) return '';
     const s = villageSummary(st, vid);
     return `the last harvest ${Math.round(s.harvest.rations)} rations, the village's food lasts ${Math.round(s.food.days)} days`;
   },
 };
-const skipStop = (st: State, from) => skipStopWith(st, from, skipAids);
+const skipStop = (st: State, from: Parameters<typeof skipStopWith>[1]) => skipStopWith(st, from, skipAids);
 // What a pawn may do here (and at tile `near`), read through its actor view (sim/opportunities).
 const opportunities = (st: State, id: number, near = null) => forPawn(st, actorView(st, id), id, near);
 // The plan record (VB-1752; sim/steps), read through the actor view: why(st, task), the chain of steps above a task, the one that
 // opened it first; plans(st, {kind, id}), a body's record, a copy, with its agent (the head, the alderman, the pawn itself).
 
 const why = (st: State, j: Job) => Steps.chain(actorView(st), j);
-function plans(st: State, body) {
+function plans(st: State, body: PartyRef) {
   const view = actorView(st),
     r = Steps.recordOf(view, body);
   if (r)
@@ -221,7 +222,7 @@ function plans(st: State, body) {
           : body.id;
   // a household's labour budget and its season's fit beside its season's steps (sim/levies, VB-1778)
   const plan = r && body.kind === 'household' ? view.plans.households.get(body.id) : null;
-  if (plan) {
+  if (r && plan) {
     r.budget = plan.budget ? { ...plan.budget, weeks: plan.budget.weeks.slice() } : null;
     r.fit = plan.fit ? JSON.parse(JSON.stringify(plan.fit)) : null;
   }
@@ -229,7 +230,7 @@ function plans(st: State, body) {
 }
 // Who of household hh may carry a gift of its holder's to household `to` (VB-1111): its members the verb `give` takes as the carrier,
 // by the verb's own check (sim/offers giftOf), the holder first, then the others by id; none within one farmstead, where nothing is carried.
-const giftCarriers = (st: State, hh: Household, to) =>
+const giftCarriers = (st: State, hh: Household, to: Parameters<typeof M_sim_offers.giftOf>[2]) =>
   [hh.holder, ...hh.members.filter((id) => id !== hh.holder)].filter(
     (id) =>
       id !== null &&
@@ -255,7 +256,7 @@ const DEBUG = [
 // saved state's had), given again on st, the save loaded, each at its game time, the clock advanced to it (VB-1757). The run then goes
 // on as it went, its record again the same. The frame (which pawn is played: Sim.inhabit, uninhabit, succeed), the debug drawer's
 // direct mutators and the page's flags are not commands and are not recorded: a run that changed them since the save is not replayed.
-function replay(st: State, entries) {
+function replay(st: State, entries: { tick: number; cmd: Command }[]) {
   for (const e of entries) {
     if (e.tick < st.tick) throw new Error(`replay: a command at tick ${e.tick}, the run at ${st.tick}`);
     advance(st, (e.tick - st.tick) / TICKS);
@@ -272,7 +273,7 @@ const composed = {
   opportunities,
   describe,
   // (st, pawn, op, args): pawn's verb `plan` on its own plan (VB-1754; sim/plans, its ops sim/controller's PLAN_OPS), a facade
-  plan: (st: State, id: number, op, args) =>
+  plan: (st: State, id: number, op: string, args?: VerbArgs['plan'] | null) =>
     Number.isInteger(id) && st.pawns[id]
       ? command(st, {
           actor: id,
@@ -301,6 +302,10 @@ const composed = {
 for (const name of Object.keys(composed))
   if (Object.hasOwn(joined, name)) throw new Error(`sim composes ${name}, which a module also gives the page`);
 const Sim = { ...joined, ...composed };
+type SimAPI = typeof Sim;
+declare global {
+  var Sim: SimAPI;
+}
 export default Sim;
 
 if (typeof globalThis !== 'undefined') globalThis.Sim = Sim; // the page script reads it; the bundle (VB-374) keeps the const local

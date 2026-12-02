@@ -211,7 +211,7 @@ function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unkno
   return enc(root);
 }
 // A save's data as JSON reads it: plain values, arrays and objects (the tags above among them).
-type Data = { [key: string]: any };
+type Data = { seed: number; [key: string]: any };
 // Like JSON.parse, what it returns is whatever was saved: any, for the caller to know.
 function decode(data: Data | null, revive: Record<string, (data: unknown) => unknown> = {}): any {
   const byId: unknown[] = [];
@@ -279,7 +279,7 @@ function decode(data: Data | null, revive: Record<string, (data: unknown) => unk
 // ---- a run ----
 // The tiles the simulation changes (grep writes to w. in src/sim): kept whole, one value a tile (the page recolours a world
 // loaded onto, page/loader); dev, wear, worn, fish, fishDay, forage and forageYear are added to the world by seeding.
-const WORLD = [
+const WORLD: (keyof World)[] = [
   'trees',
   'treesMax',
   'stones',
@@ -341,14 +341,16 @@ function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }
   }
   return a;
 }
-function unpackRel(a) {
+function unpackRel(data: unknown) {
+  if (!Array.isArray(data)) throw new Error('load: a packed relationship is not a list');
+  const a: (number | string)[] = data;
   const rel = new Map();
   for (let i = 0; i < a.length;) {
     const j = a[i],
-      n = a[i + 2],
-      mem = {};
+      n = Number(a[i + 2]),
+      mem: Record<string, { v: number; t: number }> = {};
     i += 3;
-    for (let q = 0; q < n; q++, i += 3) mem[a[i]] = { v: a[i + 1], t: a[i + 2] };
+    for (let q = 0; q < n; q++, i += 3) mem[a[i]] = { v: Number(a[i + 1]), t: Number(a[i + 2]) };
     rel.set(j, { mem });
   }
   return rel;
@@ -422,9 +424,15 @@ function load(w: World, data: Data | null): State {
   for (const k of WORLD) {
     if (!(k in data.world)) continue;
     const a = decode(data.world[k]);
-    if (w[k] && ArrayBuffer.isView(a) && w[k].constructor === a.constructor && w[k].length === a.length)
+    if (
+      w[k] &&
+      ArrayBuffer.isView(a) &&
+      w[k].constructor === a.constructor &&
+      'length' in a &&
+      w[k].length === a.length
+    )
       w[k].set(a); // lint-allow: owner the saved world put back
-    else w[k] = a; // lint-allow: owner the saved world put back
+    else Object.assign(w, { [k]: a }); // lint-allow: owner the saved world put back
   }
   const st: State = decode(data.state, REVIVE);
   st.w = w;

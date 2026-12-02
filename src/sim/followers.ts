@@ -1,5 +1,6 @@
 // @sys sim/followers [social]: whom a pawn looks to (VB-708; design.md, Patronage; Kim, 16 Nov: followers are dependants): pawn.looksTo over a table
 import type { Household, State, Pawn, Obligation } from '../types.ts';
+import type { DealCtx } from './exchange.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR_DAYS, YEAR, DAY, SEASON_DAYS, cal } from './rules.ts';
@@ -42,7 +43,7 @@ const PATRON = {
   yes: 10,
 };
 // a breach towards a follower: the lord refused what he could give (VB-707's kind of memory; TRAITS.breach lists it)
-Object.assign(SOCIAL.memories, {
+const memories = Object.assign(SOCIAL.memories, {
   failedUs: { label: 'Failed us in need', v: -0.3, cap: -0.6, days: 4 * YEAR_DAYS },
 });
 // allowance's tie term (VB-708): a lord gives his follower PATRON.duty days of its household's need more (the lord's duty), a follower
@@ -53,10 +54,12 @@ Rules.contribute({
   key: 'patron',
   label: 'Lord and follower',
   tunables: ['PATRON.duty', 'PATRON.yes'],
-  value: (st: State, c) => {
+  value: (st: State, c: DealCtx) => {
     if (c.giver === null || c.receiver === null) return 0;
     const days = lordOf(st, c.receiver) === c.giver ? PATRON.duty : lordOf(st, c.giver) === c.receiver ? PATRON.yes : 0;
-    return days ? days * dailyNeed(st, c.to) : 0;
+    if (!days) return 0;
+    if (!c.to || !('farmstead' in c.to)) throw new Error('allowance to a receiver that holds no household');
+    return days * dailyNeed(st, c.to);
   },
 });
 // @state pawn.looksTo: the living pawn this pawn looks to, its lord, or null/absent; written only here. Never itself, never in a cycle.
@@ -64,6 +67,7 @@ Rules.contribute({
 //   at its first use
 function index(st: State) {
   if (st.followers) return st.followers;
+  if (!st.living) throw new Error('followers: st.living is not built, so the index of followers cannot be made');
   const m = new Map();
   for (const id of st.living) {
     const l = st.pawns[id].looksTo;
@@ -81,10 +85,10 @@ const followersOf = (st: State, id: number) => index(st).get(id) || EMPTY;
 // in id order, so a loaded run (whose index is built in id order) walks them as a run that never stopped
 const byId = (st: State, id: number) => [...followersOf(st, id)].sort((x, y) => x - y);
 // whether id remembers that lord failed it in need (failedUs, not yet faded): it does not look to him again while it does
-const failedBy = (st: State, id: number, lord) => {
+const failedBy = (st: State, id: number, lord: number) => {
   const r = st.pawns[id].rel && st.pawns[id].rel.get(lord),
     m = r && r.mem.failedUs;
-  return !!m && st.t - m.t < SOCIAL.memories.failedUs.days * DAY;
+  return !!m && st.t - m.t < memories.failedUs.days * DAY;
 };
 const EMPTY = new Set();
 const householdOf = (st: State, p: Pawn) => (p.household === null ? null : st.households[p.household]);
@@ -97,11 +101,13 @@ VB.counter(
 const BONDS = [
   {
     kind: 'patron',
-    weight: (st: State, id: number, lord) => {
+    weight: (st: State, id: number, lord: number | null) => {
       const p = st.pawns[id],
-        hh = householdOf(st, p),
-        q = st.pawns[lord];
-      if (!hh || !q.alive || settlementIdOf(st, p) !== settlementIdOf(st, q)) return 0;
+        hh = householdOf(st, p);
+      if (!hh) return 0;
+      if (lord === null) throw new Error(`followers: the patron bond of pawn ${id} has no lord`);
+      const q = st.pawns[lord];
+      if (!q.alive || settlementIdOf(st, p) !== settlementIdOf(st, q)) return 0;
       const owed = -balance(st, id, lord),
         mark = PATRON.above * dailyNeed(st, hh);
       return mark > 0 && owed > mark ? Math.min(PATRON.most, owed / mark) : 0;
@@ -116,7 +122,7 @@ const BONDS = [
   },
   {
     kind: 'service',
-    weight: (st: State, id: number, lord) => {
+    weight: (st: State, id: number, lord: number | null) => {
       const p = st.pawns[id],
         hh = householdOf(st, p);
       return p.servant && hh && !hh.dissolved && hh.holder === lord && lord !== id ? PATRON.service : 0;
@@ -149,7 +155,7 @@ function weightiest(st: State, id: number) {
 }
 VB.counter('followerWalk', 'Steps up a chain of lords, to refuse a cycle (sim/followers, VB-708)');
 // whether lord's chain of lords reaches id (a tie id -> lord would close a cycle); no cap on depth
-function reaches(st: State, lord, id: number) {
+function reaches(st: State, lord: number | null, id: number) {
   for (let x = lord, n = 0; x !== null; x = lordOf(st, x), n++) {
     VB.count.followerWalk++;
     if (x === id || n > st.pawns.length) return true;
@@ -190,7 +196,7 @@ const WHY = {
 };
 VB.counter('followerTies', 'Ties of a follower to a lord begun (sim/followers, VB-708)');
 // A tie begun by a bond of id's own: told, and the lord's standing at once
-function begin(st: State, id: number, b) {
+function begin(st: State, id: number, b: NonNullable<ReturnType<typeof weightiest>>) {
   setLord(st, id, b.lord);
   const p = st.pawns[id],
     hh = householdOf(st, p);
@@ -204,12 +210,13 @@ function begin(st: State, id: number, b) {
   follow(st, id);
 }
 // A tie of id's own ended, `why` a key of WHY: told, and those of its household who followed it through their head go with it
-function end(st: State, id: number, why: string) {
+function end(st: State, id: number, why: keyof typeof WHY) {
   const lord = lordOf(st, id),
     p = st.pawns[id],
     hh = householdOf(st, p);
   setLord(st, id, null);
-  if (p.alive || why === 'gone')
+  if (p.alive || why === 'gone') {
+    if (lord === null) throw new Error(`followers: pawn ${id} ends a tie it does not have`);
     log(st, `${fullName(p)} looks to ${fullName(st.pawns[lord])} no longer: ${WHY[why]}.`, {
       kind: 'follower',
       pawn: id,
@@ -217,12 +224,13 @@ function end(st: State, id: number, why: string) {
       reason: why,
       ...(hh ? atHousehold(st, hh) : {}),
     });
+  }
   emit(st, 'tieChanged', { follower: id, lord });
   if (hh && hh.holder === id)
     for (const m of hh.members) if (m !== id && lordOf(st, m) === lord && !bondTo(st, m, lord)) setLord(st, m, null);
 }
 // A household's members look where its head does unless they hold a bond of their own (a servant looks to its master).
-function follow(st: State, head) {
+function follow(st: State, head: number) {
   const hh = householdOf(st, st.pawns[head]);
   if (!hh || hh.holder !== head) return;
   const lord = lordOf(st, head);
@@ -237,7 +245,7 @@ function follow(st: State, head) {
   }
 }
 // Why id's tie to its lord no longer holds, or null while it holds: a bond of its own, or its head's tie it follows.
-function broken(st: State, id: number, lord) {
+function broken(st: State, id: number, lord: number): keyof typeof WHY | null {
   const p = st.pawns[id],
     q = st.pawns[lord];
   if (!q.alive) return 'died';
@@ -259,7 +267,7 @@ function review(st: State, lord: number) {
     const why = broken(st, f, lord);
     if (why !== null) end(st, f, why);
   }
-  const cands = new Set();
+  const cands = new Set<number>();
   const g = st.pawns[lord].goodwill;
   if (g) for (const j of g.keys()) if (balance(st, lord, j) > 0) cands.add(j);
   const hh = holdingOf(st, lord);
@@ -276,7 +284,7 @@ const AUTUMN = 2;
 const nextAutumn = (t: number) => (Math.floor(t / YEAR) + 1) * YEAR + AUTUMN * SEASON_DAYS * DAY;
 // A client: a holder whose own tie to lord is the patron's bond (goodwill owed above PATRON.above days of its household's need), lord a
 // holder of another household
-function isClient(st: State, f, lord: number) {
+function isClient(st: State, f: number, lord: number) {
   const hh = householdOf(st, st.pawns[f]),
     lh = holdingOf(st, lord);
   return (
@@ -305,6 +313,7 @@ function owePatronDays(st: State, lord: number) {
     VB.count.followerBonds++;
     if (!isClient(st, f, lord)) continue;
     const hh = householdOf(st, st.pawns[f]);
+    if (!hh) throw new Error(`followers: client pawn ${f} has no household`);
     if (hh.clientIn === year) continue;
     hh.clientIn = year;
     const live = Obligations.due(st, { kind: 'household', id: lh.id }, 'creditor', 'days').some(
@@ -339,7 +348,7 @@ function clientsOf(st: State, hh: Household) {
 }
 // j, with no lord of its own bond, looks to the lord of its weightiest; it does not change lord while a bond holds (Kim: only when the
 // tie breaks). One that follows its head through no bond of its own takes its own lord when it has a bond.
-function take(st: State, j) {
+function take(st: State, j: number) {
   const p = st.pawns[j];
   if (!p.alive || p.age < 16) return;
   const l = lordOf(st, j);

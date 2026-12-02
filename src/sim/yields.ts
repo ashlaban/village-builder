@@ -1,5 +1,5 @@
 // @sys sim/yields [material]: a head's remembered yield of each source of food (VB-767): a household's yearly tally of rations by source, booked by
-import type { Household, State } from '../types.ts';
+import type { Household, HouseholdYields, State } from '../types.ts';
 import { FIELDS } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { on } from './events.ts';
@@ -12,7 +12,7 @@ import * as Traits from './traits.ts';
 // The sources, and which reason books to which. A trade is booked as a gift of the one who gave (sim/exchange), so 'deals' stays 0 until
 // a reason of its own exists; days worked for others are paid as a 'share' (sim/cottage).
 const SOURCES = Object.freeze(['fields', 'animals', 'fish', 'wild', 'deals', 'work', 'gifts']);
-const BY_KIND = {
+const BY_KIND: Record<string, string> = {
   harvest: 'fields',
   milk: 'animals',
   butter: 'animals',
@@ -28,9 +28,9 @@ const FOOD_GIFT = (good: string) =>
 // @state household.yields: {tally: {[source]: rations >= 0} (booked since the last close), ring: {[source]: [rations a year, the latest
 //   last, at most FIELDS.memory]}, closed (the game year of the last close)}; the head's memory is the farm's, kept by its heir (VB-767)
 // @notstock household.yields: ledgers and statistics of what moved (sim/stores, sim/hunger)
-function make() {
+function make(): HouseholdYields {
   const tally: Record<string, number> = {},
-    ring = {};
+    ring: Record<string, number[]> = {};
   for (const s of SOURCES) {
     tally[s] = 0;
     ring[s] = [];
@@ -39,12 +39,19 @@ function make() {
 }
 const of = (hh: Household) => hh.yields || (hh.yields = make());
 // A food operation, as sim/stores books it: n rations of `good` into a household for `why` (n > 0 only; what is taken out is no yield).
-function book(hh: Household, good: string, n: number, why) {
+// What a booking is for: its kind (a key of BY_KIND, else no yield), and the harvest's detail (first load; its crop, barley by default).
+type Booking = { kind: string; first?: boolean; crop?: string };
+function book(hh: Household, good: string, n: number, why: Booking) {
   if (!(n > 0)) return;
   const s = BY_KIND[why.kind];
   if (s === undefined) return;
   if ((s === 'gifts' || s === 'work') && !FOOD_GIFT(good)) return;
-  if (why.kind === 'harvest' && why.first) n = Math.max(0, n - CROPS[why.crop || 'barley'].seed); // the seed sown from the store
+  if (why.kind === 'harvest' && why.first) {
+    const row = CROPS[why.crop || 'barley'];
+    if (!row) throw new Error(`yields: no crop ${why.crop} to take the seed of`);
+    if (row.fallow) throw new Error(`yields: fallow is not sown, so it has no seed`);
+    n = Math.max(0, n - row.seed); // the seed sown from the store
+  }
   if (!hh.yields) hh.yields = make();
   hh.yields.tally[s] += n;
 }

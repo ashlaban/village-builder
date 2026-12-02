@@ -29,7 +29,7 @@ M_sim_eventkinds.eventKinds('sim/droving', {
 // @state herd.tile @open: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
 //   house moved from (VB-1667; herd.at its own farm), its `home` the grazing tile by it. Written only here, with herd.at.
 const away = (st: State) => st.herdsAway || [];
-function standAway(st: State, herd: Herd, owner, at, tile?: number) {
+function standAway(st: State, herd: Herd, owner: Household | null, at: number, tile?: number) {
   herd.household = owner === null ? null : owner.id;
   herd.at = at;
   if (tile === undefined) delete herd.tile;
@@ -75,11 +75,11 @@ function merge(st: State, herd: Herd, hh: Household) {
   herd.cull = [];
   herd.herder = null;
 }
-const count = (hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs);
-const sameFarm = (a: Household, b) => a.farmstead !== null && a.farmstead === b.farmstead;
+const count = (hd: Herd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs);
+const sameFarm = (a: Household, b: Household) => a.farmstead !== null && a.farmstead === b.farmstead;
 // Hay that goes with animals from `from` to `to`: in the barn it was in, a load lying there for `to` to fetch (sim/lying, the kind
 // fetchHay), or straight into `to`'s barn when both live on one farm.
-function leaveHay(st: State, from, to, hay) {
+function leaveHay(st: State, from: Household, to: Household, hay: number) {
   if (!(hay > 0)) return;
   if (sameFarm(from, to)) to.hay = (to.hay || 0) + hay;
   else Lying.leave(st, 'hay', hay / TRAVEL.hay, st.farmsteads[from.farmstead].house, { type: 'household', id: to.id });
@@ -88,7 +88,7 @@ function leaveHay(st: State, from, to, hay) {
 // A household's herds go with its people when it ends or goes into trust: to the household `to` (an id), whose they are at once, standing
 // where they are until one of its members leads them home (at once when it lives on the same farm); its hay is left in the barn for `to`
 // to fetch. With nobody (null) they stay at the farm with no owner (frost). Its herds standing elsewhere pass to `to` where they stand.
-function passHerds(st: State, from: Household, to) {
+function passHerds(st: State, from: Household, to: number | null) {
   const dest = to === null ? null : st.households[to];
   const goes = !!dest && hasTeam(st, from) && !hasTeam(st, dest),
     harness = from.harness; // read before the herds move
@@ -103,8 +103,12 @@ function passHerds(st: State, from: Household, to) {
       merge(st, herd, dest); // a household with no farm has no byre to leave them in
     else herd.household = null;
   }
-  for (const id of [...away(st)])
-    if (st.herds[id].household === from.id) standAway(st, st.herds[id], dest, st.herds[id].at, st.herds[id].tile);
+  for (const id of [...away(st)]) {
+    const herd = st.herds[id];
+    if (herd.household !== from.id) continue;
+    if (herd.at === undefined) throw new Error(`herd ${id} stands away with no farm to pass it from`);
+    standAway(st, herd, dest, herd.at, herd.tile);
+  }
   if (dest && from.hay > 0) leaveHay(st, from, dest, from.hay);
   from.herds = [];
   from.hay = 0;
@@ -152,7 +156,7 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   return true;
 }
 // A new household's start from its old one: a cow and two ewes. Returns the number of animals given.
-function startHerd(st: State, from, to) {
+function startHerd(st: State, from: Household, to: Household) {
   let n = giveAnimal(st, from, to, 'cow') ? 1 : 0;
   for (let i = 0; i < SHARES.start.ewes; i++) if (giveAnimal(st, from, to, 'ewe')) n++;
   return n;
@@ -160,7 +164,14 @@ function startHerd(st: State, from, to) {
 // Pay up to `due` rations of a share in animals to household `to`, the least valuable first, never past what is due. Returns the rations paid.
 // `to` is the sibling's own household: with none (null), a dissolved one or `from` itself, nothing is paid. `kinds`: the animals it may be
 // paid in, in that order (a cow led home in a deal or at a marriage is paid in its own kind, `led`; VB-390).
-function payInAnimals(st: State, from, to, due, kinds = ['ewe', 'heifer', 'steer', 'cow', 'ox'], led = false) {
+function payInAnimals(
+  st: State,
+  from: Household,
+  to: Household | null,
+  due: number,
+  kinds = ['ewe', 'heifer', 'steer', 'cow', 'ox'],
+  led = false,
+) {
   let paid = 0;
   if (!to || to.dissolved || to === from) return 0;
   for (const kind of kinds) {
@@ -171,7 +182,7 @@ function payInAnimals(st: State, from, to, due, kinds = ['ewe', 'heifer', 'steer
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `a ${one}` : `${n} ${many}`);
-const what = (hd) =>
+const what = (hd: Herd) =>
   hd.species === 'cattle'
     ? plural(hd.head.length, 'head of cattle', 'head of cattle')
     : plural(count(hd), 'sheep', 'sheep');
@@ -217,12 +228,21 @@ function emptied(st: State, herd: Herd) {
   herd.cull = [];
   herd.herder = null;
 }
+// Where a herd standing away is: its landing (herd.tile), else the house of the farm it stands at (herd.at). A herd on the list has one or
+// the other; with neither, there is no tile to be at (the throw).
+function standingTile(st: State, herd: Herd): number {
+  if (herd.at === undefined) {
+    if (herd.tile == null) throw new Error(`herd ${herd.id} stands away with neither a landing nor a farm`);
+    return herd.tile;
+  }
+  return herd.tile ?? st.farmsteads[herd.at].house;
+}
 // Whether the herd's household can lead it home in a working day (VB-1709): there from its house, the haltering and back within the
 // working hours. One farther is never led: its `drove` is taken up in the morning and the hand is called back to the day's work before it
 // is there (populous small seed 7: a 20-hour walk, taken and dropped every day for years).
 function reachable(st: State, herd: Herd, owner: Household) {
   const from = st.farmsteads[owner.farmstead].house,
-    to = herd.tile ?? st.farmsteads[herd.at].house;
+    to = standingTile(st, herd);
   // a herd at the landing of its own farm (leaveAt) is its own farm's, which no other household takes in: it waits for its own drove
   if (from === to || herd.at === owner.farmstead) return true;
   if (!hasRoute(st, from, to)) return false; // none by land: never led (a fallback's straight line is not a way)
@@ -240,6 +260,7 @@ function frost(st: State) {
       continue;
     }
     if (owner && owner.farmstead !== null && reachable(st, herd, owner)) continue;
+    if (herd.at === undefined) throw new Error(`herd ${herd.id} stands away with no farm to take it in`);
     const f = st.farmsteads[herd.at],
       keeper = f.household === null ? null : st.households[f.household];
     const text = what(herd),
@@ -291,7 +312,7 @@ const KIND = {
       const hd = st.herds[id];
       // one it cannot lead home in a day is not posted: it waits for the frost (VB-1709)
       if (hd.household === hh.id && reachable(st, hd, hh))
-        post(`drove:H${id}`, hd.tile ?? st.farmsteads[hd.at].house, { farm: f, herd: id });
+        post(`drove:H${id}`, standingTile(st, hd), { farm: f, herd: id });
     }
   },
 }; // the animals haltered at the site and led home, as a load in hand: set down at the door by the kind's delivery (VB-1750)

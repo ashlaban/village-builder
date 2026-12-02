@@ -1,5 +1,5 @@
 // @sys sim/away [agency]: the nights a pawn spends away from its household's house (VB-783): the open stays (a journey's, a bed where its leg
-import type { Household, State, Pawn, Agent, Job, Stay } from '../types.ts';
+import type { Household, State, Pawn, Agent, Job, Stay, Booth, VerbArgs } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { cal, DAY, WORK, SPEED, HEALTH, TRAVEL, BOOTH } from './rules.ts';
@@ -49,7 +49,7 @@ const AWAY = { pack: 12, walk: 4, yard: 1 };
 // @state st.awaySeq: number; the next stay's id; ids are never reused (a save's journeySeq)
 // @state agent.away @cache: the id of the pawn's open stay, absent when it is at home: st.away's index, a cache written only here
 // A pawn's stay begins: it is in st.away, and its agent knows it.
-function open(st: State, s) {
+function open(st: State, s: Stay) {
   st.away.push(s);
   st.agents[s.pawn].away = s.id;
   // a stay opened (a lodge, a journey or a visit: sim/journeys) ends any walk home to pack for another (VB-2088: the 40-year save, year 20)
@@ -84,7 +84,7 @@ function close(st: State, s: Stay) {
 }
 // Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (eaten uncooked: a ration
 // away costs 1 / ECON.uncooked of grain).
-function provide(st: State, j, from, want: number) {
+function provide(st: State, j: Stay, from: Household[], want: number) {
   const R = 1 / st.ECON.uncooked;
   for (const src of from) {
     const n = Math.min(want - j.food, Math.max(0, Stores.grainOf(src) - Stores.reserved(st, src, 'grain')) / R);
@@ -100,8 +100,9 @@ function provide(st: State, j, from, want: number) {
 function packLeft(st: State, j: Stay) {
   const n = j.food / st.ECON.uncooked,
     parts: Record<string, number> = {};
+  const have = j.parts || {};
   let sum = 0;
-  for (const c in j.parts || {}) sum += j.parts[c];
+  for (const c in have) sum += have[c];
   if (!(n > 1e-9) || !(sum > 0)) return null;
   for (const c in j.parts) parts[c] = (j.parts[c] * n) / sum;
   return { n, parts };
@@ -156,10 +157,10 @@ const packOf = (st: State, p: Pawn, days: number) => Math.min(days, AWAY.pack) *
 // Why pawn id cannot lodge at tile `at` (args {why, days, jobs, host, barn, until, walk}), or null: it is at home with a household that has a farm, the
 // household can spare the whole pack from its food above its seed (one with nothing to spare sends nobody), and a guest's bed is in a
 // house of another household whose head says yes (it does not dislike the guest).
-function lodgeWhy(st: State, id: number, at: number, args) {
+function lodgeWhy(st: State, id: number, at: number, args: VerbArgs['lodge'] | undefined) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
-    o = args || {};
+    o: VerbArgs['lodge'] = args || {};
   if (st.agents[id].away !== undefined) return `pawn ${id} is away from home already`;
   if (!hh || hh.dissolved || hh.farmstead === null) return `pawn ${id} has no home to go out from`;
   if (typeof o.why !== 'string' || !o.why) return 'a stay names why the pawn is away';
@@ -188,8 +189,9 @@ function lodgeWhy(st: State, id: number, at: number, args) {
   return spare + 1e-9 < packOf(st, p, o.days) ? `the household has no food to spare for the pack` : null;
 }
 // The pawns booth b is open to that walk home to pack for a bed at tile `at` (agent.packing, VB-1175): its beds are theirs already.
-function packingFor(st: State, b, at) {
+function packingFor(st: State, b: Booth, at: number) {
   let n = 0;
+  if (b.by === null) throw new Error(`booth at tile ${b.tile} has no household`);
   for (const id of [...st.households[b.by].members, ...b.guests]) {
     const t = st.agents[id] && st.agents[id].packing;
     if (t && t.at === at && (t.args.host === undefined || t.args.host === null)) n++;
@@ -205,7 +207,7 @@ const unroof = (st: State, t: number) => {
   for (const s of st.away) if (s.bed === t && s.roof === 'booth') s.roof = 'none';
 };
 // Booth b is raised (sim/building): the stays at its tile under the open sky that it is open to sleep under its roof, BOOTH.sleeps at most.
-function roofOver(st: State, b) {
+function roofOver(st: State, b: Booth) {
   let n = st.away.filter((s) => s.bed === b.tile && s.roof === 'booth').length;
   for (const s of st.away)
     if (n < BOOTH.sleeps && s.bed === b.tile && s.roof === 'none' && M_sim_building.boothOpenTo(st, b, s.pawn)) {
@@ -229,12 +231,13 @@ function stakeIfRough(st: State, a: Agent, days: number) {
 // Pawn a lodges (the verb `lodge`, its only caller): it lets go of what it has in hand, takes its pack from its household's food above
 // the seed, and its stay is open; the verb walks it to its bed (sim/agents' goHome reads the bed). With args.host its bed is that
 // household's house, roof 'house'; else tile `at`, under the open sky until a booth is built there.
-function lodge(st: State, a: Agent, at, args) {
-  const p = st.pawns[a.id],
-    hh = st.households[p.household],
+function lodge(st: State, a: Agent, at: number, args: VerbArgs['lodge']) {
+  const p = st.pawns[a.id];
+  if (p.household === null) throw new Error(`pawn ${a.id} has no household to lodge from`);
+  const hh = st.households[p.household],
     host = args.host === undefined || args.host === null ? null : st.households[args.host],
     b = host ? houseOf(st, host) : at,
-    s = {
+    s: Stay = {
       id: nextStay(st),
       pawn: a.id,
       why: args.why,
@@ -258,10 +261,13 @@ function lodge(st: State, a: Agent, at, args) {
 //   home, and packs there (the verb lodge again, from its door). Its household's store is in its barn, so the pack and a dealer's load
 //   are taken where the household's goods are, never from where the pawn happened to stand.
 // Whether pawn a stands at its household's house, or in its yard (AWAY.yard).
-const atHouse = (st: State, a: Agent) =>
-  hexSteps(st.w, tileAt(st, ...placeOf(st, a)), houseOf(st, st.households[st.pawns[a.id].household])) <= AWAY.yard;
+const atHouse = (st: State, a: Agent) => {
+  const hid = st.pawns[a.id].household;
+  if (hid === null) throw new Error(`pawn ${a.id} has no household to be at the house of`);
+  return hexSteps(st.w, tileAt(st, ...placeOf(st, a)), houseOf(st, st.households[hid])) <= AWAY.yard;
+};
 // Pawn a, asked to lodge while away from its house, will pack at home first (the verb lodge walks it there: no stay is open yet).
-function homeToPack(st: State, a: Agent, at: number, args) {
+function homeToPack(st: State, a: Agent, at: number, args: VerbArgs['lodge']) {
   setDown(st, a);
   a.packing = { at, args };
 }
@@ -285,18 +291,19 @@ function comeHome(st: State, a: Agent) {
 // Whether lodger s's stay is over at its meal: its household changed (it wed, its head died: from is no longer its farm), it went hungry
 // (`hungry`: its pack fell short) or is ill (health below HEALTH.riskBelow), or its pack is down to the walk home's ration (none for a walk
 // home within the day: it eats at home that night).
-function stayOver(st: State, s, hungry: boolean) {
+function stayOver(st: State, s: Stay, hungry: boolean) {
   const p = st.pawns[s.pawn],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.farmstead !== s.from) return true;
   if (hungry || p.health < HEALTH.riskBelow) return true;
+  if (s.walk === undefined) return false; // no walk named: its pack is never down to the walk home's ration
   return s.food <= rationOf(st, p) * (Math.ceil(s.walk / TRAVEL.dayWalk) - 1) + 1e-9;
 }
 // A lodger's water comes before its tasks (VB-1601; design.md, Water by the site: water first, and walked for). Under a booth it takes
 // the booth's fetch while that stands open (sim/building: one trip covers all the booth sleeps, and who draws drinks). Under the open
 // sky there is no pot to fetch for, so it goes to the site's source for its own drink (the verb `drink`), once a day, before it has
 // drunk that day; where the verb refuses (no source in reach) it is not asked again that day (stay.noWater). True if it set out.
-function waterFirst(st: State, a: Agent, s) {
+function waterFirst(st: State, a: Agent, s: Stay) {
   if (s.host !== undefined || s.bed === null) return false;
   if (s.roof === 'booth') {
     const key = `boothwater:o${(M_sim_building.boothAt(st, s.bed) || { id: -1 }).id}`;
@@ -311,8 +318,8 @@ function waterFirst(st: State, a: Agent, s) {
 // The working day of the pawns away (sim/clock, before the household's day): of the free pawns `idle`, each lodger takes the first open
 // task of those its stay names, and no other (no chore of its house, no help, no idling about); one with none left, or turned for home,
 // walks home. The others, for the household's day; `idle` itself when none is away.
-function dayAway(st: State, idle) {
-  let rest = null;
+function dayAway(st: State, idle: Agent[]) {
+  let rest: Agent[] | null = null;
   for (let i = 0; i < idle.length; i++) {
     const a = idle[i];
     if (a.away === undefined || travelling(a)) {
@@ -355,10 +362,10 @@ function dayAway(st: State, idle) {
 // the site's booth tile with a pack for the days its work wants (AWAY.pack at most), the site's jobs its stay's: there it stakes and
 // raises its booth (stakeIfRough) and works; with none open it comes home (dayAway). Tried once a day a pawn (site.tried), so one whose
 // household cannot spare the pack stays and works at home. One near enough works there from home, as any job. The pawns not set out.
-function siteLodgers(st: State, idle, c: Cal) {
+function siteLodgers(st: State, idle: Agent[], c: Cal) {
   if (!st.sites.length || c.hour < WORK[0] || c.hour >= WORK[0] + 2) return idle;
   const day = Math.floor(st.t / DAY);
-  let out = null;
+  let out: Agent[] | null = null;
   for (let i = 0; i < idle.length; i++) {
     const a = idle[i],
       s = a.away === undefined && !travelling(a) ? Sites.siteOf(st, a.id) : null,
@@ -368,7 +375,8 @@ function siteLodgers(st: State, idle, c: Cal) {
       continue;
     }
     s.tried[a.id] = day;
-    const hh = st.pawns[a.id].household === null ? null : st.households[st.pawns[a.id].household],
+    const hid = st.pawns[a.id].household,
+      hh = hid === null ? null : st.households[hid],
       walk = hh && hh.farmstead !== null ? walkHours(st, houseOf(st, hh), s.booth) : 0;
     if (2 * walk <= AWAY.walk) {
       keep();
@@ -392,7 +400,9 @@ function siteLodgers(st: State, idle, c: Cal) {
 function atBed(st: State, a: Agent) {
   const s = stayOf(st, a.id);
   if (!s || !s.back || s.bed === null) return;
-  const hh = st.households[st.pawns[a.id].household];
+  const hid = st.pawns[a.id].household;
+  if (hid === null) throw new Error(`pawn ${a.id} has no household to go home to`);
+  const hh = st.households[hid];
   close(st, s);
   packHome(st, s, hh);
   driveHome(st, hh, a.id);

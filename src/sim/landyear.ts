@@ -16,10 +16,10 @@ const PHASE = Object.freeze({
   scrub: 'resting',
 });
 // The phase of a field's stage `stage`.
-const phaseOf = (stage) => PHASE[stage];
+const phaseOf = (stage: FieldStage) => PHASE[stage];
 // Whether field fd lies open (stubble or hoed), its crop standing (sown, growing, ripe), under crop (standing or in stooks: the crop not yet
 // in), or resting (fallow or scrub).
-const isOpen = (fd) => PHASE[fd.stage] === 'open';
+const isOpen = (fd: Field) => PHASE[fd.stage] === 'open';
 const isStanding = (fd: Field) => PHASE[fd.stage] === 'standing';
 const underCrop = (fd: Field) => PHASE[fd.stage] === 'standing' || PHASE[fd.stage] === 'stooks';
 const isResting = (fd: Field) => PHASE[fd.stage] === 'resting';

@@ -438,7 +438,7 @@ function planDay(st: State, id: number) {
     if (t.key === undefined || !st.jobs.has(t.key)) Steps.dropTask(st, id, i, { key: t.key, kind: t.kind, t: st.t });
   }
   const hh = hid === null ? null : st.households[hid];
-  if (!hh || hh.dissolved) return;
+  if (hid === null || !hh || hh.dissolved) return;
   for (const t of pp.tasks) {
     const C = goalOf(t) && GOALS[t.kind];
     if (C && C.ask && C.ask(st, hid, t, () => goalSteps(st, hid, t.kind, t.site, t))) {

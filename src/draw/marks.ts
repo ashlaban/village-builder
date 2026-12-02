@@ -6,22 +6,40 @@
 // mountain, capped with limewash where the snow lies.
 // Listed after sim.js, in the presentation layer, before draw/bake, which calls it.
 
+import type { mulberry32 } from '../gen/noise.ts';
+
+// The canvas a mark is drawn on, a point of two numbers, gen's seeded generator and its numbers, and the sprites of trees and shrubs.
+type Ctx = CanvasRenderingContext2D;
+type Vec2 = [number, number];
+type Rnd = ReturnType<typeof mulberry32>;
+type Sprites = Record<string, CanvasImageSource[]>;
+// The items draw/bake gives, by their kind t: trees and shrubs, stones, flowers and marshes (each with its seed s), hills and crags.
+type Mark =
+  | { t: 'broad'; x: number; y: number; sc: number; v: number; k: number }
+  | { t: 'pine'; x: number; y: number; sc: number; v: number; k?: number }
+  | { t: 'shrub'; x: number; y: number; v: number }
+  | { t: 'stone'; x: number; y: number; r: number }
+  | { t: 'flowers'; x: number; y: number; s: number }
+  | { t: 'marsh'; x: number; y: number; s: number }
+  | { t: 'hump'; x: number; y: number; wd: number; h: number }
+  | { t: 'crag'; x: number; y: number; wd: number; h: number; v: number; snow: boolean };
+
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const INK = 'rgb(44,32,28)',
   LEAF = 'rgb(84,116,70)',
   PETALS = ['rgb(250,246,232)', 'rgb(232,190,70)', 'rgb(190,64,46)'];
-const path = (ctx, pts) => {
+const path = (ctx: Ctx, pts: Vec2[]) => {
   ctx.beginPath();
   pts.forEach(([x, y], k: number) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 };
 // a point of the tile round (x, y), within k tile radii
-const strew = (rnd, x: number, y: number, R: number, k: number) => {
+const strew = (rnd: Rnd, x: number, y: number, R: number, k: number): Vec2 => {
   const a = rnd() * 6.283,
     d = Math.sqrt(rnd()) * R * k;
   return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.9];
 };
 
-function stone(ctx, it) {
+function stone(ctx: Ctx, it: Extract<Mark, { t: 'stone' }>) {
   ctx.beginPath();
   ctx.ellipse(it.x, it.y, it.r * 1.05, it.r * 0.74, 0, 0, 7);
   ctx.fillStyle = 'rgb(222,214,198)';
@@ -31,7 +49,7 @@ function stone(ctx, it) {
   ctx.stroke();
 }
 // sprigs of three strokes in green earth, and flowers as trefoils of three dots on a stalk
-function flowers(ctx, it, R: number, rnd) {
+function flowers(ctx: Ctx, it: Extract<Mark, { t: 'flowers' }>, R: number, rnd: Rnd) {
   const c0 = PETALS[(rnd() * 3) | 0];
   ctx.strokeStyle = LEAF;
   ctx.lineWidth = 0.8;
@@ -64,7 +82,7 @@ function flowers(ctx, it, R: number, rnd) {
   }
 }
 // pools inside a contour with one pale ripple, and up close reeds with red-brown heads
-function marsh(ctx, it, R: number, rnd, full: boolean, lw: number) {
+function marsh(ctx: Ctx, it: Extract<Mark, { t: 'marsh' }>, R: number, rnd: Rnd, full: boolean, lw: number) {
   for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
     const [x, y] = strew(rnd, it.x, it.y, R, 0.45),
       rw = 4.5 + rnd() * 5;
@@ -103,7 +121,7 @@ function marsh(ctx, it, R: number, rnd, full: boolean, lw: number) {
   }
 }
 // a hill: a pale hump under one contour, hatched on its far side
-function hump(ctx, it, lw: number) {
+function hump(ctx: Ctx, it: Extract<Mark, { t: 'hump' }>, lw: number) {
   const { x, y, wd, h } = it,
     top = () => {
       ctx.beginPath();
@@ -130,10 +148,10 @@ function hump(ctx, it, lw: number) {
   ctx.stroke();
 }
 // a mountain: a peak of straight edges, its ridge running down from the summit between a lit face and a shaded one
-function crag(ctx, it, lw: number) {
+function crag(ctx: Ctx, it: Extract<Mark, { t: 'crag' }>, lw: number) {
   const { x, y, wd, h, v } = it,
     top = y - h;
-  const edge = [
+  const edge: Vec2[] = [
     [x - wd, y],
     [x - wd * 0.58, y - h * (0.4 + v * 0.1)],
     [x - wd * 0.3, y - h * 0.66],
@@ -142,7 +160,7 @@ function crag(ctx, it, lw: number) {
     [x + wd * 0.62, y - h * 0.3],
     [x + wd, y],
   ];
-  const ridge = [
+  const ridge: Vec2[] = [
     [x, top],
     [x + wd * 0.1, y - h * 0.64],
     [x - wd * 0.08, y - h * 0.36],
@@ -157,7 +175,7 @@ function crag(ctx, it, lw: number) {
   ctx.fillStyle = v < 0.5 ? 'rgba(96,80,74,0.3)' : 'rgba(110,78,66,0.28)';
   ctx.fill();
   if (it.snow) {
-    const line = [];
+    const line: Vec2[] = [];
     for (let q = 0; q <= 8; q++) line.push([x - wd + (q * wd) / 4, y - h * (0.5 + (q % 2 ? 0.1 : 0))]);
     ctx.save();
     path(ctx, edge);
@@ -189,7 +207,7 @@ function crag(ctx, it, lw: number) {
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
-function draw(ctx, items, S, R: number, full: boolean, rng) {
+function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng: typeof mulberry32) {
   const lw = full ? 1 : 1.9; // on the middle level a line needs its width in texels
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -205,7 +223,8 @@ function draw(ctx, items, S, R: number, full: boolean, rng) {
     if (it.t === 'broad') {
       const k = it.sc * 0.74;
       // in its season's leaves (draw/season TINT: spring's fresh, autumn's turned, bare in winter), the summer's where none is drawn
-      const set = (it.k && S[BROAD_SET[it.k]]) || S.broad;
+      const key = BROAD_SET[it.k];
+      const set = (it.k && key && S[key]) || S.broad;
       ctx.drawImage(set[it.v], it.x - 14 * k, it.y - 26 * k, 28 * k, 30 * k);
     } else if (it.t === 'pine') {
       const k = it.sc * 0.72;
@@ -219,3 +238,4 @@ function draw(ctx, items, S, R: number, full: boolean, rng) {
   }
 }
 export { draw };
+export type { Ctx, Mark, Sprites };

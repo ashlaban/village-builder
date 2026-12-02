@@ -1,5 +1,5 @@
 // @sys sim/sleepers [agency]: sleep for every pawn (VB-1645): the hours each owes (pawn.sleep), reckoned by SLEEP (sim/sleep) once an hour over
-import type { State } from '../types.ts';
+import type { State, VerbArgs } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, DAY, TICKS } from './rules.ts';
@@ -50,7 +50,8 @@ function reckon(st: State, id: number) {
   if (s.until !== null && st.t >= s.until) s.until = null;
 }
 // The played pawn's hours kept by sim/player before VB-1645 ({owed, asleep, at}) become its own.
-function adopt(st: State, id: number, old) {
+type OldSleep = { owed: number; asleep: boolean; at: number };
+function adopt(st: State, id: number, old: OldSleep) {
   st.pawns[id].sleep = { owed: old.owed, asleep: old.asleep, at: old.at, until: null };
 }
 VB.counter(
@@ -75,13 +76,14 @@ function ownRule(st: State, id: number) {
 // Each hour (sim/clock), over the living: each reckoned, and in the working day the own rule.
 function hour(st: State, c: Cal) {
   const day = c.hour >= WORK[0] && c.hour < WORK[1];
+  if (!st.living) throw new Error('st.living is not set: the living are cached at seed and load (sim/records)');
   for (const id of st.living) {
     reckon(st, id);
     if (day) ownRule(st, id);
   }
 }
 // The game time a sleep begun now ends: args.hours from now, or the next args.until o'clock (by default the start of work).
-function sleepUntil(st: State, args) {
+function sleepUntil(st: State, args: VerbArgs['sleep']) {
   if (args && args.hours !== undefined) return st.t + args.hours;
   const h = args && args.until !== undefined ? args.until : WORK[0];
   let u = Math.floor(st.t / DAY) * DAY + h;

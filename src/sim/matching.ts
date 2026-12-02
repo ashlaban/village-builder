@@ -37,7 +37,7 @@ const asksMatch = (st: State, id: number) => st.offers.some((o) => o.basis === '
 
 const opinionOf = (st: State, a: number, b: number) => M_sim_offers.answerOpinion(st, a, b);
 
-const NONE = [];
+const NONE: number[] = [];
 
 // ---- the means to marry (VB-153, VB-631; design.md, Marriage, nursing and growth: The setpoint) ----
 // A rule of the registry, `marriage.means`: the years of food a home must hold above its seed for its members and one more. Base
@@ -68,7 +68,8 @@ function meansOf(st: State, h: number, ids = NONE) {
 
 // ---- the rules of a match (the moving round's marriages, and what the player's wish for a match is checked against, VB-274) ----
 // The closest degree each kinLimit option allows; siblings, half-siblings and direct lines (degree 2 or less) never marry.
-const kinOk = (st: State, a: number, b: number, cu, opt = cu.kinLimit) => {
+type Practice = ReturnType<typeof practice>;
+const kinOk = (st: State, a: number, b: number, cu: Practice, opt = cu.kinLimit) => {
   const d = kinDegree(st, a, b);
   return d > 2 && d >= MARRIAGE.kinDegree[opt] && affinityOk(st, a, b, cu.affinity);
 };
@@ -118,14 +119,16 @@ VB.counter(
 // is in no village's pool. One table read a village, and a member read a pawn of the pool (counted as `roundWalk` by sim/lifecycle);
 // and the asking queue read once for the women who came as guests (`guestWalk`).
 // Whether village u goes to, or hosts, one of the gatherings of hosts `met` (its last choice: village.gathering.host; VB-298).
-const gathers = (st: State, u: number, met) =>
-  met.size > 0 && (met.has(u) || (!!st.villages[u].gathering && met.has(st.villages[u].gathering.host)));
+const gathers = (st: State, u: number, met: Set<number>) => {
+  const host = st.villages[u].gathering?.host ?? null; // no gathering, or none held by a host: not in met
+  return met.size > 0 && (met.has(u) || (host !== null && met.has(host)));
+};
 function poolFor(st: State, v: number) {
   const out = [],
     n = st.villages.length,
-    seen = new Set(),
-    met = new Set(), // hosts of the gatherings the village's living were at within the last years (VB-298)
-    inPool = new Set();
+    seen = new Set<number>(),
+    met = new Set<number>(), // hosts of the gatherings the village's living were at within the last years (VB-298)
+    inPool = new Set<number>();
   for (let k = -1; k < n; k++) {
     const u = k < 0 ? v : k;
     if (
@@ -150,6 +153,7 @@ function poolFor(st: State, v: number) {
   }
   // A woman of a village outside these who has visited v since the last round is in its pool herself (VB-292): her visit
   // is read from her side, as a man's puts her village in his. Read from the asking queue, which holds the unmarried.
+  if (!st.asking) throw new Error('sim/matching poolFor: the asking queue (st.asking) is not set');
   for (const e of st.asking) {
     VB.count.guestWalk++;
     const p = st.pawns[e.pawn];
@@ -165,7 +169,7 @@ const nearTerm = (st: State, a: number | null, b: number | null) =>
   a === null || b === null ? 0 : MARRIAGE.sameVillage * Math.exp(-hoursBetween(st, a, b) / MARRIAGE.nearHours);
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.
-function matchScore(st: State, m: Pawn, f: Pawn, noise, widowed) {
+function matchScore(st: State, m: Pawn, f: Pawn, noise: number, widowed: boolean) {
   const gw = widowed ? MARRIAGE.widowedGapWeight : MARRIAGE.gapWeight;
   return (
     -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw +
@@ -178,7 +182,7 @@ function matchScore(st: State, m: Pawn, f: Pawn, noise, widowed) {
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
 // VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of his opinion of the other (0 between strangers,
 // and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
-const sideScore = (st: State, m: Pawn, f: Pawn, noise: number | undefined, by: number, other: number) =>
+const sideScore = (st: State, m: Pawn, f: Pawn, noise: number, by: number, other: number) =>
   matchScore(
     st,
     { ...m, age: age(st, m) },
@@ -186,6 +190,8 @@ const sideScore = (st: State, m: Pawn, f: Pawn, noise: number | undefined, by: n
     noise,
     wasWidowed(st, m.id) || wasWidowed(st, f.id),
   ) + (by === other ? 0 : MARRIAGE.headsLiking * opinionOf(st, by, other));
+// The fields on a household's farm: the tie-break of two holders' farms in matchRules' `both`.
+const fieldsAt = (st: State, h: number) => st.farmsteads[st.households[h].farmstead].fields.length;
 // Where each pawn would live if married (placeIfMarried), memoized with the heir rankings it reads (`rank(h)`, heirRanking ranked afresh,
 // VB-277) until `clear()`, which a village's round calls after each marriage or handover it makes: ranking every farm's heirs for every
 // pair of candidates made the round cost about a second at populous medium. `homeFor(m, f, cu)`: where a couple would
@@ -205,7 +211,7 @@ function matchRules(st: State) {
     means = new Map();
   const readers = new Map(); // pawn id -> the households whose cached ranking read that pawn
   // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
-  let tenants = null;
+  let tenants: ReturnType<typeof M_sim_tenancy.firstTenants> | null = null;
   const tenant = (id: number) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
   const rank = (h: number) => {
     if (!ranks.has(h)) {
@@ -224,7 +230,7 @@ function matchRules(st: State) {
   };
   // After a marriage that moved only `pawns` (neither holds a farm) between households `homes`: the rankings of those homes and of every
   // household whose ranking read one of the pawns are cleared, and the places of the pawns and of the members of the cleared households.
-  const touched = (pawns, homes) => {
+  const touched = (pawns: number[], homes: number[]) => {
     const hs = new Set(homes);
     for (const id of pawns) for (const h of readers.get(id) || []) hs.add(h);
     for (const h of hs) ranks.delete(h);
@@ -239,7 +245,8 @@ function matchRules(st: State) {
   };
   const place = (id: number) => {
     if (!places.has(id)) {
-      const hh = st.households[st.pawns[id].household],
+      const q = st.pawns[id].household,
+        hh = q === null ? null : st.households[q],
         held = trustOfHolder(st, id); // a holder whose farm is held in trust lives there once married (VB-309)
       places.set(
         id,
@@ -252,7 +259,6 @@ function matchRules(st: State) {
     }
     return places.get(id);
   };
-  const fieldsAt = (h: number) => st.farmsteads[st.households[h].farmstead].fields.length;
   const handsOnWell = (h: number) => {
     if (!handed.has(h)) {
       const hh = st.households[h],
@@ -273,10 +279,10 @@ function matchRules(st: State) {
       hf = st.households[pf].holder === f.id;
     if (hm !== hf) return hm ? pm : pf;
     if (hm && hf && handsOnWell(pm) !== handsOnWell(pf)) return handsOnWell(pm) > handsOnWell(pf) ? pf : pm;
-    return fieldsAt(pf) > fieldsAt(pm) ? pf : pm;
+    return fieldsAt(st, pf) > fieldsAt(st, pm) ? pf : pm;
   };
   // A place that is only a vacant tenancy in prospect yields to the other's farm.
-  const homeBy = (m: Pawn, f: Pawn, cu, pm = place(m.id), pf = place(f.id)) => {
+  const homeBy = (m: Pawn, f: Pawn, cu: Practice, pm: number | null = place(m.id), pf: number | null = place(f.id)) => {
     if (cu.residence === 'land' && pm !== null && pf !== null) {
       const lm = tenant(m.id) && st.households[pm].holder !== m.id && rank(pm)[0] !== m.id,
         lf = tenant(f.id) && st.households[pf].holder !== f.id && rank(pf)[0] !== f.id;
@@ -286,17 +292,17 @@ function matchRules(st: State) {
     return cu.residence === 'husband' ? m.household : f.household;
   };
   // The master's house is no home for a couple (VB-634): where the home would be one a spouse serves in, there is none.
-  const homeFor = (m: Pawn, f: Pawn, cu, pm?, pf?) => {
+  const homeFor = (m: Pawn, f: Pawn, cu: Practice, pm?: number | null, pf?: number | null) => {
     const h = homeBy(m, f, cu, pm, pf);
     return h !== null && ((m.servant && m.household === h) || (f.servant && f.household === h)) ? null : h;
   };
   // the home's own verdict is kept a home; where it falls short, the stakes of the two who would marry are counted (they only add)
-  const affords = (h: number, ids = NONE) => {
+  const affords = (h: number, ids: number[] = NONE) => {
     if (!means.has(h)) {
       const m = meansOf(st, h);
       means.set(h, m.exempt || m.held >= m.asked);
     }
-    if (means.get(h) || !ids.some((id) => st.pawns[id].stake > 0)) return means.get(h);
+    if (means.get(h) || !ids.some((id) => (st.pawns[id].stake ?? 0) > 0)) return means.get(h);
     const m = meansOf(st, h, ids);
     return m.held >= m.asked;
   };
@@ -362,7 +368,8 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
 // him in `taken`. A wish its controller authored counts wherever its pawn lives, since it may name a woman of v's pool (VB-288):
 // `wishers` are those of the pool, and every other pawn's partner is cleared by its own choosing at the round's start (sim/wishes).
 // The controlled pawns are walked for it (st.controlled, VB-1776).
-function wishedMatches(st: State, wishers, v, rules, taken) {
+type Rules = ReturnType<typeof matchRules>;
+function wishedMatches(st: State, wishers: [number, number][], v: number, rules: Rules, taken: Set<number>) {
   const out = new Map();
   for (const id of st.controlled || []) {
     if (!authored(st, id) || !st.pawns[id].alive) continue;
@@ -372,7 +379,7 @@ function wishedMatches(st: State, wishers, v, rules, taken) {
   for (const [w, partner] of wishers) {
     const wished = matchBar(st, w, partner, rules),
       wv = wished.man ? settlementIdOf(st, wished.man) : null;
-    if (wv === v) out.set(wished.man.id, { ...wished, wisher: w });
+    if (wished.man && wv === v) out.set(wished.man.id, { ...wished, wisher: w });
     else if (wished.why && authored(st, w)) {
       // the round passes an authored wish by (VB-1113): told at the round of the man's village, with the reason the round had;
       // the wish stands for the next round
@@ -389,7 +396,7 @@ function wishedMatches(st: State, wishers, v, rules, taken) {
             village: settlementIdOf(st, st.pawns[w]),
           },
         );
-    } else if (wv !== null && wv > v) taken.add(wished.woman.id);
+    } else if (wished.woman && wv !== null && wv > v) taken.add(wished.woman.id);
   }
   return out;
 }

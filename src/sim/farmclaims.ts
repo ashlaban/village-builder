@@ -1,6 +1,19 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
-import type { State, Farmstead, Offer, Job, Pawn, ProjectPlan } from '../types.ts';
+import type {
+  State,
+  Farmstead,
+  Household,
+  Offer,
+  Job,
+  Pawn,
+  ProjectPlan,
+  Answer,
+  Claim,
+  OwnerRef,
+  Title,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
+import type { Post } from './kinds.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -32,6 +45,7 @@ import * as Offers from './offers.ts';
 import { keptDone } from './progress.ts';
 import { activePlots, MAX_PLOTS } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
+import { keepHouse } from './house.ts';
 // "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -43,16 +57,17 @@ M_sim_eventkinds.eventKinds('sim/farmclaims', {
 // ---- a vacant tenancy (sim/tenancy, VB-317): a farm foreclosed whose household is gone, let by its owner as an empty farm is claimed ----
 // The owner household of farm f when it is a vacant tenancy with a living holder to let it, or null.
 // (st.tenancyEnds 'vacant', written by sim/tenancy at the moving round).
-function lettorOf(st: State, f: Farmstead) {
-  const t =
-      f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant'
-        ? st.titles.get(f.house)
-        : null,
-    hh = t && t.owner.type === 'household' ? st.households[t.owner.id] : null;
+function lettorOf(st: State, f: Farmstead): Household | null {
+  let t: Title | null | undefined = null;
+  if (f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant') {
+    if (!st.titles) throw new Error(`lettorOf: farm ${f.id} has a vacant tenancy but st.titles is missing`);
+    t = st.titles.get(f.house);
+  }
+  const hh = t && t.owner.type === 'household' ? st.households[t.owner.id] : null;
   return hh && !hh.dissolved && hh.holder !== null && st.pawns[hh.holder].alive ? hh : null;
 }
 // Its owner lets it only to one it does not think ill of (an opinion below 0, as at a tenant's handover).
-const lets = (st: State, O, id: number) => opinionOf(st, O.holder, id) >= 0;
+const lets = (st: State, O: Household, id: number) => opinionOf(st, O.holder, id) >= 0;
 // A claim on an empty farm being restored is its claimant's project plan (VB-123; sim/plans makes it on the event projectBegun): {...,
 //   holder: {type: 'pawn', id: the claimant}, what: 'restore', farm (its id), since (game hours), steps: [{kind: 'restore', place (the
 //   house), hours (to restore, by the condition when claimed), done (hours worked), stake: 'farm'}]}; the claimant's unrealised claim
@@ -65,7 +80,7 @@ const claimOn = (st: State, f: Farmstead) => {
 const PAWN = (id: number) => ({ type: 'pawn', id });
 // Farm f has emptied (at `since`, game hours) after `holder` held it: a realised birthright claim by that pawn on its house, until
 // CLAIMS.birthrightYears after; none once that has passed (a scenario's farm empty longer).
-function birthright(st: State, f: Farmstead, holder, since = st.t) {
+function birthright(st: State, f: Farmstead, holder: number | null | undefined, since = st.t) {
   const until = since + CLAIMS.birthrightYears * YEAR;
   if (holder === null || holder === undefined || until <= st.t) return null;
   return CL.addClaim(st, f.house, PAWN(holder), 'birthright', { state: 'realised', until });
@@ -79,7 +94,7 @@ const CURVE = [
   [0.15, 60],
   [0, 120],
 ];
-function restoreHours(c) {
+function restoreHours(c: number) {
   c = Math.max(0, Math.min(1, c));
   for (let k = 1; k < CURVE.length; k++) {
     const [c0, h0] = CURVE[k - 1],
@@ -173,7 +188,7 @@ function claimants(st: State, f: Farmstead, ids = st.demand, rule = practice(st,
   return list;
 }
 // ---- the claim, at the moving round ----
-const HH = (id: number) => ({ type: 'household', id });
+const HH = (id: number): OwnerRef => ({ type: 'household', id });
 // The claimant of farm f may still take it: alive, in a household, with no farm of their own meanwhile.
 const valid = (st: State, f: Farmstead) => {
   const p = st.pawns[claimOn(st, f).by];
@@ -186,7 +201,7 @@ function startClaim(st: State, f: Farmstead, id: number) {
     sp = spouseOf(st, id),
     right = birthrightOn(st, f),
     v = st.villages[f.village];
-  const hours = restoreHours(f.condition);
+  const hours = restoreHours(f.condition ?? 1);
   emit(st, 'projectBegun', {
     type: 'pawn',
     id,
@@ -255,16 +270,18 @@ function speakerOf(st: State, vid: number) {
   }
   return best;
 }
-const landVillage = (st: State, w) => (w.farm !== undefined ? st.farmsteads[w.farm].village : w.plot);
+// The land an offer wants (its `wants`): a farm by its id, or a plot in a village by its id, with the site's house once one is chosen.
+type Wants = { farm: number; plot?: undefined; house?: undefined } | { plot: number; house?: number; farm?: undefined };
+const landVillage = (st: State, w: Wants) => (w.farm !== undefined ? st.farmsteads[w.farm].village : w.plot);
 // Who is asked for land `w`: a vacant tenancy's owner's holder (sim/tenancy, VB-317), else the one who speaks for its village.
-function askedFor(st: State, w) {
+function askedFor(st: State, w: Wants) {
   const O = w.farm !== undefined ? lettorOf(st, st.farmsteads[w.farm]) : null;
   return O ? O.holder : speakerOf(st, landVillage(st, w));
 }
 const moveWhy = (st: State, id: number) => whose(st, id, null, 'found');
 function landWhy(st: State, o: Offer) {
   const w = o.wants || {},
-    p = Number.isInteger(o.from) ? st.pawns[o.from] : null;
+    p = typeof o.from === 'number' && Number.isInteger(o.from) ? st.pawns[o.from] : null;
   if (!p || !p.alive || p.household === null) return `pawn ${o.from} is not a living pawn with a home`;
   if (landed(st, p.id)) return `pawn ${p.id} has land`;
   if (w.farm !== undefined) {
@@ -278,52 +295,57 @@ function landWhy(st: State, o: Offer) {
   return typeof whose === 'string' ? whose : {};
 }
 const landAnswers = (st: State, o: Offer) =>
-  [{ key: 'to', by: o.to }, ...moveWhy(st, o.from)]
+  [{ key: 'to', by: Offers.pawnSide(o.to, 'land') }, ...moveWhy(st, Offers.pawnSide(o.from, 'land'))]
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null }));
-function landYes(st: State, o: Offer, a) {
+function landYes(st: State, o: Offer, a: Answer) {
   const w = o.wants;
   if (a.key !== 'to') return true;
-  if (w.farm === undefined) return !hasPlot(st, o.from);
-  const ids = st.demand.includes(o.from) ? st.demand : [...st.demand, o.from];
-  return claimants(st, st.farmsteads[w.farm], ids)[0] === o.from;
+  const from = Offers.pawnSide(o.from, 'land');
+  if (w.farm === undefined) return !hasPlot(st, from);
+  const ids = st.demand.includes(from) ? st.demand : [...st.demand, from];
+  return claimants(st, st.farmsteads[w.farm], ids)[0] === from;
 }
 // A plot is given as startPlots gave it: two at a time in a village (the line is `MAX_PLOTS`), to one with none coming (VB-697).
 const landWhat = (st: State, o: Offer) =>
   o.wants.farm !== undefined
-    ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[o.from])}`
-    : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[o.from])}`;
+    ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[Offers.pawnSide(o.from, 'land')])}`
+    : `a plot in ${st.villages[o.wants.plot].name} for ${fullName(st.pawns[Offers.pawnSide(o.from, 'land')])}`;
 const plotFull = (st: State, vid: number) =>
   activePlots(st, st.villages[vid]).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS;
-const landYesPlot = (st: State, o: Offer) => !hasPlot(st, o.from) && !plotFull(st, o.wants.plot);
+const landYesPlot = (st: State, o: Offer) =>
+  !hasPlot(st, Offers.pawnSide(o.from, 'land')) && !plotFull(st, o.wants.plot);
 // The line of the custom that stood in the way of a no, for the log and the asker's record (no memory is booked against the alderman).
 function landNo(st: State, o: Offer) {
   const w = o.wants,
-    p = st.pawns[o.from];
+    from = Offers.pawnSide(o.from, 'land'),
+    p = st.pawns[from];
   if (w.farm === undefined)
-    return hasPlot(st, o.from)
+    return hasPlot(st, from)
       ? 'it has a plot coming'
       : `${st.villages[w.plot].name} clears ${MAX_PLOTS} plots at a time and both are under way`;
   const f = st.farmsteads[w.farm],
     rule = practice(st, f.village).claims,
-    ids = st.demand.includes(o.from) ? st.demand : [...st.demand, o.from],
+    ids = st.demand.includes(from) ? st.demand : [...st.demand, from],
     first = claimants(st, f, ids)[0];
   if (!claimable(st, f)) return `${f.name} cannot be claimed now`;
-  if (first === undefined || first === o.from)
+  if (first === undefined || first === from)
     return `the claims custom of ${st.villages[f.village].name} (${rule}) allows it no claim`;
   return `by the claims custom of ${st.villages[f.village].name} (${rule}), ${fullName(st.pawns[first])} stands before ${fullName(p)}`;
 }
-function landRefused(st: State, o: Offer, no) {
-  const p = st.pawns[o.from],
+function landRefused(st: State, o: Offer, no: Answer) {
+  const from = Offers.pawnSide(o.from, 'land'),
+    p = st.pawns[from],
     txt = `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o)}.`;
-  log(st, txt, { kind: 'offerRefused', pawn: o.from, other: no.by });
+  log(st, txt, { kind: 'offerRefused', pawn: from, other: no.by });
 }
 function settleLand(st: State, o: Offer) {
-  const w = o.wants;
-  if (w.farm !== undefined) return issue(st, { actor: o.from, verb: 'claim', target: w.farm, source: 'round' });
+  const w = o.wants,
+    from = Offers.pawnSide(o.from, 'land');
+  if (w.farm !== undefined) return issue(st, { actor: from, verb: 'claim', target: w.farm, source: 'round' });
   const site = w.house === undefined ? null : { house: w.house };
-  emit(st, 'plotGranted', { village: w.plot, pawn: o.from, site });
-  return hasPlot(st, o.from) ? true : `no site for a plot is left in ${st.villages[w.plot].name}`;
+  emit(st, 'plotGranted', { village: w.plot, pawn: from, site });
+  return hasPlot(st, from) ? true : `no site for a plot is left in ${st.villages[w.plot].name}`;
 }
 Offers.basis('land', {
   books: 'nothing',
@@ -331,7 +353,7 @@ Offers.basis('land', {
   wait: () => MARRIAGE.offerDays,
   check: landWhy,
   answers: landAnswers,
-  weigh: (st: State, o: Offer, a) =>
+  weigh: (st: State, o: Offer, a: Answer) =>
     a.key === 'to' && o.wants.farm === undefined ? landYesPlot(st, o) : landYes(st, o, a),
   refused: landRefused,
   settle: settleLand,
@@ -341,7 +363,7 @@ Offers.basis('land', {
 });
 // Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),
 // or at `due`, the round's time, from its asking day (sim/asking, VB-823)
-function askLand(st: State, id: number, vid: number, wants, due: number | null = null) {
+function askLand(st: State, id: number, vid: number, wants: Wants, due: number | null = null) {
   const sp = wants.farm !== undefined ? askedFor(st, wants) : speakerOf(st, vid);
   return issue(st, {
     actor: id,
@@ -360,17 +382,25 @@ function claimableFarm(st: State, id: number) {
     if (
       best === null ||
       f.fields.length > best.fields.length ||
-      (f.fields.length === best.fields.length && f.condition > best.condition)
+      (f.fields.length === best.fields.length && (f.condition ?? 1) > (best.condition ?? 1))
     )
       best = f;
   }
   return best;
 }
 // ---- the restoration: one job, owned by the claimant's household; progress kept on the claim ----
+// A restoration job to post: [key, kind, owner, site, extra].
+type RestoreJobRow = [
+  string,
+  string,
+  OwnerRef,
+  number,
+  { farm: Farmstead; claim: { by: number; since: number }; done: number; hours: number },
+];
 // The restoration jobs to post: [key, kind, owner, site, extra]. A claim no longer valid ends here. The key names the household, so a
 // claimant who moves house goes on with the hours done (kept on the plan's step at each posting).
 function claimJobs(st: State) {
-  const out = [];
+  const out: RestoreJobRow[] = [];
   for (const f of st.farmsteads) {
     const c = claimOn(st, f);
     if (!c) continue;
@@ -380,6 +410,7 @@ function claimJobs(st: State) {
     }
     const hid = st.pawns[c.by].household,
       key = `restore:f${f.id}.h${hid}`;
+    if (hid === null) throw new Error(`claim on farm ${f.id}: its claimant has no household`);
     c.done = c.plan.steps[0].done = keptDone(st, key, c.hours, c.done);
     out.push([
       key,
@@ -393,23 +424,26 @@ function claimJobs(st: State) {
 }
 // Role priority (0..10) for a restoration job: the claimant and spouse CLAIMS.claimantPrio, the other grown members of the household
 // CLAIMS.helperPrio (Kim, 1 Nov; as for a plot).
-function claimPrio(st: State, p: Pawn, j) {
+function claimPrio(st: State, p: Pawn, j: Job) {
+  if (!j.claim) throw new Error(`job ${j.key} is priced as a claim but has none`);
   const by = j.claim.by;
   return p.id === by || p.id === spouseOf(st, by) ? CLAIMS.claimantPrio : p.role === 'child' ? 0 : CLAIMS.helperPrio;
 }
 // The job is still that claim's (it did not end meanwhile).
-const ofClaim = (st: State, j) => {
+const ofClaim = (st: State, j: Job) => {
   const c = claimOn(st, j.farm);
-  return !!c && c.by === j.claim.by && c.since === j.claim.since;
+  if (!c) return false;
+  if (!j.claim) throw new Error(`restoration job ${j.key} has no claim`);
+  return c.by === j.claim.by && c.since === j.claim.since;
 };
-const workClaim = (st: State, j) => {
-  if (ofClaim(st, j)) CL.renewClaim(st, j.farm.house, PAWN(j.claim.by));
+const workClaim = (st: State, j: Job) => {
+  if (ofClaim(st, j) && j.claim) CL.renewClaim(st, j.farm.house, PAWN(j.claim.by));
 };
 const restored = (st: State, j: Job) => {
   if (ofClaim(st, j)) moveIn(st, j.farm);
 };
 // Once a day, after sim/claims' lapseClaims: a claim on a farm unworked for CLAIMS.years has lapsed; the farm is claimable again.
-function lapsedFarmClaims(st: State, dropped) {
+function lapsedFarmClaims(st: State, dropped: [number, Claim][]) {
   for (const [tile, c] of dropped) {
     if (c.why !== 'farm') continue;
     const f = st.farmsteads.find((x) => x.house === tile && claimOn(st, x)?.by === c.by.id);
@@ -430,13 +464,15 @@ const rationsOf = (st: State, ids: number[]) =>
 // The claimants' grain: their stakes, made up to seed for the farm's fields and CLAIMS.farmFood days of their food from their old households'
 // grain above the seed and food (the holder's buffer) of those who stay, as far as it goes. {n, grain (by crop, VB-347), piles ([household,
 // n]: where each part was taken, where it lies for the new household to fetch, VB-675)}.
-function provisions(st: State, f: Farmstead, members) {
-  const grain = {},
-    piles = [];
+function provisions(st: State, f: Farmstead, members: number[]) {
+  const grain: Record<string, number> = {},
+    piles: [number, number][] = [];
   const need = Math.ceil(CLAIMS.farmFood * rationsOf(st, members)) + f.fields.length * CROPS.barley.seed;
   let have = members.reduce((s, id: number) => s + (st.pawns[id].stake || 0), 0);
   for (const h of new Set(members.map((id: number) => st.pawns[id].household))) {
     if (have >= need) break;
+    if (h === null)
+      throw new Error(`provisions for ${f.name}: a member of the household has no household to take grain from`);
     const hh = st.households[h],
       stay = hh.members.filter((m) => !members.includes(m));
     const keep = reserved(st, hh, 'grain') + bufferOf(st, hh.holder) * rationsOf(st, stay);
@@ -466,6 +502,7 @@ function moveIn(st: State, f: Farmstead) {
     holder = st.pawns[c.by],
     v = st.villages[f.village];
   const members = goesWith(st, holder.id);
+  if (f.emptySince === null || f.emptySince === undefined) throw new Error(`moveIn: ${f.name} has no emptySince`);
   const years = Math.round((st.t - f.emptySince) / YEAR),
     { n, grain, piles } = provisions(st, f, members);
   issue(st, {
@@ -475,10 +512,10 @@ function moveIn(st: State, f: Farmstead) {
     args: { members, grain, piles },
     source: 'restoration',
   });
+  if (f.household === null) throw new Error(`moveIn: ${f.name} has no household after its foundHousehold`);
   const hh = st.households[f.household];
   emit(st, 'stepDone', { type: 'pawn', id: holder.id, plan: c.plan }); // mended: the plan is finished (sim/plans)
-  f.condition = 1;
-  f.condAt = st.t;
+  keepHouse(st, f, 1); // mended whole; its structure as it stood
   f.emptySince = null;
   CL.clearClaims(st, f.house);
   st.demand = st.demand.filter((id) => !members.includes(id));
@@ -508,7 +545,7 @@ register('claim', {
   run: (st: State, c) => startClaim(st, st.farmsteads[c.target], c.actor),
 });
 // Asked once for the island: empty farms being restored, each by its claimant's household while the claim holds (sim/farmclaims).
-function claimWork(st: State, holder, at: number, c: Cal, post) {
+function claimWork(st: State, holder: unknown, at: number, c: Cal, post: Post) {
   for (const [key, kind, owner, site, extra] of claimJobs(st)) post(key, site, extra, kind, owner);
 }
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
