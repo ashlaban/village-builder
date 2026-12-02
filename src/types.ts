@@ -841,11 +841,11 @@ export interface Village {
   /** @state src/sim/tar.ts:100 */
   tarBy?: number;
   /** @state src/sim/mill.ts:96 */
-  mill?: any;
+  mill?: VillageMill;
   /** @state src/sim/commons.ts:40 */
   commonFields?: Field[];
   /** @state src/sim/mill.ts:93 */
-  millstones?: any;
+  millstones?: VillageMillstones;
   /** @state src/sim/workdays.ts:45 */
   workday?: any;
   /** @state src/sim/commons.ts:40 */
@@ -856,6 +856,24 @@ export interface Village {
   huntNoLeave?: boolean;
   // read by sim/mill and sim/levies, never set: no village is dissolved today (VB-383)
   dissolved?: boolean;
+}
+
+/** A village's want of a mill (sim/mill, VB-093): what its last round found wanting, the site and kind, the loads held at the site, the rock
+ *  laid at the green, the grist ground at the mill and the toll lying there. */
+export interface VillageMill {
+  wanted: number;
+  lacks: string | null;
+  site: number | null;
+  kind: string | null;
+  held: Record<string, number>;
+  rock: Record<string, number>;
+  grist?: Record<number, number>;
+  toll?: number;
+}
+/** The pair of millstones hewn for a village's mill (sim/mill): the rock's kind and the grade it was hewn at (VB-761). */
+export interface VillageMillstones {
+  kind: string;
+  grade: number;
 }
 
 export interface Agent {
