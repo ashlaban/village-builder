@@ -35,7 +35,6 @@
   "src/sim/eventline.ts": 4,
   "src/sim/events.ts": 1,
   "src/sim/exchange.ts": 1,
-  "src/sim/expansion.ts": 12,
   "src/sim/facilityrecords.ts": 10,
   "src/sim/feast.ts": 5,
   "src/sim/fieldplans.ts": 6,

@@ -1217,7 +1217,7 @@ export interface PlanStep {
   wood?: number;
   timber?: number;
   spends?: Record<string, number>;
-  places?: number[];
+  places?: SitePlace[];
   done?: number;
 }
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
@@ -1564,6 +1564,8 @@ export interface ProjectPlan {
   field?: number;
   village?: number;
   plot?: number;
+  /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
+  by?: number;
   intended?: number;
   to?: number | null;
   hours?: any;
