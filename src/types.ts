@@ -1082,6 +1082,9 @@ export interface VillageMill {
 export interface VillageMillstones {
   kind: string;
   grade: number;
+  /** Sharpness when last dressed (VB-2137), worn over the millstones row's years; with condAt. Absent in an old save: whole. */
+  cond?: number;
+  condAt?: number;
 }
 
 export interface Agent {

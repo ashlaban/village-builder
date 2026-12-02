@@ -21,6 +21,7 @@ import * as Records from './facilityrecords.ts';
 import { dailyNeed } from './hunger.ts';
 import { householdsIn } from './records.ts';
 import * as Facilities from './facilities.ts';
+import { worn, wearOf, belongingOf } from './belongings.ts';
 // tile, hills first; decided at the moving round by a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
 // iron carried load by load from its households' stores to the mill's tile (millstuff) until it holds them all; and grinding at the mill:
@@ -59,6 +60,8 @@ const MILL = {
   perHour: 4,
   flourDays: 10,
   low: 0.5,
+  dull: 0.5,
+  dressHours: 20,
   urgency: { hew: 0.5, grind: 1 },
 };
 const KIND_LIST = ['mill', 'windmill'];
@@ -89,7 +92,8 @@ function stonesRock(st: State, hhs: Household[], m: VillageMill) {
     if (laid(m, rock) + freeOf(st, hhs, 'stone/' + rock) + 1e-9 >= MILL.stones) return rock;
   return null;
 }
-// @state village.millstones: {kind (a kind of the good 'quern': 'sandstone' | 'granite'), grade (0 to 4, VB-761)} or absent: the pair of
+// @state village.millstones: {kind (a kind of the good 'quern': 'sandstone' | 'granite'), grade (0 to 4, VB-761),
+//   cond, condAt (their sharpness when last dressed and its game hour, VB-2137)} or absent: the pair of
 //   millstones hewn for the village's mill (VB-093), set in it when it is founded and kept as its stones. Written only here.
 // @notstock village.millstones: land, buildings and their records (fields, meadows, a site's timber)
 // @state village.mill: {wanted (the game year a moving round first found the village wanting a mill), lacks (what its last round found
@@ -105,19 +109,52 @@ const ownMill = (st: State, v: Village) => {
   return null;
 };
 // Village v wants a mill: it has none, or its own has fallen in at the end of its structure (VB-2137 part 4: built again where it stood,
-// its loads gathered again as for a new one; its millstones, which do not wear, kept).
+// its loads gathered again as for a new one; its millstones kept, as they were).
 const wantsMill = (st: State, v: Village) => {
   const fac = ownMill(st, v);
   return !fac || Facilities.fallenIn(st, fac);
 };
-// The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade.
+// The sharpness of village v's millstones now (VB-2137: the one wear model): dressed whole, blunted in a line over the millstones row's
+// years (sim/belongings) while they turn in the village's standing mill, from the later of their dressing and its raising; as last dressed
+// while they lie unset; 1 for stones never dressed in a save from before (no condAt) or none at all.
+function stonesCond(st: State, v: Village) {
+  const s = v.millstones;
+  if (!s || s.condAt === undefined) return 1;
+  const fac = ownMill(st, v);
+  if (!fac || fac.built === null || fac.built === undefined || Facilities.fallenIn(st, fac)) return s.cond ?? 1;
+  return worn(s.cond ?? 1, Math.max(s.condAt, fac.built), st.t, 1 / wearOf('millstones'));
+}
+// The stones dressed whole by their dresser: sharp again from now.
+function dressed(st: State, v: Village) {
+  const s = v.millstones;
+  if (!s) return false;
+  s.cond = 1;
+  s.condAt = st.t;
+  return true;
+}
+// Village v's stones want dressing: its own mill standing and its stones blunted below the millstones row's mend.
+function dressWanted(st: State, v: Village) {
+  const fac = ownMill(st, v),
+    mend = belongingOf('millstones')?.mend;
+  return (
+    !!fac &&
+    fac.built !== null &&
+    fac.built !== undefined &&
+    !Facilities.fallenIn(st, fac) &&
+    typeof mend === 'number' &&
+    stonesCond(st, v) < mend
+  );
+}
+// The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade, times their
+// sharpness: blunt stones grind at MILL.dull of the speed, sharp ones at the whole (VB-2137).
 function speedOf(st: State, fac: Facility) {
-  const s = st.villages[fac.owner.id].millstones;
+  const v = st.villages[fac.owner.id],
+    s = v.millstones;
   if (!s) return MILL.speed;
   const q = Goods.kindRow('quern', s.kind)?.grades?.[s.grade];
   if (q === undefined || typeof q.grit !== 'number')
     throw new Error(`mill: no grit in the row of quern/${s.kind} at grade ${s.grade}`);
-  return MILL.speed * q.grit;
+  return MILL.speed * q.grit * (MILL.dull + (1 - MILL.dull) * stonesCond(st, v));
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.
@@ -262,6 +299,8 @@ function hewn(st: State, v: Village, by: number | null | undefined) {
   v.millstones = {
     kind: rock,
     grade: by === null || by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'stonework'),
+    cond: 1,
+    condAt: st.t,
   };
   return true;
 }
@@ -381,6 +420,26 @@ const KINDS: Record<string, JobKind> = {
       hewn(st, st.villages[j.village], by);
     },
   },
+  dressStones: {
+    verb: 'Dressing the millstones',
+    go: 'Going to dress the millstones',
+    name: 'Dress the millstones',
+    at: ['site'],
+    needs: [],
+    gives: [],
+    label: 'Millstones',
+    anim: 'mallet',
+    hours: MILL.dressHours,
+    hands: 1,
+    type: 'upkeep',
+    craft: 'stonework',
+    spot: onTile('millstones'),
+    urgency: () => MILL.urgency.hew,
+    done: (st: State, j) => {
+      if (j.village === undefined) throw new Error('mill: a dressing job names no village');
+      dressed(st, st.villages[j.village]);
+    },
+  },
   millstuff: {
     verb: 'Loading for the mill',
     go: 'Going for loads for the mill',
@@ -471,11 +530,16 @@ M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
     Stores.put(st, hh, 'flour', a.load, 'grind');
   },
 });
-// A village's work (asked at the village, sim/kinds ASK) while it wants a mill and has none: before its millstones, a load of their
+// A village's work (asked at the village, sim/kinds ASK): its standing mill's stones dressed once blunted below their mend (VB-2137);
+// while it wants a mill and has none: before its millstones, a load of their
 // rock carried to the green from the fullest heap, and the hewing there once both loads lie; after, a load the site still wants carried
 // to it from the store that holds most of it.
 function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   const m = v.mill;
+  if (m && !v.dissolved && dressWanted(st, v)) {
+    const fac = ownMill(st, v);
+    if (fac) post(`dressStones:v${v.id}`, fac.tile, { village: v.id }, 'dressStones', { type: 'village', id: v.id });
+  }
   if (!m || v.dissolved || !wantsMill(st, v)) return;
   const hhs = householdsIn(st, v),
     own: OwnerRef = { type: 'village', id: v.id };
@@ -509,6 +573,7 @@ export {
   isMill,
   ownMill,
   speedOf,
+  stonesCond,
   siteFor,
   round,
   millFor,

@@ -79,8 +79,10 @@ check(posted(S).length === 0, 'at the stock of skeins: no more spun');
 // --- weaving: needs the loom and two skeins; a length of a drawn grade
 delete hh.loom;
 check(posted(W).length === 0, 'no loom: nothing woven');
+hh.loom = { built: st.t - TEXTILE.loomYears * VB['sim/rules'].YEAR - 1 };
+check(posted(W).length === 0 && !T.hasLoom(st, hh), 'a loom past its years (VB-2137): worn out, nothing woven');
 hh.loom = { built: st.t };
-check(posted(W).length === 1, 'a loom and the skeins: weaving posted');
+check(posted(W).length === 1 && T.hasLoom(st, hh), 'a loom and the skeins: weaving posted');
 const maker = hh.members[0];
 check(
   T.woven(st, hh, maker) === 1 && hh.yarn === TEXTILE.yarnStock - TEXTILE.skeins && T.clothOf(hh) === 1,
