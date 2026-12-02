@@ -8,7 +8,7 @@ import { issue, register } from './commands.ts';
 import * as names from './names.ts';
 import { makeFarmstead } from './layout.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
-import { stepOf } from './projects.ts';
+import { wallsOf } from './cottageplan.ts';
 import { landed, goesWith } from './holding.ts';
 import { reckonWood } from './territory.ts';
 import { startHerd, payInAnimals } from './droving.ts';
@@ -105,7 +105,7 @@ function finishCottage(st: State, plot: ProjectPlan) {
   const members = goesWith(st, holder.id), // the start in life every way to a farm shares (sim/holding)
     from = new Set(members.map((id) => st.pawns[id].household));
   // the plot's wood (VB-328): the new household's pile up to its winter goal, then the piles of those who worked the plot; the rest is burnt
-  const left = Math.max(0, stepOf(plot, 'walls').wood || 0),
+  const left = Math.max(0, wallsOf(plot).wood || 0),
     mine = Math.min(left, ECON.woodWinter);
   const hh = foundHousehold(st, f, members, holder.id, { stakes: true, unhomed: true, wood: mine });
   const burnt = shareWood(st, plot, left - mine);

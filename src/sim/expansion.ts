@@ -412,7 +412,7 @@ function finishStep(st: State, j: Job) {
     walls = wallsOf(plot);
   if (step === 'fell') {
     // the trees felled are the plot's wood, 3 loads a tree, kept for its walls (VB-328)
-    walls.wood += fellAll(st, tr.tile) * ECON.woodPerTrip;
+    walls.wood = (walls.wood ?? 0) + fellAll(st, tr.tile) * ECON.woodPerTrip;
   } else if (step === 'grub') clearTile(st, tr.tile);
   else if (step === 'clear') {
     w.stones[tr.tile] = 0;
