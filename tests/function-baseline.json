@@ -22,7 +22,7 @@
  "src/sim/jobs.ts:refreshJobs": 140,
  "src/sim/heirranking.ts:heirRanking": 80,
  "src/sim/heirs.ts:transfer": 136,
- "src/sim/heirs.ts:extinct": 98,
+ "src/sim/heirs.ts:extinct": 91,
  "src/sim/heirs.ts:succession": 90,
  "src/sim/aims.ts:reviewed": 69,
  "src/sim/outlook.ts:hay": 114,

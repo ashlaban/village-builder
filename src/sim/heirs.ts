@@ -468,6 +468,17 @@ function layEstate(
     else Lying.leave(st, 'leftTimber', trips * TRAVEL.load, f.house, { type: 'household', id: heir ? heir.id : hh.id });
   }
 }
+// A farm held in trust by a household that died out: its own household's holder takes it back (VB-309, sim/trust).
+function trustGoesBack(st: State, g: Farmstead) {
+  if (g.household === null) throw new Error(`a farm held in trust (${g.id}) has no household`);
+  issue(st, {
+    actor: st.households[g.household].holder,
+    verb: 'goBack',
+    target: g.household,
+    args: { why: 'trustee gone' },
+    source: 'trust',
+  });
+}
 // why: the end of the log line ("no heir would take it").
 function extinct(st: State, hh: Household, why = 'no heir would take it') {
   const f = st.farmsteads[hh.farmstead];
@@ -497,14 +508,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   // its work stops first, while it stands: a load on its way home is put down where it is (sim/agents, VB-611)
   stopWorkFor(st, hh, f);
   // a farm it held in trust goes back to its holder first (VB-309, sim/trust)
-  for (const g of heldFarms(st, hh.id))
-    issue(st, {
-      actor: st.households[g.household].holder,
-      verb: 'goBack',
-      target: g.household,
-      args: { why: 'trustee gone' },
-      source: 'trust',
-    });
+  for (const g of heldFarms(st, hh.id)) trustGoesBack(st, g);
   keepHouse(st, f);
   f.household = null;
   f.state = 'derelict';

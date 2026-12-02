@@ -1,6 +1,6 @@
 // @sys sim/green [material]: the village green and well, built by the village (VB-058; Kim, 30 Oct): a village of two or more occupied farms and no
 import type { Goal } from './methods.ts';
-import type { State, Agent, Village, ProjectPlan, Job, PlanStep, OwnerRef } from '../types.ts';
+import type { State, Agent, Village, ProjectPlan, Job, PlanStep, OwnerRef, Party } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
@@ -47,7 +47,7 @@ on('houseMoved', (st: State, { f, from }) => {
   st.visualDirty = true;
 });
 const STONES_PER_LOAD = 25; // as clearing and picking load them (sim/fields, sim/building)
-const VILLAGE = (v: Village): OwnerRef => ({ type: 'village', id: v.id });
+const VILLAGE = (v: Village): Party => ({ type: 'village', id: v.id });
 // The village's green under way, or null.
 function greenOf(st: State, v: Village) {
   for (const p of Projects.projectsOf(st, 'village', v.id)) if (p.what === 'green') return p;

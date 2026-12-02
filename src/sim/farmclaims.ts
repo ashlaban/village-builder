@@ -1,5 +1,17 @@
 // @sys sim/farmclaims [social]: claims on empty farms (VB-033): the old family's birthright, who may claim a farm in the order of the village's
-import type { State, Farmstead, Household, Offer, Job, Pawn, ProjectPlan, Answer, Claim, OwnerRef } from '../types.ts';
+import type {
+  State,
+  Farmstead,
+  Household,
+  Offer,
+  Job,
+  Pawn,
+  ProjectPlan,
+  Answer,
+  Claim,
+  OwnerRef,
+  Title,
+} from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -46,11 +58,12 @@ M_sim_eventkinds.eventKinds('sim/farmclaims', {
 // The owner household of farm f when it is a vacant tenancy with a living holder to let it, or null.
 // (st.tenancyEnds 'vacant', written by sim/tenancy at the moving round).
 function lettorOf(st: State, f: Farmstead): Household | null {
-  const t =
-      f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant'
-        ? st.titles.get(f.house)
-        : null,
-    hh = t && t.owner.type === 'household' ? st.households[t.owner.id] : null;
+  let t: Title | null | undefined = null;
+  if (f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant') {
+    if (!st.titles) throw new Error(`lettorOf: farm ${f.id} has a vacant tenancy but st.titles is missing`);
+    t = st.titles.get(f.house);
+  }
+  const hh = t && t.owner.type === 'household' ? st.households[t.owner.id] : null;
   return hh && !hh.dissolved && hh.holder !== null && st.pawns[hh.holder].alive ? hh : null;
 }
 // Its owner lets it only to one it does not think ill of (an opinion below 0, as at a tenant's handover).

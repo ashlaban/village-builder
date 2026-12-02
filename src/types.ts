@@ -279,7 +279,7 @@ export interface State {
   /** @state src/sim/fair.ts:30 */
   fair?: FairRecord;
   /** @state src/sim/ownership.ts:74 */
-  titles?: any;
+  titles?: Map<number, Title>;
   /** @state src/sim/tenancy.ts:25 */
   tenancyEnds?: any;
   /** @state src/sim/territory.ts:216 */
@@ -887,6 +887,22 @@ export interface Trust {
   start: number;
   end: number | null;
   why: string | null;
+}
+/** A party that owns or works land (sim/ownership): a household, a village, or a pawn that holds land only under a title (VB-034). */
+export interface Party {
+  type: 'household' | 'village' | 'pawn';
+  id: number;
+}
+/** A title over a holding (sim/ownership, @state st.titles): its kind and farm, who owns and who uses it, since which hour, its basis (null for a farm's own), its rent and why. */
+export interface Title {
+  kind: 'farm' | 'field' | 'meadow';
+  farm: number;
+  owner: Party;
+  user: Party;
+  since: number;
+  basis: string | null;
+  rent: number;
+  why: string;
 }
 /** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
 export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';

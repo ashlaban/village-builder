@@ -84,7 +84,7 @@ function dropAllOf(st: State, by: HolderRef) {
 function realise(st: State, tile: number, by: HolderRef) {
   if (by.type !== 'household' && by.type !== 'village') throw new Error(`realise: a ${by.type} cannot own land`);
   dropClaim(st, tile, by);
-  setOwner(st, tile, by);
+  setOwner(st, tile, { type: by.type, id: by.id });
 }
 // Once a day: unrealised claims at no strength and realised claims past their end lapse. [[tile, claim]] dropped, for their owners to see.
 function lapseClaims(st: State) {
