@@ -9,6 +9,7 @@ import * as Season from './season.ts';
 import * as M_draw_paths from './paths.ts';
 import * as M_draw_rivers from './rivers.ts';
 import * as M_draw_marks from './marks.ts';
+import type { Mark } from './marks.ts';
 
 // Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
 const TEX = 512;
@@ -222,7 +223,7 @@ function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look
     y1 = y0 + lv.size;
   const full = l === 0,
     M = 36,
-    items = [];
+    items: Mark[] = [];
   const r0 = Math.max(0, Math.floor((y0 - M - R) / (1.5 * R)) - 1),
     r1 = Math.min(ROWS - 1, Math.ceil((y1 + M - R) / (1.5 * R)) + 1);
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW) - 1),
@@ -246,7 +247,7 @@ function decorateChunk(w: World, ctx, l: number, cx: number, cy: number, S, look
         for (let k = 0; k < n; k++) {
           const [x, y] = spot(0.62);
           const pine = b === B.PINE ? rnd() < 0.92 : rnd() < 0.15;
-          const item = { t: pine ? 'pine' : 'broad', x, y, sc: 0.85 + rnd() * 0.3, v: (rnd() * 10) | 0, k: tint };
+          const item: Mark = { t: pine ? 'pine' : 'broad', x, y, sc: 0.85 + rnd() * 0.3, v: (rnd() * 10) | 0, k: tint };
           if (k < shown) items.push(item);
         }
       } else if (b === B.MEADOW) {

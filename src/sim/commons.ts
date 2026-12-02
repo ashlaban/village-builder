@@ -1,6 +1,9 @@
 // @sys sim/commons [social]: common fields worked by the village (VB-100; Kim, 10 Nov): a routine its meeting may choose for a village of three or more
-import type { Household, State, Job, Pawn, Agent, Farmstead, Village } from '../types.ts';
+import type { Household, State, Job, Pawn, Agent, Farmstead, Village, Field, ProjectPlan, OwnerRef } from '../types.ts';
 import type { Cal } from './rules.ts';
+import type { AskRule, Post } from './kinds.ts';
+import type { MethodDecl } from './methods.ts';
+import type { KINDS as FieldKinds } from './fieldwork.ts';
 import { B } from '../world/biomes.ts';
 import { DIMS, IDX, inForceAt } from './customs.ts';
 import { cal } from './rules.ts';
@@ -48,8 +51,8 @@ const COMMONS = {
 //   is claimed by the village (st.claims, why 'field'; renewed by the work) and in use (st.used); breaking makes it the village's.
 //   village.commonSow: absent, or {year, sow}: the year's decision to sow the common fields (VB-457), taken on the first review of the village
 //   in the crop's sowing window: sow only while its store lacks of its target (HELP.storeTarget); written only here.
-const NONE = [];
-const VILLAGE = (v: Village) => ({ type: 'village', id: v.id });
+const NONE: Field[] = [];
+const VILLAGE = (v: Village): OwnerRef => ({ type: 'village', id: v.id });
 const fieldsOf = (v: Village) => v.commonFields || NONE;
 // The village's common field under way, or null.
 function underWay(st: State, v: Village) {
@@ -113,14 +116,16 @@ function project(st: State, v: Village) {
   };
 }
 // The plan made: the village claims its tile (VB-042), in use from now, and the village's log tells it.
-function begun(st: State, v: Village, plan) {
+function begun(st: State, v: Village, plan: ProjectPlan) {
   const t = plan.steps[0].place;
+  if (t === undefined) throw new Error(`${v.name}'s common field plan has no tile for its first step`);
   addClaim(st, t, VILLAGE(v), 'field');
   st.used.add(t);
   log(st, `${v.name} sets out to clear a common field for the village store.`, { kind: 'field', village: v.id });
 }
 // The open step of the village's common field, on its tile, is the job's.
 const onStep = (st: State, j: Job, kind: string) => {
+  if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
   const plan = underWay(st, st.villages[j.village]),
     s = plan && plan.steps[plan.open];
   return s && s.kind === kind && s.place === j.site ? plan : null;
@@ -129,6 +134,7 @@ const onStep = (st: State, j: Job, kind: string) => {
 function cleared(st: State, j: Job, hh: Household) {
   const plan = onStep(st, j, 'clear');
   if (!plan) return;
+  if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
   clearStones(st, j.site, hh);
   emit(st, 'stepDone', { type: 'village', id: j.village, plan });
 }
@@ -136,6 +142,7 @@ function cleared(st: State, j: Job, hh: Household) {
 function brokenUp(st: State, j: Job) {
   const plan = onStep(st, j, 'break');
   if (!plan) return;
+  if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
   const v = st.villages[j.village];
   realise(st, j.site, VILLAGE(v));
   if (!v.commonFields) v.commonFields = [];
@@ -150,10 +157,11 @@ function brokenUp(st: State, j: Job) {
 // A load of the common field's sheaves brought to the green (the kind `haul`): threshed there, its grain goes into the village store
 // (the village has no barn; the agent's reading). The last load is told in the village's log.
 function brought(st: State, j: Job, a: Agent) {
+  if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
   const v = st.villages[j.village],
     n = a.load || 0;
   if (n > 0) Stores.put(st, v, Stores.grainGood(j.field.crop), n, 'harvest');
-  const more = j.claims.some((id) => id !== a.id && st.agents[id].load > 0 && st.agents[id].load > 0);
+  const more = j.claims.some((id) => id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0);
   if (j.field.stage !== 'stooks' && !more)
     log(st, `${v.name} has brought in the harvest of its common field to the village store.`, {
       kind: 'harvest',
@@ -169,7 +177,7 @@ function sowThisYear(st: State, v: Village, c: Cal) {
 // The village's review (sim/jobs), while its meeting chose the commons: the open step of the common field under way, and at each common
 // field the field kinds of its stage, as a farm's (fieldAt: sim/kinds' ASK.fieldAt), owned by the village; a common field's job carries
 // `common` and its village, and the haul brings the sheaves to the green.
-function work(st: State, v: Village, c: Cal, post, fieldAt) {
+function work(st: State, v: Village, c: Cal, post: Post, fieldAt: Record<string, AskRule[]>) {
   const own = VILLAGE(v),
     plan = underWay(st, v);
   if (plan) {
@@ -185,13 +193,16 @@ function work(st: State, v: Village, c: Cal, post, fieldAt) {
     }
     for (let i = 0; i < rules.length; i++) {
       const k = rules[i][0];
+      if (k === null)
+        throw new Error("a common field's rule names no kind (sim/kinds ASK.fieldAt holds field kinds only)");
       rules[i][1](
         st,
         v,
         fd,
         c,
         (key: string, site, extra) => {
-          const x = { field: fd, village: v.id, common: true };
+          if (extra === undefined) throw new Error(`a common field's job ${key} is posted without its extra`);
+          const x: Partial<Job> = { field: fd, village: v.id, common: true };
           if (extra.hours !== undefined) x.hours = extra.hours;
           if (k === 'haul') x.dest = v.center;
           post(`${k}:v${v.id}.${fd.id}`, site, x, k, own);
@@ -205,20 +216,21 @@ function work(st: State, v: Village, c: Cal, post, fieldAt) {
 // option in force, compiled once into a table by option and role (Rules for cost, 6: read in the bid, it allocates nothing) ----
 const DIM = IDX.commons,
   OPTS = DIMS[DIM].opts.map((o) => o[0]);
-const PRIO = OPTS.map((k) =>
+const LEAN: Record<string, number> = COMMONS.lean; // COMMONS.lean by the option's key
+const PRIO: Record<string, number>[] = OPTS.map((k) =>
   Object.fromEntries(
-    Object.keys(ROLES).map((r) => [r, ROLES[r].work.duty ? Math.max(0, ROLES[r].work.duty + COMMONS.lean[k]) : 0]),
+    Object.keys(ROLES).map((r) => [r, ROLES[r].work.duty ? Math.max(0, ROLES[r].work.duty + LEAN[k]) : 0]),
   ),
 );
 // The option of the custom in force in village vid (its settlement's practice), an index of OPTS.
-const optionOf = (st: State, vid: number) => inForceAt(st, DIM, vid);
+const optionOf = (st: State, vid: number | null | undefined) => inForceAt(st, DIM, vid);
 // A pawn's priority for a common field's job (sim/fit).
 const commonPrio = (st: State, p: Pawn, j: Job) => PRIO[optionOf(st, j.village)][p.role] || 0;
 // Help received leans a person towards the commons (Kim, 10 Nov): the days of its household's need it owes in goodwill (what its holder
 // was given and has not given back, fading as goodwill fades: sim/relations), up to COMMONS.fullDays, lean it by up to COMMONS.pull
 // towards the next higher option than the one in force. Read at the refresh of the interests (sim/society), from the balances as kept.
 // {to (an index of OPTS), w}, or null.
-function helpLean(st: State, p: Pawn, vid) {
+function helpLean(st: State, p: Pawn, vid: number | null) {
   const hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || hh.holder === null || vid === null) return null;
   let owed = 0;
@@ -233,23 +245,29 @@ function helpLean(st: State, p: Pawn, vid) {
 // A common field shares the field's kinds (sim/fieldwork): three end otherwise for it. Its sheaves go into the village store, and its
 // clearing and breaking are the village's project, not a household's (VB-100). K: the field's kinds; sim/kinds joins what this gives.
 // The sheaves' delivery is said by the haul's method, on its unload step (VB-1820): a common field's goes to the village store.
-const toVillage = (deliver) => (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) =>
-  j.common ? brought(st, j, a) : deliver(st, j, hh, f, a);
-const common = (K) => ({
-  ...K,
-  haul: {
-    ...K.haul,
-    methods: K.haul.methods.map((m) => ({
-      ...m,
-      steps: m.steps.map((s) => (s.prim === 'unload' && s.deliver ? { ...s, deliver: toVillage(s.deliver) } : s)),
-    })),
-  },
-  clear: {
-    ...K.clear,
-    done: (st: State, j: Job, hh: Household) => (j.common ? cleared(st, j, hh) : K.clear.done(st, j, hh)),
-  },
-  break: { ...K.break, done: (st: State, j: Job) => (j.common ? brokenUp(st, j) : K.break.done(st, j)) },
-});
+const toVillage =
+  (deliver: NonNullable<MethodDecl['steps'][number]['deliver']>) =>
+  (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) =>
+    j.common ? brought(st, j, a) : deliver(st, j, hh, f, a);
+const common = (K: typeof FieldKinds & { haul: { methods?: MethodDecl[] } }) => {
+  const methods = K.haul.methods;
+  if (!methods) throw new Error('the haul kind has no methods to give a common field (sim/methods joins them at load)');
+  return {
+    ...K,
+    haul: {
+      ...K.haul,
+      methods: methods.map((m) => ({
+        ...m,
+        steps: m.steps.map((s) => (s.prim === 'unload' && s.deliver ? { ...s, deliver: toVillage(s.deliver) } : s)),
+      })),
+    },
+    clear: {
+      ...K.clear,
+      done: (st: State, j: Job, hh: Household) => (j.common ? cleared(st, j, hh) : K.clear.done(st, j, hh)),
+    },
+    break: { ...K.break, done: (st: State, j: Job) => (j.common ? brokenUp(st, j) : K.break.done(st, j)) },
+  };
+};
 export {
   COMMONS,
   common,
