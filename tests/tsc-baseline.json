@@ -8,9 +8,7 @@
   "src/sim/drying.ts": 1,
   "src/sim/eventkinds.ts": 4,
   "src/sim/facilityrecords.ts": 1,
-  "src/sim/followers.ts": 1,
   "src/sim/green.ts": 1,
-  "src/sim/help.ts": 2,
   "src/sim/holding.ts": 1,
   "src/sim/ironwork.ts": 1,
   "src/sim/methods.ts": 1,
@@ -22,6 +20,5 @@
   "src/sim/saves.ts": 1,
   "src/sim/skip.ts": 1,
   "src/sim/storehouse.ts": 1,
-  "src/sim/voice.ts": 1,
   "src/sim/wells.ts": 1
 }
