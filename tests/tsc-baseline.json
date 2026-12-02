@@ -15,7 +15,6 @@
   "src/sim/decisions.ts": 3,
   "src/sim/dig.ts": 1,
   "src/sim/drying.ts": 1,
-  "src/sim/encounters.ts": 1,
   "src/sim/enforcement.ts": 3,
   "src/sim/estimate.ts": 7,
   "src/sim/eventkinds.ts": 4,
