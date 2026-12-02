@@ -47,7 +47,6 @@
   "src/sim/droving.ts": 17,
   "src/sim/drying.ts": 9,
   "src/sim/eligibility.ts": 3,
-  "src/sim/enforcement.ts": 29,
   "src/sim/entrances.ts": 2,
   "src/sim/eventkinds.ts": 11,
   "src/sim/eventline.ts": 4,
