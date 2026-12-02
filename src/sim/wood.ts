@@ -282,7 +282,7 @@ const KINDS: Record<string, JobKind> = {
       const post: Post = (key: string, ...rest) => {
         const b = hh.blocked && hh.blocked[key];
         if (b && b.why === 'no trees standing' && !wood.some((t) => st.w.trees[t] > 0)) return;
-        if (b) delete hh.blocked[key];
+        if (b) delete hh.blocked?.[key];
         post0(key, ...rest);
       };
       const T = woodTargets(st, hh);
