@@ -10,6 +10,8 @@ import { sowOpen, frostSeen, frostExpected } from './weather.ts';
 import * as Traits from './traits.ts';
 import * as Workdays from './workdays.ts';
 import { KINDS } from './kinds.ts';
+import { on } from './events.ts';
+import * as VB from '../vb.ts';
 // diligence, staggered over the days and the hours of work, and out of turn when a window closes on it, its fields are due, a village's
 // work day comes or a store crosses a target; and the due-queue that opens the time-bound kinds for a household at their hours
 
@@ -154,6 +156,20 @@ function again(st: State, entries: DueEntry[], gave: boolean[], hour: number) {
     insert(q, e);
   }
 }
+// A field of household `household` hoed (sim/fieldwork's fieldHoed): the plant job's next step, its sowing, is asked the next hour, not
+// at the window's next opening, which on the window's last day comes after it (VB-2121; Kim, 2 Dec).
+const SOW = WINDOWED.indexOf('sow');
+VB.counter('hoedScan', "A hoeing done: the due-queue scanned for its household's sowing entry (sim/plandays, VB-2121)");
+on('fieldHoed', (st: State, d: { household: number }) => {
+  VB.count.hoedScan++;
+  const q = st.plans.due,
+    hour = Math.floor(st.tick / TICKS) + 1,
+    i = q.findIndex((x) => x[1] === d.household && x[2] === SOW);
+  if (i < 0 || q[i][0] <= hour) return;
+  const [e] = q.splice(i, 1);
+  e[0] = hour;
+  insert(q, e);
+});
 // A household's entries, one per time-bound kind, at their next openings.
 function enqueue(st: State, id: number) {
   const hour = Math.floor(st.tick / TICKS);

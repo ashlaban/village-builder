@@ -8,6 +8,7 @@ const subscribers = new Map<string, ((st: State, data: any) => void)[]>();
 // The data of the kinds most subscribed to; any other kind's data is not typed yet.
 export type EventData = {
   planReviewed: { plan: any; c: Cal; why: string };
+  fieldHoed: { household: number };
   died: { pawn: number };
   wed: { a: number; b: number };
   stepDone: { type: string; id: number | null; plan: any }; // id: a farm's household, null never in practice

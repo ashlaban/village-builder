@@ -53,6 +53,8 @@ function setUp() {
   m.landWait = 2;
   sib.landWait = 2;
   m.stake = 300;
+  // fed through the building: its household's grain beside the seed its fields take, sown in their window (VB-2121)
+  st.households[m.household].grain.barley += 400;
   roll(st, () => S.settleRound(st));
   return { st, v, m, sib, s: st.sites[0] };
 }

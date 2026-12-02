@@ -175,7 +175,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   const W = VB['sim/plandays'].WINDOWED;
   assert.deepStrictEqual(
     [...W].sort(),
-    ['cook', 'fodder', 'haul', 'herd', 'milk', 'shear', 'thresh', 'water'],
+    ['cook', 'fodder', 'haul', 'herd', 'milk', 'shear', 'sow', 'thresh', 'water'],
     'the time-bound kinds',
   );
   assert.strictEqual(st.plans.due.length, st.liveHouseholds.length * W.length, 'one entry per household and kind');

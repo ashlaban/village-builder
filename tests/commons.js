@@ -86,7 +86,7 @@ assert.ok(
 assert.ok(!plan.routines.includes('commons'), "not among the founders' routines: only a meeting sets it");
 const tile = Commons.site(st, v);
 // households that will have a surplus to give the store at the moving round (sim/help, fillStores): its seed comes from there
-for (const id of v.farmsteads) st.households[st.farmsteads[id].household].grain.barley += 400;
+for (const id of v.farmsteads) st.households[st.farmsteads[id].household].grain.barley += 500; // VB-2121: its fields sown in time take more of it as seed
 assert.ok(
   tile >= 0 && hexSteps(w, v.center, tile) <= COMMONS.reach && !st.used.has(tile) && !w.dev[tile],
   'a free meadow tile near the green',
