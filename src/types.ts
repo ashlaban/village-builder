@@ -2143,6 +2143,7 @@ export interface VerbArgs {
   marry: { home?: any };
   match: { partner?: any; terms?: any };
   move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
+  mowWild: Record<string, any>;
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };

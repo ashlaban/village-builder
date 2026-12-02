@@ -515,6 +515,25 @@ const inheritance = (st, yes) => {
     ]);
 }
 {
+  // Make hay on any grass tile (Kim, 2 Dec 2026; tests/haywild.js): in the haymaking a tile of grass that is no meadow, laid out as a
+  // place of the year (sim/meadows mowWild)
+  const st = state(),
+    f = st.farmsteads.find((x) => x.household !== null),
+    hid = f.household,
+    hay = VB['sim/kinds'].GOALS.hay;
+  st.t = Math.floor(st.t / YEAR) * YEAR + (VB['sim/windows'].HAYING[0] + 1) * VB['sim/rules'].DAY + 8;
+  const tiles = [];
+  for (let t = 0; t < st.w.N && tiles.length < 40; t++) {
+    const w = hay.at(st, hid, t);
+    if (w && w.wild) tiles.push(t);
+  }
+  first(
+    st,
+    'mowWild',
+    tiles.map((t) => ({ actor: st.households[hid].holder, target: t, source: 'player' })),
+  );
+}
+{
   // the solo settler by hand, landed at a camp (tests/camp.js): its head places the farmstead on the landing
   const st = Sim.seed(
     require('./lib/tiny.js').tinyWorld(Array.from({ length: 12 }, (_, i) => (i < 2 ? 'F' : '.').repeat(16))),

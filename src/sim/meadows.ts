@@ -21,7 +21,8 @@ import { costChanged } from './routes.ts';
 import { nextTo, farmedLand } from './layout.ts';
 import { HAND_REACH } from './byhand.ts';
 import { setOwner } from './ownership.ts';
-import { log, atFarm, atHousehold, age } from './records.ts';
+import { log, atFarm, atHousehold, age, living } from './records.ts';
+import { register, VERBS } from './commands.ts';
 import { factor, frostSeen } from './weather.ts';
 import { HAYING, doyOf, haying, hayOver, hoursOf } from './windows.ts';
 import * as Projects from './projects.ts';
@@ -431,29 +432,63 @@ function meadowWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) 
 // The farm's places of the year (f.wild), cleared at the year's start (meadowsSpring). ----
 const WILD_MIN = TRAVEL.load * TRAVEL.hay,
   RECUT = 0.5;
+// The tiles another farm is mowing this year, or whose hay lies on them (first come, first served).
+function wildTaken(st: State) {
+  const taken = new Set<number>();
+  for (const g of st.farmsteads) for (const m of g.wild ?? []) if (m.stage !== 'aftermath') taken.add(m.tile);
+  return taken;
+}
+// Why farm f may not mow tile t as a place of the year, or null (the rules above; `player`: the player's plan, which takes any tile of
+// grass the Yield overlay shows, HERD.herding.grass, and does not ask the grass standing before the haymaking: it grows until then).
+function wildWhy(st: State, f: Farmstead, t: number, taken = wildTaken(st), built = builtTiles(st), player = false) {
+  const w = st.w;
+  if (t === f.house || w.river[t] || w.water[t] || !(player ? HERD.herding.grass[w.biome[t]] : SITE[w.biome[t]]))
+    return `there is no grass to mow at ${t}`;
+  if (st.used.has(t) || built.has(t)) return `the land at ${t} is in use`;
+  if (taken.has(t)) return `another farm mows the grass at ${t}`;
+  if (!freeFor(st, t, f.village)) return `the grass at ${t} is not the household's to mow`;
+  if ((!player || haying(cal(st.t))) && grassOf(st, t) < WILD_MIN) return `too little grass stands at ${t}`;
+  return null;
+}
+// A place of the year at tile t for farm f (f.wild).
+function addWild(st: State, f: Farmstead, t: number) {
+  const list = (f.wild ??= []);
+  list.push({ id: list.length, tile: t, stage: 'grass', fert: grassCap(st.w, t) / HAY, mown: null, held: 0 });
+}
 function wildHay(st: State, f: Farmstead, hh: Household) {
   const w = st.w,
-    taken = new Set<number>();
-  for (const g of st.farmsteads) for (const m of g.wild ?? []) if (m.stage !== 'aftermath') taken.add(m.tile);
+    taken = wildTaken(st);
   const built = builtTiles(st);
   let best = -1,
     bs = -Infinity;
   for (const [t, d] of bfs(w, f.house, REACH, walkable(w)).dist) {
-    if (d < 1 || taken.has(t) || !SITE[w.biome[t]] || w.river[t] || w.water[t] || st.used.has(t) || built.has(t))
-      continue;
-    if (!freeFor(st, t, f.village)) continue;
-    const g = grassOf(st, t);
-    if (g < WILD_MIN) continue;
-    const s = g / HAY - 0.06 * d;
+    if (d < 1 || wildWhy(st, f, t, taken, built) !== null) continue;
+    const s = grassOf(st, t) / HAY - 0.06 * d;
     if (s > bs) {
       bs = s;
       best = t;
     }
   }
   if (best < 0) return;
-  const list = (f.wild ??= []);
-  list.push({ id: list.length, tile: best, stage: 'grass', fert: grassCap(w, best) / HAY, mown: null, held: 0 });
+  addWild(st, f, best);
 }
+// Make hay on any grass tile (Kim, 2 Dec): the player's task of hay at a tile of grass that is no meadow of the farm's mows it as a place
+// of the year (f.wild), as the head's own search above would; the verb lays the place out once the haymaking has opened.
+register('mowWild', {
+  check: (st: State, c) => {
+    const dead = living(st, c.actor as number);
+    if (dead) return dead;
+    const hid = st.pawns[c.actor as number].household,
+      f = hid === null ? null : (farmsOf(st, hid)[0] ?? null);
+    if (!f) return 'the pawn has no farm';
+    if (!haying(cal(st.t))) return 'it is not the haymaking';
+    return wildWhy(st, f, c.target, undefined, undefined, true);
+  },
+  run: (st: State, c) => {
+    const hid = st.pawns[c.actor as number].household as number;
+    addWild(st, farmsOf(st, hid)[0], c.target);
+  },
+});
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
   meadow: {
@@ -578,15 +613,31 @@ const hay: GoalKind = {
   which: ['home', 'closed', 'rotted', 'gone'],
   at: (st: State, hid: number | null, tile: number) => {
     for (const f of farmsOf(st, hid)) for (const m of f.meadows) if (m.tile === tile) return { f, m };
-    return null;
+    for (const f of farmsOf(st, hid)) for (const m of f.wild ?? []) if (m.tile === tile) return { f, m };
+    // any other tile of grass the farm may mow (Kim, 2 Dec): a place of the year once the haymaking opens (mowWild)
+    // (not a tile the head has marked for its next meadow, nor one a meadow project is clearing: those are the meadow's to make)
+    const f = farmsOf(st, hid)[0],
+      plan = st.plans.households.get(hid as number);
+    if (!f || (plan && plan.tiles && plan.tiles.meadow === tile)) return null;
+    if (Projects.projectsOf(st, 'household', hid as number).some((p: ProjectPlan) => p.steps[p.open]?.place === tile))
+      return null;
+    if (wildWhy(st, f, tile, undefined, undefined, true) !== null) return null;
+    // a tile the head's verb would begin a hay meadow on stays the meadow's (VB-1651: cleared, then mown): the grass elsewhere is mown as it stands
+    const holder = st.households[hid as number].holder,
+      cmd = { actor: holder, verb: 'project', target: hid, args: { what: 'meadow', tile }, source: 'player' };
+    return holder === null || VERBS.project.check(st, cmd as any) === null ? null : { f, m: null, tile, wild: true };
   },
   none: (tile: number) => `there is no meadow of the household's nor a meadow project at ${tile}`,
   why: (st: State, { m }, tile: number) =>
-    m.stage === 'aftermath'
-      ? `the hay of the meadow at ${tile} is in`
-      : m.stage === 'grass' && hayOver(cal(st.t))
+    !m
+      ? hayOver(cal(st.t))
         ? 'the haymaking is over for this year'
-        : null,
+        : null
+      : m.stage === 'aftermath'
+        ? `the hay of the meadow at ${tile} is in`
+        : m.stage === 'grass' && hayOver(cal(st.t))
+          ? 'the haymaking is over for this year'
+          : null,
   // the mowing from the window's opening, the carrying once the hay has dried (DRY_DAYS), by its loads
   steps: (st: State, hid, where) => {
     const m = where.m,
@@ -604,7 +655,11 @@ const hay: GoalKind = {
           what: 'the hay dry',
         },
       ];
-    const fert = m ? m.fert : meadowFert(st.w, where.plan ? where.plan.steps[where.plan.open].place : where.tile);
+    const fert = m
+      ? m.fert
+      : where.wild
+        ? grassCap(st.w, where.tile) / HAY
+        : meadowFert(st.w, where.plan ? where.plan.steps[where.plan.open].place : where.tile);
     out.push({ kind: 'mow', hours: KINDS.mow.hours, n: 1, from: win.opens, what: 'the haymaking' });
     out.push({
       kind: 'hay',
@@ -616,6 +671,7 @@ const hay: GoalKind = {
     return out;
   },
   gone: (st: State, { m }) => {
+    if (!m) return hayOver(cal(st.t)) ? 'closed' : null; // a tile of grass not yet laid out
     if (m.stage === 'aftermath') return frostSeen(st) !== null ? 'rotted' : 'home';
     return m.stage === 'grass' && hayOver(cal(st.t)) ? 'closed' : null;
   },
@@ -623,6 +679,11 @@ const hay: GoalKind = {
     const win = hayWindow(st);
     return { t: win.close, what: `the end of haymaking${win.next ? ' next year' : ''}` };
   },
+  // a tile of grass the farm does not mow yet: laid out as a place of the year once the haymaking opens (mowWild)
+  act: (st: State, id: number, where) =>
+    where.wild && haying(cal(st.t))
+      ? { actor: id, verb: 'mowWild', target: where.tile, args: null, source: 'player' }
+      : null,
   // the household's rule that holds the mowing back: no hay wanted
   hold: (st: State, hid, where, y) =>
     where.m && y.kind === 'mow' && !hayWanted(st, where.f, st.households[hid]) ? ['hay'] : null,

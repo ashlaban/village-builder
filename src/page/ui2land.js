@@ -372,13 +372,17 @@ function placeView(i, id, hh, f) {
   // a free tile the head's own check takes for a field or a meadow: a task there begins it in its turn, beside any other (VB-1651)
   const none = { field: new Set(), meadow: new Set() },
     free = i !== f.house && fi < 0 && mi < 0 && !here && !placed ? farmSites(hh) : none;
-  const offer = (c) => ((free.field.has(i) || free.meadow.has(i)) && TILE_CHAINS[c].fresh) || TILE_CHAINS[c].offer;
+  // any tile of grass the farm may mow (Kim, 2 Dec: Make hay on any grass tile): the sim's hay goal takes it as a place of the year
+  const grassy = fi < 0 && mi < 0 && i !== f.house && !!VB['sim/kinds'].GOALS.hay.at(st, hh.id, i),
+    offer = (c) =>
+      (!(c === 'hay' && grassy) && (free.field.has(i) || free.meadow.has(i)) && TILE_CHAINS[c].fresh) ||
+      TILE_CHAINS[c].offer;
   const gap = planGapsShown().find((g) => g.tile === i),
     marked = V.tiles.field === i ? 'plant' : V.tiles.meadow === i ? 'hay' : null,
     making2 = !!here && here.what === 'meadow',
     chains = [
       (making || unsown || marked === 'plant' || free.field.has(i)) && 'plant',
-      Sim.planGaps && (mi >= 0 || making2 || marked === 'hay' || free.meadow.has(i)) && 'hay',
+      Sim.planGaps && (mi >= 0 || making2 || marked === 'hay' || free.meadow.has(i) || grassy) && 'hay',
       Sim.planGaps && fi >= 0 && !unsown && 'harvest',
     ]
       .filter((c) => c && P && !P.tasks.some((t) => t.kind === c && t.site === i))
