@@ -54,6 +54,7 @@ VB.counter('leatherWear', 'Households whose shoes and harness wear a day, once a
 // that has members (sim/clock), counted in VB.count.leatherWear.
 function wearDay(st: State) {
   const harnessDay = 1 / (LEATHER.harnessYears * YEAR_DAYS);
+  if (!st.liveHouseholds) throw new Error('leather: wearDay needs st.liveHouseholds (sim/records)');
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
     VB.count.leatherWear++;
@@ -71,7 +72,7 @@ const counted = (st: State, hh: Household) => {
   // a household placed at the start is shod as placed
   if (hh.shoes === undefined && !hh.dissolved) Stores.put(st, hh, 'shoes', walkers(st, hh) * LEATHER.keep, 'start');
 };
-function carry(st: State, from, hh: Household, id: number) {
+function carry(st: State, from: Household | null, hh: Household, id: number) {
   if (!from || from === hh || age(st, st.pawns[id]) < LEATHER.shodAge) return 0;
   counted(st, from);
   counted(st, hh);
@@ -85,10 +86,10 @@ function carry(st: State, from, hh: Household, id: number) {
   return Stores.move(st, from, hh, 'shoes', share, 'carried');
 }
 // What a dissolved household still holds of shoes (its walkers gone, or none who could carry) goes to `to`, a household.
-function passShoes(st: State, from, hh: Household | null) {
+function passShoes(st: State, from: Household, hh: Household | null) {
   if (!hh || !(shoesOf(from) > 0)) return;
   counted(st, hh);
-  Stores.passShoes(from, hh, from.shoes);
+  Stores.passShoes(from, hh, shoesOf(from));
 }
 // The work wanted: shoes below the target, or the harness worn by more than half a hide's mending while the household keeps a team;
 // `pressing` when below LEATHER.low of it, when the work is done in any season.

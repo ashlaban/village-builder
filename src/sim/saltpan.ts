@@ -133,7 +133,7 @@ const KINDS: Record<string, JobKind> = {
     // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
     // was fed with brush), and its measures are the basket's
     make: (st: State, a: Agent, j: Job) => {
-      if (j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
+      if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
       a.load = SALT.yield;
     },
     // from spring to autumn, while the household wants salt and a spring in reach has wood beside it
@@ -151,6 +151,9 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
   look: 'basket',
   words: 'Carrying the salt home',
   // home with the salt: into the store
-  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => Stores.put(st, hh, 'salt', a.load, 'saltboil'),
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
+    if (a.load === undefined) throw new Error('saltpan: the boiling carries no load to take home');
+    return Stores.put(st, hh, 'salt', a.load, 'saltboil');
+  },
 });
 export { SALT, KINDS, isSpring, springOf, wants };
