@@ -593,3 +593,5 @@ p.u2-pinfo { display: block; }
 .u2-lwho img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .u2 .u2-lbar.other { --bar: #d9d2bf; border-color: var(--soft); pointer-events: none; }
 .u2 .u2-lbar.other svg { width: 14px; height: 14px; }
+/* the strip's span (Kim, 2 Dec): a small button in the head's gutter, a day, a week or the season */
+.u2 .u2-lspan { position: absolute; left: -26px; top: -1px; width: 22px; height: 16px; padding: 0; border: 1.5px solid var(--ink2); border-radius: 5px; background: var(--paper); color: var(--ink2); font: 800 9.5px/1 var(--body); pointer-events: auto; }

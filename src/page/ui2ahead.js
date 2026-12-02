@@ -4,9 +4,16 @@
 // planned) and the pawn's plan steps (sim/steps pawnPlan: state 'at-risk', risk.short). All read-only views. The next LANE.full game days
 // at full width, the rest of the game season compressed; a task's bar from its start to its end at the middle of its range, striped on to
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
-// Kim (2 Dec): the strip shows the season as before (week: a game week only, tried and let go); a lane a person, by the role acted in (page/
+// Kim (2 Dec): a lane a person, by the role acted in (page/
 // ui2bmode bRole): a pawn its own lane; the household's head a lane for each member; the alderman a lane for each household of the village
-const LANE = { full: 6, rest: 0.45, week: false }; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
+const LANE = { full: 6, rest: 0.45 };
+// The span the strip shows, chosen by a small button in its corner (Kim, 2 Dec): a game day, a game week (4 game days), or the rest of
+// the game season (the default). Page state only: ui.laneSpan.
+const LANE_SPANS = [
+  { k: 'day', days: 1, label: '1d', say: 'Showing a day' },
+  { k: 'week', days: 4, label: '1w', say: 'Showing a week' },
+  { k: 'season', days: 0, label: '1s', say: 'Showing the season' },
+]; // full: game days at full width; rest: the share of the lane the rest of the season may take at most
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
@@ -54,11 +61,13 @@ function laneScale() {
   const D = Sim.DAY,
     day0 = Math.floor(st.t / D),
     left = Sim.SEASON_DAYS - Sim.cal(st.t).sday, // today and the days after it in this game season
-    n = LANE.week ? LANE.full : Math.max(LANE.full, left),
-    rest = n - LANE.full,
-    k = rest ? Math.min(1, (LANE.rest * LANE.full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
-    total = LANE.full + rest * k,
-    w = Array.from({ length: n }, (_, i) => ((i < LANE.full ? 1 : k) / total) * 100),
+    span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2],
+    n = span.days || Math.max(LANE.full, left),
+    full = Math.min(n, LANE.full),
+    rest = n - full,
+    k = rest ? Math.min(1, (LANE.rest * full) / ((1 - LANE.rest) * rest)) : 1, // a compressed day's width against a full one
+    total = full + rest * k,
+    w = Array.from({ length: n }, (_, i) => ((i < full ? 1 : k) / total) * 100),
     at = w.reduce((a, x, i) => (a.push(a[i] + x), a), [0]);
   const x = (t) => {
     const d = Math.floor(t / D) - day0;
@@ -221,6 +230,10 @@ function laneHTML(A, P) {
         : '') +
       '</div>';
   }
+  const span = LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[2];
+  head +=
+    `<button type="button" class="u2-lspan" data-hud="lanespan" aria-label="${esc(`${span.say}: tap for another span`)}" ` +
+    `title="${esc(span.say)}">${span.label}</button>`;
   return `<div class="u2-lhead">${head}</div><div class="u2-lbody">${grid}<u style="left:${lanePct(now)}"></u>${rows}</div>`;
 }
 function renderAhead(A, P) {
@@ -534,3 +547,9 @@ function laneKeepButton(i) {
     `aria-label="${on ? 'Kept: tap to let go' : 'Keep: the household never takes it back'}" title="Keep">${actIcon('pin')}Keep</button>`
   );
 }
+// The strip's span, the next of a day, a week and the season.
+UI_CLICKS.lanespan = () => {
+  const k = LANE_SPANS.findIndex((x) => x.k === (ui.laneSpan || 'season'));
+  ui.laneSpan = LANE_SPANS[(k + 1) % LANE_SPANS.length].k;
+  ui.aheadHTML = null;
+};
