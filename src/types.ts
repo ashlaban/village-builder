@@ -998,7 +998,7 @@ export interface Village {
   aldermanYear?: number | null;
   aldermanFarm?: number;
   /** @state src/sim/keep.ts:17 */
-  keepBy?: number;
+  keepBy?: number | null;
   /** @state src/sim/keep.ts:14 */
   keep?: any;
   /** @state src/sim/tar.ts:100 */
@@ -1703,6 +1703,8 @@ export interface ProjectPlan {
   /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
   farm?: number | null;
   guests?: number[];
+  /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
+  side?: boolean | number;
 }
 /** A pawn's cause (culture.ts advocate): an option of a custom it argues for until a year; natural: one it took up itself; won: its
  * option became the practice. */
@@ -2084,7 +2086,7 @@ export interface VerbArgs {
   lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
   marry: { home?: any };
   match: { partner?: any; terms?: any };
-  move: { reason?: any; text?: any; with?: any };
+  move: { reason?: any; text?: any; with?: any; event?: string; line?: string; other?: number };
   name: { day?: any; from?: any; pawn?: any };
   offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
   order: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any };
