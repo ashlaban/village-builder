@@ -81,13 +81,14 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
 }
 // The fields of farm f on tiles a and b exchange their courses (swapWhy holds; the verb courses, VB-351): each takes the other's step and
 // crop, so the farm's fields stay staggered and the worn one rests first. A hoed field going fallow lies in stubble.
-function swapSteps(st: State, f: Farmstead, a, b) {
+function swapSteps(st: State, f: Farmstead, a: number, b: number) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
+  if (!x || !y) throw new Error(`${f.name} has no field on tiles ${a} and ${b}`);
   [x.step, y.step] = [y.step, x.step];
   [x.crop, y.crop] = [y.crop, x.crop];
   for (const fd of [x, y]) lies(fd);
-  const rest = CROPS[x.crop].seed > 0 ? y : x,
+  const rest = (CROPS[x.crop].seed ?? 0) > 0 ? y : x,
     sown = rest === x ? y : x;
   log(st, `${f.name} rests its poorer field and sows ${sown.crop} on the better one.`, {
     kind: 'field',
@@ -107,6 +108,7 @@ function failed(st: State, f: Farmstead, fd: Field) {
 // window closes, the field goes on to its next step as after any course. Nothing is sown here: the household's work does that.
 function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
   const fd = fieldAt(f, tile);
+  if (!fd) throw new Error(`${f.name} has no field on tile ${tile}`);
   fd.crop = crop;
   if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;
   else fd.turn = true;

@@ -220,7 +220,7 @@ export interface State {
   /** @state src/sim/drinking.ts:99 */
   thirstDue?: any[];
   /** @state src/sim/hands.ts:23 */
-  handsToday?: any;
+  handsToday?: HandsToday;
   /** @state src/sim/villagehours.ts:48 */
   winterHours?: any[];
   /** @state src/sim/enforcement.ts:61 */
@@ -1355,6 +1355,13 @@ export interface HouseholdPlan extends PlanBase {
 export interface DaysToday {
   day: number;
   by: Record<number, [number, number, number]>;
+}
+// The hands lent today (sim/hands, @state st.handsToday): {day (game day), asked: household ids whose head asked today, by: {pawn id:
+// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}.
+export interface HandsToday {
+  day: number;
+  asked: number[];
+  by: Record<number, [number, number, number, number, number?]>;
 }
 // A pawn's book of its working hours (sim/levies, @state agent.book; VB-1761): the day open (null before the first), the tick booked
 // to, its hands and levy that day, its six parts (PARTS) and the days behind ([day, hands, levy, ...six parts], newest first); the
