@@ -200,9 +200,12 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
   const hh = s.households.find((h) => !h.dissolved && Hd.herdOf(s, h, 'cattle')),
     tile = hh.pasture ? hh.pasture.tile : s.farmsteads[hh.farmstead].house;
   hh.pasture = { tile, since: 0 };
-  const milkOf = (pressure, herded) => {
-    s.w.graze[tile] = pressure * 2 ** ((s.t - Sim.YEAR * Math.floor(s.t / Sim.YEAR)) / Sim.YEAR);
+  // the grass the herds got yesterday, as a share of a day's need (Kim, 2 Dec: the grass a stock)
+  const need = G.herdLoad(s, hh),
+    full = G.grassOf(s, tile);
+  const milkOf = (share, herded) => {
     const cal = VB['sim/rules'].cal(s.t);
+    hh.pasture.fed = { day: cal.day - 1, n: share * need };
     for (const id of hh.herds) {
       s.herds[id].herded = herded ? cal.day : -9;
     }
@@ -212,17 +215,22 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     B.milkDone(s, hh, cal);
     return hh.larder.reduce((a, l) => a + l.n, 0) - before;
   };
-  const lone = milkOf(0.5 * HH.downAt, true),
-    two = milkOf(2 * HH.downAt, true),
-    four = milkOf(4 * HH.downAt, true),
-    huge = milkOf(40 * HH.downAt, true);
-  const alone = milkOf(HH.downAt, true),
-    unh = milkOf(4 * HH.downAt, false),
-    unh0 = milkOf(0, false);
-  check(lone > 0 && Math.abs(lone - alone) < 1e-9, `lone herd at a week's pressure: ${lone} against ${alone}`);
-  check(two < alone && four < two, `crowded: ${alone}, ${two}, ${four}`);
-  check(Math.abs(two / alone - (1 - HH.bite)) < 1e-5, `at twice a week's pressure the factor is ${two / alone}`);
-  check(Math.abs(huge / alone - HH.floor) < 1e-5, `never under the floor: ${huge / alone}`);
+  check(full >= 2 * need, `the pasture grew two days' grass: ${full} against ${need} a day`);
+  const plenty = milkOf(2, true),
+    alone = milkOf(1, true),
+    most = milkOf(0.75, true),
+    none = milkOf(0, true);
+  const unh = milkOf(0.25, false),
+    unh0 = milkOf(2, false);
+  check(
+    plenty > 0 && Math.abs(plenty - alone) < 1e-9,
+    `a day's grass or more gives all the milk: ${plenty} against ${alone}`,
+  );
+  check(
+    Math.abs(most / alone - 0.75) < 1e-5,
+    `three quarters of a day's grass, three quarters of the milk: ${most / alone}`,
+  );
+  check(Math.abs(none / alone - HH.floor) < 1e-5, `never under the floor: ${none / alone}`);
   check(
     Math.abs(unh - unh0) < 1e-9 && Math.abs(unh / alone - HH.milk) < 1e-9,
     `unherded takes no bite: ${unh}, ${unh0}, ${alone}`,

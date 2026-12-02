@@ -499,6 +499,17 @@ const QUANTITIES = [
     none: 'nothing is lost: a tile without stones gives none to picking or clearing, and is cleared quicker and chosen sooner for a field or a meadow',
   },
   {
+    id: 'grass',
+    of: 'tile',
+    name: "a tile's grass, eaten",
+    unit: 'cow-days',
+    fields: ['w.eaten'],
+    kinds: ['herd', 'mow'],
+    none:
+      'a pasture eaten down: the herds move to another with a day of grass for them, and the milk falls with what they ate, never below ' +
+      'HERD.herding.floor; a meadow mown with little grass grown gives little hay (sim/grazing, Kim 2 Dec)',
+  },
+  {
     id: 'fish',
     of: 'tile',
     name: "a water tile's fish",

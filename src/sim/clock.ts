@@ -449,7 +449,7 @@ const CALENDAR: Entry[] = [
   {
     every: 'year',
     owner: 'sim/grazing',
-    note: 'the grazing pressure halves (VB-136)',
+    note: 'the grazing pressure halves (VB-136); the grass of the year still to grow',
     run: (st: State) => halveGraze(st),
   },
   {
