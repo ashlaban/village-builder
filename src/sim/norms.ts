@@ -5,7 +5,7 @@
 // culture until norms learn from deals (slice 8). Rations are the one unit of account. =====
 // Customary worth of one quantum of each good the fair trades (Agreed, 10 Nov): a sack of grain, a lot of salt meat, butter or dried
 // fish (10 rations each), a barrel of tar or ale, a head of cattle by kind, a sheep. Heirs' shares paid in animals read the same table.
-const WORTH = Object.freeze({
+const WORTH: Readonly<Record<string, number>> = Object.freeze({
   grain: 10,
   butter: 15,
   'salt meat': 15,
@@ -54,11 +54,11 @@ const WORTH = Object.freeze({
   'stone/marble': 4,
 });
 // The three classes of goods (Decided, 10 Nov): food; wares (animals, cloth and labour; today animals, and tar beside them); land.
-const CLASSES = Object.freeze(['food', 'wares', 'land']);
+const CLASSES: readonly string[] = Object.freeze(['food', 'wares', 'land']);
 // What custom calls an exchange of a good of one class for one of another (Agreed, 10 Nov), from the side that gives `from` and takes `to`:
 // 'none' (not offered at all: land, until slice 5's "Debts are paid with"), 'hard' (a hard bargain: allowed, and remembered against the
 // side that drove it), 'ordinary' (within a class), 'admired' (food for an animal, freely). PROPER is their order, worst first.
-const PROPER = Object.freeze(['none', 'hard', 'ordinary', 'admired']);
+const PROPER: readonly string[] = Object.freeze(['none', 'hard', 'ordinary', 'admired']);
 const NORMS = Object.freeze({ hardBelowDays: 60 }); // an animal given for food by a household holding fewer days of need is a hard bargain
 // Custom's worth of a made piece by its grade of workmanship (VB-761; Proposed, the plan of VB-702, 13.1), times the worth of its good and
 // kind, in the order of sim/workmanship's grades (shoddy, sound, good, fine, masterwork): one table for every culture until norms learn.
@@ -66,14 +66,19 @@ const WORKMANSHIP = Object.freeze([0.6, 1, 1.25, 2, 4]);
 // norm('worth', good): rations a quantum (undefined for a good with no customary worth). norm('workmanship', grade): custom's
 // multiplier for a grade. norm('proper', fromClass, toClass, days): a word of
 // PROPER; days is the food the giving side's household holds, in days of its need. Pure: no state, no allocation.
-function norm(key: string, a, b?, days?) {
-  if (key === 'worth') return WORTH[a];
-  if (key === 'workmanship') return WORKMANSHIP[a];
+type Proper = 'none' | 'hard' | 'ordinary' | 'admired';
+function norm(key: 'worth', a: string): number;
+function norm(key: 'workmanship', a: number): number;
+function norm(key: 'proper', a: string, b: string, days: number): Proper;
+function norm(key: string, a: string | number, b?: string, days?: number): number | Proper | undefined {
+  if (key === 'worth') return typeof a === 'string' ? WORTH[a] : undefined;
+  if (key === 'workmanship') return typeof a === 'number' ? WORKMANSHIP[a] : undefined;
   if (key !== 'proper') throw new Error('Unknown norm: ' + key);
-  if (!CLASSES.includes(a) || !CLASSES.includes(b)) throw new Error(`Unknown class of goods: ${a}, ${b}`);
+  if (typeof a !== 'string' || typeof b !== 'string' || !CLASSES.includes(a) || !CLASSES.includes(b))
+    throw new Error(`Unknown class of goods: ${a}, ${b}`);
   if (a === 'land' || b === 'land') return 'none';
   if (a === b) return 'ordinary';
-  return a === 'wares' && b === 'food' && days < NORMS.hardBelowDays ? 'hard' : 'admired';
+  return a === 'wares' && b === 'food' && days !== undefined && days < NORMS.hardBelowDays ? 'hard' : 'admired';
 }
 
 export { WORTH, CLASSES, PROPER, NORMS, norm };

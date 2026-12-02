@@ -1332,6 +1332,22 @@ export interface PlanStep {
 // ---- standing plans (sim/plans; Kim, 1 Dec 2026: every field present from the plan's making, empty until first written) ----
 // A step of a plan record (sim/steps): its id, what it is, who does it, why, its author and state, and the season's or the year's
 // timing fields of its kind. `what` and `why` differ by the step's kind: typed as their modules read them.
+/** An event of the record as the views read it (sim/eventline, sim/skip, sim/notable): a folded slot of the record is a number, not one. */
+export interface RecordEvent {
+  t: number;
+  kind: string;
+  text?: string;
+  reason?: string;
+  pawn?: number;
+  other?: number;
+  household?: number | null;
+  village?: number;
+  farm?: number;
+  fromFarm?: number;
+  n?: number;
+  cold?: boolean;
+  self?: boolean;
+}
 // The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
 // t, which}.
 export type LastTask = { kind: string; t: number; key?: string; site?: number; which?: any };
