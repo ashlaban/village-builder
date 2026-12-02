@@ -1,5 +1,5 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
-import type { State, Job, Pawn } from '../types.ts';
+import type { State, Job, Pawn, ThirstDue } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -36,7 +36,7 @@ const NONE = { tile: -1, cls: FRESH.NONE, walk: 0 };
 function homeFarm(st: State, p: Pawn) {
   const hh = p.household === null ? null : st.households[p.household],
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-  return f && f.household === hh.id && st.agents[p.id].away === undefined ? f : null;
+  return f && hh && f.household === hh.id && st.agents[p.id].away === undefined ? f : null;
 }
 // The booth pawn p sleeps in, away from home (its stay's roof, sim/away), or null.
 function boothOf(st: State, p: Pawn) {
@@ -101,8 +101,8 @@ register('drink', {
 //   that ended a day thirsty and go for their own drink, each due at the hour it has been THIRST.leave hours without one (at once
 //   when that is past), and {pawn, at, home: true}: one that drank outside the working day and goes in at the next step. An entry is
 //   taken when due, and none is made again before the pawn's next dry day's end (sim/drinking)
-const atOf = (e) => e.at;
-const hold = (st: State, e) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
+const atOf = (e: ThirstDue) => e.at;
+const hold = (st: State, e: ThirstDue) => Due.append(st.thirstDue || (st.thirstDue = []), e, e.at, atOf, st);
 on('thirsty', (st: State, id: number) => {
   if (st.thirstDue && st.thirstDue.some((e) => e.pawn === id && !e.home)) return;
   hold(st, { pawn: id, at: Math.max(st.t, st.pawns[id].drank + THIRST.leave) });
@@ -113,10 +113,12 @@ on('thirsty', (st: State, id: number) => {
 // sleeps in, to the booth. Else, outside the working day,
 // it goes in at the next step.
 on('drank', (st: State, j: Job) => {
+  if (j.pawn === undefined) throw new Error(`drank: a drink job with no pawn, at tile ${j.site}`);
   const p = st.pawns[j.pawn],
     f = homeFarm(st, p),
     c = cal(st.t);
   if (f) {
+    if (f.household === null) throw new Error(`drank: farm ${f.id} with no household`);
     const hh = st.households[f.household],
       s = Water.sourceOf(st, f);
     if (hh.waterDay !== c.day && s.tile === j.site && c.hour < EVENING) {
@@ -161,7 +163,7 @@ function step(st: State) {
       continue;
     }
     if (Thirst.thirst(st, p) < THIRST.leave || !Thirst.goes(st, p) || travelling(a)) continue;
-    if (a.load > 0 || a.occasion !== null || commanded(st, p.id)) {
+    if ((a.load ?? 0) > 0 || a.occasion !== null || commanded(st, p.id)) {
       hold(st, { pawn: p.id, at: st.t + 1 });
       continue;
     }
@@ -182,7 +184,7 @@ function step(st: State) {
         pawn: p.id,
         tile: src.tile,
         ...(left ? { reason: left } : {}),
-        ...(f ? { household: hh.id, farm: f.id, village: f.village } : {}),
+        ...(f && hh ? { household: hh.id, farm: f.id, village: f.village } : {}),
       },
     );
   }

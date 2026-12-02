@@ -251,7 +251,7 @@ export interface State {
   decisionLog?: any[];
   lastMeeting?: number;
   /** @state src/sim/drinking.ts:99 */
-  thirstDue?: any[];
+  thirstDue?: ThirstDue[];
   /** @state src/sim/hands.ts:23 */
   handsToday?: HandsToday;
   /** @state src/sim/villagehours.ts:48 */
@@ -2151,6 +2151,12 @@ export interface LyingOf {
 }
 // An estate's goods (sim/lying, sim/heirs): a good's amount, the cloth's grades by grade, or a good's lots.
 export type EstateGoods = Record<string, number | number[] | EstateLot[] | undefined>;
+// A thirsty pawn held due (sim/drinking, @state st.thirstDue): due at `at`; `home` one that drank outside the working day and goes in.
+export interface ThirstDue {
+  pawn: number;
+  at: number;
+  home?: boolean;
+}
 export interface EstateLot {
   n: number;
   kind?: string;

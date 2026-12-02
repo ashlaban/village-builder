@@ -20,7 +20,6 @@
   "src/sim/decisions.ts": 15,
   "src/sim/deer.ts": 6,
   "src/sim/drain.ts": 6,
-  "src/sim/drinking.ts": 7,
   "src/sim/eligibility.ts": 3,
   "src/sim/entrances.ts": 2,
   "src/sim/eventline.ts": 4,
