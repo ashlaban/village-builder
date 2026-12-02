@@ -35,7 +35,11 @@ function validMeadows(st, f, hh, what) {
       st.owner[m.tile] === st.owner[f.house] && st.w.dev[m.tile] === 1 && st.used.has(m.tile),
       `${what}: ${f.name}'s meadow ${m.tile} not owned or used`,
     );
-    check(m.fert >= 0.6 && m.fert <= 1.3, `${what}: meadow site value ${m.fert}`);
+    const H = Sim.HERD.herding; // heath .. wet open meadow, cleared (Kim, 2 Dec)
+    check(
+      m.fert >= 0.6 * H.cleared - 1e-9 && m.fert <= H.wet * H.cleared + 1e-9,
+      `${what}: meadow site value ${m.fert}`,
+    );
   }
 }
 const lines = [],

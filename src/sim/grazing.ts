@@ -10,6 +10,8 @@ import { bfs, hexSteps } from './hex.ts';
 import { walkable, herdStep } from './walking.ts';
 import { route, findRoute, ROUTE } from './routes.ts';
 import { claimsOn } from './claims.ts';
+import { wetBank } from './crops.ts';
+import { hayOver } from './windows.ts';
 //   (VB-709)
 
 // The way a herd is driven (VB-329): the route search, never onto a standing crop (sim/walking herdStep); not cached, as a pawn's
@@ -43,8 +45,13 @@ function graze(st: State, tile: number, n: number) {
 // @state w.eaten: Float32Array per tile; the cow-days of grass eaten from it this game year (grazed, sim/grazing; mown, sim/meadows):
 //   its grass now is what has grown since the year's start less what was eaten (grassOf), so there is no pass over the tiles to grow it
 //   (Rules for cost, 3). 0 at the year's first step (halveGraze). Written here only.
-// The most grass tile t grows in a game year, in cow-days: HERD.herding.grassFull × its ground's grass (0 where nothing grazes).
-const grassCap = (w: World, t: number) => HERD.herding.grassFull * (HERD.herding.grass[w.biome[t]] || 0);
+// The most grass tile t grows in a game year, in cow-days: HERD.herding.grassFull × its ground's grass (0 where nothing grazes), more on
+// wet ground and on cleared land (Kim, 2 Dec: w.dev 1, the developed land a hay meadow is; no other developed tile is grazed or mown).
+function grassCap(w: World, t: number) {
+  const H = HERD.herding,
+    g = H.grass[w.biome[t]] || 0;
+  return g && H.grassFull * g * (wetBank(w, t) ? H.wet : 1) * (w.dev[t] === 1 ? H.cleared : 1);
+}
 // The share of a year's grass grown by day of year doy: none at the year's start, all of it by HERD.herding.growDays (summer's end).
 const grown = (doy: number) => Math.min(1, Math.max(0, doy / HERD.herding.growDays));
 // The grass standing on tile t now, in cow-days.
@@ -60,6 +67,14 @@ function eat(st: State, t: number, n: number) {
   const take = Math.min(n, grassOf(st, t));
   w.eaten[t] += take;
   return take;
+}
+// Tile t mown for hay (Kim, 2 Dec): its standing grass, all taken; it grows back to HERD.herding.regrow of its cap by the end of summer.
+function mow(st: State, t: number) {
+  const w = st.w;
+  if (!w.eaten) w.eaten = new Float32Array(w.N);
+  const got = grassOf(st, t);
+  w.eaten[t] = Math.max(w.eaten[t], grassCap(w, t) * (1 - HERD.herding.regrow));
+  return got;
 }
 // At midnight (sim/clock, CALENDAR): every herd is back by its farm for the night (one whose herder went elsewhere than home).
 function herdsBack(st: State) {
@@ -91,7 +106,8 @@ const herdLoad = (st: State, hh: Household) => {
   return cattle + sheep * HERD.herding.sheep;
 };
 // A tile the household's herds may graze: open land or wood (by its grass), not a field, a house, a green or a meadow but the farm's own
-// mown and carried (its aftermath), not another household's. `greens`: the villages' centres, when the caller has them.
+// mown and carried (its aftermath) or left unmown past haymaking (Kim, 2 Dec: a hay tile is closed from spring until mown), not another
+// household's. `greens`: the villages' centres, when the caller has them.
 function grazable(st: State, hh: Household, t: number, greens: Set<number> | null = null) {
   const w = st.w,
     f = st.farmsteads[hh.farmstead];
@@ -100,7 +116,9 @@ function grazable(st: State, hh: Household, t: number, greens: Set<number> | nul
   if (!owner) throw new Error('grazable: st.owner is not set');
   if (owner[t] > 0 && owner[t] !== hh.id + 1) return false;
   if (greens ? greens.has(t) : st.villages.some((v) => v.center === t)) return false;
-  return !st.used.has(t) || f.meadows.some((m) => m.tile === t && m.stage === 'aftermath');
+  if (!st.used.has(t)) return true;
+  const m = f.meadows.find((q) => q.tile === t);
+  return !!m && (m.stage === 'aftermath' || (m.stage === 'grass' && hayOver(cal(st.t))));
 }
 // ---- the herds' way to the outland (VB-446; design.md, Worn paths, last paragraph: the cattle lanes, fägator, that led the herds through
 // the infield to the outland pastures; Infield, outland and wilderness: the outland is the village's common pasture) ----
@@ -376,6 +394,7 @@ export {
   grassCap,
   grassOf,
   eat,
+  mow,
   milkFactor,
   graze,
   herdsBack,

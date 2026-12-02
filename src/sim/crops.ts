@@ -182,6 +182,8 @@ const openGround = (w: World, i: number) => farmable(w, i) && !GROUND[w.biome[i]
 const byRiver = (w: World, i: number) => anyNeighbour(w, i, (j) => !!w.river[j]);
 // Fertility of a farmable tile as a field: by its biome (or the ground `b` it had, a wood felled and grubbed to meadow, VB-1525), and more
 // when a river waters it.
+// Wet ground (VB-132): by a river or beside open water; a meadow's grass grows more there (sim/grazing grassCap).
+const wetBank = (w: World, i: number) => byRiver(w, i) || anyNeighbour(w, i, (j) => !!w.water[j]);
 const fertility = (w: World, i: number, b = w.biome[i]) => GROUND[b]?.fert * (byRiver(w, i) ? 1 + RIVER.irrigation : 1);
 // @tunable WET: the wetness of a place (VB-721; slice 10's plan, VB-190, 5.1): a tile's moisture w.hm (0 to 1, VB-342), nothing new stored.
 // A field is wet above `from`, set where about a tenth of the fields lie above it (measured, VB-721: 11% at year 15 of populous seeds 7
@@ -209,6 +211,7 @@ export {
   farmable,
   openGround,
   byRiver,
+  wetBank,
   fertility,
   clearable,
   clearedFertility,
