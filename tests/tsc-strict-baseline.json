@@ -7,7 +7,6 @@
   "src/sim/ahead.ts": 1,
   "src/sim/asks.ts": 3,
   "src/sim/attention.ts": 5,
-  "src/sim/births.ts": 6,
   "src/sim/chores.ts": 3,
   "src/sim/class.ts": 5,
   "src/sim/commands.ts": 2,
