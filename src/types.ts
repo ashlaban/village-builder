@@ -1586,6 +1586,8 @@ export interface ProjectPlan {
   field?: number;
   village?: number;
   plot?: number;
+  /** a plot's fields split off to its holder at a handover, its house built by them (sim/expansion, VB-034) */
+  split?: number[];
   /** a plot for a head's heir: the household building it (sim/expansion, VB-255) */
   by?: number;
   intended?: number;
