@@ -54,11 +54,12 @@ const VILLAGE_ROUTINES: Readonly<Record<string, VillageRoutine>> = Object.freeze
       return n;
     },
   }),
-  // the green and well (VB-058): while the village has two or more occupied farms and no well, or its green is under way; weighed by
-  // the farms that would draw water there
+  // found the village (Kim, 2 Dec: the meeting chooses to found the village, not "the green and well"): its green laid out and cleared
+  // (VB-058), while the village has two or more occupied farms and no green, or its green is under way; weighed by the farms that would
+  // gather there. Its well is the alderman's own order once the green is cleared (sim/green wellProject, digWell below)
   green: Object.freeze({
-    label: 'Laying out the green and digging the well',
-    kinds: Object.freeze(['green', 'wellstone', 'well', 'sweep']),
+    label: 'Found the village',
+    kinds: Object.freeze(['green']),
     available: (st: State, v: Village) => Green.wanted(st, v),
     need: (st: State, v: Village) => Green.houses(st, v).length,
   }),
@@ -233,6 +234,20 @@ function greenWhy(st: State, pawn: number, t: number) {
     source: 'player',
   });
 }
+// digWell(village) (Kim, 2 Dec): the alderman orders the village's well dug on its green once the green is cleared, or its silted well
+// relined (sim/green wellProject): the village's own project, as a household's well is its head's; no meeting's routine asked.
+register('digWell', {
+  check: (st, c) =>
+    agentWhy(st, c.target, c.actor) ||
+    (Green.wellProject(st, st.villages[c.target]) ? null : `village ${c.target} has no well to dig`),
+  run: (st, c) => {
+    const v = st.villages[c.target],
+      spec = Green.wellProject(st, v);
+    if (!spec) throw new Error(`digWell: ${v.name} has no well to dig`);
+    const made = makeProject(st, 'village', v.id, spec);
+    if (made) Green.wellBegun(st, v, made);
+  },
+});
 // The pawn who acts for village v now by its own rule: its alderman, at home and planned (VB-673), or null.
 const actorFor = (st: State, v: Village) => {
   const a = agentOf(st, v.id);
@@ -360,6 +375,8 @@ function villageSteps(st: State, plan: VillagePlan) {
     a = actorFor(st, v);
   if (a !== null) emit(st, 'routinesReviewed', { plan, v, a }); // the season's lots of its routines, and those done released (sim/levies, VB-1768)
   if (a !== null) greenStep(st, plan, a);
+  if (a !== null && Green.wellProject(st, v))
+    issue(st, { actor: a, verb: 'digWell', target: v.id, args: {}, source: 'pawn' });
   commonsStep(st, plan, a);
   if (a !== null) workdayStep(st, plan, a);
   if (a !== null) Tar.chargeStep(st, v, a);

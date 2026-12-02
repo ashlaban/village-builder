@@ -210,7 +210,11 @@ assert.strictEqual(
   'its loads, each through the stores with its own reason',
 );
 assert.strictEqual(v.well, tile, 'the well is its tile');
-assert.strictEqual(greens().length, 2, "begun and finished, in the village's log");
+assert.strictEqual(
+  greens().length,
+  4,
+  "the green and then its well (the alderman's order, Kim 2 Dec), each begun and finished, in the village's log",
+);
 assert.ok(
   Sim.chronicle(st, { village: v.id }, 'land').some((x) => greens().includes(x.ev)),
   "in the village's history",
@@ -237,5 +241,5 @@ assert.deepStrictEqual(bad(), [], 'invariants');
 const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
 assert.ok(back.villages[v.id].well && back.villages[v.id].center === tile);
 console.log(
-  `green ok: a one-farm village starts nothing; with a second farm its meeting chose the work and the green and well stood ${((st.t - joined) / DAY).toFixed(0)} days after it joined, taking ${BUILD.wellStone} loads of stone`,
+  `green ok: a one-farm village starts nothing; with a second farm its meeting chose the work and the green and well stood ${((st.t - joined) / DAY).toFixed(0)} days after it joined, taking ${wellStone} loads of stone`,
 );

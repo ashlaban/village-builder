@@ -436,7 +436,7 @@ function green(st, v, ids) {
     'weighed highest: chosen',
   );
   assert.ok(
-    !plan.routines.includes('green') && /refused/.test(fates.find((e) => /green/.test(e.text)).text),
+    !plan.routines.includes('green') && /refused/.test(fates.find((e) => /Found the village/i.test(e.text)).text),
     'no such work: refused',
   );
   assert.deepStrictEqual(plan.proposed, [], 'the agenda cleared');

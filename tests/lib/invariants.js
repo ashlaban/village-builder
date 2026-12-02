@@ -2900,10 +2900,21 @@ function checkState(st) {
     // on one tile, the village's and in use, open ground off any river, its stone brought at most what the well takes
     // VB-1584: the well is its tile, on the green (the village's centre), a source on the map, in ground that has one; null for none
     if (v.well !== null && !v.green) bad.push(`villages[${v.id}]: a well without a green`);
-    if (v.well !== null && (v.well !== v.center || st.w.fresh[v.well] !== VB['world/water'].FRESH.WELL))
-      bad.push(`villages[${v.id}]: well ${v.well}, centre ${v.center}, not a well on the map`);
+    // VB-2137 part 5b: a silted well (its facility fallen in) is no source until relined
+    const vwell =
+        v.well === null ? null : (st.facilities || []).find((x) => x.tile === v.well && x.kind === 'villagewell'),
+      siltedWell = !!vwell && vwell.built === null;
+    if (
+      v.well !== null &&
+      (v.well !== v.center || (st.w.fresh[v.well] === VB['world/water'].FRESH.WELL) === siltedWell)
+    )
+      bad.push(`villages[${v.id}]: well ${v.well}, centre ${v.center}, not a well on the map (silted ${siltedWell})`);
     const greens = projects.filter((pl) => pl.what === 'green');
-    if (projects.some((pl) => !['plot', 'green', 'commons', 'facility', 'upkeep', 'cottage'].includes(pl.what)))
+    if (
+      projects.some(
+        (pl) => !['plot', 'green', 'villagewell', 'commons', 'facility', 'upkeep', 'cottage'].includes(pl.what),
+      )
+    )
       bad.push(`villages[${v.id}]: a project of an unknown kind`);
     // VB-1937: no settler's cottage plan is left with a village (a farm's own cottage is its site, sim/sites)
     if (projects.some((q) => q.what === 'cottage')) bad.push(`villages[${v.id}]: holds a cottage plan`);
@@ -2926,7 +2937,7 @@ function checkState(st) {
         wellStep = pl.steps[1];
       const noWell = !(st.w.waterDepth[t] < Infinity);
       if (
-        pl.steps.map((x) => x.kind).join() !== (noWell ? 'green' : 'green,well,sweep') ||
+        !['green', ...(noWell ? [] : ['green,well,sweep'])].includes(pl.steps.map((x) => x.kind).join()) || // an older save's, with its well
         pl.steps.some((x) => x.place !== t)
       )
         bad.push(`villages[${v.id}]: green shape`);
@@ -2947,6 +2958,26 @@ function checkState(st) {
         bad.push(
           `villages[${v.id}]: the well's hours ${wellStep.hours} and stone ${wellStep.stone} are not its depth's`,
         );
+    }
+    // the village's well under way (Kim, 2 Dec: the alderman's order once the green is cleared): at most one, with the green, on its
+    // tile; dug ('well,sweep') or a silted one relined ('well' alone, at WELL_KEEP.reline of the hours), its stone by the depth
+    const vwells = projects.filter((pl) => pl.what === 'villagewell');
+    if (vwells.length > 1 || (vwells.length && !v.green))
+      bad.push(`villages[${v.id}]: ${vwells.length} wells under way`);
+    for (const pl of vwells) {
+      const s0 = pl.steps[0],
+        t = s0.place,
+        { wellHours, wellStone } = VB['world/water'],
+        depth = st.w.waterDepth[t],
+        again = pl.steps.length === 1,
+        hours = wellHours(depth) * (again ? VB['sim/wells'].WELL_KEEP.reline : 1);
+      if (pl.steps.map((x) => x.kind).join() !== (again ? 'well' : 'well,sweep') || pl.steps.some((x) => x.place !== t))
+        bad.push(`villages[${v.id}]: well under way, shape`);
+      if (t !== (v.well ?? v.center)) bad.push(`villages[${v.id}]: well under way on ${t}, not its green or its well`);
+      if (!Number.isInteger(s0.brought) || s0.brought < 0 || s0.brought > s0.stone)
+        bad.push(`villages[${v.id}]: the well's stone ${s0.brought}`);
+      if (s0.stone !== wellStone(depth) || Math.abs(s0.hours - hours) > 1e-9)
+        bad.push(`villages[${v.id}]: the well's hours ${s0.hours} and stone ${s0.stone} are not its depth's`);
     }
     // the last work day (VB-120): called at most a year ahead (VB-1768: at least the notice ahead, in the season of the custom's day it
     // stands for), of a kind there is, hours worked by pawns that were born, none negative, and no

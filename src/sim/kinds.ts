@@ -468,6 +468,7 @@ ASK.farmAfterPlans.push(rule('spin'), rule('weave')); // wool to cloth (VB-362, 
 // the goods left lying with no goal of their own (VB-611), each brought home by a goal of its kind (sim/lying BRING, VB-1814)
 (ASK.farmAfterPlans.push(rule(Lying.bringWork)), ASK.village.push(rule(Lying.bringWork)));
 ASK.village.push(rule(M_sim_facilities.villageWork)); // a village's facilities raised and mended (VB-361)
+ASK.village.push(rule(Green.wellWork)); // the village's well dug or relined at its alderman's order (sim/green; Kim, 2 Dec)
 ASK.village.push(rule(M_sim_mill.villageWork)); // a village's millstones hewn (VB-093)
 ASK.island.push(rule('blaze')); // the trails under way, each its blazer's household's (VB-447, sim/trails)
 ASK.island.push(rule(M_sim_sites.siteWork)); // the sites of new farms under way, each its leader's household's (VB-787, sim/sites)
