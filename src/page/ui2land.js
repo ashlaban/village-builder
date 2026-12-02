@@ -311,8 +311,8 @@ function placeView(i, id, hh, f) {
     if (wood.act) acts.push(wood.act);
     say('gauges', goodIcon('grain'), gaugeWords(hh), { chip: false });
     acts.push(
-      act({ tab: 'stores' }, goodIcon('grain'), 'Stores'),
-      act({ tab: 'me' }, actIcon('me'), st.pawns[id].given),
+      act({ tab: 'stores' }, goodIcon('grain'), 'Stores', { group: 'look' }),
+      act({ tab: 'me' }, actIcon('me'), st.pawns[id].given, { group: 'look' }),
     );
   } else if (placed) {
     title = 'The farmstead’s place';
@@ -340,11 +340,13 @@ function placeView(i, id, hh, f) {
   jobs.slice(0, 3).forEach((o, n) => {
     const inPlan = P && P.tasks.some((t) => t.key === o.target),
       name = Sim.KINDS[o.kind].name,
+      group = GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
       icon = actIcon(KIND_ICON[o.kind] || 'hoe'),
       now = `Do it now: ${name.toLowerCase()}`;
     if (P && !inPlan)
       jobActs.push(
         act({ hud: 'planadd', target: o.target }, icon, name, {
+          group,
           say: `${name}: add to the plan`,
           go: !n,
           plan: true,
@@ -357,7 +359,7 @@ function placeView(i, id, hh, f) {
           { hud: 'job', target: o.target, site: -1, name: P ? now.toLowerCase() : name },
           P ? actIcon('walk') : icon,
           P ? 'Now' : name,
-          { say: P ? now : name, go: !P && !n },
+          { say: P ? now : name, go: !P && !n, group },
         ),
       );
   });
@@ -407,6 +409,7 @@ function placeView(i, id, hh, f) {
   // a chain of the plan first, the tile's main act; then its jobs, then what else it offers
   const chainActs = chains.map((c, k) =>
     act({ hud: 'chain', chain: c }, TILE_CHAINS[c].icon(), CHAIN_SHORT[c] || TILE_CHAINS[c].name, {
+      group: 'land',
       say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
       go: !k,
       plan: true,

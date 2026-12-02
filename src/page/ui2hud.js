@@ -28,7 +28,7 @@ const ui = {
   band: null,
   up: false, // the build-up pin was tapped: the ladder in the panel
   // ---- the ring of acts round the open tile (page/ui2place) ----
-  /** @type {number | null} the unfolded group of acts */
+  /** @type {string | null} the unfolded group of acts (its key, page/ui2place RING_GROUPS) */
   ring: null,
   /** @type {string | null} the act unfolded by a first tap (its strip of walk, takes, gives, carry) */
   ract: null,
@@ -306,7 +306,7 @@ const UI_CLICKS = {
     if (d.to === 'home') ui.carryTo = 'home'; // home only, for now
     ui.carryOpen = null;
   },
-  ringgrp: (d) => (ui.ring = ui.ring === +d.slot ? null : +d.slot), // a group of acts on the ring unfolds or folds
+  ringgrp: (d) => (ui.ring = ui.ring === d.slot ? null : d.slot), // a group of acts on the ring unfolds or folds (its key)
   face: () => {
     // the portrait: its panel unfolds under it, or folds away; folded, the portrait is the played pawn's again
     const open = u2.facep.hidden;

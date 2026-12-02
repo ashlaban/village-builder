@@ -54,6 +54,7 @@ const fellAmount = (i, max, n) => Math.max(1, Math.min(max, ui.fellAt && ui.fell
 // its slider.
 const fellAct = (i, n, max, say) =>
   act({ hud: 'fell', tile: i, n }, actIcon('chop'), `Fell ${n}`, {
+    group: 'wood',
     say,
     go: true,
     plan: true,
@@ -172,6 +173,7 @@ function houseWood(F) {
     fact,
     act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
       say: 'Cut firewood',
+      group: 'wood',
       plan: true,
       keep: true, // always on the ring, never in its group (Kim, 2 Dec)
       recipe: cutRecipe(F),
