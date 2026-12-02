@@ -211,11 +211,11 @@ function alertPanel(list) {
   const go = !a.go
     ? ''
     : a.go.chain
-      ? `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
-        `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: show where`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
+      ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" data-chain="${a.go.chain}" ` +
+        `aria-label="${esc(`${TILE_CHAINS[a.go.chain].name}: jump there`)}" title="${esc(TILE_CHAINS[a.go.chain].name)}">` +
         `${actIcon('target')}${TILE_CHAINS[a.go.chain].icon()}<span>${YEAR_GO[a.go.chain]}</span></button>`
-      : `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${a.go.tile}" aria-label="Show where" title="Show where">` +
-        `${actIcon('target')}<span>Show</span></button>`;
+      : `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${a.go.tile}" aria-label="Jump to the alert" title="Jump to the alert">` +
+        `${actIcon('target')}<span>Jump</span></button>`;
   return `<div class="u2-abody u2-ypanel down a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}</div>`;
 }
 // Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the

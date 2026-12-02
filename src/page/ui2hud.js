@@ -224,25 +224,25 @@ function renderYear() {
     (ui.yinfo === 'year'
       ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
         (Y.go
-          ? `<button type="button" class="u2-ygo" data-hud="ygo" data-tile="${Y.go.tile}" data-chain="${Y.go.chain}" ` +
-            `aria-label="${esc(`${TILE_CHAINS[Y.go.chain].name}: show where`)}" ` +
+          ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${Y.go.tile}" data-chain="${Y.go.chain}" ` +
+            `aria-label="${esc(`${TILE_CHAINS[Y.go.chain].name}: jump there`)}" ` +
             `title="${esc(TILE_CHAINS[Y.go.chain].name)}">${actIcon('target')}${TILE_CHAINS[Y.go.chain].icon()}<span>${YEAR_GO[Y.go.chain]}</span></button>`
           : '') +
         '</div>'
       : '');
 }
 // ---- the tabs ----
-// Bring tile i into sight for a Show (Kim, 2 Dec: the map moves only when the player drags or zooms): a tile already in the land
-// between the bars is left where it is; one out of it is put in its middle at once, with no glide and the zoom kept, so that nothing
-// moves under the finger after the tap.
-function inSight(i) {
+// Centre tile i in the land between the bars, at once: no glide, the zoom kept (Kim, 2 Dec: the map moves only when the player drags
+// or zooms, or asks to be taken there; an alert's Jump centres on its tile). `always` false leaves a tile already in sight where it is
+// (a task card's Show).
+function centreOn(i, always = true) {
   if (!(i >= 0)) return;
   const r = stage.getBoundingClientRect(),
     top = r.top + 90, // under the top bar and the panel's header
     bot = r.bottom - 130, // above the plan strip and the corners
     x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z,
     y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
-  if (x > r.left + 40 && x < r.right - 40 && y > top && y < bot) return;
+  if (!always && x > r.left + 40 && x < r.right - 40 && y > top && y < bot) return;
   stopIntro();
   vel.x = vel.y = 0;
   cam.x = w.hx[i];
@@ -407,16 +407,16 @@ const UI_CLICKS = {
       playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }),
       `Added to the plan: ${TILE_CHAINS[d.chain].done}.`,
     ),
-  ygo: (d) => {
-    // the alert's place: its tile's card opens, whose first act is the chain (its first button, "go"); the map stays where it is
-    // unless the tile is out of sight (Kim, 2 Dec: the map moves only when the player drags or zooms)
-    inSight(+d.tile);
+  jumpToAlert: (d) => {
+    // the alert's place (Kim, 2 Dec: Jump, centred on its tile): the map centred on it at once, and its tile's card open, whose first
+    // act is the chain (its first button, "go")
+    centreOn(+d.tile);
     ui.tab = ui.msg = ui.yinfo = null;
     ui.at = +d.tile;
     ui.goAt = { tile: +d.tile, chain: d.chain };
     ui.tapAt = performance.now();
   },
-  fly: (d) => inSight(+d.tile),
+  fly: (d) => centreOn(+d.tile, false),
   follow: (d, b, id) => {
     followPlayed = !followPlayed;
     if (followPlayed) flyToFarmOf(id);
