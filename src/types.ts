@@ -550,6 +550,16 @@ export interface Pawn {
   buffer?: any;
 }
 
+/** A household's digging ground (sim/dig search): the house and game year it was searched from, the nearest tile it may dig for each good (-1 with none), and whether its village's wood lies far (VB-367). */
+export interface DigAt {
+  house: number;
+  year: number;
+  clay: number;
+  bogOre: number;
+  peat: number;
+  far: boolean;
+}
+
 export interface Household {
   id: number;
   farmstead: number;
@@ -626,7 +636,7 @@ export interface Household {
   wool: number;
   spoilt: number;
   /** @state src/sim/dig.ts:103 */
-  digAt?: any;
+  digAt?: DigAt;
   /** @state src/sim/saltpan.ts:37 */
   saltAt?: any;
   /** @state src/sim/work.ts:164 */

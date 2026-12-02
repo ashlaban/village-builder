@@ -40,8 +40,12 @@ const DX = [1, 1, 0, -1, -1, -1, 0, 1],
   DY = [0, -1, -1, -1, 0, 1, 1, 1],
   DL = [1, Math.SQRT2, 1, Math.SQRT2, 1, Math.SQRT2, 1, Math.SQRT2];
 
+// The drainage of a relief (see drainage): the cell each land cell drains to (-1 for none), the land cells downstream first, and the
+// water level of each cell.
+type Drainage = { down: Int32Array; order: number[]; fill: Float64Array };
+
 // The wind of a world: a unit vector, the way the air moves (y grows southwards), fixed for the seed (Kim, 11 Nov). rand: a seeded source.
-function wind(rand) {
+function wind(rand: () => number) {
   const a = rand() * Math.PI * 2;
   return [Math.cos(a), Math.sin(a)];
 }
@@ -50,7 +54,7 @@ function wind(rand) {
 // flood from the water, as gen/rivers does on tiles. order lists the land cells as the flood reached them, downstream first.
 // With `sea` (a mask of cells), the flood starts from those cells only and runs over everything else, lakes too; fill is then the level
 // water stands at in each cell.
-function drainage(z: number[], CW: number, CH: number, sea?) {
+function drainage(z: Float32Array, CW: number, CH: number, sea?: Uint8Array): Drainage {
   const N = CW * CH,
     fill = new Float64Array(N),
     down = new Int32Array(N).fill(-1),
@@ -91,7 +95,7 @@ function drainage(z: number[], CW: number, CH: number, sea?) {
   return { down, order, fill };
 }
 // Catchment: each land cell's own water (1, or rain[k]) plus all that drains through it.
-function catchment({ down, order }, N: number, rain?) {
+function catchment({ down, order }: Drainage, N: number, rain?: Float32Array) {
   const acc = new Float32Array(N);
   for (const k of order) acc[k] = rain ? rain[k] : 1;
   for (let i = order.length - 1; i >= 0; i--) {
@@ -103,21 +107,23 @@ function catchment({ down, order }, N: number, rain?) {
 }
 
 // The relief as water leaves it, for gen.js: eroded, then ponded. In place.
-function shape(z, CW: number, CH: number) {
+function shape(z: Float32Array, CW: number, CH: number) {
   erode(z, CW, CH);
   pond(z, CW, CH);
 }
 
 // Erodes z in place (see CLIMATE). The step is implicit, so it is stable for any k: a cell never falls below the cell it drains to.
-function erode(z, CW: number, CH: number) {
+function erode(z: Float32Array, CW: number, CH: number) {
   const C = CLIMATE,
     N = CW * CH,
     t = new Float32Array(N);
-  for (let round = 0, dr, acc; round < C.rounds; round++) {
+  let dr: Drainage | undefined, acc: Float32Array | undefined;
+  for (let round = 0; round < C.rounds; round++) {
     if (round % C.redrain === 0) {
       dr = drainage(z, CW, CH);
       acc = catchment(dr, N);
     }
+    if (!dr || !acc) throw new Error('erode: the drainage is found in the first round');
     for (const k of dr.order) {
       const zd = Math.max(0, z[dr.down[k]]),
         f = C.k * Math.max(0, Math.sqrt(acc[k]) - C.hillside);
@@ -136,11 +142,11 @@ function erode(z, CW: number, CH: number) {
 }
 
 // Lakes where basins pond (see CLIMATE): lowers the ponded land of z to a lake bed, in place; returns the number of cells made lake.
-function pond(z: number[], CW: number, CH: number) {
+function pond(z: Float32Array, CW: number, CH: number) {
   const C = CLIMATE,
     N = CW * CH,
     sea = new Uint8Array(N),
-    q = [];
+    q: number[] = [];
   for (let k = 0; k < N; k++) {
     const x = k % CW,
       y = (k / CW) | 0;
@@ -190,7 +196,7 @@ function pond(z: number[], CW: number, CH: number) {
 }
 
 // `times` passes of a 3 by 3 mean over a coarse-cell array; returns a new array.
-function blur(a, CW: number, CH: number, times: number) {
+function blur(a: Float32Array, CW: number, CH: number, times: number): Float32Array {
   let s = a;
   for (let p = 0; p < times; p++) {
     const t = new Float32Array(s.length);
@@ -216,7 +222,7 @@ function blur(a, CW: number, CH: number, times: number) {
 
 // Rain per coarse cell for a wind (see CLIMATE), on a scale of its own. Cells are walked with the wind, along its longer axis first, so
 // the cells a cell's air comes from (the neighbours against the wind) are always done before it.
-function rainfall(z: number[], CW: number, CH: number, dir: number[]) {
+function rainfall(z: Float32Array, CW: number, CH: number, dir: number[]) {
   const C = CLIMATE,
     N = CW * CH,
     [wx, wy] = dir;
@@ -272,7 +278,7 @@ function rainfall(z: number[], CW: number, CH: number, dir: number[]) {
 
 // Rain and wetness of a world's coarse grid: rain 0..1 between its 2nd and 98th percentile on land (it may pass 1), and wet, what a
 // valley floor adds to its moisture (0..valley * valleyMost).
-function climate(z: number[], CW: number, CH: number, dir: number[]) {
+function climate(z: Float32Array, CW: number, CH: number, dir: number[]) {
   const C = CLIMATE,
     N = CW * CH,
     raw = rainfall(z, CW, CH, dir),
@@ -295,7 +301,7 @@ function climate(z: number[], CW: number, CH: number, dir: number[]) {
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
 // `wetness`, ties by tile, so the world is as moist as it was, tile for tile in number, and only where it is moist follows the weather:
 // each biome keeps its share of the land. Writes hm for the tiles listed.
-function moisture(tiles, wetness, was, hm: number[]) {
+function moisture(tiles: number[], wetness: Float32Array, was: Float32Array, hm: Float32Array) {
   const byWet = tiles.slice().sort((a: number, b: number) => wetness[a] - wetness[b] || a - b),
     vals = Float32Array.from(tiles, (i) => was[i]).sort();
   byWet.forEach((i: number, r: number) => {
@@ -303,9 +309,23 @@ function moisture(tiles, wetness, was, hm: number[]) {
   });
 }
 
+// What gen.js hands to tiles: the relief and its coarse grid, the sampler of a coarse array, the tiles' map positions and moisture,
+// their count, and the land tiles.
+type ClimateTiles = {
+  elev: Float32Array;
+  CW: number;
+  CH: number;
+  csample: (arr: Float32Array, x: number, y: number) => number;
+  hx: Float32Array;
+  hy: Float32Array;
+  hm: Float32Array;
+  N: number;
+  land: number[];
+};
+
 // The climate of a world's tiles, for gen.js: t is {elev, CW, CH, csample, hx, hy, hm, N, land (its land tiles)} and rand a seeded source.
 // Rewrites hm on the land and returns {wind, rain}: the wind, and each land tile's rain, 0..1.
-function tiles(t, rand) {
+function tiles(t: ClimateTiles, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand),
     cl = climate(t.elev, t.CW, t.CH, dir),

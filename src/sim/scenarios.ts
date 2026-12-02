@@ -67,7 +67,7 @@ import { seedFences, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
 
 // A scenario's kit while its people are made (sim/records person, marry, makeHousehold): the stream, the names drawn, the pawns and unions.
-type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] };
+export type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] };
 const kitOf = (rand: () => number): Kit => ({ pawns: [], unions: [], ...nameKit(rand) });
 type Gen = ReturnType<typeof settlementGenerator>;
 type Comp = ReturnType<typeof landComponents>;
