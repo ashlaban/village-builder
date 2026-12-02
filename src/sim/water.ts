@@ -1,5 +1,5 @@
 // @sys sim/water [kernel]: the walk to fresh water as a field of the map (w.freshWalk): the hours on foot over pathless ground from each land tile to
-import type { Household, State, World, Village, Farmstead } from '../types.ts';
+import type { Household, State, World, Village, Farmstead, CartKind } from '../types.ts';
 import * as VB from '../vb.ts';
 import { good, FRESH, FRESHES, WELL, NO_WELL, BANDS, band, bandHours, bandMid, sourceNear } from '../world/water.ts';
 import { minHeap } from '../gen/rivers.ts';
@@ -165,13 +165,13 @@ const sourceOf = (st: State, f: Farmstead) => f.water || find(st, f);
 // The hours of one trip by hand to a source `walk` hours off: out with empty buckets, the drawing, home laden (TRAVEL.pace.back).
 const tripHours = (walk: number) => walk * (1 + 1 / TRAVEL.pace.back) + WATER.draw;
 // A cart's trip: the walk both ways at the pace of a cart of `kind` ('hand' or 'ox'), and the barrel's filling.
-const cartHours = (walk: number, kind) => (2 * walk) / TRAVEL.pace[kind] + WATER.fill;
+const cartHours = (walk: number, kind: CartKind) => (2 * walk) / TRAVEL.pace[kind] + WATER.fill;
 // The day's fetch of `people` at a source `walk` hours off, with a cart of kind `cart` to take or none (null): {hand, cart, hours},
 // the trips by hand and with the cart and their hours together. The one reckoning (the panel, the well's test, the site search; and
 // the choice a trip makes, sim/chores, asks it of those still without water as the trip sets out): a trip by hand covers WATER.hand
 // people and a cart's barrel WATER.cart; trip by trip the cart goes for those still uncovered where they are more than one trip by
 // hand covers and it is the cheaper in hours than the trips by hand its barrel saves (Above the first). One trip at the least.
-function dayFetch(walk: number, people: number, cart: null | string = null) {
+function dayFetch(walk: number, people: number, cart: null | CartKind = null) {
   const by = tripHours(walk),
     barrel = cart ? cartHours(walk, cart) : Infinity;
   let hand = 0,
@@ -195,7 +195,7 @@ const atHome = (st: State, hh: Household) => {
 };
 // The cart a household reckons its water with: its hand cart, the faster with the same barrel, else its ox cart (sim/chores'
 // barrelCart, less what the day decides: whether the cart is in and the team free); null with none.
-const cartOf = (hh: Household) =>
+const cartOf = (hh: Household): CartKind | null =>
   hh.carts.some((c) => c.kind === 'hand') ? 'hand' : hh.carts.some((c) => c.kind === 'ox') ? 'ox' : null;
 // Farm f's water as the page tells it and its head weighs it (sim/wells): its household's day's fetch as it is made. {people (at
 // home, whom it is for), kind (the cart reckoned with, or null)} and, with no source in reach, {none: true, search}; else {name (the
@@ -255,7 +255,7 @@ function joins(st: State, i: number) {
 // (siteFetch: fresh water by the land's walk, a well of the site's own) and the walk to the village's well, where it has one. The
 // walks to the well are one search outward from the green over the ground as it is walked now, shared by all the tiles and kept
 // within them (sourceSettled: at most the tiles given), a step costed as it is walked towards the well.
-function plotFetch(w: World, v: Village, tiles, people: number) {
+function plotFetch(w: World, v: Village, tiles: Map<number, unknown> | Set<number>, people: number) {
   const out = new Map();
   for (const t of tiles.keys()) out.set(t, siteFetch(w, t, people));
   if (v.well === null || w.fresh[v.well] !== FRESH.WELL) return out;
@@ -296,7 +296,7 @@ function plotFetch(w: World, v: Village, tiles, people: number) {
 function siteWater(st: State, i: number, people = WATER.hand, v = joins(st, i)) {
   const w = st.w,
     fetch = (walk: number) => dayFetch(walk, people).hours,
-    opts = [];
+    opts: [string, number][] = [];
   let walk = w.freshWalk[i] < WATER.search ? w.freshWalk[i] : Infinity,
     village = null;
   if (v && v.well !== null) {
@@ -335,7 +335,7 @@ function siteWater(st: State, i: number, people = WATER.hand, v = joins(st, i)) 
 }
 // A well stands on `tile` from now: a source on the map, and the farms it changes find their sources again: those of village v (its
 // own well, sim/green), or farm f alone (a household's, at its house: sim/wells), each with a source found.
-function wellDug(st: State, tile, v: Village, f = null) {
+function wellDug(st: State, tile: number, v: Village | null, f: Farmstead | null = null) {
   st.w.fresh[tile] = FRESH.WELL;
   if (v) for (const id of v.farmsteads) if (st.farmsteads[id].water) find(st, st.farmsteads[id]);
   if (f && f.water) find(st, f);
@@ -348,7 +348,7 @@ function wellsLoaded(st: State) {
 // the green's tile; where the farms have stood for years (`stood`: not the founders' landing nor the lone settler's), a farm more than
 // WELL.startWalk hours from any source has a well on its house's tile, where its ground has one. A world seeded again starts from
 // its natural sources.
-function startWells(w: World, villages, farmsteads, stood: boolean) {
+function startWells(w: World, villages: Village[], farmsteads: Farmstead[], stood: boolean) {
   for (let i = 0; i < w.N; i++) if (w.fresh[i] === FRESH.WELL) w.fresh[i] = FRESH.NONE;
   for (const v of villages) if (v.well !== null) w.fresh[v.well] = FRESH.WELL;
   if (!stood) return;

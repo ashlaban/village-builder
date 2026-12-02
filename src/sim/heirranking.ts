@@ -8,7 +8,7 @@ import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine,
 // siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
 // marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those born in marriage (before sex and birth
 // order), or not at all, nor its line.
-function bloodLine(st: State, line, cu, homeId: number | null, nested: boolean) {
+function bloodLine(st: State, line: number, cu: ReturnType<typeof practice>, homeId: number | null, nested: boolean) {
   const after = cu.outside === 'after',
     barred = (id: number) => cu.outside === 'none' && st.pawns[id].outside === true;
   const sexRank = (p: Pawn) =>
@@ -35,8 +35,8 @@ function bloodLine(st: State, line, cu, homeId: number | null, nested: boolean) 
       }
       return pa.born - pb.born;
     });
-  const out = [],
-    seen = new Set();
+  const out: number[] = [],
+    seen = new Set<number>();
   const lineOf = (id: number, depth: number) => {
     if (depth > 3) return;
     for (const c of order(childrenOf(st, id))) {
@@ -89,7 +89,8 @@ function heirsPlace(st: State, id: number, deps: Set<number> | null = null) {
   const sp = spouseOf(st, id);
   if (sp === null) return null;
   if (deps) deps.add(sp);
-  const home = st.households[st.pawns[id].household];
+  const homeId = st.pawns[id].household;
+  const home = homeId === null ? null : st.households[homeId];
   return home && !home.dissolved && home.holder === sp ? home : null;
 }
 VB.counter('heirRank', 'All heirRanking calls, including nested rankings and indirect callers');
@@ -115,9 +116,9 @@ function heirRanking(
     deps.add(hh.holder);
   }
   // Each one's answer: no, with why, when the place already held has at least as many fields.
-  const no = asked ? new Map() : null,
+  const no = asked ? new Map<number, string>() : null,
     nameOf = (o: Household) => st.farmsteads[o.farmstead].name,
-    says = (id: number, why) => (no ? !no.set(id, why(id)) : false);
+    says = (id: number, why: (id: number) => string) => (no ? !no.set(id, why(id)) : false);
   const inLine = out.filter((id) => {
     if (deps) deps.add(id);
     return !(cu.heirSex === 'sons' && st.pawns[id].sex === 'f') && id !== hh.holder;
@@ -132,7 +133,7 @@ function heirRanking(
     return true;
   });
   const ask = (ids: number[]) => {
-    if (asked) for (const id of ids) asked.push({ id, no: no.get(id) || null });
+    if (asked && no) for (const id of ids) asked.push({ id, no: no.get(id) || null });
   };
   if (nested) return ok.filter((id) => direct.has(id));
   if (!ok.length) {
@@ -156,7 +157,7 @@ function heirRanking(
   if (cu.ownHeir === 'keeps') {
     // nobody steps behind; an heir first in another farm's line too takes the farm with more fields (on a tie, their own
     // parents') and drops the other claim, which passes to the next in that line
-    const wins = (id: number, o) => {
+    const wins = (id: number, o: number) => {
       const n = st.farmsteads[st.households[o].farmstead].fields.length,
         p = st.pawns[id];
       return (
@@ -181,12 +182,14 @@ function heirRanking(
 // `deps`: a Set that gets the pawns the rankings read.
 function ownFirstOf(
   st: State,
-  hh: Household = null,
+  hh: Household | null = null,
   among: Iterable<number> | null = null,
   deps: Set<number> | null = null,
 ): OwnFirst {
   const out: OwnFirst = [];
-  for (const id of among || st.liveHouseholds) {
+  const pool = among || st.liveHouseholds;
+  if (!pool) throw new Error('ownFirstOf: no households to rank (neither among nor st.liveHouseholds is set)');
+  for (const id of pool) {
     const o = st.households[id];
     if (o !== hh) {
       const r = heirRanking(st, o, null, true, null, deps);

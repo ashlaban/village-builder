@@ -93,6 +93,7 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
       const t = KINDS[kind].draw(st, j);
       if (t >= 0) j.site = t;
     }
+    if (!owner) throw new Error(`task ${key} posted with no owner`); // the old code failed here too, reading the owner's type
     const ok = ownerKey(owner);
     let set = st.jobsBy.get(ok);
     if (!set) st.jobsBy.set(ok, (set = new Set()));

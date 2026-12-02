@@ -1,6 +1,6 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
 import type { Goal } from './methods.ts';
-import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
+import type { Household, State, Agent, Farmstead, Job, CartKind } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { FRESH } from '../world/water.ts';
@@ -50,7 +50,7 @@ const coverOf = (j: Job) => j.cover ?? WATER.hand;
 // The head's choice (Above the first): for `need` people still without water a cart of `kind` is the cheaper in hours than the trips
 // by hand its barrel saves; never for those one trip by hand covers. The reckoning is sim/water's (dayFetch, VB-1604): the trip is
 // the cart's when the day's fetch of those people would begin with one.
-const cartPays = (walk: number, need: number, kind: string) =>
+const cartPays = (walk: number, need: number, kind: CartKind) =>
   need > WATER.hand && Water.dayFetch(walk, need, kind).cart > 0;
 // The cart a barrel would go on now: a free hand cart, the faster with the same barrel, else the ox cart if its team is free
 // (design.md, Carts, Taking a cart; `team`: as sim/work's teamFree says when a hand sets out, and as the head reckons before: it
