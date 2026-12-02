@@ -1,10 +1,8 @@
 {
   "src/draw/paths.ts": 3,
-  "src/gen.ts": 9,
   "src/gen/climate.ts": 1,
   "src/gen/cover.ts": 1,
   "src/sim/advice.ts": 2,
-  "src/sim/attitudes.ts": 1,
   "src/sim/away.ts": 3,
   "src/sim/chores.ts": 1,
   "src/sim/claims.ts": 6,
@@ -13,7 +11,6 @@
   "src/sim/decisions.ts": 3,
   "src/sim/dig.ts": 1,
   "src/sim/drying.ts": 1,
-  "src/sim/enforcement.ts": 3,
   "src/sim/eventkinds.ts": 4,
   "src/sim/facilityrecords.ts": 1,
   "src/sim/farmclaims.ts": 1,
@@ -35,7 +32,6 @@
   "src/sim/routines.ts": 2,
   "src/sim/saves.ts": 1,
   "src/sim/skip.ts": 1,
-  "src/sim/society.ts": 1,
   "src/sim/storehouse.ts": 1,
   "src/sim/voice.ts": 1,
   "src/sim/wells.ts": 1

@@ -1,7 +1,7 @@
 {
  "src/gen/rivers.ts:trace": 101,
  "src/gen/geology.ts:lay": 204,
- "src/gen.ts:generate": 401,
+ "src/gen.ts:generate": 390,
  "src/sim/attitudes.ts:driftPerson": 61,
  "src/culture.ts:cultureYear": 84,
  "src/sim/layout.ts:buildVillage": 101,

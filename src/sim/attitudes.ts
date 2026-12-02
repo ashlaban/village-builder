@@ -44,7 +44,12 @@ function normBlock(a, o: number, n: number) {
 }
 
 // An attitude centred on a preferred option with some spread; `lean` adds weight to chosen alternatives.
-function seedAttitude(customs: number[], rand: () => number, strength = 0.55, lean = null) {
+function seedAttitude(
+  customs: number[],
+  rand: () => number,
+  strength = 0.55,
+  lean: Record<string, Record<string, number>> | null = null,
+) {
   const a = new Float32Array(TOTAL);
   DIMS.forEach((d, k) => {
     const o = OFF[k],
