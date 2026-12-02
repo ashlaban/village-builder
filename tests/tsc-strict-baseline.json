@@ -26,7 +26,6 @@
   "src/sim/drying.ts": 8,
   "src/sim/eligibility.ts": 3,
   "src/sim/entrances.ts": 2,
-  "src/sim/eventkinds.ts": 11,
   "src/sim/eventline.ts": 4,
   "src/sim/events.ts": 1,
   "src/sim/exchange.ts": 1,
