@@ -63,6 +63,7 @@ const COLL = {
   'cenv.cultures': 'culture',
   'farmstead.fence': 'fence',
   'village.fence': 'fence',
+  'household.carts': 'cart',
   'st.claims[]': 'claim',
   'st.plans.households': 'plan',
   'st.plans.villages': 'plan',
@@ -113,6 +114,7 @@ const HINTS = {
   'sim/saves': { v: 'local', h: 'household|village', e: 'local' },
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
+  'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/wishes': { rest: 'local' },
   'sim/records': { R: 'st', x: 'st.idx', l: 'st.idx', s: 'local' },
   'sim/people': { R: 'st' },
@@ -993,6 +995,7 @@ const ENT_ORDER = [
   'agent',
   'union',
   'fence',
+  'cart',
   'claim',
   'cenv',
   'settlement',

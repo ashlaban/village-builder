@@ -31,7 +31,10 @@ for (const [kind, B] of Object.entries(BELONGINGS)) {
   for (const y of years) assert.ok(y > 0, `${kind}: years above 0`);
   const lasts = B.lasts === undefined ? [] : typeof B.lasts === 'number' ? [B.lasts] : Object.values(B.lasts);
   for (const y of lasts)
-    assert.ok(y > 0 && B.group === 'building', `${kind}: a building's structure lasts above 0 years`);
+    assert.ok(
+      y > 0 && (B.group === 'building' || B.group === 'vehicle'),
+      `${kind}: a building's or vehicle's structure lasts above 0 years`,
+    );
   assert.ok(B.uses === null || (B.uses > 0 && typeof B.use === 'string'), `${kind}: uses and their unit`);
   assert.ok(B.mend === null || (B.mend > 0 && B.mend < 1), `${kind}: mend within 0..1`);
   assert.strictEqual(typeof B.graded, 'boolean', `${kind}: graded`);
