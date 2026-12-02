@@ -1,6 +1,6 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, World, Farmstead, Village } from '../types.ts';
+import type { ActorOf, Household, State, Job, World, Farmstead, Village, PlanStep, ProjectPlan } from '../types.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -17,6 +17,7 @@ import { fellTree } from './forest.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Drying from './drying.ts';
+import type { Cal } from './rules.ts';
 // household its alderman charges with it (chargeTar, VB-673),
 // burning tar in the slack of early summer, and a barrel spent on the house (f.tarredUntil) or on the fishing boat; tar's need term
 // Design: design.md, Goods of place and side crafts (Goods of place, First goods, A well-kept house, The fishing boat; What each good is
@@ -134,8 +135,12 @@ register('chargeTar', {
 });
 // The alderman's rule at his village's review (sim/routines): while the village wants a pit and no household it can dig stands charged,
 // he charges the one with the most working hands (mostHands); true when he did.
-function chargeStep(st: State, v: Village, a) {
-  if (!wantsPit(st, v) || (Number.isInteger(v.tarBy) && charged(st, v, st.households[v.tarBy]))) return false;
+function chargeStep(st: State, v: Village, a: ActorOf<'chargeTar'>) {
+  if (
+    !wantsPit(st, v) ||
+    (typeof v.tarBy === 'number' && Number.isInteger(v.tarBy) && charged(st, v, st.households[v.tarBy]))
+  )
+    return false;
   const hh = mostHands(st, v);
   return (
     !!hh &&
@@ -165,7 +170,7 @@ declare('tarpit', {
   },
 });
 // The pit dug: the household's; the plan is finished (sim/plans).
-function pitDug(st: State, j: Job, hh: Household, plan, s) {
+function pitDug(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep) {
   const f = st.farmsteads[hh.farmstead];
   hh.tarPit = { tile: s.place, village: f.village, built: st.t };
   st.visualDirty = true;
@@ -239,7 +244,7 @@ Rules.contribute({
   },
 });
 // ---- the job kinds (sim/kinds registers them; their fields are described there) ----
-const warm = (c) => c.season !== WINTER;
+const warm = (c: Cal) => c.season !== WINTER;
 const KINDS: Record<string, JobKind> = {
   tarpit: {
     verb: 'Digging a tar pit',
