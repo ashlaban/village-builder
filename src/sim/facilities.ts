@@ -30,7 +30,7 @@ import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/facilities', {
   facilityBuilt: {}, // a facility's last stage raised (VB-361)
-  facilityFell: { group: 'land' }, // a farm's outbuilding fallen in at the end of its structure (VB-2137)
+  facilityFell: { group: 'land' }, // a farm's outbuilding or a village's mill fallen in at the end of its structure (VB-2137)
 });
 
 const { FACILITY, at, ofOwner, make } = R;
@@ -232,10 +232,28 @@ function fallen(st: State, f: Farmstead) {
     });
   }
 }
-// A village's review (sim/routines villageSteps), its alderman acting: its facilities' upkeep.
-function villageUpkeep(st: State, v: Village, a: number) {
-  if (st.facilities && st.facilities.length) offerUpkeep(st, { type: 'village', id: v.id }, a);
+// Village v's facilities at the end of their structure fall in as a farm's do (VB-2137 part 4), to be built again where they stood
+// (a mill by the village's round, sim/mill). Told on the record.
+function villageFallen(st: State, v: Village) {
+  for (const id of ofOwner(st, { type: 'village', id: v.id })) {
+    const fac = st.facilities[id];
+    if (fac.built === null || structureOf(st, fac) > 0) continue;
+    R.fallIn(st, fac);
+    log(st, `The ${FACILITY[fac.kind].name} of ${v.name} has fallen in; it is to be built again.`, {
+      kind: 'facilityFell',
+      village: v.id,
+    });
+  }
 }
+// A village's review (sim/routines villageSteps), its alderman acting: its facilities fallen in at the end of their structure, and their
+// upkeep.
+function villageUpkeep(st: State, v: Village, a: number) {
+  if (!st.facilities || !st.facilities.length) return;
+  villageFallen(st, v);
+  offerUpkeep(st, { type: 'village', id: v.id }, a);
+}
+// Facility fac stands no more and nobody is building it: fallen in, or left half-built.
+const fallenIn = (st: State, fac: Facility) => fac.built === null && !buildPlan(st, fac);
 // ---- the work: a stage raised, a facility mended ----
 // The owner's plan whose open step job j is (its kind at its tile) and that names a facility, or null.
 function planOf(st: State, j: Job) {
@@ -370,6 +388,7 @@ export {
   KINDS,
   conditionOf,
   structureOf,
+  fallenIn,
   foundWhy,
   found,
   offerUpkeep,
