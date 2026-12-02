@@ -33,7 +33,6 @@
  "src/sim/cottage.ts:finishCottage": 73,
  "src/sim/society.ts:refreshInterests": 140,
  "src/sim/settle.ts:settleRound": 93,
- "src/sim/lifecycle.ts:killNow": 65,
  "src/sim/meetings.ts:villageMeeting": 63,
  "src/sim/meetings.ts:weighProposals": 68,
  "src/sim/asking.ts:askMatch": 68,
