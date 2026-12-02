@@ -13,7 +13,6 @@
   "src/sim/chores.ts": 3,
   "src/sim/class.ts": 5,
   "src/sim/commands.ts": 2,
-  "src/sim/cottage.ts": 8,
   "src/sim/cottageplan.ts": 5,
   "src/sim/courses.ts": 2,
   "src/sim/days.ts": 3,
