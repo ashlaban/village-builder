@@ -1,6 +1,5 @@
 {
   "src/draw/paths.ts": 3,
-  "src/draw/rivers.ts": 5,
   "src/gen.ts": 9,
   "src/gen/climate.ts": 1,
   "src/gen/cover.ts": 1,
