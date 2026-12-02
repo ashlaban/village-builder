@@ -108,7 +108,6 @@
   "src/sim/ties.ts": 5,
   "src/sim/trails.ts": 12,
   "src/sim/villagehours.ts": 7,
-  "src/sim/visits.ts": 13,
   "src/sim/walking.ts": 4,
   "src/sim/water.ts": 10,
   "src/sim/weather.ts": 8,

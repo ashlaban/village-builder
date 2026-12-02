@@ -44,6 +44,14 @@ export interface ClimateState {
   due: { at: number; band: number; date: ClimateDate }[];
 }
 
+/** A visit planned and not yet set out (sim/visits): who goes, where, the game time he sets out, and the household he planned it from. */
+export interface VisitPlan {
+  pawn: number;
+  village: number;
+  due: number;
+  household: number;
+}
+
 export interface State {
   /** @state src/sim/thirst.ts:27 */
   t: number;
@@ -154,7 +162,7 @@ export interface State {
   /** @state src/sim/away.ts:47 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
-  visits: any[];
+  visits: VisitPlan[];
   /** @state src/sim/building.ts:117 */
   booths: Booth[];
   /** @state src/sim/building.ts:117 */
