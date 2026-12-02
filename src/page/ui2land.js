@@ -449,6 +449,7 @@ function landMarks(id, hh, f) {
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       ui.ainfo,
+      overlayOn ? overlayOn.id : '',
     ].join('|');
   if (!needsDraw('marks', key)) return;
   const marks = [];
@@ -578,6 +579,8 @@ function landMarks(id, hh, f) {
   ui.pins = marks.map(({ id: mark, tile, cls, html, why }) => ({ mark, tile, cls, html, why: why || '' }));
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
+  // the Yield overlay's labels, under the pins (page/yields)
+  marks.unshift(...yieldMarks(f));
   if (ui.at >= 0) marks.push(...placeMarks(placeView(ui.at, id, hh, f), ui.at));
   u2Marks(marks);
 }

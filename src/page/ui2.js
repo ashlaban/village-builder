@@ -106,8 +106,8 @@ function u2Place() {
     // a tile's ring of acts has a fixed size on the landscape (Kim): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring')
       ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})`
-      : a.el.classList.contains('u2-round')
-        ? pin // a pin, scaled with the map about its centre
+      : a.el.classList.contains('u2-round') || a.el.classList.contains('u2-ylab')
+        ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
         : '';
     // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
     // landscape, so that it stays at its tile as the map is zoomed out (Kim: marks drawn on the wrong tile)

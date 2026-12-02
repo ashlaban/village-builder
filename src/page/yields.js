@@ -1,0 +1,149 @@
+// @sys page/yields: the Yield overlay (Kim, 2 Dec): each tile shaded by what can be taken from it now, grass for hay and grazing (sim/grazing)
+// and a field's crop (sim/fields standing), with a small label per tile near the played farm: "N <icon> (N <icon>)", now and, greyed, at
+// the end of the season
+// ---- the Yield overlay ----
+// Grass (sim/grazing grassOf): standing now, in cow-days (the hay unit); grassEnd: what will stand at the end of the growing days left
+// alone. A tile's shade is its grass now against HERD.herding.grassFull (open meadow's cap), on a ramp from pale to deep green. A field's
+// crop (sim/fields standing, in rations): nothing to take until it is ripe (Kim: for grain one wants the seed), then all of it; its shade
+// goes from pale to deep gold as it grows, full when ripe. The grass is read at most twice a second and drawn again only when the hour
+// has turned.
+const YIELD_GRASS = [0xeef5d6, 0xb9dd8b, 0x6dbb5a, 0x2e8b3e, 0x14532d], // little to a full stand
+  YIELD_CROP = 0xd9a520;
+let yieldG = null,
+  yieldOn = false,
+  yieldAt = -1,
+  yieldHour = null;
+// What tile i yields now and at the end of the season: {now, end, icon} (now null: not to be taken yet, a crop not ripe), or null.
+function yieldOfTile(i) {
+  const fd = fieldAt(i);
+  if (fd) {
+    if (!['sown', 'growing', 'ripe'].includes(fd.stage)) return null;
+    const n = VB['sim/fields'].standing(st, fd);
+    return {
+      now: fd.stage === 'ripe' ? n : null,
+      end: n,
+      icon: GOOD_PATHS[fd.crop] ? fd.crop : 'grain',
+      crop: fd.stage,
+    };
+  }
+  const H = VB['sim/rules'].HERD.herding;
+  if (!H.grass[w.biome[i]] || w.water[i] || w.river[i]) return null;
+  if (st.used.has(i) && !meadowAt(i)) return null; // a house, a yard, the green: no grass to take
+  const G = VB['sim/grazing'];
+  return { now: G.grassOf(st, i), end: G.grassEnd(st, i), icon: 'hay' };
+}
+// The field or the meadow of any farm on tile i, or null.
+function fieldAt(i) {
+  for (const f of st.farmsteads) for (const fd of f.fields) if (fd.tile === i) return fd;
+  return null;
+}
+function meadowAt(i) {
+  for (const f of st.farmsteads) for (const m of f.meadows) if (m.tile === i) return m;
+  return null;
+}
+function yieldColour(t) {
+  const n = YIELD_GRASS.length - 1,
+    k = Math.max(0, Math.min(n, Math.round(t * n)));
+  return YIELD_GRASS[k];
+}
+function drawYield() {
+  if (!w || !st) return;
+  yieldAt = time;
+  const hour = Math.floor(st.t);
+  if (yieldHour === hour && yieldG) return;
+  yieldHour = hour;
+  if (!yieldG) {
+    yieldG = new PIXI.Graphics();
+    L.yields.addChild(yieldG);
+  }
+  const g = yieldG,
+    full = VB['sim/rules'].HERD.herding.grassFull,
+    fields = new Map();
+  for (const f of st.farmsteads) for (const fd of f.fields) fields.set(fd.tile, fd);
+  g.clear();
+  const bands = YIELD_GRASS.map(() => []),
+    crops = [[], [], []];
+  const G = VB['sim/grazing'],
+    H = VB['sim/rules'].HERD.herding;
+  for (let i = 0; i < w.N; i++) {
+    const fd = fields.get(i);
+    if (fd) {
+      const k = { sown: 0, growing: 1, ripe: 2 }[fd.stage];
+      if (k !== undefined) crops[k].push(i);
+      continue;
+    }
+    if (!H.grass[w.biome[i]] || w.water[i] || w.river[i]) continue;
+    const n = G.grassOf(st, i);
+    if (n < 0.5) continue;
+    bands[YIELD_GRASS.indexOf(yieldColour(n / full))].push(i);
+  }
+  bands.forEach((tiles, k) => {
+    if (!tiles.length) return;
+    for (const i of tiles) g.poly(hexPoly(i));
+    g.fill({ color: YIELD_GRASS[k], alpha: 0.55 });
+  });
+  crops.forEach((tiles, k) => {
+    if (!tiles.length) return;
+    for (const i of tiles) g.poly(hexPoly(i));
+    g.fill({ color: YIELD_CROP, alpha: [0.25, 0.45, 0.75][k] });
+  });
+}
+function yieldKey() {
+  const sw = (c, a) => `<i class="rock" style="background:${hex6(c)};opacity:${a}"></i>`;
+  $('yieldKey').innerHTML =
+    '<h2 class="menu-label">Yield</h2><ul>' +
+    `<li>${sw(YIELD_GRASS[1], 0.55)}${sw(YIELD_GRASS[4], 0.55)} grass, little to a full stand</li>` +
+    `<li>${sw(YIELD_CROP, 0.25)}${sw(YIELD_CROP, 0.75)} a crop, sown to ripe</li></ul>`;
+}
+function setYield(on) {
+  if (on) yieldKey();
+  yieldOn = on;
+  L.yields.visible = on;
+  yieldHour = null;
+  if (on) drawYield();
+}
+function refreshYield() {
+  if (yieldOn && time - yieldAt >= 0.5) drawYield();
+}
+function resetYield() {
+  yieldHour = null;
+  if (yieldG) yieldG.clear();
+  if (yieldOn) drawYield();
+}
+// ---- the labels: the tiles within YIELD_STEPS steps of the played farm's house, as marks on the land (page/ui2land landMarks) ----
+const YIELD_STEPS = 8;
+let yieldNear = { house: -1, tiles: [] };
+// A number as the label gives it: whole, at least 1, or nothing under a half.
+const yieldNumber = (n) => (n < 0.5 ? '0' : String(Math.round(n)));
+function yieldMarks(f) {
+  if (!yieldOn || !f) return [];
+  if (yieldNear.house !== f.house) {
+    const dist = VB['sim/hex'].bfs(w, f.house, YIELD_STEPS, () => true).dist;
+    yieldNear = { house: f.house, tiles: [...dist.keys()] };
+  }
+  const out = [];
+  for (const i of yieldNear.tiles) {
+    const y = yieldOfTile(i);
+    if (!y || !(y.end >= 0.5)) continue;
+    const icon = goodIcon(y.icon),
+      now = y.now === null ? '' : `${yieldNumber(y.now)}${icon}`;
+    out.push({
+      id: `y${i}`,
+      tile: i,
+      cls: 'u2-ylab',
+      html: `${now}<span class="dull">(${yieldNumber(y.end)}${icon})</span>`,
+    });
+  }
+  return out;
+}
+registerOverlay({
+  id: 'yields',
+  name: 'Yield',
+  icon: 'grazing',
+  group: 'nature',
+  set: setYield,
+  refresh: refreshYield,
+  reset: resetYield,
+  layer: L.yields,
+  keyEl: $('yieldKey'),
+});
