@@ -32,7 +32,7 @@ import { unbound, tileAt, along, poseAt } from './pose.ts';
 //   absent (a fresh run, an older save). A step takes what is due (stepAgents) and nothing else.
 // The legs as agent.leg holds them (above); `by` is who opened a task's leg (stamp).
 type Who = 'owed' | 'head' | 'pawn';
-type Walk = {
+export type Walk = {
   kind: 'walk';
   t: number;
   x: number;
