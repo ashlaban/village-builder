@@ -6,7 +6,7 @@ import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, SEASON_DAYS } from './rules.ts';
-import { HOUSE, houseCondition, houseTarred } from './house.ts';
+import { HOUSE, houseTarred, keepHouse } from './house.ts';
 import * as Rules from './registry.ts';
 import { register, issue } from './commands.ts';
 import { agentWhy } from './decisions.ts';
@@ -209,8 +209,7 @@ function burnt(st: State, hh: Household) {
 function tarHouse(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead];
   if (!houseDue(st, f) || Stores.take(st, hh, 'tar', 1, 'tarring') < 1) return false;
-  f.condition = houseCondition(st, f);
-  f.condAt = st.t;
+  keepHouse(st, f);
   f.tarredUntil = st.t + HOUSE.tarYears * YEAR;
   st.farmDirty.add(f.id);
   return true;

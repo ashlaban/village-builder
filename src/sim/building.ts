@@ -26,7 +26,7 @@ import { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WORK, cal } from 
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import * as M_sim_roles from './roles.ts';
-import { HOUSE, houseCondition } from './house.ts';
+import { HOUSE, houseCondition, keepHouse } from './house.ts';
 import { emit, on } from './events.ts';
 import { pawnPlan } from './steps.ts';
 import { register } from './commands.ts';
@@ -590,8 +590,7 @@ function raised(st: State, j: Job, hh: Household) {
   const f = j.farm;
   if (f.grade !== 'ground' || Stores.heldOf(hh, 'stone') < BUILD.foundationStone) return;
   Stores.take(st, hh, 'stone', BUILD.foundationStone, 'foundation');
-  f.condition = houseCondition(st, f);
-  f.condAt = st.t;
+  keepHouse(st, f);
   f.grade = 'stone';
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);
@@ -919,8 +918,7 @@ const UPKEEP = {
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.repair,
     done: (st: State, j: Job) => {
       const f = j.farm;
-      f.condition = Math.min(1, houseCondition(st, f) + HOUSE.raise);
-      f.condAt = st.t;
+      keepHouse(st, f, Math.min(1, houseCondition(st, f) + HOUSE.raise));
     },
     available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
       if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)

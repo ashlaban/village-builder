@@ -43,6 +43,7 @@ import { fetchTimber, cottageWaits } from './building.ts';
 import type { TimberSite } from './building.ts';
 import * as M_sim_projectplans from './projectplans.ts';
 import { trailOf } from './trails.ts';
+import { newHouse } from './house.ts';
 // house tile and first field cleared and its cottage built by the party's members from their old households, until the move founds the
 // household (sim/settle's verb leave); the site's jobs, their ends, the leader's stake on its tiles, and the leader who follows a dead one
 
@@ -496,8 +497,7 @@ function emptyFarm(st: State, s: StakedSite, v: Village) {
   if (broken) st.used.add(s.field);
   const f = M_sim_layout.makeFarmstead(st.w, st.farmsteads.length, s.house, broken ? [s.field] : [], v, st.used);
   if (broken && ftr.fresh) f.fields[0].soil = M_sim_crops.SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
-  f.condition = 1;
-  f.condAt = st.t;
+  newHouse(st, f);
   f.emptySince = st.t;
   f.state = 'derelict';
   st.farmsteads.push(f);

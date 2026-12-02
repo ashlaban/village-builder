@@ -1,7 +1,7 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
 import type { Household, State, Farmstead } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
-import { wearOf } from './belongings.ts';
+import { wearOf, lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
 
@@ -39,10 +39,31 @@ function houseCondition(st: State, f: Farmstead) {
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   return Math.max(0, c - (plain * wear + tarred * wearTarred) / YEAR);
 }
-// Farm f's house condition carried to now (condition and condAt), so a change of its wear's rate (stone, tar) or its holder's leaving
-// starts from here; the condition read in closed form is the same before and after.
-function keepHouse(st: State, f: Farmstead) {
-  f.condition = houseCondition(st, f);
+// Farm f's house structure now (VB-2137 part 2; Kim, 1 Dec): its long life, f.structure at f.condAt (the upkeep's anchor), worn since at
+// the house's `lasts` (30 years kept whole on the ground, 100 on stone) times 1 + STRUCTURE.neglect (1 - upkeep): a well-kept house wears
+// slower. Closed form over the upkeep's line (its tarred hours first: tar is laid at condAt).
+function houseStructure(st: State, f: Farmstead) {
+  const c = f.condition ?? 1,
+    t0 = f.condAt ?? 0,
+    hours = Math.max(0, st.t - t0),
+    tarred = Math.max(0, Math.min(st.t, f.tarredUntil || 0) - t0);
+  const wear = (onStone(f) ? HOUSE.wearStone : HOUSE.wear) / YEAR,
+    wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
+  const area =
+    upkeepArea(c, wearTarred, tarred) + upkeepArea(Math.max(0, c - wearTarred * tarred), wear, hours - tarred);
+  return structureWorn(f.structure ?? 1, hours, area, lastsOf('house', onStone(f) ? 'stone' : 'ground'));
+}
+// Farm f's house carried to now: its structure, and its upkeep condition (or `cond`, a mending's), set at this hour; so a change of its
+// wear's rate (stone, tar), a mending or its holder's leaving starts from here. The closed forms read the same before and after.
+function keepHouse(st: State, f: Farmstead, cond = houseCondition(st, f)) {
+  f.structure = houseStructure(st, f);
+  f.condition = cond;
+  f.condAt = st.t;
+}
+// A house newly built on farm f: whole, both conditions, from now.
+function newHouse(st: State, f: Farmstead) {
+  f.structure = 1;
+  f.condition = 1;
   f.condAt = st.t;
 }
 const houseTerm = (st: State, f: Farmstead) =>
@@ -65,4 +86,17 @@ const fireOf = (st: State, hh: Household) =>
   hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['houseTarred'];
-export { HOUSE, ROOM, houseTarred, houseCondition, keepHouse, houseTerm, roomOf, crowded, fireOf, X_PAGE as PAGE };
+export {
+  HOUSE,
+  ROOM,
+  houseTarred,
+  houseCondition,
+  houseStructure,
+  keepHouse,
+  newHouse,
+  houseTerm,
+  roomOf,
+  crowded,
+  fireOf,
+  X_PAGE as PAGE,
+};
