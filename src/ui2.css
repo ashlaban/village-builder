@@ -3848,10 +3848,10 @@ p.u2-pinfo {
   width: 14px;
   height: 14px;
 }
-/* the strip's span (Kim, 2 Dec): a small button in the head's gutter, a day, a week or the season */
+/* the strip's span (Kim, 2 Dec): a small button at the header's right end, a day, a week or the season */
 .u2 .u2-lspan {
   position: absolute;
-  left: -26px;
+  right: 0;
   top: -1px;
   width: 22px;
   height: 16px;
@@ -3900,10 +3900,10 @@ p.u2-pinfo {
 .u2 .far > .u2-mark.u2-ylab {
   display: none;
 }
-/* the plan strip's role, cycled through those the played pawn holds (page/ui2ahead, Kim 2 Dec): at the header's right end */
+/* the plan strip's role, cycled through those the played pawn holds (page/ui2ahead, Kim 2 Dec): in the head's gutter */
 .u2 .u2-lrole {
   position: absolute;
-  right: 0;
+  left: -26px;
   top: -2px;
   width: 22px;
   height: 18px;
