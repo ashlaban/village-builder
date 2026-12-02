@@ -828,6 +828,16 @@ export interface Trust {
   end: number | null;
   why: string | null;
 }
+/** The kinds of stone a memorial is carved from: the kinds of the good 'memorial' (sim/memorial). */
+export type StoneKind = 'granite' | 'sandstone' | 'limestone' | 'soapstone' | 'marble';
+/** A memorial stone raised on a farm (sim/memorial): its kind, its grade (VB-761), the game hour it was made, the pawn who raised it and the dead pawn it remembers. */
+export interface Memorial {
+  kind: StoneKind;
+  grade: number;
+  made: number;
+  heir: number;
+  dead: number;
+}
 export interface Farmstead {
   id: number;
   house: number;
@@ -865,7 +875,7 @@ export interface Farmstead {
   /** @state src/sim/wells.ts:85 */
   wellMeant?: any;
   /** @state src/sim/memorial.ts:33 */
-  memorials?: any;
+  memorials?: Memorial[];
   /** @state src/sim/rotations.ts:19 */
   rotationBy?: any;
   /** @state src/sim/building.ts:118 */
