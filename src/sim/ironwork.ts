@@ -1,6 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
+import type { Household, State, Job, Agent, Farmstead, Task } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
@@ -113,11 +113,11 @@ const wearOf = (st: State, hh: Household) => TOOLS.wear * Whet.wearFactor(st, hh
 const shareOf = () => TOOLS.share;
 // The household a job's tools are of: its owner's, where a household owns it; null for a village's work (its common fields: the tools
 // its households bring are not reckoned) and for any kind the tools do not touch.
-const toolsOf = (st: State, j: Job) =>
+const toolsOf = (st: State, j: Task) =>
   TOOLED[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × condition at a tooled kind, 1 otherwise.
 // Allocates nothing.
-function rate(st: State, j: Job) {
+function rate(st: State, j: Task) {
   const hh = toolsOf(st, j);
   if (!hh) return 1;
   const s = shareOf(st, hh);

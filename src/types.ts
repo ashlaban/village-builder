@@ -1102,6 +1102,9 @@ export interface Job {
   chosen?: boolean;
 }
 
+// A task as the estimate and the work's reckoning read it: a job, or a virtual one a step makes for itself (sim/estimate), which has no
+// id, key, site, posted or step.
+export type Task = Partial<Job> & Pick<Job, 'kind' | 'done' | 'claims' | 'owner'>;
 /** The holder of a plan: a household, a village or a pawn (sim/plans). */
 // A claim on a tile (sim/claims): who holds it, realised or not, why, when made and last renewed (game hours), its order made, and a
 // realised claim's end (game hours) or null.

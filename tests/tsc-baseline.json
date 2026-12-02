@@ -14,7 +14,6 @@
   "src/sim/dig.ts": 1,
   "src/sim/drying.ts": 1,
   "src/sim/enforcement.ts": 3,
-  "src/sim/estimate.ts": 7,
   "src/sim/eventkinds.ts": 4,
   "src/sim/facilityrecords.ts": 1,
   "src/sim/farmclaims.ts": 1,

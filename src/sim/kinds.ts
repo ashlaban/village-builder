@@ -1,5 +1,5 @@
 // @sys sim/kinds [agency]: the registry of job kinds: it joins the records each domain module declares (KINDS), builds each role's
-import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef, Household, PawnTask } from '../types.ts';
+import type { State, Job, Agent, Pawn, Village, Farmstead, OwnerRef, Household, PawnTask, Task } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Goal, MethodDecl } from './methods.ts';
 import { onTile } from '../world/grid.ts';
@@ -143,7 +143,7 @@ export type JobKind = {
   urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
   done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
   available?: (st: State, holder: any, at: any, c: Cal, post: Post, f?: Farmstead) => any;
-  norm?: (st: State, j: Job) => number;
+  norm?(st: State, j: Task): number;
   need?: (...a: any[]) => any;
   vital?: boolean | ((st: State, j: Job) => boolean);
   evening?: boolean | ((st: State, j: Job) => boolean);

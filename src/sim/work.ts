@@ -1,5 +1,5 @@
 // @sys sim/work [agency]: a task's work as a block: its progress reckoned in closed form from the rate of the hands at it (or a background task's
-import type { Household, State, Pawn, Agent, Job } from '../types.ts';
+import type { Household, State, Pawn, Agent, Job, Task } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_rules from './rules.ts';
 import { cal, TICKS, DAY, HUNGER, HEALTH, HERD } from './rules.ts';
@@ -70,7 +70,7 @@ function teamFree(st: State, hh: Household) {
 //   kind's type of work and the leg's mishap, and its level at the kind's craft (sim/skills workPace), drawn as the work leg begins
 //   (arrived); the level read then holds for the leg, the hours practised raising it as the task is reckoned (settle); read only while it is at
 //   work; absent until its first work leg (it reads 1). Written only here.
-const hoursOfJob = (j: Job) => j.hours ?? KINDS[j.kind].hours;
+const hoursOfJob = (j: Task) => j.hours ?? KINDS[j.kind].hours;
 const atWork = (st: State, j: Job, id: number) => {
   const b = st.agents[id];
   return b.job === j && inWork(b);
@@ -182,7 +182,7 @@ function countWork(st: State, id: number, dt: number, t: number) {
     W[1] = dt;
   }
 }
-const teamKind = (j: Job) => j.owner && j.owner.type === 'household' && HERD.team.kinds.includes(j.kind);
+const teamKind = (j: Task) => j.owner && j.owner.type === 'household' && HERD.team.kinds.includes(j.kind);
 // The rate after the hands changed (settle first), and the end queued again; the household's other tasks under the ox team are
 // reckoned again too, as the team goes to its earliest task with hands (withOxen); but not one whose end falls due at this step
 // (unsettled): its work is finished as reckoned, and reckoning it again now queued its end a step on, past its hours (VB-1760).
@@ -244,7 +244,7 @@ function reckonAll(st: State) {
   }
 }
 // The job's hours done now, worked out from its last reckoning with no stepping.
-const doneOf = (st: State, j: Job) => Progress.doneOf(st, j, hoursOfJob(j));
+const doneOf = (st: State, j: Task) => Progress.doneOf(st, j, hoursOfJob(j));
 // The tasks whose end is due at this step (sim/agents stepAgents, as its legs begin to be taken): each is reckoned, finished, and
 // ended by its first hand at work, end(st, a), a background task by its first holder, sideEnd(st, j, a) (what the end means is
 // sim/agents'); one with no hand at work, or no holder, is taken out of the queue.
