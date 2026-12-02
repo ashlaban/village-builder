@@ -102,6 +102,9 @@ function laneTicks(S) {
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
 }
+// A background task (a kind minded beside its holder's other work: brewing, herding, spinning; sim/kinds `mind`): drawn thin, just below
+// the lane's ordinary tasks (Kim, 3 Dec), and left out of the lane's overlaps.
+const laneSide = (kind) => !!(kind && Sim.KINDS[kind] && Sim.KINDS[kind].mind);
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
   `<div class="u2-lrow u2-lane"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
@@ -143,10 +146,10 @@ function laneBars(L, S, pins = null, iv = []) {
         b = Math.max(a + 0.5, S.x(u1)),
         key = `o:${L.id}:${n.i++}`,
         on = ui.lpop === key;
-      iv.push({ a: u0, b: u1 });
+      if (!laneSide(kind)) iv.push({ a: u0, b: u1 }); // a background task runs below the lane: no overlap
       LANE_POPS[key] = { icon: actIcon(KIND_ICON[kind] || 'hoe'), name: kindName(kind), t0: u0, t1: u1 };
       return (
-        `<button type="button" class="u2-lbar other${on ? ' sel' : ''}" data-lp="${key}" ` +
+        `<button type="button" class="u2-lbar other${laneSide(kind) ? ' side' : ''}${on ? ' sel' : ''}" data-lp="${key}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${on}" ` +
         `aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
         `${actIcon(KIND_ICON[kind] || 'hoe')}</button>`
@@ -256,9 +259,12 @@ function laneHTML(A, P) {
         more = (hi === null ? pin.t1 : hi) >= S.end,
         w = Math.max(0.01, c - a),
         doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
-      for (const m of s && s.who && s.who.length ? s.who : [played()]) ivOf(m).push({ a: pin.t0, b: pin.t1 });
+      pin.side = laneSide(t.kind);
+      if (!pin.side)
+        for (const m of s && s.who && s.who.length ? s.who : [played()]) ivOf(m).push({ a: pin.t0, b: pin.t1 });
       r +=
-        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
+        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
+        `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
         `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
         `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%" ` +
         `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
@@ -286,7 +292,9 @@ function laneHTML(A, P) {
     if (p.gone !== null) {
       const a = S.x(p.t0),
         b = Math.max(a + 0.5, S.x(p.t1));
-      ghosts += `<i class="u2-lbar mine finished" style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
+      ghosts +=
+        `<i class="u2-lbar mine finished${p.side ? ' side' : ''}" ` +
+        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
     }
   rows += laneOf(played(), ghosts + (lanes.get(played()) || '') + laneOverHTML(S, ivOf(played())));
   rows += others

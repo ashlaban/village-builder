@@ -1809,6 +1809,20 @@ body:not(.ui2) .u2 {
     linear-gradient(90deg, var(--bar) 0 var(--mid, 100%), transparent var(--mid, 100%)),
     repeating-linear-gradient(135deg, var(--bar) 0 3px, var(--paper) 3px 6px);
 }
+/* a background task (Kim, 3 Dec): thin, just below the ordinary tasks of its lane; its icon behind a tap */
+.u2 .u2-lbar.side {
+  top: 24px;
+  height: 6px;
+  min-width: 6px;
+  padding: 0;
+  border-width: 1px;
+  border-radius: 3px;
+  z-index: 0;
+}
+.u2 .u2-lbar.side svg,
+.u2 .u2-lbar.side .u2-lkeep {
+  display: none;
+}
 /* a task of the plan finished today: shrunk to its finish, all done */
 .u2 .u2-lbar.finished {
   --done: 100%;
