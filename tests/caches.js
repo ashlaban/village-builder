@@ -580,6 +580,25 @@ const inheritance = (st, yes) => {
   }
 }
 {
+  // the village's well silted up at the end of its structure (by the test's hand on its record): its alderman orders it relined
+  // (digWell, sim/routines; Kim, 2 Dec)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(
+      tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }),
+      [{ at: [6, 4], farms: 2, sizes: [5, 5] }],
+      {
+        seed: 7,
+      },
+    ),
+    v = st.villages[0],
+    rec = v.well === null ? null : VB['sim/facilityrecords'].at(st, v.well);
+  if (rec) {
+    VB['sim/facilityrecords'].fallIn(st, rec);
+    VB['sim/membership'].setAlderman(st, v, st.households[0].holder, st.households[0].farm);
+    assert(first(st, 'digWell', [{ actor: v.alderman, target: v.id, source: 'player' }]), 'a digWell is carried');
+  }
+}
+{
   // four villages of two farms in a row on open meadow (tests/going.js), at the start of the year: their meetings choose a gathering by the
   // verb and it is settled, so that it is ahead; an adult goes, then stays home
   const { tinyWorld, tinyState } = require('./lib/tiny.js'),

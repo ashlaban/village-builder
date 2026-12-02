@@ -2116,6 +2116,7 @@ export interface VerbArgs {
   idle: { until?: any };
   kill: Record<string, any>;
   layOut: { what?: any; tile?: number };
+  digWell: Record<string, never>;
   leave: Record<string, any>;
   letField: { field?: any };
   letIn: { pawn?: any };

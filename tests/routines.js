@@ -400,7 +400,7 @@ function green(st, v, ids) {
   );
   assert.ok(/once a year/.test(propose(played, { what: 'routine', routine: 'commons' }, 'player')), 'one a year');
   assert.strictEqual(
-    propose(other, { what: 'routine', routine: 'green' }, 'pawn'),
+    propose(other, { what: 'routine', routine: 'found' }, 'pawn'),
     true,
     'an unplayed holder proposes',
   );
@@ -408,7 +408,7 @@ function green(st, v, ids) {
     plan.proposed.map((x) => [x.by, x.value]),
     [
       [played, 'workdays'],
-      [other, 'green'],
+      [other, 'found'],
     ],
   );
   assert.deepStrictEqual(
@@ -418,7 +418,7 @@ function green(st, v, ids) {
   );
   const Rt = VB['sim/routines'];
   assert.ok(Rt.VILLAGE_ROUTINES.workdays.available(st, v), 'work days have work');
-  assert.ok(!Rt.VILLAGE_ROUTINES.green.available(st, v), 'the green has none (a well is dug)');
+  assert.ok(!Rt.VILLAGE_ROUTINES.found.available(st, v), 'founding has none (its green is laid out)');
   plan.routines = []; // lint-allow: owner the test starts from a year without village work
   L.routinesMeeting(
     st,
@@ -436,7 +436,7 @@ function green(st, v, ids) {
     'weighed highest: chosen',
   );
   assert.ok(
-    !plan.routines.includes('green') && /refused/.test(fates.find((e) => /green/.test(e.text)).text),
+    !plan.routines.includes('found') && /refused/.test(fates.find((e) => /Found the village/i.test(e.text)).text),
     'no such work: refused',
   );
   assert.deepStrictEqual(plan.proposed, [], 'the agenda cleared');
