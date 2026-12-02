@@ -903,6 +903,17 @@ export interface Droveway {
   to: number;
   tiles: number[];
 }
+/** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
+export interface FenceStretch {
+  id: number;
+  edges: { x1: number; y1: number; x2: number; y2: number; tile: number; ang: number }[];
+  cond: number;
+  condAt: number;
+  owner: { type: string; id: number } | null;
+  tile: number;
+  mx: number;
+  my: number;
+}
 export interface Village {
   id: number;
   name: string;
@@ -911,7 +922,7 @@ export interface Village {
   farmsteads: number[];
   /** @state src/sim/rotations.ts:14 */
   rotation: string;
-  fence: any[];
+  fence: FenceStretch[];
   /** @state src/sim/territory.ts:13 */
   wood: number[];
   /** @state src/sim/stores.ts:191 */
@@ -2081,9 +2092,11 @@ export type ActorOf<V extends Verb> = V extends SettlementVerb
   ? { settlement: number }
   : V extends 'plotToVillage'
     ? number | { household: number } | null // the village's own rule passes a plot on with no actor (sim/projectplans dropAll, VB-255)
-    : V extends HouseholdVerb
-      ? number | { household: number }
-      : number;
+    : V extends 'finishCottage'
+      ? number | null // construction finishes a cottage with no actor (sim/cottageplan, sim/allotment)
+      : V extends HouseholdVerb
+        ? number | { household: number }
+        : number;
 /** The verbs issued with no args at some site (sim/away, sim/clock, sim/byre, sim/pastimes, ...): their handlers must not assume args. */
 export type BareVerb = 'goHome' | 'work' | 'raiseBooth' | 'cull' | 'pastime';
 // A command. Every verb with a row of args is issued with them, so its handlers may read c.args; a verb with no args, or a BareVerb,
