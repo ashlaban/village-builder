@@ -19,12 +19,12 @@ import { planOf, reviewed, landStep } from './plans.ts';
 import * as Levies from './levies.ts';
 import { slotArrived, slotOut, slotIn } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
-// anew at the morning, at 14:00 and where a slot finds nobody (sim/day; VB-1758)
+// anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
 
 // Sources (fields, households, village fences) post jobs; each job names an owner. A pawn may take a job
 // owned by its own household, or by its village if it lives there. Servants count as household members.
 // During the review or the look under way: `changed`, the holders whose days are allotted anew at its end (their keys: every household's
-// at the morning and at 14:00, one the due-queue's slot found no hand for); `arrived`, the tasks posted, slotted into their holders'
+// at the morning, one the due-queue's slot found no hand for); `arrived`, the tasks posted, slotted into their holders'
 // days as they stand at its end (sim/day slotArrived; VB-1758). Null between calls: nothing is kept here from one step to the next.
 // `rewoke`, the households reviewed, whose tasks the review made more urgent are slotted again (sim/day reweigh; VB-1854).
 let changed: Set<string> | null = null,
@@ -183,7 +183,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // opens is slotted into the household's day as it stands (sim/day slotIn; VB-1558), but at the hours every day is allotted anew ----
   const due = dueNow(st, hour),
     gaveAt: boolean[] = [],
-    whole = everyone || c.hour === WORK[0] - 1 || c.hour === MATCH.day.afternoon;
+    whole = everyone || c.hour === WORK[0] - 1;
   for (const [, id, k] of due) {
     const hh = st.households[id],
       K = WINDOWED[k],
@@ -234,7 +234,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     if (mine) for (const j of mine) if (!islandJob(j)) j.live = false;
     reviewed(st, plan, c, why);
     // what the review posts is slotted into the day as it stands, and what its stores or windows made more urgent is slotted again
-    // (VB-1854); the day is weighed whole at the morning and at 14:00 (VB-1758: it was allotted whole at each review)
+    // (VB-1854); the day is weighed whole at the morning (VB-1758: it was allotted whole at each review; Kim, 3 Dec: not at 14:00)
     if (type === 'household') {
       if (!rewoke) throw new Error('a household reviewed with no review under way (sim/jobs)');
       rewoke.push(id);
@@ -283,9 +283,9 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   for (const j of st.jobs.values()) if (islandJob(j)) j.live = false;
   ask(ASK.island, null, null);
   sweepIsland(st);
-  // each morning, and again in the afternoon when its urgencies change (MATCH.day.afternoon; VB-1546), every household's day is
-  // allotted; in the day, what was posted is slotted in (VB-1758)
-  if (c.hour === WORK[0] - 1 || c.hour === MATCH.day.afternoon || everyone) {
+  // each morning every household's day is allotted, over the whole working day (Kim, 3 Dec: no longer again at 14:00, VB-1546); in the
+  // day, what was posted is slotted in (VB-1758)
+  if (c.hour === WORK[0] - 1 || everyone) {
     if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set (sim/jobs)');
     for (const id of st.liveHouseholds) changed.add(`household:${id}`);
   }

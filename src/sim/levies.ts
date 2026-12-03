@@ -142,18 +142,19 @@ function takenToday(st: State, id: number, day: number) {
 // The head's day's capacity for member p of household hh at calendar c, in hours of its working day by the clock (sim/day allot): its
 // levy left today, the levy in force less the hours of the household's work and of outer levies it has done today and those it has
 // taken (VB-1779), at most the
-// working day left; for the head pair, not levied, the working hours of the allotment's horizon as before (MATCH.day.horizon).
+// working day left; for the head pair, not levied, the working hours of the allotment's horizon (MATCH.day.horizon), at most the
+// working day left (Kim, 3 Dec: the day is never over-scheduled).
 // A clock hour of a member is its hands' worth of the levy, so the levy left in clock hours is the row's hours less the hours done.
 function capacity(st: State, hh: Household, p: Pawn, c: Cal) {
-  const e = entry(st, hh, p, c);
-  if (!e || e[0] === null) return MATCH.day.horizon * (WORK[1] - WORK[0]);
+  const e = entry(st, hh, p, c),
+    dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
+  if (!e || e[0] === null) return Math.min(MATCH.day.horizon * (WORK[1] - WORK[0]), dayLeft); // never past the day's end (Kim, 3 Dec)
   const day = Math.floor(st.t / DAY),
     left =
       inForce(grantsOf(st, hh), p.id, day, e[0]) -
       workedToday(st, p.id, day) -
       owedToday(st, p.id, day) -
-      takenToday(st, p.id, day),
-    dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
+      takenToday(st, p.id, day);
   return Math.max(0, Math.min(left, dayLeft));
 }
 // ---- the member's judgement and the head's demand (VB-1779; design.md section 7, The levy and own hours: The member's judgement, The

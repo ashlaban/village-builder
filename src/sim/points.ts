@@ -21,8 +21,9 @@ import { MEETING } from './meetings.ts';
 
 const SEASON = SEASON_DAYS * DAY,
   YEAR = YEAR_DAYS * DAY;
-// The hours of the day's two allotments (sim/jobs refreshJobs, sim/day allot): the morning's, an hour before work, and the afternoon's.
-const ALLOTS = [WORK[0] - 1, MATCH.day.afternoon];
+// The hour of the day's allotment (sim/jobs refreshJobs, sim/day allot): the morning's, an hour before work (Kim, 3 Dec: the afternoon's
+// dropped; `which` stays for the decision point's shape).
+const ALLOTS = [WORK[0] - 1];
 // The game hour of the next year's meetings after t: the agenda closes as they begin (sim/meetings MEETING).
 function meetingAfter(t: number) {
   const m = Math.floor(t / YEAR) * YEAR + (MEETING.season * SEASON_DAYS + MEETING.sday) * DAY + MEETING.hour;
