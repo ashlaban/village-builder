@@ -805,10 +805,13 @@ const calling = (st: State, id: number, key: string, urgent: boolean): CommandOf
 // Task j, newly due for household hh, put into the day's lists as they stand: each member allotted is weighed for it alone, and the pass
 // of the allotment (man) gives it hands by its fit among the tasks already there and within the members' hours left (plan.day.free); a
 // task with a deadline today goes first in its hand's list and calls it; the hand it is now the first task of is called from lesser
-// work, as by the allotment. False where the day cannot take it as it stands (no day yet, or made before the fits were kept, or a
-// member it does not know or left out then and allotted now: nothing changed), or where the task found no hand in the hours left (the
-// lists changed, nobody called; a meal or the milking would wait at the end of every list): its caller has the day allotted anew,
-// which weighs every member's hours afresh.
+// work, as by the allotment. Work arriving in the day fills the free hours, and displaces work already given only at a fit it outranks:
+// any, when it is due today; a lesser one, when named to members by the head's plan or when its holder was lost to the day (`force`,
+// lostHolder); else one MATCH.switchRatio times below its own (the switch test of the head's calls). One that finds no room goes on
+// among the rest of the lists (further), taken by a member whose list is done, else by the morning's day: true, nothing
+// allotted anew. False where the day cannot take it as it stands (no day yet, or made before the fits were kept, or a member it does
+// not know or left out then and allotted now: nothing changed), or where a task that must displace found no hand: its caller has the day
+// allotted anew, which weighs every member's hours afresh.
 // The hours member id was given in `day` for its tasks given hands at a fit below s (0 for one not weighed for the task): what it would
 // give up for a task it fits s for, as the allotment would have.
 function lesser(day: HouseholdDay, id: number, s: number | undefined) {
@@ -835,7 +838,7 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     at: new Map(members.map((p) => [p.id, tileHere(st, st.agents[p.id])])),
   };
 }
-function slotIn(st: State, hh: Household, j: Job, c: Cal) {
+function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day;
   if (!day || !day.fits || !day.hours || !day.free || hh.farmstead === null) return false;
@@ -869,10 +872,14 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
   dutyFirst(st, plan, members, pairs);
   const hi = holder === null ? -1 : pairs.findIndex((x) => x[1] === holder);
   if (hi > 0) pairs.unshift(...pairs.splice(hi, 1));
-  // a member's hours for the task: those left, and those of its tasks given hands at a lesser fit, which it would give up for it as
-  // the allotment would have (the hours of the lesser ones taken, the least first, below)
-  const fitOf = new Map(pairs.map(([s, id]) => [id, s]));
-  const ctx = slotCtx(st, day, members, (id) => day.free[id] + lesser(day, id, fitOf.get(id)));
+  // a member's hours for the task: those left, and those of its tasks given hands at a fit it outranks (displaced, the least first,
+  // below): any, for a task due today; a lesser fit, for a lost holder's (`force`); else only a fit it is MATCH.switchRatio times
+  // (Kim, 3 Dec: the morning's plan stands; what arrives fills the free hours, and pushes aside only work it is much more urgent than)
+  const due = dueToday(st, j),
+    must = due || force || j.named !== undefined,
+    fitOf = new Map(pairs.map(([s, id]) => [id, s])),
+    bar = (f: number | undefined) => (due ? Infinity : (f ?? 0) / (must ? 1 : MATCH.switchRatio));
+  const ctx = slotCtx(st, day, members, (id) => day.free[id] + lesser(day, id, bar(fitOf.get(id))));
   // what the lists already hold at their heads: the fetches before, a task with a deadline today the member is the hand for
   for (const p of members) {
     const list = day.lists[p.id],
@@ -886,7 +893,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
     ctx.heads.set(p.id, n);
   }
   man(st, Estimate.headOf(st, hh), pairs, ctx);
-  if (!ctx.manned.has(j) && pairs.length) return false;
+  if (!ctx.manned.has(j) && pairs.length) return !must; // no room for it: it waits among the rest, for the morning
   for (const p of members) {
     const at0 = day.lists[p.id].indexOf(j.key);
     if (at0 >= 0) {
@@ -894,7 +901,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
       // goes on among the rest
       let over = day.hours[p.id][at0] - day.free[p.id];
       day.free[p.id] = Math.max(0, -over);
-      const s0 = day.fits[p.id][at0] ?? Infinity;
+      const s0 = bar(day.fits[p.id][at0] ?? Infinity);
       for (let i = day.fits[p.id].length - 1; i >= 0 && over > 1e-9; i--) {
         const fi = day.fits[p.id][i];
         if (fi === null || fi <= 0 || fi >= s0 || i === at0) continue;
@@ -1065,7 +1072,7 @@ function lostHolder(st: State, id: number, c = cal(st.t)) {
   VB.count.dayLost += keys.length;
   for (const key of keys) {
     const j = st.jobs.get(key);
-    if (j && !slotIn(st, hh, j, c)) return allot(st, hh, c);
+    if (j && !slotIn(st, hh, j, c, true)) return allot(st, hh, c);
   }
 }
 on('died', (st: State, d) => lostHolder(st, d.pawn));
