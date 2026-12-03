@@ -110,7 +110,7 @@ assert.strictEqual(st.plans.households.get(hh.id).levies.at, at, "another season
 }
 
 // 4. The day's capacity: a levied member's is its levy left today, at most the working day left; the household's work done today and a
-// day owed come out of it; the head pair's is the horizon's working hours, as before.
+// day owed come out of it; the head pair's is the horizon's working hours, at most the working day left.
 {
   const c = cal(st.t),
     row = 9.5,
@@ -120,8 +120,8 @@ assert.strictEqual(st.plans.households.get(hh.id).levies.at, at, "another season
     dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
   assert.strictEqual(
     Levies.capacity(st, hh, holder, c),
-    MATCH.day.horizon * (WORK[1] - WORK[0]),
-    'the head: its working hours',
+    Math.min(MATCH.day.horizon * (WORK[1] - WORK[0]), dayLeft),
+    'the head: its working hours, at most the working day left (Kim, 3 Dec)',
   );
   const worked = VB['sim/work'].workedToday(st, son, day);
   assert.ok(
@@ -169,8 +169,8 @@ function handsOf(s, id) {
 }
 
 // 6. The work a household lives by is slotted first within the levy (Day.vitalFirst): the best pair of a vital task (the water), its
-// member levied, goes before lesser work it fits better; a vital task the head pair fit best (the meal) keeps its place, and a vital
-// task's further pairs theirs.
+// member levied, goes before lesser work it fits better; a task due today goes first whoever fits it best (the head's meal; Kim, 3 Dec:
+// the day planned whole has its hours for it), and a vital task's further pairs keep their places.
 {
   const water = { id: 1, kind: 'water', claims: [] },
     cook = { id: 2, kind: 'cook', claims: [] },
@@ -187,14 +187,14 @@ function handsOf(s, id) {
   assert.deepStrictEqual(
     pairs.map(([s, id, j]) => [s, id === son ? 'son' : 'head', j.kind]),
     [
+      [8, 'head', 'cook'],
       [5, 'son', 'water'],
       [9, 'head', 'plow'],
-      [8, 'head', 'cook'],
       [7, 'son', 'plow'],
       [6, 'son', 'cook'],
       [4, 'head', 'water'],
     ],
-    "the son's water first; the head's meal and the rest in their order",
+    "the meal due today and the son's water first, in their order; the rest in theirs",
   );
 }
 

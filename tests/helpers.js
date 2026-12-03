@@ -180,7 +180,7 @@ const adults = (st, hh) => hh.members.filter((id) => st.pawns[id].alive && age(s
   const { st, A, B, j, dropAll } = make();
   const { WORK, DAY } = VB['sim/rules'],
     { checkState } = require('./lib/invariants.js');
-  Sim.advance(st, WORK[1] - 2 - (st.t % DAY)); // two hours of work left
+  Sim.advance(st, WORK[1] - 3 - (st.t % DAY)); // three hours of work left (the share of a whole day free lent, sim/hands spareOf)
   assert.strictEqual(ask(st, B.holder, A.holder, { hands: 1, hours: 4 }), true, 'the ask is made');
   const [id] = Object.keys(st.handsToday.by).map(Number);
   let seen = false;
@@ -202,7 +202,7 @@ const adults = (st, hh) => hh.members.filter((id) => st.pawns[id].alive && age(s
   );
   const bad = checkState(st).filter((m) => /holds job/.test(m));
   assert.deepStrictEqual(bad, [], 'no agent holds a task while going home');
-  console.log(`  a helper lent at ${WORK[1] - 2}:00 for 4 hours let the hoeing go at the day's end`);
+  console.log(`  a helper lent at ${WORK[1] - 3}:00 for 4 hours let the hoeing go at the day's end`);
 }
 
 // ---- the answers: no one to spare, a head who dislikes the asker, the played head ----

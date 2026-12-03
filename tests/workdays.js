@@ -142,6 +142,9 @@ assert.ok(
 );
 // the others close the fence; the lone household that stayed away breaches all the same (design.md, Village work days)
 const breached0 = VB.count.dayBreached;
+// holder 1 still untied at the day's end: a tie made in the day's run (who works beside whom is the day's) is let go just before it
+to(Y2 + WORK[1] - 0.1);
+st.pawns[h1].ties.delete(lone.holder);
 to(Y2 + WORK[1] + 0.1);
 assert.ok(![...st.jobs.values()].some((j) => W.isWorkdayJob(j)), "the day's jobs are taken down at its end");
 const held = () => days().filter((e) => /held/.test(e.text));

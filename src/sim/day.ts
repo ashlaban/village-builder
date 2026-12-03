@@ -382,7 +382,8 @@ function demand(st: State, c: CommandOf<'assign'> | CommandOf<'call'>, id: numbe
 // Work a household lives by is inside a member's levy and slotted first (VB-1760; design.md section 7, The day's capacity): the best
 // pair of each task of a vital kind (sim/kinds carriedOn), where its member is levied, goes before the rest, in order, so that its
 // hours come out of the levy before lesser work's. Only the task's best pair, so the head pair, not levied, keep a vital task they fit
-// best (a meal the wife cooks), and the hand a vital task goes to is the one it went to before.
+// best (a meal the wife cooks), and the hand a vital task goes to is the one it went to before. A task due today (dueToday: the meal) goes
+// first whoever its best pair is (Kim, 3 Dec: the day planned whole, never past its end, has its hours for it before lesser work's).
 function vitalFirst(st: State, hh: Household, pairs: Pair[]) {
   const seen = new Set<Job>(),
     first: Pair[] = [],
@@ -391,7 +392,7 @@ function vitalFirst(st: State, hh: Household, pairs: Pair[]) {
     const j = pair[2],
       best = !seen.has(j);
     seen.add(j);
-    if (best && carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) first.push(pair);
+    if (best && ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) || dueToday(st, j))) first.push(pair);
     else rest.push(pair);
   }
   if (!first.length) return;
