@@ -201,6 +201,7 @@ VB.counter(
   'Plans looked at by the feeder: each step, one a pawn whose controller holds a plan (sim/player playerStep, VB-1746)',
 );
 function queueStep(st: State) {
+  if (st.tick % TICKS === 0) householdDay(st);
   for (const id of planners(st)) {
     VB.count.planFeed++;
     if (living(st, id)) continue;
@@ -276,10 +277,18 @@ function placeWhy(g: TaskArgs, n: number) {
     : null;
 }
 const dated = (g: TaskArgs) => ({ ...(given(g.from) ? { from: g.from } : {}), ...(given(g.by) ? { by: g.by } : {}) });
-function addWhy(st: State, c: OpCmd) {
-  const id = c.target,
+// Whose judgement and whose list an op of the verb `plan` works on (k): on a pawn's own plan ('pawn') the pawn and its own tasks (c.target);
+// on a household's ('household'; Kim, 3 Dec: the head's tasks are the household's plan) its head, the actor (sim/plans' heads checks
+// it), and the household's tasks (sim/steps householdTasks).
+type Side = 'pawn' | 'household';
+const judge = (k: Side, c: OpCmd): number => (k === 'pawn' ? c.target : c.actor);
+const holderOf = (k: Side, c: OpCmd) => (k === 'pawn' ? c.target : { kind: 'household' as const, id: c.target });
+const listOf = (st: State, k: Side, c: OpCmd) =>
+  k === 'pawn' ? ownPlan(st, c.target) : Steps.householdTasks(st, c.target) || NO_PLAN;
+function addWhy(st: State, k: Side, c: OpCmd) {
+  const id = judge(k, c),
     g = c.args,
-    pp = ownPlan(st, id),
+    pp = listOf(st, k, c),
     name = goalName(g);
   if (name) {
     const tile = g[name],
@@ -291,7 +300,7 @@ function addWhy(st: State, c: OpCmd) {
     const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null;
     return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
   }
-  return handWhy(st, id, g) || keyWhy(st, id, g, pp);
+  return handWhy(st, id, g) || keyWhy(st, k, c, pp);
 }
 // The members g.hand names: none (absent or null), one (a pawn's id), or several (a list of ids; Kim, 2 Dec: a task given to several,
 // who work it together).
@@ -312,18 +321,22 @@ function handWhy(st: State, id: number, g: TaskArgs) {
     ? null
     : "only the household's head names another hand";
 }
-function keyWhy(st: State, id: number, g: TaskArgs, pp: PawnPlan) {
-  const j = st.jobs.get(g.key);
+// A task by key: on a pawn's own plan a job the pawn may take; on a household's, a job of the household's.
+function keyWhy(st: State, k: Side, c: OpCmd, pp: PawnPlan) {
+  const g = c.args,
+    j = st.jobs.get(g.key);
   if (!j) return `there is no job ${g.key}`;
-  if (!eligible(st, j, st.pawns[id])) return `job ${g.key} is not the pawn's to take`;
+  if (k === 'pawn' && !eligible(st, j, st.pawns[c.target])) return `job ${g.key} is not the pawn's to take`;
+  if (k === 'household' && !(j.owner && j.owner.type === 'household' && j.owner.id === c.target))
+    return `job ${g.key} is not the household's`;
   if (pp.tasks.some((x) => x.key !== undefined && x.key === g.key)) return `job ${g.key} is already planned`;
   return placeWhy(g, pp.tasks.length);
 }
-function add(st: State, c: OpCmd) {
-  const id = c.target,
+function add(st: State, k: Side, c: OpCmd) {
+  const id = judge(k, c),
     g = c.args,
     name = goalName(g),
-    n = ownPlan(st, id).tasks.length,
+    n = listOf(st, k, c).tasks.length,
     at = given(g.at) ? g.at : n;
   let goal;
   if (name) {
@@ -334,7 +347,7 @@ function add(st: State, c: OpCmd) {
     if (!j) return; // its check found the job
     goal = { key: j.key, kind: j.kind, site: Number.isInteger(j.site) ? j.site : -1 };
   }
-  Steps.addTask(st, id, goal, at, dated(g), handsOf(g));
+  Steps.addTask(st, holderOf(k, c), goal, at, dated(g), handsOf(g));
   if (name) reviewNow(st, id); // a task by key names a job already posted
 }
 // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
@@ -350,25 +363,60 @@ export type PlanOp = { check(st: State, c: OpCmd): any; run(st: State, c: OpCmd)
 // A task's args, as the op `add` (or `date`) gives them: a job's key or a goal kind's tile, its place, its days and its hand.
 type TaskArgs = Record<string, any>;
 type PawnPlan = NonNullable<ReturnType<typeof planOf>>;
-const PLAN_OPS: Record<string, PlanOp> = {
-  add: { check: addWhy, run: add },
+// The ops on a list of tasks, a pawn's own (k 'pawn') or a household's (k 'household'): add, remove {i}, move {from, to}, keep, hand
+// and date (below).
+const taskOps = (k: Side): Record<string, PlanOp> => ({
+  add: { check: (st: State, c) => addWhy(st, k, c), run: (st: State, c) => add(st, k, c) },
   remove: {
     check: (st: State, c) =>
-      index(c.args.i, ownPlan(st, c.target).tasks.length) ? null : `the plan has no task ${c.args.i}`,
+      index(c.args.i, listOf(st, k, c).tasks.length) ? null : `the plan has no task ${c.args.i}`,
     run: (st: State, c) => {
-      Steps.dropTask(st, c.target, c.args.i, null);
-      reviewNow(st, c.target);
+      Steps.dropTask(st, holderOf(k, c), c.args.i, null);
+      reviewNow(st, judge(k, c));
     },
   },
   move: {
     check: (st: State, c) => {
-      const n = ownPlan(st, c.target).tasks.length;
+      const n = listOf(st, k, c).tasks.length;
       return index(c.args.from, n) && index(c.args.to, n)
         ? null
         : `the plan cannot move task ${c.args.from} to ${c.args.to}`;
     },
-    run: (st: State, c) => Steps.moveTask(st, c.target, c.args.from, c.args.to),
+    run: (st: State, c) => Steps.moveTask(st, holderOf(k, c), c.args.from, c.args.to),
   },
+  // keep {i, on}: task i is kept ("keep my order": the default author never takes it back, the card warns while it is at risk), or
+  // not (on false); date {i, from, by}: task i dated anew (either absent: undated that way). VB-1755.
+  keep: {
+    check: (st: State, c) =>
+      index(c.args.i, listOf(st, k, c).tasks.length) ? null : `the plan has no task ${c.args.i}`,
+    run: (st: State, c) => Steps.keepTask(st, holderOf(k, c), c.args.i, c.args.on !== false),
+  },
+  // hand {i, hand}: task i given to member `hand`, or to the members of a list (null: to none, whoever the day allots); the household's
+  // head names another (VB-2090)
+  hand: {
+    check: (st: State, c) =>
+      index(c.args.i, listOf(st, k, c).tasks.length)
+        ? handWhy(st, judge(k, c), c.args)
+        : `the plan has no task ${c.args.i}`,
+    run: (st: State, c) => Steps.handTask(st, holderOf(k, c), c.args.i, handsOf(c.args)),
+  },
+  date: {
+    check: (st: State, c) => {
+      if (!index(c.args.i, listOf(st, k, c).tasks.length)) return `the plan has no task ${c.args.i}`;
+      const g = c.args;
+      if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
+        return 'a task is dated by game days';
+      return given(g.from) && given(g.by) && g.by < g.from
+        ? `a task cannot be done by day ${g.by}, before day ${g.from}`
+        : null;
+    },
+    run: (st: State, c) => Steps.dateTask(st, holderOf(k, c), c.args.i, dated(c.args)),
+  },
+});
+// The household's task ops (sim/plans adds them to the household's verb `plan`).
+const HOUSEHOLD_TASK_OPS = taskOps('household');
+const PLAN_OPS: Record<string, PlanOp> = {
+  ...taskOps('pawn'),
   routine: {
     check: (st: State, c) => {
       const ks = c.args.kinds;
@@ -424,18 +472,28 @@ const PLAN_OPS: Record<string, PlanOp> = {
 // (goalGone); and the plan asks its head for the work a goal waits on (a goal kind's `ask`: the firewood's cutting, the farmstead's
 // next step; the event planAsks, which sim/stores turns into a review of the household's plan, at most one such a day).
 function planDay(st: State, id: number) {
-  const pp = planOf(st, id),
-    hid = st.pawns[id].household;
-  if (!pp) return; // a planner has its plan
+  const pp = planOf(st, id);
+  if (pp) tidy(st, id, pp, st.pawns[id].household); // a planner has its plan
+}
+// Each hour (the controllers' step), each live household's own tasks (sim/steps householdTasks) likewise: none in a run where no head
+// has planned the household's tasks but the few taken back.
+function householdDay(st: State) {
+  for (const hid of st.liveHouseholds ?? []) {
+    const hp = Steps.householdTasks(st, hid);
+    if (hp) tidy(st, { kind: 'household', id: hid }, hp, hid);
+  }
+}
+// The housekeeping of the tasks pp of holder h (a pawn's own, or household hid's), of household hid.
+function tidy(st: State, h: number | { kind: 'household'; id: number }, pp: PawnPlan, hid: number | null) {
   for (let i = pp.tasks.length - 1; i >= 0; i--) {
     const t = pp.tasks[i];
     const name = goalOf(t);
     if (name) {
       const which = goalGone(st, hid, name, t.site, t);
-      if (which) Steps.dropTask(st, id, i, { kind: name, site: t.site, t: st.t, which });
+      if (which) Steps.dropTask(st, h, i, { kind: name, site: t.site, t: st.t, which });
       continue;
     }
-    if (t.key === undefined || !st.jobs.has(t.key)) Steps.dropTask(st, id, i, { key: t.key, kind: t.kind, t: st.t });
+    if (t.key === undefined || !st.jobs.has(t.key)) Steps.dropTask(st, h, i, { key: t.key, kind: t.kind, t: st.t });
   }
   const hh = hid === null ? null : st.households[hid];
   if (hid === null || !hh || hh.dissolved) return;
@@ -468,7 +526,7 @@ const workCmd = (id: number, key: string): Command => ({
 // back and `text` its words for the page (HOLDS, VB-1652); refused: the verb's own reason (text).
 const WAITS = {
   hand: (c: QueuedCommand) => ({ why: 'hand', verb: c.verb, target: c.target ?? null, since: c.begun ?? null }),
-  before: (i: number) => ({ why: 'before', i }),
+  before: (i: number, household = false) => (household ? { why: 'before', i, household } : { why: 'before', i }),
   routine: (kind: string | null) => ({ why: 'routine', kind }),
   vital: (kind: string | null) => ({ why: 'vital', kind }),
   sleep: (until: number | null) => ({ why: 'sleep', until }),
@@ -620,7 +678,8 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 }
 // What its plan has pawn id do next, as a command with its `plan` mark, or null: in its sleeping hours, sleep until `until`;
 // else a daily task the household's day leaves unmanned (vitalJob); else the first routine kind not begun today with a job of its
-// household it may take; else the first task that may be taken now (taskCmd). A command queued by hand goes first: with one
+// household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
+// for it or for no one). A command queued by hand goes first: with one
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
   const pp = planOf(st, id);
@@ -642,6 +701,12 @@ function nextOf(st: State, id: number) {
     const cmd = ownCmd(st, id, pp, i);
     if (cmd.verb) return cmd;
   }
+  const hp = Steps.householdTasks(st, st.pawns[id].household); // then its household's tasks for it, or for no one named
+  if (hp)
+    for (let i = 0; i < hp.tasks.length; i++) {
+      const cmd = ownCmd(st, id, hp, i);
+      if (cmd.verb) return cmd;
+    }
   return null;
 }
 // Whether plan mark m (a command the plan fed) is task t's.
@@ -650,37 +715,44 @@ const markOf = (m: PlanMark | null | undefined, t: PawnTask) =>
 // Why each task of pawn id's plan waits now (VB-1651; Sim.waits(st, pawn)), in the plan's order: null for the one in hand and the one
 // the plan does next, else a
 // WAITS reason: its own (taskCmd) first, then what goes before it (a command by hand, the sleeping hours, a routine kind, an earlier
-// task); and `idle`: null, or why the plan as a whole has the pawn do nothing now though it holds tasks or a routine (a command by
+// task); `household` likewise for its household's tasks (sim/steps householdTasks; a task named for another waits as its); and
+// `idle`: null, or why the plan as a whole has the pawn do nothing now though it holds tasks or a routine (a command by
 // hand holding the queue, named with the hour it was begun; else the first task's reason). The reads nextOf makes; writes nothing.
 function waitsOf(st: State, id: number) {
   const pp = planOf(st, id);
-  if (!pp) return { tasks: [], idle: null };
+  if (!pp) return { tasks: [], household: [], idle: null };
   const dead = living(st, id),
     hand = handOf(st, id),
     head = controlOf(st, id).queue[0],
     inHand = head && head.plan && head.begun !== null ? head.plan : null,
     next = nextOf(st, id),
     asleep = asleepAt(pp.sleep, cal(st.t).hour),
-    first = inHand || (next && next.plan);
-  const tasks = pp.tasks.map((t, i) => {
-    if (dead) return WAITS.refused(dead);
-    if (markOf(inHand, t) || (next && markOf(next.plan, t))) return null;
-    const own = ownCmd(st, id, pp, i);
-    if (!own.verb) return own;
-    if (hand) return WAITS.hand(hand);
-    if (asleep || (first && first.from === 'sleep')) return WAITS.sleep(pp.sleep ? pp.sleep.until : null);
-    if (first && first.from === 'routine') return WAITS.routine(first.kind);
-    if (first && first.from === 'vital') return WAITS.vital(first.kind);
-    const k = first ? pp.tasks.findIndex((u) => markOf(first, u)) : -1;
-    return k >= 0 ? WAITS.before(k) : null;
-  });
+    first = inHand || (next && next.plan),
+    hp = Steps.householdTasks(st, st.pawns[id].household) || NO_PLAN;
+  // what goes before: an earlier task of its own (before {i}) or of its household's (before {i, household: true})
+  const k = first ? pp.tasks.findIndex((u) => markOf(first, u)) : -1,
+    kh = first && k < 0 ? hp.tasks.findIndex((u) => markOf(first, u)) : -1;
+  const waits = (list: PawnPlan) =>
+    list.tasks.map((t, i) => {
+      if (dead) return WAITS.refused(dead);
+      if (markOf(inHand, t) || (next && markOf(next.plan, t))) return null;
+      const own = ownCmd(st, id, list, i);
+      if (!own.verb) return own;
+      if (hand) return WAITS.hand(hand);
+      if (asleep || (first && first.from === 'sleep')) return WAITS.sleep(pp.sleep ? pp.sleep.until : null);
+      if (first && first.from === 'routine') return WAITS.routine(first.kind);
+      if (first && first.from === 'vital') return WAITS.vital(first.kind);
+      return k >= 0 ? WAITS.before(k) : kh >= 0 ? WAITS.before(kh, true) : null;
+    });
+  const tasks = waits(pp),
+    household = waits(hp);
   let idle = null;
-  if (pp.tasks.length || pp.routine.length) {
+  if (pp.tasks.length || pp.routine.length || hp.tasks.length) {
     if (hand) idle = WAITS.hand(hand);
     else if (dead) idle = WAITS.refused(dead);
-    else if (!inHand && !next) idle = tasks.find((w) => w) || null;
+    else if (!inHand && !next) idle = tasks.find((w) => w) || household.find((w) => w) || null;
   }
-  return { tasks, idle };
+  return { tasks, household, idle };
 }
 // ---- the one door a controller issues through (VB-1757; design.md section 15, The API by pawn and body): Sim.command ----
 // @state st.commanded: absent until the first command through Sim.command, then the commands given there, in the order given, each
@@ -708,6 +780,7 @@ export {
   detach,
   queueStep,
   PLAN_OPS,
+  HOUSEHOLD_TASK_OPS,
   asleepAt,
   WAITS,
   RULES,

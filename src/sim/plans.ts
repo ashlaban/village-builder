@@ -37,7 +37,7 @@ import { letGo } from './fields.ts';
 import { meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsFirstMeadow } from './meadows.ts';
 import { buildStep } from './building.ts';
 import { makeProject, drop as dropProject, dropAll, dropWords } from './projectplans.ts';
-import { PLAN_OPS } from './controller.ts';
+import { PLAN_OPS, HOUSEHOLD_TASK_OPS } from './controller.ts';
 import {
   seasonNow,
   routinesOf,
@@ -455,7 +455,8 @@ function landTile(st: State, hh: Household, args: VerbArgs['project']) {
 // 'pawn', id}: its routine, sleeping hours and ordered or dated tasks, the ops of sim/controller's PLAN_OPS), the head of a household
 // the household's ({kind: 'household', id}: the ops below, and sim/day's dayOrder by planOp). args {op, ...the op's own}. The verbs
 // target, tile, order, project and dayOrder are its facades (planFacade), as Sim.plan(st, pawn, op, args) is (sim/player) ----
-const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: {} };
+// A household's tasks (add, remove, move, keep, hand, date: sim/controller's, on the household's own; Kim, 3 Dec) beside the ops below.
+const OPS: Record<string, Record<string, PlanOp>> = { pawn: { ...PLAN_OPS }, household: { ...HOUSEHOLD_TASK_OPS } };
 // Op `op` of the plans of bodies of `kind`: {check(st, c), run(st, c)}, c with the body's id as its target and the op's own args.
 // At load (sim/day's dayOrder).
 const planOp = (kind: string, op: string, spec: PlanOp) => (OPS[kind][op] = spec);

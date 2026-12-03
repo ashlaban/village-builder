@@ -303,14 +303,18 @@ function planners(st: State) {
   for (const [id, plan] of st.plans.pawns) if (plan.lastTask !== undefined) out.push(id);
   return out.sort((a, b) => a - b);
 }
-// The plans of household hid's members that plan for themselves, by their pawns' ids ([] with none).
+// The plans of household hid's members that plan for themselves, by their pawns' ids, and the household's tasks ([] with none).
+// The household's own tasks come last (householdTasks).
 function plansIn(st: State, hid: number) {
   const out: NonNullable<ReturnType<typeof pawnPlan>>[] = [];
-  if (hid === null || hid === undefined || !st.plans || !st.plans.pawns.size) return out;
-  for (const id of plannersIn(st, hid)) {
-    const pp = pawnPlan(st, id); // one for each planner (plannersIn)
-    if (pp) out.push(pp);
-  }
+  if (hid === null || hid === undefined || !st.plans) return out;
+  if (st.plans.pawns.size)
+    for (const id of plannersIn(st, hid)) {
+      const pp = pawnPlan(st, id); // one for each planner (plannersIn)
+      if (pp) out.push(pp);
+    }
+  const hp = householdTasks(st, hid);
+  if (hp) out.push(hp);
   return out;
 }
 // The task at a tile of goal kind `name` at `tile` in a plan of household hid's members (plansIn's order), the first by its pawn's
@@ -329,6 +333,43 @@ function own(st: State, id: number) {
   if (plan.lastTask === undefined) plan.lastTask = null;
   return plan;
 }
+// ---- a household's tasks (Kim, 3 Dec: the head's tasks are the household's plan, its pawn's plan its own hours): the task steps of a
+// household's `ahead` ({goal}, the same steps as a pawn's own), written through the verb `plan` on the household by its head, or taken
+// back by the default author (tookBack) ----
+// Whose task list a write is on: a pawn's own (its id), or a household's ({kind: 'household', id}).
+type Holder = number | { kind: 'household'; id: number };
+const rec = (st: State, h: Holder) => (typeof h === 'number' ? own(st, h) : householdPlan(st, h.id));
+// Household hid's tasks as a pawn's plan reads (pawnPlan's shape: no routine, sleep nor last), or null for a household with no plan or
+// no task. Allocates a few arrays: read where a plan is asked of.
+function householdTasks(st: State, hid: number | null) {
+  const plan = hid === null || hid === undefined ? null : planFor(st, 'household', hid);
+  if (!plan) return null;
+  let v: ReturnType<typeof emptyTasks> | null = null;
+  for (const s of plan.ahead)
+    if (s.what.goal) {
+      if (!v) v = emptyTasks(st);
+      v.tasks.push(s.what.goal);
+      v.steps.push(s);
+    }
+  return v;
+}
+// The tasks of household hid's head's own plan and of the household's (the head's planning, wherever it was written), or [].
+function headTasks(st: State, hid: number | null): PawnTask[] {
+  const hh = hid === null || hid === undefined ? null : st.households[hid];
+  if (!hh) return [];
+  const own = hh.holder === null ? null : pawnPlan(st, hh.holder),
+    hp = householdTasks(st, hid);
+  return own && hp ? [...own.tasks, ...hp.tasks] : own ? own.tasks : hp ? hp.tasks : [];
+}
+const emptyTasks = (st: State) => ({
+  routine: [] as string[],
+  sleep: null as { from: number; until: number } | null,
+  tasks: [] as PawnTask[],
+  steps: [] as RecordStep[],
+  day: today(st),
+  done: [] as string[],
+  last: null as LastTask | null,
+});
 const authored = (st: State, what: RecordStep['what'], extra: Partial<RecordStep>): RecordStep => ({
   ...make(st, what, null, extra),
   author: 'pawn',
@@ -362,8 +403,8 @@ function setSleep(st: State, id: number, s: { from: number; until: number } | nu
 // Task `goal` enters the tasks at place `at`, dated by `when` ({from, by}, either absent), given to the members `hands` (its step's
 // `who`, VB-2090; none: whoever is free and fits best).
 type When = { from?: number; by?: number };
-function addTask(st: State, id: number, goal: PawnTask, at: number, when: When, hands: number[] = []) {
-  const plan = own(st, id),
+function addTask(st: State, id: Holder, goal: PawnTask, at: number, when: When, hands: number[] = []) {
+  const plan = rec(st, id),
     s = authored(st, { goal }, when);
   if (hands.length) s.who = [...hands];
   put(plan.ahead, goalAt(plan, at), s);
@@ -380,7 +421,7 @@ function byHand(st: State, hid: number | null) {
 }
 // The step of household hid's members' plans that carries a job of `key`, of `kind` at `site`: a routine of the kind, a task by that
 // key, or a task at that tile whose goal kind carries the kind (carries(goal kind, kind)); or null. A few plans of at most PLAN_MAX tasks.
-// A task of a member's taken back by the household's plan (takeBack) is still the player's: its step counts as well.
+// A task of the household's own (its head's, or one taken back by the default author, takeBack) counts first.
 function taskStep(
   st: State,
   hid: number,
@@ -392,7 +433,7 @@ function taskStep(
   if (!st.plans) return null;
   const carriesIt = (g: PawnTask) => (g.key !== undefined ? g.key === key : g.site === site && carries(g.kind, kind));
   const hp = planFor(st, 'household', hid);
-  if (hp) for (const s of hp.ahead) if (s.tookBack && s.what.goal && carriesIt(s.what.goal)) return s;
+  if (hp) for (const s of hp.ahead) if (s.what.goal && carriesIt(s.what.goal)) return s; // the household's own tasks
   if (!st.plans.pawns.size) return null;
   for (const id of plannersIn(st, hid)) {
     for (const s of pawnRecord(st, id)?.ahead ?? NONE) {
@@ -403,31 +444,34 @@ function taskStep(
   return null;
 }
 // Task i leaves the plan; `last`, if given, is kept as the last task that left.
-function dropTask(st: State, id: number, i: number, last?: LastTask | null) {
-  const plan = own(st, id);
+function dropTask(st: State, id: Holder, i: number, last?: LastTask | null) {
+  const plan = rec(st, id);
   plan.ahead.splice(goalAt(plan, i), 1);
-  if (last) plan.lastTask = last;
+  if (last && typeof id === 'number') {
+    const p = own(st, id);
+    p.lastTask = last;
+  }
 }
-function moveTask(st: State, id: number, from: number, to: number) {
-  const plan = own(st, id),
+function moveTask(st: State, id: Holder, from: number, to: number) {
+  const plan = rec(st, id),
     s = plan.ahead.splice(goalAt(plan, from), 1)[0];
   put(plan.ahead, goalAt(plan, to), s);
 }
 // Task i is kept (on) or not: a kept step the default author never takes back (VB-1755).
-function keepTask(st: State, id: number, i: number, on: boolean) {
-  const plan = own(st, id),
+function keepTask(st: State, id: Holder, i: number, on: boolean) {
+  const plan = rec(st, id),
     s = plan.ahead[goalAt(plan, i)];
   if (on) s.kept = true;
   else delete s.kept;
 }
 // Task i given to the members `hands` (its step's `who`), or to none (empty: whoever the day allots). Kim, 2 Dec: from the plan strip.
-function handTask(st: State, id: number, i: number, hands: number[]) {
-  const plan = own(st, id);
+function handTask(st: State, id: Holder, i: number, hands: number[]) {
+  const plan = rec(st, id);
   plan.ahead[goalAt(plan, i)].who = [...hands];
 }
 // Task i is dated anew by `when` ({from, by}, either absent: undated that way): the player's own date, never re-dated (byAuto gone).
-function dateTask(st: State, id: number, i: number, when: When) {
-  const plan = own(st, id),
+function dateTask(st: State, id: Holder, i: number, when: When) {
+  const plan = rec(st, id),
     s = plan.ahead[goalAt(plan, i)];
   delete s.from;
   delete s.by;
@@ -438,8 +482,8 @@ function dateTask(st: State, id: number, i: number, when: When) {
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
 // Task i's `by` reckoned (auto true: marked as reckoned), or, auto false, as it is; a step re-dated so is planned again until the
 // household's next review weighs it.
-function autoBy(st: State, id: number, i: number, by: number | undefined) {
-  const plan = own(st, id),
+function autoBy(st: State, id: Holder, i: number, by: number | undefined) {
+  const plan = rec(st, id),
     s = plan.ahead[goalAt(plan, i)];
   if (by === undefined) return;
   s.by = by;
@@ -525,13 +569,13 @@ function plannersIn(st: State, hid: number) {
   }
   return out.sort((a, b) => a - b);
 }
-// The step whose goal is the task of `key` among household hid's: one the default author took back ({s, pawn: null}), else one of a
+// The step whose goal is the task of `key` among household hid's: one of the household's own ({s, pawn: null}), else one of a
 // member's own plan ({s, pawn}); null for none. A card's read (sim/reasons).
 function stepOfKey(st: State, hid: number | null, key: string) {
   if (hid === null) return null;
   const hp = planFor(st, 'household', hid);
   if (!hp) return null;
-  for (const s of hp.ahead) if (s.tookBack && s.what.goal && s.what.goal.key === key) return { s, pawn: null };
+  for (const s of hp.ahead) if (s.what.goal && s.what.goal.key === key) return { s, pawn: null };
   for (const id of plannersIn(st, hid))
     for (const s of pawnRecord(st, id)?.ahead ?? NONE)
       if (s.what.goal && s.what.goal.key === key) return { s, pawn: id };
@@ -571,6 +615,8 @@ export {
   householdPlan,
   villagePlan,
   pawnPlan,
+  householdTasks,
+  headTasks,
   planners,
   plansIn,
   taskAt,

@@ -4,7 +4,7 @@ import type { Household, State, Farmstead, LyingLoad } from '../types.ts';
 import type { BoothPlan } from './building.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
-import { pawnPlan as planOf } from './steps.ts';
+import { pawnPlan as planOf, headTasks } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { bfs, hexSteps, stepsTo } from './hex.ts';
 import { walkable, partOf } from './walking.ts';
@@ -282,8 +282,7 @@ function campAt(st: State, hid: number, tile: number) {
 // if it has one that takes it, else the landing, else the nearest that takes it within reach() steps' walk (bfs order).
 function ownTile(st: State, hh: Household, f: Farmstead) {
   const id = hh.holder,
-    pp = id === null ? null : planOf(st, id),
-    t = pp ? pp.tasks.find((k) => k.key === undefined && k.kind === 'farmstead') : null;
+    t = headTasks(st, hh.id).find((k) => k.key === undefined && k.kind === 'farmstead');
   if (t && tileWhy(st, id, t.site) === null) return t.site;
   if (tileWhy(st, id, f.house) === null) return f.house;
   for (const [u] of bfs(st.w, f.house, reach(), walkable(st.w)).dist) if (tileWhy(st, id, u) === null) return u;
