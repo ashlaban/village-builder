@@ -517,12 +517,13 @@ function lapse(st: State, hh: Household, plan: PlanBase, id: number | null = nul
 // gives those no member holds (dutiesToGive), while SWITCH.duties is on. What a controller gave through assign stands until its holder is absent.
 // ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
 // @tunable RECUR: a household's recurring tasks as its default author sets them, each {every (days), from, to (the hours of its window)},
-//   from the hours the kinds' rules keep today: the water from the hour before work to the evening's (MATCH.day.evening), the meal from
-//   the cook's hour (MATCH.day.afternoon) to the end of work, milking from the start of work to MATCH.urgency.milkLateHour (while the
-//   household has animals in milk). Kim, 3 Dec: water, cooking and milking first.
+//   from the hours the kinds' rules keep today: the water from the hour before work to the evening's (MATCH.day.evening), the meal in
+//   the evening, from two hours before the end of work to the evening's (it is carried past the end of work, as it is vital: measured
+//   3 Dec, a meal held inside the working day took its hours from the fields, seed 7 hungry ten times as often), milking from the start
+//   of work to MATCH.urgency.milkLateHour (while the household has animals in milk). Kim, 3 Dec: water, cooking and milking first.
 const RECUR: Record<string, { every: number; from: number; to: number }> = {
   water: { every: 1, from: WORK[0] - 1, to: MATCH.day.evening },
-  cook: { every: 1, from: MATCH.day.afternoon, to: WORK[1] },
+  cook: { every: 1, from: WORK[1] - 2, to: MATCH.day.evening },
   milk: { every: 1, from: WORK[0], to: MATCH.urgency.milkLateHour },
 };
 // Household hh's recurring tasks as its default author sets them now (RECUR): milking while it has animals in milk.
@@ -595,7 +596,9 @@ function heldJobs(st: State, hh: Household, plan: HouseholdPlan, c: Cal) {
     let posted = false;
     if (mine) for (const j of mine) if (j.kind === k) posted = true;
     if (posted || !doneLately(hh, k, c.day)) continue;
-    const h = k === 'milk' ? Byre.dayHours(st, hh, 'milk', cal(c.day * DAY + w.from)) : KINDS[k].hours || 0;
+    // the hours of the working day it takes: those its window leaves no room for after the end of work
+    const all = k === 'milk' ? Byre.dayHours(st, hh, 'milk', cal(c.day * DAY + w.from)) : KINDS[k].hours || 0,
+      h = Math.min(all, Math.max(0, all - Math.max(0, w.to - Math.max(w.from, WORK[1]))));
     if (!(h > 0)) continue;
     const j = {
       id: 0,
