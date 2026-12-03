@@ -236,6 +236,6 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
 
 if (failed) process.exit(1);
 console.log(
-  `byre ok: founders 9, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +
+  `byre ok: founders 5, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +
     `${herdSize()} animals`,
 );
