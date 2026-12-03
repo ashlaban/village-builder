@@ -1586,6 +1586,7 @@ export interface HouseholdDay {
   off?: number[];
   risk?: [string, number][];
   noway?: string[];
+  held?: Record<string, [string, number, number]>;
 }
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).

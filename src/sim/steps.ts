@@ -415,6 +415,33 @@ function setRoutine(st: State, id: number, kinds: string[]) {
     ...plan.ahead.filter((s) => s.what.routine === undefined),
   ];
 }
+// ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
+// @state a household plan's recurring steps, in its `ahead`: what {recur (a job kind), every (days: 1 a day), window ({from, to}: the
+//   hours of the day its work falls in) or null}; who as any step's (empty: whoever the day allots); begun: absent, or the game day its
+//   work was last held for in the morning's day (sim/day). Written by setRecurring only, by the household's default author ('custom')
+//   or its played head ('pawn'); read by the morning's allotment, which holds their hours in their windows (sim/day held).
+export type Recur = { recur: string; every: number; window: { from: number; to: number } | null };
+// The recurring steps of household plan `plan`, in their order.
+const recurringOf = (plan: { ahead: RecordStep[] }) => plan.ahead.filter((s) => s.what.recur !== undefined);
+// The plan's recurring tasks become `whats`, in order, by `author`: a kind kept keeps its step (its id, who and begun), its what set anew.
+function setRecurring(st: State, plan: HouseholdPlan, whats: Recur[], author: string) {
+  const old = new Map(recurringOf(plan).map((s) => [s.what.recur, s]));
+  plan.ahead = [
+    ...whats.map((what) => {
+      const s = old.get(what.recur);
+      if (s) return Object.assign(s, { what: { ...what }, author });
+      return { ...make(st, { ...what }, null, { state: 'open' }), author };
+    }),
+    ...plan.ahead.filter((s) => s.what.recur === undefined),
+  ];
+}
+// Whether recurring step s falls due on game day d: never held, held that day (the day's plan weighed again), or `every` days or more before.
+const recurDue = (s: RecordStep, d: number) =>
+  s.begun === undefined || s.begun === d || d - s.begun >= (s.what.every || 1);
+// Recurring step s was held for on game day d (the morning's allotment, sim/day).
+function recurHeld(s: RecordStep, d: number) {
+  s.begun = d;
+}
 // The sleeping hours become s ({from, until}), or none (null).
 function setSleep(st: State, id: number, s: { from: number; until: number } | null) {
   const plan = own(st, id),
@@ -689,6 +716,10 @@ export {
   plansIn,
   taskAt,
   setRoutine,
+  recurringOf,
+  setRecurring,
+  recurDue,
+  recurHeld,
   setSleep,
   addTask,
   byHand,
