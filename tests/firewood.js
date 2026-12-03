@@ -98,7 +98,7 @@ assert.deepStrictEqual(
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { fell: tile })), /already planned/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { firewood: f.house }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'keep', { i: 1 }), true); // kept: not taken back past its by (VB-1892)
-  assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks, [
+  assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks, [
     { kind: 'fell', site: tile, n: 2, got: 0 },
     { kind: 'firewood', site: f.house },
   ]);
@@ -107,19 +107,19 @@ assert.deepStrictEqual(
   let saved = null,
     lastFell = null,
     onTile = 0;
-  for (let i = 0; i < 6 * 24 * 10 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length; i++) {
+  for (let i = 0; i < 6 * 24 * 10 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {
     Sim.advance(st, 0.1);
     const c = Sim.controlOf(st, st.player.pawn).queue[0];
     if (c && c.plan && c.plan.goal === 'fell' && c.begun !== null)
       onTile = Math.max(onTile, st.jobs.get(c.target) ? +(st.jobs.get(c.target).site === tile) : 0);
     if (!saved && hh.timber > 0) saved = JSON.parse(JSON.stringify(Sim.save(st)));
     if (
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last &&
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.kind === 'fell'
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last &&
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind === 'fell'
     )
-      lastFell = lastFell || VB['sim/steps'].pawnPlan(st, st.player.pawn).last;
+      lastFell = lastFell || VB['sim/steps'].taskPlan(st, st.player.pawn).last;
   }
-  assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks, [], 'both tasks done');
+  assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks, [], 'both tasks done');
   assert(onTile, 'the felling was at the chosen tile');
   assert.strictEqual(lastFell.which, 'home', 'the fell task left with its trips home');
   assert(
@@ -127,7 +127,7 @@ assert.deepStrictEqual(
     `two trees felled at the chosen tile, less a few days' regrowth (${trees} to ${st.w.trees[tile]})`,
   );
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'cut',
     'the firewood task left with the timber cut',
   );
@@ -186,8 +186,8 @@ assert.deepStrictEqual(
   Sim.setAuto(st, st.player.pawn, false);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: st.farmsteads[0].house }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 21, until: 6 }), true);
-  for (let i = 0; i < 20 * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length; i++) Sim.advance(st, 0.1);
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'raised');
+  for (let i = 0; i < 20 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) Sim.advance(st, 0.1);
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'raised');
   const hh = st.households[0],
     f = st.farmsteads[0],
     v = st.villages[f.village],
@@ -205,9 +205,9 @@ assert.deepStrictEqual(
     );
   };
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { fell: tile, n: 3 }), true);
-  for (let i = 0; i < 8 * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'fell'); i++)
+  for (let i = 0; i < 8 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'fell'); i++)
     Sim.advance(st, 0.1);
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'home', 'the fell task done');
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'home', 'the fell task done');
   assert.strictEqual(Stores.heldOf(hh, 'timber'), 3 * P, 'three loads of timber home, no more');
   assert.strictEqual(sum('felling'), 3 * P, 'three loads felled');
   assert(
@@ -292,14 +292,14 @@ assert.deepStrictEqual(
       .reduce((x, e) => x + e.n, 0);
   const cut0 = cutSum();
   let atPile = false;
-  for (let i = 0; i < 6 * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length; i++) {
+  for (let i = 0; i < 6 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {
     Sim.advance(st, 0.1);
     const a = st.agents[st.player.pawn];
     if (a && a.job && a.job.kind === 'cutpile' && a.job.site === nobody && a.leg && a.leg.kind === 'work')
       atPile = true;
   }
   for (let i = 0; i < 240 && st.agents[st.player.pawn].load > 0; i++) Sim.advance(st, 0.1); // the last load carried home
-  const pp = VB['sim/steps'].pawnPlan(st, st.player.pawn);
+  const pp = VB['sim/steps'].taskPlan(st, st.player.pawn);
   assert.deepStrictEqual(pp.tasks, [], 'the cutting done');
   assert.strictEqual(pp.last.which, 'cut', `the task left with the timber cut: ${pp.last.which}`);
   assert(atPile, 'the cutting was worked at the tile where the timber lay');
@@ -396,8 +396,8 @@ assert.deepStrictEqual(
       .filter((e) => e.kind === 'cutting' && e.good === 'wood' && e.n > 0)
       .reduce((x, e) => x + e.n, 0);
   const cut0 = cutSum();
-  for (let i = 0; i < 4 * 240 && VB['sim/steps'].pawnPlan(st, me).tasks.length; i++) Sim.advance(st, 0.1);
-  const pp = VB['sim/steps'].pawnPlan(st, me);
+  for (let i = 0; i < 4 * 240 && VB['sim/steps'].taskPlan(st, me).tasks.length; i++) Sim.advance(st, 0.1);
+  const pp = VB['sim/steps'].taskPlan(st, me);
   assert.deepStrictEqual(pp.tasks, [], 'the cutting done');
   assert.strictEqual(
     pp.last.which,
@@ -420,7 +420,7 @@ assert.deepStrictEqual(
       true,
       `a felling accepted in season ${cal(st.t).season}`,
     );
-    const i = VB['sim/steps'].pawnPlan(st, me).tasks.findIndex((t) => t.kind === 'fell');
+    const i = VB['sim/steps'].taskPlan(st, me).tasks.findIndex((t) => t.kind === 'fell');
     assert.strictEqual(Sim.plan(st, me, 'remove', { i }), true);
     Sim.advance(st, SEASON_DAYS * DAY);
   }
@@ -443,7 +443,7 @@ assert.deepStrictEqual(
     recipeFact: (k) => ({ k }),
     actRecipe: () => null,
     tripLegs: () => ({}),
-    planNow: () => VB['sim/steps'].pawnPlan(st, me),
+    planNow: () => VB['sim/steps'].taskPlan(st, me),
   };
   vm.createContext(page);
   vm.runInContext(

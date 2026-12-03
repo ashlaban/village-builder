@@ -4,7 +4,7 @@ import type { Household, State, Farmstead, LyingLoad } from '../types.ts';
 import type { BoothPlan } from './building.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH } from './rules.ts';
 import { on, emit } from './events.ts';
-import { pawnPlan as planOf, headTasks } from './steps.ts';
+import { taskPlan as planOf, headTasks } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { bfs, hexSteps, stepsTo } from './hex.ts';
 import { walkable, partOf } from './walking.ts';
@@ -298,7 +298,7 @@ function placeOwn(st: State, hh: Household, f: Farmstead) {
 // ---- the build menu (VB-1655): what the played head may build now, a registry later rungs add to ----
 // Each: why the played pawn cannot build it now whatever the tile (`why`), why not on `tile` (`tile`), its raising's hours and its timber
 // (loads).
-// Pawn id's own plan (sim/steps, VB-1754), or null.
+// Pawn id's plan (sim/steps taskPlan, VB-1754: a head's tasks are its household's), or null.
 const planned = (st: State, id: number, what: string) => {
   const pp = planOf(st, id);
   return !!(pp && pp.tasks.some((t) => t.kind === what));

@@ -5,7 +5,7 @@ import { toAxial, hexDist } from '../world/grid.ts';
 import { DAY, WORK, SPEED, cal } from './rules.ts';
 import { says } from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
-import { pawnPlan as planOf } from './steps.ts';
+import { taskPlan as planOf } from './steps.ts';
 import * as Water from './water.ts';
 import { frostExpected } from './weather.ts';
 import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';

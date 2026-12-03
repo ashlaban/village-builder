@@ -16,7 +16,7 @@ Sim.inhabit(st, st.households[0].holder);
 Sim.setAuto(st, st.player.pawn, false);
 const P = st.player.pawn,
   f = st.farmsteads[0],
-  tasks = () => VB['sim/steps'].pawnPlan(st, P).tasks;
+  tasks = () => VB['sim/steps'].taskPlan(st, P).tasks;
 assert.strictEqual(Sim.cal(st.t).season, 3, 'the run starts in winter');
 assert.strictEqual(Sim.plan(st, P, 'add', { farmstead: f.house }), true);
 let tile = -1;

@@ -265,6 +265,8 @@ function replay(st: State, entries: { tick: number; cmd: Command }[]) {
   return st;
 }
 
+// The ops of the verb `plan` on a list of tasks (sim/controller taskOps).
+const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date'];
 const composed = {
   landing: M_sim_landing,
   Culture: M_culture,
@@ -272,17 +274,19 @@ const composed = {
   DEBUG,
   opportunities,
   describe,
-  // (st, pawn, op, args): pawn's verb `plan` on its own plan (VB-1754; sim/plans, its ops sim/controller's PLAN_OPS), a facade
-  plan: (st: State, id: number, op: string, args?: VerbArgs['plan'] | null) =>
-    Number.isInteger(id) && st.pawns[id]
-      ? command(st, {
-          actor: id,
-          verb: 'plan',
-          target: { kind: 'pawn', id },
-          args: { ...(args || {}), op },
-          source: 'player',
-        })
-      : `there is no pawn ${id}`,
+  // (st, pawn, op, args): pawn's verb `plan` on its own plan (VB-1754; sim/plans, its ops sim/controller's PLAN_OPS), a facade; a task
+  // op of a household's head is on the household's plan (sim/steps taskHolder; Kim, 3 Dec: the head's tasks are the household's)
+  plan: (st: State, id: number, op: string, args?: VerbArgs['plan'] | null) => {
+    if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
+    const h = TASK_OPS.includes(op) ? Steps.taskHolder(st, id) : id;
+    return command(st, {
+      actor: id,
+      verb: 'plan',
+      target: typeof h === 'number' ? { kind: 'pawn', id } : h,
+      args: { ...(args || {}), op },
+      source: 'player',
+    });
+  },
   levies, // the outer levies a body lays and bears, with their terms, through the actor view (VB-1767)
   why,
   plans,

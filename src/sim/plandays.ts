@@ -101,7 +101,7 @@ function byDue(st: State, plan: PlanBase, c: Cal) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
   const Steps = M_sim_steps;
   for (const id of Steps.plannersIn(st, plan.holder.id)) {
-    const pp = Steps.pawnPlan(st, id);
+    const pp = Steps.taskPlan(st, id); // a head's: its household's (Kim, 3 Dec)
     if (!pp) throw new Error(`byDue: pawn ${id} is planned in household ${plan.holder.id} but has no plan`);
     for (const s of pp.steps) if (s.by === c.day || s.by === c.day - 1) return true;
   }

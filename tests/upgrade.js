@@ -22,7 +22,7 @@ const hash = (st) => sha(canon(kept(st)));
 const add = (st, what, tile = st.farmsteads[0].house) => {
   const r = Sim.plan(st, st.player.pawn, 'add', { upgrade: tile, what });
   if (r === true)
-    Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
+    Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   return r;
 };
 // The played solo settler by hand, its shelter raised on the landing by the farmstead task.
@@ -33,10 +33,10 @@ function booth() {
   Sim.setAuto(st, st.player.pawn, false);
   assert.match(String(add(st, 'cottage')), /still a camp/, 'refused at the camp');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: st.farmsteads[0].house }), true);
-  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
+  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 21, until: 6 }), true);
-  for (let i = 0; i < 20 * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length; i++) Sim.advance(st, 0.1);
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'raised');
+  for (let i = 0; i < 20 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) Sim.advance(st, 0.1);
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'raised');
   assert.deepStrictEqual(projectsOf(st, 'household', 0), [], 'no cottage begun by itself');
   return st;
 }
@@ -47,7 +47,7 @@ function run(st, days = 40) {
   let trips = 0;
   for (
     let i = 0;
-    i < days * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'upgrade');
+    i < days * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'upgrade');
     i++
   ) {
     Sim.advance(st, 0.1);
@@ -102,11 +102,11 @@ function run(st, days = 40) {
   );
   assert(f.shelter && f.shelter.built !== null && !VB['sim/building'].roofless(st, hh), 'under the shelter meanwhile');
   const { waits, laid, trips } = run(st);
-  assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks, [], 'the task has left');
+  assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks, [], 'the task has left');
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'roof',
-    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+    JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert(!f.rung, 'out of the shelter');
   assert.strictEqual(f.shelter, null, 'the shelter gone: the cottage stands in its place');
@@ -143,7 +143,7 @@ function run(st, days = 40) {
   assert.strictEqual(Stores.heldOf(hh, 'timber'), 6, 'the rest stays at home');
   const { trips } = run(st);
   assert.strictEqual(trips, 0, 'no trip fetched');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'roof');
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'roof');
   sound(st, 'timber from home');
 }
 // ---- 4. some at home: the walls take it, the trips fetch only the rest ----
@@ -165,7 +165,7 @@ function run(st, days = 40) {
   assert.strictEqual(hash(back), hash(again), 'a loaded run goes on the same');
   run(st);
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(back, back.player.pawn).last.which, 'roof');
+  assert.strictEqual(VB['sim/steps'].taskPlan(back, back.player.pawn).last.which, 'roof');
   assert(!back.farmsteads[0].rung);
   sound(back, 'loaded mid-chain');
 }

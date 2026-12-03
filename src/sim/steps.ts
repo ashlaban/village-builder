@@ -361,6 +361,29 @@ function headTasks(st: State, hid: number | null): PawnTask[] {
     hp = householdTasks(st, hid);
   return own && hp ? [...own.tasks, ...hp.tasks] : own ? own.tasks : hp ? hp.tasks : [];
 }
+// The household pawn id heads, or null (sim/plans heads' rule: the holder of a live household).
+function headOf(st: State, id: number) {
+  const p = st.pawns[id],
+    hid = p ? p.household : null,
+    hh = hid === null ? null : st.households[hid];
+  return hh && !hh.dissolved && hh.holder === id ? hid : null;
+}
+// Where pawn id's tasks are written: the household's plan when it is the head (Kim, 3 Dec: the head's tasks are the household's
+// plan), else its own.
+const taskHolder = (st: State, id: number): Holder => {
+  const hid = headOf(st, id);
+  return hid === null ? id : { kind: 'household', id: hid };
+};
+// Pawn id's plan as its planner reads it (pawnPlan's shape): its own routine, sleep and last, with the tasks of where its tasks are
+// written (taskHolder): a head's, its household's; null with neither.
+function taskPlan(st: State, id: number) {
+  const pp = pawnPlan(st, id),
+    hid = headOf(st, id);
+  if (hid === null) return pp;
+  const hp = householdTasks(st, hid);
+  if (!pp && !hp) return null;
+  return { ...(pp || emptyTasks(st)), tasks: hp ? hp.tasks : [], steps: hp ? hp.steps : [] };
+}
 const emptyTasks = (st: State) => ({
   routine: [] as string[],
   sleep: null as { from: number; until: number } | null,
@@ -447,10 +470,10 @@ function taskStep(
 function dropTask(st: State, id: Holder, i: number, last?: LastTask | null) {
   const plan = rec(st, id);
   plan.ahead.splice(goalAt(plan, i), 1);
-  if (last && typeof id === 'number') {
-    const p = own(st, id);
-    p.lastTask = last;
-  }
+  // the last task that left: a pawn's own; a household's, its head's when the head plans for itself (its card's `last`)
+  const by = typeof id === 'number' ? id : st.households[id.id].holder,
+    p = by === null ? null : typeof id === 'number' ? own(st, by) : pawnRecord(st, by);
+  if (last && p && p.lastTask !== undefined) p.lastTask = last;
 }
 function moveTask(st: State, id: Holder, from: number, to: number) {
   const plan = rec(st, id),
@@ -507,11 +530,14 @@ function atRisk(st: State, s: RecordStep, risk: RecordStep['risk'] | null) {
     delete s.risk;
   }
 }
-// Step s leaves pawn id's plan and the default author takes it: into household hid's `ahead`, its author the rule's, due by `by`.
+// Step s leaves pawn id's plan and the default author takes it: into household hid's `ahead` (a step of the household's own, its head's,
+// stays there), its author the rule's, due by `by`.
 function takeBack(st: State, id: number, s: RecordStep, hid: number, by: number, why: string | undefined) {
-  const plan = pawnRecord(st, id);
-  if (!plan) throw new Error(`pawn ${id} has no plan to take a step back from`);
-  plan.ahead.splice(plan.ahead.indexOf(s), 1);
+  const plan = pawnRecord(st, id),
+    hp = householdPlan(st, hid),
+    k = plan ? plan.ahead.indexOf(s) : -1;
+  if (k < 0 && !hp.ahead.includes(s)) throw new Error(`pawn ${id} has no step ${s.id} to take back`);
+  if (plan && k >= 0) plan.ahead.splice(k, 1); // a step of the household's own stays where it is
   s.tookBack = { from: id, t: st.t, by: s.by };
   if (why) s.tookBack.why = why; // its holder could not work (VB-1894): 'fell ill', 'was called away', 'died'
   s.author = 'custom';
@@ -521,7 +547,7 @@ function takeBack(st: State, id: number, s: RecordStep, hid: number, by: number,
   s.by = by;
   delete s.risk;
   delete s.kept;
-  householdPlan(st, hid).ahead.push(s);
+  if (k >= 0) hp.ahead.push(s);
 }
 // A step the default author took back leaves household hid's plan (its task done or gone).
 function dropTaken(st: State, hid: number, s: RecordStep) {
@@ -617,6 +643,10 @@ export {
   pawnPlan,
   householdTasks,
   headTasks,
+  headOf,
+  own as planning,
+  taskHolder,
+  taskPlan,
   planners,
   plansIn,
   taskAt,

@@ -206,6 +206,9 @@ function queueStep(st: State) {
     VB.count.planFeed++;
     if (living(st, id)) continue;
     planDay(st, id);
+    const hid = Steps.headOf(st, id),
+      hp = hid === null ? null : Steps.householdTasks(st, hid);
+    if (hp && hid !== null) tidy(st, { kind: 'household', id: hid }, hp, hid); // a head's tasks are its household's: tidied as its own are
     if (!controlOf(st, id).auto) feed(st, id);
   }
   if (!st.queued || !st.queued.length) return;
@@ -328,7 +331,7 @@ function keyWhy(st: State, k: Side, c: OpCmd, pp: PawnPlan) {
   if (!j) return `there is no job ${g.key}`;
   if (k === 'pawn' && !eligible(st, j, st.pawns[c.target])) return `job ${g.key} is not the pawn's to take`;
   if (k === 'household' && !(j.owner && j.owner.type === 'household' && j.owner.id === c.target))
-    return `job ${g.key} is not the household's`;
+    return `job ${g.key} is not the household's to take`;
   if (pp.tasks.some((x) => x.key !== undefined && x.key === g.key)) return `job ${g.key} is already planned`;
   return placeWhy(g, pp.tasks.length);
 }
@@ -348,6 +351,7 @@ function add(st: State, k: Side, c: OpCmd) {
     goal = { key: j.key, kind: j.kind, site: Number.isInteger(j.site) ? j.site : -1 };
   }
   Steps.addTask(st, holderOf(k, c), goal, at, dated(g), handsOf(g));
+  if (k === 'household') Steps.planning(st, id); // its head plans: its feeder looks after it (sim/steps planners)
   if (name) reviewNow(st, id); // a task by key names a job already posted
 }
 // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
@@ -366,7 +370,14 @@ type PawnPlan = NonNullable<ReturnType<typeof planOf>>;
 // The ops on a list of tasks, a pawn's own (k 'pawn') or a household's (k 'household'): add, remove {i}, move {from, to}, keep, hand
 // and date (below).
 const taskOps = (k: Side): Record<string, PlanOp> => ({
-  add: { check: (st: State, c) => addWhy(st, k, c), run: (st: State, c) => add(st, k, c) },
+  add: {
+    // a head's tasks are its household's (Kim, 3 Dec): it adds them there, not to its own plan
+    check: (st: State, c) =>
+      k === 'pawn' && Steps.headOf(st, c.target) !== null
+        ? "a household's head plans its tasks in the household's plan"
+        : addWhy(st, k, c),
+    run: (st: State, c) => add(st, k, c),
+  },
   remove: {
     check: (st: State, c) =>
       index(c.args.i, listOf(st, k, c).tasks.length) ? null : `the plan has no task ${c.args.i}`,
@@ -682,7 +693,7 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 // for it or for no one). A command queued by hand goes first: with one
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
-  const pp = planOf(st, id);
+  const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household) ? NO_PLAN : null);
   if (!pp || living(st, id) || handOf(st, id)) return null;
   const S = pp.sleep;
   if (S && asleepAt(S, cal(st.t).hour)) {
@@ -715,12 +726,14 @@ const markOf = (m: PlanMark | null | undefined, t: PawnTask) =>
 // Why each task of pawn id's plan waits now (VB-1651; Sim.waits(st, pawn)), in the plan's order: null for the one in hand and the one
 // the plan does next, else a
 // WAITS reason: its own (taskCmd) first, then what goes before it (a command by hand, the sleeping hours, a routine kind, an earlier
-// task); `household` likewise for its household's tasks (sim/steps householdTasks; a task named for another waits as its); and
+// task), of the tasks it plans (sim/steps taskPlan: a head's are its household's); `household`, for a member, likewise for its
+// household's tasks (sim/steps householdTasks; a task named for another waits as its); and
 // `idle`: null, or why the plan as a whole has the pawn do nothing now though it holds tasks or a routine (a command by
 // hand holding the queue, named with the hour it was begun; else the first task's reason). The reads nextOf makes; writes nothing.
 function waitsOf(st: State, id: number) {
-  const pp = planOf(st, id);
-  if (!pp) return { tasks: [], household: [], idle: null };
+  if (!Steps.taskPlan(st, id) && !Steps.householdTasks(st, st.pawns[id].household))
+    return { tasks: [], household: [], idle: null };
+  const pp = planOf(st, id) || NO_PLAN; // a head with no plan of its own plans its household's tasks
   const dead = living(st, id),
     hand = handOf(st, id),
     head = controlOf(st, id).queue[0],
@@ -728,9 +741,11 @@ function waitsOf(st: State, id: number) {
     next = nextOf(st, id),
     asleep = asleepAt(pp.sleep, cal(st.t).hour),
     first = inHand || (next && next.plan),
-    hp = Steps.householdTasks(st, st.pawns[id].household) || NO_PLAN;
+    // its tasks where it plans them (a head's are its household's, sim/steps taskPlan); a member's household's beside its own
+    mine = Steps.taskPlan(st, id) || NO_PLAN,
+    hp = (Steps.headOf(st, id) === null && Steps.householdTasks(st, st.pawns[id].household)) || NO_PLAN;
   // what goes before: an earlier task of its own (before {i}) or of its household's (before {i, household: true})
-  const k = first ? pp.tasks.findIndex((u) => markOf(first, u)) : -1,
+  const k = first ? mine.tasks.findIndex((u) => markOf(first, u)) : -1,
     kh = first && k < 0 ? hp.tasks.findIndex((u) => markOf(first, u)) : -1;
   const waits = (list: PawnPlan) =>
     list.tasks.map((t, i) => {
@@ -744,10 +759,10 @@ function waitsOf(st: State, id: number) {
       if (first && first.from === 'vital') return WAITS.vital(first.kind);
       return k >= 0 ? WAITS.before(k) : kh >= 0 ? WAITS.before(kh, true) : null;
     });
-  const tasks = waits(pp),
+  const tasks = waits(mine),
     household = waits(hp);
   let idle = null;
-  if (pp.tasks.length || pp.routine.length || hp.tasks.length) {
+  if (mine.tasks.length || pp.routine.length || hp.tasks.length) {
     if (hand) idle = WAITS.hand(hand);
     else if (dead) idle = WAITS.refused(dead);
     else if (!inHand && !next) idle = tasks.find((w) => w) || household.find((w) => w) || null;

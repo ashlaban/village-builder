@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const Steps = VB['sim/steps'];
 const { GOALS } = VB['sim/kinds'];
+const { DAY } = VB['sim/rules'];
 const { tinyWorld } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
@@ -92,13 +93,18 @@ const woodTile = (st) => {
     next = C.nextOf(st, id);
   assert(!next || !(next.plan && next.plan.goal === 'fell'), "the head's feeder passes the task named for another");
   const w = C.waitsOf(st, id);
-  assert.strictEqual(w.household.length, 1);
-  assert.strictEqual(w.household[0].why, 'refused', `whose it is: ${JSON.stringify(w.household[0])}`);
-  Sim.advance(st, 30);
+  assert.strictEqual(w.tasks.length, 1, "a head's tasks are its household's");
+  assert.strictEqual(w.tasks[0].why, 'refused', `whose it is: ${JSON.stringify(w.tasks[0])}`);
+  Sim.advance(st, 2);
   const fell = GOALS.fell.kinds,
     j = [...st.jobs.values()].find((x) => fell.includes(x.kind) && x.owner && x.owner.id === hid);
+  assert.strictEqual(
+    Steps.householdTasks(st, hid).steps[0].by,
+    Math.floor(st.t / DAY),
+    'dated by the hours of its hand',
+  );
   assert(j, 'its work is posted');
-  assert.deepStrictEqual(j.named, [q], 'named for the member');
+  assert.deepStrictEqual(j.named, [q], `named for the member: ${JSON.stringify([j.key, j.named, q])}`);
   sound(st, 'a task named for a member');
 }
 console.log('householdtasks ok');

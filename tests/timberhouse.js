@@ -103,7 +103,7 @@ function crowd(st, to, n) {
   console.log(`  view: ${JSON.stringify(v.next)}`);
   Stores.put(st, hh, 'timber', 6, 'felling');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'timber' }), true);
-  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
+  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'timber' })), /already planned/);
   assert.strictEqual(Sim.farmView(st, f.id, st.player && st.player.pawn).next[0].planned, true);
   const before = chainSteps(st, hh.id, 'upgrade', f.house).steps;
@@ -131,7 +131,7 @@ function crowd(st, to, n) {
   const run = (s) => {
     for (
       let i = 0;
-      i < 120 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'upgrade');
+      i < 120 * 240 && VB['sim/steps'].taskPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'upgrade');
       i++
     )
       Sim.advance(s, 0.1);
@@ -142,9 +142,9 @@ function crowd(st, to, n) {
   run(st);
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'roof',
-    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+    JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert.strictEqual(f.rung, 'timber');
   const w = Sim.farmView(st, f.id, st.player && st.player.pawn);

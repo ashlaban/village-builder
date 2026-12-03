@@ -117,7 +117,7 @@ const of = (list, point, body) =>
   assert.ok(j, 'a job the pawn may take');
   assert.strictEqual(Sim.plan(st, id, 'add', { key: j.key }), true);
   const plan = st.plans.households.get(hh.id),
-    s = Steps.pawnPlan(st, id).steps[0];
+    s = Steps.taskPlan(st, id).steps[0];
   assert.strictEqual(
     of(Sim.decisions(st, id), 'ahead', { kind: 'pawn', id })[0].deadline,
     plan.nextReview,

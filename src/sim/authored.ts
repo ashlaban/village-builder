@@ -10,7 +10,7 @@ import * as Steps from './steps.ts';
 import { age } from './records.ts';
 import { KINDS, GOALS, goalGone, dailyNow } from './kinds.ts';
 import { eligible } from './eligibility.ts';
-import { PLAN_OPS } from './controller.ts';
+import { PLAN_OPS, HOUSEHOLD_TASK_OPS } from './controller.ts';
 import type { OpCmd } from './controller.ts';
 import { planOp } from './plans.ts';
 import * as Estimate from './estimate.ts';
@@ -95,102 +95,143 @@ function needOf(st: State, head: Head, id: number, tasks: PawnTask[], i: number)
   for (let k = 0; k < i && k < tasks.length; k++) need += costOf(st, head, id, tasks[k]) || 0;
   return need;
 }
-// Pawn c.target's household, and the work by its head's estimate of its plan's tasks before place `at` and of task t (a task by key
-// {key} or a goal at a tile), with the pawn's own hours a day; null for a pawn of no household or a task gone.
-function weighed(st: State, c: OpCmd, at: number, t: PawnTask | null) {
-  const id = c.target,
-    p = st.pawns[id],
+// Pawn id's household, and the work by its head's estimate of the tasks before place `at` of its list `tasks` (its own plan's, or, for
+// a head, its household's) and of task t (a task by key {key} or a goal at a tile), with the pawn's own hours a day; null for a pawn
+// of no household or a task gone.
+function weighed(st: State, id: number, tasks: PawnTask[], at: number, t: PawnTask | null) {
+  const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
   if (!hh || hh.dissolved || !t) return null;
-  const pp = Steps.pawnPlan(st, id),
-    H = Estimate.headOf(st, hh),
+  const H = Estimate.headOf(st, hh),
     mine = costOf(st, H, id, t);
   if (mine === null) return null;
   const e = t.key === undefined ? goalEst(st, H, id, t) : null;
   return {
-    need: needOf(st, H, id, pp ? pp.tasks : [], at) + mine,
+    need: needOf(st, H, id, tasks, at) + mine,
     per: ownHours(st, hh, id, H),
     opens: e && Number.isFinite(e.from) ? Math.floor(e.from / DAY) : -Infinity,
   };
 }
-// The check of the ops add and date of the verb `plan` on a pawn's own plan, after their own: a task by key dated `by` whose work, with
-// its plan's tasks before it, does not fit in the pawn's own hours to then, the household's daily work reserved, is refused.
-function reserveWhy(st: State, c: OpCmd, at: number, t: PawnTask | null) {
-  const by = c.args.by,
-    w = by === undefined || by === null ? null : weighed(st, c, at, t);
-  if (!w || !t) return null;
+// The check of the ops add and date of the verb `plan`, after their own: a task dated `by` whose work, with the list's tasks before it,
+// does not fit in pawn id's own hours to then, the household's daily work reserved, is refused.
+function reserveWhy(st: State, id: number, tasks: PawnTask[], by: unknown, at: number, t: PawnTask | null) {
+  const w = typeof by !== 'number' ? null : weighed(st, id, tasks, at, t);
+  if (!w || !t || typeof by !== 'number') return null;
   const have = until(st, by, w.per);
   return w.need > have
-    ? `pawn ${c.target} cannot do ${nameOf(t)} by day ${by}: ${roundH(w.need)} hours of work, ${roundH(have)} of its own ` +
+    ? `pawn ${id} cannot do ${nameOf(t)} by day ${by}: ${roundH(w.need)} hours of work, ${roundH(have)} of its own ` +
         "with its household's water, meal, fire and beasts seen to first"
     : null;
 }
-// The `by` a task by key added undated is given: the day its work, with the plan's tasks before it, is done in the pawn's own hours.
-function byOf(st: State, c: OpCmd, at: number, t: PawnTask | null) {
-  const w = weighed(st, c, at, t);
+// The `by` a task added undated is given: the day its work, with the list's tasks before it, is done in pawn id's own hours.
+function byOf(st: State, id: number, tasks: PawnTask[], from: unknown, at: number, t: PawnTask | null) {
+  const w = weighed(st, id, tasks, at, t);
   if (!w || !(w.per > 0) || !Number.isFinite(w.need)) return undefined;
   const d = today(st),
     first = until(st, d, w.per),
-    from = Number.isInteger(c.args.from) ? Math.max(c.args.from, d) : d,
-    open = Math.max(from, w.opens); // a task at a tile whose chain waits (the crop to ripen, the hay to dry) is dated from then
+    f = typeof from === 'number' && Number.isInteger(from) ? Math.max(from, d) : d,
+    open = Math.max(f, w.opens); // a task at a tile whose chain waits (the crop to ripen, the hay to dry) is dated from then
   if (open > d) return open + Math.max(0, Math.ceil(w.need / w.per) - 1);
-  return Math.max(from, d + (w.need <= first ? 0 : Math.ceil((w.need - first) / w.per)));
+  return Math.max(f, d + (w.need <= first ? 0 : Math.ceil((w.need - first) / w.per)));
 }
-const atOf = (st: State, c: OpCmd) => {
-  const pp = Steps.pawnPlan(st, c.target);
-  return Number.isInteger(c.args.at) ? c.args.at : pp ? pp.tasks.length : 0;
-};
-// The tasks of pawn id's own plan, in its order; a pawn with no plan of its own has none to date (the old code crashed on it).
-const tasksOf = (st: State, id: number): PawnTask[] => {
-  const pp = Steps.pawnPlan(st, id);
-  if (!pp) throw new Error(`pawn ${id} has no plan of its own to date a task of`);
-  return pp.tasks;
+// The list an op of the verb `plan` works on (k 'pawn': the pawn's own, c.target; k 'household': the household's, its head the actor),
+// the pawn whose hours weigh it, and where its writes go.
+type Side = 'pawn' | 'household';
+const judgeOf = (k: Side, c: OpCmd): number => (k === 'pawn' ? c.target : c.actor);
+const holderOf = (k: Side, c: OpCmd) => (k === 'pawn' ? c.target : { kind: 'household' as const, id: c.target });
+function listOf(st: State, k: Side, c: OpCmd): PawnTask[] {
+  const pp = k === 'pawn' ? Steps.pawnPlan(st, c.target) : Steps.householdTasks(st, c.target);
+  return pp ? pp.tasks : [];
+}
+// The member whose hours a step of a household's tasks is weighed in: the first it names, else its head.
+const handIn = (s: RecordStep, head: number) => (s.who.length ? s.who[0] : head);
+// The tasks weighed with one at place `at` in the hours of `hand`: a pawn's own list whole; of a household's, those of the same hand,
+// with `at` counted among them.
+function sideList(st: State, k: Side, c: OpCmd, hand: number, at: number) {
+  if (k === 'pawn') return { tasks: listOf(st, k, c), at };
+  const hp = Steps.householdTasks(st, c.target),
+    tasks: PawnTask[] = [];
+  let a = 0;
+  if (hp)
+    hp.steps.forEach((s, i) => {
+      if (handIn(s, c.actor) !== hand) return;
+      if (i < at) a++;
+      tasks.push(hp.tasks[i]);
+    });
+  return { tasks, at: a };
+}
+// The hand an op add names first, else the pawn whose list it is.
+const handOfAdd = (k: Side, c: OpCmd) => {
+  const h = c.args.hand,
+    first = Array.isArray(h) ? h[0] : h;
+  return k === 'household' && Number.isInteger(first) ? first : judgeOf(k, c);
 };
 // The task the op add names: a goal at a tile ({kind, site, ...}, as sim/controller's add makes it) or a task by key; null if neither.
-function addedOf(st: State, c: OpCmd) {
+function addedOf(st: State, id: number, c: OpCmd) {
   const g = c.args,
     name = Object.keys(GOALS).find((k) => g[k] !== undefined);
-  if (name) return { kind: name, site: g[name], ...(GOALS[name].args ? GOALS[name].args(g, st, c.target) : null) };
+  if (name) return { kind: name, site: g[name], ...(GOALS[name].args ? GOALS[name].args(g, st, id) : null) };
   return g.key !== undefined ? { key: g.key } : null;
 }
 const nameOf = (t: PawnTask) => (t.key !== undefined ? `job ${t.key}` : `${t.kind} at ${t.site}`);
-planOp('pawn', 'add', {
-  check: (st: State, c) => PLAN_OPS.add.check(st, c) || reserveWhy(st, c, atOf(st, c), addedOf(st, c)),
-  run: (st: State, c) => {
-    const t = addedOf(st, c),
-      by = c.args.by ?? (t ? byOf(st, c, atOf(st, c), t) : undefined);
-    PLAN_OPS.add.run(st, by === undefined ? c : { ...c, args: { ...c.args, by } });
-    if (c.args.by === undefined && by !== undefined) Steps.autoBy(st, c.target, atOf0(st, c), by); // reckoned, not the player's
-  },
-});
-// The place op add put its task at (atOf before the add: its `at`, else the end).
-const atOf0 = (st: State, c: OpCmd) => {
-  const n = tasksOf(st, c.target).length;
-  return Number.isInteger(c.args.at) ? Math.min(c.args.at, n - 1) : n - 1;
-};
-// The tasks whose `by` was reckoned at their adding, reckoned again in the plan's new order (Kim, 2 Dec: a task moved or removed
+// The tasks whose `by` was reckoned at their adding, reckoned again in the list's new order (Kim, 2 Dec: a task moved or removed
 // before another moves the other's day; one the player dated keeps its own).
-function redate(st: State, id: number) {
-  const pp = Steps.pawnPlan(st, id);
+function redate(st: State, k: Side, c: OpCmd) {
+  const pp = k === 'pawn' ? Steps.pawnPlan(st, c.target) : Steps.householdTasks(st, c.target);
   if (!pp) return;
   pp.tasks.forEach((t, i) => {
     if (!pp.steps[i] || !pp.steps[i].byAuto) return;
-    Steps.autoBy(st, id, i, byOf(st, { actor: id, verb: 'add', target: id, args: {}, source: 'player' }, i, t));
+    const hand = k === 'pawn' ? c.target : handIn(pp.steps[i], c.actor),
+      L = sideList(st, k, c, hand, i);
+    Steps.autoBy(st, holderOf(k, c), i, byOf(st, hand, L.tasks, undefined, L.at, t));
   });
 }
-for (const op of ['move', 'remove'])
-  planOp('pawn', op, {
-    check: PLAN_OPS[op].check,
-    run: (st: State, c: OpCmd) => {
-      PLAN_OPS[op].run(st, c);
-      redate(st, c.target);
+// The ops add, move, remove and date of a pawn's own plan and of a household's (each task weighed in its hand's hours), with the
+// default author's conditions.
+for (const k of ['pawn', 'household'] as Side[]) {
+  const OPS = k === 'pawn' ? PLAN_OPS : HOUSEHOLD_TASK_OPS;
+  const added = (st: State, c: OpCmd) => {
+    const hand = handOfAdd(k, c),
+      n = listOf(st, k, c).length;
+    return { hand, ...sideList(st, k, c, hand, Number.isInteger(c.args.at) ? c.args.at : n) };
+  };
+  planOp(k, 'add', {
+    check: (st: State, c) => {
+      const L = added(st, c);
+      return OPS.add.check(st, c) || reserveWhy(st, L.hand, L.tasks, c.args.by, L.at, addedOf(st, judgeOf(k, c), c));
+    },
+    run: (st: State, c) => {
+      const L = added(st, c),
+        t = addedOf(st, judgeOf(k, c), c),
+        by = c.args.by ?? (t ? byOf(st, L.hand, L.tasks, c.args.from, L.at, t) : undefined);
+      OPS.add.run(st, by === undefined ? c : { ...c, args: { ...c.args, by } });
+      if (c.args.by === undefined && by !== undefined) {
+        const n = listOf(st, k, c).length; // the place it was put at: its `at`, else the end
+        Steps.autoBy(st, holderOf(k, c), Number.isInteger(c.args.at) ? Math.min(c.args.at, n - 1) : n - 1, by); // reckoned, not the player's
+      }
     },
   });
-planOp('pawn', 'date', {
-  check: (st: State, c: OpCmd) =>
-    PLAN_OPS.date.check(st, c) || reserveWhy(st, c, c.args.i, tasksOf(st, c.target)[c.args.i]),
-  run: PLAN_OPS.date.run,
-});
+  for (const op of ['move', 'remove'])
+    planOp(k, op, {
+      check: OPS[op].check,
+      run: (st: State, c: OpCmd) => {
+        OPS[op].run(st, c);
+        redate(st, k, c);
+      },
+    });
+  planOp(k, 'date', {
+    check: (st: State, c: OpCmd) => {
+      const why = OPS.date.check(st, c);
+      if (why) return why;
+      const pp = k === 'pawn' ? Steps.pawnPlan(st, c.target) : Steps.householdTasks(st, c.target),
+        s = pp && pp.steps[c.args.i],
+        hand = k === 'pawn' || !s ? judgeOf(k, c) : handIn(s, c.actor),
+        L = sideList(st, k, c, hand, c.args.i);
+      return reserveWhy(st, hand, L.tasks, c.args.by, L.at, pp ? pp.tasks[c.args.i] : null);
+    },
+    run: OPS.date.run,
+  });
+}
 // Whether the task of step s a household took back is done or gone.
 const over = (st: State, hid: number, g: PawnTask) =>
   g.key !== undefined ? !st.jobs.has(g.key) : !!goalGone(st, hid, g.kind, g.site, g);
@@ -208,32 +249,52 @@ function reviewAuthored(st: State, plan: HouseholdPlan, c: Cal) {
     hh = st.households[hid];
   if (!hh || hh.dissolved) return;
   for (const s of plan.ahead.slice()) if (s.tookBack && over(st, hid, s.what.goal)) Steps.dropTaken(st, hid, s);
-  const ids = Steps.plannersIn(st, hid);
-  if (!ids.length) return;
+  const ids = Steps.plannersIn(st, hid),
+    hp = Steps.householdTasks(st, hid),
+    head = hh.holder,
+    // the household's own tasks its head authored (Kim, 3 Dec: the head's tasks are the household's), weighed in the head's hours
+    own = hp && head !== null ? hp.steps.filter((s) => s.author === 'pawn') : [];
+  if (!ids.length && !own.length) return;
   const H = Estimate.headOf(st, hh),
     d = today(st),
     hour = Math.floor(st.tick / TICKS);
   for (const id of ids) {
-    const pp = Steps.pawnPlan(st, id),
-      per = ownHours(st, hh, id, H);
+    const pp = Steps.pawnPlan(st, id);
     if (!pp) throw new Error(`pawn ${id} has no plan of its own to review its steps of`);
-    let need = 0;
-    for (const s of pp.steps) {
-      const g = s.what.goal;
-      if (g.key !== undefined && !st.jobs.has(g.key)) continue;
-      VB.count.riskCheck++;
-      const e = costOf(st, H, id, g);
-      if (e === null) continue;
-      need += e;
-      if (s.by === undefined) continue;
-      const short = need - until(st, s.by, per);
-      if (short <= 0) {
-        if (s.state === 'at-risk') Steps.atRisk(st, s, null);
-      } else if (d > s.by && !s.kept) {
-        if (takeBack(st, hh, id, s, g, H, c)) need -= e;
-        else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour }); // no other hand: it stays, at risk, with its one hand
-      } else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour });
-    }
+    weigh(st, hh, id, pp.steps, H, c, d, hour);
+  }
+  if (head !== null)
+    for (const hand of new Set(own.map((s) => handIn(s, head))))
+      weigh(
+        st,
+        hh,
+        hand,
+        own.filter((s) => handIn(s, head) === hand),
+        H,
+        c,
+        d,
+        hour,
+      ); // each hand's in its own hours
+}
+// Steps `steps` weighed in pawn id's own hours, in order (reviewAuthored).
+function weigh(st: State, hh: Household, id: number, steps: RecordStep[], H: Head, c: Cal, d: number, hour: number) {
+  const per = ownHours(st, hh, id, H);
+  let need = 0;
+  for (const s of steps) {
+    const g = s.what.goal;
+    if (g.key !== undefined && !st.jobs.has(g.key)) continue;
+    VB.count.riskCheck++;
+    const e = costOf(st, H, id, g);
+    if (e === null) continue;
+    need += e;
+    if (s.by === undefined) continue;
+    const short = need - until(st, s.by, per);
+    if (short <= 0) {
+      if (s.state === 'at-risk') Steps.atRisk(st, s, null);
+    } else if (d > s.by && !s.kept) {
+      if (takeBack(st, hh, id, s, g, H, c)) need -= e;
+      else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour }); // no other hand: it stays, at risk, with its one hand
+    } else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour });
   }
 }
 // The default author takes step s of pawn id's plan back (its task g): the step becomes the household's, due by the day its head's
@@ -262,13 +323,17 @@ function takeBack(st: State, hh: Household, id: number, s: RecordStep, g: PawnTa
 function giveBack(st: State, id: number, why: string, dead: boolean) {
   const p = st.pawns[id],
     hh = p && p.household != null ? st.households[p.household] : null;
-  if (!hh || hh.dissolved || !Steps.plannersIn(st, hh.id).includes(id)) return;
-  const pp = Steps.pawnPlan(st, id),
-    H = Estimate.headOf(st, hh),
+  if (!hh || hh.dissolved) return;
+  const pp = Steps.plannersIn(st, hh.id).includes(id) ? Steps.pawnPlan(st, id) : null,
+    hp = Steps.householdTasks(st, hh.id),
+    // the household's tasks it cannot work: named for it, or, its head's, for no one
+    held = hp ? hp.steps.filter((s) => !s.tookBack && (s.who.includes(id) || (hh.holder === id && !s.who.length))) : [],
+    steps = [...(pp ? pp.steps : []), ...held];
+  if (!steps.length) return;
+  const H = Estimate.headOf(st, hh),
     c = cal(st.t),
     hour = Math.floor(st.tick / TICKS);
-  if (!pp) throw new Error(`pawn ${id} has no plan of its own to give its steps back from`);
-  for (const s of pp.steps.slice()) {
+  for (const s of steps) {
     const g = s.what.goal;
     if (g.key !== undefined && !st.jobs.has(g.key)) continue;
     VB.count.riskCheck++;

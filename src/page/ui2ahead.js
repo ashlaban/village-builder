@@ -48,7 +48,7 @@ const laneNoun = (t) =>
 const laneDeadline = (e) => (e && e.then && e.then.deadline) || (e && e.deadline) || null;
 // The plan's task steps, by the tasks' index (at risk: state 'at-risk', risk.short in hours).
 const laneSteps = () => {
-  const pp = VB['sim/steps'].pawnPlan(st, st.player.pawn);
+  const pp = VB['sim/steps'].taskPlan(st, st.player.pawn); // a head's tasks are its household's
   return pp ? pp.steps : [];
 };
 // The end at the top of an entry's range: its end at the middle, and the hours between the middle and the top laid on past it.

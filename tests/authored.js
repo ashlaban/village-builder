@@ -43,9 +43,9 @@ function arm(share, days, seed) {
     const h = s.t % DAY;
     if (Math.abs(h - WORK[0]) < 0.05)
       for (const id of planners) {
-        const have = new Set((Steps.pawnPlan(s, id) || { tasks: [] }).tasks.map((g) => g.key)),
+        const have = new Set((Steps.taskPlan(s, id) || { tasks: [] }).tasks.map((g) => g.key)),
           js = [...(s.jobsBy.get('household:0') || [])].filter((j) => !KINDS[j.kind].daily && !have.has(j.key));
-        while ((Steps.pawnPlan(s, id) || { tasks: [] }).tasks.length < 3 && js.length)
+        while ((Steps.taskPlan(s, id) || { tasks: [] }).tasks.length < 3 && js.length)
           if (Sim.plan(s, id, 'add', { key: js.splice(Math.floor(draw() * js.length), 1)[0].key }) === true) authored++;
       }
     Sim.advance(s, 0.1);
@@ -84,7 +84,7 @@ for (const seed of [1, 2, 3]) {
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0),
     review = () => VB['sim/plans'].reviewed(s, P, Sim.cal(s.t), 'store'),
-    step = () => Steps.pawnPlan(s, 0).steps[0];
+    step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(Sim.setAuto(s, 0, false), true);
   const no = Sim.plan(s, 0, 'add', { key: 'clear:f0', by: today(s) });
   assert(
@@ -117,7 +117,7 @@ for (const seed of [1, 2, 3]) {
     Sim.advance(s, 0.1);
     taken = P.ahead.find((x) => x.tookBack);
     if (!taken)
-      assert(Steps.pawnPlan(s, 0).steps.length === 1 && step().state === 'at-risk', 'at risk until it is taken back');
+      assert(Steps.taskPlan(s, 0).steps.length === 1 && step().state === 'at-risk', 'at risk until it is taken back');
   }
   assert(taken, 'the default author takes it back');
   assert(
@@ -128,7 +128,7 @@ for (const seed of [1, 2, 3]) {
     taken.author === 'custom' && taken.state === 'open' && taken.by >= today(s),
     `the household's now: ${JSON.stringify(taken)}`,
   );
-  assert.strictEqual(Steps.pawnPlan(s, 0).steps.length, 0, "and no longer its author's");
+  assert.strictEqual(Steps.taskPlan(s, 0).steps.length, 0, "and no longer its author's");
   assert(P.day.lists[1].includes('plow:f0.0'), 'given to a hand of the household');
   let line = null;
   for (let i = 0; i < 2 * 24 * 10 && !line; i++) {
@@ -149,7 +149,7 @@ for (const seed of [1, 2, 3]) {
   for (const p of s.pawns) if (p.id > 1 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0),
-    step = () => Steps.pawnPlan(s, 0).steps[0];
+    step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(Sim.setAuto(s, 0, false), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 2 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
@@ -174,7 +174,7 @@ for (const seed of [1, 2, 3]) {
   }
   assert(s.jobs.has('plow:f0.0'), 'the task is not done by then');
   assert(
-    Steps.pawnPlan(s, 0).steps.length === 1 && step().kept && step().state === 'at-risk',
+    Steps.taskPlan(s, 0).steps.length === 1 && step().kept && step().state === 'at-risk',
     'still its own, at risk',
   );
   checkState(s);
@@ -188,7 +188,7 @@ for (const seed of [1, 2, 3]) {
   const P = s.plans.households.get(0),
     site = s.jobs.get('clear:f0').site,
     review = () => VB['sim/plans'].reviewed(s, P, Sim.cal(s.t), 'store'),
-    step = () => Steps.pawnPlan(s, 0).steps[0];
+    step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(Sim.setAuto(s, 0, false), true);
   const no = Sim.plan(s, 0, 'add', { plant: site, by: today(s) });
   assert(
@@ -212,14 +212,14 @@ for (const seed of [1, 2, 3]) {
   review();
   Steps.keepTask(s, 0, 0, true);
   review();
-  assert(step().state === 'at-risk' && Steps.pawnPlan(s, 0).steps.length === 1, 'kept: never taken back');
+  assert(step().state === 'at-risk' && Steps.taskPlan(s, 0).steps.length === 1, 'kept: never taken back');
   Steps.keepTask(s, 0, 0, false);
   s.t += DAY; // past its by, with the risk found at an earlier review
   step().risk.since -= 1;
   review();
   const taken = P.ahead.find((x) => x.tookBack);
   assert(
-    taken && taken.author === 'custom' && Steps.pawnPlan(s, 0).steps.length === 0,
+    taken && taken.author === 'custom' && Steps.taskPlan(s, 0).steps.length === 0,
     'past its by and not kept: taken back',
   );
   checkState(s);
@@ -232,7 +232,7 @@ for (const seed of [1, 2, 3]) {
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0),
     site = s.jobs.get('clear:f0').site,
-    step = () => Steps.pawnPlan(s, 0).steps[0];
+    step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(Sim.setAuto(s, 0, false), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { plant: site }), true);
   Steps.dateTask(s, 0, 0, { by: today(s) });
@@ -251,7 +251,7 @@ for (const kept of [false, true]) {
   for (const p of s.pawns) if (p.id > 1 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0),
-    step = () => Steps.pawnPlan(s, 0).steps[0];
+    step = () => Steps.taskPlan(s, 0).steps[0];
   assert.strictEqual(Sim.setAuto(s, 0, false), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 2 }), true);
   if (kept) assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
@@ -259,18 +259,18 @@ for (const kept of [false, true]) {
   P.nextReview = 1e9; // a cadence that would not look for days
   const first = (d) => d * DAY + WORK[0] - 1;
   while (s.t < first(3) - 0.5) Sim.advance(s, 0.1);
-  assert(Steps.pawnPlan(s, 0).steps.length === 1 && !P.ahead.some((x) => x.tookBack), 'still its own on the by day');
+  assert(Steps.taskPlan(s, 0).steps.length === 1 && !P.ahead.some((x) => x.tookBack), 'still its own on the by day');
   const r0 = VB.count.riskCheck;
   while (s.t < first(3) + 0.3) Sim.advance(s, 0.1);
   assert(VB.count.riskCheck > r0, 'weighed at the first review past its by');
   if (kept)
     assert(
-      Steps.pawnPlan(s, 0).steps.length === 1 && step().kept && !P.ahead.some((x) => x.tookBack),
+      Steps.taskPlan(s, 0).steps.length === 1 && step().kept && !P.ahead.some((x) => x.tookBack),
       'kept: it stays',
     );
   else {
     const taken = P.ahead.find((x) => x.tookBack);
-    assert(taken && Steps.pawnPlan(s, 0).steps.length === 0, 'taken back at that review');
+    assert(taken && Steps.taskPlan(s, 0).steps.length === 0, 'taken back at that review');
     assert(
       Object.values(P.day.lists).some((l) => l.includes('plow:f0.0')),
       'slotted into the day',
@@ -304,12 +304,12 @@ for (const kept of [false, true]) {
       `${x.what.goal.key} in the day`,
     );
   if (kept) {
-    const st = Steps.pawnPlan(s, 0).steps;
+    const st = Steps.taskPlan(s, 0).steps;
     assert(
       st.length === 1 && st[0].kept && st[0].state === 'at-risk' && st[0].risk.why === 'fell ill',
       'the kept step stays, at risk',
     );
-  } else assert.strictEqual(Steps.pawnPlan(s, 0).steps.length, 0);
+  } else assert.strictEqual(Steps.taskPlan(s, 0).steps.length, 0);
   checkState(s);
 }
 // 8. A planner who dies (VB-1894): its task by key is taken back with the reason, not dropped.

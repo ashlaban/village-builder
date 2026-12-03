@@ -809,7 +809,7 @@
         return r;
       };
     assert(
-      !U.player && VB['sim/steps'].pawnPlan(U, 0).tasks.length === 2,
+      !U.player && VB['sim/steps'].taskPlan(U, 0).tasks.length === 2,
       'the unplayed pawn holds its plan, with no player',
     );
     const u = keyed(U),

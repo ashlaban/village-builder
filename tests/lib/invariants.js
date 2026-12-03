@@ -3487,7 +3487,7 @@ function checkState(st) {
         PC = globalThis.VB['sim/kinds'],
         KS = globalThis.VB['sim/kinds'].KINDS,
         hr = (h) => typeof h === 'number' && h >= 0 && h < 24;
-      const pp = globalThis.VB['sim/steps'].pawnPlan(st, id),
+      const pp = globalThis.VB['sim/steps'].taskPlan(st, id),
         rank = (s) => (s.what.routine !== undefined ? 0 : s.what.sleep ? 1 : s.what.goal ? 2 : 3),
         own = rec.ahead.filter((s) => s.author === 'pawn');
       if (!(st.pawns[id] && st.pawns[id].alive)) bad.push(`pawn ${id}: a plan of its own, not living`);
