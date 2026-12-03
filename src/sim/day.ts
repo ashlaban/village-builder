@@ -14,7 +14,8 @@ import type {
 } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { WORK, TICKS, cal } from './rules.ts';
+import { WORK, TICKS, SPEED, cal } from './rules.ts';
+import { toAxial, hexDist } from '../world/grid.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH, absentMask } from './roles.ts';
@@ -31,7 +32,7 @@ import { KINDS, isOpen, carriedOn, dutyTypes } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { eligible } from './eligibility.ts';
-import { unbound, atWork, tileAt, travelling } from './pose.ts';
+import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
 import { rateOf, attentionOf, doneOf } from './work.ts';
 import { release } from './agents.ts';
@@ -74,7 +75,25 @@ type Ctx = Lists & {
   given: Map<number, [number, Job]>;
   due: Map<number, Job>;
   heads: Map<number, number>;
+  at: Map<number, number>;
 };
+// The walk from tile a to tile b as the head reckons it in its allotment: by the route the path cache holds (walked before), else as
+// the crow flies at WALK_COST a step (SPEED); no route is searched here (runtime: an allotment a day for every household), never
+// above the road's (sim/ahead's walk); 0 for no tile. Kim, 3 Dec: the walks are hours of the day too, so the day is not over-scheduled.
+// @tunable WALK_COST: a route's cost per step as the crow flies, for a walk the path cache does not hold: founders, small map, seeds 3, 7
+// and 42, a household's tasks from its house, measured 3 Dec at 2.7 to 3.3 (terrain and the way round).
+const WALK_COST = 3;
+function crow(st: State, a: number | undefined, b: number | null | undefined) {
+  if (a === undefined || b === null || b === undefined || !(a >= 0) || !(b >= 0) || a === b) return 0;
+  const N = st.w.N,
+    back = st.pathCache.get(b * N + a),
+    p = st.pathCache.get(a * N + b) || (back && back[0] === b ? back.slice().reverse() : null);
+  if (p) return M_sim_routes.routeCost(st.w, p) / SPEED;
+  const C = st.w.COLS,
+    [q1, r1] = toAxial(a % C, Math.floor(a / C)),
+    [q2, r2] = toAxial(b % C, Math.floor(b / C));
+  return (WALK_COST * hexDist(q1, r1, q2, r2)) / SPEED;
+}
 const capOf = (ctx: Ctx, id: number) => ctx.cap.get(id) ?? 0; // every member weighed has its hours
 // The household's day where a verb's check has found one (dayWhy, ownDay).
 function dayIn(st: State, hid: number | null): HouseholdDay {
@@ -197,6 +216,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
       given: new Map(), // pawn -> its first task of the first pass, with its fit
       due: new Map(), // pawn -> the task with a deadline today it is the hand for
       heads: new Map(), // pawn -> the tasks that come first at the head of its list (`first`: the water, each of the day's trips)
+      at: new Map(members.map((p: Pawn) => [p.id, tileHere(st, st.agents[p.id])])), // pawn -> where its last task given leaves it
     };
   man(st, H, pairs, ctx);
   const free: HouseholdDay['free'] = {};
@@ -563,7 +583,9 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       if (e === undefined) est.set(j, (left = Estimate.workFor(st, H, j)));
       else left = e;
     }
-    if (m[1] >= KINDS[j.kind].hands || (full && (capOf(ctx, id) <= 0 || m[0] >= left)) || (!full && m[1] > 0)) {
+    // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
+    const w = full ? crow(st, ctx.at.get(id), j.site) : 0;
+    if (m[1] >= KINDS[j.kind].hands || (full && (capOf(ctx, id) - w <= 1e-9 || m[0] >= left)) || (!full && m[1] > 0)) {
       spare.push(pair);
       continue;
     }
@@ -573,11 +595,12 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = full ? Estimate.rateFor(st, H, id, j, m[1] === 0) : 0,
-      h = r > 0 ? Math.min(capOf(ctx, id), (left - m[0]) / r) : 0;
+      h = r > 0 ? Math.min(capOf(ctx, id) - w, (left - m[0]) / r) : 0;
     // the hours of a trip beside its work (the water's walk) are hours of its hand's day too (VB-1582)
     const had = capOf(ctx, id);
     const trip = says(K, 'trip'); // its method's go step's (VB-1821)
-    cap.set(id, Math.max(0, had - h - (trip ? trip(st, j) : 0)));
+    cap.set(id, Math.max(0, had - h - w - (trip ? trip(st, j) : 0)));
+    if (full && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
     // water first (VB-1582): the fetch heads the list of the member best fit for it. A task with a deadline today that waits
     // unmanned goes first in its hand's list too, after a fetch, whatever its fit, and calls it (call)
@@ -656,6 +679,21 @@ function lesser(day: HouseholdDay, id: number, s: number | undefined) {
   }
   return h;
 }
+// A slot-in's pass over the day's lists as they stand: each member's hours as `cap` gives them, its walks from where it stands now.
+function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number) => number): Ctx {
+  return {
+    lists: day.lists,
+    fits: day.fits,
+    hours: day.hours,
+    est: new Map(),
+    cap: new Map(members.map((p) => [p.id, cap(p.id)])),
+    manned: new Map(),
+    given: new Map(),
+    due: new Map(),
+    heads: new Map(),
+    at: new Map(members.map((p) => [p.id, tileHere(st, st.agents[p.id])])),
+  };
+}
 function slotIn(st: State, hh: Household, j: Job, c: Cal) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day;
@@ -690,17 +728,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
   // a member's hours for the task: those left, and those of its tasks given hands at a lesser fit, which it would give up for it as
   // the allotment would have (the hours of the lesser ones taken, the least first, below)
   const fitOf = new Map(pairs.map(([s, id]) => [id, s]));
-  const ctx: Ctx = {
-    lists: day.lists,
-    fits: day.fits,
-    hours: day.hours,
-    est: new Map(),
-    cap: new Map(members.map((p) => [p.id, day.free[p.id] + lesser(day, p.id, fitOf.get(p.id))])),
-    manned: new Map(),
-    given: new Map(),
-    due: new Map(),
-    heads: new Map(),
-  };
+  const ctx = slotCtx(st, day, members, (id) => day.free[id] + lesser(day, id, fitOf.get(id)));
   // what the lists already hold at their heads: the fetches before, a task with a deadline today the member is the hand for
   for (const p of members) {
     const list = day.lists[p.id],

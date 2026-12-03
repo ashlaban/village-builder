@@ -100,10 +100,11 @@ E.estimate(st, head, j);
 assert.strictEqual(JSON.stringify([st.rng, plan]), before, 'an estimate writes nothing');
 
 // ---- the head's day mans the task by the estimate: it covers the work the head sees, each hand at the rate it believes, so a poor head
-// mans a heavy harvest as a normal one: here three hands of six working hours where the crop wants four ----
-const { MATCH } = VB['sim/roles'],
-  { WORK } = VB['sim/rules'],
-  horizon = MATCH.day.horizon * (WORK[1] - WORK[0]);
+// mans a heavy harvest as a normal one: here, allotted at noon, three hands of the six working hours left where the crop wants four
+// (the day is never planned past its end, Kim, 3 Dec) ----
+const { WORK } = VB['sim/rules'],
+  noon = { ...c, hour: 12 },
+  horizon = WORK[1] - noon.hour;
 const handsFor = (s) => {
   as(s);
   const H = E.headOf(st, hh),
@@ -115,7 +116,7 @@ const handsFor = (s) => {
     return w;
   };
   try {
-    VB['sim/day'].allot(st, hh, c);
+    VB['sim/day'].allot(st, hh, noon);
   } finally {
     E.workFor = workFor;
   }
