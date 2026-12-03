@@ -180,7 +180,7 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
     ['timber', 'storewalls', 'storeroof'],
   );
   const P = VB['sim/steps'];
-  for (let i = 0; i < 120 * 240 && P.pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding'); i++)
+  for (let i = 0; i < 120 * 240 && P.taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding'); i++)
     Sim.advance(st, 0.1);
   assert(has(st, f, 'storehouse') && has(st, f, 'storehouse').built <= st.t, 'the farm has its storehouse');
   sound(st, 'by the plan');

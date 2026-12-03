@@ -18,7 +18,7 @@ import type { Goal, MethodDecl } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import { ROLES, STAND_KEYS } from './roles.ts';
-import { pawnPlan, villagePlan } from './steps.ts';
+import { pawnPlan, householdTasks, villagePlan } from './steps.ts';
 import { VERBS } from './commands.ts';
 import { landProject, projectsOf } from './projects.ts';
 import * as M_sim_grazing from './grazing.ts';
@@ -542,8 +542,10 @@ function projectAt(st: State, hid: number, what: string, tile: number) {
   }
   return null;
 }
-// Whether household hid's head plans for itself (VB-1754: it holds a plan record of its own, sim/steps pawnPlan).
-const headPlans = (st: State, hid: number) => pawnPlan(st, st.households[hid].holder) !== null;
+// Whether household hid's head plans for itself (VB-1754: it holds a plan record of its own, sim/steps pawnPlan) or has planned tasks of
+// the household's (sim/steps householdTasks).
+const headPlans = (st: State, hid: number) =>
+  pawnPlan(st, st.households[hid].holder) !== null || householdTasks(st, hid) !== null;
 // What stands at `tile` for goal kind `name` of household hid: the kind's own (`at`); else, for a kind with a mark, its open project
 // at the tile ({plan, f}), the tile the head has marked for its next field or meadow (sim/plans, plan.tiles; {mark, f, tile}), or, for a
 // task already planned (`planned`), its tile as one the head's verb `project` begins a field or meadow on when the head plans for

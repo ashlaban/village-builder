@@ -158,7 +158,7 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   const run = (s) => {
     for (
       let i = 0;
-      i < 80 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'outbuilding');
+      i < 80 * 240 && VB['sim/steps'].taskPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'outbuilding');
       i++
     )
       Sim.advance(s, 0.1);
@@ -169,9 +169,9 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   run(st);
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'built',
-    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+    JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert(byre(st, f) && byre(st, f).built <= st.t, 'the farm has its byre');
   assert.strictEqual(byreOf().built, true);

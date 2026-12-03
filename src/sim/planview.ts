@@ -3,7 +3,7 @@ import type { State, PawnTask, Farmstead, Field, Meadow } from '../types.ts';
 import { cal, DAY } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { fireOf } from './house.ts';
-import { pawnPlan as planOf } from './steps.ts';
+import { taskPlan as planOf } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { frostExpected } from './weather.ts';
 import { hayWanted } from './meadows.ts';

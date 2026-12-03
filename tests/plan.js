@@ -40,7 +40,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   assert.strictEqual(Sim.planView(st, -1), null, 'no view of no pawn');
   played(st);
   assert.deepStrictEqual(Sim.planView(st, st.player.pawn).tasks, [], 'no plan reads as empty');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn), null, 'nothing is written until the player plans');
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn), null, 'nothing is written until the player plans');
   assert(!st.plans.pawns.has(st.player.pawn), 'no plan record of the pawn before it plans (VB-1754)');
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { key: 'nothing' })), /no job nothing/);
   const other = [...st.jobs.values()].find(
@@ -48,7 +48,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   );
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { key: other.key })),
-    /not the pawn's to take/,
+    /not the (pawn|household)'s to take/,
     "a neighbour's ploughing is not its to take",
   );
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { key: 'clear:f0' }), true);
@@ -57,17 +57,17 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { key: 'plow:f0.2', at: 5 })), /no place 5/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { key: 'plow:f0.2' }), true);
   assert.deepStrictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.map((t) => t.key),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.map((t) => t.key),
     ['plow:f0.1', 'clear:f0', 'plow:f0.2'],
   );
-  assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks[1], {
+  assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks[1], {
     key: 'clear:f0',
     kind: 'clear',
     site: st.jobs.get('clear:f0').site,
   });
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'move', { from: 2, to: 0 }), true);
   assert.deepStrictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.map((t) => t.key),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.map((t) => t.key),
     ['plow:f0.2', 'plow:f0.1', 'clear:f0'],
     'moved, the order kept',
   );
@@ -75,7 +75,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   assert.match(String(Sim.plan(st, st.player.pawn, 'remove', { i: 3 })), /no task 3/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'remove', { i: 1 }), true);
   assert.deepStrictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.map((t) => t.key),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.map((t) => t.key),
     ['plow:f0.2', 'clear:f0'],
   );
   assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['water', 'nap'] })), /no job kind nap/);
@@ -86,13 +86,20 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   assert.match(String(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 24 })), /cannot sleep/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 6 }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', null), true);
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).sleep, null);
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).sleep, null);
   assert.match(String(Sim.plan(st, st.player.pawn, 'nap', {})), /no plan op nap/);
-  const n0 = VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length;
+  const n0 = VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length;
   for (let n = n0; n < PLAN_MAX; n++)
-    VB['sim/steps'].addTask(st, st.player.pawn, { key: `x${n}`, kind: 'clear', site: -1 }, n, {});
+    VB['sim/steps'].addTask(
+      st,
+      VB['sim/steps'].taskHolder(st, st.player.pawn),
+      { key: `x${n}`, kind: 'clear', site: -1 },
+      n,
+      {},
+    );
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { key: 'plow:f0.1' })), /plan is full/);
-  for (let n = PLAN_MAX - 1; n >= n0; n--) VB['sim/steps'].dropTask(st, st.player.pawn, n, null);
+  for (let n = PLAN_MAX - 1; n >= n0; n--)
+    VB['sim/steps'].dropTask(st, VB['sim/steps'].taskHolder(st, st.player.pawn), n, null);
   const v = Sim.planView(st, st.player.pawn);
   assert.deepStrictEqual(
     v.routine.map((r) => [r.kind, r.done]),
@@ -128,11 +135,11 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   const task = begun.find((b) => b[1] === 'task');
   assert.ok(task && task[0] === 0 && task[2] === 'clear', 'then the task');
   assert.ok(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length === 0,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length === 0,
     'the cleared task leaves the plan (a fresh clearing may be posted under its key since)',
   );
   assert.deepStrictEqual(
-    [VB['sim/steps'].pawnPlan(st, st.player.pawn).last.key, VB['sim/steps'].pawnPlan(st, st.player.pawn).last.kind],
+    [VB['sim/steps'].taskPlan(st, st.player.pawn).last.key, VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind],
     ['clear:f0', 'clear'],
   );
   const sleeps = begun.filter((b) => b[1] === 'sleep');
@@ -162,7 +169,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   );
   assert.strictEqual(Sim.planView(st, st.player.pawn).next, null, 'the plan waits for it');
   assert.deepStrictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.map((t) => t.key),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.map((t) => t.key),
     ['clear:f0'],
     'the task stays planned',
   );
@@ -177,7 +184,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     'with automatic behaviour on nothing more is fed',
   );
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length + (st.jobs.has('clear:f0') ? 0 : 1),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length + (st.jobs.has('clear:f0') ? 0 : 1),
     1,
     'the plan is kept',
   );
@@ -235,17 +242,17 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   const data = JSON.parse(JSON.stringify(Sim.save(st))),
     back = Sim.load(tinyWorld(rows), data);
   assert.strictEqual(
-    canon(VB['sim/steps'].pawnPlan(back, back.player.pawn)),
-    canon(VB['sim/steps'].pawnPlan(st, st.player.pawn)),
+    canon(VB['sim/steps'].taskPlan(back, back.player.pawn)),
+    canon(VB['sim/steps'].taskPlan(st, st.player.pawn)),
     'the plan comes back as saved',
   );
   Sim.advance(st, 20);
   Sim.advance(back, 20);
   assert.strictEqual(hash(back), hash(st), 'the loaded run and the saved one agree');
   assert.ok(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length === 0 &&
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.key === 'clear:f0' &&
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.t < 2 * DAY,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length === 0 &&
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.key === 'clear:f0' &&
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.t < 2 * DAY,
     'the clearing done on the second day',
   );
   sound(st, 'over two days');
@@ -283,7 +290,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     'a field broken, in stubble, in its window',
   );
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { plant: broken, at: 3 })), /already planned/);
-  assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks[0], { kind: 'plant', site });
+  assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks[0], { kind: 'plant', site });
   const v = Sim.planView(st, st.player.pawn).tasks;
   assert.deepStrictEqual(
     v.map((t) => [t.kind, t.site, t.step, t.stands]),
@@ -296,7 +303,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   let seen = null,
     saved = null,
     stood = false;
-  for (let i = 0; i < 10 * 24 * 6 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length; i++) {
+  for (let i = 0; i < 10 * 24 * 6 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {
     Sim.advance(st, 0.1);
     const c = head(st);
     if (c && c.plan && c.plan.from === 'task' && c.begun !== null && c !== seen) {
@@ -324,12 +331,12 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   );
   const fd = f.fields.find((x) => x.tile === site);
   assert(fd && ['sown', 'growing'].includes(fd.stage), 'the new field is sown');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length, 0);
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length, 0);
   assert.deepStrictEqual(
     [
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.site,
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.kind,
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.site,
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind,
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     ],
     [site, 'plant', 'sown'],
   );
@@ -339,7 +346,7 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   const back = Sim.load(tinyWorld(rows), saved),
     again = Sim.load(tinyWorld(rows), saved);
   assert(
-    VB['sim/steps'].pawnPlan(back, back.player.pawn).tasks.some((t) => t.site === site),
+    VB['sim/steps'].taskPlan(back, back.player.pawn).tasks.some((t) => t.site === site),
     'the loaded plan keeps the plant task',
   );
   Sim.advance(back, 24);
@@ -357,10 +364,10 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'keep', { i: 0 }), true); // kept: the default author does not take it back (VB-1842)
   Stores.take(st, hh, Stores.grainGood('barley'), Stores.grainOf(hh, 'barley'), 'seed');
-  for (let i = 0; i < 12 * 24 * 10 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length; i++)
+  for (let i = 0; i < 12 * 24 * 10 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++)
     Sim.advance(st, 0.1);
   assert.deepStrictEqual(
-    [VB['sim/steps'].pawnPlan(st, st.player.pawn).last.site, VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which],
+    [VB['sim/steps'].taskPlan(st, st.player.pawn).last.site, VB['sim/steps'].taskPlan(st, st.player.pawn).last.which],
     [fd.tile, 'closed'],
     'its window shut, the field unsown',
   );
@@ -433,7 +440,7 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   );
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'keep', { i: 1 }), true); // kept through the spring (VB-1842)
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { hay: m.tile, at: 0 })), /meadow at \d+ is already planned/);
-  assert.deepStrictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks[1], { kind: 'hay', site: m.tile });
+  assert.deepStrictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).tasks[1], { kind: 'hay', site: m.tile });
   const hv = Sim.planView(st, st.player.pawn).tasks[1];
   assert.deepStrictEqual(
     [hv.kind, hv.site, hv.step, hv.stands],
@@ -445,14 +452,14 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   const sown = chainRun(st, summer);
   assert(sown.some((b) => b[0] === 'plant' && b[2] === 'sow') && SOWN(fd), `the field sown on the way: ${fd.stage}`);
   assert(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.site === m.tile),
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.site === m.tile),
     'the hay task stood through the spring',
   );
   // the harvest task added in summer: it waits
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { harvest: fd.tile }), true);
   const rv = Sim.planView(st, st.player.pawn).tasks.find((t) => t.kind === 'harvest');
   assert.deepStrictEqual([rv.site, rv.step, rv.stands], [fd.tile, 'reap', false]);
-  const hay = chainRun(st, (s) => !VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'hay'));
+  const hay = chainRun(st, (s) => !VB['sim/steps'].taskPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'hay'));
   const at = (b, k) => b.filter((x) => x[0] === k).map((x) => x[2]);
   assert(
     at(hay, 'hay')[0] === 'mow' &&
@@ -463,9 +470,9 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   assert.strictEqual(m.stage, 'aftermath');
   assert.deepStrictEqual(
     [
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.site,
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.kind,
-      VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.site,
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind,
+      VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     ],
     [m.tile, 'hay', 'home'],
   );
@@ -476,16 +483,16 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   fd.sown -= 12;
   const reaped = chainRun(
     st,
-    (s) => !VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'harvest'),
+    (s) => !VB['sim/steps'].taskPlan(s, s.player.pawn).tasks.some((t) => t.kind === 'harvest'),
   );
   assert(
     at(reaped, 'harvest')[0] === 'reap' && at(reaped, 'harvest').includes('haul'),
     `reaped, then its sheaves carried: ${at(reaped, 'harvest')}`,
   );
   assert.deepStrictEqual(
-    [VB['sim/steps'].pawnPlan(st, st.player.pawn).last.site, VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which],
+    [VB['sim/steps'].taskPlan(st, st.player.pawn).last.site, VB['sim/steps'].taskPlan(st, st.player.pawn).last.which],
     [fd.tile, 'in'],
-    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+    JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert.strictEqual(fd.stage, 'stubble');
   assert(st.households[0].unthreshed.length > 0, 'the sheaves in the barn');
@@ -563,7 +570,7 @@ function SOWN(fd) {
     `begun by the feeder through the head's verb: ${JSON.stringify(begun)}`,
   );
   assert(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.site === tile) &&
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.site === tile) &&
       Sim.planView(st, st.player.pawn).tasks.find((t) => t.site === tile).step === p.steps[p.open].kind,
     'the task goes on with its project',
   );
@@ -614,14 +621,16 @@ function SOWN(fd) {
     [null, { why: 'before', i: 0 }, { why: 'before', i: 0 }],
   );
   assert.strictEqual(v.idle, null);
-  // refused: the head's own check (the pawn no longer the head)
+  // the pawn no longer the head: the tasks are the household's, no longer its plan's (Kim, 3 Dec), and it is not fed them as a
+  // head (the head's own check refuses them)
   hh.holder = null;
   v = Sim.planView(st, st.player.pawn);
+  assert.deepStrictEqual(v.tasks, [], "the household's tasks are no longer its plan's");
+  const w = VB['sim/controller'].waitsOf(st, st.player.pawn);
   assert(
-    v.tasks.every((t) => t.waits.why === 'refused' && /no field|no meadow/.test(t.waits.text)),
-    JSON.stringify(v.tasks),
+    w.household.every((x) => x.why === 'refused' && /no field|no meadow|not the head/.test(x.text)),
+    JSON.stringify(w.household),
   );
-  assert.deepStrictEqual(v.idle, v.tasks[0].waits, "the plan idle, for its first task's reason");
   assert(
     !Sim.agenda(st, st.player.pawn)
       .days.flat()
@@ -704,7 +713,7 @@ function SOWN(fd) {
         assert.deepStrictEqual(pv.project.id, first.id, 'project stays the first');
         saved = JSON.parse(JSON.stringify(Sim.save(s)));
       }
-      return !VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.length;
+      return !VB['sim/steps'].taskPlan(s, s.player.pawn).tasks.length;
     },
     60 * 24 * 10,
   );
@@ -790,7 +799,7 @@ function SOWN(fd) {
   assert.match(w.text, new RegExp(`hands till ${cap} fields?; the field at ${last.tile} is beyond them`));
   assert(RULES.includes(w.rule) && RULES.includes('review'), 'a rule of the closed list');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(w)), w, 'plain data');
-  while (VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 });
+  while (VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 });
   // the hay: in the haymaking (its first day at noon; sim/windows HAYING), with the barn full
   Sim.advance(st, VB['sim/windows'].HAYING[0] * DAY + 12 - st.t);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { hay: m.tile }), true);
@@ -807,8 +816,13 @@ function SOWN(fd) {
 {
   // VB-1754: the played pawn's through the facade Sim.plan, the unplayed one's through the verb `plan` itself, issued as any pawn issues
   // it (source 'pawn'): the same steps of the plan record
-  const verb = (st, id, op, args) =>
-    Sim.command(st, { actor: id, verb: 'plan', target: { kind: 'pawn', id }, args: { ...args, op }, source: 'pawn' });
+  // a task op of a head's is on its household's plan (Kim, 3 Dec)
+  const TASK = ['add', 'remove', 'move', 'keep', 'hand', 'date'],
+    verb = (st, id, op, args) => {
+      const h = TASK.includes(op) ? VB['sim/steps'].taskHolder(st, id) : id,
+        target = typeof h === 'number' ? { kind: 'pawn', id } : h;
+      return Sim.command(st, { actor: id, verb: 'plan', target, args: { ...args, op }, source: 'pawn' });
+    };
   const ops = (st, id) => {
     const by = st.player ? Sim.plan : verb;
     assert.strictEqual(Sim.setAuto(st, id, false), true);
@@ -835,7 +849,7 @@ function SOWN(fd) {
   ops(mine, mine.player.pawn);
   ops(theirs, FARMER);
   assert(
-    !theirs.player && VB['sim/steps'].pawnPlan(theirs, FARMER),
+    !theirs.player && VB['sim/steps'].taskPlan(theirs, FARMER),
     'the unplayed pawn holds its plan, with no player',
   );
   const rec = theirs.plans.pawns.get(FARMER);
@@ -845,9 +859,16 @@ function SOWN(fd) {
       ['routine', 'pawn'],
       ['routine', 'pawn'],
       ['sleep', 'pawn'],
-      ['goal', 'pawn'],
     ],
     'steps of its plan record, authored by the pawn',
+  );
+  assert.deepStrictEqual(
+    theirs.plans.households
+      .get(0)
+      .ahead.filter((s) => s.what.goal)
+      .map((s) => s.author),
+    ['pawn'],
+    "its task a step of its household's plan, authored by the head",
   );
   assert(!theirs.pawns[FARMER].control.plan, 'nothing of it on the controller');
   // checked by position: no pawn plans another's; a pawn that is not the head writes no step of its household's plan
@@ -899,8 +920,8 @@ function SOWN(fd) {
   );
   assert.deepStrictEqual(b, a, 'the same commands begun from its plan');
   assert.deepStrictEqual(
-    VB['sim/steps'].pawnPlan(theirs, FARMER),
-    VB['sim/steps'].pawnPlan(mine, FARMER),
+    VB['sim/steps'].taskPlan(theirs, FARMER),
+    VB['sim/steps'].taskPlan(mine, FARMER),
     'the same plan left',
   );
   assert.deepStrictEqual(Sim.planView(theirs, FARMER), Sim.planView(mine, FARMER), 'the same view, followed');
@@ -928,7 +949,7 @@ function SOWN(fd) {
     assert.strictEqual(Sim.plan(s, FARMER, 'add', { plant: free }), true);
     Sim.advance(s, 0.2);
   }
-  const [pm, pt] = twins.map((s) => VB['sim/steps'].pawnPlan(s, FARMER));
+  const [pm, pt] = twins.map((s) => VB['sim/steps'].taskPlan(s, FARMER));
   assert.deepStrictEqual(
     pm.tasks.map((t) => t.site),
     [free],
@@ -936,7 +957,7 @@ function SOWN(fd) {
   );
   assert.deepStrictEqual(pt, pm, 'the unplayed head keeps it as well');
   for (let i = 0; i < 40; i++) for (const s of twins) Sim.advance(s, 0.1);
-  const [am, at] = twins.map((s) => VB['sim/steps'].pawnPlan(s, FARMER));
+  const [am, at] = twins.map((s) => VB['sim/steps'].taskPlan(s, FARMER));
   assert(am && at, 'both still hold a plan record');
   assert.deepStrictEqual(at, am, 'and goes on with it the same');
   assert.deepStrictEqual(

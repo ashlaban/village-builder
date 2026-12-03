@@ -60,7 +60,7 @@ function move(st, t, placed = () => {}, days = 60) {
     MOVE = VB['sim/kinds'].GOALS.farmstead.whole,
     a = st.agents[hh.holder];
   assert.strictEqual(Sim.plan(st, id, 'add', { farmstead: t }), true);
-  Sim.plan(st, id, 'keep', { i: VB['sim/steps'].pawnPlan(st, id).tasks.length - 1 }); // VB-1842: not taken back as late
+  Sim.plan(st, id, 'keep', { i: VB['sim/steps'].taskPlan(st, id).tasks.length - 1 }); // VB-1842: not taken back as late
   const seen = new Set(),
     laid = new Set();
   let at = null,
@@ -69,7 +69,7 @@ function move(st, t, placed = () => {}, days = 60) {
     raised = null,
     hungry = 0,
     low = Infinity;
-  for (let i = 0; i < days * 240 && VB['sim/steps'].pawnPlan(st, id).tasks.length; i++) {
+  for (let i = 0; i < days * 240 && VB['sim/steps'].taskPlan(st, id).tasks.length; i++) {
     Sim.advance(st, 0.1);
     if (at === null && f.shelter) {
       at = st.t;
@@ -168,7 +168,7 @@ for (const n of [2, 10, 24]) {
   });
   assert.strictEqual(first.step, 'drove', `the first step: the herds driven (${JSON.stringify(first)})`);
   assert(r.raised !== null, `the shelter raised ${n} steps off`);
-  assert.strictEqual(VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which, 'raised');
+  assert.strictEqual(VB['sim/steps'].taskPlan(st, st.player.pawn).last.which, 'raised');
   for (const k of ['drove', 'leftCart', 'leftGrain', 'leftHay', 'leftTimber', 'shelter'])
     assert(r.seen.has(k), `the view named ${k}: ${[...r.seen]}`);
   assert(!st.lying && !st.herdsAway, 'everything fetched');
@@ -205,7 +205,7 @@ for (const n of [2, 10, 24]) {
     b.raised !== null && unplayed.farmsteads[0].house === t,
     'the unplayed head moved its house and raised its shelter',
   );
-  assert.strictEqual(VB['sim/steps'].pawnPlan(unplayed, actor(unplayed)).last.which, 'raised');
+  assert.strictEqual(VB['sim/steps'].taskPlan(unplayed, actor(unplayed)).last.which, 'raised');
   assert.strictEqual(
     b.raised,
     a.raised,
@@ -220,7 +220,7 @@ for (const n of [2, 10, 24]) {
     f = st.farmsteads[0],
     t = tileAt(st, 4);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: t }), true);
-  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
+  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   for (let i = 0; i < 2400 && !f.shelter; i++) Sim.advance(st, 0.1);
   Sim.advance(st, 6);
   assert(st.lying && st.lying.some((l) => l.of.moving), 'mid-move: loads still at the landing');
@@ -228,14 +228,14 @@ for (const n of [2, 10, 24]) {
     back = Sim.load(tinyWorld(rows), saved),
     again = Sim.load(tinyWorld(rows), saved);
   const run = (s) => {
-    for (let i = 0; i < 60 * 240 && VB['sim/steps'].pawnPlan(s, s.player.pawn).tasks.length; i++) Sim.advance(s, 0.1);
+    for (let i = 0; i < 60 * 240 && VB['sim/steps'].taskPlan(s, s.player.pawn).tasks.length; i++) Sim.advance(s, 0.1);
   };
   run(back);
   run(again);
   run(st);
   assert.strictEqual(hash(back), hash(again), 'a loaded run goes on the same');
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
-  assert.strictEqual(VB['sim/steps'].pawnPlan(back, back.player.pawn).last.which, 'raised');
+  assert.strictEqual(VB['sim/steps'].taskPlan(back, back.player.pawn).last.which, 'raised');
   sound(back, 'moved, loaded');
 }
 // ---- 4. the frost: the loads left lying are lost, the carts and the herds kept ----
@@ -244,9 +244,9 @@ for (const n of [2, 10, 24]) {
     hh = st.households[0],
     f = st.farmsteads[0];
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: tileAt(st, 4) }), true);
-  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
+  Sim.plan(st, st.player.pawn, 'keep', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length - 1 }); // VB-1842: not taken back as late
   for (let i = 0; i < 2400 && !f.shelter; i++) Sim.advance(st, 0.1);
-  while (VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 }); // the move left undone, to the frost
+  while (VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length) Sim.plan(st, st.player.pawn, 'remove', { i: 0 }); // the move left undone, to the frost
   Sim.setAuto(st, st.player.pawn, false);
   const herds = st.herdsAway.length;
   VB['sim/lying'].frost(st);

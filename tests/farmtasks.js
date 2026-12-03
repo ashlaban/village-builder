@@ -54,7 +54,7 @@ function run(st, kind, days = 80) {
   let ends = 0;
   for (
     let i = 0;
-    i < days * 240 && VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === kind);
+    i < days * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === kind);
     i++
   ) {
     Sim.advance(st, 0.1);
@@ -149,9 +149,9 @@ function run(st, kind, days = 80) {
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { foundation: f.house }), true);
   const { waits, laid } = run(st, 'foundation');
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'raised',
-    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+    JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert.strictEqual(f.grade, 'stone');
   assert.strictEqual(VB['sim/rules'].cal(st.t).season, 0, 'raised in spring, outside the slack: the plan says when');
@@ -226,9 +226,9 @@ function run(st, kind, days = 80) {
   const { waits, laid } = run(st, 'outbuilding');
   assert.strictEqual(hash(st), hash(back), 'as the run itself');
   assert.strictEqual(
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).last.which,
+    VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     'built',
-    JSON.stringify(VB['sim/steps'].pawnPlan(st, st.player.pawn).last),
+    JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert(VB['sim/facilityrecords'].standing(st, f, 'barn'), 'the farm has its barn');
   assert(laid.has('barnwalls') && laid.has('barnroof'), `the agenda lays its steps: ${[...laid]}`);
@@ -282,7 +282,7 @@ function run(st, kind, days = 80) {
   for (
     let i = 0;
     i < 120 * 240 &&
-    VB['sim/steps'].pawnPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding' || t.kind === 'foundation');
+    VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.kind === 'outbuilding' || t.kind === 'foundation');
     i++
   ) {
     Sim.advance(st, 0.1);

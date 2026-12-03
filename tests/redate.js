@@ -14,7 +14,7 @@ const hh = st.households[st.pawns[id].household],
   v = st.villages[st.farmsteads[hh.farmstead].village],
   [a, b, c] = [v.wood[1], v.wood[2], v.wood[3]];
 for (const t of [a, b, c]) assert.strictEqual(Sim.plan(st, id, 'add', { fell: t, n: 10 }), true);
-const pp = () => VB['sim/steps'].pawnPlan(st, id),
+const pp = () => VB['sim/steps'].taskPlan(st, id),
   by = (tile) => pp().steps[pp().tasks.findIndex((t) => t.site === tile)].by;
 assert(
   pp().steps.every((s) => s.byAuto === true),

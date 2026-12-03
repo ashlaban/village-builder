@@ -196,7 +196,7 @@ const unctl = (st) => {
   {
     // the op hand (Kim, 2 Dec, from the plan strip): a task given anew, or to none; on a copy, the run below unchanged
     const c = structuredClone(st),
-      who = (i) => VB['sim/steps'].pawnPlan(c, head).steps[i].who;
+      who = (i) => VB['sim/steps'].taskPlan(c, head).steps[i].who;
     assert.match(String(Sim.plan(c, head, 'hand', { i: 9, hand: wife })), /no task 9/);
     assert.match(String(Sim.plan(c, wife, 'hand', { i: 0, hand: head })), /no task 0|only the household's head/);
     assert.strictEqual(Sim.plan(c, head, 'hand', { i: 2, hand: wife }), true);
@@ -218,7 +218,7 @@ const unctl = (st) => {
       L = row && row.list ? row.list.entries.filter((x) => !x.side) : [],
       hers = L.find((x) => x.key === e.key),
       from = hers ? hers.start.mid : L.length ? L[L.length - 1].end.mid : 0,
-      at = VB['sim/ahead'].past(c.t, from, VB['sim/steps'].pawnPlan(c, head).sleep);
+      at = VB['sim/ahead'].past(c.t, from, VB['sim/steps'].taskPlan(c, head).sleep);
     assert.ok(Math.abs(e.starts - at) < 1e-6, `the wife's task begins where her day leaves her (${e.starts} vs ${at})`);
   }
   {

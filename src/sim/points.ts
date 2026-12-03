@@ -3,7 +3,7 @@ import type { State, Household, HouseholdPlan, HouseholdDay, PlanBase } from '..
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, WORK, cal, TICKS } from './rules.ts';
 import { MATCH } from './roles.ts';
-import { pawnPlan } from './steps.ts';
+import { taskPlan as pawnPlan } from './steps.ts';
 import { agentOf } from './decisions.ts';
 import * as M_sim_records from './records.ts';
 import * as M_sim_obligations from './obligations.ts';

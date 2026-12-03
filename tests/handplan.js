@@ -226,14 +226,14 @@ for (const seed of [7, 9])
     for (const g of goals(st)) assert.strictEqual(Sim.plan(st, id, 'add', g), true, JSON.stringify(g));
     const begun = [];
     let seen = null;
-    for (let i = 0; i < 10 * 24 * 6 && VB['sim/steps'].pawnPlan(st, id).tasks.length; i++) {
+    for (let i = 0; i < 10 * 24 * 6 && VB['sim/steps'].taskPlan(st, id).tasks.length; i++) {
       Sim.advance(st, 0.1);
       const c = Sim.controlOf(st, id).queue[0];
       if (c && c.plan && c.plan.from === 'task' && c.begun !== null && c !== seen)
         begun.push([(seen = c).plan.goal, c.plan.site, c.plan.kind, c.begun]);
     }
     sound(st, `the field goals, ${play ? 'played' : 'unplayed'}`);
-    return { begun, last: VB['sim/steps'].pawnPlan(st, id).last, left: VB['sim/steps'].pawnPlan(st, id).tasks.length };
+    return { begun, last: VB['sim/steps'].taskPlan(st, id).last, left: VB['sim/steps'].taskPlan(st, id).tasks.length };
   };
   const plant = (st) => [{ plant: st.jobs.get('clear:f0').site }, { plant: st.farmsteads[0].fields[0].tile }];
   const harvest = (st) => {

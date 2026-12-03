@@ -28,7 +28,7 @@ import * as Methods from './methods.ts';
 import * as M_sim_roles from './roles.ts';
 import { HOUSE, houseCondition, keepHouse } from './house.ts';
 import { emit, on } from './events.ts';
-import { pawnPlan } from './steps.ts';
+import { headTasks } from './steps.ts';
 import { register } from './commands.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -125,15 +125,14 @@ function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post)
 // meanwhile, and a lone settler's hands go to the fields when they are due (VB-1544: the harvest lost to the frost otherwise, and the
 // cottage never done in the slack's other work). A farm settled before VB-1666 with no booth staked (sim/settle's mark) builds at once.
 // The own plan of household hh's head (its plan record's steps, sim/steps, VB-1754; its controller's before), or null.
-const headPlan = (st: State, hh: Household) => (hh.holder !== null ? pawnPlan(st, hh.holder) : null);
+// The tasks its head planned for household hh: its own plan's and the household's (sim/steps headTasks).
+const headPlan = (st: State, hh: Household) => headTasks(st, hh.id);
 // Whether the plan of household hh's head holds the upgrade task of farm f's cottage (VB-1660): a step its controller authored, which
 // stands: the plan says when the cottage's stages are worked, not the slack (VB-1753, design.md section 7, Authors: the default author
 // does not rewrite what is authored; it was the played head with automatic behaviour off, whoever authored the cottage).
 const cottageAsked = (st: State, hh: Household, f: Farmstead) => {
-  const pp = headPlan(st, hh);
-  return (
-    !!pp &&
-    pp.tasks.some((t) => t.key === undefined && t.kind === 'upgrade' && t.site === f.house && t.what === 'cottage')
+  return headPlan(st, hh).some(
+    (t) => t.key === undefined && t.kind === 'upgrade' && t.site === f.house && t.what === 'cottage',
   );
 };
 // Whether the cottage of household hh's farm f waits (its farm's site, sim/sites farmWork, VB-1937): while the household sleeps under
@@ -535,8 +534,7 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
 // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
 // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
 const foundationAsked = (st: State, hh: Household, f: Farmstead | null) => {
-  const pp = f ? headPlan(st, hh) : null;
-  return !!f && !!pp && pp.tasks.some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
+  return !!f && headPlan(st, hh).some((t) => t.key === undefined && t.kind === 'foundation' && t.site === f.house);
 };
 // The slack of the year, when a house is raised: the first half of summer, and winter.
 const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
