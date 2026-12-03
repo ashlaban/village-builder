@@ -90,7 +90,7 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
   ends: number | null;
   step?: string | null;
   rough?: boolean;
-  steps?: { kind: string; key: string | null | undefined; hours: Range; rough: boolean }[];
+  steps?: { kind: string; key: string | null | undefined; hours: Range; rough: boolean; from: number; what?: string }[];
 };
 type Sleep = { from: number; until: number } | null;
 // What presses at job j, {t (game hour), what}, or null: the end of its season window (sim/windows): the sowing window of its field's
@@ -282,6 +282,7 @@ type Part = {
   rough: boolean;
   from: number;
   trip?: number;
+  what?: string;
 };
 // A task at a tile's steps left (sim/kinds goalSteps; VB-1649, VB-1650) as parts of its work: {kind, key (its job's, null while
 // not posted), e (the pawn's estimate: of the job posted, else of the step's hours; a carrying's by its loads), rough (not posted), from
@@ -313,6 +314,7 @@ function goalParts(
         rough: !x.job,
         from: x.job ? -Infinity : x.from,
         trip: one,
+        what: x.what,
       };
     }
     const e = estimate(
@@ -327,6 +329,7 @@ function goalParts(
       e: x.n === 1 ? e : { lo: e.lo * x.n, mid: e.mid * x.n, hi: e.hi * x.n },
       rough: !x.job,
       from: x.job ? -Infinity : x.from,
+      what: x.what,
     };
   });
   return { parts, deadline: GOALS[tk.kind].deadline(st, hid, s.where, frost) };
@@ -351,6 +354,16 @@ function keyTask(st: State, id: number, who: number | null, tk: PawnTask, nm: nu
   const parts: Part[] = e ? [{ kind: tk.kind, key: tk.key, e, rough: false, from: barred ? Infinity : -Infinity }] : [];
   return { parts, mid: e ? e.mid : 0, entry };
 }
+// A part of a task at a tile as its entry's step: its kind, job key, hours and estimate, the hour it may begin and what it waits for then
+// (the haymaking): read by the plan strip's list of the task's steps (page/ui2lpop).
+const stepOfPart = (x: Part) => ({
+  kind: x.kind,
+  key: x.key,
+  hours: { lo: x.e.lo, mid: x.e.mid, hi: x.e.hi },
+  rough: x.rough,
+  from: x.from,
+  what: x.what,
+});
 // Whom pawn id's plan pp gives task i to (its step's who, empty for none), and whether to others only: a task given to members is
 // reckoned with their hands; one given to others only is theirs, laid beside the pawn's own days, not in them (Kim, 2 Dec: a lane each):
 // refused to the pawn (sim/controller ownCmd), yet not barred from the layout as a task its verb refuses is (VB-1651).
@@ -518,12 +531,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
           verdict: null,
           then: null,
           rough: ps.some((x) => x.rough),
-          steps: ps.map((x) => ({
-            kind: x.kind,
-            key: x.key,
-            hours: { lo: x.e.lo, mid: x.e.mid, hi: x.e.hi },
-            rough: x.rough,
-          })),
+          steps: ps.map(stepOfPart),
         });
         continue;
       }
@@ -730,4 +738,4 @@ function buildMenu(st: State, id: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['buildMenu'];
-export { agenda, after, past, buildMenu, deadlineOf, X_PAGE as PAGE };
+export { agenda, after, past, walk, buildMenu, deadlineOf, X_PAGE as PAGE };

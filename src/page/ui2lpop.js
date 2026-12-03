@@ -17,6 +17,175 @@ function laneWhen(t0, t1) {
     when: days ? `${laneDayN(t0)}–${laneDayOf(t0, t1)}` : `${hh(a)}–${hh(Math.max(a + 1, Math.ceil(t1 % D)))}`,
   };
 }
+// ---- the task's steps (Kim, 3 Dec: "when you click a task you should see info about its steps") ----
+// A task of the plan as its steps in order, each a chip: the walk out to it, the work of each of its jobs, and the carry home where the
+// work's method hauls a load (Kim, 3 Dec: "include walking to the task as a step, and returning if there is something to carry or
+// return"). A felling is walk / fell / carry, again for each load (Kim: "walk / fell / carry (/ walk / carry)"): its round the
+// loads home of its whole. The jobs are a task at a tile's steps (sim/kinds goalSteps, as the layout's entry holds those left), a field
+// project's steps after it to the sowing (entry.then), else the task's one job. A job done leaves the entry's list: the jobs seen are
+// remembered by the task's pin id (page state, ui.laneSeen; laid again from the jobs left after a reload, as the pins).
+// A step: {leg ('walk', 'work', 'carry', 'round'), kind (its job's), state ('done', 'now', 'next'), hours, f (the share done of the
+// work under way), n (a count, "2/6"), rough (not posted yet: estimated), from (the hour it may begin), what (what it waits for then)}.
+// The legs of job kind k as its method declares them (sim/methods: go, work, haul; a kind with no methods walks out and works).
+const LANE_LEG = { go: 'walk', work: 'work', haul: 'carry' };
+function laneLegs(k) {
+  const K = Sim.KINDS[k],
+    m = K && K.methods && K.methods.length ? K.methods[0].steps : null;
+  if (!m) return ['walk', 'work'];
+  const out = m.map((s) => LANE_LEG[s.prim]).filter(Boolean);
+  return out.length ? out : ['walk', 'work'];
+}
+// The leg the pawn on job j is on now, or null: walking out, working, or walking home with its load.
+function laneLegNow(j) {
+  if (!j) return null;
+  for (const a of st.agents)
+    if (a && a.job === j)
+      return a.leg && a.leg.kind === 'walk'
+        ? a.carry
+          ? 'carry'
+          : 'walk'
+        : a.leg && a.leg.kind === 'work'
+          ? 'work'
+          : null;
+  return null;
+}
+function laneTaskSteps(t, e, id) {
+  const jobs = [];
+  if (e && e.steps && e.steps.length)
+    for (const x of e.steps)
+      jobs.push({ kind: x.kind, key: x.key, hours: x.hours.mid, rough: !!x.rough, from: x.from, what: x.what });
+  else if (e && e.hours) jobs.push({ kind: e.kind || t.kind, key: e.key ?? t.key, hours: e.hours.mid, rough: false });
+  if (e && e.then)
+    for (const x of e.then.steps) jobs.push({ kind: x.kind, key: null, hours: x.hours.mid, rough: true });
+  const seen = ui.laneSeen || (ui.laneSeen = new Map()),
+    was = seen.get(id) || [],
+    k0 = jobs.length ? jobs[0].kind : null,
+    at = k0 === null ? was.length : was.indexOf(k0),
+    done = at > 0 ? was.slice(0, at) : [];
+  seen.set(id, [...done, ...jobs.map((x) => x.kind)]);
+  const { f: farm } = playedHouse(),
+    site = e && Number.isFinite(e.site) && e.site >= 0 ? e.site : t.site,
+    home = farm ? farm.house : null,
+    way = VB['sim/ahead'].walk(st, home, site) || 0, // one way, as the crow flies at a meadow's pace (as the lane's own walks)
+    out = done.map((kind) => ({ leg: 'work', kind, state: 'done', hours: 0, f: 1 }));
+  if (!jobs.length) return out;
+  const j0 = jobs[0].key !== null && jobs[0].key !== undefined ? st.jobs.get(jobs[0].key) : null,
+    legNow = laneLegNow(j0);
+  // the walk out to it, once: the task's first step (a day's sleep at home between is ordinary, Kim: "start and end positions matter little")
+  if (way > 0 && site !== home)
+    out.push({
+      leg: 'walk',
+      kind: jobs[0].kind,
+      state: legNow === 'walk' ? 'now' : legNow ? 'done' : 'next',
+      hours: way,
+      f: 0,
+    });
+  jobs.forEach((x, n) => {
+    const j = x.key !== null && x.key !== undefined ? st.jobs.get(x.key) : null,
+      whole = j ? (j.hours ?? (Sim.KINDS[j.kind] && Sim.KINDS[j.kind].hours) ?? 0) : 0,
+      f = j && whole > 0 ? Math.min(1, VB['sim/progress'].doneOf(st, j, whole) / whole) : 0,
+      legs = laneLegs(x.kind),
+      loads = x.kind === 'wood' && t.kind === 'fell' && Number.isFinite(t.n) ? { got: t.got || 0, n: t.n } : null,
+      trips = loads ? Math.max(1, loads.n - loads.got) : 1,
+      first = n === 0,
+      state = (leg) => {
+        if (!first) return 'next';
+        if (legNow) {
+          const order = ['walk', 'work', 'carry'];
+          return leg === legNow ? 'now' : order.indexOf(leg) < order.indexOf(legNow) ? 'done' : 'next';
+        }
+        return leg === 'work' && f >= 0.01 ? 'now' : 'next';
+      };
+    const base = { kind: x.kind, rough: x.rough, from: x.from, what: x.what },
+      // a load's tree: what is left of the one under way, else a tree's hours (sim/wood WOOD_HOURS.fell)
+      tree = Sim.KINDS[x.kind] ? Sim.KINDS[x.kind].hours : 0;
+    out.push({
+      ...base,
+      leg: 'work',
+      state: state('work'),
+      hours: loads ? (j && whole > 0 ? whole * (1 - f) : tree) : x.hours,
+      f: legNow === 'work' || !legNow ? f : 0,
+    });
+    if (legs.includes('carry') && site !== home && home !== null)
+      out.push({ ...base, leg: 'carry', state: state('carry'), hours: way, f: 0 });
+    // a felling's loads: the walk out, the tree and the carry home again for each load left (its count, of the whole)
+    if (loads)
+      out.push({
+        ...base,
+        leg: 'round',
+        state: 'next',
+        hours: (trips - 1) * (tree + 2 * way), // the loads after this one, each a walk out, a tree and a carry home
+        n: `${loads.got}/${loads.n}`,
+        f: loads.got / loads.n,
+        trips,
+      });
+  });
+  return out;
+}
+// A step's icon: the walk, the work's own, the load carried home, the round of loads.
+const laneStepIcon = (s) =>
+  s.leg === 'walk'
+    ? actIcon('walk')
+    : s.leg === 'carry'
+      ? actIcon('sack')
+      : s.leg === 'round'
+        ? actIcon('round')
+        : actIcon(KIND_ICON[s.kind] || 'hoe');
+// A step's line of words, shown on a tap of its chip: its name, then its state, its hours and what it waits for.
+function laneStepWords(s) {
+  const work = kindName(s.kind),
+    h = (x) => fmtWork(Math.max(1, Math.round(x))),
+    name =
+      s.leg === 'walk' ? 'Walk there' : s.leg === 'carry' ? 'Carry it home' : s.leg === 'round' ? 'Each load' : work;
+  if (s.state === 'done') return `${name}: done.`;
+  const bits = [];
+  if (s.leg === 'round')
+    bits.push(
+      `walk, ${work.toLowerCase()} and carry home again for each load; ${s.n.replace('/', ' of ')} loads home`,
+      s.trips > 1 ? `about ${h(s.hours)} for the ${plural(s.trips - 1, 'load')} after this one` : 'this is the last',
+    );
+  else {
+    if (s.state === 'now' && s.leg === 'work' && s.f >= 0.01) bits.push(`${Math.round(s.f * 100)}% done`);
+    else if (s.state === 'now') bits.push('under way');
+    if (s.hours > 0) bits.push(`about ${h(s.hours)}${s.leg === 'work' ? ' of work' : ''}${s.rough ? ', roughly' : ''}`);
+  }
+  if (s.leg === 'work' && Number.isFinite(s.from) && s.from > st.t)
+    bits.push(`waits for ${s.what || 'its window'}, from ${laneDate(s.from)}`);
+  return `${name}: ${bits.join('; ') || 'to come'}.`;
+}
+// The task's steps as the ring's unfold draws an act's (page/ui2place flowPart, flowArrow, flowSum; Kim, 3 Dec: "the same visual
+// component as the steps for the action menu"): each step's icon, the arrow out of it with its hours left above, on to what the task
+// ends in (its own icon; a felling's round of loads, home of the whole), and the sum of the hours left. A step done is faded and
+// ticked, the one under way ringed and filled to its share done; each a button, its line of words below on a tap.
+function laneStepsHTML(X) {
+  if (!X.steps || !X.steps.length) return '';
+  const left = (s) => (s.state === 'done' ? 0 : s.hours || 0),
+    node = (s, n, icon, badge) =>
+      `<button type="button" class="u2-rpart u2-lstep ${s.state} ${s.leg}${s.rough ? ' rough' : ''}${ui.lstep === n ? ' on' : ''}" ` +
+      `data-hud="lstep" data-n="${n}" style="--f:${(s.state === 'done' ? 100 : s.state === 'now' || s.leg === 'round' ? s.f * 100 : 0).toFixed(0)}%" ` +
+      `aria-label="${esc(laneStepWords(s))}" title="${esc(laneStepWords(s))}">${icon}` +
+      `${s.state === 'done' ? '<s>✓</s>' : badge ? `<b>${esc(badge)}</b>` : ''}</button>`;
+  let h = '';
+  X.steps.forEach((s, n) => {
+    if (s.leg === 'round')
+      h += node(s, n, laneStepIcon(s), s.n); // the end: home, the loads of the whole
+    else
+      h +=
+        node(
+          s,
+          n,
+          laneStepIcon(s),
+          s.state === 'now' && s.leg === 'work' && s.f >= 0.01 ? `${Math.round(s.f * 100)}%` : '',
+        ) + flowArrow(left(s));
+  });
+  if (X.steps[X.steps.length - 1].leg !== 'round') h += `<span class="u2-rpart">${X.icon}</span>`; // what the task ends in
+  const total = X.steps.reduce((t, s) => t + left(s), 0),
+    on = Number.isInteger(ui.lstep) ? X.steps[ui.lstep] : null;
+  return (
+    `<div class="u2-runf u2-lflow" role="group" aria-label="Its steps">${h}${total > 0 ? flowSum(total) : ''}</div>` +
+    (on ? `<p class="u2-lsay">${esc(laneStepWords(on))}</p>` : '')
+  );
+}
 function lanePopHTML(key) {
   const X = LANE_POPS[key];
   if (!X) return '';
@@ -26,7 +195,7 @@ function lanePopHTML(key) {
   let h = `<header>${X.icon}<b>${esc(X.name)}</b></header><div class="u2-facts">`;
   if (hours) h += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
   if (W) h += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
-  h += '</div>';
+  h += '</div>' + laneStepsHTML(X);
   if (X.i !== undefined) {
     const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
       face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;
@@ -59,7 +228,7 @@ function placeLanePop() {
   const el = u2.lpop,
     bar = ui.lpop && !u2.ahead.hidden ? u2.ahead.querySelector(`[data-lp="${ui.lpop}"]`) : null;
   if (!bar) {
-    ui.lpop = ui.lhands = null;
+    ui.lpop = ui.lhands = ui.lstep = null;
     el.hidden = true;
     el.dataset.key = '';
     return;
@@ -76,6 +245,10 @@ function placeLanePop() {
   el.style.setProperty('--ax', `${mid - left}px`);
 }
 Object.assign(UI_CLICKS, {
+  // a step's chip shows its line of words; a second tap shuts it
+  lstep: (d) => {
+    ui.lstep = ui.lstep === +d.n ? null : +d.n;
+  },
   lhands: () => {
     ui.lhands = !ui.lhands;
   },
@@ -97,7 +270,7 @@ if (UI2) {
     const b = e.target.closest('[data-lp]');
     if (!b || performance.now() - laneDrag.at < 300) return;
     ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
-    ui.lhands = null;
+    ui.lhands = ui.lstep = null;
     ui.pc = null;
     ui.aheadHTML = '';
     redraw('plan');

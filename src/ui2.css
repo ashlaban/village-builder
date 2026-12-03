@@ -3867,6 +3867,62 @@ p.u2-pinfo {
 .u2-lpop .u2-facts {
   gap: 4px;
 }
+/* the task's steps (Kim, 3 Dec): the ring's unfold (.u2-runf) laid in the panel: no pointer, wrapping, each step a button */
+.u2-runf.u2-lflow {
+  position: static;
+  translate: none;
+  box-shadow: none;
+  pointer-events: auto;
+  flex-wrap: wrap;
+  white-space: normal;
+  row-gap: 8px;
+  padding: 9px 7px 4px;
+}
+.u2-abody.u2-lpop:has(.u2-lflow) {
+  max-width: calc(100vw - 24px);
+} /* a long flow on one line where the screen allows */
+.u2-runf.u2-lflow::after {
+  display: none;
+}
+.u2 .u2-lflow button.u2-rpart {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink2);
+  min-height: 0;
+  min-width: 0;
+  width: 24px;
+  height: 24px;
+}
+.u2 .u2-lflow .u2-lstep.now {
+  box-shadow: 0 0 0 2px var(--ink2);
+  background: conic-gradient(#cfe0b4 var(--f), transparent var(--f));
+}
+.u2 .u2-lflow .u2-lstep.round {
+  background: conic-gradient(#cfe0b4 var(--f), transparent var(--f));
+}
+.u2 .u2-lflow .u2-lstep.done {
+  opacity: 0.5;
+}
+.u2 .u2-lflow .u2-lstep.on {
+  outline: 2px dashed var(--ink2);
+  outline-offset: 2px;
+}
+.u2-lflow .u2-lstep s {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  text-decoration: none;
+  font: 800 11px/1 var(--body);
+  color: #3d6b2a;
+}
+.u2-lsay {
+  margin: 0;
+  max-width: 260px;
+  font: 400 12px/15px var(--body);
+  color: var(--ink2);
+}
 .u2-ltools,
 .u2-lhands {
   display: flex;
