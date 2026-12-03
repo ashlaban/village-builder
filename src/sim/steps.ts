@@ -344,14 +344,14 @@ const rec = (st: State, h: Holder) => (typeof h === 'number' ? own(st, h) : hous
 function householdTasks(st: State, hid: number | null) {
   const plan = hid === null || hid === undefined ? null : planFor(st, 'household', hid);
   if (!plan) return null;
-  let v: ReturnType<typeof emptyTasks> | null = null;
+  let view: ReturnType<typeof emptyTasks> | null = null;
   for (const s of plan.ahead)
     if (s.what.goal) {
-      if (!v) v = emptyTasks(st);
-      v.tasks.push(s.what.goal);
-      v.steps.push(s);
+      if (!view) view = emptyTasks(st);
+      view.tasks.push(s.what.goal);
+      view.steps.push(s);
     }
-  return v;
+  return view;
 }
 // The tasks of household hid's head's own plan and of the household's (the head's planning, wherever it was written), or [].
 function headTasks(st: State, hid: number | null): PawnTask[] {
