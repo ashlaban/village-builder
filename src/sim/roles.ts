@@ -194,16 +194,17 @@ const workRate = (role: string, age: number) =>
 const MATCH = {
   poorFit: 2,
   // The head's day (VB-466): a task is given hands until they finish it within `horizon` working days, and a member is given tasks
-  // up to its working hours of that time; what it may do besides follows in its list. The day is allotted at the hour before work and
-  // again at `afternoon` (VB-1546; Kim, 23 November), the hour the afternoon's urgencies change: water's rises above cooking's, the
-  // cook's window opens (sim/chores); so that a task that has become more pressing reaches the lists made in the morning. `evening`
+  // up to its working hours of that time, never past the working day's end, its walks counted (sim/levies capacity, sim/day man); what
+  // it may do besides follows in its list. Kim, 3 Dec: the day is planned once, at the hour before work, over the whole working day
+  // (horizon 1; it was half a day, allotted again at 14:00 by VB-1546). `afternoon` is the hour the afternoon's urgencies change: water's
+  // rises above cooking's, the cook's window opens (sim/chores); what it posts is slotted in, a task due today calling its hand. `evening`
   // (VB-1547): the hour after the end of work past which no task is begun, even of a kind that may be begun in the evening (the
   // water, sim/kinds `evening`): 20:00, so that a half-hour fetch is home before the dark at every season (sim/rules dark: 21:00 at
   // its earliest, midwinter).
   // `within` (VB-1926): the hours within which a member called while it has a load in hand, the call not urgent, aims to be at the
   // task it is called to, its load brought in first (design.md, A load in hand): a target its plan aims at, shown on its card; nothing
   // lapses if it is later.
-  day: { horizon: 0.5, afternoon: 14, evening: 20, within: 1 },
+  day: { horizon: 1, afternoon: 14, evening: 20, within: 1 },
   floor: 0.1, // a good fit (priority above poorFit) always bids at least the floor
   distanceWeight: 0.15,
   join: 0.8,

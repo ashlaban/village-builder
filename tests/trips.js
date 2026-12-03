@@ -163,9 +163,12 @@ for (const n of [3, 6]) {
     r.trips.length === 2 && r.by('cart') === 1 && r.by('hand') === 1,
     `a household of 19 makes a cart's trip and one by hand (${JSON.stringify(r.trips)})`,
   );
+  // the head may send its 12-year-olds for the water while the grown hands go to the day's other work (Kim, 3 Dec: the day planned
+  // whole in the morning, its walks counted): a child's trips take longer by its rate (sim/roles workRate)
+  const young = VB['sim/roles'].workRate('child', 12.5);
   check(
-    Math.abs(r.hours - cart - hand) <= 2 * slack,
-    `it fetches in about ${(cart + hand).toFixed(2)} hours (${r.hours})`,
+    r.hours >= cart + hand - 2 * slack && r.hours <= (cart + hand) / young + 2 * slack,
+    `it fetches in about ${(cart + hand).toFixed(2)} hours, at a child's rate ${((cart + hand) / young).toFixed(2)} (${r.hours})`,
   );
   check(r.hh.waterFor >= 19 && r.hh.dry === 0, `all 19 are covered (${r.hh.waterFor})`);
 }

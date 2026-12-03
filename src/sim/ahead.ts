@@ -20,6 +20,7 @@ import { controlOf, waitsOf, asleepAt } from './controller.ts';
 import { estimate, handsFor } from './estimate.ts';
 import { workFor } from './opportunities.ts';
 import { cause } from './reasons.ts';
+import { listOf } from './daylist.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
 //   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
@@ -370,8 +371,9 @@ function givenTo(pp: ReturnType<typeof planOf>, id: number) {
   const named = (i: number) => (pp && pp.steps[i] ? pp.steps[i].who : []);
   return { named, away: (i: number) => named(i).length > 0 && !named(i).includes(id) };
 }
-// The tasks given to others only (layout's `away`): laid end to end for each from now, by the order of the plan, the first named
-// member's turn; their starts and ends written on the plan's entries.
+// The tasks given to others only (layout's `away`), as `who` reckons them: where the household's day gives the first named member a task,
+// it is laid where that member's list puts it (sim/daylist; Kim, 3 Dec: one timetable, so that the plan and the day never disagree);
+// the rest are laid end to end for each after its list, by the order of the plan; their starts and ends written on the plan's entries.
 function layAway(
   st: State,
   entries: PlanEntry[],
@@ -380,15 +382,41 @@ function layAway(
   away: (i: number) => boolean,
   barred: boolean[],
   sl: Sleep,
+  who: number | null,
 ) {
-  const turn = new Map<number, number>();
+  const turn = new Map<number, number>(),
+    lists = new Map<number, ReturnType<typeof listOf> | null>();
+  // member m's list of its household's day laid from now, once a layout
+  const listFor = (m: number) => {
+    if (!lists.has(m)) {
+      const hid = st.pawns[m] ? st.pawns[m].household : null,
+        hp = hid === null ? null : st.plans.households.get(hid),
+        day = hp ? hp.day : null;
+      lists.set(m, hp && day && day.lists[m] ? listOf(st, day, hp.head ? hp.head.pawn : null, who, m) : null);
+    }
+    return lists.get(m) ?? null;
+  };
+  // where member m is free from: after its list's last entry with hours
+  const after = (m: number) => {
+    const L = listFor(m),
+      last = L ? L.entries.filter((e) => !e.side).pop() : undefined;
+    return last ? past(st.t, last.end.mid, sl) : st.t;
+  };
   for (let i = 0; i < entries.length; i++) {
     if (!away(i) || barred[i] || entries[i].hours === null || !parts[i].length) continue;
-    let u = Math.max(turn.get(named(i)[0]) ?? st.t, parts[i][0].from);
+    const m = named(i)[0],
+      L = listFor(m),
+      e = L && entries[i].key !== undefined ? L.entries.find((x) => x.key === entries[i].key && !x.side) : undefined;
+    if (e && parts[i].length === 1) {
+      entries[i].starts = past(st.t, e.start.mid, sl);
+      entries[i].ends = past(st.t, e.end.mid, sl);
+      continue;
+    }
+    let u = Math.max(turn.get(m) ?? after(m), parts[i][0].from);
     entries[i].starts = u;
     for (const P of parts[i]) u = past(Math.max(u, P.from), P.e.mid, sl);
     entries[i].ends = u;
-    for (const m of named(i)) turn.set(m, u);
+    for (const n of named(i)) turn.set(n, Math.max(u, turn.get(n) ?? after(n)));
   }
 }
 // The plan laid from now: {days (NDAYS lists of segments {from, to, what, kind, key, site}; a task at a tile's by the kind and key of
@@ -584,7 +612,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     t = to;
   }
   if (t < end) put(t, end, 'free', null, null, -1);
-  if (followed && pp) layAway(st, plan, parts, named, away, barred, sl);
+  if (followed && pp) layAway(st, plan, parts, named, away, barred, sl, who);
   // the tasks' ends and verdicts; one not ended within the days searched is reckoned on past them, the routine aside
   for (let i = 0; pp && i < plan.length; i++) {
     const e = plan[i];

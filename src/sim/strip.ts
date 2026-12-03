@@ -12,21 +12,20 @@ import type {
   OfferSide,
 } from '../types.ts';
 import * as VB from '../vb.ts';
-import { SPEED, DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
+import { DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor } from './steps.ts';
 import { agentOf } from './decisions.ts';
-import { findRoute, routeCost } from './routes.ts';
 import { fullName } from './records.ts';
 import { winterNeed } from './herds.ts';
 import * as Obligations from './obligations.ts';
 import { KINDS } from './kinds.ts';
-import { atWork, placeOf, tileAt } from './pose.ts';
-import { attentionOf, doneOf } from './work.ts';
+import { attentionOf } from './work.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import { pawnSide } from './offers.ts';
 import * as Ahead from './ahead.ts';
+import { listOf, walkHours, tileOf, shareDone } from './daylist.ts';
 //   horizon, read through one function, Sim.strip(st, body, zoom, looker): a pawn, a household's members or a village's households, a row
 //   each, their hours by part (sim/levies: owed with its levier, levied, demanded, given, kept, taken); past days exact (Sim.hours); today's
 //   list as ranges by the looker's estimate (each member's list laid end to end with its walks, VB-477's timetable; a pawn's own queue and
@@ -43,23 +42,6 @@ const { PARTS } = Levies;
 type Range = { lo: number; mid: number; hi: number };
 // A day of a pawn's hours as sim/levies hours reads it.
 type DayHours = ReturnType<typeof Levies.hours>[number];
-// An entry of a member's list laid out today (listOf).
-type Entry = {
-  key: string;
-  kind: string;
-  label: string;
-  site: number;
-  done: number;
-  part: boolean;
-  walk: number;
-  lo: number;
-  mid: number;
-  hi: number;
-  side: boolean;
-  unseen: unknown[];
-  start: Range;
-  end: Range;
-};
 // A row of a strip: a pawn's (pawnRow) or a household's (householdRow); each zoom fills its own fields.
 type Row = {
   kind: string;
@@ -96,97 +78,10 @@ type Strip = {
   [more: string]: unknown;
 };
 
-// The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk.
-// A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is read; else one is searched and not kept, so that
-// looking at the page never changes the saved cache, nor what its bound would evict. None found: the walk's own fallback.
-function walkHours(st: State, from: number, to: number) {
-  if (from === to || from < 0 || to < 0) return 0;
-  const N = st.w.N,
-    back = st.pathCache.get(to * N + from),
-    p = st.pathCache.get(from * N + to) ||
-      (back && back[0] === to ? back.slice().reverse() : null) ||
-      findRoute(st.w, from, to) || [to]; // none found: as the walk's own fallback
-  return routeCost(st.w, p) / SPEED;
-}
-// The tile pawn id stands on, or works at.
-function tileOf(st: State, id: number) {
-  const a = st.agents[id];
-  if (a.job && atWork(a)) return a.job.site;
-  const [x, y] = placeOf(st, a);
-  return tileAt(st, x, y);
-}
-// The exact share done of task j, 0 to 1 (progress so far is seen, and exact).
-const shareDone = (st: State, j: Job) => {
-  const h = j.hours ?? KINDS[j.kind].hours ?? 0;
-  return h > 0 ? Math.min(1, doneOf(st, j) / h) : 0;
-};
 // Who made change `ed` of household hh's day, in words: 'the head' (its holder, or the household's own rule with none), else the member
 // that reordered its own list (VB-1756)
 const editor = (st: State, hh: Household, ed: { by: number | null }) =>
   ed.by === null || ed.by === hh.holder || !st.pawns[ed.by] ? 'the head' : fullName(st.pawns[ed.by]);
-VB.counter(
-  'timetableEntry',
-  "Entries of a member's list laid out in a strip's today, a view asked by the page (sim/strip, VB-477)",
-);
-// ---- today's list (VB-477's timetable) ----
-// Member id's list in household day `day`, as pawn `who` reckons it (head: the head's pawn, whose share of hours a part is given by):
-// {now (the key of the task in hand, or null), entries, rest (the keys of its list it was given no hours of: taken when the others are
-// done or closed), free (its hours of the horizon given no task)}. An entry: {key, kind, label, site, walk (hours from the last place),
-// lo, mid, hi (its hours, the looker's range, with the hands the day gives it: sim/estimate handsFor), start and end ({lo, mid, hi},
-// hours from now, laid end to end), part (the member is given a part of it: its range is the share of the head's hours), side (a task
-// held beside its work: no hours of its own), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
-// with)}.
-function listOf(st: State, day: HouseholdDay, head: number | null, who: number | null, id: number) {
-  const a = st.agents[id],
-    list = day.lists[id],
-    entries: Entry[] = [],
-    rest: string[] = [],
-    t = { lo: 0, mid: 0, hi: 0 };
-  let at = tileOf(st, id);
-  for (let i = 0; i < list.length; i++) {
-    VB.count.timetableEntry++;
-    const key = list[i],
-      j = st.jobs.get(key);
-    if (!j) continue; // its task is gone
-    const fit = day.fits ? day.fits[id][i] : null;
-    if (fit !== null && fit < 0) {
-      rest.push(key);
-      continue;
-    }
-    const head0 = { key, kind: j.kind, label: KINDS[j.kind].label, site: j.site, done: shareDone(st, j), part: false };
-    let e: Omit<Entry, 'start' | 'end'>;
-    if (attentionOf(j) !== 'full') {
-      e = { ...head0, walk: 0, lo: 0, mid: 0, hi: 0, side: true, unseen: [] };
-    } else {
-      const hands = Estimate.handsFor(st, j, id),
-        r = Estimate.estimate(st, who, j, hands),
-        given = day.hours ? day.hours[id][i] : 0;
-      let f = 1;
-      // a member given fewer hours than the task takes is given its part: the looker's range at the head's share
-      if (given > 0) {
-        const h = who === head ? r : Estimate.estimate(st, head, j, hands);
-        if (Number.isFinite(h.mid) && given < h.mid - 1e-9) f = given / h.mid;
-      }
-      e = {
-        ...head0,
-        walk: walkHours(st, at, j.site),
-        lo: r.lo * f,
-        mid: r.mid * f,
-        hi: r.hi * f,
-        part: f < 1,
-        side: false,
-        unseen: r.unseen,
-      };
-      at = j.site;
-    }
-    const start = { lo: t.lo + e.walk, mid: t.mid + e.walk, hi: t.hi + e.walk };
-    t.lo = start.lo + e.lo;
-    t.mid = start.mid + e.mid;
-    t.hi = start.hi + e.hi;
-    entries.push({ ...e, start, end: { lo: t.lo, mid: t.mid, hi: t.hi } });
-  }
-  return { now: a.job ? a.job.key : null, entries, rest, free: day.free && id in day.free ? day.free[id] : null };
-}
 // ---- the strip (VB-1764) ----
 const ZOOMS = Object.freeze(['today', 'ahead', 'season', 'year']);
 const SPAN = 6; // the days ahead shown, and the days behind beside them (Sim.hours keeps six)

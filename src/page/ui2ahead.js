@@ -179,7 +179,12 @@ function laneHTML(A, P) {
     pins = Object.assign(lanePinsFor(P), { drawn: new Set() }),
     ivs = new Map(), // each lane's bars as game hours {a, b}: where they overlap
     ivOf = (m) => (ivs.has(m) ? ivs.get(m) : (ivs.set(m, []), ivs.get(m))),
-    mine = new Set(P.tasks.map((t) => t.key).filter((k) => k !== undefined && k !== null)),
+    // the plan's own tasks by key: a task by key's, and a task at a tile's step under way (its agenda entry's key, sim/ahead)
+    mine = new Set(
+      [...P.tasks.map((t) => t.key), ...((A && A.plan) || []).map((e) => e.key)].filter(
+        (k) => k !== undefined && k !== null,
+      ),
+    ),
     others = laneOthers().map((L) => ({ ...L, bars: laneBars(L, S, pins, ivOf(L.id), mine) })); // the other lanes' bars: the strip shows for them alone too
   // shown even with nothing on it: its button beside the mode selector puts it away (Kim, 2 Dec), and its lanes show who there is
   const D = Sim.DAY,

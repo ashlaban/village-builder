@@ -223,6 +223,7 @@
   "sim/reasons.ts",
   "sim/planview.ts",
   "sim/points.ts",
+  "sim/daylist.ts",
   "sim/ahead.ts",
   "sim/strip.ts",
   "sim/scenarios.ts",
