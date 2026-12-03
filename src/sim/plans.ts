@@ -378,15 +378,20 @@ function headView(st: State, id: number) {
   // the custom's fields beside the head's: both capped at what the hands can till; the head's bias is applied before that cap (VB-485),
   // so the two differ only where the bias moves the fields under it
   const wanted = hh.farmstead === null ? 0 : fieldsWanted(st, hh, F.workable);
-  return {
-    targets: {
+  const targets = {
       hay: target('hay', targetOf(plan, 'hay').level, M.hayWinters),
       // what the head counts on besides its fields, by source (VB-768: its own estimate, sim/yields' trusted), rations a year
       fields: { ...target('fields', F.level, wanted), counts: hh.farmstead === null ? [] : countsOn(st, hh) },
       wood: target('wood', targetOf(plan, 'wood').seasons[c.season], M.wood[c.season]),
       cow: target('cow', plan.want ? 1 : 0, null),
     },
-    goods: Targets.view(st, hh, C.goods, plan.placed && plan.placed.goods),
+    goods = Targets.view(st, hh, C.goods, plan.placed && plan.placed.goods);
+  return {
+    targets,
+    goods,
+    // the same targets as orders by need, in their tiers (Kim, 3 Dec; sim/targets ordersView)
+    // what the household's plans reserve beside (the seed's reservation is the seed's order itself)
+    needs: Targets.ordersView(targets, goods, (store) => (store === 'seed' ? 0 : Stores.reserved(st, hh, store))),
     head: plan.head
       ? { pawn: plan.head.pawn, skill, horizon: horizonOf(skill), keepsOrder: skill >= ORDER_LEAST }
       : null,

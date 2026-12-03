@@ -313,7 +313,7 @@ function plansIn(st: State, hid: number) {
       const pp = pawnPlan(st, id); // one for each planner (plannersIn)
       if (pp) out.push(pp);
     }
-  const hp = householdTasks(st, hid);
+  const hp = householdTasks(st, hid, false);
   if (hp) out.push(hp);
   return out;
 }
@@ -341,12 +341,14 @@ type Holder = number | { kind: 'household'; id: number };
 const rec = (st: State, h: Holder) => (typeof h === 'number' ? own(st, h) : householdPlan(st, h.id));
 // Household hid's tasks as a pawn's plan reads (pawnPlan's shape: no routine, sleep nor last), or null for a household with no plan or
 // no task. Allocates a few arrays: read where a plan is asked of.
-function householdTasks(st: State, hid: number | null) {
+// `adopted` false leaves out the tasks the automatic head adopted from its rules' proposals (isProposed): what the members' plans
+// mean for the work (plansIn, the feeder) counts only the tasks planned by hand until the rules read the plan (step 3).
+function householdTasks(st: State, hid: number | null, adopted = true) {
   const plan = hid === null || hid === undefined ? null : planFor(st, 'household', hid);
   if (!plan) return null;
   let view: ReturnType<typeof emptyTasks> | null = null;
   for (const s of plan.ahead)
-    if (s.what.goal) {
+    if (s.what.goal && (adopted || !isProposed(s))) {
       if (!view) view = emptyTasks(st);
       view.tasks.push(s.what.goal);
       view.steps.push(s);
@@ -358,7 +360,7 @@ function headTasks(st: State, hid: number | null): PawnTask[] {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   if (!hh) return [];
   const own = hh.holder === null ? null : pawnPlan(st, hh.holder),
-    hp = householdTasks(st, hid);
+    hp = householdTasks(st, hid, false);
   return own && hp ? [...own.tasks, ...hp.tasks] : own ? own.tasks : hp ? hp.tasks : [];
 }
 // The household pawn id heads, or null (sim/plans heads' rule: the holder of a live household).
@@ -432,6 +434,24 @@ function addTask(st: State, id: Holder, goal: PawnTask, at: number, when: When, 
   if (hands.length) s.who = [...hands];
   put(plan.ahead, goalAt(plan, at), s);
 }
+// ---- the head adopts what its rules propose (pawn controller step 3; Kim, 3 Dec: design.md, One planning interface for heads and the
+// player): an automatic head writes a task of the household's plan for the work a rule proposes, by the default author ('custom', why
+// {custom: 'proposed'}), open to every member; it leaves the plan when its goal is gone (sim/controller tidy) or the rule no longer
+// proposes it at the household's review (sim/jobs) ----
+const PROPOSED = 'proposed';
+const isProposed = (s: RecordStep) => s.author === 'custom' && !!s.why && s.why.custom === PROPOSED && !!s.what.goal;
+function adoptTask(st: State, hid: number, goal: PawnTask) {
+  const plan = householdPlan(st, hid),
+    s = make(st, { goal }, { custom: PROPOSED }, {});
+  plan.ahead.push(s);
+  return s;
+}
+// The proposed tasks of household hid not in `kept` leave its plan (its review is over: their rules no longer propose them).
+function dropProposed(st: State, hid: number, kept: ReadonlySet<RecordStep>) {
+  const plan = planFor(st, 'household', hid);
+  if (plan && plan.ahead.some((s) => isProposed(s) && !kept.has(s)))
+    plan.ahead = plan.ahead.filter((s) => !isProposed(s) || kept.has(s));
+}
 // ---- planning by hand (VB-2090; design.md section 15, Planning by hand) ----
 // Whether household hid's work is planned by hand: its head's controller has automatic behaviour off (the played head's, or any
 // controller's: the controller is read, never st.player, sim/projects heldOff's rule). Then only the plans of its members post the
@@ -452,11 +472,12 @@ function taskStep(
   kind: string,
   site: number,
   carries: (goal: string, kind: string) => boolean,
+  adopted = true,
 ) {
   if (!st.plans) return null;
   const carriesIt = (g: PawnTask) => (g.key !== undefined ? g.key === key : g.site === site && carries(g.kind, kind));
   const hp = planFor(st, 'household', hid);
-  if (hp) for (const s of hp.ahead) if (s.what.goal && carriesIt(s.what.goal)) return s; // the household's own tasks
+  if (hp) for (const s of hp.ahead) if (s.what.goal && (adopted || !isProposed(s)) && carriesIt(s.what.goal)) return s; // the household's own
   if (!st.plans.pawns.size) return null;
   for (const id of plannersIn(st, hid)) {
     for (const s of pawnRecord(st, id)?.ahead ?? NONE) {
@@ -638,6 +659,9 @@ on('died', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
+  adoptTask,
+  dropProposed,
+  isProposed,
   householdPlan,
   villagePlan,
   pawnPlan,
