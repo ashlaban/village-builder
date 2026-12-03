@@ -2,7 +2,7 @@
 // The head adopts what its rules propose (pawn controller step 3; Kim, 3 Dec: no work outside a plan): an automatic head writes a task
 // of the household's plan for the planting, harvest, hay, felling and firewood its rules post, open to every member, by the default
 // author; the work is the same as before (plansIn and the feeder do not count them yet); a task leaves when its goal is gone or its
-// rule no longer proposes it at the review; a head that plans by hand keeps none.
+// rule no longer proposes it at the review; a head that plans by hand keeps them as its own.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -66,16 +66,22 @@ for (const j of held) {
     assert.ok(!Steps.isProposed(at[0][1]), "the head's own now");
   }
 }
-// a head turned to planning by hand keeps none of them
+// a head turned to planning by hand keeps them as its own (Kim, 3 Dec)
 const proposed = (id) => (Steps.householdTasks(st, id)?.steps || []).filter((s) => Steps.isProposed(s)).length;
 const hh = st.households.find((h) => !h.dissolved && proposed(h.id));
 assert.ok(hh, 'a household with adopted tasks');
+const before = Steps.householdTasks(st, hh.id).tasks.length;
 Sim.inhabit(st, hh.holder);
 Sim.setAuto(st, hh.holder, false);
-assert.strictEqual(proposed(hh.id), 0, 'dropped as the head plans by hand');
+assert.strictEqual(proposed(hh.id), 0, 'none adopted once the head plans by hand');
+assert.strictEqual(Steps.householdTasks(st, hh.id).tasks.length, before, "kept, as the head's own");
+assert.ok(
+  Steps.householdTasks(st, hh.id).steps.every((s) => s.author === 'pawn'),
+  'written by the head',
+);
 Sim.advance(st, 3 * DAY);
 assert.strictEqual(proposed(hh.id), 0, 'and none adopted after');
 assert.deepStrictEqual(checkState(st), [], 'invariants, by hand');
 console.log(
-  `adopted ok: the automatic head's tasks are its rules' proposals (${[...seen].join(', ')}; at most ${most}); none by hand`,
+  `adopted ok: the automatic head's tasks are its rules' proposals (${[...seen].join(', ')}; at most ${most}); kept by hand`,
 );

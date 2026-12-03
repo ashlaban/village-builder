@@ -7,6 +7,7 @@
 // list laid end to end with its walks, each task a range by the viewer's estimate, worked out when asked and writing nothing; the head
 // reorders a member's list, gives a task to another member and calls a member off, each checked, the change standing until the day is
 // next allotted. On the small constructed state of tests/day.js: three farms on open ground, spring day 0.
+const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
 {
   const assert = require('assert');
   const VB = require('../src/load.js'),
@@ -531,7 +532,7 @@
     for (const p of s.pawns) if (p.id !== 0 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
     Sim.advance(s, 0.1);
     Sim.inhabit(s, 0);
-    Sim.setAuto(s, s.player.pawn, false);
+    setAutoOff(s, s.player.pawn);
     s.jobs.get('clear:f0').hours = 10; // more than what is left of the first day (VB-1951: with 8 it ended by 22)
     // the plow's work left fixed (VB-1758): what the others did of it in the first hours depends on when their days were allotted, and
     // the estimate's error grows with the work left
@@ -719,7 +720,7 @@
     for (const p of K.pawns) if (p.id !== 0 && p.alive) VB['sim/lifecycle'].killPawn(K, p.id);
     Sim.advance(K, 0.1);
     Sim.inhabit(K, 0);
-    Sim.setAuto(K, K.player.pawn, false);
+    setAutoOff(K, K.player.pawn);
     const { SEASON_DAYS } = VB['sim/rules'],
       { MOW_LAST } = VB['sim/windows'],
       m = K.farmsteads[0].meadows[0],
@@ -794,7 +795,7 @@
       for (const p of s.pawns) if (p.id !== 0 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
       Sim.advance(s, 0.1);
       if (play) Sim.inhabit(s, 0);
-      assert.strictEqual(Sim.setAuto(s, 0, false), true);
+      assert.strictEqual(setAutoOff(s, 0), true);
       assert.strictEqual(Sim.plan(s, 0, 'routine', { kinds: ['water', 'wood'] }), true);
       assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 22, until: 6 }), true);
       for (const key of ['clear:f0', 'plow:f0.1']) assert.strictEqual(Sim.plan(s, 0, 'add', { key }), true);

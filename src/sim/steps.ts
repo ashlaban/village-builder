@@ -452,6 +452,19 @@ function dropProposed(st: State, hid: number, kept: ReadonlySet<RecordStep>) {
   if (plan && plan.ahead.some((s) => isProposed(s) && !kept.has(s)))
     plan.ahead = plan.ahead.filter((s) => !isProposed(s) || kept.has(s));
 }
+// Household hid's head now plans by hand: the tasks it adopted stay as its plan's own, to change as it will (Kim, 3 Dec: a head may
+// start from its own plan; the player keeps them), written by the head (author 'pawn'), and the head plans (its feeder looks after them).
+function keepProposed(st: State, hid: number) {
+  const plan = planFor(st, 'household', hid),
+    head = st.households[hid].holder;
+  if (!plan || head === null || !plan.ahead.some(isProposed)) return;
+  for (const s of plan.ahead)
+    if (isProposed(s)) {
+      s.author = 'pawn';
+      s.why = null;
+    }
+  own(st, head);
+}
 // ---- planning by hand (VB-2090; design.md section 15, Planning by hand) ----
 // Whether household hid's work is planned by hand: its head's controller has automatic behaviour off (the played head's, or any
 // controller's: the controller is read, never st.player, sim/projects heldOff's rule). Then only the plans of its members post the
@@ -660,6 +673,7 @@ on('died', (st: State, d) => {
 });
 export {
   adoptTask,
+  keepProposed,
   dropProposed,
   isProposed,
   householdPlan,

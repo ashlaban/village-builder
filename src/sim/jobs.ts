@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
-import { stepFor, byHand, taskStep, adoptTask, dropProposed } from './steps.ts';
+import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
@@ -165,10 +165,11 @@ function takeDown(st: State, type: string, id: number) {
   const mine = st.jobsBy.get(`${type}:${id}`);
   if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
 }
-// Household hid's review is over: the tasks its head adopted that its rules no longer propose leave its plan, and all of them when it
-// is planned by hand (the head adopts nothing then). Null: no review is under way.
+// Household hid's review is over: the tasks its head adopted that its rules no longer propose leave its plan; planned by hand, the head
+// adopts nothing and keeps what it adopted before as its own (sim/steps keepProposed). Null: no review is under way.
 function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
-  dropProposed(st, hid, byHand(st, hid) || !kept ? new Set() : kept);
+  if (byHand(st, hid)) keepProposed(st, hid);
+  else dropProposed(st, hid, kept || new Set());
   return null;
 }
 // Each review hour (VB-249; design.md section 7, Planning days): the due-queue opens the time-bound kinds that fall due (sim/plans); each

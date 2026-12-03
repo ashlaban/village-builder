@@ -8,6 +8,7 @@ const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
@@ -26,7 +27,7 @@ function village() {
   st.naturalDeaths = false;
   Sim.advance(st, 3);
   Sim.inhabit(st, 0);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 21, until: 6 }), true);
   const hh = st.households[st.pawns[0].household],
     f = st.farmsteads[hh.farmstead];
@@ -180,7 +181,7 @@ function run(st, kind, days = 80) {
     ['raise'],
   );
   assert.strictEqual(r[0].from, -Infinity, 'on automatic, in spring, the authored raising does not wait for the slack');
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   assert.strictEqual(
     chainSteps(st, hh.id, 'foundation', f.house).steps[0].from,
     -Infinity,
