@@ -41,6 +41,7 @@ const log = [],
   hours = {};
 let rye = null,
   barley = null,
+  barleyRipe = null,
   ryeMax = 0,
   prev = null;
 for (let d = 1; d < 3 * YEAR_DAYS; d++) {
@@ -53,6 +54,13 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
     Stores.put(st, hh, Stores.grainGood('barley'), 200, 'start'); // fed until the harvest is threshed: a hungry household eats its seed
   }
   for (let h = 0; h < DAY; h++) {
+    // the field followed is sown whichever rye field the day gives hands to first: its seed topped up while it waits plowed (Kim, 3 Dec:
+    // the day planned whole, the chores' hours held in their windows, changes which field is sown first; the seed counted above covers
+    // the fields standing in rye, not the one the course turns to rye at the plowing)
+    if (c.year === 1 && c.season === 2 && fd.stage === 'plowed') {
+      const have = Stores.grainOf(hh, 'rye');
+      if (have < CROPS.rye.seed) Stores.put(st, hh, Stores.grainGood('rye'), CROPS.rye.seed - have, 'start');
+    }
     Sim.advance(st, 1); // an hour at a time, to see the field's jobs while they are posted
     for (const j of st.jobs.values())
       if (j.field === fd) hours[fd.crop + '.' + j.kind] = j.hours ?? KINDS[j.kind].hours;
@@ -69,6 +77,7 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
     rye = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (rye && rye.held) || 0) };
   if (fd.crop === 'barley' && fd.sown !== null)
     barley = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (barley && barley.held) || 0) };
+  if (fd.crop === 'barley' && fd.stage === 'ripe' && barleyRipe === null) barleyRipe = d;
   if (c.year === 2) ryeMax = Math.max(ryeMax, Stores.grainOf(hh, 'rye'));
   if (c.season === 3 && c.sday === SEASON_DAYS - 1) yearEnd.push(+fd.soil.toFixed(3));
   if (c.year === 1 && c.season >= 2 && c.sday === SEASON_DAYS - 1)
@@ -94,16 +103,19 @@ assert(
 );
 assert(rye.held > 0.6 * CROPS.rye.yield && rye.held < 1.3 * CROPS.rye.yield, `rye harvest ${rye.held}`);
 assert(ryeMax >= rye.held - 1, `the rye threshed goes to the store as rye: at most ${ryeMax} held, ${rye.held} reaped`);
-// barley follows in spring of year 3 and is reaped in autumn
+// barley follows in spring of year 3 and ripens in autumn; whether the field followed is the one of the farm's four reaped first as its
+// household dwindles is the day's choice, not the crop's (Kim, 3 Dec: the day planned whole): reaped, it yields and takes its soil
 const bs = when(barley.sown),
-  br = when(barley.reaped);
+  ripe = barleyRipe === null ? null : when(barleyRipe);
 assert(
-  bs.year === 3 && bs.season === 0 && br.season === 2,
-  `barley sown ${JSON.stringify(bs)}, reaped ${JSON.stringify(br)}`,
+  bs.year === 3 && bs.season === 0 && ripe && ripe.year === 3 && ripe.season === 2,
+  `barley sown ${JSON.stringify(bs)}, ripe ${JSON.stringify(ripe)}`,
 );
-assert(barley.held > 0, 'barley harvest');
-// the soil at each year's end: fallow +0.08 (tilled), rye -0.08, barley -0.08
-assert.deepStrictEqual(yearEnd, [0.98, 0.9, 0.82], `soil at the years' ends ${yearEnd}`);
+const reaped = barley.reaped > barley.sown;
+if (reaped) assert(barley.held > 0 && when(barley.reaped).season === 2, 'barley harvest, in autumn');
+// the soil at each year's end: fallow +0.08 (tilled), rye -0.08, barley -0.08 (once reaped)
+assert.deepStrictEqual(yearEnd.slice(0, 2), [0.98, 0.9], `soil at the years' ends ${yearEnd}`);
+if (reaped) assert.strictEqual(yearEnd[2], 0.82, `soil at year 3's end ${yearEnd}`);
 
 // ---- constructed states ----
 const st2 = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
@@ -185,5 +197,5 @@ assert.equal(
 assert.deepStrictEqual(Stores.CROP_LIST, ['barley', 'rye', 'peas', 'wheat', 'oats'], 'fallow is no grain');
 console.log(
   `rye: fallow tilled on summer day ${tilled.sday + 1}; rye sown autumn day ${rs.sday + 1}, reaped summer day ${rr.sday + 1} (${rye.held}); ` +
-    `barley reaped autumn day ${br.sday + 1} (${barley.held}); soil at the years' ends ${yearEnd.join(', ')}`,
+    `barley ${reaped ? `reaped autumn day ${when(barley.reaped).sday + 1} (${barley.held})` : 'ripe, another field reaped first'}; soil at the years' ends ${yearEnd.join(', ')}`,
 );

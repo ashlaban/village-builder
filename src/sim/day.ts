@@ -14,7 +14,7 @@ import type {
 } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { WORK, TICKS, SPEED, cal } from './rules.ts';
+import { WORK, TICKS, SPEED, DAY, cal } from './rules.ts';
 import { toAxial, hexDist } from '../world/grid.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
@@ -42,6 +42,7 @@ import * as Levies from './levies.ts';
 import type { OpCmd } from './controller.ts';
 import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
+import * as Byre from './byre.ts';
 // their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
@@ -122,8 +123,9 @@ function slot(bids: Pair[], from: number, s: number) {
 //   {t (the game hour), by (the actor)} of the head's last change by its verbs dayOrder, assign and call (VB-477), which stands
 //   until the day is next allotted (allot writes the day whole, without it); off: absent, or the ids of the members the head called off
 //   (call), given and taking no task until the day is next allotted; risk (VB-1779): absent, or [[job key, work left unmanned]], the
-//   tasks at risk the allotment found no member's levy could take and no demand covered (sim/points' decision point `demand`). Plain
-//   data, saved with the plan.
+//   tasks at risk the allotment found no member's levy could take and no demand covered (sim/points' decision point `demand`); held:
+//   absent, or {key: [kind, from, to]} of the recurring tasks whose hours the morning's day holds in their windows (heldJobs; Kim, 3 Dec),
+//   their stand-ins' keys in a member's list until the task is posted and slotted in (slotIn). Plain data, saved with the plan.
 // A member's working hours of the horizon, by the clock; what it does in them at a task is the head's belief of its rate there (VB-476).
 const dayHours = () => MATCH.day.horizon * (WORK[1] - WORK[0]);
 const hoursLeft = (st: State, j: Job) => (j.hours ?? KINDS[j.kind].hours ?? 0) - doneOf(st, j);
@@ -154,12 +156,15 @@ function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | nu
     hours: w.hours,
     free: w.free,
   };
+  const held = heldOf(w.held, w.lists);
+  if (held) day.held = held;
+  for (const s of Steps.recurringOf(plan)) if (Steps.recurDue(s, c.day)) Steps.recurHeld(s, c.day);
   plan.day = day;
   // the morning's allotment: the hours of help the head's estimate says the household lacks to finish its field work in its windows
   const ctx = w.ctx;
   if (asking && ctx.est.size) {
     const tasks: [Job, number, number][] = [];
-    for (const [j, left] of ctx.est) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
+    for (const [j, left] of ctx.est) if (!HELD.has(j)) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
     const short = Math.max(Hands.shortOf(st, tasks, c), Hands.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
     if (short > 0) asking.push([hh.id, short]);
   }
@@ -200,10 +205,13 @@ function weighDay(st: State, hh: Household, c: Cal) {
     VB.count.dayPair += ('length' in jobs ? jobs.length : jobs.size) * members.length;
     for (const j of jobs) weigh(st, hh, members, j, c, memo, stand, pairs);
   }
+  const plan = planOf(st, 'household', hh.id),
+    held = members.length && plan ? heldJobs(st, hh, plan, c) : [];
+  for (const j of held) weigh(st, hh, members, j, c, memo, stand, pairs);
   pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
-  const plan = planOf(st, 'household', hh.id);
   if (plan) dutyFirst(st, plan, members, pairs);
   vitalFirst(st, hh, pairs);
+  heldFirst(pairs);
   const H = Estimate.headOf(st, hh),
     ctx: Ctx = {
       lists,
@@ -221,7 +229,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
   man(st, H, pairs, ctx);
   const free: HouseholdDay['free'] = {};
   for (const p of members) free[p.id] = capOf(ctx, p.id);
-  return { lists, fits, hours, free, members, ctx, memo, stand, H, pairs };
+  return { lists, fits, hours, free, members, ctx, memo, stand, H, pairs, held };
 }
 VB.counter(
   'riskWeighed',
@@ -234,6 +242,7 @@ VB.counter(
 function atRisk(st: State, hh: Household, ctx: Ctx, c: Cal) {
   const out: [Job, number, number][] = [];
   for (const [j, left] of ctx.est) {
+    if (HELD.has(j)) continue; // a recurring task's hours held: no task yet to be at risk
     VB.count.riskWeighed++;
     const m = ctx.manned.get(j) || [0, 0],
       u = left - m[0],
@@ -506,12 +515,42 @@ function lapse(st: State, hh: Household, plan: PlanBase, id: number | null = nul
 }
 // The head's review of the days ahead (sim/plans' planReviewed, about 0.7 a household-day): its duties lapsed go, and the default author
 // gives those no member holds (dutiesToGive), while SWITCH.duties is on. What a controller gave through assign stands until its holder is absent.
+// ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
+// @tunable RECUR: a household's recurring tasks as its default author sets them, each {every (days), from, to (the hours of its window)},
+//   from the hours the kinds' rules keep today: the water from the hour before work to the evening's (MATCH.day.evening), the meal from
+//   the cook's hour (MATCH.day.afternoon) to the end of work, milking from the start of work to MATCH.urgency.milkLateHour (while the
+//   household has animals in milk). Kim, 3 Dec: water, cooking and milking first.
+const RECUR: Record<string, { every: number; from: number; to: number }> = {
+  water: { every: 1, from: WORK[0] - 1, to: MATCH.day.evening },
+  cook: { every: 1, from: MATCH.day.afternoon, to: WORK[1] },
+  milk: { every: 1, from: WORK[0], to: MATCH.urgency.milkLateHour },
+};
+// Household hh's recurring tasks as its default author sets them now (RECUR): milking while it has animals in milk.
+function recurFor(st: State, hh: Household, c: Cal) {
+  const out: Steps.Recur[] = [];
+  for (const k of Object.keys(RECUR)) {
+    if (k === 'milk' && !(Byre.dayHours(st, hh, 'milk', c) > 0)) continue;
+    const R = RECUR[k];
+    out.push({ recur: k, every: R.every, window: { from: R.from, to: R.to } });
+  }
+  return out;
+}
+VB.counter('recurSet', "Households' recurring tasks set by their default author at a review (sim/day, Kim 3 Dec)");
+// At the household's review its default author sets its recurring tasks (recurFor); a household planned by hand keeps its own, given a
+// starting set once (Kim, 28 Nov: what the player places, a starting set of orders included, is its own).
+function recurReviewed(st: State, hh: Household, plan: HouseholdPlan) {
+  const own = Steps.byHand(st, hh.id);
+  if (own && Steps.recurringOf(plan).length) return;
+  VB.count.recurSet++;
+  Steps.setRecurring(st, plan, recurFor(st, hh, cal(st.t)), own ? 'pawn' : 'custom');
+}
 on('planReviewed', (st: State, d: { plan: HouseholdPlan }) => {
   const plan = d.plan;
   if (plan.holder.type !== 'household') return;
   const hh = st.households[plan.holder.id];
   if (!hh || hh.dissolved) return;
   lapse(st, hh, plan);
+  recurReviewed(st, hh, plan);
   if (SWITCH.duties) for (const [type, id] of dutiesToGive(st, hh, plan)) Steps.giveDuty(st, plan, type, id);
 });
 // The roles the household lacks today, whose ranks its holder takes (VB-1545): one pass over the members allotted.
@@ -535,6 +574,97 @@ function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo: 
     const s = score(st, p, j, c, memo, p.id === hh.holder ? stand : 0);
     if (s !== null && s > 0) pairs.push([s, p.id, j]);
   }
+}
+// ---- the recurring tasks' hours held (Kim, 3 Dec: the day planned in one go, the chores at their hours) ----
+// The stand-ins held for recurring tasks (heldJobs): not posted, never taken; weighed in the morning's day only.
+const HELD = new WeakMap<Job, { from: number; to: number }>(); // a stand-in's window
+// The recurring tasks of household plan `plan` due today whose window opens after now, that no task of the household stands for yet
+// (the meal, posted at the cook's hour; milking, at the start of work) and whose work it did yesterday (doneLately): a stand-in for
+// each, its key `held:<kind>:h<household>`, its hours the kind's for the day (milking's by the animals in milk then; Byre.dayHours), at
+// the house, named to the step's members where it names them. The morning's allotment holds their hours, so that the work the day
+// brings later fits the day it was planned with.
+function heldJobs(st: State, hh: Household, plan: HouseholdPlan, c: Cal) {
+  const out: Job[] = [];
+  if (hh.farmstead === null) return out;
+  const f = st.farmsteads[hh.farmstead],
+    mine = st.jobsBy.get(`household:${hh.id}`);
+  for (const s of Steps.recurringOf(plan)) {
+    const k = s.what.recur,
+      w = s.what.window;
+    if (!w || !(w.from > c.hour) || !Steps.recurDue(s, c.day)) continue;
+    let posted = false;
+    if (mine) for (const j of mine) if (j.kind === k) posted = true;
+    if (posted || !doneLately(hh, k, c.day)) continue;
+    const h = k === 'milk' ? Byre.dayHours(st, hh, 'milk', cal(c.day * DAY + w.from)) : KINDS[k].hours || 0;
+    if (!(h > 0)) continue;
+    const j = {
+      id: 0,
+      key: `held:${k}:h${hh.id}`,
+      kind: k,
+      owner: { type: 'household', id: hh.id },
+      site: f.house,
+      done: 0,
+      claims: [],
+      posted: st.t,
+      hours: h,
+      farm: f,
+      day: c.day,
+      ...(s.who.length ? { named: [...s.who] } : {}),
+    } as unknown as Job;
+    HELD.set(j, w);
+    out.push(j);
+  }
+  return out;
+}
+// Whether household hh did the work of recurring kind k yesterday or today (its day's mark: hh.cookDay, milkDay, waterDay): the head
+// holds hours for work it has seen fall due, not for a meal there is nothing to cook for (a kind without a mark: always).
+const LAST: Record<string, 'cookDay' | 'milkDay' | 'waterDay'> = {
+  cook: 'cookDay',
+  milk: 'milkDay',
+  water: 'waterDay',
+};
+const doneLately = (hh: Household, k: string, d: number) => !LAST[k] || hh[LAST[k]] >= d - 1;
+// The best pair of each stand-in first: a recurring task's hours are held before anything is given by fit.
+function heldFirst(pairs: Pair[]) {
+  const first: Pair[] = [],
+    seen = new Set<Job>();
+  for (const pair of pairs)
+    if (HELD.has(pair[2]) && !seen.has(pair[2])) {
+      seen.add(pair[2]);
+      first.push(pair);
+    }
+  if (!first.length) return;
+  const rest = pairs.filter((p) => !first.includes(p));
+  pairs.length = 0;
+  pairs.push(...first, ...rest);
+}
+// The day's held entries (plan.day.held): {key: [kind, from, to]} of the stand-ins a member's list holds, or null with none.
+function heldOf(held: Job[], lists: HouseholdDay['lists']) {
+  let out: NonNullable<HouseholdDay['held']> | null = null;
+  for (const j of held) {
+    if (!Object.values(lists).some((l) => l.includes(j.key))) continue;
+    const w = HELD.get(j) || { from: WORK[0], to: WORK[1] };
+    (out || (out = {}))[j.key] = [j.kind, w.from, w.to];
+  }
+  return out;
+}
+// A task of kind k slotted in (slotIn): the hours held for its recurring task (heldJobs) leave its stand-in's list, back to that
+// member, who is weighed for it first; the member, or null where none was held.
+function unhold(day: HouseholdDay, k: string) {
+  let holder: number | null = null;
+  if (day.held)
+    for (const key of Object.keys(day.held)) {
+      if (day.held[key][0] !== k) continue;
+      for (const id of Object.keys(day.lists)) {
+        const i = day.lists[id].indexOf(key);
+        if (i < 0) continue;
+        const h = leave(day, id, i);
+        if (day.free && id in day.free) day.free[id] += h;
+        holder = Number(id);
+      }
+      delete day.held[key];
+    }
+  return holder;
 }
 // A list's entries, their fits and their hours (plan.day.fits, plan.day.hours): the fit is null at its head (a fetch, a task with a
 // deadline today), the fit a task was given hands at in the first pass (> 0, best first), less than 0 for the rest (minus the fit, best
@@ -585,9 +715,10 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       else left = e;
     }
     // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
-    const w = full ? crow(st, ctx.at.get(id), j.site) : 0;
+    const isHeld = HELD.has(j),
+      w = full ? crow(st, ctx.at.get(id), j.site) : 0;
     if (m[1] >= KINDS[j.kind].hands || (full && (capOf(ctx, id) - w <= 1e-9 || m[0] >= left)) || (!full && m[1] > 0)) {
-      spare.push(pair);
+      if (!isHeld) spare.push(pair); // a recurring task's hours are held by one hand, or none
       continue;
     }
     if (m[1] > k) {
@@ -601,11 +732,17 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     const had = capOf(ctx, id);
     const trip = says(K, 'trip'); // its method's go step's (VB-1821)
     cap.set(id, Math.max(0, had - h - w - (trip ? trip(st, j) : 0)));
-    if (full && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, j.site);
+    if (full && !isHeld && j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, j.site);
     manned.set(j, [m[0] + h * r, m[1] + 1]);
     // water first (VB-1582): the fetch heads the list of the member best fit for it. A task with a deadline today that waits
     // unmanned goes first in its hand's list too, after a fetch, whatever its fit, and calls it (call)
     const head = heads.get(id) || 0;
+    if (isHeld) {
+      // a recurring task's hours held at the list's head, before what is given by fit: it calls no one, and its window places it
+      heads.set(id, head + 1);
+      enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
+      continue;
+    }
     if (K.first && !j.claims.length) {
       heads.set(id, head + 1);
       enter(ctx, id, head, j.key, null, had - capOf(ctx, id));
@@ -719,6 +856,7 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
       h = i >= 0 ? leave(day, id, i) : 0;
     if (h > 0 && id in day.free) day.free[id] += h;
   }
+  const holder = unhold(day, j.kind);
   const memo: Memo = new Map(),
     stand = standIn(hh, members),
     pairs: Pair[] = [];
@@ -726,6 +864,8 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal) {
   weigh(st, hh, members, j, c, memo, stand, pairs);
   pairs.sort((x, y) => y[0] - x[0] || x[1] - y[1]);
   dutyFirst(st, plan, members, pairs);
+  const hi = holder === null ? -1 : pairs.findIndex((x) => x[1] === holder);
+  if (hi > 0) pairs.unshift(...pairs.splice(hi, 1));
   // a member's hours for the task: those left, and those of its tasks given hands at a lesser fit, which it would give up for it as
   // the allotment would have (the hours of the lesser ones taken, the least first, below)
   const fitOf = new Map(pairs.map(([s, id]) => [id, s]));

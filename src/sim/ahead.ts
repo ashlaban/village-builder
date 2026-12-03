@@ -395,8 +395,10 @@ function layAway(
       L = listFor(m),
       e = L && entries[i].key !== undefined ? L.entries.find((x) => x.key === entries[i].key && !x.side) : undefined;
     if (e && parts[i].length === 1) {
+      // from its first part to its last (a task broken off for a chore's hours held goes on after it: sim/daylist layAround)
+      const last = L ? L.entries.filter((x) => x.key === e.key && !x.side).pop() || e : e;
       entries[i].starts = past(st.t, e.start.mid, sl);
-      entries[i].ends = past(st.t, e.end.mid, sl);
+      entries[i].ends = past(st.t, last.end.mid, sl);
       continue;
     }
     let u = Math.max(turn.get(m) ?? after(m), parts[i][0].from);
