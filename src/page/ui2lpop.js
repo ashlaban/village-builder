@@ -153,32 +153,36 @@ function laneStepWords(s) {
     bits.push(`waits for ${s.what || 'its window'}, from ${laneDate(s.from)}`);
   return `${name}: ${bits.join('; ') || 'to come'}.`;
 }
+// The task's steps as the ring's unfold draws an act's (page/ui2place flowPart, flowArrow, flowSum; Kim, 3 Dec: "the same visual
+// component as the steps for the action menu"): each step's icon, the arrow out of it with its hours left above, on to what the task
+// ends in (its own icon; a felling's round of loads, home of the whole), and the sum of the hours left. A step done is faded and
+// ticked, the one under way ringed and filled to its share done; each a button, its line of words below on a tap.
 function laneStepsHTML(X) {
   if (!X.steps || !X.steps.length) return '';
-  const short = (x) => fmtWork(Math.max(1, Math.round(x)), 'short'),
-    chips = X.steps
-      .map((s, n) => {
-        const num =
-          s.leg === 'round'
-            ? s.n
-            : s.state === 'done'
-              ? ''
-              : s.state === 'now' && s.leg === 'work' && s.f >= 0.01
-                ? `${Math.round(s.f * 100)}%`
-                : s.hours > 0
-                  ? short(s.hours)
-                  : '';
-        return (
-          `<button type="button" class="u2-lstep ${s.state} ${s.leg}${s.rough ? ' rough' : ''}${ui.lstep === n ? ' on' : ''}" data-hud="lstep" data-n="${n}" ` +
-          `style="--f:${(s.state === 'done' ? 100 : s.leg === 'round' || s.state === 'now' ? s.f * 100 : 0).toFixed(0)}%" ` +
-          `aria-label="${esc(laneStepWords(s))}" title="${esc(laneStepWords(s))}">` +
-          `${laneStepIcon(s)}${s.state === 'done' ? '<s>✓</s>' : ''}${num ? `<b>${esc(num)}</b>` : ''}</button>`
-        );
-      })
-      .join('<i class="u2-lstepto" aria-hidden="true"></i>'),
+  const left = (s) => (s.state === 'done' ? 0 : s.hours || 0),
+    node = (s, n, icon, badge) =>
+      `<button type="button" class="u2-rpart u2-lstep ${s.state} ${s.leg}${s.rough ? ' rough' : ''}${ui.lstep === n ? ' on' : ''}" ` +
+      `data-hud="lstep" data-n="${n}" style="--f:${(s.state === 'done' ? 100 : s.state === 'now' || s.leg === 'round' ? s.f * 100 : 0).toFixed(0)}%" ` +
+      `aria-label="${esc(laneStepWords(s))}" title="${esc(laneStepWords(s))}">${icon}` +
+      `${s.state === 'done' ? '<s>✓</s>' : badge ? `<b>${esc(badge)}</b>` : ''}</button>`;
+  let h = '';
+  X.steps.forEach((s, n) => {
+    if (s.leg === 'round')
+      h += node(s, n, laneStepIcon(s), s.n); // the end: home, the loads of the whole
+    else
+      h +=
+        node(
+          s,
+          n,
+          laneStepIcon(s),
+          s.state === 'now' && s.leg === 'work' && s.f >= 0.01 ? `${Math.round(s.f * 100)}%` : '',
+        ) + flowArrow(left(s));
+  });
+  if (X.steps[X.steps.length - 1].leg !== 'round') h += `<span class="u2-rpart">${X.icon}</span>`; // what the task ends in
+  const total = X.steps.reduce((t, s) => t + left(s), 0),
     on = Number.isInteger(ui.lstep) ? X.steps[ui.lstep] : null;
   return (
-    `<div class="u2-lsteps" role="group" aria-label="Its steps">${chips}</div>` +
+    `<div class="u2-runf u2-lflow" role="group" aria-label="Its steps">${h}${total > 0 ? flowSum(total) : ''}</div>` +
     (on ? `<p class="u2-lsay">${esc(laneStepWords(on))}</p>` : '')
   );
 }

@@ -3867,74 +3867,59 @@ p.u2-pinfo {
 .u2-lpop .u2-facts {
   gap: 4px;
 }
-/* the task's steps in order (Kim, 3 Dec): a chip a step, done ones faded and ticked, the one under way filled to its share done */
-.u2-lsteps {
-  display: flex;
+/* the task's steps (Kim, 3 Dec): the ring's unfold (.u2-runf) laid in the panel: no pointer, wrapping, each step a button */
+.u2-runf.u2-lflow {
+  position: static;
+  translate: none;
+  box-shadow: none;
+  pointer-events: auto;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding-top: 4px;
-  border-top: 1.5px dashed var(--soft);
+  white-space: normal;
+  row-gap: 8px;
+  padding: 9px 7px 4px;
 }
-.u2 .u2-lstep {
-  position: relative;
-  min-height: 28px;
-  min-width: 28px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  border: 1.5px solid var(--soft);
-  border-radius: 14px;
-  background: var(--paper);
+.u2-abody.u2-lpop:has(.u2-lflow) {
+  max-width: calc(100vw - 24px);
+} /* a long flow on one line where the screen allows */
+.u2-runf.u2-lflow::after {
+  display: none;
+}
+.u2 .u2-lflow button.u2-rpart {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   color: var(--ink2);
-  font: 700 12px/1 var(--body);
+  min-height: 0;
+  min-width: 0;
+  width: 24px;
+  height: 24px;
 }
-.u2 .u2-lstep.now {
-  border: 2px solid var(--ink2);
-  background: linear-gradient(90deg, #cfe0b4 var(--f), var(--paper) var(--f));
+.u2 .u2-lflow .u2-lstep.now {
+  box-shadow: 0 0 0 2px var(--ink2);
+  background: conic-gradient(#cfe0b4 var(--f), transparent var(--f));
 }
-.u2 .u2-lstep.round {
-  background: linear-gradient(90deg, #cfe0b4 var(--f), var(--paper) var(--f));
+.u2 .u2-lflow .u2-lstep.round {
+  background: conic-gradient(#cfe0b4 var(--f), transparent var(--f));
 }
-.u2 .u2-lstep.on.now,
-.u2 .u2-lstep.on.round {
-  color: var(--ink2);
-  background: linear-gradient(90deg, #cfe0b4 var(--f), var(--paper) var(--f));
+.u2 .u2-lflow .u2-lstep.done {
+  opacity: 0.5;
 }
-.u2 .u2-lstep.on {
-  color: var(--ink2);
-  background: var(--paper);
+.u2 .u2-lflow .u2-lstep.on {
+  outline: 2px dashed var(--ink2);
+  outline-offset: 2px;
 }
-.u2 .u2-lstep.done {
-  opacity: 0.55;
-}
-.u2 .u2-lstep.rough {
-  border-style: dashed;
-}
-.u2 .u2-lstep.on {
-  outline: 2px solid var(--ink2);
-  outline-offset: 1px;
-}
-.u2-lstep svg {
-  width: 15px;
-  height: 15px;
-}
-.u2-lstep s {
+.u2-lflow .u2-lstep s {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
   text-decoration: none;
-  font-size: 11px;
+  font: 800 11px/1 var(--body);
   color: #3d6b2a;
-}
-.u2-lstepto {
-  width: 0;
-  height: 0;
-  border: 4px solid transparent;
-  border-left: 5px solid var(--soft);
-  margin-right: -3px;
 }
 .u2-lsay {
   margin: 0;
-  max-width: 220px;
+  max-width: 260px;
   font: 400 12px/15px var(--body);
   color: var(--ink2);
 }
