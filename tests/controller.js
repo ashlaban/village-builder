@@ -210,9 +210,16 @@ const unctl = (st) => {
     assert.strictEqual(Sim.plan(c, head, 'hand', { i: 1, hand: [head, wife] }), true);
     assert.deepStrictEqual(who(1), [head, wife], 'given to two');
     assert.ok(hours() < alone * 0.8, `two hands shorten it: ${hours().toFixed(1)} h against ${alone.toFixed(1)} alone`);
-    // given to the wife alone, it is laid apart from the head's own days, from now
+    // given to the wife alone, it is laid apart from the head's own days, where her list of the household's day puts it, else after
+    // that list (Kim, 3 Dec: one timetable; sim/ahead layAway)
     Sim.plan(c, head, 'hand', { i: 1, hand: wife });
-    assert.ok(Sim.agenda(c, head).plan[1].starts <= c.t + 1e-9, "the wife's task begins now, beside the head's");
+    const e = Sim.agenda(c, head).plan[1],
+      row = Sim.strip(c, { kind: 'household', id: hh.id }, 'today', head).rows.find((r) => r.id === wife),
+      L = row && row.list ? row.list.entries.filter((x) => !x.side) : [],
+      hers = L.find((x) => x.key === e.key),
+      from = hers ? hers.start.mid : L.length ? L[L.length - 1].end.mid : 0,
+      at = VB['sim/ahead'].past(c.t, from, VB['sim/steps'].pawnPlan(c, head).sleep);
+    assert.ok(Math.abs(e.starts - at) < 1e-6, `the wife's task begins where her day leaves her (${e.starts} vs ${at})`);
   }
   {
     // the ploughing given to the wife and another grown member: both take it, nobody else does
