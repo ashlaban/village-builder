@@ -102,7 +102,7 @@ function laneTicks(S) {
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
 }
-// A background task (a kind minded beside its holder's other work: brewing, herding, spinning; sim/kinds `mind`): drawn thin, just below
+// A background task (a kind minded beside its holder's other work: herding, spinning; sim/kinds `mind`): drawn thin, just below
 // the lane's ordinary tasks (Kim, 3 Dec), and left out of the lane's overlaps.
 const laneSide = (kind) => !!(kind && Sim.KINDS[kind] && Sim.KINDS[kind].mind);
 // A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
@@ -215,8 +215,10 @@ function laneHTML(A, P) {
       ` aria-label="${esc(`${name}: deadline, ${d.what}, ${laneDate(d.t)}`)}" title="${esc(`${d.what}, ${laneDate(d.t)}`)}">${laneDeadIcon(d)}</button>`
     );
   };
-  // the lanes a task of the plan is drawn on: the members it is given to (the plan's step), else those the household's day gives it to
-  // among the lanes shown (Kim, 3 Dec: the brewing a wife does was drawn on the played pawn's lane), else the played pawn's own
+  // the lanes a task of the plan is drawn on: the members it is given to (the plan's step), else those the household's day gives hours
+  // of it to; else the row of work no one is given yet, 'u' (Kim, 3 Dec: "a task should only be shown in the lane it is assigned to; if
+  // it is defined, but currently unassigned, it should sit in an unassigned row"). A member given it whose lane the role does not show
+  // gets a lane of its own.
   const shown = new Set([played(), ...others.map((L) => L.id)]),
     { hh: H } = playedHouse(),
     day = (H && st.plans.households.get(H.id) && st.plans.households.get(H.id).day) || null,
@@ -233,9 +235,9 @@ function laneHTML(A, P) {
         t.key && day && day.lists
           ? Object.keys(day.lists)
               .map(Number)
-              .filter((m) => shown.has(m) && given(m, t.key))
+              .filter((m) => st.pawns[m] && st.pawns[m].died === null && given(m, t.key))
           : [];
-      return by.length ? by : [played()];
+      return by.length ? by : ['u'];
     };
   let rows = '';
   const lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
@@ -286,7 +288,7 @@ function laneHTML(A, P) {
         doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
       pin.side = laneSide(t.kind);
       pin.lanes = laneFor(t, s);
-      if (!pin.side) for (const m of laneFor(t, s)) ivOf(m).push({ a: pin.t0, b: pin.t1 });
+      if (!pin.side) for (const m of pin.lanes) if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1 });
       r +=
         `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
         `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
@@ -303,7 +305,7 @@ function laneHTML(A, P) {
     if (d) r = dead(d, pc, v === 'late', name) + r;
     // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane
     for (const m of laneFor(t, s)) {
-      const key = m === played() ? pc : `${pc}@${m}`,
+      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
         on = ui.pc === pc || ui.lpop === key ? ' sel' : '';
       LANE_POPS[key] = LANE_POPS[pc];
       lanes.set(m, (lanes.get(m) || '') + r.replaceAll('%LP%', key).replaceAll('%SEL%', on));
@@ -319,12 +321,17 @@ function laneHTML(A, P) {
         g =
           `<i class="u2-lbar mine finished${p.side ? ' side' : ''}" ` +
           `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
-      for (const m of p.lanes || [played()]) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
+      for (const m of p.lanes || ['u']) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
     }
   rows += laneOf(played(), (lanes.get(played()) || '') + laneOverHTML(S, ivOf(played())));
   rows += others
     .map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id)), L.name))
     .join('');
+  for (const [m, bars] of lanes) if (m !== 'u' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m)));
+  // the row of the plan's work no one is given yet: shown always, empty too
+  rows +=
+    `<div class="u2-lrow u2-lane unset"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +
+    `${actIcon('queue')}</i>${lanes.get('u') || ''}</div>`;
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
       name = TILE_CHAINS[g.goal].name,

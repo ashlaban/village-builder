@@ -1771,6 +1771,21 @@ body:not(.ui2) .u2 {
     transition: none;
   }
 }
+/* the row of the plan's work no one is given yet (Kim, 3 Dec): a dashed line, its mark in the gutter */
+.u2-lrow.u2-lane.unset::before {
+  background: none;
+  border-top: 1px dashed rgba(120, 120, 120, 0.6);
+}
+.u2-lwho.none {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: var(--soft);
+}
+.u2-lwho.none svg {
+  width: 14px;
+  height: 14px;
+}
 /* each person's lane, a line along it (Kim, 2 Dec) */
 .u2-lrow.u2-lane::before {
   content: '';
