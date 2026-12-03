@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
-import { stepFor, byHand, taskStep } from './steps.ts';
+import { stepFor, byHand, taskStep, adoptTask, dropProposed } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
@@ -54,9 +54,22 @@ const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
 function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
-  if (!owner || owner.type !== 'household' || !carried(k) || !byHand(st, owner.id)) return true;
-  return taskStep(st, owner.id, key, k, site, carries);
+  if (!owner || owner.type !== 'household' || !carried(k)) return true;
+  if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
+  // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
+  const hh = st.households[owner.id];
+  if (hh.holder === null) return true;
+  let s = taskStep(st, owner.id, key, k, site, carries);
+  if (!s) {
+    const g = BY_HAND.find((x) => carries(x, k));
+    if (!g) return true;
+    s = adoptTask(st, owner.id, { kind: g, site });
+  }
+  if (proposing) proposing.add(s);
+  return s;
 }
+// During a household's review: the steps its rules proposed, whose proposed tasks stay (sim/steps dropProposed).
+let proposing: Set<RecordStep> | null = null;
 // @state job.named (VB-2090; Kim, 2 Dec: several): absent, or the members a task of its household's plan names for it (the step's `who`);
 //   no other pawn may take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its
 //   progress kept.
@@ -147,6 +160,17 @@ VB.counter(
   'oppAsk',
   "Calls of a kind's `available` rule: by the reviews of the plans, the due-queue and members looking for work (sim/jobs; VB-258, VB-249)",
 );
+// A holder's review is over: its tasks not posted again are taken down.
+function takeDown(st: State, type: string, id: number) {
+  const mine = st.jobsBy.get(`${type}:${id}`);
+  if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
+}
+// Household hid's review is over: the tasks its head adopted that its rules no longer propose leave its plan, and all of them when it
+// is planned by hand (the head adopts nothing then). Null: no review is under way.
+function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
+  dropProposed(st, hid, byHand(st, hid) || !kept ? new Set() : kept);
+  return null;
+}
 // Each review hour (VB-249; design.md section 7, Planning days): the due-queue opens the time-bound kinds that fall due (sim/plans); each
 // holder whose plan is due a review (its planning day, a window closing, a store crossing a target) has it reviewed: each kind says where
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
@@ -241,10 +265,6 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     }
     return plan;
   };
-  const takeDown = (type: string, id: number) => {
-    const mine = st.jobsBy.get(`${type}:${id}`);
-    if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
-  };
   for (const f of st.farmsteads) {
     // a farm held in trust posts nothing of its own: its trustee works its fields as its own (VB-309)
     if (f.household === null || trustOf(st, f.household)) continue;
@@ -252,6 +272,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
       plan = review('household', hh.id);
     if (!plan) continue;
     own = { type: 'household', id: hh.id };
+    proposing = new Set();
     for (const g of [f, ...heldFarms(st, hh.id)])
       for (const fd of g.fields) {
         const rules = ASK.fieldAt[fd.stage];
@@ -262,7 +283,8 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
     // review: households in every scenario look, and those short of land searched in vain every hour; sim/plans).
     if (st.makeFields) landStep(st, plan, f, hh, built || (built = builtTiles(st)));
     ask(ASK.farmAfterPlans, hh, f, f);
-    takeDown('household', hh.id);
+    takeDown(st, 'household', hh.id);
+    proposing = dropUnproposed(st, hh.id, proposing);
   }
   own = null;
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing
@@ -274,7 +296,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
       kind = ASK.village[i][0];
       if (kind === null || routineAsks(plan, kind)) ASK.village[i][1](st, v, v, c, put, undefined);
     }
-    takeDown('village', v.id);
+    takeDown(st, 'village', v.id);
     // A task it posts is slotted into its households' days (post), one taken down leaves them (sweep); its review alone changes
     // nobody's day (VB-1554).
   }

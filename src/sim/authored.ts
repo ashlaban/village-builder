@@ -325,7 +325,7 @@ function giveBack(st: State, id: number, why: string, dead: boolean) {
     hh = p && p.household != null ? st.households[p.household] : null;
   if (!hh || hh.dissolved) return;
   const pp = Steps.plannersIn(st, hh.id).includes(id) ? Steps.pawnPlan(st, id) : null,
-    hp = Steps.householdTasks(st, hh.id),
+    hp = Steps.householdTasks(st, hh.id, false),
     // the household's tasks it cannot work: named for it, or, its head's, for no one
     held = hp ? hp.steps.filter((s) => !s.tookBack && (s.who.includes(id) || (hh.holder === id && !s.who.length))) : [],
     steps = [...(pp ? pp.steps : []), ...held];

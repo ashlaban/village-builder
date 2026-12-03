@@ -1,5 +1,5 @@
 // @sys sim/controller [agency]: a controller per pawn (VB-1745): whether its own logic chooses its acts (`auto`), the commands queued for it,
-import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job } from '../types.ts';
+import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -96,12 +96,16 @@ function homeAtDark(st: State, id: number) {
 // ---- the verbs: any pawn, for itself (design.md section 15, A controller for any pawn) ----
 const alive = (st: State, c: { actor: number }) =>
   st.pawns[c.actor] ? living(st, c.actor) : `${c.actor} is not a pawn`;
+const NONE_KEPT: ReadonlySet<RecordStep> = new Set();
 // auto: args {on}, a boolean: its own logic on or off.
 register('auto', {
   check: (st: State, c) =>
     alive(st, c) || (c.args && typeof c.args.on === 'boolean' ? null : 'automatic behaviour is on or off'),
   run: (st: State, c) => {
     attach(st, c.actor).auto = c.args.on;
+    // a head that plans by hand keeps none of the tasks its rules proposed (step 3): the plan is the player's from here
+    const hid = c.args.on ? null : Steps.headOf(st, c.actor);
+    if (hid !== null) Steps.dropProposed(st, hid, NONE_KEPT);
   },
 });
 // queue: args {cmd: {verb, target, args}}, the command to join the end of the queue, to be checked when its turn comes; refused when
@@ -490,6 +494,7 @@ function planDay(st: State, id: number) {
 // has planned the household's tasks but the few taken back.
 function householdDay(st: State) {
   for (const hid of st.liveHouseholds ?? []) {
+    if (Steps.byHand(st, hid)) Steps.dropProposed(st, hid, NONE_KEPT); // a head become hand-planned adopts nothing (step 3)
     const hp = Steps.householdTasks(st, hid);
     if (hp) tidy(st, { kind: 'household', id: hid }, hp, hid);
   }
@@ -508,7 +513,11 @@ function tidy(st: State, h: number | { kind: 'household'; id: number }, pp: Pawn
   }
   const hh = hid === null ? null : st.households[hid];
   if (hid === null || !hh || hh.dissolved) return;
-  for (const t of pp.tasks) {
+  const steps = 'steps' in pp ? (pp.steps as RecordStep[]) : null;
+  for (let i = 0; i < pp.tasks.length; i++) {
+    const t = pp.tasks[i];
+    // a task the head adopted from its rule's proposal asks nothing: its rule posts it at the review already (step 3)
+    if (steps && steps[i] && Steps.isProposed(steps[i])) continue;
     const C = goalOf(t) && GOALS[t.kind];
     if (C && C.ask && C.ask(st, hid, t, () => goalSteps(st, hid, t.kind, t.site, t))) {
       emit(st, 'planAsks', { household: hid });
@@ -693,7 +702,7 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 // for it or for no one). A command queued by hand goes first: with one
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
-  const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household) ? NO_PLAN : null);
+  const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household, false) ? NO_PLAN : null);
   if (!pp || living(st, id) || handOf(st, id)) return null;
   const S = pp.sleep;
   if (S && asleepAt(S, cal(st.t).hour)) {
@@ -712,7 +721,7 @@ function nextOf(st: State, id: number) {
     const cmd = ownCmd(st, id, pp, i);
     if (cmd.verb) return cmd;
   }
-  const hp = Steps.householdTasks(st, st.pawns[id].household); // then its household's tasks for it, or for no one named
+  const hp = Steps.householdTasks(st, st.pawns[id].household, false); // then its household's tasks for it, or for no one named
   if (hp)
     for (let i = 0; i < hp.tasks.length; i++) {
       const cmd = ownCmd(st, id, hp, i);
