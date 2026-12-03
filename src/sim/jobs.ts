@@ -17,7 +17,7 @@ import { routineAsks } from './routines.ts';
 import { reviewWhy, mayLook, WINDOWED, dueNow, again } from './plandays.ts';
 import { planOf, reviewed, landStep } from './plans.ts';
 import * as Levies from './levies.ts';
-import { slotArrived, slotOut, slotIn } from './day.ts';
+import { slotArrived, slotOut, slotIn, recurHolds } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
 
@@ -54,6 +54,7 @@ const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
 function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
+  if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
   if (!owner || owner.type !== 'household' || !carried(k)) return true;
   if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
