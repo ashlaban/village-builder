@@ -47,14 +47,34 @@ for (const j of held) {
   assert.ok(s, `the job ${j.key} has its step`);
 }
 
+// an unplayed head that plans a task its rules proposed takes it over: one task there, its own
+{
+  const h = st.households.find(
+    (x) => !x.dissolved && (Steps.householdTasks(st, x.id)?.tasks || []).some((t) => t.kind === 'fell'),
+  );
+  if (h) {
+    const hp = Steps.householdTasks(st, h.id),
+      t = hp.tasks.find((x) => x.kind === 'fell');
+    assert.strictEqual(
+      Sim.plan(st, h.holder, 'add', { fell: t.site }),
+      true,
+      'the head plans the felling its rule proposed',
+    );
+    const after = Steps.householdTasks(st, h.id),
+      at = after.tasks.map((x, i) => [x, after.steps[i]]).filter(([x]) => x.kind === 'fell' && x.site === t.site);
+    assert.strictEqual(at.length, 1, 'one task at the tile');
+    assert.ok(!Steps.isProposed(at[0][1]), "the head's own now");
+  }
+}
 // a head turned to planning by hand keeps none of them
-const hh = st.households.find((h) => !h.dissolved && Steps.householdTasks(st, h.id));
+const proposed = (id) => (Steps.householdTasks(st, id)?.steps || []).filter((s) => Steps.isProposed(s)).length;
+const hh = st.households.find((h) => !h.dissolved && proposed(h.id));
 assert.ok(hh, 'a household with adopted tasks');
 Sim.inhabit(st, hh.holder);
 Sim.setAuto(st, hh.holder, false);
-assert.strictEqual(Steps.householdTasks(st, hh.id), null, 'dropped as the head plans by hand');
+assert.strictEqual(proposed(hh.id), 0, 'dropped as the head plans by hand');
 Sim.advance(st, 3 * DAY);
-assert.strictEqual(Steps.householdTasks(st, hh.id), null, 'and none adopted after');
+assert.strictEqual(proposed(hh.id), 0, 'and none adopted after');
 assert.deepStrictEqual(checkState(st), [], 'invariants, by hand');
 console.log(
   `adopted ok: the automatic head's tasks are its rules' proposals (${[...seen].join(', ')}; at most ${most}); none by hand`,

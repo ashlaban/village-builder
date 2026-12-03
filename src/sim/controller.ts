@@ -302,7 +302,7 @@ function addWhy(st: State, k: Side, c: OpCmd) {
       why = goalWhy(st, id, name, tile);
     if (why) return why;
     // one task a goal kind a tile, but for one of a different `what` there (VB-1668: a barn and a byre at the house side by side)
-    if (pp.tasks.some((x) => goalOf(x) === name && x.site === tile && x.what === g.what))
+    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === g.what && !adoptedAt(pp, i)))
       return `the ${GOALS[name].noun} at ${tile} is already planned`;
     const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null;
     return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
@@ -336,15 +336,31 @@ function keyWhy(st: State, k: Side, c: OpCmd, pp: PawnPlan) {
   if (k === 'pawn' && !eligible(st, j, st.pawns[c.target])) return `job ${g.key} is not the pawn's to take`;
   if (k === 'household' && !(j.owner && j.owner.type === 'household' && j.owner.id === c.target))
     return `job ${g.key} is not the household's to take`;
-  if (pp.tasks.some((x) => x.key !== undefined && x.key === g.key)) return `job ${g.key} is already planned`;
+  if (pp.tasks.some((x, i) => x.key !== undefined && x.key === g.key && !adoptedAt(pp, i)))
+    return `job ${g.key} is already planned`;
   return placeWhy(g, pp.tasks.length);
+}
+// Whether task i of list pp is one the automatic head adopted from its rules' proposals (step 3): a task added in its place takes it
+// over (the adopted one leaves; the added one is the planner's).
+const adoptedAt = (pp: PawnPlan, i: number) =>
+  'steps' in pp && !!pp.steps[i] && Steps.isProposed(pp.steps[i] as RecordStep);
+function takeOver(st: State, k: Side, c: OpCmd, name: string | undefined) {
+  if (k !== 'household') return;
+  const g = c.args,
+    pp = listOf(st, k, c);
+  for (let i = pp.tasks.length - 1; i >= 0; i--) {
+    const x = pp.tasks[i];
+    if (adoptedAt(pp, i) && (name ? goalOf(x) === name && x.site === g[name] && x.what === g.what : x.key === g.key))
+      Steps.dropTask(st, holderOf(k, c), i);
+  }
 }
 function add(st: State, k: Side, c: OpCmd) {
   const id = judge(k, c),
     g = c.args,
-    name = goalName(g),
-    n = listOf(st, k, c).tasks.length,
-    at = given(g.at) ? g.at : n;
+    name = goalName(g);
+  takeOver(st, k, c, name);
+  const n = listOf(st, k, c).tasks.length,
+    at = given(g.at) ? Math.min(g.at, n) : n;
   let goal;
   if (name) {
     const tile = g[name];
