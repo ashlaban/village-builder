@@ -3867,6 +3867,77 @@ p.u2-pinfo {
 .u2-lpop .u2-facts {
   gap: 4px;
 }
+/* the task's steps in order (Kim, 3 Dec): a chip a step, done ones faded and ticked, the one under way filled to its share done */
+.u2-lsteps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding-top: 4px;
+  border-top: 1.5px dashed var(--soft);
+}
+.u2 .u2-lstep {
+  position: relative;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1.5px solid var(--soft);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-lstep.now {
+  border: 2px solid var(--ink2);
+  background: linear-gradient(90deg, #cfe0b4 var(--f), var(--paper) var(--f));
+}
+.u2 .u2-lstep.round {
+  background: linear-gradient(90deg, #cfe0b4 var(--f), var(--paper) var(--f));
+}
+.u2 .u2-lstep.on.now,
+.u2 .u2-lstep.on.round {
+  color: var(--ink2);
+  background: linear-gradient(90deg, #cfe0b4 var(--f), var(--paper) var(--f));
+}
+.u2 .u2-lstep.on {
+  color: var(--ink2);
+  background: var(--paper);
+}
+.u2 .u2-lstep.done {
+  opacity: 0.55;
+}
+.u2 .u2-lstep.rough {
+  border-style: dashed;
+}
+.u2 .u2-lstep.on {
+  outline: 2px solid var(--ink2);
+  outline-offset: 1px;
+}
+.u2-lstep svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-lstep s {
+  text-decoration: none;
+  font-size: 11px;
+  color: #3d6b2a;
+}
+.u2-lstepto {
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-left: 5px solid var(--soft);
+  margin-right: -3px;
+}
+.u2-lsay {
+  margin: 0;
+  max-width: 220px;
+  font: 400 12px/15px var(--body);
+  color: var(--ink2);
+}
 .u2-ltools,
 .u2-lhands {
   display: flex;

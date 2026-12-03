@@ -275,6 +275,7 @@ function laneHTML(A, P) {
       hours: e && e.hours ? e.hours.mid : undefined,
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
+      steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
     let r = '';
     if (pin) {
