@@ -473,6 +473,11 @@ function adoptTask(st: State, hid: number, goal: PawnTask) {
   plan.ahead.push(s);
   return s;
 }
+// Adopted task s by job `key` stands at the tile its job drew as it was posted (sim/jobs handed; sim/wood's draw).
+function drawnAt(s: RecordStep, key: string, site: number) {
+  const t = s.what.goal;
+  if (t && t.key === key && t.site !== site && isProposed(s)) t.site = site;
+}
 // The proposed tasks of household hid not in `kept` leave its plan (its review is over: their rules no longer propose them).
 function dropProposed(st: State, hid: number, kept: ReadonlySet<RecordStep>) {
   const plan = planFor(st, 'household', hid);
@@ -700,6 +705,7 @@ on('died', (st: State, d) => {
 });
 export {
   adoptTask,
+  drawnAt,
   keepProposed,
   dropProposed,
   isProposed,

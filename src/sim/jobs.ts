@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
-import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed } from './steps.ts';
+import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed, drawnAt } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
@@ -64,7 +64,9 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
   if (!s) {
     const g = BY_HAND.find((x) => carries(x, k));
     if (!g) return true;
-    s = adoptTask(st, owner.id, { kind: g, site });
+    // a kind whose job draws its own site as it is posted (felling, firewood: sim/wood's draw) is adopted as a task by its job's key,
+    // at the drawn tile (handed, below), and leaves with its job; the others as a goal at the rule's tile
+    s = adoptTask(st, owner.id, KINDS[k].draw ? { key, kind: k, site } : { kind: g, site });
   }
   if (proposing) proposing.add(s);
   return s;
@@ -76,6 +78,7 @@ let proposing: Set<RecordStep> | null = null;
 //   progress kept.
 function handed(st: State, j: Job, s: true | RecordStep): Job {
   if (s === true) return j;
+  drawnAt(s, j.key, j.site); // an adopted task by key: at its job's drawn tile
   if (!s.who.length) {
     delete j.named;
     return j;

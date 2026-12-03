@@ -26,7 +26,12 @@ for (let d = 0; d < 120; d++) {
     hp.steps.forEach((s, i) => {
       assert.ok(Steps.isProposed(s), 'every household task of an automatic head is adopted');
       assert.deepStrictEqual(s.who, [], 'open to every member');
-      assert.ok(CARRIED.includes(hp.tasks[i].kind), `a carried goal kind: ${hp.tasks[i].kind}`);
+      const t = hp.tasks[i];
+      if (t.key !== undefined) {
+        assert.ok(['wood', 'firewood', 'cutpile'].includes(t.kind), `a drawn kind by its job's key: ${t.kind}`);
+        const j = st.jobs.get(t.key);
+        if (j) assert.strictEqual(t.site, j.site, "at its job's drawn tile");
+      } else assert.ok(CARRIED.includes(t.kind), `a carried goal kind: ${t.kind}`);
       seen.add(hp.tasks[i].kind);
     });
     // they mean nothing yet to what the members' plans carry
@@ -35,7 +40,7 @@ for (let d = 0; d < 120; d++) {
   }
 }
 assert.deepStrictEqual(checkState(st), [], 'invariants');
-assert.ok(seen.has('plant') && seen.has('fell'), `adopted kinds seen: ${[...seen]}`);
+assert.ok(seen.has('plant') && seen.has('wood'), `adopted kinds seen: ${[...seen]}`);
 assert.ok(most > 0 && most < 30, `a few tasks a household at most (${most})`);
 
 // a field job posted for a household is carried by one of its plan's steps (the wood kinds draw their site after posting, sim/wood)
@@ -50,18 +55,19 @@ for (const j of held) {
 // an unplayed head that plans a task its rules proposed takes it over: one task there, its own
 {
   const h = st.households.find(
-    (x) => !x.dissolved && (Steps.householdTasks(st, x.id)?.tasks || []).some((t) => t.kind === 'fell'),
+    (x) => !x.dissolved && (Steps.householdTasks(st, x.id)?.tasks || []).some((t) => t.key === undefined),
   );
-  if (h) {
+  assert.ok(h, 'a household with an adopted task at a tile');
+  {
     const hp = Steps.householdTasks(st, h.id),
-      t = hp.tasks.find((x) => x.kind === 'fell');
+      t = hp.tasks.find((x) => x.key === undefined);
     assert.strictEqual(
-      Sim.plan(st, h.holder, 'add', { fell: t.site }),
+      Sim.plan(st, h.holder, 'add', { [t.kind]: t.site }),
       true,
-      'the head plans the felling its rule proposed',
+      `the head plans the ${t.kind} its rule proposed`,
     );
     const after = Steps.householdTasks(st, h.id),
-      at = after.tasks.map((x, i) => [x, after.steps[i]]).filter(([x]) => x.kind === 'fell' && x.site === t.site);
+      at = after.tasks.map((x, i) => [x, after.steps[i]]).filter(([x]) => x.kind === t.kind && x.site === t.site);
     assert.strictEqual(at.length, 1, 'one task at the tile');
     assert.ok(!Steps.isProposed(at[0][1]), "the head's own now");
   }
