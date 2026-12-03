@@ -144,4 +144,91 @@ function lackWorth(good: string, heldOf: (hh: Household) => number) {
     return (Rules.value(st, 'worth', ctx) / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
   };
 }
-export { TARGET, MADE, made, isMade, madeGoods, hands, need, target, lackWorth, bounds, view };
+// ---- needs (Kim, 3 Dec 2026; design.md section 7, One planning interface for heads and the player): an order names a need, not a
+// good; a target is an order on the need its store serves, in its tier ----
+// The tiers, in the order a head fills them: survival, comfort (variety, mood), status and trade.
+const TIERS = Object.freeze(['survival', 'comfort', 'status']);
+// @tunable NEEDS (Proposed, 3 Dec: a start to refine with Kim): each need's tier and the stores whose targets order it (a season target's
+// store, or a made good). Firewood serves warmth (Kim), hay fodder; the seed is kept back to sow, not eaten. Clothes has no target yet
+// (sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
+// VB-699) is the status and trade tier of the same store.
+const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
+  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt']) }),
+  warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
+  fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
+  seed: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),
+  clothes: Object.freeze({ tier: 0, stores: Object.freeze([]) }),
+  tools: Object.freeze({
+    tier: 0,
+    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'bogOre', 'clay', 'tar']),
+  }),
+  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale']) }),
+});
+let BY_STORE: Map<string, string> | null = null;
+// The need the target of `store` orders, or null (a means: fields, the cow).
+function needOf(store: string) {
+  if (!BY_STORE) {
+    BY_STORE = new Map();
+    for (const [n, N] of Object.entries(NEEDS)) for (const x of N.stores) BY_STORE.set(x, n);
+  }
+  return BY_STORE.get(store) ?? null;
+}
+// A household's orders by need, as the page reads them (sim/plans headView): for each need its tier and its orders, each a store with
+// its target now, the household's own need (custom), the head's choice, what it means to place beyond it (the status and trade tier),
+// what the household's plans reserve of it (reservedOf: a project's) and so what the head plans to hold (wanted: now + reserved).
+// `targets` and `goods` are headView's own (its season targets, view's made goods). Plain data.
+type OrderRow = {
+  store: string;
+  now: number | null;
+  custom: number | null;
+  chosen: number | null;
+  placed: number;
+  reserved: number;
+  wanted: number | null;
+};
+function ordersView(
+  targets: Record<string, { now: number; custom: number | null; chosen: number | null }>,
+  goods: Record<string, GoodView>,
+  reservedOf: (store: string) => number,
+) {
+  const out: Record<string, { tier: string; orders: OrderRow[] }> = {};
+  for (const [n, N] of Object.entries(NEEDS)) out[n] = { tier: TIERS[N.tier], orders: [] };
+  // no cap of its own (Infinity: butter and salt meat are what the milk and the meat give, peat what the fuel's goal asks): null
+  const fin = (v: number | null) => (v === null || Number.isFinite(v) ? v : null);
+  const row = (store: string, x: { now: number; custom: number | null; chosen: number | null }, placed = 0) => {
+    const n = needOf(store);
+    if (!n) return;
+    const now = fin(x.now),
+      reserved = reservedOf(store);
+    // what the head plans to hold: its order and what other plans reserve of the store (Kim, 3 Dec: fodder X and roofing Y, Z = X + Y)
+    out[n].orders.push({
+      store,
+      now,
+      custom: fin(x.custom),
+      chosen: x.chosen,
+      placed,
+      reserved,
+      wanted: now === null ? null : now + reserved,
+    });
+  };
+  for (const [store, x] of Object.entries(targets)) row(store, x);
+  for (const [good, g] of Object.entries(goods)) row(good, g, g.placed);
+  return out;
+}
+export {
+  TARGET,
+  MADE,
+  made,
+  isMade,
+  madeGoods,
+  hands,
+  need,
+  target,
+  lackWorth,
+  bounds,
+  view,
+  TIERS,
+  NEEDS,
+  needOf,
+  ordersView,
+};
