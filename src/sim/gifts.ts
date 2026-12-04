@@ -175,7 +175,7 @@ function fetchStakes(st: State) {
     for (const [f, n] of Stores.stakeParts(p)) {
       if (f === hh.farmstead || !(n > 1e-9)) continue;
       const by = fetcherOf(st, hh);
-      if (by < 0) break;
+      if (by < 0 || st.agents[by].fetching !== undefined) break; // none free today, or it is leading a child home (VB-1240)
       const farm = st.farmsteads[f],
         parts: Record<string, number> = {},
         got = Stores.takeStakeAt(st, p, f, { kind: 'provisions', to: st.farmsteads[hh.farmstead].name }, parts);
