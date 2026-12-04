@@ -136,7 +136,7 @@ function bed(st: State, a: Agent) {
   return st.farmsteads[st.households[home].farmstead].house;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['placeOf', 'poseOf'];
+const X_PAGE = ['placeOf', 'poseOf'] as const;
 export {
   stayIn,
   fetched,

@@ -834,5 +834,5 @@ register('skip', {
   run: (st: State, c) => advance(st, c.args.hours),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['advance'];
+const X_PAGE = ['advance'] as const;
 export { CALENDAR, calendarRows, advance, ticking, stepsIn, X_PAGE as PAGE };

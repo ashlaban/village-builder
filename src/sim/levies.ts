@@ -1813,7 +1813,7 @@ function leviesOf(st: State, party: PartyRef) {
     bears: Obligations.due(st, party, 'debtor', 'days').map(copy),
   };
 }
-const X_PAGE = ['levyOf', 'hours'];
+const X_PAGE = ['levyOf', 'hours'] as const;
 export {
   X_PAGE as PAGE,
   step,

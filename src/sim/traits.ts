@@ -227,7 +227,7 @@ const biasOf = (st: State, s: number) =>
 const X_PAGE = [
   ['traitLabels', 'labelsOf'],
   ['traitAct', 'act'],
-];
+] as const;
 export {
   X_PAGE as PAGE,
   IDX,

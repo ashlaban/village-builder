@@ -366,7 +366,7 @@ on('planReviewed', (st: State, d) => {
   if (f && f.water && f.water.year !== yearOf(st.t)) find(st, f);
 });
 VB.migration(30, wellsLoaded); // an older save's well, a boolean, is its tile (VB-1584)
-const X_PAGE = ['waterOf', 'siteWater'];
+const X_PAGE = ['waterOf', 'siteWater'] as const;
 export {
   X_PAGE as PAGE,
   WATER,

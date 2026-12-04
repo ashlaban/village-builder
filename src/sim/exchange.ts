@@ -673,7 +673,7 @@ M_sim_methods.carry(KIND, 'lead', {
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 
-const X_PAGE = ['explainAllowance', 'giftWarning'];
+const X_PAGE = ['explainAllowance', 'giftWarning'] as const;
 export {
   X_PAGE as PAGE,
   carrierOf,

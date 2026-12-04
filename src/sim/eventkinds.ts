@@ -43,5 +43,5 @@ const keepOf = (kind: string) => {
 const eventOf = <F extends keyof EventRecord>(kind: string, field: F): EventRecord[F] | undefined =>
   Object.hasOwn(EVENTS, kind) ? EVENTS[kind][field] : undefined;
 // what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944): each kind's record, read by page/notices
-const X_PAGE = ['EVENTS'];
+const X_PAGE = ['EVENTS'] as const;
 export { X_PAGE as PAGE, KEEP, EVENTS, eventKinds, keepOf, eventOf };

@@ -196,5 +196,5 @@ M_sim_methods.trip(KIND, 'earth', {
   },
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = [['depositLeftNow', 'left']];
+const X_PAGE = [['depositLeftNow', 'left']] as const;
 export { DIG, KIND, GOODS, DUG, goodOf, left, digLoad, mayDig, wants, digSite, X_PAGE as PAGE };

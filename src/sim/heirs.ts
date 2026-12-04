@@ -980,7 +980,7 @@ function serve(st: State, c: CommandOf<'move'>, hh: Household) {
     ...atHousehold(st, hh),
   });
 }
-const X_PAGE = ['wantsOut', 'countDemand', 'refreshRoles'];
+const X_PAGE = ['wantsOut', 'countDemand', 'refreshRoles'] as const;
 export {
   X_PAGE as PAGE,
   moveTo,

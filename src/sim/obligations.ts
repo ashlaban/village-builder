@@ -574,7 +574,7 @@ function openShares(st: State, kind = 'share') {
   }
   return out.sort((a, b) => a[0] - b[0]);
 }
-const X_PAGE = ['shareOwed'];
+const X_PAGE = ['shareOwed'] as const;
 export {
   X_PAGE as PAGE,
   kind,

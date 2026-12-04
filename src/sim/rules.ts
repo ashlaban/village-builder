@@ -785,7 +785,7 @@ const X_PAGE = [
   'dark',
   'HERD',
   'CLAIMS',
-];
+] as const;
 export type { Cal };
 export {
   X_PAGE as PAGE,

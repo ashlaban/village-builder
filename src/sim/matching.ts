@@ -419,7 +419,7 @@ function marryBar(st: State, id: number) {
     portion: m.portion,
   };
 }
-const X_PAGE = ['meansOf', 'marryBar'];
+const X_PAGE = ['meansOf', 'marryBar'] as const;
 export {
   X_PAGE as PAGE,
   kinOk,

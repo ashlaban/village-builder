@@ -530,7 +530,7 @@ function knownOf(st: State, id: number) {
     })
     .sort((x, y) => y.strength - x.strength || x.story - y.story);
 }
-const X_PAGE = ['heard'];
+const X_PAGE = ['heard'] as const;
 export {
   X_PAGE as PAGE,
   STORY,

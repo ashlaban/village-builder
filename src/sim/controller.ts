@@ -810,7 +810,7 @@ function command(st: State, cmd: any) {
   st.commanded.push({ tick: st.tick, cmd: copy(c) });
   return issue(st, c);
 }
-const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']];
+const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']] as const;
 export {
   X_PAGE as PAGE,
   command,

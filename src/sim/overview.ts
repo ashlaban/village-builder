@@ -265,5 +265,5 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
 const villageOutlookOf = (st: State, vid: number, viewer: number | null = null) =>
   M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']];
+const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']] as const;
 export { OVERVIEW, villageSummary, viewerOf, estimateOf, villageOutlookOf, X_PAGE as PAGE };

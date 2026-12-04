@@ -157,7 +157,7 @@ function sowOpen(st: State, k: string, c: Cal) {
   const W = CROPS[k].sow;
   return c.season === W[0] && c.sday >= (W[0] === 0 ? Math.max(W[1], thawDay(st)) : W[1]) && c.sday <= W[2];
 }
-const X_PAGE = ['SEASONS'];
+const X_PAGE = ['SEASONS'] as const;
 export {
   X_PAGE as PAGE,
   SEASONS,

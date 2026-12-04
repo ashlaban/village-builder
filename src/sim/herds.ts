@@ -519,7 +519,7 @@ const X_PAGE = [
   'herdReport',
   'team',
   'inMilk',
-];
+] as const;
 export {
   X_PAGE as PAGE,
   COWS,

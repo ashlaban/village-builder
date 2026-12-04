@@ -982,7 +982,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
   if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733)
-const X_PAGE = ['grainOf'];
+const X_PAGE = ['grainOf'] as const;
 export {
   X_PAGE as PAGE,
   passShoes,

@@ -460,7 +460,7 @@ function seedOutland(st: State, settled: boolean) {
   if (settled) settleOutland(st, true);
   for (const v of st.villages) reckonWood(st, v);
 }
-const X_PAGE = ['woodOf'];
+const X_PAGE = ['woodOf'] as const;
 export {
   X_PAGE as PAGE,
   isOutland,

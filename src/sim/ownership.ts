@@ -231,7 +231,7 @@ function end(st: State, key: number, why: string): boolean {
   void why;
   return true;
 }
-const X_PAGE = ['ownerOf', 'setOwner'];
+const X_PAGE = ['ownerOf', 'setOwner'] as const;
 export {
   X_PAGE as PAGE,
   ownerOf,
