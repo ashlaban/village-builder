@@ -5,7 +5,7 @@
 // farms, the smallest that does not stand put out of the running first. The choice is the meeting's verb; the district is read from it.
 const assert = require('assert');
 const VB = require('../src/load.js');
-const { tinyWorld, tinyState } = require('./lib/tiny.js');
+const { tinyWorld, tinyState, aldermen } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const Gt = VB['sim/gathering'],
   { issue } = VB['sim/commands'],
@@ -17,10 +17,12 @@ const { hoursBetween } = VB['sim/villagehours'],
 // six villages of two farms on open meadow: five in a row about two hours apart, and one far off at the east end
 const XS = [4, 30, 56, 82, 108, 290];
 const make = () =>
-  tinyState(
-    tinyWorld(Array(12).fill('.'.repeat(296)), { seed: 7 }),
-    XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [5, 4] })),
-    { seed: 7 },
+  aldermen(
+    tinyState(
+      tinyWorld(Array(12).fill('.'.repeat(296)), { seed: 7 }),
+      XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [5, 4] })),
+      { seed: 7 },
+    ),
   );
 const roomy = (f) => {
   const was = GATHERING.lodge;
@@ -36,9 +38,9 @@ const meet = (st, quorum = true) => {
 };
 const choice = (st, vid, prefs, hosting = prefs[0] === vid) =>
   issue(st, {
-    actor: { settlement: vid },
+    actor: st.villages[vid].alderman, // a village acts through its alderman (VB-2130)
     verb: 'gathering',
-    args: { hosting, prefs, by: 'meeting' },
+    args: { hosting, prefs, by: 'meeting', village: vid },
     source: 'meeting',
   });
 const gatherIssues = (st) => checkState(st).filter((x) => /gathering/.test(x));
@@ -150,9 +152,9 @@ const gatherIssues = (st) => checkState(st).filter((x) => /gathering/.test(x));
   assert.match(
     String(
       issue(st, {
-        actor: { settlement: 0 },
+        actor: st.villages[0].alderman,
         verb: 'gathering',
-        args: { hosting: true, prefs: [0, 5], by: 'meeting' },
+        args: { hosting: true, prefs: [0, 5], by: 'meeting', village: 0 },
         source: 'meeting',
       }),
     ),
@@ -161,9 +163,9 @@ const gatherIssues = (st) => checkState(st).filter((x) => /gathering/.test(x));
   assert.match(
     String(
       issue(st, {
-        actor: { settlement: 0 },
+        actor: st.villages[0].alderman,
         verb: 'gathering',
-        args: { hosting: true, prefs: [0, 0], by: 'meeting' },
+        args: { hosting: true, prefs: [0, 0], by: 'meeting', village: 0 },
         source: 'meeting',
       }),
     ),

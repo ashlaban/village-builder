@@ -1045,6 +1045,8 @@ export interface Village {
   aldermanSince?: number | null;
   aldermanYear?: number | null;
   aldermanFarm?: number;
+  /** @state src/sim/decisions.ts */
+  acts?: { verb: 'gathering' | 'routines' | 'decide'; args: any }[];
   /** @state src/sim/keep.ts:17 */
   keepBy?: number | null;
   /** @state src/sim/keep.ts:14 */
@@ -2109,7 +2111,7 @@ export interface VerbArgs {
   courses: { a?: any; b?: any };
   cull: { animals?: any };
   dayOrder: Record<string, any>;
-  decide: { dim?: any; option?: any };
+  decide: { dim?: any; option?: any; village: number };
   deliver: Record<string, any>;
   drink: Record<string, any>;
   dropBooth: Record<string, any>;
@@ -2122,7 +2124,7 @@ export interface VerbArgs {
   forgive: { day?: any };
   found: { kind?: any; owner?: any };
   foundHousehold: { grain?: any; members?: any; piles?: any };
-  gathering: { by: GatheringBy; hosting: boolean; prefs: number[] };
+  gathering: { by: GatheringBy; hosting: boolean; prefs: number[]; village: number };
   give: { carrier?: any; fromKeep?: any; good?: any; keep?: any; n?: any };
   goBack: { why?: any };
   goGathering: Record<string, any>;
@@ -2173,7 +2175,7 @@ export interface VerbArgs {
   repay: { n?: any };
   retire: Record<string, any>;
   rotation: { rotation?: any; short?: any };
-  routines: { by?: any; routines?: any };
+  routines: { by?: any; routines?: any; village: number };
   sendVisit: { village?: any };
   skip: { hours?: any };
   slander: { kind?: any };
@@ -2217,13 +2219,13 @@ export type Source =
   | 'preview'
   | 'construction'
   | 'debug';
-// Who acts: a pawn's id; a settlement's meeting as the settlement ({settlement}, sim/meetings, sim/gathering, sim/society) until
-// VB-2130's change. A household acts through its head (Kim, 4 Dec 2026, VB-2130): a live household always has one.
+// Who acts: a pawn's id; the settlement itself ({settlement}) only for the debug drawer's rally. A household acts through its head and a
+// village through its alderman (Kim, 4 Dec 2026, VB-2130).
 export type Actor = number | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
-/** The verbs a settlement's meeting issues as the settlement, `{settlement}` (sim/gathering, sim/meetings, sim/society; rally from
- * the page's debug drawer). Kim (30 Nov 2026): a village acts through its head; listed for VB-2130, kept as they are until then. */
-export type SettlementVerb = 'gathering' | 'routines' | 'decide' | 'rally';
+/** The verb issued as the settlement, `{settlement}`: rally, from the page's debug drawer only. A meeting's acts (gathering, routines,
+ * decide) are its alderman's, with the village in their args (VB-2130; Kim, 4 Dec 2026: a village acts through its head). */
+export type SettlementVerb = 'rally';
 /** Who issues a verb: a settlement for a meeting's verb, else a pawn id. */
 export type ActorOf<V extends Verb> = V extends SettlementVerb
   ? { settlement: number }

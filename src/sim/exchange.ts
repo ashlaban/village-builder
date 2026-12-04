@@ -247,6 +247,12 @@ function receiverOf(st: State, to: ToOf) {
     return `household ${to.household} has no head to take it`;
   return to;
 }
+// Who takes a gift into village store `to` ({village}): its alderman (VB-2146; Kim, 4 Dec 2026), or null with the office vacant; a
+// household's gift (`to` a household id) is taken by its holder, who answers as the offer's `to`, and is no store's (undefined).
+function storeTaker(st: State, to: ToOf | number | string) {
+  if (!to || typeof to !== 'object' || to.village === undefined) return undefined;
+  return st.villages[to.village]?.alderman ?? null;
+}
 // gift: {gives: {good, n, carrier?}}: a household (its holder), or the village store, gives goods; the receiver's holder answers, and
 // takes a gift (no rule refuses one yet). The giver weighs it before making it: its floor and its allowance (assessGift; the player's
 // pawn passes both). A yes delivers it, carried by gives.carrier or settled where it lies; the worth is booked as goodwill (receive).
@@ -258,11 +264,16 @@ Offers.basis('gift', {
     const t = receiverOf(st, o.to),
       g = typeof t === 'string' ? t : Offers.giftOf(st, o.from, t, o.gives, c.source);
     if (typeof g === 'string') return g;
+    if (storeTaker(st, t) === null) return 'the village has no alderman to take it'; // no store takes goods without one (VB-2146)
     const why = assessGift(st, g).why;
     if (why) return why;
     return { parties: { from: Offers.refOf(g.from), to: Offers.refOf(g.to) } };
   },
-  answers: (st: State, o) => (Number.isInteger(o.to) ? [{ key: 'to', by: o.to, yes: null }] : []),
+  // the receiver's holder answers, and for a village's store its alderman (VB-2146)
+  answers: (st: State, o) => {
+    const by = Number.isInteger(o.to) ? o.to : storeTaker(st, o.to);
+    return (by ?? null) === null ? [] : [{ key: 'to', by, yes: null }];
+  },
   weigh: () => true,
   settle: (st: State, o: Offer) => {
     const to = o.parties?.to;

@@ -1,6 +1,7 @@
 // @sys sim/decisions [kernel]: questions with several voices (target-v2 4.5): a body's question asked by kind, settled by the body's procedure
 import type { State, Actor, OfferSide } from '../types.ts';
 import { atLoad } from './registry.ts';
+import { issue } from './commands.ts';
 //   (a vote, or one pawn deciding), with its ballots kept for the year (VB-313)
 // @state st.decisionLog[]: {t, body, kind, dim, procedure, current, chosen, support[], need, by}; newest first, the last 30 (VB-313)
 
@@ -51,6 +52,33 @@ function agentWhy(st: State, body: number, actor: Actor | OfferSide) {
   if (p === null) return `village ${body} has no alderman to act for it`;
   if (actor !== p) return `pawn ${actor} is not the alderman of village ${body}`;
   return agentOf(st, body) === null ? `the alderman of village ${body} is away` : null;
+}
+// @state village.acts: absent, or the acts its meeting decided that wait for its alderman, away when they were decided ([{verb, args}],
+//   in order; VB-2130): carried out by him through the verbs when he is back (actsWaiting). Written only here; plain data, saved.
+// @notstock village.acts: acts to be done, no goods
+// A body's act (VB-2130; Kim, 4 Dec 2026: a village acts through its head): its alderman carries out what its meeting decided, through
+// the verb, with the village in its args; with him away it waits for him (village.acts). True when done now, 'waits', or why not.
+type BodyAct = { verb: 'gathering' | 'routines' | 'decide'; args: Record<string, unknown> };
+function actFor(st: State, body: number, act: BodyAct): true | string {
+  const p = presider(st, body);
+  if (p === null) return `village ${body} has no alderman to act for it`;
+  const args = { ...act.args, village: body };
+  if (agentOf(st, body) === null) {
+    const v = st.villages[body];
+    (v.acts || (v.acts = [])).push({ verb: act.verb, args });
+    return 'waits';
+  }
+  return issue(st, { actor: p, verb: act.verb, args, source: 'meeting' } as Parameters<typeof issue>[1]);
+}
+// The acts that waited for village v's alderman, carried out once he is back (from the village's review, sim/routines villageSteps).
+function actsWaiting(st: State, body: number) {
+  const v = st.villages[body],
+    p = agentOf(st, body);
+  if (!v.acts || p === null) return;
+  const acts = v.acts;
+  delete v.acts;
+  for (const a of acts)
+    issue(st, { actor: p, verb: a.verb, args: a.args, source: 'meeting' } as Parameters<typeof issue>[1]);
 }
 // The procedure a body settles a kind of question by: its practice of deciding where the kind reads one (procedureOf(st, body): a case,
 // by "Who judges a case", VB-315), else the kind's default.
@@ -126,4 +154,4 @@ function answered(st: State, pawn: string | number, key: string) {
   if (!Object.keys(a).length) delete st.answers[pawn];
   return o;
 }
-export { answer, answered, ask, defineKind, setPresider, procedureFor, agentOf, agentWhy, LOG };
+export { answer, answered, ask, defineKind, setPresider, procedureFor, agentOf, agentWhy, actFor, actsWaiting, LOG };
