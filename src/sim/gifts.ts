@@ -122,8 +122,14 @@ function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number
 // none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
 // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
 // to the green: nothing is set aside). `kind` 'rent' (VB-1960, sim/heirland payRent): a rent owed to an heir who lives in household `to`,
-// set aside and fetched the same way, booked as rent.
-function setAside(st: State, from: Household, to: Household | Village, n: number, kind: 'loan' | 'rent' = 'loan') {
+// set aside and fetched the same way, booked as rent; 'share' (sim/cottage payOwed), a sibling's share to its household, as a share.
+function setAside(
+  st: State,
+  from: Household,
+  to: Household | Village,
+  n: number,
+  kind: 'loan' | 'rent' | 'share' = 'loan',
+) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
   if (!('farmstead' in to)) {
@@ -150,9 +156,9 @@ function setAside(st: State, from: Household, to: Household | Village, n: number
     return true;
   }
   const stop: GiftStop =
-    kind === 'rent'
-      ? { at: f.house, from: from.id, village: null, name: f.name, keep: false, rent: true, left: n, parts }
-      : { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts };
+    kind === 'loan'
+      ? { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts }
+      : { at: f.house, from: from.id, village: null, name: f.name, keep: false, as: kind, left: n, parts };
   const by = fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });

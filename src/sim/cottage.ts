@@ -127,7 +127,7 @@ function finishCottage(st: State, plot: ProjectPlan) {
 // sibling's id, then each farm's shares by the share's id: each farm pays its own (VB-1155). What a dead sibling was owed lapses. A
 // debtor household dissolved: its farm pays (design.md, Shares still owed), so the shares pass to the household that took the farm, and
 // lapse when the farm was abandoned.
-function payOwed(st: State) {
+function payOwed(st: State, carry: (from: Household, to: Household, n: number) => true | string) {
   const why = (id: number) => ({ kind: 'share', pawn: id });
   for (const [id, shares] of Obligations.openShares(st)) {
     const p = st.pawns[id];
@@ -140,7 +140,7 @@ function payOwed(st: State) {
       if (!byFarm.has(o.debtor.id)) byFarm.set(o.debtor.id, []);
       byFarm.get(o.debtor.id).push(o);
     }
-    for (const [debtor, list] of byFarm) payShares(st, p, st.households[debtor], list, why(id));
+    for (const [debtor, list] of byFarm) payShares(st, p, st.households[debtor], list, why(id), carry);
   }
 }
 function payShares(
@@ -149,6 +149,7 @@ function payShares(
   hh: Household,
   list: Obligation[],
   why: Parameters<typeof Obligations.fulfil>[3],
+  carry: (from: Household, to: Household, n: number) => true | string,
 ) {
   if (!hh) return;
   if (hh.dissolved) {
@@ -180,13 +181,15 @@ function payShares(
     );
   }
   if (pay <= 0) return;
-  const to = own || p;
+  // to its own household: set aside in the debtor's barn as that household's and fetched home (VB-1175, from VB-672: nothing
+  // teleports); to its stake, while it has no household of its own, where it lies
+  if (own && !own.dissolved && carry(hh, own, pay) !== true) return;
   Obligations.fulfil(
     st,
     list.filter((o: Obligation) => Obligations.isLive(o)).map((o: Obligation) => o.id),
     pay,
     why,
-    { from: hh, to, good: 'grain' },
+    own && !own.dissolved ? null : { from: hh, to: p, good: 'grain' },
   );
   personEvent(st, p.id, 'share', `Was paid ${pay} rations of the share owed${rest ? `, ${rest} still owed` : ''}`, {
     n: pay,

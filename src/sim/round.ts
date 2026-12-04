@@ -173,7 +173,7 @@ function phase(st: State, n: number, d: number, now: number) {
     // through the year are answered at the villages' steps
     const unhomed = unpaidLeave(st, unpaid(st));
     leaveForService(st, [...leavers(st), ...unhomed]);
-    payOwed(st);
+    payOwed(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'share'));
     payRent(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'rent')); // the half harvest of an heir's fields (VB-034)
     M_sim_enforcement.payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
     refreshStanding(st);

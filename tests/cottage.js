@@ -113,13 +113,13 @@ const other = st.households.find((h) => !h.dissolved && h.id !== hh.id),
   p = st.pawns.find((q) => q.alive && q.household === hh.id && q.id === f.id);
 VB['sim/obligations'].oweShare(st, other, p.id, 50);
 other.grain = { barley: 1000 };
-VB['sim/cottage'].payOwed(st);
+VB['sim/cottage'].payOwed(st, require('./lib/aside.js').carryOf(st, 'share'));
 check(
   Sim.shareOwed(st, p.id) === 0 &&
     st.obligations[0].status === 'met' &&
-    Sim.grainOf(hh) === 50 &&
+    Sim.grainOf(hh) + require('./lib/aside.js').aside(st, hh, 'share') === 50 && // set aside, fetched (VB-1175)
     Sim.grainOf(other) === 950,
-  `owed share paid (owed ${Sim.shareOwed(st, p.id)}, grain ${Sim.grainOf(hh)}/${Sim.grainOf(other)})`,
+  `owed share paid (owed ${Sim.shareOwed(st, p.id)}, grain ${Sim.grainOf(hh)}+${require('./lib/aside.js').aside(st, hh, 'share')}/${Sim.grainOf(other)})`,
 );
 // its head makes its fields as any head does (sim/fieldplans): within the year one is made and worked
 let sown = false;

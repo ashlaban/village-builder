@@ -159,7 +159,7 @@ assert.strictEqual(gh.holder, 3, 'the sibling holds it');
   const fetch = () => st.away.find((j) => j.why === 'fetch' && st.pawns[j.pawn].household === gh.id);
   const j = fetch();
   assert.ok(
-    j && j.gift.stops.some((x) => x.rent === true && x.left === 20),
+    j && j.gift.stops.some((x) => x.as === 'rent' && x.left === 20),
     'one of the new household goes for it, a stop more',
   );
   const rentIn = () => (gh.ledger || []).filter((e) => e.kind === 'rent' && e.n > 0),

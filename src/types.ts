@@ -1416,7 +1416,7 @@ export interface GiftStop {
   loan?: boolean;
   keep?: boolean;
   start?: boolean;
-  rent?: boolean;
+  as?: 'rent' | 'share'; // what the grain is booked as when fetched in (VB-1960, VB-1175)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
@@ -1437,7 +1437,7 @@ export interface FetchedGift {
   keep?: boolean;
   start?: boolean;
   loan?: boolean;
-  rent?: boolean;
+  as?: 'rent' | 'share';
 }
 export type Gift = CarriedGift | FetchedGift;
 // A story (sim/stories, @state st.stories; VB-523, VB-554): its kind, subject and other party, when, its valence at the source, its
