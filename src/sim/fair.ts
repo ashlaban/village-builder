@@ -57,7 +57,8 @@ M_sim_eventkinds.eventKinds('sim/fair', {
 // The tunables (the agent's starting values; design.md, The fair): the goods a load may hold (an animal walks beside its dealer and weighs nothing, VB-1478);
 // the most animals a dealer leads (animals); the weight of a lump in rations of a back load (3 sacks or lots, or 2 barrels, a back; a
 // hide is light); the hours of a fair's day in
-// which dealers propose, a slice of them each hour, [from, to); the others it proposes to after its partners; a quantum is packed while
+// which dealers propose, a slice of them each hour, [from, to); the others it proposes to after its partners; the most quanta of a good
+// on either side of a deal haggled over (haggle); a quantum is packed while
 // giving it up costs its household at most `bring` times its customary worth (its margin), and `room` of the back load is left for
 // what it takes (a sack, or a lot); the played pawn's hours to answer.
 const ANIMALS = ['cattle/heifer', 'cattle/steer', 'cattle/cow']; // an ox is the team's, and stays
@@ -81,6 +82,7 @@ const FAIR = {
   weight: WEIGHT,
   hours: [10, 16],
   others: 4,
+  haggle: 3,
   bring: 1,
   room: 10,
   answerHours: 1,
@@ -555,44 +557,53 @@ function passesOnly(st: State, me: number, gives: Quanta, wants: Quanta) {
   const hh = st.households[loadOf(st, me).household];
   return needValue(st, hh, wants.good, wants.n, KEEPING.cap) <= -needValue(st, hh, gives.good, -gives.n) + TOLERANCE;
 }
-// Dealer `me` proposes to `other` the deal best for itself that it would take, among one quantum of each of the other's goods for the
-// whole quanta of each of its own nearest its worth, and one of its own for the other's nearest; it makes the offer, and the other
-// answers. A refused deal that both would have taken at the exact ratio of worth failed for want of change.
+// Dealer `me` haggles with `other` (Kim, 4 Dec: offers go back and forth until one both take): among whole quanta of each of its goods
+// for whole quanta of each of the other's, 1 to FAIR.haggle on each side, it offers the deal best for itself that the other would take,
+// and the other answers. A pawn its controller answers for (the player's) is offered the deal best for the proposer alone, as before
+// haggling, since its answer cannot be read ahead. Where no deal in whole quanta suits both but the proposer's own best would at the
+// exact ratio of worth, the meeting failed for want of change (counted; no offer is made).
 function propose(st: State, fair: FairDay, me: number, other: number) {
   const pl = st.pawns[me].load,
     ql = st.pawns[other].load;
   if (!pl || !ql || pl.household === ql.household) return;
-  let best: { gives: Quanta; wants: Quanta; score: number } | null = null;
+  const asks = unplanned(st, other); // its controller answers: the proposer cannot haggle with it
+  let best: { gives: Quanta; wants: Quanta; score: number } | null = null,
+    mine: { gives: Quanta; wants: Quanta; score: number } | null = null;
   for (const g of goodsIn(pl))
     for (const t of goodsIn(ql)) {
       if (g === t) continue;
-      const k = worth(t) / worth(g);
-      for (const [gn, tn] of [
-        [Math.max(1, Math.round(k)), 1],
-        [1, Math.max(1, Math.round(1 / k))],
-      ]) {
-        const gives = { good: g, n: gn },
-          wants = { good: t, n: tn };
-        if (swapWhy(st, me, other, gives, wants) || passesOnly(st, me, gives, wants)) continue;
-        const w = weigh(st, me, other, gives, wants);
-        if (w.accept && (!best || w.gain + w.allowance > best.score))
-          best = { gives, wants, score: w.gain + w.allowance };
-      }
+      const gMax = Math.min(FAIR.haggle, Math.floor(held(pl, g) / quantum(g) + TOLERANCE)),
+        tMax = Math.min(FAIR.haggle, Math.floor(held(ql, t) / quantum(t) + TOLERANCE));
+      for (let gn = 1; gn <= gMax; gn++)
+        for (let tn = 1; tn <= tMax; tn++) {
+          const gives = { good: g, n: gn },
+            wants = { good: t, n: tn };
+          if (swapWhy(st, me, other, gives, wants) || passesOnly(st, me, gives, wants)) continue;
+          const w = weigh(st, me, other, gives, wants);
+          if (!w.accept) continue;
+          const score = w.gain + w.allowance;
+          if (!mine || score > mine.score) mine = { gives, wants, score };
+          if (!asks && (!best || score > best.score) && weigh(st, other, me, wants, gives).accept)
+            best = { gives, wants, score };
+        }
     }
-  if (!best) return;
+  const offer = asks ? mine : best;
+  if (!offer) {
+    if (!mine) return;
+    // at the ratio of worth, with no lump left over: what the other would give for what it is offered
+    const exact = { good: mine.wants.good, n: (mine.gives.n * worth(mine.gives.good)) / worth(mine.wants.good) };
+    if (weigh(st, me, other, mine.gives, exact).accept && weigh(st, other, me, exact, mine.gives).accept)
+      fair.noChange++;
+    return;
+  }
   fair.proposals++;
-  const before = fair.deals;
   issue(st, {
     actor: me,
     verb: 'offer',
     target: other,
-    args: { basis: 'swap', gives: best.gives, wants: best.wants },
+    args: { basis: 'swap', gives: offer.gives, wants: offer.wants },
     source: 'pawn',
   });
-  if (fair.deals > before || unplanned(st, other)) return; // its controller answers (VB-1776)
-  // at the ratio of worth, with no lump left over: what the other would give for what it is offered
-  const exact = { good: best.wants.good, n: (best.gives.n * worth(best.gives.good)) / worth(best.wants.good) };
-  if (weigh(st, me, other, best.gives, exact).accept && weigh(st, other, me, exact, best.gives).accept) fair.noChange++;
 }
 // Each hour of a fair's day (FAIR.hours): at each gathering, the dealers present with a load, in seeded order, each in one hour of the
 // day (its place among them by id), propose to every dealer present it holds a goodwill balance with, then to FAIR.others others drawn
