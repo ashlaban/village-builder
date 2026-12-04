@@ -111,7 +111,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1711](backlog/VB-1711.md)<a id="VB-1711"></a> | balance.js: made/need as a ratio of sums | - | 3 | S | the tool's made/need column is a mean of ratios that empty households inflate |
 | [VB-1714](backlog/VB-1714.md)<a id="VB-1714"></a> | Ways worn over the ice | roads | 3 | S | wear counted on water while its ice bears, drawn as trodden snow |
 | [VB-1720](backlog/VB-1720.md)<a id="VB-1720"></a> | The head's match for a member: a page door | fair | 3 | S | VB-276 gives the head's match for a member in the simulation (Sim.wish 'match' with {for, terms}, st.player.proposal, offered at the round); the page has no control to make one yet |
-| [VB-1726](backlog/VB-1726.md)<a id="VB-1726"></a> | The fair's carts and beasts in the page: led on the road, set out on the green | fair | 3 | S | Draw the carts and animals VB-1478 sends to the fair |
 | [VB-1728](backlog/VB-1728.md)<a id="VB-1728"></a> | Land rights: titles follow their parties' ends | debt | 3 | S | end or pass a title when its owner or user household ends |
 | [VB-1732](backlog/VB-1732.md)<a id="VB-1732"></a> | Loans: a store's repayment cut off on the way lies for the store | debt | 3 | S | A store's repayment haul cut off returns to the debtor; it should lie for the store |
 | [VB-1736](backlog/VB-1736.md)<a id="VB-1736"></a> | Patronage in a case: a client leans its voice to its patron's side at a hearing | debt | 3 | S | VB-464's lean, carried into the hearing VB-315 builds |
