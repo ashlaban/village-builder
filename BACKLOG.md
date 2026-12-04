@@ -155,6 +155,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2143](backlog/VB-2143.md)<a id="VB-2143"></a> | The fishing hut (fiskestuga): keeps the boat and holds the catch | - | 3 | M | Kim 1 Dec: a household builds a fishing hut on a shore or river tile; it keeps the fishing boat and holds the catch for a while. |
 | [VB-2146](backlog/VB-2146.md)<a id="VB-2146"></a> | Offers name a pawn on each side: review the household and village parties of a gift | yardstick | 3 | S | An offer's from and to are typed as pawn ids, but a gift from or to a household with no holder, or to a village store, names {household} or {village}: review whether each acts through a head |
 | [VB-2156](backlog/VB-2156.md)<a id="VB-2156"></a> | Tuning rows one entry a task, and the counters recorded at night | - | 3 | M | Kim, 4 Dec (VB-1406 answers): docs/tuning.md's waiting rows become one entry a task, gathered by a tool into the same table; tests/counters.json is recorded once by the nightly bench, and a task reports its counters' change in its PR |
+| [VB-2157](backlog/VB-2157.md)<a id="VB-2157"></a> | Goodwill to the village: a village store's gifts booked to the village, its alderman acting for it | - | 3 | M | Kim, 4 Dec (the gift decided): a gift from the village store books goodwill to the village itself, not to the alderman as a person; today it books nothing (sim/exchange booked: no giving holder) |
 
 </details>
 
