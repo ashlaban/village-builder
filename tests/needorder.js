@@ -49,3 +49,24 @@ assert.ok(c0 >= 0 && c0 <= 1, 'within [0, 1]');
 console.log(
   `needorder ok: every need once, unmet first by tier and shortness (${unmet} unmet rows seen), read only, caution in [0, 1]`,
 );
+// the day's weight (sim/day byNeeds): off by default, the day as it was; on, a task serving a need the head reckons short weighs more,
+// one serving none weighs 1
+{
+  const N = Needs.NEED_WEIGHT;
+  assert.strictEqual(N.short, 0, "off until Kim's call");
+  const hh = st.households.find((h) => !h.dissolved && (Sim.needOrder(st, h.id) || []).some((r) => r.met === false));
+  if (hh) {
+    assert.strictEqual(Needs.weightOf(st, hh), null, 'off: no weight');
+    N.short = 1;
+    try {
+      const w = Needs.weightOf(st, hh),
+        short = Sim.needOrder(st, hh.id).filter((r) => r.met === false)[0];
+      const kind = Object.keys(Needs.KIND_NEED).find((k) => Needs.KIND_NEED[k] === short.need);
+      assert.ok(w({ kind }) > 1, `a task for the short need ${short.need} weighs more`);
+      assert.strictEqual(w({ kind: 'roof' }), 1, 'a task serving no need weighs 1');
+    } finally {
+      N.short = 0;
+    }
+  }
+}
+console.log('needorder ok: the day weighs a short need when switched on, off by default');
