@@ -66,10 +66,13 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
     s = adoptTask(st, owner.id, { kind: g, site });
   }
   if (proposing) proposing.add(s);
+  if (hourly) hourly.add(s);
   return s;
 }
-// During a household's review: the steps its rules proposed, whose proposed tasks stay (sim/steps dropProposed).
-let proposing: Set<RecordStep> | null = null;
+// During a household's review: the steps its rules proposed, whose proposed tasks stay (sim/steps dropProposed). It starts with those
+// the due-queue proposed this hour (`hourly`), asked before the reviews (each review is at 5:00, as is the due-queue's first ask).
+let proposing: Set<RecordStep> | null = null,
+  hourly: Set<RecordStep> | null = null;
 // @state job.named (VB-2090; Kim, 2 Dec: several): absent, or the members a task of its household's plan names for it (the step's `who`);
 //   no other pawn may take it (sim/eligibility). Written as a rule posts it for its task; another who has it in hand then leaves it, its
 //   progress kept.
@@ -171,15 +174,20 @@ function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
   dropProposed(st, hid, byHand(st, hid) || !kept ? new Set() : kept);
   return null;
 }
+// A review hour's records begun empty: the households changed, the tasks arrived, the households reviewed, the steps proposed.
+function begin() {
+  arrived = [];
+  rewoke = [];
+  hourly = new Set();
+  return (changed = new Set<string>());
+}
 // Each review hour (VB-249; design.md section 7, Planning days): the due-queue opens the time-bound kinds that fall due (sim/plans); each
 // holder whose plan is due a review (its planning day, a window closing, a store crossing a target) has it reviewed: each kind says where
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
 // and the holder's tasks it no longer reports are taken down. Between reviews the tasks stand. `everyone` reviews every holder now (tests).
 function refreshJobs(st: State, c: Cal, everyone = false) {
-  const hour = Math.floor(st.tick / TICKS);
-  changed = new Set();
-  arrived = [];
-  rewoke = [];
+  const hour = Math.floor(st.tick / TICKS),
+    noted = begin();
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
   // the due-queue's ask to its kind
   let kind: string | null = null,
@@ -236,7 +244,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
       const now = st.jobsBy.get(`household:${id}`);
       if (now) for (const j of now) if (j.kind === K && !j.claims.length) sweep(st, j);
       for (const j of fresh)
-        if (whole || !j.live || j.owner.type !== 'household' || j.owner.id !== id || !slotIn(st, hh, j, c))
+        if (whole || !j.live || j.owner.type !== 'household' || j.owner.id !== id || !slotIn(st, hh, j, c, true))
           changedFor(j.owner);
       // a task with a deadline today that waits unmanned, opened before: slotted anew, so that its hand is called (slotIn)
       if (gave && KINDS[K].late && now && !whole)
@@ -272,7 +280,7 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
       plan = review('household', hh.id);
     if (!plan) continue;
     own = { type: 'household', id: hh.id };
-    proposing = new Set();
+    proposing = new Set(hourly);
     for (const g of [f, ...heldFarms(st, hh.id)])
       for (const fd of g.fields) {
         const rules = ASK.fieldAt[fd.stage];
@@ -309,9 +317,10 @@ function refreshJobs(st: State, c: Cal, everyone = false) {
   // day, what was posted is slotted in (VB-1758)
   if (c.hour === WORK[0] - 1 || everyone) {
     if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set (sim/jobs)');
-    for (const id of st.liveHouseholds) changed.add(`household:${id}`);
+    for (const id of st.liveHouseholds) noted.add(`household:${id}`);
   }
   allotNoted(st, c);
+  hourly = null;
 }
 // A member without a task acts on the household's opportunities (design.md section 7, Acting without the plan; VB-249): when matching
 // gave it none of the plan's tasks, the kinds of its household's fields and farm are asked as a review asks them, at most once a

@@ -378,7 +378,9 @@
   }
 
   const st = state();
-  Sim.advance(st, DAY + (WORK[0] + 2 - (st.t % DAY))); // the second spring morning: the barley's sowing window, the jobs posted
+  // the second spring morning as work begins: the barley's sowing window, the jobs posted (later, the morning's allotment had the
+  // ploughing done; Kim, 4 Dec: the reviews before it)
+  Sim.advance(st, DAY + (WORK[0] - (st.t % DAY)));
   // a member of a household with a field project under way and fields to hoe
   // (the first such household with two fields to hoe for its member: VB-312's new custom moved the seeded run)
   const plows = (m) =>

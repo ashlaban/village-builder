@@ -21,8 +21,7 @@ import * as VB from '../vb.ts';
 // (sim/clock calls refreshJobs then).
 const reviewHour = (h: number) => h >= WORK[0] - 1 && h <= WORK[1];
 // ---- planning days (design.md section 7, Planning days; VB-249) ----
-const FIRST = WORK[0] - 1,
-  HOURS = WORK[1] - FIRST + 1; // the review hours, 5:00 to 18:00
+const FIRST = WORK[0] - 1; // the first review hour, 5:00, before the morning's allotment
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];
 // Days between a holder's reviews: by its head's diligence, every third day (the lowest third), every second, or daily; a village's daily.
@@ -33,11 +32,12 @@ function cadence(st: State, plan: PlanBase) {
   const d = Traits.of(st, head, 'diligence');
   return d < 1 / 3 ? 3 : d < 2 / 3 ? 2 : 1;
 }
-// The holder's next planning hour after `hour`: its hour of the working day and its day in the cycle are offset by its id, so reviews
-// spread over the days and over the hours of work (rule 5); a village is offset from the household of the same id.
+// The holder's next planning hour after `hour`: the first review hour, before the day is allotted (Kim, 4 Dec: the morning's plan
+// stands, so what a review posts is in it), on a day of its cycle offset by its id, so reviews spread over the days (rule 5); a village
+// is offset from the household of the same id.
 function nextSlot(plan: PlanBase, cad: number, hour: number) {
   const id = plan.holder.id + (plan.holder.type === 'household' ? 0 : 7),
-    h = FIRST + ((id * 5) % HOURS);
+    h = FIRST;
   let day = Math.floor(hour / DAY);
   if (day * DAY + h <= hour) day++;
   while ((day + id) % cad) day++;

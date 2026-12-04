@@ -802,6 +802,39 @@ const calling = (st: State, id: number, key: string, urgent: boolean): CommandOf
   args: { call: true, urgent: !!urgent, by: st.t + MATCH.day.within },
 });
 // ---- the slot (VB-1558; design.md section 7, The day's work: "a task the due-queue opens in the day is weighed alone") ----
+// The members of household hh a slot-in weighs: the living allotted today and not called off (call); null where the day does not know
+// one (its lists not kept whole, or one allotted now it left out then).
+function slotMembers(st: State, hh: Household, day: HouseholdDay): Pawn[] | null {
+  const members = [];
+  for (const id of hh.members) {
+    const p = st.pawns[id];
+    if (p.died !== null) continue;
+    const list = day.lists[id],
+      fit = day.fits[id],
+      hrs = day.hours[id];
+    if (!list || !fit || !hrs || fit.length !== list.length || hrs.length !== list.length) return null;
+    // one the head called off (call) is given nothing until the day is next allotted
+    if (allotted(st, p) && !(day.off && day.off.includes(id))) {
+      if (!(id in day.free)) return null;
+      members.push(p);
+    }
+  }
+  return members;
+}
+// What the lists already hold at their heads, into ctx: the fetches before, a task with a deadline today the member is the hand for.
+function listHeads(st: State, day: HouseholdDay, members: Pawn[], ctx: Ctx) {
+  for (const p of members) {
+    const list = day.lists[p.id],
+      fit = day.fits[p.id];
+    let n = 0;
+    for (let i = 0; i < list.length && fit[i] === null; i++) {
+      const t = st.jobs.get(list[i]);
+      if (t && dueToday(st, t) && !t.claims.length) ctx.due.set(p.id, t);
+      else if (!ctx.due.has(p.id)) n++;
+    }
+    ctx.heads.set(p.id, n);
+  }
+}
 // Task j, newly due for household hh, put into the day's lists as they stand: each member allotted is weighed for it alone, and the pass
 // of the allotment (man) gives it hands by its fit among the tasks already there and within the members' hours left (plan.day.free); a
 // task with a deadline today goes first in its hand's list and calls it; the hand it is now the first task of is called from lesser
@@ -842,20 +875,8 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day;
   if (!day || !day.fits || !day.hours || !day.free || hh.farmstead === null) return false;
-  const members = [];
-  for (const id of hh.members) {
-    const p = st.pawns[id];
-    if (p.died !== null) continue;
-    const list = day.lists[id],
-      fit = day.fits[id],
-      hrs = day.hours[id];
-    if (!list || !fit || !hrs || fit.length !== list.length || hrs.length !== list.length) return false;
-    // one the head called off (call) is given nothing until the day is next allotted
-    if (allotted(st, p) && !(day.off && day.off.includes(id))) {
-      if (!(id in day.free)) return false;
-      members.push(p);
-    }
-  }
+  const members = slotMembers(st, hh, day);
+  if (!members) return false;
   // the task's key out of the lists, its hours back to the member, where a task of that key stood before (an earlier one gone)
   for (const id of Object.keys(day.lists)) {
     const i = day.lists[id].indexOf(j.key),
@@ -873,25 +894,14 @@ function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const hi = holder === null ? -1 : pairs.findIndex((x) => x[1] === holder);
   if (hi > 0) pairs.unshift(...pairs.splice(hi, 1));
   // a member's hours for the task: those left, and those of its tasks given hands at a fit it outranks (displaced, the least first,
-  // below): any, for a task due today; a lesser fit, for a lost holder's (`force`); else only a fit it is MATCH.switchRatio times
-  // (Kim, 3 Dec: the morning's plan stands; what arrives fills the free hours, and pushes aside only work it is much more urgent than)
+  // below): any, due today; a lesser fit, for a lost holder's (`force`) or by the head's word (named, or a plan by hand); else only a
+  // fit MATCH.switchRatio times below (Kim, 4 Dec: the morning's plan stands; what arrives fills free hours or is much more urgent)
   const due = dueToday(st, j),
-    must = due || force || j.named !== undefined,
+    must = due || force || j.named !== undefined || Steps.byHand(st, hh.id),
     fitOf = new Map(pairs.map(([s, id]) => [id, s])),
     bar = (f: number | undefined) => (due ? Infinity : (f ?? 0) / (must ? 1 : MATCH.switchRatio));
   const ctx = slotCtx(st, day, members, (id) => day.free[id] + lesser(day, id, bar(fitOf.get(id))));
-  // what the lists already hold at their heads: the fetches before, a task with a deadline today the member is the hand for
-  for (const p of members) {
-    const list = day.lists[p.id],
-      fit = day.fits[p.id];
-    let n = 0;
-    for (let i = 0; i < list.length && fit[i] === null; i++) {
-      const t = st.jobs.get(list[i]);
-      if (t && dueToday(st, t) && !t.claims.length) ctx.due.set(p.id, t);
-      else if (!ctx.due.has(p.id)) n++;
-    }
-    ctx.heads.set(p.id, n);
-  }
+  listHeads(st, day, members, ctx);
   man(st, Estimate.headOf(st, hh), pairs, ctx);
   if (!ctx.manned.has(j) && pairs.length) return !must; // no room for it: it waits among the rest, for the morning
   for (const p of members) {
