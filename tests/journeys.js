@@ -562,7 +562,13 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
       hh = q.households[0];
     assert.strictEqual(q.visits.filter((e) => e.pawn === man).length, 1, 'the save holds the plan');
     Stores.take(q, hh, 'grain', Stores.grainOf(hh) - 150, 'spoilage'); // fed for now, and short of its means
-    hh.askedIn = hh.borrowedIn = hh.seedAskedIn = Math.floor((due + 1) / (SEASON_DAYS * DAY)); // it has asked, and asked to borrow (grain and seed, VB-1973), this season already (VB-691: its head would ask at once, and be given)
+    // it has asked, and asked to borrow (grain and seed, VB-1973), this season already (VB-691: its head would ask at once, and be
+    // given), and the season before its morning too, where that is another (a loan taken then is repaid at its reviews, which sends him
+    // out hauling the grain, and away he does not set out at all)
+    const asked = (t) => (hh.askedIn = hh.borrowedIn = hh.seedAskedIn = Math.floor(t / (SEASON_DAYS * DAY)));
+    const turn = (asked(q.t) + 1) * SEASON_DAYS * DAY;
+    if (turn < due + 1) Sim.advance(q, turn - q.t);
+    asked(due + 1);
     Sim.advance(q, due + 1 - q.t);
     assert.ok(
       !q.away.some((x) => x.why === 'visit') && !q.visits.some((e) => e.pawn === man) && !q.pawns[man].visited,

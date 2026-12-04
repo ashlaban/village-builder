@@ -1188,7 +1188,11 @@ console.log(
     return put.apply(this, arguments);
   };
   try {
-    for (let d = 0; d < 6 * 24 && (back.lying || []).some((x) => x.kind === 'leftGrain'); d++) Sim.advance(back, 1);
+    // until no pile lies and none is in hand on its way home (the bringing's task gone)
+    const bringing = () =>
+      (back.lying || []).some((x) => x.kind === 'leftGrain') ||
+      [...back.jobs.values()].some((j) => j.kind === 'leftGrain');
+    for (let d = 0; d < 6 * 24 && bringing(); d++) Sim.advance(back, 1);
   } finally {
     Stores.put = put;
   }

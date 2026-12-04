@@ -512,7 +512,8 @@ let ownSeen = '';
   s.pawns[x].traits[D] = 0.8;
   s.pawns[y].traits[D] = 0.2;
   const own = { [x]: 0, [y]: 0 },
-    given = { [x]: 0, [y]: 0 };
+    given = { [x]: 0, [y]: 0 },
+    early = [];
   const legs0 = VB.count.giveLeg;
   for (let d = 0; d < SEASON_DAYS - 1; d++) {
     // each step a son is in a leg of the household's work it opened itself counts a step given of its own accord
@@ -524,17 +525,23 @@ let ownSeen = '';
       }
     }
     const yd = Math.floor(s.t / DAY) - 1;
-    for (const id of [x, y]) given[id] += Sim.hours(s, id, yd, yd)[0].given;
+    for (const id of [x, y]) {
+      const r = Sim.hours(s, id, yd, yd)[0];
+      given[id] += r.given;
+      // given only past the levy: a day's own hours booked given once its levied hours fill its levy
+      if (r.given > 1e-9 && r.levied < r.levy - 1e-6)
+        early.push(`${id} day ${yd}: ${r.levied} of ${r.levy} levied, ${r.given} given`);
+    }
   }
   assert.ok(VB.count.giveLeg > legs0, 'legs given by judgement');
   assert.ok(
     own[x] >= 3 * own[y] && own[x] > 0,
     `the diligent son gives three times the idle one's hours (${own[x].toFixed(1)}, ${own[y].toFixed(1)})`,
   );
-  assert.ok(
-    given[x] > 0 && given[x] >= given[y],
-    `hours past the levy booked given (${given[x].toFixed(1)}, ${given[y].toFixed(1)})`,
-  );
+  // what it gives past its levy is booked given, none before it (whether its days run past the levy at all is the day's allotment's:
+  // with the reviews before the morning's plan, Kim 4 Dec, the diligent son's own hours fall within his levy in this run)
+  assert.ok(given[x] >= given[y], `hours past the levy booked given (${given[x].toFixed(1)}, ${given[y].toFixed(1)})`);
+  assert.deepStrictEqual(early, [], 'no hours booked given within the levy');
   // explainIdle names the choice at a job of the idle son's list past its levy, levy left or not (review F1)
   const dy = s.plans.households.get(h.id).day,
     fy = (dy.fits && dy.fits[y]) || [],
@@ -926,8 +933,10 @@ let fitSeen = '';
         st.jobsBy.get(`household:${A.id}`).delete(q);
       }
   };
+  // the levier's review takes the ploughing down at the day's first hour, as before the day: posted again
   while (st.t < D * DAY + 12) {
     Sim.advance(st, 0.5);
+    if (!st.jobs.has(j.key)) j = post();
     dropAll(`household:${B.id}`);
     others();
     B.waterDay = Sim.cal(st.t).day;

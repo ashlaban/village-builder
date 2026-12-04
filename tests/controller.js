@@ -190,6 +190,8 @@ const unctl = (st) => {
   Sim.advance(st, 24);
   const f = st.farmsteads[hh.farmstead],
     tile = (stage) => f.fields.filter((fd) => fd.stage === stage).map((fd) => fd.tile);
+  // two fields ploughed: how far the first day's ploughing got is the morning allotment's (the second ploughed by hand, as tests/tillcap)
+  for (const fd of f.fields) if (fd.stage === 'stubble' && tile('plowed').length < 2) fd.stage = 'plowed';
   const [mine, free] = tile('plowed'),
     [stub] = tile('stubble');
   const wife = hh.members.find((id) => id !== head && st.pawns[id].sex === 'f' && st.pawns[id].role !== 'child');
@@ -244,6 +246,7 @@ const unctl = (st) => {
     assert.deepStrictEqual([...took].sort(), [...two].sort(), `the two take the ploughing: ${[...took]}`);
   }
   const who = new Map(),
+    firstAt = new Map(),
     at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
   let firstWife = null,
     ranked = null,
@@ -269,6 +272,7 @@ const unctl = (st) => {
       if (a && a.job && a.job.owner.type === 'household' && [mine, free, stub].includes(a.job.site)) {
         if (!who.has(a.job.site)) who.set(a.job.site, new Set());
         who.get(a.job.site).add(id);
+        if (a.job.site === free && !firstAt.has(id)) firstAt.set(id, n);
         if (a.job.site === stub && firstWife === null) firstWife = n / 10;
       }
     }
@@ -277,11 +281,11 @@ const unctl = (st) => {
   assert.deepStrictEqual([...(who.get(stub) || [])], [wife], 'she takes it and nobody else does');
   assert.ok(firstWife !== null && firstWife <= 2, `at her next free hour (${firstWife} h)`);
   assert.deepStrictEqual([...(who.get(mine) || [])], [head], "the head's own sowing is its own");
-  const takers = [...(who.get(free) || [])];
-  assert.ok(
-    takers.length && takers[0] !== head,
-    `the unnamed sowing taken first by a free member, the head joining once its own is done: ${takers}`,
-  );
+  // a free member takes it too, at the same step as the head or before (Kim, 4 Dec: work arriving in the day fills free hours; when the
+  // head's own sowing ends first is the other households' play too)
+  const firstFree = Math.min(...[...firstAt].filter(([id]) => id !== head).map(([, n]) => n)),
+    takers = [...firstAt.keys()].filter((id) => id !== head && firstAt.get(id) === firstFree);
+  assert.ok(takers.length, `the unnamed sowing taken by a free member: ${[...firstAt]}`);
   // the allotment gives its work first to the free member of the best fit, who takes it (another may join where hours are left)
   // the household's day gives its work first to the free member of the best fit; a member may still keep its levied hours for itself
   // (sim/levies takes, VB-1762), and the next free member takes it

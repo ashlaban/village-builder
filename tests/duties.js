@@ -23,7 +23,7 @@ const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 12 });
 st.makeFields = false;
 D.SWITCH.duties = true; // the default author gives duties (off until Kim's answer, VB-1771)
 for (const p of st.pawns) p.dutyAsked = 0; // no member asks of its own accord here (VB-1556: sim/voice dutyLook), only the head's rule gives
-Sim.advance(st, 30.5); // the second day, 10:30: the household's reviews are behind it
+Sim.advance(st, 30); // the second day, noon: the household's reviews are behind it (its trip to the woods under way)
 const hh = st.households[0],
   plan = st.plans.households.get(0),
   c = Sim.cal(st.t);
