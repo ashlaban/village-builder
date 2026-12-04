@@ -1285,6 +1285,7 @@ console.log(
     'swapTerms',
     'foodDays',
     'successor',
+    'nextYear',
     'villageSummary',
     'supplyOutlook',
     'needOrder',
