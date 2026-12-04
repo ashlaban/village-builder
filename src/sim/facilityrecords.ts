@@ -158,7 +158,7 @@ const stepsFor = (F: FacilityKind, fac: Pick<Facility, 'tile' | 'stage' | 'done'
     ...(s.loads ? { spends: { ...s.loads } } : {}),
   }));
 // ---- a farm's outbuildings (VB-1911): kinds declared `farm`, at its house, begun as its household's making ----
-// Farm f's facility of `kind`, standing or half-built, or null; `standing`: the one that stands (how sim/byre, sim/storehouse, sim/aims,
+// Farm f's facility of `kind`, standing or half-built, or null; `standing`: the one that stands (how sim/byre, sim/storehouse, sim/projectmenu,
 // sim/ladder and the page read a farm's barn, byre and storehouse). A farm's few facilities, by the index.
 function ofFarm(st: State, f: Farmstead, kind: string) {
   for (const id of ofOwner(st, { type: 'farm', id: f.id }))

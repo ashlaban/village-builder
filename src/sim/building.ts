@@ -600,7 +600,7 @@ function raised(st: State, j: Job, hh: Household) {
 //   with one loses BUILD.barn.loss as much hay: sim/byre spoilHay). Every farm that stands at seeding has one (seedBarns, VB-1898), but a
 //   camp landed by hand (noBarn); a save keeps the barns it had. One a farm; it goes with the farm, not the household.
 
-// The making's plan record of farm f's barn (sim/aims declares the making): its stages from the half-built one's open stage, if any.
+// The making's plan record of farm f's barn (sim/projectmenu declares the making): its stages from the half-built one's open stage, if any.
 const barnSteps = (st: State, f: Farmstead) => Fac.stepsOn(st, 'barn', f);
 // A stage of the barn done: the next opens (sim/plans), the barn raised by it (sim/facilityrecords raiseOn); with the roof on, the farm has
 // its barn. The holder is the farm's household (j.owner), not the hand's who ends it.

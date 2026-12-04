@@ -788,7 +788,7 @@ function checkState(st) {
               ? Ai.project === null && Ai.what === 'trial' && Ai.since <= st.t && (CROP_LIST_I || []).includes(Ai.trial) // VB-351: a trial, no plan
               : Ai.project === null
                 ? Ai.what === null && Ai.since === null && Ai.shortSince === null
-                : globalThis.VB['sim/aims'].KIND.includes(Ai.what) &&
+                : globalThis.VB['sim/projectmenu'].KIND.includes(Ai.what) &&
                   Ai.since <= st.t &&
                   (Ai.shortSince === null || Ai.shortSince <= st.t) &&
                   (st.plans.projects.household.get(id) || []).some((q) => q.id === Ai.project))

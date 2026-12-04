@@ -15,7 +15,7 @@ import { atLoad } from './registry.ts';
 const SOURCES = [
   'planner', // the job matcher (sim/agents)
   'player', // the played pawn's queue and choices (sim/player)
-  'pawn', // a pawn's or a head's own rule (sim/aims, sim/plans, ...)
+  'pawn', // a pawn's or a head's own rule (sim/projectmenu, sim/plans, ...)
   'round', // the moving round, and an offer it settles (sim/round, sim/offers)
   'meeting', // the village meeting (sim/meetings)
   'occasion', // an occasion called or attended (sim/occasions)
