@@ -155,14 +155,14 @@ const keepWeight = (day: number, B: KeepBuild) =>
     (MENU.base * day * YEAR_DAYS * (1 - B.loss)) / (MENU.keep * B.hours.reduce((a: number, h: number) => a + h, 0)),
   );
 VB.counter(
-  'aimMenu',
+  'projectMenu',
   "A head's menu of projects computed (its options' tiles and sites), for a holder with a surplus and no project, at most once a " +
     'year and when a project ends (sim/projectmenu; VB-255)',
 );
 // The menu: the options open to the household now, each {what, weight, tile | heir}, computed for the holder (never stored). Only for a
-// holder with a surplus and no project (VB.count.aimMenu).
+// holder with a surplus and no project (VB.count.projectMenu).
 function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
-  VB.count.aimMenu++;
+  VB.count.projectMenu++;
   const head = hh.holder,
     ambition = 1 + Traits.of(st, head, 'ambition'),
     generosity = 1 + Traits.of(st, head, 'generosity'),
@@ -177,7 +177,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const [heir, ranked] = heirOf(st, hh);
   if (heir !== null) {
-    VB.count.aimMenu++; // a search of the village's reach for a site (findSite), counted with the menus
+    VB.count.projectMenu++; // a search of the village's reach for a site (findSite), counted with the menus
     if (findSite(st, st.villages[f.village], false))
       out.push({ what: 'heir', weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity, heir });
   }
