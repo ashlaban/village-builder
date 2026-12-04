@@ -1,6 +1,7 @@
 // Prepare all late fixtures once, run extended correctness checks, then advisory measurements.
 // The measurements are taken whether or not the checks pass, so a red night still has its numbers (Kim, 18 November); a failed check
 // fails the run at its end. Failing to prepare the fixtures stops it, since the bench needs them; out-of-range measurements stay advisory.
+// --no-bench: the bench is left out (the workflow runs it as a job of its own, beside this one; Kim, 4 Dec).
 require('./help.js')(__filename);
 const F = require('../tests/lib/fixtures.js');
 const { run, stopAll } = require('../tests/lib/runner.js');
@@ -20,7 +21,7 @@ async function nightly() {
   console.log(checks.output);
   const failed = !checks.ok && `extended checks failed: ${checks.error?.message || checks.signal || checks.code}`;
   if (failed) console.error(`nightly: ${failed}; the measurements are taken all the same`);
-  await require('./bench.js').runBench();
+  if (!process.argv.includes('--no-bench')) await require('./bench.js').runBench();
   await require('./bands.js').main(['--if-new']);
   // The bands' weekly runs on the medium map (tests/lib/bands.js, WEEKLY; VB-633) are no longer part of the night (Kim, 29 Nov: a night
   // run takes 20 to 30 minutes at most; they took 31 and measured nothing). Run them by hand: node tools/bands.js --runs <names>.
