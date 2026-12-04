@@ -1287,6 +1287,7 @@ console.log(
     'successor',
     'villageSummary',
     'supplyOutlook',
+    'needOrder',
     'siteWater',
     'giftOutlook',
     'harvestEstimate',
