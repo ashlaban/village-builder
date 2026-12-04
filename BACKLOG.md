@@ -153,6 +153,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2156](backlog/VB-2156.md)<a id="VB-2156"></a> | Tuning rows one entry a task, and the counters recorded at night | - | 3 | M | Kim, 4 Dec (VB-1406 answers): docs/tuning.md's waiting rows become one entry a task, gathered by a tool into the same table; tests/counters.json is recorded once by the nightly bench, and a task reports its counters' change in its PR |
 | [VB-2158](backlog/VB-2158.md)<a id="VB-2158"></a> | Goodwill to the village: a village store's gifts booked to the village, its alderman acting for it | - | 3 | M | Kim, 4 Dec (the gift decided): a gift from the village store books goodwill to the village itself, not to the alderman as a person; today it books nothing (sim/exchange booked: no giving holder) |
 | [VB-2160](backlog/VB-2160.md)<a id="VB-2160"></a> | The fair's slack: a deal a little against one side still passes, the difference booked as goodwill | - | 3 | S | Kim, 4 Dec: deals between strangers need some slack so a reasonable share go through; today a deal passes only when gain + allowance >= 0 and a stranger's allowance is near zero |
+| [VB-2161](backlog/VB-2161.md)<a id="VB-2161"></a> | The fair's need by the planner's valuation: one reckoning in days of survival | - | 3 | M | Kim, 4 Dec: a good's need at the fair is the days of survival it adds by the head's estimate (sim/value), turned into rations at the fair. Food already shares the curve (sim/foodneed stockWorth); firewood, animals, tar and ale do not |
 
 </details>
 
@@ -236,6 +237,7 @@ By arch, in the order of the Archs table, then priority and ID. Each waits for t
 | [VB-1740](backlog/VB-1740.md)<a id="VB-1740"></a> | The save's last shared objects become ids, and the codec's first pass goes | - | 3 | M | [VB-1739](#VB-1739) | The rest of VB-247's census (workDue, plans, plot tiles, herds, claims, carts, common fields) as ids; then encode's first pass, $id, $ref and $arr go |
 | [VB-1853](backlog/VB-1853.md)<a id="VB-1853"></a> | The goal kinds' steps as rows of the method table | - | 3 | M | [VB-1773](#VB-1773) | VB-1777 left GOALS a table of world readers beside the kinds' methods (review F3); waits for the stages as facts (docs/plans/four-scales/README.md, 3.2), taken up at the arch wrap-up VB-1773 |
 | [VB-2144](backlog/VB-2144.md)<a id="VB-2144"></a> | Raising a house onto stone costs the moving of it plus the foundation | - | 3 | S | [VB-1927](#VB-1927) | Kim 1 Dec: raising a standing house onto a stone foundation is the work of moving it (taken down and raised, no new timber, VB-1927) plus laying the foundation; today 40 hours. |
+| [VB-2163](backlog/VB-2163.md)<a id="VB-2163"></a> | Small change at the fair: iron in osmunds, a small keeping good | - | 3 | S | [VB-2160](#VB-2160) | Kim, 4 Dec: yes to a small-change good. Historically osmund iron (standard pieces of about 300 g) passed as payment in Sweden; a bloom (worth 30) split into osmunds of small worth that keep would make change for whole-quanta deals, before silver by weight (design.md, Lumps; Money; VB-188) |
 
 </details>
 
