@@ -100,6 +100,7 @@ function atWork(a, kind, site, extra, done) {
   assert(!pileOf('wild'), 'nothing is set down');
   A.release(st, a); // a death on the road: it lies
   assert(pileOf('wild') && a.job === null, 'a carrier cut on the road leaves it lying');
+  VB['sim/carts'].cartsFrost(st); // the frost as the clock runs it: carts left standing first (a trip of the day may have left one)
   Lying.frost(st);
   Lying.decay(st, 48);
 }

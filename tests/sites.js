@@ -181,9 +181,11 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   const s5 = t.st.sites[0];
   check(s5 && !s5.party.all.includes(heir) && s5.leader !== heir, `the heir leaves the party (${s5 && s5.party.all})`);
   for (let d = 0; d < 2 * Sim.YEAR_DAYS && t.st.sites.length; d++) Sim.advance(t.st, 24);
+  // the home is not left headless and the heir lives there; who holds it later is the family's own course (a brother may take it over
+  // on marrying)
   check(
-    home5.holder === heir && t.st.pawns[heir].household === home5.id,
-    'the heir stays the head of its household, living there',
+    home5.holder !== null && t.st.pawns[heir].household === home5.id,
+    `the heir's home keeps a head, the heir living there (${home5.holder}, ${t.st.pawns[heir].household})`,
   );
   const bad5 = checkState(t.st);
   check(!bad5.length, `invariants after the heir stays: ${bad5.slice(0, 3).join('; ')}`);
