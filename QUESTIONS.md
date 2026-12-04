@@ -24,7 +24,7 @@ proposed answer standing.
 2. **May a head take a member's goods unasked, as a breach?** (the verb `take`, a new act for a played head; VB-1792.) **P:** yes, symmetric with
    a demand of hours: the worth booked as goodwill the head owes; its default author takes only in hunger after a refused ask.
 
-### VB-2155: the house view, its land and its place (raised 4 December 2026)
+### VB-2157: the house view, its land and its place (raised 4 December 2026)
 Kim's answers in the dynasty review (4 Dec): the house view, yes, with farms held, the living of the line and standing; "and maybe some
 controlled territory?". design.md section 4, The house view.
 1. **What land counts as the line's?** **P:** the tiles owned by the households the line's living members head (fields, meadows, house

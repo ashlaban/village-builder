@@ -168,7 +168,7 @@ Status `needs-review`: each file lists the questions Kim must answer first, and 
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-2155](backlog/VB-2155.md)<a id="VB-2155"></a> | The house view: the played pawn's line at a glance | - | 2 | M | A view of the played pawn's line on the phone: who comes after it, each child's prospects, and the house over the generations (farms held, the living of the line, standing, the land it holds) |
+| [VB-2157](backlog/VB-2157.md)<a id="VB-2157"></a> | The house view: the played pawn's line at a glance | - | 2 | M | A view of the played pawn's line on the phone: who comes after it, each child's prospects, and the house over the generations (farms held, the living of the line, standing, the land it holds) |
 
 </details>
 
