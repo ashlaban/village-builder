@@ -207,6 +207,7 @@
   "sim/service.ts",
   "sim/places.ts",
   "sim/opportunities.ts",
+  "sim/nextyear.ts",
   "sim/overview.ts",
   "sim/cottage.ts",
   "sim/society.ts",

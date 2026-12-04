@@ -15,6 +15,7 @@ const FACE_TABS = [
   ['skills', () => actIcon('hoe'), 'Skills'],
   ['att', () => actIcon('cause'), 'Attitudes'],
   ['stories', () => faceGlyph(FACE_GLYPH.story), 'Stories'],
+  ['next', () => actIcon('round'), 'Next year'],
 ];
 const faceGlyph = (d) => svgIcon(24, 24, d, ICON_STROKE);
 // glyphs of the panel's own: a story, an illness, a dress, and the twelve traits (values, temperament, aptitudes)
@@ -325,6 +326,40 @@ function faceStories(id) {
     });
   return rows.length ? faceList(rows) : '';
 }
+// Next year (the world builder's review, 4 Dec 2026): where the pawn may live after the moving round, its wish's rungs in the order it
+// ranks them (Sim.nextYear; sim/wishes), each with a lock when it is shut now and why one tap in. The played pawn reorders its own: the
+// up arrow puts a rung first, the cross declines it (it goes after Stay at home), the plus wants it again; the round decides by its rules.
+const NEXT_RUNG = {
+  heir: ['bighouse', 'Heir at home'],
+  match: ['offer', 'Marry'],
+  farm: ['emptyfarm', 'An empty farm'],
+  plot: ['fence', 'A plot'],
+  party: ['road', 'New land'],
+  service: ['pail', 'Service'],
+  stay: ['home', 'Stay at home'],
+};
+function faceNext(id, p, me) {
+  const ny = Sim.nextYear(st, id);
+  if (ny.shut)
+    return faceList([
+      faceRow(actIcon('home'), 'Stays', '', faceVal('next:shut', '–', '', [[actIcon('lock'), esc(ny.shut), '']])),
+    ]);
+  const mine = id === me;
+  return faceList(
+    ny.rows.map(({ rung, wanted, why }, i) => {
+      const [ico, label] = NEXT_RUNG[rung] || ['round', rung],
+        mark = why ? faceVal(`next:${rung}`, actIcon('lock'), 'v2', [[actIcon('lock'), esc(why), '']]) : '',
+        btn = (how, icon) =>
+          `<button type="button" class="u2-chip" data-hud="nextrung" data-k="${rung}" data-how="${how}" ` +
+          `aria-label="${label}: ${how}">${actIcon(icon)}</button>`,
+        ctl =
+          mine && rung !== 'stay'
+            ? `<span class="u2-fnext">${i > 0 ? btn('first', 'qfront') : ''}${wanted ? btn('decline', 'no') : btn('want', 'plus')}</span>`
+            : '';
+      return faceRow(actIcon(ico), label, mark, ctl, wanted ? '' : 'u2-fdeclined');
+    }),
+  );
+}
 const FACE_BODY = {
   sum: faceSummary,
   rel: faceRelations,
@@ -332,6 +367,7 @@ const FACE_BODY = {
   skills: faceSkills,
   att: faceAttitudes,
   stories: faceStories,
+  next: faceNext,
 };
 // ---- the panel ----
 function faceRender(me) {
@@ -351,7 +387,7 @@ function faceRender(me) {
   }
   if (u2.facep.hidden) return;
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}`;
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${tab === 'next' ? Sim.wishesOf(st, id).rank.join() : ''}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;

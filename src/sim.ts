@@ -74,6 +74,7 @@ import * as M_sim_needs from './sim/needs.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
 import * as M_sim_opportunities from './sim/opportunities.ts';
+import * as M_sim_nextyear from './sim/nextyear.ts';
 import { actorView, forPawn, roundChoice } from './sim/opportunities.ts';
 import * as M_sim_overview from './sim/overview.ts';
 import { villageSummary } from './sim/overview.ts';
@@ -154,6 +155,7 @@ const PAGE_MODULES = [
   ['sim/matching', M_sim_matching],
   ['sim/visits', M_sim_visits],
   ['sim/opportunities', M_sim_opportunities],
+  ['sim/nextyear', M_sim_nextyear],
   ['sim/overview', M_sim_overview],
   ['sim/society', M_sim_society],
   ['sim/lifecycle', M_sim_lifecycle],

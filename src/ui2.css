@@ -3198,6 +3198,23 @@ p.u2-pinfo {
 .u2-fpawn li.none {
   color: var(--soft);
 }
+/* Next year (page/ui2pawn faceNext): a declined rung is faded; the played pawn's up arrow and cross sit at the row's end */
+.u2-fpawn li.u2-fdeclined > span:not(.u2-fnext) {
+  opacity: 0.5;
+}
+.u2-fnext {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.u2 .u2-fnext .u2-chip {
+  padding: 2px 6px;
+  min-height: 28px;
+}
+.u2-fnext .u2-chip svg {
+  width: 18px;
+  height: 18px;
+}
 .u2-fpawn b.none {
   color: var(--soft);
 }

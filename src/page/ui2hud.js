@@ -335,6 +335,19 @@ const UI_CLICKS = {
     ui.ftab = d.k; // a tab of the pawn's panel (page/ui2pawn)
     ui.finfo = null;
   },
+  nextrung: (d) => {
+    // the played pawn's wish for next year (page/ui2pawn faceNext): a rung put first, declined (after Stay at home) or wanted again
+    ui.finfo = null;
+    const me = played();
+    if (me < 0) return;
+    const rank = Sim.wishesOf(st, me).rank.filter((r) => r !== d.k),
+      s = rank.indexOf('stay');
+    if (d.how === 'first') rank.unshift(d.k);
+    else if (d.how === 'decline') rank.splice(s + 1, 0, d.k);
+    else rank.splice(s, 0, d.k);
+    const r = Sim.wish(st, me, 'rank', rank);
+    if (r !== true) console.warn('wish refused:', r);
+  },
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
     ui.face = +d.pawn === played() ? null : +d.pawn;
