@@ -114,7 +114,7 @@ function surplusState() {
   );
   const saved = VB['sim/byre'].hayLoss(st, hh) * VB['sim/rules'].YEAR_DAYS * (1 - BUILD.barn.loss);
   assert.ok(
-    near(by.barn.weight, Math.min(A.AIMS.outbuilding, saved / (A.AIMS.keep * 120))),
+    near(by.barn.weight, Math.min(A.MENU.outbuilding, saved / (A.MENU.keep * 120))),
     `the barn by the hay it saves: ${by.barn.weight}`,
   );
   assert.ok(!by.storehouse, 'no storehouse where one stands');
