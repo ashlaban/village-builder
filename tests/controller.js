@@ -181,7 +181,7 @@ const unctl = (st) => {
   );
   // named and unnamed, on a fresh state: the head's own sowing first, its wife's ploughing, and a sowing for whoever fits best
   const st = make(3),
-    hh = st.households[0],
+    hh = st.households[2], // a farm whose first day ploughs two of its three fields
     head = hh.holder;
   Sim.inhabit(st, head);
   const had = st.plans.pawns.has(head);
@@ -247,7 +247,7 @@ const unctl = (st) => {
   }
   const who = new Map(),
     firstAt = new Map(),
-    at = (t) => [...st.jobsBy.get('household:0')].find((j) => j.site === t);
+    at = (t) => [...st.jobsBy.get(`household:${hh.id}`)].find((j) => j.site === t);
   let firstWife = null,
     ranked = null,
     given = null;
@@ -265,7 +265,7 @@ const unctl = (st) => {
         .map((id) => [VB['sim/fit'].score(st, st.pawns[id], j, c, new Map()) ?? -1, id])
         .sort((x, y) => y[0] - x[0] || x[1] - y[1]);
     }
-    const day = st.plans.households.get(0).day;
+    const day = st.plans.households.get(hh.id).day;
     if (j && given === null) given = hh.members.find((id) => day.lists[id] && day.lists[id][0] === j.key) ?? null;
     for (const id of hh.members) {
       const a = st.agents[id];

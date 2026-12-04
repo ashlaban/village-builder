@@ -2,6 +2,7 @@
 import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED } from './rules.ts';
+import { toAxial, hexDist } from '../world/grid.ts';
 import { hexSteps } from './hex.ts';
 import * as M_sim_walking from './walking.ts';
 import {
@@ -498,7 +499,27 @@ function refreshRoutes(st: State) {
   st.routeDirty.clear();
 }
 
+// The walk from tile a to tile b as a head reckons it (sim/day's allotment, sim/forest's choice of a felling tile): by the route the
+// path cache holds (walked before), else as
+// the crow flies at WALK_COST a step (SPEED); no route is searched here (runtime: an allotment a day for every household), never
+// above the road's (sim/ahead's walk); 0 for no tile. Kim, 3 Dec: the walks are hours of the day too, so the day is not over-scheduled.
+// @tunable WALK_COST: a route's cost per step as the crow flies, for a walk the path cache does not hold: founders, small map, seeds 3, 7
+// and 42, a household's tasks from its house, measured 3 Dec at 2.7 to 3.3 (terrain and the way round).
+const WALK_COST = 3;
+function crow(st: State, a: number | undefined, b: number | null | undefined) {
+  if (a === undefined || b === null || b === undefined || !(a >= 0) || !(b >= 0) || a === b) return 0;
+  const N = st.w.N,
+    back = st.pathCache.get(b * N + a),
+    p = st.pathCache.get(a * N + b) || (back && back[0] === b ? back.slice().reverse() : null);
+  if (p) return routeCost(st.w, p) / SPEED;
+  const C = st.w.COLS,
+    [q1, r1] = toAxial(a % C, Math.floor(a / C)),
+    [q2, r2] = toAxial(b % C, Math.floor(b / C));
+  return (WALK_COST * hexDist(q1, r1, q2, r2)) / SPEED;
+}
 export {
+  WALK_COST,
+  crow,
   ROUTE,
   findRoute,
   routeCost,

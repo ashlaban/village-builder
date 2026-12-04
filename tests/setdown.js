@@ -29,7 +29,10 @@ const sheaves = () => hh.unthreshed.reduce((x, n) => x + n, 0);
 const hand = () => st.agents[hh.members.find((id) => st.pawns[id].alive && st.pawns[id].age >= 14)];
 let n_ = 0;
 while (Math.floor(st.t + 1e-9) % 24 !== 8) Sim.advance(st, 0.1); // within the working day
+// the field's crop and course, for its stooks set again (a haul the household's hands finish turns it to next year's)
+const crop0 = { crop: fd.crop, step: fd.step };
 function carrier(a) {
+  Object.assign(fd, crop0);
   fd.stage = 'stooks';
   fd.held = 30;
   fd.sown = 0;
@@ -117,7 +120,8 @@ const fetchJob = () => {
   assert(again && again.site === fd.tile, 'no haul goal is posted again for a last load lying on the road');
   // no fetching is posted for it (VB-1812): the stray method of the household's next sheaves' goal carries it home before the stooks
   let posted = null;
-  Lying.bringWork(st, hh, f, null, (key, site, extra, k) => (posted = k)); // as sim/kinds asks (VB-1814: no fetch kinds at all)
+  // as sim/kinds asks (VB-1814: no fetch kinds at all); a cart a trip of the day left standing has its own goal (leftCart), not this load's
+  Lying.bringWork(st, hh, f, null, (key, site, extra, k) => (posted = k === 'leftCart' ? posted : k));
   assert.strictEqual(posted, null, 'a goal of its own is posted for a load a goal carries');
   fd.stage = 'stooks';
   fd.held = 30;
@@ -142,10 +146,12 @@ const fetchJob = () => {
     b0 = sheaves();
   carrier(a);
   onRoad(a);
+  const at = VB['sim/pose'].tileAt(st, a.x, a.y);
   A.stopWorkFor(st, hh, f);
   assert.strictEqual(sheaves(), b0, 'the load was booked at the barn from the road');
-  // its load lies, the one of the field's sheaves (the household's timber felled and lying, if any, is its own: VB-1751 counts the sheaves only)
-  const sheafPiles = ours().filter((x) => x.kind === 'haul');
+  // its load lies, the one of the field's sheaves where it stood (the household's timber felled and lying, if any, is its own: VB-1751
+  // counts the sheaves only; another hand still carrying sheaves home leaves its own where it is)
+  const sheafPiles = ours().filter((x) => x.kind === 'haul' && x.tile === at);
   assert(
     sheafPiles.length === 1 && sheafPiles[0].n > 0 && a.load === 0 && a.job === null,
     JSON.stringify([sheafPiles.length, a.load, a.job && a.job.key]),

@@ -75,7 +75,18 @@ for (let k = 0; k < 1500 && cart.at; k++) {
   }
 }
 assert(led && !cart.at && !Carts.oxOut(st, hh), 'home: the cart and team are free');
-assert(!st.lying || !st.lying.some((q) => q.kind === 'leftCart'), 'no cart lies');
+assert(
+  !st.lying ||
+    !st.lying.some(
+      (q) =>
+        q.kind === 'leftCart' &&
+        q.of.cart &&
+        q.of.cart.kind === cart.kind &&
+        q.of.cart.built === cart.built &&
+        q.owner.id === hh.id,
+    ),
+  'the cart no longer lies (another trip of the day may have left its own)',
+);
 // not fetched: lost at the frost, named
 cart.at = { tile: at, x: 0, y: 0, t: st.t };
 cart.by = null;
