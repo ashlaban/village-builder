@@ -715,8 +715,9 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
   return false;
 }
 // What its plan has pawn id do next, as a command with its `plan` mark, or null: in its sleeping hours, sleep until `until`;
-// else a daily task the household's day leaves unmanned (vitalJob); else the first routine kind not begun today with a job of its
-// household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
+// else a daily task the household's day leaves unmanned (vitalJob); else, for a member not its head, the first of its household's tasks
+// named for it that may be taken now (the household's plan first: Kim, 4 Dec); else the first routine kind not begun today with a job of
+// its household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
 // for it or for no one). A command queued by hand goes first: with one
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
@@ -729,6 +730,15 @@ function nextOf(st: State, id: number) {
   }
   const v = vitalJob(st, id, pp);
   if (v) return { ...workCmd(id, v.key), plan: { from: 'vital', kind: v.kind, key: v.key } };
+  // the household's plan before its own (Kim, 4 Dec: it restricts a member's own plan): a member not its head takes the household's
+  // tasks named for it first; those for no one named come after its own
+  const hp = Steps.householdTasks(st, st.pawns[id].household, false);
+  if (hp && Steps.headOf(st, id) === null)
+    for (let i = 0; i < hp.tasks.length; i++) {
+      if (!hp.steps[i].who.includes(id)) continue;
+      const cmd = ownCmd(st, id, hp, i);
+      if (cmd.verb) return cmd;
+    }
   const done = pp.done;
   for (const k of pp.routine) {
     if (done.includes(k)) continue;
@@ -739,8 +749,8 @@ function nextOf(st: State, id: number) {
     const cmd = ownCmd(st, id, pp, i);
     if (cmd.verb) return cmd;
   }
-  const hp = Steps.householdTasks(st, st.pawns[id].household, false); // then its household's tasks for it, or for no one named
   if (hp)
+    // then its household's tasks for it (the head's), or for no one named
     for (let i = 0; i < hp.tasks.length; i++) {
       const cmd = ownCmd(st, id, hp, i);
       if (cmd.verb) return cmd;
