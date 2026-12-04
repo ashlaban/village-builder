@@ -164,6 +164,35 @@ function setAside(
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
   return true;
 }
+// A pawn's stake lying at another house than its home is fetched home by one of its household (VB-1696; Kim, 4 Dec 2026: "carried
+// when its holder moves"): each day, each part (sim/stores stakeParts) is taken up as a stop of the household's fetcher (fetcherOf;
+// with none free, it waits for the next day), and it is the pawn's again load by load where it is put down (sim/journeys fetchStop).
+function fetchStakes(st: State) {
+  for (const id of st.living || []) {
+    const p = st.pawns[id];
+    if (!p.stakeAt || p.household === null) continue;
+    const hh = st.households[p.household];
+    for (const [f, n] of Stores.stakeParts(p)) {
+      if (f === hh.farmstead || !(n > 1e-9)) continue;
+      const by = fetcherOf(st, hh);
+      if (by < 0) break;
+      const farm = st.farmsteads[f],
+        parts: Record<string, number> = {},
+        got = Stores.takeStakeAt(st, p, f, { kind: 'provisions', to: st.farmsteads[hh.farmstead].name }, parts);
+      const stop: GiftStop = {
+        at: farm.house,
+        from: null,
+        village: null,
+        name: farm.name,
+        left: got,
+        parts,
+        stake: id,
+        farm: f,
+      };
+      goFetch(st, by, hh, stop, farm.village);
+    }
+  }
+}
 // A household's quarter for its village's store (VB-849: the yearly filling, carried): grain of o.from, o.n of it, is set aside at its
 // house, and o.hauler, one of its members (haulerOf), carries it to the green (`v.center`) TRAVEL.load a trip; it is in the store only as
 // each load arrives. The journey's gift is a fetch's, reversed: {to (the giving household), village, held, parts, stops: [its house]}.
@@ -346,4 +375,4 @@ register('deliver', {
   },
 });
 on('startLaid', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares };
+export { setAside, startShares, fetchStakes };

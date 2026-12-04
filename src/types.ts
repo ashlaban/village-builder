@@ -550,6 +550,8 @@ export interface Pawn {
   called?: number;
   /** @state src/sim/stores.ts:188 */
   stake?: number;
+  /** @state src/sim/stores.ts (VB-1696): where the stake lies, {[farmstead]: n}, summing to stake */
+  stakeAt?: Record<number, number>;
   /** @state src/sim/terms.ts:13 */
   advance?: any;
   /** @state src/sim/advice.ts:29 */
@@ -1421,6 +1423,8 @@ export interface GiftStop {
   keep?: boolean;
   start?: boolean;
   as?: 'rent' | 'share'; // what the grain is booked as when fetched in (VB-1960, VB-1175)
+  stake?: number; // a pawn's stake fetched to its home: the pawn (VB-1696)
+  farm?: number; // with stake: the farmstead it lay at
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
@@ -1442,6 +1446,7 @@ export interface FetchedGift {
   start?: boolean;
   loan?: boolean;
   as?: 'rent' | 'share';
+  stake?: number; // a load of a pawn's stake (VB-1696)
 }
 export type Gift = CarriedGift | FetchedGift;
 // A story (sim/stories, @state st.stories; VB-523, VB-554): its kind, subject and other party, when, its valence at the source, its
