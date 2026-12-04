@@ -196,6 +196,7 @@ function lanePopHTML(key) {
   if (hours) h += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
   if (W) h += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
   h += '</div>' + laneStepsHTML(X);
+  if (X.say) h += `<p class="u2-lsay">${esc(X.say)}</p>`; // a problem explained (Kim, 4 Dec): an overlap, a household task running late
   if (X.i !== undefined) {
     const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
       face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;

@@ -3841,6 +3841,15 @@ p.u2-pinfo {
   --bar: #d9d2bf;
   border-color: var(--soft);
 }
+/* a task set by the pawn's household (Kim, 4 Dec): a gold border, over the pawn's own bars, which are laid round it */
+.u2 .u2-lbar.other.ext {
+  border: 2px solid var(--gold2);
+  z-index: 2;
+}
+/* laid past the end of the window its household set for it (sim/obliged): red, running late costs opinion and goodwill */
+.u2 .u2-lbar.other.ext.late {
+  border-color: var(--red);
+}
 .u2-abody.u2-lpop {
   position: fixed;
   z-index: 30;
@@ -3920,6 +3929,16 @@ p.u2-pinfo {
   text-decoration: none;
   font: 800 11px/1 var(--body);
   color: #3d6b2a;
+}
+.u2-lbang {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff7ec;
+  font: 800 12px/14px var(--body);
 }
 .u2-lsay {
   margin: 0;

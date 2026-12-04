@@ -51,20 +51,40 @@ function lanePin(pins, id, t0, t1, left, key = null) {
   return p;
 }
 // Where the bars of one lane overlap, a later task pinned to start before an earlier one ends (Kim, 2 Dec: "show the overlap coloured
-// red; don't move the second task, extend the first"): a red band over the hours both hold. [{a, b}] in game hours.
+// red; don't move the second task, extend the first"): a red band over the hours both hold. [{a, b, names: [the earlier's, the
+// later's]}] in game hours; an interval's name is its task's (iv's `name`, '' when none was given).
 function laneOverlaps(iv) {
   const out = [],
     xs = [...iv].sort((p, q) => p.a - q.a);
-  let end = -Infinity;
+  let end = -Infinity,
+    by = '';
   for (const q of xs) {
-    if (q.a < end) out.push({ a: q.a, b: Math.min(end, q.b) });
-    end = Math.max(end, q.b);
+    if (q.a < end) out.push({ a: q.a, b: Math.min(end, q.b), names: [by, q.name || ''] });
+    if (q.b > end) ((end = q.b), (by = q.name || ''));
   }
   return out;
 }
-const laneOverHTML = (S, iv) =>
+// The lane's overlaps: each a red band, and a "!" at its start that unfolds what clashes, when (Kim, 4 Dec: the problems explained
+// the standard way, a tap on the mark).
+const laneOverHTML = (S, iv, lane = 0) =>
   laneOverlaps(iv)
-    .map((o) => ({ a: S.x(o.a), b: S.x(o.b) }))
-    .filter((o) => o.b - o.a > 0.05)
-    .map((o) => `<i class="u2-lover" style="left:${lanePct(o.a)};width:${lanePct(o.b - o.a)}"></i>`)
+    .map((o) => ({ ...o, x: S.x(o.a), y: S.x(o.b) }))
+    .filter((o) => o.y - o.x > 0.05)
+    .map((o, i) => {
+      const key = `ov:${lane}:${i}`,
+        [p, q] = o.names,
+        both = p && q ? `${p} and ${q} are` : 'Two tasks are';
+      LANE_POPS[key] = {
+        icon: '<b class="u2-lbang">!</b>',
+        name: 'Overlap',
+        t0: o.a,
+        t1: o.b,
+        say: `${both} planned for the same hours. Only one can be done at a time: move one, or the other runs late.`,
+      };
+      return (
+        `<i class="u2-lover" style="left:${lanePct(o.x)};width:${lanePct(o.y - o.x)}"></i>` +
+        `<button type="button" class="u2-lrisk${ui.lpop === key ? ' sel' : ''}" data-lp="${key}" style="left:${lanePct(o.x)}" ` +
+        `aria-label="${esc(`Overlap: ${both.toLowerCase()} planned for the same hours`)}" title="Overlap">!</button>`
+      );
+    })
     .join('');

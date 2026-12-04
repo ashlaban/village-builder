@@ -311,11 +311,12 @@ for (const id of st.liveHouseholds) {
   // VB-1771: the wood is a duty, so its holder keeps the first place for the trip: there it rises in place, at its more urgent fit
   const duty = VB['sim/steps'].dutyOf(s.plans.households.get(H), KINDS.wood.type),
     holder = duty && String(duty.who[0]);
+  // (in the sowing window the hoeing may keep every hand, sim/value: the trip then moves ahead ungiven, its fit kept negative)
   const moved = Object.keys(day.lists).filter(
     (id) =>
       at(id) >= 0 &&
-      fit(id) > 0 &&
-      (before[id][0] < 0 || at(id) < before[id][0] || (id === holder && fit(id) > before[id][1])),
+      fit(id) !== null &&
+      (before[id][0] < 0 || at(id) < before[id][0] || (id === holder && Math.abs(fit(id)) > Math.abs(before[id][1]))),
   );
   assert.ok(
     moved.length > 0,

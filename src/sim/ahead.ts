@@ -428,6 +428,44 @@ function layAway(
 // in order (a kind with no job posted now waits for its window; on the days after, a kind with a window is taken from its opening, one
 // without from the day's start if a job of it is posted now), the tasks in order, broken off at the sleeping hour; else free.
 // Bounded by the queue, the plan's length and the days laid (at most NDAYS + BEYOND).
+// What member's time at t is already set to, sleep or one of its household's tasks for it, each laid whole ({what, from, to, kind, key,
+// site}; at), and when its own work begun at t must stop (stop: bedtime or the next such task). The household's tasks are those of its
+// list of the household's day (Kim, 4 Dec: the household's plan sets them; the member's own plan fills the time between); blocks in order.
+function fixedAt(sl: Sleep | null, blocks: ReturnType<typeof dayBlocks>, home: number) {
+  let bi = 0;
+  const next = (t: number) => {
+    while (bi < blocks.length && blocks[bi].to <= t + 1e-9) bi++;
+    return bi < blocks.length ? blocks[bi] : null;
+  };
+  const at = (t: number) => {
+    const h = t - Math.floor(t / DAY) * DAY;
+    if (sl && asleepAt(sl, h))
+      return { what: 'sleep' as const, to: nextAt(t, sl.until), kind: null, key: null, site: home };
+    const B = next(t);
+    return B && B.from <= t + 1e-9 ? { what: 'day' as const, ...B } : null;
+  };
+  const stop = (t: number) => {
+    const B = next(t);
+    return Math.min(sl ? nextAt(t + 1e-9, sl.from) : Infinity, B ? B.from : Infinity);
+  };
+  return { at, stop };
+}
+// The blocks of member id's list of its household's day laid from now (sim/daylist listOf), as pawn `who` reckons them: {from, to (game
+// hours), kind, key, site}, in order, for a member who plans for itself and is not its household's head; the entries that are its own
+// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list).
+function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<ReturnType<typeof planOf>>) {
+  const hid = st.pawns[id].household,
+    hh = hid === null ? null : st.households[hid],
+    hp = hid === null ? null : st.plans.households.get(hid),
+    day = hp ? hp.day : null;
+  if (!hh || hh.holder === id || !day || !day.lists[id]) return [];
+  const L = listOf(st, day, hp && hp.head ? hp.head.pawn : null, who, id),
+    mine = (kind: string, key: string, site: number) =>
+      pp.routine.includes(kind) || pp.tasks.some((t) => t.key === key || (t.site === site && t.kind === kind));
+  return L.entries
+    .filter((e) => !e.side && e.end.mid > e.start.mid && !mine(e.kind, e.key, e.site))
+    .map((e) => ({ from: st.t + e.start.mid, to: st.t + e.end.mid, kind: e.kind, key: e.key, site: e.site }));
+}
 function layout(st: State, id: number, entries: Entry[], who: number | null = id) {
   const a = st.agents[id],
     pp = planOf(st, id),
@@ -554,22 +592,22 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
   let day = d0,
     done = new Set([...(pp && pp.day === d0 ? pp.done : []), ...begun]),
     n = 0;
+  const fixed = fixedAt(sl, followed ? dayBlocks(st, id, who, pp) : [], home);
   while (followed && t < far - 1e-9 && n++ < 64 * (NDAYS + BEYOND)) {
-    const d = Math.floor(t / DAY),
-      h = t - d * DAY;
+    const d = Math.floor(t / DAY);
     if (d !== day) {
       day = d;
       done = new Set();
     }
     if (t >= end - 1e-9 && !left.some((l, n) => l > 1e-9 && !away(n))) break;
-    if (sl && asleepAt(sl, h)) {
-      const u = nextAt(t, sl.until);
-      put(t, u, 'sleep', null, null, home);
-      t = u;
-      if (home >= 0) at = home;
+    const F = fixed.at(t);
+    if (F) {
+      put(t, F.to, F.what, F.kind, F.key, F.site);
+      t = F.to;
+      if (F.site >= 0) at = F.site;
       continue;
     }
-    const bed = sl ? nextAt(t + 1e-9, sl.from) : Infinity;
+    const bed = fixed.stop(t);
     const k = pp.routine.find((r) => !done.has(r) && opens(r, d) <= t + 1e-9);
     if (k) {
       done.add(k);

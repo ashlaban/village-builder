@@ -114,7 +114,9 @@ const FARMER = 0,
   const low = (st) => {
     const hh = st.households[0];
     VB['sim/steps'].giveDuty(st, st.plans.households.get(0), 'wood', SON);
-    VB['sim/stores'].take(st, hh, 'wood', hh.wood - 5, 'burn');
+    // the woodpile out and the grain plenty: the trip's worth (sim/value) above the hoeing's (food counts above warmth)
+    VB['sim/stores'].put(st, hh, 'grain', 2000, { kind: 'harvest' }, { barley: 2000 });
+    VB['sim/stores'].take(st, hh, 'wood', hh.wood, 'burn');
     Sim.advance(st, 0.6);
   };
   assert.ok(SON !== undefined && hoes(st, SON), 'a grown child hoes');
