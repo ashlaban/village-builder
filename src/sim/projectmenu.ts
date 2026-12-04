@@ -296,7 +296,7 @@ const underWay = (st: State, hh: Household, A: Aim) =>
   Projects.projectsOf(st, 'household', hh.id).find((p: ProjectPlan) => p.id === A.project) || null;
 // The project given up: its surplus gone a whole season. Its stakes go with it (sim/claims), as when a head gives one up (sim/plans).
 // A plot for the heir is not dropped but passes to the village, its tiles and work with it (the verb plotToVillage, VB-255).
-function giveUp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
+function dropMenuProject(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
   if (A.what === null) throw new Error(`${f.name}'s project has no kind to give up`);
   const text = `${f.name} gives up building ${DONE[A.what]}: its surplus is gone.`;
   personEvent(st, hh.holder, 'projectDropped', text, false); // recorded below
@@ -342,7 +342,7 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
     }
     if (foodSpare(st, hh) >= 0) A.shortSince = null;
     else if (A.shortSince === null) A.shortSince = st.t;
-    else if (st.t - A.shortSince >= SEASON_DAYS * DAY) giveUp(st, hh, f, A, p);
+    else if (st.t - A.shortSince >= SEASON_DAYS * DAY) dropMenuProject(st, hh, f, A, p);
     return;
   }
   const yearly = c.doy >= HERD.countDay && (!A || A.year !== c.year);
