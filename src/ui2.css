@@ -3930,6 +3930,16 @@ p.u2-pinfo {
   font: 800 11px/1 var(--body);
   color: #3d6b2a;
 }
+.u2-lbang {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff7ec;
+  font: 800 12px/14px var(--body);
+}
 .u2-lsay {
   margin: 0;
   max-width: 260px;
