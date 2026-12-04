@@ -397,7 +397,9 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     g.keep = s.keep === true;
     g.start = s.start === true;
     g.loan = s.loan === true;
-    g.rent = s.rent === true;
+    if (s.rent === true)
+      g.rent = true; // present only for a rent (VB-1960)
+    else delete g.rent;
     j.to = house;
     return startLeg(st, a, j);
   }
