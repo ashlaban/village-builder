@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { YEAR_DAYS, WINTER } from './rules.ts';
-import { bfs } from './hex.ts';
+import { bfs, stepsTo } from './hex.ts';
 // chosen by, tile passability and cached reach by walking steps
 
 // @tunable TERRAIN: walking: the cost of crossing a tile by its biome, relative to meadow; a pawn walks at SPEED / cost
@@ -253,10 +253,10 @@ const cutTests = (w: World) => ({
 });
 // Whether `to` is within `steps` steps of `from` over tiles a walker crosses on the summer's ground (groundCost with no season: no ice,
 // no snow; houses, water and rivers away from their crossings bar it), the goal reached whatever it is. A breadth-first search, kept
-// nowhere (VB-329: a field's site reached all year).
+// nowhere (VB-329: a field's site reached all year), that stops once it reaches `to` (sim/hex stepsTo): a search of the whole island
+// took about 4 ms a question.
 function summerReach(w: World, from: number, to: number, steps: number) {
-  if (from === to) return true;
-  return bfs(w, from, steps, (j: number) => j === to || groundCost(w, j, 0) < Infinity).dist.has(to);
+  return stepsTo(w, from, to, steps, (j: number) => j === to || groundCost(w, j, 0) < Infinity) >= 0;
 }
 // The rule for breadth-first searches of what is in walking reach (sim/hex bfs): passable tiles only.
 const walkable = (w: World) => (j: number) => passable(w, j);

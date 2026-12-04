@@ -3,6 +3,8 @@
 // held in tests/tsc-baseline.json and may only fall; a file not in it starts at zero (since 2 Dec every file is at zero: strict
 // typing done, VB-384). `--update` lowers the baseline to today's counts. `--reset` rewrites it from scratch, for a change of the
 // rule itself (a TypeScript upgrade, a tsconfig option): the PR says why.
+// The page's check (VB-2124, tests/types-page.js) runs this with --project tsconfig.page.json and its own baseline, and --closure: the
+// page's files run inside one async closure (src/body.html), so a top-level `return` (TS1108) or `await` (TS1375) is allowed there.
 const fs = require('fs'),
   path = require('path'),
   { spawnSync } = require('child_process');
@@ -25,7 +27,11 @@ const r = spawnSync(process.execPath, [tsc, '--noEmit', '--pretty', 'false', '-p
   maxBuffer: 64 << 20,
 });
 if (r.error) throw r.error;
-const out = r.stdout + r.stderr,
+const CLOSURE = /: error TS(1108|1375):/;
+const out = (r.stdout + r.stderr)
+    .split('\n')
+    .filter((l) => !(process.argv.includes('--closure') && CLOSURE.test(l)))
+    .join('\n'),
   ERR = /^(.+?)\(\d+,\d+\): error (TS\d+):/;
 const counts = {},
   codes = {},

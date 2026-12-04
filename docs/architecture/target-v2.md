@@ -1010,9 +1010,6 @@ absent from the Crown's place in the jurisdiction list (4.4).
   already bounds (under 50 ms).
 - **The 600 / 325 / 75 reading** of section 6.3 was Proposed; Decided on 16 November (counted by work). Its band's width is not.
 - **What gathers makers into a town,** and so where a cut point for "town" would fall (4.6): no town is expected before the ship.
-- **How much faster a busy place changes its customs** (4.4): by contact alone is Proposed.
-- **The player and the floor.** May the player accept a deal that takes its household below the floor that binds every pawn?
-- **A meeting that fails to decide** its yearly routines (no quorum, a tie): no fence work that year, or a fallback by custom?
 - **Who mints, and when** coin is taken: an established Crown, a norm for acceptance (5.2), and whether a town may mint.
 
 ### 10.2 The gossip experiment

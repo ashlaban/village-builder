@@ -253,7 +253,7 @@ function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => bool
     }
   }
 }
-const X_PAGE = ['standing'];
+const X_PAGE = ['standing'] as const;
 export {
   FACILITY,
   fallIn,

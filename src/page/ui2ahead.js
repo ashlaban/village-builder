@@ -191,7 +191,7 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
       .filter((e) => !e.side && e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
       .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
       .join('');
-  const A = Sim.agenda(st, L.id, played());
+  const A = Sim.agenda(st, L.id);
   return A
     ? [...(A.queue || []), ...(A.plan || [])]
         .filter(

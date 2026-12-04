@@ -472,7 +472,7 @@ const farmstead: GoalKind = {
   },
 };
 const GOALS = { farmstead };
-const X_PAGE = ['placeWhy'];
+const X_PAGE = ['placeWhy'] as const;
 export {
   X_PAGE as PAGE,
   BUILDS,

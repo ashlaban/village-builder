@@ -60,7 +60,7 @@ const node = (code) => [process.execPath, '-e', code];
     assert(fs.existsSync(path.join(__dirname, '..', script)), script);
   }
   // no test is left out of every tier by accident (VB-2006): each tests/*.js has a @suite line, or is named here
-  const NOT_TESTS = ['run.js', 'suites.js', 'lint-rules.js', 'backlog-page.js'],
+  const NOT_TESTS = ['run.js', 'suites.js', 'lint-rules.js', 'backlog-page.js', 'types-page-negative.js'],
     PENDING = {}; // a test that fails, its repair task named: it gets its @suite line with the repair
   for (const f of fs.readdirSync(__dirname).filter((n) => n.endsWith('.js'))) {
     const declared = /^\/\/ @suite /m.test(fs.readFileSync(path.join(__dirname, f), 'utf8'));

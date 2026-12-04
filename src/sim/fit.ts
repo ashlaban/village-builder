@@ -257,7 +257,7 @@ function idleLine(st: State, id: number) {
   return `${KINDS[r.kind].label}: ${r.reason}`;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['explainIdle', 'idleLine'];
+const X_PAGE = ['explainIdle', 'idleLine'] as const;
 export {
   score,
   bid,

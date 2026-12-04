@@ -272,5 +272,5 @@ function villageLog(st: State, n = 40) {
   }
   return out;
 }
-const X_PAGE = ['recordOf', 'NOTABLE', 'notable', 'CHRONICLE', 'chronicle', 'villageLog'];
+const X_PAGE = ['recordOf', 'NOTABLE', 'notable', 'CHRONICLE', 'chronicle', 'villageLog'] as const;
 export { X_PAGE as PAGE, recordOf, lifeOf, NOTABLE, notable, CHRONICLE, chronicle, villageLog };

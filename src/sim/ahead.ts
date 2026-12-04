@@ -777,5 +777,5 @@ function buildMenu(st: State, id: number) {
   });
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['buildMenu'];
+const X_PAGE = ['buildMenu'] as const;
 export { agenda, after, past, walk, buildMenu, deadlineOf, X_PAGE as PAGE };

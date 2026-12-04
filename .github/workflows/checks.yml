@@ -43,3 +43,17 @@ jobs:
             grep '^TARGET .* out$' verify.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+  # A paired speed check against the pull request's base (tools/speed-check.js): reported in the summary, a warning when slower, never a failure.
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/speed-check.js --base "${{ github.event.pull_request.base.sha || 'origin/main' }}"

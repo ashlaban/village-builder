@@ -313,5 +313,5 @@ register('sendVisit', {
   run: (st: State, c) => planVisit(st, c.target, c.args.village),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['orderVisit', 'visitState'];
+const X_PAGE = ['orderVisit', 'visitState'] as const;
 export { visitWhy, sendWhy, planVisit, seekVisit, visitsDue, visitChoices, visitState, orderVisit, X_PAGE as PAGE };

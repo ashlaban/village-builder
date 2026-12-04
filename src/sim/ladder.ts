@@ -365,7 +365,7 @@ function farmView(st: State, id: number, pawn: number | null = null) {
   return { rung, building: building(st, hh, f), next, foundation, outbuildings };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['farmView'];
+const X_PAGE = ['farmView'] as const;
 export {
   RUNGS,
   FOUNDATION,

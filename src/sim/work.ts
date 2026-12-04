@@ -293,7 +293,7 @@ function dueWork(st: State, end: (st: State, a: Agent) => void, sideEnd: (st: St
   }
 }
 // The work of a's task is done (dueWork): its load is taken home, it cuts another, or the task is complete.
-const X_PAGE = ['withOxen'];
+const X_PAGE = ['withOxen'] as const;
 export {
   X_PAGE as PAGE,
   attentionOf,

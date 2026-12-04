@@ -380,7 +380,7 @@ function biasLoaded(st: State) {
     }
 }
 VB.migration(130, biasLoaded);
-const X_PAGE = ['fieldView'];
+const X_PAGE = ['fieldView'] as const;
 export {
   X_PAGE as PAGE,
   SOWING,

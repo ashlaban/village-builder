@@ -648,7 +648,7 @@ register('courses', {
   },
   run: (st: State, c) => swapSteps(st, st.farmsteads[st.households[c.target].farmstead], c.args.a, c.args.b),
 });
-const X_PAGE = ['headView'];
+const X_PAGE = ['headView'] as const;
 export {
   X_PAGE as PAGE,
   planOp,

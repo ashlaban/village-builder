@@ -257,5 +257,5 @@ function reasonLine(st: State, id: number) {
   return (r.why ? `${who}: ${r.why}` : who) + step;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['reasonOf', 'reasonLine'];
+const X_PAGE = ['reasonOf', 'reasonLine'] as const;
 export { REASONS, BY, reasonWith as reasonOf, reasonLine, windowLeft, cause, planned, blockedOf, X_PAGE as PAGE };

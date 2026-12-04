@@ -199,7 +199,7 @@ function ownFirstOf(
   return out;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['heirRanking'];
+const X_PAGE = ['heirRanking'] as const;
 // each other household's first heir, as [pawn, household] (ownFirstOf)
 type OwnFirst = [number, number][];
 export { heirsPlace, successorOf, heirRanking, ownFirstOf, X_PAGE as PAGE };

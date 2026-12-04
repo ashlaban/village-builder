@@ -418,7 +418,7 @@ const spareUrgency = (st: State, j: Job, U: Record<string, number>) => {
     lean = d >= U.fishCalmDays ? U.fishCalm : U.fishLean - ((U.fishLean - U.fishCalm) * d) / U.fishCalmDays;
   return d >= U.needDays ? lean : Math.max(lean, U.need * (1 - d / U.needDays));
 };
-const X_PAGE = ['seedReserve'];
+const X_PAGE = ['seedReserve'] as const;
 export {
   X_PAGE as PAGE,
   spareDays,

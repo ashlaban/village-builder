@@ -30,7 +30,7 @@
 //     "category": one of CATEGORIES, "authority": "the quoted rule and its place", "place": "file:line",
 //     "scenario": "the constructed state or input, and the wrong outcome", "probe": "work/review/... and what it printed",
 //     "check": "the test that would catch it" } ] }
-// A blocking finding quotes its authority (a criterion of the task; a Decided or Agreed point of design.md, the principles included; a
+// A blocking finding quotes its authority (a criterion of the task; a Decided, Agreed or Built point of design.md, the principles included; a
 // rule of AGENTS.md, BACKLOG.md or target-v2 section 2) and states its failing scenario; one resting on a Proposed or Under revision
 // point is advisory at most. At most 10 findings, of which 3 preferences.
 require('./help.js')(__filename);
@@ -521,7 +521,7 @@ function checkFindings(r) {
         )
       )
         errors.push(
-          `${at}: a blocking finding quotes its authority: a criterion, a Decided or Agreed point (the principles are Decided), AGENTS.md, BACKLOG.md or target-v2 section 2`,
+          `${at}: a blocking finding quotes its authority: a criterion, a Decided, Agreed or Built point (the principles are Decided), AGENTS.md, BACKLOG.md or target-v2 section 2`,
         );
     }
   }
