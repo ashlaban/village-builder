@@ -100,10 +100,10 @@ check(
 // --- the head's count: at CART.misses a cart is built, as a project that waits for its timber
 hh.carts = [];
 for (let k = 0; k < CART.misses - 1; k++) C.missed(st, hh);
-VB['sim/aims'].lookNow(st, 'cart');
+VB['sim/projectmenu'].lookNow(st, 'cart');
 check(hh.cartMiss === 0 && !cartOf(st, hh.id), 'fewer misses than it takes: no cart, and the count starts again');
 for (let k = 0; k < CART.misses; k++) C.missed(st, hh);
-VB['sim/aims'].lookNow(st, 'cart');
+VB['sim/projectmenu'].lookNow(st, 'cart');
 const plan = cartOf(st, hh.id),
   step = plan && plan.steps[plan.open];
 check(

@@ -195,7 +195,7 @@
   "sim/heirranking.ts",
   "sim/heirland.ts",
   "sim/heirs.ts",
-  "sim/aims.ts",
+  "sim/projectmenu.ts",
   "sim/ladder.ts",
   "sim/upgrade.ts",
   "sim/outlook.ts",

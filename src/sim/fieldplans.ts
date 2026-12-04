@@ -102,7 +102,7 @@ function letGoWhy(st: State, f: Farmstead, fd: Field) {
 const alone = (st: State, plan: HouseholdPlan, hh: Household) =>
   fieldsWanted(st, hh, targetOf(plan, 'fields').workable, plan.head ? plan.head.bias.fields : 1, false);
 // Whether the head counts on its other sources for a field's food or more (its target under the fields it would want on its fields
-// alone): its ambition then breaks no field beyond the target (sim/aims), which it would let go again.
+// alone): its ambition then breaks no field beyond the target (sim/projectmenu), which it would let go again.
 const freesFields = (st: State, plan: HouseholdPlan, hh: Household) =>
   alone(st, plan, hh) > targetOf(plan, 'fields').level;
 // The field the head lets go this year, or null (at its planning day after the harvest, sim/plans): only the fields its other sources

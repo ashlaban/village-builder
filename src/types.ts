@@ -2222,7 +2222,7 @@ export type Source =
 // head, so the two non-pawn forms are flagged for investigation (VB-2130), and kept here as they are until Kim decides.
 export type Actor = number | { household: number } | { settlement: number };
 // A command (sim/commands): plain data, its args checked against its verb's row.
-/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation, project, courses and sowOutOfTurn, sim/byre cull, sim/aims
+/** The verbs a household with no holder issues as itself, `{household}` (sim/plans rotation, project, courses and sowOutOfTurn, sim/byre cull, sim/projectmenu
  * letField, sim/exchange and sim/loans deliver, sim/keep give, sim/loans repay). Kim (30 Nov 2026): a household acts through its
  * head; these are listed for VB-2130 and kept as they are until Kim decides. Every other verb's actor is a pawn id. */
 export type HouseholdVerb =

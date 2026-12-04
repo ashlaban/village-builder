@@ -1,4 +1,4 @@
-// @sys sim/aims [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
+// @sys sim/projectmenu [agency]: a head's projects (design.md section 7, How a holder chooses: projects; VB-255): layer 3 of how a holder chooses. Once a
 import type { Household, State, Farmstead, HouseholdPlan, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -43,7 +43,7 @@ import { heirRanking } from './heirranking.ts';
 // all of them begun through the verb project, which the played head has as any head
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
-M_sim_eventkinds.eventKinds('sim/aims', {
+M_sim_eventkinds.eventKinds('sim/projectmenu', {
   projectTaken: { group: 'land' }, // a head's project taken and finished (VB-255)
   projectDone: { group: 'land' },
 });
@@ -157,7 +157,7 @@ const keepWeight = (day: number, B: KeepBuild) =>
 VB.counter(
   'aimMenu',
   "A head's menu of projects computed (its options' tiles and sites), for a holder with a surplus and no project, at most once a " +
-    'year and when a project ends (sim/aims; VB-255)',
+    'year and when a project ends (sim/projectmenu; VB-255)',
 );
 // The menu: the options open to the household now, each {what, weight, tile | heir}, computed for the holder (never stored). Only for a
 // holder with a surplus and no project (VB.count.aimMenu).
