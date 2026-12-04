@@ -30,7 +30,15 @@ const ALERT_RULES = [
   (hh, f) => {
     const L = lineNews;
     if (!L || L.pawn !== played() || st.t >= L.t + LINE_NEWS_DAYS * Sim.DAY) return null;
-    return { k: 'line', level: 0, icon: goodIcon('people'), n: '', line: L.text, go: { tile: f.house, chain: null } };
+    const home = farmOf(st.pawns[L.pawn]);
+    return {
+      k: 'line',
+      level: 0,
+      icon: goodIcon('people'),
+      n: '',
+      line: L.text,
+      go: home ? { tile: home.house, chain: null } : null,
+    };
   },
   // info: fields ripe for harvest
   (hh, f) => {

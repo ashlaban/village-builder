@@ -626,7 +626,7 @@ function endSummary(dead) {
   );
 }
 $('succession').addEventListener('click', (e) => {
-  if (e.target.closest('button[data-news]')) {
+  if (e.target instanceof Element && e.target.closest('button[data-news]')) {
     if (lineNews) lineNews.closed = true;
     $('succession').hidden = true;
     return;
