@@ -198,7 +198,7 @@ const wetLoss = (w: World, i: number) => (w.hm[i] > WET.from ? (WET.most * (w.hm
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).
 const clearable = farmable,
   clearedFertility = fertility;
-const X_PAGE = ['RIVER', 'byRiver', 'SOIL'];
+const X_PAGE = ['RIVER', 'byRiver', 'SOIL'] as const;
 export {
   X_PAGE as PAGE,
   CROPS,

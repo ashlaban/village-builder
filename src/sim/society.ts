@@ -585,7 +585,7 @@ register('rally', {
       Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
   },
 });
-const X_PAGE = ['standingParts', 'hooks', 'refreshInterests', 'updateTies'];
+const X_PAGE = ['standingParts', 'hooks', 'refreshInterests', 'updateTies'] as const;
 export {
   X_PAGE as PAGE,
   TIE,

@@ -1029,7 +1029,7 @@ function soloSites(w: World, seedNum: number) {
   return [own, ...rest.filter((s) => s.house !== first)];
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['seed', 'soloSites', 'START'];
+const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 export {
   seedFounders,
   seedHeirs,

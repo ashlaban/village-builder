@@ -340,7 +340,7 @@ on('planReviewed', (st: State, d) => {
   if (unplanned(st, id)) return;
   giveUnasked(st, hh);
 });
-const X_PAGE = ['kinHouseholds'];
+const X_PAGE = ['kinHouseholds'] as const;
 export {
   X_PAGE as PAGE,
   GIFT,

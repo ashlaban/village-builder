@@ -131,5 +131,5 @@ function offerPreview(st: State, offerId: number, viewer = null) {
   };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['offerPreview', 'foodDays'];
+const X_PAGE = ['offerPreview', 'foodDays'] as const;
 export { offerPreview, foodDays, X_PAGE as PAGE };

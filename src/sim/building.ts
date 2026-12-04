@@ -1004,7 +1004,7 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
     Stores.put(st, at, 'grain', load, j.moving ? 'moving' : { kind: 'gift', from: 'where it lay' }, parts);
   },
 });
-const X_PAGE = ['boothCondition'];
+const X_PAGE = ['boothCondition'] as const;
 export {
   X_PAGE as PAGE,
   UPKEEP,

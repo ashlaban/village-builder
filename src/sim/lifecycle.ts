@@ -210,5 +210,5 @@ register('retire', {
     return retireHolder(st, hh.id);
   },
 });
-const X_PAGE = ['killPawn', 'retireHolder'];
+const X_PAGE = ['killPawn', 'retireHolder'] as const;
 export { X_PAGE as PAGE, killPawn, retireHolder, dailyLife, dailyDeaths };

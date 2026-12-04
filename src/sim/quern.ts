@@ -209,7 +209,7 @@ Goods.declareGood({
   graded: { work: ['grit'] }, // VB-761: a quern's grade multiplies its grit (grinding speed) by its work, its years by its life
 });
 VB.migration(70, quernsLoaded);
-const X_PAGE = [['quernYears', 'yearsLeft']];
+const X_PAGE = [['quernYears', 'yearsLeft']] as const;
 export {
   X_PAGE as PAGE,
   QUERN,

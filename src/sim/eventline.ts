@@ -55,5 +55,5 @@ function helpIn(ev: RecordEvent) {
   const m = ev.kind === 'gift' && typeof ev.text === 'string' ? GIFT_IN.exec(ev.text) : null;
   return m ? { n: +m[1], from: m[2] } : null;
 }
-const X_PAGE = ['eventLine'];
+const X_PAGE = ['eventLine'] as const;
 export { X_PAGE as PAGE, told, inLine, concerns, eventLine, helpIn };

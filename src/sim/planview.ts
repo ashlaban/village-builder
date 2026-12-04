@@ -181,5 +181,5 @@ function planGaps(st: State, id: number) {
   return out.sort((a, b) => a.deadline.t - b.deadline.t || a.tile - b.tile);
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['planView', 'fireView', 'planGaps'];
+const X_PAGE = ['planView', 'fireView', 'planGaps'] as const;
 export { planView, fireView, planGaps, X_PAGE as PAGE };

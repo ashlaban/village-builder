@@ -57,5 +57,5 @@ function worked(st: State, pawnId: number, tile: number, hours: number) {
 const X_PAGE = [
   ['knowsDeposit', 'knows'],
   ['depositKnown', 'known'],
-];
+] as const;
 export { PROSPECT, knows, known, worked, X_PAGE as PAGE };

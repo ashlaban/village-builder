@@ -671,7 +671,7 @@ function villageOutlook(st: State, vid: number, head: number | null = null) {
   };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['supplyOutlook', 'giftOutlook'];
+const X_PAGE = ['supplyOutlook', 'giftOutlook'] as const;
 export {
   OUTLOOK,
   DOUBT,

@@ -87,5 +87,5 @@ const KINDS = {
 };
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 VB.migration(40, loaded); // a save from before a pawn's own thirst loads as having drunk (VB-1585)
-const X_PAGE = [['thirstLine', 'line']];
+const X_PAGE = [['thirstLine', 'line']] as const;
 export { THIRST, KINDS, thirst, thirsty, drank, goes, dayEnd, loaded, line, X_PAGE as PAGE };

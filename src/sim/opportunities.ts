@@ -655,5 +655,5 @@ function succeed(st: State, id: number) {
   return goOnAs(st, id, `The player went on as its ${s.why}, ${fullName(st.pawns[id])}`);
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['successor', 'succeed'];
+const X_PAGE = ['successor', 'succeed'] as const;
 export { actorView, forPawn, workFor, successor, succeed, roundChoice, X_PAGE as PAGE };
