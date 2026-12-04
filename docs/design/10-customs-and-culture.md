@@ -1,0 +1,116 @@
+<!-- design.md, section 10: read with the rest by  node tools/doc.js design.md "Customs and culture"  (the core and docs/design/ are one document) -->
+## 10. Customs and culture
+
+One culture holds a single set of customs with a default when generated; members' attitudes drift every game day, villages change their practice only at a yearly meeting, and remote villages can drift off into new cultures. (Decided)
+
+Customs are grounded in history, and a custom's default leans to gameplay where the two part. New customs may be added freely for now; Kim will later review them for a smaller set with the same effects. (Decided, 12 Nov)
+
+&#91;embedded content: customs cycle · daily drift, yearly round\]
+
+Daily contact moves attitudes; only the yearly round turns them into practice, customs and splits, and its moves, like marriages from courting, change who meets whom.
+
+### Two layers
+
+- **Attitudes, per pawn:** a preference over each custom's options, updated every game day (about weekly). Decided.
+- **Custom in force, per settlement:** a village applies the culture's custom unless its own practice differs. Practice changes only at the yearly village meeting (*bystämma*) after harvest. Decided.
+- **The culture's customs** change only at the yearly reckoning after all meetings. Decided.
+- **Every system reads customs** rather than hard-coded rules: succession, marriage, claims, who may speak. Agreed.
+
+### Custom dimensions
+
+Gender eligibility, number of heirs, timing of succession and claims on empty farms are customs (Decided). The full set, default “Old Nordic” positions and malleability (1 = easiest to change) are Agreed. Who makes a match (Proposed, VB-826) follows Disputed claims; the three customs of the animals (Decided, 16 Nov) are its last rows; their options are told in Goods, production and animals, Customs of the animals.
+
+| Custom | Options | Default | Malleability |
+| --- | --- | --- | --- |
+| Claims on empty farms | Kin of the old family first (*bördsrätt*); villagers first; anyone; the meeting assigns | Kin first | 1.0 |
+| Cleared land belongs to | The village allots it; whoever worked most; whoever it was cleared for | The village | 0.9 |
+| When the heir takes over | At the holder's death; when the heir marries, parents retiring on the farm; when the holder turns 60 | When the heir marries | 0.8 |
+| A daughter's share | Equal to a son's; half a son's (*systerlott*) | Half | 0.65 |
+| How many heirs | One heir takes all; one heir buys out the rest; land split between heirs | Buys out the rest | 0.55 |
+| The widow | Keeps the farm for life; keeps a right to her keep; inherits outright | For life | 0.45 |
+| Who can inherit | Sons only; sons first; any child; daughters first | Sons first | 0.35 |
+| A member's own making (`memberMaking`; 25 Nov, Proposed: section 7, Aims and personal goods) | The maker keeps it; the household takes a share (a quarter); the household takes all until the member marries or leaves | The maker keeps it | 0.7 (Proposed) |
+| A person's goods at death (`personalEstate`; 25 Nov, Proposed) | The spouse, the children, the household, kin, the village (one value for now) | That order | none until a second value |
+| Who speaks at the meeting | Landholders; all household heads; all adults | Landholders | 0.3 |
+| Which child inherits | The eldest; the youngest; chosen by the parent | The eldest | 0.25 |
+| Where a married couple lives | With whoever holds land; at the husband's home; at the wife's home | With the land | 0.2 |
+| Closest kin who may marry | Third cousins or further; second cousins or further; first cousins or further; uncle–niece or further (civil degree 8, 6, 4 or 3 and up; siblings never) | Second cousins or further | 0.12 |
+| Heir to their own parents' farm | Steps behind other relatives, so farms are not combined; keeps their place, so farms may be combined | Steps behind (Agreed) | 0.6 (Agreed) |
+| Who eats first when food is short | Equal shares; children first; those who work first | Equal shares (Agreed) | 0.5 (Agreed) |
+| Children born outside marriage | Inherit like other children; inherit after children born in marriage; do not inherit | After children born in marriage (Agreed) | 0.5 (Agreed) |
+| Disputed claims | The first claim stands; the strongest claim stands (the one most recently worked or renewed); kin of the tile's last owner first; the meeting decides by voice-weighted support | The first claim stands (Agreed) | 0.7 (Agreed) |
+| Who makes a match | The heads (a spokesman asks whatever the member's wish or courtship; a member's no costs the head's opinion twice over); the heads, with the couple's consent; the couple (each speaks for itself, and a woman asks from the first asking day) | The heads, with consent (Proposed, VB-826, 19 Nov) | 0.4 (Proposed) |
+| Grazing on the commons | By land share; open to all; the meeting allots (once there is an alderman) | By land share (Decided, 16 Nov) | 0.4 (Proposed) |
+| Stocking for winter | To the hay; keep the herd | To the hay (Decided, 16 Nov) | 0.6 (Proposed) |
+| Herding | Each farm its own; by turns for the village (*byahjord*) | Each farm its own (Decided, 16 Nov) | 0.3 (Proposed) |
+
+### How attitudes move (Agreed)
+
+- **Anchored social influence:** a pull towards the weighted average of one's contacts, anchored to what was learned young (Friedkin and Johnsen 1990).
+- **Contacts:** weighted by time together at work, in the household and at the well or green, plus kin; ties fade with a half-life of about a year.
+- **Standing:** landholders and elders weigh more (Boyd and Richerson 1985; Henrich and Gil-White 2001); traits later.
+- **Self-interest:** a pull towards options that would help one's position, such as a landless daughter towards equal shares, or parents of young children towards feeding children first when food is short.
+- **Scarcity:** when adults cannot find a spouse the marriage limit allows, attitudes shift towards letting closer kin marry; siblings never. When allowed spouses are plentiful, attitudes drift slowly back towards a stricter limit (Decided).
+- **Upbringing:** children start from their parents and the village norm (Cavalli-Sforza and Feldman 1981).
+- **Norm entrepreneurs:** now and then an adult takes up a cause for 5–15 years, usually one already in the air locally. Added in calibration.
+- **Persuasion:** advocates pull directly on their contacts, in proportion to their share of each contact's ties. Added in calibration.
+- **Advocacy input:** one slot used by entrepreneurs, events and influential pawns, and by any later player role.
+- **Legible customs:** each change in the meeting log shows the support for the old and new option and the margin needed, and customs within 5% of changing are noted; the pawn panel shows where a pawn leans and the cause it argues for; a cause taken up and a change of practice are announced (backlog VB-082; Agreed, 30 Oct).
+
+### Meetings, culture and splits
+
+- **Village meeting:** practice moves from one option to another only if voice-weighted support beats it by a margin, about 25%. The margin grows with the village's tie to the centre and below 10 voices; returning to the culture's custom is easier. Agreed.
+- **A village's meeting** (Decided, 10 Nov; Kim, code review). Every village meets on autumn day 10, as today, each in its own six-minute step from noon, in the order of village id, and a lone farm meets as a village of one. In its step: the interests of its people, its tie to the centre, the causes its adults take up, and its meeting. The culture's reckoning follows once all its villages have met, and then the land meeting, which settles outland between villages (backlog VB-278; the first village turns by the year: Decided, Kim, 10 Nov; built by VB-280, 16 Nov).
+- **Culture reckoning:** support across settlements, weighted by size, tie and centrality. The margin grows with roughly the square root of the culture's size, with extra inertia below 40 people. Agreed.
+- **Tie to the centre:** travel distance, with sea crossings costing more, plus living kin across the gap. Distant villages drift more easily. Decided (principle), Agreed (measure).
+- **Fission:** automatic when a weakly tied settlement stays far from the culture's customs for 3 years; hard customs count most. The same split function can be called by events later. Decided.
+- **Cities:** will count more at the reckoning and change faster, through more contacts and newcomers. Decided (principle).
+- **The gathering:** like-minded villages near each other meet once a year, and meeting draws their customs together (Settlements, The gathering). Decided, 10 Nov (the purpose); how it joins the reckoning and the tie to the centre is Proposed there.
+
+### Pace
+
+All customs change on the scale of generations; concentrated effort can do it within one; villages are stable and larger cultures slower (Decided). Current calibration, one generation taken as 30 years:
+
+| Test | Easiest custom | Middle | Hardest |
+| --- | --- | --- | --- |
+| Natural drift, 300 people | About 3 generations | 4.6–5.7 generations | None within 200 years |
+| A coalition with 20% of the voice | 1.1 generations | 1.4–1.7 generations | 2.1 generations |
+
+A village with a 10% tie forms local practice after about 1.5 generations, against 2.1 for a 60% tie. Cultures of 100, 300 and 1,000 people first change in about 2.2, 2.8 and over 6.7 generations.
+
+### Practice, norm and doctrine (to be written with slices 4, 5 and 8; slice 5's practices Proposed, 11 November)
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Kinds of custom | Practice (a shared rule with options: today's customs), norm (a usual quantity learned from what people do, such as what a cow is worth), doctrine (an institution's rule on the keys it claims), and each culture's distribution of personal values (A culture's values, below) | Proposed (target-v2, section 4.4) |
+| Who holds values | Individuals, institutions (the Church) and social bodies (a village, a city, a court) | Decided, 3 Nov (Kim's description) |
+| Doctrine against practice | A resolver tips practice to doctrine at some point; while a key is contested, attitudes change fast, and a splinter faction of the Church may form | Decided, 3 Nov |
+| New customs | About ten new practices and four norms arrive with the slices that need them, each read through one door | Proposed (target-v2, section 4.4) |
+| Slice 5's practices | Five, in the table below, read through the customs in force like today's 14; each joins the meeting's votes, the drift of attitudes and the culture's reckoning as they are, and each pulls on self-interest as Debtors' politics says (Exchange, Loans, obligations and cases). Usury as a doctrine waits for an established Church (slice 8), which may claim the key "Loans of grain are repaid" | Proposed, 11 Nov (VB-184) |
+
+| Rules of a culture | A lighter kind beside the voted practices: a rule the whole culture holds, with its options and the one every culture starts with, not voted on at a meeting and not drifting; a culture that splits off keeps its parent's. The first is what follows a meeting that does not decide (Work, Village routines). The animals add two, hunting (free) and how hay from common meadows is shared (by work), each to become a voted practice once villages have reason to differ (Animals, Customs of the animals). Slice 9 adds one, the rite's days: each village its own (the one every culture starts with), or the same days everywhere. It is a rule of the culture and not a voted practice because nothing yet gives a pawn a stake in it; the days themselves are each village's own, so villages differ under it from the start (16 Nov, VB-775) | Decided, 10 Nov (the first); Decided, 16 Nov (the animals' two); the rite's days Proposed, 16 Nov (VB-189) |
+
+Slice 5's practices (Proposed, 11 November 2026; VB-184), with default and malleability as the custom dimensions give them:
+
+| Practice | Options | Default | Malleability |
+| --- | --- | --- | --- |
+| Debts are paid with | Labour; labour, then land; land | Labour, then land | 0.5 |
+| Loans of grain are repaid | With a quarter more; as lent | With a quarter more | 0.4 |
+| Who judges a case | The meeting's voices; the alderman | The meeting's voices | 0.3 |
+| One's own cause | The parties stand aside; the parties vote | The parties stand aside | 0.35 |
+| How the alderman is chosen | Elected by the meeting; by turns among the farms | Elected by the meeting | 0.3 |
+
+### A culture's values (slice 7, 15 November)
+
+The fourth kind of custom (Practice, norm and doctrine): what a culture's people hold dear, as the distribution of the four value
+traits (People, Traits, talk and stories). Proposed by slice 7's plan (VB-186) on Kim's decision of 3 November that personal values
+are traits and each culture gives their distribution.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| What a culture holds | A mean for each of generosity, piety, ambition and honour; the spread is the reference's, 0.15, for every culture. Old Nordic starts at 0.5 for all but honour, 0.6: a culture of one's word and one's name | Proposed, 15 Nov |
+| What it does | It is the mean a child's values are drawn toward when they set at 15 (How a trait is passed on), and the distribution a founder or a placed pawn draws from. It scales how a discovered lie is judged (its mean honour, 0.5 to 1.5 times the counter-story). Nothing else reads it: a culture's values act through its people | Proposed, 15 Nov |
+| How it moves | It is never set: at the culture's yearly reckoning it becomes the mean of its living adults' values, so it follows who lives, marries, leaves and raises children. No pull holds it to where it began; with a few hundred adults it wanders about 0.01 a generation by chance alone, and further only where a value changes who survives or who has children | Proposed, 15 Nov |
+| A split | A culture that splits off (Meetings, culture and splits) takes the mean of its own adults at once, so two villages that differed in values before the split differ as cultures after it | Proposed, 15 Nov |
+| Values and customs | Values do not vote: a practice changes by attitudes, as before. They move attitudes only through the rules of the traits (openness and piety on how fast and how far a pawn's attitudes move), and they join chemistry, so people of like values befriend each other | Proposed, 15 Nov |
+| Watched | The wrap-up (VB-063) reports each culture's four means over 150 years, and each trait's mean and spread among the living: a trait whose spread collapses or whose mean runs to a tail has been selected for, and the report names the rule that did it. Reported, with no target (the island is not held to a distribution) | Proposed, 15 Nov |
