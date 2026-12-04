@@ -1291,6 +1291,56 @@ planOp('pawn', 'dayOrder', {
   run: (st: State, c) => reorder(st, c, true),
 });
 register('dayOrder', planFacade('dayOrder'));
+// recur({kind, every, from, to}) and unrecur({kind}) (pawn controller step 2b; Kim, 3 Dec: the chores are plan tasks, recurring at a
+// fixed interval with an optional window): the head sets or drops a recurring task of the household's plan, as its own (author 'pawn').
+// kind one of RECUR's; every whole days, 1 or more (1 if absent); from and to the hours of its window, both or neither (no window).
+// Planned by hand, a chore's work is posted only while its recurring task stands (sim/jobs, recurHolds).
+function recurWhy(st: State, c: OpCmd) {
+  const g = c.args || {};
+  if (!RECUR[g.kind]) return `${g.kind} is not a recurring task (one of ${Object.keys(RECUR).join(', ')})`;
+  if (g.every !== undefined && !(Number.isInteger(g.every) && g.every >= 1))
+    return 'a recurring task comes every whole day or more';
+  const hour = (h: unknown) => typeof h === 'number' && h >= 0 && h < 24;
+  if ((g.from === undefined) !== (g.to === undefined)) return 'a window has a start and an end';
+  if (g.from !== undefined && !(hour(g.from) && hour(g.to) && g.from < g.to))
+    return 'a window is two hours of the day, in order';
+  return null;
+}
+function recurOn(st: State, c: OpCmd) {
+  const plan = planOf(st, 'household', c.target) as HouseholdPlan,
+    g = c.args,
+    what = { recur: g.kind, every: g.every ?? 1, window: g.from === undefined ? null : { from: g.from, to: g.to } },
+    whats = Steps.recurringOf(plan).map((s) => ({ ...(s.what as Steps.Recur) }));
+  const i = whats.findIndex((w) => w.recur === g.kind);
+  if (i >= 0) whats[i] = what;
+  else whats.push(what);
+  Steps.setRecurring(st, plan, whats, 'pawn');
+}
+planOp('household', 'recur', { check: recurWhy, run: recurOn });
+planOp('household', 'unrecur', {
+  check: (st: State, c: OpCmd) =>
+    Steps.recurringOf(planOf(st, 'household', c.target) as HouseholdPlan).some((s) => s.what.recur === c.args?.kind)
+      ? null
+      : `the plan holds no recurring ${c.args?.kind}`,
+  run: (st: State, c: OpCmd) => {
+    const plan = planOf(st, 'household', c.target) as HouseholdPlan;
+    Steps.setRecurring(
+      st,
+      plan,
+      Steps.recurringOf(plan)
+        .filter((s) => s.what.recur !== c.args.kind)
+        .map((s) => ({ ...(s.what as Steps.Recur) })),
+      'pawn',
+    );
+  },
+});
+// Whether household hid's plan lets its rule post a chore of kind k: a kind no recurring task covers (not RECUR's), a household not
+// planned by hand, or one whose plan holds a recurring task of the kind.
+function recurHolds(st: State, hid: number, k: string) {
+  if (!RECUR[k] || !Steps.byHand(st, hid)) return true;
+  const plan = planOf(st, 'household', hid) as HouseholdPlan | null;
+  return !!plan && Steps.recurringOf(plan).some((s) => s.what.recur === k);
+}
 // assign({key, from, to}): task `key` leaves member from's list and is given to member to, after its tasks given hands (its own entry
 // of it among the rest, if any, gives way), with the hours the giver had of it; one at work on it now works on until it next looks
 // for work. Refused when `to`
@@ -1462,6 +1512,7 @@ register('breach', {
   },
 });
 export {
+  recurHolds,
   allot,
   weighDay,
   vitalFirst,

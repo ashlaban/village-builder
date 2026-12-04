@@ -473,11 +473,29 @@ function adoptTask(st: State, hid: number, goal: PawnTask) {
   plan.ahead.push(s);
   return s;
 }
+// Adopted task s by job `key` stands at the tile its job drew as it was posted (sim/jobs handed; sim/wood's draw).
+function drawnAt(s: RecordStep, key: string, site: number) {
+  const t = s.what.goal;
+  if (t && t.key === key && t.site !== site && isProposed(s)) t.site = site;
+}
 // The proposed tasks of household hid not in `kept` leave its plan (its review is over: their rules no longer propose them).
 function dropProposed(st: State, hid: number, kept: ReadonlySet<RecordStep>) {
   const plan = planFor(st, 'household', hid);
   if (plan && plan.ahead.some((s) => isProposed(s) && !kept.has(s)))
     plan.ahead = plan.ahead.filter((s) => !isProposed(s) || kept.has(s));
+}
+// Household hid's head now plans by hand: the tasks it adopted stay as its plan's own, to change as it will (Kim, 3 Dec: a head may
+// start from its own plan; the player keeps them), written by the head (author 'pawn'), and the head plans (its feeder looks after them).
+function keepProposed(st: State, hid: number) {
+  const plan = planFor(st, 'household', hid),
+    head = st.households[hid].holder;
+  if (!plan || head === null || !plan.ahead.some(isProposed)) return;
+  for (const s of plan.ahead)
+    if (isProposed(s)) {
+      s.author = 'pawn';
+      s.why = null;
+    }
+  own(st, head);
 }
 // ---- planning by hand (VB-2090; design.md section 15, Planning by hand) ----
 // Whether household hid's work is planned by hand: its head's controller has automatic behaviour off (the played head's, or any
@@ -687,6 +705,8 @@ on('died', (st: State, d) => {
 });
 export {
   adoptTask,
+  drawnAt,
+  keepProposed,
   dropProposed,
   isProposed,
   householdPlan,

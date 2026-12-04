@@ -7,6 +7,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { DAY, YEAR, TICKS, cal } = VB['sim/rules'];
 const { reckon } = VB['sim/outlook'];
 const Stores = VB['sim/stores'],
@@ -22,7 +23,7 @@ const handStart = (seed = 7, play = true) => {
   st.naturalDeaths = false;
   const id = st.households[0].holder;
   if (play) Sim.inhabit(st, id); // VB-1777: an unplayed head plans through the same verb, on its own controller
-  Sim.setAuto(st, id, false);
+  setAutoOff(st, id);
   assert.strictEqual(Sim.plan(st, id, 'sleep', { from: 21, until: 6 }), true);
   return st;
 };
@@ -98,7 +99,7 @@ const handStart = (seed = 7, play = true) => {
   );
   assert(auto0.food.parts.intakes.length > 0, 'and the field');
   Sim.inhabit(st, h0.holder);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   const by = reckon(st, h0, p0);
   assert.deepStrictEqual(by.hay.parts.intakes, [], 'by hand, no hay counted with no hay task');
   assert.deepStrictEqual(
@@ -151,7 +152,7 @@ const handStart = (seed = 7, play = true) => {
   assert(f.rung !== 'shelter' && f.grade === 'ground' && plan.build, 'the head means to raise its house onto stone');
   assert.strictEqual(Sim.farmView(st, f.id, st.player && st.player.pawn).building.what, 'foundation');
   Sim.inhabit(st, 0);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   assert.strictEqual(
     Sim.farmView(st, f.id, st.player && st.player.pawn).building,
     null,
@@ -217,7 +218,7 @@ for (const seed of [7, 9])
     Sim.advance(st, 3);
     const id = 0;
     if (play) Sim.inhabit(st, id);
-    Sim.setAuto(st, id, false);
+    setAutoOff(st, id);
     assert.strictEqual(
       st.player === null || st.player === undefined || st.player.pawn === null,
       !play,

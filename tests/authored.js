@@ -8,6 +8,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Steps = VB['sim/steps'];
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { DAY, WORK } = VB['sim/rules'],
   { KINDS, dailyNow } = VB['sim/kinds'],
   { CHILD } = VB['sim/roles'],
@@ -34,7 +35,7 @@ function arm(share, days, seed) {
   const draw = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 2 ** 32;
   const hh = s.households[0],
     planners = share ? hh.members.filter((m) => age(s, s.pawns[m]) >= CHILD.from && draw() < share) : [];
-  for (const id of planners) assert.strictEqual(Sim.setAuto(s, id, false), true);
+  for (const id of planners) assert.strictEqual(setAutoOff(s, id), true);
   const r0 = VB.count.riskCheck,
     end = s.t + days * DAY;
   let unmanned = 0,
@@ -85,7 +86,7 @@ for (const seed of [1, 2, 3]) {
   const P = s.plans.households.get(0),
     review = () => VB['sim/plans'].reviewed(s, P, Sim.cal(s.t), 'store'),
     step = () => Steps.taskPlan(s, 0).steps[0];
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   const no = Sim.plan(s, 0, 'add', { key: 'clear:f0', by: today(s) });
   assert(
     typeof no === 'string' && /cannot do job clear:f0 by day 0/.test(no),
@@ -151,7 +152,7 @@ for (const seed of [1, 2, 3]) {
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0),
     step = () => Steps.taskPlan(s, 0).steps[0];
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 2 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
   Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: today(s) });
@@ -190,7 +191,7 @@ for (const seed of [1, 2, 3]) {
     site = s.jobs.get('clear:f0').site,
     review = () => VB['sim/plans'].reviewed(s, P, Sim.cal(s.t), 'store'),
     step = () => Steps.taskPlan(s, 0).steps[0];
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   const no = Sim.plan(s, 0, 'add', { plant: site, by: today(s) });
   assert(
     typeof no === 'string' && /cannot do plant at \d+ by day 0/.test(no),
@@ -234,7 +235,7 @@ for (const seed of [1, 2, 3]) {
   const P = s.plans.households.get(0),
     site = s.jobs.get('clear:f0').site,
     step = () => Steps.taskPlan(s, 0).steps[0];
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { plant: site }), true);
   Steps.dateTask(s, Steps.taskHolder(s, 0), 0, { by: today(s) });
   VB['sim/plans'].reviewed(s, P, Sim.cal(s.t), 'store');
@@ -253,7 +254,7 @@ for (const kept of [false, true]) {
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0),
     step = () => Steps.taskPlan(s, 0).steps[0];
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: 2 }), true);
   if (kept) assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true);
@@ -286,7 +287,7 @@ for (const kept of [false, true]) {
   for (const p of s.pawns) if (p.id > 1 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0);
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0' }), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'clear:f0' }), true);
   if (kept) assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
@@ -320,7 +321,7 @@ for (const kept of [false, true]) {
   for (const p of s.pawns) if (p.id > 1 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
   Sim.advance(s, 0.1);
   const P = s.plans.households.get(0);
-  assert.strictEqual(Sim.setAuto(s, 0, false), true);
+  assert.strictEqual(setAutoOff(s, 0), true);
   assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0' }), true);
   VB['sim/lifecycle'].killPawn(s, 0);
   const taken = P.ahead.filter((x) => x.tookBack);

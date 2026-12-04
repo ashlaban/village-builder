@@ -7,6 +7,7 @@ const VB = require('./lib/load.js').loadModules({ patchable: true }),
   Sim = VB.sim,
   { DAY, YEAR_DAYS } = VB['sim/rules'],
   { KINDS } = VB['sim/kinds'];
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { WOOD_HOURS } = VB['sim/wood'],
   Stores = VB['sim/stores'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
@@ -68,7 +69,7 @@ assert.deepStrictEqual(
 {
   const st = make();
   Sim.inhabit(st, FARMER);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   const hid = st.pawns[FARMER].household,
     hh = st.households[hid],
     f = st.farmsteads[hh.farmstead],
@@ -166,7 +167,7 @@ assert.deepStrictEqual(
   const fuelOf = () => VB['sim/outlook'].reckon(st, hh, st.plans.households.get(hh.id)).fuel.parts.store; // as the head reckons at a review
   const auto = JSON.stringify(fuelOf());
   Sim.inhabit(st, FARMER);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   const hand = JSON.stringify(fuelOf());
   Sim.plan(st, st.player.pawn, 'add', { firewood: st.farmsteads[hh.farmstead].house });
   const planned = JSON.stringify(fuelOf());
@@ -183,7 +184,7 @@ assert.deepStrictEqual(
   const st = Sim.seed(tinyWorld(rows), 7, 'solo', null, { hand: true });
   st.naturalDeaths = false;
   Sim.inhabit(st, st.households[0].holder);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { farmstead: st.farmsteads[0].house }), true);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 21, until: 6 }), true);
   for (let i = 0; i < 20 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) Sim.advance(st, 0.1);
@@ -260,7 +261,7 @@ assert.deepStrictEqual(
 {
   const st = make();
   Sim.inhabit(st, FARMER);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   const Lying = VB['sim/lying'],
     { TRAVEL } = VB['sim/rules'],
     P = st.ECON.woodPerTrip;
@@ -338,7 +339,7 @@ assert.deepStrictEqual(
 {
   const st = make();
   Sim.inhabit(st, FARMER);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   const me = st.player.pawn,
     hid = st.pawns[FARMER].household,
     hh = st.households[hid],

@@ -7,6 +7,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { QUEUE_MAX, controlOf } = VB['sim/controller'];
+const { clearKept } = require('./lib/byhand.js')(VB);
 const { issue } = VB['sim/commands'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
@@ -51,7 +52,9 @@ const unctl = (st) => {
     [a, b] = hh.members.filter((id) => st.pawns[id].alive).slice(0, 2);
   for (const id of [a, b]) {
     VB['sim/agents'].release(st, st.agents[id]);
+    const had = st.plans.pawns.has(id);
     assert.strictEqual(own(st, id, 'auto', { on: false }), true);
+    clearKept(st, id, had);
   }
   assert.strictEqual(st.player, null, 'no pawn is played');
   let took = 0,
@@ -119,7 +122,9 @@ const unctl = (st) => {
   sound(st, 'its pawn dead');
   // played, a pawn's controller starts fresh, and the player's leaving ends it (VB-1745 review, F2)
   const b = st.households[0].members.find((m) => st.pawns[m].alive && m !== id);
+  const hadB = st.plans.pawns.has(b);
   own(st, b, 'auto', { on: false });
+  clearKept(st, b, hadB);
   own(st, b, 'queue', { cmd: { verb: 'goHome' } });
   assert.strictEqual(Sim.inhabit(st, b), true);
   assert.deepStrictEqual(
@@ -153,7 +158,9 @@ const unctl = (st) => {
       hh = st.households[0],
       seen = new Set();
     Sim.inhabit(st, hh.holder);
+    const had = st.plans.pawns.has(hh.holder);
     Sim.setAuto(st, hh.holder, auto);
+    if (!auto) clearKept(st, hh.holder, had);
     for (let n = 0; n < 4 * 24; n++) {
       Sim.advance(st, 1);
       for (const j of st.jobsBy.get('household:0') || []) if (FIELD.includes(j.kind)) seen.add(j.kind);
@@ -177,7 +184,9 @@ const unctl = (st) => {
     hh = st.households[0],
     head = hh.holder;
   Sim.inhabit(st, head);
+  const had = st.plans.pawns.has(head);
   Sim.setAuto(st, head, false);
+  clearKept(st, head, had);
   Sim.advance(st, 24);
   const f = st.farmsteads[hh.farmstead],
     tile = (stage) => f.fields.filter((fd) => fd.stage === stage).map((fd) => fd.tile);
@@ -288,7 +297,9 @@ const unctl = (st) => {
     hh2 = st2.households[0],
     head2 = hh2.holder;
   Sim.inhabit(st2, head2);
+  const had2 = st2.plans.pawns.has(head2);
   Sim.setAuto(st2, head2, false);
+  clearKept(st2, head2, had2);
   Sim.advance(st2, 24);
   const stub2 = st2.farmsteads[hh2.farmstead].fields.find((fd) => fd.stage === 'stubble').tile;
   const wife2 = hh2.members.find((id) => id !== head2 && st2.pawns[id].sex === 'f' && st2.pawns[id].role !== 'child');
