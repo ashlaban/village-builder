@@ -94,8 +94,9 @@ assert.deepStrictEqual(
   'a cache listed that no @state line marks @cache',
 );
 
-// the runs: the probe village and the founders, each 50 days (the first gathering, ale, claims, a household founded, lodging, a cottage
-// finished: VB-1775, with the wood as goals the founders' first cottage is roofed after day 45)
+// the runs: the probe village 50 days and the founders 52 (the first gathering, ale, claims, a household founded, lodging, a cottage
+// finished: VB-1775, with the wood as goals the founders' first cottage is roofed after day 45; after day 51 once the reviews moved to
+// the morning, Kim 4 Dec)
 // VB-2051: a facility kind of the test's, declared before the first seed seals the registry (as tests/facilities.js does; none is in the
 // game yet, VB-361): one stage of no loads, worn and mended as a shed
 const Fac = VB['sim/facilities'];
@@ -107,7 +108,7 @@ VB['sim/facilityrecords'].declare('cacheshed', {
   upkeep: 10,
 });
 const runs = [state(4), scenario('founders', 7)]; // the probe village at seed 4 (7 before VB-1951 gave the layout its own draws: eight of the verbs found no state to pass there)
-for (const st of runs) Sim.advance(st, 50 * Sim.DAY);
+runs.forEach((st, i) => Sim.advance(st, (i ? 52 : 50) * Sim.DAY));
 const natural = carried.size;
 // a loan booked by hand where a run took none, so that `repay` is tried on it (VB-1812: with a held cart walking at its pace the founders
 // no longer borrow by day 50); a test's write, through sim/obligations, from the household that holds the most grain to the next
