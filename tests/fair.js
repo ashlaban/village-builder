@@ -297,7 +297,10 @@ console.log(
         if (i === 1) {
           hd.head.push(head(hh, 'ox'), head(hh, 'ox'));
           hh.carts.push({ kind: 'ox', cond: 1, built: 0, by: null });
-          Stores.put(s2, hh, 'wood', 200, 'cutting'); // its woodpile full: the cart is home for the fair, not on a wood trip
+          // its woodpile full and its harvest in: the cart is home for the fair, not on a wood trip or hauling sheaves
+          Stores.put(s2, hh, 'wood', 200, 'cutting');
+          for (const fd of s2.farmsteads[hh.farmstead].fields)
+            if (fd.stage === 'ripe' || fd.stage === 'stooks') Object.assign(fd, { stage: 'stubble', held: 0 });
         }
         hh.hay = 100000;
       }

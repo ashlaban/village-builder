@@ -178,6 +178,9 @@ for (const [label, make, restore, before, after] of [
     `the open stage kept (${bs && JSON.stringify(bs.plot.steps)})`,
   );
   ok(!checkState(back).length, `invariants on the load: ${checkState(back).slice(0, 3)}`);
+  // its stores full, so its own food and fuel (valued work, sim/value) do not keep the settler from his walls
+  VB['sim/stores'].put(back, back.households[hh.id], 'grain', 900, { kind: 'harvest' }, { barley: 900 });
+  VB['sim/stores'].put(back, back.households[hh.id], 'wood', 200, 'cutting');
   for (let d = 0; d < 3 * Sim.SEASON_DAYS * 2 && Sites.ofFarm(back, 0); d++) Sim.advance(back, DAY);
   ok(
     !Sites.ofFarm(back, 0) && !bf.rung && bf.shelter === null && bf.household === hh.id && back.households.length === n,
@@ -234,7 +237,13 @@ for (const [label, make, restore, before, after] of [
     `the stages and the walls' wood kept (${bs && JSON.stringify(bs.plot.steps)})`,
   );
   ok(!checkState(back).length, `invariants on the load: ${checkState(back).slice(0, 3)}`);
-  for (let d = 0; d < 3 * Sim.SEASON_DAYS * 2 && Sites.ofFarm(back, 0); d++) Sim.advance(back, DAY);
+  // its stores full, as above: the walls are the settler's one call
+  for (const x of back.households.filter((q) => !q.dissolved && q.farmstead === 0)) {
+    VB['sim/stores'].put(back, x, 'grain', 900, { kind: 'harvest' }, { barley: 900 });
+    VB['sim/stores'].put(back, x, 'wood', 200, 'cutting');
+  }
+  // nine seasons at most: a lone settler raises it between his sowing and his harvests (about 90 days since the sowing took its worth)
+  for (let d = 0; d < 3 * Sim.SEASON_DAYS * 3 && Sites.ofFarm(back, 0); d++) Sim.advance(back, DAY);
   ok(!Sites.ofFarm(back, 0) && !back.farmsteads[0].rung, 'played on to the roof');
   out.push("a village-held booth cottage loaded as its farm's site");
 }
