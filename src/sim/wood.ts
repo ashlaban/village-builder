@@ -16,6 +16,7 @@ import * as Stores from './stores.ts';
 import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
+import { roofless } from './building.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
 // Like sim/chores, it takes from the world (sim/forest's trees, sim/lying's piles) and puts into the house (sim/stores' timber and wood), so
@@ -226,15 +227,26 @@ const forestOf = (st: State, j: Job) =>
   st.villages[j.farm.village].wood.length ? st.villages[j.farm.village].wood[0] : null;
 const treesAt = (st: State, t: number | null) => t !== null && t >= 0 && st.w.trees[t] > 0;
 // The worth of a felling trip to household hh (sim/value): a tree's timber (ECON.woodPerTrip units of firewood once cut) in days of
-// warmth against its free fuel and the timber home, over the felling and the cutting; the walk is not counted (the head's pick of the
-// tile, sim/forest pickWood, is the pawn controller's). A cutting: a load's firewood against the free fuel, over the cutting.
+// warmth against its free fuel and the timber home, weighed against the pile its plan wants this season, over the felling and the
+// cutting; the walk is not counted (the head's pick of the tile, sim/forest pickWood, is the pawn controller's). A cutting: a load's
+// firewood against the free fuel, over the cutting. Neither is worth anything to a household under the open sky (sim/building
+// roofless, VB-1544): no hearth burns without a roof, and its booth comes first.
 const tripWorth = (st: State, hh: Household) =>
-  Value.worth(
-    Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh) + timberLoose(st, hh)),
-    WOOD_HOURS.fell + WOOD_HOURS.cut,
-  );
+  roofless(st, hh)
+    ? Value.worth(0, WOOD_HOURS.fell + WOOD_HOURS.cut)
+    : Value.worth(
+        Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh) + timberLoose(st, hh), seasonGoal(st, hh)),
+        WOOD_HOURS.fell + WOOD_HOURS.cut,
+      );
 const cutWorth = (st: State, hh: Household) =>
-  Value.worth(Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh)), WOOD_HOURS.cut);
+  roofless(st, hh)
+    ? Value.worth(0, WOOD_HOURS.cut)
+    : Value.worth(Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh), seasonGoal(st, hh)), WOOD_HOURS.cut);
+// The pile household hh's plan wants this season (its wood target's), null with no target.
+const seasonGoal = (st: State, hh: Household) => {
+  const T = woodTargets(st, hh);
+  return T ? T.seasons[cal(st.t).season] : null;
+};
 const KINDS: Record<string, JobKind> = {
   // Wood in two steps (VB-1653; Kim, 24 Nov 2026: "Fell timber at the forest tile, and then cut firewood in the home"): a tree felled
   // in the woods and its load carried home as timber (wood), and the timber cut into firewood at the house (firewood). The hours of a

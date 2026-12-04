@@ -89,6 +89,10 @@ assert.ok(
 for (const by of [HANS, INGEBORG])
   Sim.command(st, { actor: by, verb: 'answer', target: o.id, args: { yes: true }, source: 'player' });
 assert.ok(!st.offers.length, 'the offer closed');
+// the seed sown meanwhile on the home's farm and the one it holds in trust, which the preview does not foresee (sowing takes its
+// worth, sim/value: a field under way is sown the same day)
+const farmsOf = () => [ostergarden, sodergarden].map((h) => st.farmsteads[st.households[h].farmstead]),
+  unsown = farmsOf().flatMap((F) => F.fields.filter((fd) => fd.stage !== 'sown'));
 Sim.advance(st, (Math.floor(st.t / Sim.DAY) + 1) * Sim.DAY + 1 - st.t); // to the next day's first hour: its care for a farm left alone
 for (const m of pv.moves)
   assert.strictEqual(st.pawns[m.pawn].household, m.to, `pawn ${m.pawn} lives where the preview said`);
@@ -99,10 +103,17 @@ for (const f of pv.farms) {
   assert.strictEqual(t ? t.trustee : null, f.trustee, `farm ${f.household}: held in trust as said`);
 }
 assert.strictEqual(Sim.heirRanking(st, st.households[ostergarden])[0] ?? null, pv.heir.after, "the home's first heir");
-const food = Sim.foodDays(st, st.households[ostergarden]);
+// the preview's own measure (sim/preview foodDays: rations of grain above the seed reserve, meals and larder over the members' rations),
+// within a day of the preview's, less at most the days of the seed sown meanwhile
+const home = st.households[ostergarden],
+  E = VB['sim/rules'].ECON,
+  need = home.members.reduce((n, m) => n + (st.pawns[m].age >= 14 ? E.ration.adult : E.ration.child), 0),
+  seedDays =
+    unsown.filter((fd) => fd.stage === 'sown').reduce((n, fd) => n + VB['sim/crops'].CROPS[fd.crop].seed, 0) / need,
+  food = Sim.foodDays(st, home);
 assert.ok(
-  Math.abs(food - pv.food.after) <= 1,
-  `the home's food the next morning, ${food} days, is the preview's ${pv.food.after}, less what is eaten`,
+  food <= pv.food.after + 1 && food >= pv.food.after - seedDays - 1,
+  `the home's food the next morning, ${food} days, is the preview's ${pv.food.after}, less what is eaten and ${seedDays.toFixed(1)} days of seed sown`,
 );
 const bad = checkState(st);
 assert.ok(!bad.length, bad.slice(0, 3).join('; '));

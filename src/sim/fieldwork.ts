@@ -159,19 +159,20 @@ function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmst
 }
 // Hoeing and sowing grow more urgent as the sowing window runs out.
 const inWindow = (st: State, j: Job, c: Cal, U: Record<string, number>) => U.field + c.sday / U.fieldPerDay;
-// The worth of a household's hoeing (`sowing` false) or sowing of field j.field (sim/value, Kim 4 Dec): its crop's expected yield less
-// its seed (FIELDS.expect of CROPS yield, as sim/estimate fieldYield), in days of food a season of growing on (the crop's ripe days)
-// counted VALUE.delay, over the plant job's hours left (hoeing and sowing, or the sowing). Null for a fallow's tilling or a common field.
-function plantWorth(st: State, j: Job, sowing: boolean) {
+// The worth of a household's hoeing or sowing of field j.field (sim/value, Kim 4 Dec): its crop's expected yield less its seed
+// (FIELDS.expect of CROPS yield, as sim/estimate fieldYield), in days of food a season of growing on (the crop's ripe days) counted
+// VALUE.delay, over the whole plant job's hours (hoeing and sowing: a hoed field's sowing is not reckoned over its own hours alone,
+// which would set it far above the reaping, not valued yet). Null for a fallow's tilling or a common field.
+function plantWorth(st: State, j: Job) {
   const C = CROPS[j.field.crop];
   if (C.fallow || j.common || j.owner?.type !== 'household') return null;
   const hh = st.households[j.owner.id],
     net = FIELDS.expect * C.yield - C.seed;
-  return Value.worth(Value.foodDays(st, hh, net, C.ripe / SEASON_DAYS), (sowing ? 0 : C.hours.plow) + C.hours.sow);
+  return Value.worth(Value.foodDays(st, hh, net, C.ripe / SEASON_DAYS), C.hours.plow + C.hours.sow);
 }
 // Its urgency: its worth's, rising through the window as inWindow does (the deadline nears); the window's alone where it has no worth.
-const plantUrgency = (sowing: boolean) => (st: State, j: Job, c: Cal, U: Record<string, number>) => {
-  const w = plantWorth(st, j, sowing);
+const plantUrgency = (st: State, j: Job, c: Cal, U: Record<string, number>) => {
+  const w = plantWorth(st, j);
   return w ? (Value.urgencyOf(w) * inWindow(st, j, c, U)) / U.field : inWindow(st, j, c, U);
 };
 // Reaping and hauling the sheaves grow more urgent as the frost the head expects nears (sim/weather frostExpected, VB-354, VB-1175):
@@ -207,8 +208,8 @@ const KINDS = {
     type: 'tilling',
     field: true,
     spot: onField,
-    worth: (st: State, j: Job) => plantWorth(st, j, false) ?? Value.worth(0, 0),
-    urgency: plantUrgency(false),
+    worth: (st: State, j: Job) => plantWorth(st, j) ?? Value.worth(0, 0),
+    urgency: plantUrgency,
     // the plant job's next step, its sowing, is asked of the household's plan within the hour (VB-2121; Kim, 2 Dec)
     done: (st: State, j: Job) => {
       hoed(j.field);
@@ -242,8 +243,8 @@ const KINDS = {
     field: true,
     pace: 9,
     spot: onField,
-    worth: (st: State, j: Job) => plantWorth(st, j, true) ?? Value.worth(0, 0),
-    urgency: plantUrgency(true),
+    worth: (st: State, j: Job) => plantWorth(st, j) ?? Value.worth(0, 0),
+    urgency: plantUrgency,
     // asked from the morning, and the hour after a field of the household's is hoed (the event fieldHoed, sim/plandays; VB-2121)
     window: { from: WORK[0] - 1 },
     done: (st: State, j: Job, hh: Household, c: Cal) => {

@@ -7,7 +7,7 @@
 // VALUE.delay of one now. Not yet in it (Kim, 4 Dec): a missed meal's mood and the long-term health of cooked and varied food, so
 // cooking's worth is only the grain it saves; the head's estimate by its skill (design.md, The head's value choice). Reads only.
 import type { Household, State } from '../types.ts';
-import { SEASON_DAYS, cal } from './rules.ts';
+import { SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { stockWorth, foodReach } from './foodneed.ts';
 import { fireOf } from './house.ts';
 
@@ -22,16 +22,20 @@ const worth = (days: number, hours: number): Worth => ({ days, hours, perHour: h
 // The urgency of a task worth w: VALUE.scale times its days an hour.
 const urgencyOf = (w: Worth) => VALUE.scale * w.perHour;
 
-// The days of food that r more rations are to household hh now, weighed by its stores (the need rule's curve: a ration is worth
-// NEED.empty at empty stores, 1 at stores that reach the harvest, NEED.beyond past two years), over its daily need; a day gained
-// `seasons` on counted VALUE.delay a season. 0 with nobody to feed.
+// The days of food that r more rations are to household hh, weighed by its stores (the need rule's curve: a ration is worth
+// NEED.empty at empty stores, 1 at stores that reach the harvest, NEED.beyond past two years), over its daily need. A gain `seasons` on
+// (a crop) is weighed by the stores it comes to: those held less what is eaten till then, against a year from its harvest; and a day of
+// it counts VALUE.delay a season. 0 with nobody to feed.
 function foodDays(st: State, hh: Household, r: number, seasons = 0) {
   const R = foodReach(st, hh);
   if (!(R.need > 0) || r === 0) return 0;
-  return (
-    ((stockWorth(R.held + r, R.reach, R.ample) - stockWorth(R.held, R.reach, R.ample)) / R.need) *
-    VALUE.delay ** seasons
-  );
+  let { held, reach } = R;
+  if (seasons > 0) {
+    held = Math.max(0, held - R.need * seasons * SEASON_DAYS);
+    reach += R.need * (YEAR_DAYS - R.days);
+  }
+  const ample = Math.max(reach, R.ample);
+  return ((stockWorth(held + r, reach, ample) - stockWorth(held, reach, ample)) / R.need) * VALUE.delay ** seasons;
 }
 // The firewood household hh's hearth burns from now to the end of the next winter, its mean a day over those days, and a year's.
 function woodReach(st: State, hh: Household) {
@@ -47,12 +51,13 @@ function woodReach(st: State, hh: Household) {
   }
   return { want, perDay: want / days, yearUse: (use[0] + use[1] + use[2] + use[3]) * SEASON_DAYS * fire };
 }
-// The days of warmth that w more units of firewood are to household hh holding `held` (its free fuel), weighed as food's by what it
-// burns to the end of the next winter, times VALUE.warmth.
-function warmthDays(st: State, hh: Household, w: number, held: number) {
+// The days of warmth that w more units of firewood are to household hh holding `held` (its free fuel), weighed as food's against the
+// pile its plan wants this season (`goal`, the wood target's; the end of the next winter's burning with none), times VALUE.warmth.
+function warmthDays(st: State, hh: Household, w: number, held: number, goal: number | null = null) {
   const R = woodReach(st, hh);
   if (!(R.perDay > 0) || w === 0) return 0;
-  const ample = Math.max(R.want, VALUE.woodBeyondYears * R.yearUse);
-  return (VALUE.warmth * (stockWorth(held + w, R.want, ample) - stockWorth(held, R.want, ample))) / R.perDay;
+  const reach = goal !== null && goal > 0 ? goal : R.want,
+    ample = Math.max(reach, VALUE.woodBeyondYears * R.yearUse);
+  return (VALUE.warmth * (stockWorth(held + w, reach, ample) - stockWorth(held, reach, ample))) / R.perDay;
 }
 export { VALUE, worth, urgencyOf, foodDays, warmthDays };

@@ -24,7 +24,10 @@ for (let d = 0; d < 30; d++) {
       const j = { kind: k, farm: f },
         w = KINDS[k].worth(st, j, c);
       assert.ok(Number.isFinite(w.days) && w.days >= 0 && w.perHour >= 0, `${k}: ${JSON.stringify(w)}`);
-      assert.ok(Math.abs(KINDS[k].urgency(st, j, c, MATCH.urgency) - V.VALUE.scale * w.perHour) < 1e-9, `${k}: urgency`);
+      assert.ok(
+        Math.abs(KINDS[k].urgency(st, j, c, MATCH.urgency) - V.VALUE.scale * w.perHour) < 1e-9,
+        `${k}: urgency`,
+      );
     }
     assert.strictEqual(sha(canon(kept(st))), before, 'read only');
     read++;
