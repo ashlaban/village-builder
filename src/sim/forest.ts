@@ -4,7 +4,7 @@ import { B, treeStage, setBiome, wooded } from '../world/biomes.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
 import { emit } from './events.ts';
 import { next } from './rng.ts';
-import { costChanged } from './routes.ts';
+import { costChanged, crow } from './routes.ts';
 import { woodTaken } from './territory.ts';
 
 const REGROW_YEARS = 30; // a partly felled tile regains its trees, linearly, in this many game years
@@ -31,24 +31,36 @@ function clearTile(st: State, tile: number) {
   emit(st, 'cutBare', { tile });
 }
 
-// The tile a firewood trip of village v cuts on (VB-326), drawn when its job is posted from the stream rng.forest: evenly among the tiles
-// of the village's wood that keep more than WOOD.thin of their trees, else among those with any; -1 when it has none.
-function drawWood(st: State, v: Village) {
+// The tiles a trip of village v may cut on: those of the village's wood that keep more than WOOD.thin of their trees, else those with any.
+function woodTiles(st: State, v: Village) {
   const w = st.w,
-    wood = v.wood,
-    thick = (t: number) => w.trees[t] > WOOD.thin * w.treesMax[t];
-  let n = 0;
-  for (const t of wood) if (thick(t)) n++;
-  const any = n === 0;
-  if (any) for (const t of wood) if (w.trees[t] > 0) n++;
-  if (!n) return -1;
-  let k = Math.floor(next(st.rng.forest) * n);
-  for (const t of wood)
-    if (any ? w.trees[t] > 0 : thick(t)) {
-      if (k === 0) return t;
-      k--;
+    thick = v.wood.filter((t) => w.trees[t] > WOOD.thin * w.treesMax[t]);
+  return thick.length ? thick : v.wood.filter((t) => w.trees[t] > 0);
+}
+// The tile a firewood trip of village v cuts on (VB-326), drawn when its job is posted from the stream rng.forest: evenly among its
+// woodTiles; -1 when it has none.
+function drawWood(st: State, v: Village) {
+  const ts = woodTiles(st, v);
+  return ts.length ? ts[Math.floor(next(st.rng.forest) * ts.length)] : -1;
+}
+// @tunable PICK (Proposed, 4 Dec; pawn controller step 4c, Kim's answers pending): the head's choice of the tile a felling trip of its
+// household cuts on: of village v's woodTiles, the one whose walk there and back from `from` (its house) it reckons shortest, each walk
+// as a head reckons it (sim/routes crow) times 1 + d × (2u - 1), u drawn from rng.forest, d = `sure` + `unseen` × (1 - its skill) (the
+// spread of sim/outlook's DOUBT: a tenth either way under the best head, half under the worst), so that a poor head picks a worse tile
+// more often. The value of every trip is one load, so the most per hour is the shortest walk. -1 when the wood has none.
+const PICK = Object.freeze({ sure: 0.1, unseen: 0.4 });
+function pickWood(st: State, v: Village, from: number, skill: number) {
+  const d = PICK.sure + PICK.unseen * (1 - skill);
+  let best = -1,
+    least = Infinity;
+  for (const t of woodTiles(st, v)) {
+    const h = 2 * crow(st, from, t) * (1 + d * (2 * next(st.rng.forest) - 1));
+    if (h < least) {
+      least = h;
+      best = t;
     }
-  return -1;
+  }
+  return best;
 }
 
 // A completed firewood trip fells one tree on its tile: a forest tile grows it back (st.regrow), scrub as the front grows (sim/spread).
@@ -87,4 +99,4 @@ function growTrees(st: State) {
     stageChanged(st, tile, was);
   }
 }
-export { FELL_HOURS, GRUB_HOURS, wooded, fellAll, fellTree, drawWood, growTrees, clearTile };
+export { FELL_HOURS, GRUB_HOURS, wooded, fellAll, fellTree, drawWood, pickWood, woodTiles, PICK, growTrees, clearTile };

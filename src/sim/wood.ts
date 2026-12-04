@@ -9,7 +9,8 @@ import { fireOf } from './house.ts';
 import { targetOf, plansIn, taskAt } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
-import { fellTree, drawWood } from './forest.ts';
+import { fellTree, drawWood, pickWood } from './forest.ts';
+import * as Traits from './traits.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_cottageplan from './cottageplan.ts';
@@ -272,7 +273,9 @@ const KINDS: Record<string, JobKind> = {
       return pileUrgency(st, hh, c, U, fuelFree(st, hh) + timberLoose(st, hh));
     },
     // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
-    draw: (st: State, j) => (j.chosen ? -1 : drawWood(st, st.villages[j.farm.village])),
+    // the head's choice of the tile (pawn controller step 4c: sim/forest pickWood, the shortest walk as it reckons it), for a
+    // household's trip; a village's drawn
+    draw: (st: State, j) => (j.chosen ? -1 : woodTile(st, j)),
     // while the village has a wood and the pile's free wood (VB-123) with the timber home is below the plan's goal for the season; a
     // second job below its woodSecond. For each pawn's plan in the household, a trip to the tile of each `fell` task of its plan with trips
     // left and trees standing (sim/steps' plansIn), whatever the pile.
@@ -481,6 +484,16 @@ const pileOf = (st: State, hh: Household) => {
     free = fuelFree(st, hh);
   return { free, goal, short: free < goal };
 };
+// The tile household trip j cuts on: its head's choice from its house (sim/forest pickWood, by the head's skill), or drawn for a farm
+// with no household or house.
+function woodTile(st: State, j: Job) {
+  const f = j.farm,
+    v = st.villages[f.village],
+    plan = f.household === null ? undefined : st.plans.households.get(f.household),
+    H = plan && plan.head;
+  if (!H || !(f.house >= 0)) return drawWood(st, v);
+  return pickWood(st, v, f.house, Traits.skill(st, H.pawn, H.since));
+}
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
 const fellPlanned = (st: State, hid: number) =>
   plansIn(st, hid).some((pp) =>

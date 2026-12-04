@@ -14,8 +14,7 @@ import type {
 } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { WORK, TICKS, SPEED, DAY, cal } from './rules.ts';
-import { toAxial, hexDist } from '../world/grid.ts';
+import { WORK, TICKS, DAY, cal } from './rules.ts';
 import { says } from './methods.ts';
 import { CROPS } from './crops.ts';
 import { CHILD, MATCH, absentMask } from './roles.ts';
@@ -78,23 +77,6 @@ type Ctx = Lists & {
   heads: Map<number, number>;
   at: Map<number, number>;
 };
-// The walk from tile a to tile b as the head reckons it in its allotment: by the route the path cache holds (walked before), else as
-// the crow flies at WALK_COST a step (SPEED); no route is searched here (runtime: an allotment a day for every household), never
-// above the road's (sim/ahead's walk); 0 for no tile. Kim, 3 Dec: the walks are hours of the day too, so the day is not over-scheduled.
-// @tunable WALK_COST: a route's cost per step as the crow flies, for a walk the path cache does not hold: founders, small map, seeds 3, 7
-// and 42, a household's tasks from its house, measured 3 Dec at 2.7 to 3.3 (terrain and the way round).
-const WALK_COST = 3;
-function crow(st: State, a: number | undefined, b: number | null | undefined) {
-  if (a === undefined || b === null || b === undefined || !(a >= 0) || !(b >= 0) || a === b) return 0;
-  const N = st.w.N,
-    back = st.pathCache.get(b * N + a),
-    p = st.pathCache.get(a * N + b) || (back && back[0] === b ? back.slice().reverse() : null);
-  if (p) return M_sim_routes.routeCost(st.w, p) / SPEED;
-  const C = st.w.COLS,
-    [q1, r1] = toAxial(a % C, Math.floor(a / C)),
-    [q2, r2] = toAxial(b % C, Math.floor(b / C));
-  return (WALK_COST * hexDist(q1, r1, q2, r2)) / SPEED;
-}
 const capOf = (ctx: Ctx, id: number) => ctx.cap.get(id) ?? 0; // every member weighed has its hours
 // The household's day where a verb's check has found one (dayWhy, ownDay).
 function dayIn(st: State, hid: number | null): HouseholdDay {
@@ -730,7 +712,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     }
     // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
     const isHeld = HELD.has(j),
-      w = full ? crow(st, ctx.at.get(id), j.site) : 0;
+      w = full ? M_sim_routes.crow(st, ctx.at.get(id), j.site) : 0;
     if (m[1] >= KINDS[j.kind].hands || (full && (capOf(ctx, id) - w <= 1e-9 || m[0] >= left)) || (!full && m[1] > 0)) {
       if (!isHeld) spare.push(pair); // a recurring task's hours are held by one hand, or none
       continue;
