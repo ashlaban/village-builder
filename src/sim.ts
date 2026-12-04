@@ -70,6 +70,7 @@ import * as M_sim_heirranking from './sim/heirranking.ts';
 import * as M_sim_heirs from './sim/heirs.ts';
 import * as M_sim_ladder from './sim/ladder.ts';
 import * as M_sim_outlook from './sim/outlook.ts';
+import * as M_sim_needs from './sim/needs.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
 import * as M_sim_opportunities from './sim/opportunities.ts';
@@ -149,6 +150,7 @@ const PAGE_MODULES = [
   ['sim/heirs', M_sim_heirs],
   ['sim/ladder', M_sim_ladder],
   ['sim/outlook', M_sim_outlook],
+  ['sim/needs', M_sim_needs],
   ['sim/matching', M_sim_matching],
   ['sim/visits', M_sim_visits],
   ['sim/opportunities', M_sim_opportunities],

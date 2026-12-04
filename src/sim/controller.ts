@@ -520,8 +520,11 @@ function tidy(st: State, h: number | { kind: 'household'; id: number }, pp: Pawn
     const t = pp.tasks[i];
     const name = goalOf(t);
     if (name) {
-      const which = goalGone(st, hid, name, t.site, t);
-      if (which) Steps.dropTask(st, h, i, { kind: name, site: t.site, t: st.t, which });
+      const which = goalGone(st, hid, name, t.site, t),
+        s = 'steps' in pp ? (pp.steps as RecordStep[])[i] : null;
+      // a task the head adopted stays while its job stands (its goal kind reads a planner's task, not the rule's job; step 3)
+      if (which && !(s && hid !== null && Steps.isProposed(s) && Steps.standing(st, hid, s)))
+        Steps.dropTask(st, h, i, { kind: name, site: t.site, t: st.t, which });
       continue;
     }
     if (t.key === undefined || !st.jobs.has(t.key)) Steps.dropTask(st, h, i, { key: t.key, kind: t.kind, t: st.t });
