@@ -31,6 +31,7 @@ import * as M_sim_pottery from './pottery.ts';
 import { feedHousehold, spoilGrain } from './hunger.ts';
 import { dueOffers } from './offers.ts';
 import { fellShort } from './help.ts';
+import { obligedStep } from './obliged.ts';
 import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
 import { passageDay } from './passage.ts';
@@ -820,6 +821,7 @@ function step(st: State) {
     for (const a of idle) if (!got.has(a)) ownTime(st, a);
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
+  obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)
 }
 const advance = (st: State, hours: number) => ticking(st, hours, step);
 // skip({hours}): the world goes on for that long (no actor), whole 6-minute steps (VB-244)
