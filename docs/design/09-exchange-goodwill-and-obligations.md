@@ -1,4 +1,6 @@
 <!-- design.md, section 9: read with the rest by  node tools/doc.js design.md "Exchange, goodwill and obligations"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [8. Goods, production and animals](08-goods-production-and-animals.md) · [10. Customs and culture](10-customs-and-culture.md) →
+
 ## 9. Exchange, goodwill and obligations
 
 Help in hunger is the first exchange, a gift (The gift, below, from slice 1's plan, backlog VB-182; see also Goods and the farming
@@ -168,3 +170,5 @@ debt as days worked do.
 `DAYS.notice`); `OUTER.worth` 3 rations (the worth table's day's work, every commuting source's rate); `OUTER.hunger` 2;
 `OUTER.breach` 2; `OUTER.lotMax` 3 adult-days a household a season; `OFFICE.keepDays` 4 and `PATRON.days` 2 as they are; the custom
 of lots by fields at the start.
+
+[Design index](../../design.md#sections-2-to-17) · ← [8. Goods, production and animals](08-goods-production-and-animals.md) · [10. Customs and culture](10-customs-and-culture.md) →

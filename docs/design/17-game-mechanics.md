@@ -1,4 +1,6 @@
 <!-- design.md, section 17: read with the rest by  node tools/doc.js design.md "Game mechanics"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [16. Open questions and proposals](16-open-questions-and-proposals.md)
+
 ## 17. Game mechanics
 
 The game's mechanics in one place: what the player and the pawns can do, and the systems that answer them, each with
@@ -130,3 +132,5 @@ The mechanics already designed in sections 1 to 16 or built in `src/`, beyond th
 | The controlled pawn and its commands | The player picks a pawn, or watches, and steers it by the commands every pawn uses; after its death it plays on by rule. | 15, The player, commands and views (Unified commands; A controller for any pawn; Whom to play; After a death) | `src/sim/commands.js`, `src/sim/controller.js`, `src/sim/player.js`, `src/sim/points.js` | Decided; a controller for any pawn Decided, 25 Nov (Kim); decision points Proposed |
 | Skipping to the next event | Time runs on to the next thing asked of the player; notable events are told in the chronicle. | 15, The player and what they see (Skip to the next event; The chronicle) | `src/sim/notable.js` | Decided (the principle), 9 Nov |
 | The archipelago editor | The player generates an archipelago, places villages, farms and fields by hand or by a scenario, then plays it. | 15, The archipelago editor | `src/sim/byhand.js`, `src/page/editor.js` | Decided, Kim, 12 Nov |
+
+[Design index](../../design.md#sections-2-to-17) · ← [16. Open questions and proposals](16-open-questions-and-proposals.md)

@@ -1,4 +1,6 @@
 <!-- design.md, section 2: read with the rest by  node tools/doc.js design.md "World, climate and travel"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · [3. Time and calendar](03-time-and-calendar.md) →
+
 ## 2. World, climate and travel
 
 ### World and scale
@@ -214,3 +216,5 @@ The cost of crossing a tile is compiled into an array and changes on the winter'
 #### Cost (Proposed, 16 November)
 
 Named before building (Rules for cost, 9), at about 1,000 living on medium, in tiles settled by a search. The winter's dates: 18 due entries a year at most. The ground: three compiled arrays (walker, hand cart, ox cart) of a number a tile, 0.7 MB, a band's rows rewritten on a date; the route cache keeps its one bound of 8,000 entries and is emptied on a date as on any day a tile changes cost. The winter table: a row a village once a year, 5,000 to 8,200 tiles a row where lakes freeze and 15,300 to 17,000 where sounds do, a third to seven tenths of the land table's cost on the middle world and the whole of it or more in the far north. The table by boat: 5,100 to 6,900 tiles of water a village with a landing, once. The reaches of daily work stay on foot and on land. No search mixes modes, so routes over regions (VB-097) are not needed by this design; the wrap-up measures their trigger once more. The slice claims 4 ms a game day at `medium-ref` on the middle world, a year's mean, 3 of them the winter table's (its bound falls to 12 hours if the night shows it over); the far north is reported beside it. The wrap-up (VB-818) measures it.
+
+[Design index](../../design.md#sections-2-to-17) · [3. Time and calendar](03-time-and-calendar.md) →

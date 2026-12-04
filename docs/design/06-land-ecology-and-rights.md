@@ -1,4 +1,6 @@
 <!-- design.md, section 6: read with the rest by  node tools/doc.js design.md "Land, ecology and rights"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [5. Inheritance, expansion and other bodies](05-inheritance-expansion-and-other-bodies.md) · [7. Work: opportunities, plans and tasks](07-work-opportunities-plans-and-tasks.md) →
+
 ## 6. Land, ecology and rights
 
 ### Land and ecology
@@ -121,3 +123,5 @@ still records its owner. What slice 5 adds is that the one who owns a holding an
 | Watched | Land concentration, a balance property (Balance loops and targets), moves sooner with a market than by the debt road. Slice 5's band reports it, with the share of land that changed hands by sale, and the wrap-up names the brake that held | Proposed, 25 Nov |
 | Grazing on the commons | The right `graze` on a village's outland is the village's, granted to each of its households for a year by the custom "Grazing on the commons", as a stint in cow-equivalents (Animals, Customs of the animals). On a let holding the stint follows `use`: it is the tenant's. Hunting gets a kind of its own, `hunt`, beside `gather` and `fish` (Proposed) | Decided, 16 Nov (VB-141; built after VB-311, by VB-710) |
 | Passage | The village grants passage for its own land; every other holder must agree, the Crown included. A practice says whether one may cross another's meadow and pasture or keep to ways; fields and yards are never crossed | Decided, 3 Nov (passage); Proposed (the practice) |
+
+[Design index](../../design.md#sections-2-to-17) · ← [5. Inheritance, expansion and other bodies](05-inheritance-expansion-and-other-bodies.md) · [7. Work: opportunities, plans and tasks](07-work-opportunities-plans-and-tasks.md) →

@@ -225,6 +225,8 @@ name (`docs/principles-concordance.md`).
 
 Sections 2 to 17 are in `docs/design/`, a file a section, unchanged in their headings; with this file they are one document. Read a section with `node tools/doc.js design.md "Section"`, which reads them all together (Kim, 4 December 2026: a lean core).
 
+Principles and section 1 are above in this file. [Change log](docs/design-changelog.md).
+
 - 2. World, climate and travel: [`docs/design/02-world-climate-and-travel.md`](docs/design/02-world-climate-and-travel.md)
 - 3. Time and calendar: [`docs/design/03-time-and-calendar.md`](docs/design/03-time-and-calendar.md)
 - 4. People, households and family records: [`docs/design/04-people-households-and-family-records.md`](docs/design/04-people-households-and-family-records.md)

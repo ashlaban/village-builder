@@ -1,4 +1,6 @@
 <!-- design.md, section 5: read with the rest by  node tools/doc.js design.md "Inheritance, expansion and other bodies"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [4. People, households and family records](04-people-households-and-family-records.md) · [6. Land, ecology and rights](06-land-ecology-and-rights.md) →
+
 ## 5. Inheritance, expansion and other bodies
 
 A couple needs a household of its own to marry, and one heir takes each farm, so younger siblings become landless adults who must serve, marry an heir or a widow, claim an empty farm, or clear new land.
@@ -226,3 +228,5 @@ Not brakes (Kim, 13 Nov): tenants leaving did not brake at all in the mock, and 
 turnover, not a brake (fully partible inheritance cut estates and pauperised), with "one heir buys out the rest" the default.
 Target-v2's trace 7.1 (the alderman, end to end) stands with three amendments: the keep comes between its steps 1 and 3; its step 2 (the
 use of a common meadow) waits for the village's meadow (VB-714; Animals, Customs of the animals); and its step 11 turns on Class's rule above, not on rents and stores.
+
+[Design index](../../design.md#sections-2-to-17) · ← [4. People, households and family records](04-people-households-and-family-records.md) · [6. Land, ecology and rights](06-land-ecology-and-rights.md) →

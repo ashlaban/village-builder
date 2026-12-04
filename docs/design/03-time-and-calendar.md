@@ -1,4 +1,6 @@
 <!-- design.md, section 3: read with the rest by  node tools/doc.js design.md "Time and calendar"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [2. World, climate and travel](02-world-climate-and-travel.md) · [4. People, households and family records](04-people-households-and-family-records.md) →
+
 ## 3. Time and calendar
 
 A game year has 4 game seasons of 12 game days, so one game day stands for a real week; at 1× a day lasts 48 seconds and a year about 38 minutes. What this compression means for play is section 1, The core loop. Its units are on two scales, the game's and the real: see Two scales of time, below.
@@ -42,3 +44,5 @@ weeks; the calendar's 52 are rounded away). There is **no game month**: the game
 week, which stands for a real month. Hours are the game clock's (6:00 to 18:00 on a game day) and are
 not converted to the real scale. Examples: "spring day 7" is game day 7 of the game season spring, in its second game week; the labour budget's
 breakdown is by game week (The labour budget); "six days ahead" on the page is six game days, a game week and a half.
+
+[Design index](../../design.md#sections-2-to-17) · ← [2. World, climate and travel](02-world-climate-and-travel.md) · [4. People, households and family records](04-people-households-and-family-records.md) →

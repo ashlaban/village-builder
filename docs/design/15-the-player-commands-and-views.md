@@ -1,4 +1,6 @@
 <!-- design.md, section 15: read with the rest by  node tools/doc.js design.md "The player, commands and views"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [14. Starting scenarios](14-starting-scenarios.md) · [16. Open questions and proposals](16-open-questions-and-proposals.md) →
+
 ## 15. The player, commands and views
 
 The player's role is in Vision and scope; how the player plays its pawn and what it sees are in The player and what they see, below, from slice 2's plan (backlog VB-079).
@@ -136,3 +138,5 @@ scenario is a setting someone else made, the editor is where such a setting is m
 - **Lay out incrementally:** a birth or a marriage moves only its own branch.
 - **Filter first:** a village's tree starts from its living members and reaches a set number of generations up and down.
 - **Cache kinship:** coefficients are kept per pair and recomputed only along new lines of descent.
+
+[Design index](../../design.md#sections-2-to-17) · ← [14. Starting scenarios](14-starting-scenarios.md) · [16. Open questions and proposals](16-open-questions-and-proposals.md) →

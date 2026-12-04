@@ -1,4 +1,6 @@
 <!-- design.md, section 14: read with the rest by  node tools/doc.js design.md "Starting scenarios"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [13. Balance loops and targets](13-balance-loops-and-targets.md) · [15. The player, commands and views](15-the-player-commands-and-views.md) →
+
 ## 14. Starting scenarios
 
 There are several starting scenarios; the base and default one is the 10 founders, and unless a scenario says otherwise it starts with as few fields and meadows already made as possible, so the first year goes to making them. (Decided) Founders is the reference for the early game and populous for the late game (Decided, 12 Nov).
@@ -38,3 +40,5 @@ How a scenario is chosen and shown, and the story archetypes it names, are in Th
 - **One marriage between the villages** in the parents' generation, so first cousins exist across both and the marriage limit matters.
 - **Village B leans differently** on some customs: any child inherits, handover at death, looser claims, a wider voice.
 - **Debug tools:** skip one or ten years; hold the meetings now; run the moving round; speed up drift tenfold or a hundredfold; switch natural deaths; kill or retire someone; make someone argue for an option, or rally a fifth of a village's voice.
+
+[Design index](../../design.md#sections-2-to-17) · ← [13. Balance loops and targets](13-balance-loops-and-targets.md) · [15. The player, commands and views](15-the-player-commands-and-views.md) →

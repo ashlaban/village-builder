@@ -1,4 +1,6 @@
 <!-- design.md, section 16: read with the rest by  node tools/doc.js design.md "Open questions and proposals"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [15. The player, commands and views](15-the-player-commands-and-views.md) · [17. Game mechanics](17-game-mechanics.md) →
+
 ## 16. Open questions and proposals
 
 The player's role is the largest open question; most proposals concern growth, the economy and keeping views fast.
@@ -29,3 +31,5 @@ The player's role is the largest open question; most proposals concern growth, t
 - [ ] What a pawn knows beyond all-know-all: knowledge with a source (news, rumour, prices heard at a fair) where it changes a choice; stories are its first content (slice 7).
 - [ ] Who mints, and when coin is taken (slice 8).
 - [ ] Gaps no design pass has covered (target-v2, section 10.3): disease and epidemics; childcare and the household's division of labour; crime and law beyond debt; the quality of goods (answered, 16 Nov: quality is the kind's physical properties, read by the good's use, and the workmanship of the piece, one of five grades drawn by its maker's skill; Goods, production and animals, The metals and the stones); legibility, and save versions across the changes.
+
+[Design index](../../design.md#sections-2-to-17) · ← [15. The player, commands and views](15-the-player-commands-and-views.md) · [17. Game mechanics](17-game-mechanics.md) →

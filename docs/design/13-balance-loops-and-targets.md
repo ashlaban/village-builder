@@ -1,4 +1,6 @@
 <!-- design.md, section 13: read with the rest by  node tools/doc.js design.md "Balance loops and targets"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [12. Institutions and the world beyond](12-institutions-and-the-world-beyond.md) · [14. Starting scenarios](14-starting-scenarios.md) →
+
 ## 13. Balance loops and targets
 
 Slices 0 and 9 write this section (backlog VB-181, VB-189); the loops and their probes are listed in target-v2, section 6.
@@ -81,3 +83,5 @@ additive (the town takes 0.05 alone and 1.00 added last). The mix is Kim's (13 N
 | Founders, measured against it | A pool of ten is held by its size before any brake of the budget acts (People, Marriage, nursing and growth: Founders): the nightly band's sixteen seeds had a median of 2.2% a year over 50 years (0.9 to 3.1%; 12 Nov), and seeds 3, 7, 11 and 42 over 80 years gave 0 to 2.6%, the middle near 1.6%, as pools closed. So a founders' island by births alone passes 1,000 between about year 210 and year 300, some seeds stand still, and the ship matters most to the islands whose pool closed. Reported by the band; the levers left are Kim's (how many founders) and slice 8's (when the ship comes) | Measured, 16 Nov; VB-405's plan |
 | The overshoot | A balance held by marriage does not return smoothly: after a shock (a famine, a sickness) the marriages put off are made together, their children marry together a generation on, and the population overshoots its level by 3.5 to 4% sixty to seventy years later and echoes for a generation (the mock; a balance held by hunger or disease returns smoothly in about 50 years). It is wanted: a visible wave of a generation, as history had, and small against the 20% between seeds. Nothing damps it; the band reports it | Decided, 13 Nov (Kim) |
 | The band | Nightly, reported and never asserted (`tests/lib/bands.js`; VB-633): growth by phase, the year 1,000 is reached, the age at first marriage by sex, the share unmarried at 45, the years waited by what stood in the way, and the widest swing of growth between decades | VB-405's plan |
+
+[Design index](../../design.md#sections-2-to-17) · ← [12. Institutions and the world beyond](12-institutions-and-the-world-beyond.md) · [14. Starting scenarios](14-starting-scenarios.md) →

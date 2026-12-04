@@ -1,4 +1,6 @@
 <!-- design.md, section 8: read with the rest by  node tools/doc.js design.md "Goods, production and animals"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [7. Work: opportunities, plans and tasks](07-work-opportunities-plans-and-tasks.md) · [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) →
+
 ## 8. Goods, production and animals
 
 Goods, the farming year, processing and animals as v0.3 has them. Typed goods, recipes and facilities are written by slices 4 and 6 (backlog VB-183, VB-185).
@@ -595,3 +597,5 @@ grounds each and when it could come. Dried fish, tar and ale are Agreed for slic
 | Bog iron | Marsh, with charcoal from pine | Need: tools that wear and are mended (VB-121), so faster work | With VB-121 |
 | Salt | Ships | Need: keeping meat, fish and butter | Slice 8 |
 | Cloth | Every farm with sheep; fine cloth from ships | Need: dress. Standing: dyed and fine cloth. It keeps its worth | Slice 6; fine cloth slice 8 |
+
+[Design index](../../design.md#sections-2-to-17) · ← [7. Work: opportunities, plans and tasks](07-work-opportunities-plans-and-tasks.md) · [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) →

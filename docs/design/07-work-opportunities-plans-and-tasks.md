@@ -1,4 +1,6 @@
 <!-- design.md, section 7: read with the rest by  node tools/doc.js design.md "Work: opportunities, plans and tasks"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [6. Land, ecology and rights](06-land-ecology-and-rights.md) · [8. Goods, production and animals](08-goods-production-and-animals.md) →
+
 ## 7. Work: opportunities, plans and tasks
 
 Work is available, not posted (target-v2, section 4.5). What could be done is computed from rights and stores (an *opportunity*); a *plan*
@@ -218,3 +220,5 @@ Jobs come from things that need doing (a field, a meadow, a herd, a household, a
 | Winter crafts | In winter men make and mend tools and cut fence poles indoors and in the woods (*slöjd*); field work wears tools and worn tools slow it; fences are mended with poles (backlog VB-121) | Decided (crafts), Proposed (numbers) |
 | Player steering | Merged into The player as head, above | Decided, 30 Oct; merged 10 Nov |
 | Multi-step jobs | The steps of a job are its kind's method, read from the world (Plans at four scales, The task as a plan). | Agreed; replaced, Decided, 25 Nov (Kim) |
+
+[Design index](../../design.md#sections-2-to-17) · ← [6. Land, ecology and rights](06-land-ecology-and-rights.md) · [8. Goods, production and animals](08-goods-production-and-animals.md) →

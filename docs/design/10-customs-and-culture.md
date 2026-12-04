@@ -1,4 +1,6 @@
 <!-- design.md, section 10: read with the rest by  node tools/doc.js design.md "Customs and culture"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) · [11. Settlements, towns and regions](11-settlements-towns-and-regions.md) →
+
 ## 10. Customs and culture
 
 One culture holds a single set of customs with a default when generated; members' attitudes drift every game day, villages change their practice only at a yearly meeting, and remote villages can drift off into new cultures. (Decided)
@@ -114,3 +116,5 @@ are traits and each culture gives their distribution.
 | A split | A culture that splits off (Meetings, culture and splits) takes the mean of its own adults at once, so two villages that differed in values before the split differ as cultures after it | Proposed, 15 Nov |
 | Values and customs | Values do not vote: a practice changes by attitudes, as before. They move attitudes only through the rules of the traits (openness and piety on how fast and how far a pawn's attitudes move), and they join chemistry, so people of like values befriend each other | Proposed, 15 Nov |
 | Watched | The wrap-up (VB-063) reports each culture's four means over 150 years, and each trait's mean and spread among the living: a trait whose spread collapses or whose mean runs to a tail has been selected for, and the report names the rule that did it. Reported, with no target (the island is not held to a distribution) | Proposed, 15 Nov |
+
+[Design index](../../design.md#sections-2-to-17) · ← [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) · [11. Settlements, towns and regions](11-settlements-towns-and-regions.md) →

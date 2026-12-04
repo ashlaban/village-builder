@@ -1,4 +1,6 @@
 <!-- design.md, section 11: read with the rest by  node tools/doc.js design.md "Settlements, towns and regions"  (the core and docs/design/ are one document) -->
+[Design index](../../design.md#sections-2-to-17) · ← [10. Customs and culture](10-customs-and-culture.md) · [12. Institutions and the world beyond](12-institutions-and-the-world-beyond.md) →
+
 ## 11. Settlements, towns and regions
 
 ### Settlements and look
@@ -100,3 +102,5 @@ moving round.
 | Region and market potential | Reported, never rules: a village's market is the green where its households dealt most over 3 years, and a region is the villages of one such green; market potential (the people in reach weighted by walking hours, Harris 1954) is shown beside it as an explanation that places nothing. Handed to the plans of slices 8 and 10, which change reach | Proposed (VB-189); replaces "Settlement tier and regions" (target-v2, section 4.6, which still says tier: VB-777) |
 | Town against country | Whether trade outside a town is proper is a custom for the ship's Crown to press; nothing before it | Proposed, a skeleton |
 | Cost | Named before building, at about 1,000 living on medium: a head's memory of its food, 56 numbers a household, added where a food operation is booked; crowding, a compiled factor a household refreshed when a house is founded, left or rebuilt, nothing a day; dealing on a green, about 2,000 proposals a rite day spread over its hours, under 0.1 ms a game day over the year; some 300 walks to a door a year; the label and the reports, yearly, outside the simulation. The slice claims 1 ms a game day of the budget, a year's mean; its wrap-up (VB-774) measures it on `medium-ref` and `small-y40` | Proposed (VB-189) |
+
+[Design index](../../design.md#sections-2-to-17) · ← [10. Customs and culture](10-customs-and-culture.md) · [12. Institutions and the world beyond](12-institutions-and-the-world-beyond.md) →
