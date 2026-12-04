@@ -270,20 +270,23 @@ function setOut(st: State, a: Agent, tile: number, x: number, y: number, near?: 
       : from >= 0 && from !== tile
         ? droveRoute(st, a, from, tile, cls) || route(st, from, tile, cls)
         : null;
-  const ok = p && p[0] === from,
-    tiles = ok ? p.slice(1, -1) : [],
+  const ok = !!p && p[0] === from,
+    way = ok ? (p as number[]) : [],
+    tiles = way.slice(1, -1),
     cost = (i: number) => (i >= 0 && tileCost(w, i) < Infinity ? tileCost(w, i) : 1);
   a.path = [[a.x, a.y]];
   // a house is left and entered through its gate (VB-1951; sim/entrances): the walk passes the gate's point
-  const out = ok && p.length > 1 && w.gate && w.nb[from * 6 + w.gate[from]] === p[1] ? gatePoint(w, from) : null,
+  const out = ok && way.length > 1 && w.gate && w.nb[from * 6 + w.gate[from]] === way[1] ? gatePoint(w, from) : null,
     into =
-      ok && p.length > 1 && w.gate && w.nb[tile * 6 + w.gate[tile]] === p[p.length - 2] ? gatePoint(w, tile) : null;
-  if (out) a.path.push([out[0], out[1], stepCost(w, from, p[1]), -1]);
+      ok && way.length > 1 && w.gate && w.nb[tile * 6 + w.gate[tile]] === way[way.length - 2]
+        ? gatePoint(w, tile)
+        : null;
+  if (out) a.path.push([out[0], out[1], stepCost(w, from, way[1]), -1]);
   for (let s = 0; s < tiles.length; s++) {
     const t = tiles[s];
-    a.path.push([w.hx[t] + a.ox * 0.4, w.hy[t] + a.oy * 0.4, stepCost(w, p[s], t), t]);
+    a.path.push([w.hx[t] + a.ox * 0.4, w.hy[t] + a.oy * 0.4, stepCost(w, way[s], t), t]);
   }
-  const last = ok ? stepCost(w, p[p.length - 2], tile) : cost(tile);
+  const last = ok ? stepCost(w, way[way.length - 2], tile) : cost(tile);
   if (into) a.path.push([into[0], into[1], last, -1]); // the gate's point; the house is entered at the walk's end, as without one
   a.path.push([x, y, last, ok ? tile : -1]);
   if (walkListener !== null) walkListener(a.path);

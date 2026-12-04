@@ -3,7 +3,8 @@
 // (VB-1553's) on a small constructed state; the causes the view names (a deadline today, a window each day, a field window closing on the
 // head's expected frost, a store under the head's target); it writes nothing, draws nothing, and no simulation module names it.
 const assert = require('assert'),
-  { isDeepStrictEqual } = require('util');
+  { isDeepStrictEqual } = require('util'),
+  { bare } = require('./lib/canon.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { state } = require('./lib/probe.js');
@@ -33,7 +34,7 @@ function view(pid = id) {
   const before = structuredClone(st),
     r = Sim.reasonOf(st, pid),
     line = Sim.reasonLine(st, pid);
-  assert(isDeepStrictEqual(before, st), `the view on pawn ${pid} wrote to st (${r && r.by})`);
+  assert(isDeepStrictEqual(bare(before), bare(st)), `the view on pawn ${pid} wrote to st (${r && r.by})`);
   assert(typeof line === 'string' && line.length > 0, `a line for pawn ${pid}`);
   return { ...r, line };
 }

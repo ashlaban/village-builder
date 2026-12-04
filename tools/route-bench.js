@@ -15,16 +15,16 @@ if (
     'usage: node tools/route-bench.js small-y40|medium-ref [positive integer days] [positive cacheMax override]',
   );
 }
-let refreshMs = 0;
+let changedMs = 0;
 const VB = require('../tests/lib/load.js').loadModules({
     wrap: {
       'sim/routes': {
-        refreshRoutes: (refresh) => (st) => {
+        costChanged: (changed) => (st, tile) => {
           const start = performance.now();
           try {
-            return refresh(st);
+            return changed(st, tile);
           } finally {
-            refreshMs += performance.now() - start;
+            changedMs += performance.now() - start;
           }
         },
       },
@@ -66,7 +66,7 @@ const report = {
   perDay: Object.fromEntries(
     ['routeHit', 'routeSearch', 'routeRefresh', 'routeEvict'].map((key) => [key, (counts[key] ?? 0) / days]),
   ),
-  refreshMsPerDay: refreshMs / days,
+  changedMsPerDay: changedMs / days,
   simulationMsPerDay: elapsed / days,
   households: st.liveHouseholds.length,
   living: st.living.length,

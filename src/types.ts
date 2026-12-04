@@ -110,12 +110,6 @@ export interface State {
   pathCache: Map<any, any>;
   /** @state src/sim/routes.ts:20 */
   routeFallbacks: number;
-  /** @state src/sim/routes.ts:20 */
-  routeDirty: Set<any>;
-  /** @state src/sim/routes.ts:19 */
-  routeKept: any;
-  /** @state src/sim/routes.ts:19 */
-  routeCosts: Map<number, any> | null;
   /** @state src/sim/scenarios.ts:666 */
   talks: number;
   /** @state src/sim/scenarios.ts:667 */

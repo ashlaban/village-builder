@@ -762,13 +762,10 @@ function makeState(
   //   moved, VB-822)}; every event, append-only (sim/records, VB-075);
   //   seeding writes the history before the start (births, deaths, marriages), in time order, and who holds each farm at the start.
   //   A routine event's slot becomes, once folded, the index of its count in st.recordYears (VB-199); slots are never removed.
-  // @state st.pathCache: Map of route key ((class * w.N + from) * w.N + to; the load class only while discomfort weighs, VB-448)
-  //   to path (tiles, both ends; sim/routes), oldest first, emptied each day a tile
-  //   changed cost (the routes untouched kept aside in st.routeKept), at most ROUTE.cacheMax.
+  // @state st.pathCache: Map of route key ((class * w.N + lo) * w.N + hi, lo < hi the two ends, VB-448) to {p, c, r}: the route a
+  //   search from lo finds (tiles, both ends) or null, its choice cost, p reversed (sim/routes), oldest first; a route a changed tile
+  //   could change is dropped at once, at most ROUTE.cacheMax. A memo kept valid: derived, never saved (sim/saves DERIVED).
   // @state st.routeFallbacks: number; routes not found within ROUTE.reach, walked straight
-  // @state st.routeDirty: Set of tile indexes whose walking cost changed today; a nonempty set invalidates the route cache at day’s end
-  // @state st.routeKept: {routes: Map of route key to [path, choice cost, epoch], log, epoch}: set aside (sim/routes, VB-1563); derived
-  // @state st.routeCosts: Map of route key to the choice cost of a st.pathCache route its search found (sim/routes); derived
   // @state st.talks: number; talks since the start (sim/relations)
   // @state st.driftMul: number; multiplier on attitude drift, set by the page. st.naturalDeaths: boolean; set by the page
   // @state st.player: null, or the frame of the pawn the player inhabits (see sim/player; its controller, sim/controller)
@@ -818,9 +815,6 @@ function makeState(
     recordFold: { shortAt: 0, longAt: 0, pass: null },
     pathCache: new Map(),
     routeFallbacks: 0,
-    routeDirty: new Set(),
-    routeKept: null,
-    routeCosts: null,
     talks: 0,
     driftMul: 1,
     naturalDeaths: true,

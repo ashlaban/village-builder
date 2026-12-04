@@ -59,4 +59,7 @@ function kept(st) {
   for (const k of Object.keys(st)) if (k !== 'w' && !(k in D)) out[k] = st[k];
   return out;
 }
-module.exports = { sha, canon, leaves, kept };
+// A state without its memos kept valid, for a view's "writes nothing": the route cache, which a verb's check may fill (sim/routes; Kim,
+// 4 Dec: a cache is not state so long as it is kept valid).
+const bare = (st) => ({ ...st, pathCache: null });
+module.exports = { sha, canon, leaves, kept, bare };

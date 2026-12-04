@@ -118,15 +118,17 @@ try {
   // The cache: an entry a class, at weight 0 too (the standing crop weighs by load, DISCOMFORT.crop).
   {
     const w = grid(COLS, ROWS),
-      st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };
+      st = { w, pathCache: new Map(), routeFallbacks: 0 };
     DISCOMFORT.weight = 0;
     route(st, at(2, 2), at(30, 30), 0);
     route(st, at(2, 2), at(30, 30), 2);
     check(st.pathCache.size === 2, 'at weight 0 the classes keep an entry each');
-    DISCOMFORT.weight = 1;
+    DISCOMFORT.weight = 1; // a tunable, set before a run: the cache starts empty
+    st.pathCache.clear();
+    route(st, at(2, 2), at(30, 30), 0);
     route(st, at(2, 2), at(30, 30), 2);
     route(st, at(30, 30), at(2, 2), 2);
-    check(st.pathCache.size === 3, 'with the weight on a cart has its own entry, and its way back is read from it');
+    check(st.pathCache.size === 2, 'with the weight on a cart has its own entry, and its way back is read from it');
   }
 } finally {
   DISCOMFORT.weight = weight0;

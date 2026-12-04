@@ -4,6 +4,7 @@ import * as VB from '../vb.ts';
 import { seal } from './registry.ts';
 import * as M_sim_water from './water.ts';
 import { rebuildLiving } from './records.ts';
+import { freshRoutes } from './routes.ts';
 import * as M_sim_climate from './climate.ts';
 
 // ---- encoding a graph of plain data ----
@@ -360,9 +361,8 @@ function unpackRel(data: unknown) {
 }
 const REVIVE = { rel: unpackRel };
 // ---- derived state (VB-239) ----
-// The fields of st a save leaves out, each with what rebuilds it on load (null: left null, built where it is next used). Two derivable
-// fields stay saved: st.idlers, since who is in it depends on when in the hour it was made (VB-074), and st.pathCache, since a route
-// searched again after a load may differ from the one cached, so a loaded run would leave the saved one.
+// The fields of st a save leaves out, each with what rebuilds it on load (null: left null, built where it is next used). One derivable
+// field stays saved: st.idlers, since who is in it depends on when in the hour it was made (VB-074).
 const DERIVED: Record<string, ((st: State) => void) | null> = {
   living: rebuildLiving, // and liveHouseholds with it (sim/records)
   liveHouseholds: null,
@@ -371,8 +371,7 @@ const DERIVED: Record<string, ((st: State) => void) | null> = {
   stepAt: null, // sim/agents loaded, at the end of a load
   jobsBy: rebuildJobsBy,
   lyingBy: null, // sim/lying, the piles by owner, built at its first use (VB-1775)
-  routeKept: null, // sim/routes, built at its first use: a route kept aside is searched again after a load, and found the same (VB-1563)
-  routeCosts: null,
+  pathCache: freshRoutes, // sim/routes: a memo kept valid, empty on load, searched again as asked
   facilityIdx: null, // sim/facilities, by tile and by owner, built at its first use (VB-361)
   followers: null, // sim/followers, the followers by lord, built at its first use (VB-708)
 };

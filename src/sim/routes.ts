@@ -1,4 +1,4 @@
-// @sys sim/routes [kernel]: least-cost path searches and the daily invalidation of the run's bounded route cache, which keeps the routes no
+// @sys sim/routes [kernel]: least-cost path searches and the run's bounded route cache, a memo kept valid as tiles change: never saved
 import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED } from './rules.ts';
@@ -17,19 +17,15 @@ import {
   PATHS,
   DISCOMFORT,
 } from './walking.ts';
-// changed tile could have touched
-// @state st.pathCache @cache, st.routeKept @cache, st.routeCosts @cache: described with the fresh state (sim/scenarios); written here
-// @state st.routeDirty, st.routeFallbacks: described with the fresh state (sim/scenarios); written here
+// @state st.pathCache @cache: described with the fresh state (sim/scenarios); written here
+// @state st.routeFallbacks: described with the fresh state (sim/scenarios); written here
 
 // @tunable ROUTE: the route search's bounds and its cache
 // hours: the longest walk the villages' table and a pawn's route search reach (design.md, The journey scale: 67 hours, the far side of
 // the medium island; VB-444's plan, section 6); reach: the same bound in meadow steps, hours x SPEED (536), the dearest route searched
 // for (beyond it a pawn walks straight); minStep: the cheapest step there is, a lane over meadow. cacheMax: entries, first in first
-// out; the cache is emptied each day a tile changes cost (VB-236), and the most it held over 48 days after the first emptying was
-// 4,028 at medium-ref and 2,779 at small-y40: twice the larger, for a run of quiet days.
-// keepDays: the emptyings a route searched is set aside for, to be taken back if untouched (VB-1563): a bound on the log and on what
-// is set aside; it changes only how many searches are saved (16: tried at 1, 4, 8, 16 and 48, populous small, seed 7, task notes).
-const ROUTE = { cacheMax: 8000, hours: 67, reach: 67 * SPEED, minStep: 1 / PATHS.speed[3], keepDays: 16 };
+// out (VB-236: the most an emptied-each-day cache held over 48 days was 4,028 at medium-ref and 2,779 at small-y40, twice the larger).
+const ROUTE = { cacheMax: 8000, hours: 67, reach: 67 * SPEED, minStep: 1 / PATHS.speed[3] };
 
 const STRAIGHT = 1e-3; // see findRoute: what a tile's width off the straight line adds to a tile's key, in steps
 // ---- the search: A* (Hart, Nilsson and Raphael 1968) with the hex distance times the cheapest step as the bound ----
@@ -266,33 +262,35 @@ function routeCost(w: World, p: number[]) {
   return c;
 }
 
-VB.counter('routeEvict', 'Cached routes evicted to enforce the bound (including legacy loads)');
-// ---- the cache: bounded, first in first out in Map order (oldest first), emptied each day a tile changed; the way back is the way there, reversed ----
-// Also used on load: pre-VB-198 saves may hold more entries than the current bound.
-function trimRoutes(st: State) {
-  while (st.pathCache.size > ROUTE.cacheMax) {
-    const k = st.pathCache.keys().next().value;
-    st.pathCache.delete(k);
-    costs(st).delete(k);
+VB.counter('routeEvict', 'Cached routes evicted to enforce the bound');
+// ---- the cache: a memo of route searches, kept valid as the ground changes, never saved (Kim, 4 Dec: a cache is not game state so
+// long as it is kept valid; checks and views may fill it freely) ----
+// An entry, under the key (class x N + lo) x N + hi of its two ends lo < hi: p, the route a search from lo to hi finds (both ends), or
+// null when it finds none within ROUTE.reach; c, its choice cost (findRoute's key at the goal); r, p reversed, made when first asked.
+// A walk from hi to lo takes r: one search, from the lower end, answers both ways, so that what a walker is given never depends on
+// which way was asked first (a search from the other end may take another of the routes that cost the same). Bounded, first in first
+// out in Map order (oldest first). Nothing a run decides reads the cache but through route, wayOf and hasRoute, which answer what a
+// search now would: a run with the cache and one without (ROUTE.cacheMax 0) are the same run (tests/routekeep.js).
+type Entry = { p: number[] | null; c: number; r: number[] | null };
+const cache = (st: State): Map<number, Entry> => st.pathCache || freshRoutes(st);
+// An empty cache: a run's start, and a load's (sim/saves DERIVED).
+function freshRoutes(st: State) {
+  return (st.pathCache = new Map());
+}
+function trimRoutes(m: Map<number, Entry>) {
+  while (m.size > ROUTE.cacheMax) {
+    m.delete(m.keys().next().value as number);
     VB.count.routeEvict++;
   }
 }
-// ---- the routes kept over the day's emptying (VB-1563) ----
+// ---- kept valid ----
 // A* pops only tiles whose key, the cost so far plus the bound to the goal, is at most the goal's own key, the route's choice cost C
 // (the heap's order is total: keys, then tile indexes). A tile t's key is at least (hexSteps(from, t) + hexSteps(t, to)) x minStep,
-// whatever the ground costs, since no step costs less. So when every tile changed since a route was searched has that bound above C,
-// no changed tile was popped then nor would be now, and a search now pops the same tiles in the same order: it finds the same route.
-// At the day's emptying the routes searched are set aside (st.routeKept), with the tiles changed that day (its log, one list an
-// emptying, for ROUTE.keepDays emptyings); a route set aside is taken back into the cache the first time it is asked for, once the test
-// has passed against every tile changed since its day (the log from there, and st.routeDirty): what is taken is what the search would
-// find, so nothing a walker does changes, only the searches saved. It is tested only when asked for: a test of every route set aside
-// at each emptying cost what it saved. A route from the way back reversed, a fallback, and a route from before a load (its cost not
-// known) are not set aside. st.routeKept and st.routeCosts are derived, not saved (sim/saves DERIVED): a run loaded searches again, and
-// finds the same routes.
-const costs = (st: State) => st.routeCosts || (st.routeCosts = new Map());
-const kept = (st: State) => st.routeKept || (st.routeKept = { routes: new Map(), log: [], today: new Map(), epoch: 0 });
-// The changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
-// so that a route is tested only against the tiles changed near it, and the test grows with the routes, not with the island's changes.
+// whatever the ground costs, since no step costs less. So when a tile changed has that bound above C, no search between the route's ends
+// popped it then nor would now: it finds the same route. A tile that changes (costChanged) drops at once every route cached whose bound
+// it lies within, and every entry of no route (any tile may open one); the rest are what a search would find now.
+// Changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
+// so that a route is tested only against the tiles changed near it.
 const CELL = 16;
 const qOf = (cols: number, i: number) => {
   const y = (i / cols) | 0;
@@ -362,166 +360,90 @@ function untouched(cols: number, p: number[], c: number, cells: Map<number, numb
     }
   return true;
 }
-VB.counter(
-  'routeHit',
-  'Routes served from the cache, in either direction, or taken back from the routes set aside at its emptying (VB-1563)',
-);
-// The route under key k set aside at an emptying, taken into the cache if untouched since, or null. Its entry: [path, cost, epoch],
-// the epoch the emptying's number; the log holds the emptyings from epoch - log.length + 1 to epoch, and `today` the tiles changed
-// since the last (st.routeDirty, by cell).
-function takeKept(st: State, k: number) {
-  const K = st.routeKept,
-    e = K && K.routes.get(k);
-  if (!e) return null;
-  K.routes.delete(k);
-  const cols = st.w.COLS,
-    first = K.epoch - K.log.length + 1;
-  if (e[2] < first) return null;
-  for (let i = e[2] - first; i < K.log.length; i++) if (!untouched(cols, e[0], e[1], K.log[i])) return null;
-  if (!untouched(cols, e[0], e[1], K.today)) return null;
-  VB.count.routeHit++;
-  costs(st).set(k, e[1]);
-  return e[0];
+VB.counter('routeHit', 'Routes served from the cache, either way');
+// The entry for the walk between a and b of load class cls, searched from the lower end if the cache does not hold it; kept unless
+// `peek` (a view: the page's looking leaves no trace, not even in a memo, VB-477 review F1).
+function entry(st: State, a: number, b: number, cls: number, peek = false) {
+  const N = st.w.N,
+    lo = a < b ? a : b,
+    hi = a < b ? b : a,
+    k = (cls * N + lo) * N + hi,
+    m = cache(st);
+  let e = m.get(k);
+  if (e) {
+    VB.count.routeHit++;
+    return e;
+  }
+  const p = findRoute(st.w, lo, hi, ROUTE.reach, cls);
+  e = { p, c: p ? buffers(st.w).found : 0, r: null };
+  if (peek) return e;
+  m.set(k, e);
+  trimRoutes(m);
+  return e;
 }
-// A route just searched for: its cost noted, so that it can be set aside.
-function searched(st: State, k: number, p: number[]) {
-  if (p.length > 1) costs(st).set(k, buffers(st.w).found);
+// The path of entry e walked from `from`.
+function walked(e: Entry, from: number) {
+  const p = e.p as number[];
+  return p[0] === from ? p : e.r || (e.r = p.slice().reverse());
 }
-// The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
+// The route a walker of load class `cls` takes from `from` to `to` (findRoute, from the lower end): keyed by the class as well (VB-448),
 // so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
-// the classes are kept apart at weight 0 too).
+// the classes are kept apart at weight 0 too). None within reach: [to], walked straight, and counted (st.routeFallbacks).
 function route(st: State, from: number, to: number, cls = 0) {
-  const c = cls, // the standing crop weighs by load even at weight 0 (DISCOMFORT.crop)
-    N = st.w.N,
-    o = c * N * N,
-    k = o + from * N + to;
-  let p = st.pathCache.get(k);
-  if (p) {
-    VB.count.routeHit++;
-    return p;
-  }
-  const bk = o + to * N + from,
-    back = st.pathCache.get(bk);
-  if (back && back[0] === to) {
-    VB.count.routeHit++;
-    p = back.slice().reverse();
-  } else if (!(p = takeKept(st, k))) {
-    p = findRoute(st.w, from, to, ROUTE.reach, c);
-    if (!p) {
-      p = [to];
-      st.routeFallbacks++;
-    } else searched(st, k, p);
-  }
-  st.pathCache.set(k, p);
-  trimRoutes(st);
-  return p;
+  const p = wayOf(st, from, to, cls);
+  if (p) return p;
+  st.routeFallbacks++;
+  return [to];
+}
+// The same route, or null for none within reach, counting nothing. `peek`: a view's (sim/daylist), which keeps no search it makes.
+function wayOf(st: State, from: number, to: number, cls = 0, peek = false) {
+  if (from === to) return [from];
+  const e = entry(st, from, to, cls, peek);
+  return e.p ? walked(e, from) : null;
 }
 // Whether a pawn can walk from tile `from` to `to` by land within ROUTE.reach (VB-436): asked before an act sends it there, so that it
-// never walks a fallback's straight line. A route found is kept in the cache, which the walk then reads; none found is not kept and not
-// counted as a fallback (st.routeFallbacks counts walks, not questions).
+// never walks a fallback's straight line; a question, not a walk, so not counted as a fallback. Asked by a verb's check (VB-329) as by
+// the act: the search made is kept, and the walk then reads it (Kim, 4 Dec: a costly question is answered once, for the check and the
+// act alike, outside the save).
 function hasRoute(st: State, from: number, to: number) {
-  if (from === to) return true;
-  const N = st.w.N,
-    p = st.pathCache.get(from * N + to);
-  if (p) return p[0] === from;
-  const back = st.pathCache.get(to * N + from);
-  if (back) return back[0] === to;
-  const k = from * N + to;
-  let found = takeKept(st, k);
-  if (!found) {
-    const m = lastAsked(st, from, to);
-    if (m) {
-      VB.count.routeAskedTwice++;
-      found = m.path;
-      if (found.length > 1) costs(st).set(k, m.cost);
-    } else {
-      found = findRoute(st.w, from, to);
-      if (!found) return false;
-      searched(st, k, found);
-    }
-  }
-  st.pathCache.set(k, found);
-  trimRoutes(st);
-  return true;
-}
-// Whether a walk from `from` to `to` has a way by land, asked by a verb's check or a refusal (VB-329): the cache is read, and a search
-// made is not kept, so it changes no state (a check must not). A route set aside (takeKept) is not taken: that is a change.
-function canWalk(st: State, from: number, to: number) {
-  if (from === to) return true;
-  const N = st.w.N,
-    p = st.pathCache.get(from * N + to) || st.pathCache.get(to * N + from);
-  if (p) return p.length > 1 || p[0] !== to;
-  const found = findRoute(st.w, from, to);
-  if (found) ASKED.set(st, { tick: st.tick, from, to, path: found, cost: buffers(st.w).found });
-  return !!found;
-}
-// The last route a check searched for and did not keep (Kim, 4 Dec: a costly question is answered once, for the head, the check and the
-// act alike, outside the save): the act that follows in the same step (sim/commands issue: the check, then the run) takes it in place of
-// a second search. One a run, and only in the step it was found: nothing can have changed the ground between a check and its run.
-const ASKED = new WeakMap<State, { tick: number; from: number; to: number; path: number[]; cost: number }>(); // lint-allow: derived, a step's
-VB.counter(
-  'routeAskedTwice',
-  "Routes a check searched for, taken by its act in place of a second search (sim/routes, Kim's 4 Dec)",
-);
-function lastAsked(st: State, from: number, to: number) {
-  const m = ASKED.get(st);
-  if (!m || m.tick !== st.tick || m.from !== from || m.to !== to) return null;
-  ASKED.delete(st);
-  return m;
+  return from === to || !!entry(st, from, to, 0).p;
 }
 // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
 // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
 const byLandAllYear = (st: State, from: number, to: number) => M_sim_walking.summerReach(st.w, from, to, ROUTE.reach);
 // A walk refused for want of a route: counted (VB-329).
 const refused = (st: State) => st.routeFallbacks++;
-// A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): the cache is emptied at the end of
-// the day. Dropping only the routes the tile could change took as long as the searches it saved (VB-236): the late fixtures change a
-// tile on nearly every day, and the cache refills with a tenth of the routes held.
+VB.counter('routeTold', 'Tiles whose walking cost changed, told to the route cache (sim/routes costChanged)');
+VB.counter(
+  'routeDropped',
+  'Cached routes dropped because a tile changed within their bound, or entries of no route (sim/routes)',
+);
+// A tile whose walking cost changed (a felled wood turned meadow, a path that reached another stage): every cached route it could
+// change is dropped now (above), and the compiled ground and the walking reach are told.
 const costChanged = (st: State, tile: number) => {
-  if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
-  st.routeDirty.add(tile);
-  ASKED.delete(st); // a check's route is not taken across a change of ground
+  VB.count.routeTold++;
+  const m = st.pathCache;
+  if (m && m.size) {
+    const cols = st.w.COLS,
+      cell = new Map<number, number[]>();
+    note(cell, cols, tile);
+    for (const [k, e] of m) {
+      if (e.p && untouched(cols, e.p, e.c, cell)) continue;
+      m.delete(k);
+      VB.count.routeDropped++;
+    }
+  }
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
-VB.counter('routeRefresh', 'Cached routes tested for invalidation');
-// The ground of a band changed with the season (VB-808: a winter's date, sim/climate): the routes cached are emptied now, not at the
-// day's end, and none set aside is taken back (thousands of tiles changed at once).
+VB.counter('routeRefresh', 'Cached routes dropped at once by a change of the ground with the season');
+// The ground of a band changed with the season (VB-808: a winter's date, sim/climate): the routes cached are dropped now, all of them
+// (thousands of tiles changed at once).
 function groundChanged(st: State) {
-  ASKED.delete(st);
-  VB.count.routeRefresh += st.pathCache.size;
-  st.pathCache.clear();
-  st.routeCosts = null;
-  st.routeKept = null;
-  st.routeDirty.clear();
-}
-// Once a game day: when any tile changed cost, empty the cache (the straight-walk fallbacks with it), setting aside the routes searched
-// (above), newest last, with the day's changed tiles in the log; at most ROUTE.cacheMax routes, and none older than the log, the oldest
-// dropped first.
-function refreshRoutes(st: State) {
-  if (!st.routeDirty.size) return;
-  const K = kept(st),
-    m = K.routes,
-    c = costs(st),
-    epoch = ++K.epoch;
-  K.log.push(K.today);
-  K.today = new Map();
-  if (K.log.length > ROUTE.keepDays) K.log.shift();
-  for (const [k, p] of st.pathCache) {
-    const cost = c.get(k);
-    if (cost === undefined) continue;
-    m.delete(k);
-    m.set(k, [p, cost, epoch]);
-  }
-  const first = epoch - K.log.length + 1;
-  for (const [k, e] of m) {
-    if (m.size <= ROUTE.cacheMax && e[2] >= first) break;
-    m.delete(k);
-  }
-  VB.count.routeRefresh += st.pathCache.size;
-  st.pathCache.clear();
-  c.clear();
-  st.routeDirty.clear();
+  const m = st.pathCache;
+  if (!m) return;
+  VB.count.routeRefresh += m.size;
+  m.clear();
 }
 
 // The walk from tile a to tile b as a head reckons it (sim/day's allotment, sim/forest's choice of a felling tile): as the crow flies
@@ -547,11 +469,11 @@ export {
   reachCosts,
   trailReach,
   route,
+  wayOf,
   hasRoute,
-  canWalk,
   byLandAllYear,
   refused,
   costChanged,
   groundChanged,
-  refreshRoutes,
+  freshRoutes,
 };

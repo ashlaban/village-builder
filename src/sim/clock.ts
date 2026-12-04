@@ -6,7 +6,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { issue, register } from './commands.ts';
-import { refreshRoutes, costChanged } from './routes.ts';
+import { costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
 import { trustOf } from './ownership.ts';
 import { log, startFold, foldHistory, commanded, unplanned } from './records.ts';
@@ -317,7 +317,6 @@ const CALENDAR: Entry[] = [
     note: 'fields in crop, and meadows in grass where the custom says so, are closed to routes through them (VB-816)',
     run: (st: State, c: Cal) => passageDay(st, c),
   },
-  { every: 'day', owner: 'sim/routes', note: 'cached routes refreshed', run: (st: State) => refreshRoutes(st) },
   {
     every: 'day',
     owner: 'sim/fields',

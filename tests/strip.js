@@ -341,7 +341,8 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
 // module names it.
 {
   const assert = require('assert'),
-    { isDeepStrictEqual } = require('util');
+    { isDeepStrictEqual } = require('util'),
+    { bare } = require('./lib/canon.js');
   const VB = require('../src/load.js'),
     Sim = VB.sim;
   const { state } = require('./lib/probe.js');
@@ -407,7 +408,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     Sim.opportunities(st, id);
     const before = structuredClone(st),
       r = Sim.agenda(st, who);
-    assert(isDeepStrictEqual(before, st), 'the agenda wrote to st');
+    assert(isDeepStrictEqual(bare(before), bare(st)), 'the agenda wrote to st');
     return r;
   }
   assert.strictEqual(view(), null, 'no agenda with no played pawn');
@@ -550,7 +551,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
   const laid = (s) => {
     const before = structuredClone(s),
       r = Sim.agenda(s, s.player.pawn);
-    assert(isDeepStrictEqual(before, s), 'the agenda wrote to st');
+    assert(isDeepStrictEqual(bare(before), bare(s)), 'the agenda wrote to st');
     return r;
   };
   const segAt = (r, t) => r.days.flat().find((g) => t >= g.from && t < g.to);
@@ -738,7 +739,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     const gaps = () => {
       const before = structuredClone(K),
         r = Sim.planGaps(K, K.player.pawn);
-      assert(isDeepStrictEqual(before, K), 'planGaps wrote to st');
+      assert(isDeepStrictEqual(bare(before), bare(K)), 'planGaps wrote to st');
       return r;
     };
     const g = gaps().find((x) => x.tile === fd.tile);
@@ -813,7 +814,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
       keyed = (s) => {
         const before = structuredClone(s),
           r = { agenda: Sim.agenda(s, 0), gaps: Sim.planGaps(s, 0), menu: Sim.buildMenu(s, 0) };
-        assert(isDeepStrictEqual(before, s), 'the keyed views wrote to st');
+        assert(isDeepStrictEqual(bare(before), bare(s)), 'the keyed views wrote to st');
         return r;
       };
     assert(

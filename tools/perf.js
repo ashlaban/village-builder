@@ -25,7 +25,7 @@ const SYSTEMS = {
   herds: { 'sim/herds': ['herdsDay', 'spring'] },
   byre: { 'sim/byre': ['byreDay', 'autumnCounts'] },
   meadows: { 'sim/meadows': ['meadowsSpring', 'hayDecay'] },
-  'paths and routes': { 'sim/paths': ['fadeWear'], 'sim/routes': ['refreshRoutes'] },
+  'paths and routes': { 'sim/paths': ['fadeWear'], 'sim/routes': ['costChanged'] },
   trees: { 'sim/forest': ['growTrees'] },
   'the moving round': { 'sim/round': ['roundPhase'] }, // a step: a village's round, or a phase (VB-201, VB-277)
   meetings: { 'sim/meetings': ['meetingStage'] },

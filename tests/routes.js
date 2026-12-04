@@ -3,7 +3,7 @@
 // and over worn paths (VB-110).
 const VB = require('../src/load.js'),
   { B } = VB['world/biomes'],
-  { route, findRoute, routeCost, refreshRoutes, costChanged } = VB['sim/routes'];
+  { route, findRoute, routeCost, costChanged } = VB['sim/routes'];
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -36,7 +36,7 @@ const grid = (COLS, ROWS) => {
   const COLS = 380,
     w = grid(COLS, 270),
     N = w.N;
-  const st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };
+  const st = { w, pathCache: new Map(), routeFallbacks: 0 };
   // (100029, 100030) and (100030, 30) share the old key from * 100000 + to; the second is too far to walk at a reach of 200 steps (the
   // reach before the journey scale's 536, VB-780, which crosses this grid), so it falls back
   const { ROUTE } = VB['sim/routes'],
@@ -100,23 +100,22 @@ const grid = (COLS, ROWS) => {
   );
   w.biome[at(14, 25)] = B.SNOW;
   check(findRoute(w, from, to) === null, 'no route through a closed wall of snow');
-  // a tile's cost changes: at the end of the day the cache is emptied, so no route is served from before the change (VB-236)
+  // a tile's cost changes: the routes it could change are dropped at once, so no route is served from before the change (Kim, 4 Dec)
   w.biome.fill(B.MEADOW);
-  const st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };
+  const st = { w, pathCache: new Map(), routeFallbacks: 0 };
   const r1 = route(st, from, to),
     r2 = route(st, at(2, 2), at(4, 2));
   check(
     route(st, from, to) === r1 && r2 === route(st, at(2, 2), at(4, 2)),
     'with no change a route is served from the cache',
   );
-  refreshRoutes(st);
   check(st.pathCache.size === 2, 'nothing changed: the cache stays');
   w.biome[r1[5]] = B.MARSH;
   costChanged(st, r1[5]);
-  refreshRoutes(st);
+  const key = (a, b) => Math.min(a, b) * w.N + Math.max(a, b);
   check(
-    st.pathCache.size === 0 && st.routeDirty.size === 0,
-    'a tile changed: the cache is emptied and the changes forgotten',
+    !st.pathCache.has(key(from, to)) && st.pathCache.has(key(at(2, 2), at(4, 2))),
+    'a tile changed on a route: that route is dropped at once; a route far from it stays',
   );
   const r3 = route(st, from, to);
   check(r3 !== r1 && !r3.includes(r1[5]), 'the route is searched again, round the dearer tile');
@@ -270,7 +269,7 @@ const grid = (COLS, ROWS) => {
   const rows = Array(20).fill('.'.repeat(30)),
     w = tinyWorld(rows);
   const st = tinyState(w, [{ at: [10, 10], farms: 2, sizes: [6, 5] }], { seed: 7 });
-  const key = (a, b) => a * w.N + b,
+  const key = (a, b) => Math.min(a, b) * w.N + Math.max(a, b),
     keys = (s) => [...s.pathCache.keys()];
   const savedMax = ROUTE.cacheMax;
   assert.strictEqual(savedMax, 8000, 'the measured production cache bound is 8,000 (VB-236)');
@@ -292,24 +291,18 @@ const grid = (COLS, ROWS) => {
     const searches = VB.count.routeSearch;
     const reverse = route(st, 5, 4);
     assert.deepStrictEqual(reverse, [5, 4]);
-    assert.strictEqual(VB.count.routeSearch, searches, 'a reverse hit does not search');
-    assert.deepStrictEqual(
-      keys(st),
-      [key(4, 5), key(6, 7), key(5, 4)],
-      'a reverse hit inserts its result and leaves its source where it is',
-    );
-    route(st, 2, 3);
+    assert.strictEqual(VB.count.routeSearch, searches, 'the way back is read from the way there, not searched');
+    assert.deepStrictEqual(keys(st), [key(2, 3), key(4, 5), key(6, 7)], 'one entry answers both ways');
+    assert.strictEqual(route(st, 5, 4), reverse, 'the way back is reversed once, then kept');
+    route(st, 0, 1);
     assert.strictEqual(VB.count.routeSearch, searches + 1, 'an evicted route can be searched again');
     assert.strictEqual(st.pathCache.size, ROUTE.cacheMax);
     assert.deepStrictEqual(checkState(st), [], 'a bounded cache passes the state invariant');
 
-    const load = () => VB.sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(VB.sim.save(st))));
-    const back = load();
-    assert.deepStrictEqual([...back.pathCache], [...st.pathCache], 'save/load preserves paths and their order');
-    route(st, 8, 9);
-    route(back, 8, 9);
-    assert.deepStrictEqual([...back.pathCache], [...st.pathCache], 'the next eviction is identical after a save/load');
-    // A failed reverse lookup must stay a counted search, rather than reversing a straight-walk fallback.
+    const back = VB.sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(VB.sim.save(st))));
+    assert.strictEqual(back.pathCache.size, 0, 'the cache is not saved: a load starts it empty');
+    assert.deepStrictEqual(route(back, 6, 7), route(st, 6, 7), 'and searches again the route the saved run cached');
+    // No route either way: one entry, searched once; each walk on it is a fallback walked straight and counted.
     st.pathCache.clear();
     w.water.fill(1);
     w.water[0] = 0;
@@ -318,7 +311,7 @@ const grid = (COLS, ROWS) => {
       misses = VB.count.routeSearch;
     assert.deepStrictEqual(route(st, 15, 0), [0]);
     assert.strictEqual(st.routeFallbacks, fallbacks + 1);
-    assert.strictEqual(VB.count.routeSearch, misses + 1);
+    assert.strictEqual(VB.count.routeSearch, misses, 'no route either way: asked once');
   } finally {
     ROUTE.cacheMax = savedMax;
   }
@@ -337,20 +330,23 @@ const grid = (COLS, ROWS) => {
     return out;
   };
   const [field, meadow, plotTile] = fresh(3);
-  st.routeDirty.clear();
+  const n = () => VB.count.routeTold;
+  let was = n();
   VB['sim/newground'].broken(st, field, 0);
-  assert(st.routeDirty.has(field), 'breaking a field tells the route cache');
+  assert(n() > was, 'breaking a field tells the route cache');
+  was = n();
   VB['sim/meadows'].addMeadow(st, farm, hh, meadow);
-  assert(st.routeDirty.has(meadow), 'making a meadow tells the route cache');
+  assert(n() > was, 'making a meadow tells the route cache');
   const tr = { tile: plotTile, kind: 'field', i: 0, steps: ['break'] },
     other = { tile: plotTile + 1, kind: 'field', i: 0, steps: ['break'] };
   const job = () => ({ tr, plot: { holder: { id: 0 }, steps: [{ places: [tr, other] }, {}, {}] } });
+  was = n();
   VB['sim/expansion'].finishStep(st, job());
-  assert(st.routeDirty.has(plotTile), 'breaking a village plot tells the route cache');
-  st.routeDirty.clear();
+  assert(n() > was, 'breaking a village plot tells the route cache');
   tr.i = 0;
+  was = n();
   VB['sim/expansion'].finishStep(st, job());
-  assert(!st.routeDirty.has(plotTile), 'ground already developed changes no cost');
+  assert(n() === was, 'ground already developed changes no cost');
 }
 // The kept lists of walking reach (VB-452): reachTiles gives a new search's tiles in its order, the same list at the next ask; water is
 // left out; and a tile whose standing changes after all (here water drained, told by costChanged) has the lists searched again.
@@ -362,7 +358,7 @@ const grid = (COLS, ROWS) => {
     from = 10 * COLS + 10,
     wet = from + 2;
   w.water[wet] = 1;
-  const st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };
+  const st = { w, pathCache: new Map(), routeFallbacks: 0 };
   const fresh = () => [...bfs(w, from, 4, walkable(w)).dist.keys()];
   const kept = reachTiles(w, from, 4);
   check(

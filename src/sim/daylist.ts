@@ -4,7 +4,7 @@
 import type { State, Job, HouseholdDay } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY } from './rules.ts';
-import { findRoute, routeCost } from './routes.ts';
+import { wayOf, routeCost } from './routes.ts';
 import { KINDS } from './kinds.ts';
 import { atWork, placeOf, tileAt } from './pose.ts';
 import { attentionOf, doneOf } from './work.ts';
@@ -29,17 +29,12 @@ type Entry = {
   start: Range;
   end: Range;
 };
-// The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk.
-// A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is read; else one is searched and not kept, so that
-// looking at the page never changes the saved cache, nor what its bound would evict. None found: the walk's own fallback.
+// The walking hours between two tiles by the route a pawn would take; every judgement reckons with the walk. The route is the walk's
+// own (sim/routes wayOf, unladen; none found: the walk's fallback): the cache is read, and a search made is not kept (a view writes
+// nothing, VB-477 review F1).
 function walkHours(st: State, from: number, to: number) {
   if (from === to || from < 0 || to < 0) return 0;
-  const N = st.w.N,
-    back = st.pathCache.get(to * N + from),
-    p = st.pathCache.get(from * N + to) ||
-      (back && back[0] === to ? back.slice().reverse() : null) ||
-      findRoute(st.w, from, to) || [to]; // none found: as the walk's own fallback
-  return routeCost(st.w, p) / SPEED;
+  return routeCost(st.w, wayOf(st, from, to, 0, true) || [to]) / SPEED;
 }
 // The tile pawn id stands on, or works at.
 function tileOf(st: State, id: number) {

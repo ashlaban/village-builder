@@ -1218,13 +1218,6 @@ function checkState(st) {
   if (!(st.pathCache instanceof Map) || st.pathCache.size > globalThis.VB['sim/routes'].ROUTE.cacheMax) {
     bad.push('pathCache: exceeds ROUTE.cacheMax or is not a Map');
   }
-  {
-    // VB-1563: the routes set aside at the day's emptying are bounded as the cache is, their log by ROUTE.keepDays
-    const K = st.routeKept,
-      { ROUTE } = globalThis.VB['sim/routes'];
-    if (K && (K.routes.size > ROUTE.cacheMax || K.log.length > ROUTE.keepDays))
-      bad.push('routeKept: over ROUTE.cacheMax or ROUTE.keepDays');
-  }
   // VB-1667: a lone farm's village follows its house: a village of one farm and no green has its centre on that farm's house (sim/layout
   // seeds it so, sim/green moves it when the house moves)
   for (const v of st.villages)
@@ -4673,8 +4666,6 @@ function checkFollowers(st, bad) {
 const CACHES_UNCOMPARED = {
   'st.stepAt': 'the clock marks of the step under way, not derived from other state',
   'st.pathCache': 'a memo of route searches keyed by their inputs; checkState bounds it',
-  'st.routeKept': 'the routes kept for a day, a memo; checkState bounds it',
-  'st.routeCosts': 'a memo of route costs keyed by their inputs',
   'st.daysToday':
     "rebuilt from the levies' days named at each day's first step, a day's compiled index by design (sim/days, sim/levies)",
   'village.fishing': 'the reach test as of the farms it counted, tested again at a new farm by design (sim/drying)',

@@ -144,15 +144,14 @@ function stillAtDeath(st: State, a: Agent) {
 // The pawn walks to (x, y) in `tile`, outdoors, by the cheapest route (sim/legs setOut); `near`, an idle stroll to a neighbouring tile;
 // `errand`: the verb's walk to a place.
 // Whether the pawn has no way by land to tile `tile` (VB-329; the cache is asked, so a known pair costs a lookup): a stroll to a
-// neighbouring tile is not asked.
-// `keep`: the act itself, which keeps the route found in the cache; a verb's check does not (it changes no state).
-function noWay(st: State, a: Agent, tile: number, near?: boolean, keep?: boolean) {
-  const from = tileAt(st, a.x, a.y),
-    R = M_sim_routes;
-  return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
+// neighbouring tile is not asked. A verb's check and the act alike keep the route found in the cache, a memo kept valid and no state
+// (sim/routes): the act that follows a check reads the check's search.
+function noWay(st: State, a: Agent, tile: number, near?: boolean) {
+  const from = tileAt(st, a.x, a.y);
+  return !near && from >= 0 && from !== tile && !M_sim_routes.hasRoute(st, from, tile);
 }
 function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?: boolean, errand?: boolean) {
-  if (noWay(st, a, tile, near, true)) {
+  if (noWay(st, a, tile, near)) {
     // no route: the pawn stays where it is, idle, and the walk is counted (never a fallback's straight line over the sea)
     M_sim_routes.refused(st);
     halt(st, a);
