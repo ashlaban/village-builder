@@ -242,14 +242,29 @@ function feed(st: State, id: number) {
     return;
   }
   if (q.length && q[0].begun !== null && !active(st, q[0], q[0].ref)) keepOnly(st, id, () => false); // its act ended: the next is fed at once
+  // the household's tasks at their hours, its own plan in the time between (Kim, 4 Dec): a member at a task of its own plan when an
+  // entry of its list of the household's day falls due leaves it for that entry (the task keeps its progress and stays planned)
+  const member = Steps.headOf(st, id) === null;
+  if (
+    member &&
+    q.length &&
+    q[0].plan &&
+    (q[0].plan.from === 'task' || q[0].plan.from === 'routine') &&
+    dueOf &&
+    dueOf(st, id)
+  ) {
+    if (st.agents[id].job) release(st, st.agents[id]);
+    keepOnly(st, id, () => false);
+  }
   const next = nextOf(st, id);
   if (q.length) {
     if (!(next && next.plan?.from === 'sleep' && q[0].plan?.from !== 'sleep') || onTrip(st, id, q[0])) return;
     keepOnly(st, id, () => false);
   }
-  // the household's plan first (Kim, 4 Dec): out of its sleeping hours and with no vital task, a member not its head takes the next
-  // entry of its list of the household's day (sim/day dayCmd: the one decision the timetable makes for every member), then its own plan
-  if (dayOf && (!next || (next.plan.from !== 'sleep' && next.plan.from !== 'vital')) && Steps.headOf(st, id) === null) {
+  // the household's tasks at their hours (Kim, 4 Dec): out of its sleeping hours and with no vital task, a member not its head takes
+  // the entry of its list of the household's day due now (sim/day dayCmd: the one decision the timetable makes for every member); its
+  // own plan fills the time between
+  if (dayOf && member && (!next || (next.plan.from !== 'sleep' && next.plan.from !== 'vital'))) {
     const d = dayOf(st, id);
     if (d === 'called') return;
     if (d) {
@@ -263,8 +278,9 @@ function feed(st: State, id: number) {
 }
 // The next command of pawn id's list of its household's day, 'called' when its allotment called it to work, or null (sim/day dayCmd,
 // injected: sim/day comes after this module)
-let dayOf: ((st: State, id: number) => Command | 'called' | null) | null = null;
-const onDayCmd = (fn: typeof dayOf) => (dayOf = fn);
+let dayOf: ((st: State, id: number) => Command | 'called' | null) | null = null,
+  dueOf: ((st: State, id: number) => boolean) | null = null; // whether an entry of its list is due now (sim/day dayDue)
+const onDayCmd = (fn: typeof dayOf, due: typeof dueOf) => ((dayOf = fn), (dueOf = due));
 // ---- a pawn's own plan (VB-1646; any pawn's since VB-1746; steps of its plan record since VB-1754, sim/steps) ----
 const today = (st: State) => Math.floor(st.t / DAY);
 // Whether hour h is within the sleeping hours s (from `from` up to `until`, across midnight when from > until).
@@ -732,9 +748,8 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
   return false;
 }
 // What its plan has pawn id do next, as a command with its `plan` mark, or null: in its sleeping hours, sleep until `until`;
-// else a daily task the household's day leaves unmanned (vitalJob); else, for a member not its head, the first of its household's tasks
-// named for it that may be taken now (the household's plan first: Kim, 4 Dec); else the first routine kind not begun today with a job of
-// its household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
+// else a daily task the household's day leaves unmanned (vitalJob); else the first routine kind not begun today with a job of its
+// household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
 // for it or for no one). A command queued by hand goes first: with one
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
@@ -747,15 +762,6 @@ function nextOf(st: State, id: number) {
   }
   const v = vitalJob(st, id, pp);
   if (v) return { ...workCmd(id, v.key), plan: { from: 'vital', kind: v.kind, key: v.key } };
-  // the household's plan before its own (Kim, 4 Dec: it restricts a member's own plan): a member not its head takes the household's
-  // tasks named for it first; those for no one named come after its own
-  const hp = Steps.householdTasks(st, st.pawns[id].household, false);
-  if (hp && Steps.headOf(st, id) === null)
-    for (let i = 0; i < hp.tasks.length; i++) {
-      if (!hp.steps[i].who.includes(id)) continue;
-      const cmd = ownCmd(st, id, hp, i);
-      if (cmd.verb) return cmd;
-    }
   const done = pp.done;
   for (const k of pp.routine) {
     if (done.includes(k)) continue;
@@ -766,8 +772,8 @@ function nextOf(st: State, id: number) {
     const cmd = ownCmd(st, id, pp, i);
     if (cmd.verb) return cmd;
   }
+  const hp = Steps.householdTasks(st, st.pawns[id].household, false); // then its household's tasks for it, or for no one named
   if (hp)
-    // then its household's tasks for it (the head's), or for no one named
     for (let i = 0; i < hp.tasks.length; i++) {
       const cmd = ownCmd(st, id, hp, i);
       if (cmd.verb) return cmd;

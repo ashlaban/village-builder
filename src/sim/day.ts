@@ -1178,7 +1178,37 @@ const CALLED = 'called'; // dayCmd's answer for a pawn the allotment has called 
 // hours instead (sim/levies takes: a breach); past it, the first task past its levy if it gives that leg (sim/levies gives). Allots the
 // household's day first where the member has no list yet (as takeDay always did).
 // a member on its own plan is fed the same decision by its controller (sim/controller feed)
-onDayCmd((st: State, id: number) => (st.agents[id] ? dayCmd(st, st.agents[id], cal(st.t)) : null));
+onDayCmd((st: State, id: number) => (st.agents[id] ? dayCmd(st, st.agents[id], cal(st.t)) : null), dayDue);
+// Whether an entry of member id's list of its household's day is due now, as the member at another task reads it: a task posted, open,
+// one the member may take, and not the one in hand. Read only; out of working hours none is.
+function dayDue(st: State, id: number) {
+  const p = st.pawns[id],
+    a = st.agents[id],
+    h = cal(st.t).hour;
+  if (!a || p.household === null || h < WORK[0] || h >= WORK[1]) return false;
+  const plan = planOf(st, 'household', p.household),
+    list = plan && plan.day && plan.day.lists[id];
+  const day = plan && plan.day;
+  if (!day || !list || (day.off && day.off.includes(id)) || a.taking > st.tick) return false;
+  // as dayCmd takes them: a levied member's entries within its levy only (past it, its hours are its own)
+  const hh = st.households[p.household],
+    c = cal(st.t),
+    levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p);
+  if (levied && !(Levies.capacity(st, hh, p, c) > 1e-9)) return false;
+  const fits = day.fits && day.fits[id],
+    own = Steps.pawnPlan(st, id), // a task of its own plan is the member's own, though its job is on its list
+    mine = (j: Job) =>
+      !!own &&
+      (own.routine.includes(j.kind) ||
+        own.tasks.some((t) => t.key === j.key || (t.site === j.site && t.kind === j.kind)));
+  for (let i = 0; i < list.length; i++) {
+    const j = st.jobs.get(list[i]);
+    if (!j || j === a.job || (levied && fits && (fits[i] ?? 0) < 0) || (day.noway && day.noway.includes(j.key)))
+      continue;
+    if (!mine(j) && isOpen(st, j) && canTake(st, a, j)) return true;
+  }
+  return false;
+}
 const ok = (st: State, cmd: Command) => VERBS[cmd.verb].check(st, cmd) === null;
 function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
   const p = st.pawns[a.id],

@@ -104,7 +104,10 @@ const ownDay = (st: State, p: Pawn) => {
   const hh = p.household === null ? null : st.households[p.household],
     own = st.plans && st.plans.pawns.get(p.id);
   // a member fed by nothing (no plan of its own yet: sim/steps planners) stays idle, outside its household's day (Kim, 3 Dec)
-  return !hh || hh.holder === p.id || !own || own.lastTask === undefined;
+  // nor a member of a household with no living head to lay out its day
+  return (
+    !hh || hh.holder === null || hh.holder === p.id || !st.pawns[hh.holder].alive || !own || own.lastTask === undefined
+  );
 };
 const allotted = (st: State, p: Pawn) =>
   age(st, p) >= CHILD.from &&

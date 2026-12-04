@@ -1,6 +1,7 @@
 // @suite fast
-// The household's plan before a member's own (Kim, 4 Dec: it restricts the member's own plan; pawn controller step 5): a member not its
-// head, on its own plan, takes the household's tasks named for it before its own (those named for no one still come after its own).
+// The household's tasks and a member's own (Kim, 4 Dec; pawn controller step 5): the household's plan sets the member's tasks and when
+// they are done, its own plan fills the time between. A member on its own plan works the household's task named for it; one in a
+// household its head runs automatically is given its list of the household's day and fed it.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -29,7 +30,7 @@ const f = st.farmsteads[hh.farmstead],
 for (const fd of f.fields) if (fd.stage === 'stubble' && plowed().length < 2) fd.stage = 'plowed'; // as tests/controller.js
 const [mine, free] = plowed();
 assert.ok(mine !== undefined && free !== undefined, 'two fields to sow');
-// her own task first in her plan, then the head's for her and one for no one named
+// her own task in her plan; then the head names one for her
 assert.strictEqual(Sim.plan(st, wife, 'add', { plant: free }), true, 'her own sowing');
 const own = () => nextOf(st, wife),
   posted = (tile) => [...st.jobsBy.get(`household:${hh.id}`)].some((j) => j.site === tile);
@@ -38,11 +39,14 @@ assert.ok(posted(free), 'her sowing is posted');
 assert.strictEqual(Sim.plan(st, head, 'add', { plant: mine, hand: wife }), true, "the head's sowing, hers");
 for (let n = 0; n < 480 && !posted(mine); n++) Sim.advance(st, 0.1);
 assert.ok(posted(mine), "the head's sowing is posted");
-const next = own();
-assert.ok(
-  next && next.plan && next.plan.site === mine,
-  `the household's task named for her goes before her own: ${JSON.stringify(next && next.plan)}`,
-);
+// the head's task for her: she works it (her day's list carries it)
+let at = null;
+for (let n = 0; n < 60 && at !== mine; n++) {
+  Sim.advance(st, 0.1);
+  const a = st.agents[wife];
+  if (a.job && a.job.owner.type === 'household' && (a.job.site === mine || a.job.site === free)) at = a.job.site;
+}
+assert.strictEqual(at, mine, `she works the household's task named for her: ${JSON.stringify(own() && own().plan)}`);
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 
 // a member on its own plan in a household its head runs automatically is given its list of the household's day, and its controller
