@@ -26,6 +26,20 @@ const alertPlanned = (chain, tile) => {
 };
 /** @type {((hh: object, f: object) => object | null)[]} the rules, in no order: the bar sorts by level */
 const ALERT_RULES = [
+  // info: the line's news (Kim, 4 Dec): the played pawn died and the player goes on as its successor by the custom (page/play lineNews)
+  (hh, f) => {
+    const L = lineNews;
+    if (!L || L.pawn !== played() || st.t >= L.t + LINE_NEWS_DAYS * Sim.DAY) return null;
+    const home = farmOf(st.pawns[L.pawn]);
+    return {
+      k: 'line',
+      level: 0,
+      icon: goodIcon('people'),
+      n: '',
+      line: L.text,
+      go: home ? { tile: home.house, chain: null } : null,
+    };
+  },
   // info: fields ripe for harvest
   (hh, f) => {
     const ripe = f.fields.filter((fd) => fd.stage === 'ripe');

@@ -983,28 +983,11 @@ const errors = [],
   await page.click('#drawerClose');
   await page.click('[data-speed="1"]');
   await page.click('#debugBtn');
+  const heir = await page.evaluate((dead) => window.__play.Sim.successor(window.__play.st, dead), played);
   await page.click('[data-act="kill"]');
   await page.click('#drawerClose');
-  await page.waitForSelector('#succession:not([hidden]) button[data-succeed]');
-  const offer = await page.evaluate((dead) => {
-    const { st, Sim } = window.__play,
-      heir = Sim.successor(st, dead),
-      first = document.querySelector('#succession button[data-succeed]');
-    return {
-      kept: st.player && st.player.pawn === dead,
-      heir,
-      n: document.querySelectorAll('#succession button[data-succeed]').length,
-      shown: +first.dataset.succeed,
-      text: first.textContent,
-      paused: document.querySelector('[data-speed="0"]').getAttribute('aria-pressed'),
-    };
-  }, played);
-  if (!offer.kept) fail('the player did not keep its dead pawn until the choice');
-  if (!offer.heir || offer.n !== 1 || offer.shown !== offer.heir.id || !/^Go on as /.test(offer.text))
-    fail(`the successor is not the one shown: ${JSON.stringify(offer)}`);
-  if (offer.paused !== 'true') fail("the page did not pause at the played pawn's death");
-  await page.click('#succession button[data-succeed]');
-  await page.waitForSelector('#playBox [data-play="auto"]');
+  // Kim, 4 Dec: no choice and no pause, only a notification: the player goes on as the successor at once, and the box says so with an OK
+  await page.waitForSelector('#succession:not([hidden]) button[data-news]');
   const after = await page.evaluate((dead) => {
     const { st, Sim } = window.__play;
     return {
@@ -1012,11 +995,15 @@ const errors = [],
       events: Sim.recordOf(st, { pawn: dead, life: true })
         .filter((e) => e.kind === 'player')
         .map((e) => e.text),
-      box: document.getElementById('succession').hidden,
+      text: document.getElementById('succession').textContent,
+      paused: document.querySelector('[data-speed="0"]').getAttribute('aria-pressed'),
     };
   }, played);
-  if (after.pawn !== offer.heir.id || !/went on as its /.test(after.events[after.events.length - 1]))
-    fail(`the successor was not gone on as: ${JSON.stringify(after)}`);
+  if (!heir || after.pawn !== heir.id || !/went on as its /.test(after.events[after.events.length - 1]))
+    fail(`the successor was not gone on as: ${JSON.stringify({ heir, after })}`);
+  if (!/has died\. You now play /.test(after.text)) fail(`the change is not told: ${JSON.stringify(after)}`);
+  if (after.paused === 'true') fail("the page paused at the played pawn's death");
+  await page.click('#succession button[data-news]');
   await page.waitForFunction(() => document.getElementById('succession').hidden);
   await stopPlaying();
   // a marriage offer in the page (VB-273): the played pawn's match waits from its asking; the panel asks, the answer No leaves both unmarried

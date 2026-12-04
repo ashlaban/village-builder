@@ -12,6 +12,7 @@
   "routeEvict": 0,
   "routeCheck": 2.0318524727577536,
   "routeHit": 2.131321598211791,
+  "routeAskedTwice": 0.04358759430008382,
   "routeRefresh": 1.2930986309024868,
   "fishGround": 41.73009220452641,
   "forageGround": 12.40793517742386,

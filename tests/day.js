@@ -288,27 +288,28 @@ for (const id of st.liveHouseholds) {
   const s = make(4.5),
     c8 = Sim.cal(s.t),
     Stores = VB['sim/stores'],
-    hh8 = s.households[0];
+    H = 1, // the second farm: the first's son fetches its wood in the night since the trip took its worth (sim/value)
+    hh8 = s.households[H];
   Jobs.refreshJobs(s, c8); // the hour's due-queue and reviews are behind it
-  const day = dayOf(s, 0),
+  const day = dayOf(s, H),
     made = day.made,
-    key = 'wood:h0';
+    key = `wood:h${H}`;
   assert.ok(s.jobs.has(key), 'a trip to the woods stands');
-  const at = (id) => dayOf(s, 0).lists[id].indexOf(key),
-    fit = (id) => dayOf(s, 0).fits[id][at(id)];
+  const at = (id) => dayOf(s, H).lists[id].indexOf(key),
+    fit = (id) => dayOf(s, H).fits[id][at(id)];
   const before = Object.fromEntries(Object.keys(day.lists).map((id) => [id, [at(id), at(id) >= 0 ? fit(id) : null]]));
   Stores.take(s, hh8, 'wood', hh8.wood, 'burn');
-  assert.ok(s.plans.households.get(0).dirty, 'the pile under its low mark wakes the head');
+  assert.ok(s.plans.households.get(H).dirty, 'the pile under its low mark wakes the head');
   VB.resetCounts();
   Jobs.refreshJobs(s, c8);
   assert.ok(
-    VB.count.planReview >= 1 && s.plans.households.get(0).woke === c8.day,
+    VB.count.planReview >= 1 && s.plans.households.get(H).woke === c8.day,
     'the household is reviewed for its store',
   );
   assert.strictEqual(VB.count.dayAllot, 0, 'no day allotted whole');
-  assert.strictEqual(dayOf(s, 0).made, made, 'the day as it stood');
+  assert.strictEqual(dayOf(s, H).made, made, 'the day as it stood');
   // VB-1771: the wood is a duty, so its holder keeps the first place for the trip: there it rises in place, at its more urgent fit
-  const duty = VB['sim/steps'].dutyOf(s.plans.households.get(0), KINDS.wood.type),
+  const duty = VB['sim/steps'].dutyOf(s.plans.households.get(H), KINDS.wood.type),
     holder = duty && String(duty.who[0]);
   const moved = Object.keys(day.lists).filter(
     (id) =>

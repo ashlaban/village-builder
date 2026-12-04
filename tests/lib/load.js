@@ -11,14 +11,17 @@ const SRC = '../../src/load.js';
 const SRC_DIR = path.join(__dirname, '../../src');
 const ESM = fs.existsSync(path.join(SRC_DIR, 'package.json'));
 
-function loadModules({ wrap = {}, patchable = false } = {}) {
-  const hooked = Object.keys(wrap).length > 0 || patchable;
+// loadModules({ source }): source[key](js) rewrites module key's plain JavaScript before it loads (tools/where.js: a probe on the
+// calendar's compiled entries, which no export reaches); the rewrite must find what it looks for, or throw.
+function loadModules({ wrap = {}, patchable = false, source = {} } = {}) {
+  const hooked = Object.keys(wrap).length > 0 || patchable || Object.keys(source).length > 0;
   if (require.cache[require.resolve(SRC)]) {
     if (hooked) throw new Error('Install module hooks before loading the simulation');
     return require(SRC);
   }
   if (!hooked) return require(SRC);
-  return ESM ? loadPatchable(wrap) : loadIIFE(wrap, patchable);
+  if (!ESM && Object.keys(source).length) throw new Error('source rewrites need the ES modules');
+  return ESM ? loadPatchable(wrap, source) : loadIIFE(wrap, patchable);
 }
 
 function loadIIFE(wrap) {
@@ -75,7 +78,7 @@ function patchableSource(text, key) {
   );
 }
 
-function loadPatchable(wrap) {
+function loadPatchable(wrap, source = {}) {
   const { registerHooks, stripTypeScriptTypes } = require('module'),
     { fileURLToPath } = require('url');
   const manifest = new Set(
@@ -93,7 +96,8 @@ function loadPatchable(wrap) {
       const key = keyOf(url);
       if (!key || (r.format !== 'module' && r.format !== 'module-typescript')) return r;
       // A .ts module's types go first (as Node would strip them), so that acorn reads plain JavaScript (VB-380).
-      const js = r.format === 'module' ? String(r.source) : stripTypeScriptTypes(String(r.source));
+      let js = r.format === 'module' ? String(r.source) : stripTypeScriptTypes(String(r.source));
+      if (source[key]) js = source[key](js);
       return { ...r, format: 'module', source: patchableSource(js, key), shortCircuit: true };
     },
   });
@@ -111,6 +115,7 @@ function loadPatchable(wrap) {
   try {
     const VB = require(SRC);
     for (const key of Object.keys(wrap)) if (!seen.has(key)) throw new Error(key + ' is not a manifest module');
+    for (const key of Object.keys(source)) if (!setters.has(key)) throw new Error(key + ' is not a manifest module');
     // VB['sim/x'].f = g sets the module's binding; reading goes to the module as before.
     for (const [key, set] of setters)
       if (Object.prototype.toString.call(VB[key]) === '[object Module]')

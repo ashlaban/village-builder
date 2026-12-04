@@ -33,7 +33,7 @@ rewrite it or restate what passes. Your instructions are this file and `AGENTS.m
      makes the game less like itself. Trace each good or quantity the change makes, stores, moves or wears to its ends: where it
      comes from for a household formed later, and where it goes when a plan is dropped, a holder dies or a household dissolves.
    - `criterion`: a criterion unmet, or met only in letter.
-   - `design`: the change against a Decided or Agreed point of the sections its refs name (`node tools/doc.js design.md "Section"`).
+   - `design`: the change against a Decided, Agreed or Built point of the sections its refs name (`node tools/doc.js design.md "Section"`).
    - `unintended`: behaviour the task did not ask for: on other households or systems, on saves, on cost.
    - `counterexample`: cases the tests miss: boundaries, the dead and the dissolved, the empty, a season's first or last day, a loaded save.
    - `test`: tests that pass without the change (the packet flags them), or that assert the implementation rather than the contract.
@@ -42,7 +42,7 @@ rewrite it or restate what passes. Your instructions are this file and `AGENTS.m
 3. Show, do not assert. Where a defect can be shown in a few calls, write a probe under `work/review/` (a small constructed state:
    `tests/tiny.js`, `tests/lib/probe.js`) and run it; you may run single named test scripts. Edit nothing else in the repository.
 4. Grade each finding:
-   - `blocking`: quotes its authority with its place (a criterion; a principle or a Decided or Agreed point of design.md; a rule of
+   - `blocking`: quotes its authority with its place (a criterion; a principle or a Decided, Agreed or Built point of design.md; a rule of
      `AGENTS.md`, `BACKLOG.md` or target-v2 section 2) and states a concrete failing scenario: a state or input, and the wrong outcome;
    - `advisory`: real but weaker: it rests on a Proposed or Under revision point, on no written rule, or on a scenario not shown;
      a measure missed or not taken, or a target out, is advisory however far out (`BACKLOG.md`: measurements do not block);

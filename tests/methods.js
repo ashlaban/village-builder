@@ -899,7 +899,8 @@ console.log(
       assert((hh.timber || 0) === t0, 'none of it home');
     } else {
       for (let i = 0; i < 40 && a.load > 0; i++) Sim.advance(st, 0.1);
-      assert(a.load === 0 && Math.abs((hh.timber || 0) - t0 - P(st)) < 1e-9, `the load home: ${hh.timber}`);
+      // (at least: another member may bring a load of its own meanwhile, the wood trip worth its days of warmth, sim/value)
+      assert(a.load === 0 && (hh.timber || 0) - t0 >= P(st) - 1e-9, `the load home: ${hh.timber}`);
       const h = cal(st.t).hour;
       assert(h >= WORK[1] || h < WORK[0], 'after the working day');
       assert(!(st.lying || []).some((l) => l.owner.id === hh.id && l.kind === 'wood'), 'nothing set down on the way');
@@ -943,7 +944,8 @@ console.log(
     } else {
       assert(a.load > 0 && a.sentHome && !a.homeward, 'not urgent: the load first');
       for (let i = 0; i < 60 && !(a.inside && a.load === 0); i++) Sim.advance(st, 0.1);
-      assert(a.load === 0 && Math.abs((hh.timber || 0) - t0 - P(st)) < 1e-9, `the load home: ${hh.timber}`);
+      // (at least: another member may bring a load of its own meanwhile, the wood trip worth its days of warmth, sim/value)
+      assert(a.load === 0 && (hh.timber || 0) - t0 >= P(st) - 1e-9, `the load home: ${hh.timber}`);
       assert(a.inside && !a.job && !a.sentHome, 'and the hand is then off, at home');
       assert(!(st.lying || []).some((l) => l.owner.id === hh.id && l.kind === 'wood'), 'nothing set down on the way');
     }

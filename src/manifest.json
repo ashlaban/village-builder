@@ -93,6 +93,7 @@
   "sim/storehouse.ts",
   "sim/hunger.ts",
   "sim/foodneed.ts",
+  "sim/value.ts",
   "sim/saltpan.ts",
   "sim/quern.ts",
   "sim/whetstone.ts",
