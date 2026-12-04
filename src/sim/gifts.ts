@@ -60,7 +60,8 @@ const heldFor = (st: State, id: number) => st.occasions.some((o) => o.for.includ
 // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
 // leaves), and a keeper who leaves none behind goes before it; nor one
-// an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding)
+// an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding), nor one fetching a
+// child home (VB-1240: it would set out with the child left waiting)
 function haulerOf(st: State, hh: Household, worth = 0) {
   let best = -1,
     bound = false;
@@ -68,7 +69,7 @@ function haulerOf(st: State, hh: Household, worth = 0) {
     const p = st.pawns[id],
       a = st.agents[id];
     if (!p.alive || age(st, p) < HANDS[0] || a.away !== undefined || (a.load ?? 0) > 0) continue;
-    if (heldFor(st, id)) continue;
+    if (heldFor(st, id) || a.fetching !== undefined) continue; // nor one going for a child of its household (VB-1240)
     const free = leaveCost(st, id) === 0;
     if (!free && !leaves(st, id, worth)) continue;
     if (best < 0 || (free && bound) || (free === !bound && age(st, p) < age(st, st.pawns[best]))) {
@@ -175,7 +176,7 @@ function fetchStakes(st: State) {
     for (const [f, n] of Stores.stakeParts(p)) {
       if (f === hh.farmstead || !(n > 1e-9)) continue;
       const by = fetcherOf(st, hh);
-      if (by < 0 || st.agents[by].fetching !== undefined) break; // none free today, or it is leading a child home (VB-1240)
+      if (by < 0) break; // none free today
       const farm = st.farmsteads[f],
         parts: Record<string, number> = {},
         got = Stores.takeStakeAt(st, p, f, { kind: 'provisions', to: st.farmsteads[hh.farmstead].name }, parts);

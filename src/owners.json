@@ -13,7 +13,7 @@
     "st.pawns[].wish.partner": "pawn history",
     "st.pawns[].wish.farm": "farm live",
     "st.pawns[].rel<>": "pawn history",
-    "st.pawns[].bands<>": "pawn live",
+    "st.pawns[].bands<>": "pawn history",
     "st.pawns[].ties<>": "pawn history",
     "st.unions[].a": "pawn history",
     "st.unions[].b": "pawn history",
