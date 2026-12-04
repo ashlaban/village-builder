@@ -1,6 +1,10 @@
 // @sys sim/routines [agency]: the village's routines (design.md section 7, Village routines; VB-257): the village work a meeting may choose, how
 import type { State, Job, Village, VillagePlan, ProjectPlan, CommandOf } from '../types.ts';
-import { cal, DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
+import { cal, DAY, SEASON_DAYS, YEAR_DAYS, SETTLE } from './rules.ts';
+import * as VB from '../vb.ts';
+import { kinHouseholds } from './exchange.ts';
+import { hoursBetween } from './villagehours.ts';
+import * as Trails from './trails.ts';
 import { emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { register, issue, refusal } from './commands.ts';
@@ -395,6 +399,44 @@ function villageSteps(st: State, plan: VillagePlan) {
   if (a !== null) workdayStep(st, plan, a);
   if (a !== null) Tar.chargeStep(st, v, a);
   if (a !== null) Facilities.villageUpkeep(st, v, a); // its facilities' upkeep (VB-361)
+  if (a !== null) trailStep(st, v, a);
+}
+VB.counter('trailKin', "Kin households read for a village's trail to its kin, at its review (sim/routines, VB-1494)");
+// A village's trail to its kin (VB-1494; design.md, Moving to new land, Settling in steps): at the village's review its alderman, for the
+// village, blazes a trail (verb blaze with `village`, sim/trails) to the nearest village it has kin in (parents, children, siblings of
+// its households' members: sim/exchange kinHouseholds) that lies beyond a day there and back (more than SETTLE.hours by the villages'
+// table) with wood with no path on the way; one trail at a time. Its tiles are the village's work, taken by its households as the
+// village's other work (sim/day daysOf); not to a village already blazing its trail to this one. At most `TRAIL_TRIES` routes searched a
+// review (sim/trails trailSteps).
+const TRAIL_TRIES = 2;
+function trailStep(st: State, v: Village, a: number) {
+  let busy = false;
+  const coming = new Set<number>(); // villages blazing their own trail to this one: the same way, not blazed twice
+  Trails.trailsEach(st, (plan) => {
+    if (plan.village === v.id) busy = true;
+    else if (plan.village !== undefined && plan.to === v.center) coming.add(plan.village);
+  });
+  if (busy) return;
+  const far = new Map<number, number>();
+  for (const fid of v.farmsteads) {
+    const hid = st.farmsteads[fid].household;
+    if (hid === null || st.households[hid].dissolved) continue;
+    for (const k of kinHouseholds(st, st.households[hid])) {
+      VB.count.trailKin++;
+      const u = st.farmsteads[st.households[k].farmstead].village;
+      if (u === v.id || far.has(u) || coming.has(u)) continue;
+      const h = hoursBetween(st, v.id, u);
+      if (h > SETTLE.hours && h < Infinity) far.set(u, h);
+    }
+  }
+  const order = [...far].sort((x, y) => x[1] - y[1] || x[0] - y[0]);
+  for (const [u] of order.slice(0, TRAIL_TRIES)) {
+    const to = st.villages[u].center,
+      steps = Trails.trailSteps(st, v.center, to);
+    if (!steps || !steps.length) continue;
+    issue(st, { actor: a, verb: 'blaze', target: null, args: { from: v.center, to, village: v.id }, source: 'pawn' });
+    return;
+  }
 }
 const X_PAGE = ['greenWhy', 'wellWhy'] as const;
 export {

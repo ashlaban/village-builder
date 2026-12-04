@@ -2091,7 +2091,7 @@ export interface VerbArgs {
   attend: Record<string, any>;
   auto: { on?: any };
   beginCottage: Record<string, any>;
-  blaze: { from?: any; to?: any };
+  blaze: { from?: any; to?: any; village?: number };
   breach: { day?: any; hours?: any; K?: any; levy?: any };
   call: { demand?: any; key?: any; member?: any; urgent?: any };
   callAle: Record<string, any>;
