@@ -20,7 +20,7 @@ import { CROPS } from './crops.ts';
 import { CHILD, MATCH, absentMask } from './roles.ts';
 import { on } from './events.ts';
 import * as Steps from './steps.ts';
-import { issue, register } from './commands.ts';
+import { issue, register, VERBS } from './commands.ts';
 import * as M_sim_routes from './routes.ts';
 import { age, unplanned, fullName, living } from './records.ts';
 import * as Workmanship from './workmanship.ts';
@@ -39,6 +39,7 @@ import { planOf, heads, planOp, planFacade } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import type { OpCmd } from './controller.ts';
+import { onDayCmd } from './controller.ts';
 import { score, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
@@ -1165,61 +1166,98 @@ VB.counter('dayTake', 'Tasks of its list an idle pawn passes or takes (sim/day, 
 function takeDay(st: State, idle: Agent[], c: Cal) {
   const got = new Set<Agent>();
   for (const a of idle) {
-    const p = st.pawns[a.id],
-      hh = p.household === null ? null : st.households[p.household],
-      plan = hh && planOf(st, 'household', hh.id);
-    if (!hh || !plan || hh.farmstead === null) continue;
-    // a member the day left out when it was allotted (commanded, away, on duty or lent then) and free now has it allotted anew (VB-470:
-    // the round of help no longer gave such a one a neighbour's work)
-    // who is allotted is said once, in fit's allotted; it also leaves out a commanded pawn and one on leave, as the allotment does
-    const list0 = plan.day && plan.day.lists[a.id],
-      missed = !!list0 && !list0.length && !!plan.day && !!plan.day.free && !(a.id in plan.day.free) && allotted(st, p);
-    if (!list0 || missed) allot(st, hh, c);
-    if (a.job || a.path) {
-      got.add(a); // the allotment called it
-      continue;
-    }
-    const day0 = plan.day; // allotted now, if it was not
-    if (!day0) continue;
-    const list = day0.lists[a.id];
-    if (!list || (day0.off && day0.off.includes(a.id))) continue;
-    if (a.taking > st.tick) continue; // keeping hours of its levy for itself (breach)
-    // a levied member takes the head's tasks of its list while its levy has room today; past it, and once no such task is left, its
-    // hours are its own (VB-1762; design.md section 7, What own hours are for): it weighs giving one leg of the first task past the
-    // levy that has room (sim/levies gives), and else goes to its own time. The head pair, not levied, work their own plan's list.
-    const levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p),
-      room = !levied || Levies.capacity(st, hh, p, c) > 1e-9,
-      fits = day0.fits && day0.fits[a.id];
-    let past: Job | null = null;
-    for (let i = 0; i < list.length; i++) {
-      const key = list[i];
-      VB.count.dayTake++;
-      const j = st.jobs.get(key),
-        day = plan.day; // as it stands now: a command issued may have allotted it anew
-      if (!day) break;
-      if (!j || !canTake(st, a, j) || !reaches(st, a, j, day)) continue;
-      if (levied && (!room || (fits && (fits[i] ?? 0) < 0))) {
-        if (!past) past = j;
-        continue;
-      }
-      // at the start of a levied leg the member may take its hours instead (sim/levies takes: J < -GIVE.hold)
-      if (!unplanned(st, a.id) && takeWhy(st, a.id) === null && Levies.takes(st, hh, p, j)) {
-        const left = Levies.capacity(st, hh, p, c),
-          h = day.hours && day.hours[a.id][i] > 0 ? Math.min(left, day.hours[a.id][i]) : left;
-        if (issue(st, { actor: a.id, verb: 'breach', args: { hours: h }, source: 'pawn' }) === true) {
-          got.add(a);
-          break;
-        }
-      }
-      if (issue(st, workCommand(a.id, key, 'planner')) === true) {
-        got.add(a);
-        break;
-      }
-    }
-    if (!got.has(a) && past && Levies.gives(st, hh, p, past) && issue(st, workCommand(a.id, past.key, 'pawn')) === true)
-      got.add(a); // given: booked levied up to the levy left, the rest given (sim/levies)
+    const cmd = dayCmd(st, a, c);
+    if (cmd === CALLED || (cmd && issue(st, cmd) === true)) got.add(a);
   }
   return got;
+}
+const CALLED = 'called'; // dayCmd's answer for a pawn the allotment has called to work
+// The command idle pawn a takes next from its list of its household's day (pawn controller step 5: one decision for every pawn, the
+// feeder's as the timetable's), CALLED when the allotment made now has already called it to work, or null. Its first task it can take
+// and reach, by its verb's check: while a levied member's levy has room, its head's tasks, at the start of a levied leg weighing its
+// hours instead (sim/levies takes: a breach); past it, the first task past its levy if it gives that leg (sim/levies gives). Allots the
+// household's day first where the member has no list yet (as takeDay always did).
+// a member on its own plan is fed the same decision by its controller (sim/controller feed)
+onDayCmd((st: State, id: number) => (st.agents[id] ? dayCmd(st, st.agents[id], cal(st.t)) : null), dayDue);
+// Whether an entry of member id's list of its household's day is due now, as the member at another task reads it: a task posted, open,
+// one the member may take, and not the one in hand. Read only; out of working hours none is.
+function dayDue(st: State, id: number) {
+  const p = st.pawns[id],
+    a = st.agents[id],
+    h = cal(st.t).hour;
+  if (!a || p.household === null || h < WORK[0] || h >= WORK[1]) return false;
+  const plan = planOf(st, 'household', p.household),
+    list = plan && plan.day && plan.day.lists[id];
+  const day = plan && plan.day;
+  if (!day || !list || (day.off && day.off.includes(id)) || a.taking > st.tick) return false;
+  // as dayCmd takes them: a levied member's entries within its levy only (past it, its hours are its own)
+  const hh = st.households[p.household],
+    c = cal(st.t),
+    levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p);
+  if (levied && !(Levies.capacity(st, hh, p, c) > 1e-9)) return false;
+  const fits = day.fits && day.fits[id],
+    own = Steps.pawnPlan(st, id), // a task of its own plan is the member's own, though its job is on its list
+    mine = (j: Job) =>
+      !!own &&
+      (own.routine.includes(j.kind) ||
+        own.tasks.some((t) => t.key === j.key || (t.site === j.site && t.kind === j.kind)));
+  for (let i = 0; i < list.length; i++) {
+    const j = st.jobs.get(list[i]);
+    if (!j || j === a.job || (levied && fits && (fits[i] ?? 0) < 0) || (day.noway && day.noway.includes(j.key)))
+      continue;
+    if (!mine(j) && isOpen(st, j) && canTake(st, a, j)) return true;
+  }
+  return false;
+}
+const ok = (st: State, cmd: Command) => VERBS[cmd.verb].check(st, cmd) === null;
+function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
+  const p = st.pawns[a.id],
+    hh = p.household === null ? null : st.households[p.household],
+    plan = hh && planOf(st, 'household', hh.id);
+  if (!hh || !plan || hh.farmstead === null) return null;
+  // a member the day left out when it was allotted (commanded, away, on duty or lent then) and free now has it allotted anew (VB-470:
+  // the round of help no longer gave such a one a neighbour's work)
+  // who is allotted is said once, in fit's allotted; it also leaves out a commanded pawn and one on leave, as the allotment does
+  const list0 = plan.day && plan.day.lists[a.id],
+    missed = !!list0 && !list0.length && !!plan.day && !!plan.day.free && !(a.id in plan.day.free) && allotted(st, p);
+  if (!list0 || missed) allot(st, hh, c);
+  if (a.job || a.path) return CALLED; // the allotment called it
+  const day0 = plan.day; // allotted now, if it was not
+  if (!day0) return null;
+  const list = day0.lists[a.id];
+  if (!list || (day0.off && day0.off.includes(a.id))) return null;
+  if (a.taking > st.tick) return null; // keeping hours of its levy for itself (breach)
+  // a levied member takes the head's tasks of its list while its levy has room today; past it, and once no such task is left, its
+  // hours are its own (VB-1762; design.md section 7, What own hours are for): it weighs giving one leg of the first task past the
+  // levy that has room (sim/levies gives), and else goes to its own time. The head pair, not levied, work their own plan's list.
+  const levied = list.length > 0 && age(st, p) >= CHILD.from && Levies.levied(st, hh, p),
+    room = !levied || Levies.capacity(st, hh, p, c) > 1e-9,
+    fits = day0.fits && day0.fits[a.id];
+  let past: Job | null = null;
+  for (let i = 0; i < list.length; i++) {
+    const key = list[i];
+    VB.count.dayTake++;
+    const j = st.jobs.get(key);
+    if (!j || !canTake(st, a, j) || !reaches(st, a, j, day0)) continue;
+    if (levied && (!room || (fits && (fits[i] ?? 0) < 0))) {
+      if (!past) past = j;
+      continue;
+    }
+    // at the start of a levied leg the member may take its hours instead (sim/levies takes: J < -GIVE.hold)
+    if (!unplanned(st, a.id) && takeWhy(st, a.id) === null && Levies.takes(st, hh, p, j)) {
+      const left = Levies.capacity(st, hh, p, c),
+        h = day0.hours && day0.hours[a.id][i] > 0 ? Math.min(left, day0.hours[a.id][i]) : left,
+        breach = { actor: a.id, verb: 'breach', target: null, args: { hours: h }, source: 'pawn' } as Command;
+      if (ok(st, breach)) return breach;
+    }
+    const work = workCommand(a.id, key, 'planner');
+    if (ok(st, work)) return work;
+  }
+  if (past && Levies.gives(st, hh, p, past)) {
+    const given = workCommand(a.id, past.key, 'pawn'); // given: booked levied up to the levy left, the rest given (sim/levies)
+    if (ok(st, given)) return given;
+  }
+  return null;
 }
 // The idle pawns called for a day of work owed (sim/days, VB-462) or lent for the day (sim/hands, VB-470) bid on the tasks of the
 // household they work for, the best bid first; `busy` gains those who go. A lent pawn with nothing there it can take goes back to its
@@ -1533,6 +1571,7 @@ export {
   slotOut,
   lostHolder,
   takeDay,
+  dayCmd,
   abed,
   dutyRound,
   eveningCall,

@@ -26,7 +26,8 @@ const PLAN_MAX = 24;
 //   (at most QUEUE_MAX commands {actor: the pawn, verb, target, args, source (who queued it: 'player' for the played pawn's), begun,
 //   ref}, in turn; `begun` is null until the command is issued, then the game time: only the head is ever begun, and it stays the head
 //   while its act lasts; `ref` is null, or once begun the reference its verb gave to the act it began (sim/commands perform, VB-1405),
-//   plain data; `plan` {from: 'routine' | 'vital' | 'task' | 'sleep', kind, key, and `goal` (its goal kind) and `site` (its tile)
+//   plain data; `plan` {from: 'routine' | 'vital' | 'task' | 'sleep' | 'day' (its list of its household's day), kind, key, and `goal`
+//   (its goal kind) and `site` (its tile)
 //   when a task at a tile fed it,
 //   kind 'project' for the project a marked tile begins} in a command the pawn's own plan fed, nextOf below), refused (null, or {verb,
 //   why, t}: the last command refused when its turn came)}; plain data, saved with the pawn, made by the first verb a pawn issues for
@@ -241,13 +242,45 @@ function feed(st: State, id: number) {
     return;
   }
   if (q.length && q[0].begun !== null && !active(st, q[0], q[0].ref)) keepOnly(st, id, () => false); // its act ended: the next is fed at once
+  // the household's tasks at their hours, its own plan in the time between (Kim, 4 Dec): a member at a task of its own plan when an
+  // entry of its list of the household's day falls due leaves it for that entry (the task keeps its progress and stays planned)
+  const member = Steps.headOf(st, id) === null;
+  if (
+    member &&
+    q.length &&
+    q[0].plan &&
+    (q[0].plan.from === 'task' || q[0].plan.from === 'routine') &&
+    dueOf &&
+    dueOf(st, id)
+  ) {
+    if (st.agents[id].job) release(st, st.agents[id]);
+    keepOnly(st, id, () => false);
+  }
   const next = nextOf(st, id);
   if (q.length) {
     if (!(next && next.plan?.from === 'sleep' && q[0].plan?.from !== 'sleep') || onTrip(st, id, q[0])) return;
     keepOnly(st, id, () => false);
   }
+  // the household's tasks at their hours (Kim, 4 Dec): out of its sleeping hours and with no vital task, a member not its head takes
+  // the entry of its list of the household's day due now (sim/day dayCmd: the one decision the timetable makes for every member); its
+  // own plan fills the time between
+  if (dayOf && member && (!next || (next.plan.from !== 'sleep' && next.plan.from !== 'vital'))) {
+    const d = dayOf(st, id);
+    if (d === 'called') return;
+    if (d) {
+      const key: string | null = d.verb === 'work' && typeof d.target === 'string' ? d.target : null,
+        j = key === null ? null : st.jobs.get(key);
+      put(st, id, { ...d, begun: null, ref: null, plan: { from: 'day', kind: j ? j.kind : null, key } });
+      return;
+    }
+  }
   if (next) put(st, id, { ...next, begun: null, ref: null });
 }
+// The next command of pawn id's list of its household's day, 'called' when its allotment called it to work, or null (sim/day dayCmd,
+// injected: sim/day comes after this module)
+let dayOf: ((st: State, id: number) => Command | 'called' | null) | null = null,
+  dueOf: ((st: State, id: number) => boolean) | null = null; // whether an entry of its list is due now (sim/day dayDue)
+const onDayCmd = (fn: typeof dayOf, due: typeof dueOf) => ((dayOf = fn), (dueOf = due));
 // ---- a pawn's own plan (VB-1646; any pawn's since VB-1746; steps of its plan record since VB-1754, sim/steps) ----
 const today = (st: State) => Math.floor(st.t / DAY);
 // Whether hour h is within the sleeping hours s (from `from` up to `until`, across midnight when from > until).
@@ -813,6 +846,7 @@ function command(st: State, cmd: any) {
 const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']] as const;
 export {
   X_PAGE as PAGE,
+  onDayCmd,
   command,
   QUEUE_MAX,
   PLAN_MAX,

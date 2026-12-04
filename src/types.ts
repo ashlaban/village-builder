@@ -1118,6 +1118,8 @@ export interface Agent {
   leg?: any;
   /** @state src/sim/levies.ts:231 */
   book?: DayBook;
+  /** @state src/sim/obliged.ts: the windows of the tasks its household's day gave it (Due) */
+  due?: Due[];
   basis?: string | null;
   load?: number;
   /** @state src/sim/agents.ts:799 */
@@ -1578,6 +1580,9 @@ export type Outlook = { year: number; season: number; day: number; food: Supply;
 // A household's day (sim/day, @state plan.day): each member's list of task keys, with the fit and hours each entry was given, its free
 // hours of the horizon; the head's last change (edited), the members called off (off), the tasks at risk (risk).
 // Keyed by pawn id (a string key, as Object.keys gives it back).
+/** A window of a task a household's day gave a member (sim/obliged): [job key, hours given (0 once judged), its end, hours worked on
+ * it, its planned start and end (game hours), hours of the planned span spent on the member's own business]. */
+export type Due = [string, number, number, number, number, number, number];
 export interface HouseholdDay {
   made: number;
   lists: Record<string, string[]>;
@@ -2259,7 +2264,7 @@ export type Command = {
 // The mark of a command a pawn's own plan fed (sim/controller nextOf): what fed it, its kind and job key, and a task at a tile's goal
 // kind and tile.
 export type PlanMark = {
-  from: 'routine' | 'vital' | 'task' | 'sleep';
+  from: 'routine' | 'vital' | 'task' | 'sleep' | 'day';
   kind: string | null;
   key: string | null;
   goal?: string;

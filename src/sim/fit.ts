@@ -4,7 +4,7 @@ import { WORK, cal, type Cal } from './rules.ts';
 import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
 import { hexSteps } from './hex.ts';
-import { villageOf, age, unplanned } from './records.ts';
+import { villageOf, age } from './records.ts';
 import { claimPrio } from './farmclaims.ts';
 import { commonPrio } from './commons.ts';
 import { KINDS, isOpen, carriedOn } from './kinds.ts';
@@ -94,10 +94,25 @@ const prioOf = (st: State, p: Pawn, j: Job, stand = 0) => {
 };
 // Whether the head allots member id the day: not a child under 7, one away from home (VB-287, VB-783), the player's pawn while it is
 // commanded, or one on a day owed elsewhere (sim/days) or lent as a hand.
+// Whether pawn p's day is its own, outside its household's: a command by hand in its queue, or its own plan as its household's head (the
+// head on its own plan plans the household; Kim, 4 Dec: a member on its own plan takes its household's day first, so it is allotted)
+const ownDay = (st: State, p: Pawn) => {
+  const c = p.control;
+  if (!c) return false;
+  if (c.queue.some((q) => !q.plan)) return true;
+  if (c.auto) return c.queue.length > 0;
+  const hh = p.household === null ? null : st.households[p.household],
+    own = st.plans && st.plans.pawns.get(p.id);
+  // a member fed by nothing (no plan of its own yet: sim/steps planners) stays idle, outside its household's day (Kim, 3 Dec)
+  // nor a member of a household with no living head to lay out its day
+  return (
+    !hh || hh.holder === null || hh.holder === p.id || !st.pawns[hh.holder].alive || !own || own.lastTask === undefined
+  );
+};
 const allotted = (st: State, p: Pawn) =>
   age(st, p) >= CHILD.from &&
   st.agents[p.id].away === undefined &&
-  !unplanned(st, p.id) &&
+  !ownDay(st, p) &&
   Days.on(st, p.id) === null &&
   Hands.on(st, p.id) === null &&
   !Grants.on(st, p.id) && // on leave (VB-1555; its head's dated grant, VB-1763)

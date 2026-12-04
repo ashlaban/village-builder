@@ -126,35 +126,73 @@ function laneOthers() {
   }
   return [];
 }
-// Another person's bars: what its household's day gives it, laid end to end from now (Sim.strip's today, VB-477's timetable, as the
-// played pawn reckons it), its working hours carried past the nights; else its own agenda (a pawn that plans for itself).
+// A lane's bar maker for person L: bar(kind, t0, t1, tag) draws one bar from t0 to t1 game hours, pinned as the plan's own bars are, by
+// its kind and its count among them (tag apart), its hours pushed to the lane's overlaps (iv; null: none); cls its look ('other', or
+// 'other ext': set by its household, Kim 4 Dec).
+function laneBarOf(L, S, pins, iv, cls = 'other') {
+  const n = { i: 0 },
+    seen = {};
+  return (kind, t0, t1, tag = '') => {
+    const c = `${tag}${kind}`,
+      p = pins ? lanePin(pins, `o:${L.id}:${c}:${(seen[c] = (seen[c] || 0) + 1)}`, Math.max(st.t, t0), t1, NaN) : null,
+      u0 = p ? p.t0 : Math.max(st.t, t0),
+      u1 = p ? p.t1 : t1,
+      a = S.x(u0),
+      b = Math.max(a + 0.5, S.x(u1)),
+      key = `o:${L.id}:${tag}${n.i++}`,
+      on = ui.lpop === key;
+    if (iv && !laneSide(kind)) iv.push({ a: u0, b: u1 }); // a background task runs below the lane: no overlap
+    LANE_POPS[key] = { icon: actIcon(KIND_ICON[kind] || 'hoe'), name: kindName(kind), t0: u0, t1: u1 };
+    return (
+      `<button type="button" class="u2-lbar ${cls}${laneSide(kind) ? ' side' : ''}${on ? ' sel' : ''}" data-lp="${key}" ` +
+      `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${on}" ` +
+      `aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
+      `${actIcon(KIND_ICON[kind] || 'hoe')}</button>`
+    );
+  };
+}
+// The concrete plan of a member who plans for itself, as pawn `who` reckons it (sim/ahead agenda's days: its household's tasks at their
+// hours, 'day'; its own tasks in the gaps, 'task'), from now: [{what, kind, from, to}]; null for a pawn that does not plan for itself.
+function laneLaid(id, who) {
+  const A = VB['sim/ahead'].agenda(st, id, who),
+    segs = A && A.days ? A.days.flat().filter((g) => g.kind && g.to > st.t) : [];
+  return segs.some((g) => g.what === 'day' || g.what === 'task') ? segs : null;
+}
+// The household's tasks in the played member's own lane (Kim, 4 Dec: the plan view shows the pawn's concrete plan; a task set by another
+// has a gold border): its 'day' pieces (segs: laneLaid's), over its own tasks' bars, their hours in the lane's overlaps (iv).
+function laneDayBars(S, pins, iv, segs) {
+  const id = played(),
+    due = (st.agents[id] && st.agents[id].due) || [],
+    bar = laneBarOf({ id }, S, pins, iv, 'other ext'),
+    late = laneBarOf({ id }, S, pins, iv, 'other ext late'),
+    // laid past its window's end (sim/obliged): red, it will cost opinion and goodwill (Kim, 4 Dec)
+    past = (g) => due.some((x) => x[1] > 0 && x[0] === g.key && g.to > x[2] + 1e-6),
+    laid = (segs || []).filter((g) => g.what === 'day'),
+    // a window its plan no longer lays (the household gave the work to another while it went its own way) and that it has
+    // spent time away from: red to the window's end, still owed
+    owed = due.filter(
+      (x) => x[1] > 0 && x[6] > 0.15 && x[2] > st.t && !laid.some((g) => g.key === x[0]) && st.jobs.has(x[0]),
+    );
+  return (
+    laid.map((g) => (past(g) ? late : bar)(g.kind, g.from, g.to, 'd')).join('') +
+    owed.map((x) => late(st.jobs.get(x[0]).kind, Math.max(st.t, x[4]), x[2], 'w')).join('')
+  );
+}
+// Another person's bars: a member who plans for itself, its concrete plan (its household's tasks and its own between them, laneLaid);
+// else what its household's day gives it, laid end to end from now (Sim.strip's today, VB-477's timetable, as the played pawn reckons
+// it), its working hours carried past the nights; else its own agenda.
 function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
   const T = Sim.strip(st, { kind: 'household', id: L.hid }, 'today', played()),
     row = T && T.rows.find((r) => r.id === L.id),
     sleep = (planNow() || {}).sleep || null,
     at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
-    n = { i: 0 },
-    seen = {},
-    bar = (kind, t0, t1) => {
-      // pinned as the plan's own bars are, by its kind and its count among them
-      const p = pins
-          ? lanePin(pins, `o:${L.id}:${kind}:${(seen[kind] = (seen[kind] || 0) + 1)}`, Math.max(st.t, t0), t1, NaN)
-          : null,
-        u0 = p ? p.t0 : Math.max(st.t, t0),
-        u1 = p ? p.t1 : t1,
-        a = S.x(u0),
-        b = Math.max(a + 0.5, S.x(u1)),
-        key = `o:${L.id}:${n.i++}`,
-        on = ui.lpop === key;
-      if (!laneSide(kind)) iv.push({ a: u0, b: u1 }); // a background task runs below the lane: no overlap
-      LANE_POPS[key] = { icon: actIcon(KIND_ICON[kind] || 'hoe'), name: kindName(kind), t0: u0, t1: u1 };
-      return (
-        `<button type="button" class="u2-lbar other${laneSide(kind) ? ' side' : ''}${on ? ' sel' : ''}" data-lp="${key}" ` +
-        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${on}" ` +
-        `aria-label="${esc(`${st.pawns[L.id].given}: ${kindName(kind)}`)}" title="${esc(kindName(kind))}">` +
-        `${actIcon(KIND_ICON[kind] || 'hoe')}</button>`
-      );
-    };
+    bar = laneBarOf(L, S, pins, iv),
+    laid = laneLaid(L.id, played());
+  if (laid)
+    return laid
+      .filter((g) => (g.what === 'day' || g.what === 'task') && !mine.has(g.key))
+      .map((g) => bar(g.kind, g.from, g.to, g.what === 'day' ? '' : 't'))
+      .join('');
   if (row && row.list && row.list.entries.length)
     return row.list.entries
       .filter((e) => !e.side && e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
@@ -234,8 +272,10 @@ function laneHTML(A, P) {
         i >= 0 && !!day.hours && day.hours[m][i] > 0 && !(day.fits && day.fits[m][i] !== null && day.fits[m][i] < 0)
       );
     },
+    own = VB['sim/steps'].headOf(st, played()) === null, // the plan is the played pawn's own, not its household's: its lane
     laneFor = (t, s) => {
       if (s && s.who && s.who.length) return s.who;
+      if (own) return [played()];
       const by =
         t.key && day && day.lists
           ? Object.keys(day.lists)
@@ -245,7 +285,8 @@ function laneHTML(A, P) {
       return by.length ? by : ['u'];
     };
   let rows = '';
-  const lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
+  const laidMe = VB['sim/steps'].headOf(st, played()) === null ? laneLaid(played(), played()) : null, // its concrete plan
+    lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
   P.tasks.forEach((t, i) => {
     const e = taskEntry(A, t),
       s = steps[i],
@@ -294,7 +335,12 @@ function laneHTML(A, P) {
         doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
       pin.side = laneSide(t.kind);
       pin.lanes = laneFor(t, s);
-      if (!pin.side) for (const m of pin.lanes) if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1 });
+      // a member's own task laid round its household's (laneLaid): the hours it is laid in, piece by piece, count to the overlaps
+      const parts = laidMe && e ? laidMe.filter((g) => g.what === 'task' && g.key === e.key) : [];
+      if (!pin.side)
+        for (const m of pin.lanes)
+          if (m === played() && parts.length) for (const g of parts) ivOf(m).push({ a: g.from, b: g.to });
+          else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1 });
       r +=
         `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
         `${pin.side ? ' side' : ''}%SEL%" data-lp="%LP%" data-i="${i}" ` +
@@ -329,7 +375,10 @@ function laneHTML(A, P) {
           `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
       for (const m of p.lanes || ['u']) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
     }
-  rows += laneOf(played(), (lanes.get(played()) || '') + laneOverHTML(S, ivOf(played())));
+  rows += laneOf(
+    played(),
+    (lanes.get(played()) || '') + laneDayBars(S, pins, ivOf(played()), laidMe) + laneOverHTML(S, ivOf(played())),
+  );
   rows += others
     .map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id)), L.name))
     .join('');

@@ -50,6 +50,9 @@ const SOCIAL = {
     // sim/workdays: a holder of the village whose household stayed away from a work day; each other holder with a tie to it (VB-120; Kim,
     // 10 Nov: a small negative memory fading over a year; the numbers are the agent's starting values)
     stayedAway: { label: 'Stayed away from the work day', v: -0.05, cap: -0.15, days: YEAR_DAYS },
+    // sim/obliged (Kim, 4 Dec): a member short of the hours its head gave it for a task when the task's window closed; its head, and
+    // more faintly (LATE.others) each other adult of the household, of it
+    ranLate: { label: 'Ran late with our work', v: -0.05, cap: -0.2, days: YEAR_DAYS },
     // sim/offers: a debtor refused an ask it owed and could meet (VB-707); a breach, felt by the creditor's honour
     brokeFaith: { label: 'Broke faith with us', v: -0.3, cap: -0.6, days: 4 * YEAR_DAYS },
     // sim/relations: cross words that became a quarrel, both ways (VB-520; design.md, The twelve traits: temper)
