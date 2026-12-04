@@ -297,6 +297,7 @@ console.log(
         if (i === 1) {
           hd.head.push(head(hh, 'ox'), head(hh, 'ox'));
           hh.carts.push({ kind: 'ox', cond: 1, built: 0, by: null });
+          Stores.put(s2, hh, 'wood', 200, 'cutting'); // its woodpile full: the cart is home for the fair, not on a wood trip
         }
         hh.hay = 100000;
       }

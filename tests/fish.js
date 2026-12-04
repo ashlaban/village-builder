@@ -1,7 +1,7 @@
 // @suite integration
 // Fishing (VB-117): a river or small lake tile's stock falls 0.1 a trip and recovers 0.02 a day, the sea's and a large lake's never; a trip
 // brings home 4 rations times the stock home as fresh food (VB-119); the ground is the nearest bank within 6 steps with fish; posted from
-// spring day 3 to the end of autumn, a second trip under 12 days of spare food; urgency 0.2 at 24 days or more, MATCH.urgency.need at none (VB-1549); roles rank
+// spring day 3 to the end of autumn, a second trip under 12 days of spare food; its urgency its worth (sim/value), rising as the spare food falls (VB-1549); roles rank
 // foraging, fishing 2 for wife, maid and daughter. Founders at seed 7, 2 years: fish are landed, the state keeps its invariants.
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -100,19 +100,20 @@ if (f) {
     'one trip from spring day 3 to the end of autumn',
   );
   const j = { farm: f, water: g.water, owner: { type: 'household', id: hh.id } };
-  check(near(K.urgency(st, j, cal(1, 0), MATCH.urgency), 0.2), 'urgency 0.2 at 30 days of spare food');
-  spare(12);
+  // the urgency is the trip's worth (sim/value, Kim 4 Dec): VALUE.scale times its catch's days of food an hour, more the less food is held
+  const u = () => K.urgency(st, j, cal(1, 0), MATCH.urgency),
+    u30 = u();
   check(
-    near(K.urgency(st, j, cal(1, 0), MATCH.urgency), 1.1),
-    `urgency ${K.urgency(st, j, cal(1, 0), MATCH.urgency)} at 12 days, not 1.1`,
+    near(u30, VB['sim/value'].VALUE.scale * K.worth(st, j, cal(1, 0)).perHour),
+    'urgency: the worth an hour, scaled',
   );
+  spare(12);
+  const u12 = u();
+  check(u12 > u30, `urgency ${u12} at 12 days above ${u30} at 30`);
   spare(11);
   check(posts(cal(1, 0)).length === 2, 'two trips under 12 days of spare food');
   spare(0);
-  check(
-    near(K.urgency(st, j, cal(1, 0), MATCH.urgency), MATCH.urgency.need),
-    'urgency need at none (VB-1549; was fishLean 2)',
-  );
+  check(u() > u12, `urgency ${u()} at none above ${u12} at 12 days (VB-1549)`);
   const Pot = VB['sim/pot'],
     held = Pot.freshHeld(st, hh, 'fish'),
     s = F.stock(st, g.water);

@@ -187,6 +187,45 @@ const reapOverNeed = (st: State, j: Job, c: Cal, U: Record<string, number>) => {
   if (!hh || c.season !== 2 || frostExpected(st) - c.sday > U.reapFrostWindow) return base;
   return M_sim_hunger.spareDays(st, hh) < 1 ? base : Math.max(base, M_sim_hunger.spareUrgency(st, j, U));
 };
+// The worth of a household's clearing or breaking of new ground (sim/value): the plant job begun before its hoeing and sowing (Kim, 2
+// Dec: break, hoe and sow are one job), so a barley crop's worth as plantWorth's, over the hours of the steps still to come (this
+// one's, the breaking after a clearing, the hoeing and the sowing). Null for a common field's or one with no household.
+function groundWorth(st: State, j: Job) {
+  if (j.common || j.owner?.type !== 'household') return null;
+  const C = CROPS.barley,
+    hh = st.households[j.owner.id],
+    hours =
+      (j.hours ?? (j.kind === 'clear' ? KINDS.clear.hours : KINDS.break.hours)) +
+      (j.kind === 'clear' ? KINDS.break.hours : 0) +
+      C.hours.plow +
+      C.hours.sow;
+  return Value.worth(Value.foodDays(st, hh, FIELDS.expect * C.yield - C.seed, C.ripe / SEASON_DAYS), hours);
+}
+const groundUrgency = (st: State, j: Job, c: Cal, U: Record<string, number>) => {
+  const w = groundWorth(st, j);
+  return w ? Math.max(U.other, Value.urgencyOf(w)) : U.other;
+};
+// The worth of a household's reaping (or carrying in the sheaves) of field j.field (sim/value): its crop's expected yield (its seed is
+// sown already), in days of food now, over the reaping's and threshing's hours. Null for a common field, one with no household, or a
+// job with no field (a test's bare one). Its urgency is the higher of it and the frost's: a household short of food reaps its ripe
+// crop before it forages (VB-1549, VB-2029).
+function reapWorth(st: State, j: Job) {
+  if (!j.field) return null;
+  const C = CROPS[j.field.crop],
+    hid = j.farm ? j.farm.household : null;
+  if (C.fallow || j.common || hid === null || hid === undefined) return null;
+  return Value.worth(Value.foodDays(st, st.households[hid], FIELDS.expect * C.yield), C.hours.reap + C.hours.thresh);
+}
+// The worth of a household's threshing (sim/value): the grain of the first field's sheaves in its barn, in days of food now, over the
+// threshing's hours: a household short of food threshes before it reaps on.
+function threshWorth(st: State, j: Job) {
+  const hh = st.households[j.owner.id];
+  return Value.worth(Value.foodDays(st, hh, hh.unthreshed[0] || 0), j.hours ?? HOURS.thresh);
+}
+const harvestUrgency = (st: State, j: Job, U0: number) => {
+  const w = reapWorth(st, j);
+  return w ? Math.max(U0, Value.urgencyOf(w)) : U0;
+};
 // Whether a load of the household's sheaves cut from field fd lies on the road (sim/lying).
 const lyingFor = (st: State, hh: Household, fd: Field) => {
   if (!st.lying || !hh) return false;
@@ -283,8 +322,9 @@ const KINDS = {
     field: true,
     spot: onField,
     norm: (st: State, j: Job) => CROPS[j.field.crop].hours.reap ?? HOURS.reap, // a normal crop's hours (the head's estimate, VB-476)
+    worth: (st: State, j: Job) => reapWorth(st, j) ?? Value.worth(0, 0),
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-      Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
+      harvestUrgency(st, j, Math.max(U.reap + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
     done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
     // a ripe field
     available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
@@ -307,7 +347,7 @@ const KINDS = {
     window: { from: WORK[0] - 1 }, // dry by the morning
     spot: onTile('field'),
     urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
-      Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01),
+      harvestUrgency(st, j, Math.max(U.haul + frostNear(st, c, U), reapOverNeed(st, j, c, U) + 0.01)),
     available: (st: State, hh: Household, fd: Field, c: Cal, post: Post, f?: Farmstead) => {
       if (!f) throw new Error('a field kind is asked with its farm, or the village of a common field (sim/fieldwork)');
       if (fd.stage === 'stooks' && c.day >= fd.reaped + st.ECON.dryDays)
@@ -338,6 +378,9 @@ const KINDS = {
     norm: (st: State, j: Job) =>
       CROPS[st.households[j.owner.id].sheafCrops?.[0] || 'barley'].hours.thresh ?? HOURS.thresh,
     window: { from: WORK[0] - 1 },
+    worth: threshWorth,
+    urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+      Math.max(U.other, Value.urgencyOf(threshWorth(st, j))),
     done: (st: State, j: Job, hh: Household) => {
       Stores.thresh(st, hh);
     },
@@ -366,6 +409,8 @@ const KINDS = {
       const plan = onProject(st, j); // a common field's: sim/commons' (common)
       if (plan) finishClear(st, j.farm, hh, plan);
     },
+    worth: (st: State, j: Job) => groundWorth(st, j) ?? Value.worth(0, 0),
+    urgency: groundUrgency,
     available: landProject, // also a plot's step (plotWork)
   },
   break: {
@@ -388,6 +433,8 @@ const KINDS = {
       const plan = onProject(st, j); // a common field's: sim/commons' (common)
       if (plan) finishBreak(st, j.farm, plan);
     },
+    worth: (st: State, j: Job) => groundWorth(st, j) ?? Value.worth(0, 0),
+    urgency: groundUrgency,
     available: landProject, // also a plot's step (plotWork)
   },
   reclaim: {
