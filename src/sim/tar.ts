@@ -2,7 +2,19 @@
 import type { JobKind } from './kinds.ts';
 import type { NeedCtx } from './foodneed.ts';
 import type { WorthCtx } from './goods.ts';
-import type { ActorOf, Household, State, Job, World, Farmstead, Village, PlanStep, ProjectPlan } from '../types.ts';
+import type {
+  ActorOf,
+  Agent,
+  Household,
+  State,
+  Job,
+  World,
+  Farmstead,
+  Village,
+  PlanStep,
+  ProjectPlan,
+} from '../types.ts';
+import * as M_sim_methods from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
@@ -203,13 +215,13 @@ Targets.made({
       : 0,
   held: (st: State, hh: Household) => hh.tar || 0,
 });
-// A barrel burnt: a pine tree of the village's wood felled into the pit (none left: nothing burnt), a barrel into the store.
+// A barrel burnt: a pine tree of the village's wood felled into the pit (none left: nothing burnt). The barrel stands at the pit, and the
+// burner carries it home to the store (the kind's trip, below; VB-1175, from VB-677).
 function burnt(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead],
     t = f && pitOf(st, hh, f) ? pineTile(st, st.villages[f.village]) : -1;
   if (t < 0) return false;
   fellTree(st, t);
-  Stores.put(st, hh, 'tar', 1, 'tarburn');
   return true;
 }
 // A barrel laid on the house: its condition is read to now (the wear so far at the old rate), then tarred for HOUSE.tarYears.
@@ -279,8 +291,9 @@ const KINDS: Record<string, JobKind> = {
     type: 'wood',
     spot: onTile('tarKiln'),
     urgency: () => TAR.urgency,
-    done: (st: State, j: Job, hh: Household) => {
-      burnt(st, hh);
+    // the barrel burnt, in the hand, carried home
+    make: (st: State, a: Agent, j: Job, n: number, hh: Household) => {
+      a.load = hh && burnt(st, hh) ? 1 : 0;
     },
     // in early summer, at the household's pit, while it holds fewer barrels than its head's target (by default those it keeps, VB-698)
     // and its village's wood holds pine
@@ -334,6 +347,14 @@ const KINDS: Record<string, JobKind> = {
     },
   },
 };
+M_sim_methods.trip(KINDS.burntar, 'tar', {
+  look: 'logs',
+  words: 'Carrying the barrel of tar home',
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
+    if (a.load === undefined) throw new Error('tar: the barrel carried home has no amount');
+    Stores.put(st, hh, 'tar', a.load, 'tarburn');
+  },
+});
 export {
   TAR,
   KINDS,

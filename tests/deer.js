@@ -3,7 +3,7 @@
 // forest-edge tile (a wood tile beside open land), counted again each year; the deer graze DEER.graze cow-hours a deer a day over
 // DEER.spots of the region's edge tiles in turn (sim/grazing); in summer a standing crop beside a wood and a broken stretch of the village
 // fence is browsed with DEER.crop.chance times the deer against the capacity, losing DEER.crop.loss of its yield (logged); in autumn and
-// winter men of 14 or more go hunting at the nearest forest edge within reach whose region holds a deer, with fishing's urgency; a kill
+// winter men of 14 or more go hunting at the nearest forest edge within reach whose region holds a deer, with the spare food's urgency (fishing's until it took its worth, sim/value); a kill
 // (DEER.hunt.chance times the deer against the capacity) gives DEER.hunt.meat rations of fresh meat and one deer fewer. On a tiny village
 // under a forest: the rules on constructed states, then a month of autumn, the invariants and a save.
 const VB = require('../src/load.js'),
@@ -178,8 +178,8 @@ for (const r of ['farmer', 'farmhand', 'son'])
   );
   const j = { kind: 'hunt', farm: f, site: posted[0] && posted[0].site };
   check(
-    H.urgency(st, j, cal(2, 5), MATCH.urgency) === KINDS.fish.urgency(st, j, cal(2, 5), MATCH.urgency),
-    "its urgency is not fishing's",
+    H.urgency(st, j, cal(2, 5), MATCH.urgency) === VB['sim/hunger'].spareUrgency(st, j, MATCH.urgency),
+    "its urgency is not the spare food's",
   );
   // the kill: one deer fewer and DEER.hunt.meat rations of fresh meat; a miss against the chance
   const meat = larderOf(hh, 'meat'),

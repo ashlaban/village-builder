@@ -122,7 +122,10 @@ function move(st, t, placed = () => {}, days = 60) {
     of = own.farmsteads[0],
     land = of.house;
   Sim.advance(own, 30);
-  assert(of.shelter && of.house === land && !own.lying && !own.herdsAway, 'its own rule: the landing, nothing left');
+  // (no load left by a move at the landing: the timber the settler fells in the woods, and the cart he hauls it with, may be out there,
+  // since the wood trip took its worth, sim/value)
+  const left = (own.lying || []).filter((l) => l.tile === land);
+  assert(of.shelter && of.house === land && !left.length && !own.herdsAway, 'its own rule: the landing, nothing left');
 }
 // ---- 2. a move of 2 steps and of 12: nothing teleports, the stocks conserved, the village follows; the hours and hungry days ----
 const report = [];

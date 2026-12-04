@@ -4,6 +4,7 @@
 //   --report waiting                             (VB-633: who waits to marry and why, by 20 years; tools/waiting.js --help)
 //   --report soil [--period year|decade]        (VB-720: dung, tilth and the meadow ratio by farm class and village; tools/soil.js --help)
 //   --report outlook [--village N]               (VB-666: each household's supply outlook beside what came of it; tools/outlook.js --help)
+//   --report values [--village N]                (task values beside today's urgencies, a year on; tools/values.js --help)
 //   --report followers                          (VB-708: each village's first three by followers by decade, ties' length and ends; tools/followers.js --help)
 //   --report hours [--from Y] [--every step|hour] [--fields N] [--team] [--household N]   (VB-337: tools/hours.js; its --help)
 //   [--save FILE] [--load FILE]                 (VB-074: save the run at the end; or go on from a save, its scenario, seed and map with it;
@@ -32,6 +33,7 @@ const REPORTS = [
   'waiting',
   'ground',
   'outlook',
+  'values',
   'gathering',
   'soil',
   'accounts',
@@ -59,6 +61,8 @@ const USAGE = `usage: node tools/sim.js [--scenario founders|solo|heirs|populous
                     tiles; --period year|decade (tools/soil.js --help)
   --report outlook  each household of a village (--village N, default 0): its supply outlook beside what came of it over the frame,
                     which runs on past --years (tools/outlook.js --help)
+  --report values   each household of a village (--village N, default 0): task values in days of survival beside today's urgencies,
+                    a season at a time over a year past --years (tools/values.js --help)
   --report gathering by year, the gatherings settled at the autumn meetings (host, villages, how many named each host) and the villages
                     with none; then gatherings a year, host changes and the share with none (VB-294; tools/gathering.js)
   --report foresight-hunger by household-year, the share hungry and the hungry days, by the head's skill third (VB-571); over many seeds and
@@ -546,6 +550,7 @@ else if (waiting) out = waiting.result();
 else if (accounts) out = accounts.result();
 else if (soil) out = soil.result();
 else if (report === 'outlook') out = require('./outlook.js').report(VB, st, { village: +opt('village', 0) });
+else if (report === 'values') out = require('./values.js').report(VB, st, { village: +opt('village', 0) });
 else if (hhId !== null) {
   const h = st.households[+hhId];
   if (!h) {
@@ -579,6 +584,7 @@ else if (out !== null && report === 'soil' && !json) soil.print(out);
 else if (out !== null && report === 'waiting' && !json) waiting.print(out);
 else if (out !== null && report === 'accounts' && !json) accountsTool.print(out);
 else if (out !== null && report === 'outlook' && !json) require('./outlook.js').print(out);
+else if (out !== null && report === 'values' && !json) require('./values.js').print(out);
 else if (out !== null && report === 'ground' && !json) require('./ground.js').print(out);
 else if (out !== null && report === 'gathering' && !json) {
   console.table(out.years);

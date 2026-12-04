@@ -476,7 +476,8 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     fd = f.fields[0],
     key = `sow:f${f.id}.${fd.id}`;
   const keep = { t: st.t, queue: Sim.controlOf(st, st.player.pawn).queue, had: st.jobs.get(key) };
-  const sow = keep.had || {
+  // a fresh sowing, none of it done (the field's own may be under way already: sowing takes its worth, sim/value)
+  const sow = {
     key,
     kind: 'sow',
     site: fd.tile,
@@ -485,6 +486,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     owner: { type: 'household', id: hh.id },
     claims: [],
     done: 0,
+    hours: 4, // more than the hour left, whatever the field's size
   };
   st.jobs.set(key, sow);
   Sim.controlOf(st, st.player.pawn).queue = [];
@@ -540,6 +542,9 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     // the estimate's error grows with the work left
     const plow = s.jobs.get('plow:f0.1');
     plow.hours = VB['sim/work'].doneOf(s, plow) + 15;
+    // and the trip to the woods begun afresh: a trip near its end is laid as its last minutes, while the routine goes on to the next
+    const trip = s.jobs.get('wood:h0');
+    if (trip) trip.done = 0;
     return s;
   };
   const laid = (s) => {

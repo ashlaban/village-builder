@@ -12,6 +12,7 @@
   "routeEvict": 0,
   "routeCheck": 2.0318524727577536,
   "routeHit": 2.131321598211791,
+  "routeAskedTwice": 0.04358759430008382,
   "routeRefresh": 1.2930986309024868,
   "fishGround": 41.73009220452641,
   "forageGround": 12.40793517742386,
@@ -147,6 +148,7 @@
   "rentsWeighed": 0,
   "keepSaved": 0,
   "keepGifts": 0,
+  "trailKin": 0,
   "hoedScan": 0.02794076557697681,
   "planReview": 0.262643196423582,
   "asksRead": 0.008941044984632579,
@@ -270,5 +272,7 @@
   "pointOffer": 0,
   "timetableEntry": 0,
   "stripRow": 0,
-  "roundRank": 0.014529198100027941
+  "roundRank": 0.014529198100027941,
+  "lateWindows": 0,
+  "ranLate": 0
 }

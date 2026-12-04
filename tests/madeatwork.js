@@ -36,6 +36,7 @@ const pileOf = (kind) => (st.lying || []).find((l) => l.kind === kind && l.owner
 let n_ = 0;
 // pawn a set to work task j of kind `kind` at `site`, `done` of its hours behind it, its rate stopped (the test reckons no hours)
 function atWork(a, kind, site, extra, done) {
+  VB['sim/carts'].home(st, hh, a.id); // set to work from home: a cart it has out (a wood trip) is home, not left standing
   A.release(st, a);
   A.placeAtHome(st, a);
   const j = J.post(st, `${kind}:made${n_++}`, kind, owner, site, extra);

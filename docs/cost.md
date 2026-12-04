@@ -193,6 +193,12 @@ stays plain data, and the page's reads stay narrow (positions, animation, the se
 the simulation's share of frame time above a third. Autosave is the exception to weigh early: it could serialise in a worker
 from a structured clone, if the late save cannot reach 0.5 s.
 
+### 1.6 Systems' own budgets
+
+- **The fair** (moved from `design.md`, The fair, 4 December 2026, Kim): at most 60 dealing pawns a gathering times about 12
+  proposals a day for 3 days: about 2,000 a gathering and 12,000 a year on medium, spread over the hours of the fair's days so that
+  no 6-minute step carries more than a few hundred. The work grows with those at the fair, not with their pairs.
+
 ## 2. Cheap measurement
 
 Timing is noisy, depends on the machine and needs long runs. Most of what matters can be measured more cheaply.

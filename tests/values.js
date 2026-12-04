@@ -1,0 +1,48 @@
+// @suite fast
+// Task values (sim/value; Kim, 4 Dec: design.md, Task values): the worth of cooking, wood and fishing is finite and not below 0, read
+// only, and their urgency is VALUE.scale times its days an hour; a day of food counts more the shorter the stores.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const V = VB['sim/value'],
+  { KINDS } = VB['sim/kinds'],
+  { MATCH } = VB['sim/roles'];
+const { tinyWorld } = require('./lib/tiny.js'),
+  { canon, sha, kept } = require('./lib/canon.js');
+const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
+const st = Sim.seed(tinyWorld(rows), 7, 'founders');
+st.naturalDeaths = false;
+let read = 0;
+for (let d = 0; d < 30; d++) {
+  Sim.advance(st, Sim.DAY);
+  for (const hh of st.households) {
+    if (hh.dissolved) continue;
+    const f = st.farmsteads[hh.farmstead],
+      c = Sim.cal(st.t),
+      before = sha(canon(kept(st)));
+    for (const k of ['cook', 'wood']) {
+      const j = { kind: k, farm: f },
+        w = KINDS[k].worth(st, j, c);
+      assert.ok(Number.isFinite(w.days) && w.days >= 0 && w.perHour >= 0, `${k}: ${JSON.stringify(w)}`);
+      assert.ok(
+        Math.abs(KINDS[k].urgency(st, j, c, MATCH.urgency) - V.VALUE.scale * w.perHour) < 1e-9,
+        `${k}: urgency`,
+      );
+    }
+    assert.strictEqual(sha(canon(kept(st))), before, 'read only');
+    read++;
+  }
+}
+assert.ok(read > 0, 'some household read');
+// scarcity: 10 rations are worth more days to a household whose stores are emptied
+const hh = st.households.find((h) => !h.dissolved);
+const full = V.foodDays(st, hh, 10);
+
+hh.flour = 0;
+hh.larder = [];
+hh.fresh = [];
+VB['sim/stores'].take(st, hh, 'grain', VB['sim/stores'].grainOf(hh), 'meal');
+const empty = V.foodDays(st, hh, 10);
+assert.ok(empty > full, `emptier stores value food more: ${empty} vs ${full}`);
+
+console.log(`values: ${read} reads; 10 rations ${full.toFixed(2)} days at its stores, ${empty.toFixed(2)} emptied`);
