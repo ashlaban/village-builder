@@ -3842,6 +3842,10 @@ p.u2-pinfo {
   border: 2px solid var(--gold2);
   z-index: 2;
 }
+/* laid past the end of the window its household set for it (sim/obliged): red, running late costs opinion and goodwill */
+.u2 .u2-lbar.other.ext.late {
+  border-color: var(--red);
+}
 .u2-abody.u2-lpop {
   position: fixed;
   z-index: 30;

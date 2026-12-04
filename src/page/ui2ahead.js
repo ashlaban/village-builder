@@ -161,13 +161,22 @@ function laneLaid(id, who) {
 // The household's tasks in the played member's own lane (Kim, 4 Dec: the plan view shows the pawn's concrete plan; a task set by another
 // has a gold border): its 'day' pieces (segs: laneLaid's), over its own tasks' bars, their hours in the lane's overlaps (iv).
 function laneDayBars(S, pins, iv, segs) {
-  const bar = laneBarOf({ id: played() }, S, pins, iv, 'other ext');
-  return segs
-    ? segs
-        .filter((g) => g.what === 'day')
-        .map((g) => bar(g.kind, g.from, g.to, 'd'))
-        .join('')
-    : '';
+  const id = played(),
+    due = (st.agents[id] && st.agents[id].due) || [],
+    bar = laneBarOf({ id }, S, pins, iv, 'other ext'),
+    late = laneBarOf({ id }, S, pins, iv, 'other ext late'),
+    // laid past its window's end (sim/obliged): red, it will cost opinion and goodwill (Kim, 4 Dec)
+    past = (g) => due.some((x) => x[1] > 0 && x[0] === g.key && g.to > x[2] + 1e-6),
+    laid = (segs || []).filter((g) => g.what === 'day'),
+    // a window its plan no longer lays (the household gave the work to another while it went its own way) and that it has
+    // spent time away from: red to the window's end, still owed
+    owed = due.filter(
+      (x) => x[1] > 0 && x[6] > 0.15 && x[2] > st.t && !laid.some((g) => g.key === x[0]) && st.jobs.has(x[0]),
+    );
+  return (
+    laid.map((g) => (past(g) ? late : bar)(g.kind, g.from, g.to, 'd')).join('') +
+    owed.map((x) => late(st.jobs.get(x[0]).kind, Math.max(st.t, x[4]), x[2], 'w')).join('')
+  );
 }
 // Another person's bars: a member who plans for itself, its concrete plan (its household's tasks and its own between them, laneLaid);
 // else what its household's day gives it, laid end to end from now (Sim.strip's today, VB-477's timetable, as the played pawn reckons

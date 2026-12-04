@@ -187,6 +187,7 @@
   "sim/voice.ts",
   "sim/fit.ts",
   "sim/day.ts",
+  "sim/obliged.ts",
   "sim/authored.ts",
   "sim/jobs.ts",
   "sim/drinking.ts",
