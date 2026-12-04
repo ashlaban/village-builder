@@ -2,6 +2,34 @@
 
 Questions from `QUESTIONS.md` that Kim has answered, kept as the record behind the task files and `design.md`. Each section keeps its questions, the proposed answer (**P:**) and Kim's answer (**A:**) as they stood when answered; the task files hold what was decided. A question moves here, unchanged, once it is answered; newer archives go on top. `node tools/questions.js archive` makes the move.
 
+# Archived 4 December 2026 (VB-1785)
+
+## VB-1785, VB-1792: the household's aims home and portion, brought back (raised 25 November 2026; back 4 December 2026)
+Kim, 4 Dec (dynasty review): the aims home and portion come back to the backlog (VB-1781, VB-1782, VB-1784, VB-1785, VB-1788, VB-1792,
+VB-1793); the craft and the rest stay in `docs/ideas/aims/`. These two of the set-aside questions are theirs; each task is built with the
+proposed answer standing.
+1. **The farm for the heir leaves the surplus menu** (revises How a holder chooses: projects, Decided 10 Nov; VB-1785). Before: offered once a
+   year at a surplus, one project at a time, for a member of 18, a sole heir offered one. After: the means of the household aim `home`, formed
+   when a member who will need a place turns 16, courts or is betrothed, with no surplus asked, beside other projects; a sole heir, who inherits
+   the home farm, is not offered one. **P:** yes: it is the house planned ahead that answer 21 asks for, and the marriage then waits for the house.
+   **A (Kim, 4 Dec):** yes, but as a "Decision": a major decision that takes a lot of resources to complete, maybe 1-2 in a lifetime, tied into pawn goals so that pawns not played work towards high-level goals; its planning may start even earlier (banking goodwill etc.).
+2. **May a head take a member's goods unasked, as a breach?** (the verb `take`, a new act for a played head; VB-1792.) **P:** yes, symmetric with
+   a demand of hours: the worth booked as goodwill the head owes; its default author takes only in hunger after a refused ask.
+   **A (Kim, 4 Dec):** yes (P).
+
+# Archived 4 December 2026 (VB-2157)
+
+## VB-2157: the house view, its land and its place (raised 4 December 2026)
+Kim's answers in the dynasty review (4 Dec): the house view, yes, with farms held, the living of the line and standing; "and maybe some
+controlled territory?". design.md section 4, The house view.
+1. **What land counts as the line's?** **P:** the tiles owned by the households the line's living members head (fields, meadows, house
+   and yard, outland claims), counted and shown on the map as an overlay that shades them (one overlay rule: a shade and a small label per
+   tile, the household's initial); land a line's household rents out counts, land it works as a tenant does not, held in trust neither.
+   **A (Kim, 4 Dec):** yes (P).
+2. **Where does the view live?** **P:** a seventh tab of the pawn panel, "House", shown for any pawn (the same panel for every pawn, Kim),
+   opening on the played pawn's line; no sheet.
+   **A (Kim, 4 Dec):** yes, and call it Dynasty (the tab and the view).
+
 # Archived 30 November 2026 (VB-108)
 
 ## VB-108: the household's year, after the wrap-up (raised 30 November 2026)
