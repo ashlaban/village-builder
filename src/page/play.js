@@ -487,10 +487,30 @@ function drawPlayMark() {
     .fill({ color: 0xf2c14e })
     .stroke({ width: 1.6 * k, color: 0x2c201c });
 }
-// After the played pawn's death (VB-213, VB-1121): the page pauses once, and a box shows whom the player now plays, its successor by the
-// customs (Sim.successor), read again twice a second, since the world does not wait. With no one of the line alive the game has ended:
-// the box shows the line's summary (endSummary), with the way back to the main menu and to watching the island on. Called each frame
-// (page/animate).
+// After the played pawn's death (VB-213, VB-1121; Kim, 4 Dec: "only a notification of the change"): the player goes on at once as
+// its successor by its village's customs (Sim.successor), with no pause and nothing to choose, and the change is told as news
+// (lineNews): an info alert in the new interface's top bar (page/ui2alerts), the box below with an OK in the old one, for
+// LINE_NEWS_DAYS game days. With no one of the line alive the game has ended: the page pauses and the box shows the line's summary
+// (endSummary), with the way back to the main menu and to watching the island on. Called each frame (page/animate).
+const LINE_NEWS_DAYS = 3;
+/** @type {{t: number, dead: number, pawn: number, text: string, closed: boolean} | null} the last change of played pawn by a death */
+let lineNews = null;
+// Go on as dead's successor now: true when the player plays it, its news written; false when there is none or it was refused.
+function succeedNow(dead) {
+  const next = Sim.successor(st, dead);
+  if (!next) return false;
+  const q = st.pawns[next.id],
+    text =
+      `${Sim.fullName(st.pawns[dead])} has died. You now play ${Sim.fullName(q)}, ${heShe(dead)} ${next.why}, ` +
+      `${Sim.age(st, q)}${q.age < ADULT ? `: a child, who ${childLine(next.id)}` : ''}`;
+  if (Sim.succeed(st, next.id) !== true) return false;
+  lineNews = { t: st.t, dead, pawn: next.id, text, closed: false };
+  playMsg = null;
+  return true;
+}
+// The line's news while it is fresh and not closed: shown by the old interface's box (the new one's top bar reads lineNews itself).
+const lineNewsOpen = () =>
+  !!lineNews && !lineNews.closed && lineNews.pawn === played() && st.t < lineNews.t + LINE_NEWS_DAYS * Sim.DAY;
 // Whom the player goes on as after its pawn (VB-1121), worked out beforehand, by its village's custom; a change of it (a birth, a death, a
 // change of custom) is told on the sheet until another pawn is played.
 let heirWas = { id: -1, heir: -1, note: '' };
@@ -523,9 +543,19 @@ function offerSuccession() {
   const noSkip = played() < 0;
   if ($('skipBtn').hidden !== noSkip) $('skipBtn').hidden = noSkip; // Skip is offered while a pawn is played
   if ($('taskBtn').hidden !== noSkip) $('taskBtn').hidden = noSkip; // and Until my task ends (VB-477)
+  if (dead >= 0 && pl.ended === null && succeedNow(dead)) {
+    if (!document.body.classList.contains('ui2')) focusPawn(lineNews.pawn); // the new interface moves the map only when asked (Kim)
+    succAt = 0;
+    return offerSuccession();
+  }
   if (dead < 0) {
-    if (!box.hidden) box.hidden = true;
     succFor = -1;
+    const news = !document.body.classList.contains('ui2') && lineNewsOpen(),
+      h = news
+        ? `<span>${esc(lineNews.text)}.</span><button type="button" class="primary" data-news="ok">OK</button>`
+        : '';
+    if (news && h !== succHTML) box.innerHTML = succHTML = h;
+    if (box.hidden === news) box.hidden = !news;
     return;
   }
   const now = performance.now();
@@ -596,6 +626,11 @@ function endSummary(dead) {
   );
 }
 $('succession').addEventListener('click', (e) => {
+  if (e.target.closest('button[data-news]')) {
+    if (lineNews) lineNews.closed = true;
+    $('succession').hidden = true;
+    return;
+  }
   const end = e.target.closest('button[data-end]');
   if (end && st) {
     Sim.uninhabit(st); // the ended line is let go: the island is watched on
