@@ -444,7 +444,9 @@ function handsOf(s, id) {
   {
     const [x, y] = levied,
       given = (key) => day.lists[y].includes(key) && !(day.fits[y][day.lists[y].indexOf(key)] < 0),
-      i = day.fits[x].findIndex((f, k) => f > 0 && day.hours[x][k] > 0 && !given(day.lists[x][k]));
+      i = day.fits[x].findIndex(
+        (f, k) => f > 0 && day.hours[x][k] > 0 && s.jobs.has(day.lists[x][k]) && !given(day.lists[x][k]),
+      );
     assert.ok(i >= 0, 'a task given hands to move');
     {
       const key = day.lists[x][i];
@@ -926,9 +928,10 @@ let fitSeen = '';
   assert.strictEqual(eligible(st, mine, p), null, "and not its own household's");
   st.jobs.delete(mine.key);
   st.jobsBy.get(`household:${B.id}`).delete(mine);
+  // the levier's other tilling taken down: the one task of its plan (A, far past ample grain, values its hoeing below breaking ground)
   const others = () => {
     for (const q of [...(st.jobsBy.get(`household:${A.id}`) || [])])
-      if (q !== j && q.kind === 'plow') {
+      if (q !== j && (q.kind === 'plow' || q.kind === 'break' || q.kind === 'clear')) {
         st.jobs.delete(q.key);
         st.jobsBy.get(`household:${A.id}`).delete(q);
       }

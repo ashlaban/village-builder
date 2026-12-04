@@ -276,6 +276,8 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
       fd.sown = D - 5;
     }
     hh.grain = { barley: Math.max(Sim.grainOf(hh), 1000) };
+    // a full woodpile too: an empty one sends a hand to the wood first (sim/value), and the field is the household's one call
+    VB['sim/stores'].put(st, hh, 'wood', 200, 'cutting');
     return { st, hh, f, plan, D, fd: f.fields[0], stage };
   };
   const dueDay = ({ st, hh, f, plan, D, fd, stage }, kind) => {

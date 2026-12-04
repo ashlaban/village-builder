@@ -61,17 +61,19 @@ const FARMER = 0,
   assert.ok(typeof Sim.inhabit(plain, 9999) === 'string', 'only a living pawn is inhabited');
 }
 
-// 2. A queued work command is carried out before the planner's choice: nobody fetches firewood on this spring day, the farmer does when told.
+// 2. A queued work command is carried out before the planner's choice: nobody of the second farm fetches its firewood on this spring
+// day, its farmer does when told (the first farm's son fetches its own in the night since the wood trip took its worth, sim/value).
 {
   const plain = make(4.5),
     st = make(4.5);
-  const wood = jobOf(st, 'wood'),
-    a = st.agents[FARMER];
+  const H = st.households[1].holder,
+    wood = jobOf(st, 'wood', 1),
+    a = st.agents[H];
   assert.ok(wood && !wood.claims.length && a.job && a.job.kind === 'plow', 'the farmer hoes, and the firewood waits');
   Sim.advance(plain, 1);
-  assert.strictEqual(jobOf(plain, 'wood').claims.length, 0, 'the planner leaves the firewood');
-  Sim.inhabit(st, FARMER);
-  assert.strictEqual(Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: wood.key }), true);
+  assert.strictEqual(jobOf(plain, 'wood', 1).claims.length, 0, 'the planner leaves the firewood');
+  Sim.inhabit(st, H);
+  assert.strictEqual(Sim.queue(st, st.player.pawn, { actor: H, verb: 'work', target: wood.key }), true);
   assert.strictEqual(Sim.controlOf(st, st.player.pawn).queue[0].source, 'player');
   assert.strictEqual(Sim.controlOf(st, st.player.pawn).queue[0].begun, null);
   Sim.advance(st, 0.1);
@@ -280,24 +282,25 @@ const FARMER = 0,
 
 // 8. A save keeps the player, its queue and the command under way; the loaded run goes on as the saved one does.
 {
-  const st = make(4.5);
-  Sim.inhabit(st, FARMER);
+  const st = make(4.5),
+    H = st.households[1].holder; // the second farm's farmer, whose firewood waits (2. above)
+  Sim.inhabit(st, H);
   setAutoOff(st, st.player.pawn);
-  Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: jobOf(st, 'wood').key });
+  Sim.queue(st, st.player.pawn, { actor: H, verb: 'work', target: jobOf(st, 'wood', 1).key });
   Sim.queue(st, st.player.pawn, {
-    actor: FARMER,
+    actor: H,
     verb: 'walkTo',
     target: st.villages[0].center,
     args: { x: 300, y: 310 },
   });
-  Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: 'no-such-job' });
+  Sim.queue(st, st.player.pawn, { actor: H, verb: 'work', target: 'no-such-job' });
   Sim.advance(st, 0.1);
   const data = JSON.parse(JSON.stringify(Sim.save(st))),
     back = Sim.load(tinyWorld(rows), data);
   assert.strictEqual(canon(back.player), canon(st.player), 'the player comes back as saved');
-  assert.strictEqual(canon(back.pawns[FARMER].control), canon(st.pawns[FARMER].control), 'and its controller');
+  assert.strictEqual(canon(back.pawns[H].control), canon(st.pawns[H].control), 'and its controller');
   assert.strictEqual(
-    back.agents[FARMER].job,
+    back.agents[H].job,
     back.jobs.get(Sim.controlOf(st, st.player.pawn).queue[0].target),
     'on the job its command names',
   );

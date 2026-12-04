@@ -1,6 +1,6 @@
 // @suite integration
-// More urgent work interrupts a job (VB-107; VB-466: when the head allots the day anew): a son hoeing leaves the field for the woods when the woodpile drops under 8
-// (firewood urgency 2.2), and the field keeps its progress; the farmer keeps hoeing (his firewood bid stays under 1.5 × his hoeing + 1);
+// More urgent work interrupts a job (VB-107; VB-466: when the head allots the day anew): a son hoeing leaves the field for the woods when the woodpile nearly runs out
+// (the wood trip's worth, sim/value), and the field keeps its progress; the farmer keeps hoeing (his firewood bid stays under 1.5 × his hoeing + 1);
 // a job the pawn would finish within the hour is not left.
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -49,7 +49,7 @@ function morning() {
   );
   const field = son.job,
     done = field.done;
-  hh.wood = 5;
+  hh.wood = 2; // nearly out: the trip's worth (sim/value) well above the hoeing's
   VB['sim/jobs'].refreshJobs(st, Sim.cal(st.t), true); // the household's tasks reviewed now, the wood's second trip posted (its own review comes when its due-queue says)
   Sim.advance(st, 0.6); // past the full hour, when working pawns look up, and a step after it (whole steps, VB-244)
   check(
@@ -68,7 +68,7 @@ function morning() {
     hours = field.hours ?? Sim.KINDS.plow.hours;
   // under an hour of work left at the son's rate (1) when the head allots the day anew (VB-466: the test is made then, not at the hour)
   field.done = hours - 0.8;
-  hh.wood = 5;
+  hh.wood = 2; // nearly out: the trip's worth (sim/value) well above the hoeing's
   VB['sim/day'].allot(st, hh, Sim.cal(st.t));
   check(
     son.job === field && field.done < hours,

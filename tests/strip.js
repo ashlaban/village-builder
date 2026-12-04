@@ -476,7 +476,8 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     fd = f.fields[0],
     key = `sow:f${f.id}.${fd.id}`;
   const keep = { t: st.t, queue: Sim.controlOf(st, st.player.pawn).queue, had: st.jobs.get(key) };
-  const sow = keep.had || {
+  // a fresh sowing, none of it done (the field's own may be under way already: sowing takes its worth, sim/value)
+  const sow = {
     key,
     kind: 'sow',
     site: fd.tile,
@@ -485,6 +486,7 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     owner: { type: 'household', id: hh.id },
     claims: [],
     done: 0,
+    hours: 4, // more than the hour left, whatever the field's size
   };
   st.jobs.set(key, sow);
   Sim.controlOf(st, st.player.pawn).queue = [];

@@ -1,13 +1,14 @@
 // @suite fast
-// VB-1549: a household out of food seeks it before work whose payoff is months away (sim/hunger spareUrgency; MATCH.urgency need,
-// needDays): with no spare food its holder's fit for fishing is above his fit for ploughing at its most pressing and for a low
-// woodpile; with food in store, below; the urgency falls in a line with the days of food, with no step at needDays.
+// VB-1549 (design.md, Food from the wild): fishing is urgent while the household runs short and low while it has food, now by its
+// worth (sim/value; Kim, 4 Dec): its urgency falls as the food in store grows,
+// below the ploughing in its window. (Out of food, the ploughing in its window still comes first: the crop is worth more days of food
+// at stores that will be empty when it comes, and the 12-seed measure of 4 Dec showed less hunger with it so.)
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { MATCH } = VB['sim/roles'];
 const Jobs = VB['sim/jobs'],
   Stores = VB['sim/stores'],
-  { spareDays, spareUrgency } = VB['sim/hunger'];
+  { spareDays } = VB['sim/hunger'];
 const { cal } = VB['sim/rules'];
 let failed = 0;
 const check = (ok, m) => {
@@ -26,14 +27,16 @@ const hh = st.households.find((h) => h.members.some((m) => st.pawns[m].role === 
   holder = st.pawns[hh.holder],
   f = st.farmsteads[hh.farmstead],
   own = { type: 'household', id: hh.id };
-// fishing and ploughing at the house (no walk); ploughing at its most pressing, late in its window, is the plough's fit at
-// urgency 1 + 11 / fieldPerDay, worked out from the farmer's rank as the score would (the window's day is the calendar's)
-const fish = Jobs.post(st, `fish:h${hh.id}:test`, 'fish', own, f.house, { farm: f });
+// fishing and ploughing at the house (no walk), each as its worth makes it (sim/value, Kim 4 Dec): fishing at a water whose stock is
+// full; ploughing the farm's barley field at its most pressing, early in its window (sowing day 0; at its end the closing window may outrank fishing)
+const fish = Jobs.post(st, `fish:h${hh.id}:test`, 'fish', own, f.house, { farm: f, water: f.house });
 const fitOf = (j) => VB['sim/fit'].score(st, holder, j, cal(st.t), undefined, 0);
-const plowRank = VB['sim/roles'].ROLES.farmer.ranks[0].plow,
-  woodRank = VB['sim/roles'].ROLES.farmer.ranks[0].wood,
-  plowTop = plowRank * (U.field + 11 / U.fieldPerDay),
-  woodLow = woodRank * U.woodLowUrgency;
+const { KINDS } = VB['sim/kinds'];
+const fd = f.fields.find((x) => x.crop === 'barley') || f.fields[0];
+fd.crop = 'barley';
+const plow = { kind: 'plow', farm: f, field: fd, owner: own },
+  plowRank = VB['sim/roles'].ROLES.farmer.ranks[0].plow,
+  plowTop = () => plowRank * KINDS.plow.urgency(st, plow, { ...cal(st.t), sday: 0 }, U);
 // a test's writes: the household's food emptied (grain, flour, meals, fresh food)
 const empty = () => {
   const g = Stores.grainOf(hh);
@@ -44,29 +47,14 @@ const empty = () => {
 };
 empty();
 check(spareDays(st, hh) === 0, `no spare food (${spareDays(st, hh)} days)`);
-check(Math.abs(spareUrgency(st, fish, U) - U.need) < 1e-9, `at none, fishing's urgency is the need's ${U.need}`);
-check(fitOf(fish) > plowTop, `with no food, fishing ${fitOf(fish)} above ploughing at its most pressing ${plowTop}`);
-check(fitOf(fish) > woodLow, `with no food, fishing ${fitOf(fish)} above a low woodpile ${woodLow}`);
-// a line in the days of food: half the need at half needDays (the lean slope below it), the lean curve's from needDays on
+const u0 = KINDS.fish.urgency(st, fish, cal(st.t), U);
+// food in store: two seasons' need; fishing falls, below the ploughing
 const need = VB['sim/hunger'].dailyNeed(st, hh);
-const at = (d) => {
-  empty();
-  if (d > 0) Stores.put(st, hh, 'flour', d * need, 'grind');
-  return spareUrgency(st, fish, U);
-};
-const lean = (d) => U.fishLean - ((U.fishLean - U.fishCalm) * d) / U.fishCalmDays;
-check(
-  Math.abs(at(U.needDays / 2) - Math.max(lean(U.needDays / 2), U.need / 2)) < 1e-9,
-  'half the need at half needDays',
-);
-check(Math.abs(at(U.needDays) - lean(U.needDays)) < 1e-9, 'at needDays, the lean curve: no step');
-// food in store: a season's need; fishing falls below the ploughing and the woodpile
-at(30);
-check(
-  fitOf(fish) < plowRank * U.field && fitOf(fish) < woodLow,
-  `with food in store, fishing ${fitOf(fish)} below ploughing ${plowRank * U.field} and the woodpile ${woodLow}`,
-);
+Stores.put(st, hh, 'flour', 24 * need, 'grind');
+const u1 = KINDS.fish.urgency(st, fish, cal(st.t), U);
+check(u1 < u0, `food in store, less urgent fishing: ${u1} against ${u0}`);
+check(fitOf(fish) < plowTop(), `with food in store, fishing ${fitOf(fish)} below ploughing ${plowTop()}`);
+Stores.put(st, hh, 'flour', 48 * need, 'grind');
+check(KINDS.fish.urgency(st, fish, cal(st.t), U) < u1, 'more food in store, less urgent fishing still');
 if (failed) process.exit(1);
-console.log(
-  `needfood ok: with no food the holder fishes (${(VB['sim/roles'].ROLES.farmer.ranks[0].fish * U.need).toFixed(1)}) before ploughing (${plowTop.toFixed(1)}); with food, after`,
-);
+console.log('needfood ok: fishing urgent with no food; less so as food is stored, below the ploughing');
