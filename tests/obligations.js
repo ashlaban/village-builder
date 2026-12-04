@@ -8,7 +8,10 @@ const VB = require('../src/load.js'),
   O = VB['sim/obligations'],
   probe = require('./lib/probe.js');
 const { YEAR, DAY, SHARES, cal, ASK } = VB['sim/rules'],
-  { payOwed } = VB['sim/cottage'];
+  { payOwed: payOwedBy } = VB['sim/cottage'];
+const { aside, carryOf } = require('./lib/aside.js');
+// the moving round's payment of shares, a share to another household set aside and fetched (VB-1175)
+const payOwed = (st) => payOwedBy(st, carryOf(st, 'share'));
 const { checkState } = require('./lib/invariants.js');
 const sound = (st, when) => {
   const made = O.rebuilt(st);
@@ -164,15 +167,21 @@ const setGrain = (hh, n) => {
     Sim.shareOwed(st, s1) === 10 && Sim.shareOwed(st, s2) === 40,
     'the lower id first, as far as the grain above the reserve goes',
   );
-  assert.ok(Sim.grainOf(a) === reserve && Sim.grainOf(b) === 60, "to the sibling's household");
+  assert.ok(
+    Sim.grainOf(a) === reserve && Sim.grainOf(b) === 0 && aside(st, b, 'share') === 60,
+    "set aside for the sibling's household, to be fetched (nothing teleports)",
+  );
   assert.deepStrictEqual(
     st.obligations.map((o) => o.status),
     ['open', 'met', 'part'],
     "the oldest of a sibling's shares first",
   );
   assert.deepStrictEqual(
-    st.record.slice(r).map((e) => [e.kind, e.pawn, e.text, e.n]),
-    [['share', s1, 'Was paid 60 rations of the share owed, 10 still owed', 60]],
+    st.record.slice(r).map((e) => [e.kind, e.pawn, e.kind === 'setOut' ? 'fetch' : e.text, e.n]),
+    [
+      ['setOut', s1, 'fetch', undefined], // one of the sibling's household goes for it (VB-1175)
+      ['share', s1, 'Was paid 60 rations of the share owed, 10 still owed', 60],
+    ],
   );
   sound(st, 'paid in part');
   // the save keeps the records and the caches
@@ -188,7 +197,7 @@ const setGrain = (hh, n) => {
   assert.ok(
     Sim.shareOwed(st, s1) === 0 &&
       Sim.shareOwed(st, s2) === 0 &&
-      Sim.grainOf(b) === 110 &&
+      Sim.grainOf(b) + aside(st, b, 'share') === 110 &&
       st.obligationsDue.length === 0,
     'all met',
   );

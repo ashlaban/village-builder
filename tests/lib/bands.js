@@ -89,6 +89,11 @@ const scarceYear = (s) => {
   );
   return x ? x.year : null;
 };
+const fairRatio = (s, y, num, den) => {
+  const a = after(s, y).filter((x) => x.fair),
+    n = sumOf(a, (x) => den(x.fair));
+  return n ? sumOf(a, (x) => num(x.fair)) / n : NaN;
+};
 const sumOf = (xs, f) => xs.reduce((n, x) => n + f(x), 0);
 const ratioAfter = (s, y, num, den) => {
   const a = after(s, y).filter((x) => x.facts),
@@ -169,6 +174,36 @@ const PROBES = {
     return no + yes ? no / (no + yes) : 0;
   },
   // invariant violations (tests/lib/invariants.js, checkState) over every year end
+  // VB-304: the fairs, over the years after y: held a year, deals a fair, deals failed for want of change against those made and failed,
+  // hard bargains a deal
+  fairsHeld: (s, y) =>
+    fairRatio(
+      s,
+      y,
+      (f) => f.held,
+      () => 1,
+    ),
+  fairDeals: (s, y) =>
+    fairRatio(
+      s,
+      y,
+      (f) => f.deals,
+      (f) => f.held,
+    ),
+  fairNoChange: (s, y) =>
+    fairRatio(
+      s,
+      y,
+      (f) => f.noChange,
+      (f) => f.deals + f.noChange,
+    ),
+  fairHard: (s, y) =>
+    fairRatio(
+      s,
+      y,
+      (f) => f.hard,
+      (f) => f.deals,
+    ),
   invariantFailures: (s) => s.reduce((n, x) => n + x.invariants.length, 0),
   // ---- VB-633: the marriage valve and the pace of growth (design.md, The growth budget), described, never judged ----
   // yearly growth over years y + 1 to the band's toYear (cut at the run's end); NaN when the run ends at or before y
@@ -335,6 +370,14 @@ const FLOORS = [
   // the frost of VB-354, docs/tuning.md)
   { id: 'sown-on-time', probe: 'sownOnTime', kind: 'balancing', lo: 0.9, hi: 1, afterYear: 2 },
   { id: 'reaped-share', probe: 'reapedShare', kind: 'described', afterYear: 2 },
+  // VB-304 (the gathering and the fair's wrap-up): fairs held a year after the first, watched on populous (the loop runs: at least one
+  // fair in ten years); deals a fair, the share failed for want of change and hard bargains a deal, described (docs/tuning.md)
+  { id: 'fairs-held', probe: 'fairsHeld', kind: 'watched', lo: 0.1, hi: Infinity, afterYear: 1, runs: ['populous'] },
+  ...[
+    ['fair-deals', 'fairDeals'],
+    ['fair-no-change', 'fairNoChange'],
+    ['fair-hard', 'fairHard'],
+  ].map(([id, probe]) => ({ id, probe, kind: 'described', afterYear: 1, reportOnly: true })),
   { id: 'invariants', probe: 'invariantFailures', kind: 'watched', lo: 0, hi: 0, afterYear: 0 },
   // VB-633: the marriage valve and the pace of growth, described in the full runs only, never asserted (design.md, The growth budget,
   // The band); the group `growth` is also what the medium runs report (FULL, groups)
@@ -495,6 +538,23 @@ function cohorts(st) {
 }
 // One run, sampled at every year end: {scenario, map, seed, years} -> {samples, secs, cpuSecs}. The run advances a day at a time, so a
 // household's days present in a year are counted, not guessed.
+// VB-304: the fairs (sim/fair st.fair.fairs) told in a year: each counted once, on the day its line is told; held, dealers, proposals,
+// deals, deals failed for want of change (noChange) and hard bargains, summed.
+function fairTally() {
+  const sum = { held: 0, dealers: 0, proposals: 0, deals: 0, noChange: 0, hard: 0 };
+  return {
+    sum,
+    day(st, seen) {
+      for (const r of (st.fair && st.fair.fairs) || []) {
+        const k = `${r.host}:${r.year}`;
+        if (!r.told || seen.has(k)) continue;
+        seen.add(k);
+        sum.held++;
+        for (const x of ['dealers', 'proposals', 'deals', 'noChange', 'hard']) sum[x] += r[x];
+      }
+    },
+  };
+}
 function runScenario({ scenario, map, seed, years, strata = false, story = false }) {
   if (story === 'lies') return liesRun(seed);
   if (story) return storyRun(seed);
@@ -506,6 +566,7 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
   const st = Sim.seed(r.value, seed, scenario),
     sowing = sowingWatch(VB, st),
     samples = [sample(st, 0, null)],
+    toldFairs = new Set(), // VB-304: host:year of each fair counted
     cohort = scenario === 'market' ? cohorts(st) : null,
     col = strata ? require('../../tools/strata.js').collector(VB, st) : null;
   for (let y = 1; y <= years; y++) {
@@ -515,7 +576,8 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
     let coldDays = 0;
     for (const id of st.liveHouseholds) hungry0.set(id, st.households[id].hungryDays);
     let waiting = null;
-    const t0 = st.t;
+    const t0 = st.t,
+      fair = fairTally(); // VB-304: the fairs told this year
     if (col) col.begin(y);
     for (let d = 0; d < YEAR_DAYS; d++) {
       if (st.t === t0 + CENSUS) waiting = W.census(VB, st); // VB-633: at the start of the moving round's day
@@ -528,6 +590,7 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
         Sim.advance(st, DAY - 15);
       } else Sim.advance(st, DAY);
       sowing.day(y);
+      fair.day(st, toldFairs);
       for (const id of st.liveHouseholds) {
         days.set(id, (days.get(id) || 0) + 1);
         if (!hungry0.has(id)) hungry0.set(id, 0);
@@ -537,7 +600,9 @@ function runScenario({ scenario, map, seed, years, strata = false, story = false
       }
     }
     if (col) col.end();
-    samples.push(sample(st, y, { from, hungry0, days, coldDays, waiting, t0, col, sowing: sowing.tally(y) }));
+    samples.push(
+      sample(st, y, { from, hungry0, days, coldDays, waiting, t0, col, sowing: sowing.tally(y), fair: fair.sum }),
+    );
   }
   if (cohort)
     samples[samples.length - 1].cohort = cohort.map((c) => ({
@@ -748,6 +813,7 @@ function sample(st, year, y) {
     for (const v of Object.values(y.col.years.get(year).hours)) for (const c in h) h[c] += v[c] || 0;
     out.strata = { hours: h, heads: y.col.heads(year) };
   }
+  out.fair = y.fair || null; // VB-304: the year's fairs (fairTally)
   out.sowing = y.sowing; // VB-108: the year's sowings, in their window or not, those missed, and the outcomes settled in it
   out.food = ownFood(st, year, y); // VB-048: the households' own food against their need
   out.tilth = tilthByHerd(VB, st); // VB-720: the fields' tilth by whether the farm keeps cattle

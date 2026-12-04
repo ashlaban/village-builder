@@ -10,6 +10,7 @@ import { PATHS, trailStep, unblazed } from './walking.ts';
 import { findRoute } from './routes.ts';
 import { blazeTile } from './paths.ts';
 import { log, living, fullName, atFarm } from './records.ts';
+import { agentOf } from './decisions.ts';
 // blazer's household; each tile blazed becomes a path (sim/paths), a worn way kept only by being walked
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -70,14 +71,22 @@ function blazeWhy(st: State, id: number, from: number, to: number) {
 // anywhere.
 register('blaze', {
   check: (st: State, c) =>
-    living(st, c.actor) || (c.args ? blazeWhy(st, c.actor, c.args.from, c.args.to) : 'blaze names from and to'),
+    living(st, c.actor) ||
+    (!c.args
+      ? 'blaze names from and to'
+      : c.args.village !== undefined && agentOf(st, c.args.village) !== c.actor
+        ? `only the alderman of village ${c.args.village} blazes its trail`
+        : blazeWhy(st, c.actor, c.args.from, c.args.to)),
   run: (st: State, c) => {
-    const { from, to } = c.args;
-    emit(st, 'projectBegun', {
-      type: 'pawn',
-      id: c.actor,
-      project: { what: 'trail', from, to, steps: trailSteps(st, from, to) },
-    });
+    const { from, to, village } = c.args;
+    const project: { what: string; from: number; to: number; steps: unknown[]; village?: number } = {
+      what: 'trail',
+      from,
+      to,
+      steps: trailSteps(st, from, to) || [],
+    };
+    if (village !== undefined) project.village = village; // a village's trail, worked as its duty (VB-1494)
+    emit(st, 'projectBegun', { type: 'pawn', id: c.actor, project });
   },
 });
 // The trails' work, asked once for the island (Rules for cost, 1: the live plans only): for each, its open tile, owned by the blazer's
@@ -85,14 +94,22 @@ register('blaze', {
 function trailWork(st: State, holder: unknown, at: number, c: Cal, post: Post) {
   trailsEach(st, (plan: ProjectPlan) => {
     const p = st.pawns[plan.holder.id],
-      hh = p.household === null ? null : st.households[p.household];
-    if (p.died !== null || !hh || hh.dissolved || hh.farmstead === null) {
+      hh = p.household === null ? null : st.households[p.household],
+      v = plan.village === undefined ? null : st.villages[plan.village];
+    // a village's trail is given up when its alderman dies (the next one decides anew at its review) or when he no longer acts for it
+    if (p.died !== null || (v ? agentOf(st, v.id) !== p.id : !hh || hh.dissolved || hh.farmstead === null)) {
       emit(st, 'projectGivenUp', { plan });
       return;
     }
     const s = plan.steps[plan.open];
     if (s.place === undefined) throw new Error(`trail plan ${plan.id}'s step has no tile`);
-    post(`blaze:p${p.id}`, s.place, { trailOf: p.id, hours: s.hours }, 'blaze', { type: 'household', id: hh.id });
+    post(
+      `blaze:p${p.id}`,
+      s.place,
+      { trailOf: p.id, hours: s.hours },
+      'blaze',
+      v ? { type: 'village', id: v.id } : { type: 'household', id: hh!.id },
+    );
   });
 }
 // A tile blazed: it is a path (sim/paths blazeTile), and the trail's next tile opens; after its last, the trail is told.
@@ -104,7 +121,16 @@ function blazed(st: State, j: Job) {
   const last = plan.open === plan.steps.length - 1,
     p = st.pawns[plan.holder.id];
   emit(st, 'stepDone', { type: 'pawn', id: p.id, plan });
-  if (!last || p.household === null) return;
+  if (!last) return;
+  if (plan.village !== undefined) {
+    const v = st.villages[plan.village];
+    log(st, `${v.name} has blazed a trail of ${plan.steps.length} tiles through the wood.`, {
+      kind: 'trail',
+      pawn: p.id,
+    });
+    return;
+  }
+  if (p.household === null) return;
   const f = st.farmsteads[st.households[p.household].farmstead];
   log(st, `${fullName(p)} of ${f.name} has blazed a trail of ${plan.steps.length} tiles through the wood.`, {
     kind: 'trail',
@@ -133,4 +159,4 @@ const KINDS: Record<string, JobKind> = {
     available: trailWork,
   },
 };
-export { KINDS, trailSteps, trailOf, trailWork };
+export { KINDS, trailSteps, trailOf, trailWork, trailsEach };
