@@ -478,6 +478,12 @@ function drawnAt(s: RecordStep, key: string, site: number) {
   const t = s.what.goal;
   if (t && t.key === key && t.site !== site && isProposed(s)) t.site = site;
 }
+// Whether adopted step s of household hid carries a job of the household's still standing: sim/jobs' rule, given at load (it reads
+// which kinds a goal carries), so that the hour's tidy keeps the step (sim/controller).
+type Standing = (st: State, hid: number, s: RecordStep) => boolean;
+let standingRule: Standing | null = null;
+const onStanding = (fn: Standing) => (standingRule = fn);
+const standing = (st: State, hid: number, s: RecordStep) => (standingRule ? standingRule(st, hid, s) : false);
 // The proposed tasks of household hid not in `kept` leave its plan (its review is over: their rules no longer propose them).
 function dropProposed(st: State, hid: number, kept: ReadonlySet<RecordStep>) {
   const plan = planFor(st, 'household', hid);
@@ -705,6 +711,8 @@ on('died', (st: State, d) => {
 });
 export {
   adoptTask,
+  onStanding,
+  standing,
   drawnAt,
   keepProposed,
   dropProposed,

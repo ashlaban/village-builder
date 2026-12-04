@@ -188,6 +188,7 @@ const HINTS = {
   'sim/larder': { lots: 'local', by: 'local' }, // a dealer's load and its lots, inside pawn.load and written only by sim/fair (VB-302)
   'sim/lifecycle': { households: 'local', people: 'local', u: 'union' },
   'sim/meetings': { people: 'local' },
+  'sim/jobs': { kept: 'local' }, // kept: the steps a household's review keeps (dropUnproposed), made fresh each review
   'sim/steps': { s: 'plan.steps[]', view: 'local' }, // view: a household's tasks as a pawn's plan reads them, made fresh (householdTasks)
   'sim/seasonal': {
     W: 'plan.season[]',

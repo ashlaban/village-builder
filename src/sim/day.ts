@@ -208,6 +208,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
   const plan = planOf(st, 'household', hh.id),
     held = members.length && plan ? heldJobs(st, hh, plan, c) : [];
   for (const j of held) weigh(st, hh, members, j, c, memo, stand, pairs);
+  byNeeds(st, hh, pairs);
   pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
   if (plan) dutyFirst(st, plan, members, pairs);
   vitalFirst(st, hh, pairs);
@@ -627,6 +628,16 @@ const LAST: Record<string, 'cookDay' | 'milkDay' | 'waterDay'> = {
   water: 'waterDay',
 };
 const doneLately = (hh: Household, k: string, d: number) => !LAST[k] || hh[LAST[k]] >= d - 1;
+// ---- the head's order of needs in the day (pawn controller step 4b; Kim, 3 Dec: the head fills the lowest unmet tier, the shortest
+// need first): each pair's fit times the weight of the need its task serves (sim/needs, given at load: a later module), 1 for a task
+// that serves no need short by the head's reckoning ----
+type NeedWeight = (st: State, hh: Household) => ((j: Job) => number) | null;
+let needWeight: NeedWeight | null = null;
+const onNeedWeight = (fn: NeedWeight) => (needWeight = fn);
+function byNeeds(st: State, hh: Household, pairs: Pair[]) {
+  const w = needWeight && needWeight(st, hh);
+  if (w) for (const p of pairs) p[0] *= w(p[2]);
+}
 // The best pair of each stand-in first: a recurring task's hours are held before anything is given by fit.
 function heldFirst(pairs: Pair[]) {
   const first: Pair[] = [],
@@ -1529,6 +1540,7 @@ register('breach', {
   },
 });
 export {
+  onNeedWeight,
   recurHolds,
   allot,
   weighDay,

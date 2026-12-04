@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
-import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed, drawnAt } from './steps.ts';
+import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed, drawnAt, onStanding } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
@@ -176,8 +176,27 @@ function takeDown(st: State, type: string, id: number) {
 // adopts nothing and keeps what it adopted before as its own (sim/steps keepProposed). Null: no review is under way.
 function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
   if (byHand(st, hid)) keepProposed(st, hid);
-  else dropProposed(st, hid, kept || new Set());
+  else dropProposed(st, hid, carrying(st, hid, kept || new Set()));
   return null;
+}
+// Whether adopted step s of household hid carries a job of the household's still standing (sim/controller tidy keeps it then).
+function standing(st: State, hid: number, s: RecordStep) {
+  const mine = st.jobsBy.get(`household:${hid}`);
+  if (mine)
+    for (const j of mine) if (carried(j.kind) && taskStep(st, hid, j.key, j.kind, j.site, carries) === s) return true;
+  return false;
+}
+// `kept` with the steps that carry a job of household hid still standing (one in hand, its rule no longer posting it): an adopted task
+// stays while its rule proposes it or its work stands.
+function carrying(st: State, hid: number, kept: Set<RecordStep>) {
+  const mine = st.jobsBy.get(`household:${hid}`);
+  if (mine)
+    for (const j of mine)
+      if (carried(j.kind)) {
+        const s = taskStep(st, hid, j.key, j.kind, j.site, carries);
+        if (s) kept.add(s);
+      }
+  return kept;
 }
 // A review hour's records begun empty: the households changed, the tasks arrived, the households reviewed, the steps proposed.
 function begin() {
@@ -378,4 +397,5 @@ function lookForWork(st: State, idle: Agent[], c: Cal) {
   allotNoted(st, c);
   return out;
 }
+onStanding(standing);
 export { post, refreshJobs, lookForWork };

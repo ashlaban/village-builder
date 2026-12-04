@@ -34,6 +34,13 @@ for (let d = 0; d < 120; d++) {
       } else assert.ok(CARRIED.includes(t.kind), `a carried goal kind: ${t.kind}`);
       seen.add(hp.tasks[i].kind);
     });
+    // every job of a carried kind of the household is carried by a step of its plan, while it stands (in hand too)
+    for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
+      if (['plow', 'sow', 'reap', 'mow', 'hay', 'wood', 'firewood'].includes(j.kind))
+        assert.ok(
+          Steps.taskStep(st, hh.id, j.key, j.kind, j.site, () => true),
+          `the job ${j.key} has its step`,
+        );
     // they mean nothing yet to what the members' plans carry
     assert.strictEqual(Steps.householdTasks(st, hh.id, false), null);
     assert.ok(!Steps.plansIn(st, hh.id).length, 'plansIn leaves the adopted tasks out');
@@ -42,15 +49,6 @@ for (let d = 0; d < 120; d++) {
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 assert.ok(seen.has('plant') && seen.has('wood'), `adopted kinds seen: ${[...seen]}`);
 assert.ok(most > 0 && most < 30, `a few tasks a household at most (${most})`);
-
-// a field job posted for a household is carried by one of its plan's steps (the wood kinds draw their site after posting, sim/wood)
-const held = [...st.jobs.values()].filter(
-  (j) => j.owner && j.owner.type === 'household' && ['plow', 'sow', 'reap'].includes(j.kind),
-);
-for (const j of held) {
-  const s = Steps.taskStep(st, j.owner.id, j.key, j.kind, j.site, () => true);
-  assert.ok(s, `the job ${j.key} has its step`);
-}
 
 // an unplayed head that plans a task its rules proposed takes it over: one task there, its own
 {
