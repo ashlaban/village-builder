@@ -3696,6 +3696,15 @@ function checkState(st) {
           if (!Number.isFinite(w.from) || !(w.with === null || !!st.pawns[w.with]))
             bad.push(`${at}: leave wants ${JSON.stringify(w)}`);
           if (keys.join() !== 'head' || o.answers[0].by !== o.to) bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'help') {
+          // a head's ask of hands (VB-470, VB-690): of another household's head, who answers it (a played head in its time, HANDS.wait)
+          const hh = st.households[o.household],
+            w = o.wants || {};
+          if (!hh || hh.holder !== o.from || o.gives !== null || !st.pawns[o.to])
+            bad.push(`${at}: help of ${o.from} asked of ${o.to}, household ${o.household}`);
+          if (!(Number.isInteger(w.hands) && w.hands > 0 && w.hours > 0))
+            bad.push(`${at}: help wants ${JSON.stringify(w)}`);
+          if (keys.join() !== 'head' || o.answers[0].by !== o.to) bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
         } else if (o.basis === 'duty') {
           // a member's ask of a duty (VB-1556): of its household's head, a type of recurring work
           const hh = st.households[o.household];
