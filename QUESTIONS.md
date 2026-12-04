@@ -13,6 +13,26 @@ Not here: a shortfall that waits for a tuning run is in `docs/tuning.md`; a ques
 
 ## Priority 2
 
+### VB-1785, VB-1792: the household's aims home and portion, brought back (raised 25 November 2026; back 4 December 2026)
+Kim, 4 Dec (dynasty review): the aims home and portion come back to the backlog (VB-1781, VB-1782, VB-1784, VB-1785, VB-1788, VB-1792,
+VB-1793); the craft and the rest stay in `docs/ideas/aims/`. These two of the set-aside questions are theirs; each task is built with the
+proposed answer standing.
+1. **The farm for the heir leaves the surplus menu** (revises How a holder chooses: projects, Decided 10 Nov; VB-1785). Before: offered once a
+   year at a surplus, one project at a time, for a member of 18, a sole heir offered one. After: the means of the household aim `home`, formed
+   when a member who will need a place turns 16, courts or is betrothed, with no surplus asked, beside other projects; a sole heir, who inherits
+   the home farm, is not offered one. **P:** yes: it is the house planned ahead that answer 21 asks for, and the marriage then waits for the house.
+2. **May a head take a member's goods unasked, as a breach?** (the verb `take`, a new act for a played head; VB-1792.) **P:** yes, symmetric with
+   a demand of hours: the worth booked as goodwill the head owes; its default author takes only in hunger after a refused ask.
+
+### VB-2155: the house view, its land and its place (raised 4 December 2026)
+Kim's answers in the dynasty review (4 Dec): the house view, yes, with farms held, the living of the line and standing; "and maybe some
+controlled territory?". design.md section 4, The house view.
+1. **What land counts as the line's?** **P:** the tiles owned by the households the line's living members head (fields, meadows, house
+   and yard, outland claims), counted and shown on the map as an overlay that shades them (one overlay rule: a shade and a small label per
+   tile, the household's initial); land a line's household rents out counts, land it works as a tenant does not, held in trust neither.
+2. **Where does the view live?** **P:** a seventh tab of the pawn panel, "House", shown for any pawn (the same panel for every pawn, Kim),
+   opening on the played pawn's line; no sheet.
+
 ### VB-356: crops and rotations, after the wrap-up (raised 22 November 2026)
 The long runs (`node tools/crops.js`: populous small 4 seeds 30 years, founders small 15 seeds 50 years, heirs 2 seeds 30 years; numbers in
 `backlog/VB-356.md`). None of the peas' numbers nor the crops' readings of the weather has a source (design.md, The first crops, Crops and the
