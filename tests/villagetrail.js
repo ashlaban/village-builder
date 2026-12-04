@@ -52,7 +52,7 @@ function run(kin) {
   const begun = [],
     workers = new Set();
   let done = -1;
-  for (let d = 0; d < 2 * SEASON_DAYS && done < 0; d++)
+  for (let d = 0; d < 3 * SEASON_DAYS && done < 0; d++)
     for (let h = 0; h < DAY; h++) {
       Sim.advance(st, 1);
       trailsEach(st, (plan) => {
@@ -73,8 +73,9 @@ function run(kin) {
 {
   const { begun, workers, left, st, done } = run(true);
   assert.ok(begun.length === 1, `one village blazes a trail to its kin (${begun})`);
-  // 11 tiles of 3 hours, the far ones a long walk out and home each day: blazed in a season (its last on the next season's first day)
-  assert.ok(done >= 0 && done <= SEASON_DAYS, `joined by a trail within a season (day ${done})`);
+  // 11 tiles of 3 hours, the far ones a long walk out and home each day, beside the households' own work: blazed within two seasons
+  // (day 12 before the task values of #703, day 18 after)
+  assert.ok(done >= 0 && done <= 2 * SEASON_DAYS, `joined by a trail within two seasons (day ${done})`);
   assert.ok(left && left.length === 0, `no wood left unblazed on the way (${left && left.length})`);
   assert.ok(workers.size >= 1, 'worked by its households');
   assert.ok(
