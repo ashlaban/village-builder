@@ -49,7 +49,9 @@ function morning() {
   );
   const field = son.job,
     done = field.done;
-  hh.wood = 2; // nearly out: the trip's worth (sim/value) well above the hoeing's
+  // the woodpile out and the grain plenty: the trip's worth (sim/value) well above the hoeing's (food counts above warmth)
+  VB['sim/stores'].put(st, hh, 'grain', 2000, { kind: 'harvest' }, { barley: 2000 });
+  hh.wood = 0;
   VB['sim/jobs'].refreshJobs(st, Sim.cal(st.t), true); // the household's tasks reviewed now, the wood's second trip posted (its own review comes when its due-queue says)
   Sim.advance(st, 0.6); // past the full hour, when working pawns look up, and a step after it (whole steps, VB-244)
   check(

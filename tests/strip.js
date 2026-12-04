@@ -542,6 +542,9 @@ const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
     // the estimate's error grows with the work left
     const plow = s.jobs.get('plow:f0.1');
     plow.hours = VB['sim/work'].doneOf(s, plow) + 15;
+    // and the trip to the woods begun afresh: a trip near its end is laid as its last minutes, while the routine goes on to the next
+    const trip = s.jobs.get('wood:h0');
+    if (trip) trip.done = 0;
     return s;
   };
   const laid = (s) => {

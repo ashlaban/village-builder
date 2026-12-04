@@ -11,10 +11,11 @@ import { SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { stockWorth, foodReach } from './foodneed.ts';
 import { fireOf } from './house.ts';
 
-// @tunable VALUE (Proposed, 4 Dec: Kim kept warmth and delay as a start, the rest a start to tune): warmth, a day of warmth against a
-// day of food; delay, a day gained a season later against one gained now; woodBeyondYears, the years of firewood past which a unit
+// @tunable VALUE (Proposed, 4 Dec: Kim kept delay as a start; warmth tuned from 0.5 to 0.35 on Kim's word, 12 founders seeds: hunger
+// 1.71 to 0.14 summed, the worst 33 to 12, no-wood days 0.39 to 0.54 a household-year; the rest a start to tune): warmth, a day of
+// warmth against a day of food; delay, a day gained a season later against one gained now; woodBeyondYears, the years of firewood past which a unit
 // counts NEED.beyond (as food's); scale, the urgency of a day an hour, on the scale of the kinds not yet valued (MATCH.urgency).
-const VALUE = Object.freeze({ warmth: 0.5, delay: 0.9, woodBeyondYears: 2, scale: 2.5 });
+const VALUE = Object.freeze({ warmth: 0.35, delay: 0.9, woodBeyondYears: 2, scale: 2.5 });
 const WINTER = 3;
 
 export type Worth = { days: number; hours: number; perHour: number };
