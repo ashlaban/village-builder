@@ -154,7 +154,7 @@ function laneBarOf(L, S, pins, iv, cls = 'other') {
 // The concrete plan of a member who plans for itself, as pawn `who` reckons it (sim/ahead agenda's days: its household's tasks at their
 // hours, 'day'; its own tasks in the gaps, 'task'), from now: [{what, kind, from, to}]; null for a pawn that does not plan for itself.
 function laneLaid(id, who) {
-  const A = Sim.agenda(st, id, who),
+  const A = VB['sim/ahead'].agenda(st, id, who),
     segs = A && A.days ? A.days.flat().filter((g) => g.kind && g.to > st.t) : [];
   return segs.some((g) => g.what === 'day' || g.what === 'task') ? segs : null;
 }
