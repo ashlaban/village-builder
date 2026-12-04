@@ -1839,7 +1839,7 @@ slice 5's (VB-184, 11 November).
 | Value and acceptance | Customary worth decides what a deal was worth, possibly influenced by need; need decides whether it is accepted | Decided, 3 Nov |
 | Booking | A deal's residual is booked between the two acting pawns only; a household's allowance in a deal is likewise its agent's, toward the other agent | Decided, 3 Nov |
 | Goodwill at retirement | A share of the holder's goodwill passes to the new holder, set by custom (half for now, in every culture, until a custom of inheritance takes it up; The gift, Who books) | Decided, 3 Nov; half, 12 Nov |
-| The floor | No pawn accepts a deal that takes its household below its floor (seed and some days of food); the player's pawn may, with a warning that names who goes hungry | Decided, 3 Nov |
+| The floor | A deal that takes a household below its floor (seed and some days of food) is the chooser's judgement, not the verb's check: any pawn may make it, an unplayed head never chooses it, and a controller is warned first, the warning naming who goes hungry (Every act is a pawn's) | Decided, 3 Nov; the floor as judgement, Decided, 4 Dec (Kim) |
 | Lumps | Goods change hands in whole quanta, so most deals leave a residual that goodwill absorbs; silver, divisible by weight, shrinks it | Proposed (target-v2, section 5.2) |
 | Obligations | Every explicit claim (deal, loan, share, rent, tithe, tax, toll, wage, dowry, fine, service) names a debtor, a creditor, what is owed, when, and who enforces it; the heirs' shares are the first | Proposed (target-v2, section 4.4) |
 | Money | Until coin, the economy is barter: goods for goods, with goodwill as the change (Decided, 10 Nov). Silver arrives from outside first, as payment by weight; minting comes later, by an established institution. Taxes drive the adoption of money (Decided, 10 Nov): the Crown first takes its tax in named goods, then asks for it in silver, and a household that owes silver must sell for silver, so coin spreads from those who have it (ships' merchants, the landed) to every farm that is taxed. Slice 8 designs it (VB-188) | Decided, 3 Nov; barter and taxes, 10 Nov |
@@ -2498,7 +2498,7 @@ The player's role is the largest open question; most proposals concern growth, t
 
 - [ ] A historical division of labour by sex, or free job assignment by role only.
 - [ ] What hunger does: weakness, sickness, death, leaving. Decided: it can kill, mostly infants and the old, slows work, and postpones marriages and births, and who eats first is a custom. Decided (12 Nov): hunger is an engine of the gift, of loans and of the landed class, and a household may fail (Vision and scope, Principles). Sickness and leaving still open.
-- [ ] Cities: how they arise and how much faster they change customs. Partly decided (16 Nov): a market place and a town are labels no rule reads, nobody calls a market; a town grows before the ship at the landing most boats reach, where bulk is dealt off the boats (Decided, 28 Nov, Kim; Settlements, Towns and regions, A town before the ship); how much faster a town changes customs is open.
+- [ ] Cities: how they arise and how much faster they change customs. Partly decided (16 Nov): a market place and a town are labels no rule reads, nobody calls a market; a town grows before the ship at the landing most boats reach, where bulk is dealt off the boats (Decided, 28 Nov, Kim; Settlements, Towns and regions, A town before the ship); a town changes customs faster only by contact, with no term of its own (Decided, 4 Dec, Kim, VB-834).
 - [ ] Trade and money.
 - [ ] How strongly weather acts on work and yields, and whether weather differs between islands.
 - [ ] Whether animals wear paths as people do. (The speed of each stage is Decided, 30 Oct.)
@@ -2518,7 +2518,6 @@ The player's role is the largest open question; most proposals concern growth, t
 ### Added in v0.4 (3 November 2026)
 
 - [ ] What a pawn knows beyond all-know-all: knowledge with a source (news, rumour, prices heard at a fair) where it changes a choice; stories are its first content (slice 7).
-- [ ] What follows when a meeting fails to decide its yearly routines (slice 3).
 - [ ] Who mints, and when coin is taken (slice 8).
 - [ ] Gaps no design pass has covered (target-v2, section 10.3): disease and epidemics; childcare and the household's division of labour; crime and law beyond debt; the quality of goods (answered, 16 Nov: quality is the kind's physical properties, read by the good's use, and the workmanship of the piece, one of five grades drawn by its maker's skill; Goods, production and animals, The metals and the stones); legibility, and save versions across the changes.
 
