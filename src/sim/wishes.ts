@@ -342,7 +342,7 @@ const holderSeeks = (st: State, d: EventData['newHead']) => {
 on('newHead', holderSeeks);
 on('founded', holderSeeks);
 on('rehoused', (st: State, d) => seek(st, d.a.id));
-const X_PAGE = ['wishesOf'];
+const X_PAGE = ['wishesOf'] as const;
 export {
   X_PAGE as PAGE,
   WISH,

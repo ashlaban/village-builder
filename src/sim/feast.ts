@@ -139,5 +139,5 @@ function feast(st: State, f: Farmstead, present: number[], barrels: number) {
   return { eaten: eaters.length, rations: served };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['explainFeast'];
+const X_PAGE = ['explainFeast'] as const;
 export { FEAST, pourAle, surplus, explainFeast, owing, bookAll, feast, X_PAGE as PAGE };

@@ -533,7 +533,7 @@ const KINDS = {
     available: plotWork,
   },
 };
-const X_PAGE = ['plotProgress'];
+const X_PAGE = ['plotProgress'] as const;
 export {
   X_PAGE as PAGE,
   KINDS,

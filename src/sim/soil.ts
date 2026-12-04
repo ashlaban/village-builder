@@ -102,7 +102,7 @@ function ditchDug(st: State, fd: Field) {
   fd.ditchAt = st.t;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['wetFactor', 'ditchOf', 'tilthOf'];
+const X_PAGE = ['wetFactor', 'ditchOf', 'tilthOf'] as const;
 export {
   TILTH,
   DITCH,

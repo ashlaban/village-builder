@@ -168,15 +168,27 @@ const PAGE_MODULES = [
   ['sim/scenarios', M_sim_scenarios],
   ['sim/clock', M_sim_clock],
   ['sim/saves', M_sim_saves],
-];
+] as const;
 // Each module names what it gives the page beside its exports (VB-1944): `PAGE: [name, ...]` in its returned namespace, an entry the
 // export's own name or [the name on Sim, the export's name]; `grep -rn "PAGE: \[" src` finds them. Sim joins the lists in the modules'
 // load order (src/manifest.json); a name given twice, or also composed below, throws at load. What is left here composes several
 // modules, or wraps one for the page: the skip's aids, the reads through the actor view, the debug list, the replay.
 
+// The joined names as a type (VB-2124): each module's PAGE list, `as const`, read as {name on Sim: the export's type}, so the page's
+// checker (tsconfig.page.json) knows every name Sim gives and a misspelt one fails.
+type PageEntry = string | readonly [string, string];
+type Given<NS> = NS extends { PAGE: readonly PageEntry[] }
+  ? {
+      [
+        E in NS['PAGE'][number] as E extends readonly [infer N extends string, string] ? N : E & string
+      ]: E extends readonly [string, infer X extends keyof NS] ? NS[X] : E extends keyof NS ? NS[E] : never;
+    }
+  : unknown;
+type Both<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;
+type Joined = Both<Given<(typeof PAGE_MODULES)[number][1]>>;
 const joined: Record<string, unknown> = {};
 for (const [key, ns] of PAGE_MODULES) {
-  if (key === 'sim' || !ns || typeof ns !== 'object' || !Array.isArray(ns.PAGE)) continue;
+  if ((key as string) === 'sim' || !ns || typeof ns !== 'object' || !Array.isArray(ns.PAGE)) continue;
   const table: Record<string, unknown> = ns;
   for (const entry of ns.PAGE) {
     const [name, exp] = Array.isArray(entry) ? entry : [entry, entry];
@@ -314,7 +326,7 @@ const composed = {
 };
 for (const name of Object.keys(composed))
   if (Object.hasOwn(joined, name)) throw new Error(`sim composes ${name}, which a module also gives the page`);
-const Sim = { ...joined, ...composed };
+const Sim = { ...(joined as Joined), ...composed };
 type SimAPI = typeof Sim;
 declare global {
   var Sim: SimAPI;

@@ -650,5 +650,5 @@ function fairHour(st: State, c: Cal) {
   fr.fairs = fr.fairs.filter((r) => r.year === year || !r.told);
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['fairSides', 'swapTerms'];
+const X_PAGE = ['fairSides', 'swapTerms'] as const;
 export { FAIR, fairHour, swapWhy, swapWarning, held, weight, fairSides, swapTerms, X_PAGE as PAGE };

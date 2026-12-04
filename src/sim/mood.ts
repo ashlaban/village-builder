@@ -123,5 +123,5 @@ const word = (m: number | null) => (m === null || m < 25 ? 'miserable' : m < 45 
 const X_PAGE = [
   ['moodOf', 'of'],
   ['moodWord', 'word'],
-];
+] as const;
 export { MOOD, of, level, word, feel, EVENT, X_PAGE as PAGE };

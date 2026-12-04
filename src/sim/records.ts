@@ -873,7 +873,7 @@ const X_PAGE = [
   'settlementIdOf',
   'membersOf',
   'voiceOf',
-];
+] as const;
 export {
   X_PAGE as PAGE,
   settlement,

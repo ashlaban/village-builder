@@ -270,5 +270,5 @@ const MATCH = {
   },
 };
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['ROLES'];
+const X_PAGE = ['ROLES'] as const;
 export { ROLES, STAND, STAND_KEYS, absentMask, CHILD, workRate, MATCH, X_PAGE as PAGE };

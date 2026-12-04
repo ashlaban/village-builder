@@ -114,5 +114,5 @@ function weightOf(st: State, hh: Household) {
   };
 }
 onNeedWeight(weightOf);
-const X_PAGE = ['needOrder'];
+const X_PAGE = ['needOrder'] as const;
 export { CAUTION, KIND_NEED, NEED_WEIGHT, needOrder, cautionOf, weightOf, X_PAGE as PAGE };

@@ -531,5 +531,5 @@ function taskStop(st: State, from: TaskCursor) {
   return null;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['strip', 'timetable', 'agenda', 'callCost', 'taskLeft', 'taskFrom', 'taskStop'];
+const X_PAGE = ['strip', 'timetable', 'agenda', 'callCost', 'taskLeft', 'taskFrom', 'taskStop'] as const;
 export { ZOOMS, strip, mayRead, timetable, agenda, callCost, taskLeft, taskFrom, taskStop, X_PAGE as PAGE };

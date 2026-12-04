@@ -163,7 +163,7 @@ Goods.declareGood({
   reads: [],
   graded: { work: [] },
 });
-const X_PAGE = ['memorialsOf'];
+const X_PAGE = ['memorialsOf'] as const;
 export {
   X_PAGE as PAGE,
   MEMORIAL,

@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "preserve",
+    "moduleDetection": "legacy",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "lib": [
+      "esnext",
+      "dom",
+      "dom.iterable"
+    ]
+  },
+  "files": [
+    "src/sim.ts",
+    "src/gen.ts"
+  ],
+  "include": [
+    "src/page/*.js",
+    "tests/types-page-globals.d.ts",
+    "tests/types-page-negative.js"
+  ]
+}

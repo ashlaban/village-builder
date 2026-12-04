@@ -43,5 +43,5 @@ function sleepOf(st: State) {
   };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['sleepOf'];
+const X_PAGE = ['sleepOf'] as const;
 export { SLEEP, AWAKE, owedBy, tiredMood, tiredHealth, sleepOf, X_PAGE as PAGE };

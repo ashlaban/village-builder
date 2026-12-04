@@ -498,5 +498,5 @@ function options(st: State, id: number) {
   return out;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = [['pastimeOf', 'of']];
+const X_PAGE = [['pastimeOf', 'of']] as const;
 export { IDLE, PASTIME, PASTIMES, ownTime, of, line, why, options, someoneToVisit, X_PAGE as PAGE };

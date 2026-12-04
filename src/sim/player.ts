@@ -370,7 +370,7 @@ function head(st: State, id: number, verb: string, args: Command['args']) {
     target = held && !held.dissolved ? held.id : st.pawns[id].household;
   return command(st, { actor: id, verb, target, args: args || {}, source: 'player' });
 }
-const X_PAGE = ['head', 'inhabit', 'sheetNotes', 'uninhabit', 'queue', 'unqueue', 'setAuto', 'wish', 'answer'];
+const X_PAGE = ['head', 'inhabit', 'sheetNotes', 'uninhabit', 'queue', 'unqueue', 'setAuto', 'wish', 'answer'] as const;
 export {
   X_PAGE as PAGE,
   head,

@@ -245,5 +245,5 @@ function decisions(st: State, id: number) {
     .map((x) => x[0]);
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['decisions'];
+const X_PAGE = ['decisions'] as const;
 export { decisions, meetingAfter, X_PAGE as PAGE };
