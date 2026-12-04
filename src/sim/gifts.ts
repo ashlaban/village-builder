@@ -194,6 +194,26 @@ function stopsOf(borne: Map<number, GiftStop[]>, id: number) {
   if (!borne.has(id)) borne.set(id, list);
   return list;
 }
+// What is left of each pile once the packs (`packs`, the grain the settlers' journeys took from the start: sim/journeys setOut) are
+// taken: from the piles at the farms the settlers set out from, by each one's pack (VB-1175, from VB-675: a settler packs where it
+// stands, not from a pile at another farm); what those piles cannot give, from all of the piles alike. [[household, left]], in the
+// order of the piles; the lefts sum to the start less the packs.
+function startShares(st: State, hh: Household, piles: Array<[number, number]>, packs: number): Array<[number, number]> {
+  if (!(packs > 1e-9)) return piles;
+  const weight = piles.map(([h]) => {
+    const f = st.households[h].farmstead;
+    return hh.members.reduce((s, id) => {
+      const j = stayOf(st, id);
+      return j && j.why === 'move' && j.from === f ? s + j.food : s;
+    }, 0);
+  });
+  const W = weight.reduce((s, x) => s + x, 0),
+    own = piles.map(([, m], i) => (W > 0 ? Math.min(m, (packs * weight[i]) / W) : 0)),
+    rest = packs - own.reduce((s, x) => s + x, 0),
+    left = piles.map(([, m], i) => m - own[i]),
+    L = left.reduce((s, x) => s + x, 0);
+  return piles.map(([h], i) => [h, L > 0 ? left[i] * Math.max(0, 1 - rest / L) : left[i]]);
+}
 function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   const total = piles.reduce((s, [, n]) => s + n, 0),
     n = Math.min(total, Stores.grainOf(hh));
@@ -221,9 +241,8 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
     going.splice(0);
   const borne = new Map<number, GiftStop[]>(); // bearer -> its stops
   const lying: GiftStop[] = [];
-  for (const [h, m] of piles) {
-    const share = (m / total) * n,
-      old = st.households[h],
+  for (const [h, share] of startShares(st, hh, piles, total - n)) {
+    const old = st.households[h],
       f = st.farmsteads[old.farmstead];
     if (!(share > 1e-9)) continue;
     const mine = going.filter((id) => stayOf(st, id)?.from === f.id),
@@ -327,4 +346,4 @@ register('deliver', {
   },
 });
 on('startLaid', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside };
+export { setAside, startShares };
