@@ -4,6 +4,10 @@ Kim, 25 November 2026: the tasks written for long-term aims and personal goods w
 reference. The design they build stands: `docs/plans/four-scales/aims.md` (with its review's outcomes) and `design.md` section 7,
 Aims and personal goods; nothing builds it now. `docs/plans/four-scales/README.md`, section 6, answers 21 and 22, records the decision.
 
+Brought back, 4 December 2026 (Kim, the dynasty review): VB-1781, VB-1782, VB-1784, VB-1785, VB-1788, VB-1792 and VB-1793 (the
+household's aims `home` and `portion` and what they stand on) are in `backlog/` again, with their two questions in `QUESTIONS.md` and
+their two tuning rows in `docs/tuning.md`; the rows below keep them for the record.
+
 What is here, as it stood when it was set aside (merged in PR 326):
 
 - the eighteen task files, unchanged, each with its `Status:` and `Waits for:` as they were in the arch `plans`;

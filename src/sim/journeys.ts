@@ -329,10 +329,7 @@ function haulStop(st: State, a: Agent, j: Stay) {
   if (g.village === undefined) throw new Error(`haul ${j.id} has no village store`);
   const v = st.villages[g.village];
   if (g.held === 0) {
-    const s = g.stops[0];
-    g.held = Math.min(TRAVEL.load, s.left);
-    g.parts = takeUp(g, g.held);
-    if (!(s.left > 1e-9)) g.stops.shift();
+    loadUp(g);
     j.to = v.center;
     return startLeg(st, a, j);
   }
@@ -344,10 +341,23 @@ function haulStop(st: State, a: Agent, j: Stay) {
     { kind: g.loan ? 'loan' : 'gift', from: st.farmsteads[from.farmstead].name },
     g.parts,
   );
+  dropped(st, a, j, g, from, v.center);
+}
+// A load (TRAVEL.load at most) taken up at gift g's first stop, which is passed when nothing is left there; the stop is returned.
+function loadUp(g: FetchedGift) {
+  const s = g.stops[0];
+  g.held = Math.min(TRAVEL.load, s.left);
+  g.parts = takeUp(g, g.held);
+  if (!(s.left > 1e-9)) g.stops.shift();
+  return s;
+}
+// A load put down at tile `here` (the hauler's green, the fetcher's house): the walker goes for the next while any lies and it is
+// still a member of household hh, fed for the trip; else the gift is done and it walks home, or is there.
+function dropped(st: State, a: Agent, j: Stay, g: FetchedGift, hh: Household, here: number) {
   g.held = 0;
   g.parts = {};
-  if (g.stops.length && !from.dissolved && st.pawns[a.id].household === from.id) {
-    provide(st, j, [from], rationOf(st, st.pawns[a.id])); // his meal for the next trip
+  if (g.stops.length && !hh.dissolved && st.pawns[a.id].household === hh.id) {
+    provide(st, j, [hh], rationOf(st, st.pawns[a.id])); // his meal for the next trip
     j.to = g.stops[0].at;
     return startLeg(st, a, j);
   }
@@ -355,7 +365,7 @@ function haulStop(st: State, a: Agent, j: Stay) {
   j.gift = null;
   turn(j, true);
   const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
-  if (home === v.center) return endJourney(st, a);
+  if (home === here) return endJourney(st, a);
   j.to = home;
   startLeg(st, a, j);
 }
@@ -382,14 +392,11 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     to = st.households[g.to],
     house = st.farmsteads[to.farmstead].house;
   if (g.held === 0) {
-    const s = g.stops[0];
-    g.held = Math.min(TRAVEL.load, s.left);
-    g.parts = takeUp(g, g.held);
+    const s = loadUp(g);
     g.from = s.name;
     g.keep = s.keep === true;
     g.start = s.start === true;
     g.loan = s.loan === true;
-    if (!(s.left > 1e-9)) g.stops.shift();
     j.to = house;
     return startLeg(st, a, j);
   }
@@ -402,20 +409,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.loan ? 'loan' : 'gift', from: g.from },
     g.parts,
   );
-  g.held = 0;
-  g.parts = {};
-  if (g.stops.length && !to.dissolved && st.pawns[a.id].household === to.id) {
-    provide(st, j, [to], rationOf(st, st.pawns[a.id])); // his meal for the next trip
-    j.to = g.stops[0].at;
-    return startLeg(st, a, j);
-  }
-  unfetched(st, g);
-  j.gift = null;
-  turn(j, true);
-  const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
-  if (home === house) return endJourney(st, a);
-  j.to = home;
-  startLeg(st, a, j);
+  dropped(st, a, j, g, to, house);
 }
 // A pawn's household changed again on the road (a death at home, a handover): it walks to the new home, turning back if need be.
 function retarget(st: State, a: Agent, to: number) {

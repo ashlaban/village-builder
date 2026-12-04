@@ -196,14 +196,19 @@ const farmOrder = (prefs: string[], rand: Rand) =>
 // The name of farm f by the generators in `order` (by default the first preference's, drawn by weight): the first name not in
 // `taken` (a Set); if every generator fails, the first name offered with the lowest number not taken ("Norrgården 2").
 function farmName(ctx: FarmCtx, taken: Set<string>, rand: Rand, order = farmOrder(DEFAULT_PREFS.farm, rand)) {
+  return pickName(order, (g) => FARM[g](ctx, rand), taken, 'Gården');
+}
+// The first name the generators offer, in their order, that is not taken; with every offer taken, the first offer (or the fallback)
+// numbered from 2 (farms and villages alike).
+function pickName(order: readonly string[], offers: (g: string) => string[], taken: Set<string>, fallback: string) {
   let firstOffer: string | null = null;
   for (const g of order) {
-    for (const nm of FARM[g](ctx, rand)) {
+    for (const nm of offers(g)) {
       if (firstOffer === null) firstOffer = nm;
       if (!taken.has(nm)) return nm;
     }
   }
-  const base = firstOffer || 'Gården';
+  const base = firstOffer || fallback;
   let n = 2;
   while (taken.has(`${base} ${n}`)) n++;
   return `${base} ${n}`;
@@ -429,17 +434,7 @@ const placeOrder = (ctx: PlaceCtx, rand: Rand) =>
 // The name of the village of ctx by the generators in `order`: the first name not in `taken` (a Set); if all are taken, the first
 // offered with the lowest number not taken.
 function villageName(ctx: PlaceCtx, taken: Set<string>, rand: Rand, order = placeOrder(ctx, rand)) {
-  let firstOffer: string | null = null;
-  for (const gname of order) {
-    for (const nm of PLACE[gname](ctx, rand)) {
-      if (firstOffer === null) firstOffer = nm;
-      if (!taken.has(nm)) return nm;
-    }
-  }
-  const base = firstOffer || 'Byn';
-  let n = 2;
-  while (taken.has(`${base} ${n}`)) n++;
-  return `${base} ${n}`;
+  return pickName(order, (g) => PLACE[g](ctx, rand), taken, 'Byn');
 }
 // ---- at seeding (called by sim/layout) ----
 // The layout's stream is drawn as it was when village names came from it (VB-026: 11 first parts and 8 last, drawn again while

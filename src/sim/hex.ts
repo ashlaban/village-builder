@@ -2,24 +2,53 @@
 import type { World } from '../types.ts';
 
 // ---- hex helpers ----
+// The tiles within maxSteps steps of `from` over tiles `pass` lets in, each with its steps, `from` first and then in the order found
+// (a Map, read in that order by its callers). The search marks tiles in typed arrays by a stamp, as stepsTo does; the Map is made once,
+// at the end (the speed review of 4 Dec: the Map's lookups during the search were its cost). A search begun inside another's `pass` gets arrays of its own.
+let bMark = new Int32Array(0),
+  bStamp = 0,
+  bDepth = new Int32Array(0),
+  bBusy = false;
 function bfs(w: World, from: number, maxSteps: number, pass: (j: number) => boolean) {
-  const dist = new Map([[from, 0]]),
-    prev = new Map<number, number>(),
-    q = [from];
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h],
-      d = dist.get(i);
-    if (d === undefined) throw new Error(`bfs: tile ${i} was queued without a distance`);
-    if (d >= maxSteps) continue;
-    for (let k = 0; k < 6; k++) {
-      const j = w.nb[i * 6 + k];
-      if (j < 0 || dist.has(j) || !pass(j)) continue;
-      dist.set(j, d + 1);
-      prev.set(j, i);
-      q.push(j);
+  const own = !bBusy;
+  let mark = bMark,
+    depth = bDepth,
+    stamp;
+  if (own) {
+    if (bMark.length < w.N) {
+      bMark = mark = new Int32Array(w.N);
+      bDepth = depth = new Int32Array(w.N);
+      bStamp = 0;
     }
+    stamp = ++bStamp;
+    bBusy = true;
+  } else {
+    mark = new Int32Array(w.N);
+    depth = new Int32Array(w.N);
+    stamp = 1;
   }
-  return { dist, prev };
+  const q = [from];
+  try {
+    mark[from] = stamp;
+    depth[from] = 0;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h],
+        d = depth[i];
+      if (d >= maxSteps) continue;
+      for (let k = 0; k < 6; k++) {
+        const j = w.nb[i * 6 + k];
+        if (j < 0 || mark[j] === stamp || !pass(j)) continue;
+        mark[j] = stamp;
+        depth[j] = d + 1;
+        q.push(j);
+      }
+    }
+  } finally {
+    if (own) bBusy = false;
+  }
+  const dist = new Map<number, number>();
+  for (let h = 0; h < q.length; h++) dist.set(q[h], depth[q[h]]);
+  return { dist };
 }
 // Steps from `from` to `to` by the same search as bfs, or -1 beyond maxSteps; it stops once `to` is reached (VB-145: the yearly ties
 // searched the whole island from each village).
@@ -52,15 +81,6 @@ function stepsTo(w: World, from: number, to: number, maxSteps: number, pass: (j:
   }
   return -1;
 }
-const pathTo = (prev: Map<number, number>, from: number, to: number) => {
-  const p = [to];
-  while (p[0] !== from) {
-    const q = prev.get(p[0]);
-    if (q === undefined) return null;
-    p.unshift(q);
-  }
-  return p;
-};
 const land = (w: World) => (j: number) => !w.water[j];
 function hexSteps(w: World, a: number, b: number) {
   const ax = a % w.COLS,
@@ -141,4 +161,4 @@ function rimFull(w: World, center: number, t: number, house: (j: number) => bool
   };
   return n >= GREEN_HOUSES || side(1) || side(5);
 }
-export { bfs, stepsTo, pathTo, land, hexSteps, landComponents, cutsOff, rimFull };
+export { bfs, stepsTo, land, hexSteps, landComponents, cutsOff, rimFull };

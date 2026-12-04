@@ -676,7 +676,7 @@ function nightCulture(st: State, step: number) {
 // When the year's meetings begin (the calendar's, sim/clock): autumn's tenth day at noon, the agenda closing then (VB-1757: the year's
 // review, a decision point, sim/points)
 const MEETING = Object.freeze({ season: 2, sday: 9, hour: 12 });
-const X_PAGE = ['holdMeetings'];
+const X_PAGE = ['holdMeetings'] as const;
 export {
   X_PAGE as PAGE,
   MEETING,

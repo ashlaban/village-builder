@@ -404,5 +404,5 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
     delete st.pawns[by].proposal; // lint-allow: owner made, it ends with the marriage
   } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
 }
-const X_PAGE = ['movingRound'];
+const X_PAGE = ['movingRound'] as const;
 export { X_PAGE as PAGE, movingRound, roundPhase, ROUND_STEPS };

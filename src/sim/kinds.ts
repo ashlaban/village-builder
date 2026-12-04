@@ -647,7 +647,7 @@ function dutyTypes() {
   }
   return DUTY;
 }
-const X_PAGE = ['KINDS'];
+const X_PAGE = ['KINDS'] as const;
 export {
   X_PAGE as PAGE,
   KINDS,

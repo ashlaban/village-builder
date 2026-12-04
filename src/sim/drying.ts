@@ -405,7 +405,7 @@ M_sim_methods.trip(KINDS.rackfish, 'fish', {
     if (a.load !== undefined && a.load > 0) Stores.put(st, hh, 'fish', a.load, 'catch');
   },
 });
-const X_PAGE = [['boatUntarred', 'untarred']];
+const X_PAGE = [['boatUntarred', 'untarred']] as const;
 export {
   X_PAGE as PAGE,
   DRY,

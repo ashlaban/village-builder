@@ -445,5 +445,5 @@ function load(w: World, data: Data | null): State {
   return st;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['save', 'load'];
+const X_PAGE = ['save', 'load'] as const;
 export { encode, decode, save, load, FORMAT, READS, DERIVED, X_PAGE as PAGE };

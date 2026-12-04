@@ -164,5 +164,5 @@ const membershipsOf = (st: State, id: number) => {
   );
 };
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['inScope', 'storesOf'];
+const X_PAGE = ['inScope', 'storesOf'] as const;
 export { LEVELS, DIMS, STORE_COLUMNS, inScope, storesOf, membershipsOf, X_PAGE as PAGE };

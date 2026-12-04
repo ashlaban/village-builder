@@ -395,5 +395,5 @@ function yearInBrief(st: State, from: SkipCursor, vid: number | null, aids: Skip
   const more = aids.brief ? aids.brief(st, vid) : '';
   return `The moving round is tomorrow. Since the skip began: ${born} born, ${died} dead${more ? `; ${more}` : ''}.`;
 }
-const X_PAGE = ['SKIP', 'skipFrom', 'gatherings'];
+const X_PAGE = ['SKIP', 'skipFrom', 'gatherings'] as const;
 export { X_PAGE as PAGE, SKIP, skipFrom, skipStop, roundEve, gatherings, STOPS };

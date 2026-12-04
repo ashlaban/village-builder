@@ -17,7 +17,7 @@ const html = browserHTML(
   builtPage({ ui2: true }).replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
+      'get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -199,6 +199,28 @@ const BAR = () =>
       return [!!window.__topTest.frostRisk(e(9)), !!window.__topTest.frostRisk(e(7))];
     });
     assert.deepStrictEqual(frost, [true, false], `the frost risk: after the earliest frost, before it: ${frost}`);
+    // the played pawn's death (Kim, 4 Dec): the player goes on as its successor by the custom at once, with no pause, and the change is
+    // an info alert in the bar; the old interface's succession box stays hidden
+    const line = await page.evaluate(async () => {
+      const { st, Sim } = window.__topTest,
+        dead = st.player.pawn,
+        heir = Sim.successor(st, dead);
+      Sim.command(st, { actor: dead, verb: 'kill', source: 'debug' });
+      await new Promise((r) => setTimeout(r, 1500));
+      const chip = document.querySelector('[data-k="alert-line"]');
+      return {
+        heir: heir && heir.id,
+        pawn: st.player.pawn,
+        chip: chip && chip.getAttribute('aria-label'),
+        box: document.getElementById('succession').hidden,
+      };
+    });
+    assert(line.heir !== null && line.pawn === line.heir, `the successor is played at once: ${JSON.stringify(line)}`);
+    assert(
+      /^Info: .+ has died\. You now play /.test(line.chip || ''),
+      `the change is an info alert: ${JSON.stringify(line)}`,
+    );
+    assert(line.box, 'the succession box stays hidden while the line goes on');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
       `top bar OK (line: "${calm}"); pins ${share(near).toFixed(2)} of a hex's radius at both zooms, gone at a hex of ${far.hex.toFixed(0)} px; alerts ${chips.map((c) => c.k).join(', ')}`,

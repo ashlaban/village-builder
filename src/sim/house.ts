@@ -86,7 +86,7 @@ const crowded = (st: State, hh: Household) =>
 const fireOf = (st: State, hh: Household) =>
   hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['houseTarred'];
+const X_PAGE = ['houseTarred'] as const;
 export {
   HOUSE,
   ROOM,

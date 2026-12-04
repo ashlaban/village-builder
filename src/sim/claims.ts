@@ -155,7 +155,7 @@ function holdings(st: State) {
 const workStake = (st: State, j: Job) => {
   renewClaim(st, j.site, j.owner);
 };
-const X_PAGE = ['claimsOn', ['claimStrength', 'strength'], 'holdings'];
+const X_PAGE = ['claimsOn', ['claimStrength', 'strength'], 'holdings'] as const;
 export {
   X_PAGE as PAGE,
   workStake,

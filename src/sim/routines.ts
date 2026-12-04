@@ -396,7 +396,7 @@ function villageSteps(st: State, plan: VillagePlan) {
   if (a !== null) Tar.chargeStep(st, v, a);
   if (a !== null) Facilities.villageUpkeep(st, v, a); // its facilities' upkeep (VB-361)
 }
-const X_PAGE = ['greenWhy', 'wellWhy'];
+const X_PAGE = ['greenWhy', 'wellWhy'] as const;
 export {
   X_PAGE as PAGE,
   greenWhy,

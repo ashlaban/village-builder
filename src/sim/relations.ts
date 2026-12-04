@@ -691,7 +691,16 @@ function reasonsOf(st: State, a: number, b: number) {
   if (k) out.unshift({ label: WORDS[k][st.pawns[b].sex === 'f' ? 1 : 0], value: SOCIAL.situational[k] });
   return out;
 }
-const X_PAGE = ['compat', 'bond', 'bondWord', 'opinionOf', 'opinionWord', 'relationsOf', 'reasonsOf', 'goodwillOf'];
+const X_PAGE = [
+  'compat',
+  'bond',
+  'bondWord',
+  'opinionOf',
+  'opinionWord',
+  'relationsOf',
+  'reasonsOf',
+  'goodwillOf',
+] as const;
 export {
   X_PAGE as PAGE,
   initRelations,

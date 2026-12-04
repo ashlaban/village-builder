@@ -308,7 +308,7 @@ function harvestEstimate(st: State, hh: Household) {
     left = Math.max(0, M_sim_weather.frostExpected(st) - c.sday); // the frost the head expects (VB-1175)
   return { fields: n, days, left, late: days > left, hands };
 }
-const X_PAGE = ['harvestEstimate', 'fieldsWanted'];
+const X_PAGE = ['harvestEstimate', 'fieldsWanted'] as const;
 export {
   X_PAGE as PAGE,
   yearlyRations,
