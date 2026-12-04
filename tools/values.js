@@ -1,20 +1,17 @@
 // Task values beside today's urgencies (sim/value; Kim, 4 Dec: design.md, Task values): what an hour of cooking, sowing, wood and
-// fishing is worth in days of survival, and the urgency each kind's rule gives it now.
+// fishing is worth in days of survival, and the urgency each kind takes from it.
 // node tools/sim.js --scenario founders --seed 7 --map small --years 3 --report values [--village N] [--json]
 // After the run's years, the run goes on a year more; at noon on the sixth day of each season, each household of the village (default
-// 0) is read: each kind's days, hours and days an hour (sim/value values), and its urgency (the kind's rule, as sim/fit reads it: cook
-// in the evening, sow in its window, the wood trip's, fishing's). Read only: the values change nothing.
+// 0) is read: each kind's days, hours and days an hour (its record's worth, sim/value), and the urgency its kind takes from it (the
+// hoeing of its first sown field; a trip to its fishing place).
 require('./help.js')(__filename);
 function report(VB, st, { village = 0 } = {}) {
   const Sim = VB.sim,
-    V = VB['sim/value'],
     { SEASON_DAYS, DAY, cal } = VB['sim/rules'],
-    { MATCH } = VB['sim/roles'],
-    wood = VB['sim/wood'].KINDS,
-    chores = VB['sim/chores'].KINDS,
-    drying = VB['sim/drying'].KINDS;
-  const U = MATCH.urgency,
-    v = st.villages[village];
+    { KINDS } = VB['sim/kinds'],
+    { fishingPlace } = VB['sim/drying'],
+    { MATCH } = VB['sim/roles'];
+  const v = st.villages[village];
   if (!v) throw new Error('no such village ' + village);
   const rows = [];
   for (let k = 0; k < 4; k++) {
@@ -27,25 +24,30 @@ function report(VB, st, { village = 0 } = {}) {
       const f = st.farmsteads[fid],
         hh = f.household === null ? null : st.households[f.household];
       if (!hh || hh.dissolved) continue;
-      const j = { farm: f },
-        val = V.values(st, hh);
-      const urg = {
-        cook: chores.cook.urgency(st, j, { ...c, hour: U.cookEveningHour }, U),
-        sow: U.field + c.sday / U.fieldPerDay,
-        wood: wood.wood.urgency(st, j, c, U),
-        fish: drying.fish.urgency(st, j, c, U),
+      // a job of each kind as the household would post it: its first sown field's, the fishing place's
+      const fd = f.fields.find((x) => !VB['sim/crops'].CROPS[x.crop].fallow);
+      const place = fishingPlace(st, hh, f);
+      const jobs = {
+        cook: { kind: 'cook', farm: f },
+        sow: fd ? { kind: 'plow', farm: f, field: fd, owner: { type: 'household', id: hh.id } } : null,
+        wood: { kind: 'wood', farm: f },
+        fish: place ? { kind: 'fish', farm: f, water: place.water, boat: place.boat, leaky: place.leaky } : null,
       };
-      for (const kind of Object.keys(val))
+      for (const [kind, j] of Object.entries(jobs)) {
+        if (!j) continue;
+        const K = KINDS[j.kind],
+          w = K.worth(st, j, c);
         rows.push({
           season: c.season,
           hh: hh.id,
           farm: f.name,
           kind,
-          days: val[kind].days,
-          hours: val[kind].hours,
-          perHour: val[kind].perHour,
-          urgency: urg[kind],
+          days: w.days,
+          hours: w.hours,
+          perHour: w.perHour,
+          urgency: K.urgency(st, j, c, MATCH.urgency),
         });
+      }
     }
   }
   return rows;

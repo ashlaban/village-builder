@@ -18,7 +18,9 @@ import { larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Pot from './pot.ts';
-import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
+import { dailyNeed, floorOf, spareDays } from './hunger.ts';
+import * as Value from './value.ts';
+import { stock } from './fish.ts';
 // fishing for the drying rack and hanging the catch, a side craft of spring to autumn; the fishing boat, a household's facility on
 // a shore built as a project plan (the cook puts dried fish in the winter's pot: sim/pot, VB-119)
 // Design: design.md, Goods of place and side crafts (Goods of place, First goods, Side crafts, The fishing boat; Agreed, 10 Nov). Fish are
@@ -120,6 +122,16 @@ const catchOf = (st: State, j: Job, frac = 1) => {
   if (j.water === undefined) throw new Error('a fishing job has no water');
   return landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
 };
+// A fishing trip's worth to its household (sim/value): the catch its water's stock gives now (as catchOf, drawing nothing), in days of
+// food, over the trip's hours.
+function fishWorth(st: State, j: Job) {
+  const hh = st.households[j.farm.household],
+    n =
+      j.water === undefined
+        ? 0
+        : FISH.trip * stock(st, j.water) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+  return Value.worth(Value.foodDays(st, hh, n), KINDS.fish.hours);
+}
 // ---- drying ----
 // The dried fish a household wants in store: the winter pot's fish share of its need over the days without fresh fish, in whole lots.
 const wanted = (st: State, hh: Household) =>
@@ -345,8 +357,9 @@ const KINDS: Record<string, JobKind> = {
     hands: 1,
     type: 'foraging',
     spot: byWater,
-    // fishCalm while spare food covers fishCalmDays of need or more, rising in a line to fishLean at none
-    urgency: (st: State, j: Job, c: Cal, U) => spareUrgency(st, j, U),
+    // its worth (sim/value, Kim 4 Dec): the catch the water holds now in days of food, over the trip
+    worth: (st: State, j: Job) => fishWorth(st, j),
+    urgency: (st: State, j: Job) => Value.urgencyOf(fishWorth(st, j)),
     // the catch (twice the bank's from a boat, VB-300) is fresh food, cooked in the pot (sim/pot, VB-119); beyond it, to the rack (VB-388)
     accrues: true,
     make: (st: State, a: Agent, j: Job, frac) => {

@@ -228,17 +228,13 @@ const MATCH = {
     reapFrostPerDay: 5,
     reapFrostWindow: 10, // days before the expected frost when reaping and hauling outrank the foraging of a household short of food (VB-2029)
     haul: 1.1, // reap: 1.3; both, in autumn, + the days gone of a season ending at the year's frost / 5 (sim/fieldwork frostNear)
+    // woodLow: what a new household's first stock never takes an old home's pile below (sim/membership, sim/stores); wood,
+    // cooking, sowing and fishing take their urgency from their worth (sim/value)
     woodLow: 8,
-    woodLowUrgency: 2.2,
-    woodColdUrgency: 3, // VB-327: a cold household's wood comes before its cooking (cookEvening 2.2)
-    woodSummer: 0.5, // wood: 2.2 under 8 in store, else its shortfall of the goal, + 0.5 in autumn
     waterMorning: 1.4,
     waterMorningHour: 10,
     water: 1,
-    waterLate: 3.3, // VB-331: from the afternoon (day.afternoon), 1.5 times cookEvening: the water comes before the cooking
-    cookEvening: 2.2,
-    cookEveningHour: 15,
-    cook: 0.6,
+    waterLate: 3.3, // VB-331: from the afternoon (day.afternoon): the water comes before the cooking
     brew: 0.5,
     mendPerCond: 2,
     other: 1,

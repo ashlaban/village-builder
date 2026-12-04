@@ -6,7 +6,7 @@ import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
+import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, YEAR_DAYS, SHOWN_DOY, FIELDS, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
@@ -29,6 +29,7 @@ import { finishClear, finishBreak } from './newground.ts';
 import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
 import { isOpen, TASKS, doneAt } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
+import * as Value from './value.ts';
 //   bringing in, threshing, carting manure, clearing
 // an overgrown field, and the two steps that make a new one (clear, break); each ends in one of sim/fields' transitions (or sim/newground's, sim/soil's)
 // VB-418: the fields' domain in two modules: sim/fields is the field's state and its year, this the work a household does on it. It writes
@@ -158,6 +159,21 @@ function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmst
 }
 // Hoeing and sowing grow more urgent as the sowing window runs out.
 const inWindow = (st: State, j: Job, c: Cal, U: Record<string, number>) => U.field + c.sday / U.fieldPerDay;
+// The worth of a household's hoeing (`sowing` false) or sowing of field j.field (sim/value, Kim 4 Dec): its crop's expected yield less
+// its seed (FIELDS.expect of CROPS yield, as sim/estimate fieldYield), in days of food a season of growing on (the crop's ripe days)
+// counted VALUE.delay, over the plant job's hours left (hoeing and sowing, or the sowing). Null for a fallow's tilling or a common field.
+function plantWorth(st: State, j: Job, sowing: boolean) {
+  const C = CROPS[j.field.crop];
+  if (C.fallow || j.common || j.owner?.type !== 'household') return null;
+  const hh = st.households[j.owner.id],
+    net = FIELDS.expect * C.yield - C.seed;
+  return Value.worth(Value.foodDays(st, hh, net, C.ripe / SEASON_DAYS), (sowing ? 0 : C.hours.plow) + C.hours.sow);
+}
+// Its urgency: its worth's, rising through the window as inWindow does (the deadline nears); the window's alone where it has no worth.
+const plantUrgency = (sowing: boolean) => (st: State, j: Job, c: Cal, U: Record<string, number>) => {
+  const w = plantWorth(st, j, sowing);
+  return w ? (Value.urgencyOf(w) * inWindow(st, j, c, U)) / U.field : inWindow(st, j, c, U);
+};
 // Reaping and hauling the sheaves grow more urgent as the frost the head expects nears (sim/weather frostExpected, VB-354, VB-1175):
 // in autumn, by the days gone of a season that ended at the frost (as by the autumn's day when the frost fell on its last).
 const frostNear = (st: State, c: Cal, U: Record<string, number>) =>
@@ -191,7 +207,8 @@ const KINDS = {
     type: 'tilling',
     field: true,
     spot: onField,
-    urgency: inWindow,
+    worth: (st: State, j: Job) => plantWorth(st, j, false) ?? Value.worth(0, 0),
+    urgency: plantUrgency(false),
     // the plant job's next step, its sowing, is asked of the household's plan within the hour (VB-2121; Kim, 2 Dec)
     done: (st: State, j: Job) => {
       hoed(j.field);
@@ -225,7 +242,8 @@ const KINDS = {
     field: true,
     pace: 9,
     spot: onField,
-    urgency: inWindow,
+    worth: (st: State, j: Job) => plantWorth(st, j, true) ?? Value.worth(0, 0),
+    urgency: plantUrgency(true),
     // asked from the morning, and the hour after a field of the household's is hoed (the event fieldHoed, sim/plandays; VB-2121)
     window: { from: WORK[0] - 1 },
     done: (st: State, j: Job, hh: Household, c: Cal) => {

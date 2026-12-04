@@ -17,6 +17,7 @@ import * as Pot from './pot.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
+import * as Value from './value.ts';
 //   what turns something of the world (the well, the woods' berries) into something in the house (the wood: sim/wood, VB-2011)
 // VB-418: these kinds have no domain module of their own. Each takes from one module (sim/water, sim/forage: the world) and puts into
 // another (sim/stores, sim/pot), so it lives above both, in the material layer: the beginning of target-v2's production (4.3). `brew`
@@ -66,6 +67,11 @@ const waterTrips = (st: State, hh: Household) => {
   if (mine) for (const j of mine) if (j.kind === 'water') out.push(j);
   return out;
 };
+// The worth of the next day's meals to household hh (sim/value): the grain they save over its eating its need uncooked (a ration of
+// grain feeds ECON.uncooked uncooked), in days of food, over the cook's hours.
+const COOK_HOURS = 2;
+const cookWorth = (st: State, hh: Household) =>
+  Value.worth(Value.foodDays(st, hh, dailyNeed(st, hh) * (1 / st.ECON.uncooked - 1)), COOK_HOURS);
 const KINDS: Record<string, JobKind> = {
   water: {
     daily: true, // its hours reserved before anything authored (VB-1755)
@@ -142,13 +148,16 @@ const KINDS: Record<string, JobKind> = {
     gives: ['meals'],
     label: 'Cook',
     anim: null,
-    hours: 2,
+    hours: COOK_HOURS,
     hands: 1,
     type: 'household',
     window: { from: AFTERNOON },
     late: true, // the meal's deadline is today: unmanned, it calls its hand (sim/day)
     vital: true, // the day's meal: a pot under way is finished after the end of work (VB-119; Kim, 11 Nov; VB-1547)
-    urgency: (st: State, j, c: Cal, U) => (c.hour >= U.cookEveningHour ? U.cookEvening : U.cook),
+    // its worth (sim/value, Kim 4 Dec): the grain the meals save over eating it uncooked; not yet a missed meal's mood nor the health
+    // of cooked and varied food (Kim, 4 Dec), so it ranks low, and its deadline (late, vital) sees it done
+    worth: (st: State, j) => cookWorth(st, st.households[j.farm.household]),
+    urgency: (st: State, j) => Value.urgencyOf(cookWorth(st, st.households[j.farm.household])),
     // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
     done: (st: State, j, hh: Household, c: Cal) => {
       Pot.cookMeal(st, hh, dailyNeed(st, hh));

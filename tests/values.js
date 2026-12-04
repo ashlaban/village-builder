@@ -1,10 +1,12 @@
 // @suite fast
-// Task values (sim/value; Kim, 4 Dec: design.md, Task values): each first kind's worth is finite and not below 0, read only; a day of
-// food counts more the shorter the stores, and a day of warmth counts less than a day of food at the same stores.
+// Task values (sim/value; Kim, 4 Dec: design.md, Task values): the worth of cooking, wood and fishing is finite and not below 0, read
+// only, and their urgency is VALUE.scale times its days an hour; a day of food counts more the shorter the stores.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
-const V = VB['sim/value'];
+const V = VB['sim/value'],
+  { KINDS } = VB['sim/kinds'],
+  { MATCH } = VB['sim/roles'];
 const { tinyWorld } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
@@ -15,13 +17,16 @@ for (let d = 0; d < 30; d++) {
   Sim.advance(st, Sim.DAY);
   for (const hh of st.households) {
     if (hh.dissolved) continue;
-    const before = sha(canon(kept(st))),
-      vals = V.values(st, hh);
-    assert.strictEqual(sha(canon(kept(st))), before, 'read only');
-    for (const [k, w] of Object.entries(vals)) {
-      assert.ok(Number.isFinite(w.days) && w.days >= 0, `${k}: days ${w.days}`);
-      assert.ok(Number.isFinite(w.perHour) && w.perHour >= 0, `${k}: perHour ${w.perHour}`);
+    const f = st.farmsteads[hh.farmstead],
+      c = Sim.cal(st.t),
+      before = sha(canon(kept(st)));
+    for (const k of ['cook', 'wood']) {
+      const j = { kind: k, farm: f },
+        w = KINDS[k].worth(st, j, c);
+      assert.ok(Number.isFinite(w.days) && w.days >= 0 && w.perHour >= 0, `${k}: ${JSON.stringify(w)}`);
+      assert.ok(Math.abs(KINDS[k].urgency(st, j, c, MATCH.urgency) - V.VALUE.scale * w.perHour) < 1e-9, `${k}: urgency`);
     }
+    assert.strictEqual(sha(canon(kept(st))), before, 'read only');
     read++;
   }
 }

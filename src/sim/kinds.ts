@@ -155,6 +155,8 @@ export type JobKind = {
   strays?: (string | { good: string; look?: string; words?: string; deliver?: (...a: any[]) => unknown })[];
   spot?: (st: State, a: Agent, j: Job) => number[];
   urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
+  // what an hour of it is worth, in days of survival (sim/value; its urgency is read from it)
+  worth?: (st: State, j: Job, c: Cal) => { days: number; hours: number; perHour: number };
   done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
   // a common field's rules are asked with its village as f (sim/commons): method syntax, so the farm kinds' f stays bivariant
   available?(st: State, holder: any, at: any, c: Cal, post: Post, f?: Farmstead | Village): any;
