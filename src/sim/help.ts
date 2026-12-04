@@ -47,8 +47,7 @@ const surplus = (st: State, hh: Household) => {
 const spare = (st: State, hh: Household) => Math.max(0, grainOf(hh) - reserved(st, hh, 'grain'));
 // A gift of n grain, as the command `give` (source 'help'): its actor is the giver's holder, or the household itself without one, or
 // for a village's store its alderman at home (VB-673; none, and the store gives nothing); true when it was given.
-const actorOf = (st: State, x: Store) =>
-  'farmstead' in x ? (x.holder !== null ? x.holder : { household: x.id }) : agentOf(st, x.id);
+const actorOf = (st: State, x: Store) => ('farmstead' in x ? x.holder : agentOf(st, x.id)); // a household gives through its head (VB-2130)
 function give(st: State, from: Store, to: Store, n: number, carrier?: number) {
   const actor = actorOf(st, from);
   if (actor === null) return false;

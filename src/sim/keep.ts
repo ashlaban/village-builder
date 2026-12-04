@@ -86,7 +86,7 @@ function round(st: State, v: number) {
     const n = surplus(st, hh) * OFFICE.keepShare;
     if (n <= 1e-9) continue;
     const done = M_sim_commands.issue(st, {
-      actor: hh.holder !== null ? hh.holder : { household: hh.id },
+      actor: hh.holder,
       verb: 'give',
       target: hhA,
       args: { good: 'grain', n, keep: true },

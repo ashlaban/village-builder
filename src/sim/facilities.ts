@@ -122,19 +122,15 @@ function found(st: State, kind: string, tile: number, ref: OwnerRef) {
   st.visualDirty = true;
   return fac;
 }
-// Why the actor may not act for owner ref: a household's head (or {household} for one with no holder: its own rule), a village's alderman.
-function actsFor(st: State, actor: number | { household: number }, ref: { type: string; id: number }) {
+// Why the actor may not act for owner ref: a household's head, a village's alderman (a household acts through its head: Kim, 4 Dec 2026, VB-2130).
+function actsFor(st: State, actor: number, ref: { type: string; id: number }) {
   if (!ref || !Number.isInteger(ref.id)) return 'the owner is not named';
   if (ref.type === 'village')
     return st.villages[ref.id] ? agentWhy(st, ref.id, actor) : `there is no village ${ref.id}`;
   const by = byHolder(st, ref),
     hh = by && by.type === 'household' ? st.households[by.id] : null;
   if (!hh || hh.dissolved) return `there is no household ${ref.id}`;
-  if (typeof actor === 'number')
-    return hh.holder === actor ? null : `pawn ${actor} is not the head of the household: only its head builds for it`;
-  return actor && actor.household === hh.id && hh.holder === null
-    ? null
-    : 'only the head of the household builds for it';
+  return hh.holder === actor ? null : `pawn ${actor} is not the head of the household: only its head builds for it`;
 }
 // Who keeps facilities of owner ref, as a project's holder: a farm's outbuildings its household on the farm (fixed property is kept by
 // whoever lives on the land; its trustee while the farm is held in trust; null on an empty farm), else the owner itself.
@@ -199,7 +195,7 @@ VB.counter(
 );
 // The owner's planning day: each of its facilities worn below `below` (FACILITIES.mend; a trustee's FACILITIES.held) is offered to its
 // head, who begins the upkeep through the verb. The owner's few facilities, by the index.
-function offerUpkeep(st: State, ref: OwnerRef, actor: number | { household: number }, below = FACILITIES.mend) {
+function offerUpkeep(st: State, ref: OwnerRef, actor: number, below = FACILITIES.mend) {
   for (const id of ofOwner(st, ref)) {
     VB.count.facilityAsk++;
     const fac = st.facilities[id];
@@ -211,7 +207,8 @@ on('planReviewed', (st, d) => {
   if (d.why !== 'day' || d.plan.holder.type !== 'household' || !st.facilities || !st.facilities.length) return;
   const hh = st.households[d.plan.holder.id];
   if (Projects.heldOff(st, hh.id)) return;
-  const actor = hh.holder === null ? { household: hh.id } : hh.holder;
+  const actor = hh.holder;
+  if (actor === null) return; // a household acts through its head (VB-2130); a live one always has one
   offerUpkeep(st, d.plan.holder, actor);
   // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended; at the end of its
   // structure one falls in, to be built again where it stood)
