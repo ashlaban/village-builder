@@ -7,6 +7,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   { WORK } = VB['sim/rules'],
   { QUEUE_MAX } = VB['sim/player'];
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
@@ -154,7 +155,7 @@ const FARMER = 0,
     a = st.agents[FARMER],
     green = st.villages[0].center;
   Sim.inhabit(st, FARMER);
-  assert.strictEqual(Sim.setAuto(st, st.player.pawn, false), true);
+  assert.strictEqual(setAutoOff(st, st.player.pawn), true);
   Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'walkTo', target: green });
   while (hour(st) < WORK[1] - 0.2) {
     Sim.advance(st, 0.1);
@@ -281,7 +282,7 @@ const FARMER = 0,
 {
   const st = make(4.5);
   Sim.inhabit(st, FARMER);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: jobOf(st, 'wood').key });
   Sim.queue(st, st.player.pawn, {
     actor: FARMER,

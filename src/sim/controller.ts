@@ -96,16 +96,15 @@ function homeAtDark(st: State, id: number) {
 // ---- the verbs: any pawn, for itself (design.md section 15, A controller for any pawn) ----
 const alive = (st: State, c: { actor: number }) =>
   st.pawns[c.actor] ? living(st, c.actor) : `${c.actor} is not a pawn`;
-const NONE_KEPT: ReadonlySet<RecordStep> = new Set();
 // auto: args {on}, a boolean: its own logic on or off.
 register('auto', {
   check: (st: State, c) =>
     alive(st, c) || (c.args && typeof c.args.on === 'boolean' ? null : 'automatic behaviour is on or off'),
   run: (st: State, c) => {
     attach(st, c.actor).auto = c.args.on;
-    // a head that plans by hand keeps none of the tasks its rules proposed (step 3): the plan is the player's from here
+    // a head that plans by hand keeps the tasks its rules proposed as its own (step 3; Kim, 3 Dec): the plan is the player's from here
     const hid = c.args.on ? null : Steps.headOf(st, c.actor);
-    if (hid !== null) Steps.dropProposed(st, hid, NONE_KEPT);
+    if (hid !== null) Steps.keepProposed(st, hid);
   },
 });
 // queue: args {cmd: {verb, target, args}}, the command to join the end of the queue, to be checked when its turn comes; refused when
@@ -510,7 +509,7 @@ function planDay(st: State, id: number) {
 // has planned the household's tasks but the few taken back.
 function householdDay(st: State) {
   for (const hid of st.liveHouseholds ?? []) {
-    if (Steps.byHand(st, hid)) Steps.dropProposed(st, hid, NONE_KEPT); // a head become hand-planned adopts nothing (step 3)
+    if (Steps.byHand(st, hid)) Steps.keepProposed(st, hid); // a head become hand-planned keeps what it adopted as its own (step 3)
     const hp = Steps.householdTasks(st, hid);
     if (hp) tidy(st, { kind: 'household', id: hid }, hp, hid);
   }

@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS } from './rules.ts';
 import { CHILD, MATCH } from './roles.ts';
-import { stepFor, byHand, taskStep, adoptTask, dropProposed } from './steps.ts';
+import { stepFor, byHand, taskStep, adoptTask, dropProposed, keepProposed, drawnAt } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { age } from './records.ts';
 import { onProject } from './projects.ts';
@@ -17,7 +17,7 @@ import { routineAsks } from './routines.ts';
 import { reviewWhy, mayLook, WINDOWED, dueNow, again } from './plandays.ts';
 import { planOf, reviewed, landStep } from './plans.ts';
 import * as Levies from './levies.ts';
-import { slotArrived, slotOut, slotIn } from './day.ts';
+import { slotArrived, slotOut, slotIn, recurHolds } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
 
@@ -54,6 +54,7 @@ const carries = (g: string, k: string) => BY_HAND.includes(g) && GOALS[g].kinds.
 // Whether a rule may post job `key` of kind k at `site` for `owner`: true where planning by hand does not reach; else the task step
 // that carries it, or null (held back).
 function planned(st: State, owner: OwnerRef | null, key: string, k: string, site: number): true | RecordStep | null {
+  if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
   if (!owner || owner.type !== 'household' || !carried(k)) return true;
   if (byHand(st, owner.id)) return taskStep(st, owner.id, key, k, site, carries, false);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
@@ -63,7 +64,9 @@ function planned(st: State, owner: OwnerRef | null, key: string, k: string, site
   if (!s) {
     const g = BY_HAND.find((x) => carries(x, k));
     if (!g) return true;
-    s = adoptTask(st, owner.id, { kind: g, site });
+    // a kind whose job draws its own site as it is posted (felling, firewood: sim/wood's draw) is adopted as a task by its job's key,
+    // at the drawn tile (handed, below), and leaves with its job; the others as a goal at the rule's tile
+    s = adoptTask(st, owner.id, KINDS[k].draw ? { key, kind: k, site } : { kind: g, site });
   }
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
@@ -78,6 +81,7 @@ let proposing: Set<RecordStep> | null = null,
 //   progress kept.
 function handed(st: State, j: Job, s: true | RecordStep): Job {
   if (s === true) return j;
+  drawnAt(s, j.key, j.site); // an adopted task by key: at its job's drawn tile
   if (!s.who.length) {
     delete j.named;
     return j;
@@ -168,10 +172,11 @@ function takeDown(st: State, type: string, id: number) {
   const mine = st.jobsBy.get(`${type}:${id}`);
   if (mine) for (const j of mine) if (!islandJob(j)) sweep(st, j);
 }
-// Household hid's review is over: the tasks its head adopted that its rules no longer propose leave its plan, and all of them when it
-// is planned by hand (the head adopts nothing then). Null: no review is under way.
+// Household hid's review is over: the tasks its head adopted that its rules no longer propose leave its plan; planned by hand, the head
+// adopts nothing and keeps what it adopted before as its own (sim/steps keepProposed). Null: no review is under way.
 function dropUnproposed(st: State, hid: number, kept: Set<RecordStep> | null) {
-  dropProposed(st, hid, byHand(st, hid) || !kept ? new Set() : kept);
+  if (byHand(st, hid)) keepProposed(st, hid);
+  else dropProposed(st, hid, kept || new Set());
   return null;
 }
 // A review hour's records begun empty: the households changed, the tasks arrived, the households reviewed, the steps proposed.

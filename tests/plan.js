@@ -9,6 +9,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   { DAY } = VB['sim/rules'],
   { PLAN_MAX } = VB['sim/controller'];
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
@@ -28,7 +29,7 @@ const hash = (st) => sha(canon(kept(st)));
 const FARMER = 0;
 const played = (st) => {
   Sim.inhabit(st, FARMER);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   return st;
 };
 const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
@@ -765,7 +766,7 @@ function SOWN(fd) {
   );
   assert(VB['sim/sites'].ofFarm(solo, 0), "the cottage its farm's own site (VB-1937)");
   Sim.inhabit(st, st.households[0].holder);
-  Sim.setAuto(st, st.player.pawn, false);
+  setAutoOff(st, st.player.pawn);
   assert(P.heldOff(st, 0));
   Sim.advance(st, 72);
   assert(!P.ownOf(st, 0), 'no field begun by its own rule');
@@ -825,7 +826,7 @@ function SOWN(fd) {
     };
   const ops = (st, id) => {
     const by = st.player ? Sim.plan : verb;
-    assert.strictEqual(Sim.setAuto(st, id, false), true);
+    assert.strictEqual(setAutoOff(st, id), true);
     assert.strictEqual(by(st, id, 'routine', { kinds: ['water', 'wood'] }), true);
     assert.strictEqual(by(st, id, 'add', { key: 'clear:f0' }), true);
     assert.strictEqual(by(st, id, 'sleep', { from: 22, until: 6 }), true);
@@ -932,7 +933,7 @@ function SOWN(fd) {
   // the first tile the head's verb would begin a field on (VB-1951: tile 38 until the layout moved), tried on a state of its own
   const free = (() => {
       const s = make();
-      Sim.setAuto(s, FARMER, false);
+      setAutoOff(s, FARMER);
       for (let t = 0; t < s.w.N; t++)
         if (
           s.plans.households.get(0).tiles?.field !== t &&
@@ -944,7 +945,7 @@ function SOWN(fd) {
     twins = [make(), make()];
   Sim.inhabit(twins[0], FARMER);
   for (const s of twins) {
-    assert.strictEqual(Sim.setAuto(s, FARMER, false), true);
+    assert.strictEqual(setAutoOff(s, FARMER), true);
     assert.strictEqual(s.plans.households.get(0).tiles?.field === free, false, 'the tile unmarked');
     assert.strictEqual(Sim.plan(s, FARMER, 'add', { plant: free }), true);
     Sim.advance(s, 0.2);
