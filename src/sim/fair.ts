@@ -319,8 +319,9 @@ function together(st: State, a: number, b: number) {
   if (x.occasion != null) return x.occasion === y.occasion;
   return !travelling(x) && !travelling(y) && tileAt(st, ...placeOf(st, x)) === tileAt(st, ...placeOf(st, y));
 }
+let allowFrac = false; // SHADOW (fair-trade investigation): fractional quanta in the shadow's checks only
 const termsOk = (t: Quanta | undefined): boolean =>
-  !!t && FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
+  !!t && FAIR.goods.includes(t.good) && (allowFrac || (process.env.FAIR_VARIANT || "").includes("half") || Number.isInteger(t.n)) && t.n > 0;
 // Why pawn `from` may not swap `gives` (quanta of a good from its load) for `wants` (quanta from pawn to's), or null: both living with a
 // load, in one place, the goods held, custom allows them (land is never offered), and both loads still within a back load after.
 function swapWhy(
@@ -389,7 +390,8 @@ function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quant
   const floorOk =
     gives.good !== 'grain' ||
     Stores.grainOf(hh) + held(l, 'grain') - gives.n * quantum('grain') >= floorOf(st, hh) - TOLERANCE;
-  return { gain, allowance, floorOk, accept: floorOk && gain + allowance >= -TOLERANCE };
+  const slack = +(process.env.FAIR_SLACK || 0) * Math.max(gives.n * worth(gives.good), wants.n * worth(wants.good));
+  return { gain, allowance, floorOk, accept: floorOk && gain + allowance >= -slack - TOLERANCE };
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
@@ -555,6 +557,105 @@ function passesOnly(st: State, me: number, gives: Quanta, wants: Quanta) {
   const hh = st.households[loadOf(st, me).household];
   return needValue(st, hh, wants.good, wants.n, KEEPING.cap) <= -needValue(st, hh, gives.good, -gives.n) + TOLERANCE;
 }
+
+// ===== SHADOW (investigation only, not for merge): at each proposal, which other ways of dealing would have found a deal both take =====
+const SH: Record<string, number> = ((globalThis as any).__FAIR_SHADOW = (globalThis as any).__FAIR_SHADOW || {});
+const shInc = (k: string) => (SH[k] = (SH[k] || 0) + 1);
+const SHW: Record<string, number> = ((globalThis as any).__FAIR_SHADOW_W = (globalThis as any).__FAIR_SHADOW_W || {});
+const shW = (k: string, w: number) => (SHW[k] = (SHW[k] || 0) + w);
+// both sides' margins (gain + allowance) on a swap, or null when it cannot be made
+function margins(st: State, me: number, other: number, gives: Quanta, wants: Quanta, frac = false) {
+  allowFrac = frac;
+  const why = swapWhy(st, me, other, gives, wants);
+  allowFrac = false;
+  if (why) return null;
+  if (passesOnly(st, me, gives, wants)) return null;
+  const a = weigh(st, me, other, gives, wants),
+    b = weigh(st, other, me, wants, gives);
+  if (!a.floorOk || !b.floorOk) return null;
+  return { a: a.gain + a.allowance, b: b.gain + b.allowance };
+}
+// a bundle: me gives n1 of g1 and 1 of g2 for tn of t; margins by summing need over the two goods given
+function bundleMargins(st: State, me: number, other: number, g1: string, n1: number, g2: string, t: string, tn: number) {
+  const m1 = margins(st, me, other, { good: g1, n: n1 }, { good: t, n: tn });
+  const m2 = margins(st, me, other, { good: g2, n: 1 }, { good: t, n: tn });
+  if (!m1 || !m2) return null;
+  const l = loadOf(st, me),
+    hh = st.households[l.household],
+    oh = st.households[loadOf(st, other).household];
+  const cost = (h: Household, g: string, n: number) =>
+    Math.max(-needValue(st, h, g, -n), Goods.goodOf(g).keeping ? n * worth(g) : 0);
+  const aGain = needValue(st, hh, t, tn, kept(l)) - cost(hh, g1, n1) - cost(hh, g2, 1);
+  const ql = loadOf(st, other);
+  const bGain =
+    needValue(st, oh, g1, n1, kept(ql)) + needValue(st, oh, g2, 1, kept(ql) + n1 * worth(g1)) - cost(oh, t, tn);
+  // allowances as read in the single-good weighs (same pair)
+  const wA = weigh(st, me, other, { good: g1, n: n1 }, { good: t, n: tn }),
+    wB = weigh(st, other, me, { good: t, n: tn }, { good: g1, n: n1 });
+  return { a: aGain + wA.allowance, b: bGain + wB.allowance };
+}
+function shadow(st: State, me: number, other: number, best: { gives: Quanta; wants: Quanta } | null) {
+  const pl = st.pawns[me].load!,
+    ql = st.pawns[other].load!;
+  shInc('meetings');
+  const found: Record<string, boolean> = {};
+  const dealWorth = (g: Quanta, w: Quanta) => Math.max(g.n * worth(g.good), w.n * worth(w.good));
+  // 0: today's proposal, as the other would answer it
+  if (best) {
+    const m = margins(st, me, other, best.gives, best.wants);
+    if (m && m.b >= -TOLERANCE) found.base = true;
+    if (m)
+      for (const s of [0.1, 0.25])
+        if (m.b >= -s * dealWorth(best.gives, best.wants) - TOLERANCE) found['slack' + s] = true;
+  }
+  const G = goodsIn(pl),
+    T = goodsIn(ql);
+  for (const g of G)
+    for (const t of T) {
+      if (g === t) continue;
+      // 1: haggling: any whole quanta 1..6 on each side that both take
+      for (let gn = 1; gn <= 6; gn++)
+        for (let tn = 1; tn <= 6; tn++) {
+          if (held(pl, g) + TOLERANCE < gn * quantum(g) || held(ql, t) + TOLERANCE < tn * quantum(t)) continue;
+          const m = margins(st, me, other, { good: g, n: gn }, { good: t, n: tn });
+          if (!m) continue;
+          const dw = dealWorth({ good: g, n: gn }, { good: t, n: tn });
+          if (m.a >= -TOLERANCE && m.b >= -TOLERANCE) found.haggle = true;
+          if (m.a >= -0.1 * dw - TOLERANCE && m.b >= -0.1 * dw - TOLERANCE) found.haggleSlack = true;
+        }
+      // 2: half lots for the food goods (quantum 10 rations: a half sack), whole quanta otherwise
+      const sg = quantum(g) >= 10 ? 0.5 : 1,
+        stp = quantum(t) >= 10 ? 0.5 : 1;
+      for (let gn = sg; gn <= 6; gn += sg)
+        for (let tn = stp; tn <= 6; tn += stp) {
+          if (held(pl, g) + TOLERANCE < gn * quantum(g) || held(ql, t) + TOLERANCE < tn * quantum(t)) continue;
+          const m = margins(st, me, other, { good: g, n: gn }, { good: t, n: tn }, true);
+          if (m && m.a >= -TOLERANCE && m.b >= -TOLERANCE) found.half = true;
+        }
+      // 3: the exact ratio, the residual a debt to be settled later (whole quanta given, the other side by worth)
+      for (let gn = 1; gn <= 3; gn++) {
+        const tn = (gn * worth(g)) / worth(t);
+        if (held(pl, g) + TOLERANCE < gn * quantum(g) || held(ql, t) + TOLERANCE < tn * quantum(t)) continue;
+        const m = margins(st, me, other, { good: g, n: gn }, { good: t, n: tn }, true);
+        if (m && m.a >= -TOLERANCE && m.b >= -TOLERANCE) found.exact = true;
+      }
+      // 4: bundles: n1 of g plus one of a second good of mine, for tn of t
+      for (const g2 of G) {
+        if (g2 === g || g2 === t) continue;
+        for (let n1 = 1; n1 <= 3; n1++)
+          for (let tn = 1; tn <= 4; tn++) {
+            if (held(pl, g) + TOLERANCE < n1 * quantum(g) || held(ql, t) + TOLERANCE < tn * quantum(t)) continue;
+            const m = bundleMargins(st, me, other, g, n1, g2, t, tn);
+            if (m && m.a >= -TOLERANCE && m.b >= -TOLERANCE) found.bundle = true;
+          }
+      }
+    }
+  for (const k of Object.keys(found)) shInc(k);
+  if (found.haggle || found.half || found.exact || found.bundle) shInc('anyNoDebt');
+  if (Object.keys(found).length) shInc('any');
+  // the goods pairs where only the exact ratio works (what wants change)
+  if (best && !found.base) shInc('baseFail_' + best.gives.good + '>' + best.wants.good);
+}
 // Dealer `me` proposes to `other` the deal best for itself that it would take, among one quantum of each of the other's goods for the
 // whole quanta of each of its own nearest its worth, and one of its own for the other's nearest; it makes the offer, and the other
 // answers. A refused deal that both would have taken at the exact ratio of worth failed for want of change.
@@ -567,18 +668,34 @@ function propose(st: State, fair: FairDay, me: number, other: number) {
     for (const t of goodsIn(ql)) {
       if (g === t) continue;
       const k = worth(t) / worth(g);
-      for (const [gn, tn] of [
-        [Math.max(1, Math.round(k)), 1],
-        [1, Math.max(1, Math.round(1 / k))],
-      ]) {
+      const V = process.env.FAIR_VARIANT || '';
+      const grid = V.includes('grid'),
+        half = V.includes('half');
+      const cands: number[][] = [];
+      if (grid) {
+        const sg = half && quantum(g) >= 10 ? 0.5 : 1,
+          stp = half && quantum(t) >= 10 ? 0.5 : 1;
+        for (let a = sg; a <= 6 + TOLERANCE; a += sg) for (let b = stp; b <= 6 + TOLERANCE; b += stp) cands.push([a, b]);
+      } else if (half) {
+        const r2 = (x: number, q: number) => (q >= 10 ? Math.max(0.5, Math.round(x * 2) / 2) : Math.max(1, Math.round(x)));
+        cands.push([r2(k, quantum(g)), 1], [1, r2(1 / k, quantum(t))]);
+      } else
+        cands.push([Math.max(1, Math.round(k)), 1], [1, Math.max(1, Math.round(1 / k))]);
+      for (const [gn, tn] of cands) {
         const gives = { good: g, n: gn },
           wants = { good: t, n: tn };
-        if (swapWhy(st, me, other, gives, wants) || passesOnly(st, me, gives, wants)) continue;
+        if (half) allowFrac = true;
+        const why = swapWhy(st, me, other, gives, wants);
+        allowFrac = false;
+        if (why || passesOnly(st, me, gives, wants)) continue;
         const w = weigh(st, me, other, gives, wants);
+        // grid: haggling, the offers going back and forth until one both take: the best for the proposer among those the other takes
+        if (grid && w.accept && !weigh(st, other, me, wants, gives).accept) continue;
         if (w.accept && (!best || w.gain + w.allowance > best.score))
           best = { gives, wants, score: w.gain + w.allowance };
       }
     }
+  if (process.env.FAIR_SHADOW) shadow(st, me, other, best);
   if (!best) return;
   fair.proposals++;
   const before = fair.deals;
