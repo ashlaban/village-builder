@@ -72,6 +72,19 @@ assert.deepStrictEqual(checkState(st), [], 'invariants');
   assert.ok(listed, 'her household allots her a list of its day');
   assert.ok(froms.has('day'), `her controller feeds her the day's work: ${[...froms]}`);
   assert.deepStrictEqual(checkState(s2), [], 'invariants, a member fed its day');
+  // her own view of her plan is the one concrete plan: her list's tasks at their hours, nothing laid across them (Kim, 4 Dec)
+  const segs = Sim.agenda(s2, w2).days.flat();
+  for (let i = 1; i < segs.length; i++)
+    assert.ok(
+      segs[i].from >= segs[i - 1].to - 1e-6,
+      `no overlap in her plan: ${JSON.stringify(segs.slice(i - 1, i + 1))}`,
+    );
+  const day = s2.plans.households.get(h2.id).day;
+  if (day && day.lists[w2] && day.lists[w2].length)
+    assert.ok(
+      segs.some((g) => g.what === 'day'),
+      `her plan shows her household's tasks: ${segs.map((g) => g.what)}`,
+    );
 }
 console.log(
   "precedence ok: a member takes the household's task named for it before its own; on its own plan, its day's list first",
