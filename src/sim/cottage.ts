@@ -19,6 +19,7 @@ import { shareWood } from './building.ts';
 import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
 import { newHouse } from './house.ts';
+import { costChanged } from './routes.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/cottage', {
@@ -81,6 +82,7 @@ function finishCottage(st: State, plot: ProjectPlan) {
   const house = houseTr.tile,
     fieldTr = plot.split ? null : tiles.find((t) => t.kind === 'field'); // a plot begun before VB-1951 has its field; a new one has none (Kim, 27 Nov)
   const f = makeFarmstead(st.w, st.farmsteads.length, house, fieldTr ? [fieldTr.tile] : [], v, st.used);
+  costChanged(st, house); // its gate faces anew (sim/entrances faceGate): routes are reckoned from it (sim/routes)
   if (fieldTr && fieldTr.fresh) f.fields[0].soil = SOIL.fresh; // broken on ground never farmed (VB-149)
   f.name = farmName(st, v, f, holder);
   f.state = 'occupied';

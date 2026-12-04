@@ -43,6 +43,9 @@ function buffers(w: World) {
       time: new Float64Array(w.N),
       run: 0,
       open: null,
+      closed: [] as number[], // the tiles findRoute's last search expanded, the goal not among them (the cache's test, below)
+      seen: new Uint32Array(w.N),
+      seenRun: 0,
     };
     scratch.set(w, s);
   }
@@ -128,6 +131,8 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
   const off = flat ? STRAIGHT / ((Math.hypot(lx, ly) || 1) * w.HW) : 0; // a world with no tile centres (a test's bare grid) has no line
   const h = (i: number) =>
     hexSteps(w, i, to) * lo + (flat ? Math.abs((w.hx[i] - fx) * ly - (w.hy[i] - fy) * lx) * off : 0);
+  const closed = S.closed;
+  closed.length = 0;
   g[from] = 0;
   time[from] = 0;
   prev[from] = -1;
@@ -142,9 +147,9 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
       const p = [to];
       for (let j = prev[to]; j >= 0; j = prev[j]) p.push(j);
       VB.count.routeExpand += expanded;
-      S.found = g[to]; // the route's key at the goal, its choice cost: what bounds the tiles this search popped (kept, below)
       return p.reverse();
     }
+    closed.push(i);
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
       if (j < 0 || shut[j] === run || (j !== to && !through(w, j)) || gateMiss(w, i, j)) continue; // a house's gate (VB-1951)
@@ -266,12 +271,13 @@ VB.counter('routeEvict', 'Cached routes evicted to enforce the bound');
 // ---- the cache: a memo of route searches, kept valid as the ground changes, never saved (Kim, 4 Dec: a cache is not game state so
 // long as it is kept valid; checks and views may fill it freely) ----
 // An entry, under the key (class x N + lo) x N + hi of its two ends lo < hi: p, the route a search from lo to hi finds (both ends), or
-// null when it finds none within ROUTE.reach; c, its choice cost (findRoute's key at the goal); r, p reversed, made when first asked.
+// null when it finds none within ROUTE.reach; near, the tiles the search read (below), lo and hi its first and last; r, p reversed,
+// made when first asked.
 // A walk from hi to lo takes r: one search, from the lower end, answers both ways, so that what a walker is given never depends on
 // which way was asked first (a search from the other end may take another of the routes that cost the same). Bounded, first in first
 // out in Map order (oldest first). Nothing a run decides reads the cache but through route, wayOf and hasRoute, which answer what a
 // search now would: a run with the cache and one without (ROUTE.cacheMax 0) are the same run (tests/routekeep.js).
-type Entry = { p: number[] | null; c: number; r: number[] | null };
+type Entry = { p: number[] | null; near: Int32Array | null; r: number[] | null; lo: number; hi: number };
 const cache = (st: State): Map<number, Entry> => st.pathCache || freshRoutes(st);
 // An empty cache: a run's start, and a load's (sim/saves DERIVED).
 function freshRoutes(st: State) {
@@ -284,81 +290,42 @@ function trimRoutes(m: Map<number, Entry>) {
   }
 }
 // ---- kept valid ----
-// A* pops only tiles whose key, the cost so far plus the bound to the goal, is at most the goal's own key, the route's choice cost C
-// (the heap's order is total: keys, then tile indexes). A tile t's key is at least (hexSteps(from, t) + hexSteps(t, to)) x minStep,
-// whatever the ground costs, since no step costs less. So when a tile changed has that bound above C, no search between the route's ends
-// popped it then nor would now: it finds the same route. A tile that changes (costChanged) drops at once every route cached whose bound
-// it lies within, and every entry of no route (any tile may open one); the rest are what a search would find now.
-// Changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
-// so that a route is tested only against the tiles changed near it.
-const CELL = 16;
-const qOf = (cols: number, i: number) => {
-  const y = (i / cols) | 0;
-  return (i % cols) - ((y - (y & 1)) >> 1);
-};
-function note(cells: Map<number, number[]>, cols: number, t: number) {
-  const y = (t / cols) | 0,
-    c = (y >> 4) * ((cols + CELL - 1) >> 4) + ((t % cols) >> 4),
-    a = cells.get(c);
-  if (a) a.push(qOf(cols, t), y);
-  else cells.set(c, [qOf(cols, t), y]);
-}
-// Whether the route p, of choice cost c, is untouched by the changed tiles `cells` (above) of a world `cols` tiles wide: the bound above,
-// with a margin for rounding, in twice hexSteps so as to stay in integers. A tile within the bound is at most R = r2 / 2 steps from
-// either end, so within R rows of both and 1.5 R + 1 columns (offset rows shift by half a tile a row): only those cells are read.
-const LO2 = 2 / ROUTE.minStep;
-VB.counter(
-  'routeCheck',
-  'Changed tiles and cells read in testing a route set aside before it is taken back (sim/routes untouched, VB-1563)',
-);
-function untouched(cols: number, p: number[], c: number, cells: Map<number, number[]>) {
-  if (!cells.size) return true;
-  const from = p[0],
-    to = p[p.length - 1],
-    fy = (from / cols) | 0,
-    ty = (to / cols) | 0,
-    fx = from % cols,
-    tx = to % cols,
-    fq = fx - ((fy - (fy & 1)) >> 1),
-    tq = tx - ((ty - (ty & 1)) >> 1),
-    r2 = (c * (1 + 1e-9) + 1e-9) * LO2,
-    R = Math.ceil(r2 / 2),
-    X = Math.ceil(1.5 * R) + 1,
-    cw = (cols + CELL - 1) >> 4,
-    y0 = Math.max(0, Math.max(fy, ty) - R) >> 4,
-    y1 = (Math.min(fy, ty) + R) >> 4,
-    x0 = Math.max(0, Math.max(fx, tx) - X) >> 4,
-    x1 = Math.min(cols - 1, Math.min(fx, tx) + X) >> 4;
-  const near = (at: number[]) => {
-    VB.count.routeCheck += at.length >> 1;
-    for (let k = 0; k < at.length; k += 2) {
-      const aq = fq - at[k],
-        ar = fy - at[k + 1],
-        bq = at[k] - tq,
-        br = at[k + 1] - ty;
-      if (Math.abs(aq) + Math.abs(ar) + Math.abs(aq + ar) + Math.abs(bq) + Math.abs(br) + Math.abs(bq + br) <= r2)
-        return true;
-    }
-    return false;
+// A search reads, of the ground, only the tiles it expands and their neighbours (a step's cost, whether it may be stood on, a gate:
+// sim/walking), the tiles their gates open on, and the goal; the bound to the goal (the hex distance) reads no ground. So while none of those tiles changes, a search
+// between the same ends expands the same tiles in the same order and finds the same route. An entry keeps those tiles (near, sorted);
+// a tile that changes (costChanged) drops every route whose near holds it, and every entry of no route (any tile may open one); a band
+// of rows that changes with the season (groundChanged) drops every route with a near tile in its rows. The rest are what a search
+// would find now.
+// The tiles the last search (findRoute) read, its goal `to` among them, sorted: the tiles it expanded, their neighbours, and the tile a
+// house among those opens its gate on (whether that tile may be crossed decides whether the gate is missed: sim/walking gateOff).
+function nearOf(w: World, to: number) {
+  const S = buffers(w),
+    seen = S.seen,
+    run = ++S.seenRun,
+    out: number[] = [];
+  const add = (i: number) => {
+    if (i < 0 || seen[i] === run) return;
+    seen[i] = run;
+    out.push(i);
+    if (w.gate && w.gate[i] >= 0) add(w.nb[i * 6 + w.gate[i]]);
   };
-  if (y1 < y0 || x1 < x0) return true;
-  if ((y1 - y0 + 1) * (x1 - x0 + 1) > cells.size) {
-    // fewer cells changed than the box holds: read those
-    for (const [cell, at] of cells) {
-      const cy = (cell / cw) | 0,
-        cx = cell - cy * cw;
-      VB.count.routeCheck++;
-      if (cy >= y0 && cy <= y1 && cx >= x0 && cx <= x1 && near(at)) return false;
-    }
-    return true;
+  add(to);
+  for (const i of S.closed) {
+    add(i);
+    for (let d = 0; d < 6; d++) add(w.nb[i * 6 + d]);
   }
-  for (let cy = y0; cy <= y1; cy++)
-    for (let cx = x0; cx <= x1; cx++) {
-      VB.count.routeCheck++;
-      const at = cells.get(cy * cw + cx);
-      if (at && near(at)) return false;
-    }
-  return true;
+  return Int32Array.from(out).sort();
+}
+// Whether the sorted list a holds a tile from lo to hi.
+function holds(a: Int32Array, lo: number, hi: number) {
+  let l = 0,
+    h = a.length;
+  while (l < h) {
+    const m = (l + h) >> 1;
+    if (a[m] < lo) l = m + 1;
+    else h = m;
+  }
+  return l < a.length && a[l] <= hi;
 }
 VB.counter('routeHit', 'Routes served from the cache, either way');
 // The entry for the walk between a and b of load class cls, searched from the lower end if the cache does not hold it; kept unless
@@ -375,7 +342,8 @@ function entry(st: State, a: number, b: number, cls: number, peek = false) {
     return e;
   }
   const p = findRoute(st.w, lo, hi, ROUTE.reach, cls);
-  e = { p, c: p ? buffers(st.w).found : 0, r: null };
+  const near = p ? nearOf(st.w, hi) : null;
+  e = { p, near, r: null, lo: near ? near[0] : 0, hi: near ? near[near.length - 1] : -1 };
   if (peek) return e;
   m.set(k, e);
   trimRoutes(m);
@@ -423,27 +391,28 @@ VB.counter(
 const costChanged = (st: State, tile: number) => {
   VB.count.routeTold++;
   const m = st.pathCache;
-  if (m && m.size) {
-    const cols = st.w.COLS,
-      cell = new Map<number, number[]>();
-    note(cell, cols, tile);
+  if (m && m.size)
     for (const [k, e] of m) {
-      if (e.p && untouched(cols, e.p, e.c, cell)) continue;
+      if (e.near && (tile < e.lo || tile > e.hi || !holds(e.near, tile, tile))) continue;
       m.delete(k);
       VB.count.routeDropped++;
     }
-  }
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
-VB.counter('routeRefresh', 'Cached routes dropped at once by a change of the ground with the season');
-// The ground of a band changed with the season (VB-808: a winter's date, sim/climate): the routes cached are dropped now, all of them
-// (thousands of tiles changed at once).
-function groundChanged(st: State) {
+VB.counter('routeRefresh', 'Cached routes dropped by a change of the ground with the season');
+// The ground of rows lo to hi changed with the season (VB-808: a winter's date, sim/climate): the routes cached that read a tile of
+// those rows are dropped now, and every entry of no route.
+function groundChanged(st: State, lo: number, hi: number) {
   const m = st.pathCache;
   if (!m) return;
-  VB.count.routeRefresh += m.size;
-  m.clear();
+  const a = lo * st.w.COLS,
+    b = (hi + 1) * st.w.COLS - 1;
+  for (const [k, e] of m) {
+    if (e.near && (b < e.lo || a > e.hi || !holds(e.near, a, b))) continue;
+    m.delete(k);
+    VB.count.routeRefresh++;
+  }
 }
 
 // The walk from tile a to tile b as a head reckons it (sim/day's allotment, sim/forest's choice of a felling tile): as the crow flies

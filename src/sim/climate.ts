@@ -246,12 +246,13 @@ function normalGround(w: World) {
   for (let r = 0; r < w.ROWS; r++) rows[r] = deep[bandOfRow(w, r)];
   return rows;
 }
-// Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached are emptied now (sim/routes).
+// Band b's rows come to the ground of its state; where any tile's cost changed, the routes cached that read those rows are dropped now
+// (sim/routes).
 function groundOfBand(st: State, b: number) {
   if (!st.w.ground) return;
   const [lo, hi] = bandRows(st.w, b);
   if (!st.climate) throw new Error(`groundOfBand: a band's date fell in a run with no climate (band ${b})`);
-  if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st);
+  if (Walk.setRows(st.w, lo, hi, GROUND_OF[st.climate.bands[b].state])) groundChanged(st, lo, hi);
 }
 // A band's state now (what VB-808 and on will read), by band or by a tile's row.
 const bandState = (st: State, b: number): ClimateDate => (st.climate ? st.climate.bands[b].state : 'open');
