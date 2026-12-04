@@ -20,7 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run nightly 2>&1 | tee nightly.log
+      - run: npm run nightly -- --no-bench 2>&1 | tee nightly.log
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
@@ -30,3 +30,24 @@ jobs:
             nightly.log
             docs/bench/*.jsonl
             docs/bench/*.md
+  # The bench on its own runner, beside the checks (Kim, 4 Dec): after them it was cut off by the 90-minute limit and measured nothing.
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/bench.js 2>&1 | tee bench.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results
+          path: |
+            bench.log
+            docs/bench/history.jsonl
+            docs/bench/budget.md
