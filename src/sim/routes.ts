@@ -291,7 +291,8 @@ function trimRoutes(m: Map<number, Entry>) {
 }
 // ---- kept valid ----
 // A search reads, of the ground, only the tiles it expands and their neighbours (a step's cost, whether it may be stood on, a gate:
-// sim/walking), the tiles their gates open on, and the goal; the bound to the goal (the hex distance) reads no ground. So while none of those tiles changes, a search
+// sim/walking), the tiles their gates open on, and the goal; the bound to the goal (the hex distance) reads no ground. So while none of
+// those tiles changes, a search
 // between the same ends expands the same tiles in the same order and finds the same route. An entry keeps those tiles (near, sorted);
 // a tile that changes (costChanged) drops every route whose near holds it, and every entry of no route (any tile may open one); a band
 // of rows that changes with the season (groundChanged) drops every route with a near tile in its rows. The rest are what a search
