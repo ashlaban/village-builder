@@ -204,9 +204,9 @@ function hunt(st: State, hh: Household, site: number) {
   game(st, hh, k * DEER.hunt.meat);
   return k;
 }
-// The job kind (sim/kinds registers it, with fishing's urgency by the household's spare food): in autumn and winter, a trip to the
-// house's hunting ground; foraging work for the men alone (ROLES' exceptions), from DEER.hunt.minAge. The pawn comes home with or
-// without a kill.
+// The job kind (sim/kinds registers it, with the urgency of the household's spare food, fishing's until it took its worth from
+// sim/value): in autumn and winter, a trip to the house's hunting ground; foraging work for the men alone (ROLES' exceptions), from
+// DEER.hunt.minAge. The pawn comes home with or without a kill.
 const KIND = {
   verb: 'Hunting roe deer',
   go: 'Going hunting',
@@ -221,7 +221,8 @@ const KIND = {
   type: 'foraging',
   minAge: DEER.hunt.minAge,
   spot: onTile('roaming'),
-  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => spareUrgency(st, j, U), // fishing's, by the household's spare food
+  // by the household's spare food (sim/hunger; fishing's until it took its worth, sim/value)
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => spareUrgency(st, j, U),
   accrues: true,
   make: (st: State, a: Agent, j: Job, frac: number | undefined) => {
     a.load = kill(st, j.site, frac) * DEER.hunt.meat;

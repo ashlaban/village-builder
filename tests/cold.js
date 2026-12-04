@@ -2,7 +2,7 @@
 // The cold house (VB-327; design.md, Fuel): the day's fire burns the season's use or what the pile holds; a household whose pile does not
 // cover it is cold that day by the wood it lacked over winter's use, hh.cold the mean of the last 12 days. A cold day drains health
 // (HEALTH.cold, more for the frail) and a full meal restores nothing; an empty pile posts no cook job, so the grain is eaten uncooked
-// (a ration of it feeds ECON.uncooked); the firewood job of a cold household is the most urgent; a death in a cold house is told so. With wood, nothing changes.
+// (a ration of it feeds ECON.uncooked); the wood trip of a cold household comes above cooking (its worth, sim/value); a death in a cold house is told so. With wood, nothing changes.
 // On a tiny village under a forest.
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -54,10 +54,6 @@ function setup(st) {
 
 // --- the numbers
 check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH.cold 2, frail 1.5, recover 3');
-check(
-  MATCH.urgency.woodColdUrgency === 3 && MATCH.urgency.woodLowUrgency === 2.2 && MATCH.urgency.cookEvening < 3,
-  'urgencies',
-);
 check(
   [0, 1, 2].every((s) => near(U[s] / U[WINTER], [0.22, 0.19, 0.31][s], 0.01)),
   `woodUse over winter's: ${U.map((x) => (x / U[3]).toFixed(2))}`,
@@ -149,18 +145,26 @@ check(
   feedHousehold(st, hh, WINTER);
   check(near(g0 - Sim.grainOf(hh), need / E.uncooked), `uncooked: ${g0 - Sim.grainOf(hh)} grain for ${need} of need`);
 }
-// --- the work answers it: a cold household's firewood job is the most urgent, above cooking
+// --- the work answers it: the wood trip's urgency is its worth (sim/value, Kim 4 Dec), which rises as the pile falls, and an empty
+// pile's trip comes above cooking
 {
   const st = make(),
     { hh } = setup(st),
     f = st.farmsteads[hh.farmstead],
     j = { farm: f },
-    c = { season: 3, day: 0 };
+    c = Sim.cal(st.t);
+  hh.wood = 20;
+  const full = KINDS.wood.urgency(st, j, c, MATCH.urgency);
   hh.wood = 2;
-  check(KINDS.wood.urgency(st, j, c, MATCH.urgency) === MATCH.urgency.woodLowUrgency, 'a low pile: 2.2');
+  const low = KINDS.wood.urgency(st, j, c, MATCH.urgency);
+  check(low > full, `a low pile's trip is more urgent: ${low} against ${full}`);
   hh.wood = 0;
   feedHousehold(st, hh, WINTER);
-  check(KINDS.wood.urgency(st, j, c, MATCH.urgency) === MATCH.urgency.woodColdUrgency, 'a cold house: 3');
+  const cold = KINDS.wood.urgency(st, j, c, MATCH.urgency);
+  check(
+    cold >= low && cold > KINDS.cook.urgency(st, j, c, MATCH.urgency),
+    `a cold house's trip: ${cold}, above cooking`,
+  );
 }
 // --- a save without the cold loads warm
 {
@@ -197,12 +201,10 @@ check(
     day = (n) => {
       st.t = n * DAY;
     };
+  check(HEALTH.dry === 1, 'HEALTH.dry 1');
+  const jc = { farm: st.farmsteads[hh.farmstead] };
   check(
-    HEALTH.dry === 1 && near(MATCH.urgency.waterLate, 1.5 * MATCH.urgency.cookEvening),
-    'HEALTH.dry 1; waterLate 1.5 cookEvening',
-  );
-  check(
-    KINDS.water.urgency(st, {}, { hour: 14 }, MATCH.urgency) > KINDS.cook.urgency(st, {}, { hour: 15 }, MATCH.urgency),
+    KINDS.water.urgency(st, {}, { hour: 14 }, MATCH.urgency) > KINDS.cook.urgency(st, jc, { hour: 15 }, MATCH.urgency),
     'from 14:00 the water outranks the cooking',
   );
   hh.wood = 50;

@@ -1,6 +1,6 @@
 // @suite fast
 // VB-1547: a task of a kind a household lives by, once begun, is carried to its end though the work day ends (sim/kinds carriedOn), and
-// the water may be begun after work, until MATCH.day.evening (sim/jobs eveningCall). On the probe island's solo settler: a clearing at work
+// the water may be begun after work, until MATCH.day.evening (sim/jobs eveningCall). On the probe island's solo settler: a foundation at work
 // at 17:54 is let go at 18:00; water taken at 17:42 is still in hand after 18:00 and delivered; water not in at 19:00 (posted at 18:30, after
 // the end of work's call) is fetched that evening; the wood of a cold house is lived by, of a warm one with a full pile not.
 const VB = require('../src/load.js'),
@@ -57,18 +57,23 @@ check(
   posted.length === 1 && posted[0][0] === WORK[1],
   `the water posted at 18:00, not at 20:00 (${JSON.stringify(posted)})`,
 );
-// 1. day 3: the settler clears land at 17:54; at 18:00 the clearing, not lived by, is let go and he goes home
-const D1 = 4; // day 3 until VB-1666 put the shelter on the house tile
-until(D1, WORK[1] - 0.1);
+// 1. the first day the settler is at work not lived by at 17:54 (the foundation of his house, a clearing): at 18:00 it is let go and he
+// goes home (day 3 until VB-1666 put the shelter on the house tile; day 4 until the wood took its worth, sim/value, and his days shifted)
+let D1 = 2;
+for (; D1 < 16; D1++) {
+  until(D1, WORK[1] - 0.1);
+  if (a.job && !carriedOn(st, a.job) && a.leg && a.leg.kind === 'work') break;
+}
 const clearing = a.job;
 check(
-  clearing && clearing.kind === 'clear' && a.leg && a.leg.kind === 'work',
-  `at 17:54 the settler clears (${clearing && clearing.kind})`,
+  D1 < 16 && clearing && !carriedOn(st, clearing) && a.leg && a.leg.kind === 'work',
+  `at 17:54 the settler is at work not lived by (${clearing && clearing.kind}, day ${D1})`,
 );
 until(D1, WORK[1] + 0.1);
+// (he goes home, or to the day's water, which may be begun after work)
 check(
-  !a.job && (!!a.homeward || a.inside),
-  `at 18:00 the clearing is let go (${a.job && a.job.kind}, ${a.leg && a.leg.kind})`,
+  (!a.job && (!!a.homeward || a.inside)) || (a.job && a.job.kind === 'water'),
+  `at 18:00 the foundation is let go (${a.job && a.job.kind}, ${a.leg && a.leg.kind})`,
 );
 // 2. day 16 (day 5 until VB-721 moved the settler's field to drier ground, day 10 until VB-1544 had him raise a booth first): water
 // taken at 17:42 is still his after 18:00, and delivered that evening
@@ -122,5 +127,5 @@ const warm = carriedOn(st, wood);
 check(cold && !warm, `the wood lived by in a cold house (${cold}), not in a warm one with a full pile (${warm})`);
 if (failed) process.exit(1);
 console.log(
-  `evening ok: the clearing let go at 18:00; water taken at 17:42 delivered; water not in at 19:00 fetched that evening (${cal(st.t).hour} h)`,
+  `evening ok: the day's work let go at 18:00; water taken at 17:42 delivered; water not in at 19:00 fetched that evening (${cal(st.t).hour} h)`,
 );

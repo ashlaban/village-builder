@@ -36,6 +36,15 @@ function daysOfFood(st: State, hh: Household) {
   const need = dailyNeed(st, hh);
   return need > 0 ? foodHeld(hh, st) / need : Infinity;
 }
+// Household hh's food against the year ahead: its daily need, the food it holds, the days to the harvest, `reach` (the stores that
+// reach the harvest with the seed reserve and its head's buffer) and `ample` (NEED.beyondYears of need), in rations.
+function foodReach(st: State, hh: Household) {
+  const need = dailyNeed(st, hh),
+    held = foodHeld(hh, st),
+    days = toHarvest(st.t);
+  const reach = reserved(st, hh, 'grain') + (days + bufferOf(st, hh.holder)) * need;
+  return { need, held, days, reach, ample: Math.max(reach, NEED.beyondYears * YEAR_DAYS * need) };
+}
 // The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
 function sourceHeld(st: State, hh: Household, source: string) {
   let s = source === 'grain' ? grainOf(hh) + hh.flour : 0;
@@ -70,13 +79,8 @@ Rules.contribute({
     if (r === 0) return 0;
     if (!c.hh) throw new Error('need of food read without a household');
     const hh = c.hh,
-      need = dailyNeed(st, hh),
-      held = foodHeld(hh, st);
+      { need, held, days, reach, ample } = foodReach(st, hh);
     if (!(need > 0)) return NEED.beyond * r;
-    const days = toHarvest(st.t),
-      buffer = bufferOf(st, hh.holder);
-    const reach = reserved(st, hh, 'grain') + (days + buffer) * need,
-      ample = Math.max(reach, NEED.beyondYears * YEAR_DAYS * need);
     const worth = stockWorth(held + r, reach, ample) - stockWorth(held, reach, ample);
     if (c.good.source === null) return worth;
     const fifth = NEED.lackingShare * days * need,
@@ -87,4 +91,4 @@ Rules.contribute({
     return worth * (1 + ((NEED.lacking - 1) * filled) / Math.abs(r));
   },
 });
-export { NEED, toHarvest, foodHeld, daysOfFood, stockWorth };
+export { NEED, toHarvest, foodHeld, foodReach, daysOfFood, stockWorth };

@@ -131,9 +131,9 @@ const head = (st) => Sim.controlOf(st, st.player.pawn).queue[0];
     }
   }
   const day = (d) => begun.filter((b) => b[0] === d && b[1] === 'routine').map((b) => b[2]);
-  assert.deepStrictEqual(day(0), ['wood'], 'no water is posted on the first morning: wood, once');
-  // the next day: the routine once each, in order; another member may take the wood first (the household's day gives a short trip to
-  // whoever has the hours: sim/forest pickWood, the head's nearest tile)
+  // no water is posted on the first morning: wood at most once (another member may take it first: a trip worth its days of warmth,
+  // sim/value, is given to whoever has the hours; and the next day too, a short trip to the head's nearest tile, sim/forest pickWood)
+  assert.ok(day(0).every((k) => k === 'wood') && day(0).length <= 1, `no water on the first morning: ${day(0)}`);
   const d1 = day(1);
   assert.ok(
     d1[0] === 'water' && d1.length === new Set(d1).size && d1.every((k) => k === 'water' || k === 'wood'),

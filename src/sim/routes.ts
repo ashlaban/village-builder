@@ -429,9 +429,16 @@ function hasRoute(st: State, from: number, to: number) {
   const k = from * N + to;
   let found = takeKept(st, k);
   if (!found) {
-    found = findRoute(st.w, from, to);
-    if (!found) return false;
-    searched(st, k, found);
+    const m = lastAsked(st, from, to);
+    if (m) {
+      VB.count.routeAskedTwice++;
+      found = m.path;
+      if (found.length > 1) costs(st).set(k, m.cost);
+    } else {
+      found = findRoute(st.w, from, to);
+      if (!found) return false;
+      searched(st, k, found);
+    }
   }
   st.pathCache.set(k, found);
   trimRoutes(st);
@@ -444,7 +451,23 @@ function canWalk(st: State, from: number, to: number) {
   const N = st.w.N,
     p = st.pathCache.get(from * N + to) || st.pathCache.get(to * N + from);
   if (p) return p.length > 1 || p[0] !== to;
-  return !!findRoute(st.w, from, to);
+  const found = findRoute(st.w, from, to);
+  if (found) ASKED.set(st, { tick: st.tick, from, to, path: found, cost: buffers(st.w).found });
+  return !!found;
+}
+// The last route a check searched for and did not keep (Kim, 4 Dec: a costly question is answered once, for the head, the check and the
+// act alike, outside the save): the act that follows in the same step (sim/commands issue: the check, then the run) takes it in place of
+// a second search. One a run, and only in the step it was found: nothing can have changed the ground between a check and its run.
+const ASKED = new WeakMap<State, { tick: number; from: number; to: number; path: number[]; cost: number }>(); // lint-allow: derived, a step's
+VB.counter(
+  'routeAskedTwice',
+  "Routes a check searched for, taken by its act in place of a second search (sim/routes, Kim's 4 Dec)",
+);
+function lastAsked(st: State, from: number, to: number) {
+  const m = ASKED.get(st);
+  if (!m || m.tick !== st.tick || m.from !== from || m.to !== to) return null;
+  ASKED.delete(st);
+  return m;
 }
 // Whether tile `to` is reached from `from` by land on the summer's ground, the ice of winter no part of it (VB-329; Kim, 29 Nov: a new
 // field's site is chosen where it can be walked to all year), within ROUTE.reach steps: sim/walking's search, which changes no state.
@@ -457,6 +480,7 @@ const refused = (st: State) => st.routeFallbacks++;
 const costChanged = (st: State, tile: number) => {
   if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
   st.routeDirty.add(tile);
+  ASKED.delete(st); // a check's route is not taken across a change of ground
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
@@ -464,6 +488,7 @@ VB.counter('routeRefresh', 'Cached routes tested for invalidation');
 // The ground of a band changed with the season (VB-808: a winter's date, sim/climate): the routes cached are emptied now, not at the
 // day's end, and none set aside is taken back (thousands of tiles changed at once).
 function groundChanged(st: State) {
+  ASKED.delete(st);
   VB.count.routeRefresh += st.pathCache.size;
   st.pathCache.clear();
   st.routeCosts = null;
@@ -499,19 +524,15 @@ function refreshRoutes(st: State) {
   st.routeDirty.clear();
 }
 
-// The walk from tile a to tile b as a head reckons it (sim/day's allotment, sim/forest's choice of a felling tile): by the route the
-// path cache holds (walked before), else as
-// the crow flies at WALK_COST a step (SPEED); no route is searched here (runtime: an allotment a day for every household), never
-// above the road's (sim/ahead's walk); 0 for no tile. Kim, 3 Dec: the walks are hours of the day too, so the day is not over-scheduled.
+// The walk from tile a to tile b as a head reckons it (sim/day's allotment, sim/forest's choice of a felling tile): as the crow flies
+// at WALK_COST a step (SPEED); no route is searched here (runtime: an allotment a day for every household), and the path cache is not
+// read, since a cache must not change what is decided (a run loaded from a save, its cache empty, decided otherwise: tests/journeys);
+// 0 for no tile. Kim, 3 Dec: the walks are hours of the day too, so the day is not over-scheduled.
 // @tunable WALK_COST: a route's cost per step as the crow flies, for a walk the path cache does not hold: founders, small map, seeds 3, 7
 // and 42, a household's tasks from its house, measured 3 Dec at 2.7 to 3.3 (terrain and the way round).
 const WALK_COST = 3;
 function crow(st: State, a: number | undefined, b: number | null | undefined) {
   if (a === undefined || b === null || b === undefined || !(a >= 0) || !(b >= 0) || a === b) return 0;
-  const N = st.w.N,
-    back = st.pathCache.get(b * N + a),
-    p = st.pathCache.get(a * N + b) || (back && back[0] === b ? back.slice().reverse() : null);
-  if (p) return routeCost(st.w, p) / SPEED;
   const C = st.w.COLS,
     [q1, r1] = toAxial(a % C, Math.floor(a / C)),
     [q2, r2] = toAxial(b % C, Math.floor(b / C));

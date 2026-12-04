@@ -95,11 +95,17 @@ const summer = (st, day) => {
   const other = st.households.find((h) => h !== hh);
   check(posts(st, 'burntar', other).length === 0, 'a household without a pit burns none');
   const t = T.pineTile(st, v),
-    trees = st.w.trees[t];
+    trees = st.w.trees[t],
+    burner = {};
+  KINDS.burntar.make(st, burner, null, 1, hh);
   check(
-    T.burnt(st, hh) && hh.tar === 1 && st.w.trees[t] === trees - 1,
-    `a barrel, a pine tree: tar ${hh.tar}, trees ${trees} -> ${st.w.trees[t]}`,
+    burner.load === 1 && hh.tar === 0 && st.w.trees[t] === trees - 1,
+    `a barrel in the hand at the pit, a pine tree: load ${burner.load}, tar ${hh.tar}, trees ${trees} -> ${st.w.trees[t]}`,
   );
+  // VB-1175 (from VB-677): the barrel goes into the store only when carried home (the trip's last step)
+  const unload = KINDS.burntar.methods[0].steps.find((x) => x.prim === 'unload');
+  unload.deliver(st, null, hh, st.farmsteads[hh.farmstead], burner);
+  check(hh.tar === 1, `carried home, a barrel in the store (${hh.tar})`);
   const e = hh.ledger[hh.ledger.length - 1];
   check(e.kind === 'tarburn' && e.good === 'tar' && e.n === 1, 'through the ledger: ' + JSON.stringify(e));
   check(posts(st, 'burntar', hh).length === 0, 'one barrel kept for the house, with no boat');
@@ -169,6 +175,27 @@ const summer = (st, day) => {
   check(!(Drying.fishingPlace(st, hh, f) || {}).boat, 'untarred four years: nobody fishes from it');
   Drying.boatsRot(st);
   check(hh.boat === null && st.record.some((e) => e.kind === 'boatLost'), 'and the yearly round takes it away, told');
+}
+// VB-1175 (from VB-677): in a running world the barrel is burnt at the pit and carried home: it comes into the store with its carrier at
+// the house, one barrel a burning (the pit's two hands make one)
+{
+  const st = make('P'),
+    v = st.villages[0],
+    hh = st.households[0],
+    f = st.farmsteads[hh.farmstead],
+    t = T.pineTile(st, v);
+  hh.tarPit = { tile: t, village: f.village, built: st.t };
+  hh.tar = 0;
+  const P = VB['sim/pose'],
+    summerDay = Math.floor(st.t / YEAR) * YEAR + SEASON_DAYS * DAY;
+  while (st.t < summerDay) VB.sim.advance(st, DAY);
+  let home = null;
+  for (let h = 0; h < 6 * DAY && home === null; h++) {
+    VB.sim.advance(st, 1);
+    if (hh.tar > 0) home = hh.members.some((id) => P.tileAt(st, ...P.placeOf(st, st.agents[id])) === f.house);
+  }
+  check(home === true, `the barrel comes into the store as it is carried home (${home})`);
+  check(hh.tar === 1, `one barrel for one burning (${hh.tar})`);
 }
 if (failed) {
   console.error(`tar: ${failed} failed`);

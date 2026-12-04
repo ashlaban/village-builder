@@ -448,6 +448,35 @@ const founders = () => {
   );
   check(typeof Sim.wish(t.st, t.st.player.pawn, 'settle', 3) === 'string', 'settle is null, true or false');
 }
+// VB-1175 (from VB-675): the settlers' packs come out of the piles at the farms they set out from, not a share of every pile
+{
+  const { startShares } = VB['sim/gifts'];
+  const fake = {
+    households: [{ farmstead: 0 }, { farmstead: 1 }],
+    agents: { 5: { away: 1 }, 6: {} },
+    away: [{ id: 1, pawn: 5, why: 'move', from: 0, food: 3 }],
+  };
+  const near = startShares(
+    fake,
+    { members: [5, 6] },
+    [
+      [0, 10],
+      [1, 20],
+    ],
+    3,
+  );
+  check(near[0][1] === 7 && near[1][1] === 20, `the pack from the settler's own pile (${near})`);
+  const short = startShares(
+    fake,
+    { members: [5, 6] },
+    [
+      [0, 2],
+      [1, 20],
+    ],
+    3,
+  );
+  check(short[0][1] === 0 && Math.abs(short[1][1] - 19) < 1e-9, `what its pile lacks from the others (${short})`);
+}
 if (failed) process.exit(1);
 console.log(
   `settle ok: ${m.given} founded ${nv.name} ${trail.toFixed(1)} hours along a trail from ${v.name}; cottage built on day ${built}, first field sown on day ${sown}${joined}`,

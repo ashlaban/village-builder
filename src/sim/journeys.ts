@@ -397,6 +397,9 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     g.keep = s.keep === true;
     g.start = s.start === true;
     g.loan = s.loan === true;
+    if (s.as)
+      g.as = s.as; // present only for a rent or a share (VB-1960, VB-1175)
+    else delete g.as;
     j.to = house;
     return startLeg(st, a, j);
   }
@@ -406,7 +409,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     at,
     'grain',
     g.held,
-    { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.loan ? 'loan' : 'gift', from: g.from },
+    { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift', from: g.from },
     g.parts,
   );
   dropped(st, a, j, g, to, house);

@@ -15,6 +15,8 @@ import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
+import * as Value from './value.ts';
+import { roofless } from './building.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
 // Like sim/chores, it takes from the world (sim/forest's trees, sim/lying's piles) and puts into the house (sim/stores' timber and wood), so
@@ -224,12 +226,26 @@ const OPS = {
 const forestOf = (st: State, j: Job) =>
   st.villages[j.farm.village].wood.length ? st.villages[j.farm.village].wood[0] : null;
 const treesAt = (st: State, t: number | null) => t !== null && t >= 0 && st.w.trees[t] > 0;
-// The pile's urgency below the season's goal, `have` what counts towards it (VB-327): 2.2 when nearly out; else its shortfall of the
-// goal, and more in autumn.
-const pileUrgency = (st: State, hh: Household, c: Cal, U: Record<string, number>, have: number) => {
-  if (have < U.woodLow) return U.woodLowUrgency;
-  const goal = woodTargets(st, hh).seasons[c.season];
-  return (goal - have) / goal + (c.season === 2 ? U.woodSummer : 0);
+// The worth of a felling trip to household hh (sim/value): a tree's timber (ECON.woodPerTrip units of firewood once cut) in days of
+// warmth against its free fuel and the timber home, weighed against the pile its plan wants this season, over the felling and the
+// cutting; the walk is not counted (the head's pick of the tile, sim/forest pickWood, is the pawn controller's). A cutting: a load's
+// firewood against the free fuel, over the cutting. Neither is worth anything to a household under the open sky (sim/building
+// roofless, VB-1544): no hearth burns without a roof, and its booth comes first.
+const tripWorth = (st: State, hh: Household) =>
+  roofless(st, hh)
+    ? Value.worth(0, WOOD_HOURS.fell + WOOD_HOURS.cut)
+    : Value.worth(
+        Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh) + timberLoose(st, hh), seasonGoal(st, hh)),
+        WOOD_HOURS.fell + WOOD_HOURS.cut,
+      );
+const cutWorth = (st: State, hh: Household) =>
+  roofless(st, hh)
+    ? Value.worth(0, WOOD_HOURS.cut)
+    : Value.worth(Value.warmthDays(st, hh, st.ECON.woodPerTrip, fuelFree(st, hh), seasonGoal(st, hh)), WOOD_HOURS.cut);
+// The pile household hh's plan wants this season (its wood target's), null with no target.
+const seasonGoal = (st: State, hh: Household) => {
+  const T = woodTargets(st, hh);
+  return T ? T.seasons[cal(st.t).season] : null;
 };
 const KINDS: Record<string, JobKind> = {
   // Wood in two steps (VB-1653; Kim, 24 Nov 2026: "Fell timber at the forest tile, and then cut firewood in the home"): a tree felled
@@ -267,11 +283,9 @@ const KINDS: Record<string, JobKind> = {
     },
     // 3 in a cold house with no timber to cut (VB-327: above cooking's 2.2); 2.2 when the pile and the timber are nearly out; else
     // their shortfall of the goal, and more in autumn
-    urgency: (st: State, j, c: Cal, U) => {
-      const hh = st.households[j.farm.household];
-      if (hh.cold > 0 && !timberLoose(st, hh)) return U.woodColdUrgency;
-      return pileUrgency(st, hh, c, U, fuelFree(st, hh) + timberLoose(st, hh));
-    },
+    // its worth (sim/value, Kim 4 Dec): a tree's firewood against the pile and the timber home, over the felling and the cutting
+    worth: (st: State, j) => tripWorth(st, st.households[j.farm.household]),
+    urgency: (st: State, j) => Value.urgencyOf(tripWorth(st, st.households[j.farm.household])),
     // a tile drawn from the village's wood, but for a trip the plan sent to a tile of its choosing (`chosen`)
     // the head's choice of the tile (pawn controller step 4c: sim/forest pickWood, the shortest walk as it reckons it), for a
     // household's trip; a village's drawn
@@ -342,10 +356,9 @@ const KINDS: Record<string, JobKind> = {
     // then begun after work too, until MATCH.day.evening (sim/day eveningCall), as the load of the old trip came home with its wood
     vital: (st: State, j) => fireShort(st, st.households[j.farm.household]),
     evening: (st: State, j) => fireShort(st, st.households[j.farm.household]),
-    urgency: (st: State, j, c: Cal, U) => {
-      const hh = st.households[j.farm.household];
-      return hh.cold > 0 ? U.woodColdUrgency : pileUrgency(st, hh, c, U, fuelFree(st, hh));
-    },
+    // its worth (sim/value, Kim 4 Dec): a load's firewood against the pile, over the cutting
+    worth: (st: State, j) => cutWorth(st, st.households[j.farm.household]),
+    urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.farm.household])),
     // at the house: for a firewood task of a member's plan, while timber that no building holds back is home, whatever the pile
     // (VB-1932); else by the head's rule, while timber is home and the pile wants it (fireAmount: below the season's goal, or the house
     // cold); a second job below its woodSecond with more than a load home
@@ -380,10 +393,8 @@ const KINDS: Record<string, JobKind> = {
     hours: WOOD_HOURS.cut,
     hands: 1,
     type: 'wood',
-    urgency: (st: State, j, c: Cal, U) => {
-      const hh = st.households[j.owner.id];
-      return hh.cold > 0 ? U.woodColdUrgency : pileUrgency(st, hh, c, U, fuelFree(st, hh));
-    },
+    worth: (st: State, j) => cutWorth(st, st.households[j.owner.id]),
+    urgency: (st: State, j) => Value.urgencyOf(cutWorth(st, st.households[j.owner.id])),
   },
 };
 // the cutting where timber lies: a load of it cut at the tile into the hand (its own first, then nobody's), carried home and stacked

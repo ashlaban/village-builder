@@ -1216,8 +1216,11 @@ console.log(
       `${id} has landed: the act ${act} is reached now, move it from ACTS_LEFT to ACTS with its verb`,
     );
   const s = Sim.seed(island(7), 7, 'founders', null, { spring: true });
+  // on to a morning when a household has its first field (founders break their ground in their first days)
+  const fielded = (h) => !h.dissolved && h.members.length > 1 && s.farmsteads[h.farmstead].fields.length > 0;
   Sim.advance(s, 3 * Sim.DAY + 4);
-  const hh = s.households.find((h) => !h.dissolved && h.members.length > 1),
+  while (!s.households.some(fielded)) Sim.advance(s, Sim.DAY);
+  const hh = s.households.find(fielded),
     mem = hh.members.find((m) => m !== hh.holder && s.pawns[m].died === null);
   assert.ok(
     !/no plan op/.test(
