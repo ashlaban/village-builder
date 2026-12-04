@@ -1,6 +1,7 @@
 // @sys draw/rivers [presentation]: rivers drawn on the map, each river tile a curve from joint to joint, its banks, springs and reeds
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
+import * as M_draw_paths from './paths.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
@@ -24,10 +25,7 @@ const width = (w: World, i: number) => Math.min(0.75 * w.HW, 2.5 + 0.9 * Math.sq
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
 function bend(w: World, i: number): Vec2 {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
-  const h = Math.imul(i ^ 0x5bd1e995, 2654435761) >>> 0,
-    a = ((h & 1023) / 1024) * 2 * Math.PI,
-    d = (((h >>> 10) & 1023) / 1024) * 0.2 * w.R;
-  return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
+  return M_draw_paths.offsetIn(w, i, 0x5bd1e995, 2654435761, 0.2);
 }
 // Smooth value noise in [-1, 1] on a unit lattice, seeded by the world and s; it bends the courses and roughens the banks.
 function noise(w: World, x: number, y: number, s: number) {

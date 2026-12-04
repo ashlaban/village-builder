@@ -31,13 +31,16 @@ const LOOK = {
     [0.42, [null, null, 'rgba(206,182,134,0.40)', 'rgba(212,188,140,0.55)']],
   ] as const,
 };
-// Where the trail bends in tile i: a fixed offset by tile, up to 0.22 R from the centre, so trails wander a little.
-function bend(w: World, i: number) {
-  const h = Math.imul(i ^ 0x2c1b3c6d, 2246822519) >>> 0,
+// A fixed point near tile i's centre, at most `reach` R from it, its angle and distance hashed from i with the caller's own salt and
+// multiplier (trails here, rivers in draw/rivers), so each kind of line wanders its own way.
+function offsetIn(w: World, i: number, salt: number, mul: number, reach: number): [number, number] {
+  const h = Math.imul(i ^ salt, mul) >>> 0,
     a = ((h & 1023) / 1024) * 2 * Math.PI,
-    d = (((h >>> 10) & 1023) / 1024) * 0.22 * w.R;
+    d = (((h >>> 10) & 1023) / 1024) * reach * w.R;
   return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
 }
+// Where the trail bends in tile i: a fixed offset by tile, up to 0.22 R from the centre, so trails wander a little.
+const bend = (w: World, i: number) => offsetIn(w, i, 0x2c1b3c6d, 2246822519, 0.22);
 // A worn tile that draws its own trail: land, a field or a meadow (w.dev 0 and 1) worn to LOOK.from or more, not a green, a house or
 // a river. Less worn ground is walked, counted and quicker (sim/paths, sim/routes) and is not drawn (Kim, VB-402): the small ways
 // everyone takes across the grass are too slight for the map, and drawn they hid the roads.
@@ -447,4 +450,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { LOOK, bend, door, greenWays, joins, exits, segments, drawChunk, drawOver, thin };
+export { LOOK, bend, offsetIn, door, greenWays, joins, exits, segments, drawChunk, drawOver, thin };

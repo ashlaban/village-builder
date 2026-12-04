@@ -494,10 +494,14 @@ function noteHolder(st: State, hh: Household) {
 type Lists = { holds: Map<number, number[]>; lines: Map<number, number[]> };
 function addHolder(x: Lists, hh: Household) {
   if (hh.holder === null || hh.holder === undefined) return;
-  const l = x.holds.get(hh.holder);
-  if (!l) x.holds.set(hh.holder, [hh.id]);
-  else if (!l.includes(hh.id)) {
-    l.push(hh.id);
+  addTo(x.holds, hh.holder, hh.id);
+}
+// One sorted list of ids under a key, an id at most once (the holds and lines indexes).
+function addTo(m: Map<number, number[]>, key: number, id: number) {
+  const l = m.get(key);
+  if (!l) m.set(key, [id]);
+  else if (!l.includes(id)) {
+    l.push(id);
     l.sort((a: number, b: number) => a - b);
   }
 }
@@ -508,12 +512,7 @@ function noteLine(st: State | Kit, f: Farmstead) {
 } // farmsteads not yet indexed are added by index()
 function addLine(x: Lists, f: Farmstead) {
   if (f.line === null || f.line === undefined) return;
-  const l = x.lines.get(f.line);
-  if (!l) x.lines.set(f.line, [f.id]);
-  else if (!l.includes(f.id)) {
-    l.push(f.id);
-    l.sort((a: number, b: number) => a - b);
-  }
+  addTo(x.lines, f.line, f.id);
 }
 // The ids of the live households whose farm's line is pawn `id`, or, on a farm with no line, whose holder it is: those whose direct
 // heirs are its descendants (heirRanking's lineOf), in farmstead order, then holdings.
