@@ -397,6 +397,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     g.keep = s.keep === true;
     g.start = s.start === true;
     g.loan = s.loan === true;
+    g.rent = s.rent === true;
     j.to = house;
     return startLeg(st, a, j);
   }
@@ -406,7 +407,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     at,
     'grain',
     g.held,
-    { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.loan ? 'loan' : 'gift', from: g.from },
+    { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.rent ? 'rent' : g.loan ? 'loan' : 'gift', from: g.from },
     g.parts,
   );
   dropped(st, a, j, g, to, house);

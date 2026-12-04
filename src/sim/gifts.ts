@@ -121,8 +121,9 @@ function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number
 // store: set aside at the debtor's house as the creditor's, the reason `loan`, and fetched by one of the creditor's (fetcherOf; with
 // none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
 // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
-// to the green: nothing is set aside).
-function setAside(st: State, from: Household, to: Household | Village, n: number) {
+// to the green: nothing is set aside). `kind` 'rent' (VB-1960, sim/heirland payRent): a rent owed to an heir who lives in household `to`,
+// set aside and fetched the same way, booked as rent.
+function setAside(st: State, from: Household, to: Household | Village, n: number, kind: 'loan' | 'rent' = 'loan') {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
   if (!('farmstead' in to)) {
@@ -143,13 +144,16 @@ function setAside(st: State, from: Household, to: Household | Village, n: number
     return true;
   }
   const name = st.farmsteads[to.farmstead].name;
-  Stores.take(st, from, 'grain', n, { kind: 'loan', to: name }, parts);
+  Stores.take(st, from, 'grain', n, { kind, to: name }, parts);
   if (from.farmstead === to.farmstead) {
-    Stores.put(st, to, 'grain', n, { kind: 'loan', from: f.name }, parts);
+    Stores.put(st, to, 'grain', n, { kind, from: f.name }, parts);
     return true;
   }
-  const stop = { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts },
-    by = fetcherOf(st, to);
+  const stop: GiftStop =
+    kind === 'rent'
+      ? { at: f.house, from: from.id, village: null, name: f.name, keep: false, rent: true, left: n, parts }
+      : { at: f.house, from: from.id, village: null, name: f.name, keep: false, loan: true, left: n, parts };
+  const by = fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
   return true;

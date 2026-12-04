@@ -119,10 +119,12 @@ on('died', (st: State, { pawn }) => {
     Obligations.lapse(st, o.id, 'the one owed has died');
 });
 // At the moving round: each rent is paid from its debtor's grain above its reserve (the seed and the winter's food), as a share is
-// (sim/cottage payOwed), to the stake of an owner who lives in that household: the grain stays in the barn it lies in (design.md,
-// Nothing teleports). An owner who lives elsewhere (its own house built, or another household) is not paid until a carry brings
-// it: the rest stays owed. A walk over the owners of live rents, by key.
-function payRent(st: State) {
+// (sim/cottage payOwed). To an owner who lives in that household it goes to its stake and stays in the barn it lies in (design.md,
+// Nothing teleports). To an owner who lives elsewhere (its own house built, or married into another household) it is set aside in the
+// debtor's barn as the owner's household's and fetched home by one of them: `carry` (the moving round's sim/gifts setAside, as a loan's
+// repayment, VB-1960; given by the caller, the fetch being of a layer above), true when set aside. An owner with no household of its own
+// is not paid yet. A walk over the owners of live rents, by key.
+function payRent(st: State, carry: (from: Household, to: Household, n: number) => true | string) {
   if (!st.obligationsBy) return;
   for (const k of Object.keys(st.obligationsBy.creditor)) {
     const [kind, id] = k.split(':');
@@ -136,8 +138,14 @@ function payRent(st: State) {
         pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
       if (pay <= 0) continue;
       const p = kind === 'pawn' ? st.pawns[+id] : null;
-      if (!p || p.household !== hh.id) continue; // lives elsewhere: its grain is not carried yet
-      Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }, { from: hh, to: p, good: 'grain' });
+      if (!p || p.household === null) continue;
+      if (p.household === hh.id)
+        Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }, { from: hh, to: p, good: 'grain' });
+      else {
+        const own = st.households[p.household];
+        if (!own || own.dissolved || carry(hh, own, pay) !== true) continue;
+        Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }); // the grain is set aside: booked only
+      }
       personEvent(st, p.id, 'rent', `Was paid ${pay} rations, half the harvest of its fields`, {
         n: pay,
         ...atHousehold(st, hh),

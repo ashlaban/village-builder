@@ -20,6 +20,7 @@ const { killPawn } = VB['sim/lifecycle'],
   { finishCottage } = VB['sim/cottage'],
   { projectsOf } = VB['sim/projects'];
 const { DAY, YEAR, SHARES } = VB['sim/rules'];
+const carry = (from, to, n) => VB['sim/gifts'].setAside(st, from, to, n, 'rent');
 const clean = (st, when) => assert.deepStrictEqual([...checkState(st), ...checkCaches(st)], [], `${when}: invariants`);
 
 // the parts: in proportion to the weights by the largest remainders, the heir (first) keeps one at least, a part of none gets no land
@@ -131,7 +132,7 @@ assert.strictEqual(
 );
 assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 5 }, 'creditor', 'rent').length, 0, 'none yet to the other');
 const stake0 = st.pawns[3].stake || 0;
-L.payRent(st);
+L.payRent(st, carry);
 assert.strictEqual((st.pawns[3].stake || 0) - stake0, 8, 'paid to the sibling, who has no household of its own');
 assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'met');
 clean(st, 'rent paid');
@@ -147,16 +148,32 @@ const g = st.farmsteads[farms0],
   gh = st.households[g.household];
 assert.strictEqual(gh.holder, 3, 'the sibling holds it');
 {
+  // the rent of 20 is set aside in the old barn as the new household's (it leaves the old store at once) and one of the new household
+  // fetches it home (sim/gifts setAside, VB-1960): its grain rises only as the carrier arrives
   const old0 = Stores.grainOf(hh),
     new0 = Stores.grainOf(gh);
-  L.payRent(st);
+  L.payRent(st, carry);
+  assert.strictEqual(Stores.grainOf(hh), old0 - 20, 'set aside from the old barn');
   assert.strictEqual(Stores.grainOf(gh), new0, 'no grain lands in the new barn uncarried (Nothing teleports)');
-  assert.strictEqual(Stores.grainOf(hh), old0, 'nor leaves the old one');
-  assert.strictEqual(
-    Ob.due(st, { kind: 'pawn', id: 3 }, 'creditor', 'rent').reduce((s, o) => s + Ob.left(o), 0),
-    20,
-    'still owed',
+  assert.strictEqual(Ob.due(st, { kind: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'the rent met');
+  const fetch = () => st.away.find((j) => j.why === 'fetch' && st.pawns[j.pawn].household === gh.id);
+  const j = fetch();
+  assert.ok(
+    j && j.gift.stops.some((x) => x.rent === true && x.left === 20),
+    'one of the new household goes for it, a stop more',
   );
+  const rentIn = () => (gh.ledger || []).filter((e) => e.kind === 'rent' && e.n > 0),
+    t0 = st.t;
+  assert.strictEqual(rentIn().length, 0, 'nothing in the new barn yet');
+  for (let s = 0; s < 6 * 48 && fetch(); s++) Sim.advance(st, 0.5);
+  assert.ok(!fetch(), 'fetched home');
+  const loads = rentIn(),
+    rose = loads.reduce((x, e) => x + e.n, 0);
+  assert.ok(
+    loads.every((e) => e.t > t0 && e.n <= VB['sim/rules'].TRAVEL.load + 1e-9),
+    'in loads, as each is carried in',
+  );
+  assert.ok(Math.abs(rose - 20) < 1e-9, `the rent brought home in loads (${rose})`);
 }
 assert.deepStrictEqual(
   g.fields.map((fd) => fd.tile),

@@ -25,6 +25,7 @@ import { claimFarms, claimableFarm, askLand } from './farmclaims.ts';
 import * as M_sim_mill from './mill.ts';
 import * as M_sim_keep from './keep.ts';
 import { VILLAGE_STEPS } from './occasions.ts';
+import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_enforcement from './enforcement.ts';
 import { payRent } from './heirland.ts';
 import { countDemand, refreshRoles } from './heirs.ts';
@@ -173,7 +174,7 @@ function phase(st: State, n: number, d: number, now: number) {
     const unhomed = unpaidLeave(st, unpaid(st));
     leaveForService(st, [...leavers(st), ...unhomed]);
     payOwed(st);
-    payRent(st); // the half harvest of an heir's fields (VB-034)
+    payRent(st, (from, to, n) => M_sim_gifts.setAside(st, from, to, n, 'rent')); // the half harvest of an heir's fields (VB-034)
     M_sim_enforcement.payRents(st); // a tenancy's quarter of the harvest, to its owner's household (VB-316)
     refreshStanding(st);
     if (PASSES === 1) lapseRound(st);
