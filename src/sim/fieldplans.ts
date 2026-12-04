@@ -207,14 +207,22 @@ useFieldScore((w: World, t: number, d: number) => siteScore({ w }, t, d, TERMS))
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the
 // farm's fields. -1 when there is none. `free`: whether the household may take a tile in (a stake it may contest, for sim/stakes).
 // `built`: builtTiles(st), when the caller has it (the review asks every farm in one hour, VB-227).
+// The tiles another farm mows this year or has hay lying on (its places of the year, sim/meadows f.wild): no field is begun there.
+function mownByOthers(st: State, f: Farmstead) {
+  const taken = new Set<number>();
+  for (const g of st.farmsteads)
+    if (g !== f) for (const m of g.wild ?? []) if (m.stage !== 'aftermath') taken.add(m.tile);
+  return taken;
+}
 function chooseTile(st: State, f: Farmstead, free = (t: number) => freeFor(st, t, f.village), built = builtTiles(st)) {
   const w = st.w,
+    mown = mownByOthers(st, f),
     own = new Set(f.fields.map((fd: Field) => fd.tile)),
     may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
     k = siteTerms(),
     scored = [];
   for (const [t, d] of gateSteps(w, f.house, REACH)) {
-    if (d < 1 || fieldBar(st, t, free, built, may) !== null) continue;
+    if (d < 1 || mown.has(t) || fieldBar(st, t, free, built, may) !== null) continue;
     scored.push([t, siteScore(st, t, d, k) * (nextTo(w, t, own) ? SITE.together : 1)]);
   }
   // the best that its makers can walk to by land all year (VB-329): asked best first, so one search is made as a rule
@@ -236,6 +244,7 @@ function fieldWhy(st: State, f: Farmstead, hh: Household, t: number, built = bui
   const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951)
   if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
   if (d < 1) return 'the house stands there';
+  if (mownByOthers(st, f).has(t)) return 'another farm mows the grass there this year';
   return (
     fieldBar(st, t, mayTake(st, f, hh), built, farmedLand(st.w, st.villages, st.villages[f.village], f.house, st)) ||
     (reachable(st, f, t) ? null : 'there is no way there by land')
