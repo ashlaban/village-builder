@@ -305,7 +305,7 @@ on('planReviewed', (st: State, d) => {
         });
       }
     t.told = worn; // a thing mended above its mark is forgotten, told of again when it wears below
-    offerUpkeep(st, { type: 'farm', id: g.id }, k.holder === null ? { household: k.id } : k.holder, FACILITIES.held);
+    if (k.holder !== null) offerUpkeep(st, { type: 'farm', id: g.id }, k.holder, FACILITIES.held); // through the trustee's head (VB-2130)
   }
 });
 

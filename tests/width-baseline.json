@@ -19,7 +19,9 @@
  "sim/building": 24,
  "sim/carts": 17,
  "sim/agents": 27,
+ "sim/controller": 16,
  "sim/plans": 16,
  "sim/levies": 32,
+ "sim/day": 16,
  "sim/heirs": 16
 }

@@ -21,6 +21,11 @@ const SYSTEMS = {
   'hunger and meals': { 'sim/hunger': ['feedHousehold', 'spoilGrain'], 'sim/help': ['askFood'] },
   // Slice 1, kin help booked (VB-219): what it added to help, the gift's check (the floor and the allowance) and goodwill's booking,
   // handovers and ends. Help's daily ask and the gift's moves and events (settleGift, help's gift until VB-216) stay in hunger and meals.
+  // VB-304: the gathering (its choice at the autumn meetings, the border cases heard, the goers' packing) and the fair's hours
+  'gathering and fair': {
+    'sim/gathering': ['chooseGathering', 'settleGatherings', 'packStep', 'hearBorders'],
+    'sim/fair': ['fairHour'],
+  },
   'kin help and goodwill': { 'sim/exchange': ['assessGift'], 'sim/relations': ['book', 'passGoodwill', 'endGoodwill'] },
   herds: { 'sim/herds': ['herdsDay', 'spring'] },
   byre: { 'sim/byre': ['byreDay', 'autumnCounts'] },

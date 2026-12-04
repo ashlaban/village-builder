@@ -10,7 +10,7 @@ import { houseTerm } from './house.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { ask } from './decisions.ts';
+import { ask, actFor, agentWhy } from './decisions.ts';
 import { next as rnd, drawer } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import * as M_sim_graph from './graph.ts';
@@ -72,8 +72,7 @@ function hooks(st: State): Culture.Hooks {
     },
     lean: Followers.PATRON.lean,
     ask: (q) => ask(st, q), // a meeting's question, settled by the village's procedure (sim/decisions, VB-313)
-    decide: (s, dim, option) =>
-      issue(st, { actor: { settlement: s.id }, verb: 'decide', args: { dim, option }, source: 'meeting' }) === true,
+    decide: (s, dim, option) => actFor(st, s.id, { verb: 'decide', args: { dim, option } }) === true, // through its alderman (VB-2130)
     membersOf: (s) => membersOf(st, s.id),
     addValues, // a culture's values, the mean of its living adults' (sim/traits, VB-519)
     act: (p: Pawn, name: string, rule: string) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
@@ -520,7 +519,7 @@ function refreshInterests(st: State, people: Pawn[] | null = null) {
     p.interest = it;
   }
 }
-const option = (c: { args?: VerbArgs['decide'] }) =>
+const option = (c: { args?: VerbArgs['rally'] }) =>
   !(c.args && Number.isInteger(c.args.dim) && c.args.dim >= 0 && c.args.dim < Customs.DIMS.length)
     ? `there is no custom ${c.args && c.args.dim}`
     : !(Number.isInteger(c.args.option) && c.args.option >= 0 && c.args.option < Customs.NOPT[c.args.dim])
@@ -534,14 +533,16 @@ const causeWait = (st: State, p: Pawn) => {
     : null;
 };
 // ---- a settlement's meeting (source 'meeting') ----
-// decide({dim, option}): the settlement's practice of the custom becomes the option
+// decide({dim, option, village}): the village's practice of the custom becomes the option, carried out by its alderman (VB-2130)
 register('decide', {
   check: (st: State, c) =>
-    settlement(st, c) ||
+    (st.cenv.settlements[c.args.village]
+      ? agentWhy(st, c.args.village, c.actor)
+      : `there is no settlement ${c.args.village}`) ||
     option(c) ||
-    (inForceAt(st, c.args.dim, c.actor.settlement) === c.args.option ? 'the practice is that already' : null),
+    (inForceAt(st, c.args.dim, c.args.village) === c.args.option ? 'the practice is that already' : null),
   run: (st: State, c) => {
-    Culture.setPractice(st.cenv.settlements[c.actor.settlement], c.args.dim, c.args.option);
+    Culture.setPractice(st.cenv.settlements[c.args.village], c.args.dim, c.args.option);
   },
 });
 // argue({dim, option}): the pawn takes up the cause for Culture.P.causeEvery years (the debug's, and the player's for its pawn: VB-211); it

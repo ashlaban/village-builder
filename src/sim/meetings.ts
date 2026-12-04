@@ -8,7 +8,7 @@ import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR_DAYS, YEAR, OFFICE, cal } from './rules.ts';
 import { issue, register } from './commands.ts';
-import { defineKind, setPresider, ask } from './decisions.ts';
+import { defineKind, setPresider, ask, actFor } from './decisions.ts';
 import type { Question } from './decisions.ts';
 import { drawer } from './rng.ts';
 import {
@@ -182,6 +182,14 @@ function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
     setAlderman(st, v, null);
     log(st, txt, { kind: 'alderman', pawn: a, village: s.id, n: since });
   }
+  fillOffice(st, s, people);
+}
+// Village s's office filled, when vacant, from its holders in the order of their farms' founding: at the end of its meeting, and as the
+// meeting's first business when it opens with none (VB-2130; Kim, 4 Dec 2026), so that its alderman carries out what it decides.
+function fillOffice(st: State, s: Settlement, people: Pawn[]) {
+  const v = st.villages[s.id],
+    by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman');
+  if (v.alderman !== undefined && v.alderman !== null) return;
   const cands = [],
     farms = [];
   for (const fid of v.farmsteads) {
@@ -258,6 +266,12 @@ function islandFirst(st: State) {
 // Village v's meeting: its living's interests, its tie to its culture's centre, the causes its adults take up, and its meeting, whose lines
 // go to the head of st.meetingLog. At the first village's step, the island's roles and standing (every meeting reads them), and the living
 // of no settlement have their interests and causes with that village's.
+// The causes taken up and let lapse among the pawns `all` at a village's meeting (sim/culture entrepreneurs).
+function causesTaken(st: State, hk: ReturnType<typeof hooks>, all: Pawn[]) {
+  const starters = Culture.entrepreneurs(st.cenv, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
+  for (const p of starters) causeTaken(st, p);
+  for (const p of starters.lapsed) causeEnded(st, p);
+}
 function villageMeeting(st: State, v: number) {
   const env = st.cenv,
     s = env.settlements[v],
@@ -270,10 +284,9 @@ function villageMeeting(st: State, v: number) {
   refreshInterests(st, all);
   if (s) updateTie(st, v, people);
   const hk = hooks(st);
-  const starters = Culture.entrepreneurs(env, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
-  for (const p of starters) causeTaken(st, p);
-  for (const p of starters.lapsed) causeEnded(st, p);
+  causesTaken(st, hk, all);
   if (!s) return;
+  fillOffice(st, s, people); // with the office vacant, the meeting chooses its alderman first (VB-2130; Kim, 4 Dec 2026)
   const out: MeetingLine[] = [];
   const ch = Culture.meeting(env, { ...hk, membersOf: (x) => (x === s ? people : membersOf(st, x.id)) }, s);
   const ballots = ballotsOf(st, s.id);
@@ -627,18 +640,13 @@ function routinesMeeting(st: State, s: Settlement, o: Occasion | undefined, peop
     list = quorum ? chooseRoutines(st, v, false, taken) : null;
   neglected(st, v); // the work the routines left undone, heard before the choice (VB-1768)
   if (list) {
-    issue(st, {
-      actor: { settlement: s.id },
-      verb: 'routines',
-      args: { routines: list, by: 'meeting' },
-      source: 'meeting',
-    });
+    actFor(st, s.id, { verb: 'routines', args: { routines: list, by: 'meeting' } }); // through its alderman (VB-2130)
     return null;
   }
   const by = Customs.practiceOf(st.cenv.cultures[s.culture], 'noDecision'),
     plan = villagePlan(st, s.id);
   const kept = by === 'asLastYear' ? plan.routines : [];
-  issue(st, { actor: { settlement: s.id }, verb: 'routines', args: { routines: kept, by }, source: 'meeting' });
+  actFor(st, s.id, { verb: 'routines', args: { routines: kept, by } });
   const why = quorum
     ? "was split evenly over the village's work"
     : `had no quorum (${came} of ${voices} ${voices === 1 ? 'voice' : 'voices'} there)`;

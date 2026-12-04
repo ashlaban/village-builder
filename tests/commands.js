@@ -257,6 +257,7 @@ assert.strictEqual(snap(), before2, 'refused walk, home and idle commands change
 const hw = island(7, ROOMY);
 const st2 = Sim.seed(hw, 7, 'heirs', null, { spring: true });
 Sim.advance(st2, 2 * Sim.DAY);
+require('./lib/tiny.js').aldermen(st2); // a meeting decides through its alderman (VB-2130)
 const snap2 = () => {
   const { w, ...rest } = st2;
   return canon(rest);
@@ -268,7 +269,12 @@ const C = VB.culture,
   now = s0.practice[d0],
   other = (now + 1) % Customs.NOPT[d0];
 assert.strictEqual(
-  issue(st2, { actor: { settlement: 0 }, verb: 'decide', args: { dim: d0, option: other }, source: 'meeting' }),
+  issue(st2, {
+    actor: st2.villages[0].alderman,
+    verb: 'decide',
+    args: { village: 0, dim: d0, option: other },
+    source: 'meeting',
+  }),
   true,
 );
 assert.strictEqual(s0.practice[d0], other);
@@ -298,14 +304,19 @@ const t0 = st2.t;
 assert.strictEqual(issue(st2, { actor: null, verb: 'skip', args: { hours: 5 }, source: 'debug' }), true);
 assert.ok(Math.abs(st2.t - (t0 + 5)) < 1e-6, 'skipped 5 hours');
 const landless = st2.pawns.find((p) => p.died === null && !Sim.isHolder(st2, p.id));
-const killed = st2.pawns.find((p) => p.died === null && p.id !== arguer.id);
+const killed = st2.pawns.find((p) => p.died === null && p.id !== arguer.id && p.id !== st2.villages[0].alderman);
 assert.strictEqual(issue(st2, { actor: killed.id, verb: 'kill', source: 'debug' }), true);
 assert.ok(killed.died !== null);
-const before3 = snap2();
+const before3 = snap2(),
+  ald = st2.villages[0].alderman;
 for (const [cmd, why] of [
-  [{ actor: { settlement: 0 }, verb: 'decide', args: { dim: d0, option: s0.practice[d0] } }, /already/],
-  [{ actor: { settlement: 99 }, verb: 'decide', args: { dim: d0, option: 0 } }, /no settlement/],
-  [{ actor: { settlement: 0 }, verb: 'decide', args: { dim: 999, option: 0 } }, /no custom/],
+  [{ actor: ald, verb: 'decide', args: { village: 0, dim: d0, option: s0.practice[d0] } }, /already/],
+  [{ actor: ald, verb: 'decide', args: { village: 99, dim: d0, option: 0 } }, /no (settlement|village)/],
+  [{ actor: ald, verb: 'decide', args: { village: 0, dim: 999, option: 0 } }, /no custom/],
+  [
+    { actor: arguer.id === ald ? killed.id : arguer.id, verb: 'decide', args: { village: 0, dim: d0, option: 0 } },
+    /alderman/,
+  ],
   [{ actor: arguer.id, verb: 'argue', args: { dim: d0, option: 99 } }, /has no option/],
   [{ actor: killed.id, verb: 'kill' }, /not a living pawn/],
   [{ actor: killed.id, verb: 'argue', args: { dim: d0, option: 0 } }, /not a living pawn/],
