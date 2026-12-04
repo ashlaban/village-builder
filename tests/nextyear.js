@@ -1,4 +1,4 @@
-// @suite unit
+// @suite fast
 // Next year (sim/nextyear; the pawn panel's rungs): a holder is shut out of the round's rungs, a landless adult sees every rung of its
 // wish in its order with why each is shut, and the wish verb's ranking reorders them (a rung put first, one declined after Stay at home).
 const assert = require('assert');
